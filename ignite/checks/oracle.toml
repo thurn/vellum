@@ -272,6 +272,10 @@ resources = ["oracle"]
 # One command plays a whole nightly batch, and each engine it runs keeps one core busy. The
 # adapter runs as many engines at once as it holds cores, so all four of a cloud container's.
 cores = 4
+# The listing is empty and starts no engine. `ignite test` of a name no listing holds lists this
+# family too, and without this the empty listing waited for the resource that running oracle
+# checks hold.
+list_without_resources = true
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.oracle list oracle-generated"
 # The listing comes from what a built program does, which comments cannot change, so a change
 # that edits only comments keeps the listing and builds nothing to list.

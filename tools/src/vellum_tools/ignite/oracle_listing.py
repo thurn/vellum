@@ -28,6 +28,9 @@ deletes the rows no listing has used in `KEEP_DAYS` days.
 The nightly dump chooses witnesses before it writes its first line. It takes pages of whole
 cards so even this work survives a retry. Each complete page stores only the ordered listing
 fields and export digests. The adapter still computes file paths and exceptions on every run.
+The `oracle` and `oracle-nightly` families want the same pages, and Ignite lists both at once
+when a name matches checks of both, so one listing of a build's pages runs at a time and the
+next reads what it saved.
 
 A scoped or narrowed listing keeps its whole dump, compressed, under the hash of everything the
 dump reads and the cards it names (`saved_dump`). A gate retried after edits that leave the
@@ -56,7 +59,7 @@ from multiprocessing import get_context
 from pathlib import Path
 from typing import cast
 
-from .. import card_store, oracle_exports, oracles, scenario_names
+from .. import card_store, oracle_exports, oracles, scenario_names, system
 
 # The lines exported together. Each export loads the faces of the cards its scenarios name
 # from the card store, so a batch shares that cost.
@@ -70,6 +73,10 @@ PAGE_BYTES = 64 << 20
 # How long a row no listing has used is kept. A tree that starts from a commit two weeks old
 # relists from scratch.
 KEEP_DAYS = 14
+
+# How often a listing that waits for another's pages says so. Ignite ends a listing that is
+# silent for 15 minutes.
+WAIT_NOTICE_S = 60.0
 
 # The data files the exporters read beside the scenario's line: each card's faces and Oracle
 # text (`card_store.STORE`), and the tables `catalogs` and `set_groups` load. The store is read
@@ -180,8 +187,13 @@ class Cache:
     last used it."""
 
     def __init__(
-        self, db: sqlite3.Connection, key: str, records: Records | None = None
+        self,
+        file: Path,
+        db: sqlite3.Connection,
+        key: str,
+        records: Records | None = None,
     ) -> None:
+        self.file = file
         self.records: Records = records or Records(None)
         self.db = db
         self.key = key
@@ -217,7 +229,7 @@ class Cache:
             store = (
                 card_store.Store(path) if path is not None and path.is_file() else None
             )
-            cache = Cache(db, key, Records(store))
+            cache = Cache(file, db, key, Records(store))
             try:
                 yield cache
             finally:
@@ -448,6 +460,29 @@ def nightly(
     keep: Callable[[dict[str, object]], dict[str, object]],
     export: Export,
     dump_pages: Callable[[int], Iterable[bytes]] | None = None,
+) -> list[Listed]:
+    """`_pages`, after any other listing of the same `key` has ended. Without the wait, two
+    that start together both dump and export every card."""
+    lock = cache.file.with_name(f"pages-{key[:16]}.lock")
+    while True:
+        try:
+            with system.file_lock(lock, timeout=WAIT_NOTICE_S):
+                return _pages(key, dump, cache, keep, export, dump_pages)
+        except system.LockHeld:
+            print(
+                "oracle: waiting for another listing of the same cards",
+                file=sys.stderr,
+                flush=True,
+            )
+
+
+def _pages(
+    key: str,
+    dump: Callable[[int], Iterable[bytes]],
+    cache: Cache,
+    keep: Callable[[dict[str, object]], dict[str, object]],
+    export: Export,
+    dump_pages: Callable[[int], Iterable[bytes]] | None,
 ) -> list[Listed]:
     """Resume at a whole card so indices restart at one. Read through process exit
     before committing even a page with a valid trailer. When `dump_pages` is provided,

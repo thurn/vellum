@@ -9,6 +9,7 @@ import json
 import os
 import sqlite3
 import sys
+import threading
 from collections.abc import Iterator
 from functools import partial
 from pathlib import Path
@@ -182,6 +183,52 @@ def test_a_second_listing_of_an_unchanged_dump_exports_nothing(
     assert fake.listed() == []
     assert fake.found == first
     assert len(first) == len(ENTRIES) * len(adapter.ENGINES)
+
+
+def test_a_listing_that_starts_during_another_of_the_same_cards_exports_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`ignite test` of a name that matches `oracle` and `oracle-nightly` checks lists both
+    families at once. Each used to dump and export every card."""
+    fake: Fake = Fake(tmp_path, monkeypatch, ENTRIES)
+    # Set when the second listing waits, or exports for itself. The timeouts only catch a hang.
+    second_acted: threading.Event = threading.Event()
+    found: dict[str, list[dict[str, object]]] = {}
+
+    def list_family(family: str) -> None:
+        found[family] = adapter.list_checks(family, fake.repo)
+
+    second: threading.Thread = threading.Thread(
+        target=list_family, args=("oracle-nightly",)
+    )
+
+    def export(
+        entries: list[dict[str, object]],
+        indices: list[int] | None = None,
+        **options: object,
+    ) -> dict[str, str]:
+        if threading.current_thread() is second:
+            second_acted.set()
+        else:
+            second.start()
+            assert second_acted.wait(30)
+        return fake.export(entries, indices, **options)
+
+    def said(*words: object, **_: object) -> None:
+        if "waiting" in str(words[0]):
+            second_acted.set()
+
+    monkeypatch.setattr(adapter, "exported", export)
+    monkeypatch.setattr(adapter.oracle_listing, "WAIT_NOTICE_S", 0.01)
+    monkeypatch.setattr(adapter.oracle_listing, "print", said, raising=False)
+    list_family("oracle")
+    second.join(30)
+
+    assert len(fake.exported) == len(ENTRIES)
+    assert [line["digest"] for line in found["oracle-nightly"]] == [
+        line["digest"] for line in found["oracle"]
+    ]
+    assert len(found["oracle"]) == len(ENTRIES) * len(adapter.ENGINES)
 
 
 def test_a_listing_passes_on_the_progress_of_the_dump_and_nothing_else_it_says(

@@ -10,6 +10,11 @@
     "expect": "down"
   },
   {
+    "label": "`ignite test` of names matching both `oracle` and `oracle-nightly` checks dumps and exports the card pool once. The second listing reads the first's saved pages, and the empty `oracle-generated` listing no longer waits for the `oracle` resource.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "A cloud gate returns its refusal without waiting for the progress thread to finish retrying a host call.",
     "metric": "ignite.cycle-minutes",
     "expect": "down"
