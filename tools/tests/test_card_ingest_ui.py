@@ -402,7 +402,7 @@ def test_the_landing_gate_records_only_audited_cards(
         corpus, "baseline", lambda *_, **__: tmp_path / "signatures.bin"
     )
     recorded: list[tuple[str, ...]] = []
-    selected = tmp_path / "pack"
+    selected: Path = tmp_path / "pack"
     selected.touch()
 
     def record(_: Path, *selection: str) -> Path:
