@@ -780,7 +780,10 @@ fn a_build_stays_aside_until_it_claims_its_outputs() {
     );
     guard.stand_aside();
     assert!(guard.flight.stands_aside());
-    assert!(matches!(guard.take_turn(&plan), crate::build::flight::Turn::Ours));
+    assert!(matches!(
+        guard.take_turn(&plan),
+        crate::build::flight::Turn::Ours
+    ));
     assert!(guard.flight.stands_aside());
     guard.claim_outputs();
     assert!(!guard.flight.stands_aside());
