@@ -8,6 +8,7 @@ fake `cargo` "builds". The script itself is the real one.
 
 import hashlib
 import io
+import json
 import os
 import re
 import shutil
@@ -212,6 +213,7 @@ class Fixture:
             "tail",
             "ls",
             "rm",
+            "rmdir",
             "mv",
             "cp",
             "mkdir",
@@ -1409,16 +1411,27 @@ def test_mirror_serves_oracles_and_ignite_and_skips_incompatible_binary(
         ).encode(),
     }
 
+    asked: list[tuple[str, str | None]] = []
+
     class MirrorHandler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
             data = files.get(self.path)
             if data is None:
                 self.send_error(404)
                 return
-            self.send_response(200)
-            self.send_header("Content-Length", str(len(data)))
+            byte_range = self.headers.get("Range")
+            asked.append((self.path, byte_range))
+            start = int(byte_range[6:-1]) if byte_range else 0
+            self.send_response(206 if byte_range else 200)
+            if byte_range:
+                self.send_header(
+                    "Content-Range", f"bytes {start}-{len(data) - 1}/{len(data)}"
+                )
+            self.send_header("Content-Length", str(len(data) - start))
             self.end_headers()
-            self.wfile.write(data)
+            # The first transfer of one oracle part is cut off after ten bytes.
+            cut = self.path.endswith("fixture-key.tar.zst.part-01") and not start
+            self.wfile.write(data[:10] if cut else data[start:])
 
     executable(fixture.repo / "tools/src/vellum_tools/oracle_pack.py", "")
     with HTTPServer(("127.0.0.1", 0), MirrorHandler) as server:
@@ -1437,6 +1450,15 @@ def test_mirror_serves_oracles_and_ignite_and_skips_incompatible_binary(
                 fixture.state / "cache/oracles/forge/oracles.stamp"
             ).read_text() == "mirrored"
             assert f"ignite {fixture.commit} downloaded from the mirror" in first.stdout
+            # Only the rest of the interrupted part is downloaded again.
+            oracles = "/oracles-fixture-key.tar.zst.part-0"
+            assert sorted(
+                (a for a in asked if a[0].startswith(oracles)), key=str
+            ) == sorted(
+                [(f"{oracles}0", None), (f"{oracles}1", None), (f"{oracles}1", "bytes=10-")],
+                key=str,
+            )
+            assert not list((fixture.state / "work").glob("mirror-*"))
 
             # An incompatible mirrored binary (--version fails) is discarded and built from source.
             (fixture.state / "ignite/bin" / fixture.commit / "ignite").unlink()
@@ -1451,6 +1473,200 @@ def test_mirror_serves_oracles_and_ignite_and_skips_incompatible_binary(
         finally:
             server.shutdown()
             thread.join()
+
+
+LAUNCH_CODE = "igcc_0123abcd"
+
+
+class DownloadsAndHub:
+    """Serves the fixture's downloads with byte ranges, and records the setup reports. The first
+    `cuts` transfers of the file whose name starts with `cut` end after `chunk` bytes."""
+
+    def __init__(
+        self, fixture: Fixture, *, cut: str = "", chunk: int = 0, cuts: int = 0
+    ) -> None:
+        self.fetched: list[tuple[str, str | None]] = []
+        self.reports: list[dict[str, object]] = []
+        self.sent: dict[str, int] = {}
+        outer = self
+        left = [cuts]
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self) -> None:
+                name = self.path.lstrip("/")
+                byte_range = self.headers.get("Range")
+                outer.fetched.append((name, byte_range))
+                data = (fixture.mirror / name).read_bytes()
+                start = int(byte_range[6:-1]) if byte_range else 0
+                self.send_response(206 if byte_range else 200)
+                if byte_range:
+                    self.send_header(
+                        "Content-Range", f"bytes {start}-{len(data) - 1}/{len(data)}"
+                    )
+                self.send_header("Content-Length", str(len(data) - start))
+                self.end_headers()
+                body = data[start:]
+                if cut and name.startswith(cut) and left[0]:
+                    left[0] -= 1
+                    body = body[:chunk]
+                outer.sent[name] = outer.sent.get(name, 0) + len(body)
+                self.wfile.write(body)
+
+            def do_POST(self) -> None:
+                assert self.path == "/cloud/v1/setup"
+                body = self.rfile.read(int(self.headers["Content-Length"]))
+                outer.reports.append(json.loads(body))
+                self.send_response(200)
+                self.send_header("Content-Length", "2")
+                self.end_headers()
+                self.wfile.write(b"{}")
+
+        self.server: HTTPServer = HTTPServer(("127.0.0.1", 0), Handler)
+        self.thread: Thread = Thread(target=self.server.serve_forever)
+
+    def __enter__(self) -> "DownloadsAndHub":
+        self.thread.start()
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.server.shutdown()
+        self.thread.join()
+        self.server.server_close()
+
+    def env(self) -> dict[str, str]:
+        url = f"http://127.0.0.1:{self.server.server_port}"
+        return {
+            "CODEX_MIRROR": url,
+            "NO_PROXY": "127.0.0.1",
+            "IGNITE_LAUNCH_CODE": LAUNCH_CODE,
+            "IGNITE_LAUNCH_HUB": url,
+        }
+
+    def steps(self) -> list[str]:
+        assert all(report["code"] == LAUNCH_CODE for report in self.reports)
+        return [f"{report['state']} {report['step']}" for report in self.reports]
+
+
+def test_an_interrupted_download_resumes_on_a_repeated_setup(fixture: Fixture) -> None:
+    just = next(fixture.mirror.glob("just-*.tar.gz"))
+    size = just.stat().st_size
+    chunk = size // 5
+    with DownloadsAndHub(fixture, cut="just-", chunk=chunk, cuts=3) as served:
+        first = fixture.run(**served.env())
+        assert first.returncode != 0
+        assert "setup_codex: failed step: build-tools" in first.stderr
+        assert not (fixture.state / "bin/just").exists()
+        interrupted = [
+            "completed prerequisites",
+            "completed rust-and-cargo",
+            "retrying build-tools",
+            "retrying build-tools",
+            "failed build-tools",
+        ]
+        assert served.steps() == interrupted
+        assert [r.get("attempt") for r in served.reports[2:4]] == [2, 3]
+
+        second = fixture.run(**served.env())
+        assert second.returncode == 0, second.stderr + second.stdout
+        assert LAUNCH_CODE not in first.stdout + first.stderr + second.stdout
+
+        third = fixture.run(**served.env())
+        assert third.returncode == 0, third.stderr + third.stdout
+
+    # Every byte is served once: the second run asks only for the rest of the archive, and no run
+    # downloads a finished file again.
+    assert [asked for name, asked in served.fetched if name == just.name] == [
+        None,
+        *(f"bytes={chunk * done}-" for done in range(1, 4)),
+    ]
+    assert served.sent[just.name] == size
+    others = [name for name, _ in served.fetched if name != just.name]
+    assert sorted(others) == sorted(set(others))
+    completed = [
+        "completed prerequisites",
+        "completed rust-and-cargo",
+        "completed build-tools",
+        "completed reference-engines",
+        "completed ignite-lookup",
+        "completed ignite-build",
+        "completed ignite-install",
+        "completed environment-ready",
+    ]
+    repeated = [step for step in completed if step != "completed ignite-build"]
+    assert served.steps() == [*interrupted, *completed, *repeated]
+
+
+def test_a_partial_download_of_other_bytes_is_fetched_again(fixture: Fixture) -> None:
+    arch = "aarch64" if fixture.arm() else "x86_64"
+    just = next(fixture.mirror.glob("just-*.tar.gz"))
+    work = fixture.state / "work"
+    work.mkdir(parents=True)
+    (work / f"partial-just-{arch}-{sha(just)}").write_bytes(b"other")
+    with DownloadsAndHub(fixture) as served:
+        result = fixture.run(**served.env())
+    assert result.returncode == 0, result.stderr + result.stdout
+    asked = [asked for name, asked in served.fetched if name == just.name]
+    assert asked == ["bytes=5-", None]
+    assert (fixture.state / "bin/just").is_file()
+
+
+@pytest.mark.parametrize("current", [True, False])
+def test_worker_reuses_the_published_tools_only_at_the_pinned_versions(
+    fixture: Fixture, current: bool
+) -> None:
+    executable(fixture.shims / "python3", "#!/bin/sh\necho fixture-key\n")
+    executable(fixture.repo / "tools/src/vellum_tools/oracle_pack.py", "")
+    jdk = fixture.mirror / (
+        f"OpenJDK21U-jdk_{'aarch64' if fixture.arm() else 'x64'}_linux_hotspot_21.0.13.1_2.tar.gz"
+    )
+    maven = fixture.mirror / "apache-maven-3.9.12-bin.tar.gz"
+    tarball(jdk, {"jdk/bin/javac": b"#!/bin/sh\necho javac 21.0.13.1\n"})
+    tarball(maven, {"maven/bin/mvn": b"#!/bin/sh\necho Maven\n"})
+    arch = "aarch64" if fixture.arm() else "x86_64"
+    with fixture.checksums.open("a") as checksums:
+        checksums.write(f"temurin-{arch} {sha(jdk)}\nmaven {sha(maven)}\n")
+
+    image = fixture.root / "image-state"
+    versions = {"just": "1.59.0", "uv": "0.13.12", "cargo-nextest": "0.9.149"}
+    for name, version in versions.items():
+        found = version if current else f"{version}9"
+        executable(image / "bin" / name, f"#!/bin/sh\necho {name} {found}\n")
+    java = "21.0.13.1" if current else "17.0.1"
+    executable(image / "jdk/bin/javac", f"#!/bin/sh\necho javac {java}\n")
+    executable(image / "maven/bin/mvn", "#!/bin/sh\necho Maven\n")
+    core = "3.9.12" if current else "3.8.1"
+    (image / "maven/lib").mkdir()
+    (image / f"maven/lib/maven-core-{core}.jar").touch()
+    oracles = image / "cache/oracles"
+    (oracles / "forge").mkdir(parents=True)
+    (oracles / "forge/oracles.stamp").write_text("published")
+    key = "fixture-key" if current else "older-key"
+    (oracles / f".oracles-{key}").touch()
+
+    chmod_tree(image, writable=False)
+    try:
+        with DownloadsAndHub(fixture) as served:
+            result = fixture.run(
+                **served.env(), VELLUM_CODEX_IGNITE_CACHE=str(image)
+            )
+    finally:
+        chmod_tree(image, writable=True)
+    fetched = {name for name, _ in served.fetched}
+    if not current:
+        # Every tool is downloaded, and then the fixture has no oracle pack to serve.
+        assert fetched == {path.name for path in fixture.mirror.iterdir()}
+        assert "failed reference-engines" in served.steps()
+        return
+    assert result.returncode == 0, result.stderr + result.stdout
+    assert fetched == {"rustup-init"}
+    state = fixture.state
+    for name in versions:
+        assert (state / "bin" / name).is_file()
+    copied = state / "cache/oracles/forge/oracles.stamp"
+    assert copied.read_text() == "published"
+    assert os.access(copied, os.W_OK) and os.access(copied.parent, os.W_OK)
+    assert f"export JAVA_HOME='{image}/jdk'" in (state / "env.sh").read_text()
+    assert (state / "maven/bin/mvn").is_file()
 
 
 def test_zstd_and_cargo_fetch_when_oracles_already_unpacked(fixture: Fixture) -> None:

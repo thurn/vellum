@@ -940,6 +940,8 @@ environment = "vellum"
 program = "ignite-codex-cloud"
 client = "0.173.0"
 worker_env = "/workspace/.vellum-codex/env.sh"
+# The launcher replaces `{launch_code}` and `{listener}` with the launch's own, which setup uses
+# to report its steps to the hub before the worker trades the code.
 worker_setup = '''
 Run this block before exchanging the code, even if the published checkout passed
 the initial checks. It verifies staging access from the checkout Ignite will use.
@@ -1138,6 +1140,8 @@ env -u CARGO_HOME -u RUSTUP_HOME -u IGNITE_HOME -u IGNITE_CLOUD_DIR \
   VELLUM_CODEX_IGNITE_CACHE="${env_home:-$published_state}" \
   VELLUM_CODEX_SETUP_ELAPSED="$SECONDS" \
   VELLUM_CODEX_HOME="$work/setup" \
+  IGNITE_LAUNCH_CODE='{launch_code}' \
+  IGNITE_LAUNCH_HUB='{listener}' \
   bash "$checkout/tools/cloud/setup_codex.sh" "$checkout"
 
 worker_ready "$work/setup/env.sh"

@@ -37,12 +37,50 @@ log() { echo "setup_codex: $*"; }
 if [[ ${VELLUM_CODEX_SETUP_ELAPSED:-} =~ ^[0-9]+$ ]]; then
   SECONDS=$VELLUM_CODEX_SETUP_ELAPSED
 fi
+
+# A Codex thread's history shows a command's output only once the command ends, so a worker's
+# setup reports each step to the hub itself. The launch code, which the prompt puts in the
+# environment, names the launch, and a report neither trades nor extends it. It goes to `curl` on
+# standard input, and it leaves the environment here so that no other program started by setup
+# sees it. Setup never fails or waits long for a report: after two that fail it sends no more.
+LAUNCH_CODE=${IGNITE_LAUNCH_CODE:-}
+LAUNCH_HUB=${IGNITE_LAUNCH_HUB:-}
+unset IGNITE_LAUNCH_CODE IGNITE_LAUNCH_HUB
+[[ $LAUNCH_CODE =~ ^igcc_[0-9a-f]+$ ]] && [[ $LAUNCH_HUB =~ ^https?:// ]] || LAUNCH_CODE=
+unsent_reports=0
+# `report <completed|retrying|failed> <step> [attempt]`
+report() {
+  [ -n "$LAUNCH_CODE" ] && [ "$unsent_reports" -lt 2 ] || return 0
+  printf '{"code":"%s","state":"%s","step":"%s","seconds":%d%s}' \
+    "$LAUNCH_CODE" "$1" "$2" "$SECONDS" "${3:+,\"attempt\":$3}" \
+    | curl -q -fsS --connect-timeout 3 --max-time 5 -o /dev/null \
+      -H 'Content-Type: application/json' --data-binary @- \
+      "${LAUNCH_HUB%/}/cloud/v1/setup" 2> /dev/null \
+    || unsent_reports=$((unsent_reports + 1))
+}
+
 last_stage=none
+step=prerequisites
+# `stage_done <step> <the step that starts now>`
 stage_done() {
   last_stage=$1
+  step=${2:-}
   log "completed $last_stage (+${SECONDS}s)"
+  report completed "$last_stage"
 }
-trap 'status=$?; if [ "$status" -ne 0 ]; then log "last completed stage: $last_stage (stopped at +${SECONDS}s)" >&2; fi' EXIT
+# `retrying <what> <attempt>`: says that the current step tries `what` again.
+retrying() {
+  log "retrying $1 in $step (attempt $2)"
+  report retrying "$step" "$2"
+}
+on_exit() {
+  local status=$?
+  [ "$status" -ne 0 ] || return 0
+  log "failed step: $step" >&2
+  log "last completed stage: $last_stage (stopped at +${SECONDS}s)" >&2
+  report failed "$step"
+}
+trap on_exit EXIT
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 REPO=$(cd "${1:-$HERE/../..}" && pwd) || die "checkout ${1:-} is not a folder"
@@ -62,6 +100,10 @@ UDEV=$STATE/libudev
 VALGRIND=$STATE/valgrind
 PKGCONFIG=$STATE/pkgconfig
 WORK=$STATE/work
+# The published environment, which this script prepared earlier and a worker cannot write to. A
+# worker copies or links the tools it holds at the pinned versions instead of preparing them again.
+IMAGE=${VELLUM_CODEX_IGNITE_CACHE:-}
+[ "$IMAGE" != "$STATE" ] || IMAGE=
 
 case "$(uname -m)" in
   aarch64 | arm64) ARCH=aarch64 ;;
@@ -141,31 +183,71 @@ ensure_dir "$WORK" VELLUM_CODEX_HOME
   || log "warning: $REPO/.git is not writable; the setup's fetch of the release ref will fail"
 
 # `fetch <name> <path in the release host's URL> <default host> <destination>`: downloads to a
-# temporary file, checks the SHA-256, then moves it into place, so a failed or truncated
-# download never leaves a file that the next run would trust. A transient failure (a timeout, a
-# refused connection, or HTTP 408, 429, 500, 502, 503 or 504) is retried up to three times; other
-# failures, such as HTTP 404, end the setup at once.
+# partial file, checks the SHA-256, then moves it into place, so a failed or truncated download
+# never leaves a file at the destination. The partial file is named for the checksum it must have,
+# and a later attempt or run goes on from its end. curl retries a transient failure (a timeout, a
+# refused connection, or HTTP 408, 429, 500, 502, 503 or 504) up to three times. A connection cut
+# during the transfer is resumed, and a partial file that cannot be resumed is downloaded again
+# from the start, in at most three attempts together. Other failures, such as HTTP 404, end the
+# setup at once.
 fetch() {
-  local name=$1 path=$2 host=$3 dest=$4 want got tmp url
+  local name=$1 path=$2 host=$3 dest=$4 want got tmp url attempt=1 status resumed http
   want=$(checksum "$name")
   [ -n "$want" ] || die "no pinned SHA-256 for $name"
-  tmp=$(mktemp "$WORK/download.XXXXXX")
+  tmp=$WORK/partial-$name-$want
   if [ -n "${CODEX_MIRROR:-}" ]; then
     url=${CODEX_MIRROR%/}/$(basename "$path")
   else
     url=$host/$path
   fi
-  if ! curl -fsSL --retry 3 --retry-connrefused --connect-timeout 15 --max-time 600 \
-    --retry-max-time 900 -o "$tmp" "$url"; then
-    rm -f "$tmp"
-    die "cannot download $name from $url"
-  fi
-  got=$(sha256sum "$tmp" | awk '{ print $1 }')
-  if [ "$got" != "$want" ]; then
-    rm -f "$tmp"
-    die "$name from $host/$path has SHA-256 $got, expected $want"
-  fi
-  mv "$tmp" "$dest"
+  while true; do
+    status=0
+    resumed=0
+    if [ -s "$tmp" ]; then resumed=1; fi
+    got=
+    http=
+    if [ "$resumed" -eq 1 ]; then got=$(sha256sum "$tmp" | awk '{ print $1 }'); fi
+    if [ "$got" != "$want" ]; then
+      if [ "$resumed" -eq 1 ]; then log "resuming $name after $(wc -c < "$tmp" | tr -d ' ') bytes"; fi
+      http=$(curl -fsSL --retry 3 --retry-connrefused --connect-timeout 15 --max-time 600 \
+        --retry-max-time 900 --continue-at - --write-out '%{http_code}' -o "$tmp" "$url") \
+        || status=$?
+      [ "$status" -ne 0 ] || got=$(sha256sum "$tmp" | awk '{ print $1 }')
+    fi
+    if [ "$status" -eq 0 ] && [ "$got" = "$want" ]; then
+      mv "$tmp" "$dest"
+      return 0
+    fi
+    case "$resumed:$status:$http" in
+      *:18:* | *:55:* | *:56:* | *:92:*) ;;
+      1:0:* | 1:22:416 | 1:33:* | 1:36:*) rm -f "$tmp" ;;
+      0:0:*)
+        rm -f "$tmp"
+        die "$name from $host/$path has SHA-256 $got, expected $want"
+        ;;
+      *) attempt=3 ;;
+    esac
+    if [ "$attempt" -ge 3 ]; then
+      [ -s "$tmp" ] || rm -f "$tmp"
+      die "cannot download $name from $url"
+    fi
+    attempt=$((attempt + 1))
+    retrying "$name" "$attempt"
+  done
+}
+
+# `reuse_image_tool <name> <version>`: copies an executable of the published environment that
+# reports the pinned version, which that environment's own setup checked against its SHA-256.
+reuse_image_tool() {
+  local name=$1 version=$2 prepared=$IMAGE/bin/$1 found
+  [ -n "$IMAGE" ] && [ -x "$prepared" ] || return 1
+  found=$("$prepared" --version 2> /dev/null) || return 1
+  case "${found%%$'\n'*}" in
+    "$name $version" | "$name $version "*) ;;
+    *) return 1 ;;
+  esac
+  cp "$prepared" "$BIN/$name.new" && mv "$BIN/$name.new" "$BIN/$name" || return 1
+  log "reusing image $name $version"
 }
 
 # Prints each target listed in `targets = [...]` in `$REPO/rust-toolchain.toml`, one per line.
@@ -269,6 +351,7 @@ install_toolchain() {
     fi
     if [ "$attempt" -le "$max_retries" ] && is_transient_rustup_error "$WORK/rustup-init.log"; then
       log "rustup-init failed with a transient error (attempt $attempt/$((max_retries + 1))); retrying in ${backoff}s"
+      report retrying "$step" "$((attempt + 1))"
       sleep "$backoff"
       attempt=$((attempt + 1))
       backoff=$((backoff * 2))
@@ -284,6 +367,7 @@ install_toolchain() {
 
 install_just() {
   [ -x "$BIN/just" ] && return 0
+  reuse_image_tool just "$JUST_VERSION" && return 0
   log "just $JUST_VERSION"
   local archive=$WORK/just.tar.gz
   fetch "just-$ARCH" \
@@ -295,6 +379,7 @@ install_just() {
 
 install_uv() {
   [ -x "$BIN/uv" ] && return 0
+  reuse_image_tool uv "$UV_VERSION" && return 0
   log "uv $UV_VERSION"
   local archive=$WORK/uv.tar.gz
   fetch "uv-$ARCH" \
@@ -307,6 +392,7 @@ install_uv() {
 
 install_nextest() {
   [ -x "$BIN/cargo-nextest" ] && return 0
+  reuse_image_tool cargo-nextest "$NEXTEST_VERSION" && return 0
   log "cargo-nextest $NEXTEST_VERSION"
   local archive=$WORK/nextest.tar.gz release=cargo-nextest-$NEXTEST_VERSION
   fetch "nextest-$ARCH" "nextest-rs/nextest/releases/download/$release/$release-$ARCH-unknown-linux-gnu.tar.gz" \
@@ -385,21 +471,50 @@ mirror_url() {
   sed -n '/^\[hub\.mirror\]/,/^\[/s/^url *= *"\(.*\)"/\1/p' "$REPO/ignite.toml" | head -n 1 || true
 }
 
+# `fetch_part <url> <bytes> <destination>`: goes on from the end of a partial file, and puts the
+# part at the destination only when it has the size the index gives.
+fetch_part() {
+  local url=$1 bytes=$2 dest=$3 partial=$3.partial status=0 http
+  http=$(curl -fsS --retry 3 --connect-timeout 15 --max-time 600 --continue-at - \
+    --write-out '%{http_code}' -o "$partial" "$url") || status=$?
+  case "$status:$http" in
+    0:*) ;;
+    # The server cannot resume, or the partial file already reaches the end of the part.
+    22:416 | 33:* | 36:*) ;;
+    *) return "$status" ;;
+  esac
+  if [ "$status" -eq 33 ] || [ "$status" -eq 36 ] || [ "$(wc -c < "$partial" | tr -d '[:space:]')" != "$bytes" ]; then
+    rm -f "$partial"
+    return 1
+  fi
+  mv "$partial" "$dest"
+}
+
 # Downloads the mirrored artifact `$1` to `$2`: validates the `.parts` index format and each
 # part's byte size (matching `ignite/crates/ignite_daemon/src/trees/seed_pack.rs`), fetches all
-# parts in parallel, and joins them in index order. Returns 1 when unconfigured or any check fails.
+# parts in parallel, and joins them in index order. Finished parts stay in `$WORK` until they are
+# joined, so the second attempt here, or a later run, downloads only what is missing. Returns 1
+# when unconfigured or any check fails.
 fetch_mirrored() {
-  local url name out dir index part bytes got pids pid status=0
+  local url name out dir index part bytes line i pids pid status attempt
   url=$(mirror_url)
   [ -n "$url" ] || return 1
   name=$1
   out=$2
-  dir=$(mktemp -d "$WORK/mirror.XXXXXX") || return 1
-  index="$dir/index"
-  if ! curl -fsS --connect-timeout 15 --max-time 20 -o "$index" "${url%/}/$name.parts"; then
-    rm -rf "$dir"
+  dir=$WORK/mirror-$name
+  mkdir -p "$dir" || return 1
+  index=$dir/index
+  if ! curl -fsS --connect-timeout 15 --max-time 20 -o "$index.new" "${url%/}/$name.parts"; then
+    rm -f "$index.new"
+    rmdir "$dir" 2> /dev/null || true
     return 1
   fi
+  if [ -f "$index" ] && ! cmp -s "$index" "$index.new"; then
+    mv "$index.new" "$WORK/index.new"
+    rm -rf "$dir"
+    mkdir -p "$dir" && mv "$WORK/index.new" "$index.new" || return 1
+  fi
+  mv "$index.new" "$index"
   local parts=() sizes=()
   while IFS= read -r line || [ -n "$line" ]; do
     line=${line#"${line%%[![:space:]]*}"}
@@ -408,19 +523,12 @@ fetch_mirrored() {
     part=${line%% *}
     bytes=${line#* }
     bytes=${bytes#"${bytes%%[![:space:]]*}"}
-    case "$part" in
-      "$name".part-*)
-        local suffix=${part#"$name".part-}
-        if [ -z "$suffix" ] || [[ ! "$suffix" =~ ^[A-Za-z0-9]+$ ]] || [[ ! "$bytes" =~ ^[0-9]+$ ]]; then
-          rm -rf "$dir"
-          return 1
-        fi
-        ;;
-      *)
-        rm -rf "$dir"
-        return 1
-        ;;
-    esac
+    local suffix=${part#"$name".part-}
+    if [ "$suffix" = "$part" ] || [[ ! "$suffix" =~ ^[A-Za-z0-9]+$ ]] \
+      || [[ ! "$bytes" =~ ^[0-9]+$ ]]; then
+      rm -rf "$dir"
+      return 1
+    fi
     parts+=("$part")
     sizes+=("$bytes")
   done < "$index"
@@ -428,37 +536,27 @@ fetch_mirrored() {
     rm -rf "$dir"
     return 1
   fi
-  pids=()
-  for part in "${parts[@]}"; do
-    curl -fsS --retry 3 --connect-timeout 15 --max-time 600 -o "$dir/$part" "${url%/}/$part" &
-    pids+=("$!")
-  done
-  for pid in "${pids[@]}"; do
-    wait "$pid" || status=1
-  done
-  if [ "$status" -eq 0 ]; then
-    local i
+  for attempt in 1 2; do
+    status=0
+    pids=()
     for i in "${!parts[@]}"; do
-      got=$(wc -c < "$dir/${parts[$i]}" | tr -d '[:space:]')
-      if [ "$got" != "${sizes[$i]}" ]; then
-        status=1
-        break
-      fi
+      [ ! -f "$dir/${parts[$i]}" ] || continue
+      fetch_part "${url%/}/${parts[$i]}" "${sizes[$i]}" "$dir/${parts[$i]}" &
+      pids+=("$!")
     done
-  fi
-  if [ "$status" -eq 0 ]; then
-    : > "$out.part"
-    for part in "${parts[@]}"; do
-      cat "$dir/$part" >> "$out.part" || { status=1; break; }
+    for pid in ${pids[@]+"${pids[@]}"}; do
+      wait "$pid" || status=1
     done
-    if [ "$status" -eq 0 ]; then
-      mv "$out.part" "$out" || status=1
-    else
-      rm -f "$out.part"
-    fi
-  fi
+    [ "$status" -ne 0 ] || break
+    [ "$attempt" -eq 2 ] || retrying "$name" 2
+  done
+  [ "$status" -eq 0 ] || return 1
+  : > "$out.part"
+  for part in "${parts[@]}"; do
+    cat "$dir/$part" >> "$out.part" || { rm -f "$out.part"; return 1; }
+  done
+  mv "$out.part" "$out" || return 1
   rm -rf "$dir"
-  return "$status"
 }
 
 # Cargo settings for cloud containers only, matching `tools/cloud/setup.sh` so the build pack's
@@ -546,7 +644,7 @@ fetch_ignite() {
 # writable update store from the real executable path, so a symlink would point
 # updates back into the read-only environment.
 reuse_image_ignite() {
-  local commit=$1 store=$2 cache=${VELLUM_CODEX_IGNITE_CACHE:-}
+  local commit=$1 store=$2 cache=$IMAGE
   [ -n "$cache" ] || return 1
   local prepared=$cache/ignite/bin/$commit/ignite
   [ -x "$prepared" ] && "$prepared" --version > /dev/null 2>&1 || return 1
@@ -556,7 +654,7 @@ reuse_image_ignite() {
 }
 
 bootstrap_image_ignite() {
-  local cache=${VELLUM_CODEX_IGNITE_CACHE:-} link commit store
+  local cache=$IMAGE link commit store
   [ -n "$cache" ] || return 1
   link=$(readlink "$cache/bin/ignite") || return 1
   commit=${link%/ignite}
@@ -574,7 +672,7 @@ bootstrap_image_ignite() {
 install_ignite() {
   [ -f "$REPO/ignite/Cargo.toml" ] || die "$REPO has no ignite/Cargo.toml"
   if bootstrap_image_ignite; then
-    stage_done ignite-lookup
+    stage_done ignite-lookup ignite-install
     return 0
   fi
   local release base=refs/remotes/origin/master commit store source
@@ -590,9 +688,9 @@ install_ignite() {
   store=$IGNITE_HOME/bin/$commit
   if [ -x "$store/ignite" ] || reuse_image_ignite "$commit" "$store" \
     || fetch_ignite "$commit" "$store"; then
-    stage_done ignite-lookup
+    stage_done ignite-lookup ignite-install
   else
-    stage_done ignite-lookup
+    stage_done ignite-lookup ignite-build
     log "building ignite at $commit"
     source=$WORK/ignite-source
     rm -rf "$source" && mkdir -p "$source"
@@ -602,7 +700,7 @@ install_ignite() {
     (cd "$source" && PATH="$CARGO_HOME/bin:$PATH" cargo build --quiet --locked --release \
       --manifest-path ignite/Cargo.toml -p ignite_cli --target-dir "$STATE/ignite-target") \
       || die "building ignite at $commit failed"
-    stage_done ignite-build
+    stage_done ignite-build ignite-install
     mkdir -p "$store" || die "cannot create $store"
     cp "$STATE/ignite-target/release/ignite" "$store/ignite.new" \
       && mv "$store/ignite.new" "$store/ignite" || die "cannot store ignite in $store"
@@ -761,7 +859,7 @@ EOF
 # still compile and run on the worker, so they need a JDK and Maven even when the pack is warm.
 install_oracle_tools() {
   local candidate archive jdk_arch jdk=
-  for candidate in "${JAVA_HOME:-}" "$STATE/jdk" /usr/lib/jvm/java-21-openjdk-*; do
+  for candidate in "${JAVA_HOME:-}" "$STATE/jdk" "${IMAGE:+$IMAGE/jdk}" /usr/lib/jvm/java-21-openjdk-*; do
     [ -n "$candidate" ] && [ -x "$candidate/bin/javac" ] || continue
     if "$candidate/bin/javac" -version 2>&1 | grep -Eq '^javac 21([. ]|$)'; then
       jdk=$candidate
@@ -782,6 +880,12 @@ install_oracle_tools() {
     jdk=$STATE/jdk
   fi
   export JAVA_HOME=$jdk
+  if ! command -v mvn > /dev/null 2>&1 && [ ! -x "$STATE/maven/bin/mvn" ] \
+    && [ -n "$IMAGE" ] && [ -x "$IMAGE/maven/bin/mvn" ] \
+    && [ -f "$IMAGE/maven/lib/maven-core-$MAVEN_VERSION.jar" ] && [ ! -e "$STATE/maven" ]; then
+    ln -s "$IMAGE/maven" "$STATE/maven" || die "cannot link $STATE/maven"
+    log "reusing image Maven $MAVEN_VERSION"
+  fi
   if ! command -v mvn > /dev/null 2>&1 && [ ! -x "$STATE/maven/bin/mvn" ]; then
     log "Maven $MAVEN_VERSION"
     archive=$WORK/maven.tar.gz
@@ -796,8 +900,11 @@ install_oracle_tools() {
 # Invoke curl again after an interruption so it starts at the current file size. curl's own
 # request retries can rewind to the original starting offset and discard the latest bytes.
 download_oracle_archive() {
-  local url=$1 archive=$2 deadline=$((SECONDS + 900)) attempts=0 resume=- status=28 http before remaining
+  local url=$1 archive=$2 deadline=$((SECONDS + 900)) attempts=0 tries=1 resume=- status=28
+  local http before remaining
   while (( SECONDS < deadline && attempts < 3 )); do
+    [ "$tries" -eq 1 ] || retrying "the oracle archive" "$tries"
+    tries=$((tries + 1))
     before=0
     if [ -f "$archive" ]; then before=$(wc -c < "$archive"); fi
     remaining=$((deadline - SECONDS))
@@ -845,6 +952,23 @@ ensure_zstd() {
   die "missing required command(s): zstd"
 }
 
+# Copies the unpacked oracles of the published environment when they have the key this checkout
+# needs. The copy takes its place in one step, so an interrupted one is never used.
+reuse_image_oracles() {
+  local key=$1 cache=$2 prepared=$IMAGE/cache/oracles
+  [ -n "$IMAGE" ] && [ -f "$prepared/.oracles-$key" ] || return 1
+  rm -rf "$cache.new"
+  # The cache may hold oracles of another key, which only the download may unpack over.
+  if cp -Rp "$prepared" "$cache.new" && chmod -R u+w "$cache.new" \
+    && rmdir "$cache" 2> /dev/null && mv "$cache.new" "$cache"; then
+    log "reusing image oracles $key"
+    return 0
+  fi
+  rm -rf "$cache.new"
+  mkdir -p "$cache"
+  return 1
+}
+
 fetch_oracles() {
   local url key cache archive
   url=$(artifacts_url)
@@ -852,16 +976,18 @@ fetch_oracles() {
   cache=$VELLUM_CACHE/oracles
   mkdir -p "$cache"
   [ -f "$cache/.oracles-$key" ] && return 0
+  reuse_image_oracles "$key" "$cache" && return 0
   log "oracles $key"
   archive=$WORK/oracles-$key.tar.zst
-  if ! fetch_mirrored "oracles-$key.tar.zst" "$archive"; then
-    rm -f "$archive"
-    [ -n "$url" ] || die "configure [hub.mirror] url or [hub] public_url and project to retrieve the oracle pack"
-    if [ ! -s "$archive" ] || [ ! -f "$archive.downloaded" ]; then
+  # An archive with its marker is whole. One without it is a hub transfer that was cut off, which
+  # `download_oracle_archive` resumes when the mirror cannot serve the pack.
+  if [ ! -s "$archive" ] || [ ! -f "$archive.downloaded" ]; then
+    if ! fetch_mirrored "oracles-$key.tar.zst" "$archive"; then
+      [ -n "$url" ] || die "configure [hub.mirror] url or [hub] public_url and project to retrieve the oracle pack"
       download_oracle_archive "$url/oracles-$key.tar.zst" "$archive" \
         || die "cannot download oracles-$key from the Ignite hub"
-      touch "$archive.downloaded"
     fi
+    touch "$archive.downloaded"
   fi
   if ! tar --use-compress-program zstd -xf "$archive" -C "$cache"; then
     rm -f "$archive" "$archive.downloaded"
@@ -1020,12 +1146,12 @@ EOF
   } > "$1"
 }
 
-stage_done prerequisites
+stage_done prerequisites rust-and-cargo
 install_toolchain
 configure_cargo
 setup_cargo_alias
 fetch_cargo
-stage_done rust-and-cargo
+stage_done rust-and-cargo build-tools
 install_just
 install_uv
 install_nextest
@@ -1039,12 +1165,12 @@ if command -v apt-get > /dev/null 2>&1; then
 fi
 export PKG_CONFIG_PATH="$PKGCONFIG${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
 ensure_zstd
-stage_done build-tools
+stage_done build-tools reference-engines
 if [ -f "$REPO/tools/src/vellum_tools/oracle_pack.py" ]; then
   install_oracle_tools
   fetch_oracles
 fi
-stage_done reference-engines
+stage_done reference-engines worker-source
 publish_source
 write_env "$WORK/env.sh"
 # The scratch clone needs its own Git config for the drivers named in `.gitattributes`.
@@ -1052,17 +1178,28 @@ write_env "$WORK/env.sh"
   || die "cannot register Git merge drivers in $REPO"
 # A worker can still run its other checks when its image cannot share the count calibration.
 if [ -f "$REPO/tools/src/vellum_tools/cloud_count_setup.py" ]; then
+  step=count-preflight
+  # The check of the installed version decides whether this copy is the one the lockfile pins.
+  if [ -n "$IMAGE" ] && [ -x "$IMAGE/cargo/bin/gungraun-runner" ] \
+    && [ ! -e "$CARGO_HOME/bin/gungraun-runner" ]; then
+    cp "$IMAGE/cargo/bin/gungraun-runner" "$CARGO_HOME/bin/gungraun-runner" \
+      || die "cannot copy gungraun-runner into $CARGO_HOME/bin"
+  fi
   (
     . "$WORK/env.sh"
     cd "$REPO"
     PYTHONPATH="$REPO/tools/src" python3 -B -m vellum_tools.cloud_count_setup
-  ) || log "count preflight incomplete; the worker setup is available"
-  stage_done count-preflight
+  ) || {
+    log "count preflight incomplete; the worker setup is available"
+    report failed count-preflight
+  }
+  stage_done count-preflight ignite-lookup
 fi
 # Provisioning the reference engines and count tools can take minutes. Select the
 # release after both so a cold build targets the release the worker is about to use.
+step=ignite-lookup
 install_ignite
-stage_done ignite-install
+stage_done ignite-install environment-ready
 # Publish only after `ignite` is usable, so a retry cannot pick up a partial setup.
 if cmp -s "$WORK/env.sh" "$STATE/env.sh"; then rm -f "$WORK/env.sh"; else mv "$WORK/env.sh" "$STATE/env.sh"; fi
 stage_done environment-ready

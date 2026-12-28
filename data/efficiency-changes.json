@@ -5280,5 +5280,10 @@
     "label": "A cloud `ignite start` takes the newest published build of Ignite that the release contains when the release's own build is not published yet. Before, it compiled Ignite in the container for up to 53 minutes before the ticket had a checkout.",
     "metric": "ignite.cycle-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A Codex Cloud worker's setup copies the tools, reference engines and count runner that its published environment already holds at the pinned versions, and an interrupted download resumes on the next attempt. Before, each worker downloaded them again and compiled the count runner, about 13 minutes before it traded its code.",
+    "metric": "ignite.cycle-minutes",
+    "expect": "down"
   }
 ]

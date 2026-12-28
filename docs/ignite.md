@@ -10320,6 +10320,26 @@ prefetches the dependencies locked in the root `Cargo.lock`, and links
 the pack's registry fingerprints even when `/tmp` is read-only. The script is
 idempotent and reports failed steps by name.
 
+A worker whose published checkout is read-only runs the script again in a
+scratch folder. It copies or links what the published environment
+(`VELLUM_CODEX_IGNITE_CACHE`) already holds at the pinned versions: `just`,
+`uv`, `cargo-nextest`, the JDK, Maven, the unpacked XMage and Forge archive, and
+`gungraun-runner`, whose build from source took about ten minutes. Anything
+missing or at another version is downloaded. An interrupted download keeps its
+partial file or its finished parts under `work/`, and the next attempt or run
+asks only for the rest. A file is used only after its SHA-256 or part sizes
+match, and each run makes at most three attempts at a pinned download that is
+cut off and two at a mirrored one.
+
+Codex shows a command's output only when the command ends, so the script reports
+to the hub itself. The launcher replaces `{launch_code}` and `{listener}` in
+`[pool.cloud.codex] worker_setup`, and the script sends each completed, retried
+or failed step to `POST /cloud/v1/setup` with that code. `ignite fleet` shows
+the latest one, such as `starting (setup failed at build-tools after 70 s)`, and
+the ticket's history keeps each as `cloud_setup`. A report is not the worker's
+first contact: it neither claims the ticket nor extends the code or the launch's
+time limits. A report that cannot be sent never stops the setup.
+
 The count gate builds its benchmarks as static musl binaries
 (`x86_64-unknown-linux-musl` or `aarch64-unknown-linux-musl`) with Rust's
 self-contained linking, so no host C library or C compiler takes part in the
