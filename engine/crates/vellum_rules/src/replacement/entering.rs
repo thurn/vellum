@@ -14,12 +14,15 @@
 //! [CR 614.12]: https://yawgatog.com/resources/magic-rules/#R61412
 
 pub(super) mod as_enters;
+mod attacking;
 mod choose;
 mod condition;
 mod control;
+pub(super) mod copied_counters;
 mod copying;
 mod named_copies;
 pub(super) mod others;
+pub(crate) use attacking::tokens_choose_whom;
 pub(crate) use choose::player as choose_player;
 pub(super) use choose::remember_permanents;
 pub(super) use control::entering_as;
@@ -382,6 +385,7 @@ pub(super) fn entering<L: Layout>(
             Rewrite::EnterAsCopy { .. }
             | Rewrite::EnterAsCopyWithCounter { .. }
             | Rewrite::EnterAsCopyWithCounters { .. }
+            | Rewrite::EnterAsCopyWithCopiedCounters { .. }
             | Rewrite::EntersAsFlippedForm(_)
             | Rewrite::EntersAsForm(_)
             | Rewrite::EntersUnless { .. }
@@ -480,6 +484,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::GainNoLife
             | Rewrite::OneThenChangeRule
             // What other permanents enter with: [`others`] reads it.
+            | Rewrite::EntersTappedAndAttacking
             | Rewrite::EntersWithCountersAs(..)
             | Rewrite::EntersWithCountersAnd(..)
             | Rewrite::MayCreateCopiesOf(_) => continue,

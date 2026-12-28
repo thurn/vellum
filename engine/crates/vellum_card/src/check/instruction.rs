@@ -646,6 +646,7 @@ impl Scope<'_> {
             | Effect::CopySpell { .. }
             | Effect::Destroy { .. }
             | Effect::Regenerate(_)
+            | Effect::RemoveAllDamage(_)
             | Effect::Tap(_)
             | Effect::Untap(_)
             | Effect::SkipNextUntap(_)

@@ -82,6 +82,7 @@ impl Effect {
             | Effect::ReturnFlipped(objects)
             | Effect::Untap(objects)
             | Effect::Regenerate(objects)
+            | Effect::RemoveAllDamage(objects)
             | Effect::Explore(objects)
             | Effect::GainGraveyardCast { objects, .. }
             | Effect::GrantCardAbility(crate::effect::CardGrant { cards: objects, .. })

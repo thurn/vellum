@@ -155,6 +155,7 @@ pub(super) fn prepare_move<L: Layout>(
                 // forgotten, as for a cost to enter that was not paid.
                 sink.chosen.retain(|&(p, _)| p != slot);
                 sink.copies.retain(|copy| copy.copier != slot);
+                sink.copied_counters.retain(|&(by, ..)| by != slot);
                 sink.exiled.retain(|&(by, _)| by != slot);
                 sink.chosen_permanents.retain(|&(by, _)| by != slot);
                 sink.emblems.retain(|&(by, ..)| by != slot);

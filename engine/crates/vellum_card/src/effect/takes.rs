@@ -134,6 +134,7 @@ impl Effect {
             | Effect::DealDamageToThemselves(_)
             | Effect::DealDamageByEach { .. }
             | Effect::Regenerate(_)
+            | Effect::RemoveAllDamage(_)
             | Effect::Tap(_)
             | Effect::Untap(_)
             | Effect::SkipNextUntap(_)

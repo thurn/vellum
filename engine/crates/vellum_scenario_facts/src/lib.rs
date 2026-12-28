@@ -526,6 +526,7 @@ fn ability_facts(index: String, face: &Face, ability: &Ability) -> AbilityFacts 
                 vellum_card::Rewrite::EnterAsCopy { .. }
                     | vellum_card::Rewrite::EnterAsCopyWithCounter { .. }
                     | vellum_card::Rewrite::EnterAsCopyWithCounters { .. }
+                    | vellum_card::Rewrite::EnterAsCopyWithCopiedCounters { .. }
             )
         }),
         level_up: ability.is_level_up(),

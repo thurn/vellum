@@ -36,6 +36,7 @@ fn acts_on_this_first(effect: &Effect) -> bool {
                 ..
             }
             | Effect::Regenerate(Objects::This)
+            | Effect::RemoveAllDamage(Objects::This)
             | Effect::Untap(Objects::This)
             | Effect::Sacrifice(Objects::This)
             | Effect::SkipNextUntap(Objects::This)

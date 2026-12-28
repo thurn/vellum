@@ -31,6 +31,9 @@ impl Scope<'_> {
                     duration,
                     ..
                 } => self.enters_as_copy(except, zone, duration),
+                Rewrite::EnterAsCopyWithCopiedCounters { except, .. } => {
+                    self.enters_as_copy(except, Zone::Battlefield, Duration::Indefinite)
+                }
                 // The filter is asked of the permanent copied, before this one enters.
                 Rewrite::EnterAsCopyWithCounter { if_copied, .. } => self.filter(if_copied),
                 Rewrite::EntersAsForm(forms) => self.forms(forms),
@@ -44,6 +47,7 @@ impl Scope<'_> {
                 | Rewrite::ToZoneWithCounters(..)
                 | Rewrite::ExileLinked
                 | Rewrite::EntersTapped
+                | Rewrite::EntersTappedAndAttacking
                 | Rewrite::EntersUntapped
                 | Rewrite::NoteLifeTotal
                 | Rewrite::TransformAndSetLifeOrLose(_)
@@ -557,6 +561,7 @@ const fn damaged_by_this(replaces: Replaced) -> Checked {
         | Replaced::ModularCounters(filter)
         | Replaced::Explore(filter)
         | Replaced::AllLoyaltyFromDamage(filter)
+        | Replaced::DestroyedMatching(filter)
         | Replaced::NextEnter(filter) => (filter, false),
         _ => return Ok(()),
     };

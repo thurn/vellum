@@ -19,6 +19,27 @@ impl Replacement {
         }
     }
 
+    /// "If [an object] would enter, instead it enters tapped and attacking", from a permanent already
+    /// on the battlefield ([`Rewrite::EntersTappedAndAttacking`]). [`crate::Ability::only_if`] says
+    /// "while you control an attacking creature". The player it enters under chooses what it attacks
+    /// ([CR 508.4]): "If a creature is put onto the battlefield attacking, its controller chooses
+    /// which defending player, planeswalker a defending player controls, or battle a defending
+    /// player protects it's attacking as it enters the battlefield (unless the effect that put it
+    /// onto the battlefield specifies what it's attacking)." So one that an effect already has enter
+    /// attacking something attacks that. It was never declared as an attacker. (Kira Nerys,
+    /// Firebrand)
+    ///
+    /// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
+    pub const fn enter_tapped_and_attacking(objects: &'static Filter) -> Replacement {
+        Replacement {
+            replaces: Replaced::Enters {
+                objects,
+                not_cast: false,
+            },
+            rewrite: Rewrite::EntersTappedAndAttacking,
+        }
+    }
+
     /// "If [an object] would enter the battlefield ..., it enters under [player's] control instead"
     /// ([`Rewrite::EntersUnder`]), "you" being the controller of the spell or ability that started
     /// it. It is started by [`crate::Effect::ReplaceUntil`] and never a static ability. Under whose

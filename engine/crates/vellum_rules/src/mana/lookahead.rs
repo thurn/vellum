@@ -294,7 +294,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
         .iter()
         .filter_map(Ability::replacement)
         .all(|r| match r.rewrite {
-            Rewrite::EntersTapped => false,
+            Rewrite::EntersTapped | Rewrite::EntersTappedAndAttacking => false,
             Rewrite::EntersTappedUnlessFewLands(n) => few_other_lands(s, player, n),
             Rewrite::EntersTappedUnlessYouControl(n, filter) => {
                 controls_at_least(s, t, player, n, filter)
@@ -424,7 +424,8 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::EntersAsForm(_)
             | Rewrite::EnterAsCopy { .. }
             | Rewrite::EnterAsCopyWithCounter { .. }
-            | Rewrite::EnterAsCopyWithCounters { .. } => true,
+            | Rewrite::EnterAsCopyWithCounters { .. }
+            | Rewrite::EnterAsCopyWithCopiedCounters { .. } => true,
         })
 }
 

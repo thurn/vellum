@@ -114,6 +114,10 @@ impl Ctx {
             Effect::Regenerate(objects) => {
                 vec![self.acts(("regenerate", "regenerates"), objects, "")]
             }
+            Effect::RemoveAllDamage(objects) => {
+                let what = self.objects(objects);
+                vec![format!("all damage already dealt to {what} is healed")]
+            }
             Effect::Tap(objects) => vec![self.tap(objects)],
             Effect::Untap(objects) => vec![self.acts(("untap", "untaps"), objects, "")],
             Effect::PhaseOut(objects) => vec![self.phase_out(objects)],

@@ -475,6 +475,7 @@ fn copies_as_it_enters(ability: &Ability) -> bool {
             Rewrite::EnterAsCopy { .. }
                 | Rewrite::EnterAsCopyWithCounter { .. }
                 | Rewrite::EnterAsCopyWithCounters { .. }
+                | Rewrite::EnterAsCopyWithCopiedCounters { .. }
         )
     })
 }

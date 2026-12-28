@@ -90,6 +90,13 @@ pub(super) fn give_types<L: Layout>(
     }
 }
 
+/// What a permanent on the battlefield gives another as it enters.
+#[derive(Clone, Copy)]
+enum Given {
+    Counters(CounterKind, &'static Amount),
+    Tapped { attacking: bool },
+}
+
 /// `entry` with the tapped status and counters that permanents on the battlefield give
 /// to the object in `slot` as it enters (see [CR 614.12]): "To determine which replacement
 /// effects apply and how they apply, check the characteristics of the permanent as it would
@@ -98,7 +105,8 @@ pub(super) fn give_types<L: Layout>(
 /// permanent chose as it entered ([`State::chosen_x`]): Metallic Mimic's "of the chosen type".
 /// The permanent entering is not yet on the battlefield, so its own such ability adds nothing
 /// ("each other"). Counters of the kind it already enters with are added to those; another
-/// kind is [`Entry::additional`].
+/// kind is [`Entry::additional`]. Also whether one has it enter attacking
+/// ([`Rewrite::EntersTappedAndAttacking`]), for [`super::attacking::whom`] to ask what.
 ///
 /// [CR 614.12]: https://yawgatog.com/resources/magic-rules/#R61412
 fn others_entering<L: Layout>(
@@ -108,7 +116,8 @@ fn others_entering<L: Layout>(
     mut entry: Entry<L>,
     copied: Option<Copiable<L>>,
     controller: Seat,
-) -> Result<Entry<L>, Full> {
+) -> Result<(Entry<L>, bool), Full> {
+    let mut attacks = false;
     // One that says its card is in a graveyard does nothing here (see CR 113.6b).
     let permanent_has =
         |a: &Ability| a.kind() == AbilityKind::Replacement && a.zones().contains(Zone::Battlefield);
@@ -132,22 +141,27 @@ fn others_entering<L: Layout>(
                     }
                     | Amount::Count(_)),
                 ),
-        } if permanent_has(a) => Some((objects, Some((kind, amount)))),
+        } if permanent_has(a) => Some((objects, Given::Counters(kind, amount))),
         Replacement {
             replaces:
                 Replaced::Enters {
                     objects,
                     not_cast: false,
                 },
-            rewrite: Rewrite::EntersTapped,
-        } if permanent_has(a) => Some((objects, None)),
+            rewrite: rewrite @ (Rewrite::EntersTapped | Rewrite::EntersTappedAndAttacking),
+        } if permanent_has(a) => Some((
+            objects,
+            Given::Tapped {
+                attacking: rewrite == Rewrite::EntersTappedAndAttacking,
+            },
+        )),
         _ => None,
     };
     let as_it_enters = Entry {
         controller: Some(controller),
         ..entry
     };
-    for (p, _, a, (objects, counters)) in
+    for (p, _, a, (objects, given)) in
         super::super::replacements(s, t, ReplacementKind::Counters, enters)
     {
         if p == slot {
@@ -162,7 +176,7 @@ fn others_entering<L: Layout>(
             continue;
         }
         crate::coverage::hit(a);
-        if let Some((kind, amount)) = counters {
+        if let Given::Counters(kind, amount) = given {
             let n = if let Amount::Fixed(n) = *amount {
                 L::Count::from(n)
             } else if let Amount::ManaSpentFrom { from, .. } = *amount {
@@ -179,13 +193,14 @@ fn others_entering<L: Layout>(
             if !n.is_zero() {
                 entry.enters_with(kind, n)?;
             }
-        } else {
+        } else if let Given::Tapped { attacking } = given {
+            attacks |= attacking;
             // See CR 614.1d: "Continuous effects that read ‘[This permanent] enters . . .’
             // or ‘[Objects] enter [the battlefield] . . .’ are replacement effects."
             entry.tapped = true;
         }
     }
-    Ok(entry)
+    Ok((entry, attacks))
 }
 
 /// `entry` with the counters that cards in graveyards give the object in `slot` as it enters, as
@@ -324,7 +339,11 @@ pub(super) fn given_entering<L: Layout>(
     copied: Option<Copiable<L>>,
     controller: Seat,
 ) -> Result<Entry<L>, Full> {
-    entry = others_entering(s, t, slot, entry, copied, controller)?;
+    let attacks;
+    (entry, attacks) = others_entering(s, t, slot, entry, copied, controller)?;
+    if attacks && entry.attacking.is_none() {
+        entry.attacking = super::attacking::whom(s, sink, slot, controller)?;
+    }
     if s.has_lasting_replacements() {
         entry = lasting::enters_with(s, t, sink, slot, entry, copied, controller)?;
     }
@@ -379,6 +398,11 @@ fn settle<L: Layout>(
     m: &mut Move<L>,
 ) -> Result<(), Full> {
     let slot = m.slot;
+    let mut waiting = if sink.copied_counters.is_empty() {
+        Vec::new()
+    } else {
+        super::copied_counters::merge(sink, slot, &mut m.entry)?
+    };
     let copied = super::selected_copy(sink, slot);
     let controller = super::entering_player(s, slot, m.entry.controller);
     let entering = super::super::Entering {
@@ -408,9 +432,16 @@ fn settle<L: Layout>(
     {
         *amount = put(*kind, *amount)?;
     }
+    for (kind, amount) in &mut waiting {
+        *amount = put(*kind, *amount)?;
+    }
     if entry.saga_lore > L::Count::default() {
         entry.saga_lore = put(CounterKind::Lore, entry.saga_lore)?;
     }
+    let waiting = waiting
+        .into_iter()
+        .map(|(kind, amount)| (slot, kind, amount));
+    sink.copied_counters.extend(waiting);
     Ok(())
 }
 

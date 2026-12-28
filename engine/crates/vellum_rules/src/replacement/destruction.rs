@@ -49,7 +49,7 @@ pub(crate) fn destruction<L: Layout>(
             regeneration,
             by_effect,
         };
-        return umbra_armor::destroyed(s, t, sink, permanents, cause, Bitboard::EMPTY);
+        return umbra_armor::destroyed(s, t, sink, permanents, cause, &[]);
     }
     if by_effect && t.can(Capability::CounterReplacements) {
         return with_shield_counters(s, t, sink, permanents, regeneration);

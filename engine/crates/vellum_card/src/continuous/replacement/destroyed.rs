@@ -4,6 +4,7 @@
 use super::{Replaced, Replacement, Rewrite};
 use crate::ability::Ability;
 use crate::effect::{Objects, Players};
+use crate::filter::Filter;
 
 impl Replacement {
     /// "If [objects] would be destroyed, instead [the ability's body]" ([CR 614.1a]): "Effects that
@@ -23,6 +24,19 @@ impl Replacement {
     pub const fn if_destroyed(objects: Objects) -> Replacement {
         Replacement {
             replaces: Replaced::Destroyed(objects),
+            rewrite: Rewrite::Instead,
+        }
+    }
+
+    /// "If another [permanent the filter accepts] would be destroyed, instead [the ability's body]":
+    /// [`Replacement::if_destroyed`] for permanents this one is not attached to. The filter is read
+    /// for the controller of the permanent with the ability, of each permanent as it is just before
+    /// it would be destroyed, and need not say "another": the ability never saves its own permanent.
+    /// One effect replaces the destruction of every such permanent, those destroyed together with
+    /// its own permanent among them. (`Dr. McCoy, Surly Surgeon`)
+    pub const fn if_another_destroyed(objects: &'static Filter) -> Replacement {
+        Replacement {
+            replaces: Replaced::DestroyedMatching(objects),
             rewrite: Rewrite::Instead,
         }
     }
@@ -55,6 +69,16 @@ impl Replacement {
     }
 }
 
+impl Replaced {
+    /// Whether this is a permanent's destruction.
+    pub const fn is_destruction(self) -> bool {
+        matches!(
+            self,
+            Replaced::Destroyed(_) | Replaced::DestroyedMatching(_)
+        )
+    }
+}
+
 impl Ability {
     /// Whether this replaces a destruction ([`Replacement::if_destroyed`]), so that its body may
     /// name what would have been destroyed.
@@ -62,7 +86,7 @@ impl Ability {
         matches!(
             self.replacement(),
             Some(Replacement {
-                replaces: Replaced::Destroyed(_),
+                replaces: Replaced::Destroyed(_) | Replaced::DestroyedMatching(_),
                 ..
             })
         )

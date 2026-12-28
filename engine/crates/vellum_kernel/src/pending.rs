@@ -477,9 +477,13 @@ pub enum Pending<L: Layout = Small> {
     /// State-based actions would destroy a permanent for its damage, several effects would
     /// replace that (umbra armor of several Auras, or of one beside a regeneration shield), and
     /// its controller chooses which one applies (see CR 616.1), one permanent at a time. The
-    /// destructions happen together once all are answered. `chosen` holds the Aura of each
-    /// answer, or the permanent itself for its regeneration shield.
-    ReplaceDestruction { chosen: Bitboard<L::Slot> },
+    /// destructions happen together once all are answered. `chosen` holds each answer: the
+    /// permanent, and then the permanent whose effect saves it, or itself for its regeneration
+    /// shield. Both, because one effect may save several permanents
+    /// ([`vellum_card::Replaced::DestroyedMatching`]).
+    ReplaceDestruction {
+        chosen: L::Queue<(L::Slot, L::Slot), 8>,
+    },
     /// Whether to tap an eligible creature for an attacker's enlist cost (see [CR 702.154a]):
     /// each enlist ability of each declared attacker is asked in battlefield order, after
     /// exert, when at least one eligible creature can be tapped. `seen` is how many enlist

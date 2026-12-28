@@ -81,6 +81,21 @@ impl Replacement {
         Replacement::this_enters(Rewrite::EnterAsCopyWithCounters { of, kind, count })
     }
 
+    /// [`Replacement::enter_as_copy`], and "if you do, it enters with additional counters on it equal
+    /// to the same number and kinds of counters the copied permanent has on it". They are the
+    /// counters that permanent has as it is chosen, before this one enters. They are no copiable
+    /// values, and are added to those the copy enters with by itself, such as a planeswalker's
+    /// loyalty. What changes how many counters a permanent enters with applies to them. Another
+    /// copy effect applied after this one takes them away ([CR 707.9e]). (Dominion Saboteur)
+    ///
+    /// [CR 707.9e]: https://yawgatog.com/resources/magic-rules/#R7079e
+    pub const fn enter_as_copy_with_its_counters(
+        of: &'static Filter,
+        except: Option<ExceptIx>,
+    ) -> Replacement {
+        Replacement::this_enters(Rewrite::EnterAsCopyWithCopiedCounters { of, except })
+    }
+
     /// [`Replacement::enter_as_copy`] "except it enters with an additional [kind] counter on it
     /// if it's a [type]", one for each entry of `counters`: Spark Double's +1/+1 counter for a
     /// creature and loyalty counter for a planeswalker. The types are those of the permanent

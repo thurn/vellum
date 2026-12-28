@@ -467,8 +467,8 @@ with_first_capabilities! {
     UntilCastFromExile = 228,
     /// A card asks whose ability exiled a card ([`crate::Memo::ExiledBy`]).
     ReadsExilers = 229,
-    /// An Aura may replace the destruction of its host: umbra armor, or
-    /// [`vellum_card::Replaced::Destroyed`].
+    /// A permanent may replace the destruction of its host or of others: umbra armor,
+    /// [`vellum_card::Replaced::Destroyed`] or [`vellum_card::Replaced::DestroyedMatching`].
     ReplacesDestruction = 230,
     /// A spell can't target some permanents as it is cast
     /// ([`vellum_card::Governed::CantTargetWhenCasting`]).

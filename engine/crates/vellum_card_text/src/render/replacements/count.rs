@@ -40,6 +40,7 @@ impl Count {
             | Rewrite::ToZoneWithCounters(..)
             | Rewrite::ExileLinked
             | Rewrite::EntersTapped
+            | Rewrite::EntersTappedAndAttacking
             | Rewrite::EntersUntapped
             | Rewrite::PlusToken(_)
             | Rewrite::PlusTokenTo(..)
@@ -147,6 +148,7 @@ impl Count {
             | Rewrite::EnterAsCopy { .. }
             | Rewrite::EnterAsCopyWithCounter { .. }
             | Rewrite::EnterAsCopyWithCounters { .. }
+            | Rewrite::EnterAsCopyWithCopiedCounters { .. }
             | Rewrite::RevealAndPutOnBottom
             | Rewrite::RevealAndShuffleIntoLibrary
             | Rewrite::MayCreateCopiesOf(_) => Count::Plus(0),
@@ -192,6 +194,7 @@ impl Ctx {
             | Replaced::ThisDies
             | Replaced::Learn
             | Replaced::Destroyed(_)
+            | Replaced::DestroyedMatching(_)
             | Replaced::NextEnter(_)
             | Replaced::BeginTurn
             | Replaced::BeginExtraTurn(_)

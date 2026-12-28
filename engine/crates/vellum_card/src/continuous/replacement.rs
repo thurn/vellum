@@ -222,6 +222,9 @@ pub enum Rewrite {
     EntersUnder(Players),
     /// It enters tapped.
     EntersTapped,
+    /// Another permanent enters tapped and attacking what its controller chooses
+    /// ([`Replacement::enter_tapped_and_attacking`]).
+    EntersTappedAndAttacking,
     /// It enters untapped, whatever would have it enter tapped
     /// ([`Replacement::enter_untapped`]).
     EntersUntapped,
@@ -373,6 +376,12 @@ pub enum Rewrite {
         of: &'static Filter,
         kind: CounterKind,
         count: &'static Amount,
+    },
+    /// "Enter as the chosen copy with the same counters as the copied permanent"
+    /// ([`Replacement::enter_as_copy_with_its_counters`]).
+    EnterAsCopyWithCopiedCounters {
+        of: &'static Filter,
+        except: Option<ExceptIx>,
     },
     /// "As this enters, it becomes your choice of [forms]": its controller chooses one of these
     /// exceptions of the face, each a power, a toughness and keywords

@@ -350,6 +350,21 @@ pub(crate) fn attack_targets<L: Layout>(s: &State<L>) -> Result<L::Queue<Opt<L>,
     Ok(list)
 }
 
+/// What `target`, one of [`attack_targets`], is attacked as: `None` where the one defending player
+/// has left.
+pub(crate) fn target_of<L: Layout>(s: &State<L>, target: Opt<L>) -> Option<AttackTarget<L>> {
+    if let Opt::AttackPlayer(player) = target {
+        return Some(AttackTarget::Player(player));
+    }
+    let Opt::Defender(permanent) = target else {
+        unreachable!("a defender")
+    };
+    match permanent {
+        Some(permanent) => Some(battles::attacked(s, permanent)),
+        None => s.defending_players().sole().map(AttackTarget::Player),
+    }
+}
+
 /// Applies one pick of the attack declaration.
 pub(crate) fn attack<L: Layout>(
     s: &mut State<L>,

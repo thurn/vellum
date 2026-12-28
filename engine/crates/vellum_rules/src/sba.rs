@@ -48,7 +48,7 @@ use vellum_card::Regeneration;
 /// controller first too ([`replaced`]).
 #[inline]
 pub fn check<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) -> Result<bool, Full> {
-    check_with(s, t, sink, Bitboard::EMPTY)
+    check_with(s, t, sink, &[])
 }
 
 /// [`check`], with `chosen` the effects that replace destructions as their controllers chose
@@ -57,7 +57,7 @@ fn check_with<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    chosen: Bitboard<L::Slot>,
+    chosen: &[(L::Slot, L::Slot)],
 ) -> Result<bool, Full> {
     if losses::check_losses(s, t, sink)? {
         return Ok(true);
@@ -249,7 +249,7 @@ fn perform<L: Layout>(
     tokens: Bitboard<L::Slot>,
     Extra { loose, sacrifices }: Extra<L>,
     legends: bool,
-    chosen: Bitboard<L::Slot>,
+    chosen: &[(L::Slot, L::Slot)],
     exile: Option<Bitboard<L::Slot>>,
 ) -> Result<bool, Full> {
     let replaces = t.can(Capability::ReplacesDestruction);

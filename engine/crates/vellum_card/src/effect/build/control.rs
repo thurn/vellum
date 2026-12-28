@@ -153,9 +153,20 @@ pub const fn phase_out_until_this_leaves(objects: Objects) -> Effect {
     Effect::PhaseOutUntilThisLeaves(objects)
 }
 
-/// [`Effect::Regenerate`]: "regenerate [permanents]".
+/// [`Effect::Regenerate`]: "regenerate [permanents]" ([CR 701.19a]): "If the effect of a resolving
+/// spell or ability regenerates a permanent, it creates a replacement effect that protects the
+/// permanent the next time it would be destroyed this turn."
+///
+/// [CR 701.19a]: https://yawgatog.com/resources/magic-rules/#R70119a
 pub const fn regenerate(objects: Objects) -> Effect {
     Effect::Regenerate(objects)
+}
+
+/// [`Effect::RemoveAllDamage`]: "all damage already dealt to [permanents] is healed", the removal
+/// of all damage marked on them. Unlike regeneration it taps nothing and removes nothing from
+/// combat, and it leaves no shield. Damage from a source with deathtouch no longer counts either.
+pub const fn remove_all_damage(objects: Objects) -> Effect {
+    Effect::RemoveAllDamage(objects)
 }
 
 /// [`Effect::Attach`]: "attach [objects] to [host]".

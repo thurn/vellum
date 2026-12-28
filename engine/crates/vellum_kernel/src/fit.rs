@@ -480,6 +480,11 @@ impl<L: Layout> State<L> {
             | Pending::TurnStart(paused)
             | Pending::ReplacingLoss(paused)
             | Pending::Returning(paused) => Self::fits_paused::<M>(paused),
+            Pending::ReplaceDestruction { chosen } => room(
+                "replaced destructions",
+                chosen.len(),
+                <M::Queue<(M::Slot, M::Slot), 8> as Queue<_>>::CAPACITY,
+            ),
             Pending::CombatDamage { lethal, .. } => room(
                 "combat damage assignments",
                 lethal.len(),
@@ -545,7 +550,6 @@ impl<L: Layout> State<L> {
             | Pending::KeepTapped { .. }
             | Pending::LimitUntap { .. }
             | Pending::UntapOfType { .. }
-            | Pending::ReplaceDestruction { .. }
             | Pending::ChooseProtector { .. } => Ok(()),
             Pending::ColorForLife(paying) => paying.attacking().map_or(Ok(()), |cost| {
                 fits_number::<M::Mana>("attack payment mana", cost.generic.to_i64())

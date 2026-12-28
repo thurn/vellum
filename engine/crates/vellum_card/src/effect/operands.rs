@@ -235,6 +235,7 @@ impl Effect {
             }
             | Effect::Destroy { objects, .. }
             | Effect::Regenerate(objects)
+            | Effect::RemoveAllDamage(objects)
             | Effect::Tap(objects)
             | Effect::Untap(objects)
             | Effect::SkipNextUntap(objects)

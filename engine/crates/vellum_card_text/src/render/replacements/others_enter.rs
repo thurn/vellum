@@ -247,6 +247,27 @@ impl Ctx {
         format!("if {what} would be destroyed, instead {instead}")
     }
 
+    /// "If another creature you control would be destroyed, instead [the ability's body]"
+    /// ([`crate::Replacement::if_another_destroyed`]).
+    pub(super) fn instead_of_destroying_another(
+        &mut self,
+        objects: Filter,
+        ability: &Ability,
+    ) -> String {
+        let what = self
+            .noun(objects, Kind::Permanent)
+            .singular(Kind::Permanent);
+        let instead = self.body(ability.body()).join(" and ");
+        format!("if another {what} would be destroyed, instead {instead}")
+    }
+
+    /// "If a creature you control would enter, instead it enters tapped and attacking"
+    /// ([`crate::Replacement::enter_tapped_and_attacking`]).
+    pub(super) fn enters_attacking(&mut self, objects: Filter) -> String {
+        let what = (self.noun(objects, Kind::Permanent)).indefinite(Kind::Permanent);
+        format!("if {what} would enter, instead it enters tapped and attacking")
+    }
+
     /// "If you would lose the game, instead [the ability's body]"
     /// ([`crate::Replacement::IF_YOU_WOULD_LOSE`]).
     pub(super) fn instead_of_losing(&mut self, ability: &Ability) -> Vec<String> {

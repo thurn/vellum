@@ -274,6 +274,7 @@ impl Effect {
             | Effect::CounterInto { .. }
             | Effect::Destroy { .. }
             | Effect::Regenerate(_)
+            | Effect::RemoveAllDamage(_)
             | Effect::Tap(_)
             | Effect::Untap(_)
             | Effect::SkipNextUntap(_)
@@ -491,6 +492,7 @@ impl Effect {
             | Effect::CopySpell { .. }
             | Effect::Destroy { .. }
             | Effect::Regenerate(_)
+            | Effect::RemoveAllDamage(_)
             | Effect::Tap(_)
             | Effect::Untap(_)
             | Effect::SkipNextUntap(_)
