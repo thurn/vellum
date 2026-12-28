@@ -788,8 +788,8 @@ def test_replays_the_complete_product_of_one_tap_after_a_land_type_change() -> N
         "{T}: Add {C}{B}.\nEach land is a Swamp in addition to its other land types.",
         [tap, changer],
     )
-    made = [
-        {"source": "Everglades", "color": color, "amount": 1, "restricted": False}
+    made: list[Json] = [
+        dict[str, object](source="Everglades", color=color, amount=1, restricted=False)
         for color in ("Black", "Colorless")
     ]
     assert Payments(cards).as_made_taps("playerA", "X", ["Everglades"], made) == [

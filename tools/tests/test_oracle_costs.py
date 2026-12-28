@@ -657,7 +657,7 @@ def test_replays_gained_swamp_mana_without_removing_storage_counters() -> None:
         "{T}, Remove any number of storage counters from this land: Add {B} for each storage counter removed this way.\n"
         "Each land is a Swamp in addition to its other land types.",
         tap,
-        {"kind": "Static", "changes_land_types": True},
+        dict[str, object](kind="Static", changes_land_types=True),
     )
     made: list[Json] = [
         {
@@ -682,7 +682,7 @@ def test_a_land_with_every_basic_type_replays_the_color_it_made() -> None:
         "Arctic Flats",
         "{T}: Add {G} or {W}.\nLands you control are every basic land type in addition to their other types.",
         tap,
-        {"kind": "Static", "changes_land_types": True},
+        dict[str, object](kind="Static", changes_land_types=True),
     )
     made: list[Json] = [
         {"source": "Arctic Flats", "color": "Green", "amount": 1, "restricted": False}
