@@ -16,10 +16,7 @@ pub static CARD: CardDef = Printed::ScientistSupremeOfAIM
         .during_your_turn()
         .target(&TargetSpec::one(
             TargetKind::Ability,
-            Filter::All(&[
-                Filter::Whose(&Players::You),
-                Filter::Types(Types::ARTIFACT),
-            ]),
+            Filter::All(&[Filter::Whose(&Players::You), Filter::Types(Types::ARTIFACT)]),
         ))
         .effect(&copy_spell(target()))])
     .wordings(&[Wording::of(0).joined(&[Join::Stop])])
