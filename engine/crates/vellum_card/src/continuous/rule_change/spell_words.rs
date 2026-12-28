@@ -46,6 +46,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::RepresentedByCard
         | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::HasDealtDamage
+        | Filter::HasDealtCombatDamage
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)
         | Filter::ControlledByDealtCombatDamageBy { .. }
@@ -97,6 +98,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::Goaded
         | Filter::Renowned
         | Filter::Suspected
+        | Filter::Prepared
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::HasFreerunning

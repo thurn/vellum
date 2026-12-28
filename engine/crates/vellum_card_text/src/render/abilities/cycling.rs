@@ -74,6 +74,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::RepresentedByCard
         | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::HasDealtDamage
+        | Filter::HasDealtCombatDamage
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)
         | Filter::ControlledByDealtCombatDamageBy { .. }
@@ -126,6 +127,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::Goaded
         | Filter::Renowned
         | Filter::Suspected
+        | Filter::Prepared
         | Filter::Greatest(..)
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)

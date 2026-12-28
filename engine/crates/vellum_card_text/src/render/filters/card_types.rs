@@ -42,6 +42,7 @@ pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
         | Filter::RepresentedByCard
         | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::HasDealtDamage
+        | Filter::HasDealtCombatDamage
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)
         | Filter::ControlledByDealtCombatDamageBy { .. }
@@ -87,6 +88,7 @@ pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
         | Filter::Goaded
         | Filter::Renowned
         | Filter::Suspected
+        | Filter::Prepared
         | Filter::Greatest(..)
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
@@ -216,6 +218,7 @@ pub(in crate::render) fn is_bare_subject(filter: Filter) -> bool {
         | Filter::RepresentedByCard
         | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::HasDealtDamage
+        | Filter::HasDealtCombatDamage
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)
         | Filter::ControlledByDealtCombatDamageBy { .. }
@@ -272,6 +275,7 @@ pub(in crate::render) fn is_bare_subject(filter: Filter) -> bool {
         | Filter::Goaded
         | Filter::Renowned
         | Filter::Suspected
+        | Filter::Prepared
         | Filter::Greatest(..)
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)

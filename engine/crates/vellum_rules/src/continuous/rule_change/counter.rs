@@ -215,6 +215,7 @@ fn matches_spell<L: Layout>(
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::HasDealtDamage
+        | Filter::HasDealtCombatDamage
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)
         | Filter::ControlledByDealtCombatDamageBy { .. }
@@ -259,6 +260,7 @@ fn matches_spell<L: Layout>(
         | Filter::Goaded
         | Filter::Renowned
         | Filter::Suspected
+        | Filter::Prepared
         | Filter::Greatest(..)
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)

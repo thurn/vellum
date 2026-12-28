@@ -184,6 +184,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::RepresentedByCard
         | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::HasDealtDamage
+        | Filter::HasDealtCombatDamage
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)
         | Filter::ControlledByDealtCombatDamageBy { .. }
@@ -232,6 +233,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::Goaded
         | Filter::Renowned
         | Filter::Suspected
+        | Filter::Prepared
         | Filter::Greatest(..)
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)

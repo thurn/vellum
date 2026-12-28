@@ -64,6 +64,11 @@ pub(crate) fn can_stack<L: Layout>(t: &GameTable, what: &Copiable<L>) -> bool {
     if what.shape(t) == vellum_card::definition::Shape::Room {
         return false;
     }
+    // Each prepared token has a copy of its own prepare spell in exile (see CR 723.3c), and casting
+    // one copy unprepares one token.
+    if what.shape(t) == vellum_card::definition::Shape::Prepared {
+        return false;
+    }
     let notes = t.can(Capability::NotesForSource);
     let blocks_stack = |a: &vellum_card::Ability| {
         a.layer()

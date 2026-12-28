@@ -435,6 +435,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::RepresentedByCard
             | Filter::SpellCastOrdinalThisTurn(_)
             | Filter::HasDealtDamage
+            | Filter::HasDealtCombatDamage
             | Filter::DealtDamageAsSourceThisTurn
             | Filter::DealtDamageByMatchingThisTurn(_)
             | Filter::ControlledByDealtCombatDamageBy { .. }
@@ -468,6 +469,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::Goaded
             | Filter::Renowned
             | Filter::Suspected
+            | Filter::Prepared
             | Filter::Greatest(..)
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)

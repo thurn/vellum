@@ -201,6 +201,7 @@ impl Ctx {
             Filter::DealtDamageThisTurn => "was dealt damage this turn",
             Filter::DealtNoncombatDamageThisTurn => "was dealt noncombat damage this turn",
             Filter::HasDealtDamage => "has dealt damage",
+            Filter::HasDealtCombatDamage => "has dealt combat damage",
             Filter::DealtDamageAsSourceThisTurn => "dealt damage this turn",
             Filter::ActivatedThisTurn => "was activated this turn",
             _ => return None,
@@ -567,6 +568,9 @@ impl Ctx {
         }
         if filter == Filter::HasDealtDamage {
             return format!("{what} hasn't dealt damage yet");
+        }
+        if filter == Filter::HasDealtCombatDamage {
+            return format!("{what} hasn't dealt combat damage yet");
         }
         if filter == Filter::DealtDamageAsSourceThisTurn {
             return format!("{what} didn't deal damage this turn");

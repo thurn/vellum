@@ -500,6 +500,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::RepresentedByCard
         | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::HasDealtDamage
+        | Filter::HasDealtCombatDamage
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
@@ -536,6 +537,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::Goaded
         | Filter::Renowned
         | Filter::Suspected
+        | Filter::Prepared
         | Filter::Greatest(..)
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)

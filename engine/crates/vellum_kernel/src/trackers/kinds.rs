@@ -583,6 +583,12 @@ vellum_card::bit_kinds! {
         /// [`crate::State::begin_turn`] notes it. `vellum_card`'s
         /// `Condition::HadNoCardsInHandAtTurnStart` reads it.
         BeganEmptyHanded,
+        /// The player scried this turn (see [CR 701.22a]): "To “scry N” means to look at the top N
+        /// cards of your library, then put any number of them on the bottom of your library in any
+        /// order and the rest on top of your library in any order."
+        ///
+        /// [CR 701.22a]: https://yawgatog.com/resources/magic-rules/#R70122a
+        Scried,
     }
     /// The flag's bit in a player's mask.
     pub(crate) const fn bit(self) -> u16;
@@ -604,6 +610,7 @@ impl TurnFlag {
             TurnFlag::PlayedFromExile => Capability::PlayedFromExile,
             TurnFlag::Surveiled => Capability::Surveiled,
             TurnFlag::BeganEmptyHanded => Capability::BeganEmptyHanded,
+            TurnFlag::Scried => Capability::Scried,
         }
     }
 }

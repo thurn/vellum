@@ -737,6 +737,21 @@ pub const fn a_player_cast_at_least_last_turn(n: u8) -> Condition {
     )
 }
 
+/// "If you've scried or surveilled this turn" (Desperate Futurescribe): either is enough, and doing
+/// both changes nothing.
+pub const fn you_scried_or_surveilled() -> Condition {
+    const SCRIED: Condition = happened(Tally::Scried);
+    const SURVEILLED: Condition = happened(Tally::Surveiled);
+    const fn happened(tally: Tally) -> Condition {
+        Condition::Compare(
+            Amount::Tally(Players::You, tally, Span::ThisTurn),
+            Comparison::AtLeast,
+            Amount::Fixed(1),
+        )
+    }
+    Condition::Any(&[SCRIED, SURVEILLED])
+}
+
 /// "If you descended this turn" ([CR 700.11]): a permanent card was put into your graveyard
 /// from anywhere this turn. Enterprising Scallywag and Stalactite Stalker ask it.
 ///

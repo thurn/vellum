@@ -28,6 +28,20 @@ impl<L: Layout> State<L> {
             .any(|row| row.slot == slot && matches!(row.memo, Memo::Prepared(_)))
     }
 
+    /// Whether the object is a prepare spell on the stack: one that was cast as the copy a prepared
+    /// permanent created, or a copy of such a spell (see [CR 723.3d]): "If a prepare spell is
+    /// copied, the copy is also a prepare spell." Both have the prepare spell's characteristics,
+    /// which no card can be cast with (see CR 723.3), so nothing else needs to remember it.
+    ///
+    /// [CR 723.3d]: https://yawgatog.com/resources/magic-rules/#R7233d
+    pub fn is_prepare_spell(&self, t: &GameTable, slot: L::Slot) -> bool {
+        let object = self.object(slot);
+        let values = crate::Copiable::of_object(object);
+        object.zone() == Zone::Stack
+            && values.face_up() == FaceIx::BACK
+            && values.shape(t) == Shape::Prepared
+    }
+
     /// The prepared permanent whose designation created `copy`, if any.
     pub fn prepare_source(&self, copy: L::Slot) -> Option<L::Slot> {
         self.memos

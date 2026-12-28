@@ -252,6 +252,7 @@ impl<L: Layout> State<L> {
                 | Memo::Sector(_)
                 | Memo::Monstrous
                 | Memo::AttackedBattle
+                | Memo::DealtCombatDamage
                 | Memo::Marks(_)
                 | Memo::CombatBand(_)
                 | Memo::Prepared(_)

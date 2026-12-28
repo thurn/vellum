@@ -828,4 +828,10 @@ with_first_capabilities! {
     /// ([`Condition::BegunExtraTurnThisGame`]), so each extra turn that begins is noted for the player
     /// who takes it ([`crate::turn::begun`]).
     BegunExtraTurn = 339,
+    /// A card asks whether a player scried this turn ([`crate::trackers::TurnFlag::Scried`]).
+    Scried = 340,
+    /// A card asks whether a permanent has dealt combat damage
+    /// ([`vellum_card::Filter::HasDealtCombatDamage`]), so its source remembers it
+    /// ([`crate::Memo::DealtCombatDamage`]).
+    ReadsDealtCombatDamage = 341,
 }

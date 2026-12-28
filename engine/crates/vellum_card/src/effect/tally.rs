@@ -131,6 +131,12 @@ pub enum Tally {
     ///
     /// [CR 701.25a]: https://yawgatog.com/resources/magic-rules/#R70125a
     Surveiled,
+    /// Whether the player scried this turn ([CR 701.22a]): kept as yes or no. Beside
+    /// [`Tally::Surveiled`] it is Desperate Futurescribe's "if you've scried or surveilled this
+    /// turn" ([`crate::phrases::you_scried_or_surveilled`]). A scry 0 is no scry (see CR 701.22b).
+    ///
+    /// [CR 701.22a]: https://yawgatog.com/resources/magic-rules/#R70122a
+    Scried,
     /// The cards that left the player's graveyard, for whatever zone: Essence Anchor's "if a card
     /// left your graveyard this turn". A token is no card ([CR 111.6]): "A token isn't a card".
     ///
@@ -439,6 +445,7 @@ impl Tally {
                 | Tally::PlayedFromElsewhere
                 | Tally::PlayedFromExile
                 | Tally::Surveiled
+                | Tally::Scried
         )
     }
 

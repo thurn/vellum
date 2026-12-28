@@ -150,12 +150,9 @@ pub(super) fn passes<L: Layout>(
             .at
             .and_then(|at| s.chosen_of(s.battlefield()[at], kind))
             .is_some_and(|value| value.is_of(t, d.types, d.colors, d.subtypes)),
-        Filter::HasDealtDamage => {
-            (s.marks(s.battlefield()[i])).contains(vellum_kernel::memos::ObjectMarks::DEALT_DAMAGE)
-        }
-        // See CR 700.9: "A permanent is modified if it has one or more counters on it (see rule
-        // 122), if it is equipped (see rule 301.5), or if it is enchanted by an Aura that is
-        // controlled by that permanent's controller (see rule 303.4)."
+        Filter::HasDealtDamage => s.has_dealt_damage(s.battlefield()[i]),
+        Filter::HasDealtCombatDamage => s.has_dealt_combat_damage(s.battlefield()[i]),
+        // Counters, an Equipment, or an Aura its own controller controls (see CR 700.9).
         Filter::Modified => {
             s.counters(s.battlefield()[i]).any()
                 || attached(s, t, i, Subtype::Equipment, None)
@@ -228,6 +225,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::Goaded
         | Filter::Renowned
         | Filter::Suspected
+        | Filter::Prepared
         | Filter::Greatest(..)
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
@@ -415,6 +413,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::RepresentedByCard
         | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::HasDealtDamage
+        | Filter::HasDealtCombatDamage
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)
         | Filter::ControlledByDealtCombatDamageBy { .. }
@@ -447,6 +446,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::Goaded
         | Filter::Renowned
         | Filter::Suspected
+        | Filter::Prepared
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
         | Filter::LeastOfController(..)

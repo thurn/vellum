@@ -20,6 +20,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Solved
             | Memo::Monstrous
             | Memo::AttackedBattle
+            | Memo::DealtCombatDamage
             | Memo::Attacks(..)
             | Memo::PairedWith(_)
             | Memo::PairedUnder(_)

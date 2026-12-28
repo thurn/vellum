@@ -141,6 +141,32 @@ pub const fn represented_by_card() -> Filter {
     Filter::RepresentedByCard
 }
 
+/// [`Filter::HasDealtCombatDamage`]: under [`Filter::Not`], "as long as they haven't dealt combat
+/// damage yet". Only the damage of the combat damage step is combat damage ([CR 120.2a]): "Each
+/// attacking and blocking creature deals combat damage equal to its power during the combat damage
+/// step." Damage to a player and to a permanent both count, and damage that was prevented was not
+/// dealt (see CR 615.6). A permanent that left and returned is a new object that has dealt none
+/// (see CR 400.7). Ruric Thar, Magecrusher.
+///
+/// [CR 120.2a]: https://yawgatog.com/resources/magic-rules/#R1202a
+pub const fn has_dealt_combat_damage() -> Filter {
+    Filter::HasDealtCombatDamage
+}
+
+/// [`Filter::Prepared`]. Of a permanent, whether it has the designation ([CR 723.3a]): "Prepared is
+/// a designation that acts as a marker which rules and effects can identify." Under
+/// [`Filter::Not`] it is Woodwork Prodigy's "if this creature isn't prepared". Of a spell, whether
+/// it is a prepare spell, as Codie, Ravenous Codex's "whenever you cast a prepared spell" asks. A
+/// copy of one is one too ([CR 723.3d]): "If a prepare spell is copied, the copy is also a prepare
+/// spell." A creature spell cast from the same card is not one, and neither is an object in any
+/// other zone. The layers don't read it, so a static ability can't have it.
+///
+/// [CR 723.3a]: https://yawgatog.com/resources/magic-rules/#R7233a
+/// [CR 723.3d]: https://yawgatog.com/resources/magic-rules/#R7233d
+pub const fn prepared() -> Filter {
+    Filter::Prepared
+}
+
 /// [`Filter::ColorCount`] of 2: "that's exactly two colors", as Niv-Mizzet, Supreme says.
 pub const fn two_colors() -> Filter {
     Filter::ColorCount(2)

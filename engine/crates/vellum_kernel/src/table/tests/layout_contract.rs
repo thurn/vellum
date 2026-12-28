@@ -299,6 +299,7 @@ fn numbers() {
         (Memo::ExiledThisTurnBy(Seat::P0), 120),
         (Memo::NotedMana(1), 121),
         (Memo::Sector(vellum_card::Sector::Alpha), 122),
+        (Memo::DealtCombatDamage, 123),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");
@@ -497,6 +498,7 @@ fn turn_trackers() {
         (TurnFlag::PlayedFromExile, 8, Capability::PlayedFromExile),
         (TurnFlag::Surveiled, 9, Capability::Surveiled),
         (TurnFlag::BeganEmptyHanded, 10, Capability::BeganEmptyHanded),
+        (TurnFlag::Scried, 11, Capability::Scried),
     ];
     for (flag, bit, capability) in flags {
         assert_eq!(flag as u16, bit, "{flag:?}");

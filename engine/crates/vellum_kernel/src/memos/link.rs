@@ -63,8 +63,7 @@ impl<L: Layout> Link<L> {
         self == Link::to(object)
     }
 
-    /// Whether a link to an object with this incarnation, in the same slot, would read as
-    /// this one.
+    /// Whether a link to an object of this incarnation in the same slot would equal this one.
     #[inline]
     pub(super) fn shares_generation(self, incarnation: u16) -> bool {
         self.generation == generation(incarnation)
@@ -229,6 +228,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Sector(_)
             | Memo::Monstrous
             | Memo::AttackedBattle
+            | Memo::DealtCombatDamage
             | Memo::Marks(_)
             | Memo::Modes(_)
             | Memo::ColorsSpent(_)

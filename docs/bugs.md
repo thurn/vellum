@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- In a game that had moved to the `Large` layout, two token copies of a creature
+  with a prepare spell, created together, shared one slot. When an effect
+  prepared them, only one copy of the prepare spell appeared in exile, and
+  casting it unprepared both tokens. `can_stack` in `vellum_rules` now gives
+  each token of a preparation card a slot of its own, as it does for Rooms.
+  Guard: the test `each_of_two_identical_tokens_gets_a_prepare_spell`.
+
 - With "Frog" changed to "Elf" by `Artificial Evolution`, `Quina, Qu Gourmet`
   still added a Frog token, `Dreadhorde Invasion` still amassed a Zombie Army
   after "Zombie" was changed, and `Mirrorhall Mimic` still entered as a Spirit
@@ -46,6 +53,7 @@ was not found and fixed in the same session. Newest first.
   dropped. Activations from one object are now offered as their targets. Guard:
   the scenarios of `Words of War` with two activations. No type makes two
   choices that look alike an error.
+
 - A delayed ability that remembered only the creature sacrificed to pay a cost
   lost track of its card. The delay looked for the original permanent, even
   though the sacrifice had already moved it. It now finds the new object with
@@ -60,6 +68,7 @@ was not found and fixed in the same session. Newest first.
   it (`layers/apply/hone.rs`). Guard: the scenarios in
   `vellum_cards/src/library/hone_counters.rs`. No type says that a kind of
   counter whose meaning is in the rules has code that carries it out.
+
 - While `Professor Hojo` was being written, a discount for what an ability
   targets, such as `Bladegraft Aspirant`'s, was counted before the targets are
   chosen only for an ability with one instance of "target". A modal ability, or

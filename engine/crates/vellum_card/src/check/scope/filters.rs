@@ -307,6 +307,7 @@ impl Scope<'_> {
             | Filter::RepresentedByCard
             | Filter::SpellCastOrdinalThisTurn(_)
             | Filter::HasDealtDamage
+            | Filter::HasDealtCombatDamage
             | Filter::DealtDamageAsSourceThisTurn
             | Filter::DealtCombatDamageToYouThisTurn
             | Filter::DealtDamageToYouThisTurn
@@ -349,6 +350,7 @@ impl Scope<'_> {
             | Filter::Goaded
             | Filter::Renowned
             | Filter::Suspected
+            | Filter::Prepared
             | Filter::Greatest(..)
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)

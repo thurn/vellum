@@ -29,6 +29,18 @@ pub(super) fn mark<L: Layout>(s: &mut State<L>, source: ObjectRef<L>) -> Result<
     Ok(())
 }
 
+/// Has the permanent `source` remember that it dealt combat damage
+/// ([`vellum_card::Filter::HasDealtCombatDamage`]), if it is still the permanent that deals it, as
+/// [`mark`] does of any damage. Out of line: only a game with a card that asks comes here.
+#[cold]
+#[inline(never)]
+pub(super) fn note_combat<L: Layout>(s: &mut State<L>, source: ObjectRef<L>) -> Result<(), Full> {
+    if s.is_current(source) && s.object(source.slot).on_battlefield() {
+        s.note_combat_damage_dealt(source.slot)?;
+    }
+    Ok(())
+}
+
 /// Records that `source` dealt damage this turn while `player` controlled it, and counts it for
 /// them the first time ([`vellum_card::Tally::DamageSources`]). The source may be a spell, or a
 /// permanent that has left by the time its ability deals the damage ([CR 120.1]): "An object that

@@ -359,6 +359,9 @@ fn apply<L: Layout, const GAIN: bool>(
     if game.table.can(Capability::DealtDamageMark) {
         dealer::mark(game.state, source)?;
     }
+    if combat && game.table.can(Capability::ReadsDealtCombatDamage) {
+        dealer::note_combat(game.state, source)?;
+    }
     if let Some(player) = source_of {
         dealer::record(game, source, player)?;
     }

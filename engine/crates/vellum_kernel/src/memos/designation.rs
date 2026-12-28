@@ -159,6 +159,33 @@ impl<L: Layout> State<L> {
         self.memos.has(Kinds::SOLVED, slot, Memo::AttackedBattle)
     }
 
+    /// Notes that the permanent in `slot` dealt combat damage ([`Memo::DealtCombatDamage`]), if it
+    /// has dealt none before. The layer results are then stale.
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    pub fn note_combat_damage_dealt(&mut self, slot: L::Slot) -> Result<(), Full> {
+        if self.has_dealt_combat_damage(slot) {
+            return Ok(());
+        }
+        self.remember(slot, Memo::DealtCombatDamage)
+    }
+
+    /// Whether the permanent in `slot` has dealt combat damage since it became the object it is
+    /// ([`State::note_combat_damage_dealt`]). An object off the battlefield never has.
+    #[inline]
+    pub fn has_dealt_combat_damage(&self, slot: L::Slot) -> bool {
+        (self.memos).has(Kinds::SOLVED, slot, Memo::DealtCombatDamage)
+    }
+
+    /// Whether the permanent in `slot` has dealt damage of any kind since it became the object it
+    /// is ([`super::ObjectMarks::DEALT_DAMAGE`]).
+    #[inline]
+    pub fn has_dealt_damage(&self, slot: L::Slot) -> bool {
+        (self.marks(slot)).contains(super::ObjectMarks::DEALT_DAMAGE)
+    }
+
     /// Forgets which creatures attacked a battle this turn, as the next turn begins.
     #[cold]
     #[inline(never)]

@@ -99,6 +99,8 @@ pub enum Filter {
     ///
     /// [CR 120.1]: https://yawgatog.com/resources/magic-rules/#R1201
     HasDealtDamage,
+    /// [`Filter::HasDealtDamage`] of combat damage alone ([`has_dealt_combat_damage`]).
+    HasDealtCombatDamage,
     /// Dealt damage this turn, combat damage or any other, to anything ([CR 120.1]): "An object
     /// that deals damage is the source of that damage." Treacherous Greed's "sacrifice a creature
     /// that dealt damage this turn". Damage that was prevented was not dealt (see CR 615.6). One
@@ -210,12 +212,8 @@ pub enum Filter {
     SharesColorWithLibraryTop,
     /// Shares a land type with some permanent the inner filter accepts, read for the same "you":
     /// Hiveheart Shaman's "a basic land card that doesn't share a land type with a land you
-    /// control", under [`Filter::Not`]. Every subtype correlated with lands counts, not the basic
-    /// ones alone ([CR 205.3i]): "Lands have their own unique set of subtypes; these subtypes are
-    /// called land types." A land with none, such as Wastes, shares one with nothing. The layers
-    /// don't read it, so a static ability can't have it.
-    ///
-    /// [CR 205.3i]: https://yawgatog.com/resources/magic-rules/#R2053i
+    /// control", under [`Filter::Not`]. Every subtype of a land counts, not the basic ones alone
+    /// (see CR 205.3i). The layers don't read it, so a static ability can't have it.
     SharesLandTypeWith(&'static Filter),
     /// A spell on the stack that was cast from this zone, whoever's it is: "target spell cast from
     /// a graveyard". A hand holds only its owner's cards (see CR 400.3), so of [`Zone::Hand`] it is
@@ -835,6 +833,8 @@ pub enum Filter {
     EnteredSinceYourLastTurnEnded,
     /// Is suspended: a card in exile that has suspend and a time counter on it (see CR 702.62b).
     Suspended,
+    /// Is a prepared permanent, or a prepare spell on the stack ([`prepared`]).
+    Prepared,
     Goaded, // By anyone (see CR 701.15b).
 }
 

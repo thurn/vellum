@@ -113,6 +113,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::PutPlusOneCounterOnThisTurn
         | Filter::PutCounterOnThisTurn
         | Filter::HasDealtDamage
+        | Filter::HasDealtCombatDamage
         | Filter::WithCounter(_)
         | Filter::CountersAtLeast(..)
         | Filter::Commander
@@ -153,6 +154,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::Goaded
         | Filter::Renowned
         | Filter::Suspected
+        | Filter::Prepared
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
