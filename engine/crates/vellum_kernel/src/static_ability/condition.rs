@@ -282,7 +282,12 @@ pub(super) fn inputs_read(condition: &Condition) -> Inputs {
             Inputs::UNSPENT_MANA,
         ),
         (
-            compared(|n| matches!(n, Counted::Hand | Counted::FewestOpposingHand)),
+            compared(|n| {
+                matches!(
+                    n,
+                    Counted::Hand | Counted::FewestOpposingHand | Counted::MostOpposingHand
+                )
+            }),
             Inputs::HAND,
         ),
         (
@@ -501,6 +506,10 @@ fn read_amount<L: Layout>(
             .map(|p| i64::from(s.hand_size(p)))
             .min()
             .unwrap_or(i64::MAX),
+        Some(Counted::MostOpposingHand) => (s.opponents_of(results.you()).in_seat_order())
+            .map(|p| i64::from(s.hand_size(p)))
+            .max()
+            .unwrap_or(0),
         // A library both players share is each player's.
         Some(Counted::Library) => wide(s.library(results.you()).len()),
         Some(Counted::SmallestLibrary) => wide(counted::smallest_library(s)),

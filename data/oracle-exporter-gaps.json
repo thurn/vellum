@@ -13060,5 +13060,29 @@
     "card": "Sun Droplet",
     "scenario": "generated 35: reach P0's upkeep before drawing on the battlefield",
     "gap": "Forge puts no question to the player when Sun Droplet has no charge counter to remove, so the harness has no matching stack step to resolve."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Barrel Down Sokenzan",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage's SweepEffect asks for the lands to return through chooseTarget with a no-target Target, and the script queues no answer, so XMage stops with a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Charge Across the Araba",
+    "scenario": "generated 3: cast from hand with filter partners",
+    "gap": "XMage's SweepEffect asks for the lands to return through chooseTarget with a no-target Target, and the script queues no answer, so XMage stops with a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Plow Through Reito",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage's SweepEffect asks for the lands to return through chooseTarget with a no-target Target, and the script queues no answer, so XMage stops with a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sink into Takenuma",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage's SweepEffect asks for the lands to return through chooseTarget with a no-target Target, and the script queues no answer, so XMage stops with a missing target."
   }
 ]
