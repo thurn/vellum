@@ -21,6 +21,8 @@ pub static CARD: CardDef = Printed::FlashOfInsight
     ))])
     .casting(&[CastingOption::Flashback {
         cost: mana("{1}{U}"),
-        parts: &[CostPart::exile_x_from_graveyard(Filter::Colors(Colors::BLUE))],
+        parts: &[CostPart::exile_x_from_graveyard(Filter::Colors(
+            Colors::BLUE,
+        ))],
     }])
     .card();
