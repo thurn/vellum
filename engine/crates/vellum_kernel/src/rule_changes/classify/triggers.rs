@@ -5,9 +5,11 @@
 
 use vellum_card::{Governed, TriggerSources};
 
-use super::super::{RuleKind, Unchecked, of_a_permanent, of_a_permanent_or_the_chosen_type};
+use super::super::{
+    RuleKind, Unchecked, of_a_cause, of_a_permanent, of_a_permanent_or_the_chosen_type,
+};
 
-/// The kind of `what`, whose filters are of permanents, read for the controller of the one that
+/// The kind of `what`, whose filters are of permanents or of the spell cast or copied, read for the controller of the one that
 /// says it.
 pub(super) fn kind(what: Governed) -> Result<RuleKind, Unchecked> {
     let (read, kind) = if let Governed::TriggersAgain { sources, cause, .. } = what {
@@ -18,8 +20,7 @@ pub(super) fn kind(what: Governed) -> Result<RuleKind, Unchecked> {
         } else {
             (sources.filter()).is_none_or(|&filter| of_a_permanent(filter))
         };
-        let cause_read = (cause.filter()).is_none_or(|&filter| of_a_permanent(filter));
-        (sources_read && cause_read, RuleKind::TriggersAgain)
+        (sources_read && of_a_cause(cause), RuleKind::TriggersAgain)
     } else if let Governed::EnteringCausesNoTriggers(filter) = what {
         // "Artifacts and creatures entering don't cause abilities to trigger.": of a permanent
         // that entered.

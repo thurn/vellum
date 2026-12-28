@@ -14399,5 +14399,11 @@
     "card": "Wakka, Devoted Guardian",
     "scenario": "Blitzball Captain counts a counter Wakka entered with",
     "gap": "XMage stops before it has played the script and fails the test with \"Player PlayerA must have 0 actions but found 73\". Its log names no exception, and the cause has not been traced. Forge plays the scenario and agrees with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Veyran, Voice of Duality",
+    "scenario": "copying an exiled card triggers nothing, and casting that copy does",
+    "gap": "XMage's Isochron Scepter asks whether to create the copy and then whether to cast it, and the script answers only the offer to cast, so XMage never casts the copy and the answers after it stay unused."
   }
 ]

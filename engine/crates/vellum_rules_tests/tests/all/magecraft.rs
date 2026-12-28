@@ -2,6 +2,9 @@
 //! spell its controller casts and on each copy of a spell put on the stack under their control
 //! (CR 707.10), and on nothing the opponent casts or copies.
 //!
+//! `TriggerCause::CastOrCopySpell` has an ability that such a cast or copy caused trigger an
+//! additional time (CR 603.2d).
+//!
 //! The apprentice gains its controller 10 life each time it triggers, so a life total counts
 //! the triggers.
 
@@ -11,13 +14,19 @@ use vellum_card::{
     Ability, Amount, CardDef, Effect, Face, Filter, Objects, Players, SpecIx, TargetKind,
     TargetSpec, Trigger, Types,
 };
+use vellum_card::{
+    Condition, Cost, Governed, RuleChange, TriggerCause, TriggerSources, When, ZoneSet,
+};
 
 use super::LAND;
 use super::cast::{Game, cast};
 use crate::facade::ids::Seat;
+use crate::facade::replacement::event::Sink;
 use crate::facade::state::Zone;
+use crate::facade::zone::Place;
 use crate::facade::{
-    CardTable, Choice, DecisionKind, Decklist, Large, Profile, Replay, Scratch, Step, apply, next,
+    CardTable, Choice, DecisionKind, Decklist, Large, Opt, Profile, Replay, Scratch, Step, apply,
+    next,
 };
 
 const fn card(name: &'static str, face: &'static Face) -> CardDef {
@@ -125,6 +134,75 @@ static BEAR: CardDef = card(
         .power_toughness(2, 2),
 );
 
+/// "If you casting or copying an instant or sorcery spell causes a triggered ability of a
+/// permanent you control to trigger, that ability triggers an additional time."
+static VOICE: CardDef = card(
+    "Test Voice",
+    &Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::rule_change(&RuleChange {
+            players: Players::You,
+            what: Governed::TriggersAgain {
+                sources: TriggerSources::Permanents(Filter::Any),
+                cause: TriggerCause::CastOrCopySpell(&const { instant_or_sorcery() }),
+                spells: false,
+                another: false,
+            },
+            when: When::AsUsual,
+        })]),
+);
+
+/// "Whenever a player casts a spell, you gain 10 life."
+static WATCHER: CardDef = card(
+    "Test Watcher",
+    &Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::triggered(
+            &const { Trigger::casts(Players::EachPlayer, Filter::Any) },
+        )
+        .effect(&gain_life(you(), 10))]),
+);
+
+/// "Whenever you play a card, you gain 10 life."
+static ACTOR: CardDef = card(
+    "Test Actor",
+    &Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::triggered(
+            &const { Trigger::plays_from(Players::You, ZoneSet::ALL) },
+        )
+        .effect(&gain_life(you(), 10))]),
+);
+
+/// "Whenever a spell or ability is put onto the stack, if it has a single target, you gain 10
+/// life."
+static LISTENER: CardDef = card(
+    "Test Listener",
+    &Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::triggered(&Trigger::PUT_ONTO_STACK)
+            .only_if(&Condition::HasSingleTarget(Objects::TriggeredOn))
+            .effect(&gain_life(you(), 10))]),
+);
+
+/// "{T}: Tap target creature."
+static TAPPER: CardDef = card(
+    "Test Tapper",
+    &Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::ARTIFACT)
+        .abilities(&[Ability::activated(Cost::TAP)
+            .target(&TargetSpec::one(
+                TargetKind::Permanent,
+                Filter::Types(Types::CREATURE),
+            ))
+            .effect(&Effect::Tap(Objects::Target(SpecIx::new(0))))]),
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &APPRENTICE,
@@ -134,10 +212,15 @@ static CARDS: CardTable = CardTable::new(&[
     &TRIPLE,
     &BILLION,
     &BEAR,
+    &VOICE,
+    &WATCHER,
+    &ACTOR,
+    &LISTENER,
+    &TAPPER,
 ]);
 
 const DECK: &Decklist = &[
-    (30, "Test Land"),
+    (24, "Test Land"),
     (2, "Test Apprentice"),
     (4, "Test Magecraft Soothe"),
     (2, "Test Magecraft Copy"),
@@ -145,6 +228,11 @@ const DECK: &Decklist = &[
     (1, "Test Magecraft Triple"),
     (1, "Test Magecraft Billion"),
     (2, "Test Magecraft Bear"),
+    (2, "Test Voice"),
+    (1, "Test Watcher"),
+    (1, "Test Actor"),
+    (1, "Test Listener"),
+    (1, "Test Tapper"),
 ];
 
 fn game() -> Game {
@@ -302,5 +390,167 @@ fn a_billion_copies_in_one_entry_trigger_it_as_one_batch_of_a_billion() {
         vellum_kernel::Number::to_i64(large.player(me).life()),
         40 + 1 + COPIES + COPIES * 10,
         "the spell, each copy, and a trigger for each copy"
+    );
+}
+
+/// A game in which the starting player controls permanents called `names`.
+fn controlling(names: &[&str]) -> Game {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let me = g.me;
+    for name in names {
+        g.give(me, name, Zone::Battlefield);
+    }
+    g
+}
+
+/// CR 603.2d: "determine how many times it should trigger, then that ability triggers that many
+/// times." Each permanent that says so adds one, for the cast and for each copy alike.
+#[test]
+fn a_cast_and_a_copy_each_trigger_it_once_more_for_each_voice() {
+    for voices in 0..3 {
+        let mut g = game();
+        let me = g.me;
+        for _ in 0..voices {
+            g.give(me, VOICE.name, Zone::Battlefield);
+        }
+        cast_one(&mut g, me, SOOTHE.name);
+        // The triggers of the cast resolve, with the spell still on the stack.
+        while g.s.stack().len() > 1 {
+            g.pass_both();
+        }
+        let each = 10 * (1 + voices);
+        assert_eq!(life(&g, me), 20 + each, "the cast");
+        cast_one(&mut g, me, COPY.name);
+        settle(&mut g);
+        assert_eq!(
+            life(&g, me),
+            20 + 3 * each + 1 + 1,
+            "the spell, the copy spell and the copy"
+        );
+    }
+}
+
+/// "You casting": an opponent's cast triggers an ability once, and an opponent's Voice does nothing
+/// for the abilities of permanents that others control.
+#[test]
+fn another_players_cast_or_another_players_voice_adds_nothing() {
+    let mut g = controlling(&[WATCHER.name, VOICE.name]);
+    let (me, them) = (g.me, g.them);
+    g.main(them);
+    cast_one(&mut g, them, SOOTHE.name);
+    settle(&mut g);
+    assert_eq!((life(&g, me), life(&g, them)), (30, 21), "their cast");
+    g.main(me);
+    cast_one(&mut g, me, SOOTHE.name);
+    settle(&mut g);
+    assert_eq!(life(&g, me), 30 + 20 + 1, "my cast");
+
+    let mut g = controlling(&[WATCHER.name]);
+    let (me, them) = (g.me, g.them);
+    g.give(them, VOICE.name, Zone::Battlefield);
+    cast_one(&mut g, me, SOOTHE.name);
+    settle(&mut g);
+    assert_eq!(life(&g, me), 20 + 10 + 1);
+    g.main(them);
+    cast_one(&mut g, them, SOOTHE.name);
+    settle(&mut g);
+    assert_eq!(life(&g, me), 31 + 10, "their cast, but not their permanent");
+}
+
+/// Its filter asks what was cast: a creature spell is neither an instant nor a sorcery.
+#[test]
+fn casting_a_creature_spell_is_not_the_cause() {
+    let mut g = controlling(&[WATCHER.name, VOICE.name]);
+    let me = g.me;
+    cast_one(&mut g, me, BEAR.name);
+    settle(&mut g);
+    assert_eq!(life(&g, me), 30);
+}
+
+/// CR 701.18b: "To play a card means to play that card as a land or to cast that card as a spell",
+/// so casting an instant or sorcery spell causes "whenever you play a card" to trigger.
+#[test]
+fn playing_a_card_by_casting_it_is_the_cause() {
+    let mut g = controlling(&[ACTOR.name, VOICE.name]);
+    let me = g.me;
+    cast_one(&mut g, me, SOOTHE.name);
+    settle(&mut g);
+    assert_eq!(life(&g, me), 20 + 20 + 1);
+    cast_one(&mut g, me, BEAR.name);
+    settle(&mut g);
+    assert_eq!(life(&g, me), 41 + 10);
+}
+
+/// A spell is put onto the stack by being cast, so the cast causes "whenever a spell or ability is
+/// put onto the stack" to trigger. An activated ability is no spell.
+#[test]
+fn putting_a_spell_onto_the_stack_is_the_cause_and_an_ability_is_not() {
+    let mut g = controlling(&[LISTENER.name, VOICE.name]);
+    let me = g.me;
+    let tapper = g.give(me, TAPPER.name, Zone::Battlefield);
+    // The only creature, so each of the two targets it with no question.
+    g.give(me, BEAR.name, Zone::Battlefield);
+    cast_one(&mut g, me, TAP.name);
+    settle(&mut g);
+    assert_eq!(life(&g, me), 40);
+
+    let d = g.current();
+    let activate = (0..d.len())
+        .filter_map(|i| d.candidates.option(Choice(i as u16)))
+        .find(|opt| matches!(opt, Opt::Activate { slot, .. } if *slot == tapper))
+        .expect("an ability to activate");
+    g.pick(activate);
+    settle(&mut g);
+    assert_eq!(life(&g, me), 50);
+}
+
+/// How often an ability triggers is decided as it triggers, so a Voice that leaves later takes no
+/// trigger off the stack, and the next cast finds none.
+#[test]
+fn a_voice_that_leaves_changes_only_later_casts() {
+    let mut g = game();
+    let me = g.me;
+    let voice = g.give(me, VOICE.name, Zone::Battlefield);
+    cast_one(&mut g, me, SOOTHE.name);
+    assert_eq!(g.s.stack().len(), 3, "the spell and two triggers");
+    g.s.move_object(&mut Sink::off(), voice, Zone::Graveyard, Place::Top)
+        .unwrap();
+    settle(&mut g);
+    assert_eq!(life(&g, me), 41);
+    cast_one(&mut g, me, SOOTHE.name);
+    settle(&mut g);
+    assert_eq!(life(&g, me), 41 + 10 + 1);
+}
+
+/// In the large layout, alike copies are one entry on the stack, and each still triggers the
+/// ability an additional time.
+#[test]
+fn each_alike_copy_in_one_entry_triggers_it_again() {
+    let mut g = game();
+    let me = g.me;
+    g.give(me, VOICE.name, Zone::Battlefield);
+    let bear = g.give(me, BEAR.name, Zone::Battlefield);
+    cast_one(&mut g, me, TAP.name);
+    g.pick_object(bear);
+    while g.s.stack().len() > 1 {
+        g.pass_both();
+    }
+    assert_eq!(life(&g, me), 40);
+    cast_one(&mut g, me, TRIPLE.name);
+    let mut large = g.s.widen();
+    let mut x = Scratch::<Large>::new();
+    loop {
+        match next(&mut large, &g.t, &mut x, &mut Replay) {
+            Step::Decide(d) if d.kind == DecisionKind::Priority && large.stack().is_empty() => {
+                break;
+            }
+            Step::Decide(_) => apply(&mut large, &g.t, &mut x, &mut Replay, Choice(0)),
+            Step::Over(o) => panic!("the game ended: {o:?}"),
+        }
+    }
+    assert_eq!(
+        vellum_kernel::Number::to_i64(large.player(me).life()),
+        40 + 20 + 3 * 20,
+        "the copy spell, and each of the three copies"
     );
 }
