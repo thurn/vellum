@@ -86,8 +86,8 @@ fn monitor(rates: FrameRates, view: MonitorView, words: &Words) -> Element {
     let accent = pace_color(rates);
     let (number_style, digits, gap) = if compact {
         (
-            type_style::FPS_MONITOR_PHONE_NUMBER,
-            size::FPS_MONITOR_PHONE_DIGITS,
+            type_style::FPS_MONITOR_COMPACT_NUMBER,
+            size::FPS_MONITOR_COMPACT_DIGITS,
             space::S * 0.5,
         )
     } else {
