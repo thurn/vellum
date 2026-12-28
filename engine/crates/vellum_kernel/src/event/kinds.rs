@@ -51,6 +51,8 @@ pub enum Reason {
     HiddenPick,
     /// Exiled by being airbent (see CR 701.65a).
     Airbent,
+    /// Exiled from the top of a library while discovering (see CR 701.57a).
+    Discover,
 }
 
 vellum_card::bit_kinds! {

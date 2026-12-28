@@ -48,7 +48,7 @@ pub(crate) fn discover<L: Layout>(
     let mana_value = |game: &Game<'_, L>, slot| {
         i64::try_from(game.state.mana_value(game.table, slot)).unwrap_or(i64::MAX)
     };
-    let (cards, found) = exile::from_top_until(game, player, |game, slot| {
+    let (cards, found) = exile::from_top_until(game, player, Reason::Discover, |game, slot| {
         !(game.state.types(game.table, slot)).intersects(Types::LAND)
             && mana_value(game, slot) <= value
     })?;

@@ -228,11 +228,11 @@ impl Builder<'_> {
         if let Some(host) = host {
             self.sync_attached_host(i, host, cause);
         }
-        // A public exile from the library can be brief. Hold up each face in order
-        // before the next move takes it to hand or the stack (discover, CR 701.57a).
-        let exiled =
-            from == ZoneName::Library && to == ZoneName::Exile && why == Why::Exile && !still;
-        if (unveiled || exiled)
+        // A discovered card can leave exile at once. Hold up each face in order before the
+        // next move takes it to hand or the stack (CR 701.57a). Other cards exiled from a
+        // library stay there face up, so they are not held up.
+        let discovered = to == ZoneName::Exile && why == Why::Discover && !still;
+        if (unveiled || discovered)
             && let Some(object) = self.table.objects.get(&slot).cloned()
         {
             self.showcase(object, cause);
