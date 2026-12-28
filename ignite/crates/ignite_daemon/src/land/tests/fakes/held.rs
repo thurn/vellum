@@ -56,6 +56,51 @@ impl CacheGate {
         checks
     }
 
+    /// Runs the whole family, answering each check that passed on the same inputs from that
+    /// pass, as the real run does. A `family_only` check reads no file named, so it always runs.
+    pub(super) fn family_run(&self, ctx: &Context, path: &Path, family: &str) -> CheckRun {
+        self.family_runs.lock().unwrap().push(family.to_owned());
+        let of_family = |name: &str| CheckName::new(name).unwrap().family() == family;
+        let keys: Vec<ResultKey> = (self.checks.iter())
+            .filter(|(name, _)| of_family(name))
+            .map(|(name, paths)| key(ctx, path, name, paths))
+            .collect();
+        let hits = ctx.hub.lookup(&keys).unwrap();
+        let mut run = CheckRun::default();
+        let mut ran = Vec::new();
+        for (key, hit) in keys.into_iter().zip(hits) {
+            if hit.is_some_and(|h| h.outcome == Outcome::Pass) {
+                run.from_cache += 1;
+                run.outcomes.push((key.check.clone(), Outcome::Pass));
+                run.passed_keys.push(key);
+                continue;
+            }
+            run.ran += 1;
+            ran.push(key.check.to_string());
+            self.record_check_outcome(ctx, path, &key, &mut run);
+        }
+        for name in self.family_only.iter().filter(|name| of_family(name)) {
+            run.ran += 1;
+            ran.push((*name).to_owned());
+            let check = CheckName::new(*name).unwrap();
+            let failed = self.failing.lock().unwrap().contains(*name);
+            if failed {
+                run.failures.push(Failure {
+                    check: check.clone(),
+                    outcome: Outcome::Fail,
+                    at: None,
+                    message: None,
+                    output: None,
+                    reason: None,
+                });
+            }
+            let outcome = if failed { Outcome::Fail } else { Outcome::Pass };
+            run.outcomes.push((check, outcome));
+        }
+        self.family_checks_run.lock().unwrap().push(ran);
+        run
+    }
+
     /// Records the result produced by the fake gate for one listed check.
     pub(super) fn record_check_outcome(
         &self,

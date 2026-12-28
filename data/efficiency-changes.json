@@ -5250,5 +5250,10 @@
     "label": "A build in a cloud checkout that is short of disk space waits up to four minutes for the check that reads the checkout and then tries once more. Before, it was refused after 30 seconds, and the landing lost its whole pass.",
     "metric": "ignite.cycle-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A landing of an Ignite change that runs the whole release family again on a moved tip builds and lists the changed package with the packages its family always adds, instead of the whole workspace. The comment on each pass that did not land counts the checks it reused and ran.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

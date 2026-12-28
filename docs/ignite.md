@@ -2809,7 +2809,9 @@ The fields:
   package changed it serves as it is, and nothing is built or listed. When some
   did and `list` says `{packages}`, only those packages are built and listed,
   and their tests replace theirs in the newest listing, which is then kept for
-  the tree's inputs. A package gets no tests from another package's code here,
+  the tree's inputs. When those packages have other features alone than in their
+  workspace, the `scope_dependents` that depend on them are added if that avoids
+  building the whole workspace. A package gets no tests from another package's code here,
   since the repository has no procedural macros and no exported macro writes a
   test; a workspace where one did could not use this.
 - The listing that an agent's `ignite test` makes for a name lacks the other
@@ -4519,7 +4521,9 @@ comment on its ticket, and the comment says whether the landing was gated on the
 exact tip or is by verdict. A pass of a landing by verdict begins with its gate
 on the branch's own base and goes on to the replay onto the tip, so its first
 pass is as long as the gate; a later pass only replays and rechecks the replay
-(see [Landing by verdict](#landing-by-verdict)).
+(see [Landing by verdict](#landing-by-verdict)). For a landing gated on the
+exact tip, the comment also counts the checks that the pass answered from
+earlier results and those that it ran.
 
 ### The gate
 

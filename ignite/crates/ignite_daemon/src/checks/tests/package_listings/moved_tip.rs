@@ -153,3 +153,60 @@ pub(super) fn after_focused_test(edit_dependency: bool) -> [usize; 2] {
     assert_eq!(gate.run.outcomes, [(name("rs:cards::b1"), Outcome::Pass)]);
     counts()
 }
+
+/// The release family's own run lists every package. `core` has other features alone than in
+/// its workspace, so after an edit to it alone every pass built and listed the whole workspace,
+/// although `core` with its dependent `cards` can be built without the rest.
+#[test]
+fn a_release_run_on_a_moved_tip_builds_and_runs_only_what_changed() {
+    use crate::land::env::{ChecksGate, GateTree, LandGate as _};
+
+    let packages = &["core", "cards", "ui"];
+    let (world, mut ctx, _, _, compiler) = staged_builds::workspace_with_packages(SCOPED, packages);
+    ctx.config.repository.release_family = Some("rs".into());
+    let solo = ("core".to_owned(), "different".to_owned());
+    compiler.solo_feature.lock().unwrap().extend([solo]);
+    let trees = staged_builds::workspace_trees_packages(&world, packages);
+    let gate = ChecksGate {
+        checks: scoped_gate(&world, &mut ctx, trees),
+    };
+    fs::create_dir_all(world.dir.join("target/debug/deps")).unwrap();
+    let tree = GateTree {
+        tree: TreeId::new("tree-01").unwrap(),
+        path: world.dir.clone(),
+    };
+    let history = Arc::new(crate::checks::GateHistory::default());
+    // The builds and listings a pass starts, then how many checks it ran and reused.
+    let pass = || {
+        let run = gate.run_family(&ctx, &tree, "rs", &landing(), &history);
+        assert!(run.passed(), "{run:?}");
+        assert_eq!(run.outcomes.len(), 2, "{run:?}");
+        let commands = [&compiler.builds, &compiler.lists]
+            .map(|calls| std::mem::take(&mut *calls.lock().unwrap()));
+        (commands, run.ran, run.from_cache)
+    };
+    let whole = |commands: &[Vec<Vec<String>>; 2]| {
+        let mut every = commands.iter().flatten();
+        every.any(|args| args.contains(&"--workspace".to_owned()))
+    };
+    let (commands, ran, reused) = pass();
+    assert!(whole(&commands), "{commands:?}");
+    assert_eq!((ran, reused), (2, 0));
+
+    // Two tips that no listed test reads.
+    change_file(&world, "notes.txt", None, "theirs", 'e');
+    assert_eq!(pass(), ([vec![], vec![]], 0, 2));
+    let ui = "game/ui/src/lib.rs";
+    change_file(&world, ui, Some("game/ui"), "pub fn independent() {}", 'e');
+    let (commands, ran, reused) = pass();
+    assert!(!whole(&commands), "{commands:?}");
+    assert_eq!((ran, reused), (0, 2));
+
+    // A tip that changes the package both tests read.
+    let core = "game/core/src/lib.rs";
+    change_file(&world, core, Some("game/core"), "pub fn changed() {}", 'f');
+    let (commands, ran, reused) = pass();
+    assert_eq!(commands.each_ref().map(Vec::len), [1, 1], "{commands:?}");
+    assert!(!whole(&commands), "{commands:?}");
+    assert_eq!((ran, reused), (2, 0));
+}

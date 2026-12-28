@@ -25,6 +25,7 @@ use super::env::LandGate;
 use super::progress::{Earlier, Refusal, Resumed, SavedGate};
 use super::records::{Records, RetryGap};
 use super::{Rebased, line};
+use crate::checks::CheckRun;
 use crate::checks::verbs::render;
 use crate::claim::off_checks::Held;
 use crate::server::Context;
@@ -59,6 +60,9 @@ pub(super) struct Timeline {
     /// What to add to how the landing judges its change when the pass running now is its turn,
     /// or would be if its checks fitted in one (see `super::turn`). Otherwise empty.
     turn: String,
+    /// How many checks the pass running now took from an earlier pass or the cache, and how many
+    /// it ran, once its gate and its run of the release family passed.
+    checked: Option<(u32, u32)>,
 }
 
 /// How a landing judges its change, as its pass comments say. On 2026-12-22 the comments of
@@ -158,6 +162,7 @@ impl Timeline {
             ticket: Some(ticket.clone()),
             mode,
             turn: String::new(),
+            checked: None,
         }
     }
 
@@ -206,6 +211,15 @@ impl Timeline {
         }
         self.pass_began = Some(now);
         self.turn.clear();
+        self.checked = None;
+    }
+
+    /// The pass running now passed its checks: `reused` with an earlier result, `ran` afresh.
+    /// Its comment says so if it does not land, which shows what the moved tip made it repeat.
+    /// An express run judges no checks.
+    pub(super) fn checked(&mut self, run: &CheckRun) {
+        let counts = (run.from_cache, run.ran);
+        self.checked = (counts != (0, 0)).then_some(counts);
     }
 
     /// The pass running now is the landing's turn, which its comment says if it does not land.
@@ -250,9 +264,13 @@ impl Timeline {
         let pass = self.ended.len();
         let text = format!(
             "Landing{handle} pass {pass} ({}{}) took {seconds:.0} s and ended without landing: \
-             {cause}. {}Pass {} starts now.",
+             {cause}. {}{}Pass {} starts now.",
             self.mode.words(),
             self.turn,
+            self.checked
+                .map_or_else(String::new, |(reused, ran)| format!(
+                    "It reused {reused} check results and ran {ran} checks. "
+                )),
             if steps.is_empty() {
                 String::new()
             } else {
@@ -479,6 +497,7 @@ mod tests {
             ticket: None,
             mode: Mode::ExactTip,
             turn: String::new(),
+            checked: None,
         };
         let refused = Reply {
             exit: Exit::CheckFailed,
@@ -536,6 +555,7 @@ mod tests {
             ticket: None,
             mode: Mode::ExactTip,
             turn: String::new(),
+            checked: None,
         };
         let _retry = waiting("the hub retry for POST /results/lookup");
         clock.advance(2.0);
@@ -575,6 +595,7 @@ mod tests {
             ticket: None,
             mode: Mode::ByVerdict,
             turn: String::new(),
+            checked: None,
         };
         assert_eq!(
             timeline.lines(at(40.0), 31.0),

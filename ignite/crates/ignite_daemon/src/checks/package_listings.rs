@@ -113,7 +113,43 @@ impl Checks {
             .into_iter()
             .filter(|p| now.contains_key(p))
             .collect();
+        let changed = self.with_dependents(ctx, tree, family, changed);
         Some(Reuse::Partial { base, changed })
+    }
+
+    /// `changed`, or `changed` with the family's `scope_dependents` that depend on it when only
+    /// the larger selection can be built without the rest of the workspace.
+    ///
+    /// Cargo can give a package other features alone than in its workspace, and the build
+    /// manager then builds the whole workspace. The gate already selects these dependents. The
+    /// release family's own run did not, so each time the tip moved over an edit to one package,
+    /// a landing built and listed every package of the workspace again.
+    fn with_dependents(
+        &self,
+        ctx: &Context,
+        tree: &OpenTree,
+        family: &Family,
+        changed: Vec<String>,
+    ) -> Vec<String> {
+        if changed.is_empty()
+            || family.scope_dependents.is_empty()
+            || !Self::selected(ctx, tree, family, &changed).is_empty()
+        {
+            return changed;
+        }
+        let product = family.needs.first();
+        let Some(product) = product.and_then(|p| self.settings.manifest.products.get(p)) else {
+            return changed;
+        };
+        let edited = changed.iter().cloned().collect();
+        let mut wider = super::gate::touched_members(tree, product, &edited, family);
+        wider.extend(changed.iter().cloned());
+        wider.sort();
+        wider.dedup();
+        if wider == changed || Self::selected(ctx, tree, family, &wider).is_empty() {
+            return changed;
+        }
+        wider
     }
 
     /// The listing made from `base` and a fresh listing of the `changed` packages: `base`'s

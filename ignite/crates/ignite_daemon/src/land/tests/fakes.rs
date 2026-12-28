@@ -16,7 +16,7 @@ use ignite_core::protocol::hub::{CheckFix, ResultKey};
 use ignite_core::time::Timestamp;
 use ignite_core::traits::{Error, Git, Push, Rebase, Result};
 
-use crate::checks::{Carried, CheckRun, Excused, Failure, GateRun, RunOptions};
+use crate::checks::{Carried, CheckRun, Excused, GateRun, RunOptions};
 use crate::land::both_sides::Sides;
 use crate::land::env::{CheckVerdict, GateTree, LandGate};
 use crate::land::stale::ReadPaths;
@@ -373,6 +373,8 @@ pub struct CacheGate {
     pub family_only: Vec<&'static str>,
     /// The families `run_family` was asked to run.
     pub family_runs: Mutex<Vec<String>>,
+    /// The checks each `run_family` ran, not answered from an earlier result.
+    pub family_checks_run: Mutex<Vec<Vec<String>>>,
     /// The families each gate judged, in order, and the tree it ran in.
     pub judged: Mutex<Vec<(PathBuf, Vec<String>)>>,
     /// Checks the gate leaves to tip verification instead of running them.
@@ -431,8 +433,8 @@ impl LandGate for CacheGate {
 
     fn run_family(
         &self,
-        _ctx: &Context,
-        _tree: &GateTree,
+        ctx: &Context,
+        tree: &GateTree,
         family: &str,
         _options: &RunOptions,
         _history: &Arc<crate::checks::GateHistory>,
@@ -441,7 +443,7 @@ impl LandGate for CacheGate {
         if let Some(hook) = hook {
             hook();
         }
-        self.family_run(family)
+        self.family_run(ctx, &tree.path, family)
     }
 
     /// Each check's family is the part of its name before the colon; every family is in scope.
@@ -749,37 +751,5 @@ impl CacheGate {
             .filter(|family| judged.iter().any(|f| f == *family))
             .map(|family| (*family).to_owned())
             .collect();
-    }
-
-    /// A pass of one family's checks, which fails the ones in `failing`.
-    fn family_run(&self, family: &str) -> CheckRun {
-        self.family_runs.lock().unwrap().push(family.to_owned());
-        let mut run = CheckRun::default();
-        let names = self
-            .checks
-            .iter()
-            .map(|(name, _)| name)
-            .chain(&self.family_only);
-        for name in names {
-            let check = CheckName::new(*name).unwrap();
-            if check.family() != family {
-                continue;
-            }
-            run.ran += 1;
-            if self.failing.lock().unwrap().contains(*name) {
-                run.failures.push(Failure {
-                    check: check.clone(),
-                    outcome: Outcome::Fail,
-                    at: None,
-                    message: None,
-                    output: None,
-                    reason: None,
-                });
-                run.outcomes.push((check, Outcome::Fail));
-            } else {
-                run.outcomes.push((check, Outcome::Pass));
-            }
-        }
-        run
     }
 }

@@ -616,6 +616,7 @@ impl Landing {
                 last_cause = turns.over_limit("checks");
                 continue;
             };
+            timeline.checked(&gated.run);
             let (commit, files) = (rebased.head.clone(), changed.clone());
             if let (Some(run), Some((_, section))) = (&expressed, express) {
                 last_expressed = Some(Expressed::new(commit, files, section, run.clone()));

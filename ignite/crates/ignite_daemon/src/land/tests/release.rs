@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex};
 use ignite_core::protocol::client::Exit;
 
 use super::fakes::CacheGate;
+use super::races::{CORE, IGNITE_B, comments};
 use super::{World, world_with};
 use crate::land::Landing;
 use crate::land::records::Records;
@@ -194,4 +195,84 @@ fn a_landing_that_changes_only_check_manifests_moves_no_release() {
     assert!(world.gate.family_runs.lock().unwrap().is_empty());
     assert!(released(&world).is_empty(), "{}", reply.text);
     assert!(!reply.text.contains("release  "), "{}", reply.text);
+}
+
+/// Lands `edits` one at a time, each while the release family runs in one more pass.
+fn advance_in_each_family_run(world: &Arc<World>, mut edits: Vec<(&'static str, &'static str)>) {
+    if edits.is_empty() {
+        return;
+    }
+    let edit = edits.remove(0);
+    let other = world.clone();
+    *world.gate.on_family.lock().unwrap() = Some(Box::new(move || {
+        other.git.land_other(&[edit]);
+        advance_in_each_family_run(&other, edits);
+    }));
+}
+
+/// The gate leaves the release tests out, so each pass runs what the moved tip sends back of
+/// the release family. Two commits move the tip in a package that `rel:batch` does not read, then
+/// one edits an input it does read. It runs once for the first three tips and again for the
+/// last, and the release moves to the commit pushed there.
+#[test]
+fn a_moved_base_runs_only_the_release_tests_whose_inputs_changed() {
+    const SHARED: &str = "ignite/crates/ignite_os/src/shared.rs";
+    let mut world = release_world(
+        vec![
+            ("rel:batch", vec![CORE, SHARED]),
+            ("rel:other", vec![IGNITE_B]),
+        ],
+        vec!["rel:batch", "rel:other"],
+        Vec::new(),
+    );
+    world.ctx.config.land.mode = ignite_core::config::LandMode::Verdict;
+    world.ctx.machine = "cloud-cse_test".parse().unwrap();
+    world
+        .hub
+        .hub
+        .insert_ticket(super::ticket_titled("t.1", "Change Ignite"));
+    world.hold("tree-01", "t.1", "local_a", &[(CORE, "mine")]);
+    let world = Arc::new(world);
+    advance_in_each_family_run(
+        &world,
+        vec![
+            (IGNITE_B, "first"),
+            (IGNITE_B, "second"),
+            (SHARED, "edited"),
+        ],
+    );
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(
+        *world.gate.family_checks_run.lock().unwrap(),
+        [
+            vec!["rel:batch", "rel:other"],
+            vec!["rel:other"],
+            vec!["rel:other"],
+            vec!["rel:batch"],
+        ]
+    );
+    let comments = comments(&world);
+    let counts = [
+        "It reused 0 check results and ran 2 checks.",
+        "It reused 1 check results and ran 1 checks.",
+        "It reused 1 check results and ran 1 checks.",
+    ];
+    assert_eq!(comments.len(), counts.len(), "{comments:?}");
+    for (comment, count) in comments.iter().zip(counts) {
+        assert!(comment.contains(count), "{comment}");
+    }
+    // Only the commit on the last tip was published, and the release moved to that commit.
+    let pushes = world.git.pushes();
+    assert_eq!(pushes.len(), 1);
+    let repo = world.git.repo.lock().unwrap();
+    let last_tip = repo.history[repo.history.len() - 2].clone();
+    assert_eq!(
+        repo.branch_pushes,
+        [("release".to_owned(), pushes[0].1.clone())]
+    );
+    drop(repo);
+    assert_eq!(world.git.parent_of(&pushes[0].1), Some(last_tip));
 }

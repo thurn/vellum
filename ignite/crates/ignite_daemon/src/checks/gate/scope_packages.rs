@@ -102,7 +102,7 @@ fn touches_non_crate_inputs(
         })
 }
 
-pub(super) fn touched_members(
+pub(in crate::checks) fn touched_members(
     tree: &OpenTree,
     declared: &Product,
     edited: &BTreeSet<String>,
