@@ -14281,5 +14281,42 @@
     "extra": [
       "player"
     ]
+  },
+  "Proteus Staff": {
+    "reason": "wording",
+    "note": "The player who puts the card is the revealing player, the destroyed target's controller; the renderer names them that way.",
+    "missing": [
+      "player"
+    ],
+    "extra": []
+  },
+  "Tel-Jilad Stylus": {
+    "reason": "wording",
+    "note": "The target is a permanent you own, so its owner's library is your library.",
+    "missing": [
+      "your"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
+  "War Elemental": {
+    "reason": "wording",
+    "note": "\"Sacrifice it unless an opponent was dealt damage\" sacrifices it if no opponent was, checked as the ability resolves.",
+    "missing": [
+      "unless"
+    ],
+    "extra": [
+      "no"
+    ]
+  },
+  "Roar of Reclamation": {
+    "reason": "wording",
+    "note": "Each card in a player's graveyard is owned by that player, so returning all of them under their owners' control is each player returning their own.",
+    "missing": [],
+    "extra": [
+      "control",
+      "owner"
+    ]
   }
 }

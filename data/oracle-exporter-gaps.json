@@ -13024,5 +13024,41 @@
     "card": "Storage Matrix",
     "scenario": "Storage Matrix asks its controller's opponent too",
     "gap": "XMage also asks for a type in the untap step of the first turn, before the scenario's position begins, and the script has no answer for it there."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sun Droplet",
+    "scenario": "generated 39: deal noncombat damage to a player on the battlefield",
+    "gap": "XMage does not ask whether to remove a charge counter when Sun Droplet has none, while Vellum asks, so the script's answer is left over."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sun Droplet",
+    "scenario": "generated 13: wait for a step twice on the battlefield",
+    "gap": "Forge puts no question to the player when Sun Droplet has no charge counter to remove, so the harness has no matching stack step to resolve."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sun Droplet",
+    "scenario": "generated 39: deal noncombat damage to a player on the battlefield",
+    "gap": "Forge puts no question to the player when Sun Droplet has no charge counter to remove, so the harness has no matching stack step to resolve."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vulshok War Boar",
+    "scenario": "generated 4: cast from hand with filter partners",
+    "gap": "XMage does not ask for the artifact the way the script answers it, so the skipped choice is left over."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sun Droplet",
+    "scenario": "generated 35: reach P0's upkeep before drawing on the battlefield",
+    "gap": "XMage does not ask whether to remove a charge counter when Sun Droplet has none, while Vellum asks, so the script's answer is left over."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sun Droplet",
+    "scenario": "generated 35: reach P0's upkeep before drawing on the battlefield",
+    "gap": "Forge puts no question to the player when Sun Droplet has no charge counter to remove, so the harness has no matching stack step to resolve."
   }
 ]
