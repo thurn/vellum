@@ -62,6 +62,105 @@ fn the_legend_rule_question_is_centred_over_the_heading_band() {
     );
 }
 
+/// The layout checks cannot tell a question in the dock from one over the table. The
+/// controller must be able to pick either token by its position even though both have
+/// the same name, and the opponent's token must stay unmarked.
+#[test]
+fn empower_jace_asks_over_the_table_and_picks_each_token_in_place() {
+    use kit_frame::frame::StateBits;
+    use vellum_protocol::prompt::{Click, Marked};
+    use vellum_protocol::protocol::{Candidate, Counter, CounterView, Kind, Status};
+    use vellum_protocol::script::{Mark, Subject};
+
+    let mut board = ViewBuilder::new();
+    let tokens = [(Side::YOU, 1), (Side::YOU, 5), (Side::OPPONENT, 3)].map(|(side, count)| {
+        let token = board.card(ZoneName::Battlefield, side, "Jace Token");
+        token.token = true;
+        token.types = vec![CardType::Planeswalker];
+        token.counters = vec![CounterView {
+            kind: Counter::Loyalty,
+            count,
+        }];
+        token.slot
+    });
+    let title = "Choose a Jace token to empower";
+    let mut question = super::prompts::prompt(
+        Purpose::EmpowerJace,
+        title,
+        Vec::new(),
+        ShapeBody::Pick {
+            tray: Vec::new(),
+            least: 1,
+            most: 1,
+            picked: Vec::new(),
+            warned: Vec::new(),
+            blocked: Vec::new(),
+            aim: None,
+        },
+    );
+    question.marks = tokens[..2]
+        .iter()
+        .map(|&slot| Marked {
+            on: Subject::Object { slot },
+            mark: Mark::Eligible,
+        })
+        .collect();
+    let candidates = tokens[..2]
+        .iter()
+        .map(|&slot| super::stack_targets::target("Jace Token", Candidate::Object { slot }))
+        .collect();
+    let Input::Update(mut update) = super::prompts::deciding(&board, question, candidates) else {
+        unreachable!("deciding supplies an update")
+    };
+    let Status::Deciding { decision } = &mut update.view.status else {
+        unreachable!("deciding supplies a decision")
+    };
+    decision.kind = Kind::ChooseObject;
+
+    for (width, height, touch) in [(WIDTH, HEIGHT, false), (393.0, 759.0, true)] {
+        let size = Size { width, height };
+        let mut client = super::touch::client_in(*update.clone(), size, Insets::default());
+        // The marks start to appear in the frame that first shows the prompt.
+        client.frame(500_000_000);
+        let frame = client.frame(1_500_000_000);
+        let text = centre(frame, find(frame, Role::Text, title));
+        if !touch {
+            let heading = find(frame, Role::Region, "prompt heading");
+            let (_, top, _, bottom) = edges(frame, heading);
+            assert!(top <= text.y && text.y <= bottom);
+        }
+        let positions = tokens.map(|slot| {
+            let card = frame
+                .resolved
+                .iter()
+                .find(|e| e.role == Role::Card && e.id.0 == u32::from(slot.0))
+                .expect("each token is visible");
+            assert!(card.place.label().starts_with("battlefield."));
+            assert_eq!(
+                card.state.has(StateBits::ELIGIBLE),
+                slot != tokens[2],
+                "{size:?} {slot:?}"
+            );
+            bounds(card).centre()
+        });
+        for (&slot, at) in tokens[..2].iter().zip(positions) {
+            let on = Subject::Object { slot };
+            if touch {
+                super::collapsed_row::tap(&mut client, at);
+                assert_eq!(
+                    super::collapsed_row::clicks(&mut client),
+                    [Click::On { on }]
+                );
+            } else {
+                assert_eq!(
+                    super::prompts::press(&mut client, at),
+                    Some(Click::On { on })
+                );
+            }
+        }
+    }
+}
+
 /// A question written across the table once stood at a fixed share of the window's height,
 /// which put its words and band over the bottom of the opponent's creatures and hid their power
 /// and toughness. Arena writes it in the gap between the two creature rows

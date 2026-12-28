@@ -417,7 +417,7 @@ fn draw_frame(
     if stats {
         if let Some((power, toughness)) = printed_stats {
             draw_stats(canvas, text, &g, palette, power, toughness);
-        } else if let Some(loyalty) = &printed.loyalty {
+        } else if let (Variant::Full, Some(loyalty)) = (g.variant, &printed.loyalty) {
             draw_loyalty(canvas, text, &g, loyalty);
         }
     }

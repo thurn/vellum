@@ -169,7 +169,8 @@ pub(super) fn payment(prompt: &PromptView, asks: &str, input: &HudIn) -> Option<
 
 /// Whether `prompt`'s words go in the heading centred across the table rather than in the dock:
 /// a pick from the viewer's hand, the object to behold wherever it lies (`g_Oit-lEcs4` 12:08.0,
-/// 20:49.0), or the legend rule. Arena writes the legend rule's question over the table's dark
+/// 20:49.0), or a choice between permanents for the legend rule or empower Jace.
+/// Arena writes the legend rule's question over the table's dark
 /// band (`krskVfn2v5Q 27:53.0`), though the permanents it picks lie on the battlefield; in the
 /// dock its lines stood over the hand with nothing behind them. It writes the question of forage
 /// there too (`yL8aHeztXdY 27:08.7`), and that of a spell's additional cost, which has no chooser
@@ -179,6 +180,7 @@ pub(super) fn over_table(prompt: &PromptView, view: Option<&PlayerView>) -> bool
     matches!(
         prompt.purpose,
         Purpose::LegendRule
+            | Purpose::EmpowerJace
             | Purpose::ChoosePlayer
             | Purpose::Forage
             | Purpose::ForageCost

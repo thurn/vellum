@@ -4,6 +4,30 @@
 use kit_base::atlas::{FaceId, FaceSize};
 use vellum_assets::{FaceText, MatchFace, Plate, PlateKind, dimensions, frame, plate_over};
 
+/// The printed shield stuck out above the live loyalty badge. Layout checks see the
+/// badge but cannot see the starting loyalty baked into the card's pixels.
+#[test]
+fn only_the_full_frame_prints_starting_loyalty() {
+    let mut walker = MatchFace::from_image(
+        "",
+        "Walker".to_owned(),
+        vec!["U".to_owned()],
+        FaceText {
+            type_line: "Token Planeswalker".to_owned(),
+            token: true,
+            ..FaceText::default()
+        },
+        None,
+        None,
+    );
+    let board = frame(&walker, FaceSize::Board);
+    walker.text.loyalty = Some("0".to_owned());
+    assert!(frame(&walker, FaceSize::Board) == board);
+    let zero = frame(&walker, FaceSize::Full);
+    walker.text.loyalty = Some("4".to_owned());
+    assert!(frame(&walker, FaceSize::Full) != zero);
+}
+
 fn ability(cost: &str, choice: bool) -> MatchFace {
     MatchFace::from_image(
         "https://cards.scryfall.io/large/front/a/b/ab000000-0000-0000-0000-000000000001.jpg",
