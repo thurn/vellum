@@ -84,11 +84,12 @@ lists the checks for engine code.
 Use the cheapest test that covers your change, and run only the checks the
 change needs. Agents never open a window.
 
-For `tier:light` tickets, let `ignite land` run Pyre. The gate runs it early
-when the change touches its Python inputs. If the ticket requires a separate
-type check or a landing refusal calls for a retest, run `ignite test pyre:tools`
-or `ignite test pyre:efficiency` for the affected project after the relevant
-edits.
+For `tier:light` tickets, let `ignite land` run Pyre, which the gate runs early
+when the change touches its Python inputs. Run the pytest files that cover the
+change in one `ignite test` call after the last edit, not the whole family, and
+rerun them only to check a fix or a test that a refused landing names: the gate
+runs pytest again. A separate type check, when the ticket or a refusal calls for
+one, is `ignite test pyre:tools` or `ignite test pyre:efficiency`.
 
 1. Logic: `ignite test <names>` runs the Rust tests you name in your tree. A
    bare name builds every family it matches in, so prefix it with its family

@@ -5050,5 +5050,10 @@
     "label": "Codex Cloud registers Git merge drivers in the scratch checkout, and concurrent efficiency log insertions survive a landing replay without manual conflict resolution.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "Light-tier tickets run the pytest files that cover a change once, in one call after the last edit, and leave the rest to the landing gate.",
+    "metric": "repeated-command agent-hours a week for test pytest in tier:light",
+    "expect": "down"
   }
 ]
