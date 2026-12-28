@@ -64,6 +64,8 @@ impl Ctx {
                 otherwise,
             } => self
                 .counter_permanent_to_cast(condition, then, otherwise)
+                .or_else(|| self.destroyed_if_it_is(condition, then, otherwise))
+                .or_else(|| self.paid_tokens_arrive(condition, then, otherwise))
                 .unwrap_or_else(|| self.conditional(condition, then, otherwise, None)),
             Effect::May { player, effect } => self.may(player, effect),
             Effect::Unless { .. } | Effect::UnlessAny { .. } => self.unless_form(effect),

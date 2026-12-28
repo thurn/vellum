@@ -360,6 +360,15 @@ impl Ctx {
                 *first = format!("you may have {who} {rest}");
             }
         }
+        // "Each player may discard their hand and draw seven cards": "may" governs both verbs.
+        if player != Players::You
+            && matches!(effect, Effect::Sequence(_))
+            && let Some(first) = clauses.first_mut()
+            && let Some(may) = first.find(" may ")
+        {
+            let said = first[may..].replace(" and draws ", " and draw ");
+            first.replace_range(may.., &said);
+        }
         clauses
     }
 }
