@@ -17565,5 +17565,14 @@
     "diff": [
       "Primo, the Unbounded: whenever one or more creatures you control with base power 0 deal combat damage to a player , create a 0/0 green and blue Fractal creature token . put [-a number of-] {+that many+} +1/+1 counters on it [-equal to the damage dealt-] ."
     ]
+  },
+  "Mjölnir, Hammer of Thor": {
+    "reason": "wording",
+    "note": "The renderer words the damage doubling as a replacement: if equipped creature would deal damage, it deals double that damage instead. That is what doubling all damage it would deal does.",
+    "missing": [],
+    "extra": [
+      "instead"
+    ],
+    "order": "double, deal -> deal, deal, double"
   }
 }

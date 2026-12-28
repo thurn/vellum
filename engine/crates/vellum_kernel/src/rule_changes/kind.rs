@@ -554,6 +554,8 @@ pub enum RuleKind {
     /// it, or no permanent does, where a static ability says it. The untap step asks it of the
     /// phased-out permanents.
     CantPhaseIn,
+    /// Permanents that can't become untapped.
+    CantUntap,
     /// The controller of the permanent that says it may pay 2 life as they cast some spells, which
     /// then cost one symbol of a color less (see CR 118.8). Asked as those spells are cast, once for
     /// each permanent that says it.
@@ -689,6 +691,10 @@ pub enum RuleKind {
     /// more times this turn (see CR 606.3). Each effect or permanent that makes one adds its number.
     /// Asked only of a planeswalker that had a loyalty ability activated this turn.
     ExtraLoyaltyActivations,
+    /// Power-up abilities that may be activated more often.
+    ExtraPowerUpActivations,
+    /// Power-up abilities that can't be activated.
+    CantActivatePowerUp,
     /// The creature this is about can block some attackers as though it had reach (see CR 609.4).
     /// Only a static ability makes it. Asked of a blocker without flying or reach for an attacker
     /// with flying.

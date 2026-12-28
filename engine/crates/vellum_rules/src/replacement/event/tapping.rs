@@ -156,6 +156,10 @@ pub(crate) fn untap<L: Layout>(
     sink: &mut Sink<L>,
     permanent: Permanent<L>,
 ) -> Result<(), Full> {
+    // Nothing replaces an untap that can't happen, so no stun counter comes off (see CR 614.17).
+    if crate::continuous::rule_change::cant_untap(s, t, permanent.slot()) {
+        return Ok(());
+    }
     if t.can(Capability::Stun)
         && s.object(permanent.slot()).is_tapped()
         && crate::zones::counters::stun_instead_of_untap(s, t, sink, permanent)?

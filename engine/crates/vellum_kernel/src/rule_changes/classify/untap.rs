@@ -1,4 +1,4 @@
-//! Which kinds of rule change say what untaps in an untap step (see CR 502.3).
+//! Which kinds of rule change say what untaps, in an untap step or at all (see CR 502.3).
 //!
 //! Implements: none. Classifies rule changes described by card definitions.
 
@@ -6,7 +6,7 @@ use vellum_card::{Governed, Objects, Players, RuleChange, When};
 
 use super::super::{RuleKind, Unchecked, of_a_permanent, of_a_permanent_or_the_chosen_type};
 
-/// The kind of `rule`, a change to which permanents untap during their controllers' untap steps.
+/// The kind of `rule`, a change to which permanents untap.
 pub(super) fn of(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
     let for_controller = |kind| {
         matches!(rule.players, Players::You)
@@ -51,6 +51,10 @@ pub(super) fn of(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         // "Each player chooses artifact, creature, or land during their untap step."
         (Governed::UntapOnlyChosenType([_, _, ..]), When::AsUsual) => {
             for_players(RuleKind::UntapsOneType)
+        }
+        // "Enchanted creature ... can't become untapped": asked as it would untap.
+        (Governed::CantUntap(Objects::This | Objects::AttachedTo), When::AsUsual) => {
+            for_controller(RuleKind::CantUntap)
         }
         _ => Err(Unchecked::Rule),
     }

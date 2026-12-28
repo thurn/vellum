@@ -704,6 +704,7 @@ pub(super) fn of_ability_cost(cost: AbilityCost, when: When) -> Result<RuleKind,
         {
             Err(Unchecked::Filter)
         }
+        (AbilitySources::PowerUp, _) => Err(Unchecked::Rule),
         (AbilitySources::GraveyardMatching(filter), _) if !of_a_spells_characteristics(*filter) => {
             Err(Unchecked::Filter)
         }

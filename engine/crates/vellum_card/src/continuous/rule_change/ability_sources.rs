@@ -41,6 +41,10 @@ pub enum AbilitySources {
     ChosenPermanent,
     /// Every source, wherever it is, as "Abilities you activate" says.
     Any,
+    /// The power-up abilities of every source, and no other ability (see CR 702.193a), as
+    /// "power-up abilities can't be activated" says. Only a [`Governed::ActivateAbilities`]
+    /// ban with mana abilities says it.
+    PowerUp,
 }
 
 impl AbilitySources {
@@ -55,6 +59,7 @@ impl AbilitySources {
             AbilitySources::AttachedTo => "the permanent it is attached to",
             AbilitySources::ChosenPermanent => "the chosen permanent",
             AbilitySources::Any => "any source",
+            AbilitySources::PowerUp => "power-up abilities",
         }
     }
 }

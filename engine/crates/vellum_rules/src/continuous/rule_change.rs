@@ -46,6 +46,7 @@ mod opponent_rules;
 mod permanent_rules;
 mod player;
 mod player_targets;
+mod power_up;
 mod sacrifice;
 mod skips;
 mod spelled;
@@ -55,6 +56,7 @@ mod stations;
 mod stays_tapped;
 mod suspicion;
 mod umbra;
+mod untap_ban;
 mod worded;
 mod zone;
 
@@ -111,6 +113,7 @@ pub(crate) use player::{
     settle_for_draws, started_protections, unspent_mana,
 };
 pub(crate) use player_targets::{filter_player_targets, player_targeting_blocked};
+pub(crate) use power_up::power_up_open;
 pub(crate) use sacrifice::{
     cant_be_sacrificed, cant_sacrifice_to_pay, cant_turn_face_up, payment_restricted, sacrificable,
     says_of_itself,
@@ -125,6 +128,7 @@ pub use stays_tapped::stays_tapped_in_untap;
 pub(crate) use stays_tapped::{static_untap_lock, untap_lock_apart};
 pub(crate) use suspicion::cant_become_suspected;
 pub(crate) use umbra::umbra_armors;
+pub(crate) use untap_ban::cant_untap;
 use worded::accepts_by_any_maker;
 pub(crate) use worded::any_accepts;
 pub(crate) use zone::{

@@ -380,6 +380,13 @@ impl ColorWords {
         ColorWords(colors)
     }
 
+    /// The colors as printed, before any change to the card's words.
+    #[inline]
+    #[must_use]
+    pub const fn printed(self) -> Colors {
+        self.0
+    }
+
     /// Whether they are the word for one color. A text change gives each word one color, so they
     /// then name one color on any object.
     pub const fn is_one(self) -> bool {

@@ -558,6 +558,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::BeSacrificed(o) => objects_of(o, G::BeSacrificed),
         G::Regenerate(o) => objects_of(o, G::Regenerate),
         G::CantPhaseIn(o) => objects_of(o, G::CantPhaseIn),
+        G::CantUntap(o) => objects_of(o, G::CantUntap),
         G::BecomeSuspected(_) | G::Crew(_) | G::Transform(_) => small::creature_ban(what),
         G::UntapOnlyChosenType(types) => small::fewer_types_to_untap(types),
         G::UntapAtMost { permanents, limit } => untap_limit_neighbours(permanents, limit),
@@ -819,7 +820,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             .filter(|&n| n > 0)
             .map(|n| (format!("extra land plays {n}"), G::ExtraLandPlays(n)))
             .collect(),
-        G::ExtraLoyaltyActivations(n) => small::extra_loyalty_activations(n),
+        G::ExtraLoyaltyActivations(_) | G::ExtraPowerUpActivations(_) => small::activations(what),
         G::PlayerBeAttacked | G::CantAttackMatchingPlaneswalkers { .. } => vec![(
             "nor your planeswalkers".to_owned(),
             G::BeAttackedWithPlaneswalkers,

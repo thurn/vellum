@@ -436,6 +436,7 @@ pub(super) fn ability_cost_neighbours(cost: AbilityCost) -> Neighbours<Governed>
             | CostedAbilities::Foretell
             | CostedAbilities::Boast
             | CostedAbilities::Loyalty
+            | CostedAbilities::PowerUp
             | CostedAbilities::FirstTargetingOwnCreature
     );
     let mut out: Neighbours<Governed> = costs::unsigned(cost.less)
@@ -476,6 +477,7 @@ pub(super) fn ability_cost_neighbours(cost: AbilityCost) -> Neighbours<Governed>
                 (CostedAbilities::Equip, "of equip abilities alone"),
                 (CostedAbilities::Exhaust, "of exhaust abilities alone"),
                 (CostedAbilities::Loyalty, "of loyalty abilities alone"),
+                (CostedAbilities::PowerUp, "of power-up abilities alone"),
             ]
             .into_iter()
             // Plotting and foretelling are no activated abilities, so a change to its cost is none to theirs.

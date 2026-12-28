@@ -6,6 +6,7 @@ use vellum_card::{Amount, Objects, Players};
 
 use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose, Stop};
+use crate::continuous::rule_change::cant_untap;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
@@ -116,7 +117,8 @@ pub fn untap_up_to<L: Layout>(
 ) -> Result<Bitboard<L::Slot>, Stop> {
     use vellum_kernel::UnsignedNumber as _;
     let s = &*game.state;
-    let tapped = permanents.slots().filter(|slot| s.object(slot).is_tapped());
+    let tapped = (permanents.slots())
+        .filter(|slot| s.object(slot).is_tapped() && !cant_untap(s, game.table, slot));
     let prompt = Prompt::new(Purpose::Untap).most(u16::try_from(n.to_u64()).unwrap_or(u16::MAX));
     let chosen = choices::pick_up_to(
         game,
@@ -141,7 +143,9 @@ pub(crate) fn untap_instruction<L: Layout>(
 ) -> Result<Outcome<L>, Full> {
     let permanents = run.permanents(objects).slots();
     let (game, _) = run.resolving();
-    let tapped = permanents.filter(|slot| game.state.object(slot).is_tapped());
+    let tapped = permanents.filter(|slot| {
+        game.state.object(slot).is_tapped() && !cant_untap(game.state, game.table, slot)
+    });
     untap_selected(game, tapped)?;
     Ok(turned(run.state(), permanents, tapped))
 }

@@ -11,7 +11,7 @@
 //! [CR 702.6c]: https://yawgatog.com/resources/magic-rules/#R7026c
 //! [CR 702.6e]: https://yawgatog.com/resources/magic-rules/#R7026e
 
-use crate::characteristics::Types;
+use crate::characteristics::{Colors, Subtype, Supertypes, Types};
 use crate::cost::Cost;
 use crate::effect::{Effect, Objects, Players};
 use crate::filter::Filter;
@@ -26,6 +26,23 @@ use super::{ATTACH_TO_TARGET, Ability, Behavior, Timing};
 const EQUIP_TARGET: [TargetSpec; 1] = [TargetSpec::one(
     TargetKind::Permanent,
     creature_you_control(),
+)];
+
+/// "A creature is worthy if it's a legendary non-Villain that's red and/or white."
+const WORTHY: Filter = Filter::All(&[
+    Filter::Supertypes(Supertypes::LEGENDARY),
+    Filter::Not(&Filter::Subtype(Subtype::Villain)),
+    Filter::Colors(Colors::RED.union(Colors::WHITE)),
+]);
+
+/// Equip worthy's target: a worthy creature you control (CR 702.6c).
+const WORTHY_TARGET: [TargetSpec; 1] = [TargetSpec::one(
+    TargetKind::Permanent,
+    Filter::All(&[
+        Filter::Types(Types::CREATURE),
+        Filter::Whose(&Players::You),
+        WORTHY,
+    ]),
 )];
 
 /// Equip planeswalker's target: "target planeswalker you control" (CR 702.6e).
@@ -75,6 +92,11 @@ impl Ability {
             .as_a_sorcery()
     }
 
+    /// "Equip worthy [cost]" (see CR 702.6c), whose quality is [`WORTHY`].
+    pub const fn equip_worthy(mana: ManaCost) -> Ability {
+        Ability::equip_quality(&WORTHY_TARGET, mana)
+    }
+
     /// "Equip planeswalker [cost]" ([CR 702.6e]): ""Equip planeswalker [cost]" means "[Cost]:
     /// Attach this permanent to target planeswalker you control as though that planeswalker
     /// were a creature. Activate only as a sorcery."" An Equipment stays attached only to a
@@ -119,6 +141,7 @@ impl Ability {
             Some([quality @ (Filter::SubtypeWord(_) | Filter::Supertypes(_) | Filter::Token)]) => {
                 Some(Some(quality))
             }
+            Some([quality @ Filter::All(parts)]) if is_worthy(parts) => Some(Some(quality)),
             Some(_) | None => None,
         }
     }
@@ -153,4 +176,19 @@ impl Ability {
             Some(_) | None => None,
         }
     }
+}
+
+/// Whether `parts` are those of [`WORTHY`].
+const fn is_worthy(parts: &[Filter]) -> bool {
+    let [
+        Filter::Supertypes(legendary),
+        Filter::Not(Filter::SubtypeWord(villain)),
+        Filter::ColorWords(colors),
+    ] = parts
+    else {
+        return false;
+    };
+    legendary.0 == Supertypes::LEGENDARY.0
+        && matches!(villain.printed(), Subtype::Villain)
+        && colors.printed().0 == Colors::RED.union(Colors::WHITE).0
 }

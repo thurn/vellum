@@ -186,7 +186,8 @@ impl RuleKind {
             (
                 Governed::UntapInUntapStep(_)
                 | Governed::UntapAtMost { .. }
-                | Governed::UntapOnlyChosenType(_),
+                | Governed::UntapOnlyChosenType(_)
+                | Governed::CantUntap(_),
                 _,
             ) => untap::of(rule),
             // "Damage isn't removed from this creature during cleanup steps": of the permanent itself.
@@ -201,8 +202,7 @@ impl RuleKind {
             (Governed::Regenerate(Objects::This | Objects::Target(_) | Objects::Those), When::Never) => {
                 for_controller(RuleKind::CantBeRegenerated)
             }
-            // "Enchanted creature ... can't become suspected": asked of the creature, or of the
-            // Aura on it, as an instruction would suspect it, and is for "you" or for nobody.
+            // "Enchanted creature ... can't become suspected": asked of it, or of its Aura.
             (Governed::BecomeSuspected(Objects::This | Objects::AttachedTo), When::Never) => {
                 for_controller(RuleKind::CantBecomeSuspected)
             }
@@ -527,6 +527,9 @@ impl RuleKind {
             (Governed::ExtraLoyaltyActivations(1..), When::AsUsual) => {
                 for_players(RuleKind::ExtraLoyaltyActivations)
             }
+            (Governed::ExtraPowerUpActivations(1..), When::AsUsual) => {
+                for_players(RuleKind::ExtraPowerUpActivations)
+            }
             (Governed::ExtraDevotion(_), When::AsUsual) => for_players(RuleKind::ExtraDevotion),
             // "Enchanted player can't gain life.": of the player the Aura is attached to now,
             // which only its static ability says (`number_for`).
@@ -762,6 +765,7 @@ impl RuleKind {
                 | Governed::PlayerProtection(_)
                 | Governed::LoyaltyCosts(_)
                 | Governed::ExtraLoyaltyActivations(_)
+                | Governed::ExtraPowerUpActivations(_)
                 | Governed::ExtraDevotion(_)
                 | Governed::CounterAny
                 | Governed::DrawDuringDrawStepOf(_)

@@ -404,7 +404,9 @@ fn limit_allows<L: Layout>(
         // once." The memo ends with the object, so a permanent that returns is a new object
         // that may activate it again (see CR 400.7).
         // "Activate only once." (see CR 602.5b) is kept the same way.
-        Limit::PowerUp | Limit::Once => !s.used_once(t, slot, ability),
+        Limit::Once => !s.used_once(t, slot, ability),
+        // And an effect may add activations or forbid them.
+        Limit::PowerUp => rule_change::power_up_open(s, t, player, slot, ability),
         // Or an effect lets the player activate it as though it hadn't been (see CR 702.177b).
         Limit::Exhaust => {
             !s.used_once(t, slot, ability) || rule_change::exhausts_again(s, t, player)

@@ -273,7 +273,9 @@ pub(super) fn mana_locked<L: Layout>(
                                 .is_some_and(|name| s.has_name(t, slot, name)),
                             AbilitySources::Named(_)
                             | AbilitySources::Others(_)
-                            | AbilitySources::GraveyardMatching(_) => false,
+                            | AbilitySources::GraveyardMatching(_)
+                            // A power-up ability with mana is asked of as it is offered.
+                            | AbilitySources::PowerUp => false,
                             AbilitySources::Any => true,
                         }
                 )

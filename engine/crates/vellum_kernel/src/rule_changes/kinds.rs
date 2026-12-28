@@ -105,6 +105,8 @@ impl RuleKind {
                 | RuleKind::CantPlayLands
                 | RuleKind::CantPlayLandsNamed
                 | RuleKind::ExtraLoyaltyActivations
+                | RuleKind::ExtraPowerUpActivations
+                | RuleKind::CantActivatePowerUp
                 | RuleKind::PlayLandsFrom
                 | RuleKind::CastFromLibraryTop
                 | RuleKind::PlotFromLibraryTop
@@ -261,6 +263,7 @@ impl RuleKind {
                 | RuleKind::BlockAnyNumber
                 | RuleKind::BlockAdditional
                 | RuleKind::CantPhaseIn
+                | RuleKind::CantUntap
                 | RuleKind::CantBeRegenerated
                 | RuleKind::PermanentCantGetAnyCounters
                 | RuleKind::CantActivateOn

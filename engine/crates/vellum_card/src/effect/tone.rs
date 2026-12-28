@@ -539,6 +539,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::AttackOrBlock(objects)
         | Governed::UntapInUntapStep(objects)
         | Governed::CantPhaseIn(objects)
+        | Governed::CantUntap(objects)
         | Governed::ActivateLoyaltyAbilities(objects)
         | Governed::ActivateAbilitiesOf(objects)
             if restricting && matches_obj(objects) =>
@@ -602,6 +603,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::BeSacrificed(_)
         | Governed::Regenerate(_)
         | Governed::CantPhaseIn(_)
+        | Governed::CantUntap(_)
         | Governed::BecomeSuspected(_)
         | Governed::Crew(_)
         | Governed::Transform(_)
@@ -677,6 +679,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::LoyaltyCosts(_)
         | Governed::MorphCost(_)
         | Governed::ExtraLoyaltyActivations(_)
+        | Governed::ExtraPowerUpActivations(_)
         | Governed::ExtraDevotion(_)
         | Governed::MaximumHandSize(_)
         | Governed::SpendAsAnyColor(_)
