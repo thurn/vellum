@@ -793,6 +793,7 @@ impl crate::RuleChange {
             | Governed::BlockSameSector
             | Governed::CycleCards
             | Governed::EchoCostZero
+            | Governed::LandDuringCascade
             | Governed::CountedAsNamedBySpell { .. }
             | Governed::Ignored
             | Governed::SpendAsAnyColorForAnything

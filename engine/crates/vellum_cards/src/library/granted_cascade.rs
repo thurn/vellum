@@ -7,6 +7,8 @@ use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to, stack};
 
 use crate::names;
 
+mod lands;
+
 const FIRST: &str = names::THE_FIRST_SLIVER;
 /// {1}{G}, so its cascade finds a spell with mana value 1.
 const MUSCLE: &str = names::MUSCLE_SLIVER;
@@ -195,4 +197,8 @@ pub const TWICE: &[Scenario] = &[Scenario::new("A second The First Sliver cascad
         ME.controls(FIRST, 1),
     ])];
 
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[(FIRST, SCENARIOS), (FIRST, TWICE)];
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (FIRST, SCENARIOS),
+    (FIRST, TWICE),
+    (lands::AVERNA, lands::SCENARIOS),
+];

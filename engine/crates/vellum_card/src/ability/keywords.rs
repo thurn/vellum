@@ -364,6 +364,11 @@ impl Ability {
             .effect(&CASCADE)
     }
 
+    /// Whether this is cascade ([`Ability::cascade`]), printed or granted.
+    pub fn is_cascade(&self) -> bool {
+        matches!(self.body(), Behavior::Data(effect) if std::ptr::eq(effect, &raw const CASCADE))
+    }
+
     /// Mobilize N ([CR 702.181a]): "Whenever this creature attacks, create N 1/1 red
     /// Warrior creature tokens. Those tokens enter tapped and attacking. Sacrifice them at
     /// the beginning of the next end step."

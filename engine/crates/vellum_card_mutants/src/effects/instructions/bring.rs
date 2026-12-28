@@ -88,6 +88,9 @@ pub(super) fn neighbours(bring: Bring, add: &mut impl FnMut(Kind, String, Effect
                 );
             }
         }
+        Bring::IntoCommandZone(objects) => {
+            objects_of(objects, |o| Effect::Bring(Bring::IntoCommandZone(o)), add);
+        }
         // Not in combat at all.
         Bring::PutBlocking { put, .. } => add(
             Kind::EffectObjects,

@@ -33,7 +33,9 @@ impl Effect {
             // What replaces the draw is carried out as this ability's own instructions, as
             // Words of Wind has each player return a permanent in place of a draw.
             Effect::ReplaceNextDraw { instead, .. } => instead.asks(),
-            Effect::Bring(super::Bring::ExileUntilLeaves { .. }) => false,
+            Effect::Bring(
+                super::Bring::ExileUntilLeaves { .. } | super::Bring::IntoCommandZone(_),
+            ) => false,
             // "You gain protection from the color of your choice".
             Effect::ChangeRule { rule, .. } => matches!(
                 rule.what,

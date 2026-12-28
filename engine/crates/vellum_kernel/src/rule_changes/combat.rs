@@ -483,6 +483,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::BlockSameSector
         | Governed::CycleCards
         | Governed::EchoCostZero
+        | Governed::LandDuringCascade
         | Governed::Ignored
         | Governed::CantCauseDiscardOrSacrifice
         | Governed::CantCauseSacrifice

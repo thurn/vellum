@@ -151,6 +151,16 @@ def optional_pick(exporter: Exporter, card: str) -> tuple[bool, str] | None:
             if (
                 choose["kind"] == "Choose"
                 and choose.get("optional")
+                and choose.get("objects") == "All Command"
+                and move["kind"] == "PutOntoBattlefield"
+            ):
+                # "You may put a commander you own from the command zone onto the battlefield"
+                # (Hellkite Courser): the triggered ability is optional, which is a yes or no, and
+                # its effect then takes up to one card from the choice queue.
+                return (True, "setChoice")
+            if (
+                choose["kind"] == "Choose"
+                and choose.get("optional")
                 and choose.get("objects") == "InZoneOf Hand"
                 and move["kind"] == "Exile"
                 and move.get("objects") == "Those"
@@ -258,6 +268,33 @@ def answer_optional_pick(
     elif not asks:
         skip = "CHOICE_SKIP" if command == "setChoice" else "TARGET_SKIP"
         exporter.emit(f"{command}({who}, TestPlayer.{skip});")
+    return True
+
+
+def cascade_land_pick(
+    exporter: Exporter,
+    who: str,
+    p: Position,
+    source: str | None,
+    kind: str,
+    card: str | None,
+) -> bool:
+    """Queues the land that "as you cascade, you may put a land card from among the exiled cards
+    onto the battlefield tapped" lets a player pick, or the pick of none. Vellum asks once for each
+    permanent that says so. XMage's `CascadeEffect` asks once for up to that many lands, and takes
+    each name, or the skip that ends them, from the choice queue."""
+    text = exporter.faces.oracle
+    if (
+        kind != "ChooseUpTo"
+        or p.purpose != "look"
+        or "cascade" not in text.get(source or "", "").lower()
+        or not any("as you cascade" in oracle.lower() for oracle in text.values())
+    ):
+        return False
+    name = (
+        "TestPlayer.CHOICE_SKIP" if card is None else java_string(p.object_name(card))
+    )
+    exporter.emit(f"setChoice({who}, {name});")
     return True
 
 

@@ -148,6 +148,10 @@ pub enum Bring {
         toughness: &'static Amount,
         arrival: &'static Arrival,
     },
+    /// "Return [objects] to the command zone" ([`super::build::return_to_command_zone`]). An object
+    /// that has left the zone it was in when the effect named it stays where it is. Hellkite
+    /// Courser.
+    IntoCommandZone(Objects),
 }
 
 impl Bring {
@@ -163,6 +167,7 @@ impl Bring {
                 | Bring::ReturnCountedByType { .. }
                 | Bring::ReturnCountedByFilter { .. }
                 | Bring::PutBlocking { .. }
+                | Bring::IntoCommandZone(_)
         )
     }
 
@@ -180,7 +185,9 @@ impl Bring {
     /// The objects it moves to another zone, where it names them.
     pub(crate) const fn moves(&self) -> Option<&Objects> {
         match self {
-            Bring::ExileUntilLeaves { objects, .. } => Some(objects),
+            Bring::ExileUntilLeaves { objects, .. } | Bring::IntoCommandZone(objects) => {
+                Some(objects)
+            }
             Bring::ReturnCountedByType { put, .. }
             | Bring::ReturnCountedByFilter { put, .. }
             | Bring::PutBlocking { put, .. } => Some(&put.objects),
@@ -236,7 +243,9 @@ impl Bring {
                 to: Some(attacker),
                 ..Operands::of_objects(&put.objects)
             },
-            Bring::TokenWithStats { from, .. } => Operands::of_objects(from),
+            Bring::TokenWithStats { from: objects, .. } | Bring::IntoCommandZone(objects) => {
+                Operands::of_objects(objects)
+            }
             Bring::TokenWithSizeArriving {
                 power, toughness, ..
             } => Operands {

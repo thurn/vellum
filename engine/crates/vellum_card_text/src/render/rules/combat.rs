@@ -270,6 +270,7 @@ impl Ctx {
             | Governed::BlockSameSector
             | Governed::CycleCards
             | Governed::EchoCostZero
+            | Governed::LandDuringCascade
             | Governed::Ignored
             | Governed::CantCauseDiscardOrSacrifice
             | Governed::CantCauseSacrifice

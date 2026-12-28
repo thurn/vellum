@@ -520,6 +520,7 @@ impl RuleKind {
                 | Governed::BlockSameSector
                 | Governed::CycleCards
                 | Governed::EchoCostZero
+                | Governed::LandDuringCascade
                 | Governed::Ignored,
                 _,
             ) => super::targeting::of_restriction_or_ignored(rule),

@@ -8,7 +8,7 @@
 use core::cell::Cell;
 
 use vellum_card::{
-    Amount, Bring, Effect, Filter, Found, Place, Players, Prompt, Purpose, Zone as CardZone,
+    Amount, Bring, Effect, Filter, Found, Place as Goes, Players, Prompt, Purpose, Zone as CardZone,
 };
 
 use crate::actions::{exile, search};
@@ -20,6 +20,7 @@ use crate::layout::{Layout, Queue};
 use crate::objects::one_shot;
 use crate::replacement::event::{Reason, Wanted};
 use crate::state::{Zone, ZoneKey};
+use crate::zone::Place;
 use crate::zones::{self, library, outside, tokens};
 
 /// Carries out an [`Effect::Bring`](vellum_card::Effect::Bring). Out of line: a game without a
@@ -82,6 +83,12 @@ pub(crate) fn instruction<L: Layout>(
             zones::put_onto(run, put, None, Some(&wanted))
         }
         Bring::PutBlocking { put, attacker } => zones::blocking::put(run, put, attacker),
+        Bring::IntoCommandZone(objects) => Ok(zones::put_instruction(
+            run,
+            objects,
+            Zone::Command,
+            Place::Top,
+        )?),
         Bring::ExileUntilLeaves { objects, anchor } => Ok(
             one_shot::exile_until_leaves_instruction(run, objects, anchor)?,
         ),
@@ -195,7 +202,7 @@ fn exile_until_cast_one<L: Layout>(
             let slot = if let Some(slot) = left.sole() {
                 slot
             } else {
-                let prompt = Prompt::new(Purpose::Look).places(Place::Hand, Place::None);
+                let prompt = Prompt::new(Purpose::Look).places(Goes::Hand, Goes::None);
                 choices::pick(game, resolution, player, left, prompt)?
             };
             let card = game.state.object_ref(slot);

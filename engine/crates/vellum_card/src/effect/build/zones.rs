@@ -272,6 +272,11 @@ pub const fn return_to_hand(objects: Objects) -> Effect {
     Effect::ReturnToHand(objects)
 }
 
+/// [`Bring::IntoCommandZone`]: "return [objects] to the command zone".
+pub const fn return_to_command_zone(objects: Objects) -> Effect {
+    Effect::Bring(Bring::IntoCommandZone(objects))
+}
+
 /// [`Effect::PutIntoGraveyard`]: "put [objects] into their owners' graveyards".
 pub const fn put_into_graveyard(objects: Objects) -> Effect {
     Effect::PutIntoGraveyard(objects)

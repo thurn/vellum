@@ -42,6 +42,7 @@ from .xmage_choices import (
 )
 from .xmage_optional import (
     answer_optional_pick,
+    cascade_land_pick,
     discard_or_another,
     emit_move_any_counters,
     forced_to_discard_next,
@@ -268,8 +269,9 @@ def queue_answer(
         return
     if orders_copies(exporter, action.get("purpose", p.purpose), source, pick, p):
         return
-    if action.get("purpose", p.purpose) == "look" and puts_one_looked_at(
-        exporter, who, source or "", (kind, what), card
+    if purpose == "look" and (
+        cascade_land_pick(exporter, who, p, source, kind, card)
+        or puts_one_looked_at(exporter, who, source or "", (kind, what), card)
     ):
         return
     if kind == "Target" and source is not None:
@@ -524,9 +526,7 @@ def queue_answer(
     ):
         name = None if card is None else p.object_name(card)
         xmage_craft.material(exporter, who, name)
-    elif purpose_of(action, p) == "tap-cost" and exporter.cards.unless(
-        resolving, "Tap"
-    ):
+    elif purpose == "tap-cost" and exporter.cards.unless(resolving, "Tap"):
         # "Unless you tap an untapped permanent": XMage asks yes or no before which one.
         exporter.emit(f"setChoice({who}, {'false' if card is None else 'true'});")
         if card is not None:

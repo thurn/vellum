@@ -6,7 +6,7 @@ use super::Ctx;
 use super::filters::Kind;
 use super::words::{list, number, with_article};
 use crate::counter::CounterKind;
-use crate::effect::{Amount, Bring, Effect, Players, PutOnto};
+use crate::effect::{Amount, Bring, Effect, Objects, Players, PutOnto};
 use crate::filter::Filter;
 
 impl Ctx {
@@ -96,6 +96,9 @@ impl Ctx {
                     self.objects(attacker)
                 )]
             }
+            Bring::IntoCommandZone(objects) => {
+                vec![self.acts(("return", "returns"), objects, " to the command zone")]
+            }
             Bring::ExileUntilLeaves { objects, anchor } => {
                 let exile = self.acts(("exile", "exiles"), objects, "");
                 vec![format!(
@@ -115,6 +118,36 @@ impl Ctx {
         };
         let said = self.hidden_put(choose, &Effect::PutOntoBattlefield(put))?;
         Some(format!("{said} blocking {}", self.objects(attacker)))
+    }
+
+    /// "You may put a commander you own from the command zone onto the battlefield": a pick among the
+    /// commanders there ([`crate::your_commander_in_command_zone`]) and the instruction that puts
+    /// the one picked onto the battlefield. `None` for any other pair.
+    pub(super) fn commander_put(&mut self, choose: &Effect, next: &Effect) -> Option<String> {
+        let (
+            &Effect::Choose {
+                player,
+                among,
+                optional: true,
+                ..
+            },
+            &Effect::PutOntoBattlefield(put),
+        ) = (choose, next)
+        else {
+            return None;
+        };
+        if among != crate::your_commander_in_command_zone()
+            || put.objects != Objects::Those
+            || put.under.is_some()
+        {
+            return None;
+        }
+        self.may = true;
+        let tapped = if put.tapped { " tapped" } else { "" };
+        self.put_from_hand = Some("it".to_owned());
+        Some(self.clause(player, ("put", "puts"), |_| {
+            format!("a commander you own from the command zone onto the battlefield{tapped}")
+        }))
     }
 
     /// "You may put a creature or Spacecraft card from your hand onto the battlefield. It enters with
@@ -255,4 +288,13 @@ impl Ctx {
             format!("if the card's mana value is {repeat_at} or greater, repeat this process"),
         ]
     }
+}
+
+/// "As you cascade, you may put a land card from among the exiled cards onto the battlefield
+/// tapped" ([`vellum_card::Governed::LandDuringCascade`]), of the players `who` names.
+pub(super) fn land_during_cascade(who: &str) -> String {
+    format!(
+        "as {who} cascade, {who} may put a land card from among the exiled cards onto the \
+         battlefield tapped"
+    )
 }
