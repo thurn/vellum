@@ -21,6 +21,14 @@ impl Ctx {
         {
             return Some(self.attacked_this_combat(&[*first, *second], true));
         }
+        if let Condition::All(parts) = Condition::WAS_CAST_THIS_TURN
+            && parts == conditions
+        {
+            return Some(format!(
+                "{} was cast this turn",
+                self.objects(Objects::This)
+            ));
+        }
         let &[
             Condition::CastSpellThisTurn(players, first),
             Condition::CastSpellThisTurn(others, second),

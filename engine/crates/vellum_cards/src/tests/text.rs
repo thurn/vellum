@@ -196,3 +196,42 @@ fn a_text_change_can_invalidate_a_spells_target() {
     let scenario = &crate::library::continuous::TEXT_CHANGE_INVALIDATES_TARGET;
     vellum_scenario::run(&CARDS, scenario).unwrap_or_else(|e| panic!("{e}"));
 }
+
+/// Artificial Evolution makes Goblin King's "Goblin" read "Bear", in its text and on its type
+/// line: it is a Bear and pumps the Grizzly Bears. Wall is not offered as the new type, which
+/// leaves Bear and "another creature type".
+const ARTIFICIAL_EVOLUTION_ON_GOBLIN_KING: Scenario =
+    Scenario::new("Artificial Evolution makes Goblin King a lord of Bears")
+        .interaction(&[
+            names::ARTIFICIAL_EVOLUTION,
+            names::GOBLIN_KING,
+            names::WALL_OF_STONE,
+        ])
+        .battlefield(
+            P0,
+            &[
+                names::ISLAND,
+                names::GOBLIN_KING,
+                names::WALL_OF_STONE,
+                Prop::GreenCreature,
+            ],
+        )
+        .hand(P0, &[names::ARTIFICIAL_EVOLUTION])
+        .actions(&[
+            ME.pt(Prop::GreenCreature, 2, 2),
+            ME.casts(names::ARTIFICIAL_EVOLUTION),
+            ME.targets(names::GOBLIN_KING),
+            Resolve,
+            ME.chooses_named("Goblin"),
+            ME.deciding(DecisionKind::ChooseObject, 2),
+            ME.chooses_named("Bear"),
+            ME.pt(Prop::GreenCreature, 3, 3),
+            ME.has_subtype(names::GOBLIN_KING, Subtype::Bear, true),
+            ME.has_subtype(names::GOBLIN_KING, Subtype::Goblin, false),
+        ]);
+
+#[test]
+fn a_creature_type_word_changes_in_the_text_and_the_type_line() {
+    vellum_scenario::run(&CARDS, &ARTIFICIAL_EVOLUTION_ON_GOBLIN_KING)
+        .unwrap_or_else(|e| panic!("{e}"));
+}

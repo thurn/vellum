@@ -2,7 +2,7 @@
 
 use vellum_kernel::Number as _;
 
-use super::{assigned, assigns_now, over_planeswalkers, recipients};
+use super::{assigned, assigns_now, freely, over_planeswalkers};
 use crate::bitboard::Bitboard;
 use crate::card::Keywords;
 use crate::combat::has;
@@ -26,6 +26,11 @@ pub(super) fn allows<L: Layout>(
     recipient: L::Slot,
     amount: L::Count,
 ) -> bool {
+    // Divided freely, any of it may go to any creature or to the player, lethal or not.
+    let shares = division.shares.as_slice();
+    if freely::divides(shares, division.source) {
+        return true;
+    }
     let mut other_recipients = division.recipients;
     other_recipients.remove(recipient);
     let left = division.remaining - amount;
@@ -42,16 +47,16 @@ pub(super) fn allows<L: Layout>(
     }
 
     let mut required = if spills {
-        recipients(s, division.source)
+        freely::among(s, shares, division.source)
     } else {
         Bitboard::EMPTY
     };
     for share in division
         .shares
         .iter()
-        .filter(|share| share.target.is_none())
+        .filter(|share| share.target.is_none() && !freely::divides(shares, share.source))
     {
-        required |= recipients(s, share.source);
+        required |= freely::among(s, shares, share.source);
     }
     if required.is_empty() {
         return true;
@@ -78,10 +83,11 @@ pub(super) fn allows<L: Layout>(
             return None;
         }
         let assigned: i64 = shares.map(|share| share.amount.to_i64()).sum();
-        let missing = rule_change::lethal_total(s, t, slot, s.derived(slot).toughness)
-            - vellum_kernel::Number::to_i64(s.object(slot).damage())
-            - assigned
-            - written;
+        let each = rule_change::lethal_total(s, t, slot, s.derived(slot).toughness)
+            - vellum_kernel::Number::to_i64(s.object(slot).damage());
+        // Each token of a stack takes its own.
+        let tokens = i64::try_from(s.multiplicity(slot)).unwrap_or(i64::MAX);
+        let missing = each.max(0).saturating_mul(tokens) - assigned - written;
         (missing > 0).then_some((slot, missing))
     });
     let mut needs: Vec<_> = needs.collect();
@@ -101,7 +107,7 @@ pub(super) fn allows<L: Layout>(
         Some((
             slot,
             assigned(s, t, slot).to_i64(),
-            recipients(s, slot) & required,
+            freely::among(s, shares, slot) & required,
         ))
     });
     let donors = std::iter::once(current)

@@ -23,6 +23,9 @@ impl Ctx {
             Assigns::Toughness => format!(
                 "{creatures_text} assigns combat damage equal to its toughness rather than its power{when}"
             ),
+            Assigns::DividedAmongDefendingAndCreatures => format!(
+                "you may assign {creatures_text}'s combat damage divided as you choose among defending player and/or any number of creatures they control{when}"
+            ),
             Assigns::Nothing => format!("{creatures_text} assigns no combat damage{when}"),
             Assigns::AsThoughUnblocked => {
                 if let Objects::All {
@@ -51,7 +54,9 @@ impl Ctx {
             Assigns::Toughness => {
                 format!("{creatures} stations permanents using its toughness rather than its power")
             }
-            Assigns::Nothing | Assigns::AsThoughUnblocked => {
+            Assigns::Nothing
+            | Assigns::AsThoughUnblocked
+            | Assigns::DividedAmongDefendingAndCreatures => {
                 "[unsupported way to station]".to_owned()
             }
         }

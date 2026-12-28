@@ -7,7 +7,7 @@
 use vellum_card::{Assigns, Governed};
 use vellum_kernel::Number as _;
 
-use super::{assigner, assigns_now};
+use super::{assigner, assigns_now, freely};
 use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose};
 use crate::continuous::combat_rules::any_rule_in_force;
@@ -69,7 +69,8 @@ fn power<L: Layout>(s: &State<L>, slot: L::Slot) -> L::Count {
 }
 
 /// Whether a game's combat damage steps may ask whether a blocked creature assigns its damage
-/// as though it weren't blocked ([`Assigns::AsThoughUnblocked`]): only a game with a card that
+/// as though it weren't blocked ([`Assigns::AsThoughUnblocked`]), or divided freely
+/// ([`Assigns::DividedAmongDefendingAndCreatures`]): only a game with a card that
 /// says it, whose damage steps then run where they may pause for the answer.
 #[inline]
 pub(crate) fn may_ask(t: &GameTable) -> bool {
@@ -77,7 +78,7 @@ pub(crate) fn may_ask(t: &GameTable) -> bool {
     !of_kind.is_empty()
         && of_kind
             .iter()
-            .any(|id| is_as_though_unblocked(t.rule(id).what))
+            .any(|id| is_as_though_unblocked(t.rule(id).what) || freely::says(t.rule(id).what))
 }
 
 fn is_as_though_unblocked(what: Governed) -> bool {

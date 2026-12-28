@@ -38,6 +38,7 @@ mod batch;
 mod departed;
 mod divide_among;
 mod exact_damage;
+mod freely;
 pub(crate) mod life_lost;
 mod over_planeswalkers;
 
@@ -275,8 +276,13 @@ pub fn begin_damage<L: Layout>(
         Default::default()
     };
     let done = amount::chosen(lethal.as_slice());
-    if t.can(Capability::Banding) && banding::affects_damage(s, t) {
-        return exact_damage::begin(s, t, sink, done);
+    let freely = if amount::may_ask(t) {
+        freely::ask(s, t, sink, done)?
+    } else {
+        Bitboard::EMPTY
+    };
+    if !freely.is_empty() || t.can(Capability::Banding) && banding::affects_damage(s, t) {
+        return exact_damage::begin(s, t, sink, done, freely);
     }
     if let Some(source) = next_division(s, t, done) {
         s.ask(Pending::CombatDamage {
@@ -295,7 +301,8 @@ pub fn begin_damage<L: Layout>(
 /// express different nonlethal splits or overkill, including damage from several sources that
 /// adds up to lethal or changes what other creatures can trample over. Those cases need amounts
 /// when the split changes the outcome. Combats with banding use exact amounts
-/// (see [`exact_damage`]).
+/// (see [`exact_damage`]), and so do those with a creature whose damage is divided freely
+/// ([`freely`]).
 ///
 /// Out of line: only a creature blocked by several creatures, or blocking several, asks this,
 /// and inlined it adds to `questions::decision`, which builds every other decision too.

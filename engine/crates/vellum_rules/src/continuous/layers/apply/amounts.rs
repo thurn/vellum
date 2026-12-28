@@ -15,7 +15,7 @@ use super::filtering::{
     count_others, count_others_counters, count_permanents, devotion, greatest_mana_value, party,
     passes,
 };
-use super::symbols::mana_symbols;
+use super::symbols::{mana_symbols, total_mana_value};
 use crate::PlayerSet;
 use crate::card::{Colors, Objects};
 use crate::fixed::Full;
@@ -75,6 +75,11 @@ pub(super) fn defined<L: Layout>(
         // "The exiled card's mana value", which no layer changes.
         Amount::ManaValue(Objects::ExiledWithThis) => {
             s.exiled_mana_value(t, exiling(s, by, member))
+        }
+        Amount::ManaValue(ref objects)
+            if let Some(filter) = static_ability::permanents_or_others(objects) =>
+        {
+            total_mana_value(s, t, filter, matches!(objects, Objects::Other(_)), by)
         }
         Amount::Distinct(vellum_card::Quality::Color, Objects::ExiledWithThis) => {
             s.exiled_colors_count(t, exiling(s, by, member))

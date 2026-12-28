@@ -423,6 +423,14 @@ prompt-replace-word =
 prompt-new-word =
     .title = Choose New Word
 
+# Composed: on "Choose Creature Type".
+prompt-replace-creature-type =
+    .title = Choose Type to Replace
+
+# Composed: on "Choose Creature Type".
+prompt-new-creature-type =
+    .title = Choose New Type
+
 # Arena: 3sEoP_s4DQE 28:32.5, bJQDi6NIrZA 21:42.5 ("Distribute damage among any number of target
 # creatures.", rjPyWNcNT_Y 17:40.0 "...and/or planeswalkers."). Composed: `.unnamed`.
 prompt-divide-damage =

@@ -415,13 +415,12 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
             | vellum_card::Quality::Name,
             objects,
         )
-        // The greatest mana value among them, which copy effects alone change, before every
-        // layer (see CR 202.3).
+        // The greatest mana value among them, which only copy effects change (see CR 202.3).
         | Amount::Greatest(Stat::ManaValue, objects)
-            if permanents_or_others(objects).is_some_and(|filter| read_when(filter, settled)) =>
-        {
-            Ok(())
-        }
+            if permanents_or_others(objects).is_some_and(|f| read_when(f, settled)) => Ok(()),
+        // Their total mana value: "the total mana value of other creatures you control".
+        Amount::ManaValue(ref objects)
+            if permanents_or_others(objects).is_some_and(|f| read_when(f, settled)) => Ok(()),
         // A counter's change marks the results stale while an amount counts the counters on them
         // ([`Inputs::ANY_COUNTERS`]).
         Amount::UnlockedDoors(&Objects::All {

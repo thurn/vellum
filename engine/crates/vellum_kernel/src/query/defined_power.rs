@@ -26,7 +26,7 @@ use crate::layout::Layout;
 use crate::object::Flag;
 use crate::player_set::PlayerSet;
 use crate::state::{State, ZoneKey};
-use crate::static_ability::{GraveyardScope, HandScope, exiled_you_own, graveyard_cards};
+use crate::static_ability::{self, GraveyardScope, HandScope, exiled_you_own, graveyard_cards};
 use crate::table::{Capability, GameTable};
 
 /// Reads an amount for the card in a slot, for a player if it names one, through text changes.
@@ -390,6 +390,11 @@ impl<L: Layout> State<L> {
             Amount::Tally(players, tally, span) => you.map_or(0, |you| {
                 usize::try_from(self.tally_for(t, you, players, tally, span)).unwrap_or(0)
             }),
+            Amount::ManaValue(ref objects)
+                if let Some(filter) = static_ability::permanents_or_others(objects) =>
+            {
+                self.mana_values_elsewhere(t, filter, you, words)
+            }
             Amount::Power(ref objects) if let Some(cards) = ExiledCards::of(objects) => {
                 self.exiled_total(t, self.object_ref(slot), cards, PtStat::Power)
             }
@@ -404,8 +409,7 @@ impl<L: Layout> State<L> {
             }
             // An X/X token's X lasts as long as the permanent (`Ability::sized_by_x`): off the
             // battlefield, until it ceases to exist, it has none.
-            // Nor does it remember what created it.
-            // Nor has it devoured anything.
+            // Nor does it remember what created it, nor has it devoured anything.
             Amount::X | Amount::Counters(Objects::Creator, _) | Amount::Devoured(Objects::This) => {
                 0
             }

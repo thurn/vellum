@@ -416,6 +416,9 @@ impl Holes<'_> {
                 decline: Msg::prompt_opening_hand_submit(),
                 ..Said::default()
             },
+            Purpose::AssignDivided => Said::may(Msg::prompt_assign_divided_title()),
+            Purpose::ReplaceCreatureType => Said::picks(Msg::prompt_replace_creature_type_title()),
+            Purpose::NewCreatureType => Said::picks(Msg::prompt_new_creature_type_title()),
             Purpose::ReplaceWord => Said::picks(Msg::prompt_replace_word_title()),
             Purpose::NewWord => Said::picks(Msg::prompt_new_word_title()),
             Purpose::DivideDamage => Said {

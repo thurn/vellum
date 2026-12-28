@@ -1,5 +1,6 @@
 //! The mana symbols of some colors in the mana costs of permanents and of cards in graveyards, as
-//! chroma counts them ([`Amount::ManaSymbols`](vellum_card::Amount::ManaSymbols)).
+//! chroma counts them ([`Amount::ManaSymbols`](vellum_card::Amount::ManaSymbols)), and the total
+//! mana value of permanents.
 //!
 //! Implements: none. Chroma is an ability word, which has no rule of its own (see CR 207.2c).
 
@@ -74,5 +75,24 @@ impl<L: Layout> State<L> {
         self.permanents_passing(t, filter, you, words)
             .map(|slot| self.mana_symbols_on_each(t, slot, colors))
             .fold(0, usize::saturating_add)
+    }
+
+    /// The total mana value of the permanents `filter` accepts, which the characteristic-defining
+    /// ability of a card off the battlefield counts (see CR 604.3): Ancient Ooze's "the total mana
+    /// value of other creatures you control". Off the battlefield, every permanent is another one.
+    /// Each token of a stack counts.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn mana_values_elsewhere(
+        &self,
+        t: &GameTable,
+        filter: Filter,
+        you: Option<Seat>,
+        words: &Words,
+    ) -> usize {
+        let total = (self.permanents_passing(t, filter, you, words))
+            .map(|slot| (self.mana_value(t, slot)).saturating_mul(self.multiplicity(slot)))
+            .fold(0, u64::saturating_add);
+        usize::try_from(total).unwrap_or(usize::MAX)
     }
 }

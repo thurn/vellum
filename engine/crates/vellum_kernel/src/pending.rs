@@ -182,6 +182,11 @@ pub struct LethalAssignment<L: Layout = Small> {
 /// the player or planeswalker attacked by the source. So does the source itself, which says
 /// that the source assigns its damage as though it weren't blocked: no blocker of it has to be
 /// assigned lethal damage first, as one of an attacker with trample does.
+///
+/// A share of no damage with no target says that the source's controller divides its damage among
+/// the defending player and creatures they control
+/// ([`vellum_card::Assigns::DividedAmongDefendingAndCreatures`]). Its other shares with no target
+/// then go to that player, whatever the source attacks. No other share is of no damage.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct DamageShare<L: Layout = Small> {
     pub source: L::Slot,

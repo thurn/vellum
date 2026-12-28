@@ -339,6 +339,9 @@ pub(crate) fn blocks_only_allows<L: Layout>(
             else {
                 unreachable!("a rule restricting a blocker's attackers");
             };
+            if *attackers == vellum_card::Filter::NO_STRONGER_THAN_THIS {
+                return s.power(t, attacker) <= s.power(t, blocker);
+            }
             let allowed_by =
                 |maker| attackers.matches(s, t, attacker, s.controller(maker), &s.words_of(maker));
             if blockers == Objects::AttachedTo {

@@ -8,8 +8,8 @@
 
 use vellum_kernel::UnsignedNumber as _;
 
-use super::{assign, assigned, assigns_now, deal, exact_damage, lethal_damage, next_division};
-use super::{lethal_targets, recipients};
+use super::{assign, assigned, assigns_now, deal, exact_damage, freely};
+use super::{lethal_damage, lethal_targets, next_division, recipients};
 use crate::bitboard::Bitboard;
 use crate::card::Keywords;
 use crate::combat::has;
@@ -72,7 +72,7 @@ pub(crate) fn settle_exact<L: Layout>(
         if !assigns_now(s, source) {
             return false;
         }
-        let among = recipients(s, source);
+        let among = freely::among(s, shares, source);
         let mut given = 0;
         for share in shares.iter().filter(|share| share.source == source) {
             // An attacker assigning as though it weren't blocked names itself.
@@ -84,7 +84,14 @@ pub(crate) fn settle_exact<L: Layout>(
         given == assigned(s, t, source).to_u64()
     });
     let mut kept: L::Queue<DamageShare<L>, 32> = Default::default();
-    for &share in shares.iter().filter(|share| done.contains(share.source)) {
+    // A creature whose damage is divided freely stays so while it assigns any.
+    let stays = |share: &DamageShare<L>| {
+        done.contains(share.source)
+            || freely::is_mark(share)
+                && assigns_now(s, share.source)
+                && s.defending_player(share.source).is_some()
+    };
+    for &share in shares.iter().filter(|&share| stays(share)) {
         kept.push(share)?;
     }
     exact_damage::advance(s, t, sink, done, kept)

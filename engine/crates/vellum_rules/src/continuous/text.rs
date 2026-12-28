@@ -6,17 +6,22 @@
 //!
 //! [CR 612.1]: https://yawgatog.com/resources/magic-rules/#R6121
 
-use vellum_card::{ChosenKind, Objects, Prompt, Purpose, TextWord, TextWords, Zone};
+use vellum_card::{
+    ChosenKind, Objects, Prompt, Purpose, Subtype, TextChange, TextWord, TextWords, Zone,
+};
 
 use vellum_kernel::event::Event;
 
+use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::continuous::lasting;
 use crate::continuous::layers;
+use crate::fixed::Full;
 use crate::interpret::choices;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::state::Continuous;
+use vellum_kernel::chosen::ChosenValue;
 
 /// [`Effect::ChangeText`](vellum_card::Effect::ChangeText): "change the text of [objects] by
 /// replacing all instances of [words] [duration]", where the words are "one color word with
@@ -28,7 +33,7 @@ use crate::state::Continuous;
 /// activating the ability, or otherwise putting the spell or ability on the stack, the player
 /// announces these while applying the effect." The controller answers two questions: which
 /// word to replace, among the words the effect names ([`TextWords`]: all ten, the five color
-/// words or the five basic land types), and what it becomes, among the four other words of
+/// words, the five basic land types or the creature types), and what it becomes, among the other words of
 /// its kind. A word the object's text does not have may be replaced, which changes nothing.
 /// The new word is another of the same kind, since a color word is replaced with a color word and a land type with a land
 /// type ([CR 612.2]): "A text-changing effect changes only those words that are used in the
@@ -55,6 +60,34 @@ pub(crate) fn instruction<L: Layout>(
     if named.is_empty() {
         return Ok(Outcome::NOTHING);
     }
+    let change = if words == TextWords::CreatureTypesButWall {
+        creature_type_change(run, named)?
+    } else {
+        Some(word_change(run, words, named)?)
+    };
+    let Some(change) = change else {
+        return Ok(Outcome::acted_on(run.state(), named));
+    };
+    let (game, resolution) = run.resolving();
+    for &slot in game.state.in_game_order(game.table, named)?.iter() {
+        if !game.state.words_of(slot).has_room_for(change) {
+            return Err(Full::here().into());
+        }
+        let effect = Continuous::Text(game.state.object_ref(slot), change);
+        (game.state).start_effect(resolution.entry.card(), effect, duration)?;
+    }
+    layers::refresh(game.state, game.table, game.sink)?;
+    Ok(Outcome::acted_on(game.state, named))
+}
+
+/// Asks for a color word or basic land type to replace, of those `words` names, and for the word
+/// of its kind that replaces it.
+fn word_change<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    words: TextWords,
+    named: Bitboard<L::Slot>,
+) -> Result<TextChange, Stop> {
+    let you = run.resolution().entry.controller();
     let (game, resolution) = run.resolving();
     let named_word = |n| TextWord::of_number(n).is_some_and(|word| words.contains(word));
     let prompt = Prompt::new(Purpose::ReplaceWord);
@@ -79,11 +112,39 @@ pub(crate) fn instruction<L: Layout>(
         player: you,
         value: to,
     });
-    let change = (to.word().and_then(|to| from.to(to))).expect("a new word of the same kind");
-    for &slot in game.state.in_game_order(game.table, named)?.iter() {
-        let effect = Continuous::Text(game.state.object_ref(slot), change);
-        (game.state).start_effect(resolution.entry.card(), effect, duration)?;
-    }
-    layers::refresh(game.state, game.table, game.sink)?;
-    Ok(Outcome::acted_on(game.state, named))
+    Ok((to.word().and_then(|to| from.to(to))).expect("a new word of the same kind"))
+}
+
+/// "One creature type with another. The new creature type can't be Wall.": asks for the type to
+/// replace, then for a different one that isn't Wall. Each is chosen as any creature type is, among
+/// those the game's cards name and one that stands for every other ([`vellum_kernel::chosen::ANOTHER`]). No text has a
+/// type the cards don't name, so replacing that one changes nothing, and it gives no change. As the
+/// new type it is one that no card of the game names.
+fn creature_type_change<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    named: Bitboard<L::Slot>,
+) -> Result<Option<TextChange>, Stop> {
+    let you = run.resolution().entry.controller();
+    let (game, resolution) = run.resolving();
+    let kind = ChosenKind::CreatureType;
+    let numbers = game.table.subtypes();
+    let mut choose = |purpose, keep: &dyn Fn(u8) -> bool| -> Result<_, Stop> {
+        let prompt = Prompt::new(purpose);
+        let value = choices::catalog_among(game, resolution, you, kind, prompt, named, keep)?;
+        game.sink.note(Event::ValueChosen { player: you, value });
+        let ChosenValue::CreatureType(number) = value else {
+            unreachable!("a creature type is chosen as a creature type");
+        };
+        Ok(number)
+    };
+    let Some(from) = choose(Purpose::ReplaceCreatureType, &|_| true)? else {
+        return Ok(None);
+    };
+    let is_wall = |n| numbers.subtype(n) == Some(Subtype::Wall);
+    let to = choose(Purpose::NewCreatureType, &|n| n != from && !is_wall(n))?;
+    let to = match to {
+        Some(n) => numbers.subtype(n),
+        None => numbers.unnamed_creature_type(),
+    };
+    Ok((numbers.subtype(from).zip(to)).map(|(from, to)| TextChange::of_subtypes(from, to)))
 }

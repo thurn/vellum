@@ -150,6 +150,16 @@ impl SubtypeNumbers {
         self.subtypes.get(usize::from(n)).copied()
     }
 
+    /// A creature type that no card of the game names, other than Wall: what "another creature
+    /// type" stands for once it has to be one ([`crate::chosen::ANOTHER`]).
+    pub fn unnamed_creature_type(&self) -> Option<Subtype> {
+        (Subtype::ALL.iter().copied()).find(|&subtype| {
+            subtype.card_type().intersects(CREATURE_TYPES)
+                && subtype != Subtype::Wall
+                && self.number(subtype).is_none()
+        })
+    }
+
     /// The creature types the game numbers, each with its number, in number order
     /// ([CR 205.3m](https://yawgatog.com/resources/magic-rules/#R2053m)): "Creatures and
     /// kindreds share their lists of subtypes; these subtypes are called creature types."

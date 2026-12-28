@@ -18,6 +18,13 @@ pub enum Assigns {
     /// Elemental, Lone Wolf. Asked of its controller in each combat damage step in which it
     /// assigns damage while blocked: yes assigns all of it to what it attacks.
     AsThoughUnblocked,
+    /// "You may assign this creature's combat damage divided as you choose among defending player
+    /// and/or any number of creatures they control": Butcher Orgg. Asked as
+    /// [`Assigns::AsThoughUnblocked`] is, whether or not the creature is blocked. Butcher Orgg's
+    /// ruling: "If it is blocked but then all of its blockers are removed before combat damage is
+    /// assigned, then it won't be able to deal combat damage and you won't be able to use its
+    /// ability."
+    DividedAmongDefendingAndCreatures,
 }
 
 impl Assigns {
@@ -30,6 +37,9 @@ impl Assigns {
             Assigns::Nothing => "with creatures that assign no combat damage",
             Assigns::AsThoughUnblocked => {
                 "with creatures that may assign combat damage as though unblocked"
+            }
+            Assigns::DividedAmongDefendingAndCreatures => {
+                "with creatures that may divide combat damage among defending player and creatures"
             }
         }
     }

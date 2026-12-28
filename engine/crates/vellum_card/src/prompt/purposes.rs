@@ -790,4 +790,14 @@ purposes! {
     /// Keep exactly [`Prompt::count`] permanents before the rest are sacrificed. One pick at a
     /// time, with [`Prompt::most`] still to pick. A player with no more than that many isn't asked.
     KeepExactly = "keep-exactly" => Pick,
+    /// Whether an attacking creature's combat damage is divided among the defending player and
+    /// creatures they control ([`crate::Assigns::DividedAmongDefendingAndCreatures`]): yes goes on
+    /// to ask for each creature's share, no assigns it as usual (see CR 510.1). Asked in each
+    /// combat damage step in which the creature assigns damage. The prompt is about the creature.
+    AssignDivided = "assign-divided" => YesNo,
+    /// The creature type a text-changing effect replaces, as [`Purpose::ReplaceWord`] asks of a
+    /// color word or a basic land type (see CR 612.1).
+    ReplaceCreatureType = "replace-creature-type" => Catalog,
+    /// The creature type that replaces the chosen one.
+    NewCreatureType = "new-creature-type" => Catalog,
 }

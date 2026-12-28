@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- In a combat with banding, an attacker with trample blocked by a stack of
+  identical tokens could send all but one damage past them. The exact division
+  of damage counted lethal damage to the stack as that to one token. It now
+  counts each token, as the ordinary division does. No type stops this class: a
+  slot that stands for several creatures looks like one that stands for a single
+  creature, so a sum over combatants has to ask for its multiplicity.
+
 - Casting a copy of a card made Null Profusion draw and could make Search the
   City trigger. The play trigger treated every spell as a card. Play triggers
   now distinguish cards from spells, and the Null Profusion scenarios cover both
