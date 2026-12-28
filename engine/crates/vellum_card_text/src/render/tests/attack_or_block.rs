@@ -3,11 +3,11 @@
 
 use super::{one_face, render};
 use crate::prelude::*;
-use crate::render::render_ability;
 use crate::prelude::{
     Ability, Amount, CardDef, Comparison, Condition, Face, Filter, Governed, Objects, Players,
     RuleChange, Subtype, Subtypes, TargetSpec, Types, When, Zone,
 };
+use crate::render::render_ability;
 
 /// Pacifism's "Enchanted creature can't attack or block." (its enchant line aside).
 #[test]
