@@ -18,6 +18,7 @@ was not found and fixed in the same session. Newest first.
   `vellum_rules_tests/tests/all/land_types/words_of_all/mana_made.rs`, and
   `Paying::accepts` and `Paying::rides` now take the words as an argument, so a
   new caller has to say whose they are.
+
 - In a game in the `Large` layout, which keeps identical tokens in one slot,
   combat damage to one token whose own ability prevents it and removes that many
   +1/+1 counters, as `Protean Hydra` does, removed them from every token in the
