@@ -13,6 +13,14 @@ was not found and fixed in the same session. Newest first.
   that kind. The search now applies it to every kind of spec. Guard: the
   scenario on `Due Diligence`. No type stops another spec kind or filter being
   left out, since filter evaluation is not given the source.
+- Declining to cast the creature card `Descendants' Path` revealed left it on
+  top of the library, so its controller drew it. The instruction that puts it on
+  the bottom read `those()`, which after a cast offer means the spell cast, and a
+  declined offer casts nothing. It now names the top card of the library. Guard:
+  the card's scenario that declines. No type separates what an earlier
+  instruction revealed from what the last one produced. The other cards that read
+  `those()` after a cast offer mean the spell cast, or follow an exile that sets
+  `those()` again.
 
 - `Burn Together` costs {R}, but a copy on the stack was black, the color of the
   creature it is printed on. The inset spells of 41 Adventure, Omen and
