@@ -503,11 +503,14 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
         }
         (CostAction::PutCounters(CounterKind::MinusOne, _), Measure::Count(_)) => Purpose::Blight,
         (
-            CostAction::Tap | CostAction::PutCounters(..) | CostAction::Choose | CostAction::Reveal,
+            CostAction::Tap
+            | CostAction::PutCounters(..)
+            | CostAction::Choose
+            | CostAction::Reveal
+            | CostAction::Bottom,
             Measure::Count(_),
         )
-        | (CostAction::Reveal, Measure::SharedColor(_) | Measure::ExactlyX)
-        | (CostAction::Bottom, Measure::Count(_)) => Purpose::Choose,
+        | (CostAction::Reveal, Measure::SharedColor(_) | Measure::ExactlyX) => Purpose::Choose,
         (
             CostAction::Discard | CostAction::PutOnTop,
             Measure::Count(_) | Measure::ExactlyX | Measure::SameName(_),
