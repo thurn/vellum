@@ -111,6 +111,8 @@ pub(super) fn preventing(
         // For this turn only is the near miss.
         Prevention::All => vec![("the next time".to_owned(), Prevention::NextTime)],
         Prevention::AllUntilYourNextTurn => vec![("this turn".to_owned(), Prevention::All)],
+        // Nothing follows.
+        Prevention::AllThen(_) => vec![("prevented alone".to_owned(), Prevention::All)],
         // Nothing is dealt back.
         Prevention::NextTimeDealtBack => vec![("prevented alone".to_owned(), Prevention::NextTime)],
         Prevention::NextTime => vec![("the next 1".to_owned(), Prevention::Next(1))],

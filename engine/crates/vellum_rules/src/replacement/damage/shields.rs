@@ -11,7 +11,9 @@ use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::filter::Evaluate as _;
 
 use super::modifiers::{accepts, accepts_source_x};
-use super::{Candidate, Change, Damage, Key, Recipient, accepts_source, affected, body_of};
+use super::{
+    Candidate, Change, Damage, Key, Recipient, accepts_source, affected, body_of, shield_follows,
+};
 use crate::card::Effect;
 use crate::continuous::rule_change;
 use crate::departed::departed_matches;
@@ -19,8 +21,8 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::state::{
-    FilterAt, LinkedRider, ObjectRef, PlayerRider, RuleKind, ShieldAt, ShieldFilter, ShieldScope,
-    State, Zone, ZoneKey,
+    FilterAt, LinkedRider, ObjectRef, PlayerRider, RuleKind, ShieldAt, ShieldFilter, ShieldFollow,
+    ShieldScope, State, Zone, ZoneKey,
 };
 use crate::table::GameTable;
 
@@ -52,6 +54,7 @@ pub(super) fn applies<L: Layout>(
     match shield.shield.filter {
         ShieldFilter::Any
         | ShieldFilter::Then(_)
+        | ShieldFilter::Follows(ShieldFollow::Counters { .. })
         | ShieldFilter::DealsTo(_)
         | ShieldFilter::DealsToPlayer(_) => true,
         ShieldFilter::Linked(link) if let Some(filter) = other_than(t, shield.source, link) => {
@@ -103,7 +106,9 @@ pub(super) fn applies<L: Layout>(
                     x,
                 )
         }
-        ShieldFilter::Permanents(at) => covers_group(s, t, p, shield, at, None),
+        ShieldFilter::Permanents(at) | ShieldFilter::Follows(ShieldFollow::GainLife(at)) => {
+            covers_group(s, t, p, shield, at, None)
+        }
         ShieldFilter::OtherPermanents(but) => {
             covers_group(s, t, p, shield, but.filter(), Some(but.object()))
         }
@@ -383,6 +388,7 @@ pub(super) fn with_rider<L: Layout>(t: &GameTable, mut shield: ShieldAt<L>) -> S
         | ShieldFilter::Sources(_)
         | ShieldFilter::OfColor(_)
         | ShieldFilter::OfCreatureType(_)
+        | ShieldFilter::Follows(_)
         | ShieldFilter::Then(_)
         | ShieldFilter::Linked(_)
         | ShieldFilter::DealsTo(_)
@@ -425,6 +431,7 @@ pub(super) fn candidate<L: Layout>(
             Change::PreventLinked,
             rider.by.and_then(|by| card_of(s, &shield, by)),
         ),
+        ShieldFilter::Follows(follow) => shield_follows::change(s, t, &shield, follow)?,
         ShieldFilter::Any
         | ShieldFilter::Source(_)
         | ShieldFilter::FromObject(_)

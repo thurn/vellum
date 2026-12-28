@@ -88,6 +88,21 @@ impl Scope<'_> {
         if let crate::Rewrite::RedirectNextEvent { to, choose_source } = rewrite {
             return next_event(matching, to, *choose_source, duration);
         }
+        // "The next time damage would be dealt to target creature this turn, destroy that creature
+        // instead."
+        if let crate::Rewrite::DestroyInsteadOnce = rewrite {
+            return if matches!(duration, Duration::EndOfTurn)
+                && matches!(
+                    matching.to,
+                    Some(Recipients::Permanents(Objects::Target(_)))
+                ) {
+                Ok(())
+            } else {
+                Err(Malformed::NotYet(
+                    "the destruction of anything but a target instead of the next damage to it this turn",
+                ))
+            };
+        }
         // "The next 2 damage that a source of your choice would deal to you and/or permanents you
         // control this turn is dealt to any target instead", or "The next 1 damage that would be dealt
         // to this creature this turn is dealt to target creature instead."

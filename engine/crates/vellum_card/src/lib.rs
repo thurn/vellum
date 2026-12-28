@@ -97,6 +97,7 @@ pub use effect::BlockingTokens;
 pub use effect::CardGrant;
 pub use effect::CastSubstitute;
 pub use effect::ExchangeZones;
+pub use effect::Follow;
 pub use effect::PlayersEffect;
 pub use effect::enters_as_aura;
 pub use effect::{

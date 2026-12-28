@@ -1,9 +1,10 @@
 //! Builders for dealing and preventing damage, and for gaining and losing life.
 
+use crate::Zone;
 use crate::continuous::{DamageMatch, Duration, Rewrite};
 use crate::counter::CounterKind;
 use crate::effect::{
-    Amount, DividedTotal, Effect, Objects, Players, PreventSide, Prevention, Recipients,
+    Amount, DividedTotal, Effect, Follow, Objects, Players, PreventSide, Prevention, Recipients,
 };
 use crate::filter::Filter;
 use crate::index::{AbilityIx, SpecIx};
@@ -554,34 +555,39 @@ pub const fn prevent_next_time_from(sources: &'static Filter) -> Effect {
 ///
 /// [CR 609.7a]: https://yawgatog.com/resources/magic-rules/#R6097a
 pub const fn redirect_all_from_chosen_source(from: Objects, to: Objects) -> Effect {
-    const TO_TARGET: [DamageMatch; 4] = [
-        DamageMatch {
-            source: Filter::Any,
-            to: Some(Recipients::Permanents(Objects::Target(SpecIx::new(0)))),
-            combat: None,
-        },
-        DamageMatch {
-            source: Filter::Any,
-            to: Some(Recipients::Permanents(Objects::Target(SpecIx::new(1)))),
-            combat: None,
-        },
-        DamageMatch {
-            source: Filter::Any,
-            to: Some(Recipients::Permanents(Objects::Target(SpecIx::new(2)))),
-            combat: None,
-        },
-        DamageMatch {
-            source: Filter::Any,
-            to: Some(Recipients::Permanents(Objects::Target(SpecIx::new(3)))),
-            combat: None,
-        },
-    ];
-    let Objects::Target(ix) = from else {
-        panic!("redirect_all_from_chosen_source takes a target permanent");
-    };
     Effect::ReplaceDamage {
-        matching: &TO_TARGET[ix.index()],
+        matching: any_damage_to_target(from),
         rewrite: Rewrite::RedirectAllFrom { to },
+        duration: Duration::EndOfTurn,
+    }
+}
+
+/// Any damage to the permanent `target` names, which is one of the first four targets.
+const fn any_damage_to_target(target: Objects) -> &'static DamageMatch {
+    const fn to(spec: u8) -> DamageMatch {
+        DamageMatch {
+            source: Filter::Any,
+            to: Some(Recipients::Permanents(Objects::Target(SpecIx::new(spec)))),
+            combat: None,
+        }
+    }
+    const TO_TARGET: [DamageMatch; 4] = [to(0), to(1), to(2), to(3)];
+    let Objects::Target(ix) = target else {
+        panic!("the damage is to a target permanent");
+    };
+    &TO_TARGET[ix.index()]
+}
+
+/// "The next time damage would be dealt to [target] this turn, destroy that creature instead"
+/// ([`Rewrite::DestroyInsteadOnce`]), as Kill-Suit Cultist says. It is no prevention, so it replaces
+/// damage that can't be prevented too, and as no damage is dealt, nothing that asks for damage finds
+/// any. The creature can be regenerated, and one with indestructible stays, though the damage is
+/// still not dealt. Of the damage that several sources would deal to it at one time, that of one
+/// source is replaced.
+pub const fn destroy_instead_of_next_damage(target: Objects) -> Effect {
+    Effect::ReplaceDamage {
+        matching: any_damage_to_target(target),
+        rewrite: Rewrite::DestroyInsteadOnce,
         duration: Duration::EndOfTurn,
     }
 }
@@ -645,6 +651,39 @@ pub const fn prevent_all_damage(permanents: Objects) -> Effect {
         combat_only: false,
         then: None,
     }
+}
+
+/// "Prevent all damage that would be dealt to [target] this turn. For each 1 damage prevented this
+/// way, put a [kind] counter on that creature" ([`Prevention::AllThen`]), as Brace for Impact says.
+/// The counters are put each time damage is prevented, in one go for all the damage dealt at that
+/// time (see CR 615.5), and none for damage that can't be prevented.
+pub const fn prevent_all_damage_for_counters(target: Objects, kind: CounterKind) -> Effect {
+    prevent_damage(
+        Recipients::Permanents(target),
+        Prevention::AllThen(Follow::Counters(kind)),
+        None,
+        PreventSide::To,
+        false,
+    )
+}
+
+/// "Prevent all damage that would be dealt by [permanents] this turn. You gain life equal to the
+/// damage prevented this way" ([`Prevention::AllThen`]), as Chant of Vitu-Ghazi says of creatures.
+/// `from` is read each time damage would be dealt, so it covers a permanent that arrives later (see
+/// CR 611.2c), and one that has left is read as it last existed. A creature spell or a creature card
+/// in another zone is no creature (see CR 109.2). You gain life each time damage is prevented, once
+/// for all the damage dealt at that time.
+pub const fn prevent_all_damage_by_and_gain_life(from: Filter) -> Effect {
+    prevent_damage(
+        Recipients::Permanents(Objects::All {
+            zone: Zone::Battlefield,
+            filter: from,
+        }),
+        Prevention::AllThen(Follow::GainLife),
+        None,
+        PreventSide::By,
+        false,
+    )
 }
 
 /// "Prevent all damage that would be dealt to [recipient] by [source] this turn"

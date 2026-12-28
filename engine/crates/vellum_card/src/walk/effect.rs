@@ -318,6 +318,10 @@ impl Effect {
                         ..
                     }),
                 ..
+            }
+            | Effect::PreventDamage {
+                prevention: crate::Prevention::AllThen(crate::Follow::Counters(kind)),
+                ..
             } => Some(*kind),
             Effect::CreateTokensWithCounters(made) => Some(made.kind),
             Effect::Earthbend { .. } | Effect::Monstrosity(_) | Effect::Adapt(_) => {

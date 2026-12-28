@@ -169,6 +169,8 @@ impl Change {
             | Rewrite::PreventAndRemoveOneCounter(_)
             | Rewrite::PreventAlwaysAndRemoveOneCounter(_)
             | Rewrite::InsteadDamagedPlayerMills
+            | Rewrite::CountersOnThisAndDamagedPlayerMills(_)
+            | Rewrite::DestroyInsteadOnce
             | Rewrite::InsteadSacrificePermanents
             | Rewrite::PreventAndRemoveCounters(..)
             | Rewrite::PreventAndRemoveUpTo(_)

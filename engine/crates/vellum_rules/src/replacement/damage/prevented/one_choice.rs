@@ -26,7 +26,7 @@ impl<L: Layout> Prevented<L> {
         };
         let chosen = (found.iter().flatten().filter_map(on_this)).find(|&(by, ability)| {
             (self.rows.iter().flatten())
-                .any(|row| row.on == by && row.ability == ability && row.instead.is_some())
+                .any(|row| row.on == by && row.ability == Some(ability) && row.instead.is_some())
         });
         if chosen.is_none() {
             return;

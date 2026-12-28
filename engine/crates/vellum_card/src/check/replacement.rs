@@ -219,6 +219,8 @@ impl Scope<'_> {
                 | Rewrite::PreventAndRemoveOneCounter(_)
                 | Rewrite::PreventAlwaysAndRemoveOneCounter(_)
                 | Rewrite::InsteadDamagedPlayerMills
+                | Rewrite::CountersOnThisAndDamagedPlayerMills(_)
+                | Rewrite::DestroyInsteadOnce
                 | Rewrite::InsteadSacrificePermanents
                 | Rewrite::PreventAndAddCounters(_)
                 | Rewrite::PreventAndPutCounter(_)

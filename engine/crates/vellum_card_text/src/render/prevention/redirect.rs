@@ -48,7 +48,9 @@ impl Ctx {
     /// damage that would be dealt this turn to target creature you control by a source of your
     /// choice is dealt to another target creature instead" ([`Rewrite::RedirectAllFrom`]), or
     /// a redirection to the source's controller ([`Rewrite::RedirectNextToController`]), or a multiple
-    /// of one creature's next damage ([`Rewrite::MultiplyNext`]), or nothing for another rewrite.
+    /// of one creature's next damage ([`Rewrite::MultiplyNext`]), or
+    /// "The next time damage would be dealt to target creature this turn, destroy that creature
+    /// instead" ([`Rewrite::DestroyInsteadOnce`]), or nothing for another rewrite.
     pub(super) fn redirected_next(
         &mut self,
         matching: DamageMatch,
@@ -93,6 +95,13 @@ impl Ctx {
             };
             return format!(
                 "the next time {creature} would deal {damage} this turn, it deals {much} that damage instead"
+            );
+        }
+        if rewrite == Rewrite::DestroyInsteadOnce {
+            let damage = super::damage_kind(matching.combat);
+            let whom = (matching.to).map_or_else(String::new, |to| self.recipients(to));
+            return format!(
+                "the next time {damage} would be dealt to {whom} this turn, destroy that creature instead"
             );
         }
         let Rewrite::RedirectNext {

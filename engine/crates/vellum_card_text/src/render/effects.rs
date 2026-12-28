@@ -716,7 +716,7 @@ impl Ctx {
                 combat_only,
                 then,
             } => {
-                let prevented = self.prevention(to, prevention, from, side, combat_only);
+                let prevented = self.prevented_before(to, prevention, from, side, combat_only);
                 let mut clauses = vec![prevented];
                 clauses.extend(self.after_preventing(prevention, then));
                 clauses

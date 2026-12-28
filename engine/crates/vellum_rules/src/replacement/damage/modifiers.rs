@@ -6,26 +6,26 @@
 use super::{Candidate, Change, Damage, Key, Prevented, affected, per_source};
 use crate::card::{Ability, AbilityKind, Replaced, Replacement, Rewrite};
 use crate::continuous::rule_change;
-use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::departed::departed_matches_x;
 use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
-use crate::layout::{Layout, Queue};
+use crate::layout::Layout;
 use crate::replacement::event::{Recipient, ReplacementKind};
 use crate::state::{ObjectRef, RuleKind, State};
 use crate::table::GameTable;
 
-use vellum_card::prompt::Purpose;
 use vellum_card::{
-    ChosenKind, DamageMatch, Filter, Governed, Objects, Players, Prompt, Recipients, Types, Words,
+    ChosenKind, DamageMatch, Filter, Governed, Objects, Players, Recipients, Types, Words,
 };
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 mod another;
 mod followed;
 mod milled;
+mod order;
+mod whole;
 
 /// The active player has every prohibition because each applies to everyone (see CR 615.12).
 /// For a source filter, "you" is the current controller of each permanent making
@@ -98,8 +98,10 @@ pub(super) fn changed<L: Layout>(
                 | Rewrite::PreventAndMill(_)
                 | Rewrite::PreventAndMillTimes { .. }
                 | Rewrite::InsteadDamagedPlayerMills
+                | Rewrite::CountersOnThisAndDamagedPlayerMills(_)
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::PreventHalfRoundedUp
+                | Rewrite::HalveRoundedDown
                 | Rewrite::PreventAndExileTop
                 | Rewrite::ExileGraveyardOrLose
                 | Rewrite::PreventAndExileFromGraveyard
@@ -137,14 +139,8 @@ pub(super) fn changed<L: Layout>(
                     continue;
                 }
                 Change::AtLeast(n)
-            } else if let Rewrite::AsCounters(kind) = rewrite {
-                Change::AsCounters { kind }
-            } else if let Rewrite::AsCountersOnThis(kind) = rewrite {
-                Change::AsCountersOnThis { kind }
-            } else if rewrite == Rewrite::PreventHalfRoundedUp {
-                Change::PreventHalf
-            } else if rewrite == Rewrite::PreventAll {
-                Change::PreventAll
+            } else if let Some(change) = whole::change(rewrite) {
+                change
             } else if let Rewrite::PreventAndPutCounter(kind) = rewrite {
                 Change::PreventForCounter {
                     kind,
@@ -555,8 +551,14 @@ fn shown_by_its_card<L: Layout>(
 /// own: before a shield of an amount it spares the shield, and after a multiplier or an addition it
 /// leaves less. Two of them leave the lesser amount in either order.
 ///
-/// An ability that halves the damage ([`Change::PreventHalf`]) is also a kind of its own, and so is an
-/// effect that makes it one amount ([`Change::Exactly`]).
+/// An ability that halves the damage ([`Change::Half`]) is also a kind of its own, and so is an
+/// effect that makes it one amount ([`Change::Exactly`]). Halving is offered after one that counts
+/// the damage for the affected player, who would count all of it.
+///
+/// An effect that destroys the permanent instead of the next damage to it
+/// ([`Change::DestroyInstead`]) is offered as one that puts counters instead, but against more damage
+/// no order matters. A shield that gives something for what it prevents
+/// ([`Change::PreventByShieldAndThen`]) is offered as an ability that does the same.
 ///
 /// What is left are shields of an amount, multipliers, additions, minimums ([`Change::AtLeast`])
 /// and redirections. Effects of one of those kinds give the same damage in any order, so shields
@@ -643,25 +645,16 @@ pub(super) fn choose<L: Layout>(
         .flatten()
         .find(|c| c.change == Change::PreventLinked)
     {
-        return linked_order(game, p, found, *first);
+        return order::linked(game, p, found, *first);
     }
     let others = super::prevented::others_on_this(found);
     let found = || found.iter().flatten().copied();
     let counter = Change::ShieldCounter { prevents: true };
-    let [for_counters, other_counters] = followed::wanted(&found());
+    let player = affected(game.state(), p.to);
+    let [for_counters, other_counters] = followed::wanted(&found(), player);
     let for_removal = found().find(|c| matches!(c.change, Change::PreventForRemoval { .. }));
     let [redirect, other_redirect] = super::redirect_next::redirections(found());
-    let all = |n: u32| p.amount.to_u64() <= n.into();
-    let all_of_it =
-        |change| matches!(change, Change::PreventEach(n) | Change::PreventOfSource(n) if all(n));
-    let may_be_all = |change| matches!(change, Change::MayPreventEach(n) if all(n));
-    let prevention = found()
-        .find(|c| c.change == Change::PreventAll || (c.change == counter && p.shielded))
-        .or_else(|| found().find(|c| all_of_it(c.change)))
-        .or_else(|| found().find(|c| may_be_all(c.change)))
-        .or_else(|| found().find(|c| c.change == Change::PreventNextTime))
-        .or_else(|| found().find(|c| c.change == counter))
-        .filter(|_| for_counters.is_none());
+    let prevention = whole::prevention(&found(), p).filter(|_| for_counters.is_none());
     let for_draw = found().find(|c| c.change.has_cards_drawn());
     let puts_instead = |change| {
         matches!(
@@ -670,17 +663,20 @@ pub(super) fn choose<L: Layout>(
         )
     };
     let as_counters = found().find(|c| puts_instead(c.change));
-    // Taking the counters keeps a shield that the damage would use up.
+    let half = found().find(|c| c.change == Change::Half);
+    let destroys = found().find(|c| c.change == Change::DestroyInstead);
+    let takes_all = whole::instead(&found(), p, player);
+    // Taking the counters, or halving, keeps a shield that the damage would use up.
     let used_up = prevention.is_some_and(|c| {
         c.change == Change::PreventNextTime || (c.change == counter && !p.shielded)
     });
-    let rival = (for_draw.or(for_removal)).or(as_counters.filter(|_| used_up));
+    let rival = (for_draw.or(for_removal)).or(takes_all.filter(|_| used_up));
     if prevention.is_some() && redirect.is_none() && rival.is_none() {
         return Ok(prevention);
     }
     let prevention = match (prevention, p.to) {
         // A shield counter is shown by its permanent, which is not the one that puts counters.
-        (Some(c), Recipient::Permanent(on)) if c.change == counter && as_counters.is_some() => {
+        (Some(c), Recipient::Permanent(on)) if c.change == counter && takes_all.is_some() => {
             Some(Candidate {
                 shown: Some(on.slot),
                 ..c
@@ -693,7 +689,7 @@ pub(super) fn choose<L: Layout>(
     };
     let [all_but, shield] =
         super::shields::partial(&found()).map(|c| c.filter(|_| for_counters.is_none()));
-    let [for_mill, other_mill] = milled::offered(&found());
+    let [for_mill, other_mill] = milled::offered(&found(), player);
     let one_counter = |c: &Candidate<L::Slot>| matches!(c.change, Change::PreventForCounter { .. });
     let for_counter = found().find(one_counter);
     let other_counter = found().filter(one_counter).nth(1);
@@ -701,12 +697,11 @@ pub(super) fn choose<L: Layout>(
         let spent = matches!(c.change, Change::PreventForCounter { prevents: true, .. });
         let rival = shield.or(for_mill).or(for_draw).or(other_counter);
         let rival = rival.or(for_counters).or(for_removal).or(prevention);
-        let rival = rival.or(as_counters);
+        let rival = rival.or(takes_all);
         if redirect.is_none() && !(spent && rival.is_some()) {
             return Ok(for_counter);
         }
     }
-    let half = found().find(|c| c.change == Change::PreventHalf);
     let multiplier =
         found().find(|c| matches!(c.change, Change::Multiply(_) | Change::MultiplyNext(_)));
     let plus = found().find(|c| matches!(c.change, Change::Plus(_)));
@@ -716,9 +711,10 @@ pub(super) fn choose<L: Layout>(
         prevention,
         all_but,
         shield,
-        half,
+        half.filter(|_| for_counters.is_none()),
         as_counters,
         others.first().copied(),
+        destroys,
         for_mill,
         other_mill,
         for_draw,
@@ -730,6 +726,7 @@ pub(super) fn choose<L: Layout>(
         exact,
         for_counters,
         other_counters,
+        half.filter(|_| for_counters.is_some()),
         for_removal,
         redirect,
         other_redirect,
@@ -737,9 +734,19 @@ pub(super) fn choose<L: Layout>(
     let mut offered = kinds.iter().flatten().copied();
     let (Some(first), Some(_)) = (offered.next(), offered.next()) else {
         // Damage that can't be prevented uses up a shield counter only if it is still there.
-        let only = for_counters.or(as_counters).or(all_but);
+        let only = for_counters.or(as_counters).or(destroys).or(all_but);
         return Ok(only.or_else(|| found().next()));
     };
+    // However much more damage it is, the permanent is destroyed instead.
+    let no_less = |c: &Candidate<L::Slot>| {
+        matches!(
+            c.change,
+            Change::DestroyInstead | Change::Multiply(_) | Change::Plus(_) | Change::AtLeast(_)
+        )
+    };
+    if destroys.is_some() && kinds.iter().flatten().all(no_less) {
+        return Ok(destroys);
+    }
     if let Some(shield) = prevention.or(shield)
         && shield.shown.is_none()
     {
@@ -753,81 +760,7 @@ pub(super) fn choose<L: Layout>(
     }
     let more = others.into_iter().skip(1).map(Some);
     let kinds: Vec<_> = kinds.into_iter().chain(more).collect();
-    ask(game, p, &kinds, first)
-}
-
-/// The affected permanent identifies its own protection or shield counter. A spell
-/// is shown by its public card when its target also identifies another choice.
-fn linked_order<L: Layout>(
-    game: &mut Game<'_, L>,
-    p: &Damage<L>,
-    found: &[Option<Candidate<L::Slot>>],
-    first: Candidate<L::Slot>,
-) -> Result<Option<Candidate<L::Slot>>, Full> {
-    let s = game.state();
-    let mut choices = super::Candidates::<L>::default();
-    for candidate in found.iter().flatten().copied() {
-        if super::alike::repeats_an_earlier(s, p, &candidate) {
-            continue;
-        }
-        let mut choice = shown_by_its_card(s, game.table(), p, candidate)?;
-        if let Recipient::Permanent(object) = p.to
-            && matches!(choice.key, Key::ShieldCounter | Key::Protection)
-        {
-            choice.shown = Some(object.slot);
-        }
-        choices.push(Some(choice))?;
-    }
-    for shield in s.shields_for(super::subject(p.to), p.source, p.combat) {
-        let Some((_, Some(target))) = shield.shield.filter.dealing() else {
-            continue;
-        };
-        if choices.iter().flatten().any(|choice| {
-            choice.shown == Some(target.slot) && choice.key != Key::Shield(shield.timestamp)
-        }) && let Some(card) = super::shields::dealing_card(s, &shield)
-            && let Some(choice) = choices
-                .as_mut_slice()
-                .iter_mut()
-                .flatten()
-                .find(|c| c.key == Key::Shield(shield.timestamp))
-        {
-            choice.shown = Some(card);
-        }
-    }
-    ask(game, p, choices.as_slice(), first)
-}
-
-/// The effect of `kinds` that the player affected by `p` chooses to apply next, by the object shown
-/// for it, and `first` without asking where fewer than two objects can be shown.
-fn ask<L: Layout>(
-    game: &mut Game<'_, L>,
-    p: &Damage<L>,
-    kinds: &[Option<Candidate<L::Slot>>],
-    first: Candidate<L::Slot>,
-) -> Result<Option<Candidate<L::Slot>>, Full> {
-    let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
-    for c in kinds.iter().flatten() {
-        if let Some(slot) = c.shown
-            && !options.as_slice().contains(&Opt::Object(slot))
-        {
-            options.push(Opt::Object(slot))?;
-        }
-    }
-    if options.len() < 2 {
-        return Ok(Some(first));
-    }
-    let d = Decision::options(
-        affected(game.state(), p.to),
-        DecisionKind::ChooseObject,
-        options,
-        Prompt::new(Purpose::Replace),
-    );
-    let c = super::super::answer(game.state, game.sink, &d)?;
-    let chosen = match d.candidates.option(c) {
-        Some(Opt::Object(slot)) => kinds.iter().flatten().find(|c| c.shown == Some(slot)),
-        _ => None,
-    };
-    Ok(Some(chosen.copied().unwrap_or(first)))
+    order::ask(game, p, &kinds, first)
 }
 
 /// A redirection effect deals "the same damage ... to another battle, creature, planeswalker,

@@ -21,7 +21,8 @@ pub(in crate::render) fn source_controller_draws(this: &str) -> Vec<String> {
 
 impl Ctx {
     /// What a rewrite of the damage `matching` accepts says where it prevents all of it and then
-    /// does something for each damage, one clause for each sentence. None for any other rewrite.
+    /// does something for each damage, one clause for each sentence, or halves it, or has its source
+    /// put counters and the damaged player mill instead. None for any other rewrite.
     pub(in crate::render) fn prevented_and_then(
         &mut self,
         matching: DamageMatch,
@@ -29,6 +30,12 @@ impl Ctx {
     ) -> Option<Vec<String>> {
         if rewrite == Rewrite::PreventAndExileTop {
             return Some(vec![self.prevented_to_exile(matching)]);
+        }
+        if rewrite == Rewrite::HalveRoundedDown {
+            return Some(vec![self.replaced_damage(matching, super::Dealt::Half)]);
+        }
+        if let Rewrite::CountersOnThisAndDamagedPlayerMills(kind) = rewrite {
+            return Some(vec![self.counters_and_damaged_player_mills(matching, kind)]);
         }
         if let Rewrite::PreventAndMill(players) = rewrite {
             return Some(vec![self.prevented_to_mill(matching, players, 1)]);

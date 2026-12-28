@@ -1,0 +1,107 @@
+//! What a shield that is not used up does for the damage it prevented
+//! ([`ShieldFilter::Follows`](crate::state::ShieldFilter::Follows)), and the destruction that replaces
+//! damage ([`vellum_card::Rewrite::DestroyInsteadOnce`]).
+//!
+//! Implements: none. Part of the prevention effects that its parent module applies.
+
+use super::super::Damage;
+use super::{Cards, CounterChange, Follows, Prevented, Then};
+use crate::bitboard::Bitboard;
+use crate::card::ObjectAbility;
+use crate::fixed::Full;
+use crate::game::Game;
+use crate::ids::Seat;
+use crate::layout::{Layout, Queue as _};
+use crate::replacement::event::Recipient;
+use crate::state::{CounterKind, ObjectRef};
+use vellum_card::Regeneration;
+use vellum_kernel::Number as _;
+
+impl<L: Layout> Prevented<L> {
+    /// Adds what a shield of the player `you` does for the damage `p`, all of which it prevented:
+    /// once for the damage of every source that would be dealt at that time (see CR 615.5).
+    pub(in super::super) fn follow_shield(
+        &mut self,
+        game: &Game<'_, L>,
+        you: Seat,
+        follows: Follows,
+        p: &Damage<L>,
+    ) -> Result<(), Full> {
+        let then = match follows {
+            Follows::Counters(kind) => {
+                return self.counters_on_damaged(game, (you, None), kind, p);
+            }
+            Follows::GainLife => Then::GainLife,
+            Follows::Tokens(token) => Then::Create(token),
+        };
+        let amount = crate::combat::stacks::scale_damage::<L>(p.amount, self.tokens);
+        let mut cards = self.cards.as_mut_slice().iter_mut().flatten();
+        if let Some(row) =
+            cards.find(|c| (c.by, c.ability, c.then, c.you) == (None, None, then, you))
+        {
+            row.amount = row.amount.checked_add(amount).ok_or_else(Full::here)?;
+            return Ok(());
+        }
+        self.cards.push(Some(Cards {
+            by: None,
+            you,
+            ability: None,
+            then,
+            amount,
+        }))
+    }
+
+    /// Adds as many counters of `kind` as the damage `p`, which the `ability` of a permanent of the
+    /// player `you` prevented, or a shield of theirs with none, to put on what would be dealt it.
+    pub(super) fn counters_on_damaged(
+        &mut self,
+        game: &Game<'_, L>,
+        (you, ability): (Seat, Option<ObjectAbility>),
+        kind: CounterKind,
+        p: &Damage<L>,
+    ) -> Result<(), Full> {
+        let Recipient::Permanent(on) = p.to else {
+            return Ok(());
+        };
+        let s = game.state();
+        let change = if p.combat && s.is_current(on) && s.multiplicity(on.slot) > 1 {
+            let keywords = crate::combat::damage::source_abilities(s, game.table(), p.source).0;
+            let deathtouch = keywords.contains(vellum_card::Keywords::DEATHTOUCH);
+            let (t, slot) = (game.table(), on.slot);
+            CounterChange::Spread(crate::combat::stacks::lethal_per_token(
+                s, t, slot, deathtouch,
+            ))
+        } else {
+            CounterChange::Add
+        };
+        self.put_by(on, (you, ability), kind, change, p.amount)
+    }
+
+    /// Keeps `on`, which an effect destroys instead of its being dealt damage.
+    pub(in super::super) fn destroy(&mut self, on: ObjectRef<L>) {
+        self.destroyed.push(on);
+    }
+}
+
+/// Destroys the permanents `destroyed`, all at once as the damage they were to be dealt was (see
+/// CR 510.2). One named by two effects is destroyed again if it is still there, so one regeneration
+/// shield saves it from only the first.
+pub(super) fn destroy<L: Layout>(
+    game: &mut Game<'_, L>,
+    destroyed: &[ObjectRef<L>],
+) -> Result<(), Full> {
+    let mut left = destroyed.to_vec();
+    while !left.is_empty() {
+        let mut now = Bitboard::EMPTY;
+        left.retain(|&on| {
+            let again = now.contains(on.slot);
+            if game.state.permanent(on).is_some() {
+                now.insert(on.slot);
+            }
+            again
+        });
+        let permanents = game.state.permanents_in(now);
+        crate::actions::destroy::destroy_all(game, permanents, Regeneration::Allowed)?;
+    }
+    Ok(())
+}

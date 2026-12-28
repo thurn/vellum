@@ -140,29 +140,8 @@ impl Effect {
                 TargetTone::Harmful,
             ),
             Effect::ReplaceDamage {
-                rewrite:
-                    crate::Rewrite::RedirectNext { to, .. }
-                    | crate::Rewrite::RedirectNextEvent { to, .. },
-                ..
-            } => tone_if(is_target_recipient(to, target), TargetTone::Harmful),
-            Effect::ReplaceDamage {
-                rewrite: crate::Rewrite::DealtTo(to),
-                ..
-            } => tone_if(is_target_obj(to, target), TargetTone::Harmful),
-            Effect::ReplaceDamage {
-                matching,
-                rewrite: crate::Rewrite::RedirectAllFrom { to },
-                ..
-            } => {
-                let from_tone = match matching.to {
-                    Some(from) => {
-                        tone_if(is_target_recipient(from, target), TargetTone::Beneficial)
-                    }
-                    None => ToneAcc::None,
-                };
-                let to_tone = tone_if(is_target_obj(to, target), TargetTone::Harmful);
-                from_tone.merge(to_tone)
-            }
+                matching, rewrite, ..
+            } => prevention::replacing(matching, rewrite, target),
             Effect::PreventDamage {
                 to,
                 prevention,
@@ -528,7 +507,6 @@ impl Effect {
             | Effect::PermitCastFreeFor { .. }
             | Effect::Subgame
             | Effect::FlipCoin(_)
-            | Effect::ReplaceDamage { .. }
             | Effect::ReplaceUntil { .. }
             | Effect::ChangeMana { .. }
             | Effect::MayCast { .. }

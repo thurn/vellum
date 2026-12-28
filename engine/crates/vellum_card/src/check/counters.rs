@@ -25,6 +25,10 @@ pub(super) const fn placed_by(face: &Face, effect: &Effect) -> Checked {
             counters: Some((kind, _)),
             ..
         }
+        | Effect::PreventDamage {
+            prevention: crate::Prevention::AllThen(crate::Follow::Counters(kind)),
+            ..
+        }
         | Effect::CreateTokensWithCounters(crate::CounteredTokens { kind, .. }) => {
             return placed(face, *kind);
         }

@@ -150,6 +150,13 @@ was not found and fixed in the same session. Newest first.
   `death_may_ask`, and the choice of the legend rule runs the same way. Guard:
   the tests in `granted_library_top.rs` for a sacrifice and for the legend rule.
   No type yet stops a replacement that asks from being met by a run that can't.
+- Three 1/1 tokens in one stack still dealt 2 damage to a player whom Gisela,
+  Blade of Goldnight halves damage to, when a shield had prevented 1 of their 3
+  damage first. `remaining::half` divided what the stack dealt by the number of
+  tokens, rounded down, and never halved the remainder. It now halves the tokens
+  that deal 1 more apart from the others. Guard: the test
+  `each_token_of_a_stack_halves_what_it_still_deals`. No type can stop it, since
+  a stack's damage is one number once a shield has taken some of it.
 
 - Casting a copy of a card made Null Profusion draw and could make Search the
   City trigger. The play trigger treated every spell as a card. Play triggers

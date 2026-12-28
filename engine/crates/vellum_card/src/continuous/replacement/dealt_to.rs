@@ -346,6 +346,17 @@ impl Replacement {
         }
     }
 
+    /// "If [a source] would deal damage to [a recipient], it deals half that damage, rounded down, to
+    /// that permanent or player instead" ([`Rewrite::HalveRoundedDown`]), of the damage `matching`
+    /// accepts. 1 damage becomes none. It prevents nothing, so it halves damage that can't be
+    /// prevented too. Two permanents that say it halve the damage twice. (Ghosts of the Innocent)
+    pub const fn halves_damage_matching(matching: &'static DamageMatch) -> Replacement {
+        Replacement {
+            replaces: Replaced::Damage(matching),
+            rewrite: Rewrite::HalveRoundedDown,
+        }
+    }
+
     /// "If combat damage would be dealt to this creature, prevent that damage and exile that many
     /// cards from the top of your library" ([`Rewrite::PreventAndExileTop`]).
     pub const fn prevents_combat_damage_and_exiles_top() -> Replacement {
@@ -407,6 +418,22 @@ impl Replacement {
         Replacement {
             replaces: Replaced::Damage(matching),
             rewrite: Rewrite::InsteadDamagedPlayerMills,
+        }
+    }
+
+    /// "If [this permanent] would deal [damage] to a player, instead put that many [kind] counters
+    /// on [this permanent] and that player mills that many cards"
+    /// ([`Rewrite::CountersOnThisAndDamagedPlayerMills`]), of the damage `matching` accepts, whose
+    /// source is the permanent with the ability and whose recipients are players. It is one
+    /// replacement, so both happen or neither, and otherwise it is as
+    /// [`Replacement::damage_to_player_mills`]. (Szadek, Lord of Secrets)
+    pub const fn damage_to_player_for_counters_and_mill(
+        matching: &'static DamageMatch,
+        kind: CounterKind,
+    ) -> Replacement {
+        Replacement {
+            replaces: Replaced::Damage(matching),
+            rewrite: Rewrite::CountersOnThisAndDamagedPlayerMills(kind),
         }
     }
 
