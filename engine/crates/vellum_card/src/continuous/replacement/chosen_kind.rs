@@ -193,6 +193,7 @@ impl ChosenKind {
             | Purpose::KeepByPower
             | Purpose::KeepUpTo
             | Purpose::KeepExactly
+            | Purpose::EmpowerJace
             | Purpose::Untap
             | Purpose::ManifestDread
             | Purpose::ExileCost

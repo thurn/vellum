@@ -106,7 +106,10 @@ pub use found::ByType;
 pub use fraction::fraction;
 pub use graveyard_keyword::GraveyardKeyword;
 pub use instruction::Effect;
-pub use keyword::{KeywordEffect, UpkeepAction, UpkeepLimit, each_player::PlayersEffect};
+pub use keyword::{
+    EMPOWER_JACE_MOST, JACE_TOKEN, KeywordEffect, UpkeepAction, UpkeepLimit,
+    each_player::PlayersEffect, empower_jace,
+};
 pub use next_spell::NextSpellFlash;
 pub use next_time::NextTime;
 pub use one_color::{ColorChooser, KeptManaInColors, ManaInColorsOf, OneColorTerms, TwoColorMana};

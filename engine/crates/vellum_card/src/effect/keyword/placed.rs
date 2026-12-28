@@ -12,6 +12,7 @@ impl KeywordEffect {
             | KeywordEffect::Fabricate { .. }
             | KeywordEffect::Endure { .. }
             | KeywordEffect::Incubate { .. } => Some(CounterKind::PlusOne),
+            KeywordEffect::EmpowerJace(_) => Some(CounterKind::Loyalty),
             KeywordEffect::Blight { .. } => Some(CounterKind::MinusOne),
             KeywordEffect::NextSpellMayFlash(next) => next.enters_with,
             KeywordEffect::ExileFaceDown(_)

@@ -27,6 +27,7 @@ impl KeywordEffect {
             | KeywordEffect::Endure { .. }
             | KeywordEffect::Exploit
             | KeywordEffect::Populate { .. }
+            | KeywordEffect::EmpowerJace(_)
             | KeywordEffect::Investigate { .. }
             | KeywordEffect::InvestigateTimes { .. }
             | KeywordEffect::Incubate { .. }
@@ -98,6 +99,7 @@ impl KeywordEffect {
             | KeywordEffect::Endure { .. }
             | KeywordEffect::Exploit
             | KeywordEffect::Populate { .. }
+            | KeywordEffect::EmpowerJace(_)
             | KeywordEffect::Investigate { .. }
             | KeywordEffect::InvestigateTimes { .. }
             | KeywordEffect::Incubate { .. }

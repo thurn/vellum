@@ -280,11 +280,11 @@ class Export:
 
 def java_string(text: str) -> str:
     """`text` as a Java string literal, in XMage's spelling: every name the exporter writes
-    goes through here, so an accented card is found by XMage."""
-    return json.dumps(
-        xmage_spelling(oracle_names.renamed("xmage").get(text, text)),
-        ensure_ascii=False,
-    )
+    goes through here, so an accented card is found by XMage. A command that names a permanent
+    before a tab, as an activation does, says XMage's name for it too."""
+    name, tab, rest = text.partition("\t")
+    name = oracle_names.renamed("xmage").get(name, name)
+    return json.dumps(xmage_spelling(f"{name}{tab}{rest}"), ensure_ascii=False)
 
 
 def permanent_target(ref: Json, player: Callable[[object], str]) -> str:

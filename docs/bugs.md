@@ -84,6 +84,7 @@ was not found and fixed in the same session. Newest first.
   now reads one token when it refers to the ability's own source.
   `a_token_of_a_stack_that_deals_damage_itself_deals_it_once` checks the total
   from both the individual triggers and the spell.
+
 - Splicing a card whose cost has an opponent gain life, together with one whose
   splice cost sacrifices or returns a permanent, crashed the engine: the check
   of parts that move objects listed the new part as unsupported. A spliced tap
@@ -91,6 +92,15 @@ was not found and fixed in the same session. Newest first.
   so a mana creature the splice needed could be tapped for mana. Both were found
   in review before landing. Guard: `splice::cost_parts` is now what planning
   reads, and `vellum_rules_tests/tests/all/splice_costs.rs` covers both.
+
+- In a game in the `Large` layout, which keeps identical tokens in one slot, a
+  player who controlled two identical Jace tokens and empowered Jace put the
+  loyalty counters on both. The instruction took the only candidate slot without
+  asking for a choice, and only the choice (`choices::pick`) splits one token
+  off a stack. It now always goes through `choices::pick`, which answers a
+  choice with one candidate by itself. Guard:
+  `one_token_of_a_stack_gets_the_counters` in `vellum_rules_tests`. No type
+  tells a slot from one token of the stack in it.
 
 - The kernel layout test saw `Memo::ExileViewers` hash as 97 instead of 96.
   Inserting `AttackedOrBlockedSinceUpkeep` before it shifted the hash number of

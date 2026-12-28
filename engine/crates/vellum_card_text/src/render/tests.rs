@@ -31,6 +31,7 @@ mod doors_counted;
 mod drafted_words;
 mod draws;
 mod dungeons;
+mod empower_jace;
 mod entry_and_prevention;
 mod exiled_and_returned;
 mod foretell;

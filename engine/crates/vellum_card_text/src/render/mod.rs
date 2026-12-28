@@ -78,6 +78,7 @@ mod doors;
 mod each_color;
 mod each_player;
 mod effects;
+mod empower_jace;
 mod equip_choice;
 mod face_down;
 mod fights;

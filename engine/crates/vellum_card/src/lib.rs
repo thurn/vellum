@@ -112,6 +112,7 @@ pub use effect::{
     UpkeepAction, UpkeepLimit, ZoneMoves,
 };
 pub use effect::{ByType, CastBudget, Choose, ChooseTotal, PutTo, Revealed, fraction};
+pub use effect::{EMPOWER_JACE_MOST, JACE_TOKEN, empower_jace};
 pub use facts::Quantities;
 pub use filter::{CombatSide, Filter, SharedQuality, Stat, StatValue};
 pub use ids::{Seat, StepSet, TurnPhase, TurnStep, Zone, ZoneSet};
@@ -156,6 +157,7 @@ pub mod prelude {
     pub use crate::definition::{doors, halves, room};
     pub use crate::discover;
     pub use crate::effect::build::*;
+    pub use crate::effect::{JACE_TOKEN, empower_jace};
     pub use crate::effect::{grant_card_ability, row, row_up};
     pub use crate::filter::stat::{
         mana_value_at_least, mana_value_at_most, mana_value_at_most_x, mana_value_even,

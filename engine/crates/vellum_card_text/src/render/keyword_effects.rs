@@ -421,6 +421,7 @@ impl Ctx {
                 clauses
             }
             KeywordEffect::Clash { opponent } => vec![self.clash(opponent)],
+            KeywordEffect::EmpowerJace(count) => vec![self.empower_jace(count)],
             KeywordEffect::Populate { player } => vec![self.populate(player)],
             KeywordEffect::Incubate { player, count, .. } => vec![self.incubate(player, count)],
             KeywordEffect::Investigate { player, count, .. } => {

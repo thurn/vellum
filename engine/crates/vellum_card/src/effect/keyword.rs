@@ -4,15 +4,18 @@
 //! Each walker of [`Effect`] has one arm for [`Effect::Keyword`], which calls a method here,
 //! so that adding a variant touches this file, its rendering and its interpreter only.
 
+mod asks;
 mod created;
 mod does;
 pub(super) mod each_player;
+mod jace;
 mod malformed;
 mod next_resolve;
 mod placed;
 mod started;
 mod upkeep;
 
+pub use jace::{EMPOWER_JACE_MOST, JACE_TOKEN, empower_jace};
 pub use upkeep::{UpkeepAction, UpkeepLimit};
 
 use crate::CardDef;
@@ -502,89 +505,17 @@ pub enum KeywordEffect {
     ///
     /// [CR 702.55a]: https://yawgatog.com/resources/magic-rules/#R70255a
     Haunt,
+    /// "Empower Jace [amount]" ([CR 701.71a]): the player creates a [`JACE_TOKEN`] if they control
+    /// no Jace planeswalker token, then puts that many loyalty counters on one they control and
+    /// choose. The outcome is the token chosen. Protege's Awakening.
+    ///
+    /// [CR 701.71a]: https://yawgatog.com/resources/magic-rules/#R70171a
+    EmpowerJace(Amount),
 }
 
 impl KeywordEffect {
     /// "An Aura card", which [`KeywordEffect::AuraSwap`] takes from a hand.
     pub const AURA_CARD: Filter = Filter::Subtype(crate::Subtype::Aura);
-
-    /// Whether carrying it out may ask a player to choose ([`Effect::asks`]).
-    pub const fn asks(&self) -> bool {
-        match self {
-            // Bolster: which of the creatures tied for the least toughness. Blight: which creature
-            // gets the counters. Connive: which cards to discard. Learn: which action to take. Clash:
-            // top or bottom. Fabricate, endure: counters or tokens. Exploit: what to sacrifice.
-            // Populate: which token to copy. Pair: whether and with which. A Role: which of several to
-            // keep. Behold: which card or permanent. A wish: which card, if any.
-            // Aura swap: which Aura card, if any.
-            KeywordEffect::Bolster { .. }
-            | KeywordEffect::Blight { .. }
-            | KeywordEffect::Connive { .. }
-            | KeywordEffect::Learn(_)
-            | KeywordEffect::Clash { .. }
-            | KeywordEffect::Fabricate { .. }
-            | KeywordEffect::Endure { .. }
-            | KeywordEffect::Exploit
-            | KeywordEffect::Cipher
-            | KeywordEffect::AuraSwap
-            | KeywordEffect::Populate { .. }
-            | KeywordEffect::CreateAttached { .. }
-            | KeywordEffect::Echo
-            | KeywordEffect::CumulativeUpkeepAction(_)
-            | KeywordEffect::Recover
-            | KeywordEffect::Pair { .. }
-            | KeywordEffect::Champion { .. }
-            | KeywordEffect::Behold { .. }
-            | KeywordEffect::WishOntoLibrary { .. }
-            | KeywordEffect::CollectEvidenceX(_)
-            | KeywordEffect::ExileAndCollectEvidence { .. }
-            | KeywordEffect::DigBothAndFight { .. }
-            | KeywordEffect::ReselectAttackTarget { .. }
-            | KeywordEffect::MoveBlocker { .. } => true,
-            KeywordEffect::Players(effect) => effect.asks(),
-            KeywordEffect::ExileFaceDown(_)
-            | KeywordEffect::PairedWith(_)
-            | KeywordEffect::ExileFaceDownLinked(_)
-            | KeywordEffect::ExileFaceDownSeenBy { .. }
-            | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
-            | KeywordEffect::CloakShuffled(_)
-            | KeywordEffect::CloakShuffledTapped(_)
-            | KeywordEffect::ManifestShuffled(_)
-            | KeywordEffect::ReturnFaceDown(_)
-            | KeywordEffect::ReturnFaceDownUnder(..)
-            | KeywordEffect::Investigate { .. }
-            | KeywordEffect::InvestigateTimes { .. }
-            | KeywordEffect::Incubate { .. }
-            | KeywordEffect::BecomeRenowned(_)
-            | KeywordEffect::Suspect(_)
-            | KeywordEffect::Detain(_)
-            | KeywordEffect::IgnoreThis
-            | KeywordEffect::Unsuspect(_)
-            | KeywordEffect::RepeatDamageWatch(_, _)
-            | KeywordEffect::DelayForCountersPut(_)
-            | KeywordEffect::EndCombatPhase
-            | KeywordEffect::RemoveFromCombat(_)
-            | KeywordEffect::Harness
-            | KeywordEffect::Haunt
-            | KeywordEffect::GainSuspend(_)
-            | KeywordEffect::GainInExile(_)
-            | KeywordEffect::GrantSpellAbility(_)
-            | KeywordEffect::LinkExiled { .. }
-            | KeywordEffect::NextSpellCantBeCountered(_)
-            | KeywordEffect::CantBeCountered(_)
-            | KeywordEffect::MoveAllCounters { .. }
-            | KeywordEffect::NextSpellHas(..)
-            | KeywordEffect::NextSpellCostsLess(..)
-            | KeywordEffect::NextSpellMayFlash(_)
-            | KeywordEffect::NextResolveToHand { .. }
-            | KeywordEffect::BecomeSaddled(_)
-            | KeywordEffect::DestroyThenDamageByPower { .. }
-            | KeywordEffect::ExtraTurn(_)
-            | KeywordEffect::Ante(_)
-            | KeywordEffect::NextTime(_)
-            | KeywordEffect::ChooseRandomNumber { .. } => false,
-        }
-    }
 
     /// The expressions it holds ([`Effect::operands`]).
     #[allow(clippy::too_many_lines)] // One exhaustive match, an arm per kind of operand.
@@ -614,6 +545,11 @@ impl KeywordEffect {
             | KeywordEffect::Blight { player, count }
             | KeywordEffect::Incubate { player, count, .. } => Operands {
                 players: Some(player),
+                amount: Some(count),
+                ..Operands::NONE
+            },
+            KeywordEffect::EmpowerJace(count) => Operands {
+                players: Some(&Players::You),
                 amount: Some(count),
                 ..Operands::NONE
             },
@@ -783,6 +719,7 @@ impl KeywordEffect {
             | KeywordEffect::ChooseRandomNumber { .. }
             | KeywordEffect::AuraSwap
             | KeywordEffect::EndCombatPhase
+            | KeywordEffect::EmpowerJace(_)
             | KeywordEffect::ExileAndCollectEvidence { .. } => Some(Players::You),
             KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::PairedWith(_)

@@ -4660,6 +4660,9 @@ def test_a_priced_tap_is_paid_with_the_mana_vellum_spent_on_it() -> None:
 
 def test_a_token_xmage_names_otherwise_is_written_by_its_name() -> None:
     assert xmage_java.java_string("Human Citizen Token") == '"Human Token"'
+    # An activation names its source before a tab and the ability's text after it.
+    activation = xmage_java.java_string("Jace Token\t-1: Surveil 1")
+    assert json.loads(activation) == "Jace\t-1: Surveil 1"
 
 
 @pytest.mark.parametrize(

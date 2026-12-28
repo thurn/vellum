@@ -133,6 +133,7 @@ mod elsewhere;
 mod elves;
 mod emblem_damage_limits;
 pub mod emblems;
+pub mod empower_jace;
 mod enchanted_by_another;
 mod enchanted_players_and_origins;
 mod energy;
@@ -613,6 +614,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     granted_prevention::BY_CARD,
     granted_cascade::BY_CARD,
     granted_storm::BY_CARD,
+    empower_jace::BY_CARD,
     entered_together::BY_CARD,
     entering_ways::BY_CARD,
     secrets_and_piles::BY_CARD,

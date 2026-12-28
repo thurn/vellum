@@ -422,6 +422,7 @@ impl Holes<'_> {
                 ..Said::arranges(Msg::prompt_put_on_bottom_title(one))
             },
             Purpose::LegendRule => Said::picks(Msg::prompt_legend_rule_title()),
+            Purpose::EmpowerJace => Said::picks(Msg::prompt_empower_jace()),
             Purpose::EnterOrder => Said::picks(Msg::prompt_enter_order_title()),
             Purpose::PileOrder => Said::picks(Msg::prompt_pile_order_title()),
             Purpose::CopyOrder => Said::picks(Msg::prompt_copy_order_title()),

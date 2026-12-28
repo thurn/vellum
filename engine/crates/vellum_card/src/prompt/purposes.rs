@@ -809,4 +809,7 @@ purposes! {
     KeepFlip = "keep-flip" => YesNo,
     /// How much extra mana to pay for counters on the permanent as it enters.
     PayMoreForCounters = "pay-more-for-counters" => Number,
+    /// The Jace planeswalker token that gets the loyalty counters of empower Jace, asked of a
+    /// player who controls several (see CR 701.71a).
+    EmpowerJace = "empower-jace" => Pick,
 }

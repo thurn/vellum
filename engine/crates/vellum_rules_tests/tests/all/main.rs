@@ -212,6 +212,7 @@ mod emblem_mana;
 mod emblem_parts;
 mod emblem_statics;
 mod emblem_steps;
+mod empower_jace;
 mod enchanted_player;
 mod encore;
 mod endure;

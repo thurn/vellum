@@ -28,6 +28,12 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             |player, count| Effect::Keyword(leak(KeywordEffect::Blight { player, count })),
             add,
         ),
+        KeywordEffect::EmpowerJace(count) => {
+            for (name, count) in amounts(count) {
+                let changed = KeywordEffect::EmpowerJace(count);
+                add(Kind::Amount, name, Effect::Keyword(leak(changed)));
+            }
+        }
         KeywordEffect::Connive { objects, count } => {
             for (name, count) in amounts(count) {
                 let changed = KeywordEffect::Connive { objects, count };

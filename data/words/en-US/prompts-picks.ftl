@@ -377,6 +377,9 @@ prompt-put-on-bottom =
 prompt-legend-rule =
     .title = Choose the legendary permanent that you wish to keep. All others will go to their owner's graveyard.
 
+# Composed: the recordings show no player with two Jace tokens.
+prompt-empower-jace = Choose a Jace token to empower
+
 # Composed: Arena orders permanents that enter together itself.
 prompt-enter-order =
     .title = Choose which enters first.

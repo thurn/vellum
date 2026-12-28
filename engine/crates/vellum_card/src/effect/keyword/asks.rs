@@ -1,0 +1,86 @@
+//! Whether a keyword's instruction asks a player to choose.
+
+use super::KeywordEffect;
+#[cfg(doc)]
+use crate::effect::Effect;
+
+impl KeywordEffect {
+    /// Whether carrying it out may ask a player to choose ([`Effect::asks`]).
+    pub const fn asks(&self) -> bool {
+        match self {
+            // Bolster: which of the creatures tied for the least toughness. Blight: which creature
+            // gets the counters. Connive: which cards to discard. Learn: which action to take. Clash:
+            // top or bottom. Fabricate, endure: counters or tokens. Exploit: what to sacrifice.
+            // Populate: which token to copy. Pair: whether and with which. A Role: which of several to
+            // keep. Behold: which card or permanent. A wish: which card, if any.
+            // Aura swap: which Aura card, if any. Empower Jace: which Jace token.
+            KeywordEffect::Bolster { .. }
+            | KeywordEffect::Blight { .. }
+            | KeywordEffect::Connive { .. }
+            | KeywordEffect::Learn(_)
+            | KeywordEffect::Clash { .. }
+            | KeywordEffect::Fabricate { .. }
+            | KeywordEffect::Endure { .. }
+            | KeywordEffect::Exploit
+            | KeywordEffect::Cipher
+            | KeywordEffect::AuraSwap
+            | KeywordEffect::EmpowerJace(_)
+            | KeywordEffect::Populate { .. }
+            | KeywordEffect::CreateAttached { .. }
+            | KeywordEffect::Echo
+            | KeywordEffect::CumulativeUpkeepAction(_)
+            | KeywordEffect::Recover
+            | KeywordEffect::Pair { .. }
+            | KeywordEffect::Champion { .. }
+            | KeywordEffect::Behold { .. }
+            | KeywordEffect::WishOntoLibrary { .. }
+            | KeywordEffect::CollectEvidenceX(_)
+            | KeywordEffect::ExileAndCollectEvidence { .. }
+            | KeywordEffect::DigBothAndFight { .. }
+            | KeywordEffect::ReselectAttackTarget { .. }
+            | KeywordEffect::MoveBlocker { .. } => true,
+            KeywordEffect::Players(effect) => effect.asks(),
+            KeywordEffect::ExileFaceDown(_)
+            | KeywordEffect::PairedWith(_)
+            | KeywordEffect::ExileFaceDownLinked(_)
+            | KeywordEffect::ExileFaceDownSeenBy { .. }
+            | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
+            | KeywordEffect::CloakShuffled(_)
+            | KeywordEffect::CloakShuffledTapped(_)
+            | KeywordEffect::ManifestShuffled(_)
+            | KeywordEffect::ReturnFaceDown(_)
+            | KeywordEffect::ReturnFaceDownUnder(..)
+            | KeywordEffect::Investigate { .. }
+            | KeywordEffect::InvestigateTimes { .. }
+            | KeywordEffect::Incubate { .. }
+            | KeywordEffect::BecomeRenowned(_)
+            | KeywordEffect::Suspect(_)
+            | KeywordEffect::Detain(_)
+            | KeywordEffect::IgnoreThis
+            | KeywordEffect::Unsuspect(_)
+            | KeywordEffect::RepeatDamageWatch(_, _)
+            | KeywordEffect::DelayForCountersPut(_)
+            | KeywordEffect::EndCombatPhase
+            | KeywordEffect::RemoveFromCombat(_)
+            | KeywordEffect::Harness
+            | KeywordEffect::Haunt
+            | KeywordEffect::GainSuspend(_)
+            | KeywordEffect::GainInExile(_)
+            | KeywordEffect::GrantSpellAbility(_)
+            | KeywordEffect::LinkExiled { .. }
+            | KeywordEffect::NextSpellCantBeCountered(_)
+            | KeywordEffect::CantBeCountered(_)
+            | KeywordEffect::MoveAllCounters { .. }
+            | KeywordEffect::NextSpellHas(..)
+            | KeywordEffect::NextSpellCostsLess(..)
+            | KeywordEffect::NextSpellMayFlash(_)
+            | KeywordEffect::NextResolveToHand { .. }
+            | KeywordEffect::BecomeSaddled(_)
+            | KeywordEffect::DestroyThenDamageByPower { .. }
+            | KeywordEffect::ExtraTurn(_)
+            | KeywordEffect::Ante(_)
+            | KeywordEffect::NextTime(_)
+            | KeywordEffect::ChooseRandomNumber { .. } => false,
+        }
+    }
+}
