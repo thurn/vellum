@@ -71,6 +71,14 @@ impl<L: Layout> State<L> {
         }
     }
 
+    /// How many times the object in `slot` used `ability`, one it has now that can be activated
+    /// only once: more than one where an effect let it be activated again.
+    #[cold]
+    #[inline(never)]
+    pub fn uses_of_once(&self, t: &GameTable, slot: L::Slot, ability: ObjectAbility) -> u64 {
+        self.memos_name_uses(slot, true, self.name_of(t, ability).as_slice())
+    }
+
     /// Records the use of `ability`, one that the object in `slot` has now and that `limit`
     /// limits, as its activation begins, so that a second activation is not offered while the
     /// first is on the stack: for the turn, or for the object's life for an exhaust or power-up
@@ -93,7 +101,8 @@ impl<L: Layout> State<L> {
     ) -> Result<(), Full> {
         let once = limit.is_once();
         // One activated again, as an effect may allow (see CR 702.177b), has its memo.
-        if once && self.used_once(t, slot, ability) {
+        // Each use of a power-up ability has a memo, which [`State::uses_of_once`] counts.
+        if once && limit != Limit::PowerUp && self.used_once(t, slot, ability) {
             return Ok(());
         }
         // A second boast, as an effect may allow, has memos of its own ([`State::uses_this_turn`]),

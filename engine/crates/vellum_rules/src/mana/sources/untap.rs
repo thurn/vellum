@@ -39,6 +39,7 @@ pub(in crate::mana) fn can_untap<L: Layout>(
         && o.is_tapped()
         && has_untap_ability(s, t, slot)
         && !crate::continuous::rule_change::too_new_to_tap(s, t, slot, d)
+        && !crate::continuous::rule_change::cant_untap(s, t, slot)
 }
 
 /// Whether the permanent in `slot` may have a mana ability with {Q}: its face has one

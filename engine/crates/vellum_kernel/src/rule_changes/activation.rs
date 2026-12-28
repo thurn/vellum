@@ -45,7 +45,11 @@ pub(super) fn of_ban(
                 .then_some(RuleKind::CantActivateAny)
                 .ok_or(Unchecked::Players);
         }
-        AbilitySources::Named(_)
+        // Asked of the ability as it would be activated, so a ban that spared mana abilities
+        // would need a kind of its own.
+        AbilitySources::PowerUp if mana_abilities => RuleKind::CantActivatePowerUp,
+        AbilitySources::PowerUp
+        | AbilitySources::Named(_)
         | AbilitySources::Others(_)
         | AbilitySources::GraveyardMatching(_)
         | AbilitySources::Any => return Err(Unchecked::Rule),

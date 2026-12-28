@@ -95,6 +95,8 @@ pub(super) fn used_up<L: Layout>(
     }
     if limit == Limit::Exhaust {
         s.used_once(t, slot, ability) && !again(s, t, slot)
+    } else if limit == Limit::PowerUp {
+        !crate::continuous::rule_change::power_up_open(s, t, s.controller(slot), slot, ability)
     } else if limit.is_once() {
         s.used_once(t, slot, ability)
     } else if matches!(limit, Limit::TwiceEachTurn | Limit::ThriceEachTurn) {

@@ -232,6 +232,7 @@ impl Governed {
             | Governed::BeSacrificed(objects)
             | Governed::Regenerate(objects)
             | Governed::CantPhaseIn(objects)
+            | Governed::CantUntap(objects)
             | Governed::BecomeSuspected(objects)
             | Governed::Crew(objects)
             | Governed::Transform(objects)
@@ -302,6 +303,7 @@ impl Governed {
             | Governed::LoyaltyCosts(_)
             | Governed::MorphCost(_)
             | Governed::ExtraLoyaltyActivations(_)
+            | Governed::ExtraPowerUpActivations(_)
             | Governed::ExtraDevotion(_)
             | Governed::Goaded
             | Governed::CombatLimit { .. }

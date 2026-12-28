@@ -235,7 +235,6 @@ impl<L: Layout> Memo<L> {
             | (Memo::AmountAsCast(a, _), Memo::AmountAsCast(b, _))
             | (Memo::Met(_, a), Memo::Met(_, b)) => a == b,
             (Memo::CastFromGraveyard(a), Memo::CastFromGraveyard(b)) => a == b,
-            (Memo::AbilityUsedOnce(a), Memo::AbilityUsedOnce(b)) => a == b && !a.is_part(),
             // A boast ability used twice in a turn has a memo for each use.
             // Several cards may be spliced onto one spell, two copies of one card among them
             // (see CR 702.47b: "You can't splice any one card onto the same spell more than
@@ -244,6 +243,8 @@ impl<L: Layout> Memo<L> {
             // A spell may be taken several times, and each taking is remembered in turn.
             (Memo::Spliced(_), Memo::Spliced(_))
             | (Memo::AbilityUsedThisTurn(_), Memo::AbilityUsedThisTurn(_))
+            // So has each use of a power-up ability that an effect lets be activated again.
+            | (Memo::AbilityUsedOnce(_), Memo::AbilityUsedOnce(_))
             | (Memo::AbilityTriggered { .. }, Memo::AbilityTriggered { .. })
             | (Memo::SpellTakenFrom(_), Memo::SpellTakenFrom(_))
             // A permanent has one memo for each extra loyalty activation.

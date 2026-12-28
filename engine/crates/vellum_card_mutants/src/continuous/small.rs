@@ -76,17 +76,17 @@ pub(super) fn hexproof_or_ward(what: Governed) -> Neighbours<Governed> {
     }
 }
 
-/// "You may activate loyalty abilities N more times": another number. The definition check refuses
-/// none.
-pub(super) fn extra_loyalty_activations(n: u8) -> Neighbours<Governed> {
+/// "You may activate loyalty abilities N more times", or each power-up ability: another number.
+/// The definition check refuses none.
+pub(super) fn activations(what: Governed) -> Neighbours<Governed> {
+    let (n, said, of): (u8, &str, fn(u8) -> Governed) = match what {
+        Governed::ExtraLoyaltyActivations(n) => (n, "loyalty", Governed::ExtraLoyaltyActivations),
+        Governed::ExtraPowerUpActivations(n) => (n, "power-up", Governed::ExtraPowerUpActivations),
+        _ => unreachable!("a rule that adds activations"),
+    };
     costs::unsigned(n)
         .filter(|&n| n > 0)
-        .map(|n| {
-            (
-                format!("extra loyalty activations {n}"),
-                Governed::ExtraLoyaltyActivations(n),
-            )
-        })
+        .map(|n| (format!("extra {said} activations {n}"), of(n)))
         .collect()
 }
 

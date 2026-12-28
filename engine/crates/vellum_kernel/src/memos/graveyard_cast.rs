@@ -111,12 +111,6 @@ impl<L: Layout> AbilityKey<L> {
         self.kind == Self::STEP
     }
 
-    /// Whether the key names an ability only with those beside it, so that an object may
-    /// remember it more than once.
-    pub(super) fn is_part(self) -> bool {
-        matches!(self.kind, Self::STEP | Self::END)
-    }
-
     /// Which of a donor's abilities `ability` is, in seven bits.
     fn of_donor(ability: ObjectAbility) -> u8 {
         match ability {

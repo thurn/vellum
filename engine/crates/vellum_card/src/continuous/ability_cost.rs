@@ -46,6 +46,8 @@ pub enum CostedAbilities {
     ///
     /// [CR 702.142a]: https://yawgatog.com/resources/magic-rules/#R702142a
     Boast,
+    /// Power-up abilities (see CR 702.193a).
+    PowerUp,
     /// Loyalty abilities ([CR 606.2]): "An activated ability with a loyalty symbol in its cost is
     /// a loyalty ability." None of them is a mana ability, and the mana this adds is beside the
     /// loyalty they cost.
@@ -125,6 +127,10 @@ pub enum CostedAbilities {
 ///   activate." is [`AbilitySources::GraveyardMatching`] of creatures, for each player.
 /// - Tezzeret, Betrayer of Flesh's "The first activated ability of an artifact you activate each
 ///   turn costs {2} less to activate." is [`AbilityCost::first_each_turn`] for you.
+///
+/// - Hulk, Gamma Goliath's "Power-up abilities of other creatures you control cost {3} less to
+///   activate." is [`AbilitySources::Others`] of creatures you control, for each player, with
+///   `only` [`CostedAbilities::PowerUp`].
 ///
 /// A reduction by an amount rather than a number, as Agatha of the Vile Cauldron's by her power,
 /// is [`RuleChange::ability_costs_less_by`] with `less` 0 here.

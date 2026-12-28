@@ -433,7 +433,8 @@ fn locked_by_makers<L: Layout>(
                     AbilitySources::Named(_)
                     | AbilitySources::Others(_)
                     | AbilitySources::GraveyardMatching(_)
-                    | AbilitySources::Any => {}
+                    | AbilitySources::Any
+                    | AbilitySources::PowerUp => {}
                 }
             }
         }

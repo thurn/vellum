@@ -200,6 +200,9 @@ impl Ctx {
             Governed::CantPhaseIn(objects) => {
                 return format!("{} can't phase in", self.objects(objects));
             }
+            Governed::CantUntap(objects) => {
+                return format!("{} can't become untapped", self.objects(objects));
+            }
             Governed::BeSacrificed(objects) => {
                 return steps::cant_be_sacrificed(self, objects);
             }
@@ -398,7 +401,8 @@ impl Ctx {
                     | AbilitySources::GraveyardMatching(_)
                     | AbilitySources::InZone(_)
                     | AbilitySources::ChosenPermanent
-                    | AbilitySources::Any),
+                    | AbilitySources::Any
+                    | AbilitySources::PowerUp),
                 mana_abilities,
             } => {
                 let sources = self.activated_abilities_of(sources, &who);
@@ -662,6 +666,7 @@ impl Ctx {
             | Governed::ManaAbilitiesCostLife { .. } => return self.life_rule(rule, &who),
             Governed::LoyaltyCosts(_)
             | Governed::ExtraLoyaltyActivations(_)
+            | Governed::ExtraPowerUpActivations(_)
             | Governed::ExtraDevotion(_) => {
                 return super::paid::numeric_rule(rule.what, &who);
             }

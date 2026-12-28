@@ -382,7 +382,7 @@ impl Malformed {
                 "a card with a `KeywordEffect::Ante` lists `Ability::ONLY_FOR_ANTE`, so that only a game for ante may have it"
             }
             Malformed::EquipQuality => {
-                "`Ability::equip_quality` targets `creature_you_control()`'s two parts followed by one quality, a `Filter::Subtype` (\"Equip Human\") a `Filter::Supertypes` (\"Equip legendary creature\") or `Filter::Token` (\"Equip creature token\"): escalate any other equip quality in `data/card-escalations.json`"
+                "`Ability::equip_quality` targets `creature_you_control()`'s two parts followed by one quality, a `Filter::Subtype` (\"Equip Human\") a `Filter::Supertypes` (\"Equip legendary creature\") or `Filter::Token` (\"Equip creature token\"), or is `Ability::equip_worthy`: escalate any other equip quality in `data/card-escalations.json`"
             }
             Malformed::Craft => {
                 "craft is `Ability::craft(Cost::of(mana, &CostPart::craft(Chosen::materials(filter, measure))))` as written, with two to four filters in `Chosen::materials_of_each(filters)`, and `CostPart::Materials` belongs only in it"

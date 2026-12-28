@@ -30,6 +30,14 @@ pub(super) fn numeric_rule(what: Governed, who: &str) -> String {
             )
         }
         Governed::ExtraLoyaltyActivations(added) => extra_loyalty(added, who, "each turn"),
+        Governed::ExtraPowerUpActivations(added) => {
+            let times = if added == 1 {
+                "an additional time".to_owned()
+            } else {
+                format!("{} additional times", super::words::number(added))
+            };
+            format!("each power-up ability of permanents {who} control can be activated {times}")
+        }
         Governed::ExtraDevotion(added) => {
             let possessive = if who == "you" {
                 "your".to_owned()

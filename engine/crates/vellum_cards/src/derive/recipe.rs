@@ -722,7 +722,8 @@ fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Rec
                 | AbilitySources::ChosenPermanent
                 | AbilitySources::GraveyardMatching(_)
                 | AbilitySources::InZone(_)
-                | AbilitySources::Named(_) => {}
+                | AbilitySources::Named(_)
+                | AbilitySources::PowerUp => {}
             },
             Governed::CastSpells(spells)
                 if matches!(place, Place::Battlefield(_)) && rule.limits_cast_mana_value() =>

@@ -77,12 +77,34 @@ pub(crate) fn extra_loyalty_activations<L: Layout>(
     total_extra(s, t, player, of_kind)
 }
 
-/// The number that `rule`, a change that adds land plays or loyalty activations, adds.
+/// How many more times than once `player` may activate each power-up ability of the permanents
+/// they control ([`Governed::ExtraPowerUpActivations`]), in a game whose cards make such a change.
+pub(crate) fn extra_power_up_activations<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+) -> u32 {
+    total_extra(s, t, player, t.rules_of(RuleKind::ExtraPowerUpActivations))
+}
+
+/// Whether some permanent or effect says that `player` can't activate power-up abilities.
+pub(crate) fn power_ups_banned<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
+    total_extra(s, t, player, t.rules_of(RuleKind::CantActivatePowerUp)) > 0
+}
+
+/// The number that `rule`, a change that adds land plays or activations, adds: 1 for a ban, of
+/// which only whether there is one is asked.
 fn added(rule: &RuleChange) -> u32 {
-    let (Governed::ExtraLandPlays(n) | Governed::ExtraLoyaltyActivations(n)) = rule.what else {
-        unreachable!("a rule change of a kind that adds land plays or loyalty activations");
-    };
-    u32::from(n)
+    if let Governed::ExtraLandPlays(n)
+    | Governed::ExtraLoyaltyActivations(n)
+    | Governed::ExtraPowerUpActivations(n) = rule.what
+    {
+        u32::from(n)
+    } else if let Governed::ActivateAbilities { .. } = rule.what {
+        1
+    } else {
+        unreachable!("a rule change of a kind that adds land plays or activations")
+    }
 }
 
 /// The extra land plays of [`land_plays`] or the extra activations of

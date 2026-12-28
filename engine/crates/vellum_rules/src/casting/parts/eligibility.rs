@@ -106,7 +106,9 @@ fn eligible<L: Layout, const CAST_OR_ACTIVATE: bool>(
                     && s.controller(slot) == player
                     && chosen.filter.matches_x(s, t, slot, player, &words, x)
                     && !(action == CostAction::Tap && s.object(slot).is_tapped())
-                    && (action != CostAction::Untap || s.object(slot).is_tapped())
+                    && (action != CostAction::Untap
+                        || (s.object(slot).is_tapped()
+                            && !crate::continuous::rule_change::cant_untap(s, t, slot)))
                     && !(action == CostAction::Sacrifice && if CAST_OR_ACTIVATE {
                         crate::continuous::rule_change::cant_sacrifice_to_pay(s, t, player, slot)
                     } else {

@@ -608,6 +608,7 @@ impl crate::RuleChange {
             | Governed::BeSacrificed(objects)
             | Governed::Regenerate(objects)
             | Governed::CantPhaseIn(objects)
+            | Governed::CantUntap(objects)
             | Governed::BecomeSuspected(objects)
             | Governed::Crew(objects)
             | Governed::Transform(objects)
@@ -751,7 +752,7 @@ impl crate::RuleChange {
                 spells.walk(visit);
             }
             Governed::ActivateAbilities {
-                sources: AbilitySources::Named(_) | AbilitySources::AttachedTo | AbilitySources::ChosenPermanent | AbilitySources::InZone(_) | AbilitySources::Any,
+                sources: AbilitySources::Named(_) | AbilitySources::AttachedTo | AbilitySources::ChosenPermanent | AbilitySources::InZone(_) | AbilitySources::Any | AbilitySources::PowerUp,
                 ..
             }
             | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)
@@ -767,6 +768,7 @@ impl crate::RuleChange {
             | Governed::LoyaltyCosts(_)
             | Governed::MorphCost(_)
             | Governed::ExtraLoyaltyActivations(_)
+            | Governed::ExtraPowerUpActivations(_)
             | Governed::ExtraDevotion(_)
             | Governed::CounterAny
             | Governed::TargetGraveyardCards

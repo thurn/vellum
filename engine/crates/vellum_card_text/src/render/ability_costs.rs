@@ -87,6 +87,7 @@ impl Ctx {
             CostedAbilities::Ninjutsu => Some("ninjutsu abilities"),
             CostedAbilities::Boast => Some("boast abilities"),
             CostedAbilities::Loyalty => Some("loyalty abilities"),
+            CostedAbilities::PowerUp => Some("power-up abilities"),
         };
         if let Some(kind) = kind {
             abilities = abilities
@@ -277,6 +278,8 @@ impl Ctx {
     /// activate". `who` names the players who activate them.
     pub(super) fn activated_abilities_of(&mut self, sources: AbilitySources, who: &str) -> String {
         match sources {
+            AbilitySources::PowerUp if who == "each player" => "power-up abilities".to_owned(),
+            AbilitySources::PowerUp => format!("power-up abilities {who} activate"),
             AbilitySources::ChosenPermanent => {
                 format!("activated abilities of {}", self.chosen_permanent())
             }

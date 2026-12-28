@@ -608,7 +608,8 @@ pub(super) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bool {
     {
         matches!(rule.when, crate::When::AsUsual) && added != 0
     } else if let Some(rule) = rule
-        && let crate::Governed::ExtraLoyaltyActivations(added) = rule.what
+        && let crate::Governed::ExtraLoyaltyActivations(added)
+        | crate::Governed::ExtraPowerUpActivations(added) = rule.what
     {
         matches!(rule.when, crate::When::AsUsual) && added > 0
     } else if let Some(rule) = rule

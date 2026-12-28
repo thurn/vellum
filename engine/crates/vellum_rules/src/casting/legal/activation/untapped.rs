@@ -80,5 +80,7 @@ pub(super) fn spent_with_granter<L: Layout>(
 #[inline(never)]
 pub(super) fn can_untap<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     let o = s.object(slot);
-    o.is_tapped() && !crate::continuous::rule_change::too_new_to_tap(s, t, slot, s.derived(slot))
+    o.is_tapped()
+        && !crate::continuous::rule_change::too_new_to_tap(s, t, slot, s.derived(slot))
+        && !crate::continuous::rule_change::cant_untap(s, t, slot)
 }

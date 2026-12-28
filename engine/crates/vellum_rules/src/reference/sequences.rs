@@ -14,7 +14,7 @@ use crate::bitboard::Bitboard;
 #[cfg(test)]
 use crate::card::Amount;
 use crate::card::{AbilityKind, CostAction, CostPart, ManaCost};
-use crate::continuous::ability_cost::is_raised;
+use crate::continuous::{ability_cost::is_raised, rule_change::cant_untap};
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::{self, Reason, Sink};
@@ -260,7 +260,7 @@ fn activations<L: Layout>(
         let sick = crate::continuous::rule_change::too_new_to_tap(s, t, slot, d);
         let can_tap = !(o.is_tapped() || sick);
         // A {Q} is paid only by a tapped source (see CR 107.6).
-        let can_untap = o.is_tapped() && !sick;
+        let can_untap = o.is_tapped() && !sick && !cant_untap(s, t, slot);
         let changes = if can_tap {
             live_mana_changes(s, t, slot)?
         } else {

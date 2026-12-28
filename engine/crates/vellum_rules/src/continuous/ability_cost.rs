@@ -276,6 +276,10 @@ impl Reductions {
 /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
 #[cold]
 #[inline(never)]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one arm per kind of ability and of source"
+)]
 fn reductions_in_force<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -311,6 +315,7 @@ fn reductions_in_force<L: Layout>(
                     CostedAbilities::Equip => ability.is_equip(),
                     CostedAbilities::Exhaust => ability.limit() == Limit::Exhaust,
                     CostedAbilities::Boast => ability.limit() == Limit::Boast,
+                    CostedAbilities::PowerUp => ability.limit() == Limit::PowerUp,
                     CostedAbilities::Loyalty => ability.is_loyalty(),
                     CostedAbilities::Plot => plots,
                     CostedAbilities::Foretell => foretells,
@@ -358,6 +363,7 @@ fn reductions_in_force<L: Layout>(
                 AbilitySources::GraveyardMatching(of) => in_graveyard(s, t, source, maker, of),
                 AbilitySources::InZone(zone) => s.object(source).zone() == zone,
                 AbilitySources::Any => true,
+                AbilitySources::PowerUp => false,
                 // In any zone, as "sources" says (see CR 109.2).
                 AbilitySources::Named(_) => (s.chosen_names(t))
                     .any(|(chooser, name)| chooser == maker && s.has_name(t, source, name)),

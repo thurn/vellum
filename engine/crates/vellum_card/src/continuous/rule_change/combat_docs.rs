@@ -494,9 +494,24 @@
 //! Kentaro, the Smiling Cat.
 //!
 //! [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
+//!
+//! # `CrewsWith`
+//!
+//! These creatures saddle Mounts and crew Vehicles with an amount other than their power, as
+//! [`CrewPower`] says: "This creature saddles Mounts and crews Vehicles as though its power
+//! were 2 greater." With [`CrewPower::PlusToCrew`] they only crew so. The other rules keep reading the creature's real power ([CR 609.4]):
+//! "Some effects state that a player may do something 'as though' some condition were true or
+//! a creature can do something 'as though' some condition were true. This applies only to the
+//! stated effect." It counts toward the total that a crew or a saddle cost asks for
+//! ([CR 702.122a], [CR 702.171a]) and doesn't change which creatures may be tapped. Made with
+//! [`When::AsUsual`], for "you", of the creature with the ability ([`Objects::This`]).
+//!
+//! [CR 609.4]: https://yawgatog.com/resources/magic-rules/#R6094
+//! [CR 702.122a]: https://yawgatog.com/resources/magic-rules/#R702122a
+//! [CR 702.171a]: https://yawgatog.com/resources/magic-rules/#R702171a
 
 // The names that the sections link to.
 #[cfg(doc)]
-use super::{GOADED, Governed, Group, When};
+use super::{CrewPower, GOADED, Governed, Group, When};
 #[cfg(doc)]
 use crate::effect::{Objects, Players};

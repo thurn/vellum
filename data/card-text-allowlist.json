@@ -17033,5 +17033,14 @@
     "extra": [
       "become"
     ]
+  },
+  "Mj\u00f6lnir, Hammer of Thor": {
+    "reason": "wording",
+    "note": "The renderer words the damage doubling as a replacement: if equipped creature would deal damage, it deals double that damage instead. That is what doubling all damage it would deal does.",
+    "missing": [],
+    "extra": [
+      "instead"
+    ],
+    "order": "double, deal -> deal, deal, double"
   }
 }

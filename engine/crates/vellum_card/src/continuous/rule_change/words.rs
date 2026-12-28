@@ -192,6 +192,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::LoyaltyCosts(_)
         | Governed::MorphCost(_)
         | Governed::ExtraLoyaltyActivations(_)
+        | Governed::ExtraPowerUpActivations(_)
         | Governed::ExtraDevotion(_)
         | Governed::MaximumHandSize(_)
         | Governed::ExtraLandPlays(_)
@@ -247,6 +248,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::BeSacrificed(_)
         | Governed::Regenerate(_)
         | Governed::CantPhaseIn(_)
+        | Governed::CantUntap(_)
         | Governed::BecomeSuspected(_)
         | Governed::Crew(_)
         | Governed::Transform(_)
@@ -333,6 +335,7 @@ impl RuleChange {
                 "with permanents that the legend rule doesn't apply to".to_owned()
             }
             (Governed::CantPhaseIn(_), _) => "with permanents that can't phase in".to_owned(),
+            (Governed::CantUntap(_), _) => "with permanents that can't untap".to_owned(),
             (Governed::BeSacrificed(_), _) => "with permanents that can't be sacrificed".to_owned(),
             (Governed::Regenerate(_), _) => "with permanents that can't be regenerated".to_owned(),
             (Governed::BecomeSuspected(_), _) => {
@@ -571,6 +574,9 @@ impl RuleChange {
             (Governed::ExtraLoyaltyActivations(n), _) => {
                 let times = if n == 1 { "time" } else { "times" };
                 format!("able to activate each planeswalker they control {n} more {times}")
+            }
+            (Governed::ExtraPowerUpActivations(n), _) => {
+                format!("with {n} more activations of each power-up ability")
             }
             (Governed::ExtraDevotion(added), _) => format!("with devotion +{added}"),
             (Governed::GrantEmerge { spells: filter }, _) => {

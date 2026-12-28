@@ -168,6 +168,7 @@ impl Ctx {
     }
 
     /// The keyword lines of activated abilities: level up, crew, equip, ninjutsu and cycling.
+    #[allow(clippy::too_many_lines, reason = "one branch per keyword line")]
     fn activated_keyword_line(&mut self, ability: &Ability, reminder: bool) -> Option<String> {
         let cost = ability.cost();
         // Level up's whole ability (CR 702.87a).
@@ -210,8 +211,7 @@ impl Ctx {
         }
         // Equip's whole ability (CR 702.6a): "[Cost]: Attach this permanent to target creature
         // you control. Activate only as a sorcery."
-        // With a quality (see CR 702.6c), as Dúnedain Blade's Equip Human {1} and Blackblade
-        // Reforged's Equip legendary creature {3}.
+        // With a quality (see CR 702.6c), as "Equip Human {1}".
         if let Some(quality) = ability.equip_quality_filter()
             && cost.parts().is_empty()
         {
@@ -224,6 +224,7 @@ impl Ctx {
                     format!("Equip {} creature {mana}", supertypes(set).join(" "))
                 }
                 Some(&Filter::Token) => format!("Equip creature token {mana}"),
+                Some(&Filter::All(_)) => format!("Equip worthy {mana}"),
                 _ => format!("Equip {mana}"),
             };
             // "Equip {4}. This ability costs {1} less to activate for each ...".
@@ -233,8 +234,7 @@ impl Ctx {
             }
             return Some(line);
         }
-        // "Equip {X}. X is this Equipment's mana value.", or "Equip {3}" once the mana it comes to is
-        // known.
+        // "Equip {X}. X is this Equipment's mana value.", or "Equip {3}" once that mana is known.
         if ability.equip_quality_filter() == Some(None)
             && matches!(cost.parts(), [crate::CostPart::GenericMana(_)])
         {
