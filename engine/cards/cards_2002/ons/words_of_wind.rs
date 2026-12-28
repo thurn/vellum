@@ -10,18 +10,22 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::WordsOfWind
-    .abilities(&[Ability::activated(Cost::mana(mana("{1}")))
-        .effect(&replace_next_draw(you(), &for_each_player(
-            each_player(),
-            &sequence(&[
-                choose(
-                    that_player(),
-                    permanents_controlled_by(&that_player(), Filter::Any),
-                    Prompt::new(Purpose::Choose)
-                        .most(1)
-                        .places(Place::Hand, Place::None),
-                ),
-                return_to_hand(those()),
-            ]),
-        )))])
+    .abilities(&[
+        Ability::activated(Cost::mana(mana("{1}"))).effect(&replace_next_draw(
+            you(),
+            &for_each_player(
+                each_player(),
+                &sequence(&[
+                    choose(
+                        that_player(),
+                        permanents_controlled_by(&that_player(), Filter::Any),
+                        Prompt::new(Purpose::Choose)
+                            .most(1)
+                            .places(Place::Hand, Place::None),
+                    ),
+                    return_to_hand(those()),
+                ]),
+            ),
+        )),
+    ])
     .card();

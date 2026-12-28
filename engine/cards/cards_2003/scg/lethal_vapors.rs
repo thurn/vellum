@@ -12,15 +12,16 @@ use crate::prelude::*;
 const SKIP_TURN: KeywordEffect = KeywordEffect::NextTime(NextTime::SkipTurn(you()));
 
 pub static CARD: CardDef = Printed::LethalVapors
-    .abilities(&[Ability::triggered(
-        &const {
-            Trigger::of(
-                vellum_card::TriggerEvent::Enters,
-                vellum_card::Subject::A(Filter::Types(Types::CREATURE)),
-            )
-        },
-    )
-    .effect(&destroy(that_card())),
+    .abilities(&[
+        Ability::triggered(
+            &const {
+                Trigger::of(
+                    vellum_card::TriggerEvent::Enters,
+                    vellum_card::Subject::A(Filter::Types(Types::CREATURE)),
+                )
+            },
+        )
+        .effect(&destroy(that_card())),
         Ability::activated(Cost::mana(mana("{0}")))
             .effect(&sequence(&[destroy(this()), Effect::Keyword(&SKIP_TURN)]))
             .any_player(),
