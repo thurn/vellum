@@ -110,6 +110,7 @@ was not found and fixed in the same session. Newest first.
   `prevented_by_a_target` in `vellum_rules_tests` damages each player at once,
   with and without an effect that follows. No type tells a shield about a source
   from one about a recipient.
+
 - `Jester's Scepter` countered nothing. Its "if it has the same name as that
   card" compares a name with the card its cost took, and `Ability::names_paid`
   counted only a comparison of card types, so the engine neither recorded the
