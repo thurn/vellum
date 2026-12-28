@@ -154,7 +154,7 @@ fn gain<L: Layout>(
             modification
         };
         if let Resolved::Apply(change) =
-            LayerChange::resolve(modification, t, player, &Words::NONE, &|| None)?
+            LayerChange::resolve(modification, t, player, &Words::NONE, &|_| None)?
         {
             s.start_layer_on_spell(source, spell, change, duration)?;
         }

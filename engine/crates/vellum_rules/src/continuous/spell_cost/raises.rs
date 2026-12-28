@@ -347,6 +347,7 @@ pub(crate) fn targets_only_raise(t: &GameTable) -> bool {
             || matches!(
                 change,
                 SpellCost::More(_)
+                    | SpellCost::MoreOffTurn(_)
                     | SpellCost::MoreBy(_)
                     | SpellCost::Life(_)
                     | SpellCost::MorePerTarget(_)

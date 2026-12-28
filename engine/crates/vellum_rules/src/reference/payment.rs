@@ -269,7 +269,7 @@ pub(super) fn mana_locked<L: Layout>(
                             }
                             AbilitySources::InZone(zone) => s.object(slot).zone() == zone,
                             AbilitySources::Named(Named::Chosen) => s
-                                .chosen(maker)
+                                .chosen_of(maker, vellum_card::ChosenKind::CardName)
                                 .and_then(|chosen| chosen.card_name(t))
                                 .is_some_and(|name| s.has_name(t, slot, name)),
                             AbilitySources::Named(_)

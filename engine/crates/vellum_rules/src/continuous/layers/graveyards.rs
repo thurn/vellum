@@ -62,7 +62,7 @@ fn list_card<L: Layout>(
         };
         let (source, face) = s.definition(slot).record(t);
         let words = s.words_of(slot);
-        let change = match LayerChange::resolve(modification, t, you, &words, &|| None)? {
+        let change = match LayerChange::resolve(modification, t, you, &words, &|_| None)? {
             vellum_kernel::effects::Resolved::Apply(change) => change,
             vellum_kernel::effects::Resolved::Skip => continue,
             vellum_kernel::effects::Resolved::ReadInLayers => {

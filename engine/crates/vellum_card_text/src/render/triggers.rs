@@ -119,6 +119,10 @@ impl Ctx {
                 cause: crate::Cause::Entering,
             } => "whenever a permanent entering causes a triggered ability to trigger".to_owned(),
             TriggerEvent::DestroyedByOpponentSpellOrAbility => self.destroyed_by_opponent(trigger),
+            TriggerEvent::PutIntoGraveyardByOpponent => self.graveyard_by_opponent(trigger),
+            TriggerEvent::DrawsChosenName => {
+                "when the chosen player draws a card with the chosen name".to_owned()
+            }
             TriggerEvent::PermanentState { filter, condition } => {
                 self.permanent_state(*filter, *condition)
             }
@@ -525,6 +529,8 @@ impl Ctx {
             | TriggerEvent::LeavesGraveyard
             | TriggerEvent::PutIntoExile { .. }
             | TriggerEvent::PermanentOrCardPutIntoExile { .. }
+            | TriggerEvent::PutIntoGraveyardByOpponent
+            | TriggerEvent::DrawsChosenName
             | TriggerEvent::Cycles
             | TriggerEvent::PlaysExiledWithThis
             | TriggerEvent::BecomesPlotted

@@ -7,7 +7,7 @@
 //!
 //! The first ability works in the hand, so the move reads the face of each card it discards, in a game
 //! with such a card ([`ReplacementKind::Discard`]). Who causes a discard is
-//! [`Sink::discard_by`]: the discard instructions name the controller of the spell or ability
+//! [`Sink::moved_by`]: the discard instructions name the controller of the spell or ability
 //! that is resolving, and a cost of casting or activating and the cleanup step name nobody. The
 //! card is still discarded (see CR 701.9a), so its discard is counted, and is matched here with
 //! the abilities that trigger on one, since the move itself is matched as an entry.
@@ -44,7 +44,7 @@ pub(crate) fn in_game(t: &GameTable) -> bool {
 }
 
 /// The player who discards the card in `slot` as it moves from `from` to `to`, if an opponent of
-/// theirs controls the spell or ability that causes it ([`Sink::discard_by`]).
+/// theirs controls the spell or ability that causes it ([`Sink::moved_by`]).
 fn opposed<L: Layout>(
     s: &State<L>,
     sink: &Sink<L>,
@@ -52,7 +52,7 @@ fn opposed<L: Layout>(
     from: Zone,
     to: Zone,
 ) -> Option<Seat> {
-    let (by, owner) = (sink.discard_by?, s.object(slot).owner()?);
+    let (by, owner) = (sink.moved_by?, s.object(slot).owner()?);
     (from == Zone::Hand && to == Zone::Graveyard && s.opponents_of(owner).contains(by))
         .then_some(owner)
 }

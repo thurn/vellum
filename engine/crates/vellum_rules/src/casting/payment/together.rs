@@ -163,7 +163,7 @@ pub(super) fn unless_sacrifices<L: Layout>(
         return Ok(false);
     };
     let permanents = run.state().permanents_in(chosen);
-    sacrifice::sacrifice_all(run.game(), permanents)?;
+    sacrifice::sacrifice_all_by(run, permanents)?;
     Ok(true)
 }
 

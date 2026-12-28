@@ -80,15 +80,8 @@ pub(super) fn may_pay_and_sacrifice<L: Layout>(
         item: resolution.entry.clone(),
     });
     let picked = Bitboard::single(slot);
-    crate::casting::parts::pay_with_all(
-        game.state,
-        game.table,
-        game.sink,
-        CostAction::Sacrifice,
-        chosen,
-        player,
-        picked,
-    )?;
+    let sacrifice = (CostAction::Sacrifice, chosen);
+    super::pay_while_resolving(game, resolution, sacrifice, player, picked)?;
     Ok(Outcome {
         did: true,
         ..Outcome::of(picked, 1)?
@@ -185,9 +178,7 @@ pub(super) fn may_give_up<L: Layout>(
             game.state, game.sink, slot,
         )?);
     }
-    crate::casting::parts::pay_with_all(
-        game.state, game.table, game.sink, action, chosen, player, picked,
-    )?;
+    super::pay_while_resolving(game, resolution, (action, chosen), player, picked)?;
     Ok(Outcome {
         did: true,
         ..Outcome::of(picked, picked.count())?

@@ -10,7 +10,6 @@
 
 use vellum_card::{Replaced, Replacement, Rewrite};
 use vellum_kernel::Number as _;
-use vellum_kernel::chosen::ChosenValue;
 
 use crate::card::{Ability, AbilityKind};
 use crate::filter::Evaluate as _;
@@ -44,7 +43,7 @@ pub(super) fn is_left<L: Layout>(
     };
     crate::replacement::replacements(s, t, ReplacementKind::Damage, leaves_one).any(
         |(by, _, ability, filter)| {
-            let chosen = s.chosen(by).map_or(0, ChosenValue::x);
+            let chosen = s.chosen_x(t, by, filter);
             let you = s.controller(by);
             let applies = filter.matches_x(s, t, slot, you, &s.words_of(by), chosen);
             if applies {

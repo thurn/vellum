@@ -67,7 +67,8 @@ impl CostChanges {
         // a count of at most `u32::MAX` for each.
         match change {
             SpellCost::More(n) => self.more += u64::from(n),
-            SpellCost::MoreBy(_) => self.more += u64::from(by),
+            // `by` is what is added now, none on the caster's own turn.
+            SpellCost::MoreBy(_) | SpellCost::MoreOffTurn(_) => self.more += u64::from(by),
             SpellCost::Less(n)
             | SpellCost::LessForKind(_, n)
             | SpellCost::LessIfTargetController { amount: n, .. } => {

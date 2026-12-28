@@ -132,7 +132,7 @@ pub(super) fn anchored<L: Layout>(
     if face.anchors.is_empty() {
         return None;
     }
-    let word = match obs.shown().chosen(slot) {
+    let word = match obs.shown().chosen_of(slot, vellum_card::ChosenKind::Anchor) {
         Some(ChosenValue::Anchor(n)) => t.anchors_of(face).find(|&word| word == n),
         _ => None,
     };

@@ -122,9 +122,7 @@ pub(super) fn may_forage<L: Layout>(
             game.state, game.sink, slot,
         )?);
     }
-    crate::casting::parts::pay_with_all(
-        game.state, game.table, game.sink, action, &chosen, player, picked,
-    )?;
+    super::pay_while_resolving(game, resolution, (action, &chosen), player, picked)?;
     crate::casting::parts::raise_foraged(game.state, game.table, player)?;
     Ok(Outcome {
         did: true,

@@ -95,8 +95,8 @@ fn parts<'a, L: Layout>(
                     // As the layers list it, the chosen value read from the permanent, so
                     // that only a part with an amount, or one that lends abilities, is left
                     // to read as it applies.
-                    let chosen = || {
-                        s.chosen(slot)
+                    let chosen = |kind| {
+                        s.chosen_of(slot, kind)
                             .map(vellum_kernel::chosen::ChosenValue::relayout)
                     };
                     let change = match LayerChange::resolve(modification, t, you, &words, &chosen) {

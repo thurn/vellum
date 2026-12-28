@@ -1,6 +1,18 @@
 [
   {
     "oracle": "xmage",
+    "card": "Booby Trap",
+    "scenario": "only the opponent chosen for Booby Trap is dealt damage for drawing the named card",
+    "gap": "XMage asks for the card name before the opponent, and the script answers in the order of the card's text, so the opponent's name is given to the question about a card name."
+  },
+  {
+    "oracle": "forge",
+    "card": "Booby Trap",
+    "scenario": "only the opponent chosen for Booby Trap is dealt damage for drawing the named card",
+    "gap": "Forge asks for the card name before the opponent, and the harness answers in the order of the card's text, so it finds no question for the card name that Vellum answers second."
+  },
+  {
+    "oracle": "xmage",
     "card": "Cautery Sliver",
     "scenario": "generated 66: activate granted ability 1 on the battlefield with exclusive partners",
     "gap": "Both granted abilities begin \"{1}, Sacrifice\", and the script's activation picks XMage's damage ability instead of the prevention ability, so XMage damages Jace."
@@ -12130,18 +12142,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Jodah's Avenger",
-    "scenario": "generated 11: activate ability 0 and on to the next upkeep on the battlefield",
-    "gap": "When ModifyByChoice mixes keywords with a non-keyword choice like protection from red, Vellum sends the choice's list index under purpose choose-keyword, but the XMage exporter decodes choose-keyword values as keyword bit indices (so index 2 becomes haste)."
-  },
-  {
-    "oracle": "forge",
-    "card": "Jodah's Avenger",
-    "scenario": "generated 11: activate ability 0 and on to the next upkeep on the battlefield",
-    "gap": "When ModifyByChoice mixes keywords with a non-keyword choice like protection from red, Vellum sends the choice's list index under purpose choose-keyword, but the Forge exporter decodes choose-keyword values as keyword bit indices (so index 2 becomes haste)."
-  },
-  {
-    "oracle": "xmage",
     "card": "Jhoira's Timebug",
     "scenario": "It puts another time counter on a suspended card you own",
     "gap": "XMage's JhoirasTimebugEffect asks one yes/no, whether to add a time counter rather than remove one, while Vellum asks \"may\" and then which of the two instructions to follow, and the XMage exporter cannot turn those two answers into one."
@@ -12505,5 +12505,17 @@
     "card": "Magmatic Core",
     "scenario": "generated 104: wait for a step twice on the battlefield",
     "gap": "XMage stops at \"Must be target amount\": the script does not answer the choice of how to divide the damage."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Jodah's Avenger",
+    "scenario": "generated 11: activate ability 0 and on to the next upkeep on the battlefield",
+    "gap": "When ModifyByChoice mixes keywords with a non-keyword choice like protection from red, Vellum sends the choice's list index under purpose choose-keyword, but the XMage exporter decodes choose-keyword values as keyword bit indices (so index 2 becomes haste)."
+  },
+  {
+    "oracle": "forge",
+    "card": "Jodah's Avenger",
+    "scenario": "generated 11: activate ability 0 and on to the next upkeep on the battlefield",
+    "gap": "When ModifyByChoice mixes keywords with a non-keyword choice like protection from red, Vellum sends the choice's list index under purpose choose-keyword, but the Forge exporter decodes choose-keyword values as keyword bit indices (so index 2 becomes haste)."
   }
 ]

@@ -1,19 +1,21 @@
-//! Triggered abilities that watch a permanent be destroyed by a spell or ability an opponent
-//! controls (see [CR 701.8a](https://yawgatog.com/resources/magic-rules/#R7018a)).
+//! Triggered abilities that watch a permanent be destroyed or put into a graveyard by a spell or
+//! ability an opponent controls (see [CR 701.8a](https://yawgatog.com/resources/magic-rules/#R7018a)).
 //!
 //! Implements: none. Matches destruction triggers under the rules declared by its parent module.
 
 use vellum_kernel::Number as _;
 
 use super::subject::MatchSubject;
-use super::{enqueue, of_permanent, other_zones};
+use super::{
+    Departure, enqueue, keep_last_known, look_back, of_permanent, other_zones, visit_kind,
+};
 use crate::bitboard::Bitboard;
-use crate::card::{Trigger, Words};
+use crate::card::{Trigger, TriggerEvent, Words};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::EventKind;
-use crate::state::{AbilityRef, PendingTrigger, State, TriggerInfo, TriggeredAbility};
+use crate::state::{AbilityRef, PendingTrigger, State, TriggerInfo, TriggeredAbility, Zone};
 use crate::table::GameTable;
 
 /// Matches each ability that triggers when a permanent is destroyed by a spell or ability that
@@ -42,7 +44,7 @@ pub(crate) fn match_destroyed_by_opponent<L: Layout>(
         let words = s.words_of(slot);
         let of = of_permanent(s, slot, card, face, TriggeredAbility::default());
         for l in t.listeners(card, face, kind) {
-            if !l.trigger.batched && s.has_ability(slot, l.ability) {
+            if waits_for_destruction(l.trigger) && s.has_ability(slot, l.ability) {
                 let ability = TriggeredAbility::own(l.ability);
                 collect_matches(
                     s,
@@ -62,6 +64,9 @@ pub(crate) fn match_destroyed_by_opponent<L: Layout>(
     }
     if t.listens_granted().hears(kind) && !s.grant_rows().is_empty() {
         other_zones::match_granted(s, t, kind, None, &mut |s, trigger, of, words| {
+            if !waits_for_destruction(trigger) {
+                return Ok(());
+            }
             let mut granted = Vec::new();
             let resolved = words.unwrap_or_else(|| {
                 of.source
@@ -78,6 +83,47 @@ pub(crate) fn match_destroyed_by_opponent<L: Layout>(
         })?;
     }
     Ok(())
+}
+
+/// Whether `trigger`, indexed with those on what an opponent causes, waits for a destruction and not
+/// for whatever puts a permanent into a graveyard ([`match_put_by_opponent`]).
+fn waits_for_destruction(trigger: &Trigger) -> bool {
+    trigger.event == TriggerEvent::DestroyedByOpponentSpellOrAbility && !trigger.batched
+}
+
+/// Matches each ability that triggers as a spell or ability an opponent controls puts a permanent
+/// into a graveyard ([`TriggerEvent::PutIntoGraveyardByOpponent`]) against the permanent in `slot`,
+/// before it moves (see CR 603.10a). `by` controls the spell or ability that is resolving. A
+/// permanent that a replacement effect sends elsewhere is not among those the caller names.
+#[cold]
+#[inline(never)]
+pub(crate) fn match_put_by_opponent<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    by: Seat,
+) -> Result<(), Full> {
+    let object = s.object_ref(slot);
+    let waiting = s.triggers().len();
+    visit_kind(
+        s,
+        t,
+        EventKind::DestroyedByOpponent,
+        &mut |s, trigger, of, words| {
+            if trigger.event != TriggerEvent::PutIntoGraveyardByOpponent
+                || !s.opponents_of(of.controller.seat()).contains(by)
+            {
+                return Ok(());
+            }
+            let own = words.unwrap_or_else(|| {
+                (of.source).map_or(Words::NONE, |source| s.words_of(source.slot))
+            });
+            let to = Zone::Graveyard;
+            let left = Departure { object, to };
+            look_back(s, t, trigger, of, &own, left, words.is_some())
+        },
+    )?;
+    keep_last_known(s, object, waiting)
 }
 
 #[expect(clippy::too_many_arguments, reason = "trigger matching context")]

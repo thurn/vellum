@@ -212,6 +212,8 @@ impl<L: Layout> Memo<L> {
             | (Memo::WasBlockedBy(a), Memo::WasBlockedBy(b))
             | (Memo::ChosenAsEntered(a), Memo::ChosenAsEntered(b))
             | (Memo::WasAttachedTo(a), Memo::WasAttachedTo(b)) => a == b,
+            // One permanent may choose values of different kinds as it enters.
+            (Memo::Chosen(a), Memo::Chosen(b)) => a.kind() == b.kind(),
             (Memo::ColorSpent(a, _), Memo::ColorSpent(b, _)) => a == b,
             (Memo::PaidCounters(a, _), Memo::PaidCounters(b, _)) => a == b,
             (Memo::LorePutBy(a), Memo::LorePutBy(b))

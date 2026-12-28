@@ -113,6 +113,16 @@ impl Ctx {
             }));
         }
         self.hand_revealed(players, changes, &mut clauses);
+        if changes.contains(PlayerRules::DRAWS_REVEALED) {
+            clauses.push(self.stated(players, ("reveal", "reveals"), |_| {
+                let they = if players == Players::You {
+                    "you"
+                } else {
+                    "they"
+                };
+                format!("each card {they} draw")
+            }));
+        }
         self.exhausts_again(players, changes, &mut clauses);
         if changes.contains(PlayerRules::FORETELL_ANY_TURN) {
             clauses.push(super::ability_costs::foretells_any_turn(players));

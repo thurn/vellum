@@ -378,7 +378,8 @@ fn each_source<L: Layout>(
     // left (see CR 608.2h). With no type chosen, the shield is about no creature.
     if from.is_some_and(Filter::is_creature_of_the_chosen_type) {
         let source = run.resolution().entry.object();
-        let chosen = source.and_then(|source| run.state().chosen_by(source));
+        let chosen =
+            source.and_then(|source| (run.state()).chosen_by(source, ChosenKind::CreatureType));
         return Ok(match chosen {
             Some(ChosenValue::CreatureType(kind)) => Some(ShieldFilter::OfCreatureType(kind)),
             _ => None,

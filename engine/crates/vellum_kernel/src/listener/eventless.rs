@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Validates triggered abilities queued directly by the rules.
 
-use vellum_card::{Subject, Trigger, Zone, ZoneSet};
+use vellum_card::{Filter, Players, Subject, Trigger, Zone, ZoneSet};
 
 use super::Unmatched;
 use super::classify::EventlessTrigger;
@@ -21,6 +21,18 @@ pub(super) fn check(
                 return Err(Unmatched::Zone);
             }
             if !matches!(trigger.subject, Subject::A(_)) {
+                return Err(Unmatched::Subject);
+            }
+            Ok(())
+        }
+        // The draw queues it (see CR 121.2), for the player and the name that a permanent chose.
+        EventlessTrigger::DrawsChosenName => {
+            if zones != ZoneSet::BATTLEFIELD {
+                return Err(Unmatched::Zone);
+            }
+            if !matches!(trigger.subject, Subject::A(Filter::Any))
+                || trigger.whose != Players::Chosen
+            {
                 return Err(Unmatched::Subject);
             }
             Ok(())

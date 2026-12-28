@@ -18,6 +18,7 @@ pub mod outside;
 pub(crate) mod piles;
 pub(crate) mod proliferate;
 pub mod tokens;
+mod watched_draws;
 
 use vellum_card::{Objects, Players, PutOnto, Types};
 use vellum_kernel::reference::{Cards, ZoneMark};
@@ -606,7 +607,10 @@ pub(crate) fn put_into_graveyard_instruction<L: Layout>(
     for &slot in run.in_game_order(rest)?.iter() {
         let object = run.state().object_ref(slot);
         let pile = run.with_piles(Bitboard::single(slot));
-        move_to_by(run.game(), taker, object, Zone::Graveyard, Reason::Effect)?;
+        let you = run.you();
+        crate::actions::discard::caused_by(run.game(), you, |game| {
+            move_to_by(game, taker, object, Zone::Graveyard, Reason::Effect)
+        })?;
         if !run.state().is_current(object) {
             moved |= pile;
         }

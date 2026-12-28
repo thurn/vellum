@@ -15,8 +15,8 @@ impl<L: Layout> Scene<'_, L> {
     #[cold]
     #[inline(never)]
     pub(super) fn chosen_colors_of(&self, objects: Objects) -> i64 {
-        let Some(ChosenValue::Color(chosen)) =
-            (self.subject.of.source).and_then(|source| self.s.chosen_by(source))
+        let Some(ChosenValue::Color(chosen)) = (self.subject.of.source)
+            .and_then(|source| self.s.chosen_by(source, vellum_card::ChosenKind::Color))
         else {
             return 0;
         };

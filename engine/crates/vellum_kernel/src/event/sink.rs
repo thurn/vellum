@@ -203,12 +203,13 @@ pub struct Sink<L: Layout = Small> {
     /// spell or ability. Set for the length of one batch, as `chosen` is, and read only in a
     /// game whose zones are shared.
     pub taker: Option<Seat>,
-    /// The controller of the resolving spell or ability that causes the discard under way, for
-    /// "if a spell or ability an opponent controls causes you to discard this card"
-    /// (`vellum_card`'s `Replaced::DiscardedByOpponent`). Set for the length of that move, and
-    /// `None` for a discard that no spell or ability causes as it resolves: a cost of casting or
-    /// activating, and the cleanup step's.
-    pub discard_by: Option<Seat>,
+    /// The controller of the resolving spell or ability that causes the discard, destruction,
+    /// sacrifice or other move to a graveyard under way, for "if a spell or ability an opponent controls causes you to discard
+    /// this card" (`vellum_card`'s `Replaced::DiscardedByOpponent`) and "causes a land to be put
+    /// into your graveyard" (`TriggerEvent::PutIntoGraveyardByOpponent`). Set for the length of
+    /// that move, and `None` for one that no spell or ability causes as it resolves: a cost of
+    /// casting or activating, a state-based action, and the cleanup step's discard.
+    pub moved_by: Option<Seat>,
     /// While an instruction records discards, the cards revealed on their way to a library,
     /// with the players who discarded them. A shuffle can reassign their slots (see CR 701.20d).
     pub revealed_discards: Option<Vec<(Seat, Copiable<L>)>>,
@@ -358,7 +359,7 @@ impl<L: Layout> Sink<L> {
             applied: Default::default(),
             applied_draws: Vec::new(),
             taker: None,
-            discard_by: None,
+            moved_by: None,
             revealed_discards: None,
             resolving_spell: None,
             resolving_for: None,

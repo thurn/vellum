@@ -2,6 +2,7 @@
 
 use super::super::Ctx;
 use super::super::abilities::sentences;
+use super::super::replacements::chooses_as_enters;
 use super::super::words;
 use crate::ability::{Ability, Behavior};
 use crate::continuous::{AbilitySources, Governed, Replaced, Replacement, Rewrite, When};
@@ -113,6 +114,7 @@ fn as_one(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> 
         .or_else(|| ctx.others_enter_by_mana_value(before, ability))
         .or_else(|| ctx.chooses_then_may_pay_life(before, ability))
         .or_else(|| ctx.looks_then_chooses(before, ability))
+        .or_else(|| ctx.chooses_two(before, ability))
     {
         return Some(text);
     }
@@ -125,6 +127,7 @@ pub(super) fn joins_unmarked(before: &Ability, ability: &Ability) -> bool {
         || graveyard_lock(before, ability)
         || discounted_and_protected(before, ability).is_some()
         || same_reveal_first_draw_on_your_turn(before, ability)
+        || (chooses_as_enters(before) && chooses_as_enters(ability))
 }
 
 /// Two branches of "Reveal the first card you draw on each of your turns." printed as one

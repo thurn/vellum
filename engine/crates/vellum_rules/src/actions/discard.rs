@@ -19,20 +19,20 @@ use crate::state::{State, Zone, ZoneKey};
 use crate::zones;
 use vellum_kernel::reference::{CardIn, Hand};
 
-/// Runs `discarding`, moves that discard cards, with `by` as the player whose resolving spell or
-/// ability causes them ([`Sink::discard_by`]): "a spell or ability an opponent controls causes
+/// Runs `moving`, moves that discard cards or that destroy or sacrifice permanents, with `by` as the player whose resolving spell or
+/// ability causes them ([`Sink::moved_by`]): "a spell or ability an opponent controls causes
 /// you to discard this card". A payment made as a spell or ability resolves is caused by it too.
 ///
-/// [`Sink::discard_by`]: event::Sink::discard_by
+/// [`Sink::moved_by`]: event::Sink::moved_by
 #[inline]
 pub(crate) fn caused_by<L: Layout, T>(
     game: &mut Game<'_, L>,
     by: Seat,
-    discarding: impl FnOnce(&mut Game<'_, L>) -> T,
+    moving: impl FnOnce(&mut Game<'_, L>) -> T,
 ) -> T {
-    let before = game.sink.discard_by.replace(by);
-    let result = discarding(game);
-    game.sink.discard_by = before;
+    let before = game.sink.moved_by.replace(by);
+    let result = moving(game);
+    game.sink.moved_by = before;
     result
 }
 

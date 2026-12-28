@@ -23,6 +23,7 @@ mod named;
 mod permanent_state;
 mod room;
 mod subject;
+mod watched;
 
 pub use acts::{Act, Acts};
 pub use attackers::Declared;
@@ -845,6 +846,11 @@ pub enum TriggerEvent {
     PutIntoGraveyardByResolving,
     /// Whenever [subject] is destroyed by a spell or ability an opponent controls; names that opponent.
     DestroyedByOpponentSpellOrAbility,
+    /// "Whenever a spell or ability an opponent controls causes [subject] to be put into [whose]
+    /// graveyard from the battlefield" ([`Trigger::put_into_graveyard_by_opponent`]).
+    PutIntoGraveyardByOpponent,
+    /// "When the chosen player draws a card with the chosen name" ([`Trigger::DRAWS_CHOSEN_NAME`]).
+    DrawsChosenName,
     /// State trigger (CR 603.8) checked for each permanent matching `filter`; names that permanent.
     PermanentState {
         filter: &'static Filter,

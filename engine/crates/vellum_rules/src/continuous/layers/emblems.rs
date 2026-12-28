@@ -58,26 +58,23 @@ pub(super) fn list<L: Layout>(
                 for (&modification, part) in spec.modifications.iter().zip(0..parts) {
                     // "You" is the emblem's holder: an emblem is owned and controlled by the
                     // player who got it (see CR 114.2).
-                    let change = match LayerChange::resolve(
-                        modification,
-                        t,
-                        player,
-                        &Words::NONE,
-                        &|| None,
-                    )? {
-                        vellum_kernel::effects::Resolved::Apply(change) => change,
-                        vellum_kernel::effects::Resolved::Skip => continue,
-                        // An amount of the holder's is read as its layer applies, by
-                        // `text::reader`.
-                        vellum_kernel::effects::Resolved::ReadInLayers => {
-                            granted::unresolved_static_change(
-                                modification,
-                                FaceIx::FRONT,
-                                AbilityIx::new(order),
-                                part,
-                            )
-                        }
-                    };
+                    let change =
+                        match LayerChange::resolve(modification, t, player, &Words::NONE, &|_| {
+                            None
+                        })? {
+                            vellum_kernel::effects::Resolved::Apply(change) => change,
+                            vellum_kernel::effects::Resolved::Skip => continue,
+                            // An amount of the holder's is read as its layer applies, by
+                            // `text::reader`.
+                            vellum_kernel::effects::Resolved::ReadInLayers => {
+                                granted::unresolved_static_change(
+                                    modification,
+                                    FaceIx::FRONT,
+                                    AbilityIx::new(order),
+                                    part,
+                                )
+                            }
+                        };
                     listed = listed.and(list.get_or_insert_with(Default::default).push(Apply {
                         layer: change.layer(),
                         timestamp,

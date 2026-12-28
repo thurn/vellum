@@ -202,6 +202,48 @@ pub const TRIBUTE_CHOICE: &[Scenario] = &[STOCKED
         Player(P0).counters(BRUTE, CounterKind::PlusOne, 3),
     ])];
 
+/// Booby Trap's controller chooses one opponent and then a card name. Another opponent may draw
+/// that card.
+pub const TRAPPED_OPPONENT: &[Scenario] = &[STOCKED
+    .titled("only the opponent chosen for Booby Trap is dealt damage for drawing the named card")
+    .interaction(&[ADELINE, URZA, REKI, BOLT])
+    .hand(P0, &[names::BOOBY_TRAP])
+    .battlefield(P0, &[names::PLAINS; 6])
+    .library(P1, &[BOLT, names::ISLAND])
+    .library(P2, &[BOLT, names::FOREST])
+    .actions(&[
+        Player(P0).casts(names::BOOBY_TRAP),
+        Resolve,
+        Player(P0).chooses_player(Player(P2)),
+        Player(P0).names(BOLT),
+        advance_to(2, TurnStep::PrecombatMain),
+        Player(P1).has(Zone::Hand, BOLT, 1),
+        Player(P1).life(40),
+        Player(P0).controls(names::BOOBY_TRAP, 1),
+        advance_to(3, TurnStep::PrecombatMain),
+        Player(P2).life(30),
+        Player(P1).life(40),
+        Player(P0).controls(names::BOOBY_TRAP, 0),
+    ])];
+
+/// Defense Grid asks whose turn it is of the caster: neither its controller nor the player whose
+/// turn it is.
+pub const A_TAX_OFF_EACH_TURN: &[Scenario] = &[STOCKED
+    .titled("a spell costs {3} more on the turn of any other player")
+    .interaction(&[ADELINE, URZA, REKI, BOLT])
+    .at(2, P1, TurnStep::PrecombatMain)
+    .battlefield(P0, &[names::DEFENSE_GRID])
+    .hand(P1, &[names::ISLAND])
+    .hand(P2, &[BOLT])
+    .battlefield(P2, &[names::MOUNTAIN; 5])
+    .actions(&[
+        Player(P1).passes(),
+        Player(P2).casts(BOLT),
+        Player(P2).targets_player(Player(P0)),
+        Player(P0).life(37),
+        Player(P2).tapped(names::MOUNTAIN, 4),
+    ])];
+
 /// Underworld Dreams damages every opponent who draws.
 pub const DREAMS_EVERY_OPPONENT: &[Scenario] = &[STOCKED
     .titled("Underworld Dreams damages each opponent who draws")

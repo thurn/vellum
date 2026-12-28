@@ -42,7 +42,8 @@ pub(crate) fn available<L: Layout>(
         // battlefield, this permanent has [ability]." A permanent that became a copy since was
         // never asked, or chose for the card it was.
         Designation::Anchor(_) => {
-            if let Some(ChosenValue::Anchor(n)) = s.chosen(slot) {
+            if let Some(ChosenValue::Anchor(n)) = s.chosen_of(slot, vellum_card::ChosenKind::Anchor)
+            {
                 t.anchor(n).is_some_and(|word| word.marks(ability))
             } else {
                 false

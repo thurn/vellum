@@ -560,6 +560,19 @@ fn is_transformed<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Sl
             .is_some_and(|card| t.def(card).shape == Shape::Transforming)
 }
 
+/// The names of what a permanent chose as it entered, in the order it chose: "Opponent, Another
+/// card" for one that chose a player and a card name. None if it chose nothing.
+fn chosen_names<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    values: &[ChosenValue<L>],
+) -> Option<String> {
+    let names: Vec<String> = (values.iter())
+        .map(|&value| chosen_name(t, obs, value))
+        .collect();
+    (!names.is_empty()).then(|| names.join(", "))
+}
+
 /// What a permanent chose as it entered, by name; a player by their side of the table.
 fn chosen_name<L: Layout>(t: &GameTable, obs: Observation<'_, L>, value: ChosenValue<L>) -> String {
     match value {
@@ -579,7 +592,8 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
     let (text, type_line) = super::rules_text::object_rules(t, obs, slot);
     let (owner, controller) = owner_and_controller(obs, slot);
     // A secret choice is shown to the player who made it alone.
-    let chosen = (obs.shown().chosen(slot)).or_else(|| obs.secret_choice(slot));
+    let mut chosen: Vec<ChosenValue<L>> = obs.shown().all_chosen(slot).collect();
+    chosen.extend(obs.secret_choice(slot).filter(|_| chosen.is_empty()));
     let class_bars = class_bars(t, obs, slot, on_battlefield);
     let designations = designations(t, obs, slot, on_battlefield, !class_bars.is_empty());
     let doors = doors(t, obs, slot);
@@ -658,8 +672,8 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
         really: really(t, obs, slot)
             .filter(|_| obs.shown().pile(slot).next().is_none())
             .map(str::to_owned),
-        chosen: chosen.map(|value| chosen_name(t, obs, value)),
-        chosen_player: matches!(chosen, Some(ChosenValue::Player(_))),
+        chosen_player: matches!(chosen[..], [ChosenValue::Player(_)]),
+        chosen: chosen_names(t, obs, &chosen),
         anchored: super::rules_text::anchored(t, obs, slot),
         text,
         type_line,

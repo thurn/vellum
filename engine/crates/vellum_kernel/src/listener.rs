@@ -241,6 +241,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
             },
         )
         | ClassifiedTrigger::PutIntoGraveyard { .. }
+        // The permanent, and its owner.
+        | ClassifiedTrigger::PutIntoGraveyardByOpponent
         | ClassifiedTrigger::LeavesGraveyard { .. }
         | ClassifiedTrigger::Targeted(_)
         // The exploiting creature, and the exploit ability's controller.

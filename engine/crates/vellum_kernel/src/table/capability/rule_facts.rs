@@ -205,6 +205,9 @@ fn player_rule_facts(rule: &RuleChange) -> Capabilities {
     Capabilities::when(
         changes.contains(PlayerRules::ONE_DRAW_EACH_TURN),
         Capability::CardsDrawn,
+    ) | Capabilities::when(
+        changes.contains(PlayerRules::DRAWS_REVEALED),
+        Capability::WatchesDraws,
     ) | Capabilities::when(!changes.hexproof_colors().is_empty(), Capability::Hexproof)
         | Capabilities::when(
             !changes.unspent_mana().is_empty(),

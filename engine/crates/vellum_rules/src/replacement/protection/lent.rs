@@ -5,7 +5,7 @@
 
 use std::cell::RefCell;
 
-use vellum_card::Protection;
+use vellum_card::{ChosenKind, Protection};
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::effects::LayerChange;
 use vellum_kernel::protection::Protections;
@@ -76,7 +76,7 @@ fn settled<L: Layout>(
     let colors = match given.from {
         Protection::ColorWords(colors) => colors.read(&reader.words),
         Protection::ChosenColor => {
-            if let Some(ChosenValue::Color(color)) = reader.chosen {
+            if let Some(ChosenValue::Color(color)) = reader.chosen(s, ChosenKind::Color) {
                 color
             } else {
                 return Err(None);
@@ -95,7 +95,7 @@ fn settled<L: Layout>(
                 given.from,
                 reader.you,
                 reader.words,
-                reader.chosen,
+                chosen_for(s, given),
             ));
         }
         // No permanent has the first two, which an effect settles as it gives protection, and the
@@ -105,4 +105,22 @@ fn settled<L: Layout>(
         | Protection::Sparing(..) => return Err(None),
     };
     Ok(Protections::from_colors(colors.minus(reader.except)))
+}
+
+/// The chosen value that the quality of `given` reads: a card name, or what its filter asks for. An
+/// opponent is remembered as the player it is, and a filter that names no kind reads a player.
+fn chosen_for<L: Layout>(s: &State<L>, given: &Given<L>) -> Option<ChosenValue<L>> {
+    let kind = if given.from == Protection::ChosenName {
+        ChosenKind::CardName
+    } else if let Protection::From(filter) = given.from
+        && filter.reads_chosen()
+    {
+        match filter.chosen_kind() {
+            Some(ChosenKind::Opponent) | None => ChosenKind::Player,
+            Some(kind) => kind,
+        }
+    } else {
+        return None;
+    };
+    given.reader.chosen(s, kind)
 }

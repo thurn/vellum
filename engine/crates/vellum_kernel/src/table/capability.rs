@@ -729,4 +729,7 @@ with_first_capabilities! {
     /// A card has epic ([`vellum_card::Ability::epic`]), so each spell that resolves looks for it
     /// (see CR 702.50a).
     Epic = 307,
+    /// A card has a player reveal each card they draw, or triggers on a card with a chosen name
+    /// being drawn, so each draw is looked at as it is made.
+    WatchesDraws = 308,
 }

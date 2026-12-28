@@ -165,7 +165,7 @@ pub(crate) fn give_up<L: Layout>(
     discard::discard_batch(run, chosen & hands)?;
     let permanents = run.state().permanents_in(chosen & battlefield);
     if !permanents.is_empty() {
-        sacrifice::sacrifice_all(run.game(), permanents)?;
+        sacrifice::sacrifice_all_by(run, permanents)?;
     }
     Ok(())
 }

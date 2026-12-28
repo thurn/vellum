@@ -3,7 +3,7 @@
 //!
 //! Implements: none. The rules of chosen values and linked cards are cited where they apply.
 
-use vellum_card::{Face, Filter, Words, Zone};
+use vellum_card::{ChosenKind, Face, Filter, Words, Zone};
 use vellum_kernel::chosen::{CARD_TYPES, ChosenValue};
 use vellum_kernel::layout::Layout;
 
@@ -46,8 +46,8 @@ pub(super) fn accepts_with_maker<L: Layout>(
     x: u64,
 ) -> bool {
     let one = |part: Filter| {
-        if let Filter::Chosen(_) = part {
-            has_chosen_value(s, t, source, spell, face, spelled)
+        if let Filter::Chosen(kind) = part {
+            has_chosen_value(s, t, (source, kind), spell, face, spelled)
         } else if let Filter::SharesCardTypeWith(&cards) = part {
             let you = s.derived(source).controller;
             (spelled.map_or(face.types, |c| c.types))
@@ -63,20 +63,21 @@ pub(super) fn accepts_with_maker<L: Layout>(
     }
 }
 
-/// Whether the spell with `face` has what the permanent `source` chose as it entered: the card
+/// Whether the spell with `face` has the value of the kind that the permanent `source` chose as it
+/// entered: the card
 /// name ([`has_chosen_name`]), the card type or the creature type, read of the face being cast.
 /// A changeling is every creature type. The card table accepts no other chosen value in a rule
 /// about what spells cost.
 fn has_chosen_value<L: Layout>(
     s: &State<L>,
     t: &GameTable,
-    source: L::Slot,
+    (source, kind): (L::Slot, ChosenKind),
     spell: L::Slot,
     face: &Face,
     spelled: Option<&Spelled>,
 ) -> bool {
     let types = spelled.map_or(face.types, |c| c.types);
-    match s.chosen(source) {
+    match s.chosen_of(source, kind) {
         Some(ChosenValue::CardType(n)) => types.intersects(CARD_TYPES[usize::from(n)].0),
         Some(value @ ChosenValue::CreatureType(_)) => value.is_of(
             t,
@@ -108,7 +109,7 @@ fn has_chosen_name<L: Layout>(
     spell: L::Slot,
     face: &Face,
 ) -> bool {
-    s.chosen(source)
+    s.chosen_of(source, ChosenKind::CardName)
         .and_then(|chosen| chosen.card_name(t))
         .is_some_and(|name| {
             if s.object(spell).zone() == Zone::Stack {

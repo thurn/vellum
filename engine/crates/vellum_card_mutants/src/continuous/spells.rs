@@ -203,6 +203,7 @@ pub(super) fn spell_cost_neighbours(
             })
             .collect(),
         SpellCost::More(n)
+        | SpellCost::MoreOffTurn(n)
         | SpellCost::Less(n)
         | SpellCost::AtLeast(n)
         | SpellCost::Life(n)
@@ -211,6 +212,7 @@ pub(super) fn spell_cost_neighbours(
         | SpellCost::MorePerTarget(n) => {
             let build: fn(u8) -> SpellCost = match change {
                 SpellCost::More(_) => SpellCost::More,
+                SpellCost::MoreOffTurn(_) => SpellCost::MoreOffTurn,
                 SpellCost::Less(_) => SpellCost::Less,
                 SpellCost::Life(_) => SpellCost::Life,
                 SpellCost::LessPerTarget(_) => SpellCost::LessPerTarget,
@@ -245,6 +247,17 @@ pub(super) fn spell_cost_neighbours(
                 .collect()
         }
     };
+    if let SpellCost::MoreOffTurn(n) = change {
+        let change = SpellCost::More(n);
+        out.push((
+            "on every turn".to_owned(),
+            Governed::SpellCosts {
+                spells,
+                change,
+                nth,
+            },
+        ));
+    }
     out.extend(filters(spells).into_iter().map(|(name, spells)| {
         (
             name,

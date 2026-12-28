@@ -118,6 +118,10 @@ pub(super) fn abilities_watched(event: TriggerEvent) -> Capabilities {
             Capability::DestroyedByOpponent,
         )
         | Capabilities::when(
+            matches!(event, TriggerEvent::DrawsChosenName),
+            Capability::WatchesDraws,
+        )
+        | Capabilities::when(
             matches!(event, TriggerEvent::PermanentState { .. }),
             Capability::PermanentStateTrigger,
         )
