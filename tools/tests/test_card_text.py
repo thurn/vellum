@@ -1218,6 +1218,30 @@ def test_a_look_that_may_take_a_fitting_card_is_a_choice_from_among_it() -> None
     )
 
 
+def test_a_creature_and_its_kin_is_a_choice_among_them() -> None:
+    oracle = (
+        "enchanted creature and other creatures that share a creature type with it "
+        "gain flying ."
+    )
+    assert card_words.spoken(oracle) == card_words.spoken(
+        "permanent among enchanted creature or permanent that shares a creature type "
+        "with enchanted creatures gain flying ."
+    )
+    assert card_words.spoken(oracle) != card_words.spoken(
+        "enchanted creature gain flying ."
+    )
+
+
+def test_an_aura_returning_to_the_creature_that_entered() -> None:
+    oracle = (
+        "you may return ~ from your graveyard to the battlefield attached to that "
+        "creature ."
+    )
+    assert card_words.spoken(oracle) == card_words.spoken(
+        "you may return ~ to the battlefield attached to a permanent among it ."
+    )
+
+
 def test_damage_a_creature_would_deal_is_damage_that_would_be_dealt_by_it() -> None:
     assert card_words.spoken(
         "prevent all combat damage it would deal ."
