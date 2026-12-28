@@ -27,10 +27,9 @@ use crate::card::ManaCost;
 use crate::card::{Keywords, Types};
 use crate::casting::color_for_life;
 use crate::combat;
-use crate::continuous::combat_rules::phyrexian::{attack_life_symbols, attack_life_symbols_of};
 use crate::continuous::combat_rules::{
-    add_checked, attack_cost, attack_cost_of, attacks_for_free, combat_cost_on, combat_rules_for,
-    combat_rules_on, defender_stops, tax_per_counter, tax_per_counter_possible,
+    attacks_for_free, combat_cost_on, combat_rules_for, combat_rules_on, defender_stops,
+    tax_per_counter_possible,
 };
 use crate::continuous::rule_change;
 use crate::decision::{Candidates, Opt};
@@ -47,8 +46,10 @@ use vellum_kernel::decision::interchangeable;
 mod blocking;
 mod hosts;
 mod parts;
+mod prices;
 mod requirements;
 use blocking::BlockEnv;
+use prices::{Place, Price, Prices};
 use requirements::{aimed_requirements, creature_requirements, requirements_among};
 
 const MAX_CREATURES_PER_SIDE: usize = 6;
@@ -351,162 +352,6 @@ fn enumerate_attacks<L: Layout>(
         })
         .map(|(mask, _)| mask);
     Some(maximal.collect())
-}
-
-/// Something a creature may attack: what that costs, and the planeswalker it is if only so many more
-/// creatures can attack it.
-type Place<L> = (Price, Option<(<L as Layout>::Slot, u64)>);
-
-/// What a creature owes to attack: the mana, and its Phyrexian symbols apart, which the mana
-/// holds as plain ones and life may pay (see CR 107.4f).
-type Price = (ManaCost, ManaCost);
-
-/// The prices `a` and `b` together.
-fn together(a: Price, b: Price) -> Option<Price> {
-    Some((add_checked(a.0, b.0).ok()?, add_checked(a.1, b.1).ok()?))
-}
-
-/// The mana that the creature in `slot` owes for its counters by attacking `target`. `None` where a
-/// cost can't be said.
-fn counter_tax<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    slot: L::Slot,
-    target: AttackTarget<L>,
-) -> Option<ManaCost> {
-    let tax = tax_per_counter(s, t, slot, target).ok()?;
-    Some(ManaCost::generic(u8::try_from(tax).ok()?))
-}
-
-/// What attacking costs, for the creatures of one declaration.
-struct Prices {
-    /// What one creature attacking each defending player costs: each player's cost applies only
-    /// to the creatures attacking that player (see CR 802.3a).
-    players: Vec<(Seat, Price)>,
-    /// What the creatures attacking already owe for what each attacks.
-    owed: Price,
-}
-
-impl Prices {
-    /// The prices with the creatures of `already` attacking. `None` where a cost can't be said.
-    fn of<L: Layout>(s: &State<L>, t: &GameTable, already: &[L::Slot]) -> Option<Prices> {
-        let players: Vec<(Seat, Price)> = s
-            .players_in_turn_order(s.defending_players())
-            .map(|player| {
-                let life = attack_life_symbols(s, t, player, false).ok()?;
-                Some((player, (attack_cost(s, t, player).ok()?, life)))
-            })
-            .collect::<Option<_>>()?;
-        let mut owed = (ManaCost::NONE, ManaCost::NONE);
-        for &slot in already {
-            if let Some(target) = s.object(slot).attack_target() {
-                let life = attack_life_symbols_of(s, t, target).ok()?;
-                owed = together(owed, (attack_cost_of(s, t, target).ok()?, life))?;
-                let tax = counter_tax(s, t, slot, target)?;
-                owed = together(owed, (tax, ManaCost::NONE))?;
-            }
-            let on = combat_cost_on(s, t, slot).ok()?;
-            owed = together(owed, (on, ManaCost::NONE))?;
-        }
-        Some(Prices { players, owed })
-    }
-
-    /// Each different cost the creature in `slot` can owe by attacking something it may: only
-    /// nothing if it may attack a planeswalker, a battle or a player for free. The players it
-    /// can't attack, nor their planeswalkers, are left out (see CR 508.1c). A planeswalker that few
-    /// creatures can attack is a place of its own. `None` where a cost can't be said.
-    fn choices<L: Layout>(
-        &self,
-        s: &State<L>,
-        t: &GameTable,
-        slot: L::Slot,
-    ) -> Option<Vec<Place<L>>> {
-        let barred = combat::attackable::barred(s, t, slot);
-        let may_attack =
-            |player| s.defending_players().contains(player) && !barred.players.contains(player);
-        let on = (combat_cost_on(s, t, slot).ok()?, ManaCost::NONE);
-        let mut costs: Vec<Price> = Vec::new();
-        let mut limited: Vec<Place<L>> = Vec::new();
-        for (walker, d) in s.permanents_with_derived() {
-            if d.types.contains(Types::BATTLE) {
-                if combat::battles::attackable(s, walker)
-                    && !(s.protector(walker))
-                        .is_some_and(|player| barred.protectors.contains(player))
-                {
-                    costs.push(on);
-                }
-            } else if d.types.contains(Types::PLANESWALKER)
-                && may_attack(d.controller)
-                && !combat::cant_be_attacked(s, t, walker)
-            {
-                let place = AttackTarget::Planeswalker(walker);
-                let life = attack_life_symbols_of(s, t, place).ok()?;
-                let cost = together((attack_cost_of(s, t, place).ok()?, life), on)?;
-                let tax = counter_tax(s, t, slot, place)?;
-                let cost = together(cost, (tax, ManaCost::NONE))?;
-                if let Some(room) = combat::room(s, t, walker) {
-                    limited.push((cost, Some((walker, room))));
-                } else if !costs.contains(&cost) {
-                    costs.push(cost);
-                }
-            }
-        }
-        for &(player, cost) in
-            (self.players.iter()).filter(|&&(p, _)| may_attack(p) && !barred.alone.contains(p))
-        {
-            let cost = together(cost, on)?;
-            let tax = counter_tax(s, t, slot, AttackTarget::Player(player))?;
-            let cost = together(cost, (tax, ManaCost::NONE))?;
-            if !costs.contains(&cost) {
-                costs.push(cost);
-            }
-        }
-        Some(if costs.iter().any(|cost| cost.0.is_zero()) {
-            vec![((ManaCost::NONE, ManaCost::NONE), None)]
-        } else {
-            (costs.into_iter().map(|cost| (cost, None)))
-                .chain(limited)
-                .collect()
-        })
-    }
-
-    /// Every total the creatures attacking already and those added can owe, `added` holding the
-    /// [`Prices::choices`] of each creature added and whether it is required to attack, with whether
-    /// each of those attacks for free. `None` where a total can't be said.
-    fn totals<'a, L: Layout>(
-        &self,
-        added: impl Iterator<Item = (&'a Vec<Place<L>>, bool)>,
-    ) -> Option<Vec<(Price, bool)>> {
-        // Each total with the planeswalkers of limited room attacked for it.
-        let mut totals: Vec<(Price, bool, Vec<L::Slot>)> = vec![(self.owed, true, Vec::new())];
-        for (choices, required) in added {
-            let mut next = Vec::new();
-            for (sum, free, taken) in &totals {
-                for &(cost, limited) in choices {
-                    let mut taken = taken.clone();
-                    if let Some((walker, room)) = limited {
-                        let there = taken.iter().filter(|&&other| other == walker).count();
-                        if u64::try_from(there).ok()? >= room {
-                            continue;
-                        }
-                        taken.push(walker);
-                    }
-                    let free = *free && (!required || cost.0.is_zero());
-                    let more = (together(*sum, cost)?, free, taken);
-                    if !next.contains(&more) {
-                        next.push(more);
-                    }
-                }
-            }
-            totals = next;
-        }
-        Some(
-            totals
-                .into_iter()
-                .map(|(sum, free, _)| (sum, free))
-                .collect(),
-        )
-    }
 }
 
 /// Whether the active player can pay `total` to attack with `chosen`, those of which without
