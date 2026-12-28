@@ -119,9 +119,11 @@ impl<L: Layout> Scene<'_, L> {
             "an amount of what a cost took reads its last known row once it is gone (CR 608.2h)"
         );
         let slots = self.objects(objects);
-        // Of the one object an amount is read for in turn, a stack of tokens counts as one token,
-        // because each token is given its own.
-        let one = self.registers.each_is_one && objects == Objects::Each;
+        // See CR 201.5: "Text that refers to the object it's on by name means just that particular
+        // object". An ability reading its own source reads one token, even when the slot represents
+        // a stack. A per-token instruction reading each token in turn also reads just one.
+        let one =
+            objects == Objects::This || (self.registers.each_is_one && objects == Objects::Each);
         let here: i64 = if self.s.has_stacks() && !one {
             slots.fold(0i64, |acc, slot| {
                 let mult = i64::try_from(self.s.multiplicity(slot)).unwrap_or(i64::MAX);
