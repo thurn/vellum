@@ -376,7 +376,9 @@ impl Ctx {
                     return said;
                 }
                 // "Activate only if [this] or if you've sacrificed a Food this turn."
-                if let [_, Condition::SacrificedThisTurn(..)] = conditions
+                // "Activate only if this land entered this turn or if you control a basic land."
+                if let [_, Condition::SacrificedThisTurn(..)]
+                | [Condition::EnteredThisTurn(Objects::This), _] = conditions
                     && let [first, second] = each.as_slice()
                 {
                     format!("{first} or if {second}")

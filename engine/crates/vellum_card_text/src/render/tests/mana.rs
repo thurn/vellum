@@ -586,3 +586,36 @@ fn an_equip_cost_of_a_mana_value_says_what_x_is() {
         );
     }
 }
+
+/// Two mana abilities under one condition are one sentence that says it once, and stay apart from
+/// one without the condition. Two that each work once a turn are not one ability that does.
+#[test]
+fn mana_abilities_are_joined_only_under_the_same_restrictions() {
+    use crate::definition::{Face, card};
+    use crate::prelude::{Condition, ManaColor, ManaSet, Types, this};
+    use crate::render::render;
+    const NEW: Condition = Condition::EnteredThisTurn(this());
+    const fn tap(color: ManaColor) -> Ability {
+        Ability::tap_for_mana(ManaSet::one(color))
+    }
+    static CONDITIONAL: crate::CardDef = card(
+        "Test Conditional Land",
+        &[Face::EMPTY.types(Types::LAND).abilities(&[
+            tap(ManaColor::Colorless),
+            tap(ManaColor::Black).only_if(&NEW),
+            tap(ManaColor::Red).only_if(&NEW),
+        ])],
+    );
+    static LIMITED: crate::CardDef = card(
+        "Test Limited Land",
+        &[Face::EMPTY.types(Types::LAND).abilities(&[
+            tap(ManaColor::Black).once_each_turn(),
+            tap(ManaColor::Red).once_each_turn(),
+        ])],
+    );
+    assert_eq!(
+        render(&CONDITIONAL),
+        "{T}: Add {C}.\n{T}: Add {B} or {R}. Activate only if this land entered this turn."
+    );
+    assert_eq!(render(&LIMITED).lines().count(), 2);
+}

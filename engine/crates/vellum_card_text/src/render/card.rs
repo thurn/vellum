@@ -190,6 +190,7 @@ fn render_face_with(def: &CardDef, face: FaceIx, words: &Words, costs: Option<Ca
             && let Some(both) = one_mana_line(run, before, ability)
         {
             *last = format!("{}: Add {}.", ctx.cost_text(ability.cost()), mana_set(both));
+            ctx.mana_activation_instructions(ability, last);
             mana = Some(both);
             previous = Some(ability);
             continue;
@@ -658,7 +659,8 @@ fn reduced_line(ctx: &mut Ctx, line: &str, less: Amount) -> String {
 }
 
 /// The mana two mana abilities add together, when Oracle text prints them as one: the same
-/// cost, the same amount and no restriction, as "{T}: Add {W} or {U}." says either
+/// cost, the same amount, the same condition and timing, no limit on how often and no
+/// restriction on the mana, as "{T}: Add {W} or {U}." says either
 /// ([CR 106.3](https://yawgatog.com/resources/magic-rules/#R1063)).
 fn one_mana_line(run: ManaSet, before: &Ability, ability: &Ability) -> Option<ManaSet> {
     let plain = |a: &Ability| {
@@ -667,6 +669,8 @@ fn one_mana_line(run: ManaSet, before: &Ability, ability: &Ability) -> Option<Ma
             && a.only_if_you_control().is_none()
             && a.spend().is_none()
             && a.after_mana().is_empty()
+            // Two abilities that each work once a turn are not one that does.
+            && a.limit() == crate::Limit::None
     };
     let produces = ability.produces();
     let colors = run.colors | produces.colors;
@@ -679,6 +683,8 @@ fn one_mana_line(run: ManaSet, before: &Ability, ability: &Ability) -> Option<Ma
     (plain(before)
         && plain(ability)
         && before.cost() == ability.cost()
+        && before.condition() == ability.condition()
+        && before.timing() == ability.timing()
         && run.amount == produces.amount)
         .then_some(ManaSet {
             colors,

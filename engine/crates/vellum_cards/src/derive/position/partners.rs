@@ -744,7 +744,7 @@ pub(in crate::derive) fn attacker(
         face.types.contains(Types::CREATURE)
             && !face.keywords.contains(vellum_card::Keywords::DEFENDER)
             && matches(filter, seat, &|part| match part {
-                Filter::Attacking => Some(true),
+                Filter::Attacking | Filter::AttackingAlone => Some(true),
                 Filter::Blocking => Some(false),
                 part => printed(part, permanent, face, Zone::Battlefield),
             }) == Some(true)

@@ -247,6 +247,24 @@ fn combat_roles_an_unblocked_attacker_is_neither_blocked_nor_blocking() {
     assert!(!passes(&f.g, Filter::Blocking, f.attacker));
 }
 
+/// See CR 506.5: "A creature is attacking alone if it's attacking but no other creatures are."
+#[test]
+fn combat_roles_neither_of_two_attackers_is_attacking_alone() {
+    let table = GameTable::new(Format::CONSTRUCTED, &CARDS, [DECK, DECK]).unwrap();
+    let mut g = Game::with_table(table, 1);
+    let attackers = [g.put(g.attacker, OGRE.name), g.put(g.attacker, KNIGHT.name)];
+    pass_until(&mut g, DecisionKind::Attacker);
+    for attacker in attackers {
+        g.pick(DecisionKind::Attacker, Opt::attack(attacker));
+    }
+    let turn = g.s.turn().number();
+    stop_at_turn(&mut g, turn, TurnStep::DeclareAttackers);
+    for attacker in attackers {
+        assert!(passes(&g, Filter::Attacking, attacker));
+        assert!(!passes(&g, Filter::AttackingAlone, attacker));
+    }
+}
+
 #[test]
 fn combat_roles_attacking_or_blocking_accepts_both_and_rejects_a_bystander() {
     let f = combat(
