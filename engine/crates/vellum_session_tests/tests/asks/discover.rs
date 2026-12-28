@@ -67,7 +67,7 @@ fn a_discovered_card_is_cast_or_put_into_the_hand() {
         offered(&DISCOVER),
         [
             "Select Card to Cast",
-            "Cast that card without paying its mana cost?",
+            "(Monstrous Vortex) Cast that card without paying its mana cost?",
             "Cast",
             "Hand"
         ]
@@ -80,4 +80,66 @@ fn a_cascade_is_declined() {
         offered(&CASCADE),
         ["Select Card to Cast", "Cast that card?", "Cast", "Decline"]
     );
+}
+
+#[test]
+fn cancelling_a_target_restores_the_discovered_card_and_hand_choice() {
+    use crate::play::Play;
+    use vellum_session::protocol::{Candidate, ZoneName};
+
+    let mut play = Play::scenario(&DISCOVER);
+    play.choose(|c| matches!(c, Candidate::Cast { .. }));
+    while !play.decision().prompt.is(Purpose::CastOffer) {
+        play.choose(|c| *c == Candidate::Pass);
+    }
+    let bolt = play.named(names::LIGHTNING_BOLT, ZoneName::Exile, Side::YOU)[0];
+    let offer = &play.decision().prompt;
+    let ShapeBody::Mode {
+        displays, about, ..
+    } = &offer.body
+    else {
+        panic!("expected a cast offer");
+    };
+    assert_eq!(about, &[bolt]);
+    let [cast] = &displays[..] else {
+        panic!("only the discovered spell should be clickable");
+    };
+    let button = cast.button;
+    let before = play.prompt();
+    play.press(button);
+    assert!(play.decision().prompt.is(Purpose::Target));
+    assert!(play.decision().cancellable);
+    play.view = play.game.cancel().unwrap();
+    assert_eq!(play.prompt(), before);
+    play.choose(|c| *c == Candidate::Pass);
+    assert_eq!(
+        play.named(names::LIGHTNING_BOLT, ZoneName::Hand, Side::YOU)
+            .len(),
+        1
+    );
+}
+
+#[test]
+fn both_seats_see_the_exiles_in_order_before_the_card_goes_to_hand() {
+    use vellum_protocol::script::Act;
+    use vellum_session::protocol::ZoneName;
+
+    let frames = crate::common::views(&DISCOVER, |_, _, _| {});
+    for seat in [0, 1] {
+        let shown: Vec<_> = frames
+            .iter()
+            .filter_map(|pair| pair[seat].script.as_ref())
+            .flat_map(|script| script.beats.iter().flatten())
+            .filter_map(|step| match &step.act {
+                Act::Showcase { object } => object.name.as_deref(),
+                Act::Fly {
+                    from: ZoneName::Exile,
+                    object,
+                    ..
+                } if object.zone == ZoneName::Hand => Some("Hand"),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(shown, [names::ISLAND, names::LIGHTNING_BOLT, "Hand"]);
+    }
 }

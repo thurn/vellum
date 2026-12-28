@@ -360,6 +360,7 @@ prompt-cast-offer-transformed = Cast it transformed without paying its mana cost
 # under "Select Card to Cast", with "Hand"): the offer to cast the card a player discovers, which
 # goes to their hand when they do not cast it.
 prompt-discover-offer =
+    .named = ({ $source }) Cast that card without paying its mana cost?
     .subtitle = Cast that card without paying its mana cost?
     .decline = Hand
 

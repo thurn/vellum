@@ -723,6 +723,9 @@ fn budget_clicked(selection: &mut ModeSelection, left: u8, button: ButtonId) -> 
 /// cost, shows the way's caption over the card as the chooser at priority does: "Cast With"
 /// over "Miracle {W}".
 fn cast_offer_displays(decision: &DecisionView, buttons: &[PromptButton]) -> Vec<WayDisplay> {
+    // Discover offers the face itself beside Hand, even without a cost caption
+    // (92KeSu_ByBg 23:32.5). Only a legal cast has a candidate.
+    let discover = decision.prompt.words.decline == Msg::prompt_discover_offer_decline();
     (decision.candidates.iter().zip(buttons))
         .filter_map(|(candidate, button)| {
             let captions = match &candidate.option {
@@ -730,7 +733,7 @@ fn cast_offer_displays(decision: &DecisionView, buttons: &[PromptButton]) -> Vec
                 Candidate::Yes => Vec::new(),
                 Candidate::Cast { casting_costs, .. } => {
                     let captions: Vec<_> = casting_costs.iter().filter_map(cast_caption).collect();
-                    if captions.is_empty() {
+                    if captions.is_empty() && !discover {
                         return None;
                     }
                     captions
