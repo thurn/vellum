@@ -95,7 +95,19 @@ impl GameTable {
         u32::try_from(*number).ok()?.checked_add(1)
     }
 
-    /// The card name that [`GameTable::number_to_keep`] numbered `kept`.
+    /// Keep a permanent's public name for display after it leaves. This includes token
+    /// names, even those a player cannot choose (see CR 201.4, quoted on [`Self::names`]).
+    /// A face-down permanent has no name to keep.
+    pub fn permanent_name_to_keep(&self, name: &str) -> Option<u32> {
+        if name.is_empty() {
+            return None;
+        }
+        let mut numbers = 0..self.defs.len() + self.additional_face_names.len();
+        let number = numbers.find(|&n| self.chosen_name(n) == Some(name))?;
+        u32::try_from(number).ok()?.checked_add(1)
+    }
+
+    /// A name kept by [`Self::number_to_keep`] or [`Self::permanent_name_to_keep`].
     pub fn name_kept_as(&self, kept: u32) -> Option<&'static str> {
         self.chosen_name(usize::try_from(kept.checked_sub(1)?).ok()?)
     }

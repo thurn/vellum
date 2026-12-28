@@ -1,4 +1,6 @@
 use vellum_cli::specs::{View, chosen, describe::reach, recording, trace};
+use vellum_protocol::protocol::StackItem;
+use vellum_protocol::script::Act;
 use vellum_session::ipc::FixtureMessage;
 use vellum_session::protocol::ViewDigest;
 
@@ -85,6 +87,57 @@ fn a_scenarios_resolve_holds_the_response_and_a_tucked_permanent_appears() {
             .skip(tucked)
             .any(|l| l.contains("(Wetland Sambar) battlefield>battlefield"));
         assert!(back, "{text}");
+    }
+}
+
+/// The opponent could cast Unmake before earthbend resolved, when only the Cub was a
+/// creature. Both seats should see the land get its counter before Unmake goes on the stack.
+#[test]
+fn a_response_waits_for_the_targeted_enters_trigger_to_resolve() {
+    let spec = chosen(&TEST, &["Badgermole Cub".to_owned()]).unwrap()[0];
+    let moment = spec
+        .moments()
+        .iter()
+        .find(|m| m.name == "an-earthbent-land-exiled-by-unmake-returns-tapped")
+        .expect("the land exiled by Unmake");
+    for view in View::ALL {
+        let text = text(&TEST, moment, view).unwrap();
+        let line = |needle: &str| text.lines().position(|l| l.contains(needle));
+        let bent = line("(earthbend)").expect(&text);
+        let cast = line("(Unmake) hand>stack").expect(&text);
+        let returned = line("(Mountain) exile>battlefield").expect(&text);
+        assert!(bent < cast && cast < returned, "{text}");
+    }
+}
+
+/// The land token disappears in exile. Both seats still see the delayed trigger resolve.
+#[test]
+fn an_earthbent_token_leaves_a_return_trigger() {
+    let spec = chosen(&TEST, &["Badgermole Cub".to_owned()]).unwrap()[0];
+    let moment = spec
+        .moments()
+        .iter()
+        .find(|m| m.name == "an-earthbent-land-token-cannot-return-after-unmake-exiles-it")
+        .expect("the land token exiled by Unmake");
+    for view in View::ALL {
+        let text = text(&TEST, moment, view).unwrap();
+        assert!(text.contains("(earthbend)"), "{text}");
+        let (_, shown) = trace(&TEST, moment, view).unwrap();
+        let mut steps = shown
+            .iter()
+            .flat_map(|v| &v.script)
+            .flat_map(|s| s.beats.iter().flatten());
+        let returned = steps.any(|step| {
+            matches!(
+                &step.act,
+                Act::Emerge {
+                    item: StackItem::Ability { source: None, name, title: Some(title), .. },
+                    ..
+                } if name == "Mountain" && title == "Earthbend"
+            )
+        });
+        assert!(returned, "{text}");
+        assert!(!text.contains("(Mountain) exile>battlefield"), "{text}");
     }
 }
 

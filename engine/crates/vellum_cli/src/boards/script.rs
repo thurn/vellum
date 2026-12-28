@@ -37,7 +37,7 @@ pub struct Progress {
     /// the place of the action they are for, how many are left, and what the next one waits
     /// to see leave the stack.
     pub resolving: Option<(usize, usize, Option<Top>)>,
-    /// The slot of the spell the last action taken cast, as text, if it cast one.
+    /// The spell to wait for through its casting choices, until the script resolves it.
     pub last_cast: Option<String>,
 }
 
@@ -201,8 +201,15 @@ impl Scripted {
 
     /// Takes the seat's next action: it is answered.
     fn take(&mut self) {
-        self.script.pop_front();
+        let taken = self.script.pop_front();
         let mut progress = lock(&self.progress);
+        // A target chosen after a Resolve can belong to an enters trigger. The spell has
+        // already resolved, so the next Resolve must wait for the trigger on the stack.
+        if let Some((_, Action::Answer { .. }, gate)) = taken
+            && gate.resolves > 0
+        {
+            progress.last_cast = None;
+        }
         progress.next[self.seat.index()] = self.script.front().map(|&(_, a, _)| a);
         progress.taken += 1;
     }

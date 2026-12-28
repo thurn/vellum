@@ -560,6 +560,46 @@ pub(crate) fn fire_on_prevention<L: Layout>(
     )
 }
 
+/// Each earthbend waits for the same land independently (see CR 701.66a, quoted below).
+fn fire_earthbend<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    object: ObjectRef<L>,
+    to: Zone,
+    silent: bool,
+) -> Result<(), Full> {
+    let left = object.slot;
+    let earthbent =
+        |d: &DelayedTrigger<L>| d.of.ability.is_earthbend() && d.info.object == Some(object);
+    if !s.delayed().iter().any(earthbent) {
+        return Ok(());
+    }
+    if !silent && matches!(to, Zone::Graveyard | Zone::Exile) {
+        // A token ceases to exist before the trigger goes on the stack (see CR 704.5d:
+        // "If a token is in a zone other than the battlefield, it ceases to exist.").
+        // Keep the public name for the stack in the trigger's unused amount. A face-down
+        // permanent has no copiable name (see CR 708.2a), so its hidden card stays private.
+        let kept = t
+            .permanent_name_to_keep(s.copiable(left).name(t))
+            .unwrap_or(0);
+        let amount = L::Count::try_from_u64(u64::from(kept)).ok_or(Full::here())?;
+        let card = s.moved_ref(left);
+        s.fire_delayed_with(
+            |d| {
+                earthbent(d).then_some(TriggerInfo {
+                    object: Some(card),
+                    amount,
+                    ..d.info
+                })
+            },
+            |_| false,
+        )?;
+    } else {
+        s.retain_delayed(|d| !earthbent(d));
+    }
+    Ok(())
+}
+
 /// Fires the delayed triggers that wait for their own source to leave the battlefield, of the
 /// permanents of one event about to leave it: each once ([CR 603.7b]): "A delayed triggered
 /// ability will trigger only once—the next time its trigger event occurs". It keeps the object
@@ -587,22 +627,7 @@ pub(crate) fn fire_on_leaving<L: Layout>(
     for (left, to) in leaving {
         let object = s.object_ref(left);
         let silent = trigger::death_is_silent(s, t, left, to);
-        let earthbent =
-            |d: &DelayedTrigger<L>| d.of.ability.is_earthbend() && d.info.object == Some(object);
-        if !silent && matches!(to, Zone::Graveyard | Zone::Exile) {
-            let card = s.moved_ref(left);
-            s.fire_delayed_with(
-                |d| {
-                    earthbent(d).then_some(TriggerInfo {
-                        object: Some(card),
-                        ..d.info
-                    })
-                },
-                |_| false,
-            )?;
-        } else {
-            s.retain_delayed(|d| !earthbent(d));
-        }
+        fire_earthbend(s, t, object, to, silent)?;
         let idle: Vec<_> = (s.delayed().iter())
             .filter(|d| returned::waits_for_nothing(s, t, d, object))
             .copied()

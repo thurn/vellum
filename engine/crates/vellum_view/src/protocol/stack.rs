@@ -327,7 +327,7 @@ pub(super) fn stack_item_cast<L: Layout>(
     let replicate = replicate_text(def, e.face(), ability);
     let (source, name, title, text) = earthbend_plate(t, obs, e).map_or_else(
         || (source, ability_name(t, obs, e), None, text),
-        |(land, name, words)| (Some(land), name, Some("Earthbend".to_owned()), Some(words)),
+        |(land, name, words)| (land, name, Some("Earthbend".to_owned()), Some(words)),
     );
     let (speed, (title, text)) = speed_plate(t, obs, e, (title, text));
     StackItem::Ability {
@@ -574,16 +574,26 @@ fn warp_trigger_text<L: Layout>(
     (of.ability.is_given_warp() || printed()).then(|| "Exile this at the beginning of the next end step. You may cast it from exile on a later turn.".to_owned())
 }
 
-/// The land earthbend's delayed ability returns, if `e` is that ability: the card the ability
-/// carries, in the graveyard or exile it went to. The stack shows the ability as that land's,
-/// and a prompt that targets the ability names it so.
-pub(super) fn earthbent_land<L: Layout>(e: &StackEntry<L>) -> Option<L::Slot> {
-    match e.item {
-        vellum_engine::state::StackItem::Triggered { of, info } if of.ability.is_earthbend() => {
-            info.object.map(|land| land.slot)
-        }
-        _ => None,
+/// The return names the land as it last appeared on the battlefield. A token may have
+/// ceased to exist, or a card moved on again. Only point to the object the trigger carries,
+/// never to a new occupant of its slot.
+pub(super) fn earthbent_land<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    e: &StackEntry<L>,
+) -> Option<(Option<ObjectId>, &'static str)> {
+    let vellum_engine::state::StackItem::Triggered { of, info } = e.item else {
+        return None;
+    };
+    if !of.ability.is_earthbend() {
+        return None;
     }
+    let current = info.object.filter(|&land| obs.shown().is_current(land));
+    let kept = u32::try_from(info.amount.to_u64()).ok()?;
+    let land = t
+        .name_kept_as(kept)
+        .or_else(|| name(t, obs, current?.slot))?;
+    Some((current.map(|land| ObjectId(land.slot.num())), land))
 }
 
 /// Earthbend's delayed ability, shown as MTG Arena shows it: over the picture of the land it
@@ -594,16 +604,16 @@ fn earthbend_plate<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
     e: &StackEntry<L>,
-) -> Option<(ObjectId, String, String)> {
-    let land = earthbent_land(e)?;
+) -> Option<(Option<ObjectId>, String, String)> {
+    let (source, land) = earthbent_land(t, obs, e)?;
     let whose = if side(obs, e.controller()) == super::Side::YOU {
         "your"
     } else {
         "Opponent's"
     };
     Some((
-        ObjectId(land.num()),
-        name(t, obs, land)?.to_owned(),
+        source,
+        land.to_owned(),
         format!(
             "When this dies or is exiled, return it to the battlefield tapped under {whose} control."
         ),

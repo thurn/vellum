@@ -6,7 +6,7 @@ use vellum_engine::card::{
     ManaCost, ObjectAbility, Types,
 };
 use vellum_engine::chosen::ChosenValue;
-use vellum_engine::state::{FaceUpPayment, Pending};
+use vellum_engine::state::{FaceUpPayment, Pending, StackEntry};
 use vellum_engine::{
     Candidates, Decision, GameTable, Layout, Observation, Opt, SlotId, Zone, ZoneKey,
 };
@@ -414,12 +414,13 @@ fn ability_candidate<L: Layout>(
     place: u16,
 ) -> (Msg, Candidate) {
     let entry = obs.stack().get(usize::from(place));
-    let source = entry.and_then(|e| {
-        super::stack::earthbent_land(e).or_else(|| e.source().map(|source| source.slot))
-    });
-    let label = match source {
-        Some(source) => Msg::prompt_candidate_ability_of(card_arg(name(t, obs, source))),
-        None => Msg::prompt_candidate_ability(),
+    let label = if let Some((_, land)) = entry.and_then(|e| super::stack::earthbent_land(t, obs, e))
+    {
+        Msg::prompt_candidate_ability_of(card_arg(Some(land)))
+    } else if let Some(source) = entry.and_then(StackEntry::source) {
+        Msg::prompt_candidate_ability_of(card_arg(name(t, obs, source.slot)))
+    } else {
+        Msg::prompt_candidate_ability()
     };
     (label, Candidate::Ability { place })
 }

@@ -159,6 +159,28 @@ pub mod scenarios {
             ME.tapped(Card::Mountain, 1),
             ME.creature(Card::Mountain, false),
         ]),
+        Scenario::new("An earthbent land token cannot return after Unmake exiles it")
+            .interaction(&[UNMAKE])
+            .battlefield(P0, &[FOREST, Card::Swamp])
+            .permanents(P0, &[Permanent::token(Card::Mountain)])
+            .library(P0, &[Card::Mountain])
+            .hand(P0, &[CUB, Card::Island])
+            .battlefield(P1, &[Card::Plains; 3])
+            .hand(P1, &[UNMAKE])
+            .actions(&[
+                ME.casts(CUB),
+                Resolve,
+                ME.targets(Card::Mountain),
+                Resolve,
+                ME.token_pt(Card::Mountain, 1, 1),
+                ME.passes(),
+                THEM.casts(UNMAKE),
+                THEM.targets(Card::Mountain),
+                Resolve,
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.has(Zone::Exile, Card::Mountain, 0),
+                ME.controls(Card::Mountain, 0),
+            ]),
         // Earthbend's return is a delayed triggered ability on the stack, so Stifle can counter
         // it, and the land then stays in the graveyard.
         ready_to_earthbend(

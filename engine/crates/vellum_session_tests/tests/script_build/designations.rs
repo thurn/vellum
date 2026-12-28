@@ -147,3 +147,59 @@ fn the_ability_that_raises_a_speed_says_the_new_speed() {
         .collect();
     assert_eq!(raised, [Some(3)]);
 }
+
+/// Earthbend names the land face that left, even though the front face returns.
+/// Stealing the creature that earthbent it does not change who controls the return.
+#[test]
+fn the_return_shows_the_land_face_and_the_original_controller() {
+    use names::{
+        BADGERMOLE_CUB, CONTROL_MAGIC, FOREST, ISLAND, PLAINS, SWAMP, TREASURE_COVE, TREASURE_MAP,
+        UNMAKE,
+    };
+    use vellum_scenario::Permanent;
+    use vellum_session::protocol::Side;
+
+    const SCENE: Scenario =
+        Scenario::new("Control Magic takes the Cub before Treasure Cove leaves")
+            .hand(P0, &[BADGERMOLE_CUB])
+            .battlefield(P0, &[FOREST, SWAMP])
+            .permanents(P0, &[Permanent::new(TREASURE_MAP).transformed().tapped()])
+            .hand(P1, &[CONTROL_MAGIC])
+            .library(P1, &[UNMAKE, ISLAND])
+            .battlefield(
+                P1,
+                &[ISLAND, ISLAND, ISLAND, ISLAND, PLAINS, PLAINS, PLAINS],
+            )
+            .actions(&[
+                ME.casts(BADGERMOLE_CUB),
+                Resolve,
+                ME.targets(TREASURE_COVE),
+                Resolve,
+                advance_to(2, TurnStep::PrecombatMain),
+                THEM.casts(CONTROL_MAGIC),
+                THEM.targets(BADGERMOLE_CUB),
+                Resolve,
+                THEM.controls(BADGERMOLE_CUB, 1),
+                THEM.casts(UNMAKE),
+                THEM.targets(TREASURE_COVE),
+                Resolve,
+                advance_to(2, TurnStep::BeginningOfCombat),
+                ME.tapped(TREASURE_MAP, 1),
+            ]);
+    let views = common::views(&SCENE, |_, _, _| {});
+    for (seat, expected) in [(0, Side::YOU), (1, Side::OPPONENT)] {
+        let mut steps = views
+            .iter()
+            .flat_map(|pair| &pair[seat].script)
+            .flat_map(|s| s.beats.iter().flatten());
+        assert!(steps.any(|step| {
+            matches!(
+                &step.act,
+                Act::Emerge {
+                    item: StackItem::Ability { name, title: Some(title), controller, .. },
+                    ..
+                } if name == TREASURE_COVE && title == "Earthbend" && *controller == expected
+            )
+        }));
+    }
+}
