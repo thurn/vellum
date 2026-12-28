@@ -231,7 +231,12 @@ fn a_retry_after_a_broken_build_moves_to_the_newer_base_before_building_again() 
 fn a_change_that_still_fails_on_the_newer_base_is_not_published() {
     let world = refused_on_a_broken_base();
     // The change breaks `unit:a`, which the repaired base gives a new input hash.
-    world.gate.failing.lock().unwrap().insert("unit:a".to_owned());
+    world
+        .gate
+        .failing
+        .lock()
+        .unwrap()
+        .insert("unit:a".to_owned());
 
     let reply = world.land_as("tree-01", "local_a");
 
