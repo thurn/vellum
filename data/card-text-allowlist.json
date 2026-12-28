@@ -15495,5 +15495,15 @@
     "diff": [
       "Alexander, Ship's Fool: {T} : [-each player reveals-] {+reveal+} the top card of [-their-] {+each player's+} library [-, then-] {+. each player+} draws a card . ~ deals [-X-] {+that much+} damage to a random opponent [-, where X is the greatest mana value among cards revealed this way-] ."
     ]
+  },
+  "Quicksilver Fountain": {
+    "reason": "wording",
+    "note": "The renderer omits \"each player's\" and \"of their choice\", though the player whose upkeep it is chooses the land, and says \"all lands are Islands\" as there being no non-Island lands.",
+    "missing": [
+      "choice"
+    ],
+    "extra": [
+      "no"
+    ]
   }
 }

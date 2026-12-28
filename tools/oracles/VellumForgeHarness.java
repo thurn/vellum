@@ -6801,10 +6801,11 @@ public final class VellumForgeHarness {
             for (SpellAbility part = wrapper.getWrappedAbility(); part != null; part = part.getSubAbility()) {
                 scripted |= part.usesTargeting();
             }
-            if (scripted && run.isAnswer(run.peekPastAsserts(), player, Set.of("Target", "TargetCount"))) {
+            Player chooser = targetChooser(wrapper);
+            if (scripted && run.isAnswer(run.peekPastAsserts(), chooser, Set.of("Target", "TargetCount"))) {
                 run.checkAsserts();
                 run.playUnlessAdvancing();
-                run.chooseTargets(player, wrapper.getWrappedAbility());
+                run.chooseTargets(chooser, wrapper.getWrappedAbility());
                 return ComputerUtil.playNoStack(wrapper.getActivatingPlayer(), wrapper, getGame(), true);
             }
             return super.playTrigger(host, wrapper, isMandatory);
@@ -6954,7 +6955,7 @@ public final class VellumForgeHarness {
                     if (sa.getApi() == ApiType.Charm && !CharmEffect.makeChoices(sa)) {
                         continue;
                     }
-                    run.chooseTargets(player, sa);
+                    run.chooseTargets(targetChooser(sa), sa);
                     ComputerUtil.playStack(sa, player, getGame());
                 } else if (sa.isCopied() && sa.isMayChooseNewTargets() && scriptedTargets(sa)) {
                     // A copy whose controller may choose new targets (CR 707.10c): the script's
@@ -7146,12 +7147,29 @@ public final class VellumForgeHarness {
             return lower.startsWith(whenever) ? "when " + lower.substring(whenever.length()) : lower;
         }
 
+        /**
+         * Who chooses the targets of `sa`: its controller, unless its script names another player,
+         * as "that player puts a flood counter on target land they control of their choice" does.
+         */
+        Player targetChooser(SpellAbility sa) {
+            SpellAbility named = sa instanceof WrappedAbility wrapper ? wrapper.getWrappedAbility() : sa;
+            // A copy's controller chooses its new targets (CR 707.10c).
+            if (!sa.isCopied() && named.hasParam("TargetingPlayer")) {
+                PlayerCollection players = AbilityUtils.getDefinedPlayers(
+                        named.getHostCard(), named.getParam("TargetingPlayer"), named);
+                if (players.size() == 1) {
+                    return players.get(0);
+                }
+            }
+            return player;
+        }
+
         boolean scriptedTargets(SpellAbility sa) {
             boolean targets = false;
             for (SpellAbility part = sa; part != null; part = part.getSubAbility()) {
                 targets |= part.usesTargeting();
             }
-            return targets && run.isAnswer(run.peekPastAsserts(), player, Set.of("Target", "TargetCount"));
+            return targets && run.isAnswer(run.peekPastAsserts(), targetChooser(sa), Set.of("Target", "TargetCount"));
         }
 
         @Override
