@@ -42,8 +42,9 @@ import sys
 import tempfile
 import threading
 from collections.abc import Callable, Container, Iterable, Mapping
+from io import BufferedReader
 from pathlib import Path
-from typing import IO, TYPE_CHECKING
+from typing import IO, TYPE_CHECKING, cast
 
 from .. import paths
 from . import Listed, Result, report
@@ -136,6 +137,32 @@ def listing(
     return out
 
 
+def read_cached_body(name: str, key: str) -> bytes | None:
+    try:
+        cache = paths.cache_root() / "ignite" / name
+        header, _, body = cache.read_bytes().partition(b"\n")
+        if header == f"{key} {hashlib.sha256(body).hexdigest()}".encode():
+            return body
+    except OSError:
+        pass
+    return None
+
+
+def write_cached_body(name: str, key: str, body: bytes) -> None:
+    # Publish the key and output together. Concurrent listings can evict one another.
+    try:
+        cache = paths.cache_root() / "ignite" / name
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=cache.parent) as directory:
+            pending = Path(directory) / cache.name
+            pending.write_bytes(
+                f"{key} {hashlib.sha256(body).hexdigest()}\n".encode() + body
+            )
+            pending.replace(cache)
+    except OSError:
+        pass
+
+
 def sources() -> list[dict[str, object]]:
     """Keep one successful dump across listings, even in different staging trees.
 
@@ -146,34 +173,47 @@ def sources() -> list[dict[str, object]]:
     program = binary()
     with program.open("rb") as file:
         key = hashlib.file_digest(file, "sha256").hexdigest()
-    cache = paths.cache_root() / "ignite" / "card-sources-v1"
-    try:
-        header, _, body = cache.read_bytes().partition(b"\n")
-        if header == f"{key} {hashlib.sha256(body).hexdigest()}".encode():
-            return parse_sources(body)
-    except OSError:
-        pass
+    cache = "card-sources-v1"
+    kept = read_cached_body(cache, key)
+    if kept is not None:
+        return parse_sources(kept)
 
     body = subprocess.run(
         [str(program), "sources"], capture_output=True, check=True
     ).stdout
     rows = parse_sources(body)
-    # Publish the key and output together. Concurrent listings can evict one another.
-    try:
-        cache.parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(dir=cache.parent) as directory:
-            pending = Path(directory) / cache.name
-            pending.write_bytes(
-                f"{key} {hashlib.sha256(body).hexdigest()}\n".encode() + body
-            )
-            pending.replace(cache)
-    except OSError:
-        pass
+    write_cached_body(cache, key, body)
     return rows
 
 
 def parse_sources(body: bytes) -> list[dict[str, object]]:
     return [json.loads(line) for line in body.splitlines() if line.strip()]
+
+
+def store_digest(store: card_store.Store) -> bytes:
+    store.file.seek(0)
+    return hashlib.file_digest(cast(BufferedReader, store.file), "sha256").digest()
+
+
+def cached_spellings(store: card_store.Store) -> dict[str, tuple[str, ...]]:
+    """Share the store's spelling index across batches and checkouts with identical inputs."""
+    from .. import card_files, card_store, set_groups
+
+    content = store_digest(store)
+    key = hashlib.sha256(content)
+    for module in (card_files, card_store, set_groups):
+        key.update(hashlib.sha256(Path(module.__file__).read_bytes()).digest())
+    cache = "card-spellings-v1"
+    if (body := read_cached_body(cache, key.hexdigest())) is not None:
+        kept = cast(dict[str, list[str]], json.loads(body))
+        return {module: tuple(names) for module, names in kept.items()}
+
+    spellings = card_files.names_by_module(store)
+    # Read from the same open file throughout, and avoid publishing if it changed in place.
+    if store_digest(store) == content:
+        body = json.dumps(spellings, separators=(",", ":")).encode()
+        write_cached_body(cache, key.hexdigest(), body)
+    return spellings
 
 
 def card_names(files: Iterable[Path] | None = None) -> dict[str, str | None]:
@@ -182,10 +222,12 @@ def card_names(files: Iterable[Path] | None = None) -> dict[str, str | None]:
 
     files = card_files.files() if files is None else files
     with card_store.Store(card_store.STORE) as store:
-        return {
-            path.relative_to(paths.REPO).as_posix(): card_files.name_of(path, store)
-            for path in files
-        }
+        spellings = cached_spellings(store)
+        named: dict[str, str | None] = {}
+        for path in files:
+            found = card_files.record_of(path, store, spellings)
+            named[path.relative_to(paths.REPO).as_posix()] = found[0] if found else None
+        return named
 
 
 def card_scenarios_list() -> list[Listed]:

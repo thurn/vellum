@@ -4940,5 +4940,10 @@
     "label": "A landing replay reads Cargo metadata only for families it still has to check, and publishing a passing verdict skips the Cargo graph. In the replay regression a carried check opens no graph, down from one opening, and a subsequent input change still produces a new verdict. Two stage-aware families read current regressions once per replay instead of twice, and the next replay sees changed requirements. Express commands have their own elapsed records, and output waits retain their actual intervals.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Adjacent card-scenario batches reuse the spelling index for the same card store, so each batch resolves only its own files without scanning and normalizing every name.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
