@@ -15900,16 +15900,10 @@
   },
   "Mourner's Shield": {
     "reason": "wording",
-    "note": "One shield covers damage to every permanent and player, which is all damage that would be dealt; the renderer names the recipients.",
-    "missing": [
-      "deal"
-    ],
-    "extra": [
-      "dealt",
-      "permanent",
-      "player"
-    ],
-    "order": "deal -> "
+    "note": "Both prevent all damage this turn from one chosen source that shares a color with the exiled card; only the order of the words differs.",
+    "diff": [
+      "Mourner's Shield: {2} , {T} : prevent all damage [-that would be dealt this turn by-] a source [-of your choice-] that shares a color with the exiled card {+of your choice would deal this turn+} ."
+    ]
   },
   "Murderous Spoils": {
     "reason": "wording",
