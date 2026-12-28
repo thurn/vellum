@@ -201,7 +201,7 @@ def test_allocation_binaries_by_package() -> None:
 def test_an_allocations_run_reads_the_workspace_once(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    names = ["vellum_bench", "vellum_search"]
+    names: list[str] = ["vellum_bench", "vellum_search"]
     reads: list[None] = []
 
     def packages() -> list[rust.Package]:
