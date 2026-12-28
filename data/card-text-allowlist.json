@@ -16142,5 +16142,66 @@
       "owner"
     ],
     "order": "sacrifice -> sacrifice, sacrifice"
+  },
+  "Commander Spock": {
+    "reason": "wording",
+    "note": "The mana value bound is written as less than the land count plus 1, and a card still on top is one that was neither cast nor put onto the battlefield, so the draw follows when nothing was done.",
+    "missing": [
+      "most",
+      "still"
+    ],
+    "extra": [
+      "1",
+      "less",
+      "not",
+      "owner",
+      "plu",
+      "spell"
+    ]
+  },
+  "Ezri Dax, Newly Joined": {
+    "reason": "wording",
+    "note": "The card must be in your graveyard and be both legendary and a Trill, said in another order.",
+    "diff": [
+      "Ezri Dax, Newly Joined: you may have ~ enter as a copy of any creature card in your {+graveyard in a+} graveyard that was put there from the battlefield this turn , except its name is ~ and it's {+legendary and it's+} a [-legendary-] Trill in addition to its other types ."
+    ]
+  },
+  "Janice Rand, Essential Aide": {
+    "reason": "wording",
+    "note": "The counter and then the reveal happen in the same order, as two sentences.",
+    "diff": [
+      "Janice Rand, Essential Aide: whenever a commander you control enters or attacks , put a +1/+1 counter on it [-, then-] {+.+} reveal cards from the top of your library until you reveal a land card . put that card onto the battlefield tapped and the rest on the bottom of your library in a random order ."
+    ]
+  },
+  "Pavel Chekov, First Posting": {
+    "reason": "wording",
+    "note": "\"The rest\" are all the other cards revealed this way.",
+    "diff": [
+      "Pavel Chekov, First Posting: if you would draw a card , you may instead choose land or nonland [-and-] {+.+} reveal cards from the top of your library until you reveal a card of the chosen kind . put that card into your hand and [-put all other cards revealed this way-] {+the rest+} on the bottom of your library in a random order ."
+    ]
+  },
+  "Starfleet Communicator": {
+    "reason": "wording",
+    "note": "Choosing up to X land cards includes choosing none, and only an Equipment has the Communicator type.",
+    "missing": [
+      "may"
+    ],
+    "extra": [
+      "equipment"
+    ]
+  },
+  "The Promise of Kahless": {
+    "reason": "wording",
+    "note": "\"Other than it\" excludes the sacrificed card, and \"Klingon or Warrior creature cards\" is every creature card with either type.",
+    "diff": [
+      "The Promise of Kahless: you may sacrifice a Klingon or Warrior . if you do , return all [-other-] Klingon [-and-] {+or+} Warrior creature cards {+other than it+} from your graveyard to the battlefield ."
+    ]
+  },
+  "Voq, Torchbearer": {
+    "reason": "wording",
+    "note": "\"Any creature card\" and \"a creature card\" name the same one choice of card.",
+    "diff": [
+      "Voq, Torchbearer: choH'a' — you may have ~ enter as a copy of [-a-] {+any+} creature card in a graveyard , except it's a Klingon Spy in addition to its other types and {+it+} has menace ."
+    ]
   }
 }
