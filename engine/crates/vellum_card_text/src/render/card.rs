@@ -657,6 +657,7 @@ fn enters_with_counters_if_paid(ability: &Ability, kind: CastingKind) -> bool {
             ability.replacement(),
             Some(crate::Replacement {
                 rewrite: crate::Rewrite::EntersWithCounters(..)
+                    | crate::Rewrite::EntersWithCountersAnd(..)
                     | crate::Rewrite::EntersWithChoiceOfCounters(_)
                     | crate::Rewrite::EntersWithCounterChoice { .. },
                 ..

@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, cast
 from . import xmage_classes
 from .card_facts import Json
 from .keyword_bits import CHOSEN_KEYWORDS
+from .oracle_errors import Unsupported
 from .xmage_java import COLORS, java_string
 
 if TYPE_CHECKING:
@@ -18,6 +19,8 @@ if TYPE_CHECKING:
 
 def choose_keyword(exporter: Exporter, who: str, bit: int) -> None:
     """XMage's `GainsChoiceOfAbilitiesEffect` offers each ability by its rules text."""
+    if bit not in CHOSEN_KEYWORDS:
+        raise Unsupported(f"choose-keyword value {bit} is not a keyword bit")
     exporter.emit(f"setChoice({who}, {java_string(CHOSEN_KEYWORDS[bit])});")
 
 

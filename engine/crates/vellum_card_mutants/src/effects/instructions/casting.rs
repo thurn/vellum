@@ -67,6 +67,12 @@ pub(super) fn on_stack(instruction: StackEffect, add: &mut impl FnMut(Kind, Stri
                 found.push((name, redirect(other)));
             }
         }
+        if let TargetChange::ChangeAllTo(to) = how {
+            let redirect = |o| change(of, TargetChange::ChangeAllTo(o));
+            for (name, other) in objects_in(to, &redirect) {
+                found.push((name, redirect(other)));
+            }
+        }
     }
     // "For each other creature you control that the spell could target": other permanents. A copy
     // for one permanent is only omitted.

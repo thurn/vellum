@@ -5,7 +5,7 @@ use crate::effect::{
     Amount, Arrival, Attacking, ChoiceEffect, Condition, Effect, Objects, Players, Recipients,
     Taken,
 };
-use crate::{PutOnto, cost::CostPart, filter::Filter};
+use crate::{PutOnto, TargetChange, cost::CostPart, filter::Filter};
 
 mod attached;
 mod chosen;
@@ -126,16 +126,15 @@ impl Effect {
             | Effect::EndTurn => Operands::NONE,
             Effect::OnStack(crate::StackEffect::ChangeTargets { of, how }) => Operands {
                 to: match how {
-                    crate::TargetChange::ChangeOneTo(to) => Some(to),
-                    crate::TargetChange::ChangeTheTarget
-                    | crate::TargetChange::ChooseNew
-                    | crate::TargetChange::ReselectAtRandomExcluding(_) => None,
+                    TargetChange::ChangeOneTo(to) | TargetChange::ChangeAllTo(to) => Some(to),
+                    TargetChange::ChangeTheTarget
+                    | TargetChange::ChooseNew
+                    | TargetChange::ReselectAtRandomExcluding(_) => None,
                 },
-                filter: match how {
-                    crate::TargetChange::ReselectAtRandomExcluding(filter) => Some(filter),
-                    crate::TargetChange::ChangeTheTarget
-                    | crate::TargetChange::ChooseNew
-                    | crate::TargetChange::ChangeOneTo(_) => None,
+                filter: if let TargetChange::ReselectAtRandomExcluding(f) = how {
+                    Some(f)
+                } else {
+                    None
                 },
                 ..Operands::of_objects(of)
             },

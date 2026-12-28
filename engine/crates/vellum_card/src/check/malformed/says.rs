@@ -254,7 +254,7 @@ impl Malformed {
                 "`Effect::Choose` must pick exactly one object (a pick prompt with `most` 1), and a hidden pick, which may take up to `most` cards, must be optional and among the cards of a hand or library (`Objects::InZoneOf`)"
             }
             Malformed::KeywordChoice => {
-                "`Effect::ModifyByChoice` needs two or more choices, each a `Modification::AddKeywords` of exactly one keyword"
+                "`Effect::ModifyByChoice` needs two or more choices, each a `Modification::AddKeywords` of one keyword or a `Modification::AddProtection` of one color"
             }
             Malformed::ChosenSource => {
                 "a filter on the sources of the abilities that mana pays for may read `Filter::Chosen` only as a direct part of a `Filter::All`"
@@ -323,7 +323,7 @@ impl Malformed {
                 "`may_pay_any_times` takes mana alone, above {0}, without {X} or Phyrexian mana. `may_pay_cost` takes mana alone, `CostPart::Life(n)` alone or with mana, `CostPart::LifeFor(amount)` or `CostPart::GenericFor(amount)` alone, `CostPart::exile(n, Zone::Graveyard, ..)` alone or with mana, one `CostPart::PayCounters(kind, n)`, `CostPart::PayCountersFor(kind, amount)` or `CostPart::remove_n(kind, n)` with no mana, one `CostPart::collect_evidence(n)` or `CostPart::process(n)` with no mana, one part that taps, or sacrifices, a number of permanents with no mana, with n above 0, one `CostPart::OneOf` of a `CostPart::discard` or a `CostPart::sacrifice` and `Cost::mana`, or one `CostPart::OneOf` of costs that each sacrifice a permanent or discard a card: escalate any other optional payment in `data/card-escalations.json`"
             }
             Malformed::ChangeTargets => {
-                "`StackEffect::ChangeTargets` changes the targets of its ability's target spell or ability (`Objects::Target` of a spec that can choose a spell or an ability on the stack), or with `TargetChange::ChangeOneTo` those of the spell that a cast trigger is about (`Objects::TriggeredOn`), and `TargetChange::ChangeTheTarget` needs that spec to be `with_a_single_target()`"
+                "`StackEffect::ChangeTargets` changes the targets of its ability's target spell or ability (`Objects::Target` of a spec that can choose a spell or an ability on the stack), or with `TargetChange::ChangeOneTo` those of the spell that a cast trigger is about (`Objects::TriggeredOn`), and `TargetChange::ChangeTheTarget` needs that spec to be `with_a_single_target()` or `Filter::Targets { only: true, .. }`"
             }
             Malformed::GainControlOfSpell => {
                 "`StackEffect::GainControl` takes control of its ability's target spell, and `StackEffect::CounterThenMayCopy` counters it: use `Objects::Target` of a spec that can choose a spell, such as `TargetSpec::spell()`"
@@ -356,7 +356,7 @@ impl Malformed {
                 "`Duration::WhileAttachedToIt` (\"for as long as that Aura is attached to it\") works only with `Effect::BecomeCopy` and an `Effect::Modify` that only changes control, and names `Objects::This` or `Objects::Carried`"
             }
             Malformed::PutOntoAttached => {
-                "`Effect::PutOntoAttached` puts one card, or the cards chosen before it, onto the battlefield, never attacking: name one target or `Objects::Those`, or wrap it in `for_each_object(...)` with `Objects::Each`"
+                "`Effect::PutOntoAttached` puts one card, the cards chosen before it, or the cards in a zone matching a filter onto the battlefield, never attacking: name one target, `Objects::Those`, `Objects::InZoneOf`, or `Objects::CardsIn`, or wrap it in `for_each_object(...)` with `Objects::Each`"
             }
             Malformed::WhileSource => {
                 "`Duration::WhileSource` (\"for as long as [this permanent] ...\") works only with `Effect::Modify`, `Effect::ChangeRule` and `Effect::PermitCast` in a triggered or activated ability of a permanent, and `Effect::PermitCast` doesn't take `Duration::EndOfCombat`"

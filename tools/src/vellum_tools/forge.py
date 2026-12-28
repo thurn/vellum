@@ -401,9 +401,12 @@ def step(action: JsonObject, cards: Cards, purpose: object = None) -> JsonObject
             purpose = "card-name"
             pick = {"pick": "Card", "card": pick["name"]}
         elif purpose == "choose-keyword":
+            n = cast(int, pick["n"])
+            if n not in CHOSEN_KEYWORDS:
+                raise Unsupported(f"choose-keyword value {n} is not a keyword bit")
             pick = {
                 "pick": "Named",
-                "name": CHOSEN_KEYWORDS[cast(int, pick["n"])].capitalize(),
+                "name": CHOSEN_KEYWORDS[n].capitalize(),
             }
         return {
             "op": "answer",

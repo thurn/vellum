@@ -568,6 +568,7 @@ impl KeywordEffect {
             | KeywordEffect::ExtraTurn(super::ExtraTurn { player, .. })
             | KeywordEffect::NextTime(
                 NextTime::SkipUntapStep(player)
+                | NextTime::SkipDrawStep(player)
                 | NextTime::SkipPhase(player, _)
                 | NextTime::SkipTurn(player)
                 | NextTime::KeepTapped(player, _),
@@ -726,6 +727,7 @@ impl KeywordEffect {
             | KeywordEffect::ExtraTurn(super::ExtraTurn { player, .. })
             | KeywordEffect::NextTime(
                 NextTime::SkipUntapStep(player)
+                | NextTime::SkipDrawStep(player)
                 | NextTime::SkipPhase(player, _)
                 | NextTime::SkipTurn(player),
             )

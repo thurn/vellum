@@ -173,6 +173,56 @@ static TAPPER: CardDef = card(
     },
 );
 
+static TARGETS_SINGLE_CREATURE: Filter = Filter::Targets {
+    what: &vellum_card::Recipients::Permanents(Objects::All {
+        zone: vellum_card::Zone::Battlefield,
+        filter: Filter::Types(Types::CREATURE),
+    }),
+    only: true,
+};
+
+static TARGETS_ONLY_THIS: Filter = Filter::Targets {
+    what: &vellum_card::Recipients::Permanents(Objects::This),
+    only: true,
+};
+
+/// A creature: "{0}: Change the target of target spell that targets only a single creature to
+/// this creature."
+static DRUBB: CardDef = card(
+    "Test Retarget Drubb",
+    &Face {
+        types: Types::CREATURE,
+        power: Some(3),
+        toughness: Some(3),
+        abilities: &[Ability::activated(Cost::NONE)
+            .target(&TargetSpec::one(TargetKind::Spell, TARGETS_SINGLE_CREATURE))
+            .effect(&Effect::OnStack(StackEffect::ChangeTargets {
+                of: target(),
+                how: TargetChange::ChangeAllTo(Objects::This),
+            }))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    },
+);
+
+/// A creature: "{0}: Change the target of target spell that targets only this creature."
+static TORCHLING: CardDef = card(
+    "Test Retarget Torchling",
+    &Face {
+        types: Types::CREATURE,
+        power: Some(3),
+        toughness: Some(3),
+        abilities: &[Ability::activated(Cost::NONE)
+            .target(&TargetSpec::one(TargetKind::Spell, TARGETS_ONLY_THIS))
+            .effect(&Effect::OnStack(StackEffect::ChangeTargets {
+                of: target(),
+                how: TargetChange::ChangeTheTarget,
+            }))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    },
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &REDIRECT,
@@ -190,6 +240,8 @@ static CARDS: CardTable = CardTable::new(&[
     &NEGATE,
     &FILLER,
     &TAPPER,
+    &DRUBB,
+    &TORCHLING,
 ]);
 
 fn game() -> Game {
@@ -212,6 +264,8 @@ fn game() -> Game {
             (1, NEGATE.name),
             (1, FILLER.name),
             (1, TAPPER.name),
+            (1, DRUBB.name),
+            (1, TORCHLING.name),
         ],
         Profile::EXACT,
     );
@@ -576,4 +630,62 @@ fn an_ability_can_be_retargeted() {
     g.pass_both();
     assert!(g.s.object(skite).is_tapped());
     assert!(!g.s.object(plain).is_tapped());
+}
+
+#[test]
+fn change_all_to_moves_a_single_target_to_the_named_object() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let plain = creature(&mut g, them, &ONE);
+    let drubb = creature(&mut g, them, &DRUBB);
+    let kill = g.give(me, KILL.name, Zone::Hand);
+    cast_at(&mut g, kill, &[plain]);
+    pass(&mut g);
+    g.pick(Opt::Activate {
+        slot: drubb,
+        ability: ObjectAbility::own(0),
+    });
+    aim(&mut g, &[kill]);
+    g.pass_both();
+    assert_eq!(targets(&g, 0), [Some(drubb)]);
+}
+
+#[test]
+fn change_all_to_moves_both_targets_when_they_name_the_same_creature() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let plain = creature(&mut g, them, &ONE);
+    let drubb = creature(&mut g, them, &DRUBB);
+    let tap_untap = g.give(me, TAP_UNTAP.name, Zone::Hand);
+    cast_at(&mut g, tap_untap, &[plain, plain]);
+    pass(&mut g);
+    g.pick(Opt::Activate {
+        slot: drubb,
+        ability: ObjectAbility::own(0),
+    });
+    aim(&mut g, &[tap_untap]);
+    g.pass_both();
+    assert_eq!(targets(&g, 0), [Some(drubb), Some(drubb)]);
+}
+
+#[test]
+fn change_the_target_moves_repeated_targets_of_the_same_creature_together() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let torch = creature(&mut g, them, &TORCHLING);
+    let other = creature(&mut g, them, &ONE);
+    let _third = creature(&mut g, them, &TWO);
+    let tap_untap = g.give(me, TAP_UNTAP.name, Zone::Hand);
+    cast_at(&mut g, tap_untap, &[torch, torch]);
+    pass(&mut g);
+    g.pick(Opt::Activate {
+        slot: torch,
+        ability: ObjectAbility::own(0),
+    });
+    aim(&mut g, &[tap_untap]);
+    g.pass_both();
+    let d = forced_change(&mut g, torch);
+    assert!(offers(&d, other));
+    aim(&mut g, &[other]);
+    assert_eq!(targets(&g, 0), [Some(other), Some(other)]);
 }

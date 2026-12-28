@@ -587,8 +587,9 @@ fn show_choices<L: Layout>(
                     Opt::Number(room),
                 )?
             } else if d.prompt.purpose == Purpose::ChooseKeyword {
-                let keyword = vellum_card::Keywords(1 << number);
-                Msg::prompt_choose_keyword_option(vellum_card_text::render_keyword(keyword))
+                Msg::prompt_choose_keyword_option(crate::protocol::choose_keyword_label(
+                    t, obs, number,
+                ))
             } else if d.prompt.purpose == Purpose::CostChoice {
                 Msg::prompt_cost_choice_option(crate::protocol::cost_choice_label(t, obs, number)?)
             } else if d.prompt.purpose == Purpose::Form {

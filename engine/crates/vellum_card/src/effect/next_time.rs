@@ -12,6 +12,11 @@ pub enum NextTime {
     ///
     /// [CR 614.10a]: https://yawgatog.com/resources/magic-rules/#R61410a
     SkipUntapStep(Players),
+    /// "[Player] skips their next draw step" (see [CR 614.10a]). It waits however many turns it
+    /// takes, and two such effects skip two draw steps. Molten Firebird.
+    ///
+    /// [CR 614.10a]: https://yawgatog.com/resources/magic-rules/#R61410a
+    SkipDrawStep(Players),
     /// "[Player] skips their next [phase] phase" (see [CR 614.10a]). It waits however many turns
     /// it takes, and two such effects skip two occurrences of that phase. A phase already in
     /// progress cannot be skipped. Stonehorn Dignitary.

@@ -251,7 +251,8 @@ pub struct Instruction {
     /// The printed index of the mode that divides the number.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub division_mode: Option<usize>,
-    /// How a change of targets changes them: `ChangeTheTarget`, `ChooseNew` or `ChangeOneTo`.
+    /// How a change of targets changes them: `ChangeTheTarget`, `ChooseNew`, `ChangeOneTo` or
+    /// `ChangeAllTo`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub change: Option<String>,
     /// A choice's "you may".

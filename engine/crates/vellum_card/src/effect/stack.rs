@@ -157,6 +157,10 @@ pub enum TargetChange {
     /// Meddler say of themselves: one target that can legally become the object does; if
     /// none can, nothing changes.
     ChangeOneTo(Objects),
+    /// "Change the target of [spell] to [object]" (see CR 115.7a), as Muck Drubb says of a
+    /// spell that targets only a single creature: every target changes to the object, or none
+    /// does if the object is gone or can't legally be every target.
+    ChangeAllTo(Objects),
     /// "Reselect the targets [of spell] at random. The new targets can't be [what `excluding`
     /// accepts]": each target in turn gets one drawn uniformly from the legal targets for it that
     /// `excluding` doesn't accept, which may be the one it has ([CR 115.7]). A target with no such

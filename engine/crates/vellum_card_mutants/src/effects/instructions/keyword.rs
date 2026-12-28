@@ -193,6 +193,10 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             let skips = |player| KeywordEffect::NextTime(NextTime::SkipUntapStep(player));
             other_players(player, skips, add);
         }
+        KeywordEffect::NextTime(NextTime::SkipDrawStep(player)) => {
+            let skips = |player| KeywordEffect::NextTime(NextTime::SkipDrawStep(player));
+            other_players(player, skips, add);
+        }
         KeywordEffect::NextTime(NextTime::SkipPhase(player, phase)) => {
             let skips = |player| KeywordEffect::NextTime(NextTime::SkipPhase(player, phase));
             other_players(player, skips, add);

@@ -25,6 +25,7 @@ pub(super) fn instruction<L: Layout>(
 ) -> Result<Outcome<L>, Full> {
     match next {
         NextTime::SkipUntapStep(players) => skip(run, players, Skip::Step(TurnStep::Untap)),
+        NextTime::SkipDrawStep(players) => skip(run, players, Skip::Step(TurnStep::Draw)),
         NextTime::SkipPhase(players, phase) => skip(run, players, Skip::Phase(phase)),
         NextTime::SkipTurn(players) => skip(run, players, Skip::Turn),
         NextTime::KeepTapped(players, types) => {

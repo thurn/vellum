@@ -737,6 +737,12 @@ impl Ctx {
                     format!("a target of {of} to {}", c.objects(to))
                 })
             }
+            crate::TargetChange::ChangeAllTo(to) => {
+                self.clause(Players::You, ("change", "changes"), |c| {
+                    let of = c.objects(of);
+                    format!("the target of {of} to {}", c.objects(to))
+                })
+            }
         }
     }
 }

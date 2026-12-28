@@ -27,23 +27,42 @@ pub(crate) fn by_choice_instruction<L: Layout>(
         return Ok(Outcome::NOTHING);
     }
     let you = run.resolution().entry.controller();
-    // Each option is the bit of its keyword, which the load check holds to one.
+    // When every choice is a keyword, keep the keyword-bit encoding that `Purpose::ChooseKeyword`
+    // uses; when any choice is not (such as protection from a color), offer each choice by its
+    // place in the list (`0..len`). Note: `choices::number_among` / `Prompt` carry no per-option
+    // label text.
     let bit = |choice: &Modification| {
         let Modification::AddKeywords(set) = *choice else {
-            unreachable!("the load check accepts only keywords to choose among");
+            unreachable!("called only when every choice is AddKeywords");
         };
         u8::try_from(set.0.trailing_zeros()).expect("a keyword's bit fits in a byte")
     };
+    let all_keywords = by
+        .choices
+        .iter()
+        .all(|choice| matches!(choice, Modification::AddKeywords(_)));
     let (game, resolution) = run.resolving();
-    let chosen = choices::number_among(
-        game,
-        resolution,
-        you,
-        by.choices.iter().map(bit),
-        Prompt::new(Purpose::ChooseKeyword),
-    )?;
-    let at = (by.choices.iter().position(|choice| bit(choice) == chosen))
-        .expect("an answer among the keywords offered");
+    let at = if all_keywords {
+        let chosen = choices::number_among(
+            game,
+            resolution,
+            you,
+            by.choices.iter().map(bit),
+            Prompt::new(Purpose::ChooseKeyword),
+        )?;
+        (by.choices.iter().position(|choice| bit(choice) == chosen))
+            .expect("an answer among the keywords offered")
+    } else {
+        let count = u8::try_from(by.choices.len()).expect("choice count fits in a byte");
+        let chosen = choices::number_among(
+            game,
+            resolution,
+            you,
+            0..count,
+            Prompt::new(Purpose::ChooseKeyword),
+        )?;
+        usize::from(chosen)
+    };
     super::instruction(
         run,
         by.objects,

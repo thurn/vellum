@@ -238,6 +238,10 @@ pub(super) fn entering<L: Layout>(
             Rewrite::EntersWithCounters(kind, &Amount::Fixed(n)) => {
                 entry.enters_with(kind, n.into())?;
             }
+            Rewrite::EntersWithCountersAnd(kind, &Amount::Fixed(n), keywords) => {
+                entry.enters_with(kind, n.into())?;
+                entry.otherwise = entry.otherwise.union(keywords);
+            }
             // Like sunburst, count the colors spent on the entering spell (see CR 702.44a:
             // "for each color of mana spent to cast it"). The ability specifies the counter kind.
             Rewrite::EntersWithCounters(kind, Amount::ColorsSpent) => {
@@ -457,6 +461,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::OneThenChangeRule
             // What other permanents enter with: [`others`] reads it.
             | Rewrite::EntersWithCountersAs(..)
+            | Rewrite::EntersWithCountersAnd(..)
             | Rewrite::MayCreateCopiesOf(_) => continue,
         }
         crate::coverage::hit(ability);

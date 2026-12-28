@@ -33,8 +33,8 @@ fn only_control_and_copies_last_while_an_attachment_stays() {
     assert_eq!(checked(KEPT_BY_HOST), Err(Malformed::WhileAttachedToIt));
 }
 
-/// The player chooses a host for one card, or for each of the cards they chose before, and for no
-/// other set.
+/// The player chooses a host for one card, for each of the cards they chose before, or for each
+/// card in a zone matching a filter, and for no other set.
 #[test]
 fn a_card_or_chosen_cards_enter_attached() {
     const CARD: TargetSpec = TargetSpec::graveyard_card(Filter::Any);
@@ -51,9 +51,12 @@ fn a_card_or_chosen_cards_enter_attached() {
         choose_any_number(you(), AMONG, crate::Prompt::new(crate::Purpose::Choose)),
         put_onto_attached(&onto_battlefield(Objects::Those), &Filter::Any),
     ]))];
+    const ALL: &[Ability] =
+        &[Ability::spell().effect(&put_onto_attached(&onto_battlefield(AMONG), &Filter::Any))];
     assert_eq!(checked(ONE), Ok(()));
     assert_eq!(checked(SET), Err(Malformed::PutOntoAttached));
     assert_eq!(checked(CHOSEN), Ok(()));
+    assert_eq!(checked(ALL), Ok(()));
 }
 
 /// "It's a Treasure artifact with "..."": the ability a permanent enters with is one its face

@@ -54,6 +54,10 @@ pub(crate) fn instruction<L: Layout>(
             let to = run.scene().objects(to);
             change_one_to(run, place, to)?
         }
+        TargetChange::ChangeAllTo(to) => {
+            let to = run.scene().objects(to);
+            change_all_to(run, place, to)
+        }
     };
     let Some((place, new_targets)) = changed else {
         return Ok(());
@@ -132,8 +136,60 @@ fn change_every_target<L: Layout>(
     run: &mut Run<'_, '_, L>,
     mut place: usize,
 ) -> Result<Changed<L>, crate::card::Stop> {
-    let (game, _) = run.resolving();
+    let you = run.you();
+    let (game, resolution) = run.resolving();
     let count = game.state.stack()[place].targets.len();
+    if count > 1 && all_same_target(game.state.stack()[place].targets.as_slice()) {
+        // When every target is the same object, player or ability (such as a spell targeting
+        // Torchling three times), all of them change to one new target that is legal for every
+        // target slot.
+        let Some(mut common) = casting::changed_targets(
+            game.state,
+            game.table,
+            place,
+            TargetPlace::new(0),
+            usize::MAX,
+        ) else {
+            return Ok(None);
+        };
+        for at in (1..count).map(TargetPlace::new) {
+            let Some(set) = casting::changed_targets(game.state, game.table, place, at, usize::MAX)
+            else {
+                return Ok(None);
+            };
+            common.objects &= set.objects;
+            common.players = common.players.filter(|p| set.players.contains(p));
+            common.abilities &= set.abilities;
+        }
+        if is_empty(&common) {
+            return Ok(None);
+        }
+        let prompt = Prompt::new(Purpose::ChangeTarget).most(1);
+        let first = game.state.stack()[place].targets.as_slice()[0];
+        let depth = game.state.stack().len();
+        let mut new_targets = NewTargets::NONE;
+        let new = choose_target(game, resolution, you, first, None, common, prompt, &mut [])?;
+        note(game.state, new, depth, &mut place, &mut new_targets);
+        for at in (0..count).map(TargetPlace::new) {
+            let target = game.state.stack()[place].targets.as_slice()[at.index()];
+            let updated = if let Some(r) = new.as_object() {
+                let t = Target::object(target.spec(), r);
+                if target.chosen_for().is_some() {
+                    t.for_opponent(game.state.controller(r.slot))
+                } else {
+                    t
+                }
+            } else if let Some(player) = new.as_player() {
+                Target::player(target.spec(), player)
+            } else if let Some(crate::state::AbilityTarget::At(at_place)) = new.as_ability() {
+                Target::ability(target.spec(), at_place)
+            } else {
+                new
+            };
+            game.state.set_stack_target(place, at, updated);
+        }
+        return Ok(Some((place, new_targets)));
+    }
     let all_can_change = count > 0
         && (0..count).all(|at| {
             casting::changed_targets(game.state, game.table, place, TargetPlace::new(at), 0)
@@ -262,6 +318,58 @@ fn change_one_to<L: Layout>(
         ..NewTargets::NONE
     };
     Ok(Some((place, new_targets)))
+}
+
+/// Whether `targets` has at least one entry and every entry names the same target.
+fn all_same_target<L: Layout>(targets: &[Target<L>]) -> bool {
+    let Some(first) = targets.first() else {
+        return false;
+    };
+    let first = option_of(*first);
+    targets[1..].iter().all(|t| option_of(*t) == first)
+}
+
+/// "Change the target of [spell] to [object]" ([CR 115.7a]): every target changes to `to`, or
+/// none does if `to` is gone or can't legally be every target of the spell.
+///
+/// [CR 115.7a]: https://yawgatog.com/resources/magic-rules/#R1157a
+fn change_all_to<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    place: usize,
+    to: Bitboard<L::Slot>,
+) -> Changed<L> {
+    let slot = to.min(|slot| slot)?;
+    let (game, _) = run.resolving();
+    let count = game.state.stack()[place].targets.len();
+    let all_can_become = count > 0
+        && (0..count).all(|at| {
+            casting::changed_targets(
+                game.state,
+                game.table,
+                place,
+                TargetPlace::new(at),
+                usize::MAX,
+            )
+            .is_some_and(|set| set.objects.contains(slot))
+        });
+    if !all_can_become {
+        return None;
+    }
+    let obj_ref = game.state.object_ref(slot);
+    let controller = game.state.controller(slot);
+    for at in (0..count).map(TargetPlace::new) {
+        let target = game.state.stack()[place].targets.as_slice()[at.index()];
+        let mut new = Target::object(target.spec(), obj_ref);
+        if target.chosen_for().is_some() {
+            new = new.for_opponent(controller);
+        }
+        game.state.set_stack_target(place, at, new);
+    }
+    let new_targets = NewTargets {
+        objects: Bitboard::single(slot),
+        ..NewTargets::NONE
+    };
+    Some((place, new_targets))
 }
 
 /// Adds `target` to `set`, as the option that names it.

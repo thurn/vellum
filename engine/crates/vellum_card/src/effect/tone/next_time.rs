@@ -10,6 +10,7 @@ use crate::target::TargetTone;
 pub(super) const fn tone(next: NextTime, target: SpecIx) -> ToneAcc {
     match next {
         NextTime::SkipUntapStep(player)
+        | NextTime::SkipDrawStep(player)
         | NextTime::SkipPhase(player, _)
         | NextTime::SkipTurn(player)
         | NextTime::KeepTapped(player, _)
@@ -31,6 +32,7 @@ pub(super) const fn tone(next: NextTime, target: SpecIx) -> ToneAcc {
             ToneAcc::One(TargetTone::Beneficial)
         }
         NextTime::SkipUntapStep(_)
+        | NextTime::SkipDrawStep(_)
         | NextTime::SkipPhase(..)
         | NextTime::SkipTurn(_)
         | NextTime::AdaptAsBare(_)

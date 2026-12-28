@@ -225,6 +225,7 @@ fn kinds(
                 | Rewrite::ReturnToBattlefield
                 | Rewrite::EntersWithCounters(..)
                 | Rewrite::EntersWithCountersAs(..)
+                | Rewrite::EntersWithCountersAnd(..)
                 | Rewrite::Choose(..)
                 | Rewrite::ChooseRandomNumber { .. }
                 | Rewrite::ChoosePermanent { .. }
@@ -755,6 +756,7 @@ fn kinds(
                 | Rewrite::ReturnToBattlefield
                 | Rewrite::EntersWithCounters(..)
                 | Rewrite::EntersWithCountersAs(..)
+                | Rewrite::EntersWithCountersAnd(..)
                 | Rewrite::MaySkipTurnToUntap
                 | Rewrite::SkipExtraTurn
                 | Rewrite::ExileAndTakeTurn

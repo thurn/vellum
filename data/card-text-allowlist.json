@@ -13284,5 +13284,20 @@
     "extra": [
       "many"
     ]
+  },
+  "Molten Firebird": {
+    "reason": "wording",
+    "note": "The delayed ability says skip your next draw step as an imperative rather than and you skip your next draw step, and refers to the carried card as that card instead of it.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
+  },
+  "Jodah's Avenger": {
+    "reason": "wording",
+    "note": "Both the -1/-1 modifier and the chosen ability last until end of turn; the renderer repeats until end of turn after the first clause.",
+    "diff": [
+      "Jodah's Avenger: {0} : ~ gets -1/-1 {+until end of turn+} and gains your choice of double strike , protection from red , vigilance , or shadow until end of turn ."
+    ]
   }
 }

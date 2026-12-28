@@ -174,6 +174,9 @@ impl Ctx {
     /// "Return target Aura or Equipment card from your graveyard to the battlefield attached to
     /// a creature you control" ([`crate::Effect::PutOntoAttached`]).
     pub(in crate::render) fn put_onto_attached(&mut self, put: &PutOnto, host: &Filter) -> String {
+        if let Some(text) = self.returned_each_attached(put, host) {
+            return text;
+        }
         let mut text = self.put_onto(put);
         // "Return this card to the battlefield attached to that creature": a card's own return
         // says nobody's control.

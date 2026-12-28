@@ -181,10 +181,17 @@ impl Ctx {
             (Replaced::Enters { objects, .. }, Rewrite::EntersWithCountersAs(kind, n, subtype)) => {
                 vec![self.others_enter_as(*objects, kind, *n, subtype)]
             }
-            // The definition check refuses it of anything but other permanents entering.
-            (_, Rewrite::EntersWithCountersAs(..)) => Vec::new(),
             (Replaced::ThisTurnedFaceUp, Rewrite::EntersWithCounters(kind, n)) => {
                 vec![self.turned_up_with_counters(&this, kind, *n)]
+            }
+            (Replaced::ThisEnters, Rewrite::EntersWithCountersAnd(kind, n, keywords)) => {
+                let counters = self.enters_with_counters(&this, kind, *n);
+                let kw = super::words::list(&super::words::keywords(keywords), "and");
+                vec![format!("{counters} and with {kw}")]
+            }
+            // The definition check refuses these outside their expected replacement event.
+            (_, Rewrite::EntersWithCountersAs(..) | Rewrite::EntersWithCountersAnd(..)) => {
+                Vec::new()
             }
             (_, Rewrite::EntersWithCounters(kind, n)) => {
                 vec![self.enters_with_counters(&this, kind, *n)]
@@ -765,7 +772,10 @@ impl Ctx {
                 | Rewrite::EntersWithCounterChoice { .. },
                 crate::Condition::Paid(CastingKind::Escape),
             ) => Some(first.replacen(" enters with ", " escapes with ", 1)),
-            (Rewrite::EntersWithCounters(..), crate::Condition::Paid(_)) => {
+            (
+                Rewrite::EntersWithCounters(..) | Rewrite::EntersWithCountersAnd(..),
+                crate::Condition::Paid(_),
+            ) => {
                 let test = self.condition(condition);
                 let first = first.replacen(&self.this, "it", 1);
                 Some(format!("if {test}, {first}"))

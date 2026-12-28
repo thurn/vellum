@@ -766,8 +766,8 @@ const fn about_that_player(matching: &crate::DamageMatch) -> bool {
     )
 }
 
-/// Whether each of `choices` gives one keyword and there are two or more to choose among
-/// ([`Malformed::KeywordChoice`]).
+/// Whether each of `choices` gives one keyword or protection from one color and there are two or
+/// more to choose among ([`Malformed::KeywordChoice`]).
 pub(super) const fn one_keyword_each(choices: &[crate::Modification]) -> Result<(), Malformed> {
     if choices.len() < 2 {
         return Err(Malformed::KeywordChoice);
@@ -776,7 +776,10 @@ pub(super) const fn one_keyword_each(choices: &[crate::Modification]) -> Result<
     while i < choices.len() {
         let one = matches!(
             choices[i],
-            crate::Modification::AddKeywords(set) if set.0.is_power_of_two()
+            Modification::AddKeywords(set) if set.0.is_power_of_two()
+        ) || matches!(
+            choices[i],
+            Modification::AddProtection(crate::Protection::ColorWords(colors)) if colors.is_one()
         );
         if !one {
             return Err(Malformed::KeywordChoice);

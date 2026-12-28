@@ -148,6 +148,40 @@ impl Ctx {
         Some(clauses)
     }
 
+    /// "Return each Aura card from your graveyard to the battlefield. Only creatures can be
+    /// enchanted this way."
+    pub(super) fn returned_each_attached(
+        &mut self,
+        put: &PutOnto,
+        host: &Filter,
+    ) -> Option<String> {
+        let &PutOnto {
+            objects:
+                Objects::InZoneOf {
+                    zone: Zone::Graveyard,
+                    players: Players::You,
+                    filter,
+                },
+            under: None,
+            tapped: false,
+            linked: false,
+            attacking: None,
+            attacking_if: None,
+            counters: [],
+            changed: [],
+            ..
+        } = put
+        else {
+            return None;
+        };
+        let (card, permanent) = (Kind::Card(None), Kind::Permanent);
+        let noun = self.noun(filter, card).singular(card);
+        let hosts = self.noun(*host, permanent).plural(permanent);
+        Some(format!(
+            "return each {noun} from your graveyard to the battlefield. Only {hosts} can be enchanted this way"
+        ))
+    }
+
     /// "You may attach to it any number of Auras on the battlefield and you may put onto the
     /// battlefield attached to it any number of Aura cards that could enchant it from your graveyard
     /// and/or hand."

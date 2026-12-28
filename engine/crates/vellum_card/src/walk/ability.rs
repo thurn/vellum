@@ -277,7 +277,8 @@ impl Ability {
         if let Some(replacement) = self.replacement() {
             match &replacement.rewrite {
                 Rewrite::EntersWithCounters(kind, amount)
-                | Rewrite::EntersWithCountersAs(kind, amount, _) => {
+                | Rewrite::EntersWithCountersAs(kind, amount, _)
+                | Rewrite::EntersWithCountersAnd(kind, amount, _) => {
                     visit(Node::PlacedCounter(*kind));
                     amount.walk(visit);
                 }

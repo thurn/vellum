@@ -12127,5 +12127,17 @@
     "card": "Restore Balance",
     "scenario": "generated 49: cast on removal of the last time counter and attack from hand",
     "gap": "XMage asks PlayerB for a choice on turn 13 UPKEEP while Restore Balance resolves from Suspend, and the exporter emits no CHOICE def for it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Jodah's Avenger",
+    "scenario": "generated 11: activate ability 0 and on to the next upkeep on the battlefield",
+    "gap": "When ModifyByChoice mixes keywords with a non-keyword choice like protection from red, Vellum sends the choice's list index under purpose choose-keyword, but the XMage exporter decodes choose-keyword values as keyword bit indices (so index 2 becomes haste)."
+  },
+  {
+    "oracle": "forge",
+    "card": "Jodah's Avenger",
+    "scenario": "generated 11: activate ability 0 and on to the next upkeep on the battlefield",
+    "gap": "When ModifyByChoice mixes keywords with a non-keyword choice like protection from red, Vellum sends the choice's list index under purpose choose-keyword, but the Forge exporter decodes choose-keyword values as keyword bit indices (so index 2 becomes haste)."
   }
 ]

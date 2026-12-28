@@ -2,7 +2,7 @@
 //! goes instead.
 
 use super::{Replaced, Replacement, Rewrite};
-use crate::characteristics::Subtype;
+use crate::characteristics::{Keywords, Subtype};
 use crate::counter::CounterKind;
 use crate::effect::{Amount, Objects};
 use crate::filter::Filter;
@@ -170,6 +170,19 @@ impl Replacement {
                 not_cast: false,
             },
             rewrite: Rewrite::EntersWithCountersAs(kind, n, subtype),
+        }
+    }
+
+    /// [`Replacement::enters_with_counters`], and it enters with `keywords` for as long as it
+    /// stays on the battlefield ([`Rewrite::EntersWithCountersAnd`]).
+    pub const fn enters_with_counters_and(
+        kind: CounterKind,
+        n: &'static Amount,
+        keywords: Keywords,
+    ) -> Replacement {
+        Replacement {
+            replaces: Replaced::ThisEnters,
+            rewrite: Rewrite::EntersWithCountersAnd(kind, n, keywords),
         }
     }
 }

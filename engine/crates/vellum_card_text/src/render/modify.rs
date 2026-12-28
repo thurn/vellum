@@ -76,11 +76,12 @@ impl Ctx {
             "gains"
         };
         let offered: Vec<String> = (by.choices.iter())
-            .filter_map(|choice| {
-                let Modification::AddKeywords(set) = choice else {
-                    return None;
-                };
-                Some(list(&keywords(*set), "and"))
+            .filter_map(|choice| match choice {
+                Modification::AddKeywords(set) => Some(list(&keywords(*set), "and")),
+                Modification::AddProtection(from) => {
+                    Some(self.protection(*from, super::protection::SaidBy::Resolving))
+                }
+                _ => None,
             })
             .collect();
         let objects = self.objects(by.objects);

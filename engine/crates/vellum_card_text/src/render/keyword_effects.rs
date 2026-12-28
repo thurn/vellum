@@ -298,6 +298,11 @@ impl Ctx {
                     format!("{} next untap step", c.possessive(player))
                 })]
             }
+            KeywordEffect::NextTime(NextTime::SkipDrawStep(player)) => {
+                vec![self.clause(player, ("skip", "skips"), |c| {
+                    format!("{} next draw step", c.possessive(player))
+                })]
+            }
             KeywordEffect::NextTime(NextTime::SkipPhase(player, phase)) => {
                 let phase = match phase {
                     vellum_card::TurnPhase::Beginning => "beginning phase",

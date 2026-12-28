@@ -260,6 +260,11 @@ pub enum Rewrite {
     ///
     /// [CR 614.1c]: https://yawgatog.com/resources/magic-rules/#R6141c
     EntersWithCountersAs(CounterKind, &'static Amount, Subtype),
+    /// [`Rewrite::EntersWithCounters`], and it enters with the given keywords for as long as it
+    /// stays on the battlefield ([CR 614.1c], [`Replacement::enters_with_counters_and`]).
+    ///
+    /// [CR 614.1c]: https://yawgatog.com/resources/magic-rules/#R6141c
+    EntersWithCountersAnd(CounterKind, &'static Amount, Keywords),
     /// While this permanent is tapped, its controller may skip the turn to untap it.
     MaySkipTurnToUntap,
     /// The turn that would begin is skipped ([`Replacement::skips_extra_turns`]).

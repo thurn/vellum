@@ -467,6 +467,19 @@ pub fn render_keyword(keyword: Keywords) -> String {
     (keywords(keyword).first()).map_or_default(|name| capitalized(name))
 }
 
+/// The name of a choice offered by [`crate::Effect::ModifyByChoice`]: a keyword or a protection
+/// quality, capitalized for a button ("Double strike", "Protection from red").
+pub fn render_by_choice_option(choice: &crate::Modification) -> String {
+    match choice {
+        crate::Modification::AddKeywords(set) => render_keyword(*set),
+        crate::Modification::AddProtection(from) => {
+            let mut ctx = super::Ctx::of_face(&crate::Face::EMPTY, "");
+            capitalized(&ctx.protection(*from, super::protection::SaidBy::Resolving))
+        }
+        _ => String::new(),
+    }
+}
+
 /// The names of the keywords in `flags`, each capitalized, in Oracle order: `["Trample"]`.
 pub fn render_keywords(flags: Keywords) -> Vec<String> {
     keywords(flags)

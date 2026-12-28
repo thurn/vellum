@@ -368,8 +368,14 @@ impl Scope<'_> {
                         },
                     ),
                 ) if matches!(replacement.replaces, Replaced::ThisEnters) => self.amount(amount),
+                Rewrite::EntersWithCountersAnd(_, Amount::Fixed(_), _)
+                    if matches!(replacement.replaces, Replaced::ThisEnters) =>
+                {
+                    Ok(())
+                }
                 Rewrite::EntersWithCounters(..)
                 | Rewrite::EntersWithCountersAs(..)
+                | Rewrite::EntersWithCountersAnd(..)
                 | Rewrite::EnterAsCopyWithCounters { .. } => {
                     Err(Malformed::EntersWith)
                 }

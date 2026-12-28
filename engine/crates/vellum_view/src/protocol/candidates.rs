@@ -38,7 +38,7 @@ pub(super) use activate::activate;
 pub use chapter::chapter_label;
 pub use division::division_targets;
 pub(crate) use doors::{choice_label, returned_face};
-pub use form::form_label;
+pub use form::{choose_keyword_label, form_label};
 use triggers::cancel_delayed;
 pub(super) use triggers::trigger;
 use worded::{offered_way, worded_option};
@@ -177,8 +177,7 @@ pub fn catalog_label<L: Layout>(
         && let Opt::Number(bit) = o
     {
         let bit = vellum_engine::UnsignedNumber::to_u8_saturating(bit);
-        let keyword = vellum_card::Keywords(1 << bit);
-        return Some(vellum_card_text::render_keyword(keyword));
+        return Some(form::choose_keyword_label(t, obs, bit));
     }
     if let Some(label) = crate::prompt::wording::counter_kind_option(d.prompt.purpose, o) {
         return Some(crate::english().format(&label));
