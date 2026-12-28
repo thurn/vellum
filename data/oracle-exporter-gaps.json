@@ -14341,5 +14341,23 @@
     "card": "Klaw, Sonic Subjugator",
     "scenario": "generated 12: cast from hand with filter partners",
     "gap": "XMage asks the targeted player to choose the cards to reveal through a target prompt that the harness does not script, so it stops with a missing TARGET definition for PlayerB."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Cloak and Dagger, Entwined",
+    "scenario": "Cloak and Dagger exiles a nonland card from the hand",
+    "gap": "XMage asks whether to exile from the hand or the creature as a separate choice after the yes, which the script does not answer, so nothing is exiled."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Cloak and Dagger, Entwined",
+    "scenario": "Cloak and Dagger exiles the chosen creature",
+    "gap": "XMage asks whether to exile from the hand or the creature as a separate choice after the yes, which the script does not answer, so nothing is exiled."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hawkeye, Master Marksman",
+    "scenario": "generated 13: attack with your creatures on the battlefield",
+    "gap": "XMage asks for the modes of the reflexive trigger during the declare attackers step, and the script gives no mode answer there, so it stops with a missing MODE definition."
   }
 ]

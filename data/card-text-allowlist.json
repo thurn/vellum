@@ -16868,5 +16868,63 @@
     "diff": [
       "U.S.S. Enterprise-C, Time-Tossed: whenever ~ enters or [-dies-] {+is put into a graveyard from the battlefield+} , you may discard your hand . if you do , draw [-a card for each card discarded this way-] {+that many cards+} ."
     ]
+  },
+  "Cloak and Dagger, Entwined": {
+    "reason": "wording",
+    "note": "The renderer says the targets are chosen, the hand is revealed, and then you may choose a nonland card in it or the creature that player controls and exile it until Cloak and Dagger leaves.",
+    "missing": [
+      "chosen"
+    ],
+    "extra": [
+      "player"
+    ]
+  },
+  "Hawkeye, Master Marksman": {
+    "reason": "wording",
+    "note": "The reflexive trigger fires when the cost was paid at least once, which the renderer spells out as \"when you pay this cost one or more times\".",
+    "missing": [
+      "when-done"
+    ],
+    "extra": [
+      "1",
+      "cost",
+      "least"
+    ]
+  },
+  "Moon Girl and Devil Dinosaur": {
+    "reason": "wording",
+    "note": "\"Has base power and toughness 6/6 and gains trample\" is the same change as \"base power and toughness become 6/6 and they gain trample\".",
+    "missing": [
+      "become"
+    ],
+    "extra": []
+  },
+  "Wakandan Royal Guard": {
+    "reason": "wording",
+    "note": "The renderer words \"another Hero\" awkwardly as \"other than it's a Hero card\"; the condition asks whether the target is a Hero that is not the creature with the ability, which the card's scenario shows.",
+    "missing": [
+      "another"
+    ],
+    "extra": [
+      "card",
+      "other"
+    ]
+  },
+  "Hawkeye, Young Avenger": {
+    "reason": "wording",
+    "note": "\"Plus an amount of damage equal to its power\" is \"plus X, where X is its power\".",
+    "missing": [],
+    "extra": [
+      "amount"
+    ]
+  },
+  "Jessica Jones, Private Eye": {
+    "reason": "wording",
+    "note": "\"You may play those cards this turn\" and \"until end of turn\" give the same permission for the same time.",
+    "missing": [],
+    "extra": [
+      "end",
+      "until"
+    ]
   }
 }
