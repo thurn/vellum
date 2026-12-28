@@ -35,7 +35,7 @@ Rules, and why:
 - If a tool is missing, comment on your ticket with the setup_codex: log lines.
 
 ignite tell and ignite ticket show, comment, create and attachment work on any
-ticket, as on a fleet machine; other ticket verbs do not.
+ticket. For 15 minutes after ignite land, create and comment on your own do too.
 ignite delegate <name> <verb> [args...] runs a [pool.cloud.delegates] command on
 a fleet machine and saves the files it names here; try one before releasing.
 

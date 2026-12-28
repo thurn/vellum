@@ -146,8 +146,8 @@ impl Sent {
             200 => serde_json::from_str(&text)
                 .map_err(|error| Error::Invalid(format!("{method} {path}: {error}"))),
             401 => Err(Error::Invalid(format!(
-                "the hub refused the session's token for {method} {path}: the ticket may have \
-                 landed, been released or closed, or the token expired"
+                "{method} {path}: {}",
+                crate::cloud::token_refusal(&text)
             ))),
             404 => Err(Error::NotFound(format!("{method} {path}: {}", message()))),
             409 => Err(Error::Conflict(message())),
@@ -255,11 +255,7 @@ impl CloudHub {
                     "{message} (tried {BUNDLE_TRIES} times); release the ticket again later"
                 )))
             }
-            401 => Err(BundleFailure::NotSaved(
-                "the hub refused the session's token: the ticket may have landed, been released \
-                 or closed, or the token expired"
-                    .to_owned(),
-            )),
+            401 => Err(BundleFailure::NotSaved(crate::cloud::token_refusal(&text))),
             507 => Err(BundleFailure::NotSaved(format!(
                 "{message}; land the work, or release the ticket with a note that says where \
                  the work is"

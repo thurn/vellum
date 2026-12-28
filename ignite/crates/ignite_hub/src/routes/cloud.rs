@@ -5,9 +5,11 @@
 //! pairs in [`CLOUD_ROUTES`] and 404 to every other request, before it opens a database
 //! connection or reads a body. These routes never go through the private listener's `writer`
 //! or `auth::authorize`, so a machine token or an `X-Actor` header means nothing here. Each
-//! route that takes a token checks it ([`authorize`]) before the server reads the body, and
-//! answers 401 with no detail to a token that is missing, unknown, expired, revoked or of the
-//! wrong scope. A route that writes builds its own [`Writer`] from the token
+//! route that takes a token checks it ([`authorize`]) before the server reads the body. It answers
+//! 401 with no detail to a token that is missing, unknown or of the wrong scope, and 401 with the
+//! reason to one that the hub minted and that has ended. For 15 minutes after a session's landing
+//! closed its ticket, its work token still files tickets and comments on that ticket, and every
+//! other route refuses it ([`Standing::Landed`]). A route that writes builds its own [`Writer`] from the token
 //! ([`cloud_writer`]): machine `cloud-<session>`, actor the session.
 //!
 //! - [`cloud_work`] serves the work token's routes: reading any ticket and its attachments,
@@ -47,15 +49,18 @@ use std::path::{Path, PathBuf};
 use rusqlite::Connection;
 use serde_json::json;
 
-use ignite_core::ids::MachineId;
+use ignite_core::ids::{MachineId, TicketId};
 use ignite_core::protocol::cloud::{
     CLOUD_PREFIX, CloudProvider, CloudRoute, CloudRouteKind, CloudSessionRegister,
     CloudSessionRegistered, CloudSetupReport, ExchangeReply, ExchangeRequest, SESSIONS_ROUTE,
     cloud_route,
 };
+use ignite_core::shutdown::pacific_text;
 use ignite_core::time::Timestamp;
 use ignite_store::hub::cloud_launches;
-use ignite_store::hub::cloud_tokens::{self, CODE_PREFIX, Grant, REPORT_PREFIX, WORK_PREFIX};
+use ignite_store::hub::cloud_tokens::{
+    self, CODE_PREFIX, Ended, Grant, REPORT_PREFIX, Standing, WORK_PREFIX,
+};
 
 use super::dispatch::CLOUD_MACHINE;
 use super::{Request, Response, checks};
@@ -130,14 +135,58 @@ pub fn unknown() -> Response {
         .with_header("Cache-Control", "no-store".to_owned())
 }
 
-/// The answer to a refused token, which says nothing about why.
+/// The answer to a token or code the hub does not know, which says nothing about why.
 pub fn refused() -> Response {
     Response::json(401, &json!({}))
 }
 
+/// What a session that can file nothing more does with what it found.
+const REPORT_IN_MESSAGE: &str = "This session can file nothing more. Put anything still to be \
+                                 reported in its final message, and stop.";
+
+/// The answer to a token of `ticket` that the hub minted and that ended because of `why`. Only
+/// the token's holder reads it, and it names nothing but the holder's own ticket.
+fn refused_ended(ticket: &TicketId, why: Ended) -> Response {
+    let why = match why {
+        Ended::Landed(at) => format!(
+            "this session landed {ticket} at {}, and could file tickets and comment on {ticket} \
+             for only {} minutes after that",
+            pacific_text(at),
+            filing_minutes(),
+        ),
+        Ended::Revoked => format!(
+            "this session no longer holds {ticket}, which was released, closed or taken over by \
+             another session"
+        ),
+        Ended::Expired => format!("this session's token for {ticket} has expired"),
+    };
+    failure(401, &format!("{why}. {REPORT_IN_MESSAGE}"))
+}
+
+/// The answer to anything a session that landed its ticket may not do in the minutes it can still
+/// file tickets.
+fn refused_after_landing(grant: &Grant) -> Response {
+    let ticket = &grant.ticket;
+    let until = grant.filing_until.map_or_else(String::new, pacific_text);
+    failure(
+        401,
+        &format!(
+            "this session landed {ticket}, so until {until} it may only file new tickets, which \
+             it does not claim (`ignite ticket create`), and comment on {ticket} (`ignite ticket \
+             comment`). File a ticket for whatever else needs doing."
+        ),
+    )
+}
+
+fn filing_minutes() -> f64 {
+    cloud_tokens::AFTER_LANDING_SECONDS / 60.0
+}
+
 /// The grant of the bearer token in `authorization` for `route`: `Ok(None)` for the exchange
-/// and the setup reports, which take none, and [`refused`] for a token that is missing, unknown, expired, revoked or
-/// of another scope than the route's.
+/// and the setup reports, which take none, [`refused`] for a token that is missing, unknown or of
+/// another scope than the route's, and a refusal that says why for a token that has ended. The
+/// token of a session that landed its ticket is granted only the comment and the ticket route,
+/// which check what it asks for.
 pub fn authorize(
     conn: &Connection,
     route: &CloudRoute,
@@ -152,8 +201,13 @@ pub fn authorize(
         .filter(|(scheme, _)| scheme.eq_ignore_ascii_case("bearer"))
         .map(|(_, token)| token.trim())
         .ok_or_else(refused)?;
-    match cloud_tokens::verify(conn, token, now) {
-        Ok(Some(grant)) if grant.scope == scope => Ok(Some(grant)),
+    match cloud_tokens::standing(conn, token, now) {
+        Ok(Some(Standing::Valid(grant))) if grant.scope == scope => Ok(Some(grant)),
+        Ok(Some(Standing::Landed(grant))) if grant.scope == scope => match route.kind {
+            CloudRouteKind::Comment | CloudRouteKind::ChangeTickets => Ok(Some(grant)),
+            _ => Err(refused_after_landing(&grant)),
+        },
+        Ok(Some(Standing::Ended { ticket, why })) => Err(refused_ended(&ticket, why)),
         Ok(_) => Err(refused()),
         Err(error) if error.is_busy() => Err(Response::busy(&error)),
         Err(error) => Err(failure(500, &error.to_string())),

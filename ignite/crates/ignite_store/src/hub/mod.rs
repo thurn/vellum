@@ -800,6 +800,12 @@ pub const MIGRATIONS: &[Migration] = &[
         sql: include_str!("train_join_steps.sql"),
         code: None,
     },
+    Migration {
+        version: 141,
+        // When the session of a cloud work token landed its ticket (`cloud_tokens::note_landing`).
+        sql: "ALTER TABLE cloud_tokens ADD COLUMN landed_at TEXT;",
+        code: None,
+    },
 ];
 
 mod opening;

@@ -124,6 +124,18 @@ pub fn agent(listener: &str, timeout: Option<Duration>) -> ureq::Agent {
     config.build().into()
 }
 
+/// What a command says when the hub answered 401 with the body `text`: the reason the hub gave,
+/// or what usually ends a token when it gave none, as for a token it does not know.
+pub(crate) fn token_refusal(text: &str) -> String {
+    let reason = serde_json::from_str::<serde_json::Value>(text)
+        .ok()
+        .and_then(|body| body.get("error")?.as_str().map(str::to_owned))
+        .unwrap_or_else(|| {
+            "the ticket may have landed, been released or closed, or the token expired".to_owned()
+        });
+    format!("the hub refused the session's token: {reason}")
+}
+
 /// Trades `code` at the cloud listener `listener` for the session's tokens, once.
 pub fn exchange(listener: &str, code: &str) -> Result<CloudSessionFile> {
     let listener = listener.trim_end_matches('/').to_owned();

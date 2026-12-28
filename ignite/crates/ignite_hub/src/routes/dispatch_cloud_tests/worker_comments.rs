@@ -49,6 +49,7 @@ fn a_comment_by_the_worker_after_a_wake_keeps_its_ticket_until_it_is_silent_agai
         )
         .unwrap();
         let grant = |session: &str, hash: &str| hub::cloud_tokens::Grant {
+            filing_until: None,
             hash: hash.to_owned(),
             scope: ignite_core::protocol::cloud::TokenScope::Work,
             ticket: id.clone(),

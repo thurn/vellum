@@ -12,7 +12,10 @@
 //!   and sends its saved work. It ends when the ticket closes, loses its assignee or passes to
 //!   another one (a trigger on `tickets` does this whatever route made the change), when upkeep finds the ticket neither
 //!   reserved nor assigned ([`revoke_unheld`]), and [`WORK_SECONDS`] after it was minted at the
-//!   latest;
+//!   latest. When the session's own landing closed the ticket ([`note_landing`]), the token can
+//!   still file tickets and comment on that ticket for [`AFTER_LANDING_SECONDS`]
+//!   ([`Standing::Landed`]), because sessions often write up a fault they saw just after they
+//!   land;
 //! - the report token only reports, and lasts [`REPORT_AFTER_WORK_SECONDS`] longer than the work
 //!   token, so the session's last digest and transcript still arrive after it lands.
 //!
@@ -41,6 +44,10 @@ pub const WORK_SECONDS: f64 = 24.0 * 3600.0;
 
 /// How much longer a report token lasts than the work token traded with it.
 pub const REPORT_AFTER_WORK_SECONDS: f64 = 2.0 * 3600.0;
+
+/// How long after its landing closed the ticket a session may still file tickets and comment on
+/// that ticket, even when its work token would have expired in that time.
+pub const AFTER_LANDING_SECONDS: f64 = 15.0 * 60.0;
 
 /// How long a row is kept after it expired, for anyone looking into a session afterwards.
 pub const KEEP_SECONDS: f64 = 7.0 * 86_400.0;
@@ -80,6 +87,34 @@ pub struct Grant {
     pub scope: TokenScope,
     pub ticket: TicketId,
     pub session: CloudSessionId,
+    /// Set on a work token whose session landed its ticket: when the time to file tickets and
+    /// comment on that ticket, which is all the token still allows, runs out.
+    pub filing_until: Option<Timestamp>,
+}
+
+/// What the hub knows of a token it minted ([`standing`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Standing {
+    /// The token allows everything its scope does.
+    Valid(Grant),
+    /// A work token whose session landed its ticket within the last [`AFTER_LANDING_SECONDS`].
+    /// It allows only filing tickets and comments on that ticket, until
+    /// [`Grant::filing_until`].
+    Landed(Grant),
+    /// The token allows nothing any more.
+    Ended { ticket: TicketId, why: Ended },
+}
+
+/// Why a token allows nothing any more.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Ended {
+    /// The session landed the ticket at this time, more than [`AFTER_LANDING_SECONDS`] ago.
+    Landed(Timestamp),
+    /// The ticket was released, closed without a landing of this session, or passed to another
+    /// session.
+    Revoked,
+    /// The token reached the end of its life.
+    Expired,
 }
 
 /// Creates the trigger that ends a ticket's cloud work at once whichever route changes the
@@ -244,13 +279,30 @@ pub fn exchange(conn: &mut Connection, code: &str, now: Timestamp) -> Result<Opt
     }))
 }
 
-/// A token's ticket, session, expiry, revocation and the hash of the code it was traded for.
-type TokenRow = (String, String, String, Option<String>, Option<String>);
+/// A token's ticket, session, expiry, revocation, the hash of the code it was traded for and when
+/// its session landed the ticket.
+type TokenRow = (
+    String,
+    String,
+    String,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+);
 
 /// What `token` allows at `now`, or `None` for a token the hub never minted, one that expired or
 /// was revoked, and a report token whose work token ended more than
 /// [`REPORT_AFTER_WORK_SECONDS`] before.
 pub fn verify(conn: &Connection, token: &str, now: Timestamp) -> Result<Option<Grant>> {
+    Ok(match standing(conn, token, now)? {
+        Some(Standing::Valid(grant)) => Some(grant),
+        Some(Standing::Landed(_) | Standing::Ended { .. }) | None => None,
+    })
+}
+
+/// What `token` allows at `now` and, when that is less than its scope does, why. `None` for a
+/// token the hub never minted.
+pub fn standing(conn: &Connection, token: &str, now: Timestamp) -> Result<Option<Standing>> {
     let scope = if token.starts_with(WORK_PREFIX) {
         TokenScope::Work
     } else if token.starts_with(REPORT_PREFIX) {
@@ -261,7 +313,7 @@ pub fn verify(conn: &Connection, token: &str, now: Timestamp) -> Result<Option<G
     let token_hash = hash(token);
     let found: Option<TokenRow> = conn
         .query_row(
-            "SELECT ticket, session, expires_at, revoked_at, code FROM cloud_tokens
+            "SELECT ticket, session, expires_at, revoked_at, code, landed_at FROM cloud_tokens
               WHERE hash = ?1 AND scope = ?2",
             params![token_hash, scope_name(scope)],
             |row| {
@@ -271,15 +323,37 @@ pub fn verify(conn: &Connection, token: &str, now: Timestamp) -> Result<Option<G
                     row.get(2)?,
                     row.get(3)?,
                     row.get(4)?,
+                    row.get(5)?,
                 ))
             },
         )
         .optional()?;
-    let Some((ticket, session, expires_at, revoked_at, code)) = found else {
+    let Some((ticket, session, expires_at, revoked_at, code, landed_at)) = found else {
         return Ok(None);
     };
-    if revoked_at.is_some() || parse_time(&expires_at)? <= now {
-        return Ok(None);
+    let ticket = parse_ticket(&ticket)?;
+    let mut grant = Grant {
+        hash: token_hash,
+        scope,
+        ticket: ticket.clone(),
+        session: parse_session(&session)?,
+        filing_until: None,
+    };
+    let ended = |why| Ok(Some(Standing::Ended { ticket, why }));
+    if let Some(landed_at) = landed_at {
+        let landed_at = parse_time(&landed_at)?;
+        let until = landed_at.plus_seconds(AFTER_LANDING_SECONDS);
+        if until <= now {
+            return ended(Ended::Landed(landed_at));
+        }
+        grant.filing_until = Some(until);
+        return Ok(Some(Standing::Landed(grant)));
+    }
+    if revoked_at.is_some() {
+        return ended(Ended::Revoked);
+    }
+    if parse_time(&expires_at)? <= now {
+        return ended(Ended::Expired);
     }
     if scope == TokenScope::Report {
         let work: Option<(String, Option<String>)> = conn
@@ -291,19 +365,43 @@ pub fn verify(conn: &Connection, token: &str, now: Timestamp) -> Result<Option<G
             )
             .optional()?;
         let Some((work_expires, work_revoked)) = work else {
-            return Ok(None);
+            return ended(Ended::Expired);
         };
-        let ended = parse_time(work_revoked.as_deref().unwrap_or(&work_expires))?;
-        if ended.plus_seconds(REPORT_AFTER_WORK_SECONDS) <= now {
-            return Ok(None);
+        let work_ended = parse_time(work_revoked.as_deref().unwrap_or(&work_expires))?;
+        if work_ended.plus_seconds(REPORT_AFTER_WORK_SECONDS) <= now {
+            return ended(Ended::Expired);
         }
     }
-    Ok(Some(Grant {
-        hash: token_hash,
-        scope,
-        ticket: parse_ticket(&ticket)?,
-        session: parse_session(&session)?,
-    }))
+    Ok(Some(Standing::Valid(grant)))
+}
+
+/// The hash of the live work token of `session` for `ticket`. The hub reads it before it closes
+/// the ticket for the session's landing, since the close revokes the token, and then passes it to
+/// [`note_landing`]. A token that a release or a takeover ended earlier is never the one found.
+pub fn live_work_token(
+    conn: &Connection,
+    ticket: &TicketId,
+    session: &str,
+) -> Result<Option<String>> {
+    Ok(conn
+        .query_row(
+            "SELECT hash FROM cloud_tokens
+              WHERE ticket = ?1 AND session = ?2 AND scope = 'work' AND revoked_at IS NULL
+              ORDER BY created_at DESC LIMIT 1",
+            params![ticket.as_str(), session],
+            |row| row.get(0),
+        )
+        .optional()?)
+}
+
+/// Records that the landing of the session holding the work token `token_hash` closed its ticket
+/// at `now`, which starts the token's [`AFTER_LANDING_SECONDS`].
+pub fn note_landing(conn: &Connection, token_hash: &str, now: Timestamp) -> Result<()> {
+    conn.execute(
+        "UPDATE cloud_tokens SET landed_at = ?2 WHERE hash = ?1 AND scope = 'work'",
+        params![token_hash, now.to_string()],
+    )?;
+    Ok(())
 }
 
 /// Counts `bytes` more digest text against the report token `grant_hash`. Returns false, and

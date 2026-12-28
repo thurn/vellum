@@ -285,3 +285,56 @@ fn progress_is_kept_on_the_work_token_only_and_the_latest_replaces_the_last() {
         .unwrap();
     assert_eq!(kept, (Some(at(80).to_string()), Some("land".to_owned())));
 }
+
+#[test]
+fn a_landed_token_files_for_fifteen_minutes_even_past_its_own_end() {
+    let mut conn = open_in_memory().unwrap();
+    let tokens = traded(&mut conn, "T1");
+    let id = tokens.ticket.clone();
+    let end = tokens.work_expires_at.seconds_since(at(0));
+    let landing = end - 60.0;
+    let work = live_work_token(&conn, &id, SESSION).unwrap().unwrap();
+    assert_eq!(live_work_token(&conn, &id, "another").unwrap(), None);
+    conn.execute(
+        "UPDATE tickets SET status = 'closed', updated_at = ?1 WHERE id = 'T1'",
+        [at(landing).to_string()],
+    )
+    .unwrap();
+    note_landing(&conn, &work, at(landing)).unwrap();
+    assert_eq!(live_work_token(&conn, &id, SESSION).unwrap(), None);
+
+    let until = landing + AFTER_LANDING_SECONDS;
+    let last = standing(&conn, &tokens.work_token, at(until - 1.0)).unwrap();
+    let Some(Standing::Landed(grant)) = last else {
+        panic!("{last:?}");
+    };
+    assert_eq!(grant.filing_until, Some(at(until)));
+    assert_eq!(
+        verify(&conn, &tokens.work_token, at(landing + 1.0)).unwrap(),
+        None,
+        "a landed token is not a valid one"
+    );
+    assert_eq!(
+        standing(&conn, &tokens.work_token, at(until)).unwrap(),
+        Some(Standing::Ended {
+            ticket: id,
+            why: Ended::Landed(at(landing)),
+        })
+    );
+}
+
+#[test]
+fn an_ended_token_says_why_and_an_unknown_one_says_nothing() {
+    let mut conn = open_in_memory().unwrap();
+    let tokens = traded(&mut conn, "T1");
+    let why = |conn: &Connection, now| match standing(conn, &tokens.work_token, now).unwrap() {
+        Some(Standing::Ended { why, .. }) => Some(why),
+        _ => None,
+    };
+    assert_eq!(why(&conn, at(61)), None);
+    assert_eq!(why(&conn, tokens.work_expires_at), Some(Ended::Expired));
+    conn.execute("DELETE FROM reservations", []).unwrap();
+    revoke_unheld(&conn, at(100)).unwrap();
+    assert_eq!(why(&conn, at(101)), Some(Ended::Revoked));
+    assert_eq!(standing(&conn, "igcw_unknown", at(101)).unwrap(), None);
+}

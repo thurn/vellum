@@ -10,8 +10,8 @@
 //! who holds a ticket (see [`holding_refusal`]): a session works the one ticket it was launched
 //! for, and hands that ticket back through the routes that also save its work.
 //! A leaked work token is limited by the protections it already has: it expires 24
-//! hours after it was minted, it is revoked when its ticket lands, is released or closes, the
-//! hub redacts tokens from digests, transcripts and everything a session writes on a ticket, and
+//! hours after it was minted, it is revoked when its ticket lands, is released or closes (after a
+//! landing it can still file tickets and comment on that ticket for 15 minutes), the hub redacts tokens from digests, transcripts and everything a session writes on a ticket, and
 //! the cloud listener has body limits and a request rate per token.
 
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -222,6 +222,9 @@ pub(super) fn comment(
             Err(error) => return failure(500, &error.to_string()),
         },
     };
+    if grant.filing_until.is_some() && target != grant.ticket {
+        return super::refused_after_landing(grant);
+    }
     match cloud_tokens::session_comments(conn, &target, &grant.session) {
         Ok((count, bytes))
             if count < MAX_SESSION_COMMENTS
@@ -249,7 +252,8 @@ pub(super) fn comment(
 
 /// `POST /cloud/v1/tickets`: changes tickets with the body of the private `POST /batch`, applied
 /// and answered as that route does, except for the operations [`holding_refusal`] refuses.
-/// Anything shaped like a token is redacted from the body first, as from a comment.
+/// Anything shaped like a token is redacted from the body first, as from a comment. A session
+/// that landed its ticket may only create tickets here ([`only_files`]).
 pub(super) fn change_tickets(
     conn: &mut Connection,
     grant: &Grant,
@@ -263,6 +267,9 @@ pub(super) fn change_tickets(
     };
     if batch.ops.is_empty() {
         return failure(400, "the batch holds no operations");
+    }
+    if grant.filing_until.is_some() && !batch.ops.iter().all(only_files) {
+        return super::refused_after_landing(grant);
     }
     for op in &batch.ops {
         match holding_refusal(conn, grant, op) {
@@ -281,6 +288,13 @@ pub(super) fn change_tickets(
         Some(&grant.ticket),
     )
     .unwrap_or_else(|response| response)
+}
+
+/// Whether `op` files a new ticket that nobody works yet. A create that names an assignee or
+/// starts in progress would claim the ticket it makes.
+fn only_files(op: &Operation) -> bool {
+    matches!(op, Operation::Create { fields, .. }
+        if !matches!(fields.assignee, Some(Some(_))) && fields.status != Some(Status::InProgress))
 }
 
 /// Why a cloud session may not apply `op`, or `None` when it may. A container has one checkout,

@@ -73,6 +73,16 @@ fn a_refused_code_says_why_it_may_have_been_refused() {
 }
 
 #[test]
+fn a_refused_token_says_what_the_hub_said() {
+    let said = super::token_refusal(r#"{"error":"this session landed T1"}"#);
+    assert_eq!(
+        said,
+        "the hub refused the session's token: this session landed T1"
+    );
+    assert!(super::token_refusal("{}").contains("may have landed"));
+}
+
+#[test]
 fn a_broken_session_file_is_an_error_not_a_missing_session() {
     let dir = CloudDir {
         path: scratch("broken"),
