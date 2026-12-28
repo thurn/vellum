@@ -1839,8 +1839,13 @@
       "data/oracle-token-names.json"
     ],
     "tools/tests/test_xmage_replay.py": [
+      "data/oracle-divergences.json",
       "data/oracle-token-names.json",
-      "data/oracle-xmage-card-bugs.json"
+      "data/oracle-unconfirmed.json",
+      "data/oracle-xmage-card-bugs.json",
+      "tools/oracles/SnapshotMatcher.java",
+      "tools/oracles/VellumXmageRunner.java",
+      "tools/src/vellum_tools/VellumScenarioTest.java"
     ],
     "tools/tests/test_xmage_rooms.py": [
       "data/oracle-token-names.json"

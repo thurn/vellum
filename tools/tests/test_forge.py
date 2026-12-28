@@ -1192,6 +1192,34 @@ def test_legend_rule_pick_precedes_the_trigger_target() -> None:
     assert target_step["pick"] == target["pick"]
 
 
+@pytest.mark.parametrize("card", ["Island", None])
+def test_a_cast_keeps_exactly_its_recorded_delve_cards(card: str | None) -> None:
+    entry = dumped()[0]
+    spell = {
+        "action": "Cast",
+        "player": 0,
+        "card": "Tasigur's Cruelty",
+        "face": 0,
+        "costs": 0,
+    }
+    pick = {"pick": "Done"} if card is None else {"pick": "Card", "card": card}
+    entry["actions"] = [
+        spell,
+        {"action": "Answer", "kind": "ChooseUpTo", "player": 0, "pick": pick},
+        {"action": "Resolve"},
+    ]
+    entry["trace"] = [
+        {"kind": "Priority", "stack": [], "flips": []},
+        {"kind": "ChooseUpTo", "purpose": "delve", "flips": []},
+        {"kind": "Priority", "flips": []},
+    ]
+    scenarios, skipped = forge.export([entry], card_store.STORE)
+    assert skipped == []
+    cast_step, resolve_step = steps(scenarios[0])
+    assert cast_step["delve"] == ([] if card is None else [pick])
+    assert resolve_step == {"op": "resolve"}
+
+
 @pytest.mark.parametrize("exile_purpose", ["exile-cost", "exile-other-cost"])
 def test_granted_escape_keeps_delve_and_exile_picks_on_the_cast(
     exile_purpose: str,
@@ -2390,6 +2418,32 @@ def test_priced_payment_keeps_prerequisite_taps_in_trace_order(
             "spent": [1, 0, 0, 0, 0, 0],
         },
         {"card": "Filter", "color": "C", "restricted": False},
+    ]
+
+
+def test_a_cast_replays_a_mana_tap_that_pays_life() -> None:
+    name = "Mount Doom"
+    mana_ability = {
+        "kind": "Mana",
+        "cost": {
+            "parts": [{"action": "Tap", "of": "This"}, {"action": "Life", "amount": 1}]
+        },
+        "produces": {"colors": ["Black", "Red"], "amount": 1},
+    }
+    cards = Cards({name: {"faces": [{"name": name, "abilities": [mana_ability]}]}}, {})
+    spell: Json = {"action": "Cast", "player": 0, "card": "Spell", "costs": 0}
+    trace: list[Json] = [
+        {},
+        {
+            "taps": [name],
+            "mana": [
+                {"source": name, "color": "Red", "amount": 1, "restricted": False}
+            ],
+        },
+    ]
+
+    assert taps(spell, [spell, {"action": "Resolve"}], trace, 0, cards, {name}) == [
+        {"card": name, "color": "R", "restricted": False},
     ]
 
 

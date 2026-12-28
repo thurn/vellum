@@ -85,10 +85,7 @@ def leave_stack_unscripted(exporter: Exporter) -> None:
     if not last.stack or last.decider is None or last.kind != "Priority":
         return
     who = exporter.retargeted or exporter.player(last.decider)
-    exporter.emit(
-        f'runCode("leave the stack to XMage", {exporter.at(last)}, {who}, '
-        "(info, player, game) -> setStrictChooseMode(false));"
-    )
+    exporter.emit(f"leaveStackUnscripted({exporter.at(last)}, {who});")
 
 
 def leave_resolution(exporter: Exporter) -> None:

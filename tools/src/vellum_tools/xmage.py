@@ -387,7 +387,7 @@ class Exporter:
         if ORDER.index(start) >= ORDER.index("PrecombatMain"):
             self.emit("skipOpeningMainStart();")
         # XMage would repeat the triggers of the steps of the start turn that Vellum passed.
-        if ORDER.index(start) > ORDER.index("Upkeep"):
+        if ORDER.index(start) >= ORDER.index("Upkeep"):
             self.emit(f"skipStepTriggersBefore(PhaseStep.{STEPS[start]});")
         self.lines += xmage_commander.first_draw_lines(self.setup)
         # XMage's duel skips its first draw (CR 103.8a). A later Vellum upkeep still has a draw.
