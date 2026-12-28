@@ -5290,5 +5290,10 @@
     "label": "A landing's replay that would run no check of a family finds that out from the family's newest listing, so it neither lists the family nor builds the program that lists it. In a test of a replay over another card's edit, it makes no build instead of one. Build records also say `repeated-inputs` when another tree already built the same inputs.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "`just clippy` checks every target of the package that it can, although another does not compile, so one run lists independent failures together. A warning in a workspace dependency no longer starts a second, cold `cargo clippy` build.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

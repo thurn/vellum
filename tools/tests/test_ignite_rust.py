@@ -3,6 +3,7 @@ check, and that it imports none of the orchestration the switch deletes."""
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tomllib
@@ -11,7 +12,7 @@ from pathlib import Path, PurePosixPath
 
 import pytest
 
-from vellum_tools import card_files, card_store, ignite, paths
+from vellum_tools import card_files, card_store, ignite, paths, workspace
 from vellum_tools.ignite import card_scenarios, clippy_iteration, rust
 from vellum_tools.ignite import card_text as card_text_checks
 from vellum_tools.render_diff import Diff
@@ -488,7 +489,7 @@ def test_clippy_build_and_run_scope_to_requested_packages(
 ) -> None:
     import tomllib
 
-    from vellum_tools import paths
+    from vellum_tools import paths, workspace
 
     manifest = tomllib.loads((paths.REPO / "ignite/checks/rust.toml").read_text())
     product = manifest["product"]["clippy"]
@@ -595,6 +596,7 @@ def test_clippy_build_and_run_scope_to_requested_packages(
         "pass",
         "warning",
         "dependency warning",
+        "outside warning",
         "compile error",
         "error",
         "no proxy",
@@ -625,11 +627,16 @@ def test_iteration_clippy_scopes_to_one_package_and_preserves_strict_cargo_failu
     package = "vellum_cards" if prepared_result == "registry" else "vellum_kernel"
     scope = ["-p", package]
     output: list[str] = [message("compiler-artifact", KERNEL), BUILD_FINISHED]
-    if prepared_result in ("warning", "dependency warning"):
+    warned = {
+        "warning": KERNEL,
+        "dependency warning": RULES,
+        "outside warning": "registry+https://example.invalid#outside@1.0.0",
+    }
+    if prepared_result in warned:
         output.append(
             message(
                 "compiler-message",
-                KERNEL if prepared_result == "warning" else RULES,
+                warned[prepared_result],
                 message={
                     "level": "warning",
                     "message": "unused variable",
@@ -669,20 +676,68 @@ def test_iteration_clippy_scopes_to_one_package_and_preserves_strict_cargo_failu
         expected.append(
             [
                 *rust.clippy_command(scope, env=env),
+                "--keep-going",
                 "--message-format=json",
                 "--color=never",
             ]
         )
-    if prepared_result in ("dependency warning", "error", "no proxy", "registry"):
-        expected.append(
-            ["cargo", "clippy", *scope, "--all-targets", "--", "-D", "warnings"]
-        )
+    if prepared_result in ("outside warning", "error", "no proxy", "registry"):
+        strict = ["--all-targets", "--keep-going", "--", "-D", "warnings"]
+        expected.append(["cargo", "clippy", *scope, *strict])
     assert seen == expected
     stderr = capsys.readouterr().err
-    if prepared_result == "warning":
+    if prepared_result in ("warning", "dependency warning"):
         assert "error: unused variable" in stderr
     elif prepared_result == "compile error":
         assert "error[E0308]: mismatched types" in stderr
+
+
+def test_iteration_clippy_reports_every_independent_target_and_passes_on_retry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
+) -> None:
+    crate = tmp_path / "tiny"
+    shared = crate / "shared"
+    for directory in (crate / "src", crate / "tests", shared / "src"):
+        directory.mkdir(parents=True)
+    package = '[package]\nname = "{}"\nversion = "0.1.0"\nedition = "2024"\n'
+    (crate / "Cargo.toml").write_text(
+        '[workspace]\nmembers = ["shared"]\nresolver = "3"\n'
+        + package.format("tiny")
+        + '[dependencies]\nshared = { path = "shared" }\n'
+    )
+    (shared / "Cargo.toml").write_text(package.format("shared"))
+    (shared / "src/lib.rs").write_text("pub fn f() -> u8 { 1 }\n")
+    (crate / "src/lib.rs").write_text("pub fn g() -> u8 { shared::f() }\n")
+    first, second = crate / "tests/first.rs", crate / "tests/second.rs"
+    first.write_text('#[test]\nfn t() { let _: u8 = "first"; }\n')
+    second.write_text('#[test]\nfn t() { let _: u8 = "second"; }\n')
+    shutil.copyfile(paths.REPO / "rust-toolchain.toml", crate / "rust-toolchain.toml")
+    subprocess.run(
+        ["cargo", "generate-lockfile"], cwd=crate, check=True, capture_output=True
+    )
+    monkeypatch.setattr(paths, "REPO", crate)
+    monkeypatch.setattr(paths, "ENGINE", crate)
+    monkeypatch.setattr(workspace, "side_packages", lambda _: ("tiny", "shared"))
+    # One job at a time, so that without `--keep-going` Cargo stops at the first failure.
+    monkeypatch.setenv("CARGO_BUILD_JOBS", "1")
+
+    assert clippy_iteration.lint("tiny") != 0
+    errors = capfd.readouterr().err
+    assert "tests/first.rs" in errors and "tests/second.rs" in errors
+
+    first.write_text("#[test]\nfn t() { assert_eq!(tiny::g(), 1); }\n")
+    second.write_text("#[test]\nfn t() { assert_eq!(tiny::g(), 1); }\n")
+    (shared / "src/lib.rs").write_text("pub fn f() -> u8 { let unused = 2; 1 }\n")
+    assert clippy_iteration.lint("tiny") != 0
+    assert "unused variable" in capfd.readouterr().err
+    assert not (crate / "target/debug").exists(), "no second target was built"
+
+    (shared / "src/lib.rs").write_text("pub fn f() -> u8 { 1 }\n")
+    assert clippy_iteration.lint("tiny") == 0
+    # The retry still checks every target, so a lint in a test target fails it.
+    second.write_text("#[test]\nfn t() { let unused = tiny::g(); }\n")
+    assert clippy_iteration.lint("tiny") != 0
+    assert "tests/second.rs" in capfd.readouterr().err
 
 
 # Card scenarios.

@@ -22,17 +22,16 @@ def _as_error(text: str) -> str:
 
 
 def _parse_prepared_output(
-    output: str, package: str
-) -> tuple[bool, list[str], bool, bool, bool] | None:
+    output: str,
+) -> tuple[bool, list[str], set[str], bool] | None:
     """Read Cargo's JSON stream for a prepared single-package check.
 
-    Returns `(finished, diagnostics, has_package_diag, has_other_diag, has_error)`,
+    Returns `(finished, diagnostics, warned_or_failed_packages, has_error)`,
     or `None` if the stream contains a non-JSON line.
     """
     finished = False
     diagnostics: list[str] = []
-    has_package_diag = False
-    has_other_diag = False
+    reported: set[str] = set()
     has_error = False
     for line in output.splitlines():
         try:
@@ -54,27 +53,30 @@ def _parse_prepared_output(
                 rendered = _as_error(rendered)
             else:
                 has_error = True
-            if rendered:
+            # A library and its test target report the same diagnostic.
+            if rendered and rendered not in diagnostics:
                 diagnostics.append(rendered)
-            if rust.package_name(cast(dict[str, object], message)) == package:
-                has_package_diag = True
-            else:
-                has_other_diag = True
-    return finished, diagnostics, has_package_diag, has_other_diag, has_error
+            reported.add(rust.package_name(cast(dict[str, object], message)))
+    return finished, diagnostics, reported, has_error
 
 
 def lint(package: str) -> int:
-    """Run Clippy on all targets of one package, failing on denied warnings."""
+    """Run Clippy on all targets of one package, failing on denied warnings.
+
+    Both passes use `--keep-going`, so that a target that does not compile does not hide
+    the diagnostics of the targets that do not depend on it.
+    """
     env = paths.cargo_env()
     scope = ["-p", package]
     # The gate builds a different registry in vellum_cards under `lint_only`
     # and prepares the nightly packages with a separate check.
     excluded = ("vellum_cards", *rust.LEFT_OUT)
-    if package not in excluded and package in workspace.side_packages(paths.ENGINE):
+    members = workspace.side_packages(paths.ENGINE)
+    if package not in excluded and package in members:
         prepared = rust.clippy_command(scope, env=env)
         if prepared[1] == "check":
             run = subprocess.run(
-                [*prepared, "--message-format=json", "--color=never"],
+                [*prepared, "--keep-going", "--message-format=json", "--color=never"],
                 cwd=paths.ENGINE,
                 env=env,
                 capture_output=True,
@@ -82,34 +84,29 @@ def lint(package: str) -> int:
                 errors="replace",
                 check=False,
             )
-            parsed = _parse_prepared_output(run.stdout, package)
+            parsed = _parse_prepared_output(run.stdout)
             stderr_has_warning = any(
                 line.startswith("warning:") for line in run.stderr.splitlines()
             )
             if parsed is not None:
-                (
-                    finished,
-                    diagnostics,
-                    has_package_diag,
-                    has_other_diag,
-                    has_error,
-                ) = parsed
+                finished, diagnostics, reported, has_error = parsed
                 if (
                     run.returncode == 0
                     and finished
-                    and not diagnostics
-                    and not has_package_diag
-                    and not has_other_diag
+                    and not reported
                     and not stderr_has_warning
                 ):
                     sys.stderr.write(run.stderr)
                     return 0
                 # Print diagnostics from the prepared check directly instead of
                 # running a cold uncached `cargo clippy` pass on a second target
-                # directory. Fall back when only a dependency warned or Cargo
+                # directory. A warning in any workspace package is denied, so it
+                # is as conclusive in a dependency as in this package. Fall back
+                # when only a package outside the workspace warned or Cargo
                 # exited without a compiler diagnostic.
                 if diagnostics and (
-                    has_package_diag or (has_error and run.returncode != 0)
+                    reported.intersection(members)
+                    or (has_error and run.returncode != 0)
                 ):
                     sys.stderr.write(run.stderr)
                     for text in diagnostics:
@@ -120,7 +117,16 @@ def lint(package: str) -> int:
     # the package is excluded, or the prepared check could not confirm the
     # package diagnostic on its own.
     return subprocess.run(
-        ["cargo", "clippy", *scope, "--all-targets", "--", "-D", "warnings"],
+        [
+            "cargo",
+            "clippy",
+            *scope,
+            "--all-targets",
+            "--keep-going",
+            "--",
+            "-D",
+            "warnings",
+        ],
         cwd=paths.ENGINE,
         env=env,
         check=False,
