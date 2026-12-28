@@ -77,6 +77,7 @@ pub(crate) use holds::{cargo_runner, program_reader};
 pub(crate) mod reach;
 mod regression;
 mod rekeyed;
+mod replay_selection;
 mod results;
 pub(crate) mod run_reads;
 mod scope;

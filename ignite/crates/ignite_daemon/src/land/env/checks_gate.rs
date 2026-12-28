@@ -48,6 +48,33 @@ fn narrow(
     runner.narrow_replay_packages(ctx, open, sides, prepared, checks, whole);
 }
 
+/// Whether a replay with these `sides` may run a check of `family` that is not in `skip`. The
+/// answer is no only when the family's newest listing shows it, and then the family is neither
+/// listed nor built for (see `checks/replay_selection.rs`).
+fn replays_some(
+    runner: &Checks,
+    ctx: &Context,
+    open: &OpenTree,
+    sides: &Sides,
+    family: &str,
+    skip: &HashSet<CheckName>,
+    options: &RunOptions,
+) -> bool {
+    let Some(mut listed) = runner.replay_listing(ctx, open, family, sides) else {
+        return true;
+    };
+    let one = std::slice::from_mut(&mut listed);
+    narrow(runner, ctx, open, sides, one, &[], &[family]);
+    let some = listed
+        .keyed
+        .iter()
+        .any(|keyed| !skip.contains(&keyed.listed.check));
+    if !some {
+        runner.record_unselected_replay(ctx, open, family, options);
+    }
+    some
+}
+
 /// Publish only the known inputs of the checks selected for this replay. A long listing can end
 /// on a tip that already changed their inputs, before the watcher gets its next look at them.
 fn obsolete(ctx: &Context, scope: &ActiveReads<'_>, prepared: &[Prepared]) -> bool {
@@ -144,6 +171,13 @@ impl ChecksGate {
             .map(String::as_str)
             .filter(|family| runner.families().any(|(name, _)| name == *family))
             .collect();
+        let mut whole = whole;
+        if let Some(sides) = both {
+            whole.retain(|family| {
+                checks.iter().any(|check| check.family() == *family)
+                    || replays_some(&runner, ctx, &open, sides, family, skip, options)
+            });
+        }
         let mut families: Vec<&str> = checks.iter().map(CheckName::family).collect();
         families.extend(&whole);
         families.sort_unstable();

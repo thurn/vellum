@@ -190,3 +190,69 @@ fn a_named_trigger_outside_the_listing_still_counts_on_the_change_side_of_replay
     );
     assert!(replayed(TRIGGER, ELSEWHERE).is_empty());
 }
+
+/// Gates a change to `change`, lands an edit of `landed` beside it, and replays the change over
+/// that edit with the interpreter out of date. Returns the checks that ran, how many times the
+/// interpreter was built and how many times the family was listed.
+fn replayed_after_gate(change: &str, landed: &str) -> (Vec<String>, usize, usize) {
+    let w = landing(&[change], true);
+    gate(&w);
+    let tree = TreeId::new("tree-01").unwrap();
+    let gated = Commit::new("9a7ed00").unwrap();
+    let old = Oid::new("a".repeat(40)).unwrap();
+    let dir = landed.rsplit_once('/').unwrap().0;
+    for path in [landed, dir] {
+        w.git.set_object_at(&gated, path, old.clone());
+        w.git.set_object(path, Oid::new("b".repeat(40)).unwrap());
+    }
+    let stale = ignite_core::traits::BuildResult::Built {
+        usage: Usage::default(),
+        units: vec![],
+    };
+    w.builds.script_once(&tree, "interpreter", stale);
+    let builds = |w: &World| {
+        let records = w.hub.stored_records();
+        records.iter().filter(|r| r.verb == "build").count()
+    };
+    let (built, listed) = (builds(&w), w.launcher.commands("lister").len());
+    let sides = Sides {
+        change: vec![change.to_owned()],
+        landed: vec![landed.to_owned()],
+        gated: Some(gated),
+        ..Sides::default()
+    };
+    let gate = ChecksGate {
+        checks: w.checks.clone(),
+    };
+    let at = GateTree {
+        tree,
+        path: w.dir.clone(),
+    };
+    let mut replay = options(false);
+    replay.verb = "replay".to_owned();
+    let families = ["py".to_owned()];
+    let ran = gate
+        .run_checks_and_families(&w.ctx, &at, &[], &families, Some(&sides), &replay)
+        .iter()
+        .map(|verdict| verdict.check.to_string())
+        .collect();
+    (
+        ran,
+        builds(&w) - built,
+        w.launcher.commands("lister").len() - listed,
+    )
+}
+
+/// The replay built the interpreter to list the family, and then ran none of its checks.
+#[test]
+fn a_replay_that_selects_no_named_check_builds_and_lists_nothing() {
+    assert_eq!(replayed_after_gate(READER, ELSEWHERE), (vec![], 0, 0));
+}
+
+#[test]
+fn a_replay_over_an_input_of_a_named_check_builds_once_and_runs_it() {
+    assert_eq!(
+        replayed_after_gate(READER, OTHER_READER),
+        (vec!["py:tests/test_phase_all::reads".to_owned()], 1, 1)
+    );
+}

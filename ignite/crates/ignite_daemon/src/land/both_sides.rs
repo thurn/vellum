@@ -31,6 +31,9 @@ pub struct Sides {
     pub landed: Vec<String>,
     pub change_unchanged: UnchangedLocks,
     pub landed_unchanged: UnchangedLocks,
+    /// The commit the gate passed on, when the landing knows it. The replayed commit differs from
+    /// it only in `landed`.
+    pub gated: Option<Commit>,
 }
 
 impl Sides {
@@ -56,6 +59,7 @@ impl Sides {
         };
         self.change_unchanged = compare(&self.change, tip);
         self.landed_unchanged = gated.map_or_default(|head| compare(&self.landed, head));
+        self.gated = gated.cloned();
     }
 
     /// The sides measured against a replayed tree whose tracked files are `tracked`.

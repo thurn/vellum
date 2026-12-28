@@ -8,6 +8,7 @@ use ignite_core::manifest::Family;
 use ignite_core::protocol::hub::CompileUnit;
 use ignite_core::protocol::{Class, Usage};
 use ignite_core::traits::{BuildFor, BuildResult, Error};
+use ignite_store::local::builds;
 
 use super::holds::{Products, hold_build_products};
 use super::{Built, CheckRun, Checks, OpenTree, RunOptions};
@@ -133,6 +134,21 @@ impl Checks {
             .first()
             .and_then(|n| self.settings.manifest.products.get(n))
             .map_or_default(|p| crate::build::whole_exclude(p, graph))
+    }
+
+    /// Whether another tree on this machine already holds `product` as built from the inputs that
+    /// `tree` now holds it at. Such a build was made for a second request and not for changed
+    /// inputs, which every other reason stands for.
+    fn repeats_build(&self, tree: &OpenTree, product: &str, packages: &[String]) -> bool {
+        let Ok(packages) = serde_json::to_string(packages) else {
+            return false;
+        };
+        let rows = builds::all(&self.cache.conn()).unwrap_or_default();
+        let mut held = rows.iter().filter(|row| {
+            row.product == product && row.packages == packages && row.outcome == builds::HELD
+        });
+        let own = held.clone().find(|row| row.tree == tree.id.as_str());
+        own.is_some_and(|own| held.any(|row| row.tree != own.tree && row.hash == own.hash))
     }
 
     /// Explain the planner's original request, even if the build manager
@@ -268,7 +284,11 @@ impl Checks {
                         cpu_s: usage.cpu_s,
                         queued_s: usage.queued_s,
                     });
-                    let reason = self.build_reason(ctx, tree, product, packages, who);
+                    let reason = match self.build_reason(ctx, tree, product, packages, who) {
+                        kept @ ("audit" | "tip-candidate") => kept,
+                        _ if self.repeats_build(tree, product, packages) => "repeated-inputs",
+                        changed => changed,
+                    };
                     self.record_build(ctx, tree, product, &who.who, &usage, units, reason);
                 }
                 BuildResult::Failed { output, usage } => {

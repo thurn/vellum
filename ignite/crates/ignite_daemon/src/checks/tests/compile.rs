@@ -253,3 +253,169 @@ outputs = ["unit-out"]
         "{message}"
     );
 }
+
+/// A family like one that checks each card with a program that holds every card: the program
+/// lists the checks, and a digest says what a check reads of the other cards.
+const CARDS: &str = r#"
+[product.player]
+build = "build-player"
+inputs = ["engine/lib.rs", "cards/*.rs"]
+outputs = ["out"]
+
+[family.card]
+stage = "gate"
+cpu_minutes = 1.0
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+needs = ["player"]
+list = "lister"
+run = "runner {checks}"
+inputs = ["lock"]
+digest_inputs = ["cards/*.rs"]
+gate_inputs = { "card:a" = ["cards/a.rs"] }
+gate_inputs_run_on_replay = true
+"#;
+
+/// What a replay of an edit of `cards/a.rs` did after its gate passed.
+struct Replayed {
+    ran: Vec<String>,
+    built: usize,
+    /// The reasons of the builds it left out.
+    skipped: Vec<Option<String>>,
+}
+
+/// Replays the edit of `cards/a.rs` over commits that edited `landed`. `seen` says whether the
+/// family's newest listing was made from the files the gate judged.
+fn replay_card(landed: &str, seen: bool) -> Replayed {
+    use crate::land::both_sides::Sides;
+    use crate::land::env::{ChecksGate, GateTree, LandGate};
+    let mut world = world(CARDS, &["cards/a.rs"], FakeHistory::default());
+    let files = [
+        "lock",
+        "engine/lib.rs",
+        "cards/a.rs",
+        "cards/b.rs",
+        "cards/new.rs",
+    ];
+    let old = Oid::new("a".repeat(40)).unwrap();
+    for path in files.into_iter().chain(["cards", "engine"]) {
+        world.git.set_object(path, old.clone());
+    }
+    let mut trees = FakeTrees::new(&world.dir, &["cards/a.rs"]);
+    trees.tracked = files.map(str::to_owned).to_vec();
+    let local = ignite_store::local::open_in_memory().unwrap();
+    world.checks = daemon(&world, local, trees);
+    *world.launcher.listing.lock().unwrap() =
+        r#"{"check": "card:a", "inputs": ["cards/a.rs"], "digest": "1"}
+{"check": "card:b", "inputs": ["cards/b.rs"], "digest": "2"}"#
+            .to_owned();
+    let tree = TreeId::new("tree-01").unwrap();
+    let gate = world.checks.gate(&world.ctx, &tree, &options(false));
+    assert!(gate.run.passed(), "{gate:?}");
+
+    let gated = Commit::new("9a7ed00").unwrap();
+    let judged = if seen { "a" } else { "d" };
+    let judged = Oid::new(judged.repeat(40)).unwrap();
+    world.git.set_object_at(&gated, "cards", old.clone());
+    world.git.set_object_at(&gated, "cards/b.rs", old);
+    world.git.set_object_at(&gated, "cards/a.rs", judged);
+    for path in [landed, landed.split_once('/').unwrap().0] {
+        let new = Oid::new("b".repeat(40)).unwrap();
+        world.git.set_object(path, new);
+    }
+    let built = ignite_core::traits::BuildResult::Built {
+        usage: Usage::default(),
+        units: vec![],
+    };
+    world.builds.script(&tree, "player", built);
+    let requested = world.builds.requests().len();
+    let sides = Sides {
+        change: vec!["cards/a.rs".to_owned()],
+        landed: vec![landed.to_owned()],
+        gated: Some(gated),
+        ..Sides::default()
+    };
+    let mut replay = options(false);
+    replay.verb = "replay".to_owned();
+    let at = GateTree {
+        tree,
+        path: world.dir.clone(),
+    };
+    let ran = ChecksGate {
+        checks: world.checks.clone(),
+    }
+    .run_checks_and_families(
+        &world.ctx,
+        &at,
+        &[],
+        &["card".to_owned()],
+        Some(&sides),
+        &replay,
+    );
+    let records = world.hub.stored_records();
+    let skipped = records.iter().filter(|r| r.verb == "build-skipped");
+    Replayed {
+        ran: ran.iter().map(|v| v.check.to_string()).collect(),
+        built: world.builds.requests().len() - requested,
+        skipped: skipped.map(|r| r.build_reason.clone()).collect(),
+    }
+}
+
+#[test]
+fn a_replay_over_another_card_does_not_build_the_program_it_would_not_run() {
+    let replayed = replay_card("cards/b.rs", true);
+    assert!(replayed.ran.is_empty(), "{:?}", replayed.ran);
+    assert_eq!(replayed.built, 0);
+    assert_eq!(replayed.skipped, [Some("recheck".to_owned())]);
+}
+
+#[test]
+fn a_replay_over_the_programs_own_source_builds_it_and_runs_the_card() {
+    let replayed = replay_card("engine/lib.rs", true);
+    assert_eq!(replayed.ran, ["card:a"]);
+    assert!(replayed.built > 0);
+    assert!(replayed.skipped.is_empty());
+}
+
+/// A new file may add a check, and a listing made from other files may lack one.
+#[test]
+fn a_replay_that_cannot_trust_the_newest_listing_builds_and_lists() {
+    assert!(replay_card("cards/new.rs", true).built > 0);
+    assert!(replay_card("cards/b.rs", false).built > 0);
+}
+
+/// Two trees that build a product from the same inputs repeat work. The record of the second
+/// build says so, and the record of a build from changed inputs does not.
+#[test]
+fn a_build_that_another_tree_already_made_is_recorded_as_repeated() {
+    use ignite_store::local::{builds, rows};
+    for (other, reason) in [("same", "repeated-inputs"), ("changed", "recheck")] {
+        let world = jsonl_world();
+        let id = TreeId::new("tree-01").unwrap();
+        for (tree, hash) in [("tree-01", "same"), ("tree-02", other)] {
+            let row = rows::Build {
+                tree: tree.to_owned(),
+                product: "deps".to_owned(),
+                packages: "[]".to_owned(),
+                hash: hash.to_owned(),
+                outcome: builds::HELD.to_owned(),
+                output: None,
+                updated_at: Timestamp::EPOCH.to_string(),
+                built_commit: None,
+            };
+            builds::set(&world.checks.cache().conn(), &row).unwrap();
+        }
+        let (checks, tree) = world.checks.open(&world.ctx, &id).unwrap();
+        let mut replay = options(false);
+        replay.verb = "replay".to_owned();
+        let who = execute::build_for(&replay, Some("unit"));
+        let mut run = CheckRun::default();
+        checks
+            .build_products(&world.ctx, &tree, &["deps".into()], &[], &who, &mut run)
+            .unwrap();
+        let records = world.hub.stored_records();
+        let build = records.iter().find(|r| r.verb == "build").unwrap();
+        assert_eq!(build.build_reason.as_deref(), Some(reason));
+    }
+}
