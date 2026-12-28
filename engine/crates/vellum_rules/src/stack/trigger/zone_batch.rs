@@ -232,6 +232,7 @@ pub(crate) fn names_the_batch(ability: &Ability) -> bool {
                 TriggerEvent::PutIntoGraveyard { .. }
                     | TriggerEvent::PutIntoGraveyardFrom(_)
                     | TriggerEvent::Discards
+                    | TriggerEvent::DiscardedByOpponent
             )
     });
     let mut names = false;

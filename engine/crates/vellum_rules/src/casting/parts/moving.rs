@@ -692,7 +692,13 @@ pub(crate) fn pay_with_all<L: Layout>(
             if t.listens_anywhere()
                 .hears(crate::replacement::event::EventKind::DiscardBatch)
             {
-                crate::stack::trigger::discard_batch(game.state, t, player, objects)?;
+                crate::stack::trigger::discard_batch(
+                    game.state,
+                    t,
+                    player,
+                    game.sink.moved_by,
+                    objects,
+                )?;
             }
             Ok(())
         }

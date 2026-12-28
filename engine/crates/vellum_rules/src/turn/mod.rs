@@ -717,7 +717,7 @@ pub(crate) fn finish_discards<L: Layout>(
     s.settle_question();
     if count > 0 && t.listens_anywhere().hears(event::EventKind::DiscardBatch) {
         let cards = s.take_discarded_in_cleanup();
-        crate::stack::trigger::discard_batch(s, t, discarder, cards)?;
+        crate::stack::trigger::discard_batch(s, t, discarder, None, cards)?;
     }
     finish_cleanup(s, t, sink)
 }

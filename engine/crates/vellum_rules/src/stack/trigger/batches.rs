@@ -9,7 +9,9 @@
 //! Batched discard triggers ([`crate::card::TriggerEvent::Discards`] with `batched`):
 //! "Whenever you discard one or more cards". Raised once per discarding player per
 //! instruction, cost payment or cleanup step, after the cards have moved and the per-card
-//! discard events have settled.
+//! discard events have settled. "Whenever a spell or ability an opponent controls causes you to
+//! discard cards" ([`crate::card::TriggerEvent::DiscardedByOpponent`] with `batched`) is matched
+//! with them, for what caused the discard is noted on the same event.
 //!
 //! It also holds the opposite, an ability that triggers for each of several tokens created
 //! together ([`fire_each_token`]).
@@ -18,7 +20,7 @@
 
 use super::subject::MatchSubject;
 use super::zone_batch::names_the_batch;
-use super::{fire_through, fires, match_kind, visit_kind};
+use super::{fire_through, fires, match_built, match_kind, visit_kind};
 use crate::bitboard::Bitboard;
 use crate::card::{Trigger, Words};
 use crate::fixed::Full;
@@ -31,7 +33,9 @@ use vellum_kernel::stacks::TriggerBatch as _;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 /// Matches `player` discarding `cards` as one batch against the batched discard triggers of the
-/// game, each card where the discard put it. Callers test first that a card of the game listens
+/// game, each card where the discard put it. `by` controls the resolving spell or ability that
+/// causes the discard, and is `None` for a cost of casting or activating and for the cleanup
+/// step's discard. Callers test first that a card of the game listens
 /// for batched discards (`EventKind::DiscardBatch`), so a game without one pays that test alone.
 #[cold]
 #[inline(never)]
@@ -39,12 +43,13 @@ pub(crate) fn discard_batch<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     player: Seat,
+    by: Option<Seat>,
     cards: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
     if cards.is_empty() {
         return Ok(());
     }
-    match_kind(s, t, &MatchedEvent::DiscardBatch { player, cards })
+    match_built(s, t, &MatchedEvent::DiscardBatch { player, by, cards })
 }
 
 /// [`discard_batch`] of `card`, which `player` discarded by itself. One test in a game with no card
@@ -54,10 +59,11 @@ pub(crate) fn discard_batch_of_one<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     player: Seat,
+    by: Option<Seat>,
     card: L::Slot,
 ) -> Result<(), Full> {
     if t.listens_anywhere().hears(EventKind::DiscardBatch) {
-        discard_batch(s, t, player, Bitboard::single(card))?;
+        discard_batch(s, t, player, by, Bitboard::single(card))?;
     }
     Ok(())
 }

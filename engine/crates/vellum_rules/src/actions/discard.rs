@@ -126,7 +126,13 @@ pub fn discard_cards<L: Layout>(
             .listens_anywhere()
             .hears(event::EventKind::DiscardBatch)
     {
-        crate::stack::trigger::discard_batch(game.state, game.table, player, discarded)?;
+        crate::stack::trigger::discard_batch(
+            game.state,
+            game.table,
+            player,
+            Some(resolution.controller()),
+            discarded,
+        )?;
     }
     Ok(discarded)
 }
@@ -196,7 +202,13 @@ pub(crate) fn discard_chosen<L: Layout>(
     card: L::Slot,
 ) -> Result<(), Full> {
     discard_picked(game, resolution.controller(), card)?;
-    crate::stack::trigger::discard_batch_of_one(game.state, game.table, player, card)
+    crate::stack::trigger::discard_batch_of_one(
+        game.state,
+        game.table,
+        player,
+        Some(resolution.controller()),
+        card,
+    )
 }
 
 /// One discard of `left` still to make, among `cards`.
@@ -248,7 +260,13 @@ pub(crate) fn optional_one<L: Layout>(
         return Ok(Outcome::NOTHING);
     };
     discard_picked(game, resolution.controller(), slot)?;
-    crate::stack::trigger::discard_batch_of_one(game.state, game.table, player, slot)?;
+    crate::stack::trigger::discard_batch_of_one(
+        game.state,
+        game.table,
+        player,
+        Some(resolution.controller()),
+        slot,
+    )?;
     Ok(Outcome::acted_on(game.state, [slot].into_iter().collect()))
 }
 
@@ -287,7 +305,7 @@ fn move_cards<L: Layout>(
         })?;
         let (s, t) = (&mut *game.state, game.table);
         if !cards.is_empty() && t.listens_anywhere().hears(event::EventKind::DiscardBatch) {
-            crate::stack::trigger::discard_batch(s, t, you, cards)?;
+            crate::stack::trigger::discard_batch(s, t, you, Some(you), cards)?;
         }
         let mut outcome = Outcome::acted_on(run.state(), cards);
         // An empty hand can be discarded, so "you may discard your hand. If you do, draw three
@@ -554,7 +572,13 @@ fn at_random_move_cards<L: Layout>(
             for player in run.in_turn_order(players) {
                 let cards = per_player[player as usize];
                 let game = run.game();
-                crate::stack::trigger::discard_batch(game.state, game.table, player, cards)?;
+                crate::stack::trigger::discard_batch(
+                    game.state,
+                    game.table,
+                    player,
+                    Some(you),
+                    cards,
+                )?;
             }
         }
     }
@@ -588,7 +612,13 @@ pub(crate) fn discard_batch<L: Layout>(
             for player in run.in_turn_order(Players::EachPlayer) {
                 let cards = per_player[player as usize];
                 let game = run.game();
-                crate::stack::trigger::discard_batch(game.state, game.table, player, cards)?;
+                crate::stack::trigger::discard_batch(
+                    game.state,
+                    game.table,
+                    player,
+                    Some(you),
+                    cards,
+                )?;
             }
         }
     }

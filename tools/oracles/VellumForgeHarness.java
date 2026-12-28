@@ -2995,8 +2995,14 @@ public final class VellumForgeHarness {
                         if (option instanceof Card card && named(card, name)) {
                             return option;
                         }
-                        if (option instanceof SpellAbility spell && named(spell.getHostCard(), name)) {
-                            return option;
+                        if (option instanceof SpellAbility spell) {
+                            // "Whenever ... this turn": Forge gives the ability to an effect object
+                            // that the spell made, where Vellum names the spell's card.
+                            Card host = spell.getHostCard();
+                            Card maker = host.isImmutable() ? host.getEffectSource() : null;
+                            if (named(host, name) || maker != null && named(maker, name)) {
+                                return option;
+                            }
                         }
                     }
                     case "Player" -> {

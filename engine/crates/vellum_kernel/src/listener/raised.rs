@@ -22,7 +22,11 @@ pub(super) const fn for_a_listener(trigger: &Trigger) -> Option<EventKind> {
     } else if matches!(event, TriggerEvent::Blocks { .. }) {
         Some(EventKind::Block)
     } else if matches!(event, TriggerEvent::DiscardedByOpponent) {
-        Some(EventKind::DiscardedByOpponent)
+        Some(if trigger.batched {
+            EventKind::DiscardBatch
+        } else {
+            EventKind::DiscardedByOpponent
+        })
     } else if matches!(event, TriggerEvent::Acts(_)) {
         Some(EventKind::Acted)
     } else if matches!(

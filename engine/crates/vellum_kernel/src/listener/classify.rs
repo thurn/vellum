@@ -198,6 +198,9 @@ pub enum ClassifiedTrigger {
     BecomesMonstrous,
     BecomesPlotted,
     DiscardedByOpponent,
+    /// An opponent's spell or ability causes a player to discard cards
+    /// ([`TriggerEvent::DiscardedByOpponent`], batched).
+    DiscardedByOpponentBatch,
     FinalSagaChapter,
     PhasesIn,
     BecomesRenowned,
@@ -619,6 +622,7 @@ impl ClassifiedTrigger {
     pub const fn of(trigger: &vellum_card::Trigger) -> Result<Self, EventlessTrigger> {
         match Self::classify(trigger.event) {
             Ok(Self::Discard) if trigger.batched => Ok(Self::DiscardBatch),
+            Ok(Self::DiscardedByOpponent) if trigger.batched => Ok(Self::DiscardedByOpponentBatch),
             Ok(Self::Tapped) if trigger.batched => Ok(Self::TappedTogether),
             classified => classified,
         }
@@ -637,7 +641,7 @@ impl ClassifiedTrigger {
             Self::Tokens => EventKind::Tokens,
             Self::Cast(_) => EventKind::Cast,
             Self::Discard => EventKind::Discard,
-            Self::DiscardBatch => EventKind::DiscardBatch,
+            Self::DiscardBatch | Self::DiscardedByOpponentBatch => EventKind::DiscardBatch,
             // See CR 603.6c: "Leaves-the-battlefield abilities trigger when a permanent
             // moves from the battlefield to another zone". When the battlefield is the only
             // possible origin, the ability looks back as the permanent dies (see CR 603.10a).

@@ -269,6 +269,7 @@ impl Ctx {
             .or_else(|| self.return_several_to_hand(objects))
             .or_else(|| self.all_creatures_except(objects))
             .or_else(|| self.put_milled_into_hand(objects))
+            .or_else(|| self.returns_those_discarded(objects))
         {
             return vec![said];
         }

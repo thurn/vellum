@@ -419,6 +419,7 @@ impl Scope<'_> {
                     | Trigger {
                         event:
                             TriggerEvent::Discards
+                            | TriggerEvent::DiscardedByOpponent
                             | TriggerEvent::CountersPut(_)
                             | TriggerEvent::CountersPutOnAny(_)
                             | TriggerEvent::CountersPutAnywhere

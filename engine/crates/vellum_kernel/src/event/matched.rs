@@ -69,9 +69,11 @@ pub enum MatchedEvent<L: Layout> {
         object: ObjectRef<L>,
         discarder: Seat,
     },
-    /// `player` discarded `cards` together, each where the discard put it.
+    /// `player` discarded `cards` together, each where the discard put it. `by` controls the
+    /// resolving spell or ability that caused it, if one did ([`crate::event::Sink::moved_by`]).
     DiscardBatch {
         player: Seat,
+        by: Option<Seat>,
         cards: Bitboard<L::Slot>,
     },
     PutIntoGraveyard {

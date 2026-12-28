@@ -31,6 +31,12 @@ impl TriggerEvent {
         matches!(self, Self::Sacrifices | Self::SacrificedWhileCasting(_))
     }
 
+    /// Whether the event is a player discarding cards, whatever caused it. [`super::Trigger::batched`],
+    /// it is once for all the cards discarded together, which the effect may name.
+    pub const fn is_discard(self) -> bool {
+        matches!(self, Self::Discards | Self::DiscardedByOpponent)
+    }
+
     /// "Put into a graveyard from the battlefield" names the destination graveyard and
     /// looks back at the departing permanent, unlike "from anywhere" (see CR 603.6c).
     pub const fn to_graveyard_from_battlefield(self) -> bool {

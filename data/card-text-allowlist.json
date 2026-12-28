@@ -15103,7 +15103,7 @@
   },
   "Pure Intentions": {
     "reason": "wording",
-    "note": "One ability for each discarded card returns \"that card\" to its owner's hand, which is yours, since only your own cards are returned from your graveyard.",
+    "note": "The delayed return of this card says \"its owner's hand\", which is yours, since a card is discarded from its owner's hand into its owner's graveyard.",
     "missing": [],
     "extra": [
       "owner"

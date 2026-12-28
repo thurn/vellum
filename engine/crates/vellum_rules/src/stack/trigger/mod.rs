@@ -551,7 +551,7 @@ fn holds_carrying<L: Layout>(
         } else if t.can(Capability::NamesAttacked) && trigger.records_defending_player() {
             attacked::carry(s, a, pending)?;
         } else if trigger.batched {
-            if trigger.event == TriggerEvent::Discards {
+            if trigger.event.is_discard() {
                 batches::carry_discarded(s, t, trigger, pending, e, words)?;
             } else {
                 counters::carry_kind(s, a, pending, e)?;

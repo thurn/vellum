@@ -215,6 +215,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::Discard
         // The cards discarded together, and the player who discarded them.
         | ClassifiedTrigger::DiscardBatch
+        | ClassifiedTrigger::DiscardedByOpponentBatch
         | ClassifiedTrigger::CombatDamageBatch { .. }
         // The spell cast or copied, and its caster or copier.
         | ClassifiedTrigger::CastOrCopy
@@ -671,6 +672,8 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
         {
             Ok(None)
         }
+        // "Whenever a spell or ability an opponent controls causes you to discard cards this turn".
+        EventKind::DiscardBatch if !once && matches!(trigger.subject, Subject::A(_)) => Ok(None),
         // "Until your next turn, whenever a creature deals combat damage to [this]": offered each
         // source's damage on its own.
         EventKind::DealtDamage if !once && raised::damages_its_source(trigger) => Ok(None),

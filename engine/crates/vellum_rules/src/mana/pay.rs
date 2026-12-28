@@ -851,7 +851,7 @@ pub(crate) fn discard_hand<L: Layout>(
     let reason = event::Reason::Discard;
     event::move_batch_by(s, t, sink, player, hand, Zone::Graveyard, reason, entry)?;
     if t.listens_anywhere().hears(event::EventKind::DiscardBatch) {
-        crate::stack::trigger::discard_batch(s, t, player, hand)?;
+        crate::stack::trigger::discard_batch(s, t, player, sink.moved_by, hand)?;
     }
     Ok(())
 }
