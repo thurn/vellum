@@ -630,7 +630,8 @@ def battlefield_card(
             f".stream().filter(p -> p.getName().equals({quoted}))"
             f".forEach(p -> game.getExile().createZone(p.getId(), {quoted})));"
         )
-    lines.extend(xmage_start.entry_choices(cards, name, who))
+    costs = [faces.mana_cost.get(c, "") for c in cards.faces]
+    lines.extend(xmage_start.entry_choices(cards, name, who, costs))
     if riot:
         # XMage applies riot as it places a setup permanent. Choose the counter so the creature
         # does not gain haste. Clear the counter before restoring the fixture's counters.

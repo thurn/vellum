@@ -4,6 +4,7 @@ leaves open."""
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from typing import cast
 
 from .card_facts import Cards, Json
@@ -166,3 +167,50 @@ def asks_any_color(cards: Cards, source: str) -> bool:
         ": Add " in p and "mana of any color" in p.partition(": Add ")[2]
         for p in cards.paragraphs(source)
     )
+
+
+def described_tap_text(
+    abilities: Sequence[Json], paragraphs: Sequence[str]
+) -> str | None:
+    """The first sentence of a card's one mana ability that costs only a tap, where it says
+    what the mana depends on before it adds any, as Bloom Tender's "{T}: For each color among
+    permanents you control, add one mana of that color"."""
+    mana = [a for a in abilities if a["kind"] == "Mana"]
+    if len(mana) != 1 or mana[0].get("cost") != {
+        "parts": [{"action": "Tap", "of": "This"}]
+    }:
+        return None
+    found = [
+        match[1]
+        for p in paragraphs
+        if (
+            match := re.match(
+                r"(?:[\w' ]+ \u2014 )?(\{T\}: For each [^.]*, add [^.]*)", p
+            )
+        )
+    ]
+    return found[0] if len(found) == 1 else None
+
+
+def sacrificed_bundle_text(paragraphs: list[str], produced: list[Json]) -> str | None:
+    """The paragraph that made the several unrestricted mana `produced` by sacrificing their
+    source, as Geothermal Crevice's "{T}, Sacrifice this land: Add {B}{G}"."""
+    if len(produced) < 2 or any(m["restricted"] for m in produced):
+        return None
+    symbols = sorted(
+        SYMBOLS[cast(str, m["color"])]
+        for m in produced
+        for _ in range(cast(int, m.get("amount", 1)))
+    )
+    found = [
+        match[1]
+        for p in paragraphs
+        if (
+            match := re.fullmatch(
+                r"(\{T\}, Sacrifice this \w+: Add (?:\{[WUBRGC]\})+)\.", p
+            )
+        )
+        and sorted(re.findall(r"\{[WUBRGC]\}", match[1].partition(": Add ")[2]))
+        == symbols
+    ]
+    return found[0] if len(found) == 1 else None
