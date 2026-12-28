@@ -15,12 +15,12 @@ was not found and fixed in the same session. Newest first.
   left out, since filter evaluation is not given the source.
 - Declining to cast the creature card `Descendants' Path` revealed left it on
   top of the library, so its controller drew it. The instruction that puts it on
-  the bottom read `those()`, which after a cast offer means the spell cast, and a
-  declined offer casts nothing. It now names the top card of the library. Guard:
-  the card's scenario that declines. No type separates what an earlier
-  instruction revealed from what the last one produced. The other cards that read
-  `those()` after a cast offer mean the spell cast, or follow an exile that sets
-  `those()` again.
+  the bottom read `those()`, which after a cast offer means the spell cast, and
+  a declined offer casts nothing. It now names the top card of the library.
+  Guard: the card's scenario that declines. No type separates what an earlier
+  instruction revealed from what the last one produced. The other cards that
+  read `those()` after a cast offer mean the spell cast, or follow an exile that
+  sets `those()` again.
 
 - `Burn Together` costs {R}, but a copy on the stack was black, the color of the
   creature it is printed on. The inset spells of 41 Adventure, Omen and
@@ -69,14 +69,15 @@ was not found and fixed in the same session. Newest first.
   `Kaya's Ghostform` making the same mistake for "dies or is put into exile", so
   it returned nothing either. It now has a scenario for each of the two zones.
 
-- `Protean Raider` offered to enter as a copy of a creature in a turn in which its
-  controller had not attacked, although its raid ability says "if you attacked
-  this turn". The other replacements of entering read their ability's condition,
-  but the search for an ability that has the permanent enter as a copy
-  (`Offer::of` in `vellum_rules/src/replacement/entering/copying.rs`) did not. It
-  now asks the same `condition::holds`. Guard: two scenarios in the card's file,
-  one without an attack and one after an attack. No type tells an ability whose
-  condition was read from one whose condition was not.
+- `Protean Raider` offered to enter as a copy of a creature in a turn in which
+  its controller had not attacked, although its raid ability says "if you
+  attacked this turn". The other replacements of entering read their ability's
+  condition, but the search for an ability that has the permanent enter as a
+  copy (`Offer::of` in `vellum_rules/src/replacement/entering/copying.rs`) did
+  not. It now asks the same `condition::holds`. Guard: two scenarios in the
+  card's file, one without an attack and one after an attack. No type tells an
+  ability whose condition was read from one whose condition was not.
+
 - `Protean Raider` offered to enter as a copy of a creature in a turn in which
   its controller had not attacked, although its raid ability says "if you
   attacked this turn". The other replacements of entering read their ability's
