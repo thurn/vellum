@@ -51,7 +51,7 @@ pub mod scenarios {
                 ME.casts(INFECTION),
                 ME.targets(BEARS),
                 Resolve,
-                ME.targets_player(P1),
+                ME.targets_player(THEM),
                 Resolve,
                 THEM.controls(BEARS, 1),
                 THEM.controls(GIANT, 0),
