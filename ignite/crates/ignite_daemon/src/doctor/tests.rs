@@ -568,6 +568,20 @@ fn status_counts_ticket_trees_and_names_foreign_directories() {
 
 #[test]
 fn doctor_reports_foreign_directories_and_omits_active_fleet_runs() {
+    // The directory listing comes from Git and the filesystem. The other tree probes
+    // use their trait defaults because they depend on the host's storage setup.
+    struct GitDirectoryListing(GitTrees);
+
+    impl TreeSource for GitDirectoryListing {
+        fn trees(&self) -> Result<Vec<TreeInfo>> {
+            self.0.trees()
+        }
+
+        fn directories(&self) -> Vec<String> {
+            self.0.directories()
+        }
+    }
+
     let fixture = crate::trees::tests::Fixture::with_landing(2, 2, 1);
     let dir = fixture.trees.root();
     let job = dir.join(".fleet-runs/d1-1");
@@ -576,11 +590,11 @@ fn doctor_reports_foreign_directories_and_omits_active_fleet_runs() {
         ignite_git::worktree::add_detached(&fixture.repo, path, &fixture.tip()).unwrap();
     }
     std::fs::create_dir(dir.join("slot-01")).unwrap();
-    let source = GitTrees {
+    let source = GitDirectoryListing(GitTrees {
         repo: fixture.repo.clone(),
         dir: dir.clone(),
         own: Vec::new(),
-    };
+    });
     let mut config = config();
     config.repository.trees = fixture.trees.config().dir.clone();
     let mut host = healthy_host();
