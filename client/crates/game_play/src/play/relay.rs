@@ -17,6 +17,7 @@ use vellum_protocol::script::{self, Act, Script, StepTiming};
 
 use super::nanoseconds;
 use super::playing::{Waiting, timings_of};
+use super::record::SegmentRecord;
 use super::tray::about;
 use super::{Compiled, Show};
 use crate::beat::{Laid, lay};
@@ -275,28 +276,9 @@ fn shift(compiled: &mut Compiled, end: u64) {
     };
     let start = |number: usize| later_of(StepTime::new(number, Follows::Start));
     let segment_later = |segment: &kit_base::pose::Segment| segment.step.map_or(0, later_of);
-    for (slot, track) in tracks.iter_mut().enumerate() {
-        track.shift(segment_later, |original, from| {
-            if let Some(record) = segments.iter_mut().rev().find(|record| {
-                if record.slot != slot {
-                    return false;
-                }
-                let mut recorded = record.segment;
-                // Cutting a future segment marks only the live track's preceding segment.
-                if let (Some(time), Some(original_time)) = (&mut recorded.step, original.step) {
-                    time.cut = original_time.cut;
-                }
-                recorded == original
-            }) {
-                record.segment.start_at(from);
-            }
-        });
-    }
+    shift_tracks(tracks, segments, &segment_later);
     for (_, track) in ability_tracks {
         track.shift(segment_later, |_, _| {});
-    }
-    for record in segments.iter_mut() {
-        record.segment.start += segment_later(&record.segment);
     }
     // One record for each step, in order.
     for (number, record) in steps.iter_mut().enumerate() {
@@ -360,6 +342,34 @@ fn shift(compiled: &mut Compiled, end: u64) {
     zones.sort_unstable_by_key(game_table::table::ZoneChange::order);
     compiled.end = end;
     std::mem::swap(&mut compiled.laid, &mut compiled.scratch);
+}
+
+/// Keeps the interface checks' segment records in sync with retimed object tracks.
+fn shift_tracks(
+    tracks: &mut [Track],
+    records: &mut [SegmentRecord],
+    later: &impl Fn(&kit_base::pose::Segment) -> u64,
+) {
+    for (slot, track) in tracks.iter_mut().enumerate() {
+        track.shift(later, |original, from| {
+            if let Some(record) = records.iter_mut().rev().find(|record| {
+                if record.slot != slot {
+                    return false;
+                }
+                let mut recorded = record.segment;
+                // Cutting a future segment marks only the live track's preceding segment.
+                if let (Some(time), Some(original_time)) = (&mut recorded.step, original.step) {
+                    time.cut = original_time.cut;
+                }
+                recorded == original
+            }) {
+                record.segment.start_at(from);
+            }
+        });
+    }
+    for record in records {
+        record.segment.start += later(&record.segment);
+    }
 }
 
 /// Takes the times of `playing`, the script under way, which may have been laid out again as it
