@@ -456,6 +456,10 @@ impl BuildManager {
         loop {
             let taken = self.try_plan(plan, guard);
             if let Some(locks) = taken.map_err(|error| failed(&error))? {
+                // A build that went first may have ended since `prepare_space` looked.
+                if self.made_while_aside(plan, guard) {
+                    return Err(BuildResult::Current);
+                }
                 return Ok(Some(locks));
             }
             *prepared = None;

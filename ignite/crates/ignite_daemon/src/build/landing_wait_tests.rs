@@ -262,3 +262,65 @@ fn a_finished_build_answers_its_waiter_while_another_product_builds() {
         assert_eq!(f.launcher.with(|s| s.max_active), 1, "{case}");
     }
 }
+
+/// `platform` stood aside for a reader. When the reader left, it waited for disk space while
+/// `test-targets`, which makes the same binaries, went first. It kept waiting for a slot and
+/// room of its own, and could then clean outputs, for a product that was already there.
+#[test]
+fn a_build_waiting_for_room_stops_once_another_build_made_its_product() {
+    let mut f = named_packages("made-before-admission", "cargo test --no-run -p b --lib");
+    let manager = Arc::try_unwrap(f.manager).ok().unwrap();
+    let room = Arc::new(Tight::default());
+    f.manager = Arc::new(manager.with_room(room.clone()));
+    f.manager.hold_other_build();
+    let gb = ignite_core::capacity::BYTES_PER_GB;
+    f.manager.seed_growth("platform", &[50 * gb, 50 * gb]);
+    f.manager.seed_growth("test-targets", &[gb, gb]);
+
+    let reader =
+        crate::build::hold_outputs(&f.dir, &names(&["target"]), &crate::build::Use::Read).unwrap();
+    let spawn = |product: &'static str| {
+        let manager = Arc::clone(&f.manager);
+        thread::spawn(move || manager.ensure(&tree(), product, &[]))
+    };
+    let platform = spawn("platform");
+    while f.manager.waiting_for_room() == 0 {
+        thread::yield_now();
+    }
+    drop(reader);
+    // Only the wait for room pauses on the disk probe.
+    while !room.paused.load(std::sync::atomic::Ordering::SeqCst) {
+        thread::yield_now();
+    }
+    // The product is still missing, so the build waits.
+    assert!(!platform.is_finished());
+    assert!(f.launcher.builds().is_empty());
+
+    let whole = spawn("test-targets");
+    f.launcher.wait_for(|s| s.active == 1);
+    f.launcher.release_one();
+    assert!(matches!(whole.join().unwrap(), BuildResult::Built { .. }));
+    // Nothing else can free space now. A build still asking for its 50 GB would be refused.
+    f.manager.end_other_build();
+    f.launcher.release_one(); // Lets a second build finish and fail the assertions.
+    assert_eq!(platform.join().unwrap(), BuildResult::Current);
+    assert_eq!(f.launcher.builds().len(), 1);
+    assert_eq!(f.manager.reserved_bytes(), 0);
+}
+
+/// Too little room for `platform`, and plenty for `test-targets`.
+#[derive(Default)]
+struct Tight {
+    paused: std::sync::atomic::AtomicBool,
+}
+
+impl crate::build::DiskRoom for Tight {
+    fn available(&self, _: &Path) -> Option<u64> {
+        Some(20 * ignite_core::capacity::BYTES_PER_GB)
+    }
+
+    fn pause(&self, _: std::time::Duration) {
+        self.paused.store(true, std::sync::atomic::Ordering::SeqCst);
+        thread::yield_now();
+    }
+}

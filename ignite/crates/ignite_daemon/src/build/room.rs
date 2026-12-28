@@ -170,6 +170,7 @@ impl BuildManager {
             .get()
             .and_then(crate::trees::TreeBuildControl::trees);
         let key = flight.key();
+        let made = || self.made_while_waiting(plan, flight);
         let result = match trees.as_ref() {
             Some(trees) if self.tracks_compiled_outputs(plan) => self
                 .prepare_compiled(
@@ -178,9 +179,9 @@ impl BuildManager {
                     &plan.product.outputs,
                     Some(flight.command_owner()),
                     Some(&key),
-                    stopped,
+                    (stopped, &made),
                 )
-                .map(Some),
+                .map(|prepared| prepared.map(Some)),
             _ if self.room.is_some() => self
                 .wait_for_room(
                     None,
@@ -192,13 +193,23 @@ impl BuildManager {
                             u64::from(DEFAULT_TREE_CEILING_GB) * BYTES_PER_GB / 2,
                         )
                     },
-                    stopped,
+                    (stopped, &made),
                 )
-                .map(|()| None),
-            _ => Ok(None),
+                .map(|admitted| admitted.then_some(None)),
+            _ => Ok(Some(None)),
         };
+        // `None` once another build made the product. `made` answers that only once, so the
+        // wait that asked passes the answer on.
         result
-            .map_err(|error| self.failure(&plan.request.product, &format!("{NOT_STARTED}{error}")))
+            .map_err(|error| self.failure(&plan.request.product, &format!("{NOT_STARTED}{error}")))?
+            .ok_or(BuildResult::Current)
+    }
+
+    /// Whether another build made the product of `plan` while its flight stood aside, so that
+    /// it needs no build slot, cleanup or room any more. A flight that holds its outputs
+    /// answers no: no other build can have written them.
+    fn made_while_waiting(&self, plan: &Plan, flight: &FlightGuard<'_>) -> bool {
+        flight.flight.stands_aside() && self.made_while_aside(plan, flight)
     }
 
     fn prepare_compiled(
@@ -208,10 +219,13 @@ impl BuildManager {
         outputs: &[String],
         owner: Option<CommandOwner>,
         own: Option<&FlightKey>,
-        stopped: &dyn Fn() -> bool,
-    ) -> Result<PreparedBuild> {
+        (stopped, made): (&dyn Fn() -> bool, &dyn Fn() -> bool),
+    ) -> Result<Option<PreparedBuild>> {
         let product = own.map_or("the express build", |(request, _)| request.product.as_str());
-        let slot = Self::wait_for_slot(trees, tree, outputs, product, stopped)?;
+        let Some(slot) = Self::wait_for_slot(trees, tree, outputs, product, (stopped, made))?
+        else {
+            return Ok(None);
+        };
         let (_, settings) = trees.build_volume();
         self.discard_unneeded(trees, tree, outputs, own);
         let path = trees
@@ -226,7 +240,7 @@ impl BuildManager {
             self.probe(),
             stopped,
         )?;
-        self.wait_for_room(
+        let admitted = self.wait_for_room(
             Some((trees, outputs)),
             tree,
             own,
@@ -234,13 +248,16 @@ impl BuildManager {
                 let (_, settings) = trees.build_volume();
                 (path.clone(), ceiling_bytes(&settings) / 2)
             },
-            stopped,
+            (stopped, made),
         )?;
+        if !admitted {
+            return Ok(None);
+        }
         let lock = shared_build_lock(&path, tree, stopped)?;
-        Ok(PreparedBuild {
+        Ok(Some(PreparedBuild {
             _slot: slot,
             _command_lock: trees.hold_command_lock(&path, lock, owner),
-        })
+        }))
     }
 
     fn wait_for_slot(
@@ -248,12 +265,16 @@ impl BuildManager {
         tree: &TreeId,
         outputs: &[String],
         product: &str,
-        stopped: &dyn Fn() -> bool,
-    ) -> Result<BuildSlot> {
+        (stopped, made): (&dyn Fn() -> bool, &dyn Fn() -> bool),
+    ) -> Result<Option<BuildSlot>> {
         let mut waiting = None;
         while !stopped() {
+            // Asked before the slot: taking one can clear another tree's builds.
+            if made() {
+                return Ok(None);
+            }
             if let Some(slot) = trees.take_build_slot(tree, outputs, true)? {
-                return Ok(slot);
+                return Ok(Some(slot));
             }
             waiting.get_or_insert_with(|| {
                 crate::steps::waiting(format!("a build slot for {tree} before building {product}"))
@@ -292,7 +313,8 @@ impl BuildManager {
                         .as_ref()
                         .is_some_and(|activity| activity.cancelled())
                 };
-                let _slot = self.prepare_compiled(&trees, &tree, &[], None, None, &cancelled)?;
+                let waits: (&dyn Fn() -> bool, &dyn Fn() -> bool) = (&cancelled, &|| false);
+                let _slot = self.prepare_compiled(&trees, &tree, &[], None, None, waits)?;
                 if cancelled() {
                     return Err(Error::Conflict(format!(
                         "the express build in {tree} was stopped"
@@ -333,14 +355,17 @@ impl BuildManager {
     ///
     /// `own` is the waiting build's flight, `None` for an express build, which runs in the verb's
     /// process and so reserves nothing.
+    ///
+    /// Returns false, reserving and cleaning nothing more, once `made` says that another build
+    /// made the product.
     fn wait_for_room(
         &self,
         cleanup: Option<(&Trees, &[String])>,
         tree: &TreeId,
         own: Option<&FlightKey>,
         volume: impl Fn() -> (std::path::PathBuf, u64),
-        stopped: &dyn Fn() -> bool,
-    ) -> Result<()> {
+        (stopped, made): (&dyn Fn() -> bool, &dyn Fn() -> bool),
+    ) -> Result<bool> {
         let probe = self.probe();
         let product = own.map_or("the express build", |(request, _)| request.product.as_str());
         let (present, most) = self.build_basis(own);
@@ -356,6 +381,9 @@ impl BuildManager {
                 )));
             }
             let epoch = super::lock(&self.state).room_epoch;
+            if made() {
+                break Ok(false);
+            }
             let (root, fallback) = volume();
             let free = probe.available(&root);
             crate::steps::waited::observe_free_bytes(free);
@@ -376,13 +404,13 @@ impl BuildManager {
             };
             let Some(free) = free else {
                 admit(&mut state);
-                break Ok(());
+                break Ok(true);
             };
             let reserved = state.reserved_by_others(own, free);
             let needed = estimate.bytes.saturating_add(reserved);
             if free >= needed {
                 admit(&mut state);
-                break Ok(());
+                break Ok(true);
             }
             if !state.others_running(own) {
                 match self.handle_short_alone(
@@ -395,7 +423,7 @@ impl BuildManager {
                     stopped,
                 ) {
                     ShortOutcome::Retry => continue,
-                    ShortOutcome::Admit => break Ok(()),
+                    ShortOutcome::Admit => break Ok(true),
                     ShortOutcome::Fail(err) => break Err(err),
                 }
             }
