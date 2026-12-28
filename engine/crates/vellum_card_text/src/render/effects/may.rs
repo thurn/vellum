@@ -50,7 +50,7 @@ impl Ctx {
     /// creatures and/or Treasures you control", "you may sacrifice three other nonland permanents",
     /// "you may exile two cards from your graveyard", or "you may pay {4}{U}{U}{B}{B} and exile
     /// eight cards from your graveyard".
-    pub(super) fn may_pay(&mut self, player: Players, cost: Cost) -> Vec<String> {
+    pub(in crate::render) fn may_pay(&mut self, player: Players, cost: Cost) -> Vec<String> {
         self.may = true;
         let (verb, what) = match cost.parts() {
             [part] if let Some(n) = part.evidence() => {
@@ -112,6 +112,12 @@ impl Ctx {
                     ("remove", "removes"),
                     format!("{counters} from {}", self.this),
                 )
+            }
+            // "Any player may discard three cards": a discard with no mana beside it.
+            [part @ CostPart::Chosen(CostAction::Discard, _)] if cost.mana.is_zero() => {
+                let discarded = self.cost_part(*part).unwrap_or_default();
+                let cards = discarded.trim_start_matches("discard ").to_owned();
+                (("discard", "discards"), cards)
             }
             // "You may pay {1} and discard a card" or "... and sacrifice an artifact".
             [part @ CostPart::Chosen(CostAction::Discard | CostAction::Sacrifice, _)]

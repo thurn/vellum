@@ -312,6 +312,14 @@ fn payment_words_say_the_cost_and_the_life() {
         "Pay {2}{U} and discard three cards?"
     );
     assert_eq!(english(&discarding.yes), "Pay");
+    // Cards discarded as the whole cost are not said to be exiled.
+    let discarded = Prompt::new(Purpose::MayPay).places(Place::Graveyard, Place::None);
+    let discarded = Holes {
+        cost: None,
+        ..holes
+    }
+    .said(&discarded, None);
+    assert_eq!(english(&discarded.title), "Discard three cards?");
     // Cards exiled as the whole cost.
     let exiled = said(
         Purpose::MayPay,

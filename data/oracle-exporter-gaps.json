@@ -12307,5 +12307,41 @@
     "card": "Petalmane Baku",
     "scenario": "generated 34: remove two ki counters for ability 1 on the battlefield",
     "gap": "Forge words the cost \"Remove any number of ki counters\", so the script finds no mana ability matching \"Remove X ki counters\"."
+  },
+  {
+    "oracle": "forge",
+    "card": "Brain Gorgers",
+    "scenario": "generated 10: draw and discard from hand",
+    "gap": "Forge asks each player in turn to pay this \"any player may\" unless cost, and the script does not give every payer Vellum's answer, so Forge's AI answers instead."
+  },
+  {
+    "oracle": "forge",
+    "card": "Brain Gorgers",
+    "scenario": "generated 13: cast from hand with filter partners",
+    "gap": "Forge asks each player in turn to pay this \"any player may\" unless cost, and the script does not give every payer Vellum's answer, so Forge's AI answers instead."
+  },
+  {
+    "oracle": "forge",
+    "card": "Shivan Wumpus",
+    "scenario": "Shivan Wumpus goes on top when an opponent sacrifices a land",
+    "gap": "Forge asks each player in turn to pay this \"any player may\" unless cost, and the script does not give every payer Vellum's answer, so Forge's AI answers instead."
+  },
+  {
+    "oracle": "forge",
+    "card": "Shivan Wumpus",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Forge asks each player in turn to pay this \"any player may\" unless cost, and the script does not give every payer Vellum's answer, so Forge's AI answers instead."
+  },
+  {
+    "oracle": "forge",
+    "card": "Dash Hopes",
+    "scenario": "generated 7: respond to Leonin Scimitar spell from hand",
+    "gap": "Forge asks each player in turn to pay this \"any player may\" unless cost, and the script does not give every payer Vellum's answer, so Forge's AI answers instead."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dash Hopes",
+    "scenario": "Dash Hopes: three players are each offered, and two pay",
+    "gap": "The script leaves the third player a target choice of Oust that XMage never asks that player for."
   }
 ]

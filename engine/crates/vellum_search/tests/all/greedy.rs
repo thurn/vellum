@@ -556,3 +556,35 @@ fn a_rollout_picks_lethal_damage_for_self_and_creature_if_it_survives() {
     assert_eq!(pick_for(20, &[names::HILL_GIANT]), 3);
     assert_eq!(pick_for(3, &[names::HILL_GIANT]), 0);
 }
+
+/// A player offered life to counter a spell is never paid down to death by a rollout: Dash
+/// Hopes's 5 life and Temporal Extortion's half, rounded up, are paid only while more than 5
+/// life would be left. The seat asked here is the caster's opponent.
+#[test]
+fn life_to_counter_a_spell_is_paid_only_while_more_than_five_would_be_left() {
+    use names::{DASH_HOPES, LIGHTNING_BOLT, SWAMP, TEMPORAL_EXTORTION};
+    use vellum_scenario::prelude::{ME, Resolve, THEM};
+
+    // Dash Hopes needs a spell to counter. Its cast trigger resolves first, and P0, who casts
+    // it and is asked first, declines.
+    const HOPES: Scenario = Scenario::new("pay 5")
+        .hand(P0, &[LIGHTNING_BOLT, DASH_HOPES])
+        .battlefield(P0, &[names::MOUNTAIN, SWAMP, SWAMP])
+        .actions(&[
+            ME.casts(LIGHTNING_BOLT),
+            ME.targets_player(THEM),
+            ME.casts(DASH_HOPES),
+            Resolve,
+            ME.no(),
+        ]);
+    const EXTORTION: Scenario = Scenario::new("pay half")
+        .hand(P0, &[TEMPORAL_EXTORTION])
+        .battlefield(P0, &[SWAMP; 4])
+        .actions(&[ME.casts(TEMPORAL_EXTORTION), Resolve, ME.no()]);
+    let pays =
+        |scenario: Scenario, life| answer_for(&scenario.life(P1, life), Purpose::UnlessPaysLife).1;
+    assert_eq!(pays(HOPES, 11), Some(Opt::Yes));
+    assert_eq!(pays(HOPES, 10), Some(Opt::No));
+    assert_eq!(pays(EXTORTION, 11), Some(Opt::No));
+    assert_eq!(pays(EXTORTION, 12), Some(Opt::Yes));
+}

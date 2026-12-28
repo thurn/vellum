@@ -55,6 +55,9 @@ impl Ctx {
                 "each opponent who doesn't control {object} loses {loses}"
             )];
         }
+        if let Some(clauses) = self.any_player_may(players, starting_with_you, effect) {
+            return clauses;
+        }
         if let Some(clause) = may_draw_up_to(players, starting_with_you, effect) {
             return vec![clause];
         }

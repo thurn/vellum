@@ -116,7 +116,7 @@ pub(super) const fn no_mana(cost: &Cost) -> bool {
 /// N of the payer's own counters or an amount of them, N counters of one kind from the source, collecting evidence N, foraging,
 /// putting N cards opponents own from exile into their graveyards, tapping or sacrificing N
 /// permanents or returning one to its owner's hand, each with no mana, sacrificing one permanent with mana, exiling N cards from the payer's
-/// graveyard, alone or with mana, discarding N cards with mana, or a choice between discarding a card and paying mana
+/// graveyard, alone or with mana, discarding N cards, alone or with mana, or a choice between discarding a card and paying mana
 /// ([`Cost::discard_or_mana`]) or between a sacrifice and paying mana
 /// ([`Cost::sacrifice_or_mana`]).
 pub(super) const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
@@ -161,6 +161,8 @@ pub(super) const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
                 },
             ),
         ] if no_mana => Ok(()),
+        // Exiling cards from a graveyard or discarding cards, with mana or without, as "any
+        // player may discard three cards" does, and "you may pay {1} and sacrifice an artifact".
         [
             CostPart::Chosen(
                 CostAction::Exile,
@@ -170,11 +172,8 @@ pub(super) const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
                     measure: Measure::Count(1..),
                     ..
                 },
-            ),
-        ] if cost.mana.x == 0 => Ok(()),
-        // "You may pay {1} and sacrifice an artifact" or "... and discard a card".
-        [
-            CostPart::Chosen(
+            )
+            | CostPart::Chosen(
                 CostAction::Sacrifice,
                 Chosen {
                     zone: Zone::Battlefield,
@@ -182,7 +181,6 @@ pub(super) const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
                     ..
                 },
             )
-            // A discard alone is `may(player, discard(..))`.
             | CostPart::Chosen(
                 CostAction::Discard,
                 Chosen {
@@ -192,29 +190,9 @@ pub(super) const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
                     ..
                 },
             ),
-        ] if cost.mana.x == 0 && !no_mana => Ok(()),
+        ] if cost.mana.x == 0 => Ok(()),
         _ => Err(Malformed::MayPayCost),
     }
-}
-
-/// Whether an [`crate::Ability::echo_cost`] offers a cost that echo's upkeep trigger can ask
-/// for as it resolves: anything [`may_pay_cost`] accepts, plus discarding from hand without mana.
-pub(super) const fn echo_cost(cost: &Cost) -> Checked {
-    if matches!(
-        cost.parts(),
-        [CostPart::Chosen(
-            CostAction::Discard,
-            Chosen {
-                zone: Zone::Hand,
-                other: false,
-                measure: Measure::Count(1..),
-                ..
-            },
-        )] if cost.mana.x == 0
-    ) {
-        return Ok(());
-    }
-    may_pay_cost(cost)
 }
 
 /// Whether an [`crate::Effect::MayPayAnyTimes`] offers mana alone, without {X} or Phyrexian

@@ -193,6 +193,15 @@ impl Holes<'_> {
                 no: Msg::prompt_decline(),
                 ..Said::default()
             },
+            // Cards discarded as the whole cost.
+            Purpose::MayPay
+                if count > 0 && self.cost.is_none() && matches!(to, Place::Graveyard) =>
+            {
+                Said {
+                    title: Msg::prompt_may_pay_discard_alone(count),
+                    ..Said::default()
+                }
+            }
             // Cards exiled from the payer's graveyard as the whole cost.
             Purpose::MayPay if count > 0 && self.cost.is_none() => Said {
                 title: Msg::prompt_may_pay_exile_alone(count),
