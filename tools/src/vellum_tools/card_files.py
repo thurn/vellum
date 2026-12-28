@@ -69,10 +69,25 @@ def name_of(path: Path, store: card_store.Store) -> str | None:
     return found[0] if found else None
 
 
-def implemented(root: Path = CARDS, store: Path = card_store.STORE) -> dict[str, Path]:
-    """Each implemented card's file, by the card's name."""
+def implemented(
+    root: Path = CARDS,
+    store: Path = card_store.STORE,
+    *,
+    crates: set[str] | None = None,
+) -> dict[str, Path]:
+    """Each implemented card's file by name, optionally from a selection of set crates."""
+    selected = (
+        files(root)
+        if crates is None
+        else sorted(
+            path
+            for crate in root.glob("*")
+            if crate.name in crates
+            for path in crate.glob("*/*.rs")
+        )
+    )
     with card_store.Store(store) as opened:
-        named = ((name_of(path, opened), path) for path in files(root))
+        named = ((name_of(path, opened), path) for path in selected)
         return {name: path for name, path in named if name is not None}
 
 
