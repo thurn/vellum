@@ -401,20 +401,18 @@ impl<L: Layout> ActivationPayment<L> {
     ) -> Result<Plans<L>, Full> {
         let printed = *cost;
         let (spends, matched) = self.matching_cost(s, t, printed)?;
-        let ways: Vec<_> = spends.ways(matched).collect();
+        // The first way is `matched`, and nearly always the only one, so the rollout allocates no
+        // list for it.
+        let several =
+            (spends.ways(matched).nth(1)).map(|_| spends.ways(matched).collect::<Vec<_>>());
+        let ways = (several.as_deref()).unwrap_or(std::slice::from_ref(&matched));
         if ways != [printed] {
             let (player, exclude, paying) = (self.player, self.exclude, self.paying(s, t));
             let mut paid = matched;
-            let plans = mana::plans_among(
-                s,
-                t,
-                player,
-                &mut paid,
-                &ways,
-                exclude,
-                paying,
-                &mut |way| self.plans_matching(s, t, sink, printed, way, greedy),
-            )?;
+            let plans =
+                mana::plans_among(s, t, player, &mut paid, ways, exclude, paying, &mut |way| {
+                    self.plans_matching(s, t, sink, printed, way, greedy)
+                })?;
             if !plans.is_empty() {
                 *cost = paid;
                 return Ok(plans);
