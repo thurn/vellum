@@ -13732,5 +13732,23 @@
     "card": "Stone-Tongue Basilisk",
     "scenario": "generated 58: go to combat with enough matching cards in the graveyard on the battlefield",
     "gap": "Vellum declares the only legal block without asking, and the Forge harness does not block for an attacker's \"All creatures able to block CARDNAME do so\", so no creature is dealt damage and nothing is destroyed at end of combat."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Riptide Chronologist",
+    "scenario": "generated 12: untap a tapped permanent on the battlefield",
+    "gap": "XMage's `RiptideChronologistEffect` passes the source's id where `getActivePermanents` takes a player's. The test harness limits each player's range of influence, so no permanent is found and nothing untaps. A two-player duel gives every player unlimited range."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Goblin Clearcutter",
+    "scenario": "generated 3: activate ability 0 on the battlefield with filter partners",
+    "gap": "XMage asks once how much mana of each color to add. The exporter doesn't answer that for an ability activated by hand that adds mana in any combination of a card's own colors, so XMage's test player refuses the amounts it is given."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Entrails Feaster",
+    "scenario": "generated 24: wait for a step twice on the battlefield",
+    "gap": "XMage asks whether to exile a card and then which one. The exporter queues only the card's name, so XMage's test player exiles nothing and taps the Feaster."
   }
 ]

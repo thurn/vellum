@@ -15235,5 +15235,58 @@
       "player"
     ],
     "extra": []
+  },
+  "Embalmed Brawler": {
+    "reason": "wording",
+    "note": "Losing 1 life for each +1/+1 counter on it is losing life equal to the number of those counters.",
+    "missing": [
+      "1"
+    ],
+    "extra": [],
+    "order": "lose 1 -> lose"
+  },
+  "Entrails Feaster": {
+    "reason": "wording",
+    "note": "Choosing up to one creature card in a graveyard and exiling it is the optional exile, and the tap happens exactly when none was exiled, which the renderer says as \"otherwise\".",
+    "missing": [
+      "may",
+      "not",
+      "you"
+    ],
+    "extra": [
+      "1",
+      "otherwise",
+      "player",
+      "up"
+    ]
+  },
+  "Riptide Chronologist": {
+    "reason": "wording",
+    "note": "The creature type is chosen as the ability resolves and then the creatures of that type are untapped; the renderer says the choice first.",
+    "missing": [
+      "choice",
+      "your"
+    ],
+    "extra": []
+  },
+  "Riptide Mangler": {
+    "reason": "wording",
+    "note": "\"Has base power equal to\" and \"base power becomes equal to\" are the same lasting base-power setting.",
+    "missing": [
+      "become"
+    ],
+    "extra": []
+  },
+  "Shepherd of Rot": {
+    "reason": "wording",
+    "note": "Each player losing 1 life for each Zombie is each losing life equal to the number of Zombies.",
+    "missing": [
+      "1",
+      "zombie"
+    ],
+    "extra": [
+      "zomby"
+    ],
+    "order": "lose 1 -> lose"
   }
 }
