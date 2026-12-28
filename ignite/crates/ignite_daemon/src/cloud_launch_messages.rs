@@ -6,20 +6,33 @@ use ignite_core::ids::CloudSessionId;
 use ignite_core::protocol::tell::told_text;
 use ignite_core::time::Timestamp;
 
-use super::{CloudLauncher, CodexTurn, Followed};
+use super::{CloudLauncher, CodexTurn, Followed, WakeOutcome};
+
+#[derive(PartialEq)]
+enum Delivery {
+    Sent,
+    Limited,
+    Failed,
+}
 
 impl CloudLauncher {
-    /// Sends `text` to `session`. Returns whether it was sent.
-    pub(super) fn message(&self, session: &CloudSessionId, text: &str) -> bool {
+    fn message(&self, session: &CloudSessionId, text: &str) -> Delivery {
         if session.is_codex_thread() {
-            return self.message_codex(session, text);
+            return if self.message_codex(session, text) {
+                Delivery::Sent
+            } else {
+                Delivery::Failed
+            };
         }
         let command = cloud::send_command(&self.program(), session);
         match self.cli.send(&command, text) {
-            Ok(()) => true,
+            Ok(()) => Delivery::Sent,
+            Err(error) if ignite_core::cli::claude::is_plan_limit_text(&error.to_string()) => {
+                Delivery::Limited
+            }
             Err(error) => {
                 eprintln!("ignite: a message to {session} was not sent: {error}");
-                false
+                Delivery::Failed
             }
         }
     }
@@ -37,9 +50,18 @@ impl CloudLauncher {
             cloud::wake_text(ticket)
         };
         let running = matches!(turn, Some(CodexTurn::Running { .. }));
-        if self.message(&session.session, &text) || running {
-            self.change(session, |s| s.woken_at = Some(now));
-        }
+        // A quota refusal cannot wake the worker. Allow the same grace period for
+        // attached commands to report progress. Retry ordinary delivery failures.
+        let outcome = match self.message(&session.session, &text) {
+            Delivery::Sent => WakeOutcome::Delivered,
+            Delivery::Limited => WakeOutcome::Limited,
+            Delivery::Failed if running => WakeOutcome::Running,
+            Delivery::Failed => return,
+        };
+        self.change(session, |s| {
+            s.woken_at = Some(now);
+            s.wake_outcome = Some(outcome);
+        });
     }
 
     /// Sends the ticket's latest `ignite tell` to its session, once, when it was written after
@@ -69,7 +91,7 @@ impl CloudLauncher {
                 .and_then(serde_json::Value::as_u64)
                 == Some(tell);
             let text = told_text(&session.ticket, tell, &comment.text, urgent);
-            if !self.message(&session.session, &cloud::message_text(&text)) {
+            if self.message(&session.session, &cloud::message_text(&text)) != Delivery::Sent {
                 return;
             }
         }

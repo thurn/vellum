@@ -67,6 +67,8 @@ fn a_give_back_names_the_work_a_silent_session_saved() {
         "{note}"
     );
     assert!(note.contains(&saved), "{note}");
+    assert!(note.contains(&at(0.5).to_string()), "{note}");
+    assert!(note.contains("`ignite start` resumes"), "{note}");
 }
 
 /// A session that never sent a bundle leaves no saved work, whatever ref the launcher names.
@@ -490,11 +492,66 @@ fn a_timeout_cannot_take_back_a_worker_that_reported_after_the_status_read() {
     assert!(!timeout(&mut conn, &recovered, at(7243.0)));
     assert!(!hub::cloud_tokens::record_progress(&conn, &grant, "run", None, at(7244.0)).unwrap());
     let comments = hub::tickets::comments(&conn, id.as_str()).unwrap();
+    let note = &comments.last().unwrap().text;
+    assert!(
+        note.contains("no bundle") && note.contains("No earlier ref"),
+        "{note}"
+    );
+    assert!(note.contains(&at(3641.0).to_string()), "{note}");
     assert_eq!(
         comments
             .iter()
             .filter(|c| c.text.contains("silent after a wake"))
             .count(),
         1
+    );
+}
+
+#[test]
+fn a_silent_worker_on_a_held_account_keeps_an_earlier_handoff() {
+    let mut conn = hub_with_cloud();
+    let id = ticket(&mut conn, "engine work", &[], "engine/src/rules.rs");
+    claimed_by(&mut conn, &id, LAUNCHED, false);
+    conn.execute(
+        "UPDATE tickets SET provider = 'claude', tree = 'checkout',
+        metadata = json_set(metadata, '$.saved_branch', 'refs/previous') WHERE id = ?1",
+        [id.as_str()],
+    )
+    .unwrap();
+    hub::provider_usage::record(
+        &conn,
+        &ignite_core::fleet::ProviderSample {
+            provider: "claude".to_owned(),
+            at: at(0.5),
+            machine: "m-1".parse().unwrap(),
+            status: "ok".to_owned(),
+            label: Some("Weekly · all models".to_owned()),
+            percent_used: Some(100.0),
+            resets_at: Some(at(9000.0).to_string()),
+            note: None,
+        },
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO comments (ticket, n, author, at, text) VALUES
+        (?1, 1, ?2, ?3, 'Tests started'), (?1, 2, 'other', ?3, 'Another update')",
+        rusqlite::params![id.as_str(), LAUNCHED, at(20.0).to_string()],
+    )
+    .unwrap();
+    let observed = crate::routes::dispatch::machines::cloud::open_sessions(&conn, at(3600.0))
+        .unwrap()
+        .pop()
+        .unwrap();
+    let request = json!({"ticket": id, "session": LAUNCHED, "observed": observed,
+                         "reason": "silent after a wake", "saved": "refs/new"});
+    let (_, reply) = private_call(&mut conn, "/cloud/sessions/release", &request, at(3601.0));
+    assert_eq!(reply, json!({"released": true}));
+    let (saved, note) = saved_and_note(&conn, &id);
+    assert_eq!(saved, Some(json!("refs/previous")));
+    assert!(note.contains("ticket comment #1"), "{note}");
+    assert!(note.contains("Weekly") && note.contains("100%"), "{note}");
+    assert!(
+        note.contains("no bundle") && note.contains("earlier handoff in refs/previous"),
+        "{note}"
     );
 }

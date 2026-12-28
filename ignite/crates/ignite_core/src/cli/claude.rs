@@ -212,7 +212,7 @@ fn mentions_any(text: &str, markers: &[&str]) -> bool {
 
 /// Whether an error says the plan's usage limit is reached, for a stream that printed no
 /// usage window with a `rejected` status.
-fn is_plan_limit_text(error: &str) -> bool {
+pub fn is_plan_limit_text(error: &str) -> bool {
     mentions_any(
         error,
         &[
