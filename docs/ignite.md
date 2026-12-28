@@ -1589,9 +1589,10 @@ Rules for trees:
   earlier, and builds only when there is none. So a landing that compares a
   failure in one tree uses the programs that a comparison in another tree built,
   and still runs the check itself. An agent's own request always builds, because
-  the agent's next edit compiles from what that build leaves in the tree. A product with no copy yet is read from its directory as above. A
-  command that uses copies still shares the tree's lock, so a shell's Cargo
-  command waits for it.
+  the agent's next edit compiles from what that build leaves in the tree. A
+  product with no copy yet is read from its directory as above. A command that
+  uses copies still shares the tree's lock, so a shell's Cargo command waits for
+  it.
 - In a tip round, a listing whose own products are ready first waits for the
   builds that the round's other families have asked for of the directories it
   reads (`checks/builds_first.rs`). A landing's listings do not wait.
