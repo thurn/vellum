@@ -13363,5 +13363,27 @@
     "extra": [
       "owner"
     ]
+  },
+  "Dense Canopy": {
+    "reason": "wording",
+    "note": "A creature with flying that can block only creatures with flying is the same restriction as a creature without flying being unable to be blocked by creatures with flying.",
+    "missing": [
+      "block",
+      "can",
+      "only"
+    ],
+    "extra": [
+      "blocked",
+      "can't",
+      "without"
+    ]
+  },
+  "Pious Kitsune": {
+    "reason": "wording",
+    "note": "Gaining 1 life for each devotion counter is gaining life equal to the number of devotion counters.",
+    "missing": [
+      "1"
+    ],
+    "extra": []
   }
 }

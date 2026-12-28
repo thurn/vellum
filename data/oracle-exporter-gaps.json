@@ -12265,5 +12265,47 @@
     "card": "Wall of Shards",
     "scenario": "generated 13: reach P0's upkeep before drawing on the battlefield",
     "gap": "XMage requires a TARGET def for Wall of Shards's opponent choice during upkeep, which the exporter does not emit. Forge plays this scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Loam Dweller",
+    "scenario": "generated 6: cast two matching spells on the battlefield",
+    "gap": "XMage asks whether to use the optional trigger before it asks for the land, and the exporter queues no answer to the first question, so XMage keeps the Plains in hand. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mistblade Shinobi",
+    "scenario": "generated 21: activate ability 0 after blockers from hand",
+    "gap": "XMage plays on into combat damage after the scenario's last step in declare blockers and asks for the trigger's target, which the exporter does not queue. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Okiba-Gang Shinobi",
+    "scenario": "generated 25: activate ability 0 after blockers from hand",
+    "gap": "XMage plays on into combat damage after the scenario's last step in declare blockers and asks which cards to discard, which the exporter does not answer. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ogre Marauder",
+    "scenario": "generated 14: attack on the battlefield with blockers for a blocking restriction",
+    "gap": "The exporter queues a skipped choice for the declined sacrifice that XMage's yes-or-no question never reads. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ogre Marauder",
+    "scenario": "generated 69: attack a player with less life",
+    "gap": "The exporter queues a skipped choice for the declined sacrifice that XMage's yes-or-no question never reads. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kami of the Tended Garden",
+    "scenario": "generated 116: return the source to hand on the battlefield",
+    "gap": "In this scenario that starts on the opponent's turn, the exporter queues the Boomerang target for PlayerB, who never casts it. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "forge",
+    "card": "Petalmane Baku",
+    "scenario": "generated 34: remove two ki counters for ability 1 on the battlefield",
+    "gap": "Forge words the cost \"Remove any number of ki counters\", so the script finds no mana ability matching \"Remove X ki counters\"."
   }
 ]

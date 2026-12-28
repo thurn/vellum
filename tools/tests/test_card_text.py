@@ -861,6 +861,12 @@ def test_twice_the_kicks_and_another_nonland_permanent_are_phrasing(
     assert card_words.difference(compared(oracle, rendered)).same
 
 
+def test_a_creature_you_control_other_than_the_card_is_another_target() -> None:
+    oracle = "target creature you control other than ~ gains shroud ."
+    rendered = "another target creature you control gains shroud ."
+    assert card_words.difference(compared(oracle, rendered)).same
+
+
 def test_a_permanent_other_than_another_object_still_differs() -> None:
     oracle = "exile target nonland permanent other than that creature ."
     rendered = "exile another target nonland permanent ."
