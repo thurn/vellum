@@ -333,8 +333,8 @@ pub enum Malformed {
     /// [`crate::Effect::Modify`], or of players other than a target or "that player".
     WhileMonarch,
     /// [`crate::Duration::DuringTheirNextTurn`] on an instruction other than an
-    /// [`crate::Effect::ChangeRule`] that says players can't cast spells or that a creature the
-    /// effect names attacks if able.
+    /// [`crate::Effect::ChangeRule`] that says players can't cast spells, that they skip a step
+    /// or a kind of phase, or that a creature the effect names attacks if able.
     DuringTheirNextTurn,
     /// What an object was, asked after an instruction of the same effect moved it, where the
     /// interpreter keeps no such answer

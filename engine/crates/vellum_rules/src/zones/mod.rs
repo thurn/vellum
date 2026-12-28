@@ -270,8 +270,8 @@ pub(crate) fn put_onto<L: Layout>(
     // Attacking players: under the one player who puts them there, or else under the player
     // whose ability it is, who chooses what each attacks.
     let (entry, aimed) = match arrival.attacking {
-        Some(how) if let Some(players) = how.defenders() => {
-            let defending = run.scene().players(*players);
+        Some(how) if how.defenders().is_some() => {
+            let defending = arrival::defending(run, how);
             let attacker = controller.unwrap_or_else(|| run.resolution().controller());
             let arriving = arrival::plan(run.game(), arrival, counters, attacker, defending)?;
             (arriving.entry, Some((arriving, attacker)))

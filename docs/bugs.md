@@ -31,6 +31,16 @@ was not found and fixed in the same session. Newest first.
   `the_monarch_does_not_become_the_monarch_again` in `vellum_rules_tests`, which
   had asserted the opposite. No type can say which designation may be taken
   again.
+- A token that an effect had an opponent create "tapped and attacking" did not
+  attack when that opponent was the attacking player: with
+  `Najeela, the Blade-Blossom`, the token of an opponent's Warrior entered
+  tapped and out of combat. The rules read whom it could attack as the opponents
+  of the ability's controller. It may attack any defending player (CR 508.4),
+  which `zones::arrival::defending` now gives to every token and card that
+  enters attacking. Guard: the library scenarios
+  `an opponent's Warrior token attacks Najeela's controller` and its
+  three-player counterpart. The type has none, because every other card names
+  the attacking player as the controller.
 
 - `Burn Together` costs {R}, but a copy on the stack was black, the color of the
   creature it is printed on. The inset spells of 41 Adventure, Omen and

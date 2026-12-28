@@ -62,6 +62,24 @@ pub(crate) fn counters<L: Layout>(
     Ok(read)
 }
 
+/// The players one of whom a permanent arriving attacking as `how` says attacks. "Tapped and
+/// attacking" names nobody, so it is any defending player ([CR 508.4]): "its controller chooses
+/// which defending player, planeswalker a defending player controls, or battle a defending player
+/// protects it's attacking as it enters the battlefield". Those are not the opponents of whoever
+/// controls the ability: an opponent's creature may be what attacks, and its controller be told to
+/// create the token.
+///
+/// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
+pub(crate) fn defending<L: Layout>(run: &mut Run<'_, '_, L>, how: Attacking) -> PlayerSet {
+    match how {
+        Attacking::Players(Defenders::EachOpponent) => run.state().defending_players(),
+        Attacking::Players(_) | Attacking::ThatPlayer => {
+            (how.defenders()).map_or(PlayerSet::NOBODY, |players| run.scene().players(*players))
+        }
+        Attacking::WhatCostAttacked => PlayerSet::NOBODY,
+    }
+}
+
 /// How permanents arrive under `controller`'s control as `arrival` says, attacking one of
 /// `defending` when it says "attacking".
 ///

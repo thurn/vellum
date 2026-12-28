@@ -147,7 +147,8 @@ impl Scope<'_> {
     /// controller. [`Duration::EndOfTheirNextTurn`] is only for a permission to one player,
     /// [`Duration::UntilTheirNextTurn`] for a change of a rule, of one player,
     /// [`Duration::WhileMonarch`] for an [`Effect::Modify`], of one player,
-    /// [`Duration::DuringTheirNextTurn`] for "can't cast [spells]" and "attacks if able", and
+    /// [`Duration::DuringTheirNextTurn`] for "can't cast [spells]", "skips [phases]" and "attacks if
+    /// able", and
     /// [`Duration::ControllersNextCombat`] for "attacks if able". A replacement of each draw of a
     /// player ([`Effect::ReplaceNextDraw`]) lasts for a time that turns alone end.
     #[allow(
@@ -204,9 +205,9 @@ impl Scope<'_> {
             Some(Duration::ControllersNextCombat) if !matches!(effect, Effect::ChangeRule { rule, .. } if matches!(rule.what, Governed::MustAttack(Objects::Target(_) | Objects::Those))) => {
                 Err(Malformed::ControllersNextCombat)
             }
-            // Its waiting part is only read of a ban on casting that a resolved effect makes, and
-            // of a requirement on creatures the effect names.
-            Some(Duration::DuringTheirNextTurn) if !matches!(effect, Effect::ChangeRule { rule, .. } if matches!(rule.what, Governed::CastSpells(_)) && matches!(rule.when, When::Never) || matches!(rule.what, Governed::PlayersCreaturesAttackPermanentIfAble(_)) || rule.what.awaits_controllers_turn()) => {
+            // Its waiting part is only read of a ban on casting and a skipped step or phase that a
+            // resolved effect makes, and of a requirement on creatures the effect names.
+            Some(Duration::DuringTheirNextTurn) if !matches!(effect, Effect::ChangeRule { rule, .. } if (matches!(rule.what, Governed::CastSpells(_)) || rule.what.takes_part_of_turn()) && matches!(rule.when, When::Never) || matches!(rule.what, Governed::PlayersCreaturesAttackPermanentIfAble(_)) || rule.what.awaits_controllers_turn()) => {
                 Err(Malformed::DuringTheirNextTurn)
             }
             Some(Duration::EndOfTheirNextTurn) => match effect {
