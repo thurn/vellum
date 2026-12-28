@@ -145,10 +145,13 @@ def changed_paths(root: Path, fork: str) -> dict[str, str | None]:
     return dict(sorted(found.items()))
 
 
-def blobs(root: Path, ids: Iterable[str]) -> dict[str, str]:
-    """The text of each blob, all read by one Git process. A blob Git cannot read is a failure:
-    a file that was not there has no id to ask for."""
-    wanted = sorted(set(ids))
+def blobs(
+    root: Path, objects: Iterable[str], *, allow_missing: bool = False
+) -> dict[str, str]:
+    """Read blobs by object ID or revision and path, in one Git process.
+    Missing objects raise an error unless `allow_missing` is set.
+    """
+    wanted = sorted(set(objects))
     if not wanted:
         return {}
     out = git(root, "cat-file", "--batch", stdin="".join(f"{i}\n" for i in wanted))
@@ -158,6 +161,9 @@ def blobs(root: Path, ids: Iterable[str]) -> dict[str, str]:
     for blob in wanted:
         end = out.find(b"\n", at)
         head = out[at:end].split()
+        if end >= 0 and allow_missing and out[at:end] == f"{blob} missing".encode():
+            at = end + 1
+            continue
         if end < 0 or len(head) != 3 or head[1] != b"blob":
             raise GitFailed(f"git cat-file: cannot read {blob}")
         start, size = end + 1, int(head[2])

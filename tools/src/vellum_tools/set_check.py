@@ -60,6 +60,7 @@ from . import (
     card_text,
     count_relative,
     draft,
+    draft_scope,
     paths,
     progress,
     provisional,
@@ -68,7 +69,7 @@ from . import (
     set_drafts,
     set_groups,
 )
-from .card_ingest import driver, marker
+from .card_ingest import driver
 from .card_ingest.report import InfrastructureError, Report
 from .card_ingest.steps import build, generated, oracles, render, ui
 from .split_runs import split
@@ -80,6 +81,7 @@ SHOWN = 8
 # compressed with no header. Every recording is then new, and the interface rules run the same.
 NO_SIGNATURES: bytes = b"\0"
 STEPS = ("build", "render", "play", "oracles", "ui")
+KEPT_DEBTS: set[str] = {provisional.UNREAD, provisional.UI, provisional.SAMPLED}
 
 
 @dataclass(eq=False)
@@ -116,29 +118,35 @@ class Verdicts:
         self.debts.setdefault(name, set()).add(debt)
 
 
+def restore_file(hidden: Path) -> None:
+    path = hidden.with_name(hidden.name.removesuffix(build.HIDDEN))
+    if path.exists():
+        raise ValueError(f"both {path} and {hidden.name} exist: keep the right one")
+    hidden.rename(path)
+
+
 def restore(root: Path) -> None:
-    """Puts back every card file a run hid and did not put back, such as one that was killed."""
+    """Put back any card files left hidden by an earlier invocation."""
     for hidden in root.glob(f"*/*/*.rs{build.HIDDEN}"):
-        path = hidden.with_name(hidden.name.removesuffix(build.HIDDEN))
-        if path.exists():
-            raise ValueError(f"both {path} and {hidden.name} exist: keep the right one")
-        hidden.rename(path)
+        restore_file(hidden)
 
 
 @contextmanager
-def hiding(root: Path) -> Iterator[None]:
-    """Whatever ends the block, a stop signal too, no card file stays hidden."""
+def hiding(cards: Iterable[HandCard]) -> Iterator[None]:
+    """Restore any of this batch's hidden files on exit, including on a stop signal."""
 
     def stop(*_: object) -> None:
         sys.exit(143)
 
-    restore(root)
     before = signal.signal(signal.SIGTERM, stop)
     try:
         yield
     finally:
         signal.signal(signal.SIGTERM, before)
-        restore(root)
+        for one in cards:
+            hidden = one.hidden
+            if hidden.exists():
+                restore_file(hidden)
 
 
 def git(*args: str) -> subprocess.CompletedProcess[str]:
@@ -164,40 +172,56 @@ def changed(base: str) -> list[str]:
     return sorted(set(found))
 
 
-def at_base(path: Path, base: str) -> str | None:
-    """The file's text in the commit `base`, or None when it had no such file."""
-    done = git("show", f"{base}:{path.relative_to(paths.REPO).as_posix()}")
-    return None if done.returncode else done.stdout
-
-
-def may_owe(path: Path, base: str) -> bool:
-    """Whether the card in this file may be marked provisional: the file is new since `base`, or
-    was provisional there, or is provisional now."""
-    if provisional.read(path):
-        return True
-    before = at_base(path, base)
-    return before is None or bool(provisional.words(before))
+def at_base(paths_to_read: Iterable[Path], base: str) -> dict[Path, tuple[str, ...]]:
+    """The provisional words of each card present at the base revision."""
+    specs = {
+        f"{base}:{path.relative_to(paths.REPO).as_posix()}": path
+        for path in paths_to_read
+    }
+    try:
+        before = draft_scope.blobs(paths.REPO, specs, allow_missing=True)
+    except draft_scope.GitFailed as error:
+        raise ValueError(str(error)) from error
+    return {
+        specs[spec]: provisional.words(text.replace("\r\n", "\n").replace("\r", "\n"))
+        for spec, text in before.items()
+    }
 
 
 def named(names: Iterable[str], sources: card.Sources) -> list[HandCard]:
     """Each named card with its file."""
+    with card_store.Store(sources.store) as store:
+        return card_paths(card.find_many(dict.fromkeys(names), store), sources.cards)
+
+
+def edited(base: str, sources: card.Sources) -> list[HandCard]:
+    """Each changed card with its file, using the record already found by its path."""
+    with card_store.Store(sources.store) as store:
+        return card_paths(
+            (
+                record
+                for _, record in card_files.records_in(changed(base), paths.REPO, store)
+            ),
+            sources.cards,
+        )
+
+
+def card_paths(records: Iterable[Json | str], root: Path) -> list[HandCard]:
     groups = set_groups.SetGroups()
     found: dict[Path, HandCard] = {}
-    with card_store.Store(sources.store) as store:
-        for name in names:
-            record = card.find(name, store)
-            if isinstance(record, str):
-                raise ValueError(record)
-            path = groups.card_path(record, sources.cards)
-            if not path.is_file():
-                raise ValueError(f"{record['name']} has no card file")
-            found[path] = HandCard(
-                driver.engine_name(record),
-                path,
-                groups.group_of(record),
-                draft.Draft(""),
-                record,
-            )
+    for record in records:
+        if isinstance(record, str):
+            raise ValueError(record)
+        path = groups.card_path(record, root)
+        if not path.is_file():
+            raise ValueError(f"{record['name']} has no card file")
+        found[path] = HandCard(
+            driver.engine_name(record),
+            path,
+            groups.group_of(record),
+            draft.Draft(""),
+            record,
+        )
     return [found[path] for path in sorted(found)]
 
 
@@ -388,12 +412,24 @@ def verify(
     return found
 
 
-def settle(cards: Iterable[HandCard], found: Verdicts, base: str) -> dict[str, bool]:
-    """Fails a card that owes something it may not owe, and turns the interface faults of a card
-    that may owe `ui` into that debt. Whether each card may owe anything."""
-    allowed: dict[str, bool] = {}
-    for one in cards:
-        if marker.digits(one.path) is not None and not marker.untouched(one.path):
+def settle(
+    cards: list[HandCard], found: Verdicts, base: str, *, marking: bool
+) -> tuple[set[str], dict[HandCard, tuple[str, bool]]]:
+    """Decide which cards can owe debts and prepare the new text of the cards to mark."""
+    texts = {one: one.path.read_text(encoding="utf-8") for one in cards}
+    current = {one: provisional.split(text) for one, text in texts.items()}
+    before = at_base(
+        (
+            one.path
+            for one, part in current.items()
+            if not part.words or (marking and KEPT_DEBTS.isdisjoint(part.words))
+        ),
+        base,
+    )
+    allowed: set[str] = set()
+    stamps: dict[HandCard, tuple[str, bool]] = {}
+    for one, part in current.items():
+        if part.digits is not None and part.digits != provisional.hashed(part.rest):
             found.report.reject(
                 one,
                 "marker",
@@ -401,36 +437,29 @@ def settle(cards: Iterable[HandCard], found: Verdicts, base: str) -> dict[str, b
                 f"`just set read {shlex.quote(one.name)}`",
                 "marker:edited draft",
             )
-        allowed[one.name] = may_owe(one.path, base)
-        if not allowed[one.name] and found.unproven.get(one.name):
+        previous = before.get(one.path)
+        may_owe = previous is None or bool(part.words or previous)
+        if may_owe:
+            allowed.add(one.name)
+        elif found.unproven.get(one.name):
             detail = "\n".join(found.unproven[one.name])
             found.report.reject(one, "play", detail, "play:unproven")
         # The only debts that a step reports itself are the faults of the interface step.
         looks = found.report.debts.pop(one.name, [])
-        if looks and allowed[one.name]:
+        if looks and may_owe:
             found.looks[one.name] = [f"{f['bucket']}: {f['detail']}" for f in looks]
             found.owe(one.name, provisional.UI)
         else:
             found.report.failures[one.name] += looks
-    return allowed
-
-
-def mark(one: HandCard, debts: set[str], base: str) -> tuple[str, ...]:
-    """Writes the card's provisional line, and returns its words. Only `just set seen` settles
-    `ui`, so a card new in this change owes it until then. Only `just set read` settles
-    `unread`."""
-    text = one.path.read_text(encoding="utf-8")
-    kept = set(provisional.words(text)) & {
-        provisional.UNREAD,
-        provisional.UI,
-        provisional.SAMPLED,
-    }
-    if not kept and not provisional.words(at_base(one.path, base) or ""):
-        kept = {provisional.UI}
-    stamped = provisional.stamp(text, debts | kept)
-    if stamped != text:
-        one.path.write_text(stamped, encoding="utf-8")
-    return provisional.words(stamped)
+        if marking and may_owe and not found.report.failures[one.name]:
+            kept = KEPT_DEBTS.intersection(part.words)
+            if not kept and not previous:
+                # Only `just set seen` settles the UI debt of a new card.
+                kept = {provisional.UI}
+            text = texts[one]
+            stamped = provisional.stamp(text, found.debts.get(one.name, set()) | kept)
+            stamps[one] = stamped, stamped != text
+    return allowed, stamps
 
 
 def lines(
@@ -551,15 +580,16 @@ def run(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int
     report = Report([])
     destination = paths.cache_root() / "set-check" / f"{paths.REPO.name}.json"
     try:
-        with hiding(sources.cards):
-            names = args.names or card_files.cards_in(changed(base))
-            if not names:
-                print("set check: this change touches no card file")
-                return 0
-            cards = named(names, sources)
+        restore(sources.cards)
+        cards = named(args.names, sources) if args.names else edited(base, sources)
+        if not cards:
+            print("set check: this change touches no card file")
+            return 0
+        with hiding(cards):
             found = verify(
                 cards, report, sources.ledger, fast=args.fast, moments=args.moments
             )
+        allowed, stamps = settle(cards, found, base, marking=args.mark)
     except InfrastructureError as error:
         print(
             f"set check: could not run, no card is to blame: {error}", file=sys.stderr
@@ -568,17 +598,17 @@ def run(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int
     except ValueError as error:
         print(f"set check: {error}", file=sys.stderr)
         return 2
-    allowed = settle(cards, found, base)
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(json.dumps(packet(found), indent=1) + "\n", encoding="utf-8")
     print("\n".join(lines(cards, found)))
     failed = [c for c in cards if found.report.failures[c.name]]
     if args.mark:
-        for one in cards:
-            if one not in failed and allowed[one.name]:
-                words = mark(one, found.debts.get(one.name, set()), base)
-                print(f"marked {one.name}: {', '.join(words) or 'nothing owed'}")
-    elif any(allowed[c.name] and c.name in found.debts for c in cards):
+        for one, (stamped, changed_text) in stamps.items():
+            if changed_text:
+                one.path.write_text(stamped, encoding="utf-8")
+            words = provisional.words(stamped)
+            print(f"marked {one.name}: {', '.join(words) or 'nothing owed'}")
+    elif any(c.name in allowed and c.name in found.debts for c in cards):
         print("\n`--mark` writes what a card owes in its file, so that it may land.")
     seconds = cast(dict[str, float], report.notes.get("seconds", {}))
     spent = ", ".join(

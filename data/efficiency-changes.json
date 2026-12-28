@@ -4920,5 +4920,10 @@
     "label": "Switching from a CLI build to the engine or client used to recompile every set because Cargo saw different paths to the same manifest in each build script's watches. Both configurations now use `{workspace-root}/target`, matching the CLI. In paired warm `engine-scenario` builds after touching one file in `cards_2023_h1`, the build compiled 3 units instead of 46 (1 set instead of 44) and took 8.99 CPU-seconds instead of 168.56. All 24,685 rows of `vellum_scenario sources` matched byte for byte.",
     "metric": "ignite.gate-build-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A five-card `just set check` batch scans the card store once for slug lookups instead of five times. Changed-file discovery reuses the records it finds, and cleanup checks the selected paths after a single tree-wide recovery scan. For five previously unmarked files, debt checks and marking read the base revision in one Git process instead of ten. In an isolated five-card measurement with downstream checks stubbed, preparation CPU time fell from 301 to 100 ms for slugs, from 227 to 142 ms for changed-file discovery, and from 64 to 17 ms for exact names with unmarked files.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

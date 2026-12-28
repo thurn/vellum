@@ -9,6 +9,7 @@ import json
 import os
 import signal
 import subprocess
+from collections.abc import Callable, Iterator
 from dataclasses import replace
 from pathlib import Path
 
@@ -22,6 +23,8 @@ from vellum_tools import (
     card_text,
     count_relative,
     draft,
+    draft_scope,
+    nearest,
     paths,
     provisional,
     rulings,
@@ -115,7 +118,13 @@ def tree(
     monkeypatch.setattr(paths, "REPO", tmp_path)
     monkeypatch.setattr(paths, "cache_root", lambda: tmp_path / "cache")
     monkeypatch.setattr(count_relative, "started_from", lambda: "base")
-    monkeypatch.setattr(set_check, "at_base", lambda path, base: None)
+
+    def missing_blobs(root: Path, *args: str, stdin: str | None = None) -> bytes:
+        return "".join(
+            f"{spec} missing\n" for spec in (stdin or "").splitlines()
+        ).encode()
+
+    monkeypatch.setattr(draft_scope, "git", missing_blobs)
     bulk = tmp_path / "rulings.jsonl"
     ruling = {"oracle_id": OLD, "published_at": "2020-01-01", "comment": "It draws."}
     bulk.write_text(json.dumps(ruling) + "\n")
@@ -158,6 +167,96 @@ def test_one_run_says_what_is_wrong_with_each_card_and_marks_the_others(
     assert {WORDY, LOSING, KEPT} <= set(oracle)
     assert not set(BROKEN) & set(oracle)
     assert not list(sources.cards.glob("*/*/*.hidden"))
+
+
+@pytest.mark.parametrize("detect_changes", [False, True])
+def test_preparation_is_shared_without_sharing_card_verdicts(
+    sources: card.Sources,
+    tree: HandCommands,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    detect_changes: bool,
+) -> None:
+    chosen = (KEPT, LOSING, WEAK)
+    if detect_changes:
+        root = paths.REPO / "engine" / "cards"
+        root.parent.mkdir()
+        sources.cards.rename(root)
+        sources = replace(sources, cards=root)
+        tree.cards = root
+        changed = [tree.path(n).relative_to(paths.REPO).as_posix() for n in chosen]
+        monkeypatch.setattr(set_check, "changed", lambda base: changed)
+        names: list[str] = []
+    else:
+        names = [*(nearest.slug(n) for n in chosen), KEPT, nearest.slug(KEPT)]
+
+    original_names: Callable[[card_store.Store, card_store.Kind], list[str]] = (
+        card_store.Store.names
+    )
+    original_lookup: Callable[[card_store.Store, str], card_store.Json | None] = (
+        card_store.Store.card
+    )
+    original_glob: Callable[[Path, str], Iterator[Path]] = Path.glob
+    scans: list[Path] = []
+    recovery_scans: list[Path] = []
+    lookups: list[str] = []
+    batches: list[list[str]] = []
+
+    def names_in(store: card_store.Store, kind: card_store.Kind) -> list[str]:
+        scans.append(store.path)
+        return original_names(store, kind)
+
+    def lookup(store: card_store.Store, name: str) -> card_store.Json | None:
+        lookups.append(name)
+        return original_lookup(store, name)
+
+    def glob(path: Path, pattern: str) -> Iterator[Path]:
+        if path == sources.cards and pattern.endswith(build.HIDDEN):
+            recovery_scans.append(path)
+        return original_glob(path, pattern)
+
+    # Fake Git has a prior provisional card and two files new to the branch.
+    prior = written(WEAK, "// Provisional (proof): x\n").encode()
+    blob: bytes = f"object blob {len(prior)}\n".encode() + prior + b"\n"
+
+    def read_base(root: Path, *args: str, stdin: str | None = None) -> bytes:
+        assert args == ("cat-file", "--batch")
+        specs = (stdin or "").splitlines()
+        batches.append(specs)
+        return b"".join(
+            (blob if spec.endswith("/weak_bear.rs") else f"{spec} missing\n".encode())
+            for spec in specs
+        )
+
+    monkeypatch.setattr(card_store.Store, "names", names_in)
+    monkeypatch.setattr(card_store.Store, "card", lookup)
+    monkeypatch.setattr(draft_scope, "git", read_base)
+    monkeypatch.setattr(Path, "glob", glob)
+    assert check(sources, *names, mark=True) == 1
+    assert scans == [sources.store]
+    assert recovery_scans == [sources.cards]
+    if detect_changes:
+        assert sorted(lookups) == sorted(chosen)
+    assert batches == [
+        sorted(
+            f"base:{tree.path(n).relative_to(paths.REPO).as_posix()}" for n in chosen
+        )
+    ]
+    printed = capsys.readouterr().out
+    assert "2 of 3 cards pass" in printed
+    assert f"FAIL  {LOSING}" in printed and "life 18, not 20" in printed
+    assert provisional.read(tree.path(LOSING)) == ()
+    assert provisional.read(tree.path(KEPT)) == ("ui",)
+    assert provisional.read(tree.path(WEAK)) == ("proof",)
+
+    scans.clear()
+    tree.path(KEPT).write_text(written(KEPT) + STRAY)
+    assert check(sources, *names, mark=True) == 1
+    assert scans == [sources.store]
+    printed = capsys.readouterr().out
+    assert f"FAIL  {KEPT}" in printed and f"{KEPT} names Old Bear" in printed
+    assert f"pass  {WEAK}" in printed
+    assert provisional.read(tree.path(WEAK)) == ("proof",)
 
 
 def test_fast_stops_before_the_oracles(
@@ -229,12 +328,15 @@ def test_retry_keeps_completed_checks_and_a_new_run_checks_fresh_inputs(
 def test_a_card_that_was_settled_may_not_become_unproven(
     sources: card.Sources, tree: HandCommands, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(set_check, "at_base", lambda path, base: written(WEAK))
+    monkeypatch.setattr(
+        set_check, "at_base", lambda paths, base: dict.fromkeys(paths, ())
+    )
     assert check(sources, WEAK, mark=True) == 1
     assert provisional.read(tree.path(WEAK)) == ()
     # One that was provisional may still owe it, and nobody need look at it again.
-    line = "// Provisional (proof): x\n"
-    monkeypatch.setattr(set_check, "at_base", lambda path, base: written(WEAK, line))
+    monkeypatch.setattr(
+        set_check, "at_base", lambda paths, base: dict.fromkeys(paths, ("proof",))
+    )
     assert check(sources, WEAK, mark=True) == 0
     assert provisional.read(tree.path(WEAK)) == ("proof",)
 
@@ -264,12 +366,16 @@ def test_a_card_may_land_with_a_fault_in_its_look_but_not_an_unreachable_prompt(
     assert f"FAIL  {WEAK}" in printed
     assert provisional.read(tree.path(WEAK)) == ()
     # A card that had passed the whole check may not gain such a fault.
-    monkeypatch.setattr(set_check, "at_base", lambda path, base: written(KEPT))
+    monkeypatch.setattr(
+        set_check, "at_base", lambda paths, base: dict.fromkeys(paths, ())
+    )
     tree.path(KEPT).write_text(written(KEPT))
     assert check(sources, KEPT, mark=True) == 1
     # One whose moments were seen owes `ui` again.
     line = "// Provisional (proof): x\n"
-    monkeypatch.setattr(set_check, "at_base", lambda path, base: written(KEPT, line))
+    monkeypatch.setattr(
+        set_check, "at_base", lambda paths, base: dict.fromkeys(paths, ("proof",))
+    )
     tree.path(KEPT).write_text(written(KEPT, line))
     assert check(sources, KEPT, mark=True) == 0
     assert provisional.read(tree.path(KEPT)) == ("ui",)
@@ -361,8 +467,9 @@ def test_a_stopped_run_puts_every_file_back(
     sources: card.Sources, tree: HandCommands
 ) -> None:
     path = tree.path(KEPT)
-    with pytest.raises(SystemExit), set_check.hiding(sources.cards):
-        path.rename(path.with_name(path.name + ".hidden"))
+    cards = set_check.named([KEPT], sources)
+    with pytest.raises(SystemExit), set_check.hiding(cards):
+        cards[0].remove()
         os.kill(os.getpid(), signal.SIGTERM)
     assert path.is_file()
     # A run that was killed outright left one hidden: the next one puts it back first.

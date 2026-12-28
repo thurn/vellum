@@ -52,6 +52,7 @@ import difflib
 import json
 import re
 import sys
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
@@ -99,14 +100,36 @@ class Sources:
 def find(name: str, store: card_store.Store) -> Json | str:
     """The card named `name`, by its name, a face's, or either's slug or case; else what to
     say: the closest names the store has."""
-    record = store.card(name)
-    if record is not None:
-        return record
-    names = store.names("card")
-    wanted = nearest.slug(name)
-    for other in names:
-        if nearest.slug(other) == wanted:
-            return cast(Json, store.card(other))
+    return next(find_many((name,), store))
+
+
+def find_many(names: Iterable[str], store: card_store.Store) -> Iterator[Json | str]:
+    """Resolve names in order. When a slug is needed, scan the store's names at most once."""
+    available: list[str] | None = None
+    pending: Iterator[str] = iter(())
+    by_slug: dict[str, str] = {}
+    for name in names:
+        if (record := store.card(name)) is not None:
+            yield record
+            continue
+        if available is None:
+            available = store.names("card")
+            pending = iter(available)
+        wanted = nearest.slug(name)
+        if wanted not in by_slug:
+            for other in pending:
+                slug = nearest.slug(other)
+                by_slug.setdefault(slug, other)
+                if slug == wanted:
+                    break
+        match = by_slug.get(wanted)
+        if match is not None:
+            yield cast(Json, store.card(match))
+        else:
+            yield missing_name(name, available)
+
+
+def missing_name(name: str, names: list[str]) -> str:
     folded = {n.casefold(): n for n in names}
     close = difflib.get_close_matches(name.casefold(), list(folded), n=5, cutoff=0.6)
     hint = f"; closest: {', '.join(folded[c] for c in close)}" if close else ""

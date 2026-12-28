@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import functools
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from pathlib import Path
 
 from . import card_store, paths, set_groups
@@ -34,24 +34,39 @@ def files(root: Path = CARDS) -> list[Path]:
 @functools.cache
 def spelled(store: Path = card_store.STORE) -> dict[str, tuple[str, ...]]:
     """The names the store answers to, cards' and their faces', by `set_groups.card_module`."""
-    found: dict[str, list[str]] = {}
     with card_store.Store(store) as opened:
-        for name in opened.names("card"):
-            found.setdefault(set_groups.card_module(name), []).append(name)
+        return names_by_module(opened)
+
+
+def names_by_module(
+    store: card_store.Store, wanted: set[str] | None = None
+) -> dict[str, tuple[str, ...]]:
+    found: dict[str, list[str]] = {}
+    for name in store.names("card"):
+        module = set_groups.card_module(name)
+        if wanted is None or module in wanted:
+            found.setdefault(module, []).append(name)
     return {module: tuple(names) for module, names in found.items()}
 
 
-def name_of(path: Path, store: card_store.Store) -> str | None:
-    """The card whose file `path` is: the one spelled as its module that was first printed in
-    its directory's set; None if the store has none."""
-    for name in spelled(store.path).get(path.stem, ()):
+def record_of(
+    path: Path, store: card_store.Store, modules: dict[str, tuple[str, ...]]
+) -> tuple[str, card_store.Json] | None:
+    for name in modules.get(path.stem, ()):
         record = store.card(name)
         if (
             record
             and set_groups.set_module(str(record["first_set"])) == path.parent.name
         ):
-            return name
+            return name, record
     return None
+
+
+def name_of(path: Path, store: card_store.Store) -> str | None:
+    """The card whose file `path` is: the one spelled as its module that was first printed in
+    its directory's set; None if the store has none."""
+    found = record_of(path, store, spelled(store.path))
+    return found[0] if found else None
 
 
 def implemented(root: Path = CARDS, store: Path = card_store.STORE) -> dict[str, Path]:
@@ -61,17 +76,27 @@ def implemented(root: Path = CARDS, store: Path = card_store.STORE) -> dict[str,
         return {name: path for name, path in named if name is not None}
 
 
+def records_in(
+    changed: Iterable[str], root: Path, store: card_store.Store
+) -> Iterator[tuple[str, card_store.Json]]:
+    """The names and records for these changed paths, in order and once per name."""
+    files = [
+        root / rel for rel in changed if FILE.match(rel) and (root / rel).is_file()
+    ]
+    if files:
+        modules = names_by_module(store, {path.stem for path in files})
+        seen: set[str] = set()
+        for path in files:
+            if (found := record_of(path, store, modules)) and found[0] not in seen:
+                seen.add(found[0])
+                yield found
+
+
 def cards_in(changed: Iterable[str], root: Path = paths.REPO) -> list[str]:
     """The cards whose files are among `changed` (paths from `root`), in order and once each.
     A deleted file and a crate's own files name no card."""
-    found: list[str] = []
     with card_store.Store() as store:
-        for rel in changed:
-            if FILE.match(rel) and (root / rel).is_file():
-                name = name_of(root / rel, store)
-                if name is not None:
-                    found.append(name)
-    return list(dict.fromkeys(found))
+        return [name for name, _ in records_in(changed, root, store)]
 
 
 def deck_names(decks: Path = DECKS) -> list[str]:
