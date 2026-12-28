@@ -37,28 +37,33 @@ pub struct Said {
 /// variables, replacing any already there, so that the same message counted the same twice
 /// is equal; text that is already final has its `{picked}` and `{of}` holes filled.
 pub fn counted(message: &Msg, picked: usize, of: u16) -> Msg {
-    match message {
-        Msg::Literal(text) => Msg::literal(
-            text.replace("{picked}", &picked.to_string())
-                .replace("{of}", &of.to_string()),
-        ),
-        Msg::Id(id, args) => {
-            let numbers = [
-                ("picked", i64::try_from(picked).unwrap_or(i64::MAX)),
-                ("of", i64::from(of)),
-            ];
-            let mut args: Vec<(ArgName, Arg)> = args
-                .iter()
-                .filter(|(name, _)| numbers.iter().all(|(key, _)| name.as_str() != *key))
-                .cloned()
-                .collect();
+    let numbers = [
+        ("picked", i64::try_from(picked).unwrap_or(i64::MAX)),
+        ("of", i64::from(of)),
+    ];
+    let keep = |name: &str| numbers.iter().all(|(key, _)| name != *key);
+    let mut result = message.clone();
+    match &mut result {
+        Msg::Literal(text) => {
+            *text = text
+                .replace("{picked}", &picked.to_string())
+                .replace("{of}", &of.to_string());
+        }
+        Msg::Id(_, args) => {
+            args.retain(|(name, _)| keep(name.as_str()));
             args.extend(numbers.into_iter().filter_map(|(name, number)| {
-                // A count no message of the files uses has no name to give.
+                // A count no core message uses has no generated name.
                 Some((ArgName::parse(name)?, Arg::Number(number)))
             }));
-            Msg::Id(*id, args)
+        }
+        Msg::Module(local) => {
+            local.args.retain(|(name, _)| keep(name));
+            local
+                .args
+                .extend(numbers.map(|(name, number)| (name.to_owned(), Arg::Number(number))));
         }
     }
+    result
 }
 
 impl Said {

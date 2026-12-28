@@ -3,8 +3,8 @@
 
 use std::path::Path;
 
-use vellum_messages::{Arg, ArgName, Msg};
-use vellum_words::Words;
+use vellum_messages::{Arg, ArgName, ModuleMessage, Msg};
+use vellum_words::{ModuleWords, Words};
 
 fn words(locale: &str) -> Words {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -167,4 +167,95 @@ fn locale_operations_follow_the_locale() {
     let turkish_free = Words::new("fr").expect("a locale");
     assert_eq!(turkish_free.lower("ÉLAN"), "élan");
     assert!(Words::new("not a locale!").is_err());
+}
+
+#[test]
+fn module_messages_load_only_the_bundles_they_use() {
+    use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+
+    static FRENCH: AtomicUsize = AtomicUsize::new(0);
+    static ENGLISH: AtomicUsize = AtomicUsize::new(0);
+    static SECOND: AtomicUsize = AtomicUsize::new(0);
+
+    let first = ModuleWords {
+        module: "first",
+        files: |locale| match locale {
+            "fr" => {
+                FRENCH.fetch_add(1, Relaxed);
+                &[("menu.ftl", "prompt-pass = Premier\n")]
+            }
+            "en-US" => {
+                ENGLISH.fetch_add(1, Relaxed);
+                &[(
+                    "menu.ftl",
+                    "prompt-pass = First\n    .tip = { $local-key } { NUMBER($total) }\n",
+                )]
+            }
+            _ => panic!("unexpected locale {locale}"),
+        },
+    };
+    let second = ModuleWords {
+        module: "second",
+        files: |locale| {
+            SECOND.fetch_add(1, Relaxed);
+            match locale {
+                "fr" => &[],
+                "en-US" => &[("menu.ftl", "prompt-pass = Second\n")],
+                _ => panic!("unexpected locale {locale}"),
+            }
+        },
+    };
+    let pass = |module| {
+        Msg::from(ModuleMessage {
+            module,
+            id: "prompt-pass",
+            args: vec![],
+        })
+    };
+    let core = words("fr");
+    let nested = Msg::error_cause(pass("first"));
+    assert_eq!(
+        core.format(&nested),
+        "Impossible d’enregistrer : first:prompt-pass"
+    );
+    let registered = core.with_modules(&[first, second]);
+    assert_eq!(registered.format(&Msg::prompt_pass()), "Passer");
+    assert_eq!(FRENCH.load(Relaxed), 0);
+    assert_eq!(ENGLISH.load(Relaxed), 0);
+    assert_eq!(SECOND.load(Relaxed), 0);
+
+    assert_eq!(
+        registered.format(&nested),
+        "Impossible d’enregistrer : Premier"
+    );
+    assert_eq!(FRENCH.load(Relaxed), 1);
+    assert_eq!(ENGLISH.load(Relaxed), 0);
+
+    // A missing attribute falls back to this module's English number rules. The
+    // nested core message still uses the player's language.
+    let tip = ModuleMessage {
+        module: "first",
+        id: "prompt-pass.tip",
+        args: vec![
+            ("local-key", Msg::hud_library().into()),
+            ("total", 12345.into()),
+        ],
+    };
+    assert_eq!(registered.format(&tip.into()), "Bibliothèque 12,345");
+    registered.clear_cache();
+    assert_eq!(registered.clone().format(&pass("first")), "Premier");
+    assert_eq!(FRENCH.load(Relaxed), 1);
+    assert_eq!(ENGLISH.load(Relaxed), 1);
+    assert_eq!(SECOND.load(Relaxed), 0);
+
+    assert_eq!(registered.format(&pass("second")), "Second");
+    assert_eq!(registered.format(&pass("missing")), "missing:prompt-pass");
+    assert_eq!(registered.format(&Msg::prompt_pass()), "Passer");
+    let missing = ModuleMessage {
+        module: "second",
+        id: "hud-library",
+        args: vec![],
+    };
+    assert_eq!(registered.format(&missing.into()), "second:hud-library");
+    assert_eq!(SECOND.load(Relaxed), 2);
 }

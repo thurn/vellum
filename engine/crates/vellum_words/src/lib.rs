@@ -12,8 +12,11 @@
 
 mod bundle;
 mod locale;
+mod modules;
 #[cfg(feature = "pseudo")]
 pub mod pseudo;
+
+pub use modules::ModuleWords;
 
 use std::cmp::Ordering;
 use std::collections::HashMap;
@@ -26,6 +29,7 @@ use vellum_messages::{Arg, ArgName, Msg};
 
 use crate::bundle::Bundle;
 use crate::locale::LocaleOps;
+use crate::modules::ModuleBundles;
 
 /// The locale whose files are compiled in and which every other locale falls back to.
 pub const ENGLISH: &str = "en-US";
@@ -41,11 +45,18 @@ pub struct Words {
 }
 
 struct Inner {
+    core: Arc<Core>,
+    modules: HashMap<&'static str, ModuleBundles>,
+    cache: Mutex<Cache>,
+}
+
+struct Core {
+    locale: String,
+    english_ops: Arc<LocaleOps>,
     /// The locale's operations.
     ops: Arc<LocaleOps>,
     /// The locale's bundle, if it is not English, then the English bundle.
     bundles: Vec<Bundle>,
-    cache: Mutex<Cache>,
 }
 
 #[derive(Default)]
@@ -135,7 +146,7 @@ impl Words {
         };
         let mut bundles = Vec::new();
         if let Some(files) = files {
-            bundles.push(bundle::bundle(fluent, &ops, files)?);
+            bundles.push(bundle::bundle(fluent.clone(), &ops, files)?);
         }
         let english = bundle::ENGLISH
             .iter()
@@ -143,11 +154,34 @@ impl Words {
         bundles.push(bundle::bundle(english_fluent, &english_ops, english)?);
         Ok(Self {
             inner: Arc::new(Inner {
-                ops,
-                bundles,
+                core: Arc::new(Core {
+                    locale: fluent.to_string(),
+                    ops,
+                    english_ops,
+                    bundles,
+                }),
+                modules: HashMap::new(),
                 cache: Mutex::default(),
             }),
         })
+    }
+
+    /// Use this locale with the supplied set of compiled modules. Share the core bundles,
+    /// but start a fresh cache since even a core message may contain a module argument.
+    /// The source functions run only when formatting a message from their module.
+    #[must_use]
+    pub fn with_modules(&self, modules: &[ModuleWords]) -> Self {
+        let modules = modules
+            .iter()
+            .map(|source| (source.module, ModuleBundles::new(*source)))
+            .collect();
+        Self {
+            inner: Arc::new(Inner {
+                core: Arc::clone(&self.inner.core),
+                modules,
+                cache: Mutex::default(),
+            }),
+        }
     }
 
     /// The text of `message`. Nested messages are formatted first and passed in as text, and a
@@ -205,67 +239,74 @@ impl Words {
     }
 
     fn render(&self, message: &Msg, extra: &[(ArgName, Arg)]) -> String {
-        let (id, args) = match message {
-            Msg::Literal(text) => return text.clone(),
-            Msg::Id(id, args) => (id, args),
-        };
         let mut fluent = FluentArgs::new();
-        for (name, arg) in args.iter().chain(extra) {
+        let extra = extra.iter().map(|(name, arg)| (name.as_str(), arg));
+        for (name, arg) in message.arguments().chain(extra) {
             let value = match arg {
                 Arg::Number(number) => FluentValue::from(*number),
                 Arg::Text(text) => FluentValue::from(text.clone()),
                 Arg::Msg(nested) => FluentValue::from(self.format(nested)),
             };
-            fluent.set(name.as_str(), value);
+            fluent.set(name, value);
         }
-        self.inner
-            .bundles
-            .iter()
-            .find_map(|bundle| bundle::format(bundle, id.as_str(), &fluent))
-            .unwrap_or_else(|| id.as_str().to_owned())
+        let core = &self.inner.core;
+        match message {
+            Msg::Literal(text) => text.clone(),
+            Msg::Id(id, _) => core
+                .bundles
+                .iter()
+                .find_map(|bundle| bundle::format(bundle, id.as_str(), &fluent))
+                .unwrap_or_else(|| id.as_str().to_owned()),
+            Msg::Module(message) => self
+                .inner
+                .modules
+                .get(message.module.as_str())
+                .and_then(|module| module.format(core, &message.id, &fluent))
+                .unwrap_or_else(|| format!("{}:{}", message.module, message.id)),
+        }
     }
 
     /// The order of two strings in the locale's sorting, such as Spanish `ñ` after `n`.
     pub fn compare(&self, a: &str, b: &str) -> Ordering {
-        self.inner.ops.compare(a, b)
+        self.inner.core.ops.compare(a, b)
     }
 
     /// `text` in lower case, by the locale's rules.
     pub fn lower(&self, text: &str) -> String {
-        self.inner.ops.lower(text)
+        self.inner.core.ops.lower(text)
     }
 
     /// `text` in upper case, by the locale's rules.
     pub fn upper(&self, text: &str) -> String {
-        self.inner.ops.upper(text)
+        self.inner.core.ops.upper(text)
     }
 
     /// A whole number with the locale's digits and grouping separators: `12,345` in English.
     pub fn number(&self, number: i64) -> String {
-        self.inner.ops.number(number)
+        self.inner.core.ops.number(number)
     }
 
     /// A whole number with its sign, unless it is zero: `+3`, `0`, `−3`. English writes the
     /// minus sign U+2212, as printed cards do.
     pub fn signed(&self, number: i64) -> String {
-        self.inner.ops.signed(number)
+        self.inner.core.ops.signed(number)
     }
 
     /// Items joined as the locale writes a list: `a, b and c` in English.
     pub fn list(&self, items: &[String]) -> String {
-        self.inner.ops.list(items)
+        self.inner.core.ops.list(items)
     }
 
     /// Items joined as the locale writes a list of alternatives: `a, b or c` in English.
     pub fn list_or(&self, items: &[String]) -> String {
-        self.inner.ops.list_or(items)
+        self.inner.core.ops.list_or(items)
     }
 
     /// A name as an owner: in English the name, `apostrophe` (`'` or `’`, as the caller's text
     /// writes it) and `s`, as in `Opponent's`. Other languages put the owner in the message
     /// around the name, so they return the name unchanged.
     pub fn possessive(&self, name: &str, apostrophe: char) -> String {
-        self.inner.ops.possessive(name, apostrophe)
+        self.inner.core.ops.possessive(name, apostrophe)
     }
 }
 
@@ -282,7 +323,7 @@ impl Eq for Words {}
 impl fmt::Debug for Words {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Words")
-            .field("bundles", &self.inner.bundles.len())
+            .field("bundles", &self.inner.core.bundles.len())
             .finish_non_exhaustive()
     }
 }
