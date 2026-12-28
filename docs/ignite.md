@@ -2136,8 +2136,11 @@ Rules for cores:
 
 - A `land` request for one core, such as a lint check, that has waited 2 seconds
   for a shared core starts without one, unless the machine is short of memory.
-  At most one such grant for every four shared cores, and at least one, is held
-  at a time.
+  A larger landing build or check can start on one core after the same wait
+  if it can grow and the last CPU reading showed a whole idle core for it.
+  Commands started since that reading, including the tip round's checks,
+  use that capacity first. Together the two kinds of landing starts hold at
+  most one extra grant for every four shared cores, with a minimum limit of one.
 
 - `tip` and `batch` each have a floor of cores per machine that higher classes
   cannot take while a request of that class waits, so `master` keeps moving and

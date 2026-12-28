@@ -40,7 +40,8 @@
 //! - `land`, and a class with a floor, always get one core while they hold none, even when
 //!   processes outside Ignite fill the machine: their work must make progress.
 //!   A one-core `land` request that has waited [`PAST_POOL_SECONDS`] for a shared core starts
-//!   without one, at most one such grant for every four shared cores (`ledger/admission.rs`).
+//!   without one. A build or check that can grow may do the same on an idle CPU core.
+//!   Together they hold at most one such grant per four shared cores (`ledger/admission.rs`).
 //! - A request whose family usually needs more memory than is free waits while something else
 //!   runs.
 //! - A grant can change while its command runs. One that shrinks (a Cargo build that only

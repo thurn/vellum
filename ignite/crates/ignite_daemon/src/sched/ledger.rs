@@ -38,7 +38,7 @@ const IDLE_BUSY_LIMIT: f64 = 0.7;
 /// short enough that a build with nothing to compile does not wait for nothing.
 pub const RECLAIM_SECONDS: f64 = 10.0;
 
-/// How long a one-core step of a landing waits for a shared core before it starts past them
+/// How long a landing waits for a shared core before it starts past them
 /// ([`Ledger::starts_past_pool`]). A shrinking build gives a core back on the next step, about
 /// a second later, and an idle grant lends its cores, so both get to make room first.
 pub const PAST_POOL_SECONDS: f64 = 2.0;
@@ -148,6 +148,8 @@ pub struct Ledger {
     /// Ignite's CPU use outside its grants, including the express lane's own cores.
     untracked: f64,
     cpu_percent: Option<u32>,
+    /// Whole idle cores at the last reading, less the cores granted since then.
+    idle_for_land: u32,
     /// Free memory at the last reading; `None` until one succeeds.
     free_memory_mb: Option<u64>,
     /// The current OS pressure reading, when the host provides one.
@@ -175,6 +177,7 @@ impl Ledger {
             outside: 0.0,
             untracked: 0.0,
             cpu_percent: None,
+            idle_for_land: 0,
             free_memory_mb: None,
             active_memory_pressure: None,
             pressure: Pressure::default(),

@@ -539,3 +539,88 @@ fn a_rounds_extra_starts_keep_resources_to_their_capacity() {
     ledger.release(first);
     assert_eq!(starts(&mut ledger, 5.0), [(second, 1)]);
 }
+
+fn landing_build() -> GrantRequest {
+    GrantRequest {
+        shrinks: true,
+        cores_file: Some("jobs".into()),
+        ..cores_for(Class::Land, 4)
+    }
+}
+
+#[test]
+fn a_landing_build_uses_idle_cpu_before_a_full_grant_ends() {
+    let mut cloud = Ledger::new(Limits {
+        cores: 4,
+        reserved: 0,
+        tip_build: 0,
+        floor: Floor { batch: 0, tip: 0 },
+        one_session: true,
+        resources: BTreeMap::new(),
+    });
+    for _ in 0..2 {
+        cloud.enqueue(cores_for(Class::Land, 2), seconds(0.0));
+    }
+    assert_eq!(starts(&mut cloud, 0.0).len(), 2);
+    let mut waits = Vec::new();
+    for (mut ledger, holder) in [(cloud, 1), (busy_fleet(), 4)] {
+        let build = ledger.enqueue(landing_build(), seconds(1.0));
+        for tick in 1..=61 {
+            if tick == 61 {
+                ledger.release(holder);
+            }
+            ledger.observe(Some(0.75), None);
+            let step = ledger.step(seconds(f64::from(tick)));
+            if let Some(grant) = step.granted.iter().find(|g| g.id == build) {
+                waits.push(grant.queued_s);
+                break;
+            }
+        }
+    }
+    assert_eq!(waits, [2, 2]);
+}
+
+fn busy_fleet() -> Ledger {
+    let mut ledger = small_machine();
+    // A second landing has already borrowed the two express cores.
+    let borrower = ledger.enqueue(cores_for(Class::Land, 2), seconds(0.0));
+    assert_eq!(starts(&mut ledger, 0.0), [(borrower, 2)]);
+    ledger
+}
+
+#[test]
+fn tip_verification_gets_the_idle_core_before_a_landing_build() {
+    let mut ledger = busy_fleet();
+    let build = ledger.enqueue(landing_build(), seconds(1.0));
+    let tip = ledger.enqueue(round_check(1), seconds(1.0));
+    assert_eq!(starts(&mut ledger, 3.0), []);
+    ledger.observe(Some(1.0), None);
+    assert_eq!(starts(&mut ledger, 4.0), []);
+    ledger.observe(Some(0.9), None);
+    assert_eq!(starts(&mut ledger, 5.0), [(tip, 1)]);
+    assert_eq!(starts(&mut ledger, 5.1), []);
+    ledger.observe(Some(0.9), None);
+    assert_eq!(starts(&mut ledger, 6.0), [(build, 1)]);
+    ledger.release(4);
+    assert_eq!(ledger.step(seconds(7.0)).resized, [(build, 4)]);
+}
+
+#[test]
+fn a_growing_landing_check_shares_the_extra_start_limit_with_lints() {
+    let mut ledger = busy_fleet();
+    let fixed = ledger.enqueue(cores_for(Class::Land, 3), seconds(1.0));
+    let lint = ledger.enqueue(cores_for(Class::Land, 1), seconds(1.0));
+    let check = ledger.enqueue(
+        GrantRequest {
+            grows: true,
+            shrinks: false,
+            ..landing_build()
+        },
+        seconds(1.0),
+    );
+    ledger.enqueue(landing_build(), seconds(1.0));
+    ledger.observe(Some(0.5), None);
+    assert_eq!(starts(&mut ledger, 3.0), [(lint, 1), (check, 1)]);
+    assert_eq!(starts(&mut ledger, 15.0), []);
+    assert!(!ledger.holds(fixed));
+}

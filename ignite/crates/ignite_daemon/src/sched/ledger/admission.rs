@@ -294,15 +294,16 @@ impl Ledger {
         left
     }
 
-    /// Whether `waiter` is a one-core step of a landing that starts although no shared core
-    /// is free, having waited [`PAST_POOL_SECONDS`]. A landing is guaranteed a core only while no landing holds one, so a lint check
-    /// or other short step waited for another landing's whole build. At most a quarter as many
-    /// such grants as shared cores, and at least one, are held at once, so the machine is
-    /// oversubscribed by no more than that.
+    /// A one-core step can start even on a busy machine. A larger build or check
+    /// can start on one core only if the CPU has room and the command can use more
+    /// cores later. Both kinds of start count against the same landing limit.
     fn starts_past_pool(&self, waiter: &Waiter, now: Timestamp) -> bool {
         waiter.request.class == Class::Land
             && waiter.request.reserve.is_none()
-            && self.want_of(waiter) == 1
+            && (self.want_of(waiter) == 1
+                || (self.idle_for_land > 0
+                    && waiter.request.cores_file.is_some()
+                    && (waiter.request.shrinks || waiter.request.grows)))
             && now.seconds_since(waiter.since) >= PAST_POOL_SECONDS
             && self.past_pool(Class::Land) < self.most_past_pool()
     }

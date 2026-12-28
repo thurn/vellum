@@ -424,6 +424,9 @@ impl Ledger {
         now: Timestamp,
     ) -> Grant {
         let cores = cores + reserved;
+        // The scheduler can step several times between samples. Charge new starts,
+        // including the tip round served first, against the same idle CPU reading.
+        self.idle_for_land = self.idle_for_land.saturating_sub(cores);
         let queued_s = now.seconds_since(waiter.since).max(0.0) as u64;
         // A grant with a cores file grows: its command follows the file through its jobserver,
         // and a command that rereads the file starts more threads.

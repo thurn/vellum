@@ -41,6 +41,8 @@ impl Ledger {
             self.outside = (busy_cores - ours).max(0.0);
             self.untracked = (ours - grants).max(0.0);
         }
+        // A missing CPU reading cannot justify an extra build.
+        self.idle_for_land = busy.map_or(0, |_| self.idle_cpu_cores());
         if free_memory_mb.is_some() {
             self.free_memory_mb = free_memory_mb;
             for held in self.held.values_mut() {
