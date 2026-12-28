@@ -9,7 +9,22 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::Bioplasm.card();
+pub static CARD: CardDef = Printed::Bioplasm
+    .abilities(&[Ability::triggered(&Trigger::ATTACKS).effect(&sequence(&[
+        exile(top_of_library(&Players::You, 1)),
+        if_then(
+            Condition::CardIs(those(), creature()),
+            &modify(
+                this(),
+                &[Modification::plus_pt_by(
+                    &Amount::Power(those()),
+                    &Amount::Toughness(those()),
+                )],
+                Duration::EndOfTurn,
+            ),
+        ),
+    ]))])
+    .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {

@@ -8,7 +8,20 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::DrakeFamiliar.keywords(Keywords::FLYING).card();
+pub static CARD: CardDef = Printed::DrakeFamiliar
+    .keywords(Keywords::FLYING)
+    .abilities(&[when_enters(&sequence(&[
+        may_choose(
+            you(),
+            permanents(Filter::Types(Types::ENCHANTMENT)),
+            Prompt::new(Purpose::ReturnToHandCost)
+                .most(1)
+                .places(Place::Hand, Place::None),
+        ),
+        return_to_hand(those()),
+        if_then(Condition::Not(&Condition::Did), &sacrifice(this())),
+    ]))])
+    .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {

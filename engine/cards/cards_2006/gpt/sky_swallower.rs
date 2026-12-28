@@ -8,7 +8,16 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::SkySwallower.keywords(Keywords::FLYING).card();
+pub static CARD: CardDef = Printed::SkySwallower
+    .keywords(Keywords::FLYING)
+    .abilities(&[Ability::triggered(&Trigger::ENTERS)
+        .target(&const { TargetSpec::opponent() })
+        .effect(&modify(
+            Objects::Other(&permanents(Filter::Whose(&Players::You))),
+            &[Modification::ControlBy(&target_player())],
+            Duration::Indefinite,
+        ))])
+    .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {

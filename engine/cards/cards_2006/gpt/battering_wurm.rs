@@ -14,11 +14,7 @@ pub static CARD: CardDef = Printed::BatteringWurm
         Ability::bloodthirst(1),
         Ability::rule_change(&blocked_by(
             Objects::This,
-            BlockedBy::Matching(&Filter::stat(
-                Stat::Power,
-                Comparison::LessThan,
-                StatValue::SourcePower,
-            )),
+            BlockedBy::LesserPower,
         )),
     ])
     .wordings(&[Wording::of(1).refers(&[(1, Reference::It)])])

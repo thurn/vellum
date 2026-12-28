@@ -9,7 +9,17 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::VertigoSpawn.keywords(Keywords::DEFENDER).card();
+pub static CARD: CardDef = Printed::VertigoSpawn
+    .keywords(Keywords::DEFENDER)
+    .abilities(&[
+        Ability::triggered(&const { Trigger::blocks_a(&Filter::Types(Types::CREATURE)) }).effect(
+            &sequence(&[
+                Effect::Tap(Objects::TriggeredOn),
+                skip_next_untap(Objects::TriggeredOn),
+            ]),
+        ),
+    ])
+    .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {

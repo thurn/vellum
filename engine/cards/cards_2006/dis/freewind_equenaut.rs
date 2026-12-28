@@ -9,7 +9,29 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::FreewindEquenaut.keywords(Keywords::FLYING).card();
+pub static CARD: CardDef = Printed::FreewindEquenaut
+    .keywords(Keywords::FLYING)
+    .abilities(&[Ability::static_ability(&LayerSpec {
+        affected: Objects::This,
+        condition: Some(Condition::Is(
+            Objects::This,
+            Filter::Enchanted { ours: false },
+        )),
+        modifications: &[Modification::grant(0)],
+    })])
+    .grants(&[Ability::activated(Cost::TAP)
+        .target(&TargetSpec::one(
+            TargetKind::Permanent,
+            Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                Filter::AnyOf(&[Filter::Attacking, Filter::Blocking]),
+            ]),
+        ))
+        .effect(&Effect::DealDamage {
+            to: Recipients::Permanents(target()),
+            amount: Amount::Fixed(2),
+        })])
+    .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {

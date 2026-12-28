@@ -12,6 +12,14 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::GolgariGraveTroll
     .abilities(&[
+        Ability::replacing(&Replacement::enters_with_counters(
+            CounterKind::PlusOne,
+            &Amount::Count(&cards_in(
+                Zone::Graveyard,
+                &Players::You,
+                Filter::Types(Types::CREATURE),
+            )),
+        )),
         Ability::activated(Cost::of(
             mana("{1}"),
             &[CostPart::remove(CounterKind::PlusOne)],
@@ -19,7 +27,6 @@ pub static CARD: CardDef = Printed::GolgariGraveTroll
         .effect(&regenerate(this())),
         Ability::replacing(&Replacement::dredge(6)),
     ])
-    .wordings(&[Wording::of(0).refers(&[(1, Reference::Name)])])
     .card();
 
 #[cfg(feature = "scenarios")]

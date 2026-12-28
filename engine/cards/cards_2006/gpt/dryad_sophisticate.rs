@@ -8,7 +8,17 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::DryadSophisticate.card();
+const NONBASIC_LAND: Filter = Filter::All(&[
+    Filter::Types(Types::LAND),
+    Filter::Not(&Filter::Supertypes(Supertypes::BASIC)),
+]);
+
+pub static CARD: CardDef = Printed::DryadSophisticate
+    .abilities(&[Ability::rule_change(&blocked_by(
+        Objects::This,
+        BlockedBy::DefendingPlayerControls(&NONBASIC_LAND),
+    ))])
+    .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {

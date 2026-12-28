@@ -11,7 +11,29 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::SimicBasilisk
-    .abilities(&[Ability::graft(3), Ability::graft_move()])
+    .abilities(&[
+        Ability::graft(3),
+        Ability::graft_move(),
+        Ability::activated(Cost::mana(mana("{1}{G}")))
+            .target(&TargetSpec::permanent(Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                with_counter(CounterKind::PlusOne),
+            ])))
+            .effect(&modify(
+                target(),
+                &[Modification::grant(0)],
+                Duration::EndOfTurn,
+            )),
+        // The delayed ability the granted ability creates (ability 3).
+        Ability::triggered(
+            &const { Trigger::step(TurnStep::EndOfCombat, Players::EachPlayer).next() },
+        )
+        .effect(&destroy(Objects::Carried)),
+    ])
+    .grants(&[
+        Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_CREATURE)
+            .effect(&delay_with(3, Objects::TriggeredOn)),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

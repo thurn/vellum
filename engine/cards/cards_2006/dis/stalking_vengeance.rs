@@ -9,7 +9,31 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::StalkingVengeance.keywords(Keywords::HASTE).card();
+pub static CARD: CardDef = Printed::StalkingVengeance
+    .keywords(Keywords::HASTE)
+    .abilities(&[
+        Ability::triggered(
+            &const {
+                Trigger::of(
+                    TriggerEvent::Dies,
+                    vellum_card::Subject::Another(Filter::All(&[
+                        Filter::Types(Types::CREATURE),
+                        Filter::Whose(&Players::You),
+                    ])),
+                )
+            },
+        )
+        .target(&TargetSpec::one(
+            TargetKind::PermanentOrPlayer,
+            Filter::Types(Types::PLANESWALKER),
+        ))
+        .effect(&damage_from(
+            Objects::TriggeredOn,
+            &Recipients::target(vellum_card::SpecIx::new(0)),
+            Amount::Power(Objects::TriggeredOn),
+        )),
+    ])
+    .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {

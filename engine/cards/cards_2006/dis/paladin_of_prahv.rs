@@ -9,12 +9,27 @@
 
 use crate::prelude::*;
 
+const GAIN_THAT_MUCH: Effect = Effect::GainLife {
+    player: you(),
+    amount: Amount::Carried,
+};
+
 pub static CARD: CardDef = Printed::PaladinOfPrahv
     .abilities(&[
-        Ability::triggered(&Trigger::DEALS_DAMAGE).effect(&Effect::GainLife {
-            player: you(),
-            amount: Amount::Carried,
-        }),
+        Ability::triggered(&Trigger::DEALS_DAMAGE).effect(&GAIN_THAT_MUCH),
+        Ability::forecast(mana("{1}{W}"), &TargetSpec::creature(), &delay_with(2, target())),
+        // The delayed ability that forecast creates (ability 2).
+        Ability::triggered(
+            &const {
+                Trigger::deals_damage(
+                    vellum_card::Subject::Carried(Filter::Types(Types::CREATURE)),
+                    vellum_card::Dealing::Any,
+                    vellum_card::DealtTo::Anything,
+                )
+                .until(Duration::EndOfTurn)
+            },
+        )
+        .effect(&GAIN_THAT_MUCH),
     ])
     .card();
 

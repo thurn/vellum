@@ -9,13 +9,26 @@
 
 use crate::prelude::*;
 
+const NO_CARDS: Condition = Condition::Compare(
+    Amount::Count(&hand_of(&Players::You)),
+    Comparison::Equal,
+    Amount::Fixed(0),
+);
+
 pub static CARD: CardDef = Printed::JaggedPoppet
     .abilities(&[
         Ability::triggered(&Trigger::IS_DEALT_DAMAGE).effect(&Effect::Discard {
             player: you(),
             count: Amount::Carried,
         }),
+        Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER)
+            .only_if(&NO_CARDS)
+            .effect(&Effect::Discard {
+                player: that_player(),
+                count: Amount::Carried,
+            }),
     ])
+    .flavor_words(&[FlavorWord::new(1, "Hellbent")])
     .card();
 
 #[cfg(feature = "scenarios")]

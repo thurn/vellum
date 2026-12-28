@@ -7,7 +7,11 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::SadisticAugermage.card();
+pub static CARD: CardDef = Printed::SadisticAugermage
+    .abilities(&[
+        Ability::triggered(&Trigger::DIES).effect(&put_back(Players::EachPlayer, 1)),
+    ])
+    .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {
