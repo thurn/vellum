@@ -4,10 +4,13 @@
 use std::path::PathBuf;
 
 pub use vellum_protocol::SessionError;
-use vellum_protocol::ipc::{CancelProposalRequest, ChooseRequest, ProposeRequest, RespondRequest};
+use vellum_protocol::ipc::{
+    CancelProposalRequest, ChooseRequest, ProposeRequest, RespondRequest, SubmitSideboardRequest,
+};
+use vellum_protocol::match_play::SideboardReply;
 use vellum_protocol::prompt::{ClickReply, ClickRequest};
 use vellum_protocol::protocol::Side;
-use vellum_protocol::{DecisionId, SessionId, StartRequest, StopsSetting};
+use vellum_protocol::{DecisionId, MatchOptions, SessionId, StartRequest, StopsSetting};
 
 use crate::settings::Settings;
 use app_screens::screens::testing::playground::Card;
@@ -20,6 +23,7 @@ use kit_ui::input::{Rect, Size};
 /// the answer back as `Input::Reply`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SessionCommand {
+    SubmitSideboard(SubmitSideboardRequest),
     Start(StartRequest),
     Resume,
     Choose(ChooseRequest),
@@ -104,6 +108,7 @@ pub enum SessionCommand {
 /// The host setup's choices.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OpenRoom {
+    pub options: MatchOptions,
     /// The format, as `StartRequest::format` names it: none for constructed decklists and for
     /// Dandân.
     pub format: Option<String>,
@@ -119,6 +124,7 @@ pub struct OpenRoom {
 /// state; every other function returns nothing or an error.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Reply {
+    Sideboard(SideboardReply),
     Click(Result<ClickReply, SessionError>),
     /// The result of a Choose, Cancel or Undo. A refusal lets the client retry that decision.
     DecisionAction {

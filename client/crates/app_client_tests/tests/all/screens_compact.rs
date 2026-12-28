@@ -121,6 +121,7 @@ fn start(size: Size, agent: &str, seed: Option<u32>) -> Page {
 fn start_in(size: Size, safe: Insets, agent: &str, seed: Option<u32>) -> Page {
     let request = StartRequest {
         mode: None,
+        match_length: vellum_protocol::MatchLength::One,
         format: None,
         opponents: None,
         agent: agent.to_owned(),

@@ -22,6 +22,7 @@ const WIRE_SOURCES: &[&str] = &[
     "src/game_mode.rs",
     "src/ipc.rs",
     "src/lib.rs",
+    "src/match_play.rs",
     "src/multiplayer.rs",
     "src/prompt/view.rs",
     "src/protocol",

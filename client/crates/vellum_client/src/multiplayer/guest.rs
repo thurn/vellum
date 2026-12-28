@@ -516,6 +516,7 @@ impl crate::session::Session for Remote {
             Ok(SeatReply::DecisionAction { decision, result }) => {
                 Reply::DecisionAction { decision, result }
             }
+            Ok(SeatReply::Sideboard(result)) => Reply::Sideboard(result),
             Ok(SeatReply::Done(result)) => Reply::Done(result),
             Err(error) => refused(&command, error),
         }
@@ -529,6 +530,7 @@ impl crate::session::Session for Remote {
 /// The seat command `command` is, or `None` for one only the host's app may give.
 fn seat_command(command: &SessionCommand) -> Option<SeatCommand> {
     Some(match command {
+        SessionCommand::SubmitSideboard(request) => SeatCommand::SubmitSideboard(request.clone()),
         SessionCommand::Choose(request) => SeatCommand::Choose(*request),
         SessionCommand::Click(request) => SeatCommand::Click(*request),
         &SessionCommand::Cancel(decision) => SeatCommand::Cancel(CancelRequest { decision }),
@@ -570,6 +572,11 @@ fn seat_command(command: &SessionCommand) -> Option<SeatCommand> {
 /// The reply that refuses `command` for `error`, in the form a local session answers it.
 fn refused(command: &SessionCommand, error: SessionError) -> Reply {
     match command {
+        SessionCommand::SubmitSideboard(_) => {
+            Reply::Sideboard(Err(vellum_protocol::match_play::SideboardError::Session {
+                error,
+            }))
+        }
         SessionCommand::Click(_) => Reply::Click(Err(error)),
         SessionCommand::Choose(request) => decided(request.decision, error),
         SessionCommand::Shortcut(request) => decided(request.decision, error),

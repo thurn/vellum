@@ -212,6 +212,7 @@ fn a_default_request_resolves_to_its_opponent_by_seat_count() {
     let request =
         |agent: &str, opponents: Option<u8>, work: Option<u64>| vellum_session::StartRequest {
             mode: None,
+            match_length: vellum_protocol::MatchLength::One,
             format: None,
             opponents,
             agent: agent.to_owned(),

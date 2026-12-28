@@ -107,6 +107,7 @@ pub(super) fn room(guest_connected: bool) -> RoomView {
     };
     RoomView {
         mode: None,
+        options: vellum_protocol::MatchOptions::default(),
         format: "constructed".into(),
         invite: INVITE.link(),
         seats: vec![
@@ -387,6 +388,7 @@ fn commands_go_to_the_host_and_its_replies_come_back() {
     let _connection = answering.join().unwrap();
     let start = StartRequest {
         mode: None,
+        match_length: vellum_protocol::MatchLength::One,
         agent: "champion".into(),
         seed: None,
         fair: false,

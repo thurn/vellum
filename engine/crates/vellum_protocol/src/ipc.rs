@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::GameUpdate;
+use crate::match_play::{CardCounts, MatchId};
 use crate::protocol::{CandidateIndex, DecisionId, SessionId, StopsSetting};
 
 pub const APP_INFO: &str = "app_info";
@@ -11,6 +12,10 @@ pub const UI_READY: &str = "ui_ready";
 pub const LIST_AGENTS: &str = "list_agents";
 /// Starts a game ([`StartRequest`]), replacing any in progress; returns its [`SessionId`].
 pub const START_GAME: &str = "start_game";
+
+/// Submits the caller's split for the current sideboard break.
+pub const SUBMIT_SIDEBOARD: &str = "submit_sideboard";
+
 /// Answers the human's open decision with a candidate.
 pub const CHOOSE: &str = "choose";
 /// Takes a click on the human's open prompt ([`ClickRequest`]) and returns the prompt's state
@@ -72,6 +77,17 @@ pub const STAGE_ANIMATING: &str = "stage_animating";
 
 /// The event every view arrives on, carrying a [`GameUpdate`].
 pub const GAME_UPDATE: &str = "game-update";
+
+/// The caller's proposed main deck. The host derives the seat and the remaining sideboard.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SubmitSideboardRequest {
+    pub match_id: MatchId,
+    pub completed_game: u32,
+    pub main: CardCounts,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub basic_additions: CardCounts,
+}
 
 /// The [`CHOOSE`] command's request.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

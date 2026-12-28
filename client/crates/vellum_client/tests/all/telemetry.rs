@@ -398,6 +398,7 @@ fn match_started_sends_built_in_decks_or_custom_effort_and_game_id_and_skips_res
 
     hooks.command(&SessionCommand::Start(StartRequest {
         mode: None,
+        match_length: vellum_protocol::MatchLength::One,
         format: None,
         opponents: None,
         agent: vellum_search::CHAMPION.to_owned(),
@@ -417,6 +418,7 @@ fn match_started_sends_built_in_decks_or_custom_effort_and_game_id_and_skips_res
     // A player's own deck name is never sent: unknown keys become "custom".
     hooks.command(&SessionCommand::Start(StartRequest {
         mode: None,
+        match_length: vellum_protocol::MatchLength::One,
         format: None,
         opponents: None,
         agent: vellum_search::CHAMPION.to_owned(),
@@ -463,6 +465,7 @@ fn match_started_reports_the_adaptive_opponents_effort() {
     for (session, work) in [(1, vellum_search::DEEP_WORK), (2, 2_000_000)] {
         hooks.command(&SessionCommand::Start(StartRequest {
             mode: None,
+            match_length: vellum_protocol::MatchLength::One,
             format: None,
             opponents: None,
             agent: vellum_search::ADAPTIVE.to_owned(),
@@ -637,6 +640,7 @@ fn match_and_game_events_are_not_sent_when_switches_are_off() {
     let mut hooks = Hooks::start(data.0.clone(), Some(&Settings::default()), unreachable());
     hooks.command(&SessionCommand::Start(StartRequest {
         mode: None,
+        match_length: vellum_protocol::MatchLength::One,
         format: None,
         opponents: None,
         agent: vellum_search::CHAMPION.to_owned(),
@@ -787,6 +791,7 @@ fn opening_with_the_renderers_adapter_label_sets_the_backend_property() {
     );
     hooks.command(&SessionCommand::Start(StartRequest {
         mode: None,
+        match_length: vellum_protocol::MatchLength::One,
         format: None,
         opponents: None,
         agent: vellum_search::CHAMPION.to_owned(),

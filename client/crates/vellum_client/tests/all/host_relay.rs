@@ -67,6 +67,7 @@ fn a_host_that_loses_its_relay_is_told_until_it_is_back() {
     let (port, network) = (relay.port(), relay.network());
     let (mut host, host_inputs) = app(&data.path().join("host"), network.clone());
     let opened = host.run(SessionCommand::OpenRoom(OpenRoom {
+        options: vellum_protocol::MatchOptions::default(),
         format: None,
         seats: 2,
         deck: "dimir-hogaak".into(),
@@ -115,6 +116,7 @@ fn both_players_are_shown_their_relayed_connection_until_it_ends() {
     let relay = TestRelay::start();
     let (mut host, host_inputs) = app(&data.path().join("host"), relay.network());
     host.run(SessionCommand::OpenRoom(OpenRoom {
+        options: vellum_protocol::MatchOptions::default(),
         format: None,
         seats: 2,
         deck: "dimir-hogaak".into(),
@@ -246,6 +248,7 @@ fn save_throw_room(host_data: &Path, guest_data: &Path, relay: &TestRelay) {
     let deck = "dimir-hogaak";
     assert_eq!(
         host.run(SessionCommand::OpenRoom(OpenRoom {
+            options: vellum_protocol::MatchOptions::default(),
             format: None,
             seats: 2,
             deck: deck.into(),

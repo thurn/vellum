@@ -12,6 +12,7 @@ impl PlayerView {
     /// probe build on. The caller supplies the public player states.
     pub fn neutral(you: PlayerState, opponent: PlayerState) -> Self {
         Self {
+            match_view: None,
             status: Status::Idle,
             waiting_for: None,
             handling: None,

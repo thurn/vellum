@@ -11,6 +11,7 @@ use vellum_protocol::multiplayer::{RoomState, RoomView, SeatPlayer};
 fn ipad_room_keyboard_keeps_card_scale_and_restores_geometry_for_guest_and_host() {
     let guest_view = RoomView {
         mode: None,
+        options: vellum_protocol::MatchOptions::default(),
         format: "constructed".to_owned(),
         invite: INVITE.to_owned(),
         seats: vec![

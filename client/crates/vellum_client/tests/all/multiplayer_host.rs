@@ -101,6 +101,7 @@ pub(super) fn host(data: &Path, version: Option<&str>) -> Host {
 impl Host {
     pub(super) fn open(&mut self, seats: u8) {
         let reply = self.live.run(SessionCommand::OpenRoom(OpenRoom {
+            options: vellum_protocol::MatchOptions::default(),
             format: None,
             seats,
             deck: DECK.into(),
@@ -421,12 +422,13 @@ fn the_host_adds_and_removes_seats_and_players_rename_themselves() {
 }
 
 #[test]
-fn a_guest_of_another_version_is_refused() {
+fn best_of_three_wire_contract_refuses_incompatible_guests() {
     let data = tempfile::tempdir().unwrap();
     let mut host = host(data.path(), Some("host-build"));
     host.open(2);
     let (other_wire, _) = host.link(1);
-    hello(&other_wire, "Bo", "another wire");
+    let other_definition = vellum_protocol::wire_hash(&["SubmitSideboardV2"]);
+    hello(&other_wire, "Bo", &other_definition);
     let mismatch = Refusal::Mismatch {
         version: Some("host-build".into()),
     };

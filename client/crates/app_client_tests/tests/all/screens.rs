@@ -40,6 +40,7 @@ fn agents() -> Vec<AgentView> {
 fn request(agent: &str) -> StartRequest {
     StartRequest {
         mode: None,
+        match_length: vellum_protocol::MatchLength::One,
         format: None,
         opponents: None,
         agent: agent.to_owned(),

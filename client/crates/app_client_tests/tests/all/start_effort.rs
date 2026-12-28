@@ -26,6 +26,7 @@ fn agents() -> Vec<AgentView> {
 fn start_screen(work: u64) -> Page {
     let request = StartRequest {
         mode: None,
+        match_length: vellum_protocol::MatchLength::One,
         format: None,
         opponents: None,
         agent: "champion".to_owned(),

@@ -14,6 +14,7 @@ use vellum_session::{Format, GameUpdate, Sessions, start_commander};
 fn request(deck: &str, opponents: u8) -> StartRequest {
     StartRequest {
         mode: None,
+        match_length: vellum_protocol::MatchLength::One,
         format: Some(COMMANDER_FORMAT.to_owned()),
         opponents: Some(opponents),
         agent: "greedy".to_owned(),

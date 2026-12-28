@@ -720,6 +720,7 @@ fn start(
         // The session seats the other Commander decks in the AI seats.
         FormatPick::Commander => StartRequest {
             mode: None,
+            match_length: vellum_protocol::MatchLength::One,
             format: Some(COMMANDER_FORMAT.to_owned()),
             opponents: Some(state.opponents),
             agent,
@@ -733,6 +734,7 @@ fn start(
         // Both players draw from the shared deck, so the opponent names no deck of their own.
         FormatPick::Dandan => StartRequest {
             mode: None,
+            match_length: vellum_protocol::MatchLength::One,
             format: None,
             opponents: None,
             agent,
@@ -745,6 +747,7 @@ fn start(
         },
         FormatPick::Constructed => StartRequest {
             mode: None,
+            match_length: vellum_protocol::MatchLength::One,
             format: None,
             opponents: None,
             agent,

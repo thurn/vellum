@@ -187,6 +187,7 @@ fn until(what: &str, done: impl Fn() -> bool) {
 
 fn open_room(name: &str) -> OpenRoom {
     OpenRoom {
+        options: vellum_protocol::MatchOptions::default(),
         format: None,
         seats: 2,
         deck: "dimir-hogaak".into(),

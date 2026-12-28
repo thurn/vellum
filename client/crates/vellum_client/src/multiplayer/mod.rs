@@ -466,6 +466,13 @@ impl Live {
 
     /// Opens a room on the install's unified identity key, closing any room hosted before.
     fn open_room(&mut self, open: &OpenRoom) -> Result<(), SessionError> {
+        if !open.options.is_default() {
+            return Err(SessionError::Deck {
+                reason: vellum_messages::Msg::error_cause(
+                    "Match options are unavailable".to_owned(),
+                ),
+            });
+        }
         let data = self.data()?;
         // Migrate any legacy `guest.key` to `identity.key` before opening the host endpoint.
         let _ = connect::identity_key_path(&data);

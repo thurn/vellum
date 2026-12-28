@@ -24,6 +24,7 @@ use vellum_protocol::ipc::{
     self, CancelRequest, ChooseRequest, ConcedeRequest, DelegateRequest, FixtureMessage,
     PassOnRequest, SetStopsRequest, UndoRequest,
 };
+use vellum_protocol::match_play::SideboardReply;
 use vellum_protocol::multiplayer::RoomView;
 use vellum_protocol::prompt::{Click, ClickReply};
 use vellum_protocol::{AgentView, CandidateIndex, SessionId};
@@ -540,6 +541,9 @@ impl Responses {
             format!("the recorded `{what}` answer is not one: {error}")
         };
         let reply = match (name, command) {
+            (ipc::SUBMIT_SIDEBOARD, _) => Reply::Sideboard(
+                SideboardReply::deserialize(value).map_err(|error| recorded(name, error))?,
+            ),
             (PLAYGROUND_FIND, SessionCommand::PlaygroundFind(text)) => Reply::PlaygroundFound(
                 text.clone(),
                 Option::<String>::deserialize(value).map_err(|error| recorded(name, error))?,
@@ -622,6 +626,7 @@ fn wire(command: &SessionCommand) -> (&'static str, Option<Value>) {
     }
     match command {
         SessionCommand::Start(request) => (ipc::START_GAME, value(request)),
+        SessionCommand::SubmitSideboard(request) => (ipc::SUBMIT_SIDEBOARD, value(request)),
         SessionCommand::Resume => (ipc::RESUME_GAME, None),
         SessionCommand::Choose(request) => (ipc::CHOOSE, value(request)),
         SessionCommand::Click(request) => (ipc::CLICK, value(request)),
@@ -645,6 +650,16 @@ fn wire(command: &SessionCommand) -> (&'static str, Option<Value>) {
             (PLAYGROUND_START, value(&[card, variant]))
         }
         SessionCommand::Join { invite, name } => (JOIN, value(&(invite, name))),
+        SessionCommand::OpenRoom(room) if !room.options.is_default() => (
+            OPEN_ROOM,
+            value(&(
+                &room.format,
+                room.seats,
+                &room.deck,
+                &room.name,
+                room.options,
+            )),
+        ),
         SessionCommand::OpenRoom(room) => (
             OPEN_ROOM,
             value(&(&room.format, room.seats, &room.deck, &room.name)),

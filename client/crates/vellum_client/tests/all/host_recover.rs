@@ -219,6 +219,7 @@ fn a_joined_guests_console_refuses_to_rewind_or_resume() {
     // replace while it plays the host's game.
     let start = StartRequest {
         mode: None,
+        match_length: vellum_protocol::MatchLength::One,
         agent: "random".into(),
         seed: Some(7),
         fair: false,

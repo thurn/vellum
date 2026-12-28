@@ -1,6 +1,7 @@
 //! The host's answer to a guest's command for its own seat during the game: the `Sessions`
 //! command of the same name, acting for that seat only.
 
+use vellum_protocol::match_play::SideboardError;
 use vellum_protocol::multiplayer::{SeatCommand, SeatReply};
 use vellum_protocol::{SessionError, SessionId};
 use vellum_session::{Seat, Sessions};
@@ -17,6 +18,9 @@ pub(super) fn answer(
     if game.is_none() {
         let error = SessionError::Ended;
         return match command {
+            SeatCommand::SubmitSideboard(_) => {
+                SeatReply::Sideboard(Err(SideboardError::Session { error }))
+            }
             SeatCommand::Click(_) => SeatReply::Click(Err(error)),
             SeatCommand::Choose(r) => decided(r.decision, Err(error)),
             SeatCommand::Cancel(r) => decided(r.decision, Err(error)),
@@ -31,6 +35,9 @@ pub(super) fn answer(
         };
     }
     match command {
+        SeatCommand::SubmitSideboard(request) => {
+            SeatReply::Sideboard(sessions.submit_sideboard_as(seat, request))
+        }
         &SeatCommand::Click(r) => SeatReply::Click(sessions.click_as(seat, r)),
         &SeatCommand::Choose(r) => decided(r.decision, sessions.choose_as(seat, r)),
         SeatCommand::Cancel(r) => decided(r.decision, sessions.cancel_as(seat, r.decision)),

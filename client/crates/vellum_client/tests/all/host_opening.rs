@@ -101,6 +101,7 @@ fn host(data: &Path) -> Host {
 
 fn open_room(live: &mut Live) -> Reply {
     live.run(SessionCommand::OpenRoom(OpenRoom {
+        options: vellum_protocol::MatchOptions::default(),
         format: None,
         seats: 2,
         deck: "dimir-hogaak".into(),
