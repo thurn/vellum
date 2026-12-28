@@ -13726,5 +13726,11 @@
     "card": "Ink-Treader Nephilim",
     "scenario": "an opponent's spell copies to the creatures that it could target",
     "gap": "XMage asks the copy's controller again and again whether to reset a target for the copy that no creature is legal for, so the script never gets past the question."
+  },
+  {
+    "oracle": "forge",
+    "card": "Hinder",
+    "scenario": "generated 5: respond to Leonin Scimitar spell from hand",
+    "gap": "Forge's counter effect asks for the top or the bottom through its DestinationChoice question, which the harness does not answer from Vellum's top-or-bottom choice."
   }
 ]

@@ -284,6 +284,12 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::Meld(partner) => meld::instruction(self, partner, false)?,
             Effect::MeldAttacking(partner) => meld::instruction(self, partner, true)?,
             Effect::Flip(objects) => crate::actions::flip::instruction(self, objects)?,
+            Effect::BecomeBlocked(objects) => {
+                crate::combat::undeclared::become_blocked_instruction(self, objects)?
+            }
+            Effect::ReturnFlipped(objects) => {
+                crate::actions::flip::return_instruction(self, objects)?
+            }
             Effect::TurnFaceUp(objects) => {
                 crate::objects::face_down::turn_up_instruction(self, objects)?
             }
@@ -600,7 +606,9 @@ impl<L: Layout> Run<'_, '_, L> {
             | Effect::DealDamageToPlayerOrPlaneswalker { .. }
             | Effect::DealDamageSplit { .. }
             | Effect::DamageTargetAndCreatures { .. } => self.damage_in_one_window(effect)?,
-            Effect::DealDamageFrom { .. } | Effect::DealDamageToThemselves(_) => {
+            Effect::DealDamageFrom { .. }
+            | Effect::DealDamageToThemselves(_)
+            | Effect::DealDamageByEach { .. } => {
                 let lost = self.sum_life_lost();
                 counters::at_once::begin(self.game.table, self.game.sink);
                 let dealt = fight::deal(self, effect);

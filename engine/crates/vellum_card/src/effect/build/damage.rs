@@ -4,7 +4,8 @@ use crate::Zone;
 use crate::continuous::{DamageMatch, Duration, Rewrite};
 use crate::counter::CounterKind;
 use crate::effect::{
-    Amount, DividedTotal, Effect, Follow, Objects, Players, PreventSide, Prevention, Recipients,
+    Amount, DividedTotal, Effect, Follow, Objects, OwnRecipient, Players, PreventSide, Prevention,
+    Recipients,
 };
 use crate::filter::Filter;
 use crate::index::{AbilityIx, SpecIx};
@@ -93,6 +94,12 @@ pub const fn damage_from(from: Objects, to: &'static Recipients, amount: Amount)
 /// whether another has lifelink. Solar Blaze.
 pub const fn damage_to_themselves(objects: Objects) -> Effect {
     Effect::DealDamageToThemselves(objects)
+}
+
+/// [`Effect::DealDamageByEach`]: "each [permanent] deals [amount] damage to its controller" or
+/// "... to the creature it's attached to", all of it at one time.
+pub const fn damage_by_each(sources: Objects, to: OwnRecipient, amount: u8) -> Effect {
+    Effect::DealDamageByEach(sources, to, amount)
 }
 
 /// [`Effect::DealDamageToPlayerOrPlaneswalker`]: "this deals [amount] damage to [player] or a

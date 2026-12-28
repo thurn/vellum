@@ -153,6 +153,7 @@ impl Ctx {
             Found::OneOfEach(_) => ("Put those cards", "hand"),
             Found::DifferentNamesOpponentSplit { .. }
             | Found::DifferentNamesOpponentSplitRestToHand { .. }
+            | Found::DifferentNamesTargetSplitRestToHand { .. }
             | Found::DifferentNamesOpponentSplitToHand
             | Found::DifferentNamesOpponentShuffle { .. }
             | Found::DifferentNamesExileOpponentShuffles { .. }
@@ -293,6 +294,7 @@ impl Ctx {
                 Found::OntoBattlefieldTappedWithoutShuffle
                 | Found::DifferentNamesOpponentSplit { .. }
                 | Found::DifferentNamesOpponentSplitRestToHand { .. }
+                | Found::DifferentNamesTargetSplitRestToHand { .. }
                 | Found::DifferentNamesOpponentSplitToHand
                 | Found::DifferentNamesOntoBattlefieldTapped
                 | Found::DifferentNamesOntoBattlefield
@@ -464,13 +466,22 @@ pub(super) fn opponent_split(
     shuffle: &str,
 ) -> String {
     let n = super::super::words::number(to_graveyard);
-    let rest = if matches!(found, Found::DifferentNamesOpponentSplitRestToHand { .. }) {
+    let chooser = if matches!(found, Found::DifferentNamesTargetSplitRestToHand { .. }) {
+        "Target opponent"
+    } else {
+        "An opponent"
+    };
+    let rest = if matches!(
+        found,
+        Found::DifferentNamesOpponentSplitRestToHand { .. }
+            | Found::DifferentNamesTargetSplitRestToHand { .. }
+    ) {
         format!("into {whose} hand. Then {shuffle}")
     } else {
         format!("onto the battlefield tapped, then {shuffle}")
     };
     format!(
-        "{cards} with different names and reveal them. An opponent chooses {n} of those cards. \
+        "{cards} with different names and reveal them. {chooser} chooses {n} of those cards. \
          Put the chosen cards into {whose} graveyard and the rest {rest}"
     )
 }

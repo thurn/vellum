@@ -7,6 +7,7 @@
 
 use super::Ctx;
 use super::words::number;
+use crate::OwnRecipient;
 use crate::Stat;
 use crate::effect::{Amount, Condition, Effect, Objects, Recipients};
 use crate::index::SpecIx;
@@ -81,6 +82,16 @@ impl Ctx {
     pub(super) fn damage_to_themselves(&mut self, objects: Objects) -> String {
         let each = self.each_of(objects);
         format!("{each} deals damage to itself equal to its power")
+    }
+
+    /// "Each enchantment deals 2 damage to its controller" ([`Effect::DealDamageByEach`]).
+    pub(super) fn damage_by_each(&mut self, from: Objects, to: OwnRecipient, amount: u8) -> String {
+        let each = self.each_of(from);
+        let to = match to {
+            OwnRecipient::Controller => "its controller",
+            OwnRecipient::Host => "the creature it's attached to",
+        };
+        format!("{each} deals {amount} damage to {to}")
     }
 
     /// "[First] fights [second]", or the two dealing damage to each other without fighting.

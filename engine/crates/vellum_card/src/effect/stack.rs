@@ -140,6 +140,10 @@ pub enum StackEffect {
         spell: Objects,
         condition: &'static Condition,
     },
+    /// "Counter [spell]. If that spell is countered this way, put that card on your choice of
+    /// the top or bottom of its owner's library instead of into that player's graveyard." The
+    /// controller of this effect chooses, not the spell's owner. Hinder.
+    CounterToLibraryEnd(Objects),
 }
 
 impl Ability {

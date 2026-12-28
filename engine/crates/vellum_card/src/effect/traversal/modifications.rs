@@ -72,10 +72,12 @@ impl Effect {
             | Effect::ReturnToBattlefield(_)
             | Effect::ReturnTransformed { .. }
             | Effect::ReturnTransformedAttached(_)
+            | Effect::ReturnFlipped(_)
             | Effect::Transform(_)
             | Effect::Meld(_)
             | Effect::MeldAttacking(_)
             | Effect::Flip(_)
+            | Effect::BecomeBlocked(_)
             | Effect::TurnFaceUp(_)
             | Effect::TurnFaceDown(_)
             | Effect::Doors { .. }
@@ -189,6 +191,7 @@ impl Effect {
             | Effect::Fight(..)
             | Effect::MutualDamage { .. }
             | Effect::DealDamageToThemselves(_)
+            | Effect::DealDamageByEach { .. }
             | Effect::Attach { .. }
             | Effect::EquipPlaneswalker(_)
             | Effect::ChangeRule { .. }

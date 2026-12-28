@@ -159,10 +159,12 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::PutOntoAttached { .. }
         | Effect::ReturnTransformed { .. }
         | Effect::ReturnTransformedAttached(_)
+        | Effect::ReturnFlipped(_)
         | Effect::Transform(_)
         | Effect::Meld(_)
         | Effect::MeldAttacking(_)
         | Effect::Flip(_)
+        | Effect::BecomeBlocked(_)
         | Effect::TurnFaceUp(_)
         | Effect::TurnFaceDown(_)
         | Effect::Doors { .. }
@@ -215,6 +217,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::Fight(..)
         | Effect::MutualDamage { .. }
         | Effect::DealDamageToThemselves(_)
+        | Effect::DealDamageByEach { .. }
         | Effect::BecomeCopy { .. }
         | Effect::Attach { .. }
         | Effect::EquipPlaneswalker(_)

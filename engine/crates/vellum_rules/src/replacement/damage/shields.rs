@@ -696,10 +696,12 @@ fn prevention_filter(effect: &'static Effect, read: FilterOf) -> Option<&'static
         | Effect::PutOntoAttached { .. }
         | Effect::ReturnTransformed { .. }
         | Effect::ReturnTransformedAttached(_)
+        | Effect::ReturnFlipped(_)
         | Effect::Transform(_)
         | Effect::Meld(_)
         | Effect::MeldAttacking(_)
         | Effect::Flip(_)
+        | Effect::BecomeBlocked(_)
         | Effect::TurnFaceUp(_)
         | Effect::TurnFaceDown(_)
         | Effect::Doors { .. }
@@ -816,6 +818,7 @@ fn prevention_filter(effect: &'static Effect, read: FilterOf) -> Option<&'static
         | Effect::Fight(..)
         | Effect::MutualDamage { .. }
         | Effect::DealDamageToThemselves(_)
+        | Effect::DealDamageByEach { .. }
         | Effect::Attach { .. }
         | Effect::EquipPlaneswalker(_)
         | Effect::ChangeRule { .. }

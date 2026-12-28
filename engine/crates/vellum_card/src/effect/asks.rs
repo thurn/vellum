@@ -293,10 +293,10 @@ impl Effect {
             | Effect::ReturnToBattlefield(_)
             | Effect::PutOntoBattlefield(_)
             | Effect::ReturnTransformed { .. }
-            | Effect::ReturnTransformedAttached(_)
+            | Effect::ReturnTransformedAttached(_) | Effect::ReturnFlipped(_)
             | Effect::Transform(_)
             | Effect::Meld(_)
-            | Effect::Flip(_)
+            | Effect::Flip(_) | Effect::BecomeBlocked(_)
             | Effect::TurnFaceUp(_)
             | Effect::TurnFaceDown(_)
             | Effect::Reveal(_)
@@ -362,7 +362,7 @@ impl Effect {
             | Effect::ExchangeControl(..)
             | Effect::DealDamageSplit { .. }
             | Effect::DamageTargetAndCreatures { .. }
-            | Effect::DealDamageFromExcess { .. } | Effect::DealDamageFrom { .. } | Effect::Fight(..) | Effect::MutualDamage { .. } | Effect::DealDamageToThemselves(_)
+            | Effect::DealDamageFromExcess { .. } | Effect::DealDamageFrom { .. } | Effect::Fight(..) | Effect::MutualDamage { .. } | Effect::DealDamageToThemselves(_) | Effect::DealDamageByEach { .. }
             | Effect::Attach { .. }
             | Effect::EquipPlaneswalker(_)
             | Effect::Subgame
@@ -513,10 +513,12 @@ impl Effect {
             | Effect::PutOntoAttached { .. }
             | Effect::ReturnTransformed { .. }
             | Effect::ReturnTransformedAttached(_)
+            | Effect::ReturnFlipped(_)
             | Effect::Transform(_)
             | Effect::Meld(_)
             | Effect::MeldAttacking(_)
             | Effect::Flip(_)
+            | Effect::BecomeBlocked(_)
             | Effect::TurnFaceUp(_)
             | Effect::TurnFaceDown(_)
             | Effect::Doors { .. }
@@ -628,6 +630,7 @@ impl Effect {
             | Effect::Fight(..)
             | Effect::MutualDamage { .. }
             | Effect::DealDamageToThemselves(_)
+            | Effect::DealDamageByEach { .. }
             | Effect::Attach { .. }
             | Effect::EquipPlaneswalker(_)
             | Effect::ChangeRule { .. }

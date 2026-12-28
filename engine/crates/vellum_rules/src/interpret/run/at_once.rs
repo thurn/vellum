@@ -35,6 +35,8 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::ReturnToHand(_)
             | Effect::PutIntoGraveyard(_)
             | Effect::ReturnToBattlefield(_)
+            | Effect::ReturnFlipped(_)
+            | Effect::BecomeBlocked(_)
             | Effect::Choice(ChoiceEffect::ReturnEitherFace(_))
             | Effect::PutOntoBattlefield(_)
             | Effect::Assimilate(_)
@@ -59,6 +61,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::Fight(..)
             | Effect::MutualDamage { .. }
             | Effect::DealDamageToThemselves(_)
+            | Effect::DealDamageByEach { .. }
             | Effect::GainLife { .. }
             | Effect::LoseLife { .. }
             | Effect::LoseLifeUnlessEach { .. }

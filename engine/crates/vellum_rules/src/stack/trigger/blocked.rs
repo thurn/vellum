@@ -56,6 +56,18 @@ pub(super) fn blocked<L: Layout>(
     words: impl Fn() -> Words,
 ) -> Option<TriggerInfo<L>> {
     let s = subject.state;
+    // An effect made it blocked, and no creature blocks it, so it names itself as its blocker:
+    // nothing that asks which creature blocked it triggers.
+    let alone = pair.blocker == pair.attacker;
+    if alone
+        && matches!(
+            kind,
+            BlockedTrigger::BecomesBlocked { by: Some(_) }
+                | BlockedTrigger::BlocksOrBecomesBlocked { by: Some(_) }
+        )
+    {
+        return None;
+    }
     let (by, other, first) = match kind {
         BlockedTrigger::BecomesBlocked { by } => {
             if !subject.matches(pair.attacker, &words) {

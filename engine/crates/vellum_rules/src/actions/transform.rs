@@ -3,6 +3,7 @@
 //!
 //! Implements: CR 701.27a, CR 701.27c, CR 701.27d, CR 701.27e, CR 701.27g, CR 712.11a, CR 712.11b
 
+use vellum_card::definition::Shape;
 use vellum_card::{Objects, Players};
 
 use crate::bitboard::Bitboard;
@@ -251,6 +252,27 @@ pub fn return_transformed<L: Layout>(
     card: ObjectRef<L>,
 ) -> Result<(), Full> {
     return_with_controller(game, player, card, Entry::default())
+}
+
+/// Returns a card to the battlefield under its owner's control, or `player`'s if it has none,
+/// with a flip card's alternative characteristics. One that has changed zones since it was
+/// named does not move. The caller gives a flip card its flipped status.
+pub(super) fn return_flipped<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    card: ObjectRef<L>,
+) -> Result<(), Full> {
+    if !game.state.is_current(card) {
+        return Ok(());
+    }
+    let flips = game.state.copiable(card.slot).shape(game.table) == Shape::Flip;
+    let owner = game.state.object(card.slot).owner();
+    let entry = Entry {
+        controller: Some(owner.unwrap_or(player)),
+        face: if flips { FaceIx::BACK } else { FaceIx::FRONT },
+        ..Entry::default()
+    };
+    enter(game, card, entry)
 }
 
 /// Shares the transformed-entry checks between the owner and specified-controller

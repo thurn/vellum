@@ -594,7 +594,8 @@ impl Ctx {
                 // A search for cards of any kind says no "up to": "search your library for
                 // three cards".
                 || matches!(count, Amount::Fixed(n) if n > 1 && n != u8::MAX)
-                    && filter != Filter::Any
+                    && (filter != Filter::Any
+                        || matches!(found, Found::DifferentNamesTargetSplitRestToHand { .. }))
                 || matches!(count, Amount::X) && filter == Filter::Any
             {
                 format!("up to {}", c.count_of(count, &one, &many))
@@ -615,7 +616,8 @@ impl Ctx {
                     return format!("{library} library for {cards}");
                 }
                 Found::DifferentNamesOpponentSplit { to_graveyard: n }
-                | Found::DifferentNamesOpponentSplitRestToHand { to_graveyard: n } => {
+                | Found::DifferentNamesOpponentSplitRestToHand { to_graveyard: n }
+                | Found::DifferentNamesTargetSplitRestToHand { to_graveyard: n } => {
                     let found = search::opponent_split(found, n, &cards, &library, shuffle);
                     return format!("{library} library for {found}");
                 }

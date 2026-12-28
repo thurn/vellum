@@ -155,7 +155,7 @@ impl Effect {
             | Effect::DealDamageSplit { .. }
             | Effect::DamageTargetAndCreatures { .. }
             | Effect::DealDamageToPlayerOrPlaneswalker { .. }
-            | Effect::DealDamageFromExcess { .. } | Effect::DealDamageFrom { .. } | Effect::Fight(..) | Effect::MutualDamage { .. } | Effect::DealDamageToThemselves(_)
+            | Effect::DealDamageFromExcess { .. } | Effect::DealDamageFrom { .. } | Effect::Fight(..) | Effect::MutualDamage { .. } | Effect::DealDamageToThemselves(_) | Effect::DealDamageByEach { .. }
             | Effect::Exile(_)
             | Effect::Airbend(_)
             | Effect::ExileLinked(_)
@@ -165,7 +165,7 @@ impl Effect {
             | Effect::Discover { .. }
             | Effect::ExtraTurn(..)
             | Effect::Fateseal { .. }
-            | Effect::Flip(_)
+            | Effect::Flip(_) | Effect::BecomeBlocked(_)
             | Effect::TurnFaceUp(_)
             | Effect::TurnFaceDown(_)
             | Effect::Doors { .. }
@@ -228,7 +228,7 @@ impl Effect {
             | Effect::ReturnToBattlefield(_)
             | Effect::ReturnToHand(_)
             | Effect::ReturnTransformed { .. }
-            | Effect::ReturnTransformedAttached(_)
+            | Effect::ReturnTransformedAttached(_) | Effect::ReturnFlipped(_)
             | Effect::Reveal(_)
             | Effect::RevealUntil { .. }
             | Effect::RevealUntilCounted { .. }

@@ -29,6 +29,13 @@ pub(super) fn on_stack(instruction: StackEffect, add: &mut impl FnMut(Kind, Stri
             }
         }
     }
+    if let StackEffect::CounterToLibraryEnd(spell) = instruction {
+        let on_top = Effect::CounterInto {
+            spells: spell,
+            zone: vellum_card::Zone::Library,
+        };
+        add(Kind::Destination, "always on top".to_owned(), on_top);
+    }
     if let StackEffect::CounterThenMayCopy { spell, condition } = instruction {
         let copy = |spell, condition| {
             Effect::OnStack(StackEffect::CounterThenMayCopy { spell, condition })

@@ -53,6 +53,7 @@ const fn moved_by(effect: &Effect) -> Option<&Objects> {
     match effect {
         Effect::Counter(objects)
         | Effect::OnStack(crate::StackEffect::CounterThenMayCopy { spell: objects, .. })
+        | Effect::OnStack(crate::StackEffect::CounterToLibraryEnd(objects))
         | Effect::CounterInto {
             spells: objects, ..
         }
@@ -78,6 +79,7 @@ const fn moved_by(effect: &Effect) -> Option<&Objects> {
             ..
         }
         | Effect::ReturnTransformed { cards: objects, .. }
+        | Effect::ReturnFlipped(objects)
         | Effect::ReturnTransformedAttached(TransformedAttached { cards: objects, .. })
         | Effect::PutIntoLibrary { objects, .. }
         | Effect::Manifest(crate::Manifest { cards: objects, .. })
@@ -132,6 +134,7 @@ const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::ChooseFor(_)
         | Effect::Transform(_)
         | Effect::Flip(_)
+        | Effect::BecomeBlocked(_)
         | Effect::TurnFaceUp(_)
         | Effect::TurnFaceDown(_)
         | Effect::Doors { .. }
@@ -256,6 +259,7 @@ const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::Fight(..)
         | Effect::MutualDamage { .. }
         | Effect::DealDamageToThemselves(_)
+        | Effect::DealDamageByEach { .. }
         | Effect::Attach { .. }
         | Effect::EquipPlaneswalker(_)
         | Effect::ChangeRule { .. }
@@ -609,7 +613,7 @@ pub(super) const fn unsayable_search(effect: &Effect) -> bool {
                 | Found::TappedWithCounters { .. }
                 | Found::OntoBattlefieldWithCounters { .. }
                 | Found::DifferentNamesOpponentSplit { .. }
-                | Found::DifferentNamesOpponentSplitRestToHand { .. }
+                | Found::DifferentNamesOpponentSplitRestToHand { .. } | Found::DifferentNamesTargetSplitRestToHand { .. }
                 | Found::DifferentNamesOpponentSplitToHand
                 | Found::DifferentNamesOntoBattlefieldTapped
                 | Found::DifferentNamesOntoBattlefield

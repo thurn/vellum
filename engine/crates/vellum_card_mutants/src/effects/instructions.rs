@@ -747,9 +747,8 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::Doors { .. } => faces::doors(effect, &mut add),
         // Without the choice, its first instruction alone.
         Effect::OneOf(effects) => add(Kind::Keyword, "no choice".to_owned(), effects[0]),
-        Effect::TurnFaceUp(_) | Effect::TurnFaceDown(_) | Effect::Meld(_) | Effect::MeldAttacking(_) => {
-            faces::turned(effect, &mut add);
-        }
+        Effect::TurnFaceUp(_) | Effect::TurnFaceDown(_) | Effect::Meld(_) | Effect::MeldAttacking(_) => faces::turned(effect, &mut add),
+        Effect::BecomeBlocked(_) | Effect::ReturnFlipped(_) | Effect::DealDamageByEach(..) => faces::named(effect, &mut add),
         Effect::ExileLinked(o) => objects_of(o, Effect::ExileLinked, &mut add),
         Effect::Reveal(o) => objects_of(o, Effect::Reveal, &mut add),
         Effect::Explore(o) => objects_of(o, Effect::Explore, &mut add),

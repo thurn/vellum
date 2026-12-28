@@ -45,7 +45,7 @@ mod prune;
 pub(crate) mod requirements;
 pub(super) mod stacks;
 mod unattackable;
-mod undeclared;
+pub(crate) mod undeclared;
 
 pub(crate) use assignment::damage_may_ask;
 pub use assignment::first_strike_step;

@@ -3,6 +3,8 @@
 //!
 //! Implements: CR 701.14
 
+mod by_each;
+
 use vellum_card::{Objects, Recipients, Stat, Types};
 use vellum_kernel::stacks::TokenMultiplicity as _;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
@@ -306,6 +308,9 @@ pub(crate) fn deal<L: Layout>(
 ) -> Result<Outcome<L>, Full> {
     if let vellum_card::Effect::DealDamageToThemselves(objects) = *effect {
         return deal_to_themselves(run, objects);
+    }
+    if let vellum_card::Effect::DealDamageByEach(from, to, amount) = *effect {
+        return by_each::deal(run, from, to, amount);
     }
     let &vellum_card::Effect::DealDamageFrom { from, to, amount } = effect else {
         return Ok(Outcome::NOTHING);

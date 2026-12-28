@@ -31,6 +31,9 @@ pub enum Found {
     /// your hand. Then shuffle." With no more than `to_graveyard` cards found, all of them go to
     /// the graveyard. Realms Uncharted.
     DifferentNamesOpponentSplitRestToHand { to_graveyard: u8 },
+    /// [`Found::DifferentNamesOpponentSplitRestToHand`] whose chooser is the ability's first
+    /// target: "Target opponent chooses two of those cards." Gifts Ungiven.
+    DifferentNamesTargetSplitRestToHand { to_graveyard: u8 },
     /// "Search your library for exactly two [filter] cards that have different names. If you do,
     /// reveal those cards. An opponent chooses one of them. Put the chosen card into your hand
     /// and the other into your graveyard, then shuffle." The searcher finds two such cards or

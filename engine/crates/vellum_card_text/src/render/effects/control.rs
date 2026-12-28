@@ -47,6 +47,14 @@ impl Ctx {
                     "you may choose new targets for the copy".to_owned(),
                 ];
             }
+            StackEffect::CounterToLibraryEnd(spell) => {
+                return vec![
+                    self.acts(("counter", "counters"), spell, ""),
+                    "if that spell is countered this way, put that card on your choice of the top \
+                     or bottom of its owner's library instead of into that player's graveyard"
+                        .to_owned(),
+                ];
+            }
             StackEffect::ChangeTargets { of, how } => self.change_targets(of, how),
             StackEffect::CounterOpponentsUnlessPaid(mana) => format!(
                 "for each spell and ability your opponents control, counter it unless its \

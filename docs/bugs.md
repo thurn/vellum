@@ -97,6 +97,11 @@ was not found and fixed in the same session. Newest first.
   "another target" choices that trade places. It now stops at the first complete
   change and ignores what a later target names, since that changes too. No guard
   stops this class.
+- A search for up to four cards of any kind with different names, which an
+  opponent splits, made the player find as many as they could. The search read
+  "any kind" as a search that can't fail to find, though different names are a
+  quality (CR 701.23b). No type stops this class: the guard is the scenario
+  "Gifts Ungiven that finds one card puts it into the graveyard".
 
 - A shield on what two or more targets would deal prevented nothing.
   `Soul Parry` with two targets let all the damage through, because a shield on

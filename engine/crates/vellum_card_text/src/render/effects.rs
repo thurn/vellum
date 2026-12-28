@@ -165,6 +165,9 @@ impl Ctx {
             }
             Effect::DealDamageFrom { from, to, amount } => self.damage_from(from, to, amount),
             Effect::DealDamageToThemselves(objects) => vec![self.damage_to_themselves(objects)],
+            Effect::DealDamageByEach(sources, to, amount) => {
+                vec![self.damage_by_each(sources, to, amount)]
+            }
             Effect::Fight(..) | Effect::MutualDamage { .. } => self.fights(effect),
             Effect::Transform(objects) => vec![self.acts(("transform", "transforms"), objects, "")],
             // "Them" are this object and its partner, which the ability's condition named.
@@ -174,6 +177,12 @@ impl Ctx {
                 "it enters tapped and attacking".to_owned(),
             ],
             Effect::Flip(objects) => vec![self.acts(("flip", "flips"), objects, "")],
+            Effect::BecomeBlocked(objects) => {
+                vec![format!("{} becomes blocked", self.objects(objects))]
+            }
+            Effect::ReturnFlipped(cards) => {
+                vec![self.acts(("return", "returns"), cards, " to the battlefield flipped")]
+            }
             Effect::TurnFaceUp(objects) => {
                 vec![self.acts(("turn", "turns"), objects, " face up")]
             }

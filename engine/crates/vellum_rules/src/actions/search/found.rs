@@ -27,6 +27,7 @@ pub(super) const fn purpose(found: Found) -> Purpose {
         Found::RevealOneOfEachToHand | Found::OneOfEach(_) => Purpose::SearchPair,
         Found::DifferentNamesOpponentSplit { .. }
         | Found::DifferentNamesOpponentSplitRestToHand { .. }
+        | Found::DifferentNamesTargetSplitRestToHand { .. }
         | Found::DifferentNamesOpponentShuffle { .. }
         | Found::DifferentNamesExileOpponentShuffles { .. }
         | Found::DifferentNamesOpponentSplitToHand

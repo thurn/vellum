@@ -1,6 +1,6 @@
 //! Declaring and blocking attacking bands, and applying banding to combat damage.
 //!
-//! Implements: CR 702.22b, CR 702.22c, CR 702.22d, CR 702.22g, CR 702.22h, CR 702.22j, CR 702.22k
+//! Implements: CR 702.22b, CR 702.22c, CR 702.22d, CR 702.22g, CR 702.22h, CR 702.22i, CR 702.22j, CR 702.22k
 
 use super::{attack_cost, declare_attacker, defenders, has};
 use crate::bitboard::Bitboard;
@@ -296,6 +296,33 @@ pub(super) fn spread_block<L: Layout>(
         }
     }
     Ok(())
+}
+
+/// Under [CR 702.22i], "If one member of a band would become blocked due to an effect, the
+/// entire band becomes blocked." These are `attackers` with the rest of each one's band.
+///
+/// [CR 702.22i]: https://yawgatog.com/resources/magic-rules/#R70222i
+#[cold]
+#[inline(never)]
+pub(super) fn with_band_members<L: Layout>(
+    s: &State<L>,
+    attackers: Bitboard<L::Slot>,
+) -> Bitboard<L::Slot> {
+    let mut all = attackers;
+    for &attacker in s.battlefield().iter() {
+        let Some(band) = s
+            .combat_band(attacker)
+            .filter(|_| attackers.contains(attacker))
+        else {
+            continue;
+        };
+        for &member in s.battlefield().iter() {
+            if s.combat_band(member) == Some(band) {
+                all.insert(member);
+            }
+        }
+    }
+    all
 }
 
 /// Applies every declared block to the other members of each blocked attacker's band, used
