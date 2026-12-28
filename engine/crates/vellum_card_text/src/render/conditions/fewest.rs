@@ -20,6 +20,12 @@ impl Ctx {
         if amount == Amount::Most(Players::EachOpponent, &Amount::Life(Players::You)) {
             return "the highest life total among your opponents".to_owned();
         }
+        if let Amount::Most(Players::EachOpponent, Amount::Count(objects)) = amount
+            && whole_zone(**objects) == Some((Players::You, Zone::Hand))
+        {
+            return "the number of cards in the hand of the opponent with the most cards in hand"
+                .to_owned();
+        }
         let most = if matches!(amount, Amount::Most(..)) {
             "greatest"
         } else {

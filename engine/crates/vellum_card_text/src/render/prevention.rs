@@ -701,6 +701,9 @@ impl Ctx {
             }
             _ => return self.redirected_next(*matching, rewrite, duration),
         };
+        if let Some(clause) = this_turn::each_time(self, matching, dealt, duration) {
+            return clause;
+        }
         let clause = self.replaced_damage(*matching, dealt);
         if (matching.to.is_none() || matching.players_and_kind().is_some())
             && duration == Duration::EndOfTurn

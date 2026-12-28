@@ -11943,6 +11943,12 @@
     "gap": "The harness's script reports 'Forge did not play' Soulblast: Forge never puts the spell on the stack with its additional cost of sacrificing all creatures (Sac<All/Creature>), with or without creatures. XMage plays this scenario."
   },
   {
+    "oracle": "forge",
+    "card": "Tomb of Urami",
+    "scenario": "generated 10: spend one mana after ability 1 on the battlefield",
+    "gap": "The harness's script reports 'Forge did not play' the ability: as with Soulblast, Forge never puts on the stack what costs sacrificing all permanents of a kind (Sac<All/Land>). XMage plays this scenario."
+  },
+  {
     "oracle": "xmage",
     "card": "Mangara of Corondor",
     "scenario": "generated 10: pay exactly for ability 0 on the battlefield",

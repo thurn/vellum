@@ -35,6 +35,16 @@ static X_SACRIFICED: [Ability; 1] = [Ability::activated(Cost::of_parts(&[
 ]))
 .targeting(&[X])
 .effect(&TAP)];
+static X_COUNTERS: [Ability; 1] = [Ability::activated(Cost::of_parts(&[CostPart::remove_x(
+    crate::CounterKind::Ki,
+)]))
+.targeting(&[X])
+.effect(&TAP)];
+static ANY_COUNTERS: [Ability; 1] = [Ability::activated(Cost::of_parts(&[
+    CostPart::remove_any_number(crate::CounterKind::Ki),
+]))
+.targeting(&[X])
+.effect(&TAP)];
 static X_ENTERS: [Ability; 1] = [Ability::triggered(&Trigger::ENTERS)
     .targeting(&[X])
     .effect(&TAP)];
@@ -133,6 +143,8 @@ fn x_targets_belong_to_what_announces_x() {
     assert_eq!(checked(&X_SPELL), Ok(()));
     assert_eq!(checked(&X_PAID), Ok(()));
     assert_eq!(checked(&X_SACRIFICED), Ok(()));
+    assert_eq!(checked(&X_COUNTERS), Ok(()));
+    assert_eq!(checked(&ANY_COUNTERS), Err(Malformed::ExactlyX));
     assert_eq!(checked(&X_ACTIVATED), Err(Malformed::ExactlyX));
     assert_eq!(checked(&X_ENTERS), Ok(()));
     assert_eq!(checked(&X_DIES), Err(Malformed::ExactlyX));

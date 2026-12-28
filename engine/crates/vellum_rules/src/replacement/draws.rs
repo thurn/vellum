@@ -174,8 +174,8 @@ pub(crate) fn next_instruction<L: Layout>(
         unreachable!("only a replacement of draws comes here");
     };
     let entry = &run.resolution().entry;
-    let (by, you, card) = (entry.object(), entry.controller(), entry.card());
-    let (face, ability) = (entry.face(), entry.ability());
+    let (by, you) = (entry.object(), entry.controller());
+    let (card, face, ability) = run.resolution().text();
     let part = super::damage::ability_of(run.game().table, card, face, ability)
         .and_then(|ability| ability.next_draw_part(instead))
         .expect("the instruction is in the ability it came from");

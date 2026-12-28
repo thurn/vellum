@@ -106,6 +106,8 @@ fn every_amount_the_table_admits_is_read_off_the_battlefield() {
         (Amount::Count(&ALL_HANDS), Some(14)),
         // A card off the battlefield has chosen no player.
         (Amount::Count(&CHOSEN_HAND), Some(0)),
+        (Amount::Most(Players::EachOpponent, &CARDS), Some(7)),
+        (Amount::Most(Players::EachPlayer, &CARDS), None),
         (Amount::Times(2, &CARDS), Some(14)),
         (Amount::Plus(1, &CARDS), Some(8)),
         (Amount::Sum(&CARDS, &CARDS), Some(14)),

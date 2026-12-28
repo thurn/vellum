@@ -56,8 +56,8 @@ pub struct Resolution<'a, L: Layout = Small> {
     /// ([`Decision::filter`]).
     filter: Option<FilterIx>,
     /// While a spell runs the text of a card spliced onto it, that card and its face: a
-    /// delayed trigger the text creates is that face's ability, not the spell's own (see
-    /// CR 702.47c).
+    /// delayed trigger or a lasting effect the text creates is that face's, not the spell's own
+    /// ([`Resolution::text`], see CR 702.47c).
     pub(crate) text_of: Option<(L::Card, crate::card::FaceIx)>,
 }
 
@@ -82,6 +82,25 @@ impl<'a, L: Layout> Resolution<'a, L> {
             direct_words: None,
             filter: None,
             text_of: None,
+        }
+    }
+
+    /// Where the instructions being carried out are printed: the card, its face and the ability on
+    /// it, which is none for the face's spell. That is the resolving spell or ability itself, or a
+    /// card spliced onto the spell while its text runs (see CR 702.47a). An effect that keeps the
+    /// place of its instruction on a card is read from this card for as long as it lasts, so it
+    /// also starts with this card as its source.
+    #[inline]
+    pub(crate) fn text(
+        &self,
+    ) -> (
+        L::Card,
+        crate::card::FaceIx,
+        Option<vellum_card::FaceAbility>,
+    ) {
+        match self.text_of {
+            Some((card, face)) => (card, face, None),
+            None => (self.entry.card(), self.entry.face(), self.entry.ability()),
         }
     }
 

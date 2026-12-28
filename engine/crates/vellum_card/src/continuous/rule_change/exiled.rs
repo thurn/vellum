@@ -52,6 +52,9 @@ pub struct ExiledCasts {
     /// "Cards they exiled with this": each player the rule change applies to may play the cards
     /// that they exiled themselves, and nobody plays another player's.
     pub own: bool,
+    /// "Cards they exiled with this artifact this turn": as [`Self::own`], of face-up cards and
+    /// only on the turn that they were exiled.
+    pub own_this_turn: bool,
 }
 
 impl ExiledCasts {
@@ -69,6 +72,7 @@ impl ExiledCasts {
         once_on_your_turn: false,
         one_spell_each_turn: false,
         own: false,
+        own_this_turn: false,
     };
 }
 
@@ -124,6 +128,12 @@ impl Governed {
                 own: true,
                 ..ExiledCasts::PLAIN
             })
+        } else if let Governed::PlayOwnExiledThisTurn = *self {
+            Some(ExiledCasts {
+                lands: true,
+                own_this_turn: true,
+                ..ExiledCasts::PLAIN
+            })
         } else {
             None
         }
@@ -141,6 +151,8 @@ pub(super) fn from_exile_words(what: Governed) -> String {
         "able to play the cards a permanent exiled"
     } else if let Governed::PlayOwnExiledWithThis = what {
         "able to play the cards they exiled with a permanent"
+    } else if let Governed::PlayOwnExiledThisTurn = what {
+        "able to play the cards they exiled with a permanent this turn"
     } else if let Governed::LookAtExiledWithThis = what {
         "able to look at cards exiled with a permanent"
     } else if let Governed::PlayFromExile { .. } = what {

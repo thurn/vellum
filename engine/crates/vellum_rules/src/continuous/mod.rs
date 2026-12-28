@@ -75,7 +75,7 @@ pub fn start<L: Layout>(
     if duration.bound_to_source() {
         return bound::start_bound(game, resolution, effect, duration);
     }
-    (game.state).start_effect(resolution.entry.card(), effect, duration)?;
+    (game.state).start_effect(resolution.text().0, effect, duration)?;
     layers::refresh(game.state, game.table, game.sink)?;
     crate::game::designations::check_permanents(game.state, game.table, game.sink)
 }
@@ -604,10 +604,9 @@ pub(crate) fn change_mana_instruction<L: Layout>(
     let duration = lasting(duration, controller);
     let (game, resolution) = run.resolving();
     let words = game.state.entry_words(&resolution.entry);
-    let card = resolution.entry.card();
-    let face = resolution.entry.face();
+    let (card, face, ability) = resolution.text();
     let printed = game.table.def(card).face(face);
-    let ability = match (resolution.entry.item, resolution.entry.ability()) {
+    let ability = match (resolution.entry.item, ability) {
         (_, Some(vellum_card::FaceAbility::Own(ix))) => ix,
         (crate::state::StackItem::Spell { .. }, _) => {
             let ix = printed

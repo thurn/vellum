@@ -149,7 +149,8 @@ pub(super) fn of_casting(
     Ok(match when {
         When::OnlyAsSorcery => RuleKind::CastOnlyAsSorcery,
         When::AsInstant => RuleKind::CastAsInstant,
-        When::Never => RuleKind::CantCast,
+        // A ban on casting, for each player whose turn it isn't.
+        When::Never | When::OnlyOnOwnTurn => RuleKind::CantCast,
         When::AsUsual | When::Optionally => return Err(Unchecked::Rule),
     })
 }
@@ -682,7 +683,9 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
 /// by what they are, or of every source.
 pub(super) fn of_ability_cost(cost: AbilityCost, when: When) -> Result<RuleKind, Unchecked> {
     match (cost.sources, when) {
-        (_, When::Never | When::OnlyAsSorcery | When::AsInstant) => Err(Unchecked::Rule),
+        (_, When::Never | When::OnlyAsSorcery | When::OnlyOnOwnTurn | When::AsInstant) => {
+            Err(Unchecked::Rule)
+        }
         (AbilitySources::Matching(filter) | AbilitySources::Others(filter), _)
             if !vellum_card::names_maker(&filter) && !super::of_a_permanent(filter) =>
         {

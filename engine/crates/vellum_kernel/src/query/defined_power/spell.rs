@@ -8,7 +8,9 @@ use crate::filter::foretold_you_own;
 use crate::ids::Seat;
 use crate::layout::{Layout, Number as _};
 use crate::state::State;
-use crate::static_ability::{GraveyardScope, HandScope, exiled_you_own, graveyard_cards};
+use crate::static_ability::{
+    GraveyardScope, HandScope, exiled_you_own, graveyard_cards, most_in_an_opponents_hand,
+};
 use crate::table::{Capability, GameTable};
 
 impl<L: Layout> State<L> {
@@ -64,6 +66,8 @@ impl<L: Layout> State<L> {
             };
         } else if let Amount::AtMost(most, amount) = *amount {
             return part(amount).min(usize::from(most));
+        } else if most_in_an_opponents_hand(amount) {
+            return self.most_cards_in_an_opponents_hand(you, Some(slot));
         }
         let zone = self.object(slot).zone();
         if zone == Zone::Graveyard

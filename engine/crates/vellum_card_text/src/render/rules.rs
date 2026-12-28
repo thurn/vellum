@@ -120,7 +120,11 @@ impl Ctx {
                 let creatures = self.banned_creatures(objects);
                 return match rule.when {
                     When::Never => format!("{creatures} can't block"),
-                    When::OnlyAsSorcery | When::AsInstant | When::AsUsual | When::Optionally => {
+                    When::OnlyAsSorcery
+                    | When::OnlyOnOwnTurn
+                    | When::AsInstant
+                    | When::AsUsual
+                    | When::Optionally => {
                         format!("{creatures} can block only at a changed time")
                     }
                 };
@@ -130,7 +134,11 @@ impl Ctx {
                 let creatures = self.objects(objects);
                 return match rule.when {
                     When::Never => format!("{creatures} can't attack or block"),
-                    When::OnlyAsSorcery | When::AsInstant | When::AsUsual | When::Optionally => {
+                    When::OnlyAsSorcery
+                    | When::OnlyOnOwnTurn
+                    | When::AsInstant
+                    | When::AsUsual
+                    | When::Optionally => {
                         format!("{creatures} can attack and block only at a changed time")
                     }
                 };
@@ -142,7 +150,11 @@ impl Ctx {
                 let creatures = self.banned_creatures(attackers);
                 return match rule.when {
                     When::Never => format!("{creatures} can't attack {who}"),
-                    When::OnlyAsSorcery | When::AsInstant | When::AsUsual | When::Optionally => {
+                    When::OnlyAsSorcery
+                    | When::OnlyOnOwnTurn
+                    | When::AsInstant
+                    | When::AsUsual
+                    | When::Optionally => {
                         format!("{creatures} can attack {who} only at a changed time")
                     }
                 };
@@ -323,6 +335,9 @@ impl Ctx {
             Governed::PlayExiledFreeOnceOnYourTurn => return self.exiled_free(&who, rule.players),
             Governed::PlayLinkedOneSpellPerTurn => return self.exiled_one_spell(&who),
             Governed::PlayOwnExiledWithThis => return self.own_exiled(&who, rule.players),
+            Governed::PlayOwnExiledThisTurn => {
+                return self.own_exiled_this_turn(&who, rule.players);
+            }
             Governed::BlockAnyNumber(who) => return self.blocks_more(who, None),
             Governed::BlockAdditional(who, more) => return self.blocks_more(who, Some(more)),
             Governed::BlockAdditionalAmount(who, more) => return self.blocks_counted(who, *more),
@@ -442,7 +457,11 @@ impl Ctx {
                 };
                 return match rule.when {
                     When::Never => format!("{spells} can't be countered{by}"),
-                    When::OnlyAsSorcery | When::AsInstant | When::AsUsual | When::Optionally => {
+                    When::OnlyAsSorcery
+                    | When::OnlyOnOwnTurn
+                    | When::AsInstant
+                    | When::AsUsual
+                    | When::Optionally => {
                         format!("{spells} can be countered only at a changed time")
                     }
                 };
@@ -732,18 +751,12 @@ impl Ctx {
             (When::OnlyAsSorcery, _) => {
                 format!("{who} can {what} only any time {they} could cast a sorcery")
             }
+            // "Players can cast spells only during their own turns".
+            (When::OnlyOnOwnTurn, _) => clauses::only_on_own_turn(rule.players, &who, &what),
             (When::AsInstant, Governed::ActivateLoyaltyAbilities(_)) => {
                 format!("{who} may {what} any time {they} could cast an instant")
             }
-            (When::AsInstant, _) => {
-                // "Any player may cast Sliver spells as though they had flash".
-                let who = if who == "each player" {
-                    "any player"
-                } else {
-                    &who
-                };
-                format!("{who} may {what} as though they had flash")
-            }
+            (When::AsInstant, _) => clauses::with_flash(&who, &what),
             (When::AsUsual, _) => format!("{who} {what} as usual"),
             (When::Optionally, _) => format!("{who} may choose not to {what}"),
         }

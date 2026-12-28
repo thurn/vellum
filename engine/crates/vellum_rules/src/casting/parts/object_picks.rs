@@ -5,7 +5,9 @@
 
 use super::decision::{choices, end_substitutes, pay_with};
 use super::eligibility::candidates;
-use super::paid::{discarded_mana_value, keeps_paid, record_paid, sacrificed_power};
+use super::paid::{
+    discarded_mana_value, keeps_paid, reads_total_power, record_paid, sacrificed_power,
+};
 use super::{
     Bitboard, CastStep, Casting, Chosen, CostAction, Full, GameTable, Layout, Measure, Opt,
     Pending, Sink, StackEntry, State, Zone, among, convoke, mana, materials, part_at,
@@ -193,8 +195,8 @@ pub(super) fn pay_with_object<L: Layout>(
 /// ([`Measure::AtLeast`]): `picked` joins those chosen, and with no pick, or nothing left to
 /// pick, all of them pay the part at once ([CR 601.2h]): "The player pays the total cost." An
 /// effect that counts them reads the number as the X of the ability's entry, which has no other
-/// ([`keeps_paid`]). A spell's effect reads the total power of what it sacrificed there
-/// ([`sacrificed_power`]), and the number of what it tapped.
+/// ([`keeps_paid`]). A spell's effect that asks for the total power of what it sacrificed reads that
+/// there instead ([`sacrificed_power`]).
 ///
 /// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
 #[cold]
@@ -238,7 +240,8 @@ fn pay_at_least<L: Layout>(
     pay(s, t, sink, c, paying.part + 1)
 }
 
-/// Pays the part at `index` of the spell on top of the stack with every object that can pay
+/// Pays the part at `index` of the spell or ability on top of the stack with every object that can
+/// pay
 /// it, all at once, asking nothing: "sacrifice all creatures you control" (see CR 601.2h). With
 /// none, the part is paid with none.
 #[cold]
@@ -251,8 +254,12 @@ pub(super) fn take_every<L: Layout>(
     index: u8,
     (action, chosen): (CostAction, &Chosen),
 ) -> Result<(), Full> {
-    let spell = top(s).object().expect("only a spell's cost takes all");
-    let all = candidates(s, t, c.player, spell.slot, action, chosen);
+    let payer = top(s).object().expect("a spell or an ability of an object");
+    let all = candidates(s, t, c.player, payer.slot, action, chosen);
+    // "Sacrifice all lands you control", of a land whose own ability it is.
+    if action == CostAction::Sacrifice && all.contains(payer.slot) {
+        super::source::keep_watched_source(s, t, sink)?;
+    }
     take_all(s, t, sink, c, index, (action, chosen), all)
 }
 
@@ -278,7 +285,7 @@ pub(super) fn take_all<L: Layout>(
         taken.insert(source.slot);
     }
     if keeps_paid(t, top(s), action, part_at(s, t, top(s), index)) {
-        let kept = if action == CostAction::Sacrifice && top(s).spell().is_some() {
+        let kept = if action == CostAction::Sacrifice && reads_total_power(t, top(s)) {
             sacrificed_power(s, t, sink, taken)?
         } else {
             taken.count().into()

@@ -87,7 +87,7 @@ impl Malformed {
                 "`TargetSpec::different` takes a quality with one value for each object: `Quality::Name`, `Quality::Power` or `Quality::ManaValue` on a spec that chooses several objects and requires none, `Quality::Power` or `Quality::ManaValue` on `TargetSpec::exactly_x`, or `Quality::Controller` on permanents, either so or as a fixed number of two or more"
             }
             Malformed::ExactlyX => {
-                "`TargetSpec::exactly_x` belongs on the own target of a spell, of an activated ability whose cost has {X} or a part paid with X objects, or of \"When this enters\", not on a mode's or on another triggered ability's, whose X nothing limits to the legal targets"
+                "`TargetSpec::exactly_x` belongs on the own target of a spell, of an activated ability whose cost has {X} or a part paid with X objects or X counters, or of \"When this enters\", not on a mode's or on another triggered ability's, whose X nothing limits to the legal targets"
             }
             Malformed::XFromCost => {
                 "`Ability::x_from_cost` belongs on an activated ability with no mana in its cost, or with one {X} in it beside a discard, or on a spell with no {X} and no casting option, with one chosen part (the whole additional cost of a spell), which sacrifices one permanent, or of an activated ability may discard one card, that a filter such as `mana_value_is_x()` compares with X, and a cost with such a part needs it"

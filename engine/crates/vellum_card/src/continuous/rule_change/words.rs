@@ -214,6 +214,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::PlayLinkedOneSpellPerTurn
         | Governed::PlayExiledWithThis
         | Governed::PlayOwnExiledWithThis
+        | Governed::PlayOwnExiledThisTurn
         | Governed::LookAtExiledWithThis
         | Governed::CastFromLibraryTop { .. }
         | Governed::CastFromLibraryTopOnceEachTurn { .. }
@@ -299,10 +300,13 @@ impl RuleChange {
                     spells(filter)
                 )
             }
+            (Governed::CastSpells(filter), When::OnlyOnOwnTurn) => {
+                format!("casting {} only during their own turns", spells(filter))
+            }
             (Governed::CastSpells(filter), When::AsInstant) => {
                 format!("casting {} as though they had flash", spells(filter))
             }
-            (Governed::ActivateLoyaltyAbilities(_), When::OnlyAsSorcery) => {
+            (Governed::ActivateLoyaltyAbilities(_), When::OnlyAsSorcery | When::OnlyOnOwnTurn) => {
                 "with loyalty abilities to activate only as a sorcery".to_owned()
             }
             (Governed::ActivateLoyaltyAbilities(_), When::AsInstant) => {
@@ -384,7 +388,7 @@ impl RuleChange {
                 format!("paying the mana value of {} instead", spells(filter))
             }
             (Governed::Block(_), When::Never) => "with creatures that can't block".to_owned(),
-            (Governed::Block(_), When::OnlyAsSorcery | When::AsInstant) => {
+            (Governed::Block(_), When::OnlyAsSorcery | When::OnlyOnOwnTurn | When::AsInstant) => {
                 "with creatures that block at a changed time".to_owned()
             }
             (Governed::Attack(_), When::Never) => {
@@ -400,15 +404,16 @@ impl RuleChange {
                 Governed::AttackYouOrYourPlaneswalkers(_)
                 | Governed::AttackYou(_)
                 | Governed::AttackItsOwner(_),
-                When::OnlyAsSorcery | When::AsInstant,
+                When::OnlyAsSorcery | When::OnlyOnOwnTurn | When::AsInstant,
             ) => "with creatures that attack some players at a changed time".to_owned(),
             (Governed::AttackOrBlock(_), When::Never) => {
                 "with creatures that can't attack or block".to_owned()
             }
-            (Governed::AttackOrBlock(_), When::OnlyAsSorcery | When::AsInstant) => {
-                "with creatures that attack and block at a changed time".to_owned()
-            }
-            (Governed::Attack(_), When::OnlyAsSorcery | When::AsInstant) => {
+            (
+                Governed::AttackOrBlock(_),
+                When::OnlyAsSorcery | When::OnlyOnOwnTurn | When::AsInstant,
+            ) => "with creatures that attack and block at a changed time".to_owned(),
+            (Governed::Attack(_), When::OnlyAsSorcery | When::OnlyOnOwnTurn | When::AsInstant) => {
                 "with creatures that attack at a changed time".to_owned()
             }
             (Governed::ActivateAbilities { sources, .. }, When::Never) => {
@@ -421,9 +426,10 @@ impl RuleChange {
             (Governed::ActivateAbilitiesOf(_), _) => {
                 "with permanents whose abilities can't be activated".to_owned()
             }
-            (Governed::ActivateAbilities { .. }, When::OnlyAsSorcery | When::AsInstant) => {
-                "with abilities of named sources to activate at a changed time".to_owned()
-            }
+            (
+                Governed::ActivateAbilities { .. },
+                When::OnlyAsSorcery | When::OnlyOnOwnTurn | When::AsInstant,
+            ) => "with abilities of named sources to activate at a changed time".to_owned(),
             (Governed::CastFromZone { spells: filter, .. }, _) => {
                 format!("unable to cast {} from certain zones", spells(filter))
             }
@@ -433,15 +439,16 @@ impl RuleChange {
             (Governed::EnterFromZone { .. }, _) => {
                 "with cards that can't enter the battlefield from certain zones".to_owned()
             }
-            (Governed::CastNamed(_), When::Never | When::OnlyAsSorcery | When::AsInstant) => {
-                "restricted in casting spells with a chosen name".to_owned()
-            }
+            (
+                Governed::CastNamed(_),
+                When::Never | When::OnlyAsSorcery | When::OnlyOnOwnTurn | When::AsInstant,
+            ) => "restricted in casting spells with a chosen name".to_owned(),
             (Governed::Counter(_) | Governed::CounterBy { .. }, When::Never) => {
                 "with a spell that can't be countered".to_owned()
             }
             (
                 Governed::Counter(_) | Governed::CounterBy { .. },
-                When::OnlyAsSorcery | When::AsInstant,
+                When::OnlyAsSorcery | When::OnlyOnOwnTurn | When::AsInstant,
             ) => "with a spell countered at a changed time".to_owned(),
             (
                 Governed::SpellCosts {
@@ -657,7 +664,10 @@ impl RuleChange {
             ) => combat_words(what),
             (Governed::TakePhase(phase), _) => format!("skipping their {phase:?} phases"),
             (Governed::TakeStep(step), When::Never) => format!("skipping their {step:?} steps"),
-            (Governed::TakeStep(step), When::OnlyAsSorcery | When::AsInstant) => {
+            (
+                Governed::TakeStep(step),
+                When::OnlyAsSorcery | When::OnlyOnOwnTurn | When::AsInstant,
+            ) => {
                 format!("taking their {step:?} steps at a changed time")
             }
             (Governed::ExtraLandPlays(n), _) => {
@@ -771,6 +781,7 @@ impl RuleChange {
                 | Governed::PlayLinkedOneSpellPerTurn
                 | Governed::PlayExiledWithThis
                 | Governed::PlayOwnExiledWithThis
+                | Governed::PlayOwnExiledThisTurn
                 | Governed::LookAtExiledWithThis
                 | Governed::PlayFromExile { .. }
                 | Governed::CastFromExile { .. }

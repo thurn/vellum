@@ -37,9 +37,8 @@ pub(crate) fn instruction<L: Layout>(
     replacement: &'static Replacement,
     duration: Duration,
 ) -> Result<Outcome<L>, Full> {
-    let entry = &run.resolution().entry;
-    let (controller, card) = (entry.controller(), entry.card());
-    let (face, ability) = (entry.face(), entry.ability());
+    let controller = run.resolution().entry.controller();
+    let (card, face, ability) = run.resolution().text();
     let duration = continuous::lasting(duration, controller);
     let part = ability_of(run.game().table, card, face, ability)
         .and_then(|ability| ability.lasting_replacement_part(replacement))

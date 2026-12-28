@@ -515,6 +515,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::PlayLinkedOneSpellPerTurn
         | Governed::PlayExiledWithThis
         | Governed::PlayOwnExiledWithThis
+        | Governed::PlayOwnExiledThisTurn
         | Governed::LookAtExiledWithThis
         | Governed::CastFromLibraryTop { .. }
         | Governed::CastFromLibraryTopOnceEachTurn { .. }

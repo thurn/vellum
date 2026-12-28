@@ -16051,5 +16051,59 @@
     "extra": [
       "control"
     ]
+  },
+  "Devouring Greed": {
+    "reason": "wording",
+    "note": "Any number of Spirits may be none, so \"you may\" adds nothing. The renderer says the 2 life and the 2 life for each Spirit as one sum, and \"that much\" as the life lost this way.",
+    "missing": [
+      "2",
+      "much"
+    ],
+    "extra": [
+      "creature",
+      "lost",
+      "twice"
+    ],
+    "order": "sacrifice, lose 2 -> sacrifice, lose"
+  },
+  "Devouring Rage": {
+    "reason": "wording",
+    "note": "Any number of Spirits may be none, so \"you may\" adds nothing. The renderer adds the +3/+0 and the additional +3/+0 for each Spirit into one bonus, which ends at the same time.",
+    "missing": [
+      "+3/+0",
+      "+3/+0"
+    ],
+    "extra": [
+      "+x/+0",
+      "3",
+      "3",
+      "plu",
+      "time"
+    ]
+  },
+  "Uba Mask": {
+    "reason": "wording",
+    "note": "The card that a player would draw is the top card of their library, a card is exiled face up unless an effect says otherwise, and the engine records the player whose draw it was as the one who exiled it.",
+    "missing": [
+      "face",
+      "up"
+    ],
+    "extra": [
+      "library",
+      "top",
+      "you"
+    ]
+  },
+  "Shuriken": {
+    "reason": "wording",
+    "note": "The cost unattaches Shuriken from the creature that has the ability, so \"unless it was unattached from a Ninja\" is \"if this creature isn't a Ninja\".",
+    "missing": [
+      "unattached",
+      "unless",
+      "was"
+    ],
+    "extra": [
+      "not"
+    ]
   }
 }

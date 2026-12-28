@@ -130,6 +130,34 @@ impl<L: Layout> State<L> {
         Ok(())
     }
 
+    /// Has each card in exile of `cards`, which `player` has just exiled, remember that until the turn
+    /// ends ([`Memo::ExiledThisTurnBy`]).
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn note_exiled_this_turn(
+        &mut self,
+        cards: Bitboard<L::Slot>,
+        player: Seat,
+    ) -> Result<(), Full> {
+        for slot in cards.iter() {
+            if self.object(slot).zone() == Zone::Exile {
+                self.remember(slot, Memo::ExiledThisTurnBy(player))?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Whether `player` exiled the card in `slot`, still in exile, this turn
+    /// ([`State::note_exiled_this_turn`]).
+    pub fn exiled_this_turn_by(&self, slot: L::Slot, player: Seat) -> bool {
+        self.memos
+            .has(Kinds::USED_THIS_TURN, slot, Memo::ExiledThisTurnBy(player))
+    }
+
     /// Whether an ability that `player` controlled exiled the card in `slot`.
     pub fn exiled_by_ability_of(&self, slot: L::Slot, player: Seat) -> bool {
         self.memos

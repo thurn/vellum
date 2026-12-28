@@ -29,7 +29,8 @@ use crate::{bitboard::Bitboard, continuous};
 /// controls a permanent as it would be dealt damage is asked then, since the effect changes
 /// neither the characteristics nor the control of any object (see [CR 611.2c]). An effect on
 /// damage to any permanent or player, or to any player or a permanent of a kind, is kept once, on the player who controls the spell or
-/// ability. An amount it adds is read now, and adding 0 starts nothing.
+/// ability. An amount it adds is read now, and adding 0 starts nothing. An effect on what one object
+/// deals ([`Filter::OneOf`]) keeps that object.
 ///
 /// [CR 611.2c]: https://yawgatog.com/resources/magic-rules/#R6112c
 #[cold]
@@ -87,7 +88,21 @@ pub(crate) fn instruction<L: Layout>(
     } else {
         0
     };
-    let (mut stored, duration) = stored(run, matching, duration, plus);
+    // "Each time target permanent would deal damage": the effect keeps that object, since no target
+    // is known as damage is dealt later. With none on the battlefield, nothing starts.
+    let from = if let Filter::OneOf(&dealer) = matching.source {
+        let Some(dealer) = run.permanents(dealer).slots().sole() else {
+            return Ok(Outcome::NOTHING);
+        };
+        // One token of a stack of equal ones (see CR 115.1).
+        let game = run.game();
+        let one = crate::zones::tokens::stack::split_one(game.state, game.sink, dealer)?;
+        Some(game.state.object_ref(one))
+    } else {
+        None
+    };
+    let (stored, duration) = stored(run, matching, duration, plus);
+    let mut stored = stored.with_from(from);
     if matches!(rewrite, Rewrite::SetDamage(_)) {
         stored = stored.with_everyones();
     }
@@ -112,9 +127,8 @@ pub(super) fn stored<L: Layout>(
     duration: vellum_card::Duration,
     amount: u16,
 ) -> (DamageEffect<L>, crate::state::Duration) {
-    let entry = &run.resolution().entry;
-    let (controller, card) = (entry.controller(), entry.card());
-    let (face, ability) = (entry.face(), entry.ability());
+    let controller = run.resolution().entry.controller();
+    let (card, face, ability) = run.resolution().text();
     let part = ability_of(run.game().table, card, face, ability)
         .and_then(|ability| ability.damage_change_part(matching))
         .expect("the instruction is in the ability it came from");
@@ -346,6 +360,7 @@ fn accepts<L: Layout>(
     };
     to && matching.combat.is_none_or(|combat| combat == p.combat)
         && (matching.source == Filter::Any
+            || matches!(matching.source, Filter::OneOf(_)) && at.effect.from() == Some(p.source)
             || accepts_source(
                 s,
                 t,

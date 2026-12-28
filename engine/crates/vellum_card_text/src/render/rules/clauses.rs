@@ -48,6 +48,29 @@ impl Ctx {
     }
 }
 
+/// "Any player may cast Sliver spells as though they had flash": of `who`, and what they may do.
+pub(super) fn with_flash(who: &str, what: &str) -> String {
+    let who = if who == "each player" {
+        "any player"
+    } else {
+        who
+    };
+    format!("{who} may {what} as though they had flash")
+}
+
+/// "Players can cast spells only during their own turns" ([`When::OnlyOnOwnTurn`]), of `players`, whom
+/// `who` names otherwise, and what they do.
+pub(super) fn only_on_own_turn(players: Players, who: &str, what: &str) -> String {
+    let (who, whose) = if players == Players::You {
+        ("you", "your turn")
+    } else if players == Players::EachPlayer {
+        ("players", "their own turns")
+    } else {
+        (who, "their own turns")
+    };
+    format!("{who} can {what} only during {whose}")
+}
+
 /// "You can cast only one more spell this turn" ([`Governed::MoreSpellsThisTurn`]), of `who`.
 pub(super) fn only_more_spells(who: &str, more: u8) -> String {
     let spells = if more == 1 { "spell" } else { "spells" };
@@ -94,7 +117,11 @@ pub(super) fn cast_named(named: Named, rule: &RuleChange, who: &str, exiled: &st
         (Named::Chosen, When::Never) => format!("{spells} can't be cast"),
         (
             Named::Chosen,
-            When::OnlyAsSorcery | When::AsInstant | When::AsUsual | When::Optionally,
+            When::OnlyAsSorcery
+            | When::OnlyOnOwnTurn
+            | When::AsInstant
+            | When::AsUsual
+            | When::Optionally,
         ) => format!("{spells} can be cast only at a changed time"),
     }
 }
@@ -124,7 +151,14 @@ pub(super) fn abilities_of(sources: &str, when: When, mana_abilities: bool) -> S
             format!("{sources} can't be activated unless they're mana abilities")
         }
         (When::Never, true) => format!("{sources} can't be activated"),
-        (When::OnlyAsSorcery | When::AsInstant | When::AsUsual | When::Optionally, _) => {
+        (
+            When::OnlyAsSorcery
+            | When::OnlyOnOwnTurn
+            | When::AsInstant
+            | When::AsUsual
+            | When::Optionally,
+            _,
+        ) => {
             format!("{sources} can be activated only at a changed time")
         }
     }
@@ -236,7 +270,11 @@ impl Ctx {
         }
         match when {
             When::Never => format!("{creatures} can't attack"),
-            When::OnlyAsSorcery | When::AsInstant | When::AsUsual | When::Optionally => {
+            When::OnlyAsSorcery
+            | When::OnlyOnOwnTurn
+            | When::AsInstant
+            | When::AsUsual
+            | When::Optionally => {
                 format!("{creatures} can attack only at a changed time")
             }
         }
@@ -271,7 +309,11 @@ impl Ctx {
         let attacked = format!("{who} or planeswalkers {who} control");
         match when {
             When::Never => format!("{creatures} can't attack {attacked}"),
-            When::OnlyAsSorcery | When::AsInstant | When::AsUsual | When::Optionally => {
+            When::OnlyAsSorcery
+            | When::OnlyOnOwnTurn
+            | When::AsInstant
+            | When::AsUsual
+            | When::Optionally => {
                 format!("{creatures} can attack {attacked} only at a changed time")
             }
         }

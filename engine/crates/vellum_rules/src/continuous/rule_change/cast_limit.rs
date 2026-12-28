@@ -6,7 +6,7 @@ use std::cell::Cell;
 use vellum_card::{Comparison, Stat, StatValue};
 use vellum_kernel::filter::parity_holds;
 
-use vellum_card::{Amount, Governed, RuleChange, Types};
+use vellum_card::{Amount, Governed, RuleChange, Types, When};
 
 use crate::card::{Face, Words};
 use crate::filter::Filter;
@@ -139,6 +139,10 @@ pub(super) fn prohibits_cast_valued<L: Layout>(
     let lands = || probe.lands(s, player);
     let stops = |id, words: &Words| {
         let rule = t.rule(id);
+        // See CR 102.1: "The active player is the player whose turn it is."
+        if rule.when == When::OnlyOnOwnTurn && s.turn().active() == player {
+            return false;
+        }
         if let Governed::SpellCap { spells, limit } = rule.what {
             // See CR 601.3: a rule can prohibit beginning to cast the spell.
             // See CR 601.2i: spells already cast this turn count even if countered or cast

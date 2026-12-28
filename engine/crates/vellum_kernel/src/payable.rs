@@ -112,8 +112,9 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
             CostAction::Sacrifice,
             Chosen {
                 zone: Zone::Battlefield,
-                // Or "any number of creatures", which may be none.
-                measure: Measure::Count(_) | Measure::ExactlyX | Measure::AtLeast(0),
+                // Or "any number of creatures", which may be none, or "all lands you control", which
+                // leaves nothing to choose.
+                measure: Measure::Count(_) | Measure::ExactlyX | Measure::AtLeast(0) | Measure::All,
                 ..
             },
         )
@@ -301,15 +302,6 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
         CostPart::Choose(_)
         // Splice costs alone ask for it (see CR 702.47a).
         | CostPart::OpponentGainsLife(_)
-        // "As an additional cost to cast this spell, sacrifice all creatures you control."
-        | CostPart::Chosen(
-            CostAction::Sacrifice,
-            Chosen {
-                zone: Zone::Battlefield,
-                measure: Measure::All,
-                ..
-            },
-        )
         | CostPart::ManaForOthersInGraveyard(_)
         // Harmonize's "tapping up to one untapped creature you control", which its own
         // casting step chooses and taps, and "tap any number of untapped creatures you control",
@@ -708,7 +700,7 @@ pub(crate) fn check(def: &CardDef) -> Result<(), Unpayable> {
                 Err(Unpayable::Named)
                     if paid_object::keeps(face, a)
                         || paid_power::keeps(face, a)
-                        || paid_power::keeps_tapped(face, a)
+                        || paid_power::keeps_how_many(face, a)
                         || paid_power::keeps_discarded(face, a) => {}
                 paid => paid?,
             }

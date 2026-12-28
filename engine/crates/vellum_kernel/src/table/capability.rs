@@ -799,4 +799,8 @@ with_first_capabilities! {
     /// ([`vellum_card::Act::TapsForTeamwork`]), so the player who pays one may tap more creatures
     /// than the power it asks.
     WatchesTeamwork = 332,
+    /// A card lets each player play the cards that they exiled with it this turn
+    /// ([`vellum_card::Governed::PlayOwnExiledThisTurn`]), so each card exiled by an instruction that
+    /// links it to its source remembers who exiled it ([`crate::Memo::ExiledThisTurnBy`]).
+    ReadsExiledThisTurn = 333,
 }

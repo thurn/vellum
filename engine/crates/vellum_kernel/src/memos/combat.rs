@@ -324,6 +324,7 @@ impl<L: Layout> State<L> {
                 | Memo::AmountAsCast(..)
                 | Memo::SpellTakenFrom(_)
                 | Memo::ExiledBy(_)
+                | Memo::ExiledThisTurnBy(_)
                 | Memo::PhyrexianLife(_)
                 | Memo::PaidCounters(..)
                 | Memo::GrantedReplicate(..)
