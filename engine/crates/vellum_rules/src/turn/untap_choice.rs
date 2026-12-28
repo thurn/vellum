@@ -54,7 +54,8 @@ fn candidates<L: Layout>(s: &State<L>, t: &GameTable, types: Types) -> Bitboard<
 
 /// The tapped permanents the active player controls that would untap in this untap step. One
 /// that stays tapped anyway, by its own "doesn't untap" rule, an effect's lock, a "doesn't untap
-/// during its controller's next untap step" mark or exert, is not among them: there is nothing
+/// during its controller's next untap step" mark, exert or "can't become untapped", is not among
+/// them: there is nothing
 /// to choose about it. One with a stun counter is, because its untapping is what the counter
 /// replaces.
 pub(super) fn untapping<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot> {
@@ -79,7 +80,7 @@ pub(super) fn untapping<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::S
                 || rule_change::untap_lock_apart(s, t, slot));
         let skipped = skips.contains(slot)
             || exerted.contains(slot) && s.marks(slot).exerter() == Some(active);
-        if !locked && !skipped {
+        if !locked && !skipped && !rule_change::cant_untap(s, t, slot) {
             untapping.insert(slot);
         }
     }
