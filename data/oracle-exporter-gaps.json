@@ -13366,5 +13366,11 @@
     "card": "Faces of the Past",
     "scenario": "Faces of the Past taps every untapped creature that shares a type with the dead one",
     "gap": "Forge's TaporUntapAll effect asks tap or untap with its own question and never asks the one-of choice between two instructions that the script answers."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fold into Aether",
+    "scenario": "generated 3: cast in response to Oust from hand",
+    "gap": "XMage asks which creature card to put onto the battlefield through choose, and the script queues the card as a target, so XMage finds a target that nothing asked for."
   }
 ]

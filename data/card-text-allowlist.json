@@ -14586,5 +14586,55 @@
       "you"
     ],
     "extra": []
+  },
+  "Flamebreak": {
+    "reason": "wording",
+    "note": "\"Creatures dealt damage this way can't be regenerated\" is rendered as \"it can't be regenerated\", where \"it\" is what the damage was dealt to.",
+    "missing": [
+      "dealt"
+    ],
+    "extra": []
+  },
+  "Fold into Aether": {
+    "reason": "wording",
+    "note": "\"If that spell is countered this way\" is rendered as \"if you do\": both ask whether the counter before it happened.",
+    "missing": [
+      "countered"
+    ],
+    "extra": [
+      "if-done"
+    ]
+  },
+  "Pulse of the Forge": {
+    "reason": "wording",
+    "note": "\"That player or that planeswalker's controller has more life than you\" is rendered by comparing that player's or its controller's life total with yours.",
+    "missing": [
+      "more",
+      "you"
+    ],
+    "extra": [
+      "greater",
+      "total",
+      "your"
+    ]
+  },
+  "Reversal of Fortune": {
+    "reason": "wording",
+    "note": "The renderer says you choose a card, copy it and may cast the copy. A copy that isn't cast ceases to exist, so this does what \"you may copy ... If you do, you may cast\" does.",
+    "missing": [
+      "if-done"
+    ],
+    "extra": [
+      "player"
+    ]
+  },
+  "Second Sunrise": {
+    "reason": "wording",
+    "note": "\"Each player returns ... in their graveyard\" and returning those cards from each player's graveyard under their owners' control move the same cards to the same controllers at once.",
+    "missing": [],
+    "extra": [
+      "control",
+      "owner"
+    ]
   }
 }
