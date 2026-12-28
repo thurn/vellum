@@ -130,9 +130,7 @@ pub(super) fn static_destinations<'a, L: Layout>(
             let linked = matches!(
                 rewrite,
                 Some(
-                    Rewrite::ExileLinked
-                        | Rewrite::ExileThenTrigger(_)
-                        | Rewrite::ExileAndTakeTurn
+                    Rewrite::ExileLinked | Rewrite::ExileThenTrigger(_) | Rewrite::ExileAndTakeTurn
                 )
             ) || rewrite == Some(Rewrite::ToZone(Zone::Exile))
                 && may_replace(s, t, p, ReplacementKind::ExileLink);
