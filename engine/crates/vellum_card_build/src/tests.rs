@@ -86,29 +86,6 @@ fn an_adventure_layout_whose_inset_face_is_an_omen_is_an_omen_card() {
     }
 }
 
-/// The store gives a prepare spell its creature's colors, but its own cost makes it red and green.
-/// Another card that prepares the same spell then gives the same source, which one constant holds.
-#[test]
-fn a_prepare_spell_has_the_colors_of_its_own_cost() {
-    let spell = |colors: &str| {
-        let rest = format!(",\"mana_cost\":\"{{2}}{{R/G}}\",\"colors\":{colors}");
-        let front = face("Test Crafter", "Artifact", "");
-        let back = face("Test Tether", "Sorcery", &rest);
-        let record: vellum_card_store::Record = serde_json::from_str(&format!(
-            r#"{{
-                "name":"Test Crafter // Test Tether", "oracle_id":"o", "scryfall_id":"c",
-                "set":"s", "collector_number":"1", "layout":"prepare",
-                "faces":[{front},{back}]
-            }}"#
-        ))
-        .unwrap();
-        faces(&record, &subtypes()).unwrap().remove(1).1
-    };
-    let green = spell(r#"["G"]"#);
-    assert!(green.contains("RED") && green.contains("GREEN"), "{green}");
-    assert_eq!(green, spell(r#"["G","R"]"#));
-}
-
 /// A split card whose type line has the subtype Room is a Room, and any other is a split card.
 #[test]
 fn a_split_layout_with_the_subtype_room_is_a_room() {

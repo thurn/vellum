@@ -486,20 +486,6 @@ pub fn faces(record: &Record, subtypes: &Subtypes) -> Result<Vec<(String, String
                     ..face.clone()
                 };
                 &changed
-            } else if i == 1 && record.layout == "prepare" {
-                // The store gives a prepare spell the colors of its creature. "An object is the
-                // color or colors of the mana symbols in its mana cost" (CR 202.2,
-                // https://yawgatog.com/resources/magic-rules/#R2022).
-                changed = Face {
-                    colors: (COLORS.iter().map(|&(letter, _)| letter))
-                        .filter(|&letter| {
-                            face.mana_cost.as_ref().is_some_and(|c| c.contains(letter))
-                        })
-                        .map(str::to_owned)
-                        .collect(),
-                    ..face.clone()
-                };
-                &changed
             } else {
                 face
             };
