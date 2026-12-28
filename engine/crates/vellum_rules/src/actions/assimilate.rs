@@ -5,13 +5,16 @@
 //! Implements: CR 701.72
 
 use vellum_card::{CounterKind, Modification, Objects, Subtype, Types, assimilated_onto};
+use vellum_kernel::memos::LinkKind;
 use vellum_kernel::reference::Permanents;
 
 use crate::card::Stop;
 use crate::continuous::{control, start_on_set};
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
+use crate::objects::linked;
 use crate::state::{Duration, LayerChange};
+use crate::table::Capability;
 use crate::zones::{self, counters};
 
 /// [`Effect::Assimilate`](vellum_card::Effect::Assimilate): each permanent `objects` names is
@@ -20,8 +23,12 @@ use crate::zones::{self, counters};
 /// it onto the battlefield under your control with a +1/+1 counter on it. It's a Borg artifact
 /// creature." An instant or sorcery card is no permanent card, so it stays where it is.
 ///
-/// The outcome is every permanent assimilated, so "those" in the next instruction names them.
+/// The outcome is every permanent assimilated, so "those" in the next instruction names them. In a
+/// game where an ability says "assimilated with this", each remembers the source of the ability
+/// that assimilated it ([CR 701.72c]): "These abilities are linked; the second refers only to
+/// permanents that have been assimilated due to the first."
 ///
+/// [CR 701.72c]: https://yawgatog.com/resources/magic-rules/#R70172c
 /// [CR 701.72b]: https://yawgatog.com/resources/magic-rules/#R70172b
 #[cold]
 #[inline(never)]
@@ -37,7 +44,17 @@ pub(crate) fn instruction<L: Layout>(
     };
     // It moves only the cards that are not on the battlefield already.
     let entered = zones::put_onto_instruction(run, &assimilated_onto(objects), None)?;
-    Ok(taken.with(entered)?)
+    let assimilated = taken.with(entered)?;
+    if run.game().table().can(Capability::NamesAssimilated)
+        && let Some(source) = run.resolution().source()
+    {
+        // An ability with no source, such as an emblem's, has none that names what it assimilated.
+        let link = LinkKind::AssimilatedWith;
+        // One it assimilated before is linked to it already.
+        let new = assimilated.objects & !run.state().linked(link, source);
+        linked::link(run.game(), new, source, link)?;
+    }
+    Ok(assimilated)
 }
 
 /// Assimilates permanents ([CR 701.72a]): "To assimilate a permanent, gain control of it and put a

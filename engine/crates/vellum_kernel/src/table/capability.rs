@@ -787,4 +787,8 @@ with_first_capabilities! {
     /// controls three or more permanents that are artifacts, Sagas or legendary gets an enduring
     /// story.
     Storied = 321,
+    /// An ability names what another ability of its object assimilated
+    /// ([`vellum_card::Objects::AssimilatedWithThis`]), so assimilating a permanent records that
+    /// object ([`crate::Memo::AssimilatedWith`]).
+    NamesAssimilated = 322,
 }

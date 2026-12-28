@@ -487,6 +487,7 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
                         | Objects::ExceptThose(_)
                         | Objects::ExceptThoseOf(..)
                         | Objects::PutOntoBattlefieldWithThis
+                        | Objects::AssimilatedWithThis
                         | Objects::Convoked
                         | Objects::Carried
                         | Objects::CarriedPart(_)

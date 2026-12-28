@@ -628,6 +628,11 @@ pub enum Memo<L: Layout = Small> {
     /// with 2 life each (see CR 107.4f), never 0. Those of its own mana cost are in
     /// [`crate::state::Casting::phyrexian_life`].
     GrantedReplicateLife(u8),
+    /// The permanent was assimilated by an ability of this object, whose other abilities refer to
+    /// it ([`vellum_card::Objects::AssimilatedWithThis`], see CR 701.72c). A permanent remembers
+    /// each object that assimilated it. Written only in a game with
+    /// [`crate::Capability::NamesAssimilated`].
+    AssimilatedWith(Link<L>),
 }
 
 impl<L: Layout> Memo<L> {
@@ -657,6 +662,7 @@ impl<L: Layout> Memo<L> {
             | Memo::LinkedPlayer(_) => Kinds::CHOSEN,
             Memo::Really(_) | Memo::Doors(_) | Memo::FaceUnderCopy(_) => Kinds::REALLY,
             Memo::PutOntoBattlefieldWith(_)
+            | Memo::AssimilatedWith(_)
             | Memo::PairedWith(_)
             | Memo::PairedUnder(_)
             | Memo::CreatedBy(_) => Kinds::PUT_WITH,

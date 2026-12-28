@@ -365,8 +365,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Condition(Condition::DealtCombatDamageToCreatureThisTurn(_)) => {
             Capability::CombatDamagedCreature.bit()
         }
-        // "If you cast it", of what triggered: asked of its last known information once it
-        // has left.
+        // "If you cast it", of what triggered: asked of its last known information once it has left.
         Node::Condition(Condition::Cast(Objects::TriggeredOn)) => {
             Capability::RemembersCast.bit() | Capability::ReadsTriggeringController.bit()
         }
@@ -494,6 +493,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         | Node::Amount(Amount::DiscardedThisWayBy(_)) => Capability::ReadsKeptObjects.bit(),
         Node::Objects(Objects::Granter) => Capability::ReadsGranter.bit(),
         Node::Objects(Objects::Creator) => Capability::NamesCreator.bit(),
+        Node::Objects(Objects::AssimilatedWithThis) => Capability::NamesAssimilated.bit(),
         Node::Filter(Filter::Saddled) => Capability::ReadsSaddled.bit(),
         Node::Filter(Filter::Suspected) => Capability::ReadsSuspected.bit(),
         Node::Filter(Filter::Modified) => Capability::ReadsModified.bit(),

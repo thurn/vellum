@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- An object that assimilated the same permanent twice wrote the link between
+  them (`Memo::AssimilatedWith`) twice, which stops a debug build and leaves two
+  equal memos in a release build. `linked::link` writes a memo for every object
+  it is given, whether or not that object has one. The assimilate instruction
+  now links only what is not linked to its source yet. Guard: the assertion in
+  `State::remember` refuses a duplicate, and
+  `an_object_names_only_what_it_assimilated_itself` in `vellum_rules_tests` now
+  assimilates one creature twice from one source.
+
 - Three new prompt purposes were added in the middle of `purposes!`, which
   renumbered every later purpose and so changed the hash of each game state with
   such a question pending. They are now at the end of the list. Guard: the test

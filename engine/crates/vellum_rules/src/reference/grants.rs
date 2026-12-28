@@ -259,6 +259,7 @@ pub(super) fn affects<L: Layout>(
         | Objects::BlockedOrWasBlockedByThisTurn(_)
         | Objects::ExceptThoseOf(..)
         | Objects::PutOntoBattlefieldWithThis
+        | Objects::AssimilatedWithThis
         | Objects::Convoked
         | Objects::WasAttachedToThis(_)
         | Objects::RevealedBy(_)

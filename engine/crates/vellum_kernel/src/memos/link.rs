@@ -119,6 +119,8 @@ pub enum LinkKind {
     /// A permanent was put onto the battlefield with the source
     /// ([`Memo::PutOntoBattlefieldWith`]).
     PutOntoBattlefieldWith,
+    /// A permanent the source assimilated ([`Memo::AssimilatedWith`]).
+    AssimilatedWith,
     /// A creature tapped to convoke the spell, or the permanent it became ([`Memo::Convoked`]).
     Convoked,
     /// The card in exile last chosen for the source ([`Memo::LastChosenBy`]).
@@ -160,7 +162,7 @@ impl LinkKind {
             | LinkKind::EncodedOn
             | LinkKind::Haunts => Kinds::EXILED_WITH,
             LinkKind::ExiledUntil => Kinds::EXILED_UNTIL,
-            LinkKind::PutOntoBattlefieldWith => Kinds::PUT_WITH,
+            LinkKind::PutOntoBattlefieldWith | LinkKind::AssimilatedWith => Kinds::PUT_WITH,
             LinkKind::Convoked
             | LinkKind::Crewed
             | LinkKind::Mounted
@@ -292,6 +294,7 @@ impl<L: Layout> Memo<L> {
             | Memo::EncodedOn(link)
             | Memo::Haunts(link)
             | Memo::PutOntoBattlefieldWith(link)
+            | Memo::AssimilatedWith(link)
             | Memo::CreatedBy(link)
             | Memo::ExiledUntil(link)
             | Memo::PhasedOutUntil(link)
@@ -325,6 +328,7 @@ impl<L: Layout> Memo<L> {
             LinkKind::ExiledWith => Memo::ExiledWith(link),
             LinkKind::ExiledUntil => Memo::ExiledUntil(link),
             LinkKind::PutOntoBattlefieldWith => Memo::PutOntoBattlefieldWith(link),
+            LinkKind::AssimilatedWith => Memo::AssimilatedWith(link),
             LinkKind::Convoked => Memo::Convoked(link),
             LinkKind::Crewed => Memo::CrewedBy(link),
             LinkKind::Buried => Memo::BuriedWith(link),

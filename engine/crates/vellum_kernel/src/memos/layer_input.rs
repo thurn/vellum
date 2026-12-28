@@ -44,6 +44,7 @@ impl<L: Layout> Memo<L> {
             | Memo::LinkedPlayer(_)
             | Memo::Really(_)
             | Memo::PutOntoBattlefieldWith(_)
+            | Memo::AssimilatedWith(_)
             | Memo::PhasedOutUnder(_)
             | Memo::PhasedOutUntil(_)
             | Memo::PartOf(_)

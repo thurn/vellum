@@ -89,6 +89,7 @@ impl Ctx {
     }
 
     /// One of the objects, with its article: "a card exiled with this artifact".
+    #[allow(clippy::too_many_lines, reason = "one arm per kind of objects")]
     pub(in crate::render) fn one_of(&mut self, objects: Objects) -> String {
         match objects {
             Objects::ExiledWithThis => format!("a card exiled with {}", self.this),
@@ -189,6 +190,7 @@ impl Ctx {
             | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::And(..)
+            | Objects::AssimilatedWithThis
             | Objects::Paid(_) => self.objects(objects),
         }
     }

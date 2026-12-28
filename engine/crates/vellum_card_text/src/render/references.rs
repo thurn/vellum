@@ -109,8 +109,7 @@ impl Ctx {
             | Objects::CarriedPart(CarriedPart::Others) => {
                 "the other cards exiled this way".to_owned()
             }
-            // The two that one instruction exiled together: "exile this artifact and target
-            // permanent. ... that player owns this card and you own the other exiled card".
+            // Exiled together: "that player owns this card and you own the other exiled card".
             Objects::Matching(&Objects::ExiledThisWay, Filter::OneOf(&Objects::ThisIn(_))) => {
                 "this card".to_owned()
             }
@@ -208,6 +207,7 @@ impl Ctx {
             Objects::PutOntoBattlefieldWithThis | Objects::AttachedToOf(_) => {
                 "that creature".to_owned()
             }
+            Objects::AssimilatedWithThis => format!("the Borg assimilated with {}", self.this),
             Objects::Convoked => "each creature that convoked it".to_owned(),
             Objects::BlockedEarlierBy(&blockers) => self.blocked_earlier(blockers),
             Objects::BlockedOrWasBlockedByThisTurn(&of) => self.in_block_this_turn(of),
@@ -262,6 +262,7 @@ impl Ctx {
     }
 
     /// Objects as they are counted: "creatures you control", "cards in your graveyard".
+    #[allow(clippy::too_many_lines, reason = "one arm per kind of objects")]
     pub(super) fn counted_objects(&mut self, objects: Objects) -> String {
         match objects {
             Objects::All { zone, filter } => {
@@ -295,7 +296,6 @@ impl Ctx {
             } => {
                 let noun = self.noun(filter, Kind::Card(None));
                 let cards = noun.every(Kind::Card(None), true);
-                // "Enchantment cards in all graveyards".
                 if *players == Players::EachPlayer {
                     format!("{cards} in all {}s", zone_name(zone))
                 } else if *players == Players::EachOpponent {
@@ -356,6 +356,7 @@ impl Ctx {
             | Objects::BlockedOrWasBlockedByThisTurn(_)
             | Objects::ExceptThoseOf(..)
             | Objects::PutOntoBattlefieldWithThis
+            | Objects::AssimilatedWithThis
             | Objects::Convoked
             | Objects::WasAttachedToThis(_)
             | Objects::Carried
@@ -374,12 +375,10 @@ impl Ctx {
             Objects::Target(n) => self.target_is_plural(n),
             Objects::Those => self.plural,
             Objects::CarriedPart(part) => part == CarriedPart::Others,
-            // "That permanent": one target ability has one source.
-            // Nor does the one card in either of two zones.
+            // "That permanent": one target ability has one source. So too one card in either zone.
             Objects::CounteredSources
             | Objects::Matching(&Objects::CounteredSources, _)
             | Objects::And(&Objects::TriggeredOnIn(_), &Objects::TriggeredOnIn(_))
-            // "This card" and "the other exiled card".
             | Objects::Matching(
                 &Objects::ExiledThisWay,
                 Filter::OneOf(&Objects::ThisIn(_))
@@ -422,6 +421,7 @@ impl Ctx {
             Objects::Everywhere(filter) => zone_of(filter).is_none(),
             // "Each other creature is" and "each of those creatures gets": one at a time.
             Objects::PutOntoBattlefieldWithThis
+            | Objects::AssimilatedWithThis
             | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::Convoked
