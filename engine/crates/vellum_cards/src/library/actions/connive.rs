@@ -1,10 +1,13 @@
-//! Connive ([CR 701.50](https://yawgatog.com/resources/magic-rules/#R70150)).
+//! Connive ([CR 701.50](https://yawgatog.com/resources/magic-rules/#R70150)): what a creature gets
+//! for it, what it makes trigger ([`vellum_card::Act::Connives`]), and who connives with a creature that
+//! has left.
 
 use vellum_engine::state::CounterKind;
 use vellum_engine::{TurnStep, Zone};
-use vellum_scenario::{P0, P1, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
+use vellum_scenario::{P0, P1, Permanent, Scenario};
+use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
+use crate::library::multiplayer::POD;
 use crate::{names, props};
 
 const SHREDDER: &str = names::LEDGER_SHREDDER;
@@ -56,6 +59,210 @@ pub const SCENARIOS: &[Scenario] = &[Scenario::new(
     THEM.life(14),
 ])];
 
+const PURPOSE: &str = names::GLORIOUS_PURPOSE;
+const INFORMANT: &str = names::RAFFINES_INFORMANT;
+const GIANT: &str = names::HILL_GIANT;
+const SHOCK: &str = names::SHOCK;
+const ANGER: &str = names::BLIND_WITH_ANGER;
+const STRUCKER: &str = names::BARON_STRUCKER_HYDRA_OVERLORD;
+const CATS: &str = names::KRAVENS_CATS;
+const FOREST: &str = names::FOREST;
+const ISLAND: &str = names::ISLAND;
+const MOUNTAIN: &str = names::MOUNTAIN;
+const PLAINS: &str = names::PLAINS;
+
+/// Player 0 has `watchers` and casts Raffine's Informant, which connives as it enters.
+const fn conniving(name: &'static str, watchers: &'static [Permanent]) -> Scenario {
+    Scenario::new(name)
+        .interaction(&[INFORMANT])
+        .battlefield(P0, &[PLAINS, PLAINS])
+        .permanents(P0, watchers)
+        .hand(P0, &[INFORMANT])
+}
+
+/// "Whenever a creature you control connives" triggers whatever was discarded, once for each such
+/// ability, and also for a creature that has left ([CR 701.50b]): "If a permanent is no longer on
+/// the battlefield as an effect instructs it to connive, its last known information is used to
+/// determine which object connived and who controlled it."
+///
+/// [CR 701.50b]: https://yawgatog.com/resources/magic-rules/#R70150b
+const CONNIVES: &[Scenario] = &[
+    conniving(
+        "Glorious Purpose adds a counter to a creature that connived a nonland card away",
+        &[Permanent::new(PURPOSE)],
+    )
+    .hand(P0, &[INFORMANT, GIANT])
+    .library(P0, &[ISLAND, ISLAND])
+    .actions(&[
+        ME.casts(INFORMANT),
+        Resolve,
+        Resolve,
+        ME.picks(GIANT),
+        ME.counters(INFORMANT, CounterKind::PlusOne, 1),
+        stack(1),
+        Resolve,
+        ME.counters(INFORMANT, CounterKind::PlusOne, 2),
+        ME.counters(PURPOSE, CounterKind::Plan, 1),
+    ]),
+    conniving(
+        "two Glorious Purposes each trigger on a creature that connived a land away",
+        &[Permanent::new(PURPOSE), Permanent::new(PURPOSE)],
+    )
+    .library(P0, &[ISLAND, ISLAND])
+    .actions(&[
+        ME.casts(INFORMANT),
+        Resolve,
+        Resolve,
+        ME.counters(INFORMANT, CounterKind::PlusOne, 0),
+        stack(2),
+        Resolve,
+        Resolve,
+        ME.counters(INFORMANT, CounterKind::PlusOne, 2),
+    ]),
+    conniving(
+        "Glorious Purpose gets a plan counter for a creature that left before it connived",
+        &[Permanent::new(PURPOSE), Permanent::new(MOUNTAIN)],
+    )
+    .interaction(&[INFORMANT, SHOCK])
+    .hand(P0, &[INFORMANT, SHOCK])
+    .library(P0, &[ISLAND, ISLAND])
+    .actions(&[
+        ME.casts(INFORMANT),
+        Resolve,
+        ME.casts(SHOCK),
+        ME.targets(INFORMANT),
+        Resolve,
+        ME.has(Zone::Graveyard, INFORMANT, 1),
+        Resolve,
+        ME.has(Zone::Graveyard, ISLAND, 1),
+        stack(1),
+        Resolve,
+        ME.counters(PURPOSE, CounterKind::Plan, 1),
+    ]),
+    // The creature that Baron Strucker's ability triggered on dies before it has it connive.
+    Scenario::new("a Villain that left still connives for Baron Strucker, HYDRA Overlord")
+        .interaction(&[STRUCKER, CATS, SHOCK])
+        .battlefield(P0, &[PURPOSE, STRUCKER, FOREST, MOUNTAIN])
+        .hand(P0, &[CATS, SHOCK])
+        .library(P0, &[ISLAND, ISLAND])
+        .actions(&[
+            ME.casts(CATS),
+            Resolve,
+            ME.casts(SHOCK),
+            ME.targets(CATS),
+            Resolve,
+            ME.has(Zone::Graveyard, CATS, 1),
+            Resolve,
+            ME.yes(),
+            ME.has(Zone::Graveyard, ISLAND, 1),
+            stack(1),
+            Resolve,
+            ME.counters(PURPOSE, CounterKind::Plan, 1),
+        ]),
+    Scenario::new("Glorious Purpose ignores an opponent's creature that connives")
+        .interaction(&[INFORMANT])
+        .at(2, P1, TurnStep::PrecombatMain)
+        .battlefield(P0, &[PURPOSE])
+        .battlefield(P1, &[PLAINS, PLAINS])
+        .hand(P1, &[INFORMANT])
+        .library(P1, &[ISLAND, ISLAND])
+        .actions(&[
+            THEM.casts(INFORMANT),
+            Resolve,
+            Resolve,
+            THEM.has(Zone::Graveyard, ISLAND, 1),
+            stack(0),
+            ME.counters(PURPOSE, CounterKind::Plan, 0),
+        ]),
+    // The opponent takes the creature and kills it, so they last controlled it.
+    conniving(
+        "a stolen creature that has left connives for the player who last controlled it",
+        &[Permanent::new(PURPOSE)],
+    )
+    .interaction(&[INFORMANT, ANGER, SHOCK])
+    .library(P0, &[ISLAND, ISLAND])
+    .battlefield(
+        P1,
+        &[
+            PURPOSE, GIANT, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN,
+        ],
+    )
+    .hand(P1, &[ANGER, SHOCK])
+    .library(P1, &[ISLAND, ISLAND])
+    .actions(&[
+        ME.casts(INFORMANT),
+        Resolve,
+        ME.passes(),
+        THEM.casts(ANGER),
+        THEM.targets(INFORMANT),
+        Resolve,
+        ME.passes(),
+        THEM.casts(SHOCK),
+        THEM.targets(INFORMANT),
+        Resolve,
+        ME.has(Zone::Graveyard, INFORMANT, 1),
+        Resolve,
+        THEM.has(Zone::Graveyard, ISLAND, 1),
+        ME.has(Zone::Graveyard, ISLAND, 0),
+        ME.counters(PURPOSE, CounterKind::Plan, 0),
+        THEM.counters(PURPOSE, CounterKind::Plan, 1),
+    ]),
+    POD.titled("in a game of three, only the conniving player's Glorious Purpose triggers")
+        .interaction(&[
+            INFORMANT,
+            names::ADELINE_RESPLENDENT_CATHAR,
+            names::URZA_LORD_HIGH_ARTIFICER,
+            names::REKI_THE_HISTORY_OF_KAMIGAWA,
+        ])
+        .battlefield(P0, &[PURPOSE, PLAINS, PLAINS])
+        .battlefield(P1, &[PURPOSE])
+        .hand(P0, &[INFORMANT])
+        .library(P0, &[ISLAND, ISLAND])
+        .actions(&[
+            ME.casts(INFORMANT),
+            Resolve,
+            Resolve,
+            stack(1),
+            Resolve,
+            ME.counters(PURPOSE, CounterKind::Plan, 1),
+            THEM.counters(PURPOSE, CounterKind::Plan, 0),
+        ]),
+];
+
+/// The sixth plan counter has the enchantment sacrificed, and the cards exiled that were not cast
+/// go to the hand, the lands among them.
+const SIXTH_COUNTER: &[Scenario] = &[conniving(
+    "Glorious Purpose's sixth plan counter casts one spell and takes the other cards",
+    &[Permanent::new(PURPOSE).counters(CounterKind::Plan, 5)],
+)
+.library(
+    P0,
+    &[ISLAND, props::VANILLA.card, GIANT, PLAINS, PLAINS, MOUNTAIN],
+)
+.actions(&[
+    ME.casts(INFORMANT),
+    Resolve,
+    Resolve,
+    Resolve,
+    Resolve,
+    ME.has(Zone::Graveyard, PURPOSE, 1),
+    ME.chooses(vellum_engine::DecisionKind::CastOffer, props::VANILLA.card),
+    ME.answers(
+        vellum_engine::DecisionKind::CastOffer,
+        vellum_scenario::Pick::Pass,
+    ),
+    ME.has(Zone::Hand, GIANT, 1),
+    ME.has(Zone::Hand, PLAINS, 2),
+    ME.has_cards(Zone::Exile, 0),
+    ME.library_top(&[MOUNTAIN]),
+    Resolve,
+    ME.controls(props::VANILLA.card, 1),
+])];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[(names::LEDGER_SHREDDER, SCENARIOS)];
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::LEDGER_SHREDDER, SCENARIOS),
+    (PURPOSE, CONNIVES),
+    (PURPOSE, SIXTH_COUNTER),
+];

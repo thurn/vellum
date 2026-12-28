@@ -166,9 +166,9 @@ fn keep_triggering_objects<L: Layout>(
 }
 
 /// Keeps the last-known information of each departing permanent that an ability waiting, delayed
-/// or on the stack has explore, as its source or as what it triggered on (see [CR 701.44c]):
-/// "its last known information is used to determine which object explored and who controlled
-/// it."
+/// or on the stack has explore or connive, as its source or as what it triggered on (see
+/// [CR 701.44c]): "its last known information is used to determine which object explored and who
+/// controlled it." The same is so of conniving (see CR 701.50b).
 ///
 /// [CR 701.44c]: https://yawgatog.com/resources/magic-rules/#R70144c
 #[cold]
@@ -184,8 +184,8 @@ fn keep_explorers<L: Layout>(
         };
         let object = Some(permanent.into());
         let explores = |source, triggered_on, ability: &Ability| {
-            source == object && ability.explores(Objects::This)
-                || triggered_on == object && ability.explores(Objects::TriggeredOn)
+            source == object && ability.explores_or_connives(Objects::This)
+                || triggered_on == object && ability.explores_or_connives(Objects::TriggeredOn)
         };
         let waiting = s.triggers().iter().any(|pending| {
             explores(

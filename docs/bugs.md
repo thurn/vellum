@@ -75,6 +75,7 @@ was not found and fixed in the same session. Newest first.
   `an opponent's Warrior token attacks Najeela's controller` and its
   three-player counterpart. The type has none, because every other card names
   the attacking player as the controller.
+
 - While `Scourge of the Throne` was being written, a scenario showed that an
   attacker destroyed in response to its own ability was forgotten, so "if it's
   attacking the player with the most life" failed and nothing untapped. The
@@ -85,6 +86,15 @@ was not found and fixed in the same session. Newest first.
   with no other card that opened the first test. Guard: both tests now read one
   constant, `MARKED_SOURCES`, and the library scenario
   `Scourge of the Throne that died still untaps the other attackers`.
+
+- A creature that left before it connived did so for the wrong player, or not at
+  all. When an opponent stole `Raffine's Informant` and killed it with its
+  enters ability on the stack, the ability's controller drew and discarded,
+  though the thief last controlled the creature (CR 701.50b). When a Villain
+  died before `Baron Strucker, HYDRA Overlord` had it connive, nothing happened.
+  Only exploring kept a permanent's last known information.
+  `explores_or_connives` now keeps it for both actions. Guard: a scenario for
+  each. No type says which instructions read a permanent that has left.
 
 - `Burn Together` costs {R}, but a copy on the stack was black, the color of the
   creature it is printed on. The inset spells of 41 Adventure, Omen and
@@ -12849,6 +12859,7 @@ was not found and fixed in the same session. Newest first.
   "one or more dice" triggered on every die's event. `Event::DieRolled` now says
   which die leads its roll. Guard: a scenario on `Clown Car` with
   `Brazen Dwarf`.
+
 - A game panicked when a forecast ability was activated from a hand, because the
   record that an ability had been used this turn was only allowed on a
   permanent. It may now sit on an object in any zone. Guard: the scenario

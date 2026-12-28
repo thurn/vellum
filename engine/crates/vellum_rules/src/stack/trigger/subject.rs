@@ -194,7 +194,7 @@ impl<L: Layout> MatchSubject<'_, L> {
         )
     }
 
-    /// [`MatchSubject::matches`] for a permanent that explored under the control of `player`, which
+    /// [`MatchSubject::matches`] for a permanent that explored or connived under the control of `player`, which
     /// may have left before it did ([`explorer_matches`]). "This creature" names a permanent that is
     /// still on the battlefield.
     #[cold]

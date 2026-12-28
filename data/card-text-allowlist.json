@@ -18115,5 +18115,16 @@
     ],
     "extra": [],
     "order": "create, lose 2 -> create"
+  },
+  "Glorious Purpose": {
+    "reason": "wording",
+    "note": "\"The rest\" is every card exiled this way that was not cast. They came from your library, so their owner is you and they go to your hand.",
+    "missing": [
+      "rest"
+    ],
+    "extra": [
+      "exiled",
+      "owner"
+    ]
   }
 }

@@ -1,5 +1,5 @@
 //! Act triggers ([`crate::card::TriggerEvent::Acts`]): a player scries, surveils, searches
-//! their library or gives a gift; a creature crews a Vehicle, saddles a Mount or explores; a Vehicle or
+//! their library or gives a gift; a creature crews a Vehicle, saddles a Mount, explores or connives; a Vehicle or
 //! Mount becomes crewed or saddled; day becomes night or night becomes day; a player bends or
 //! activates an ability. No
 //! [`crate::replacement::event::Event`] says an act, so the rule that performs one raises it
@@ -114,7 +114,8 @@ fn player_acted_with<L: Layout>(
 /// Matches `permanent` performing `act`, a permanent's act that no cost or ability of its own
 /// makes, under the control of `player`: exploring, once the explore is done (see
 /// [CR 701.44b]): "A permanent “explores” after the process described in rule 701.44a is complete,
-/// even if some or all of those actions were impossible." The permanent may have left, and is the
+/// even if some or all of those actions were impossible." Conniving comes here too, once any counters
+/// are put. The permanent may have left, and is the
 /// object the trigger names. The continuous effects are applied again first, as for
 /// [`player_acted`]. Its callers test first that a card of the game listens for acts.
 ///
@@ -312,7 +313,7 @@ pub(super) fn acted<L: Layout>(
         | Act::Clashes
         | Act::WinsClash
         | Act::FacesDilemma => true,
-        Act::ExploresLand | Act::ExploresNonland | Act::ExploresNoCard => {
+        Act::ExploresLand | Act::ExploresNonland | Act::ExploresNoCard | Act::Connives => {
             object.is_some_and(|object| subject.matches_explorer(object, player, words))
         }
     };

@@ -8,6 +8,7 @@ use crate::effect::Players;
 use crate::filter::Filter;
 
 mod activations;
+mod permanents;
 
 impl Trigger {
     /// "Whenever [whose] cast or copy a spell" that `spell` accepts
@@ -388,6 +389,14 @@ crate::bit_kinds! {
         ///
         /// [CR 702.193a]: https://yawgatog.com/resources/magic-rules/#R702193a
         ActivatesPowerUp,
+        /// A permanent connives (see CR 701.50a), once its controller has drawn and discarded and any
+        /// counters are on it. Raised once however many cards "connives N" draws, also when the
+        /// permanent has left (see CR 701.50b), and never for "connives 0" ([CR 701.50e]): "If a
+        /// permanent would connive 0, no connive event occurs." The permanent is the subject, and
+        /// the player is the one who controls it, or last did. Glorious Purpose's.
+        ///
+        /// [CR 701.50e]: https://yawgatog.com/resources/magic-rules/#R70150e
+        Connives,
     }
     /// The act's bit in an [`Acts`] set.
     const fn bit(self) -> u64;
@@ -446,7 +455,8 @@ impl Act {
             | Act::PaysEcho
             | Act::FacesDilemma
             | Act::TapsForTeamwork
-            | Act::ActivatesPowerUp => None,
+            | Act::ActivatesPowerUp
+            | Act::Connives => None,
         }
     }
 
@@ -504,7 +514,7 @@ impl Acts {
         .or(Acts::of(Act::Firebends))
         .or(Acts::of(Act::Waterbends));
     /// The acts a permanent performs or has done to it: crewing, saddling, becoming crewed or
-    /// saddled, enlisting, championing, exploring.
+    /// saddled, enlisting, championing, exploring, conniving.
     pub const OBJECTS: Acts = Acts::of(Act::Crews)
         .or(Acts::of(Act::PaysEcho))
         .or(Acts::of(Act::Saddles))
@@ -513,6 +523,7 @@ impl Acts {
         .or(Acts::of(Act::Enlists))
         .or(Acts::of(Act::Champions))
         .or(Acts::of(Act::TapsForTeamwork))
+        .or(Acts::of(Act::Connives))
         .or(Acts::EXPLORES);
     /// Exploring, whatever was revealed. A permanent that explores once performs one of them.
     pub const EXPLORES: Acts = Acts::of(Act::ExploresLand)
@@ -709,81 +720,4 @@ impl Trigger {
     pub const fn expends(whose: Players, n: u8) -> Trigger {
         Trigger::of(TriggerEvent::Expends(n), Subject::A(Filter::Any)).whose(whose)
     }
-}
-
-impl Trigger {
-    /// "Whenever [subject] crews a Vehicle" ([`Act::Crews`]): the subject is the creature
-    /// tapped to pay the crew cost, and "that Vehicle" ([`crate::Objects::TriggeredOn`]) the
-    /// Vehicle crewed. Speedway Fanatic's and Veteran Motorist's.
-    pub const fn crews(subject: Subject) -> Trigger {
-        Trigger::of(TriggerEvent::Acts(Acts::of(Act::Crews)), subject)
-    }
-
-    /// "Whenever [subject] saddles a Mount or crews a Vehicle" ([`Act::Saddles`],
-    /// [`Act::Crews`]): Canyon Vaulter's and Reckless Velocitaur's.
-    pub const fn saddles_or_crews(subject: Subject) -> Trigger {
-        Trigger::of(
-            TriggerEvent::Acts(Acts::of(Act::Saddles).or(Acts::of(Act::Crews))),
-            subject,
-        )
-    }
-
-    /// "Whenever [subject] becomes tapped to pay a teamwork cost" ([`Act::TapsForTeamwork`]).
-    pub const fn tapped_for_teamwork(subject: Subject) -> Trigger {
-        Trigger::of(TriggerEvent::Acts(Acts::of(Act::TapsForTeamwork)), subject)
-    }
-
-    /// "Whenever [subject] enlists a creature" ([`Act::Enlists`]): the creature tapped is
-    /// [`crate::Objects::TriggeredOn`]. Guardian of New Benalia's.
-    pub const fn enlists(subject: Subject) -> Trigger {
-        Trigger::of(TriggerEvent::Acts(Acts::of(Act::Enlists)), subject)
-    }
-
-    /// "Whenever [subject] explores" ([`Acts::EXPLORES`]), with no card to reveal too: Merfolk
-    /// Cave-Diver's.
-    pub const fn explores(subject: Subject) -> Trigger {
-        Trigger::of(TriggerEvent::Acts(Acts::EXPLORES), subject)
-    }
-
-    /// "Whenever [subject] explores a land card" ([`Act::ExploresLand`]): Nicanzil, Current
-    /// Conductor's.
-    pub const fn explores_land(subject: Subject) -> Trigger {
-        Trigger::of(TriggerEvent::Acts(Acts::of(Act::ExploresLand)), subject)
-    }
-
-    /// "Whenever [subject] explores a nonland card" ([`Act::ExploresNonland`]): Nicanzil,
-    /// Current Conductor's.
-    pub const fn explores_nonland(subject: Subject) -> Trigger {
-        Trigger::of(TriggerEvent::Acts(Acts::of(Act::ExploresNonland)), subject)
-    }
-
-    /// "When [a permanent `quality` accepts] is championed with this creature" ([`Act::Champions`]): Mistbind
-    /// Clique's "When a Faerie is championed with this creature".
-    pub const fn championed_with_this(quality: Filter) -> Trigger {
-        Trigger::of(
-            TriggerEvent::Acts(Acts::of(Act::Champions)),
-            Subject::A(quality),
-        )
-    }
-
-    /// "Whenever this Vehicle becomes crewed" ([`Act::BecomesCrewed`]): Ghost Ark's and
-    /// Mobilizer Mech's.
-    pub const BECOMES_CREWED: Trigger = Trigger::of(
-        TriggerEvent::Acts(Acts::of(Act::BecomesCrewed)),
-        Subject::This,
-    );
-
-    /// "Whenever this creature becomes saddled" ([`Act::BecomesSaddled`]): Alacrian Jaguar's
-    /// and Bounding Felidar's.
-    pub const BECOMES_SADDLED: Trigger = Trigger::of(
-        TriggerEvent::Acts(Acts::of(Act::BecomesSaddled)),
-        Subject::This,
-    );
-
-    /// "Whenever day becomes night or night becomes day" ([`Act::DayNightChanges`]):
-    /// Firmament Sage's and Vadrik, Astral Archmage's. Nobody acts, so it is for each player.
-    pub const DAY_NIGHT_CHANGES: Trigger = Trigger::of(
-        TriggerEvent::Acts(Acts::of(Act::DayNightChanges)),
-        Subject::A(Filter::Any),
-    );
 }

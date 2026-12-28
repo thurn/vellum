@@ -2,7 +2,7 @@
 //!
 //! [CR 701.50]: https://yawgatog.com/resources/magic-rules/#R70150
 
-use vellum_card::{Amount, Objects, Players, Types};
+use vellum_card::{Act, Amount, Objects, Players, Types};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::actions::discard;
@@ -12,7 +12,9 @@ use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::replacement::amounts;
+use crate::replacement::event::EventKind;
 use crate::resolution::Resolution;
+use crate::stack::trigger;
 use crate::state::{CounterKind, ObjectRef, Zone};
 use crate::zones::{
     counters::{self, Putter},
@@ -32,9 +34,10 @@ use crate::zones::{
 /// A permanent that has left the battlefield still connives ([CR 701.50b]): "If a permanent is
 /// no longer on the battlefield as an effect instructs it to connive, its last known
 /// information is used to determine which object connived and who controlled it." This is so
-/// of the ability's own source ([`Objects::This`]), and no counter is put on it. Nothing keeps
-/// who last controlled a permanent that has left, so its controller is taken to be the
-/// controller of what is resolving, as [explore](crate::actions::explore) does.
+/// of the ability's own source ([`Objects::This`]) and of what it triggered on
+/// ([`Objects::TriggeredOn`]), and no counter is put on it. A permanent that left before a
+/// reflexive or delayed ability was made kept no such information, and is taken to be the
+/// resolving controller's, as [explore](crate::actions::explore) does.
 ///
 /// Several permanents connive one at a time ([CR 701.50c]): "If multiple permanents are
 /// instructed to connive at the same time, the first player in APNAP order who controls (or,
@@ -45,7 +48,8 @@ use crate::zones::{
 /// outcome is the permanents that connived.
 ///
 /// Effects that have a player draw first do so once before each permanent connives
-/// ([`amounts::draws_before_conniving`]).
+/// ([`amounts::draws_before_conniving`]), and an ability that triggers on conniving
+/// ([`Act::Connives`]) triggers once all of it is done.
 ///
 /// [CR 701.50a]: https://yawgatog.com/resources/magic-rules/#R70150a
 /// [CR 701.50b]: https://yawgatog.com/resources/magic-rules/#R70150b
@@ -62,9 +66,14 @@ pub(super) fn instruction<L: Layout>(
         return Ok(Outcome::NOTHING);
     }
     let named = run.scene().objects(objects) & run.state().in_zone(Zone::Battlefield);
-    let departed =
-        (run.resolution().source()).filter(|_| objects == Objects::This && named.is_empty());
-    let you = run.you();
+    if named.is_empty()
+        && let Some(conniver) = run.scene().departed_permanent(objects)
+    {
+        let row = run.state().last_known(conniver);
+        let player = row.map_or(run.you(), |row| row.derived.controller);
+        let (game, resolution) = run.resolving();
+        connive(game, resolution, player, conniver, n)?;
+    }
     for player in run.in_turn_order(Players::EachPlayer) {
         let state = run.state();
         let mut theirs = state.permanents_in(named.filter(|slot| state.controller(slot) == player));
@@ -72,16 +81,12 @@ pub(super) fn instruction<L: Layout>(
             let (game, resolution) = run.resolving();
             connive(game, resolution, player, permanent.into(), n)?;
         }
-        if let Some(source) = departed.filter(|_| player == you) {
-            let (game, resolution) = run.resolving();
-            connive(game, resolution, player, source, n)?;
-        }
     }
     Ok(Outcome::acted_on(run.state(), named))
 }
 
 /// `player` draws `n` cards, discards `n` cards, and puts a +1/+1 counter on `conniver` for
-/// each nonland card discarded, if it is still on the battlefield.
+/// each nonland card discarded, if it is still on the battlefield. Then it has connived.
 fn connive<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
@@ -104,10 +109,9 @@ fn connive<L: Layout>(
                 .contains(Types::LAND)
         })
         .count();
-    if nonland == 0 {
-        return Ok(());
-    }
-    if let Some(permanent) = game.state().permanent(conniver) {
+    if nonland != 0
+        && let Some(permanent) = game.state().permanent(conniver)
+    {
         let counters_count = L::Count::saturating_from_usize(nonland as usize);
         // Conniving is an effect's instruction, so an effect puts the counters.
         counters::add(
@@ -117,6 +121,9 @@ fn connive<L: Layout>(
             counters_count,
             Putter::effect(player),
         )?;
+    }
+    if game.table.listens_anywhere().hears(EventKind::Acted) {
+        trigger::permanent_acted(game.state, game.table, player, Act::Connives, conniver)?;
     }
     Ok(())
 }
