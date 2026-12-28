@@ -13416,5 +13416,13 @@
       "enchant",
       "other"
     ]
+  },
+  "Reverse Damage": {
+    "reason": "wording",
+    "note": "The renderer writes \"if damage is prevented this way, you gain that much life\" instead of \"you gain life equal to the damage prevented this way\"; both mean the same.",
+    "missing": [],
+    "extra": [
+      "much"
+    ]
   }
 }

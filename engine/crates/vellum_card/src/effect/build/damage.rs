@@ -393,9 +393,30 @@ pub const fn redirect_next_to_any_target(amount: u8) -> Effect {
     }
 }
 
+/// "The next [amount] damage that would be dealt to this creature this turn is dealt to [to]
+/// instead" ([`Rewrite::RedirectNext`]), as Zealous Inquisitor says of a target creature: damage
+/// from any source, combat or not. Nothing is asked. It prevents nothing, so damage that can't be
+/// prevented is dealt to `to` too.
+pub const fn redirect_next_from_this(amount: u8, to: Objects) -> Effect {
+    const TO_THIS: &DamageMatch = &DamageMatch {
+        source: Filter::Any,
+        to: Some(Recipients::Permanents(Objects::This)),
+        combat: None,
+    };
+    Effect::ReplaceDamage {
+        matching: TO_THIS,
+        rewrite: Rewrite::RedirectNext {
+            amount,
+            to: Recipients::Permanents(to),
+            choose_source: false,
+        },
+        duration: Duration::EndOfTurn,
+    }
+}
+
 /// "All damage that would be dealt this turn to [from] by a source of your choice is dealt to
 /// [to] instead" ([`Rewrite::RedirectAllFrom`]), as Kor Dirge says. The source is chosen as the
-/// spell resolves and is no target ([CR 609.7a]): "The source is chosen when the effect is
+/// spell or ability resolves and is no target ([CR 609.7a]): "The source is chosen when the effect is
 /// created." Every damage event that source would deal to `from` this turn is dealt to `to`
 /// instead, combat or not, and it is no prevention, so damage that can't be prevented is
 /// redirected too.

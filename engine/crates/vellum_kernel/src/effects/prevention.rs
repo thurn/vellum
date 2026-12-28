@@ -562,7 +562,11 @@ impl<L: Layout> State<L> {
                     let [one, other] = effect.objects_of_shield();
                     [one, other, spell]
                 } else if let Payload::Damage(damage) = effect.payload {
-                    [damage.from, effect.affected.as_object(), damage.protected()]
+                    [
+                        damage.from(),
+                        effect.affected.as_object(),
+                        damage.protected(),
+                    ]
                 } else {
                     [None, None, None]
                 }
@@ -621,9 +625,9 @@ impl<L: Layout> State<L> {
         }
         for effect in self.effects.entries.as_mut_slice() {
             if let Payload::Damage(damage) = &mut effect.payload
-                && damage.from == Some(spell)
+                && damage.from() == Some(spell)
             {
-                damage.from = Some(permanent);
+                *damage = damage.with_from(Some(permanent));
             }
             let Payload::Prevent(shield) = &mut effect.payload else {
                 continue;
@@ -674,13 +678,11 @@ impl<L: Layout> State<L> {
 
     /// Whether damage from `source` to a permanent of `player` uses up a shield that they share with
     /// their permanents ([`ShieldScope::ToYours`]), if it is `preventable`, or a redirection of the
-    /// next damage to any of them ([`vellum_card::Rewrite::RedirectNext`]).
+    /// next damage to any of them ([`vellum_card::Rewrite::RedirectNext`]), not to one named object.
     pub fn shares_a_shield(&self, player: Seat, source: ObjectRef<L>, preventable: bool) -> bool {
         (self.effects.of(Kinds::PREVENTION | Kinds::DAMAGE).iter()).any(|e| {
             if let Payload::Damage(effect) = e.payload {
-                return effect.is_used_up()
-                    && effect.controller == player
-                    && effect.from.is_none_or(|from| from == source);
+                return effect.is_shared_by(player, source);
             }
             preventable
                 && e.affected == Affects::Player(player)
@@ -831,7 +833,7 @@ impl<L: Layout> ContinuousEffect<L> {
     /// that redirects damage names only the source it is about.
     pub(super) fn objects_of_shield(&self) -> [Option<ObjectRef<L>>; 2] {
         if let Payload::Damage(damage) = self.payload {
-            return [damage.from, None];
+            return [damage.from(), None];
         }
         let Payload::Prevent(Shield { filter, .. }) = self.payload else {
             return [None, None];

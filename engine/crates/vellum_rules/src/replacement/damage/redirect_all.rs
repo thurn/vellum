@@ -83,7 +83,7 @@ pub(super) fn candidate<L: Layout>(
     at: &DamageEffectAt<L>,
     p: &Damage<L>,
 ) -> Result<Option<Candidate<L::Slot>>, Full> {
-    if !at.effect.from.is_none_or(|from| from == p.source) {
+    if !at.effect.from().is_none_or(|from| from == p.source) {
         return Ok(None);
     }
     let Some(protected) = at.effect.protected() else {

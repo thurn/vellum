@@ -51,7 +51,7 @@ pub(crate) fn instruction<L: Layout>(
         choose_source,
     } = rewrite
     {
-        let next = (amount.into(), to, choose_source);
+        let next = (amount, to, choose_source);
         return redirect_next::instruction(run, matching, next, duration);
     }
     let players = match matching.to {
@@ -170,7 +170,7 @@ pub(super) fn candidates<L: Layout>(
                 continue;
             }
             Rewrite::RedirectNext { .. } => {
-                if at.effect.from.is_none_or(|from| from == p.source)
+                if at.effect.from().is_none_or(|from| from == p.source)
                     && accepts(s, t, &at, (matching, true), p)
                     && let Some(candidate) = redirect_next::candidate(s, t, &at)?
                 {
@@ -223,6 +223,10 @@ fn accepts<L: Layout>(
 ) -> bool {
     let words = || Words::of_color_changes(at.effect.colors);
     let to = match p.to {
+        // "The next 1 damage that would be dealt to this creature": to the object it was.
+        to if let Some(protected) = at.effect.protected() => {
+            to == Recipient::Permanent(protected) && s.is_current(protected)
+        }
         // A redirection: "all damage that would be dealt to creatures you control", or "to you
         // and permanents you control": whichever are of that kind, under the control of the
         // effect's controller, as they would be dealt it.

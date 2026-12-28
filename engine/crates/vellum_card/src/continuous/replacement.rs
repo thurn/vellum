@@ -536,7 +536,9 @@ pub enum Rewrite {
     /// same source deals it, and deals any damage beyond the amount as it would have. With
     /// `choose_source` the controller chooses that source as the effect begins, among those
     /// [`DamageMatch::source`] accepts. While damage can't be dealt to `to`, all of it is dealt as
-    /// it would have been. Harm's Way.
+    /// it would have been. [`DamageMatch::to`] is you and permanents of yours, or the permanent with
+    /// the ability ([`Objects::This`]): "The next 1 damage that would be dealt to this creature this
+    /// turn is dealt to target creature instead." Harm's Way, Zealous Inquisitor.
     ///
     /// [CR 614.9]: https://yawgatog.com/resources/magic-rules/#R6149
     RedirectNext {
@@ -547,7 +549,8 @@ pub enum Rewrite {
     /// Deals all of the damage to `to` instead ([CR 614.9]), of a resolved
     /// [`crate::Effect::ReplaceDamage`] that lasts this turn. The controller chooses the
     /// source as the effect begins. The same source deals the damage. Once `to` has left or is
-    /// no creature, planeswalker, or battle, the effect does nothing. Kor Dirge.
+    /// no creature, planeswalker, or battle, the effect does nothing. `to` is another target or the permanent with the ability
+    /// ([`Objects::This`]). Kor Dirge, Oracle's Attendants.
     ///
     /// [CR 614.9]: https://yawgatog.com/resources/magic-rules/#R6149
     RedirectAllFrom { to: Objects },

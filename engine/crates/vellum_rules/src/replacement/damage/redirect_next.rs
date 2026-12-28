@@ -1,12 +1,13 @@
 //! The next few damage that is dealt to something else ([`Rewrite::RedirectNext`]): "The next 2
 //! damage that a source of your choice would deal to you and/or permanents you control this turn is
-//! dealt to any target instead."
+//! dealt to any target instead", or "The next 1 damage that would be dealt to this creature this
+//! turn is dealt to target creature instead."
 //!
 //! Implements: none. The damage module declares the rule of redirection effects.
 //!
 //! [`Rewrite::RedirectNext`]: vellum_card::Rewrite::RedirectNext
 
-use vellum_card::{ColorChanges, DamageMatch, Recipients};
+use vellum_card::{ColorChanges, DamageMatch, Objects, Recipients};
 
 use super::lasting::stored;
 use super::modifiers::redirected_to;
@@ -26,15 +27,26 @@ use crate::table::{Capability, GameTable};
 /// player that `to` names now. With `choose_source` its controller chooses the source of the
 /// damage first (see [CR 609.7a]): "The source is chosen when the effect is created." What `to` names
 /// is not checked again (see CR 608.2b), and only whether damage can be dealt to it matters as the
-/// source would deal its damage ([`candidate`]).
+/// source would deal its damage ([`candidate`]). When `matching` is about the damage to the source of
+/// the ability, the effect keeps that permanent as the object it is, and nothing starts once it has
+/// left the battlefield.
 ///
 /// [CR 609.7a]: https://yawgatog.com/resources/magic-rules/#R6097a
 pub(super) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     matching: &'static DamageMatch,
-    (amount, to, choose_source): (u16, Recipients, bool),
+    (amount, to, choose_source): (u8, Recipients, bool),
     duration: vellum_card::Duration,
 ) -> Result<Outcome<L>, Stop> {
+    let protected = if let Some(Recipients::Permanents(this @ Objects::This)) = matching.to {
+        let this = run.permanents(this).slots().sole();
+        let Some(this) = this else {
+            return Ok(Outcome::NOTHING);
+        };
+        Some(run.state().object_ref(this))
+    } else {
+        None
+    };
     let operands = to.operands();
     let object = (operands.objects).and_then(|&objects| run.scene().objects(objects).sole());
     let player =
@@ -53,10 +65,13 @@ pub(super) fn instruction<L: Layout>(
     } else {
         None
     };
-    let (stored, duration) = stored(run, matching, duration, amount);
+    let (stored, duration) = stored(run, matching, duration, 0);
     let (game, resolution) = run.resolving();
     let colors: ColorChanges = resolution.words(game).color_changes();
-    let effect = stored.with_colors(colors).with_from(from).with_used_up();
+    let mut effect = stored.with_colors(colors).with_from(from).with_left(amount);
+    if let Some(protected) = protected {
+        effect = effect.with_protected(protected);
+    }
     continuous::start(game, resolution, Continuous::DamageTo(to, effect), duration)?;
     Ok(Outcome::of(Bitboard::EMPTY, 1)?)
 }

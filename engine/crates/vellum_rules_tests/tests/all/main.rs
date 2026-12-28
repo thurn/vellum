@@ -423,6 +423,7 @@ mod random_piles;
 mod read_ahead;
 mod reconfigure;
 mod recover;
+mod redirect_from_permanent;
 mod redirect_next_damage;
 mod reduced_costs;
 mod reducing_costs;
