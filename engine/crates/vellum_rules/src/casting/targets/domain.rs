@@ -142,11 +142,11 @@ fn domain_of_kind<L: Layout>(
         within.remove(source.slot);
     }
     // "Other than enchanted creature", for every kind of spec that can name a permanent.
-    // See CR 608.2h: "If an effect requires information from a specific object, including the
+    // See CR 608.2h: "If the effect requires information from a specific object, including the
     // source of the ability itself, the effect uses the current information of that object if
-    // it's in the public zone it was expected to be in; if it's no longer in that zone ... the
-    // effect uses the object's last known information." A host that has left since is a new
-    // object in its new zone (see CR 400.7), which the spec may name.
+    // it's in the public zone it was expected to be in". Otherwise it uses last known
+    // information. A host that has left since is a new object in its new zone (see CR 400.7),
+    // which the spec may name.
     if let Some(source) = source
         && spec.filter.excludes_attached_host()
     {
