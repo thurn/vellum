@@ -171,6 +171,7 @@ impl<L: Layout> State<L> {
                     | Modification::GrantEscape
                     | Modification::HexproofFromChosenColor
                     | Modification::ColorOfManaProduced
+                    | Modification::HexproofFromOwnColors
                     | Modification::GrantRetrace
                     | Modification::GrantJumpStart
                     | Modification::GrantBeamMeUp { .. }
@@ -506,6 +507,7 @@ impl<L: Layout> State<L> {
             | Amount::AsCast(_)
             | Amount::CrewersThisTurn
             | Amount::Difference(..)
+            | Amount::AbsoluteDifference(..)
             | Amount::ColorsSpent
             | Amount::ColorsSpentOf(_)
             | Amount::ActivationColorsSpent

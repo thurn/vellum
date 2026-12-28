@@ -29,13 +29,17 @@ fn nth_spell_you_cast(layer: &LayerSpec) -> Option<String> {
 
 impl Ctx {
     /// The objects `layer` affects, as the subject of its sentence, and whether they are plural.
+    #[allow(clippy::too_many_lines, reason = "one arm per kind of set")]
     fn layered_subject(&mut self, layer: &LayerSpec) -> (String, bool) {
+        let counts_its_own =
+            (layer.modifications.iter()).any(crate::render::modify::counts_its_own);
         if let Some(each) = self.each_by_own_value(layer.affected, layer.modifications) {
             (each, false)
         } else if let Objects::Other(&Objects::All {
             zone: Zone::Battlefield,
             filter,
         }) = layer.affected
+            && !counts_its_own
             && crate::render::references::mentions_owner(filter)
         {
             (
@@ -61,16 +65,23 @@ impl Ctx {
         } else if let Objects::All {
             zone: Zone::Battlefield,
             filter,
-        } = layer.affected
-            && layer
-                .modifications
-                .iter()
-                .any(crate::render::modify::counts_its_own)
+        }
+        | Objects::Other(&Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        }) = layer.affected
+            && counts_its_own
         {
-            // "Each non-Human creature you control gets +1/+1 for each of its creature types".
+            // "Each non-Human creature you control gets +1/+1 for each of its creature types", and
+            // "each other creature you control has hexproof from each of its colors".
             let kind = Kind::Permanent;
+            let each = if matches!(layer.affected, Objects::Other(_)) {
+                "each other"
+            } else {
+                "each"
+            };
             (
-                format!("each {}", self.noun(filter, kind).singular(kind)),
+                format!("{each} {}", self.noun(filter, kind).singular(kind)),
                 false,
             )
         } else if let Objects::Everywhere(filter) = layer.affected

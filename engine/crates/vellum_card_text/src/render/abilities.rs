@@ -289,7 +289,7 @@ impl Ctx {
         if entry::enters_or_attacks(trigger) {
             lead = format!("whenever {} enters or attacks", self.this);
         } else if let Some(both) = self
-            .gains_or_loses_life(trigger)
+            .either_of_two_verbs(trigger)
             .or_else(|| self.transforms_or_enters_transformed(trigger))
             .or_else(|| self.enters_or_becomes_target(trigger))
             .or_else(|| self.you_or_a_permanent_becomes_target(trigger))
@@ -549,8 +549,8 @@ impl Ctx {
                  nongreen sources your opponents control"
                     .to_owned()
             }
-            Modification::HexproofFromChosenColor => {
-                format!("{has} hexproof from the chosen color")
+            Modification::HexproofFromChosenColor | Modification::HexproofFromOwnColors => {
+                format!("{has} {}", super::modify::hexproof_from_color(modification))
             }
             Modification::AddKeywords(set) => format!("{has} {}", list(&keywords(set), "and")),
             Modification::AddProtection(from) => {

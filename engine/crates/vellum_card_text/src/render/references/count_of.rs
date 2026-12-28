@@ -428,7 +428,9 @@ impl Ctx {
                 format!("X {plural}, where X is {}", self.amount(other))
             }
             // "Draw cards equal to the difference".
-            Amount::Difference(..) => format!("{plural} equal to {}", self.amount(amount)),
+            Amount::Difference(..) | Amount::AbsoluteDifference(..) => {
+                format!("{plural} equal to {}", self.amount(amount))
+            }
             // "Whenever you cast a spell with one or more blue mana symbols in its mana cost,
             // create that many tokens".
             Amount::ManaSymbols {

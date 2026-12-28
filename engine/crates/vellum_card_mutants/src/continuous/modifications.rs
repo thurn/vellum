@@ -1,8 +1,8 @@
 //! Neighbours of [`Modification`]s in continuous effects.
 
 use vellum_card::{
-    Amount, ChosenKind, Colors, CounterKind, Duration, EntryAction, Filter, FlashbackCost, Lends,
-    Lent, LentFrom, ManaCost, Modification, Replacement, Rewrite, Zone,
+    Amount, ChosenKind, Colors, CounterKind, Duration, EntryAction, Filter, FlashbackCost,
+    Keywords, Lends, Lent, LentFrom, ManaCost, Modification, Replacement, Rewrite, Zone,
 };
 
 use super::super::{Kind, Neighbours, costs, here, leak, operands, targets};
@@ -80,6 +80,7 @@ pub(super) fn modifications_of(modification: Modification) -> Neighbours<Modific
                 add(M::AddProtection(from));
             }
         }
+        M::HexproofFromOwnColors => add(M::AddKeywords(Keywords::HEXPROOF)),
         M::GrantDredge(n) => {
             for n in super::super::costs::unsigned(n) {
                 add(M::GrantDredge(n));

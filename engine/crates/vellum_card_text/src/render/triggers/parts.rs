@@ -39,8 +39,14 @@ impl Ctx {
         format!("{word} {play} {land}")
     }
 
+    /// Two events of one subject said with "or" between their verbs.
+    pub(in crate::render) fn either_of_two_verbs(&mut self, trigger: &Trigger) -> Option<String> {
+        self.gains_or_loses_life(trigger)
+            .or_else(|| self.whenever_attacks_or_blocks(trigger))
+    }
+
     /// "Whenever you gain or lose life": the two life events of one player, in either order.
-    pub(in crate::render) fn gains_or_loses_life(&mut self, trigger: &Trigger) -> Option<String> {
+    fn gains_or_loses_life(&mut self, trigger: &Trigger) -> Option<String> {
         let mut events = trigger.events();
         let (first, second) = (events.next()?, events.next()?);
         let both = matches!(
@@ -58,6 +64,21 @@ impl Ctx {
             "gain or lose"
         };
         Some(format!("whenever {who} {verbs} life"))
+    }
+
+    /// "Whenever a creature you control attacks or blocks": the two events of one subject.
+    fn whenever_attacks_or_blocks(&mut self, trigger: &Trigger) -> Option<String> {
+        let mut events = trigger.events();
+        let (first, second) = (events.next()?, events.next()?);
+        if first.event != TriggerEvent::Attacks
+            || second.event != (TriggerEvent::Blocks { what: None })
+            || events.next().is_some()
+        {
+            return None;
+        }
+        let (attacks, blocks) = (self.trigger_text(first), self.trigger_text(second));
+        (attacks.strip_suffix(" attacks")? == blocks.strip_suffix(" blocks")?)
+            .then(|| format!("{attacks} or blocks"))
     }
 
     /// "Whenever one or more opponents each lose exactly 1 life"

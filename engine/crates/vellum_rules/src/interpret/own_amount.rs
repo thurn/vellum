@@ -102,6 +102,7 @@ fn own_amount<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat, amount: Amount)
         | Amount::Fraction { .. }
         | Amount::Plus(..)
         | Amount::Difference(..)
+        | Amount::AbsoluteDifference(..)
         | Amount::Sum(..)
         | Amount::Power(_)
         | Amount::Toughness(_)

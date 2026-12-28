@@ -52,6 +52,7 @@ pub(super) fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
             | Modification::GrantEscape
             | Modification::HexproofFromChosenColor
             | Modification::ColorOfManaProduced
+            | Modification::HexproofFromOwnColors
             | Modification::Lend(_)
             | Modification::BorrowKeywords { .. }
             | Modification::BorrowProtection(_)

@@ -349,6 +349,13 @@ pub enum Modification {
     /// [CR 105.2c]: https://yawgatog.com/resources/magic-rules/#R1052c
     /// [CR 105.3]: https://yawgatog.com/resources/magic-rules/#R1053
     ColorOfManaProduced,
+    /// Layer 6: "has hexproof from each of its colors" ([CR 702.11d]), of each permanent the
+    /// ability affects, by the colors layer 5 left it. A colorless one gets none ([CR 105.2c]):
+    /// "A colorless object has no color." Only a static ability says it. Tam, Mindful First-Year.
+    ///
+    /// [CR 105.2c]: https://yawgatog.com/resources/magic-rules/#R1052c
+    /// [CR 702.11d]: https://yawgatog.com/resources/magic-rules/#R70211d
+    HexproofFromOwnColors,
     /// Layer 6: "has escape. The escape cost is equal to the card's mana cost plus exile
     /// three other cards from your graveyard." ([CR 702.138a]): "Escape represents a static
     /// ability that functions while the card with escape is in a player's graveyard." Of a
@@ -650,6 +657,7 @@ impl Modification {
             | Modification::GrantEscape
             | Modification::HexproofFromChosenColor
             | Modification::ColorOfManaProduced
+            | Modification::HexproofFromOwnColors
             | Modification::GrantRetrace
             | Modification::GrantJumpStart
             | Modification::GrantBeamMeUp { .. }
@@ -678,6 +686,7 @@ impl Modification {
         match *self {
             Modification::AddKeywords(_)
             | Modification::HexproofFromChosenColor
+            | Modification::HexproofFromOwnColors
             | Modification::MultiplyPt { .. } => true,
             // An amount is never less than zero (CR 107.1b), so the sign of power decides, as
             // it does for most "+X/-X" pump spells.

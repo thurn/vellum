@@ -264,7 +264,9 @@ fn a_spells_power_does_not_count_its_own_card_where_it_was() {
             s.board().place(slot, zone).unwrap();
         }
         assert_eq!(s.power(&t, slot), there, "{amount:?} in {zone:?}");
-        let cast = s.spell_power(&t, Seat::P0, slot, vellum_card::FaceIx::FRONT);
+        let cast = s
+            .spell_power_toughness(&t, Seat::P0, slot, vellum_card::FaceIx::FRONT)
+            .0;
         assert_eq!(cast, as_spell, "{amount:?} cast from {zone:?}");
     }
 }

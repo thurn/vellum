@@ -189,6 +189,7 @@ impl Settled {
             matches!(
                 modification,
                 Modification::AddKeywords(_)
+                    | Modification::HexproofFromOwnColors
                     | Modification::AddProtection(_)
                     | Modification::Grant(_)
                     | Modification::LoseAllAbilities
@@ -357,10 +358,11 @@ pub fn amounts_of(
 pub fn reads_each(spec: &LayerSpec, part: u8) -> bool {
     let part = spec.modifications[usize::from(part)];
     // A characteristic-defining ability is of one permanent and reads no other.
-    !matches!(part, Modification::DefinePt { .. })
-        && (part.pt_amounts()).is_some_and(|(power, toughness)| {
-            [power, toughness].into_iter().flatten().any(reads_member)
-        })
+    matches!(part, Modification::HexproofFromOwnColors)
+        || !matches!(part, Modification::DefinePt { .. })
+            && (part.pt_amounts()).is_some_and(|(power, toughness)| {
+                [power, toughness].into_iter().flatten().any(reads_member)
+            })
 }
 
 /// Refuses an amount the layers cannot read as they apply: they have each permanent's
@@ -607,6 +609,7 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         | Amount::AsCast(_)
         | Amount::CrewersThisTurn
         | Amount::Difference(..)
+        | Amount::AbsoluteDifference(..)
         | Amount::ColorsSpent
         | Amount::ColorsSpentOf(_)
         | Amount::ActivationColorsSpent

@@ -65,6 +65,7 @@ impl Modification {
             | Modification::GrantEscape
             | Modification::HexproofFromChosenColor
             | Modification::ColorOfManaProduced
+            | Modification::HexproofFromOwnColors
             | Modification::GrantRetrace
             | Modification::GrantJumpStart
             | Modification::GrantBeamMeUp { .. }

@@ -570,9 +570,9 @@ impl Scope<'_> {
             | Amount::AtMost(_, amount)
             | Amount::Half { of: amount, .. }
             | Amount::Fraction { of: amount, .. } => self.amount(amount),
-            Amount::Difference(from, less) | Amount::Sum(from, less) => {
-                both(self.amount(from), self.amount(less))
-            }
+            Amount::Difference(from, less)
+            | Amount::AbsoluteDifference(from, less)
+            | Amount::Sum(from, less) => both(self.amount(from), self.amount(less)),
             Amount::Life(players)
             | Amount::UnspentMana(players)
             | Amount::UnspentManaOf(players, _)

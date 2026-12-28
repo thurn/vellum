@@ -628,7 +628,7 @@ with_first_capabilities! {
     WatchesCastSacrifices = 278,
     /// A change to what spells cost asks for the spell's power ([`vellum_card::Filter::asks_power`]),
     /// so a spell's cost is determined with the power it has on the stack
-    /// ([`crate::State::spell_power`]).
+    /// ([`crate::State::spell_power_toughness`]).
     PricesPower = 279,
     /// An ability that triggers on combat damage says "defending player"
     /// ([`vellum_card::Ability::names_defender_of_damage`]), so it carries the player its creature

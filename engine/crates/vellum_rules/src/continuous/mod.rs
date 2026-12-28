@@ -297,6 +297,8 @@ pub(crate) fn instruction<L: Layout>(
             | Modification::MultiplyPt { .. }
             | Modification::BorrowKeywords { .. }
             | Modification::BorrowProtection(_)
+            // The card table refuses it of a resolving effect.
+            | Modification::HexproofFromOwnColors
             | Modification::Lend(vellum_card::Lent {
                 from: vellum_card::LentFrom::Target(_),
                 ..

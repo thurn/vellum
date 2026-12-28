@@ -15,6 +15,7 @@ use super::{
 };
 
 mod devoured;
+mod difference;
 mod stats;
 mod this_way;
 mod zone_moves;
@@ -179,20 +180,8 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             out.extend((amounts(*b).into_iter()).map(|(name, b)| (name, Amount::Sum(a, leak(b)))));
             out
         }
-        Amount::Difference(from, less) => {
-            let mut out = vec![("the whole of it".to_owned(), *from)];
-            out.extend(
-                amounts(*from)
-                    .into_iter()
-                    .map(|(name, from)| (name, Amount::Difference(leak(from), less))),
-            );
-            out.extend(
-                amounts(*less)
-                    .into_iter()
-                    .map(|(name, less)| (name, Amount::Difference(from, leak(less)))),
-            );
-            out
-        }
+        Amount::Difference(from, less) => difference::less(from, less),
+        Amount::AbsoluteDifference(a, b) => difference::apart(a, b),
         Amount::Half { of, round_up } => {
             let mut out = vec![(
                 if round_up { "round down" } else { "round up" }.to_owned(),

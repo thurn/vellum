@@ -72,6 +72,15 @@ impl Ctx {
     /// it", "+X/+X", or "+X/+X, where X is [amount]".
     #[allow(clippy::too_many_lines, reason = "one template per shape of amount")]
     fn raised_pt_by(&mut self, power: Amount, toughness: Amount) -> String {
+        // "Up to X target creatures get +X/+X until end of turn, where X is ...": the same X, which
+        // the end of the ability says once.
+        if let Some(x) = self.x_is.clone()
+            && power == toughness
+            && !matches!(power, Amount::Fixed(_))
+            && x == self.amount(power)
+        {
+            return "+X/+X".to_owned();
+        }
         let scaled_count = |amount: Amount| {
             let (n, amount) = if let Amount::Times(n, of) = amount {
                 (n, *of)

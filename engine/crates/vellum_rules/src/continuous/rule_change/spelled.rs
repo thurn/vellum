@@ -28,6 +28,8 @@ pub(crate) struct Spelled<'a> {
     pub(crate) kicked: bool,
     /// The spell's power, where the cost of a spell depends on it ([`Capability::PricesPower`]).
     pub(crate) power: Option<i64>,
+    /// The spell's toughness, where its power is asked for.
+    pub(crate) toughness: Option<i64>,
 }
 
 /// Whether `costs`, the options a spell of `face` is or would be cast with, have it kicked (see
@@ -115,6 +117,7 @@ fn changed<'a, L: Layout>(
         .chain([FaceIx::DOWN, FaceIx::DOWN_WARD])
         .find(|&ix| std::ptr::eq(s.copiable(slot).turned(t, ix).face(t), face))?;
     let so_far = s.spell_characteristics(t, slot, at);
+    let pt = (t.can(Capability::PricesPower)).then(|| s.spell_power_toughness(t, player, slot, at));
     let mut spelled = Spelled {
         t,
         types: so_far.types,
@@ -122,7 +125,8 @@ fn changed<'a, L: Layout>(
         subtypes: so_far.subtypes,
         given_freerunning: false,
         kicked: t.can(Capability::PricesKicked) && is_kicked(t, face, costs),
-        power: (t.can(Capability::PricesPower)).then(|| s.spell_power(t, player, slot, at)),
+        power: pt.map(|(power, _)| power),
+        toughness: pt.map(|(_, toughness)| toughness),
     };
     crate::casting::types_to_come(s, t, player, slot, at, costs, &mut spelled);
     spelled.given_freerunning = is_given_freerunning(s, t, player, face, &spelled);

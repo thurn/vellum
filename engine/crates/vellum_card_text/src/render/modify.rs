@@ -24,7 +24,8 @@ mod each;
 mod gained;
 
 use each::becomes_a_frog;
-use gained::{add_card_types, gained};
+pub(super) use gained::hexproof_from_color;
+use gained::{add_card_types, gained, gained_words};
 
 /// One part of the effect in words: a whole clause, or what the objects do, said after them.
 enum Said {
@@ -307,6 +308,7 @@ impl Ctx {
             // counted few just "gain" it.
             let each = if let Objects::Target(n) = objects
                 && self.target_is_plural(n)
+                && !gained::by_the_targets_x(self.targets.get(n.index()), modifications)
                 && (!grants_only(modifications)
                     || modifications
                         .iter()
@@ -377,6 +379,7 @@ impl Ctx {
                 | Modification::GrantEscape
                 | Modification::HexproofFromChosenColor
                 | Modification::ColorOfManaProduced
+                | Modification::HexproofFromOwnColors
                 | Modification::GrantRetrace
                 | Modification::GrantJumpStart
                 | Modification::GrantBeamMeUp { .. }
@@ -627,6 +630,13 @@ impl Ctx {
                 };
                 format!("{} hexproof from {color}", verb("gains", "gain"))
             }
+            Modification::HexproofFromOwnColors => {
+                format!(
+                    "{} {}",
+                    verb("gains", "gain"),
+                    hexproof_from_color(modification)
+                )
+            }
             Modification::Chosen { kind, set } => {
                 let earlier = self.chose == Some(kind);
                 super::chosen::becomes(verb("becomes", "become"), plural, (kind, set), earlier)
@@ -809,7 +819,9 @@ fn part_of_becoming(modification: Modification) -> bool {
 /// of its own attacks this turn, of the mana symbols in its own mana cost, or of what is attached
 /// to it, or gives each protection from its own colors, which a card says of "each" permanent.
 pub(super) fn counts_its_own(modification: &Modification) -> bool {
-    if let Modification::AddProtection(crate::Protection::ColorsOf(Objects::Those)) = modification {
+    if let Modification::AddProtection(crate::Protection::ColorsOf(Objects::Those))
+    | Modification::HexproofFromOwnColors = modification
+    {
         return true;
     }
     let Some((power, toughness)) = modification.pt_amounts() else {
@@ -833,17 +845,4 @@ pub(super) fn counts_its_own(modification: &Modification) -> bool {
         });
     }
     found
-}
-
-/// What `predicate` says is gained, each keyword on its own so that a granted ability after
-/// them continues one list: "gains reach, hexproof, and "[ability]"".
-fn gained_words(modification: Modification, predicate: &str, gain: &str) -> Vec<String> {
-    let said = predicate.strip_prefix(gain).unwrap_or(predicate);
-    if let Modification::AddKeywords(set) = modification {
-        let each = keywords(set);
-        if list(&each, "and") == said {
-            return each;
-        }
-    }
-    vec![said.to_owned()]
 }

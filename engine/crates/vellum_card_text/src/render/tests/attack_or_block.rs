@@ -2,10 +2,12 @@
 //! enchants, and of the creature itself with the condition that lifts the ban after "unless".
 
 use super::{one_face, render};
+use crate::prelude::*;
 use crate::prelude::{
     Ability, Amount, CardDef, Comparison, Condition, Face, Filter, Governed, Objects, Players,
     RuleChange, Subtype, Subtypes, TargetSpec, Types, When, Zone,
 };
+use crate::render::render_ability;
 
 /// Pacifism's "Enchanted creature can't attack or block." (its enchant line aside).
 #[test]
@@ -61,5 +63,72 @@ fn a_negated_condition_on_a_ban_reads_unless() {
     assert_eq!(
         render(&GIANT),
         "This creature can't attack or block unless you control another Giant."
+    );
+}
+
+/// "Whenever a creature you control attacks or blocks, it gets +X/+X until end of turn, where X is
+/// the difference between its power and toughness" (Doran, Besieged by Time).
+#[test]
+fn the_difference_between_the_stats_of_a_creature_that_attacks_or_blocks() {
+    static BLOCKS: Trigger = Trigger::of(
+        TriggerEvent::Blocks { what: None },
+        crate::Subject::A(creature_you_control()),
+    );
+    static EITHER: Trigger = Trigger::of(
+        TriggerEvent::Attacks,
+        crate::Subject::A(creature_you_control()),
+    )
+    .also(&BLOCKS);
+    const X: &Amount = &Amount::AbsoluteDifference(
+        &Amount::Power(Objects::TriggeredOn),
+        &Amount::Toughness(Objects::TriggeredOn),
+    );
+    static ABILITY: Ability = Ability::triggered(&EITHER).effect(&modify(
+        Objects::TriggeredOn,
+        &[Modification::plus_pt_by(X, X)],
+        Duration::EndOfTurn,
+    ));
+    assert_eq!(
+        render_ability(&ABILITY),
+        "Whenever a creature you control attacks or blocks, it gets +X/+X until end of turn, where \
+         X is the difference between its power and toughness."
+    );
+}
+
+/// "Up to X target creatures you control get +X/+X until end of turn, where X is the number of
+/// colors among permanents you control" (Prismabasher): both numbers are one X, said once.
+#[test]
+fn one_x_bounds_the_targets_and_sizes_the_bonus() {
+    const X: &Amount = &Amount::Distinct(Quality::Color, &permanents(yours()));
+    static ABILITY: Ability = Ability::spell()
+        .target(&TargetSpec::up_to_amount(
+            X,
+            TargetKind::Permanent,
+            creature_you_control(),
+        ))
+        .effect(&modify(
+            target(),
+            &[Modification::plus_pt_by(X, X)],
+            Duration::EndOfTurn,
+        ));
+    assert_eq!(
+        render_ability(&ABILITY),
+        "Up to X target creatures you control get +X/+X until end of turn, where X is the number \
+         of colors among permanents you control."
+    );
+}
+
+/// "Each other creature you control has hexproof from each of its colors" (Tam, Mindful First-Year).
+#[test]
+fn hexproof_from_its_own_colors_is_said_of_each_creature() {
+    static LAYER: LayerSpec = LayerSpec {
+        affected: Objects::Other(&permanents(creature_you_control())),
+        condition: None,
+        modifications: &[Modification::HexproofFromOwnColors],
+    };
+    static ABILITY: Ability = Ability::static_ability(&LAYER);
+    assert_eq!(
+        render_ability(&ABILITY),
+        "Each other creature you control has hexproof from each of its colors."
     );
 }

@@ -66,6 +66,7 @@ pub(super) fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::Times(..)
             | Amount::Plus(..)
             | Amount::Difference(..)
+            | Amount::AbsoluteDifference(..)
             | Amount::Sum(..)
             | Amount::DividedBy { .. }
             | Amount::Half { .. }

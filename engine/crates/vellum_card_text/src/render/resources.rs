@@ -195,6 +195,7 @@ impl Ctx {
             | Amount::Fraction { .. }
             | Amount::Plus(..)
             | Amount::Difference(..)
+            | Amount::AbsoluteDifference(..)
             | Amount::Sum(..)
             | Amount::Greatest(..)
             | Amount::Least(..)
@@ -308,6 +309,7 @@ impl Ctx {
             | Amount::Fraction { .. }
             | Amount::Plus(..)
             | Amount::Difference(..)
+            | Amount::AbsoluteDifference(..)
             | Amount::Sum(..)
             | Amount::Greatest(..)
             | Amount::Least(..)
@@ -443,6 +445,7 @@ impl Ctx {
                         | Amount::Times(..)
                         | Amount::Plus(..)
                         | Amount::Difference(..)
+                        | Amount::AbsoluteDifference(..)
                         | Amount::Sum(..)
                         | Amount::DividedBy { .. }
                         | Amount::Half { .. }

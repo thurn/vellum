@@ -57,9 +57,9 @@ impl Amount {
             | Amount::Fraction { of: amount, .. }
             | Amount::OfEach(amount)
             | Amount::AsCast(amount) => amount.names_paid(),
-            Amount::Difference(from, less) | Amount::Sum(from, less) => {
-                from.names_paid() || less.names_paid()
-            }
+            Amount::Difference(from, less)
+            | Amount::AbsoluteDifference(from, less)
+            | Amount::Sum(from, less) => from.names_paid() || less.names_paid(),
             Amount::Life(players)
             | Amount::UnspentMana(players)
             | Amount::UnspentManaOf(players, _)

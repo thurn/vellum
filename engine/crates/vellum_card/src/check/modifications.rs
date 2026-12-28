@@ -90,7 +90,7 @@ impl Scope<'_> {
 
     #[allow(clippy::too_many_lines)] // One check per kind of rule a card may change.
     pub(super) const fn rule(self, rule: &RuleChange) -> Checked {
-        if !super::valid_rule(Some(rule)) || !pays_counters_alone(rule) {
+        if !super::valid_rule(Some(rule)) || !given_costs::pays_counters_alone(rule) {
             return Err(Malformed::Rules);
         }
         // The rule is read with no resolution once it has begun.
@@ -342,6 +342,7 @@ impl Scope<'_> {
     }
 
     /// The parts of a resolving effect: at least one, each checked.
+    #[allow(clippy::too_many_lines, reason = "one arm per modification")]
     pub(super) const fn resolved_modifications(
         self,
         objects: &Objects,
@@ -376,6 +377,9 @@ impl Scope<'_> {
                 }
                 Modification::GrantOthers => Err(Malformed::GrantOthers),
                 Modification::CopyEntryChoice => Err(Malformed::EntryChoice),
+                Modification::HexproofFromOwnColors => Err(Malformed::NotYet(
+                    "a resolving effect that gives hexproof from each permanent's own colors",
+                )),
                 Modification::ReadColorWordsAsChosen => Err(Malformed::ColorWordsAsChosen),
                 // "Double" and "triple" of the power, the toughness or both.
                 Modification::MultiplyPt {
@@ -639,6 +643,7 @@ impl Scope<'_> {
             | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType
             | Modification::GrantFlashback { .. }
+            | Modification::HexproofFromOwnColors
             | Modification::AddEveryCreatureType => Ok(()),
             Modification::CopyCreatureTypesFrom(of) => loans::creature_types(of),
             Modification::GrantToCards(grant) => {
@@ -697,6 +702,7 @@ impl Scope<'_> {
 }
 
 mod damage;
+mod given_costs;
 mod loans;
 mod triggers_again;
 mod words;
@@ -830,26 +836,6 @@ const fn adds_types(modifications: &[Modification]) -> bool {
         i += 1;
     }
     true
-}
-
-/// Whether the parts of an alternative cost that `rule` gives, if it has any, are counters of the
-/// caster, some of each, beside a cost of mana that may be {0}. Only a cost with parts may be paid
-/// as though the spell had flash where it is paid at all.
-const fn pays_counters_alone(rule: &RuleChange) -> bool {
-    let Governed::AlternativeCost { cost, parts, .. } = rule.what else {
-        return true;
-    };
-    if parts.is_empty() {
-        return cost.is_none() || !matches!(rule.when, When::AsInstant);
-    }
-    let mut i = 0;
-    while i < parts.len() {
-        if !matches!(parts[i], crate::CostPart::PayCounters(_, 1..)) {
-            return false;
-        }
-        i += 1;
-    }
-    cost.is_some()
 }
 
 /// Whether `what` changes unlock costs by an amount read of a spell, which such a cost has none

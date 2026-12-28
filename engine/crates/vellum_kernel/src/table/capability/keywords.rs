@@ -121,7 +121,9 @@ pub(super) fn keyword_grants(modifications: &[Modification]) -> Capabilities {
                         keywords.contains(Keywords::READ_AHEAD),
                         Capability::GrantsEntryChoice,
                     )
-            } else if let Modification::HexproofFromChosenColor = modification {
+            } else if let Modification::HexproofFromChosenColor
+            | Modification::HexproofFromOwnColors = modification
+            {
                 found | Capability::Hexproof.bit()
             } else if let Modification::CantHaveKeywords(_) = modification {
                 found | Capability::ForbidKeywords.bit()
