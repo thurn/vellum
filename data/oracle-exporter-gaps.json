@@ -14537,5 +14537,23 @@
     "card": "The Reaper, King No More",
     "scenario": "The Reaper takes a creature card after a token with a -1/-1 counter died",
     "gap": "Forge asks whether to put the dead token onto the battlefield, which is impossible (CR 608.2d), and Vellum asks nothing. The exporter has no answer to send, so the harness accepts, and Forge counts that as the action done this turn."
+  },
+  {
+    "oracle": "xmage",
+    "card": "MACH-1, Swooping Scoundrel",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage's test player reads the hyphen in a card name as a set code, so it looks for \"1, Swooping Scoundrel\" in a set \"MACH\" and can't add the card."
+  },
+  {
+    "oracle": "xmage",
+    "card": "MACH-1, Swooping Scoundrel",
+    "scenario": "generated 11: play another permanent beside enters trigger on the battlefield",
+    "gap": "XMage's test player reads the hyphen in a card name as a set code, so it looks for \"1, Swooping Scoundrel\" in a set \"MACH\" and can't add the card."
+  },
+  {
+    "oracle": "xmage",
+    "card": "N'Yami-Class Mother Ship",
+    "scenario": "generated 15: activate ability 1 and on to the next upkeep on the battlefield with every permanent an enchantment",
+    "gap": "The script names the card to put onto the battlefield as a target, and XMage asks about it in another way, so the answer is left unused."
   }
 ]

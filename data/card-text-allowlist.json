@@ -18184,5 +18184,72 @@
     "extra": [
       "not"
     ]
+  },
+  "Jocasta, Automaton Avenger": {
+    "reason": "wording",
+    "note": "\"Your commander\" is a commander you own, and the graveyard condition is the zone the ability works in.",
+    "missing": [],
+    "extra": [
+      "1",
+      "control",
+      "least",
+      "own"
+    ]
+  },
+  "Kimoyo Beads": {
+    "reason": "wording",
+    "note": "The renderer leaves out the names of the modes, which have no rules meaning.",
+    "missing": [
+      "av",
+      "bead",
+      "communication",
+      "prime"
+    ],
+    "extra": []
+  },
+  "King Solomon's Frogs": {
+    "reason": "wording",
+    "note": "\"Those cards\" are the permanents exiled this way, and each one's controller draws a card.",
+    "missing": [
+      "exiled"
+    ],
+    "extra": []
+  },
+  "Negative Zone Portal": {
+    "reason": "wording",
+    "note": "The renderer says the random choice and the return as two sentences, and both texts give the same instructions in the same order.",
+    "diff": [
+      "Negative Zone Portal: {2} , {T} : exile target card from an opponent's graveyard . if [-it's-] {+it was+} a creature card , draw a card .",
+      "Negative Zone Portal: at the beginning of your upkeep , if there are four or more {+the+} creature {+cards among the+} cards exiled with ~ , flip a coin . if you lose the flip , sacrifice ~ [-and return-] {+. choose+} a card {+at random+} exiled with {+~ . return+} it [-at random-] to its owner's hand ."
+    ]
+  },
+  "N'Yami-Class Mother Ship": {
+    "reason": "wording",
+    "note": "Choosing up to one permanent card from the top card and putting the rest into your hand is the same as the printed may and if you don't.",
+    "missing": [
+      "otherwise"
+    ],
+    "extra": [
+      "among",
+      "rest"
+    ]
+  },
+  "Rescue, Pepper Potts": {
+    "reason": "wording",
+    "note": "The type is read before the permanent leaves, so the renderer states the condition first and repeats the return.",
+    "missing": [
+      "was"
+    ],
+    "extra": [
+      "otherwise"
+    ]
+  },
+  "Tri-Sentinel, Act of Vengeance": {
+    "reason": "wording",
+    "note": "\"Each of up to one target creature that player controls\" is one optional target per opponent.",
+    "missing": [
+      "every-opponent"
+    ],
+    "extra": []
   }
 }
