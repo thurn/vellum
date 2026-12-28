@@ -5400,5 +5400,10 @@
     "label": "`just count-gate` compiles only the card files that the decklists need, 190 of over 26,000, and links saved answers and checkpoints from `vellum_save` instead of the whole session with its views and rules text. Every set crate depends on `vellum_card`, which most landings change, so nearly every count compiled them all again.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "The type check `client-boundary` no longer compiles the set crates, or the second copy of the kernel, the protocol and the `game_*` crates that `app_client`'s build script links. After an edit to the card vocabulary, the kernel and the protocol, it took 333 CPU seconds with them and 42 without on a Mac on December 28, 2026. In cloud containers that build took about 145 seconds in most landings that edited the protocol and no client file.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

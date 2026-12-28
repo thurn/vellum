@@ -3018,6 +3018,8 @@ The fields:
   pass of such a landing compiled all 44 card packages again whenever a landed
   commit had edited the card vocabulary. Clippy's builds now leave them out, and
   each card package keeps a Clippy check of its own.
+  `client-boundary` uses it for the same reason: no card package names a
+  protocol type, and a landing that edits the protocol waited for all of them.
 - `listing_excludes` names the packages whose tests a nextest family's filterset
   never selects. When the landing gate's scope for the family holds only these,
   it neither builds nor lists for the family, since the listing would compile

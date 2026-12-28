@@ -145,7 +145,18 @@ programs = ["client/target/debug/record", "client/target/debug/vellum"]
 # `cargo check`, and in the shared `target` it made every test build of a train's round wait.
 compiles = true
 dir = "client"
-build = "cargo check --locked -p vellum_client --no-default-features --target-dir target/boundary --config build.build-dir='target/boundary'"
+# `lint_only` leaves out the set crates that `vellum_cards` lists, and the copy of the kernel, the
+# protocol and the `game_*` crates that `app_client`'s build script links to convert stories. No
+# set crate names a protocol type, so checking them finds no fault of this kind. They were most of
+# the build: after an edit to the card vocabulary, the kernel and the protocol it took 333 CPU
+# seconds with them and 42 without on a Mac on December 28, 2026.
+#
+# That build script was also what compiled `stories`, `driver` and `pseudo`, whose code reads
+# protocol views and messages, so the command turns them on by name.
+#
+# Cargo reads `build.rustflags` only on a target with no `rustflags` of its own, and
+# `.cargo/config.toml` sets them for two targets, so the flag is given under all three names.
+build = "cargo check --locked -p vellum_client -p game_probe -p game_play -p vellum_words --no-default-features --features game_probe/stories,game_play/driver,vellum_words/pseudo --target-dir target/boundary --config build.build-dir='target/boundary' --config build.rustflags=['--cfg=lint_only'] --config target.x86_64-unknown-linux-gnu.rustflags=['--cfg=lint_only'] --config target.x86_64-pc-windows-msvc.rustflags=['--cfg=lint_only']"
 inputs = [
   ".cargo/config.toml",
   "Cargo.toml",
@@ -204,6 +215,8 @@ cold_gb = 7
 stage = "candidate"
 cpu_minutes = 0.4
 kind = "regression"
+# The product's build sets this `cfg`, so a card that lands does not run the check again.
+build_cfg = "lint_only"
 zero_extra_builds_only = true
 # `client-clippy` is in the always set for these paths, and compiles `vellum_client` against the
 # same crates, so a landing that touches them would type-check the client twice.

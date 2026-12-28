@@ -725,10 +725,11 @@ def test_the_lightweight_client_check_is_a_cargo_product_for_only_the_public_int
     assert boundary["needs"] == ["python-env", "client-boundary"]
     assert boundary["list_needs"] == ["python-env"]
     assert build["dir"] == "client" and build["compiles"]
-    assert build["build"] == (
-        "cargo check --locked -p vellum_client --no-default-features"
-        " --target-dir target/boundary --config build.build-dir='target/boundary'"
-    )
+    command = build["build"].split()
+    assert command[:5] == ["cargo", "check", "--locked", "-p", "vellum_client"]
+    assert "--no-default-features" in command
+    assert "--target-dir target/boundary" in build["build"]
+    assert "build.build-dir='target/boundary'" in command
     # A directory of its own: no test build waits for this check to release one.
     own = Path("client/target/boundary")
     assert build["outputs"] == [own.as_posix()]
@@ -756,6 +757,33 @@ def test_the_lightweight_client_check_is_a_cargo_product_for_only_the_public_int
         pattern(glob).fullmatch("data/client/corpus.txt")
         for glob in native["zero_extra_builds_always_when"]
     )
+
+
+def test_the_boundary_build_leaves_out_the_cards_but_no_code_that_reads_a_view() -> (
+    None
+):
+    """`lint_only` leaves out the build script's dependencies of `app_client`, which are what
+    compiled the authored stories. Their code edits a `PlayerView`, so a renamed field would pass
+    the gate if the command did not turn those features on itself."""
+    checks = tomllib.loads((REPO / "ignite/checks/client.toml").read_text())
+    command = checks["product"]["client-boundary"]["build"].split()
+    assert checks["family"]["client-boundary"]["build_cfg"] == "lint_only"
+    # A target's own `rustflags` replace `build.rustflags`.
+    cargo = tomllib.loads((REPO / ".cargo/config.toml").read_text())
+    own = [f"target.{t}" for t, table in cargo["target"].items() if "musl" not in t]
+    for table in ("build", *own):
+        assert f"{table}.rustflags=['--cfg=lint_only']" in command, table
+    manifest = tomllib.loads(
+        (REPO / "client/crates/app_client/Cargo.toml").read_text()
+    )
+    left_out = manifest["target"]["cfg(not(lint_only))"]["build-dependencies"]
+    wanted = {
+        f"{name}/{feature}"
+        for name, dependency in left_out.items()
+        for feature in dependency.get("features", [])
+    }
+    assert "game_probe/stories" in wanted
+    assert wanted <= set(command[command.index("--features") + 1].split(","))
 
 
 def test_boundary_check_skips_only_files_the_boundary_build_never_compiles() -> None:

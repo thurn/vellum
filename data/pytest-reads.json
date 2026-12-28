@@ -483,6 +483,8 @@
       "tools/src/vellum_tools/ignite/rest.py"
     ],
     "tools/tests/test_ignite_inputs.py": [
+      ".cargo/config.toml",
+      "client/crates/app_client/Cargo.toml",
       "data/pytest-reads.json",
       "engine/crates/vellum_messages",
       "engine/crates/vellum_messages_build",
