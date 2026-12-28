@@ -8,6 +8,7 @@
 //! II — You may put a Spacecraft card from your hand or graveyard onto the battlefield.
 //! III — You and target opponent each draw two cards.
 // End of the generated card header.
+// Provisional (proof, no-oracle, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

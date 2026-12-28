@@ -8,6 +8,7 @@
 //! Picard Maneuver — Whenever U.S.S. Stargazer attacks, create a tapped and attacking 4/3 colorless
 //! Spacecraft Illusion artifact creature token with flying. Exile that token at end of combat.
 // End of the generated card header.
+// Provisional (proof, no-oracle, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: U.S.S. Stargazer, Here and There

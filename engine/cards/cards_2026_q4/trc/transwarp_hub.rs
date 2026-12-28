@@ -8,6 +8,7 @@
 //! Spacecraft. Station only as a sorcery.)
 //! 3+ | {T}: Target creature can't be blocked this turn.
 // End of the generated card header.
+// Provisional (proof, no-oracle, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

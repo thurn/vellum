@@ -8,6 +8,7 @@
 //! 8+ | Multivector Assault Mode — Whenever U.S.S. Prometheus deals combat damage to an opponent,
 //! it deals that much damage to each other opponent.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
