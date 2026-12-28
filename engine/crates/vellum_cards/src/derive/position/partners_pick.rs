@@ -1,7 +1,10 @@
 //! The choice of a starting permanent among the props, every card and a card's own tokens.
 
 use vellum_card::words::Words;
-use vellum_card::{CardDef, Face, FaceIx, Filter, Seat, Subtype, Types, Zone};
+use vellum_card::{
+    CardDef, Comparison, CounterKind, Face, FaceIx, Filter, Seat, Stat, StatValue, Subtype, Types,
+    Zone,
+};
 use vellum_scenario::Permanent;
 
 use super::super::is_permanent;
@@ -9,8 +12,8 @@ use super::{matches, printed};
 use crate::derive::searches::Searches;
 use crate::{CARDS, props};
 
-/// What a permanent must be, by its printed characteristics alone. It says nothing about the
-/// card that wants it, so that every card that wants the same shares one search ([`Searches`]).
+/// What a permanent must be when the scenario starts. It says nothing about the card that
+/// wants it, so that every card that wants the same shares one search ([`Searches`]).
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub(super) struct Wanted {
     /// The filter it meets.
@@ -64,6 +67,53 @@ fn starts_alone(face: &Face) -> bool {
     is_permanent(face) && !face.subtypes.read(&Words::NONE).contains(Subtype::Aura)
 }
 
+/// A minimum power that every match must meet, in a filter concerned with printed
+/// characteristics and control. Adding counters can meet the minimum without changing those.
+fn minimum_power(filter: Filter) -> Option<i8> {
+    match filter {
+        Filter::Stat {
+            stat: Stat::Power,
+            cmp: Comparison::AtLeast,
+            value: StatValue::Number(power),
+        } => Some(power),
+        Filter::All(parts) => parts
+            .iter()
+            .try_fold(None, |minimum, &part| match part {
+                Filter::Types(_) | Filter::Whose(_) | Filter::InZone(_) => Some(minimum),
+                _ => Some(minimum.max(Some(minimum_power(part)?))),
+            })
+            .flatten(),
+        _ => None,
+    }
+}
+
+/// Start a creature prop with enough counters when the pool has no printed match.
+fn raised_power(
+    source: &CardDef,
+    used: &impl Fn(&str) -> bool,
+    wanted: Wanted,
+) -> Option<(Permanent, &'static Face)> {
+    if wanted.zone != Zone::Battlefield || wanted.misses.is_some() {
+        return None;
+    }
+    let minimum = minimum_power(wanted.meets?)?;
+    props::ALL.iter().find_map(|prop| {
+        let card = CARDS.get(prop.card)?;
+        let face = card.face(FaceIx::FRONT);
+        let power = face.power?;
+        if !face.types.contains(Types::CREATURE)
+            || power >= minimum
+            || card.name == source.name
+            || used(card.name)
+        {
+            return None;
+        }
+        let permanent =
+            Permanent::new(card.name).counters(CounterKind::PlusOne, minimum.abs_diff(power));
+        wanted.accepts(permanent, face).then_some((permanent, face))
+    })
+}
+
 /// The plainest permanent that `matches` accepts, tapped if it must be and `can_tap` lets it,
 /// and whose name neither is `source`'s nor `used` refuses. It reads every card when none fits,
 /// so a search that [`Wanted`] can describe goes through [`pick_wanted`].
@@ -97,6 +147,7 @@ pub(super) fn pick_wanted(
             |(permanent, _)| permanent.card != source.name && !used(permanent.card),
         )
     })
+    .or_else(|| raised_power(source, used, wanted))
 }
 
 type NearMissKey = (Filter, Vec<Filter>, Seat, Zone, bool);

@@ -614,17 +614,27 @@ pub(in crate::derive) fn printed(
             stat,
             cmp,
             value: value @ (StatValue::Number(_) | StatValue::Odd | StatValue::Even),
-        } => match stat {
-            Stat::ManaValue => Some(i64::from(face.cost.mana_value())),
-            Stat::Power => face.power.map(i64::from),
-            Stat::Toughness => face.toughness.map(i64::from),
-            Stat::PowerPlusToughness => (face.power.zip(face.toughness))
-                .map(|(power, toughness)| i64::from(power) + i64::from(toughness)),
+        } => {
+            let change = permanent.counters.filter(|_| zone == Zone::Battlefield).map_or(
+                0,
+                |counters| match counters.kind {
+                    CounterKind::PlusOne => i64::from(counters.count),
+                    CounterKind::MinusOne => -i64::from(counters.count),
+                    _ => 0,
+                },
+            );
+            match stat {
+                Stat::ManaValue => Some(i64::from(face.cost.mana_value())),
+                Stat::Power => face.power.map(|power| i64::from(power) + change),
+                Stat::Toughness => face.toughness.map(|toughness| i64::from(toughness) + change),
+                Stat::PowerPlusToughness => (face.power.zip(face.toughness))
+                    .map(|(power, toughness)| i64::from(power) + i64::from(toughness) + 2 * change),
+            }
+            .is_some_and(|have| match value {
+                StatValue::Number(n) => cmp.holds_wide(have, i64::from(n)),
+                _ => vellum_kernel::filter::parity_holds(have, cmp, value),
+            })
         }
-        .is_some_and(|have| match value {
-            StatValue::Number(n) => cmp.holds_wide(have, i64::from(n)),
-            _ => vellum_kernel::filter::parity_holds(have, cmp, value),
-        }),
         Filter::ManaCostIs(costs) => face.has_mana_cost && costs.contains(&face.cost),
         Filter::ManaCostHasX => face.has_mana_cost && face.cost.x > 0,
         Filter::HasPhyrexianMana => face.has_mana_cost && face.cost.phyrexian() > 0,

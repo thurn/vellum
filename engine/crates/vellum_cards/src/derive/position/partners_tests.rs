@@ -278,11 +278,14 @@ fn printed_battlefield_filters_have_a_partner_in_the_pool() {
                 if matches(filter, seat, &|_| None) == Some(false) {
                     continue;
                 }
-                let partner = pick(def, &|_| false, true, |&(permanent, face)| {
-                    matches(filter, seat, &|part| {
-                        printed(part, permanent, face, Zone::Battlefield)
-                    }) == Some(true)
-                });
+                let wanted = Wanted {
+                    meets: Some(filter),
+                    misses: None,
+                    types: None,
+                    seat,
+                    zone: Zone::Battlefield,
+                };
+                let partner = pick_wanted(def, &|_| false, true, wanted);
                 let has_partner = partner.is_some()
                     || (requires_aura(filter) && attached_partner(def, filter, seat))
                     || copy_partner(def, filter, seat)
