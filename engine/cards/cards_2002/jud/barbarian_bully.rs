@@ -5,6 +5,7 @@
 //! Discard a card at random: This creature gets +2/+2 until end of turn unless a player has this
 //! creature deal 4 damage to them. Activate only once each turn.
 // End of the generated card header.
+// Provisional (no-oracle, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
