@@ -1455,7 +1455,11 @@ def test_mirror_serves_oracles_and_ignite_and_skips_incompatible_binary(
             assert sorted(
                 (a for a in asked if a[0].startswith(oracles)), key=str
             ) == sorted(
-                [(f"{oracles}0", None), (f"{oracles}1", None), (f"{oracles}1", "bytes=10-")],
+                [
+                    (f"{oracles}0", None),
+                    (f"{oracles}1", None),
+                    (f"{oracles}1", "bytes=10-"),
+                ],
                 key=str,
             )
             assert not list((fixture.state / "work").glob("mirror-*"))
@@ -1480,7 +1484,8 @@ LAUNCH_CODE = "igcc_0123abcd"
 
 class DownloadsAndHub:
     """Serves the fixture's downloads with byte ranges, and records the setup reports. The first
-    `cuts` transfers of the file whose name starts with `cut` end after `chunk` bytes."""
+    `cuts` transfers of the file whose name starts with `cut` end after `chunk` bytes.
+    """
 
     def __init__(
         self, fixture: Fixture, *, cut: str = "", chunk: int = 0, cuts: int = 0
@@ -1646,9 +1651,7 @@ def test_worker_reuses_the_published_tools_only_at_the_pinned_versions(
     chmod_tree(image, writable=False)
     try:
         with DownloadsAndHub(fixture) as served:
-            result = fixture.run(
-                **served.env(), VELLUM_CODEX_IGNITE_CACHE=str(image)
-            )
+            result = fixture.run(**served.env(), VELLUM_CODEX_IGNITE_CACHE=str(image))
     finally:
         chmod_tree(image, writable=True)
     fetched = {name for name, _ in served.fetched}
