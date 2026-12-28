@@ -13214,5 +13214,65 @@
       "battlefield"
     ],
     "extra": []
+  },
+  "Dementia Sliver": {
+    "reason": "wording",
+    "note": "The revealed card is from the target opponent's hand, so its owner is that player and discarding it removes it from that hand.",
+    "missing": [
+      "player"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Jaya Ballard, Task Mage": {
+    "reason": "wording",
+    "note": "The regeneration ban covers the target Jaya Ballard just damaged when that target is a creature, matching Incinerate.",
+    "missing": [
+      "dealt"
+    ],
+    "extra": [
+      "1",
+      "among",
+      "least"
+    ]
+  },
+  "Magus of the Jar": {
+    "reason": "wording",
+    "note": "Each player exiles their hand face down, draws seven cards, and at the next end step discards their hand and returns the exiled cards to their owners' hands.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Magus of the Scroll": {
+    "reason": "wording",
+    "note": "Chooses a card name, reveals a card at random from your hand, and deals 2 damage to any target if that revealed card has the chosen name.",
+    "diff": [
+      "Magus of the Scroll: {3} , {T} : choose a card name [-, then-] {+.+} reveal a card at random from your hand . if [-that-] {+there are one or more each revealed+} card [-has-] {+with+} the [-chosen-] name {+its player chose+} , ~ deals 2 damage to any target ."
+    ]
+  },
+  "Saffi Eriksdotter": {
+    "reason": "wording",
+    "note": "The delayed trigger watches the targeted creature die this turn and returns that card to the battlefield under its owner's control.",
+    "missing": [
+      "battlefield",
+      "graveyard",
+      "your"
+    ],
+    "extra": [
+      "control",
+      "die",
+      "owner"
+    ]
+  },
+  "Sengir Nosferatu": {
+    "reason": "wording",
+    "note": "The token's activated ability chooses a card named Sengir Nosferatu in exile and returns it to the battlefield under its owner's control.",
+    "missing": [
+      "battlefield",
+      "exiled"
+    ],
+    "extra": []
   }
 }
