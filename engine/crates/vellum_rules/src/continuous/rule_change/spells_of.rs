@@ -160,6 +160,8 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::AttackCost(_)
         | Governed::AttackCostWithPlaneswalkers(_)
         | Governed::AttackCostWithPlaneswalkersBy(_)
+        | Governed::AttackTaxPerCounter
+        | Governed::AttackHighestLifeOpponent
         | Governed::AttackCostPart { .. }
         | Governed::BlockCost(_)
         | Governed::CombatCostOn(_, _)

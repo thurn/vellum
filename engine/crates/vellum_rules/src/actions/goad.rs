@@ -15,7 +15,7 @@ use vellum_card::{GOADED, Objects};
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::combat::{attackable, attacks_others, attacks_permanent, attacks_player};
-use crate::continuous::combat_rules::{attack_cost, combat_rules_on};
+use crate::continuous::combat_rules::{attacks_for_free, combat_rules_on};
 use crate::continuous::start;
 use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
@@ -24,7 +24,7 @@ use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::resolution::Resolution;
-use crate::state::{Continuous, Duration, RuleKind, State, Subject};
+use crate::state::{AttackTarget, Continuous, Duration, RuleKind, State, Subject};
 use crate::table::GameTable;
 use vellum_kernel::reference::Permanent;
 
@@ -112,21 +112,22 @@ pub(crate) fn obeyed_by_attacking<L: Layout>(
         if barred.contains(player) {
             continue;
         }
-        best = best.max(of_a_player(s, t, goaders, player, &toward)?);
+        best = best.max(of_a_player(s, t, attacker, goaders, player, &toward)?);
     }
     Ok(goaders.count() + best)
 }
 
 /// The requirements to attack a player other than one of `goaders`, and those `toward` counts,
-/// that attacking `player` obeys: none if attacking them costs mana.
+/// that `attacker` obeys by attacking `player`: none if attacking them costs it mana.
 pub(crate) fn of_a_player<L: Layout>(
     s: &State<L>,
     t: &GameTable,
+    attacker: L::Slot,
     goaders: PlayerSet,
     player: Seat,
     toward: &impl Fn(Seat) -> u32,
 ) -> Result<u32, Full> {
-    if !attack_cost(s, t, player)?.is_zero() {
+    if !attacks_for_free(s, t, attacker, AttackTarget::Player(player))? {
         return Ok(0);
     }
     Ok(goaders.without(player).count() + toward(player))
@@ -171,7 +172,7 @@ pub(crate) fn keep_targets<L: Layout>(
         return Ok(());
     }
     if s.defending_players().count() > 1 {
-        return keep_players(s, t, goaders, &toward, targets);
+        return keep_players(s, t, attacker, goaders, &toward, targets);
     }
     if !targets.as_slice().contains(&Opt::Defender(None)) {
         return Ok(());
@@ -179,7 +180,7 @@ pub(crate) fn keep_targets<L: Layout>(
     let Some(defending) = s.defending_players().sole() else {
         return Ok(());
     };
-    if of_a_player(s, t, goaders, defending, &toward)? == 0 {
+    if of_a_player(s, t, attacker, goaders, defending, &toward)? == 0 {
         return Ok(());
     }
     let mut kept: L::Queue<Opt<L>, OPTIONS> = Default::default();
@@ -193,6 +194,7 @@ pub(crate) fn keep_targets<L: Layout>(
 fn keep_players<L: Layout>(
     s: &State<L>,
     t: &GameTable,
+    attacker: L::Slot,
     goaders: PlayerSet,
     toward: &impl Fn(Seat) -> u32,
     targets: &mut L::Queue<Opt<L>, OPTIONS>,
@@ -203,7 +205,7 @@ fn keep_players<L: Layout>(
         let Opt::AttackPlayer(player) = opt else {
             continue;
         };
-        let obeyed = of_a_player(s, t, goaders, player, toward)?;
+        let obeyed = of_a_player(s, t, attacker, goaders, player, toward)?;
         if obeyed > best {
             best = obeyed;
             kept = Default::default();

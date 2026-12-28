@@ -23,7 +23,7 @@ use super::{banding, can_block, eligible_attackers, eligible_blockers_with};
 use crate::actions::goad;
 use crate::bitboard::Bitboard;
 use crate::continuous::combat_rules::{
-    combat_cost_on, combat_requirement_count, combat_rules_for, combat_rules_on,
+    combat_requirement_count, combat_rules_for, combat_rules_on,
 };
 use crate::continuous::rule_change::groups;
 use crate::decision::{Candidates, OPTIONS, Opt};
@@ -259,10 +259,11 @@ pub(super) fn attack_options<L: Layout>(
         out.push(Opt::attack(slot))?;
         if L::Multiplicity::SUPPORTED && !has_alone && !has_requirement {
             let mult = s.multiplicity(slot);
+            let owes_for_itself = mult > 1
+                && (attack_parts::owes(s, t, slot) || attack_cost::attacks_one_by_one(s, t, slot));
             // A stack may be too many for the one planeswalker that is free to attack.
             if mult > 1
-                && !attack_parts::owes(s, t, slot)
-                && combat_cost_on(s, t, slot)?.is_zero()
+                && !owes_for_itself
                 && !(costs.is_some() && limits_possible(t))
                 && count.saturating_add(usize::try_from(mult).unwrap_or(usize::MAX)) <= limit
             {
@@ -512,7 +513,7 @@ fn must_attack_count_at<L: Layout>(
             Aim::Best => goad::obeyed_by_attacking(s, t, slot, goaders, toward)?
                 .max(goaders.count() + attacks_permanent::best(s, t, slot)?),
             Aim::Player(player) => {
-                goaders.count() + goad::of_a_player(s, t, goaders, player, &toward)?
+                goaders.count() + goad::of_a_player(s, t, slot, goaders, player, &toward)?
             }
             Aim::Nothing => goaders.count(),
             Aim::Permanent(attacked) => {

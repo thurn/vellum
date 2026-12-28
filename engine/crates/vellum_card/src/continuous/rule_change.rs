@@ -107,9 +107,8 @@ pub enum Governed {
     PayManaValueInstead(Filter),
     /// Attacking, as "This creature can't attack." says. [Rules](combat_docs#attack).
     Attack(Objects),
-    /// Attacking "you" or a planeswalker you control with these creatures, as Eriette of the
-    /// Charmed Apple's "Each creature that's enchanted by an Aura you control can't attack you
-    /// or planeswalkers you control." says. [Rules](combat_docs#attackyouoryourplaneswalkers).
+    /// Attacking "you" or a planeswalker you control with these creatures.
+    /// [Rules](combat_docs#attackyouoryourplaneswalkers).
     AttackYouOrYourPlaneswalkers(Objects),
     /// Attacking "you" (not your planeswalkers) with these creatures (see CR 508.1c). Of
     /// [`Players::ThatPlayer`] it is what a resolved effect says of "creatures they control".
@@ -473,6 +472,8 @@ pub enum Governed {
     /// [`Governed::AttackCostWithPlaneswalkers`] of {X} generic mana, X the amount as it is when
     /// the cost is found: "unless their controller pays {X} for each of those creatures".
     AttackCostWithPlaneswalkersBy(&'static Amount),
+    /// Pay separately for each attacker, by its own counters. [Rules](combat_docs#attacktaxpercounter).
+    AttackTaxPerCounter,
     /// "[Creatures] can't attack unless you [pay `cost`]". [Rules](combat_docs#attackcostpart).
     AttackCostPart {
         creatures: Objects,
@@ -513,6 +514,8 @@ pub enum Governed {
     /// "[Objects] attacks [player] this turn if able": a requirement of each of these creatures.
     /// [Rules](combat_docs#attacksplayerifable).
     AttacksPlayerIfAble(Objects),
+    /// This attacks an opponent with the most life if able. [Rules](combat_docs#attackhighestlifeopponent).
+    AttackHighestLifeOpponent,
     /// The first objects must attack the second if able. [Rules](combat_docs#attackspermanentifable).
     AttacksPermanentIfAble(Objects, Objects),
     /// The players' creatures attack this permanent if able ([rules](combat_docs#playerscreaturesattackpermanentifable)).

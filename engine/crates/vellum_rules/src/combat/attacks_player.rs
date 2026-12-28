@@ -8,7 +8,8 @@
 //!
 //! A static ability can make the requirement of a group of creatures too: "All creatures attack
 //! enchanted creature's controller each combat if able."
-//! ([`RuleKind::AttacksHostsController`]).
+//! ([`RuleKind::AttacksHostsController`]). So can one of the creature with it: "attacks an opponent
+//! with the most life among your opponents each combat if able".
 //!
 //! Every function here is out of line and asked only in a game whose cards have a combat
 //! requirement ([`crate::table::Capability::CombatRequirements`]).
@@ -93,7 +94,9 @@ fn named<L: Layout>(s: &State<L>, players: Players, owner: Seat) -> PlayerSet {
 /// the permanent with the ability is attached to ([`RuleKind::AttacksHostsController`]): all of
 /// them, or with `player` given those that attacking that player obeys. None, after one test, in a
 /// game with no card that says it. A creature of that player has the requirement and can't obey
-/// it, since a player's creatures attack only the defending players (see CR 508.1b).
+/// it, since a player's creatures attack only the defending players (see CR 508.1b). Those of the
+/// creature itself to attack an opponent with the most life
+/// ([`Governed::AttackHighestLifeOpponent`]) are counted with them.
 #[inline]
 pub(crate) fn of_hosts<L: Layout>(
     s: &State<L>,
@@ -120,6 +123,11 @@ fn of_hosts_in_force<L: Layout>(
 ) -> u32 {
     let mut count = 0;
     for (maker, id, you) in makers(s, t, RuleKind::AttacksHostsController) {
+        if matches!(t.rule(id).what, Governed::AttackHighestLifeOpponent) {
+            let obeyed = |player| with_most_life(s, s.opponents_of(you)).contains(player);
+            count += u32::from(maker == slot && player.is_none_or(obeyed));
+            continue;
+        }
         let Governed::AttacksPlayerIfAble(Objects::All { filter, .. }) = t.rule(id).what else {
             continue;
         };
@@ -132,4 +140,10 @@ fn of_hosts_in_force<L: Layout>(
         }
     }
     count
+}
+
+/// Those of `players` whose life total none of the others exceeds: several if they are tied.
+fn with_most_life<L: Layout>(s: &State<L>, players: PlayerSet) -> PlayerSet {
+    let life = |player| s.player(player).life();
+    players.filter(|player| !players.any(|other| life(other) > life(player)))
 }

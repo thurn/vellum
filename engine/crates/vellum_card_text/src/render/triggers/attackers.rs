@@ -8,6 +8,7 @@ use super::super::words::number;
 use super::Ctx;
 use crate::effect::Players;
 use crate::filter::Filter;
+use crate::phrases::ATTACKING_PLAYER;
 use crate::trigger::{Declared, Subject, Trigger};
 
 impl Ctx {
@@ -104,6 +105,11 @@ impl Ctx {
         who: &str,
         whom: &str,
     ) -> String {
+        // "Whenever a player attacks one of your opponents", of an ability that names that player
+        // later, where others say "whenever one or more creatures attack one of your opponents".
+        if trigger.whose == Players::EachPlayer && self.names_attacking_player() {
+            return format!("whenever a player attacks {whom}");
+        }
         // "Whenever an opponent attacks you."
         if trigger.whose != Players::EachPlayer
             && matches!(trigger.subject, Subject::A(crate::Filter::Any))
@@ -131,10 +137,28 @@ impl Ctx {
         }
     }
 
+    /// Whether the ability's effect names the attacking player beside the player attacked.
+    fn names_attacking_player(&self) -> bool {
+        let mut named = false;
+        if let Some(ability) = self.ability {
+            ability.walk(&mut |node| {
+                named |= matches!(node, crate::Node::Players(&who) if who == ATTACKING_PLAYER);
+            });
+        }
+        named
+    }
+
     /// The verb of [`crate::TriggerEvent::AttacksAndIsntBlocked`]: every player a creature can
     /// attack is an opponent, so a trigger that names opponents says "a player".
     pub(super) fn unblocked_verb(trigger: &Trigger) -> String {
-        if trigger.whose == Players::EachOpponent {
+        if trigger.batched {
+            let whom = if trigger.whose == Players::You {
+                " you"
+            } else {
+                ""
+            };
+            format!("attack{whom} and aren't blocked")
+        } else if trigger.whose == Players::EachOpponent {
             "attacks a player and isn't blocked".to_owned()
         } else {
             "attacks and isn't blocked".to_owned()

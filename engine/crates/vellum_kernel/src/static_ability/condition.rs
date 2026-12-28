@@ -134,6 +134,9 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::DealtCombatDamageWith { .. }
         | Condition::DealtCombatDamageWithTypeOfThis
         | Condition::BeenAttackedThisStep(_)
+        | Condition::AttackedYouLastTurn(_)
+        | Condition::AttackedYouThisCombat(_)
+        | Condition::HigherLifeThanAnotherOpponent(_)
         | Condition::AttackedPlayerThisTurn { .. }
         | Condition::During { .. }
         | Condition::MeldPair(_)
@@ -218,6 +221,9 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::ExiledMatching(_)
         | Condition::HasChosenName(_)
         | Condition::BeenAttackedThisStep(_)
+        | Condition::AttackedYouLastTurn(_)
+        | Condition::AttackedYouThisCombat(_)
+        | Condition::HigherLifeThanAnotherOpponent(_)
         | Condition::AttackedPlayerThisTurn { .. }
         | Condition::During { .. }
         | Condition::MeldPair(_)
@@ -495,6 +501,9 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::DealtCombatDamageWith { .. }
         | Condition::DealtCombatDamageWithTypeOfThis
         | Condition::BeenAttackedThisStep(_)
+        | Condition::AttackedYouLastTurn(_)
+        | Condition::AttackedYouThisCombat(_)
+        | Condition::HigherLifeThanAnotherOpponent(_)
         | Condition::AttackedPlayerThisTurn { .. }
         | Condition::MeldPair(_)
         | Condition::SacrificedThisTurn(..)
@@ -791,6 +800,9 @@ pub fn holds<L: Layout>(
         | Condition::DealtCombatDamageWith { .. }
         | Condition::DealtCombatDamageWithTypeOfThis
         | Condition::BeenAttackedThisStep(_)
+        | Condition::AttackedYouLastTurn(_)
+        | Condition::AttackedYouThisCombat(_)
+        | Condition::HigherLifeThanAnotherOpponent(_)
         | Condition::AttackedPlayerThisTurn { .. }
         | Condition::MeldPair(_)
         | Condition::SacrificedThisTurn(..)

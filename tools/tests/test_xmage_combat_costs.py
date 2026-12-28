@@ -9,6 +9,7 @@ from vellum_tools.xmage_combat_costs import (
     granted_combat_costs,
     next_return,
     own_combat_costs,
+    starts_with_counters,
     returns_to_attack,
 )
 
@@ -114,3 +115,25 @@ def test_a_granted_cost_is_owed_only_on_the_turn_it_was_given() -> None:
     assert granted_combat_costs(oracle, actions, forced, turns, 3, "Bear") == 2
     assert granted_combat_costs(oracle, actions, forced, turns, 4, "Bear") == 0
     assert granted_combat_costs(oracle, actions, forced, turns, 3, "Lion") == 0
+
+
+def test_a_cost_for_counters_is_asked_of_an_attacker_with_counters() -> None:
+    oracle = {
+        "Nils": "Each creature with one or more counters on it can't attack you or planeswalkers "
+        "you control unless its controller pays {X}, where X is the number of counters on that "
+        "creature."
+    }
+    field: list[Json] = [{"card": "Nils"}]
+    assert attack_costs(oracle, field, planeswalker=False) == 0
+    assert attack_costs(oracle, field, planeswalker=False, counters=True) == 1
+    assert attack_costs(oracle, field, planeswalker=True, counters=True) == 1
+    players: list[Json] = [
+        {"battlefield": [{"card": "Nils", "counters": None}]},
+        {
+            "battlefield": [
+                {"card": "Bear", "counters": {"kind": "PlusOne", "count": 2}}
+            ]
+        },
+    ]
+    assert starts_with_counters(players, 0, "Bear")
+    assert not starts_with_counters(players, 0, "Elk")

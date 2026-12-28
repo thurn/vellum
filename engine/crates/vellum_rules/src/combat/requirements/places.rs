@@ -7,7 +7,7 @@ use super::solitary::may_join;
 use crate::bitboard::Bitboard;
 use crate::combat::unattackable::{declared_targets, room};
 use crate::combat::{attack_cost, eligible_attackers};
-use crate::continuous::combat_rules::attack_cost_of;
+use crate::continuous::combat_rules::{attack_cost_of, attacks_for_free};
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue as _};
 use crate::state::{AttackTarget, State};
@@ -47,7 +47,7 @@ pub(in crate::combat) fn leaves_a_requirement<L: Layout>(
     chosen: L::Slot,
     target: AttackTarget<L>,
 ) -> Result<bool, Full> {
-    if !attack_cost_of(s, t, target)?.is_zero() {
+    if !attacks_for_free(s, t, chosen, target)? {
         return Ok(false);
     }
     let Some(places) = free_places(s, t)? else {

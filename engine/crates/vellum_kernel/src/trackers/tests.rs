@@ -493,6 +493,32 @@ fn a_count_since_your_own_turn_lasts_until_that_turn_ends() {
     assert_eq!(own.counts[0].as_ref()[place], 0);
 }
 
+/// Whom a player attacked in their own turn is kept through the other's turns, and their next turn
+/// replaces it, with nobody if they attack nobody then.
+#[test]
+fn whom_a_player_attacked_last_turn_is_kept_until_their_next_turn_ends() {
+    let (mut t, _) = counting(false);
+    let counts = [
+        Count::AttackedPlayersThemselves,
+        Count::AttackedPlayersOwnTurn,
+    ];
+    t.read_tallies(&counts.map(|count| (count, Span::ThisTurn)));
+    let [turn, kept] =
+        counts.map(|count| usize::from(t.tally_place(count, Span::ThisTurn).expect("kept")));
+    let mut trackers = Trackers::<Small>::empty();
+    trackers.set_place(turn, Seat::P1, 1);
+    let after = |trackers: &Trackers<Small>| {
+        let counts = trackers.counts[1].as_ref();
+        (counts[turn], counts[kept])
+    };
+    let attacked = trackers.next_turn(&t, Seat::P1).unwrap();
+    assert_eq!(after(&attacked), (0, 1));
+    let others = attacked.next_turn(&t, Seat::P0).unwrap();
+    assert_eq!(after(&others), (0, 1));
+    let idle = others.next_turn(&t, Seat::P1).unwrap();
+    assert_eq!(after(&idle), (0, 0));
+}
+
 #[test]
 fn the_turn_clears_turn_flags_and_colors_cast_but_keeps_game_spells_cast() {
     let (t, _) = counting(false);

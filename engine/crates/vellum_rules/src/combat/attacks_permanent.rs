@@ -17,7 +17,7 @@ use super::unattackable::{keep_room, limits_possible};
 use super::{attack_cost, attackable};
 use crate::PlayerSet;
 use crate::actions::goad;
-use crate::continuous::combat_rules::{attack_cost_of, combat_rules_on};
+use crate::continuous::combat_rules::{attacks_for_free, combat_rules_on};
 use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -89,7 +89,7 @@ pub(crate) fn best<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Res
     for &opt in targets.as_slice() {
         let target = attack_cost::target_of(s, opt);
         if let AttackTarget::Planeswalker(defender) | AttackTarget::Battle(defender) = target
-            && attack_cost_of(s, t, target)?.is_zero()
+            && attacks_for_free(s, t, slot, target)?
         {
             best = best.max(obeyed_by(s, t, slot, defender));
         }
@@ -115,9 +115,11 @@ pub(crate) fn keep_targets<L: Layout>(
     for &opt in targets.as_slice() {
         let target = attack_cost::target_of(s, opt);
         let obeyed = match target {
-            AttackTarget::Player(player) => goad::of_a_player(s, t, goaders, player, &toward)?,
+            AttackTarget::Player(player) => {
+                goad::of_a_player(s, t, attacker, goaders, player, &toward)?
+            }
             AttackTarget::Planeswalker(defender) | AttackTarget::Battle(defender)
-                if attack_cost_of(s, t, target)?.is_zero() =>
+                if attacks_for_free(s, t, attacker, target)? =>
             {
                 obeyed_by(s, t, attacker, defender)
             }

@@ -26,6 +26,7 @@ use super::Scene;
 mod as_cast;
 mod cast_another;
 mod clash;
+mod opponents;
 mod past_controllers;
 mod share_color;
 mod spell_targets;
@@ -591,6 +592,9 @@ impl<L: Layout> Scene<'_, L> {
                 (self.players(attacker))
                     .any(|p| defenders.any(|d| self.s.attacked_player(self.t, p, d)))
             }
+            Condition::AttackedYouLastTurn(_)
+            | Condition::AttackedYouThisCombat(_)
+            | Condition::HigherLifeThanAnotherOpponent(_) => self.of_opponents(*condition),
             // See CR 500.1: where in the turn the game is, and of whose turn.
             Condition::During { turn, point } => {
                 let now = self.s.turn();

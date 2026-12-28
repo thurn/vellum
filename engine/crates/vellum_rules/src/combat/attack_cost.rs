@@ -49,7 +49,8 @@ use crate::continuous::combat_rules::phyrexian::{
 };
 use crate::continuous::combat_rules::{
     any_combat_cost_on, attack_cost, attack_cost_of, combat_cost_on, combat_cost_on_possible,
-    planeswalker_attack_cost, planeswalkers_may_cost, times,
+    planeswalker_attack_cost, planeswalkers_may_cost, tax_per_counter, tax_per_counter_in_force,
+    tax_per_counter_possible, times,
 };
 use crate::decision::{Decision, OPTIONS, Opt};
 use crate::fixed::Full;
@@ -158,7 +159,7 @@ impl<L: Layout> AttackCosts<L> {
             }
             walker |= protects_battle(s, player);
         }
-        let has_on = any_combat_cost_on(s, t, s.turn().active());
+        let has_on = any_combat_cost_on(s, t, s.turn().active()) || tax_per_counter_in_force(s, t);
         if dearest.is_zero() && !has_on {
             return Ok(None);
         }
@@ -490,6 +491,8 @@ fn pays_for_company<L: Layout>(
                 times(attack_cost_of(s, t, place)?, 1)?,
                 times(combat_cost_on(s, t, other)?, 1)?,
             )?;
+            let tax = tax_per_counter(s, t, other, place)?;
+            let more = plus(more, times(ManaCost::generic(1), tax)?)?;
             let total = plus(owed, more)?;
             let life = plus(life, times(attack_life_symbols_of(s, t, place)?, 1)?)?;
             if pays_total(s, t, funds, (total, life), tapping(s, both))? {
@@ -596,10 +599,28 @@ fn total_with<L: Layout>(
         Some((chosen, to)) if chosen == slot => Some(to),
         _ => s.object(slot).attack_target(),
     };
+    // Of a stack of tokens that cost something of their own, one attacks at a time.
+    let left_behind = match moved {
+        Some((chosen, _))
+            if !s.object(chosen).is_attacking() && attacks_one_by_one(s, t, chosen) =>
+        {
+            Some((chosen, s.multiplicity(chosen).saturating_sub(1)))
+        }
+        _ => None,
+    };
+    let count = |facing: Bitboard<L::Slot>| {
+        let staying = left_behind.map_or(
+            0,
+            |(chosen, rest)| {
+                if facing.contains(chosen) { rest } else { 0 }
+            },
+        );
+        s.count_objects(facing) - staying
+    };
     for player in s.players_in_turn_order(s.defending_players()) {
         let facing = attackers
             .filter(|slot| matches!(target(slot), Some(AttackTarget::Player(p)) if p == player));
-        let n = s.count_objects(facing);
+        let n = count(facing);
         if n > 0 {
             let cost = match summed {
                 Summed::Mana => attack_cost(s, t, player)?,
@@ -611,7 +632,7 @@ fn total_with<L: Layout>(
             let facing = attackers.filter(
                 |slot| matches!(target(slot), Some(AttackTarget::Planeswalker(w)) if s.controller(w) == player),
             );
-            let n = s.count_objects(facing);
+            let n = count(facing);
             if n > 0 {
                 let cost = match summed {
                     Summed::Mana => planeswalker_attack_cost(s, t, player)?,
@@ -621,23 +642,38 @@ fn total_with<L: Layout>(
             }
         }
     }
-    // No cost that a creature makes to attack with it has a Phyrexian symbol.
-    if summed == Summed::Mana && combat_cost_on_possible(t) {
+    // No cost that a creature makes to attack with it, or owes for its counters, has a Phyrexian
+    // symbol.
+    let taxed = tax_per_counter_possible(t);
+    if summed == Summed::Mana && (taxed || combat_cost_on_possible(t)) {
         for &slot in s.battlefield() {
             if !attackers.contains(slot) {
                 continue;
             }
             let on = combat_cost_on(s, t, slot)?;
-            if !on.is_zero() {
+            let tax = match target(slot) {
+                Some(attacked) if taxed => tax_per_counter(s, t, slot, attacked)?,
+                _ => 0,
+            };
+            if !on.is_zero() || tax > 0 {
                 let count = match moved {
                     Some((chosen, _)) if chosen == slot && !s.object(slot).is_attacking() => 1,
                     _ => s.multiplicity(slot),
                 };
                 sum = plus(sum, times(on, count)?)?;
+                let tax = tax.checked_mul(count).ok_or(Full::here())?;
+                sum = plus(sum, times(ManaCost::generic(1), tax)?)?;
             }
         }
     }
     Ok(sum)
+}
+
+/// Whether the creature in `slot` costs mana of its own to attack with, for itself or for its
+/// counters, so that the declaration of attackers never offers a whole stack of such tokens.
+pub(super) fn attacks_one_by_one<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    combat_cost_on(s, t, slot).map_or(true, |cost| !cost.is_zero())
+        || super::attackable::owes_for_counters(s, t, slot)
 }
 
 /// Two totals of costs to attack together. [`Full`] if a fixed layout can't count the sum.

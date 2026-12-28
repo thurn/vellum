@@ -96,6 +96,12 @@ pub(super) fn tally_reader<'a>(
         } else if let Node::Condition(Condition::AttackedPlayerThisTurn { .. }) = node {
             *seen = true;
             read_this_turn(reads, Count::AttackedPlayersThemselves);
+        } else if let Node::Condition(Condition::AttackedYouThisCombat(_)) = node {
+            read_this_turn(reads, Count::AttackedPlayersThisCombat);
+        } else if let Node::Condition(Condition::AttackedYouLastTurn(_)) = node {
+            // The turn's own set is what the end of the turn keeps.
+            read_this_turn(reads, Count::AttackedPlayersThemselves);
+            read_this_turn(reads, Count::AttackedPlayersOwnTurn);
         } else if let Node::Condition(Condition::FaceDownPlay(_)) = node {
             read_this_turn(reads, Count::FaceDownPlays);
         } else if let Node::Amount(Amount::YourInstantsAndSorceriesCastBefore) = node {

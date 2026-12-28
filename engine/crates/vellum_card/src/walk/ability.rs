@@ -812,6 +812,8 @@ impl crate::RuleChange {
             | Governed::GetAnyCounters
             | Governed::VentureCap(_)
             | Governed::MustAttackYouOrPlaneswalkers
+            | Governed::AttackTaxPerCounter
+            | Governed::AttackHighestLifeOpponent
             | Governed::AllAttackIfAnyDoes
             | Governed::MoreSpellsThisTurn(_)
             | Governed::AttackCost(_)

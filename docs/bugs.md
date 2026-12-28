@@ -28,6 +28,7 @@ was not found and fixed in the same session. Newest first.
   instruction revealed from what the last one produced. The other cards that
   read `those()` after a cast offer mean the spell cast, or follow an exile that
   sets `those()` again.
+
 - `Garland, Royal Kidnapper` took a second creature from a player who already
   was the monarch when another effect told them to become it. The engine treated
   the monarch as it treats the initiative, which a player who has it can take
@@ -126,6 +127,17 @@ was not found and fixed in the same session. Newest first.
   `a_permission_until_a_spell_is_cast_ends_with_the_cast`, and the existing
   comparison of the stored rules with a fresh recompute, which now meets such a
   card.
+
+- While `Nils, Discipline Enforcer` was being written, review found that no
+  token of a stack could attack a player who taxes attacks if the tokens also
+  cost mana of their own to attack with, unless there was mana for the whole
+  stack. The total counted the tax once for each token of the stack, but the
+  tokens' own cost once, though such tokens are only offered one at a time. Both
+  now count one token, and the same function, `attacks_one_by_one` in
+  `vellum_rules/src/combat/attack_cost.rs`, decides whether a whole stack is
+  offered. Guard: the test
+  `one_token_of_a_stack_attacks_where_its_own_cost_and_the_tax_can_be_paid`. No
+  type tells a stack from one of its tokens in a declaration.
 
 - While `Seifer, Balamb Rival` was being written, review found that attacking
   two players with `Bitter Work` would have asked for the order of two identical
@@ -12755,6 +12767,7 @@ was not found and fixed in the same session. Newest first.
   the creature's copiable values without clearing it, as every other instruction
   that creates copies does. Both places that make such tokens now call
   `as_copied`. Guard: `copies_of_a_flipped_creature_are_not_flipped`.
+
 - While writing `The Black Gate`, a creature that "can't be blocked by creatures
   that player controls" could still be blocked by the chosen player's creatures.
   The effect did not keep which player its resolution chose, so the blockers

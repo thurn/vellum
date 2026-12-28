@@ -174,8 +174,38 @@ impl<L: Layout> Trackers<L> {
         if t.tallies().carries() {
             self.carry_last_turn(t, &mut next)?;
             self.carry_since_own_turn(t, ending, &mut next)?;
+            self.carry_attacked_own_turn(t, ending, &mut next)?;
         }
         Ok(next)
+    }
+
+    /// Keeps in `next` whom each player attacked during their own last turn
+    /// ([`Count::AttackedPlayersOwnTurn`]): of `ending`, whose turn ends, whom they attacked in it,
+    /// and of every other player what was kept before.
+    #[cold]
+    #[inline(never)]
+    fn carry_attacked_own_turn(
+        &self,
+        t: &GameTable,
+        ending: Seat,
+        next: &mut Self,
+    ) -> Result<(), Full> {
+        let place = |count| t.tally_place(count, Span::ThisTurn).map(usize::from);
+        let (Some(kept), Some(turn)) = (
+            place(Count::AttackedPlayersOwnTurn),
+            place(Count::AttackedPlayersThemselves),
+        ) else {
+            return Ok(());
+        };
+        let players = self.counts.iter().zip(next.counts.as_mut_slice());
+        for (seat, (from, to)) in players.enumerate() {
+            let read = if seat == ending.index() { turn } else { kept };
+            let attacked = (from.as_ref().get(read).copied()).unwrap_or(L::Count::ZERO);
+            if attacked > L::Count::ZERO {
+                *to.as_mut().get_mut(kept).ok_or(Full::here())? = attacked;
+            }
+        }
+        Ok(())
     }
 
     /// Copies the combat damage dealt to each player since their own last turn into `next`, but

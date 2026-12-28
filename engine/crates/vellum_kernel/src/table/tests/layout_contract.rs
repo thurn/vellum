@@ -534,6 +534,8 @@ const COUNTS: &[Count] = &[
     Count::EnergyPaidOrLost,
     Count::CombatDamageDealtKinds,
     Count::AttackedPlayersThemselves,
+    Count::AttackedPlayersThisCombat,
+    Count::AttackedPlayersOwnTurn,
     Count::CountersPut,
     Count::PlusOneCountersPut,
     Count::CombatDamageSinceOwnTurn,

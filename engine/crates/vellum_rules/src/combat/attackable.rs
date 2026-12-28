@@ -326,10 +326,12 @@ fn targets_of<L: Layout>(
     Ok(targets)
 }
 
-/// Whether the creature in `slot` is barred from some player and owes a cost to attack each
-/// target it has left, a planeswalker that a cost names among them. With one defending player this
-/// is false: a creature barred from that player has at most a battle left, which costs nothing to
-/// attack, or their planeswalkers, which cost no more than the player does.
+/// Whether the creature in `slot` owes a cost of its own wherever it attacks: for itself, for its
+/// counters ([`vellum_card::Governed::AttackTaxPerCounter`]), or because it is barred from some
+/// player and each target it has left costs something, a planeswalker that a cost names among them.
+/// With one defending player the last is false: a creature barred from that player has at most a
+/// battle left, which costs nothing to attack, or their planeswalkers, which cost no more than the
+/// player does.
 pub(super) fn always_pays<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -339,19 +341,26 @@ pub(super) fn always_pays<L: Layout>(
         return Ok(true);
     }
     let barred = barred(s, t, slot);
-    if barred.unattackable().is_empty()
-        || t.rules_of(RuleKind::AttackCost).is_empty()
-        || s.defending_players().count() < 2
+    let owes_no_tax = !owes_for_counters(s, t, slot);
+    if owes_no_tax
+        && (barred.unattackable().is_empty()
+            || t.rules_of(RuleKind::AttackCost).is_empty()
+            || s.defending_players().count() < 2)
     {
         return Ok(false);
     }
     for &opt in targets_of::<L>(s, t, barred)?.as_slice() {
         let target = attack_cost::target_of(s, opt);
-        if combat_rules::attack_cost_of(s, t, target)?.is_zero() {
+        if combat_rules::attacks_for_free(s, t, slot, target)? {
             return Ok(false);
         }
     }
     Ok(true)
+}
+
+/// Whether attacking some defending player costs the creature in `slot` mana for its counters.
+pub(super) fn owes_for_counters<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    combat_rules::tax_per_counter_in_force(s, t) && s.all_counters_on_each(slot) > 0
 }
 
 /// Whether the active player can pay for the creature in `slot`, one that [`always_pays`] or whose
@@ -364,10 +373,11 @@ pub(super) fn payable<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> 
     Ok(!targets.as_slice().is_empty())
 }
 
-/// Whether the creature in `slot` costs mana of its own to attack with ([`combat_rules::combat_cost_on`])
-/// that the active player can't pay beside the attackers already chosen.
+/// Whether the creature in `slot` costs mana of its own to attack with ([`combat_rules::combat_cost_on`],
+/// [`combat_rules::tax_per_counter`]) that the active player can't pay beside the attackers already
+/// chosen.
 pub(super) fn cant_pay<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    combat_rules::combat_cost_on_possible(t)
-        && combat_rules::combat_cost_on(s, t, slot).is_ok_and(|cost| !cost.is_zero())
+    (combat_rules::combat_cost_on_possible(t) || combat_rules::tax_per_counter_possible(t))
+        && always_pays(s, t, slot).is_ok_and(|pays| pays)
         && payable(s, t, slot).is_ok_and(|payable| !payable)
 }

@@ -268,22 +268,38 @@ pub(super) fn carry_subject<L: Layout>(
 /// attacked, "attacks a player and isn't blocked", never triggers on an attack on a planeswalker or
 /// a battle.
 ///
+/// A batched one, "one or more creatures attack you and aren't blocked", triggers once for the whole
+/// declaration ([CR 603.2c]: "An ability triggers only once each time its trigger event occurs."),
+/// on the first of those creatures in battlefield order. It names none of them, and the player who
+/// controls them is its player. The whole declaration is made before the first creature is matched.
+///
 /// [CR 509.3g]: https://yawgatog.com/resources/magic-rules/#R5093g
+/// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
 #[cold]
 #[inline(never)]
 pub(super) fn unblocked<L: Layout>(
     subject: &MatchSubject<'_, L>,
     kind: BlockedTrigger,
-    whose: &Players,
+    trigger: &Trigger,
     attacker: ObjectRef<L>,
     words: impl Fn() -> Words,
 ) -> Option<TriggerInfo<L>> {
-    let attacks_one_named = *whose == Players::EachPlayer
-        || attacks_one_of(subject.state, attacker.slot, whose, subject.controller);
-    (matches!(kind, BlockedTrigger::Unblocked)
-        && attacks_one_named
-        && subject.matches(attacker, words))
-    .then(|| of_attacker(subject.state, attacker))
+    let s = subject.state;
+    let accepts = |attacker: ObjectRef<L>| {
+        (trigger.whose == Players::EachPlayer
+            || attacks_one_of(s, attacker.slot, &trigger.whose, subject.controller))
+            && subject.matches(attacker, &words)
+    };
+    if !matches!(kind, BlockedTrigger::Unblocked) || !accepts(attacker) {
+        return None;
+    }
+    if !trigger.batched {
+        return Some(of_attacker(s, attacker));
+    }
+    let first = (s.battlefield().iter().copied())
+        .take_while(|&slot| slot != attacker.slot)
+        .all(|slot| !s.is_unblocked(slot) || !accepts(s.object_ref(slot)));
+    first.then(|| TriggerInfo::new(None, s.controller(attacker.slot), L::Count::ZERO))
 }
 
 /// What a trigger about `attacker` alone carries: that creature, and the player it attacks. See

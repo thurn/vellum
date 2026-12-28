@@ -192,6 +192,26 @@ pub enum Condition {
         attacker: Players,
         defender: Players,
     },
+    /// "If a player attacked you during their last turn": one of these players attacked the
+    /// ability's controller in the most recent turn of that player's own to have ended ([CR 508.6]).
+    /// Turns of other players in between change nothing, an extra turn of that player is their last
+    /// one, and an attack on a planeswalker or a battle attacks no player. Kept only in a game with a
+    /// card that reads it. Avenge.
+    ///
+    /// [CR 508.6]: https://yawgatog.com/resources/magic-rules/#R5086
+    AttackedYouLastTurn(Players),
+    /// "If none of those creatures attacked you" with [`Condition::Not`]: one of these players
+    /// declared an attacker attacking the ability's controller this combat ([CR 508.6]), whatever
+    /// became of the creature since. An attack on a planeswalker or a battle attacks no player, and
+    /// an earlier combat of the turn is not read. Kept only in a game with a card that reads it.
+    /// Firemane Commando.
+    ///
+    /// [CR 508.6]: https://yawgatog.com/resources/magic-rules/#R5086
+    AttackedYouThisCombat(Players),
+    /// "If that opponent has more life than another of your opponents": one of these players has more
+    /// life (see CR 119.1) than some opponent of the ability's controller. Never true in a game with
+    /// one opponent, who has no other to be ahead of. Breena, the Demagogue.
+    HigherLifeThanAnotherOpponent(Players),
     /// "During your upkeep", "during combat", "during your turn, before attackers are
     /// declared": whose turn it is (`None`: anyone's), and where in it the game is
     /// ([CR 500.1]): "A turn consists of five phases, in this order: beginning, precombat

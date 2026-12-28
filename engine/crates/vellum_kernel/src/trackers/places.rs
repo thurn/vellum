@@ -436,7 +436,12 @@ impl Tallies {
             }
         }
         self.carries = !self.last_turn.is_empty()
-            || (self.place(Count::CombatDamageSinceOwnTurn, Span::ThisTurn)).is_some();
+            || ([
+                Count::CombatDamageSinceOwnTurn,
+                Count::AttackedPlayersOwnTurn,
+            ]
+            .iter())
+            .any(|&count| self.place(count, Span::ThisTurn).is_some());
     }
 
     /// The kinds of event that the game must raise for its counts, whether or not any card

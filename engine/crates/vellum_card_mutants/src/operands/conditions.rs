@@ -12,6 +12,8 @@ mod history;
 
 use history::{attacked_with_at_least_parts, history_parts};
 
+mod attacked;
+
 /// Negation and one-at-a-time inner operand substitutions for `condition`, keeping and
 /// counting only candidates that satisfy `valid`.
 pub(in super::super) fn conditions_matching(
@@ -371,17 +373,11 @@ fn player_condition_parts(
             .flatten()
             .map(|n| (n.to_string(), Condition::PowerBecameThisWay(n)))
             .collect(),
-        Condition::BeenAttackedThisStep(who) => {
-            player_condition(who, Condition::BeenAttackedThisStep, rebuild, valid)
-        }
-        // Another attacker, another player attacked, or the attack the other way round.
-        Condition::AttackedPlayerThisTurn { attacker, defender } => {
-            let who = |attacker| Condition::AttackedPlayerThisTurn { attacker, defender };
-            let whom = |defender| Condition::AttackedPlayerThisTurn { attacker, defender };
-            let mut out = player_condition(attacker, who, rebuild, valid);
-            out.extend(player_condition(defender, whom, rebuild, valid));
-            out
-        }
+        Condition::BeenAttackedThisStep(_)
+        | Condition::AttackedPlayerThisTurn { .. }
+        | Condition::AttackedYouLastTurn(_)
+        | Condition::AttackedYouThisCombat(_)
+        | Condition::HigherLifeThanAnotherOpponent(_) => attacked::of(condition, rebuild, valid),
         Condition::TurnOf(who) => player_condition(who, Condition::TurnOf, rebuild, valid),
         Condition::StartingPlayer(who) => {
             player_condition(who, Condition::StartingPlayer, rebuild, valid)

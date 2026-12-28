@@ -534,12 +534,11 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         {
             Ok(())
         }
-        // "Whenever this creature attacks a player and isn't blocked": the player it attacks then.
-        Players::EachOpponent
-            if matches!(
-                classified,
-                ClassifiedTrigger::Blocked(BlockedTrigger::Unblocked)
-            ) && !trigger.delayed =>
+        // "Attacks a player and isn't blocked", or "one or more ... attack you and aren't blocked".
+        Players::You | Players::EachOpponent
+            if trigger.event == TriggerEvent::AttacksAndIsntBlocked
+                && !trigger.delayed
+                && trigger.batched == (trigger.whose == Players::You) =>
         {
             Ok(())
         }

@@ -647,6 +647,12 @@ impl Ctx {
             _ => "",
         };
         let objects = self.noun(filter, kind).phrase_joined(kind, true, "and/or");
+        // Only one player attacks, so "one or more creatures an opponent controls attack you".
+        let objects = if trigger.event == TriggerEvent::AttacksAndIsntBlocked {
+            objects.replace("your opponents control", "an opponent controls")
+        } else {
+            objects
+        };
         Some(format!("{this}one or more {other}{objects}{whose}"))
     }
 

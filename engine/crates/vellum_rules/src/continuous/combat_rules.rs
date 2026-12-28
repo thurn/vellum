@@ -18,6 +18,7 @@ use super::rule_change::{
 
 mod blocked_by;
 mod counted_cost;
+mod counter_tax;
 mod landwalk;
 mod named_player;
 pub(crate) mod phyrexian;
@@ -33,6 +34,9 @@ use crate::state::{AttackTarget, RuleId, RuleKind, Rules, State};
 use crate::table::{Capability, GameTable};
 pub use blocked_by::blocker_bounds;
 pub(crate) use blocked_by::{one_blocker_requirements, refuses_blocker};
+pub(crate) use counter_tax::{
+    attacks_for_free, tax_per_counter, tax_per_counter_in_force, tax_per_counter_possible,
+};
 pub(crate) use landwalk::blocks_despite_landwalk;
 pub(crate) use named_player::must_attack_named_player;
 pub(crate) use reach::reaches;
@@ -469,13 +473,15 @@ pub(crate) fn attack_cost<L: Layout>(
 }
 
 /// Whether some card of the game makes attacking a planeswalker cost something
-/// ([`Governed::AttackCostWithPlaneswalkers`]).
+/// ([`Governed::AttackCostWithPlaneswalkers`], [`Governed::AttackTaxPerCounter`]).
 #[inline]
 pub(crate) fn planeswalkers_may_cost(t: &GameTable) -> bool {
     t.rules_of(RuleKind::AttackCost).iter().any(|id| {
         matches!(
             t.rule(id).what,
-            Governed::AttackCostWithPlaneswalkers(_) | Governed::AttackCostWithPlaneswalkersBy(_)
+            Governed::AttackCostWithPlaneswalkers(_)
+                | Governed::AttackCostWithPlaneswalkersBy(_)
+                | Governed::AttackTaxPerCounter
         )
     })
 }

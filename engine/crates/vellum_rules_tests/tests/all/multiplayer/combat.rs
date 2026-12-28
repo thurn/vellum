@@ -32,6 +32,7 @@ use vellum_kernel::format::Format;
 mod attack_chooser;
 mod attacked_permanent;
 mod barred;
+mod by_opponent;
 mod chooser;
 mod defending;
 mod hosted;
@@ -185,6 +186,8 @@ static CARDS: CardTable = CardTable::new(&[
     &barred::SERPENT,
     &barred::ISLE,
     &barred::EXILE,
+    &by_opponent::ASSESSOR,
+    &by_opponent::GLUTTON,
     &chooser::CHIEF,
     &chooser::USHER,
     &chooser::WARDEN,
