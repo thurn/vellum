@@ -32,6 +32,12 @@ def answered(
             f'setDoorChoice({who}, "{change}", "{side}", {java_string(card)});'
         )
         return True
+    if purpose == "one-of" and position.offer and position.offer.get("optional"):
+        # XMage asks whether to act before asking which instruction to follow.
+        if what == "Done":
+            exporter.emit(f"setChoice({who}, false);")
+            return True
+        exporter.emit(f"setChoice({who}, true);")
     if purpose == "one-of" and what == "Number":
         # XMage asks a choice between two effects with `chooseUse`, yes for the first.
         n = cast(int, pick["n"])

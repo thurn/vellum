@@ -47,6 +47,15 @@ def test_the_branch_of_a_choice_between_two_effects_is_queued() -> None:
     assert queued("one-of", pick, {"count": 2}) == ["setBranchChoice(playerA, 1);"]
 
 
+def test_an_optional_branch_answers_whether_to_act_first() -> None:
+    offer: card_facts.Json = {"count": 2, "optional": True}
+    assert queued("one-of", {"pick": "Number", "n": 1}, offer) == [
+        "setChoice(playerA, true);",
+        "setBranchChoice(playerA, 1);",
+    ]
+    assert queued("one-of", {"pick": "Done"}, offer) == ["setChoice(playerA, false);"]
+
+
 def test_a_choice_among_three_effects_is_not_exported() -> None:
     with pytest.raises(card_facts.Unsupported):
         queued("one-of", {"pick": "Number", "n": 0}, {"count": 3})

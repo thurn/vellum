@@ -959,6 +959,35 @@ def test_mana_from_sacrificing_the_target_is_unsupported() -> None:
         )
 
 
+@pytest.mark.parametrize(
+    ("pick", "answers"),
+    [
+        ({"pick": "Done"}, [("may", {"pick": "No"})]),
+        (
+            {"pick": "Number", "n": 1},
+            [("may", {"pick": "Yes"}), ("one-of", {"pick": "Number", "n": 1})],
+        ),
+    ],
+)
+def test_optional_branch_replays_the_decision_to_act(
+    pick: Json, answers: list[tuple[str, Json]]
+) -> None:
+    entry = dumped()[0]
+    entry["actions"] = [{"action": "Answer", "player": 0, "kind": "Mode", "pick": pick}]
+    entry["trace"] = [
+        {
+            "kind": "Mode",
+            "purpose": "one-of",
+            "offer": {"count": 2, "optional": True},
+            "forced": [],
+            "flips": [],
+        }
+    ]
+    scenarios, skipped = forge.export([entry], card_store.STORE)
+    assert skipped == []
+    assert [(s["purpose"], s["pick"]) for s in steps(scenarios[0])] == answers
+
+
 def test_unless_payment_replays_the_source_used_before_the_next_spell() -> None:
     entry = dumped()[0]
     entry["actions"] = [
@@ -3463,6 +3492,10 @@ def test_resolve_cast_before_assert_resolves_silent_cast() -> None:
         {"kind": "Priority", "stack": [{"name": "Nim Abomination"}]},
         {"kind": "Priority", "stack": [{"name": "Nim Abomination"}]},
     ]
+    forge_positions.resolve_cast_before(steps, {"op": "assert"}, actions, trace, 1)
+    assert steps == [{"op": "resolve", "stack": 2}]
+    # If casting already queued the resolution, the assertion must leave the
+    # spell underneath it on the stack.
     forge_positions.resolve_cast_before(steps, {"op": "assert"}, actions, trace, 1)
     assert steps == [{"op": "resolve", "stack": 2}]
     advanced: list[dict[str, object]] = [{"op": "advance", "stack": 0}]

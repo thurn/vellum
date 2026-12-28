@@ -319,7 +319,12 @@ impl<L: Layout> Runner<L> {
                 })
             })
             .collect();
-        Some(Offer { count, doors })
+        let optional = d.candidates.options().any(|o| o == Opt::Done);
+        Some(Offer {
+            count: count - u16::from(optional),
+            optional,
+            doors,
+        })
     }
 
     fn creature_counts(&self, step: &Step<L>) -> Vec<u8> {

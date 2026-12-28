@@ -201,6 +201,26 @@ def payment_doubt(
     return f"a payment with {', '.join(missing)}" if missing else None
 
 
+def split_optional_choice(
+    steps: list[JsonObject], answer: JsonObject, position: JsonObject
+) -> None:
+    """Forge asks whether to act before asking which instruction to follow."""
+    offer = cast(JsonObject, position.get("offer", {}))
+    if not offer.get("optional"):
+        return
+    decline = cast(JsonObject, answer["pick"])["pick"] == "Done"
+    question: JsonObject = {
+        **answer,
+        "kind": "YesNo",
+        "purpose": "may",
+        "pick": {"pick": "No" if decline else "Yes"},
+    }
+    if decline:
+        answer.update(question)
+    else:
+        steps.append(question)
+
+
 def resolve_cast_before(
     steps: list[JsonObject],
     converted: JsonObject,
@@ -213,8 +233,14 @@ def resolve_cast_before(
         return
     remaining = len(cast(list[JsonObject], trace[index].get("stack", [])))
     if converted["op"] == "assert":
-        if not steps or steps[-1]["op"] != "advance":
-            steps.append({"op": "resolve", "stack": remaining + 1})
+        # A cast or its last target may already have emitted the resolution.
+        # Forge asks for an "unless" payment while resolving the spell, so by
+        # the time it checks the assertion that spell has also left the stack.
+        if steps and steps[-1]["op"] in ("advance", "resolve"):
+            return
+        if trace[index - 1].get("purpose") == "unless-pays":
+            return
+        steps.append({"op": "resolve", "stack": remaining + 1})
     elif (
         converted["op"] == "resolve"
         and index + 1 < len(trace)

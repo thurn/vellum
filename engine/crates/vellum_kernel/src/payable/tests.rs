@@ -818,3 +818,42 @@ fn a_permanent_goes_to_the_bottom_of_a_library_beside_nothing_chosen() {
     assert_eq!(ability(&of(ALONE).in_hand()), refused);
     assert_eq!(ability(&of(BESIDE_CHOSEN)), refused);
 }
+
+/// A spell can ask for X creatures as its additional cost or as part of flashback.
+/// No other part of the same payment may take a creature counted toward X.
+#[test]
+fn a_spell_sacrifices_x_permanents_beside_nothing_else() {
+    use vellum_card::CastingOption;
+    const SACRIFICE_X: CostPart = CostPart::sacrifice_x(CREATURE);
+    const fn spell(
+        additional_cost: &'static [CostPart],
+        casting: &'static [CastingOption],
+    ) -> Face {
+        Face {
+            additional_cost,
+            casting,
+            ..Face::EMPTY
+        }
+    }
+    const fn flashback(parts: &'static [CostPart]) -> CastingOption {
+        CastingOption::Flashback {
+            cost: ManaCost::generic(1),
+            parts,
+        }
+    }
+    static ALONE: [Face; 1] = [spell(&[SACRIFICE_X], &[])];
+    static FOR_MANA: [Face; 1] = [spell(&[SACRIFICE_X], &[flashback(&[])])];
+    static BESIDE_ANOTHER: [Face; 1] = [spell(&[SACRIFICE_X, SACRIFICE_A_CREATURE], &[])];
+    static BESIDE_AN_OPTION: [Face; 1] =
+        [spell(&[SACRIFICE_X], &[flashback(&[SACRIFICE_A_CREATURE])])];
+    static IN_AN_OPTION: [Face; 1] = [spell(&[], &[flashback(&[SACRIFICE_X])])];
+    const MIXED: &[CostPart] = &[SACRIFICE_X, SACRIFICE_A_CREATURE];
+    static MIXED_OPTION: [Face; 1] = [spell(&[], &[flashback(MIXED)])];
+    let of = |faces| check(&CardDef { faces, ..FILLER });
+    for allowed in [&ALONE, &FOR_MANA, &IN_AN_OPTION] {
+        assert_eq!(of(allowed), Ok(()));
+    }
+    for refused in [&BESIDE_ANOTHER, &BESIDE_AN_OPTION, &MIXED_OPTION] {
+        assert_eq!(of(refused), Err(Unpayable::Part(SACRIFICE_X)));
+    }
+}

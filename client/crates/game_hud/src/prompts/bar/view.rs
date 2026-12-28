@@ -539,7 +539,13 @@ fn place_floating_dock(
     if let Some((button, _)) = cancel {
         dock.children.insert(0, button);
     }
-    let (placed, slot) = slots.dock("dock", width, None, None);
+    // A large hand can push the priority buttons over the lands while the stack fills
+    // the right end of the middle band. Try the other end before covering a card.
+    let spare = prompt
+        .is(Purpose::Priority)
+        .then(|| slots.middle(slots.middle_start(), width, height))
+        .flatten();
+    let (placed, slot) = slots.dock("dock", width, None, spare);
     let placed = narrow::fit_dock(slots, slot, placed, &mut dock, pass_on_width);
     *dock_left = placed.x;
     if slot != 0 {
