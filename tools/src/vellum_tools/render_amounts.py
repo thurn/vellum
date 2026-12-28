@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 def one_of(counted: str) -> str:
     """`counted` without the "s" that ends a word, so that "creatures you control" and
     "creature you control" compare equal."""
-    return re.sub(r"(?<=[a-rt-z])s\b", "", counted)
+    return re.sub(r"(?<=[a-rt-z])(?<!\bthi)s\b", "", counted)
 
 
 def of_lone_x(
