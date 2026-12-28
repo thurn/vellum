@@ -211,9 +211,61 @@ pub const ONE_GRAVEYARD: &[Scenario] =
         .actions(&[ME.pt(names::MASTERS_COUNCILLORS, 3, 3)]),
     ];
 
+/// "Each player may shuffle their hand and graveyard into their library, then each player who does
+/// draws seven cards": every shuffle happens before the first draw (see CR 608.2c), which a shared
+/// library shows.
+pub const EVERY_SHUFFLE_BEFORE_ANY_DRAW: &[Scenario] =
+    &[
+        Scenario::new("every agreeing player shuffles into a shared library before anyone draws")
+            .shared()
+            .shared_library(&[])
+            .battlefield(
+                P0,
+                &[
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                ],
+            )
+            .hand(P0, &[names::TURTLES_IN_TIME])
+            .hand(
+                P1,
+                &[
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                ],
+            )
+            .actions(&[
+                ME.casts(names::TURTLES_IN_TIME),
+                Resolve,
+                ME.yes(),
+                THEM.yes(),
+                ME.has_cards(Zone::Hand, 7),
+                THEM.has_cards(Zone::Hand, 7),
+                ME.life(20),
+            ]),
+    ];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::TURTLES_IN_TIME, EVERY_SHUFFLE_BEFORE_ANY_DRAW),
     (names::ISLAND, DRAW),
     (names::MENTAL_NOTE, MILL),
     (names::OUST, RETURN_TO_TOP),

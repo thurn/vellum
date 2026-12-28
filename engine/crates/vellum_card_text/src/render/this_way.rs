@@ -68,7 +68,9 @@ impl Ctx {
                 "{this} deals 1 damage to {to} for each card put into your hand this way"
             )];
         }
-        self.deal_damage(to, amount)
+        let clauses = self.deal_damage(to, amount);
+        self.dealt_damage_this_way |= matches!(to, Recipients::Permanents(_));
+        clauses
     }
 
     /// "Then draws a card for each card exiled from their hand this way", after a search

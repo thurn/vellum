@@ -11,6 +11,13 @@ was not found and fixed in the same session. Newest first.
   limit was too low. The target reader summed one total per slot without the
   stack's size. It now multiplies by it, and the permanent count beside it does
   too. Guard: `rust:vellum_rules_tests::counter_total_targets`.
+- "Each player may shuffle their hand and graveyard into their library. Each
+  player who does draws seven cards" (`Step Between Worlds`, `Turtles in Time`)
+  shuffled and drew for one player before the next had shuffled, so with a
+  shared library a player could draw from an empty one while another still held
+  the cards due to go back. Shuffles now all happen first. Guard: the
+  shared-library scenario on `Turtles in Time`. No type says which instructions
+  of an "each player may" happen together.
 
 - While writing `Wakka, Devoted Guardian`, "if a counter was put on Wakka this
   turn" was never true in a game with no other card about counters. The engine

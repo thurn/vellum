@@ -124,8 +124,8 @@ impl<L: Layout> Run<'_, '_, L> {
     }
 }
 
-/// Whether `step` exiles or discards cards, draws, or permits a play of the cards moved, under a
-/// condition or not. Such a step hands the next one nothing but its outcome, which
+/// Whether `step` exiles, discards or shuffles away cards, draws, or permits a play of the cards
+/// moved, under a condition or not. Such a step hands the next one nothing but its outcome, which
 /// [`Run::each_step_together`] keeps for each player.
 fn moves_cards(step: &Effect) -> bool {
     if let Effect::If {
@@ -139,6 +139,7 @@ fn moves_cards(step: &Effect) -> bool {
         Effect::Exile(_)
             | Effect::Discard { .. }
             | Effect::DiscardCards(_)
+            | Effect::ShuffleInto { .. }
             | Effect::Draw { .. }
             | Effect::PermitCast { .. }
     )

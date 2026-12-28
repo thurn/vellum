@@ -17881,5 +17881,50 @@
     "extra": [
       "chosen"
     ]
+  },
+  "Turtle Tracks": {
+    "reason": "wording",
+    "note": "The renderer says each targeted player searches; a player who searches their own library puts the card onto the battlefield under their own control.",
+    "missing": [
+      "control"
+    ],
+    "extra": []
+  },
+  "Manhole Missile": {
+    "reason": "wording",
+    "note": "A card in your hand is owned by you, so its owner's library is your library, and choosing it and putting it on the bottom is putting it there.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Michelangelo, Improviser": {
+    "reason": "wording",
+    "note": "Choosing up to one of each kind, none included, then putting them onto the battlefield is what \"you may put\" says.",
+    "missing": [
+      "may",
+      "you"
+    ],
+    "extra": [
+      "among",
+      "control"
+    ]
+  },
+  "Michelangelo's Technique": {
+    "reason": "wording",
+    "note": "The renderer words the choice and the move as two sentences; the cards put onto the battlefield are under your control.",
+    "missing": [],
+    "extra": [
+      "control"
+    ]
+  },
+  "Shellshock": {
+    "reason": "wording",
+    "note": "The renderer words the per-opponent targets as one damage instruction to each of up to one creature that player controls, and leaves out the subject of creating the tokens.",
+    "missing": [
+      "every-opponent",
+      "you"
+    ],
+    "extra": []
   }
 }
