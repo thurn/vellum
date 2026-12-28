@@ -896,7 +896,7 @@ def test_overlapping_requests_generate_each_card_once_through_edits_and_removals
 ) -> None:
     opt: dict[str, object] = {"card": "Opt", "name": "scries", "setup": {"seed": 0}}
     pool: list[dict[str, object]] = [ENTRIES[0], ENTRIES[1], opt, ENTRIES[2]]
-    fake = Fake(tmp_path, monkeypatch, pool)
+    fake: Fake = Fake(tmp_path, monkeypatch, pool)
     generated: list[list[str]] = []
 
     real: Callable[..., Iterator[bytes]] = adapter.dump_lines
