@@ -703,12 +703,19 @@ impl<L: Layout> State<L> {
         let o = self.object(slot);
         if o.on_battlefield() {
             self.derived(slot).keywords
-        } else if t.can(Capability::ReachesElsewhere) && self.reaches_elsewhere() {
-            self.elsewhere(t, slot).keywords
-        } else if t.can(Capability::Split) || o.flags.has(Flag::Copy) {
-            self.copiable(slot).keywords(t)
         } else {
-            self.definition(slot).face(t).keywords
+            let base = if t.can(Capability::ReachesElsewhere) && self.reaches_elsewhere() {
+                self.elsewhere(t, slot).keywords
+            } else if t.can(Capability::Split) || o.flags.has(Flag::Copy) {
+                self.copiable(slot).keywords(t)
+            } else {
+                self.definition(slot).face(t).keywords
+            };
+            if o.zone() == Zone::Stack && self.keyed.contains(slot) && self.has_layer_effects() {
+                base.union(self.spell_keywords(slot))
+            } else {
+                base
+            }
         }
     }
 

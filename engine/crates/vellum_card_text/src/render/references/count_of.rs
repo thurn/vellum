@@ -81,6 +81,11 @@ impl Ctx {
                 total: crate::DividedTotal::X | crate::DividedTotal::Of(_),
                 ..
             } => format!("X {plural}"),
+            // "A Faerie token for each spell and ability countered this way".
+            Amount::ThatMany if self.done_this_way == Some("countered") => format!(
+                "{} for each spell and ability countered this way",
+                super::super::words::with_article(singular)
+            ),
             // The trigger's amount, "that many": Light of Promise's "put that many +1/+1
             // counters on this creature" after "whenever you gain life".
             // After a payment of {X}, the number is X.

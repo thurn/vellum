@@ -111,6 +111,8 @@ pub(super) const fn copies_the_trigger(copy: crate::StackEffect) -> Result<(), s
         | crate::StackEffect::GainsRebound(_)
         | crate::StackEffect::PlotAsResolves(_)
         | crate::StackEffect::ExileAndReturnAtEndStep(_)
+        | crate::StackEffect::ExileOnResolveWith(..)
+        | crate::StackEffect::CounterOpposingEntries
         | crate::StackEffect::ExileOtherSpellsAndCounterAbilities
         | crate::StackEffect::CopyForEachPermanentOrPlayer(_)
         | crate::StackEffect::DoubleX(_)

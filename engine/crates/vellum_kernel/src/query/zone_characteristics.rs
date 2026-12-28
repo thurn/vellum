@@ -256,6 +256,13 @@ impl<L: Layout> State<L> {
             so_far.colors = colors_of(t, what, || object_words);
             record(None, Some(Layer::Color), so_far);
         }
+        if at.1 == Zone::Stack && self.keyed.contains(at.0) && self.has_layer_effects() {
+            let keys = self.spell_keywords(at.0);
+            if !keys.is_empty() {
+                so_far.keywords = so_far.keywords.union(keys);
+                record(None, Some(Layer::Ability), so_far);
+            }
+        }
         so_far
     }
 
@@ -273,6 +280,27 @@ impl<L: Layout> State<L> {
                     Some(LayerChange::AddSubtype(subtype))
                 } else {
                     None
+                }
+            })
+    }
+
+    /// Keywords that resolved effects have given to the spell in `slot`
+    /// ([`State::start_layer_on_spell`], see [CR 613.1f]): "Layer 6: Ability-adding effects,
+    /// keyword counters, ability-removing effects, and effects that say an object can’t have
+    /// an ability are applied."
+    ///
+    /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn spell_keywords(&self, slot: L::Slot) -> vellum_card::Keywords {
+        let spell = self.object_ref(slot);
+        self.layer_effects()
+            .filter(|(_, on, _)| *on == crate::effects::Permanents::One(spell))
+            .fold(vellum_card::Keywords::NONE, |acc, (_, _, change)| {
+                if let LayerChange::AddKeywords(keys) = change {
+                    acc.union(keys)
+                } else {
+                    acc
                 }
             })
     }

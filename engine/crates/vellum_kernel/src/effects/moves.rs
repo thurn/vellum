@@ -2,6 +2,8 @@
 //!
 //! Implements: none. Names the replacements, which the rules apply as an object moves.
 
+use vellum_card::CounterKind;
+
 use super::{Affects, Kinds, Payload};
 use crate::layout::Layout;
 use crate::object::ObjectRef;
@@ -50,6 +52,10 @@ pub enum MoveReplacement {
     /// `KeywordEffect::NextResolveToHand`). The rules read it as the spell resolves, as they do
     /// [`MoveReplacement::PlotAsResolves`].
     HandAsResolves,
+    /// An effect has the spell exiled with a counter of this kind on it as it resolves
+    /// (`vellum_card`'s `StackEffect::ExileOnResolveWith`). The rules read it as the spell
+    /// resolves, as they do [`MoveReplacement::PlotAsResolves`].
+    ExileWithCounterAsResolves(CounterKind),
 }
 
 impl<L: Layout> State<L> {
@@ -91,6 +97,26 @@ impl<L: Layout> State<L> {
     #[inline]
     pub fn to_hand_as_resolves(&self, spell: ObjectRef<L>) -> Option<L::Card> {
         self.marked_by(spell, MoveReplacement::HandAsResolves)
+    }
+
+    /// The card whose effect has `spell` exiled with a counter on it as it resolves
+    /// ([`MoveReplacement::ExileWithCounterAsResolves`]) and the kind of that counter, of the first
+    /// of several, or none.
+    #[inline]
+    pub fn exiled_with_counter_as_resolves(
+        &self,
+        spell: ObjectRef<L>,
+    ) -> Option<(L::Card, CounterKind)> {
+        let affected = Affects::object(spell);
+        (self.effects.of(Kinds::MOVE).iter()).find_map(|e| {
+            if let Payload::Move(MoveReplacement::ExileWithCounterAsResolves(kind)) = e.payload
+                && e.affected == affected
+            {
+                Some((e.source, kind))
+            } else {
+                None
+            }
+        })
     }
 
     /// The source of the first effect that puts `replacement` on `spell`.

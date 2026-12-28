@@ -285,11 +285,9 @@ impl Effects {
             // the one it targets.
             Effect::Counter(_)
             | Effect::CounterInto { .. }
-            | Effect::OnStack(
-                StackEffect::CounterThenMayCopy { .. } | StackEffect::CounterToLibraryEnd(_),
-            )
             | Effect::Keyword(KeywordEffect::EndCombatPhase)
             | Effect::EndTurn => e.counters = 1,
+            Effect::OnStack(stack) if counters_stack(stack) => e.counters = 1,
             Effect::ExtraTurn(Players::You, _) => e.turns = 2,
             Effect::Keyword(KeywordEffect::ExtraTurn(extra))
                 if matches!(extra.player, Players::You) =>
@@ -523,5 +521,15 @@ const fn brings_a_card(bring: Bring) -> bool {
             | Bring::ExileUntilToHand { .. }
             | Bring::PlayFromOutsideThisTurn
             | Bring::CastAnyNumberFromOutsideFree { .. }
+    )
+}
+
+/// Whether `stack` counters one or more spells or abilities on the stack.
+const fn counters_stack(stack: StackEffect) -> bool {
+    matches!(
+        stack,
+        StackEffect::CounterThenMayCopy { .. }
+            | StackEffect::CounterToLibraryEnd(_)
+            | StackEffect::CounterOpposingEntries
     )
 }

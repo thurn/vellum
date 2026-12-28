@@ -106,6 +106,8 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
             | crate::StackEffect::GainsRebound(_)
             | crate::StackEffect::PlotAsResolves(_)
             | crate::StackEffect::ExileAndReturnAtEndStep(_)
+            | crate::StackEffect::ExileOnResolveWith(..)
+            | crate::StackEffect::CounterOpposingEntries
             | crate::StackEffect::DoubleX(_)
             | crate::StackEffect::CounterOpponentsUnlessPaid(_)
             | crate::StackEffect::CopyTargeting { .. }

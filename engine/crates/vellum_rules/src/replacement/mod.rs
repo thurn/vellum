@@ -434,6 +434,7 @@ fn effect_destination<S>(r: MoveReplacement, to: Zone) -> Option<Destination<S>>
         | MoveReplacement::PlotAsResolves
         | MoveReplacement::ExileAndReturnAtEndStep
         | MoveReplacement::HandAsResolves
+        | MoveReplacement::ExileWithCounterAsResolves(_)
         | MoveReplacement::EntersTapped => false,
     };
     applies.then_some(Zone::Exile.into())

@@ -566,4 +566,10 @@ impl<L: Layout> State<L> {
         });
         self.settle_ended(done);
     }
+
+    /// Whether any layer-changing continuous effect is live in the store. One AND.
+    #[inline]
+    pub(crate) fn has_layer_effects(&self) -> bool {
+        self.effects.kinds.0 & Kinds::LAYER != 0
+    }
 }

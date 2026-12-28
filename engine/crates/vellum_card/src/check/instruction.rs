@@ -121,7 +121,8 @@ impl Scope<'_> {
             }
             Effect::OnStack(
                 crate::StackEffect::PlotAsResolves(spells)
-                | crate::StackEffect::ExileAndReturnAtEndStep(spells),
+                | crate::StackEffect::ExileAndReturnAtEndStep(spells)
+                | crate::StackEffect::ExileOnResolveWith(spells, _),
             ) => {
                 if matches!(
                     spells,
@@ -717,6 +718,7 @@ impl Scope<'_> {
             | Effect::RollAgain
             | Effect::OnStack(
                 crate::StackEffect::CounterOpponentsUnlessPaid(_)
+                | crate::StackEffect::CounterOpposingEntries
                 | crate::StackEffect::ExileOtherSpellsAndCounterAbilities,
             )
             | Effect::ExtraTurn(_, None) => Ok(()),

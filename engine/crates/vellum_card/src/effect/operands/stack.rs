@@ -8,6 +8,7 @@ pub(super) const fn on_stack(instruction: &StackEffect) -> Operands<'_> {
     match instruction {
         StackEffect::Ward
         | StackEffect::CounterOpponentsUnlessPaid(_)
+        | StackEffect::CounterOpposingEntries
         | StackEffect::ExileOtherSpellsAndCounterAbilities => Operands::NONE,
         StackEffect::ChangeTargets { of, how } => Operands {
             to: match how {
@@ -30,6 +31,7 @@ pub(super) const fn on_stack(instruction: &StackEffect) -> Operands<'_> {
         | StackEffect::GainsRebound(spells)
         | StackEffect::PlotAsResolves(spells)
         | StackEffect::ExileAndReturnAtEndStep(spells)
+        | StackEffect::ExileOnResolveWith(spells, _)
         | StackEffect::CopyForEachPermanentOrPlayer(spells)
         | StackEffect::DoubleX(spells)
         | StackEffect::CounterToLibraryEnd(spells) => Operands::of_objects(spells),

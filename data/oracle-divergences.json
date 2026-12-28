@@ -16061,5 +16061,29 @@
       "exists--or as it most recently existed--that does it, not the ",
       "ability.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Goliath Daydreamer",
+    "scenario": [
+      "Goliath Daydreamer exiles a spell cast from hand and casts it as it ",
+      "attacks"
+    ],
+    "reason": [
+      "GoliathDaydreamerExileEffect uses Duration.WhileOnStack and does not ",
+      "expire when the hand-cast spell leaves the stack, so it exiles the ",
+      "same card again when it is later cast from exile instead of putting it ",
+      "into its owner's graveyard."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/g/GoliathDaydreamer.java",
+      "#GoliathDaydreamerExileEffect"
+    ],
+    "cr": [
+      "CR 400.7 (https://yawgatog.com/resources/magic-rules/#R4007): \"An ",
+      "object that moves from one zone to another becomes a new object with ",
+      "no memory of, or relation to, its previous existence. This rule has ",
+      "the following exceptions.\""
+    ]
   }
 ]

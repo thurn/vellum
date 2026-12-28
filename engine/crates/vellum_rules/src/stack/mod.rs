@@ -102,6 +102,12 @@ pub(crate) fn of_a_spell<L: crate::layout::Layout>(
         StackEffect::ExileAndReturnAtEndStep(spells) => {
             crate::casting::exile_and_return_as_resolves(run, spells)?;
         }
+        StackEffect::ExileOnResolveWith(spells, kind) => {
+            crate::casting::exile_with_counter_as_resolves(run, spells, kind)?;
+        }
+        StackEffect::CounterOpposingEntries => {
+            return crate::actions::counter::opposing_instruction(run).map(Some);
+        }
         StackEffect::DoubleX(spells) => return x::double_instruction(run, spells).map(Some),
         StackEffect::CounterThenMayCopy { spell, condition } => {
             return crate::objects::copy::countered_instruction(run, spell, condition).map(Some);

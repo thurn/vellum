@@ -2,6 +2,7 @@
 //! an [`crate::Objects`] can say, reached through [`crate::Effect::OnStack`].
 
 use crate::Ability;
+use crate::counter::CounterKind;
 use crate::effect::build::return_to_hand;
 use crate::effect::{Condition, Objects, Players};
 use crate::filter::Filter;
@@ -66,6 +67,14 @@ pub enum StackEffect {
     ///
     /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
     ExileAndReturnAtEndStep(Objects),
+    /// "Exile that card with a [kind] counter on it instead of putting it into your graveyard as it
+    /// resolves." ([CR 614.1a]): "Effects that use the word “instead” are replacement effects." As
+    /// [`StackEffect::PlotAsResolves`] does, it replaces only where the spell goes as it resolves,
+    /// and the card is in exile with the counter at once. A spell its ability's controller doesn't
+    /// own is unaffected. Goliath Daydreamer.
+    ///
+    /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+    ExileOnResolveWith(Objects, CounterKind),
     /// "Copy that spell. The copy targets [this]", as Ivy, Gleeful Spellthief says
     /// ([CR 707.10c]). The copy's targets become the permanent `to` names. No copy is made if
     /// that permanent can't be targeted by it.
@@ -125,6 +134,13 @@ pub enum StackEffect {
     /// pays [cost]" (see CR 118.12a). Each opponent in turn order decides which of theirs to
     /// pay for, and then those nobody paid for are countered at once. Whirlwind Denial.
     CounterOpponentsUnlessPaid(ManaCost),
+    /// "Counter all spells your opponents control and all abilities your opponents control"
+    /// ([CR 701.6a]): "To counter a spell or ability means to cancel it, removing it from the
+    /// stack." What can't be countered stays. [`crate::Amount::ThatMany`] is then the number of
+    /// spells and abilities countered this way. Glen Elendra's Answer.
+    ///
+    /// [CR 701.6a]: https://yawgatog.com/resources/magic-rules/#R7016a
+    CounterOpposingEntries,
     /// "Counter [spell]. If [condition], you may copy the spell countered this way. You may
     /// choose new targets for the copy." On a successful counter, check the condition and offer
     /// a copy of the spell as it last existed. No copy is offered of a spell that is no longer

@@ -21,7 +21,10 @@ use crate::state::{
 };
 use crate::table::{Capabilities, Capability, GameTable};
 
-use super::{adventure::finish_adventure, exile_return, omen::finish_omen, plotted_spell, to_hand};
+use super::{
+    adventure::finish_adventure, counter_exile, exile_return, omen::finish_omen, plotted_spell,
+    to_hand,
+};
 
 /// Takes a spell off the stack for an effect that moves its card to `to` without its
 /// resolving: where the card goes ([`crate::replacement::exiled_instead`]), or nothing if the
@@ -95,6 +98,11 @@ pub(crate) fn finish_inset<L: Layout>(
     if t.can(Capability::RemembersCast) && exile_return::applies(s, t, sink, entry, spell, true)? {
         return exile_return::finish(s, t, sink, entry, spell);
     }
+    if t.can(Capability::RemembersCast)
+        && let Some(kind) = counter_exile::applies(s, t, sink, entry, spell, true)?
+    {
+        return counter_exile::finish(s, t, sink, spell, kind);
+    }
     if t.can(Capability::RemembersCast) && plotted_spell::applies(s, t, sink, entry, spell, true)? {
         return plotted_spell::finish(s, t, sink, entry, spell);
     }
@@ -165,6 +173,11 @@ fn resolved_elsewhere<L: Layout>(
         && exile_return::applies(s, t, sink, entry, spell, another)?
     {
         return exile_return::finish(s, t, sink, entry, spell);
+    }
+    if let Some(spell) = s.spell(spell)
+        && let Some(kind) = counter_exile::applies(s, t, sink, entry, spell, another)?
+    {
+        return counter_exile::finish(s, t, sink, spell, kind);
     }
     if let Some(spell) = s.spell(spell)
         && plotted_spell::applies(s, t, sink, entry, spell, another)?

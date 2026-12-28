@@ -248,5 +248,6 @@ pub(super) fn exile_may_ask<L: Layout>(s: &State<L>, entry: &StackEntry<L>) -> b
         s.plots_as_resolves(spell).is_some()
             || s.returns_as_resolves(spell).is_some()
             || s.to_hand_as_resolves(spell).is_some()
+            || s.exiled_with_counter_as_resolves(spell).is_some()
     })
 }

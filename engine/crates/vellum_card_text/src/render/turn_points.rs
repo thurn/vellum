@@ -260,6 +260,10 @@ impl Ctx {
         if condition == Condition::TurnOf(Players::You) {
             return Some(format!("{lead} during your turn"));
         }
+        // "Whenever you cast an instant or sorcery spell with a single target" (see CR 115.9a).
+        if condition == Condition::HasSingleTarget(crate::Objects::TriggeredOn) {
+            return Some(format!("{lead} with a single target"));
+        }
         if condition == Condition::TurnOf(Players::EachOpponent) {
             // "Whenever you cast your first spell during each opponent's turn": a count kept
             // for each turn, taken only on the opponents' turns.

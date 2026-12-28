@@ -70,6 +70,16 @@ impl Ctx {
             StackEffect::ExileOtherSpellsAndCounterAbilities => {
                 "exile all other spells and counter all abilities".to_owned()
             }
+            StackEffect::CounterOpposingEntries => {
+                self.done_this_way = Some("countered");
+                "counter all spells your opponents control and all abilities your opponents control"
+                    .to_owned()
+            }
+            StackEffect::ExileOnResolveWith(_, kind) => format!(
+                "exile that card with {} counter on it instead of putting it into your graveyard \
+                 as it resolves",
+                super::super::words::with_article(kind.name())
+            ),
             StackEffect::GainsRebound(spells) => format!("{} gains rebound", self.objects(spells)),
             // "Whenever you cast ... with a mana cost that contains {X}, double the value of X."
             StackEffect::DoubleX(_) => "double the value of X".to_owned(),
@@ -210,6 +220,42 @@ impl Ctx {
         ])
     }
 
+    /// "You may copy it. If you do, those spells gain wither. You may choose new targets for the
+    /// copy": what the spell and its copy are given is said before the copy's targets.
+    fn copy_then_give_both(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            may @ Effect::May {
+                effect:
+                    Effect::CopySpell {
+                        spells: Objects::TriggeredOn,
+                        new_targets: true,
+                        ..
+                    },
+                ..
+            },
+            Effect::If {
+                condition: Condition::Did,
+                then:
+                    Effect::Modify {
+                        objects: Objects::And(Objects::TriggeredOn, Objects::Those),
+                        modifications: [Modification::AddKeywords(keywords)],
+                        duration: crate::Duration::Indefinite,
+                    },
+                otherwise: None,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let mut clauses = self.effect(may);
+        if let Some(first) = clauses.first_mut() {
+            *first = first.replacen("copy that spell", "copy it", 1);
+        }
+        let given = super::super::words::list(&super::super::words::keywords(*keywords), "and");
+        clauses.insert(1, format!("if you do, those spells gain {given}"));
+        Some(clauses)
+    }
+
     /// A sequence's clauses. "X can't be greater than ..." follows what is done with the X paid.
     pub(super) fn sequence_bounding_x(&mut self, effects: &[Effect]) -> Vec<String> {
         let mut clauses = self
@@ -226,6 +272,7 @@ impl Ctx {
         self.take_and_retarget(effects)
             .or_else(|| self.choose_then_flip(effects))
             .or_else(|| self.choose_then_copy(effects))
+            .or_else(|| self.copy_then_give_both(effects))
     }
 
     /// "Target opponent gains control of any number of target permanents you control. Draw a

@@ -17,6 +17,7 @@ use crate::replacement::event::{Event, EventKind, Reason, ReplacementKind};
 use crate::state::{Count, ObjectRef, StackEntry, State, Zone};
 use crate::table::GameTable;
 use crate::zone::Place;
+use vellum_kernel::Number as _;
 use vellum_kernel::filter::Evaluate as _;
 use vellum_kernel::reference::{Library, Spell};
 use vellum_kernel::stacks::TriggerBatch as _;
@@ -340,4 +341,73 @@ pub(crate) fn dismiss_instruction<L: Layout>(run: &mut Run<'_, '_, L>) -> Result
         }
     }
     Ok(())
+}
+
+/// One entry of the stack, and how many of the spells or abilities it stands for an instruction
+/// counters.
+pub(crate) struct Named<L: Layout> {
+    pub(crate) place: usize,
+    pub(crate) spell: Option<ObjectRef<L>>,
+    pub(crate) controller: Seat,
+    pub(crate) count: u64,
+}
+
+/// Counters each of `entries`, which are listed the topmost first: an entry leaving moves only the
+/// places above it. Returns the spells countered, and how many spells and abilities were. What
+/// can't be countered stays, and is not counted.
+#[cold]
+#[inline(never)]
+pub(crate) fn each_named<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    entries: Vec<Named<L>>,
+) -> Result<(Bitboard<L::Slot>, u64), Stop> {
+    let (mut spells, mut countered) = (Bitboard::EMPTY, 0);
+    for entry in entries {
+        for _ in 0..entry.count {
+            if let Some(spell) = entry.spell {
+                let Some(spell) = run.state().spell(spell) else {
+                    break;
+                };
+                if counter_by(run, spell, Zone::Graveyard)? {
+                    spells.insert(spell.slot());
+                    countered += 1;
+                }
+            } else {
+                let table = run.game().table;
+                if rule_change::protects_abilities(run.state(), table, entry.controller) {
+                    break;
+                }
+                countered += u64::from(counter_ability(run.game(), entry.place)?);
+            }
+        }
+    }
+    Ok((spells, countered))
+}
+
+/// [`StackEffect::CounterOpposingEntries`](vellum_card::StackEffect::CounterOpposingEntries):
+/// "Counter all spells your opponents control and all abilities your opponents control." The
+/// entries are those on the stack as the instruction begins, so nothing put there meanwhile is
+/// countered. The outcome is the spells countered, and its number counts the abilities too.
+#[cold]
+#[inline(never)]
+pub(crate) fn opposing_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+) -> Result<Outcome<L>, Stop> {
+    let opponents = run.state().opponents_of(run.you());
+    let entries = (run.state().stack().iter().enumerate().rev())
+        .filter(|(_, entry)| opponents.contains(entry.controller()))
+        .map(|(place, entry)| Named {
+            place,
+            spell: entry.spell(),
+            controller: entry.controller(),
+            count: if L::Batch::SUPPORTED {
+                entry.batch.count()
+            } else {
+                1
+            },
+        })
+        .collect();
+    let (spells, countered) = each_named(run, entries)?;
+    let number = L::Count::try_from_u64(countered).ok_or(Full::here())?;
+    Ok(Outcome::of_count(spells, number))
 }

@@ -11,21 +11,10 @@ use super::{UNLESS, has_left, may_pay};
 use crate::actions::counter;
 use crate::bitboard::Bitboard;
 use crate::card::{Flow, ManaCost};
-use crate::continuous::rule_change;
-use crate::ids::Seat;
 use crate::interpret::Run;
 use crate::layout::Layout;
-use crate::state::{ObjectRef, Zone};
+use crate::state::Zone;
 use vellum_kernel::stacks::TriggerBatch as _;
-
-/// One entry of the stack that an opponent controls, and how many of the spells or abilities it
-/// stands for were not paid for.
-struct Unpaid<L: Layout> {
-    place: usize,
-    spell: Option<ObjectRef<L>>,
-    controller: Seat,
-    count: u64,
-}
 
 /// Each opponent in turn order decides which of their spells and abilities to pay for (see
 /// [CR 118.12a]): "This means the same thing as '[A player may do something else]. If [that
@@ -35,7 +24,7 @@ struct Unpaid<L: Layout> {
 #[cold]
 #[inline(never)]
 pub(crate) fn counter_unless_paid<L: Layout>(run: &mut Run<'_, '_, L>, mana: ManaCost) -> Flow {
-    let mut unpaid: Vec<Unpaid<L>> = Vec::new();
+    let mut unpaid: Vec<counter::Named<L>> = Vec::new();
     for player in run.in_turn_order(CardPlayers::EachOpponent) {
         if has_left(run.state(), player) {
             continue;
@@ -77,7 +66,7 @@ pub(crate) fn counter_unless_paid<L: Layout>(run: &mut Run<'_, '_, L>, mana: Man
             }
             // Having declined one of identical abilities, the player is not asked for the rest.
             if paid < members {
-                unpaid.push(Unpaid {
+                unpaid.push(counter::Named {
                     place,
                     spell,
                     controller: player,
@@ -88,21 +77,6 @@ pub(crate) fn counter_unless_paid<L: Layout>(run: &mut Run<'_, '_, L>, mana: Man
     }
     // The topmost first: an entry leaving moves only the places above it.
     unpaid.sort_by_key(|entry| std::cmp::Reverse(entry.place));
-    for entry in unpaid {
-        for _ in 0..entry.count {
-            if let Some(spell) = entry.spell {
-                let Some(spell) = run.state().spell(spell) else {
-                    break;
-                };
-                counter::counter_by(run, spell, Zone::Graveyard)?;
-            } else {
-                let table = run.game().table;
-                if rule_change::protects_abilities(run.state(), table, entry.controller) {
-                    break;
-                }
-                counter::counter_ability(run.game(), entry.place)?;
-            }
-        }
-    }
+    counter::each_named(run, unpaid)?;
     Ok(())
 }

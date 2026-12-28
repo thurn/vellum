@@ -69,10 +69,10 @@ use crate::table::GameTable;
 use super::{Affects, Continuous, ContinuousEffect, LayerChange, Payload};
 
 impl<L: Layout> State<L> {
-    /// Starts a layer change of the card `source` on `spell`, with the next timestamp. It
-    /// changes nothing while the object is a spell, and it applies to the permanent the spell
-    /// becomes (see CR 400.7a in the module's comment). It ends with the spell if the spell
-    /// goes anywhere but the battlefield.
+    /// Starts a layer change of the card `source` on `spell`, with the next timestamp. Type and
+    /// keyword additions apply while the object is a spell on the stack, and the change also
+    /// applies to the permanent the spell becomes (see CR 400.7a in the module's comment). It ends
+    /// with the spell if the spell goes anywhere but the battlefield.
     ///
     /// # Errors
     ///
