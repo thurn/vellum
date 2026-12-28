@@ -14,6 +14,12 @@ was not found and fixed in the same session. Newest first.
   it does the notes of damage. Guard:
   `a_name_is_the_casters_and_outlasts_their_leaving` in `vellum_rules_tests`.
 
+- Game states with an existing prompt pending could hash differently after the
+  engine added the prompt for paying extra mana for counters. Inserting
+  `Purpose::PayMoreForCounters` in the middle shifted the numbers used to hash
+  later purposes. The new purpose is now last. The existing
+  `purposes_keep_their_numbers` test checks the order.
+
 - A shield on what two or more targets would deal prevented nothing.
   `Soul Parry` with two targets let all the damage through, because a shield on
   what deals the damage was made only when the instruction named exactly one
