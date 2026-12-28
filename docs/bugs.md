@@ -43,6 +43,7 @@ was not found and fixed in the same session. Newest first.
   Guard: the scenario on `Floating Shield`, in which no other card reads a
   choice. No type ties a read of a departed permanent to the capability that
   keeps it.
+
 - `Fellwar Stone` could make green mana from an opponent's Forest although an
   effect had every land make black mana, and with `Damping Sphere` out it did
   not count the colorless mana that a land making two or more would make. CR
