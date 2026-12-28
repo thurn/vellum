@@ -242,7 +242,7 @@ pub(in crate::casting) fn decision<L: Layout>(
         return super::removal::decision(s, c);
     }
     if let Some(quality) = super::behold::quality(s, t, entry, c) {
-        return Ok(super::behold::decision(s, t, c, quality));
+        return super::behold::decision(s, t, c, quality);
     }
     let (action, chosen) = part_being_paid(s, t, entry, c);
     if super::among::removes(action).is_some()
@@ -443,7 +443,7 @@ pub(super) fn end_substitutes<L: Layout>(
         let (action, chosen) = part_being_paid(s, t, top(s), &c);
         pay_with_all(s, t, sink, action, chosen, c.player, paying.chosen)?;
         if paying.part == DELVE_PART {
-            super::super::delve::link_exiled(s, t, sink, paying.chosen)?;
+            super::super::delve::link_delved(s, t, sink, paying.chosen)?;
             super::super::delve::remember_keywords(s, t, paying.chosen)?;
         }
         paying.chosen = Bitboard::EMPTY;

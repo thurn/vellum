@@ -147,6 +147,7 @@ pub(super) fn pay_with_player<L: Layout>(
         | CostPart::Choose(_)
         | CostPart::OpponentGainsLife(_)
         | CostPart::Behold(_)
+        | CostPart::BeholdAndExile(_)
         | CostPart::Mill(_)
         | CostPart::ExileTop(_)
         | CostPart::Materials(_)

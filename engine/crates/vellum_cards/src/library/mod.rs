@@ -36,6 +36,7 @@ mod battlefield_or_hand;
 mod battlefront;
 mod become_treasures;
 pub mod becoming_attached;
+mod beheld_and_exiled;
 pub mod behold_and_anchors;
 pub mod bending;
 pub mod blighted_lands;
@@ -732,6 +733,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     door_counts::BY_CARD,
     door_costs::BY_CARD,
     behold_and_anchors::BY_CARD,
+    beheld_and_exiled::BY_CARD,
     second_halves::BY_CARD,
     rulings::BY_CARD,
     sacrificed_modified::BY_CARD,

@@ -323,6 +323,8 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
         ) => context != CostContext::Spell,
         // "Choose a creature you control or a warped creature card you own in exile".
         CostPart::Choose(_)
+        // "Behold an Elf and exile it", which nothing but an additional cost of a spell says.
+        | CostPart::BeholdAndExile(_)
         // Splice costs alone ask for it (see CR 702.47a).
         | CostPart::OpponentGainsLife(_)
         // "Discard X cards at random" is only a spell's additional cost (see CR 107.3a).
@@ -609,7 +611,8 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
         | CostPart::PaidCardManaCost
         | CostPart::GenericMana(_)
         | CostPart::Granter(_)
-        | CostPart::Behold(_) => None,
+        | CostPart::Behold(_)
+        | CostPart::BeholdAndExile(_) => None,
     });
     let (Some(Some((action, many))), None) = (chosen.next(), chosen.next()) else {
         return false;

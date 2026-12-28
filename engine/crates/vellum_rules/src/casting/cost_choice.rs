@@ -222,7 +222,7 @@ pub(crate) fn parts_payable<L: Layout>(
             let chosen = super::parts::beside_source(*action, chosen, cost.parts());
             super::parts::payable_through(s, t, player, itself, *action, &chosen, words)
         }
-        CostPart::Behold(quality) => {
+        CostPart::Behold(quality) | CostPart::BeholdAndExile(quality) => {
             super::parts::behold_payable(s, t, player, itself, quality, words)
         }
         CostPart::OpponentGainsLife(_) => super::splice::gainers(s, t, player).next().is_some(),

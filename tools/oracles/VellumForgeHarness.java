@@ -40,6 +40,7 @@ import forge.game.card.CounterType;
 import forge.game.combat.Combat;
 import forge.game.combat.CombatUtil;
 import forge.game.cost.Cost;
+import forge.game.cost.CostBeholdExile;
 import forge.game.cost.CostBlight;
 import forge.game.cost.CostDiscard;
 import forge.game.cost.CostExile;
@@ -2158,7 +2159,8 @@ public final class VellumForgeHarness {
             boolean hasDiscard = step.has("discard-cost");
             boolean hasChoice = step.has("choose-cost");
             boolean hasTapChosen = step.has("tap-chosen");
-            if (!hasTapChosen && !hasReturn && !hasProcess && !hasSacrifice && !hasStation && crew == null && !hasCounters && !hasExile && !hasDiscard && !hasChoice) {
+            boolean hasBehold = step.has("behold");
+            if (!hasBehold && !hasTapChosen && !hasReturn && !hasProcess && !hasSacrifice && !hasStation && crew == null && !hasCounters && !hasExile && !hasDiscard && !hasChoice) {
                 return ability;
             }
             Cost payment = ability.getPayCosts().copy();
@@ -2282,8 +2284,74 @@ public final class VellumForgeHarness {
                     throw new StepFailed("Forge has no cost that chooses for " + ability);
                 }
             }
+            if (hasBehold) {
+                // "Behold an Elf and exile it": a static ability of the card adds the cost as it is
+                // paid, and the AI would exile the worst creature. Pay the same cost as the spell's
+                // own instead, with the script's choice (`withoutPrintedBehold`).
+                ArrayDeque<JsonObject> picks = costPicks(step, "behold");
+                boolean found = false;
+                for (var raised : ability.getHostCard().getStaticAbilities()) {
+                    if (!raised.checkMode(forge.game.staticability.StaticAbilityMode.RaiseCost)
+                            || !raised.getParamOrDefault("Cost", "").startsWith("BeholdExile<")) {
+                        continue;
+                    }
+                    for (CostPart part : new Cost(raised.getParam("Cost"), false).getCostParts()) {
+                        if (part instanceof CostBeholdExile behold) {
+                            payment.getCostParts().add(new ScriptedBeholdExile(behold, picks));
+                            found = true;
+                        }
+                    }
+                }
+                if (!found) {
+                    throw new StepFailed("Forge has no cost that beholds and exiles for " + ability);
+                }
+            }
             ability.setPayCosts(payment);
             return ability;
+        }
+
+        /**
+         * Takes away the static ability that adds "behold an Elf and exile it" to the cost of
+         * `spell`, whose own cost says it by now (`withCostPayments`). The card on the stack is a
+         * new object with the ability its script lists, so this waits until Forge has moved it.
+         */
+        static void withoutPrintedBehold(SpellAbility spell) {
+            for (var raised : spell.getHostCard().getStaticAbilities()) {
+                if (raised.getParamOrDefault("Cost", "").startsWith("BeholdExile<")) {
+                    raised.putParam("Cost", "0");
+                }
+            }
+        }
+
+        static boolean beholdsAsScripted(SpellAbility spell) {
+            return spell.getPayCosts() != null && spell.getPayCosts().getCostParts().stream()
+                    .anyMatch(part -> part instanceof ScriptedBeholdExile);
+        }
+
+        /** The object an additional cost beholds and exiles, which Vellum's player picked. */
+        private final class ScriptedBeholdExile extends CostBeholdExile {
+            private final ArrayDeque<JsonObject> picks;
+
+            ScriptedBeholdExile(CostBeholdExile cost, ArrayDeque<JsonObject> picks) {
+                super(cost.getAmount(), cost.getType(), cost.getTypeDescription());
+                this.picks = picks;
+            }
+
+            @Override
+            @SuppressWarnings("unchecked")
+            public <T> T accept(ICostVisitor<T> visitor) {
+                if ((ICostVisitor<?>) visitor instanceof AiCostDecision) {
+                    return (T) PaymentDecision.number(0);
+                }
+                return super.accept(visitor);
+            }
+
+            @Override
+            public boolean payAsDecided(Player payer, PaymentDecision decision, SpellAbility ability, boolean effect) {
+                CardCollection candidates = CardLists.getValidCards(payer.getCardsIn(getRevealFrom()),
+                        getType().split(";"), payer, ability.getHostCard(), ability);
+                return super.payAsDecided(payer, scriptedCostCards(this, ability, candidates, picks), ability, effect);
+            }
         }
 
         /** The object an additional cost chooses, which Vellum's player picked. */
@@ -3921,7 +3989,8 @@ public final class VellumForgeHarness {
                                 ? spell -> run.chooseTargets(player, spell)
                                 : run.splicedCast ? spell -> run.chooseUnchosenTargets(player, spell)
                                 : Run.announcesCreatureType(sa)
-                                        ? spell -> spell.getHostCard().setChosenType(run.announcedType) : null);
+                                        ? spell -> spell.getHostCard().setChosenType(run.announcedType)
+                                : Run.beholdsAsScripted(sa) ? Run::withoutPrintedBehold : null);
                 if (played && run.exilePayment != null && !run.exilePayment.exile().isEmpty()) {
                     throw new StepFailed("unused exile picks for " + sa);
                 }

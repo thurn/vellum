@@ -3245,6 +3245,19 @@ def test_a_beheld_card_is_left_to_forge() -> None:
     assert paying == {"op": "cast", "player": 0}
 
 
+def test_the_card_a_cost_beholds_and_exiles_is_scripted() -> None:
+    paying: Json = {"op": "cast", "player": 0, "behold": []}
+    pick: Json = {"pick": "Card", "card": "Llanowar Elves"}
+    answer: Json = {
+        "action": "Answer",
+        "player": 0,
+        "kind": "ChooseObject",
+        "pick": pick,
+    }
+    assert record_payment_pick(paying, answer, "behold")
+    assert paying == {"op": "cast", "player": 0, "behold": [pick]}
+
+
 def test_a_land_that_gains_types_is_not_sacrificed_for_their_mana() -> None:
     # Yavimaya makes Archaeological Dig a Forest, so its {G} needs no sacrifice.
     tap: Json = {"action": "Tap", "of": "This"}

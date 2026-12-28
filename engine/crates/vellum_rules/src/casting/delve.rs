@@ -302,6 +302,7 @@ pub(super) fn delve_most<L: Layout>(
             | CostPart::DiscardAtRandom(_)
             | CostPart::DiscardAtRandomX
             | CostPart::Behold(_)
+            | CostPart::BeholdAndExile(_)
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
             | CostPart::OpponentGainsLife(_)
@@ -384,6 +385,27 @@ pub(super) fn link_exiled<L: Layout>(
         spell,
         LinkKind::ExiledWith,
     )
+}
+
+/// Links `cards`, which delve has just exiled for the spell on top of the stack, to that spell
+/// ([`link_exiled`]) if delve is printed on it. Delve that another object gives the spell ("Spells
+/// you cast have delve") links nothing, because CR 607.2q speaks of "an ability printed on it that
+/// allows one or more cards to be exiled while paying a cost".
+#[cold]
+#[inline(never)]
+#[allow(clippy::disallowed_methods, reason = "the face being cast")]
+pub(super) fn link_delved<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    cards: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    let entry = super::steps::top(s);
+    let face = t.def(entry.card()).face(entry.face());
+    if face.keywords.contains(Keywords::DELVE) {
+        link_exiled(s, t, sink, cards)?;
+    }
+    Ok(())
 }
 
 /// Has the spell on top of the stack record the keywords of the creature cards among `cards`,

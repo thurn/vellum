@@ -86,6 +86,7 @@ impl CostPart {
             Self::Chosen(CostAction::Tap, _) => self.required_tap().is_some(),
             // A Dragon may be sacrificed for mana, and then no longer be there to behold.
             Self::Behold(_)
+            | Self::BeholdAndExile(_)
             | Self::Chosen(
                 CostAction::Reveal,
                 Chosen {
@@ -156,6 +157,7 @@ impl CostPart {
         match self {
             Self::Chosen(_, chosen) => chosen.zone == zone,
             Self::Materials(_) => matches!(zone, Zone::Battlefield | Zone::Graveyard),
+            Self::BeholdAndExile(_) => matches!(zone, Zone::Battlefield | Zone::Hand),
             Self::OneOf(costs) => {
                 (costs.iter()).any(|cost| cost.parts().iter().any(|part| part.takes_from(zone)))
             }
@@ -253,7 +255,8 @@ impl CostPart {
             | Self::PaidCardManaCost
             | Self::GenericMana(_)
             | Self::Granter(_)
-            | Self::Behold(_) => None,
+            | Self::Behold(_)
+            | Self::BeholdAndExile(_) => None,
         }
     }
 
@@ -382,6 +385,12 @@ impl CostPart {
     /// Dragon".
     pub const fn behold(quality: &'static Filter) -> CostPart {
         CostPart::Behold(quality)
+    }
+
+    /// "Behold a [quality] and exile it" ([`CostPart::BeholdAndExile`]), as Champions of the
+    /// Perfect's "behold an Elf and exile it".
+    pub const fn behold_and_exile(quality: &'static Filter) -> CostPart {
+        CostPart::BeholdAndExile(quality)
     }
 
     /// "Discard N cards at random" ([`CostPart::DiscardAtRandom`]).

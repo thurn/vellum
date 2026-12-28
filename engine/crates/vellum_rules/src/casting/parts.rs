@@ -47,7 +47,7 @@ pub(in crate::casting) use among::{most_x, x_covers as among_counters_x_covers};
 mod beam_up;
 mod behold;
 pub(crate) use behold::payable as behold_payable;
-pub use behold::quality_being_beheld;
+pub use behold::{exiles_what_is_beheld, quality_being_beheld};
 mod choose;
 mod totals;
 pub(crate) use totals::{Total, options as total_options, payable as total_payable};
@@ -355,7 +355,7 @@ fn spell_parts_payable<L: Layout>(
                 has_object_cost = true;
                 payable(s, t, player, slot, *action, chosen)
             }
-            CostPart::Behold(quality) => {
+            CostPart::Behold(quality) | CostPart::BeholdAndExile(quality) => {
                 behold::payable(s, t, player, slot, quality, s.words_as_spell(slot))
             }
             CostPart::Life(n) => life::can_pay_to_cast(s, t, player, *n),
@@ -709,8 +709,8 @@ pub(super) fn pay<L: Layout>(
                     return Ok(());
                 }
             },
-            // One object is chosen, and nothing happens to it ([`choose`], [`behold`]).
-            CostPart::Choose(_) | CostPart::Behold(_) => {
+            // One object is chosen, and at most exiled ([`choose`], [`behold`]).
+            CostPart::Choose(_) | CostPart::Behold(_) | CostPart::BeholdAndExile(_) => {
                 ask_for_objects(s, c, index, 1);
                 return Ok(());
             }

@@ -43,6 +43,15 @@ was not found and fixed in the same session. Newest first.
   `Filter::AttackedThisTurn`, which also makes the game keep the row. Guard: the
   scenario of `Targ Wrangler` destroyed with its trigger on the stack. No type
   makes a filter that a row cannot answer an error for a source that can leave.
+- While `Champions of the Perfect` was being written, a cast of it with the delve
+  that `Teval, Arbiter of Virtue` gives would have returned the delved cards to
+  their owner's hand along with the beheld Elf. The cards that delve exiled were
+  linked to any spell whose permanent speaks of cards "exiled with" it, but
+  CR 607.2q links only what an ability printed on the spell exiled.
+  `delve::link_delved` now links nothing for a spell without printed delve.
+  Guard: `only_the_card_beheld_returns_after_a_granted_delve` in
+  `vellum_rules_tests/tests/all/behold_and_exile.rs`. No type tells a printed
+  keyword from a given one once the cost is being paid.
 
 - With "Frog" changed to "Elf" by `Artificial Evolution`, `Quina, Qu Gourmet`
   still added a Frog token, `Dreadhorde Invasion` still amassed a Zombie Army

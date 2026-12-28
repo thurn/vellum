@@ -71,6 +71,7 @@ pub(super) fn one_of_supported(costs: &[Cost], context: CostContext) -> bool {
                         // A counted mana cost belongs to a spell's total before this choice.
                         | CostPart::ManaForOthersInGraveyard(_)
                         | CostPart::Choose(_)
+                        | CostPart::BeholdAndExile(_)
                         | CostPart::Granter(_)
                         | CostPart::Chosen(CostAction::RemoveCounter(_) | CostAction::RemoveCountersFromOne | CostAction::Untap, _)
                         | CostPart::LifeX

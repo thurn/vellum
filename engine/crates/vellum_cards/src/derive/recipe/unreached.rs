@@ -678,11 +678,14 @@ fn exiled_card_target(def: &'static CardDef) -> Option<Opening> {
 }
 
 /// For a spell whose additional cost reveals a card that no card in the usual hand is, as the
-/// colorless creature card of Titan's Presence: the simplest such card joins the hand.
+/// colorless creature card of Titan's Presence, or beholds and exiles one: the simplest such card
+/// joins the hand.
 fn card_to_reveal(def: &'static CardDef) -> Option<Opening> {
     let filter = def.front().additional_cost.iter().find_map(|part| {
         if let CostPart::Chosen(CostAction::Reveal, chosen) = part {
             Some(chosen.filter)
+        } else if let CostPart::BeholdAndExile(quality) = part {
+            Some(**quality)
         } else {
             None
         }

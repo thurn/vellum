@@ -27,7 +27,7 @@ use super::{Chosen, candidates, graveyard_start, itself, remember_cost_pick};
 const INLINE_COST_PARTS: usize = 8;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-struct CostPartRef(&'static CostPart);
+pub(super) struct CostPartRef(&'static CostPart);
 
 impl Default for CostPartRef {
     fn default() -> Self {
@@ -36,10 +36,12 @@ impl Default for CostPartRef {
     }
 }
 
-fn moves_to_graveyard(part: &CostPart) -> bool {
+/// Whether `part` takes objects out of a hand or off the battlefield, and not into a hand.
+fn uses_up_objects(part: &CostPart) -> bool {
     matches!(
         part,
         CostPart::Chosen(CostAction::Sacrifice | CostAction::Discard, _)
+            | CostPart::BeholdAndExile(_)
     )
 }
 
@@ -61,7 +63,7 @@ fn takes_moved_cards(part: &CostPart) -> bool {
 }
 
 fn supplies_cost_objects(part: &CostPart) -> bool {
-    returns_to_hand(part) || moves_to_graveyard(part)
+    returns_to_hand(part) || uses_up_objects(part)
 }
 
 pub(super) fn has_moving_parts<L: Layout>(
@@ -91,7 +93,7 @@ pub(in crate::casting) fn ordered_parts<'a, L: Layout>(
     splice::cost_parts(s, t, slot, face, costs)
         .filter(|part| only_chooses(part))
         .chain(splice::cost_parts(s, t, slot, face, costs).filter(|part| returns_to_hand(part)))
-        .chain(splice::cost_parts(s, t, slot, face, costs).filter(|part| moves_to_graveyard(part)))
+        .chain(splice::cost_parts(s, t, slot, face, costs).filter(|part| uses_up_objects(part)))
         .chain(
             splice::cost_parts(s, t, slot, face, costs)
                 .filter(|part| !supplies_cost_objects(part) && !only_chooses(part)),
@@ -100,7 +102,7 @@ pub(in crate::casting) fn ordered_parts<'a, L: Layout>(
 
 /// The parts, with evidence of the targets of the spell of the card in `spell` read as the X it
 /// keeps for it.
-fn collect_parts<L: Layout>(
+pub(super) fn collect_parts<L: Layout>(
     s: &State<L>,
     spell: L::Slot,
     parts: impl Iterator<Item = &'static CostPart>,
@@ -294,17 +296,17 @@ fn leaving_evidence<L: Layout>(
     })
 }
 
-struct Payment<'a, L: Layout> {
-    t: &'a GameTable,
-    player: Seat,
-    spell: L::Slot,
+pub(super) struct Payment<'a, L: Layout> {
+    pub(super) t: &'a GameTable,
+    pub(super) player: Seat,
+    pub(super) spell: L::Slot,
     /// The X announced, which a part may take cards or permanents for
     /// ([`CostPart::moves_x_objects`]).
-    x: u8,
+    pub(super) x: u8,
 }
 
 impl<L: Layout> Payment<'_, L> {
-    fn can_finish(&self, s: &State<L>, parts: &[CostPartRef]) -> Result<bool, Full> {
+    pub(super) fn can_finish(&self, s: &State<L>, parts: &[CostPartRef]) -> Result<bool, Full> {
         // Chosen before anything else is paid ([`ordered_parts`]), which changes nothing.
         if let Some((&CostPartRef(CostPart::Behold(quality)), tail)) = parts.split_first() {
             let words = s.words_as_spell(self.spell);
@@ -312,6 +314,9 @@ impl<L: Layout> Payment<'_, L> {
                 super::behold::payable(s, self.t, self.player, self.spell, quality, words)
                     && self.can_finish(s, tail)?,
             );
+        }
+        if let Some((&CostPartRef(CostPart::BeholdAndExile(quality)), tail)) = parts.split_first() {
+            return self.can_behold_and_exile(s, quality, tail);
         }
         if let Some((&CostPartRef(CostPart::Choose(objects)), tail)) = parts.split_first() {
             return Ok(
@@ -494,6 +499,7 @@ impl<L: Layout> Payment<'_, L> {
                 | CostPart::ExileTop(_)
                 | CostPart::Materials(_)
                 | CostPart::Behold(_)
+                | CostPart::BeholdAndExile(_)
                 | CostPart::SpendOnlyOnX(_)
                 | CostPart::ItsManaCost
                 | CostPart::PaidCardManaCost

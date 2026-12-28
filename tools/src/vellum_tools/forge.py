@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import cast
 
 from .player_designations import DESIGNATIONS
-from .additional_costs import exiles_any_number_from_graveyard, taps_as_cost
+from .additional_costs import add_cost_picks
 from . import card_store, oracle_names
 from .casting_facts import without_graveyard_way
 from .payment_mana import made_by
@@ -309,10 +309,7 @@ def step(action: JsonObject, cards: Cards, purpose: object = None) -> JsonObject
         if chooses_as_cost(cards, card, face):
             # The picks of `forge_payment.record_payment_pick` join it.
             out["choose-cost"] = []
-        if taps_as_cost(cards, card, face):
-            out["tap-chosen"] = []
-        if exiles_any_number_from_graveyard(cards, card):
-            out["exile-cost"] = []
+        add_cost_picks(out, cards, card, face)
         return out
     if kind == "Activate":
         return activate_step(cards, action)

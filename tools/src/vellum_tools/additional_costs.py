@@ -44,3 +44,25 @@ def exiles_any_number_from_graveyard(cards: Cards, card: str) -> bool:
         option.get("keyword") == EXILES_FROM_GRAVEYARD
         for option in cast(list[Json], faces[0].get("casting", []))
     )
+
+
+def beholds_and_exiles(cards: Cards, card: str, face: int = 0) -> bool:
+    """Whether an additional cost of the face exiles what it beholds ("behold an Elf and exile
+    it")."""
+    faces = cards.faces.get(card, [])
+    return 0 <= face < len(faces) and any(
+        part.get("action") == "BeholdAndExile"
+        for part in cast(list[Json], faces[face].get("additional_cost", []))
+    )
+
+
+def add_cost_picks(step: Json, cards: Cards, card: str, face: int) -> None:
+    """Give Forge's cast `step` an empty list for each cost whose objects its caster chooses. The
+    picks of `forge_payment.record_payment_pick` join it, and it stays empty where Vellum asks
+    nothing."""
+    if taps_as_cost(cards, card, face):
+        step["tap-chosen"] = []
+    if beholds_and_exiles(cards, card, face):
+        step["behold"] = []
+    if exiles_any_number_from_graveyard(cards, card):
+        step["exile-cost"] = []

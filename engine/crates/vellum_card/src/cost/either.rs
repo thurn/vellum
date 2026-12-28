@@ -36,7 +36,8 @@ impl CostPart {
             | Self::PaidCardManaCost
             | Self::GenericMana(_)
             | Self::Granter(_)
-            | Self::Behold(_) => &[],
+            | Self::Behold(_)
+            | Self::BeholdAndExile(_) => &[],
         }
     }
 }

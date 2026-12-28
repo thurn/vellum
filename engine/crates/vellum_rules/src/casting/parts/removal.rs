@@ -48,6 +48,7 @@ pub(super) fn removes<L: Layout>(
         | CostPart::DiscardAtRandom(_)
         | CostPart::DiscardAtRandomX
         | CostPart::Behold(_)
+        | CostPart::BeholdAndExile(_)
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
         | CostPart::PaidCardManaCost

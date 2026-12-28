@@ -322,8 +322,8 @@ def record_payment_pick(
         "behold",
     ):
         return False
-    if purpose == "behold":
-        # Beholding changes nothing but what the players have seen, so Forge's AI may behold
+    if purpose == "behold" and "behold" not in (paying or {}):
+        # Beholding alone changes nothing but what the players have seen, so Forge's AI may behold
         # another card of the quality than the one Vellum's player picked.
         return True
     # "Sacrifice an artifact: Add {C}{C}" and "Tap an untapped Druid you control: Add {G}".

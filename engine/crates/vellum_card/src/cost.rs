@@ -282,6 +282,14 @@ pub enum CostPart {
     /// [CR 701.4a]: https://yawgatog.com/resources/magic-rules/#R7014a
     /// [CR 701.4b]: https://yawgatog.com/resources/magic-rules/#R7014b
     Behold(&'static Filter),
+    /// "Behold a [quality] and exile it": the one object is beheld as [`Self::Behold`] says, never
+    /// the spell itself, and then that same object is exiled, all as the payment of one cost. The
+    /// card is linked to the spell and to the permanent the spell becomes ([CR 607.2q]), whose
+    /// ability names it as [`Objects::ExiledWithThis`]. A token can pay, and nothing refers to it
+    /// afterwards. Only a spell's cost has it. Champions of the Perfect.
+    ///
+    /// [CR 607.2q]: https://yawgatog.com/resources/magic-rules/#R6072q
+    BeholdAndExile(&'static Filter),
     /// "−X", a loyalty ability's cost of X loyalty counters ([CR 107.7]): "Each activated
     /// ability of a planeswalker has a loyalty symbol in its cost." Its controller announces X
     /// (CR 107.3a), at most the loyalty counters there ([CR 118.3]): "A player can't pay a cost
@@ -381,7 +389,8 @@ impl Cost {
                 | CostPart::GenericMana(_)
                 | CostPart::Granter(_)
                 | CostPart::RevealHand
-                | CostPart::Behold(_) => kinds::OTHER,
+                | CostPart::Behold(_)
+                | CostPart::BeholdAndExile(_) => kinds::OTHER,
                 CostPart::DiscardHand => kinds::HAND,
             };
             i += 1;
@@ -635,7 +644,7 @@ impl Cost {
                     | CostAction::PutExiledWithThis
                     | CostAction::ExileAny => false,
                 },
-                CostPart::Materials(_) => true,
+                CostPart::Materials(_) | CostPart::BeholdAndExile(_) => true,
                 CostPart::OneOf(costs) => Self::some_moves_chosen(costs),
                 CostPart::This(_)
                 | CostPart::Loyalty(_)
@@ -745,7 +754,8 @@ impl Cost {
             | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)
             | CostPart::Granter(_)
-            | CostPart::Behold(_) => None,
+            | CostPart::Behold(_)
+            | CostPart::BeholdAndExile(_) => None,
         })
     }
 
@@ -789,7 +799,8 @@ impl Cost {
             | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)
             | CostPart::Granter(_)
-            | CostPart::Behold(_) => None,
+            | CostPart::Behold(_)
+            | CostPart::BeholdAndExile(_) => None,
         })
     }
 
@@ -827,7 +838,8 @@ impl Cost {
             | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)
             | CostPart::Granter(_)
-            | CostPart::Behold(_) => None,
+            | CostPart::Behold(_)
+            | CostPart::BeholdAndExile(_) => None,
         })
     }
 }

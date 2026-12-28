@@ -120,6 +120,7 @@ fn one_untap(a: &Ability) -> Result<(), Unpayable> {
                 | CostPart::OneOf(_)
                 | CostPart::Choose(_)
                 | CostPart::Behold(_)
+                | CostPart::BeholdAndExile(_)
                 | CostPart::Granter(_)
         ) || matches!(part, CostPart::This(action)
             if !matches!(action, CostAction::Tap | CostAction::Untap))

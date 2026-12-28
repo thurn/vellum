@@ -238,6 +238,10 @@ impl RolloutPolicy {
                         // owner's hand are the least valuable too.
                         Purpose::RemoveCountersAmong => -p.value(slot),
                         purpose @ (Purpose::Crew | Purpose::Saddle) => p.crew_pick(slot, purpose),
+                        // "Behold an Elf and exile it" takes the least valuable.
+                        Purpose::Behold if vellum_engine::exiles_what_is_beheld(obs.shown(), t) => {
+                            p.own_exile(slot)
+                        }
                         // Beholding a permanent shows the opponent nothing new.
                         Purpose::Behold => i32::from(o.zone() == Zone::Battlefield),
                         Purpose::Station => p.station_pick(slot),

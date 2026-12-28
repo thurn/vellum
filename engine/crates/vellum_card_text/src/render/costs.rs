@@ -482,6 +482,7 @@ impl Ctx {
             CostPart::GenericMana(_) => "{X}".to_owned(),
             CostPart::ItsManaCost | CostPart::PaidCardManaCost => "pay its mana cost".to_owned(),
             CostPart::Behold(&quality) => format!("behold {}", self.beheld(quality)),
+            CostPart::BeholdAndExile(&q) => format!("behold {} and exile it", self.beheld(q)),
             CostPart::Mill(1) => "mill a card".to_owned(),
             CostPart::Mill(n) => format!("mill {} cards", number(n)),
             CostPart::ExileTop(n) => exiles::top(n),

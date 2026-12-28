@@ -323,6 +323,14 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
                 .map(|(name, quality)| (name, CostPart::Behold(super::leak(quality))))
                 .collect()
         }
+        // The same cost with no exile, and with each neighbour of its quality.
+        CostPart::BeholdAndExile(quality) => {
+            let scope = targets::Scope::for_zone(Zone::Hand);
+            (targets::filters_in(*quality, scope).into_iter())
+                .map(|(name, quality)| (name, CostPart::BeholdAndExile(super::leak(quality))))
+                .chain([("without the exile".to_owned(), CostPart::Behold(quality))])
+                .collect()
+        }
         CostPart::OneOf(options) => {
             let mut out = Vec::new();
             for (index, &option) in options.iter().enumerate() {

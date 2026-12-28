@@ -134,4 +134,13 @@ impl Face {
             .any(|part| matches!(part, CostPart::Chosen(CostAction::Exile, _)))
             && self.reads_exiled_with()
     }
+
+    /// Whether this face's spell exiles what its additional cost beholds
+    /// ([`CostPart::BeholdAndExile`]), and an ability of the permanent it becomes refers to that
+    /// card. Apart from [`Self::links_exiled_cost`], because only that one part's object is linked,
+    /// and no card that another cost of the same casting exiles, as an escape permission's does.
+    pub fn links_beheld_card(&self) -> bool {
+        (self.additional_cost.iter()).any(|part| matches!(part, CostPart::BeholdAndExile(_)))
+            && self.reads_exiled_with()
+    }
 }

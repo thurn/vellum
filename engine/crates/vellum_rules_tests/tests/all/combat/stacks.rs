@@ -25,6 +25,7 @@ use crate::facade::{
 
 mod all_block;
 mod all_but;
+mod beheld;
 mod followed;
 mod may_prevent;
 mod next_time;
