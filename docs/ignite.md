@@ -563,7 +563,12 @@ The verbs an agent uses while working:
   ticket that is obsolete, already done or needs no change to the repository,
   and releases the tree. It refuses while the tree holds commits that the
   integration branch lacks, such as a fix resumed from an earlier worker's saved
-  branch, because the close deletes them; `--discard` closes anyway. On
+  branch, because the close deletes them; `--discard` closes anyway. A commit
+  can be missing by ID while its work is there, as when it landed rebased or
+  combined with a repair. So the refusal merges the commits into the tip of
+  `staging` without touching the tree. When that changes no file, it says to
+  finish with `--landed`, which compares again and closes; otherwise it names
+  the files that differ or conflict. `--landed` refuses uncommitted files. On
   2026-12-10 a worker closed a regression ticket as "already fixed by" such a
   commit, and the close deleted the only copy of the fix.
 

@@ -22,6 +22,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use ignite_core::ids::{Commit, Handle, SessionId, TicketId, TreeId};
 use ignite_core::protocol::client::Request;
 use ignite_core::traits::{Error, Result};
+use ignite_git::unique::Unique;
 
 use crate::claim::{Lease, Saved, TreeDesk};
 use crate::cloud_hub::{BundleFailure, CloudHub};
@@ -123,6 +124,14 @@ impl TreeDesk for CloudTreeDesk {
             .ok_or_else(|| Error::NotFound(format!("tree {tree}")))?;
         let base = ignite_core::refname::tracking_ref(&self.trees.config().remote, &self.staging);
         ignite_git::refs::unlanded(&path, branch, &base, promoted)
+    }
+
+    fn unique_work(&self, tree: &TreeId, branch: &str, tip: &Commit) -> Result<Unique> {
+        let path = self
+            .trees
+            .path(tree)
+            .ok_or_else(|| Error::NotFound(format!("tree {tree}")))?;
+        ignite_git::unique::unique_work(&path, branch, tip)
     }
 
     fn set_ticket(&self, tree: &TreeId, ticket: &TicketId) -> Result<()> {

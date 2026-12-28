@@ -16,6 +16,7 @@ use ignite_core::protocol::hub::{DependencyNote, TicketBrief};
 use ignite_core::protocol::tickets::{Comment, History, Status, Ticket, TicketDetail, TicketType};
 use ignite_core::time::Timestamp;
 use ignite_core::traits::{Error, Result};
+use ignite_git::unique::Unique;
 
 use super::{
     ClaimRequest, Claims, Lease, Leased, ReleaseRequest, Resumed, RunningCommands, Saved, Target,
@@ -346,6 +347,9 @@ pub struct FakeTrees {
     pub unlanded: Mutex<BTreeMap<TreeId, Vec<String>>>,
     /// Commits each tree holds that both the integration branch and a promoted commit lack.
     pub unlanded_beyond_promotion: Mutex<BTreeMap<(TreeId, Commit), Vec<String>>>,
+    /// What each tree's commits would still add to the tip; a tree with no entry cannot be
+    /// compared.
+    pub unique: Mutex<BTreeMap<TreeId, Unique>>,
     /// When set, each lease also writes the leased tree's row to these claims' database, as the
     /// real tree store does, so that a CLI worker's claim by reservation can protect it.
     pub rows: std::sync::OnceLock<std::sync::Weak<Claims>>,
@@ -482,6 +486,13 @@ impl TreeDesk for FakeTrees {
             return Ok(commits);
         }
         Ok(lock(&self.unlanded).get(tree).cloned().unwrap_or_default())
+    }
+
+    fn unique_work(&self, tree: &TreeId, _branch: &str, _tip: &Commit) -> Result<Unique> {
+        lock(&self.unique)
+            .get(tree)
+            .cloned()
+            .ok_or_else(|| Error::Io("the commits cannot be compared".to_owned()))
     }
 
     fn reset(&self, tree: &TreeId, _caller: Option<u32>) -> Result<()> {

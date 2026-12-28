@@ -60,6 +60,7 @@ use ignite_core::protocol::hub::{ReleaseCause, TicketBrief};
 use ignite_core::protocol::tickets::TicketDetail;
 use ignite_core::time::Timestamp;
 use ignite_core::traits::{Clock, Error, Result};
+use ignite_git::unique::Unique;
 use ignite_store::local::{rows, shown, trees as tree_rows};
 
 use crate::server::{Context, Verb};
@@ -226,6 +227,8 @@ pub trait TreeDesk: Send + Sync {
         branch: &str,
         promoted: Option<&Commit>,
     ) -> Result<Vec<String>>;
+    /// What HEAD and the leased branch would still add to `tip`, compared by content.
+    fn unique_work(&self, tree: &TreeId, branch: &str, tip: &Commit) -> Result<Unique>;
 
     /// Names the ticket a leased tree holds, keeping its branch.
     fn set_ticket(&self, tree: &TreeId, ticket: &TicketId) -> Result<()>;

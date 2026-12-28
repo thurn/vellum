@@ -16,6 +16,7 @@ use ignite_core::protocol::hub::{AdhocClaim, Claim, Close, Release, ReleaseCause
 use ignite_core::protocol::tickets::TicketDetail;
 use ignite_core::time::Timestamp;
 use ignite_core::traits::{Error, Hub, Result};
+use ignite_git::unique::{self, Unique};
 use ignite_git::{changed, push, refs, save};
 
 use crate::claim::{
@@ -399,6 +400,10 @@ impl TreeDesk for TreeDeskOver {
     ) -> Result<Vec<String>> {
         let base = self.work_base(tree)?;
         refs::unlanded(&self.path(tree), branch, &base, promoted)
+    }
+
+    fn unique_work(&self, tree: &TreeId, branch: &str, tip: &Commit) -> Result<Unique> {
+        unique::unique_work(&self.path(tree), branch, tip)
     }
 
     fn drop_saved(&self, ticket: &TicketId) -> Result<()> {

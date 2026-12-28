@@ -144,6 +144,10 @@ pub enum Command {
         /// them with the tree's saved branch.
         #[arg(long)]
         discard: bool,
+        /// Close a tree whose commits the integration branch lacks by ID but already holds by
+        /// content: Ignite checks that merging them changes no file, then deletes them.
+        #[arg(long, conflicts_with = "discard")]
+        landed: bool,
         /// Close a ticket whose landing a tip round reverted without applying its work again,
         /// saying why: the work is back in another form, or is no longer wanted. The reason is
         /// recorded on the ticket.

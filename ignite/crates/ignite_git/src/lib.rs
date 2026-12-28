@@ -22,6 +22,7 @@ pub mod stack;
 pub mod stale;
 pub mod tracked;
 pub mod treehash;
+pub mod unique;
 pub mod upkeep;
 pub mod words;
 pub mod worktree;

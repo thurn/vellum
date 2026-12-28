@@ -403,6 +403,7 @@ impl Claims {
             reason,
             allow_off,
             discard,
+            landed,
             abandon_reverted,
             replaced_by,
         } = match parse_close(req) {
@@ -422,7 +423,7 @@ impl Claims {
             .map(|detail| &detail.ticket)
             .or_else(|| held.brief.as_ref().map(|brief| &brief.ticket));
         if !discard {
-            match self.refuse_close_work(ctx, &held, ticket) {
+            match self.refuse_close_work(ctx, &held, ticket, landed) {
                 Ok(None) => {}
                 Ok(Some(refused)) => return refused,
                 Err(error) => return failure(&error, &format!("{} is still open", held.ticket)),

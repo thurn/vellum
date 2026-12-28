@@ -171,12 +171,17 @@ pub(super) fn parse_release(req: &Request) -> std::result::Result<ReleaseArgs, R
 /// lacks.
 pub(super) const DISCARD: &str = "--discard";
 
+/// The flag that lets `ignite close` delete unlanded commits after verifying that the
+/// integration branch already holds all their work.
+pub(super) const LANDED: &str = "--landed";
+
 /// What `ignite close` was asked: its reason, whether it passed `--allow-off-checks` (see
 /// [`super::off_checks`]) and whether it passed [`DISCARD`].
 pub(super) struct CloseArgs {
     pub reason: String,
     pub allow_off: bool,
     pub discard: bool,
+    pub landed: bool,
     /// `--abandon-reverted <why>`: close a reverted ticket without applying its work again.
     pub abandon_reverted: Option<String>,
     /// `--replaced-by <commit>` names a staging landing that already delivered the
@@ -190,6 +195,9 @@ pub(super) fn parse_close(req: &Request) -> std::result::Result<CloseArgs, Reply
     let before = args.len();
     args.retain(|arg| arg != DISCARD);
     let discard = args.len() != before;
+    let before = args.len();
+    args.retain(|arg| arg != LANDED);
+    let landed = args.len() != before;
     let (mut values, words) = options(
         &args,
         &[
@@ -216,12 +224,13 @@ pub(super) fn parse_close(req: &Request) -> std::result::Result<CloseArgs, Reply
                 reason,
                 allow_off,
                 discard,
+                landed,
                 abandon_reverted,
                 replaced_by: replaced_by.and_then(Result::ok),
             })
         }
         _ => Err(usage(
-            "ignite close -m \"<reason>\" [--allow-off-checks] [--discard] \
+            "ignite close -m \"<reason>\" [--allow-off-checks] [--landed | --discard] \
              [--abandon-reverted \"<why>\"] [--replaced-by <commit>]",
         )),
     }

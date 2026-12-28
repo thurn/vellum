@@ -2,6 +2,7 @@
 
 use ignite_core::ids::Commit;
 use ignite_core::protocol::client::{Exit, Reply};
+use ignite_git::unique::Unique;
 
 use super::fakes::{World, id, ticket};
 use super::{CloseVerb, StartVerb, lock};
@@ -181,6 +182,116 @@ fn a_detached_audit_checks_the_ticket_branch_for_work() {
 
     assert_eq!(commits.len(), 1, "{commits:?}");
     assert!(commits[0].ends_with(" Worker commit"), "{commits:?}");
+}
+
+/// Restores a ticket branch with two commits and builds a staging tip that already has their
+/// work as one commit, together with a later repair of another file. With `unique_edit` the
+/// branch also has a commit that the tip lacks. Returns what the branch would add to the tip.
+fn restored_branch(unique_edit: bool) -> Unique {
+    let fixture = Fixture::new(1, 1);
+    let lease = fixture.lease("Tq.52", false);
+    let tree = lease.path.as_path();
+    let commit = |file: &str, text: &str, message: &str| {
+        std::fs::write(tree.join(file), text).unwrap();
+        git(tree, &["add", file]);
+        git(tree, &["commit", "--quiet", "-m", message]);
+    };
+    let head = || Commit::new(git(tree, &["rev-parse", "HEAD"]).trim()).unwrap();
+
+    git(tree, &["checkout", "--quiet", "--detach"]);
+    std::fs::write(tree.join("rules.txt"), "no clocks\n").unwrap();
+    git(tree, &["add", "rules.txt"]);
+    commit("lint.txt", "deny\n", "Reconciled rules lint");
+    commit("repair.txt", "scope\n", "Repair the source check");
+    let tip = head();
+
+    git(tree, &["checkout", "--quiet", &lease.branch]);
+    commit("rules.txt", "no clocks\n", "Add the rules");
+    commit("lint.txt", "deny\n", "Add the lint");
+    if unique_edit {
+        commit("lint.txt", "deny\nno network\n", "Reject the network");
+    }
+    let before = head();
+
+    let unique = ignite_git::unique::unique_work(tree, &lease.branch, &tip).unwrap();
+
+    assert_eq!(head(), before);
+    assert_eq!(git(tree, &["status", "--porcelain"]), "");
+    unique
+}
+
+/// A held tree whose commits compare with `staging` as `unique` says.
+fn holding_restored_commits(unique: Unique) -> World {
+    let world = holding_an_unlanded_fix();
+    world.git.set_tip(
+        &world.ctx.config.repository.staging,
+        PROMOTED.parse().unwrap(),
+    );
+    lock(&world.trees.unique).insert("tree-01".parse().unwrap(), unique);
+    world
+}
+
+/// A ticket once had to be released after its work was on staging, because close refused the
+/// two commits its restored checkout held and said nothing about how to finish.
+#[test]
+fn a_reconciled_branch_is_closed_with_landed_after_the_refusal_says_so() {
+    let unique = restored_branch(false);
+    assert!(unique.is_none(), "{unique:?}");
+    let world = holding_restored_commits(unique);
+
+    let reply = close(&world, &["-m", "The work is on staging."]);
+
+    assert_eq!(reply.exit, Exit::Conflict, "{}", reply.text);
+    assert!(reply.text.contains("changes no file"), "{}", reply.text);
+    assert!(reply.text.contains("--landed"), "{}", reply.text);
+    assert!(!reply.text.contains("--discard"), "{}", reply.text);
+    assert!(lock(&world.desk.closes).is_empty());
+    assert!(lock(&world.trees.resets).is_empty());
+
+    let reply = close(&world, &["-m", "The work is on staging.", "--landed"]);
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(lock(&world.desk.closes)[0].0, id("Tq.48"));
+}
+
+#[test]
+fn a_restored_branch_with_a_unique_edit_is_not_closed_as_landed() {
+    let unique = restored_branch(true);
+    assert!(!unique.is_none());
+    let world = holding_restored_commits(unique);
+
+    for args in [
+        &["-m", "The work is on staging."][..],
+        &["-m", "The work is on staging.", "--landed"],
+    ] {
+        let reply = close(&world, args);
+
+        assert_eq!(reply.exit, Exit::Conflict, "{}", reply.text);
+        assert!(reply.text.contains("lint.txt"), "{}", reply.text);
+        assert!(!reply.text.contains("rules.txt"), "{}", reply.text);
+    }
+    assert!(lock(&world.desk.closes).is_empty());
+    assert!(lock(&world.trees.resets).is_empty());
+    assert!(lock(&world.trees.saved).contains_key(&id("Tq.48")));
+}
+
+#[test]
+fn a_close_with_landed_keeps_uncommitted_edits_and_commits_it_cannot_compare() {
+    let world = holding_restored_commits(Unique::default());
+    world.trees.touch("tree-01", "notes.txt");
+
+    let reply = close(&world, &["-m", "Landed.", "--landed"]);
+
+    assert_eq!(reply.exit, Exit::Conflict, "{}", reply.text);
+    assert!(reply.text.contains("notes.txt"), "{}", reply.text);
+
+    let world = holding_an_unlanded_fix();
+
+    let reply = close(&world, &["-m", "Landed.", "--landed"]);
+
+    assert_ne!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(lock(&world.desk.closes).is_empty());
+    assert!(lock(&world.trees.saved).contains_key(&id("Tq.48")));
 }
 
 /// A world whose worker holds `Tq.50`, which a tip round reverted.
