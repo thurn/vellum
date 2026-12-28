@@ -9,10 +9,8 @@
 
 use crate::prelude::*;
 
-const NAMED_AS_A_PERMANENT: Condition = Condition::Is(
-    Objects::Those,
-    Filter::SameNameAs(&permanents(Filter::Any)),
-);
+const NAMED_AS_A_PERMANENT: Condition =
+    Condition::Is(Objects::Those, Filter::SameNameAs(&permanents(Filter::Any)));
 
 pub static CARD: CardDef = Printed::RetracedImage
     .abilities(&[Ability::spell().effect(&sequence(&[

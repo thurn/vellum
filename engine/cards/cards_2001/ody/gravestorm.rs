@@ -18,7 +18,10 @@ pub static CARD: CardDef = Printed::Gravestorm
                     target_player(),
                     Cost::part(&CostPart::exile(1, Zone::Graveyard, Filter::Any)),
                 ),
-                if_then(Condition::Not(&Condition::Did), &may(you(), &draw(you(), 1))),
+                if_then(
+                    Condition::Not(&Condition::Did),
+                    &may(you(), &draw(you(), 1)),
+                ),
             ])),
     ])
     .card();

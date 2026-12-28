@@ -15,6 +15,11 @@ pub static CARD: CardDef = Printed::Spelljack
         .target(&TargetSpec::spell())
         .effect(&sequence(&[
             counter_and_exile(target()),
-            permit_cast(you(), those(), Duration::Indefinite, CastTerms::FREE.played()),
+            permit_cast(
+                you(),
+                those(),
+                Duration::Indefinite,
+                CastTerms::FREE.played(),
+            ),
         ]))])
     .card();
