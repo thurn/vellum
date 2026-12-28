@@ -207,7 +207,13 @@ fn digest_inputs_are_read_and_refuse_crate_closure() {
 
 #[test]
 fn input_patterns_round_trip() {
-    for text in ["crate-closure", "crate:core", "crate-lib:core", "ui/src/**"] {
+    for text in [
+        "crate-closure",
+        "crate:core",
+        "crate-lib:core",
+        "crate-build:core",
+        "ui/src/**",
+    ] {
         let pattern = InputPattern::from(text.to_owned());
         assert_eq!(String::from(pattern), text);
     }

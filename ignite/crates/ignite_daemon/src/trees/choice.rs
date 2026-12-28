@@ -62,6 +62,7 @@ impl TreeConfig {
                             input,
                             InputPattern::Crate(_)
                                 | InputPattern::CrateLib(_)
+                                | InputPattern::CrateBuild(_)
                                 | InputPattern::CrateClosure
                         )
                     })

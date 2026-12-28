@@ -222,6 +222,7 @@ const TRACKED: &[&str] = &[
     "a/src/lib.rs",
     "b/Cargo.toml",
     "b/src/lib.rs",
+    "b/src/tests.rs",
     "docs/notes.txt",
 ];
 
@@ -249,6 +250,7 @@ fn product(build: &str, inputs: &[&str]) -> Product {
         outputs: vec!["target".to_owned()],
         used_outputs: Vec::new(),
         cold_gb: None,
+        skips_test_modules: false,
         programs: Vec::new(),
         program_scope: ProgramScope::Tree,
         test_programs: std::collections::BTreeMap::new(),

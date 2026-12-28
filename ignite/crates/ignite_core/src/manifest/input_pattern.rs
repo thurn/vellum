@@ -13,6 +13,9 @@ pub enum InputPattern {
     /// `crate-lib:<package>`: the package with every non-dev workspace package it depends on,
     /// excluding `tests/`, `benches/` and `examples/`.
     CrateLib(String),
+    /// `crate-build:<package>`: `crate-lib:<package>` without each package's unit test modules,
+    /// for a build that makes no test target. A product asks for it with `skips_test_modules`.
+    CrateBuild(String),
     /// `crate-closure`: the same as `crate:<package>`, computed per test from the package that
     /// holds it.
     CrateClosure,
@@ -26,6 +29,8 @@ impl From<String> for InputPattern {
             InputPattern::Crate(package.to_owned())
         } else if let Some(package) = text.strip_prefix("crate-lib:") {
             InputPattern::CrateLib(package.to_owned())
+        } else if let Some(package) = text.strip_prefix("crate-build:") {
+            InputPattern::CrateBuild(package.to_owned())
         } else {
             InputPattern::Path(text)
         }
@@ -38,6 +43,7 @@ impl From<InputPattern> for String {
             InputPattern::Path(path) => path,
             InputPattern::Crate(package) => format!("crate:{package}"),
             InputPattern::CrateLib(package) => format!("crate-lib:{package}"),
+            InputPattern::CrateBuild(package) => format!("crate-build:{package}"),
             InputPattern::CrateClosure => "crate-closure".to_owned(),
         }
     }

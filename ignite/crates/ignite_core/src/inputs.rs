@@ -1,7 +1,7 @@
 //! Input resolution: from a family's `inputs` patterns to the concrete paths a check reads, and
 //! from those paths to the git object IDs that its input hash covers.
 //!
-//! An `inputs` entry is one of four things (see [`InputPattern`]):
+//! An `inputs` entry is one of five things (see [`InputPattern`]):
 //!
 //! - A path pattern, relative to the checkout's root. A literal path names a tracked file or a
 //!   directory that holds tracked files. A pattern ending in `/**` names that directory, so its
@@ -12,6 +12,9 @@
 //!   it depends on, transitively, development and build dependencies included.
 //! - `crate-lib:<package>`: the same without development dependencies, and excluding each
 //!   package's `tests/`, `benches/` and `examples/` directories.
+//! - `crate-build:<package>`: the same as `crate-lib:<package>`, also excluding each package's
+//!   unit test modules, by their file names. The `crate-lib:` inputs of a product with
+//!   `skips_test_modules` are read as this.
 //! - `crate-closure`: the same as `crate:<package>`, starting from the package that holds the
 //!   check.
 //!
@@ -45,6 +48,9 @@ pub use cfg::LeftOut;
 #[path = "inputs_dir.rs"]
 mod dir;
 pub use dir::DirPackages;
+#[path = "inputs_lib.rs"]
+mod lib;
+use lib::Libs;
 
 /// The lock file name Cargo writes at a workspace's root.
 const LOCK_FILE: &str = "Cargo.lock";
@@ -56,10 +62,6 @@ const WORKSPACE_MANIFEST: &str = "Cargo.toml";
 const TOOLCHAIN_FILES: &[&str] = &["rust-toolchain.toml", "rust-toolchain"];
 
 const CARGO_CONFIG_FILES: &[&str] = &[".cargo/config", ".cargo/config.toml"];
-
-/// Package subdirectories that hold only test, benchmark or example targets and are excluded
-/// by `crate-lib:<package>`.
-const NON_LIB_DIRS: &[&str] = &["tests", "benches", "examples"];
 
 /// One workspace package, as `cargo metadata` reports it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -259,12 +261,15 @@ pub fn resolve(
 ) -> Result<Vec<String>, InputError> {
     let mut paths = BTreeSet::new();
     let mut crates = BTreeSet::new();
-    let mut lib_crates = BTreeSet::new();
+    let mut lib_crates = Libs::default();
     for pattern in patterns {
         match pattern {
             InputPattern::Path(text) => paths.extend(match_path(text, tracked)?),
             InputPattern::Crate(package) => crates.extend(closure(package, graph)?),
-            InputPattern::CrateLib(package) => lib_crates.extend(closure_lib(package, graph)?),
+            InputPattern::CrateLib(package) => lib_crates.add(closure_lib(package, graph)?, true),
+            InputPattern::CrateBuild(package) => {
+                lib_crates.add(closure_lib(package, graph)?, false);
+            }
             InputPattern::CrateClosure => {
                 let package = test_package.ok_or_else(|| {
                     input_error("crate-closure", "the check belongs to no package")
@@ -288,7 +293,7 @@ pub fn resolve(
         config_dirs.extend(ancestor_dirs(&package.dir));
         config_dirs.extend(ancestor_dirs(&package.workspace));
     }
-    for name in &lib_crates {
+    for name in lib_crates.names() {
         let package = graph
             .package(name)
             .ok_or_else(|| input_error(name.clone(), "is not a workspace package"))?;
@@ -299,13 +304,9 @@ pub fn resolve(
         if crates.contains(name) {
             continue;
         }
-        let excluded: Vec<InputPattern> = NON_LIB_DIRS
-            .iter()
-            .map(|dir| InputPattern::Path(format!("{}/**", join(&package.dir, dir))))
-            .collect();
-        paths.extend(uncovered(
+        paths.extend(without(
             std::slice::from_ref(&package.dir),
-            &excluded,
+            |file| lib_crates.leaves_out(name, &package.dir, file),
             tracked,
         ));
     }
@@ -372,20 +373,12 @@ fn walk_closure(
     Ok(seen.into_iter().collect())
 }
 
-/// Whether `path` lies inside one of `pkg_dir`'s non-library subdirectories (`tests/`,
-/// `benches/`, `examples/`).
-fn is_non_lib_path(path: &str, pkg_dir: &str) -> bool {
-    NON_LIB_DIRS
-        .iter()
-        .any(|excluded| is_within(path, &join(pkg_dir, excluded)))
-}
-
 /// The paths of `changed` that `patterns` can read, in order. Unlike [`resolve`], this matches
 /// the patterns against the changed paths themselves, so a deleted file still counts. A crate
 /// pattern reads its packages' directories and their workspace's manifest, lock file, Cargo
 /// configuration and toolchain files; `crate-lib:` excludes `tests/`, `benches/`, `examples/` and
 /// dev-dependencies; `crate-closure` stands for every package, since the checks it belongs to
-/// are not known here. A `crate:` or `crate-lib:` pattern that names no package is an error.
+/// are not known here. A crate pattern that names no package is an error.
 pub fn touched(
     patterns: &[InputPattern],
     graph: &CrateGraph,
@@ -402,12 +395,15 @@ pub fn touched_with_locks(
 ) -> Result<Vec<String>, InputError> {
     let mut globs: Vec<&str> = Vec::new();
     let mut crates = BTreeSet::new();
-    let mut lib_crates = BTreeSet::new();
+    let mut lib_crates = Libs::default();
     for pattern in patterns {
         match pattern {
             InputPattern::Path(text) => globs.push(text),
             InputPattern::Crate(package) => crates.extend(closure(package, graph)?),
-            InputPattern::CrateLib(package) => lib_crates.extend(closure_lib(package, graph)?),
+            InputPattern::CrateLib(package) => lib_crates.add(closure_lib(package, graph)?, true),
+            InputPattern::CrateBuild(package) => {
+                lib_crates.add(closure_lib(package, graph)?, false);
+            }
             InputPattern::CrateClosure => {
                 crates.extend(graph.packages.iter().map(|p| p.name.clone()));
             }
@@ -428,12 +424,12 @@ pub fn touched_with_locks(
         config_dirs.extend(ancestor_dirs(&package.dir));
         config_dirs.extend(ancestor_dirs(&package.workspace));
     }
-    for name in &lib_crates {
+    for name in lib_crates.names() {
         let package = graph
             .package(name)
             .ok_or_else(|| input_error(name.clone(), "is not a workspace package"))?;
         if !crates.contains(name) {
-            lib_dirs.push(package.dir.as_str());
+            lib_dirs.push((name.as_str(), package.dir.as_str()));
         }
         workspaces.insert(package.workspace.as_str());
         roots.insert(package.root.as_str());
@@ -447,7 +443,7 @@ pub fn touched_with_locks(
             || dirs.iter().any(|dir| is_within(path, dir))
             || lib_dirs
                 .iter()
-                .any(|dir| is_within(path, dir) && !is_non_lib_path(path, dir))
+                .any(|(name, dir)| is_within(path, dir) && !lib_crates.leaves_out(name, dir, path))
             || workspaces.iter().any(|workspace| {
                 path == join(workspace, WORKSPACE_MANIFEST)
                     || (path == join(workspace, LOCK_FILE)
@@ -471,13 +467,16 @@ pub fn touches(
     changed: &ChangedPaths,
 ) -> Result<bool, InputError> {
     let mut crates = BTreeSet::new();
-    let mut lib_crates = BTreeSet::new();
+    let mut lib_crates = Libs::default();
     let mut touched = false;
     for pattern in patterns {
         match pattern {
             InputPattern::Path(text) => touched = touched || changed.any_matches(text),
             InputPattern::Crate(package) => crates.extend(closure(package, graph)?),
-            InputPattern::CrateLib(package) => lib_crates.extend(closure_lib(package, graph)?),
+            InputPattern::CrateLib(package) => lib_crates.add(closure_lib(package, graph)?, true),
+            InputPattern::CrateBuild(package) => {
+                lib_crates.add(closure_lib(package, graph)?, false);
+            }
             InputPattern::CrateClosure => {
                 crates.extend(graph.packages.iter().map(|p| p.name.clone()));
             }
@@ -496,7 +495,7 @@ pub fn touches(
         config_dirs.extend(ancestor_dirs(&package.dir));
         config_dirs.extend(ancestor_dirs(&package.workspace));
     }
-    for name in &lib_crates {
+    for name in lib_crates.names() {
         let package = graph
             .package(name)
             .ok_or_else(|| input_error(name.clone(), "is not a workspace package"))?;
@@ -505,7 +504,7 @@ pub fn touches(
                 || changed
                     .below(&package.dir)
                     .iter()
-                    .any(|path| !is_non_lib_path(path, &package.dir));
+                    .any(|path| !lib_crates.leaves_out(name, &package.dir, path));
         }
         workspaces.insert(package.workspace.as_str());
         roots.insert(package.root.as_str());
@@ -538,7 +537,7 @@ fn reads_lock(
     workspace: &str,
     graph: &CrateGraph,
     crates: &BTreeSet<String>,
-    libs: &BTreeSet<String>,
+    libs: &Libs,
     unchanged: &UnchangedLocks,
 ) -> bool {
     graph.packages.iter().any(|p| {
@@ -735,10 +734,18 @@ pub fn uncovered(paths: &[String], covered: &[InputPattern], tracked: &[String])
         .iter()
         .filter_map(|pattern| match pattern {
             InputPattern::Path(glob) => Some(glob.as_str()),
-            InputPattern::Crate(_) | InputPattern::CrateLib(_) | InputPattern::CrateClosure => None,
+            _ => None,
         })
         .collect();
-    let is_covered = |file: &str| globs.iter().any(|glob| path_matches(glob, file));
+    without(
+        paths,
+        |file| globs.iter().any(|glob| path_matches(glob, file)),
+        tracked,
+    )
+}
+
+/// [`uncovered`], with the files to leave out given by `is_covered`.
+fn without(paths: &[String], is_covered: impl Fn(&str) -> bool, tracked: &[String]) -> Vec<String> {
     // Every covered file and every directory above one: a path in this set cannot be hashed
     // whole.
     let mut mixed: BTreeSet<&str> = BTreeSet::new();

@@ -1532,6 +1532,15 @@ Rules for trees:
   compiled build checks disk room and the tree ceiling before it runs and keeps
   the shared command lock until its result is recorded. Cleanup takes the
   exclusive lock and checks the size again before invalidating any outputs.
+- A product whose build makes no test target can say `skips_test_modules = true`.
+  Its `crate-lib:` inputs then also leave out each package's unit test modules:
+  below `src/`, a file named `tests.rs` or `*_tests.rs` and everything in a
+  directory named `tests`. An edit to one of them, such as the repair of a test
+  that refused a landing, keeps the product and its programs instead of building
+  them again. Ignite goes by the names alone, so the repository must declare
+  each such module under `#[cfg(test)]`. A product that builds unit tests must
+  not set the key. In a family's inputs, `crate-build:<package>` has the same
+  meaning.
 - A command that uses a product holds the output directories it reads, and a
   build waits only for commands that hold a directory it writes. A product whose
   build also fills a directory of crates shared with other products names the

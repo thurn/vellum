@@ -596,6 +596,10 @@ vellum_card_store = ["data/card-store.tsv"]
 [product.engine-scenario]
 build = "cargo build --locked --quiet --profile test -p vellum_cli_main -p vellum_cards -p vellum_workspace_hack -p vellum_card_build --bin vellum_scenario"
 dir = "engine"
+# The build makes one binary and no test target, so it compiles no `#[cfg(test)]` module. An edit
+# to a file below a crate's `src/` that is named as one (`tests.rs`, `*_tests.rs` or in a `tests`
+# directory) once built this program again and repeated every check that runs it.
+skips_test_modules = true
 # Cargo follows the growing grant through its jobserver, so the build starts on available cores
 # instead of waiting for a full grant and takes every core of a cloud container when alone.
 grows = true
@@ -618,6 +622,7 @@ programs = ["engine/target/debug/vellum_scenario"]
 [product.engine-cli]
 build = "cargo build --locked --quiet --profile test -p vellum_cli_main -p vellum_cards -p vellum_workspace_hack -p vellum_card_build --bin vellum_cli"
 dir = "engine"
+skips_test_modules = true # As in `engine-scenario`.
 # Cargo follows the growing grant through its jobserver, matching `engine-scenario`.
 grows = true
 inputs = [

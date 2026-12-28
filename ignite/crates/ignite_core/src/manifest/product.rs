@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use super::InputPattern;
 
 /// A `[product.<name>]` table.
+#[allow(clippy::struct_excessive_bools)] // Each is an independent key of the table.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Product {
     /// The build command; `{packages}` stands for the packages the caller needs.
@@ -14,6 +15,10 @@ pub struct Product {
     /// The directory the command runs in, relative to the checkout's root.
     pub dir: Option<String>,
     pub inputs: Vec<InputPattern>,
+    /// The build compiles no unit test module, so the `crate-lib:` patterns of `inputs` leave
+    /// them out too ([`InputPattern::CrateBuild`]), and an edit to one keeps the product.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub skips_test_modules: bool,
     /// Paths in `inputs` keyed by the crates that read them. A package build hashes
     /// these paths only when a reader is in its dependency closure.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -88,6 +93,7 @@ impl Product {
                         input,
                         InputPattern::Crate(_)
                             | InputPattern::CrateLib(_)
+                            | InputPattern::CrateBuild(_)
                             | InputPattern::CrateClosure
                     )
                 }))
@@ -108,8 +114,33 @@ impl Product {
         self.outputs.first().map(String::as_str)
     }
 
+    /// Applies `skips_test_modules` to `inputs`.
+    pub(super) fn narrow_inputs(&mut self) {
+        if !self.skips_test_modules {
+            return;
+        }
+        for input in &mut self.inputs {
+            if let InputPattern::CrateLib(package) = input {
+                *input = InputPattern::CrateBuild(std::mem::take(package));
+            }
+        }
+    }
+
     /// The field at fault and what is wrong with it.
     pub(super) fn check_outputs(&self) -> Result<(), (&'static str, String)> {
+        if self.skips_test_modules
+            && !self.inputs.iter().any(|input| {
+                matches!(
+                    input,
+                    InputPattern::CrateLib(_) | InputPattern::CrateBuild(_)
+                )
+            })
+        {
+            return Err((
+                "skips_test_modules",
+                "requires a crate-lib: input".to_owned(),
+            ));
+        }
         if !self.compile_inputs.is_empty()
             && (!self.inputs.contains(&InputPattern::CrateClosure)
                 || !self
@@ -166,5 +197,41 @@ impl Product {
             Some(dir) => Err(("used_outputs", format!("{dir:?} is not one of `outputs`"))),
             None => Ok(()),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::manifest::Manifest;
+
+    fn inputs(product: &str) -> Result<Vec<String>, String> {
+        let text = format!("[product.p]\nbuild = \"b\"\noutputs = [\"out\"]\n{product}");
+        Manifest::from_files(&[("p.toml".into(), text)])
+            .map(|m| {
+                m.products["p"]
+                    .inputs
+                    .iter()
+                    .cloned()
+                    .map(String::from)
+                    .collect()
+            })
+            .map_err(|e| e.key)
+    }
+
+    #[test]
+    fn skips_test_modules_narrows_only_crate_lib_inputs() {
+        let named = r#"inputs = ["crate-lib:a", "crate:b", "crate-closure", "src"]"#;
+        assert_eq!(
+            inputs(named).unwrap(),
+            ["crate-lib:a", "crate:b", "crate-closure", "src"]
+        );
+        assert_eq!(
+            inputs(&format!("skips_test_modules = true\n{named}")).unwrap(),
+            ["crate-build:a", "crate:b", "crate-closure", "src"]
+        );
+        assert_eq!(
+            inputs("skips_test_modules = true\ninputs = [\"src\"]").unwrap_err(),
+            "product.p.skips_test_modules"
+        );
     }
 }

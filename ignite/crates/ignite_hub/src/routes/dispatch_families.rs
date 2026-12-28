@@ -42,7 +42,7 @@ fn paths<'a>(patterns: impl Iterator<Item = &'a InputPattern>) -> BTreeSet<Strin
     patterns
         .filter_map(|pattern| match pattern {
             InputPattern::Path(path) => Some(path.clone()),
-            InputPattern::Crate(_) | InputPattern::CrateLib(_) | InputPattern::CrateClosure => None,
+            _ => None,
         })
         .collect()
 }

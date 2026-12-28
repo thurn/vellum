@@ -91,7 +91,9 @@ pub fn lint(manifest: &Manifest, graph: &CrateGraph, tracked: &[String]) -> Vec<
             let checked = match pattern {
                 InputPattern::Path(text) => match_path(text, tracked).map(drop),
                 InputPattern::Crate(package) => closure(package, graph).map(drop),
-                InputPattern::CrateLib(package) => closure_lib(package, graph).map(drop),
+                InputPattern::CrateLib(package) | InputPattern::CrateBuild(package) => {
+                    closure_lib(package, graph).map(drop)
+                }
                 InputPattern::CrateClosure => Ok(()),
             };
             if let Err(error) = checked {

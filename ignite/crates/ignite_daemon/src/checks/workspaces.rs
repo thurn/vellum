@@ -151,6 +151,7 @@ impl Checks {
                     input
                         .strip_prefix("crate:")
                         .or_else(|| input.strip_prefix("crate-lib:"))
+                        .or_else(|| input.strip_prefix("crate-build:"))
                         .is_some_and(|name| !known.contains(name))
                 });
             if unknown_package || unknown_input {

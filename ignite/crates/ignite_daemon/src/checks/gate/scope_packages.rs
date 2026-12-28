@@ -98,9 +98,7 @@ fn touches_non_crate_inputs(
         .chain(&product.inputs)
         .any(|pattern| match pattern {
             InputPattern::Path(glob) => changed.iter().any(|path| inputs::path_matches(glob, path)),
-            InputPattern::Crate(_) | InputPattern::CrateLib(_) | InputPattern::CrateClosure => {
-                false
-            }
+            _ => false,
         })
 }
 

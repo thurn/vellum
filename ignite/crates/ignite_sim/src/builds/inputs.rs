@@ -10,8 +10,8 @@
 //!   Each `.toml` file is parsed with the others; a file that does not parse on its own (such as
 //!   a configuration file with no `[family.*]` or `[product.*]` table that the strict parse
 //!   refuses) is left out.
-//! - **Crate patterns.** The snapshot holds no crate graph, so `crate:<p>` and `crate-lib:<p>`
-//!   are taken to read every path below a directory named `<p>` and every workspace's lock file
+//! - **Crate patterns.** The snapshot holds no crate graph, so `crate:<p>`, `crate-lib:<p>` and
+//!   `crate-build:<p>` are taken to read every path below a directory named `<p>` and every workspace's lock file
 //!   and toolchain file. That is the layout `cargo new` makes and that a package's dependents
 //!   are not counted: a landing that changes only a dependency of `<p>` does not touch it. The
 //!   error is towards fewer rebuilds and more cache hits. `crate-closure` reads every Rust
@@ -131,7 +131,9 @@ pub fn touches(patterns: &[InputPattern], changed: &ChangedPaths) -> bool {
     let workspace = || WORKSPACE_FILES.iter().any(|p| changed.any_matches(p));
     patterns.iter().any(|pattern| match pattern {
         InputPattern::Path(path) => changed.any_matches(path),
-        InputPattern::Crate(package) | InputPattern::CrateLib(package) => {
+        InputPattern::Crate(package)
+        | InputPattern::CrateLib(package)
+        | InputPattern::CrateBuild(package) => {
             changed.any_matches(&format!("**/{package}")) || workspace()
         }
         InputPattern::CrateClosure => {

@@ -215,6 +215,57 @@ fn a_real_rebuild_leaves_the_bytes_of_an_older_snapshot() {
     fs::remove_dir_all(&dir).unwrap();
 }
 
+/// Between two passes of a landing, an edit to a unit test alone built the program again,
+/// although its build compiles no test. Anything the program is made of still builds it.
+#[test]
+fn an_edit_to_a_test_module_keeps_a_program_that_skips_them() {
+    let builds = |skips: bool, edited: &[&str]| {
+        // Snapshots of programs are remembered by directory, so each case has its own.
+        let case = format!("skip-tests-{skips}-{}", edited.join("-").replace('/', "."));
+        let f = fixture(&case, false);
+        fs::create_dir_all(f.dir.join("checks")).unwrap();
+        fs::write(
+            f.dir.join("checks/products.toml"),
+            format!(
+                r#"
+[product.programs]
+build = "cargo build --profile test -p b --bin tool"
+inputs = ["crate-lib:b"]
+skips_test_modules = {skips}
+outputs = ["target"]
+programs = ["target/debug/tool"]
+"#
+            ),
+        )
+        .unwrap();
+        write_tool(&f.dir, "tool");
+        f.git.set_object("b/src/lib.rs", oid('1'));
+        f.git.set_object("b/src/tests.rs", oid('1'));
+        let built = f.manager.ensure(&tree(), "programs", &[]);
+        assert!(matches!(built, BuildResult::Built { .. }), "{built:?}");
+        // As in Git, an edit to a file changes the directories above it too.
+        for path in edited {
+            f.git.set_object(path, oid('2'));
+        }
+        f.manager.ensure(&tree(), "programs", &[]);
+        f.launcher.builds().len()
+    };
+    let test_edit = ["b/src/tests.rs", "b"];
+    assert_eq!(builds(true, &test_edit), 1);
+    assert_eq!(builds(false, &test_edit), 2);
+    for real in [
+        &["b/src/lib.rs", "b"][..],
+        &["b/Cargo.toml", "b"],
+        // `b` depends on `a`.
+        &["a"],
+        &["Cargo.toml"],
+        &["Cargo.lock"],
+        &["b/src/tests.rs", "b/src/lib.rs", "b"],
+    ] {
+        assert_eq!(builds(true, real), 2, "{real:?}");
+    }
+}
+
 fn integration_fixture(name: &str) -> Fixture {
     let f = fixture(name, true);
     fs::create_dir_all(f.dir.join("checks")).unwrap();

@@ -201,7 +201,9 @@ impl Checks {
         for pattern in patterns {
             match pattern {
                 InputPattern::CrateClosure => {}
-                InputPattern::Crate(package) | InputPattern::CrateLib(package) => {
+                InputPattern::Crate(package)
+                | InputPattern::CrateLib(package)
+                | InputPattern::CrateBuild(package) => {
                     if let Some(found) = graph.packages.iter().find(|p| p.name == *package) {
                         match part(&found.dir) {
                             Some(members) => starts.extend(members),

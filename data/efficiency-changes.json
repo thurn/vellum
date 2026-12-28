@@ -5140,5 +5140,10 @@
     "label": "An express run prepares and measures its build outputs once, not once for Clippy and again for nextest. A repair sequence that fails formatting, then Clippy, then a test, then passes makes 3 preparation calls instead of 5.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "An edit to a unit test module of an engine crate no longer builds `vellum_scenario` or `vellum_cli` again, because neither build compiles one. 13 of the 955 commits, among the latest 1,500, that touched the inputs of `engine-scenario` changed only such files.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

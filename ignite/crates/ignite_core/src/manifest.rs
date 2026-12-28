@@ -670,7 +670,8 @@ impl Manifest {
                     },
                 );
             }
-            for (name, product) in parsed.product {
+            for (name, mut product) in parsed.product {
+                product.narrow_inputs();
                 let key = format!("product.{name}");
                 if product.build.trim().is_empty() {
                     return Err(error(

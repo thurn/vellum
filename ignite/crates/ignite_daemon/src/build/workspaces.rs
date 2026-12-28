@@ -107,7 +107,9 @@ impl CargoScope {
 
     fn input(&mut self, pattern: &InputPattern) {
         match pattern {
-            InputPattern::Crate(name) | InputPattern::CrateLib(name) => {
+            InputPattern::Crate(name)
+            | InputPattern::CrateLib(name)
+            | InputPattern::CrateBuild(name) => {
                 self.packages.insert(name.clone());
             }
             InputPattern::Path(path)
