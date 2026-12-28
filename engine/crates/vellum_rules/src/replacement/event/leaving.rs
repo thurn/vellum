@@ -4,9 +4,10 @@
 //!
 //! Implements: none. The trigger module matches look-back triggers (CR 603.10a).
 
-use super::{MoveReasons, PreparedMove};
+use super::{EventKind, MoveReasons, PreparedMove};
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::stack::trigger;
 use crate::state::{State, Zone};
@@ -15,14 +16,25 @@ use crate::zones::piles;
 use vellum_card::OneAtATime;
 
 /// Matches the look-back triggers of the batch `moves`, each of which moves for the reason
-/// `reasons` gives it, before any of them moves.
+/// `reasons` gives it, before any of them moves. `by` controls the resolving spell or ability that
+/// causes the moves, if one does ([`super::Sink::moved_by`]).
 #[inline]
 pub(super) fn look_back<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     moves: &[PreparedMove<L>],
     reasons: MoveReasons<'_, L::Slot>,
+    by: Option<Seat>,
 ) -> Result<(), Full> {
+    if let Some(by) = by
+        && t.listens_anywhere().hears(EventKind::DestroyedByOpponent)
+    {
+        for &(slot, from, dest, ..) in moves {
+            if from == Zone::Battlefield && dest == Zone::Graveyard {
+                trigger::destroyed::match_put_by_opponent(s, t, slot, by)?;
+            }
+        }
+    }
     // The permanents of the batch, each with where it goes and why: a permanent sacrificed is
     // still sacrificed when a replacement effect moves it elsewhere. Read from the moves rather
     // than kept in a queue of their own, which every zone move would fill even in a game where

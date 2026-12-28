@@ -52,7 +52,8 @@ pub fn destroy_all<L: Layout>(
 /// ([`vellum_card::Tally::NoncreatureDestroyedByOpponent`]). Those are the ones still destroyed
 /// after the replacement effects, wherever another effect then puts them. An Aura that umbra armor
 /// destroys in place of one of `permanents` is not among them: the umbra armor destroyed it. A
-/// game with no such card pays one load of the table.
+/// game with no such card pays one load of the table. The moves name `by` as their cause
+/// ([`event::Sink::moved_by`]).
 #[inline]
 fn destroy_all_by<L: Layout>(
     game: &mut Game<'_, L>,
@@ -82,9 +83,12 @@ fn destroy_all_by<L: Layout>(
     }
     let (to, reason) = (Zone::Graveyard, Reason::Destroy);
     let entry = Entry::default();
-    event::move_batch(
+    let before = std::mem::replace(&mut game.sink.moved_by, by);
+    let moved = event::move_batch(
         game.state, game.table, game.sink, permanents, to, reason, entry,
-    )
+    );
+    game.sink.moved_by = before;
+    moved
 }
 
 /// Those of `permanents` with indestructible ([CR 702.12b]): "A permanent with indestructible

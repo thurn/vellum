@@ -149,7 +149,9 @@ pub(super) fn list_static<L: Layout>(
         // layer applies is named by the ability that says it, a granted one by its place among
         // its card's grants (`granted::read_by`).
         Ok(
-            match LayerChange::resolve(modification, t, you, &words, &|| s.chosen(slot))? {
+            match LayerChange::resolve(modification, t, you, &words, &|kind| {
+                s.chosen_of(slot, kind)
+            })? {
                 vellum_kernel::effects::Resolved::Apply(LayerChange::Grant(index, words)) => {
                     let grant = crate::state::GrantRef::<L>::on_face(t, on.source, on.face, index);
                     Some(LayerChange::Grant(grant.grant, words))

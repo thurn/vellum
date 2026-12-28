@@ -215,6 +215,8 @@ impl Ctx {
             | TriggerEvent::CounterThreshold { .. }
             | TriggerEvent::CountersPutAnywhere
             | TriggerEvent::DestroyedByOpponentSpellOrAbility
+            | TriggerEvent::PutIntoGraveyardByOpponent
+            | TriggerEvent::DrawsChosenName
             | TriggerEvent::PermanentState { .. }
             | TriggerEvent::State(_) => String::new(),
         }

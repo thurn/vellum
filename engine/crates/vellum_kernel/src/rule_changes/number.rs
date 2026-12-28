@@ -225,12 +225,15 @@ fn number_for(
             Err(Unchecked::Players)
         }
         (true, _) if rule.what.spared_target().is_some() => Err(Unchecked::Filter),
-        // Only a permanent is attached to a player or attacks one, so no emblem and no spell on the
-        // stack says what "enchanted player" or "defending player" does.
+        // Only a permanent is attached to a player, attacks one or chose one as it entered, so no
+        // emblem and no spell on the stack says what "enchanted player", "defending player" or "the
+        // chosen player" does.
         (true, _)
             if matches!(
                 rule.players,
-                vellum_card::Players::Enchanted | vellum_card::Players::DefendingPlayer
+                vellum_card::Players::Enchanted
+                    | vellum_card::Players::Chosen
+                    | vellum_card::Players::DefendingPlayer
             ) && ability.zones() != ZoneSet::BATTLEFIELD =>
         {
             Err(Unchecked::Players)
@@ -270,6 +273,7 @@ fn number_for(
                 || matches!(
                     rule.players,
                     vellum_card::Players::Enchanted
+                        | vellum_card::Players::Chosen
                         | vellum_card::Players::OpponentsWhoAttackedYou
                         | vellum_card::Players::OpponentsWho(_)
                         | vellum_card::Players::OpponentsControllingMore(_)

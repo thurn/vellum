@@ -94,9 +94,9 @@ pub struct LastKnown<L: Layout = Small> {
     /// waiting triggers of that ability choose among the others and add theirs
     /// ([`State::modes_chosen_before`]).
     pub modes_chosen: u8,
-    /// The value it had chosen as it entered ([`State::chosen`]), read with
+    /// The values it had chosen as it entered ([`State::all_chosen`]), read with
     /// [`State::chosen_by`].
-    pub(crate) chosen: choice::KnownChoice,
+    pub(crate) chosen: choice::KnownChoices,
 
     pub copiable: Copiable<L>,
 }
@@ -468,7 +468,7 @@ impl<L: Layout> State<L> {
             combat_damaged: self.combat_damaged(slot),
             combat_history: crate::player_set::CombatHistory::new(self.players_attacked(slot)),
             modes_chosen: 0,
-            chosen: choice::KnownChoice::of(self.chosen(slot)),
+            chosen: choice::KnownChoices::of(self.all_chosen(slot)),
 
             copiable: self.copiable(slot),
         };

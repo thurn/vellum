@@ -5,7 +5,7 @@ use super::super::Ctx;
 use super::super::abilities::sentences;
 use super::super::filters::Kind;
 use crate::ability::Ability;
-use crate::continuous::{Replacement, Rewrite};
+use crate::continuous::{Replaced, Replacement, Rewrite};
 use crate::effect::Players;
 use crate::filter::Filter;
 
@@ -154,6 +154,21 @@ impl Ctx {
     /// "As this land enters, choose a basic land type. Then you may pay 2 life. If you don't, it
     /// enters tapped.": a choice as the permanent enters and, in the same paragraph after it, an
     /// "enters tapped unless you pay life" replacement.
+    /// "As this artifact enters, choose an opponent and a card name": two values chosen as the
+    /// permanent enters, in one sentence.
+    pub(in crate::render) fn chooses_two(
+        &mut self,
+        before: &Ability,
+        ability: &Ability,
+    ) -> Option<String> {
+        if !chooses_as_enters(before) || !chooses_as_enters(ability) {
+            return None;
+        }
+        let first = self.replacement(before).pop()?;
+        let second = self.replacement(ability).pop()?;
+        let second = second.strip_prefix(&format!("as {} enters, choose ", self.this))?;
+        Some(sentences(&[format!("{first} and {second}")]))
+    }
     pub(in crate::render) fn chooses_then_may_pay_life(
         &mut self,
         before: &Ability,
@@ -201,4 +216,15 @@ impl Ctx {
             second,
         ]
     }
+}
+
+/// Whether `ability` has its permanent choose a value as it enters ([`Rewrite::Choose`]).
+pub(in crate::render) fn chooses_as_enters(ability: &Ability) -> bool {
+    matches!(
+        ability.replacement(),
+        Some(Replacement {
+            replaces: Replaced::ThisEnters,
+            rewrite: Rewrite::Choose(..),
+        })
+    )
 }

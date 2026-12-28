@@ -717,7 +717,8 @@ impl Ctx {
             return self.own_graveyard_target(*first) && self.own_graveyard_target(*then);
         }
         let Objects::Target(spec) = objects else {
-            return false;
+            // "That card", which the trigger says was put into your graveyard.
+            return objects == Objects::TriggeredOn && self.put_into_your_graveyard_by_opponent();
         };
         self.targets.get(spec.index()).is_some_and(|t| {
             matches!(

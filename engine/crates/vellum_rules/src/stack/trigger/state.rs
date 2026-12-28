@@ -419,7 +419,6 @@ fn reads_an_unmade_choice<L: Layout>(
     if !t.can(Capability::ReadsChosen) {
         return false;
     }
-    let chosen = source.and_then(|source| s.chosen_by(source));
     let mut unmade = false;
     condition.walk(&mut |node| {
         if let Node::Filter(filter) = node
@@ -431,7 +430,9 @@ fn reads_an_unmade_choice<L: Layout>(
                 Some(ChosenKind::Opponent) | None => ChosenKind::Player,
                 Some(kind) => kind,
             };
-            unmade |= chosen.is_none_or(|value| value.kind() != kind);
+            unmade |= source
+                .and_then(|source| s.chosen_by(source, kind))
+                .is_none();
         }
     });
     unmade

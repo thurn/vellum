@@ -650,8 +650,9 @@ impl<L: Layout> State<L> {
         let modification = spec.modifications[usize::from(reach.part)];
         let you = self.reach_controller(reach);
         let words = self.words_of(reach.source);
-        let resolved = LayerChange::resolve(modification, t, you, &words, &|| {
-            self.chosen(reach.source).map(ChosenValue::relayout)
+        let resolved = LayerChange::resolve(modification, t, you, &words, &|kind| {
+            self.chosen_of(reach.source, kind)
+                .map(ChosenValue::relayout)
         })
         .expect("these changes have no layout-dependent quantities");
         match resolved {
@@ -672,7 +673,7 @@ impl<L: Layout> State<L> {
     /// [CR 105.4]: https://yawgatog.com/resources/magic-rules/#R1054
     #[inline]
     pub fn chosen_color(&self, slot: L::Slot) -> Colors {
-        match self.chosen(slot) {
+        match self.chosen_of(slot, vellum_card::ChosenKind::Color) {
             Some(ChosenValue::Color(colors)) => colors,
             _ => Colors::NONE,
         }

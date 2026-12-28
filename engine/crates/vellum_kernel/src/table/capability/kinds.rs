@@ -449,6 +449,9 @@ macro_rules! with_first_capabilities {
                 /// A card checks whether a permanent came under its current controller's control
                 /// this turn.
                 ReadsControlTurn = 306,
+                /// A card has a player reveal each card they draw, or triggers on a card with a
+                /// chosen name being drawn, so each draw is looked at as it is made.
+                WatchesDraws = 307,
                 $($later)*
             }
             numbers below Capabilities::BITS;

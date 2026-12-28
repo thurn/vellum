@@ -45,7 +45,7 @@ pub(super) fn settled<L: Layout>(
         None => choices::catalog(game, resolution, you, kind, permanents.slots())?,
     };
     let words = resolution.words(game);
-    match LayerChange::resolve(modification, game.table, you, &words, &|| Some(value))? {
+    match LayerChange::resolve(modification, game.table, you, &words, &|_| Some(value))? {
         Resolved::Apply(change) => Ok(Some(change)),
         Resolved::Skip => Ok(None),
         Resolved::ReadInLayers => no_primitive(&modification),

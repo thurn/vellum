@@ -128,6 +128,7 @@ fn draw_cards<L: Layout>(
     let dredge = game.table.can(Capability::Dredge);
     let remembers = game.table.can(Capability::DrawnMemo);
     let miracle = game.table.can(Capability::Miracle);
+    let watched = game.table.can(Capability::WatchesDraws);
     let watches_top = game.table.looks_at_library_top();
     let turn = game.state.turn();
     let in_draw_step = turn.step() == TurnStep::Draw && turn.active() == player;
@@ -201,6 +202,9 @@ fn draw_cards<L: Layout>(
                 s.count(game.table, Count::CardsDrawn, player)?;
                 if in_draw_step {
                     s.count(game.table, Count::DrewInDrawStep, player)?;
+                }
+                if watched {
+                    super::watched_draws::as_drawn(game, player, slot)?;
                 }
                 if miracle {
                     crate::keywords::miracle::as_drawn(game, player, slot)?;

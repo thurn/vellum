@@ -239,8 +239,8 @@ pub enum Resolved<L: Layout = Small> {
 impl<L: Layout> LayerChange<L> {
     /// What `modification` is for an ability whose controller is `you`, printed on an object
     /// with the text changes `words`: "gain control" names that player, a color word or
-    /// subtype is what it reads as ([`vellum_card::words`]), and a chosen value is `chosen()`,
-    /// the value chosen for the object with the ability, read only for a part that names it.
+    /// subtype is what it reads as ([`vellum_card::words`]), and a chosen value is `chosen(kind)`,
+    /// the value of the kind chosen for the object with the ability, read only for a part that names it.
     /// Returns [`Resolved::ReadInLayers`] for a part with an amount that is not a number (or a
     /// lending static ability), which a resolving effect settles as it begins and a static
     /// ability reads as its layer applies ([`LayerChange::Read`]). Returns [`Resolved::Skip`]
@@ -254,7 +254,7 @@ impl<L: Layout> LayerChange<L> {
         t: &GameTable,
         you: Seat,
         words: &Words,
-        chosen: &dyn Fn() -> Option<ChosenValue<L>>,
+        chosen: &dyn Fn(ChosenKind) -> Option<ChosenValue<L>>,
     ) -> Result<Resolved<L>, Full> {
         Ok(Resolved::Apply(match modification {
             Modification::Control => LayerChange::Control(you),
@@ -314,7 +314,7 @@ impl<L: Layout> LayerChange<L> {
                 return Ok(Resolved::Skip);
             }
             Modification::Chosen { kind, set } => {
-                let Some(value) = chosen() else {
+                let Some(value) = chosen(kind) else {
                     return Ok(Resolved::Skip);
                 };
                 match (kind, value) {
@@ -349,13 +349,14 @@ impl<L: Layout> LayerChange<L> {
                     _ => return Ok(Resolved::Skip),
                 }
             }
-            Modification::AddProtection(Protection::ChosenColor) => match chosen() {
+            Modification::AddProtection(Protection::ChosenColor) => match chosen(ChosenKind::Color)
+            {
                 Some(ChosenValue::Color(colors)) => {
                     LayerChange::AddProtection(Protections::from_colors(colors))
                 }
                 _ => return Ok(Resolved::Skip),
             },
-            Modification::HexproofFromChosenColor => match chosen() {
+            Modification::HexproofFromChosenColor => match chosen(ChosenKind::Color) {
                 Some(ChosenValue::Color(colors)) => {
                     LayerChange::AddKeywords(Keywords::hexproof_from(colors))
                 }

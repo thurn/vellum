@@ -8,7 +8,6 @@
 
 use vellum_card::{Castings, ChosenKind, Filter, Governed, Stat, StatValue, Types, Words};
 use vellum_kernel::Number as _;
-use vellum_kernel::chosen::ChosenValue;
 
 use crate::bitboard::Bitboard;
 use crate::card::{Face, FaceIx};
@@ -277,10 +276,8 @@ fn has_a_chosen_type<L: Layout>(
         |spelled| (spelled.types, spelled.subtypes),
     );
     rule_change::library_makers(s, t, player, id).any(|maker| {
-        s.chosen(maker).is_some_and(|value| {
-            matches!(value, ChosenValue::CreatureType(_))
-                && value.is_of(t, types, face.defined_colors(), subtypes)
-        })
+        s.chosen_of(maker, vellum_card::ChosenKind::CreatureType)
+            .is_some_and(|value| value.is_of(t, types, face.defined_colors(), subtypes))
     })
 }
 

@@ -29,6 +29,7 @@ was not found and fixed in the same session. Newest first.
   as the one of the permanents an effect applies to. Guard:
   `a_forest_lends_its_mana_ability_while_it_has_a_counter` in
   `vellum_rules_tests`. No type ties a filter to the inputs it reads.
+
 - With `Rain of Gore` on the battlefield, `Exquisite Archangel` still raised its
   controller's life total as they would lose the game. A gain is replaced only
   when a spell or ability of the player who gains the life causes it, and the
@@ -1161,7 +1162,7 @@ was not found and fixed in the same session. Newest first.
   offers beside mana ("may pay {1} and discard a card") did not count as
   discarded because of an opponent, so Wilt-Leaf Liege would have gone to the
   graveyard. `may_pay_with_cards` paid without naming who causes the discard
-  (`Sink::discard_by`), which the discard instructions do. No implemented card
+  (`Sink::moved_by`), which the discard instructions do. No implemented card
   showed it. Guard: the rules test
   `a_payment_an_opponents_spell_offers_is_a_discard_they_cause`. No type stops
   another payment path from forgetting the cause, because a cost paid for a

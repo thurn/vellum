@@ -1,29 +1,32 @@
-//! The value a permanent chose as it entered, as a row of last-known information keeps it.
+//! The values a permanent chose as it entered, as a row of last-known information keeps them.
 //!
 //! Implements: none. The parent module keeps what is known of departed objects.
 
 use vellum_card::{ChosenKind, Colors};
 
 use crate::chosen::ChosenValue;
+use crate::ids::Seat;
 use crate::layout::Layout;
 
-/// A chosen value, or none, in two bytes, where an `Option` of the value would take four of a
-/// row: one more than the place of its kind in [`KINDS`], or 0 for none, and the number of the
-/// value ([`ChosenValue::number`]), or for a color its bits, which may be two colors or none.
+/// A chosen player and one chosen value of another kind, either or neither, in two bytes: a row
+/// keeps them for every permanent. No card chooses two values that are both no player.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub(crate) struct KnownChoice {
-    kind: u8,
+pub(crate) struct KnownChoices {
+    /// In the low four bits one more than the place of the other value's kind in [`KINDS`], and in
+    /// the high four one more than the chosen player's seat. 0 for none of either.
+    kind_and_player: u8,
+    /// The number of the other value ([`ChosenValue::number`]), or for a color its bits, which may
+    /// be two colors or none.
     number: u8,
 }
 
-/// Every kind that [`ChosenValue::kind`] gives. A test checks that each comes back.
-const KINDS: [ChosenKind; 11] = [
+/// Every kind that [`ChosenValue::kind`] gives but a player. A test checks that each comes back.
+const KINDS: [ChosenKind; 10] = [
     ChosenKind::Color,
     ChosenKind::CreatureType,
     ChosenKind::PlaneswalkerType,
     ChosenKind::CardName,
     ChosenKind::Word,
-    ChosenKind::Player,
     ChosenKind::BasicLandType,
     ChosenKind::CardType,
     ChosenKind::Parity,
@@ -31,47 +34,70 @@ const KINDS: [ChosenKind; 11] = [
     ChosenKind::ANY_NUMBER,
 ];
 
-impl KnownChoice {
-    pub(super) fn of<L: Layout>(chosen: Option<ChosenValue<L>>) -> KnownChoice {
-        let Some(value) = chosen else {
-            return KnownChoice::default();
-        };
-        let kind = (1..)
-            .zip(KINDS)
-            .find_map(|(place, kind)| (kind == value.kind()).then_some(place))
-            .expect("the list has every kind of a chosen value");
-        KnownChoice {
-            kind,
-            number: if let ChosenValue::Color(colors) = value {
+impl KnownChoices {
+    pub(super) fn of<L: Layout>(chosen: impl Iterator<Item = ChosenValue<L>>) -> KnownChoices {
+        let mut known = KnownChoices::default();
+        for value in chosen {
+            if let ChosenValue::Player(seat) = value {
+                known.kind_and_player |= (seat.get() + 1) << 4;
+                continue;
+            }
+            debug_assert_eq!(
+                known.kind_and_player & 0xf,
+                0,
+                "one value that is no player"
+            );
+            known.kind_and_player |= (1..)
+                .zip(KINDS)
+                .find_map(|(place, kind)| (kind == value.kind()).then_some(place))
+                .expect("the list has every kind of a chosen value");
+            known.number = if let ChosenValue::Color(colors) = value {
                 colors.0
             } else {
                 value.number()
-            },
+            };
         }
+        known
     }
 
-    pub(crate) fn value<L: Layout>(self) -> Option<ChosenValue<L>> {
-        let kind = *KINDS.get(usize::from(self.kind.checked_sub(1)?))?;
+    pub(super) fn is_none(self) -> bool {
+        self.kind_and_player == 0
+    }
+
+    fn player(self) -> Option<Seat> {
+        Seat::try_new((self.kind_and_player >> 4).checked_sub(1)?)
+    }
+
+    fn value_of<L: Layout>(self, kind: ChosenKind) -> Option<ChosenValue<L>> {
+        if kind == ChosenKind::Player {
+            return self.player().map(ChosenValue::Player);
+        }
+        let place = usize::from((self.kind_and_player & 0xf).checked_sub(1)?);
+        if *KINDS.get(place)? != kind {
+            return None;
+        }
         if kind == ChosenKind::Color {
             return Some(ChosenValue::Color(Colors(self.number)));
         }
         ChosenValue::of_number(kind, self.number)
     }
+}
 
-    pub(super) fn is_none(self) -> bool {
-        self.kind == 0
+impl<L: Layout> super::LastKnown<L> {
+    /// The value of `kind` ([`ChosenValue::kind`]) it had chosen as it entered.
+    pub(crate) fn chosen_of(&self, kind: ChosenKind) -> Option<ChosenValue<L>> {
+        self.chosen.value_of(kind)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ids::Seat;
     use crate::layout::Small;
 
     #[test]
     fn every_kind_of_value_comes_back() {
-        assert_eq!(size_of::<KnownChoice>(), 2);
+        assert_eq!(size_of::<KnownChoices>(), 2);
         let values: [ChosenValue<Small>; 17] = [
             ChosenValue::Color(Colors::NONE),
             ChosenValue::Color(Colors::GREEN),
@@ -92,10 +118,24 @@ mod tests {
             ChosenValue::Number(20),
         ];
         for value in values {
-            assert_eq!(KnownChoice::of(Some(value)).value(), Some(value));
+            let known = KnownChoices::of([value].into_iter());
+            assert!(!known.is_none());
+            assert_eq!(known.value_of(value.kind()), Some(value));
         }
-        let none = KnownChoice::of::<Small>(None);
+        let none = KnownChoices::default();
         assert!(none.is_none());
-        assert_eq!(none.value::<Small>(), None);
+        assert_eq!(none.value_of::<Small>(ChosenKind::Player), None);
+        assert_eq!(none.value_of::<Small>(ChosenKind::CardName), None);
+    }
+
+    #[test]
+    fn a_player_is_kept_beside_another_value() {
+        let (player, name) = (ChosenValue::Player(Seat::P1), ChosenValue::Name(None));
+        for two in [[player, name], [name, player]] {
+            let known = KnownChoices::of::<Small>(two.into_iter());
+            assert_eq!(known.value_of(ChosenKind::Player), Some(player));
+            assert_eq!(known.value_of(ChosenKind::CardName), Some(name));
+            assert_eq!(known.value_of::<Small>(ChosenKind::Color), None);
+        }
     }
 }

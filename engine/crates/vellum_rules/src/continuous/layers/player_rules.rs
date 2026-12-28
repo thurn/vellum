@@ -387,6 +387,8 @@ fn player_rules_of<L: Layout>(
             // See CR 303.4b: "The object or player an Aura is attached to is called enchanted."
             let applies = if rule.players == Players::Enchanted {
                 s.object(s.battlefield()[i]).enchanted_player() == Some(player)
+            } else if rule.players == Players::Chosen {
+                s.chosen_player(s.battlefield()[i]) == Some(player)
             } else {
                 rule_applies(s, t, &rule.players, player, controller, found)
             };

@@ -28,6 +28,7 @@ impl TriggerEvent {
             Self::PutIntoGraveyard {
                 from: Some(Zone::Battlefield)
             } | Self::PutIntoGraveyardFrom(ZoneSet::BATTLEFIELD)
+                | Self::PutIntoGraveyardByOpponent
         )
     }
 
@@ -137,6 +138,8 @@ impl TriggerEvent {
                     | Self::ControlChanges { .. }
                     // The opponent whose spell or ability destroyed the permanent.
                     | Self::DestroyedByOpponentSpellOrAbility
+                    // The chosen player, who drew the card.
+                    | Self::DrawsChosenName
             )
     }
 

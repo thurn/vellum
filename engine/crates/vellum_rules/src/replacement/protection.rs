@@ -352,7 +352,7 @@ fn any_quality<L: Layout>(
                 reader: Reader {
                     you: s.controller(slot),
                     words: s.words_of(slot),
-                    chosen: s.chosen(slot),
+                    settled: None,
                     on: Some(slot),
                     except: s.lost_protection(t, slot, None),
                     giver: Some(slot),
@@ -369,7 +369,7 @@ fn any_quality<L: Layout>(
                 reader: Reader {
                     you: row.you,
                     words: row.words,
-                    chosen: (row.chosen).or_else(|| row.giver.and_then(|giver| s.chosen(giver))),
+                    settled: row.chosen,
                     on: Some(slot),
                     except: row.except,
                     giver: row.giver,
@@ -433,7 +433,7 @@ fn unprotected_from_player<L: Layout>(
     objects.filter(|slot| {
         !s.permanent_at(slot).is_some_and(|permanent| {
             any_quality(s, t, permanent, |given| {
-                quality::is_from_player(given.from, you, &given.reader)
+                quality::is_from_player(s, given.from, you, &given.reader)
             })
         })
     })
@@ -480,13 +480,13 @@ pub(crate) fn player_protection_giver<L: Layout>(
         Some(source) => qualities
             .get_or_init(|| Qualities::of(s, t, source))
             .are_in(s, t, from, reader),
-        None => chooser.is_some_and(|by| quality::is_from_player(from, by, reader)),
+        None => chooser.is_some_and(|by| quality::is_from_player(s, from, by, reader)),
     };
     let permanent = rule_change::player_protection_maker(s, t, player, |giver, you, from| {
         let reader = Reader {
             you,
             words: s.words_of(giver),
-            chosen: s.chosen(giver),
+            settled: None,
             on: None,
             except: Colors::NONE,
             giver: Some(giver),
@@ -500,7 +500,7 @@ pub(crate) fn player_protection_giver<L: Layout>(
         let reader = Reader {
             you: player,
             words: Words::default(),
-            chosen: Some(ChosenValue::Color(colors)),
+            settled: Some(ChosenValue::Color(colors)),
             on: None,
             except: Colors::NONE,
             giver: None,

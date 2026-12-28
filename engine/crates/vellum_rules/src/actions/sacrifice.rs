@@ -11,6 +11,7 @@ use vellum_kernel::event::Event;
 use vellum_kernel::reference::{Permanent, Permanents};
 
 use crate::PlayerSet;
+use crate::actions::discard::caused_by;
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::continuous::{layers, rule_change};
@@ -49,6 +50,16 @@ pub fn sacrifice_all<L: Layout>(
     zones::move_all(game, permanents, Zone::Graveyard, Reason::Sacrifice)
 }
 
+/// [`sacrifice_all`] as an instruction of the spell or ability that is resolving, or as a payment
+/// made while it does, which causes the sacrifice ([`caused_by`]).
+pub(crate) fn sacrifice_all_by<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    permanents: Permanents<L>,
+) -> Result<(), Full> {
+    let you = run.you();
+    caused_by(run.game(), you, |game| sacrifice_all(game, permanents))
+}
+
 /// Those of `permanents` that the resolving effect can have sacrificed: not one that can't be
 /// ([`rule_change::cant_be_sacrificed`]), nor one whose controller the effect can't cause to.
 fn able<L: Layout>(run: &Run<'_, '_, L>, permanents: Permanents<L>) -> Bitboard<L::Slot> {
@@ -76,7 +87,7 @@ pub(crate) fn carry_out<L: Layout>(
     let read = run.game().table.can(Capability::ReadsPaid);
     let sacrificed = read.then(|| run.scene().sacrificing(slots));
     let found = run.with_piles(slots);
-    sacrifice_all(run.game(), permanents)?;
+    sacrifice_all_by(run, permanents)?;
     let outcome = run.left_the_battlefield(found);
     if let Some(mut sacrificed) = sacrificed {
         // See CR 701.21a: "To sacrifice a permanent, its controller moves it from

@@ -3,12 +3,15 @@
 //! "choose an opponent", and nobody once the chosen player has left the game (CR 800.4a).
 //! Three seats need the large layout, so every game here is large.
 
-use vellum_card::{Amount, ChosenKind, Cost, Effect, Players, Recipients};
+use vellum_card::{
+    Amount, ChosenKind, Cost, Effect, Governed, PlayerRules, Players, Recipients, RuleChange, When,
+};
 use vellum_kernel::chosen::ChosenValue;
 
 use crate::facade::card::{Ability, CardDef, Castings, Face, FaceIx, Purpose, Replacement, Types};
 use crate::facade::state::{Pending, TurnStep, Zone, ZoneKey};
 use crate::facade::zone::Place;
+use crate::facade::zones::drawing;
 use crate::facade::{
     CardTable, Choice, DecisionKind, GameTable, Large, Opt, Profile, Replay, Scratch, Seat, State,
     Step, apply, concede, next,
@@ -61,9 +64,37 @@ static IDOL: CardDef = CardDef {
     tokens: &[],
 };
 
-static CARDS: CardTable = CardTable::new(&[&DOLL, &IDOL, &LAND]);
+/// "As this artifact enters, choose an opponent and a card name. The chosen player reveals each
+/// card they draw. {0}: This artifact deals 1 damage to the chosen player."
+static SPY: CardDef = CardDef {
+    name: "Test Spy",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[
+            Ability::replacing(&Replacement::choose_as_enters(ChosenKind::Opponent)),
+            Ability::replacing(&Replacement::choose_as_enters(ChosenKind::CardName)),
+            Ability::rule_change(&RuleChange {
+                players: Players::Chosen,
+                what: Governed::Player(PlayerRules::DRAWS_REVEALED),
+                when: When::AsUsual,
+            }),
+            Ability::activated(Cost::NONE).effect(&PING_CHOSEN),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
 
-const DECK: &[(u8, &str)] = &[(4, "Test Doll"), (4, "Test Idol"), (32, "Test Plain Land")];
+static CARDS: CardTable = CardTable::new(&[&DOLL, &IDOL, &SPY, &LAND]);
+
+const DECK: &[(u8, &str)] = &[
+    (4, "Test Doll"),
+    (4, "Test Idol"),
+    (4, "Test Spy"),
+    (28, "Test Plain Land"),
+];
 
 /// A game of `seats` players at P0's first precombat main phase, with P0.
 fn game(seats: usize) -> (GameTable, Game, Seat) {
@@ -210,4 +241,67 @@ fn a_chosen_opponent_who_left_the_game_is_nobody() {
     assert_eq!(s.chosen_player(idol), None);
     assert_eq!(s.player(other).life(), 20);
     assert_eq!(s.player(p).life(), 20);
+}
+
+/// Casts Test Spy with three players and chooses the second opponent, then the first name.
+fn spy(t: &GameTable, s: &mut Game, x: &mut Scratch<Large>, p: Seat) -> (Slot, Seat, Seat) {
+    let spy = to_hand(t, s, p, "Test Spy");
+    let d = cast_and_pass(t, s, x, spy);
+    assert_eq!(d.prompt.purpose, Purpose::ChoosePlayer);
+    let order = offered(&d);
+    apply(
+        s,
+        t,
+        x,
+        &mut Replay,
+        index_of(&d, Opt::Player(order[1])).unwrap(),
+    );
+    let d = decide(t, s, x);
+    assert_eq!((d.prompt.purpose, d.player), (Purpose::CardName, p));
+    apply(s, t, x, &mut Replay, Choice(0));
+    (spy, order[1], order[0])
+}
+
+/// A permanent that chooses a player and a card name as it enters is asked both in that order,
+/// and each reader finds the value of the kind it names.
+#[test]
+fn a_permanent_remembers_a_chosen_player_and_a_chosen_name() {
+    let (t, mut s, p) = game(3);
+    let mut x = Scratch::recording();
+    let (spy, chosen, other) = spy(&t, &mut s, &mut x, p);
+    assert_eq!(s.chosen_player(spy), Some(chosen));
+    let name = s.chosen_of(spy, ChosenKind::CardName).expect("a card name");
+    assert!(name.card_name(&t).is_some());
+    let both: Vec<_> = s.all_chosen(spy).collect();
+    assert_eq!(both, [ChosenValue::Player(chosen), name]);
+    assert_eq!(s.chosen_of(spy, ChosenKind::Color), None);
+    ping(&t, &mut s, &mut x, spy);
+    assert_eq!((s.player(chosen).life(), s.player(other).life()), (19, 20));
+}
+
+/// "The chosen player reveals each card they draw": every player knows each card of one
+/// instruction, and nobody else's draws are shown.
+#[test]
+fn a_chosen_player_reveals_each_card_they_draw() {
+    let (t, mut s, p) = game(3);
+    let mut x = Scratch::recording();
+    let (_, chosen, other) = spy(&t, &mut s, &mut x, p);
+    for (player, shown) in [(chosen, true), (other, false)] {
+        let before: Vec<Slot> =
+            crate::fixture_slots(s.zone(ZoneKey::Of(player, Zone::Hand))).collect();
+        drawing::draw(
+            &mut crate::facade::game::Game::new(&mut s, &t, &mut x.events),
+            player,
+            2,
+        )
+        .unwrap();
+        let drawn: Vec<Slot> = crate::fixture_slots(s.zone(ZoneKey::Of(player, Zone::Hand)))
+            .filter(|slot| !before.contains(slot))
+            .collect();
+        assert_eq!(drawn.len(), 2);
+        for slot in drawn {
+            assert_eq!(s.knows(p, slot), shown);
+            assert!(s.knows(player, slot));
+        }
+    }
 }

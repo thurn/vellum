@@ -143,6 +143,8 @@ pub enum EventlessTrigger {
     Miracle,
     PutIntoGraveyardByResolving,
     RevealFirstDraw,
+    /// The chosen player draws a card with the chosen name ([`TriggerEvent::DrawsChosenName`]).
+    DrawsChosenName,
     Reflexive,
     Room,
     ReturnedByThis,
@@ -198,6 +200,9 @@ pub enum ClassifiedTrigger {
     BecomesRenowned,
     Fights,
     DestroyedByOpponent,
+    /// A spell or ability an opponent controls puts a permanent into a graveyard
+    /// ([`TriggerEvent::PutIntoGraveyardByOpponent`]).
+    PutIntoGraveyardByOpponent,
     DesignationTaken(PlayerDesignation),
     /// [`TriggerEvent::CombatDamageBatch`], or with `battles`
     /// [`TriggerEvent::CombatDamageBatchOrBattle`].
@@ -485,6 +490,7 @@ impl ClassifiedTrigger {
                 Self::PermanentState { filter, condition }
             }
             TriggerEvent::DestroyedByOpponentSpellOrAbility => Self::DestroyedByOpponent,
+            TriggerEvent::PutIntoGraveyardByOpponent => Self::PutIntoGraveyardByOpponent,
             TriggerEvent::BecomesTarget => Self::Targeted(TargetedTrigger::BecomesTarget),
             TriggerEvent::BecomesTargetOfSpell => {
                 Self::Targeted(TargetedTrigger::BecomesTargetOfSpell)
@@ -527,6 +533,7 @@ impl ClassifiedTrigger {
             TriggerEvent::RevealFirstDraw | TriggerEvent::RevealFirstDrawOnYourTurn => {
                 return Err(EventlessTrigger::RevealFirstDraw);
             }
+            TriggerEvent::DrawsChosenName => return Err(EventlessTrigger::DrawsChosenName),
             TriggerEvent::Miracle => return Err(EventlessTrigger::Miracle),
             TriggerEvent::PutIntoGraveyardByResolving => {
                 return Err(EventlessTrigger::PutIntoGraveyardByResolving);
@@ -649,7 +656,9 @@ impl ClassifiedTrigger {
             Self::PhasesIn => EventKind::PhasesIn,
             Self::BecomesRenowned => EventKind::BecomesRenowned,
             Self::Fights => EventKind::Fights,
-            Self::DestroyedByOpponent => EventKind::DestroyedByOpponent,
+            Self::DestroyedByOpponent | Self::PutIntoGraveyardByOpponent => {
+                EventKind::DestroyedByOpponent
+            }
             Self::DesignationTaken(_) => EventKind::DesignationTaken,
             Self::CombatDamageBatch { .. } => EventKind::CombatDamageBatch,
             Self::Leaves | Self::DiesOrExiled | Self::LeavesWithoutDying | Self::ReturnedToHand => {

@@ -233,6 +233,13 @@ impl PlayerRules {
     /// [CR 701.20a]: https://yawgatog.com/resources/magic-rules/#R70120a
     pub const HAND_REVEALED: PlayerRules = PlayerRules(1 << 34);
 
+    /// "[Player] reveals each card they draw" ([CR 701.20a]): every player sees each card as it is
+    /// drawn, before the next one is. A card put into the hand another way is not revealed. As
+    /// Booby Trap says of the chosen player.
+    ///
+    /// [CR 701.20a]: https://yawgatog.com/resources/magic-rules/#R70120a
+    pub const DRAWS_REVEALED: PlayerRules = PlayerRules(1 << 37);
+
     /// "Players can't draw cards": no draw can happen, and a draw that can't happen can't be
     /// replaced either (see CR 614.17c).
     pub const CANT_DRAW_CARDS: PlayerRules = PlayerRules(1 << 35);

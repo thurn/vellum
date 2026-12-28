@@ -40,12 +40,13 @@ pub(super) struct Qualities<L: Layout> {
     cast_this_turn: bool,
 }
 
-/// Who reads the words of a protection, and what the permanent that gives it chose.
+/// Who reads the words of a protection, and the permanent whose chosen values it names.
 #[derive(Clone, Copy)]
 pub(super) struct Reader<L: Layout> {
     pub(super) you: Seat,
     pub(super) words: Words,
-    pub(super) chosen: Option<ChosenValue<L>>,
+    /// The value that the effect giving it settled on, read before what the permanent chose.
+    pub(super) settled: Option<ChosenValue<L>>,
     /// The permanent with the protection, or none for a player's.
     pub(super) on: Option<L::Slot>,
     /// The colors that it lost protection from since, which this protection no longer gives
@@ -53,6 +54,16 @@ pub(super) struct Reader<L: Layout> {
     pub(super) except: Colors,
     /// The permanent whose static ability gives it, if one does.
     pub(super) giver: Option<L::Slot>,
+}
+
+impl<L: Layout> Reader<L> {
+    /// The value of `kind` that the effect giving the protection settled on, or else that the
+    /// permanent giving it chose.
+    pub(super) fn chosen(&self, s: &State<L>, kind: ChosenKind) -> Option<ChosenValue<L>> {
+        (self.settled)
+            .filter(|value| value.kind() == kind)
+            .or_else(|| s.chosen_of(self.giver?, kind))
+    }
 }
 
 impl<L: Layout> Source<L> {
@@ -136,11 +147,11 @@ impl<L: Layout> Qualities<L> {
         match from {
             Protection::ColorWords(colors) => self.has_one_of(colors.read(&reader.words), reader),
             Protection::ChosenName => reader
-                .chosen
+                .chosen(s, ChosenKind::CardName)
                 .and_then(|chosen| chosen.card_name(t))
                 .is_some_and(|name| self.source.has_name(s, t, name)),
             Protection::ChosenColor => {
-                matches!(reader.chosen, Some(ChosenValue::Color(color)) if self.has_one_of(color, reader))
+                matches!(reader.chosen(s, ChosenKind::Color), Some(ChosenValue::Color(color)) if self.has_one_of(color, reader))
             }
             // A resolving effect settles it to colors or colorless as it begins
             // ([`crate::continuous`]'s `settled_protection`), and no static ability has it.
@@ -184,13 +195,13 @@ impl<L: Layout> Qualities<L> {
             Filter::Multicolored => self.colors.is_multicolored(),
             Filter::InZone(Zone::Stack) => self.is_spell,
             Filter::WithCounter(Some(kind)) => self.source.is_permanent_with(s, kind),
-            Filter::Whose(players) => self.is_of(players, reader),
-            Filter::Chosen(ChosenKind::CardType | ChosenKind::CreatureType) => (reader.chosen)
+            Filter::Whose(players) => self.is_of(s, players, reader),
+            Filter::Chosen(kind @ (ChosenKind::CardType | ChosenKind::CreatureType)) => reader
+                .chosen(s, kind)
                 .is_some_and(|value| value.is_of(t, self.types, self.colors, self.subtypes)),
             // "Protection from each mana value of the chosen quality".
-            Filter::Chosen(ChosenKind::Parity) => {
-                (reader.chosen).is_some_and(|value| value.is_parity_of(self.mana_value))
-            }
+            Filter::Chosen(ChosenKind::Parity) => (reader.chosen(s, ChosenKind::Parity))
+                .is_some_and(|value| value.is_parity_of(self.mana_value)),
             Filter::Stat {
                 stat: Stat::ManaValue,
                 cmp,
@@ -208,7 +219,8 @@ impl<L: Layout> Qualities<L> {
                 parity_holds(have, cmp, value)
             }
             Filter::Not(Filter::ChosenNumberIs(stats)) => {
-                let Some(ChosenValue::Number(chosen)) = reader.chosen else {
+                let Some(ChosenValue::Number(chosen)) = reader.chosen(s, ChosenKind::ANY_NUMBER)
+                else {
                     return false;
                 };
                 !stats.iter().any(|&stat| match stat {
@@ -217,7 +229,8 @@ impl<L: Layout> Qualities<L> {
                 })
             }
             Filter::ChosenNumberIs(stats) => {
-                let Some(ChosenValue::Number(chosen)) = reader.chosen else {
+                let Some(ChosenValue::Number(chosen)) = reader.chosen(s, ChosenKind::ANY_NUMBER)
+                else {
                     return false;
                 };
                 stats.iter().any(|&stat| match stat {
@@ -232,16 +245,16 @@ impl<L: Layout> Qualities<L> {
         }
     }
 
-    fn is_of(&self, players: &Players, reader: &Reader<L>) -> bool {
+    fn is_of(&self, s: &State<L>, players: &Players, reader: &Reader<L>) -> bool {
         self.player
-            .is_some_and(|player| names(players, player, reader))
+            .is_some_and(|player| names(s, players, player, reader))
     }
 }
 
 /// Whether `players`, read by `reader`, names `player`: "your opponents" or "the chosen player".
-fn names<L: Layout>(players: &Players, player: Seat, reader: &Reader<L>) -> bool {
+fn names<L: Layout>(s: &State<L>, players: &Players, player: Seat, reader: &Reader<L>) -> bool {
     if let Players::Chosen = players {
-        matches!(reader.chosen, Some(ChosenValue::Player(chosen)) if chosen == player)
+        matches!(reader.chosen(s, ChosenKind::Player), Some(ChosenValue::Player(chosen)) if chosen == player)
     } else {
         crate::filter::is_for(players, player, reader.you)
     }
@@ -254,13 +267,14 @@ fn names<L: Layout>(players: &Players, player: Seat, reader: &Reader<L>) -> bool
 ///
 /// [CR 702.16j]: https://yawgatog.com/resources/magic-rules/#R70216j
 pub(super) fn is_from_player<L: Layout>(
+    s: &State<L>,
     from: Protection,
     player: Seat,
     reader: &Reader<L>,
 ) -> bool {
     match from.sparing().0 {
         Protection::From(Filter::Any) => true,
-        Protection::From(Filter::Whose(players)) => names(players, player, reader),
+        Protection::From(Filter::Whose(players)) => names(s, players, player, reader),
         Protection::From(_)
         | Protection::ColorWords(_)
         | Protection::ChosenColor

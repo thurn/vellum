@@ -540,7 +540,10 @@ impl RuleKind {
             (Governed::ExtraDevotion(_), When::AsUsual) => for_players(RuleKind::ExtraDevotion),
             // "Enchanted player can't gain life.": of the player the Aura is attached to now,
             // which only its static ability says (`number_for`).
-            (Governed::Player(_), When::AsUsual) if matches!(rule.players, Players::Enchanted) => {
+            // So is one of the player that a permanent chose as it entered.
+            (Governed::Player(_), When::AsUsual)
+                if matches!(rule.players, Players::Enchanted | Players::Chosen) =>
+            {
                 Ok(RuleKind::Player)
             }
             (

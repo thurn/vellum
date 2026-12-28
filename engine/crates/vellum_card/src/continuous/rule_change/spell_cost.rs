@@ -13,6 +13,10 @@ use crate::mana::ManaCost;
 pub enum SpellCost {
     /// "Cost {N} more to cast": a cost increase of N generic mana.
     More(u8),
+    /// "Each spell costs {N} more to cast except during its controller's turn.": [`SpellCost::More`]
+    /// for a caster who is not the active player. The caster is asked, and not the controller of
+    /// the permanent that says it. Defense Grid.
+    MoreOffTurn(u8),
     /// Raises the generic cost by the amount evaluated as the total cost is determined.
     MoreBy(&'static Amount),
     /// "Cost {N} less to cast": a cost reduction, which reduces only generic mana and never
@@ -202,6 +206,7 @@ impl SpellCost {
                     && mana.symbols[crate::mana::ManaColor::Colorless.index()] == 0
             }
             SpellCost::More(_)
+            | SpellCost::MoreOffTurn(_)
             | SpellCost::MoreBy(_)
             | SpellCost::Less(_)
             | SpellCost::LessForKind(..)
@@ -228,6 +233,9 @@ pub(super) fn cost_words(spells: &str, change: SpellCost) -> String {
             format!("paying {n} less for the {kind:?} cost of {spells}")
         }
         SpellCost::Less(n) => format!("paying {n} less for {spells}"),
+        SpellCost::MoreOffTurn(n) => {
+            format!("paying {n} more for {spells} except during their own turn")
+        }
         SpellCost::MoreBy(_) => format!("paying more for {spells} by a count"),
         SpellCost::LessBy(_) => format!("paying less for {spells} by a count"),
         SpellCost::LessPerSharedCardType(_) => {

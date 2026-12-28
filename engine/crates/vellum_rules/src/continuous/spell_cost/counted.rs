@@ -12,6 +12,21 @@ use crate::interpret;
 use crate::state::State;
 use crate::table::GameTable;
 
+/// `change` for `caster` as the turn is now: an increase except during the caster's turn
+/// ([`SpellCost::MoreOffTurn`]) is one by its mana, or by none. Any other change is as it is.
+#[inline]
+pub(super) fn this_turn<L: Layout>(s: &State<L>, caster: Seat, change: SpellCost) -> SpellCost {
+    if let SpellCost::MoreOffTurn(n) = change {
+        SpellCost::More(off_turn(s, caster, n))
+    } else {
+        change
+    }
+}
+
+fn off_turn<L: Layout>(s: &State<L>, caster: Seat, n: u8) -> u8 {
+    if s.turn().active() == caster { 0 } else { n }
+}
+
 /// The dynamic amount, with the object in `slot` as "this", and as "you" its controller for a
 /// reduction and the caster for a tax. `types` are the spell's, for a reduction by shared types,
 /// and `cast` its card and face, for one by the cards that share its name: `None` while no card
@@ -41,6 +56,7 @@ pub(super) fn count_of<L: Layout>(
         )) => Ok(s
             .counted(t, Count::SpellsCast, vellum_card::Span::ThisTurn, caster)
             .to_u32_saturating()),
+        SpellCost::MoreOffTurn(n) => Ok(off_turn(s, caster, n).into()),
         SpellCost::MoreBy(amount) => interpret::amount_for(s, t, slot, caster, *amount),
         SpellCost::LessPerSharedCardType(objects) => {
             let theirs = interpret::types_among_for(s, t, slot, controller, *objects);

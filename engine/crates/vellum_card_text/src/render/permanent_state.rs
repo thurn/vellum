@@ -20,6 +20,30 @@ impl Ctx {
         format!("whenever a spell or ability an opponent controls destroys {what}")
     }
 
+    /// "Whenever a spell or ability an opponent controls causes a land to be put into your graveyard
+    /// from the battlefield" ([`crate::TriggerEvent::PutIntoGraveyardByOpponent`]).
+    pub(super) fn graveyard_by_opponent(&mut self, trigger: &Trigger) -> String {
+        let what = if let Subject::A(filter) = trigger.subject {
+            (self.noun(filter, Kind::Permanent)).indefinite(Kind::Permanent)
+        } else {
+            self.this.clone()
+        };
+        let whose = self.zone_owner(trigger.whose);
+        format!(
+            "whenever a spell or ability an opponent controls causes {what} to be put into {whose} \
+             graveyard from the battlefield"
+        )
+    }
+
+    /// Whether the ability waits for an opponent to put a permanent into your graveyard, so that
+    /// "that card" is a card you own.
+    pub(super) fn put_into_your_graveyard_by_opponent(&self) -> bool {
+        (self.ability.and_then(|ability| ability.trigger())).is_some_and(|trigger| {
+            trigger.event == crate::TriggerEvent::PutIntoGraveyardByOpponent
+                && trigger.whose == crate::Players::You
+        })
+    }
+
     pub(super) fn permanent_state(&mut self, filter: Filter, condition: Condition) -> String {
         let what = self
             .noun(filter, Kind::Permanent)

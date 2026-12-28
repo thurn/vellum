@@ -235,6 +235,22 @@ pub(super) fn may_tap<L: Layout>(
     })
 }
 
+/// Has `player` pay a cost with `picked`, all that they chose for it, as `resolution` offers it. The
+/// spell or ability that is resolving causes what they discard or sacrifice
+/// ([`crate::replacement::event::Sink::moved_by`]), where the cost of casting or activating has no such cause.
+fn pay_while_resolving<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &Resolution<'_, L>,
+    (action, chosen): (CostAction, &Chosen),
+    player: Seat,
+    picked: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    crate::actions::discard::caused_by(game, resolution.controller(), |game| {
+        let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
+        crate::casting::parts::pay_with_all(s, t, sink, action, chosen, player, picked)
+    })
+}
+
 /// Whether `player` can pay `mana` and give up `n` of the cards `able`, `picked` among them. A card
 /// given up makes no mana for the same payment, as Simian Spirit Guide would from the hand: its mana
 /// ability is activated before the costs are paid (see CR 601.2g), and it is then no longer there to
@@ -325,11 +341,7 @@ fn may_pay_with_cards<L: Layout>(
         }
         picked.insert(choices::pick(game, resolution, player, offered, prompt)?);
     }
-    crate::actions::discard::caused_by(game, resolution.controller(), |game| {
-        crate::casting::parts::pay_with_all(
-            game.state, game.table, game.sink, action, chosen, player, picked,
-        )
-    })?;
+    pay_while_resolving(game, resolution, (action, chosen), player, picked)?;
     if !mana.is_zero() {
         super::pay(game, resolution, player, mana)?;
     }

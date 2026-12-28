@@ -401,9 +401,8 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
             to: DealtTo::SoleTarget(_),
             ..
         } => vec![Recipe::DamageCreature],
-        // Oust, a white sorcery, causes the gain.
         TriggerEvent::GainsLife | TriggerEvent::GainsLifeFromSpell(_) => {
-            on(event, Recipe::GainLifeBeside)
+            on(event, Recipe::GainLifeBeside) // Oust, a white sorcery, causes the gain.
         }
         // The opponent is dealt damage by a spell, which makes them lose that much life.
         TriggerEvent::LosesLife | TriggerEvent::LosesExactLife(_)
@@ -441,8 +440,9 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::BecomesRenowned
         | TriggerEvent::Fights
         | TriggerEvent::BecomesPlotted
-        // No recipe phases a permanent out to phase in.
         | TriggerEvent::PhasesIn
+        | TriggerEvent::PutIntoGraveyardByOpponent
+        | TriggerEvent::DrawsChosenName
         | TriggerEvent::TurnedFaceUp
         | TriggerEvent::Transforms
         | TriggerEvent::EntersOrTransformsInto

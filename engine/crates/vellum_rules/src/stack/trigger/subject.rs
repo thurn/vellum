@@ -243,9 +243,11 @@ impl<L: Layout> MatchSubject<'_, L> {
             // "A spell with the chosen name": the name the source chose as it entered (see CR
             // 607.2d), which no number X stands for.
             if let Filter::Chosen(ChosenKind::CardName) = filter {
-                return (self.source.and_then(|source| s.chosen(source)))
-                    .and_then(|value| value.card_name(t))
-                    .is_some_and(|name| s.has_name(t, spell.slot, name));
+                return (self
+                    .source
+                    .and_then(|source| s.chosen_of(source, ChosenKind::CardName)))
+                .and_then(|value| value.card_name(t))
+                .is_some_and(|name| s.has_name(t, spell.slot, name));
             }
             if matches!(filter, Filter::SameNameAs(Objects::ExiledWithThis)) {
                 return self.names_an_exiled_card(spell.slot);

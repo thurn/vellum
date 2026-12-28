@@ -364,7 +364,7 @@ pub(crate) fn instruction<L: Layout>(
             | Modification::SetName(_)
             | Modification::CopyEntryChoice
             | Modification::AddEveryCreatureType) => {
-                let chosen = || unreachable!("each chosen value is settled above");
+                let chosen = |_| unreachable!("each chosen value is settled above");
                 match LayerChange::resolve(modification, run.game().table, you, &words, &chosen)? {
                     vellum_kernel::effects::Resolved::Apply(change) => change,
                     vellum_kernel::effects::Resolved::Skip => continue,
@@ -507,7 +507,7 @@ fn on_spells<L: Layout>(
                 continue;
             }
             if let vellum_kernel::effects::Resolved::Apply(change) =
-                LayerChange::resolve(modification, game.table, you, &words, &|| None)?
+                LayerChange::resolve(modification, game.table, you, &words, &|_| None)?
             {
                 (game.state).start_layer_on_spell(card, spell, change, duration)?;
             }

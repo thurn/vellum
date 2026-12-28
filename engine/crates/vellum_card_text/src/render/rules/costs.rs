@@ -110,6 +110,12 @@ impl Ctx {
             SpellCost::More(n) => {
                 format!("{plural} cost {{{n}}} more to cast")
             }
+            SpellCost::MoreOffTurn(n) => {
+                let spell = noun.singular(Kind::Spell);
+                format!(
+                    "each {spell} costs {{{n}}} more to cast except during its controller's turn"
+                )
+            }
             SpellCost::LessForKind(kind, n) if players == Players::You && spells == Filter::Any => {
                 format!("{} costs you pay cost {{{n}}} less", cost_name(kind))
             }
@@ -271,6 +277,9 @@ impl Ctx {
         );
         match change {
             SpellCost::More(n) => format!("{one} {{{n}}} more to cast"),
+            SpellCost::MoreOffTurn(n) => {
+                format!("{one} {{{n}}} more to cast except during its controller's turn")
+            }
             SpellCost::LessForKind(kind, n) => format!(
                 "{one} {{{n}}} less to cast if you pay its {} cost",
                 cost_name(kind)
@@ -489,6 +498,9 @@ impl Ctx {
     fn own_spell_cost_change(&mut self, change: SpellCost) -> String {
         match change {
             SpellCost::More(n) => format!("this spell costs {{{n}}} more to cast"),
+            SpellCost::MoreOffTurn(n) => {
+                format!("this spell costs {{{n}}} more to cast except during your turn")
+            }
             SpellCost::LessForKind(kind, n) => format!(
                 "this spell costs {{{n}}} less to cast if you pay its {} cost",
                 cost_name(kind)

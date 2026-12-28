@@ -544,7 +544,7 @@ pub(crate) struct Restricted<L: Layout = Small> {
 /// ([`ChosenValue::number`]), as a restriction to "the chosen type" reads it: a creature type
 /// no card of the game names, or none chosen, is [`RememberedMana::NO_TYPE`].
 pub(crate) fn chosen_type<L: Layout>(s: &State<L>, slot: L::Slot) -> u8 {
-    s.chosen(slot)
+    s.chosen_of(slot, vellum_card::ChosenKind::CreatureType)
         .map_or(RememberedMana::<L>::NO_TYPE, ChosenValue::number)
 }
 

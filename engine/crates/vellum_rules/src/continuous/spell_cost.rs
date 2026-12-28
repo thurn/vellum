@@ -197,7 +197,7 @@ impl<L: Layout> SpellCosts<L> {
                             | SpellCost::LessPerSameNameInGraveyard { .. }
                     )
                 {
-                    any.add(change, 0);
+                    any.add(counted::this_turn(s, player, change), 0);
                 } else {
                     active[len] = Some((id, slot));
                     len += 1;
@@ -311,6 +311,7 @@ impl<L: Layout> SpellCosts<L> {
                     SpellCost::LessBy(_)
                     | SpellCost::NextLessBy(_)
                     | SpellCost::MoreBy(_)
+                    | SpellCost::MoreOffTurn(_)
                     | SpellCost::LessManaForEach(_)
                     | SpellCost::LessPerSharedCardType(_)
                     | SpellCost::LessPerSameNameInGraveyard { .. } => {
@@ -357,6 +358,7 @@ const fn is_drop(change: SpellCost, before: bool, after: bool) -> bool {
         | SpellCost::LessPerSameNameInGraveyard { .. }
         | SpellCost::LessPerSharedCardType(_) => !before && after,
         SpellCost::More(_)
+        | SpellCost::MoreOffTurn(_)
         | SpellCost::MoreBy(_)
         | SpellCost::AtLeast(_)
         | SpellCost::PerExtraTarget(_)

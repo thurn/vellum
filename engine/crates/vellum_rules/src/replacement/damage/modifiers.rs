@@ -233,7 +233,9 @@ pub(super) fn accepts<L: Layout>(
         // "Sources with the chosen name": the name the permanent with the ability chose as it
         // entered (see CR 607.2d), which no filter read without a resolution knows. A source
         // that has left is read as it last existed (see CR 608.2h).
-        let name = s.chosen(slot).and_then(|value| value.card_name(t));
+        let name = s
+            .chosen_of(slot, ChosenKind::CardName)
+            .and_then(|value| value.card_name(t));
         if !name.is_some_and(|name| source_has_name(s, t, p.source, name)) {
             return false;
         }

@@ -2,6 +2,7 @@
 //! enters tapped".
 
 mod as_enters;
+pub(in crate::render) use as_enters::chooses_as_enters;
 mod others_enter;
 pub(in crate::render) use others_enter::additional;
 mod prevented;
@@ -16,7 +17,9 @@ use crate::ability::Ability;
 use crate::continuous::{ChosenKind, Replaced, Replacement, Rewrite};
 use crate::cost::CastingKind;
 use crate::effect::Players;
+use crate::filter::Filter;
 use crate::ids::Zone;
+use crate::{Supertypes, Types};
 
 mod count;
 mod counters;
@@ -285,6 +288,25 @@ impl Ctx {
                     card_type_among(among)
                 )]
             }
+            // "Choose a card name other than a basic land card name": no adjective says it.
+            (
+                _,
+                Rewrite::Choose(
+                    ChosenKind::CardName,
+                    Some(Filter::Not(Filter::All(
+                        [
+                            Filter::Supertypes(Supertypes::BASIC),
+                            Filter::Types(Types::LAND),
+                        ]
+                        | [
+                            Filter::Types(Types::LAND),
+                            Filter::Supertypes(Supertypes::BASIC),
+                        ],
+                    ))),
+                ),
+            ) => vec![format!(
+                "as {this} enters, choose a card name other than a basic land card name"
+            )],
             // "As this creature enters, choose a nonland card name", as Meddling Mage says.
             (_, Rewrite::Choose(_, Some(among))) => {
                 let kind = Kind::Card(None);
