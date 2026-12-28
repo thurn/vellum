@@ -271,6 +271,9 @@ pub fn render(brief: &TicketBrief, tree: &TreeView) -> String {
             format!("{}: {}", tree.branch, resumed_line(resumed)),
         ));
     }
+    if let Some(note) = &brief.codex_handoff {
+        rows.push(("handoff", note.clone()));
+    }
     if !tree.cli {
         rows.push((
             "title",

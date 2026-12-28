@@ -75,6 +75,9 @@ pub struct TicketBrief {
     /// The branch on the remote where an earlier release saved the ticket's unfinished work.
     #[serde(default)]
     pub saved_branch: Option<String>,
+    /// The previous Codex worker's release note, including the work the hub could verify.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub codex_handoff: Option<String>,
     /// The ticket's image attachments, which `ignite start` lists with the command that fetches
     /// each.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

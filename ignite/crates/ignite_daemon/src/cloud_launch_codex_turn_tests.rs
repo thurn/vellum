@@ -299,6 +299,68 @@ fn a_claim_racing_a_failed_turns_release_keeps_the_ticket() {
     assert!(rig.launcher.followed()[0].claimed);
 }
 
+#[test]
+fn a_failed_turn_after_checkout_requests_a_guarded_handoff() {
+    for (name, progress) in [
+        ("failed-with-progress", Some(at(90.0))),
+        ("failed-without-progress", None),
+    ] {
+        let rig = Rig::new(name);
+        rig.reserve();
+        rig.launcher.round().unwrap();
+        rig.open();
+        lock(&rig.hub.status).sessions[0].last_progress = progress;
+        let observed = lock(&rig.hub.status).sessions[0].clone();
+        *lock(&rig.codex.turn) = Some(CodexTurn::Failed {
+            reason: "worker was interrupted using igcc_deadbeef and igcw_deadbeef".to_owned(),
+        });
+        rig.clock.set(at(120.0));
+        for _ in 0..2 {
+            rig.launcher.round().unwrap();
+        }
+        let released = rig.released();
+        assert_eq!(released.len(), 1, "{name}");
+        let release = &released[0];
+        assert!(!release.reservation_only);
+        assert_eq!(release.observed.as_ref(), Some(&observed));
+        assert!(
+            release
+                .saved
+                .as_ref()
+                .unwrap()
+                .ends_with(observed.ticket.as_str())
+        );
+        assert!(release.reason.contains("worker was interrupted"));
+        assert!(!release.reason.contains("deadbeef"));
+        assert!(rig.launcher.followed().is_empty());
+        assert_eq!(rig.tried().len(), 1, "only the original prompt was sent");
+    }
+}
+
+#[test]
+fn a_refused_failed_turn_release_rereads_the_provider_before_acting_again() {
+    let rig = Rig::new("failure-refused");
+    rig.reserve();
+    rig.launcher.round().unwrap();
+    rig.open();
+    *lock(&rig.hub.refuse_release) = true;
+    *lock(&rig.codex.turn) = Some(CodexTurn::Failed {
+        reason: "turn interrupted".to_owned(),
+    });
+    rig.clock.set(at(120.0));
+    rig.launcher.round().unwrap();
+    assert!(rig.released().is_empty());
+    assert_eq!(rig.launcher.followed().len(), 1);
+
+    *lock(&rig.hub.refuse_release) = false;
+    *lock(&rig.codex.turn) = Some(running_since(120.0));
+    report_progress(&rig, at(125.0));
+    rig.launcher.round().unwrap();
+    assert!(rig.released().is_empty());
+    assert_eq!(rig.launcher.followed().len(), 1);
+    assert_eq!(rig.tried().len(), 1);
+}
+
 /// A timeout says how far the launch got and what Codex last reported: a running turn, so
 /// setup never finished or the worker never reached the hub; no turn at all; or nothing
 /// readable.

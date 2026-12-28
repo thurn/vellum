@@ -294,6 +294,7 @@ fn a_claim_is_sent_again_with_the_same_session_until_the_hub_answers() {
         ticket: crate::claim::fakes::ticket("T1.2", "Cloud work", ""),
         needs: Vec::new(),
         saved_branch: None,
+        codex_handoff: None,
         attachments: Vec::new(),
         epic_design: None,
         repair_target: None,

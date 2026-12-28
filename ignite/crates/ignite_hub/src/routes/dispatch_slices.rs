@@ -7,10 +7,11 @@ use super::{
     conflict, load, queue, set_columns, sql_failure, store_failure,
 };
 use ignite_core::dispatch::SliceMember;
+use ignite_core::ids::CloudSessionId;
 use ignite_core::protocol::tickets::LandedWork;
 use ignite_store::hub::slices;
 use ignite_store::hub::train::repairs::{self, Target};
-use rusqlite::params;
+use rusqlite::{OptionalExtension, params};
 use serde_json::json;
 
 fn members(conn: &Connection, leader: &str) -> Result<Vec<SliceMember>, Response> {
@@ -237,6 +238,22 @@ pub(super) fn brief(conn: &Connection, id: &str) -> Result<TicketBrief, Response
         .get(SAVED_BRANCH)
         .and_then(Value::as_str)
         .map(str::to_owned);
+    let last_release: Option<(String, String)> = conn
+        .query_row(
+            "SELECT author, text FROM comments WHERE ticket = ?1 AND text LIKE 'Released: %'
+             ORDER BY n DESC LIMIT 1",
+            [id],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .optional()
+        .map_err(sql_failure)?;
+    let codex_handoff = last_release.and_then(|(author, text)| {
+        let session = CloudSessionId::new(author).ok()?;
+        let reason = text.strip_prefix("Released: ")?;
+        session
+            .is_codex_thread()
+            .then(|| crate::routes::cloud::redact_text(reason))
+    });
     let attachments = ignite_store::hub::attachments::list(conn, id);
     let repair_target = match repairs::target(conn, &ticket.id).map_err(|e| store_failure(&e))? {
         Target::Active(target) => Some(target),
@@ -255,6 +272,7 @@ pub(super) fn brief(conn: &Connection, id: &str) -> Result<TicketBrief, Response
         ticket,
         needs,
         saved_branch,
+        codex_handoff,
         attachments: attachments.map_err(|e| store_failure(&e))?,
     })
 }

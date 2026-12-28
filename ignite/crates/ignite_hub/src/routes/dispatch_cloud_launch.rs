@@ -370,6 +370,11 @@ fn release_claim(
                     " The last attached command reported progress at {at}."
                 );
             }
+            if let Some(session) = session.filter(|id| id.is_codex_thread())
+                && current.session.is_some()
+            {
+                record_completed_command(tx, release, session)?;
+            }
         }
         if let Some(session) = session {
             record_handoff(tx, release, session, saved, observed.is_some())?;
@@ -379,6 +384,44 @@ fn release_claim(
     .map(|reply| reply.is_some())
 }
 
+/// A completion record survived the turn. A progress heartbeat only says a verb was running.
+fn record_completed_command(
+    conn: &Connection,
+    release: &mut Release,
+    session: &CloudSessionId,
+) -> Result<(), Response> {
+    // Command arguments, output and other free-form record fields may contain credentials.
+    let command: Option<(i64, String, String)> = conn
+        .query_row(
+            "SELECT id, verb, outcome FROM records WHERE ticket = ?1 AND machine = ?2 AND session = ?3
+             AND verb IN ('run', 'test', 'build', 'native', 'check', 'land')
+             AND outcome IN ('pass', 'fail', 'flaky')
+             ORDER BY at DESC, id DESC LIMIT 1",
+            params![
+                release.ticket.as_str(),
+                release.machine.as_str(),
+                session.as_str()
+            ],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .optional()
+        .map_err(sql_failure)?;
+    if let Some((id, verb, outcome)) = command {
+        let _ = write!(
+            release.reason,
+            " The hub's last completed command was `{verb}` (record #{id}, outcome {outcome})."
+        );
+    } else {
+        release
+            .reason
+            .push_str(" The hub has no completed command record for this turn.");
+    }
+    release
+        .reason
+        .push_str(" The outcome of commands without a completion record is unknown.");
+    Ok(())
+}
+
 /// Read the bundle marker under the release lock so a push recorded after the
 /// launcher's status read is included in the same handoff as the release note.
 fn record_handoff(
@@ -386,10 +429,10 @@ fn record_handoff(
     release: &mut Release,
     session: &CloudSessionId,
     saved: Option<String>,
-    timeout: bool,
+    observed: bool,
 ) -> Result<(), Response> {
     let ticket = &release.ticket;
-    if timeout {
+    if observed {
         let last: Option<u32> = conn
             .query_row(
                 "SELECT max(n) FROM comments WHERE ticket = ?1 AND author = ?2",
@@ -422,7 +465,7 @@ fn record_handoff(
                 " The hub saved a bundle from {session} at {at} but has no ref recorded. Check the ticket history before restarting."
             );
         }
-    } else if timeout {
+    } else if observed {
         let _ = write!(
             release.reason,
             " The hub recorded no bundle from {session}."

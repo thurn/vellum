@@ -643,7 +643,9 @@ impl CloudLauncher {
             };
             if !keep {
                 self.update(|state| {
-                    state.sessions.retain(|s| s.ticket != session.ticket);
+                    state
+                        .sessions
+                        .retain(|s| s.ticket != session.ticket || s.session != session.session);
                 });
             }
         }
@@ -693,20 +695,23 @@ impl CloudLauncher {
         if session.session.is_codex_thread() {
             match &turn {
                 Some(CodexTurn::Failed { reason }) => {
-                    let fault = ignite_core::traits::source_fault(reason)
-                        .map_or_else(String::new, |fault| format!(" ({fault})"));
-                    let reason = note(format!(
-                        "the Codex thread {} for {} failed{fault}: {reason}",
-                        session.session, session.ticket
+                    let reason = note(codex::failed_turn_reason(
+                        &session.session,
+                        &session.ticket,
+                        reason,
                     ));
-                    // A claim made since the status was read keeps its ticket this round.
                     if claimed_at.is_none() {
                         return self.release_ended_turn(session, &reason);
                     }
-                    let id = Some(&session.session);
-                    return self
-                        .release_cloud_hold(&session.ticket, id, &reason, false, None)
-                        .is_none();
+                    // The hub checks the claim and includes the work it received before release.
+                    // After a refusal, reread the claim and the turn in the next round.
+                    return self.release_cloud_hold(
+                        &session.ticket,
+                        Some(&session.session),
+                        &reason,
+                        false,
+                        Some(open),
+                    ) != Some(true);
                 }
                 Some(CodexTurn::Completed { summary }) if started_at.is_none() => {
                     let reason = note(codex::completed_before_claim_reason(
@@ -782,7 +787,7 @@ impl CloudLauncher {
             if let Some(found) = state
                 .sessions
                 .iter_mut()
-                .find(|s| s.ticket == session.ticket)
+                .find(|s| s.ticket == session.ticket && s.session == session.session)
             {
                 change(found);
             }

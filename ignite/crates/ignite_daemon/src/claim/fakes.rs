@@ -212,6 +212,7 @@ impl FakeDesk {
             ticket: detail.ticket.clone(),
             needs: lock(&self.needs).get(ticket).cloned().unwrap_or_default(),
             saved_branch: None,
+            codex_handoff: None,
             attachments: Vec::new(),
             epic_design: None,
             repair_target: match &detail.repair_target {

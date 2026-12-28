@@ -78,8 +78,8 @@ pub struct CloudSessionRelease {
     /// ticket keeps it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub reservation_only: bool,
-    /// The status on which a timeout was based. The hub checks for new activity before
-    /// releasing the claim. Absent for explicit failures and older launchers.
+    /// The status on which a timeout or failed Codex turn release was based. The hub checks
+    /// the claim and any new activity before releasing it. Absent for older launchers.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub observed: Option<OpenCloudSession>,
     /// Why, which becomes the release's note on the ticket.
@@ -96,6 +96,6 @@ pub struct CloudSessionRelease {
 /// The reply to [`super::RELEASE_ROUTE`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CloudSessionReleased {
-    /// False if the hold ended, changed hands or showed new activity before a timeout.
+    /// False if the hold ended, changed hands or showed new activity since it was observed.
     pub released: bool,
 }

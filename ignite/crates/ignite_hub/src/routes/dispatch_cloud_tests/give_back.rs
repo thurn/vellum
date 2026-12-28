@@ -1,7 +1,7 @@
 use super::*;
 use ignite_core::protocol::cloud::CloudProvider;
 
-use crate::routes::dispatch::{CloudWorker, cloud_status, release_for_cloud};
+use crate::routes::dispatch::{CloudWorker, claim_for_cloud, cloud_status, release_for_cloud};
 use crate::upkeep::stuck::release_held;
 
 /// Puts `ticket` in progress for the cloud session `session`, as its claim does, and gives the
@@ -553,5 +553,164 @@ fn a_silent_worker_on_a_held_account_keeps_an_earlier_handoff() {
     assert!(
         note.contains("no bundle") && note.contains("earlier handoff in refs/previous"),
         "{note}"
+    );
+}
+
+const CODEX: &str = "c91d3ac9-24ce-496b-b07c-acb51447d10a";
+
+/// Records one completed test, plus two newer records that cannot supply its outcome.
+fn record_completed_test(conn: &mut Connection, id: &TicketId) -> u64 {
+    use ignite_core::protocol::{Class, Outcome, hub::Record};
+
+    let completed = Record {
+        verb: "test".to_owned(),
+        ticket: Some(id.clone()),
+        session: Some(CODEX.parse().unwrap()),
+        family: Some("igcw_deadbeef".to_owned()),
+        outcome: Some(Outcome::Pass),
+        ..Record::timing(
+            format!("cloud-{CODEX}").parse().unwrap(),
+            Class::Batch,
+            at(4.5),
+            "test".to_owned(),
+        )
+    };
+    let mut other = completed.clone();
+    other.session = Some(LAUNCHED.parse().unwrap());
+    other.at = at(5.0);
+    let mut unfinished = completed.clone();
+    unfinished.at = at(5.5);
+    unfinished.outcome = Some(Outcome::Incomplete);
+    hub::records::insert(conn, &[completed, other, unfinished]).unwrap()[0].0
+}
+
+#[test]
+fn a_failed_codex_turn_reports_what_survived_checkout() {
+    for pushed in [true, false] {
+        let mut conn = hub_with_cloud();
+        let id = ticket(&mut conn, "engine work", &[], "engine/src/rules.rs");
+        claimed_by(&mut conn, &id, CODEX, false);
+        conn.execute(
+            "UPDATE tickets SET tree = 'checkout', allocation = 7 WHERE id = ?1",
+            [id.as_str()],
+        )
+        .unwrap();
+        conn.execute(
+            "UPDATE cloud_tokens SET progress_at = ?1, progress_verb = 'check' WHERE hash = 'work-hash'",
+            [at(3.0).to_string()],
+        )
+        .unwrap();
+        let observed = cloud_status(&conn, at(4.0))
+            .unwrap()
+            .unwrap()
+            .sessions
+            .remove(0);
+        let saved = format!("refs/ignite/tickets/{id}");
+        // A bundle and records can arrive after the launcher read status. They are read under
+        // the same write lock as the release.
+        let record_id = if pushed {
+            hub::cloud_tokens::mark_bundle_pushed(&conn, "work-hash", at(5.0)).unwrap();
+            Some(record_completed_test(&mut conn, &id))
+        } else {
+            None
+        };
+        let request = json!({"ticket": id, "session": CODEX, "observed": observed,
+                             "reason": "Codex worker was interrupted", "saved": saved});
+        let (_, reply) = private_call(&mut conn, "/cloud/sessions/release", &request, at(6.0));
+        assert_eq!(reply, json!({"released": true}));
+        let (_, reply) = private_call(&mut conn, "/cloud/sessions/release", &request, at(7.0));
+        assert_eq!(reply, json!({"released": false}));
+        let (recorded, note) = saved_and_note(&conn, &id);
+        assert_eq!(recorded, pushed.then(|| json!(saved)));
+        assert!(note.contains("Codex worker was interrupted"), "{note}");
+        assert!(note.contains(&at(3.0).to_string()), "{note}");
+        assert!(
+            note.contains("without a completion record is unknown"),
+            "{note}"
+        );
+        assert!(!note.contains("igcw_"), "{note}");
+        if let Some(id) = record_id {
+            assert!(
+                note.contains(&format!(
+                    "completed command was `test` (record #{id}, outcome pass)"
+                )),
+                "{note}"
+            );
+            assert!(note.contains("`ignite start` resumes"), "{note}");
+        } else {
+            assert!(note.contains("no completed command record"), "{note}");
+            assert!(
+                note.contains("no bundle") && note.contains("No earlier ref"),
+                "{note}"
+            );
+        }
+        let released = hub::tickets::load(&conn, id.as_str()).unwrap().unwrap();
+        assert_eq!(released.allocation, Some(7));
+
+        let next = CloudWorker {
+            ticket: id.clone(),
+            machine: format!("cloud-{LAUNCHED}").parse().unwrap(),
+            session: LAUNCHED.parse().unwrap(),
+        };
+        conn.execute(
+            "UPDATE tickets SET status = 'in_progress', assignee = ?2, session = ?2,
+             machine = ?3, claimed_at = ?4 WHERE id = ?1",
+            rusqlite::params![
+                id.as_str(),
+                LAUNCHED,
+                next.machine.as_str(),
+                at(8.0).to_string()
+            ],
+        )
+        .unwrap();
+        let claim = claim_for_cloud(&mut conn, &next, "next-checkout".parse().unwrap(), at(9.0));
+        assert_eq!(claim.status, 200);
+        let brief: ignite_core::protocol::hub::TicketBrief =
+            serde_json::from_slice(&claim.body).unwrap();
+        assert_eq!(
+            brief.codex_handoff.as_deref(),
+            note.strip_prefix("Released: ")
+        );
+    }
+}
+
+#[test]
+fn a_failed_codex_turn_cannot_release_a_replacement_claim() {
+    let mut conn = hub_with_cloud();
+    let id = ticket(&mut conn, "engine work", &[], "engine/src/rules.rs");
+    claimed_by(&mut conn, &id, CODEX, true);
+    conn.execute(
+        "UPDATE tickets SET tree = 'checkout' WHERE id = ?1",
+        [id.as_str()],
+    )
+    .unwrap();
+    let observed = cloud_status(&conn, at(2.0))
+        .unwrap()
+        .unwrap()
+        .sessions
+        .remove(0);
+
+    conn.execute(
+        "UPDATE tickets SET assignee = ?2, session = ?2, machine = ?3, claimed_at = ?4,
+         metadata = json_set(metadata, '$.saved_branch', 'refs/replacement') WHERE id = ?1",
+        rusqlite::params![
+            id.as_str(),
+            LAUNCHED,
+            format!("cloud-{LAUNCHED}"),
+            at(3.0).to_string()
+        ],
+    )
+    .unwrap();
+    let request = json!({"ticket": id, "session": CODEX, "observed": observed,
+                         "reason": "Codex worker was interrupted", "saved": "refs/old"});
+    let (_, reply) = private_call(&mut conn, "/cloud/sessions/release", &request, at(4.0));
+    assert_eq!(reply, json!({"released": false}));
+    let live = hub::tickets::load(&conn, id.as_str()).unwrap().unwrap();
+    assert_eq!(live.assignee.as_deref(), Some(LAUNCHED));
+    assert_eq!(live.metadata["saved_branch"], json!("refs/replacement"));
+    assert!(
+        !saved_and_note(&conn, &id)
+            .1
+            .contains("Codex worker was interrupted")
     );
 }

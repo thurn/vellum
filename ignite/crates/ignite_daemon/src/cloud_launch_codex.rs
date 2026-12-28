@@ -483,6 +483,24 @@ fn deliver(
 
 const MAX_COMPLETED_SUMMARY_CHARS: usize = 500;
 
+/// Formats a failed turn's service reason without putting cloud credentials in the handoff.
+pub(super) fn failed_turn_reason(
+    session: &CloudSessionId,
+    ticket: &TicketId,
+    detail: &str,
+) -> String {
+    let detail = ignite_hub::routes::cloud::redact_text(detail);
+    let fault = source_fault(&detail).map_or_else(String::new, |fault| format!(" ({fault})"));
+    let base = format!("the Codex thread {session} for {ticket} failed{fault}");
+    let detail = detail.split_whitespace().collect::<Vec<_>>().join(" ");
+    if detail.is_empty() {
+        base
+    } else {
+        let excerpt: String = detail.chars().take(MAX_COMPLETED_SUMMARY_CHARS).collect();
+        format!("{base}: {excerpt}")
+    }
+}
+
 /// Formats the release reason when a Codex thread finishes its turn before claiming its ticket.
 pub(super) fn completed_before_claim_reason(
     session: &CloudSessionId,
