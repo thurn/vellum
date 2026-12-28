@@ -12112,3 +12112,10 @@ was not found and fixed in the same session. Newest first.
   `vellum_rules_tests/tests/all/land_types/words_of_all.rs`, one for each
   reader. No type stops the next reader from passing `Words::NONE`, since that
   is right for an emblem and for a color that a player chose.
+- `Kindle the Carnage`'s "You may repeat this process" was still offered with an
+  empty hand, where another pass does nothing, so a player that always accepts
+  never ended the spell. `interpret::repeat` stops a repeat whose first
+  instruction has nothing to act on, but a discard at random names no objects,
+  so it counted as always possible. A discard at random from an empty hand now
+  ends a repeat whose other instructions are all "if you do". Guard:
+  `the_loop_ends_without_a_question_when_the_hand_runs_out`.

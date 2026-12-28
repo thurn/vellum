@@ -4,7 +4,7 @@
 use vellum_card::ManaCost;
 use vellum_card::prelude::{
     Ability, Amount, CardDef, Condition, Effect, Face, Filter, Players, Types, cards_in,
-    choose_at_random, may_repeat, put_into_graveyard, repeat_while, return_to_hand, reveal, those,
+    choose_at_random, discard_at_random, may_repeat, put_into_graveyard, repeat_while, return_to_hand, reveal, those,
     top_of_library, you,
 };
 
@@ -67,6 +67,22 @@ static DIG: Effect = Effect::Sequence(&[
 static WHILE_LANDS: Effect = repeat_while(you(), &DIG, &Condition::Did);
 static DIGGER: CardDef = spell!("Test Digger", 0, WHILE_LANDS);
 
+/// "Discard a card at random. If you do, you gain 1 life. You may repeat this process any
+/// number of times."
+static SHED: Effect = Effect::Sequence(&[
+    discard_at_random(you(), Amount::Fixed(1)),
+    Effect::If {
+        condition: Condition::Did,
+        then: &Effect::GainLife {
+            player: you(),
+            amount: Amount::Fixed(1),
+        },
+        otherwise: None,
+    },
+]);
+static SHEDDING: Effect = may_repeat(you(), &SHED);
+static SHEDDER: CardDef = spell!("Test Shedder", 0, SHEDDING);
+
 /// Spells of mana value two and three, whose own effect never matters.
 static TWO: CardDef = spell!("Test Two", 2, Effect::NOTHING);
 static THREE: CardDef = spell!("Test Three", 3, Effect::NOTHING);
@@ -76,7 +92,7 @@ static CHOICE: Effect = choose_at_random(cards_in(Zone::Graveyard, &Players::You
 static FOREVER: Effect = repeat_while(you(), &CHOICE, &Condition::Did);
 static CHOOSER: CardDef = spell!("Test Chooser", 0, FOREVER);
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &REPEATER, &DIGGER, &CHOOSER, &TWO, &THREE]);
+static CARDS: CardTable = CardTable::new(&[&LAND, &REPEATER, &DIGGER, &CHOOSER, &SHEDDER, &TWO, &THREE]);
 
 const DECK: &Decklist = &[
     (20, "Test Land"),
@@ -85,6 +101,7 @@ const DECK: &Decklist = &[
     (1, "Test Repeater"),
     (1, "Test Digger"),
     (1, "Test Chooser"),
+    (1, "Test Shedder"),
 ];
 
 /// Lands alone, with which a repeat loses no life however long it goes on.
@@ -193,6 +210,30 @@ fn the_loop_ends_without_a_question_when_the_library_runs_out() {
     let mut expected = kept.to_vec();
     expected.sort_unstable();
     assert_eq!(hand(&g, me), expected);
+}
+
+#[test]
+fn the_loop_ends_without_a_question_when_the_hand_runs_out() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let me = g.me;
+    let start = g.s.player(me).life();
+    let spell = g.give(me, SHEDDER.name, Zone::Hand);
+    for slot in hand(&g, me) {
+        if slot != spell {
+            let sink = &mut crate::facade::replacement::event::Sink::off();
+            g.s.move_object(sink, slot, Zone::Exile, crate::facade::zone::Place::Top)
+                .unwrap();
+        }
+    }
+    g.give(me, TWO.name, Zone::Hand);
+    g.give(me, THREE.name, Zone::Hand);
+    cast_and_resolve(&mut g, spell);
+
+    repeat_question(&mut g, me);
+    g.pick(Opt::Yes);
+    assert_eq!(g.current().kind, DecisionKind::Priority, "not asked again");
+    assert!(hand(&g, me).is_empty());
+    assert_eq!(g.s.player(me).life(), start + 2);
 }
 
 #[test]

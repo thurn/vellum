@@ -10,7 +10,9 @@
 //!
 //! Implements: none. It repeats instructions that other modules carry out.
 
-use vellum_card::{ChoiceEffect, Effect, Objects, Players, Prompt, Purpose, Stop as Until};
+use vellum_card::{ChoiceEffect, Condition, Effect, Objects, Players, Prompt, Purpose, Stop as Until};
+
+use vellum_kernel::reference::Hand;
 
 use crate::bitboard::Bitboard;
 use crate::card::Flow;
@@ -173,8 +175,27 @@ fn chooses_from_nothing<L: Layout>(run: &Run<'_, '_, L>, body: &'static Effect) 
 /// as a reveal of the top card of an empty library: then a pass can't begin
 /// (see [CR 609.3](https://yawgatog.com/resources/magic-rules/#R6093)): "If an effect attempts to
 /// do something impossible, it does only as much as possible." An instruction that names no
-/// objects, as a draw, is always begun.
+/// objects, as a draw, is always begun. A discard at random from an empty hand does nothing, and
+/// so does the whole pass when everything after it is done only "if you do".
 fn starts_with_nothing<L: Layout>(run: &Run<'_, '_, L>, effect: &'static Effect) -> bool {
+    if let Effect::Sequence([Effect::DiscardAtRandom { player, .. }, rest @ ..]) = effect {
+        let only_if_done = |effect: &Effect| {
+            matches!(
+                effect,
+                Effect::If {
+                    condition: Condition::Did,
+                    otherwise: None,
+                    ..
+                }
+            )
+        };
+        return rest.iter().all(only_if_done)
+            && run
+                .scene()
+                .players(*player)
+                .in_seat_order()
+                .all(|player| run.state().cards_in(player, Hand).slots().next().is_none());
+    }
     if let Effect::Sequence([first, ..]) = effect {
         return starts_with_nothing(run, first);
     }
