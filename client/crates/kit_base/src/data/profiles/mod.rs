@@ -441,6 +441,16 @@ pub struct ProfileData {
 }
 
 impl ProfileData {
+    /// Whether this compact profile is in its phone-sized range. A portrait tablet can
+    /// also use the compact layout because it is a touch window.
+    #[must_use]
+    pub fn is_compact_by_size(&self, size: Size) -> bool {
+        self.size_class == SizeClass::Compact
+            && self
+                .shorter_side_below
+                .is_none_or(|limit| size.width.min(size.height) < limit)
+    }
+
     /// The safe insets used for the profile's test windows.
     #[must_use]
     pub fn test_safe_area(&self) -> Insets {
