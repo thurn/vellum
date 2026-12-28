@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A delayed ability that remembered only the creature sacrificed to pay a cost
+  lost track of its card. The delay looked for the original permanent, even
+  though the sacrifice had already moved it. It now finds the new object with
+  `paid_card`, just as a delay that also remembers a target does (`0563e43ed8`).
+  The end step scenario for `The Guardian of Forever` checks both the card in
+  the graveyard and its return to the battlefield.
+
 - `Ouphe Vandals` left the artifact on the battlefield when its ability couldn't
   be countered (`Spider-Punk`). The card destroyed `Objects::CounteredSources`,
   which names only the sources of abilities that were countered, so the separate
