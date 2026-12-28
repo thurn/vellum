@@ -15,6 +15,7 @@ impl PartialEq for PlayerView {
 /// not compile.
 fn shown(view: &PlayerView) -> impl PartialEq + '_ {
     let PlayerView {
+        match_view,
         status,
         waiting_for,
         handling,
@@ -44,6 +45,6 @@ fn shown(view: &PlayerView) -> impl PartialEq + '_ {
         (stack, damage_effects),
         stops,
         events,
-        (undone, settlement),
+        (undone, settlement, match_view),
     )
 }

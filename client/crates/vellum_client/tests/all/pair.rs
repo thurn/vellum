@@ -394,6 +394,7 @@ fn gather(wire: Wire, mode: Mode, policy: Policy, data: &Path) -> Result<(Apps, 
     let mut remote = Remote::new(guest, Inbox::new(guest_sender, || true));
 
     let open = OpenRoom {
+        options: vellum_protocol::MatchOptions::default(),
         format: format.map(str::to_owned),
         seats: mode.seats(),
         deck: host_deck.into(),

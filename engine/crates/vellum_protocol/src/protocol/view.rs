@@ -70,6 +70,8 @@ impl From<ObjectId> for u16 {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PlayerView {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub match_view: Option<crate::match_play::MatchView>,
     pub status: Status,
     /// The other player answering a decision, relative to the viewer. During resolution this
     /// need not be the active player or the one who last held priority.

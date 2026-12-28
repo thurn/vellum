@@ -2,16 +2,22 @@
 
 use serde_json::json;
 use vellum_protocol::{
-    CandidateIndex, DecisionId, SessionError, SessionId, StopsSetting,
+    CandidateIndex, DecisionId, MatchLength, MatchOptions, PlayerView, SessionError, SessionId,
+    StartRequest, StopsSetting,
     ipc::{
         CancelProposalRequest, CancelRequest, ChooseRequest, ConcedeRequest, DelegateRequest,
-        PassOnRequest, ProposeRequest, RespondRequest, SetStopsRequest, UndoRequest,
+        PassOnRequest, ProposeRequest, RespondRequest, SetStopsRequest, SubmitSideboardRequest,
+        UndoRequest,
+    },
+    match_play::{
+        DeckSplit, MatchChange, MatchId, MatchPhase, MatchReadiness, MatchView, MatchWins,
+        SideboardAccepted, SideboardConstraints, SideboardError, SideboardView,
     },
     multiplayer::{
         Message, Refusal, RoomState, RoomView, SeatCommand, SeatPlayer, SeatReply, SeatView,
     },
     prompt::{Click, ClickReply, ClickRequest},
-    protocol::ShortcutResponse,
+    protocol::{LossReason, OutcomeView, ShortcutResponse, Side},
     testing::ViewBuilder,
 };
 
@@ -23,6 +29,7 @@ const DECISION: DecisionId = DecisionId {
 fn room() -> RoomView {
     RoomView {
         mode: None,
+        options: MatchOptions::default(),
         format: "commander".into(),
         invite: "https://playvellum.com/j#code".into(),
         seats: vec![
@@ -62,6 +69,12 @@ fn room() -> RoomView {
 
 fn commands() -> Vec<SeatCommand> {
     vec![
+        SeatCommand::SubmitSideboard(SubmitSideboardRequest {
+            match_id: MatchId(4),
+            completed_game: 1,
+            main: vec![(59, "Mountain".into()), (1, "Forest".into())],
+            basic_additions: vec![(1, "Forest".into())],
+        }),
         SeatCommand::Choose(ChooseRequest {
             decision: DECISION,
             index: CandidateIndex(2),
@@ -190,6 +203,7 @@ fn messages() -> Vec<Message> {
         Message::Ping { n: 3 },
         Message::Pong { n: 3 },
     ];
+    messages.extend(match_messages());
     messages.extend(
         commands()
             .into_iter()
@@ -202,8 +216,38 @@ fn messages() -> Vec<Message> {
     messages
 }
 
+fn match_messages() -> [Message; 4] {
+    [
+        Message::Reply {
+            n: 11,
+            reply: SeatReply::Sideboard(Ok(SideboardAccepted {
+                match_id: MatchId(4),
+                completed_game: 1,
+                locked: DeckSplit {
+                    main: vec![(59, "Mountain".into()), (1, "Forest".into())],
+                    sideboard: vec![],
+                },
+            })),
+        },
+        Message::Reply {
+            n: 12,
+            reply: SeatReply::Sideboard(Err(SideboardError::InvalidBasicLands { required: 1 })),
+        },
+        Message::Room(RoomView {
+            format: "constructed".into(),
+            options: MatchOptions {
+                match_length: MatchLength::BestOfThree,
+                ante: true,
+            },
+            seats: room().seats.into_iter().take(2).collect(),
+            ..room()
+        }),
+        Message::Update(Box::new(match_update())),
+    ]
+}
+
 #[test]
-fn every_multiplayer_message_round_trips_through_json() {
+fn best_of_three_multiplayer_contract_round_trips() {
     for message in messages() {
         let json = serde_json::to_string(&message).unwrap();
         assert_eq!(
@@ -246,4 +290,80 @@ fn multiplayer_messages_use_snake_case_names() {
         .unwrap(),
         json!({"command": {"n": 2, "command": {"respond": {"proposal": 3, "response": {"respondAt": 4}}}}})
     );
+}
+
+#[test]
+fn best_of_three_legacy_contract_defaults_to_one_game() {
+    let request: StartRequest = serde_json::from_value(json!({"agent": "random"})).unwrap();
+    assert_eq!(request.match_length, MatchLength::One);
+    assert!(!request.ante);
+    assert!(
+        serde_json::to_value(request)
+            .unwrap()
+            .get("matchLength")
+            .is_none()
+    );
+
+    let legacy_room = serde_json::to_value(room()).unwrap();
+    assert!(legacy_room.get("options").is_none());
+    assert_eq!(
+        serde_json::from_value::<RoomView>(legacy_room)
+            .unwrap()
+            .options,
+        MatchOptions::default()
+    );
+
+    let legacy_view = serde_json::to_value(ViewBuilder::sample().build()).unwrap();
+    assert!(legacy_view.get("matchView").is_none());
+    assert!(
+        serde_json::from_value::<PlayerView>(legacy_view)
+            .unwrap()
+            .match_view
+            .is_none()
+    );
+}
+
+fn split() -> DeckSplit {
+    DeckSplit {
+        main: vec![(59, "Mountain".into())],
+        sideboard: vec![],
+    }
+}
+
+fn match_update() -> vellum_protocol::GameUpdate {
+    let mut update = ViewBuilder::sample().update();
+    update.view.match_view = Some(MatchView {
+        match_id: MatchId(4),
+        game_number: 1,
+        wins: MatchWins {
+            you: 0,
+            opponent: 1,
+        },
+        phase: MatchPhase::Sideboarding,
+        readiness: MatchReadiness {
+            you: false,
+            opponent: true,
+        },
+        last_result: Some(OutcomeView::Win {
+            winner: Side::OPPONENT,
+            reason: LossReason::Life,
+            by: None,
+        }),
+        changes: vec![MatchChange::OwnershipTransfer {
+            name: "Mountain".into(),
+            from: Side::YOU,
+            to: Side::OPPONENT,
+        }],
+        sideboard: Some(SideboardView {
+            opening: split(),
+            constraints: SideboardConstraints {
+                min_main: 60,
+                max_sideboard: 15,
+                basic_land_deficit: 1,
+            },
+            locked: None,
+        }),
+        remaining_ms: Some(60_000),
+    });
+    update
 }

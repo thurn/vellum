@@ -263,6 +263,7 @@ impl Room {
             .collect();
         RoomView {
             mode: None,
+            options: vellum_protocol::MatchOptions::default(),
             format: self.format.clone(),
             invite: String::new(),
             seats,

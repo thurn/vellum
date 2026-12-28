@@ -99,6 +99,7 @@ fn an_app_connected_the_way_the_installed_app_is_hosts_and_joins() {
         });
 
     let open = OpenRoom {
+        options: vellum_protocol::MatchOptions::default(),
         format: None,
         seats: 2,
         deck: "dimir-hogaak".into(),

@@ -304,6 +304,7 @@ impl Mounted for StartScreen {
                 deck,
                 name,
             } => SessionCommand::OpenRoom(OpenRoom {
+                options: vellum_protocol::MatchOptions::default(),
                 format: (format == start::FormatPick::Commander)
                     .then(|| vellum_protocol::COMMANDER_FORMAT.to_owned()),
                 seats,

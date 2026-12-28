@@ -663,6 +663,9 @@ impl Session for Live {
         }
         let sessions = &self.sessions;
         match command {
+            SessionCommand::SubmitSideboard(request) => {
+                Reply::Sideboard(sessions.submit_sideboard(&request))
+            }
             SessionCommand::Click(request) => Reply::Click(sessions.click(request)),
             SessionCommand::Start(request) => {
                 let started = sessions.start(&request).map(|_| ());

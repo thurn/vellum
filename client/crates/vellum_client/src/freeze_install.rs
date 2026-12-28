@@ -300,6 +300,7 @@ fn conceded_game(dirs: &Dirs) -> Result<(), String> {
     live.begin();
     let reply = live.run(SessionCommand::Start(StartRequest {
         mode: None,
+        match_length: vellum_protocol::MatchLength::One,
         format: None,
         opponents: None,
         agent: AGENT.to_owned(),

@@ -141,6 +141,7 @@ fn a_shared_deck_is_not_played_for_ante() {
     });
     let refused = sessions.start(&StartRequest {
         mode: None,
+        match_length: vellum_protocol::MatchLength::One,
         agent: "random".to_owned(),
         seed: Some(7),
         fair: false,

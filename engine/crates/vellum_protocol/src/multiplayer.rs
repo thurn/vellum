@@ -9,12 +9,14 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    DecisionId, DeckChoice, GameUpdate, ModeError, RANDOM_DECK, SelectedMode, SessionError,
-    SessionId,
+    DecisionId, DeckChoice, GameUpdate, MatchOptions, ModeError, RANDOM_DECK, SelectedMode,
+    SessionError, SessionId,
     ipc::{
         CancelProposalRequest, CancelRequest, ChooseRequest, ConcedeRequest, DelegateRequest,
-        PassOnRequest, ProposeRequest, RespondRequest, SetStopsRequest, UndoRequest,
+        PassOnRequest, ProposeRequest, RespondRequest, SetStopsRequest, SubmitSideboardRequest,
+        UndoRequest,
     },
+    match_play::SideboardReply,
     prompt::{ClickReply, ClickRequest},
 };
 
@@ -123,6 +125,8 @@ pub struct RoomView {
     /// Stable mode and setup data. Older rooms identify the mode by their format.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mode: Option<SelectedMode>,
+    #[serde(default, skip_serializing_if = "MatchOptions::is_default")]
+    pub options: MatchOptions,
     /// The format: `"constructed"`, `"commander"` ([`crate::COMMANDER_FORMAT`]) or `"dandan"`.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub format: String,
@@ -192,6 +196,7 @@ pub enum RoomState {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SeatCommand {
+    SubmitSideboard(SubmitSideboardRequest),
     Choose(ChooseRequest),
     Click(ClickRequest),
     Cancel(CancelRequest),
@@ -209,6 +214,7 @@ pub enum SeatCommand {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SeatReply {
+    Sideboard(SideboardReply),
     Click(Result<ClickReply, SessionError>),
     /// The result of a `Choose`, `Cancel`, `Undo`, `Delegate` or `Shortcut` on `decision`. A refusal lets
     /// the guest retry that decision.

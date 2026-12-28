@@ -122,6 +122,7 @@ fn play(seed: u32, moves: &mut Seen) -> (PlayerView, ReplayFile) {
         .with_across(move |u| sent_across.send(u).unwrap());
     let request = StartRequest {
         mode: None,
+        match_length: vellum_protocol::MatchLength::One,
         format: None,
         opponents: None,
         agent: "random".to_owned(),

@@ -21,6 +21,7 @@ use crate::prompt::{ClickReply, ClickRequest};
 use crate::protocol::{CandidateIndex, DecisionId, PlayerView, SessionId, Status, StopsSetting};
 use crate::replay::ReplayFile;
 use crate::session::{GameSession, Retired};
+use vellum_protocol::MatchLength;
 mod control;
 mod deck_choice;
 pub(crate) mod inspect;
@@ -348,6 +349,9 @@ impl Sessions {
     /// A fair deal is searched for before the game in progress is replaced, which takes up to
     /// about 6 s on the Mac.
     pub fn start(&self, request: &StartRequest) -> Result<SessionId, SessionError> {
+        if request.match_length == MatchLength::BestOfThree {
+            return Err(Self::match_unavailable());
+        }
         let mut start = requested_game(request)?;
         if request.fair {
             start.seed = fair::fair_seed(self.cards, &start, Fairness::THIS_DEVICE)?;

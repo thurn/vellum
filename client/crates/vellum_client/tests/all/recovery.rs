@@ -315,6 +315,7 @@ impl Table {
         let mut host = host_app(&host_data, &net);
         let guest = guest_app(&guest_data, &net, 1);
         let open = OpenRoom {
+            options: vellum_protocol::MatchOptions::default(),
             format: None,
             seats: 2,
             deck: DECK.into(),

@@ -20,6 +20,7 @@ fn make_conceded_save(dirs: &vellum_shell::Dirs) {
     sessions
         .start(&StartRequest {
             mode: None,
+            match_length: vellum_protocol::MatchLength::One,
             format: None,
             opponents: None,
             agent: "random".to_owned(),

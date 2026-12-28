@@ -8,6 +8,7 @@ pub mod card_records;
 mod decks;
 mod game_mode;
 pub mod ipc;
+pub mod match_play;
 pub mod multiplayer;
 mod performance_probe;
 pub mod prompt;
@@ -28,6 +29,7 @@ use serde::{Deserialize, Serialize};
 
 pub use decks::{COMMANDER_FORMAT, DECKS, DeckChoice, RANDOM_DECK};
 pub use game_mode::{CONSTRUCTED_MODE, DANDAN_MODE, ModeError, ModuleCompatibility, SelectedMode};
+pub use match_play::{MatchLength, MatchOptions};
 pub use performance_probe::performance_probe;
 pub use protocol::{CandidateIndex, DecisionId, PlayerView, SessionId, Status, StopsSetting};
 pub use session_ids::SessionIds;
@@ -233,6 +235,8 @@ impl std::error::Error for SessionError {}
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StartRequest {
+    #[serde(default, skip_serializing_if = "MatchLength::is_one")]
+    pub match_length: MatchLength,
     pub agent: String,
     /// The game's seed; none picks one from the clock.
     pub seed: Option<u32>,

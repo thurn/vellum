@@ -16,6 +16,7 @@ mod game;
 pub mod ipc;
 pub mod journal;
 mod ledger;
+pub mod match_play;
 pub mod migrate;
 pub mod printings;
 pub mod replay;
@@ -30,6 +31,7 @@ pub use vellum_view::{auto_pay, card_records, preview, prompt, protocol, script}
 pub use game::{
     Answer, Game, OpenDecision, Rewind, RewindTo, UNDO_POINTS, with_stops, with_stops_for,
 };
+pub use match_play::MatchState;
 pub use prompt::trigger_to_stack;
 pub use protocol::{CandidateIndex, DecisionId, PlayerView, SessionId, Status, StopsSetting};
 pub use replay::ReplayFile;

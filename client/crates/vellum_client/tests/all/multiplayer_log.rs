@@ -209,6 +209,7 @@ fn both_apps_record_a_join_and_one_that_nothing_answers() {
     let relay = TestRelay::start();
     let mut host = App::new(relay.network(), DIAL, JOIN);
     let open = OpenRoom {
+        options: vellum_protocol::MatchOptions::default(),
         format: None,
         seats: 2,
         deck: "dimir-hogaak".into(),
@@ -305,6 +306,7 @@ fn each_join_sends_one_analytics_event_only_while_analytics_are_on() {
     let relay = TestRelay::start();
     let mut host = App::new(relay.network(), DIAL, JOIN);
     let reply = host.session.run(SessionCommand::OpenRoom(OpenRoom {
+        options: vellum_protocol::MatchOptions::default(),
         format: None,
         seats: 2,
         deck: "dimir-hogaak".into(),

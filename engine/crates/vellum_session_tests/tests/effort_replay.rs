@@ -59,6 +59,7 @@ fn plays_and_resumes_at(agent: &str, work: u64, recorded: &str) {
     let session = sessions
         .start(&StartRequest {
             mode: None,
+            match_length: vellum_protocol::MatchLength::One,
             format: None,
             opponents: None,
             agent: agent.to_owned(),

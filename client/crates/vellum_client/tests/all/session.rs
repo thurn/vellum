@@ -196,6 +196,7 @@ fn a_fair_start_judged_on_the_session_thread_leaves_the_frame_loop_drawing() {
     let mut counter = Counter(0);
     commands.send(SessionCommand::Start(StartRequest {
         mode: None,
+        match_length: vellum_protocol::MatchLength::One,
         format: None,
         opponents: None,
         agent: "random".to_owned(),
@@ -485,6 +486,7 @@ fn make_unfinished_save(dirs: &vellum_shell::Dirs) -> std::path::PathBuf {
     sessions
         .start(&StartRequest {
             mode: None,
+            match_length: vellum_protocol::MatchLength::One,
             format: None,
             opponents: None,
             agent: "random".to_owned(),
