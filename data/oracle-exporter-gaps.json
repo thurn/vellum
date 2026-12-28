@@ -13354,5 +13354,17 @@
     "card": "Faces of the Past",
     "scenario": "generated 10: destroy a creature on the battlefield",
     "gap": "Forge's TaporUntapAll effect asks tap or untap with its own question and never asks the one-of choice between two instructions that the script answers."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Faces of the Past",
+    "scenario": "Faces of the Past taps every untapped creature that shares a type with the dead one",
+    "gap": "XMage asks whether to tap or untap with a yes or no question (chooseUse), and the script queues the branch of a one-of choice, which that question never consumes."
+  },
+  {
+    "oracle": "forge",
+    "card": "Faces of the Past",
+    "scenario": "Faces of the Past taps every untapped creature that shares a type with the dead one",
+    "gap": "Forge's TaporUntapAll effect asks tap or untap with its own question and never asks the one-of choice between two instructions that the script answers."
   }
 ]
