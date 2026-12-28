@@ -6,6 +6,7 @@ use super::*;
 mod batches;
 pub(crate) use batches::{nextest_batches, nextest_overlapping_batches};
 mod declared;
+mod repeated;
 mod selected;
 
 /// A local database in a file, which a restarted daemon opens again.

@@ -505,6 +505,7 @@ pub struct Shared {
     trees: Box<dyn TreeSource>,
     history: Box<dyn CheckHistory>,
     ledgers: prepare::retirement::Ledgers,
+    landings: gate_history::Landings,
     /// Kept listings by family and listing hash, as this daemon has made or read them.
     listings: Mutex<HashMap<ListingKey, Arc<Kept>>>,
     /// Listings made here that must not be kept (see [`listings`]), which nobody else has
@@ -574,6 +575,7 @@ impl Checks {
                 trees,
                 history,
                 ledgers: prepare::retirement::Ledgers::default(),
+                landings: gate_history::Landings::default(),
                 listings: Mutex::new(HashMap::new()),
                 not_kept: Mutex::new(HashSet::new()),
                 own_measured: Mutex::new(HashMap::new()),

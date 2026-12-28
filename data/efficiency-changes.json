@@ -5170,5 +5170,10 @@
     "label": "A cloud worker on a count ticket whose disk cannot hold the whole build pack keeps the count gate's 2.5 GB build over a later-listed workspace's, instead of building the gate from nothing for over an hour.",
     "metric": "ignite.cycle-minutes",
     "expect": "down"
+  },
+  {
+    "label": "The replay passes of one landing reuse the discovery signals it has read for the same family inputs. A test of repeated passes asks the hub for them once and lists the family once, where each pass asked again and listed again when the record had changed.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]
