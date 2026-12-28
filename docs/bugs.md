@@ -12,6 +12,7 @@ was not found and fixed in the same session. Newest first.
   uses the source's last known information when it deals its own damage. The
   departure test compares the damage and life gained with lifelink before and
   after the source leaves.
+
 - A static ability that lends the abilities of permanents with a counter kept
   what it lent when the counters changed. A Forest that is a creature, for
   example, gave the borrower no mana ability when it got its first +1/+1
@@ -21,11 +22,13 @@ was not found and fixed in the same session. Newest first.
   as the one of the permanents an effect applies to. Guard:
   `a_forest_lends_its_mana_ability_while_it_has_a_counter` in
   `vellum_rules_tests`. No type ties a filter to the inputs it reads.
-- `Circle of Solace` prevented the damage of a whole stack of identical attacking
-  tokens instead of one token's. A shield that prevents the next damage took all
-  the damage it was offered, and the damage of a stack is offered in one amount.
-  Such a shield with no chosen source now takes one token's share and the rest is
-  dealt. Guard:
+
+- `Circle of Solace` prevented the damage of a whole stack of identical
+  attacking tokens instead of one token's. A shield that prevents the next
+  damage took all the damage it was offered, and the damage of a stack is
+  offered in one amount. Such a shield with no chosen source now takes one
+  token's share and the rest is dealt. Guard:
+
 - `Circle of Solace` prevented the damage of a whole stack of identical
   attacking tokens instead of one token's. A shield that prevents the next
   damage took all the damage it was offered, and the damage of a stack is
