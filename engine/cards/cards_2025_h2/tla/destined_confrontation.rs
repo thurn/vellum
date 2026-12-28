@@ -11,10 +11,10 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::DestinedConfrontation
     .abilities(
-        &[Ability::spell().effect(&Effect::KeepByPowerSacrificeRest {
+        &[Ability::spell().effect(&Effect::Keep(KeepEffect::ByPower {
             players: Players::EachPlayer,
             among: creature(),
             limit: 4,
-        })],
+        }))],
     )
     .card();

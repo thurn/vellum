@@ -6,6 +6,7 @@
 //! "{T}: Choose a player. That player adds one mana of any color they choose.", as Spectral
 //! Searchlight says, works the same way, with nothing for its cost to take.
 
+use vellum_card::ManaGain;
 use vellum_card::effect::build::{choose_value, sequence, you};
 use vellum_card::{ChosenKind, Effect, ManaChange, Players, Subtype, Subtypes};
 use vellum_kernel::format::Format;
@@ -28,12 +29,12 @@ use crate::facade::{
 
 static GIVE_GREEN: Effect = sequence(&[
     choose_value(you(), ChosenKind::Player),
-    Effect::AddManaOfKind {
+    Effect::Mana(ManaGain::OfKind {
         player: Players::Chosen,
         kind: ManaColor::Green,
         amount: vellum_card::Amount::Fixed(3),
         spent_only: None,
-    },
+    }),
 ]);
 
 static MAKER: CardDef = vellum_card::definition::card(

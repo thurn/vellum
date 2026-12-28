@@ -1,7 +1,9 @@
 //! Leaf effect facts for scenario dumps.
 
 use serde_json::Value;
-use vellum_card::{Amount, ChoiceEffect, Effect, Filter, Governed, Objects, StackEffect};
+use vellum_card::{
+    Amount, ChoiceEffect, Effect, Filter, Governed, KeepEffect, ManaGain, Objects, StackEffect,
+};
 
 use crate::costs::{self, mana_cost_facts};
 use crate::names::{
@@ -22,7 +24,7 @@ fn rest_name(rest: vellum_card::LibraryRest) -> String {
 /// An instruction with nothing inside it: its operands, and what its kind says besides.
 pub(super) fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
     let operands = effect.operands();
-    // Preserve the two instruction names in dumps used by scenario exporters.
+    // Preserve the instruction names in dumps used by scenario exporters.
     let kind = match effect {
         Effect::ReturnTransformed { under: Some(_), .. } => "ReturnTransformedUnder".to_owned(),
         // A keyword-defined instruction by its keyword's name, as "Bolster".
@@ -30,6 +32,28 @@ pub(super) fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
         // An instruction about the stack by its own name, as "Ward".
         Effect::OnStack(stack) => variant(stack),
         Effect::Choice(choice @ ChoiceEffect::SeparatePermanentsRandom { .. }) => variant(choice),
+        Effect::Mana(instruction) => match instruction {
+            ManaGain::Choice { .. } => "AddMana",
+            ManaGain::OfKind { .. } => "AddManaOfKind",
+            ManaGain::Product { .. } => "AddProduct",
+            ManaGain::InAnyCombination { .. } => "AddManaInAnyCombination",
+            ManaGain::InAnyCombinationOf(_) => "AddManaInAnyCombinationOf",
+            ManaGain::KeptInColors(_) => "AddManaKeptInColors",
+            ManaGain::RestrictedCombination { .. } => "AddRestrictedManaInAnyCombination",
+            ManaGain::OfOneColor { .. } => "AddManaOfOneColor",
+            ManaGain::TwoColors(_) => "AddManaTwoColors",
+            ManaGain::Kept { .. } => "AddManaKept",
+            ManaGain::KeptRestricted { .. } => "AddManaKeptRestricted",
+        }
+        .to_owned(),
+        Effect::Keep(instruction) => match instruction {
+            KeepEffect::ByPower { .. } => "KeepByPowerSacrificeRest",
+            KeepEffect::UpTo { .. } => "KeepUpToSacrificeRest",
+            KeepEffect::Exactly { .. } => "KeepAndSacrificeRest",
+            KeepEffect::ByType { .. } => "KeepByTypeSacrificeRest",
+            KeepEffect::DestroyRestByType { .. } => "KeepByTypeDestroyRest",
+        }
+        .to_owned(),
         _ => variant(effect),
     };
     let mut out = Instruction {

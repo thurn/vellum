@@ -19,14 +19,14 @@ pub static CARD: CardDef = Printed::XenagosTheReveler
     .abilities(&[
         Ability::activated(Cost::loyalty(1))
             .where_x()
-            .effect(&Effect::AddManaInAnyCombination {
+            .effect(&Effect::Mana(ManaGain::InAnyCombination {
                 player: you(),
                 amount: Amount::Count(&permanents(Filter::All(&[
                     Filter::Types(Types::CREATURE),
                     Filter::Whose(&Players::You),
                 ]))),
                 colors: Colors::RED.union(Colors::GREEN),
-            }),
+            })),
         Ability::activated(Cost::loyalty(0)).effect(&create_tokens(you(), &SATYR, 1)),
         Ability::activated(Cost::loyalty(-6)).effect(&sequence(&[
             exile(top_of_library(&you(), 7)),

@@ -1,5 +1,6 @@
 //! The neighbouring values of a single effect instruction, with its children left alone.
 
+use vellum_card::ManaGain;
 use vellum_card::{Arrival, Attacking, CardGrant, Effect, Objects, Players, Regeneration};
 
 use super::super::continuous::{bans_the_same_attackers, rules};
@@ -90,7 +91,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             choices::choose(player, among, prompt, optional, hidden, &mut add);
         }
         Effect::ChooseCards { .. } => cards::chosen(*effect, &mut add),
-        Effect::SacrificeChosen { .. } | Effect::KeepByPowerSacrificeRest { .. } | Effect::KeepUpToSacrificeRest { .. } | Effect::KeepAndSacrificeRest { .. } | Effect::KeepByTypeSacrificeRest { .. } | Effect::KeepByTypeDestroyRest { .. } => {
+        Effect::SacrificeChosen { .. } | Effect::Keep(_) => {
             sacrifice::neighbours(*effect, &mut add);
         }
         Effect::ChooseFor(o) => objects_of(o, Effect::ChooseFor, &mut add),
@@ -585,15 +586,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                 add(Kind::PlacedCounter, name, Effect::MoveCounter { kind, from, to });
             }
         }
-        Effect::AddManaOfKind { .. }
-        | Effect::AddManaKept { .. }
-        | Effect::AddManaKeptRestricted { .. }
-        | Effect::AddManaOfOneColor { .. }
-        | Effect::AddManaInAnyCombination { .. }
-        | Effect::AddRestrictedManaInAnyCombination { .. }
-        | Effect::AddManaTwoColors(_)
-        | Effect::AddManaInAnyCombinationOf(_)
-        | Effect::AddManaKeptInColors(_) => mana::neighbours(effect, &mut add),
+        Effect::Mana(ManaGain::OfKind { .. } | ManaGain::Kept { .. } | ManaGain::KeptRestricted { .. } | ManaGain::OfOneColor { .. } | ManaGain::InAnyCombination { .. } | ManaGain::RestrictedCombination { .. } | ManaGain::TwoColors(_) | ManaGain::InAnyCombinationOf(_) | ManaGain::KeptInColors(_)) => mana::neighbours(effect, &mut add),
         Effect::Modify { .. } => modify::modify(effect, &mut add),
         Effect::ModifyByChoice(_) => modify::by_choice(effect, &mut add),
         Effect::ChangeText { .. } => modify::change_text(effect, &mut add),
@@ -804,14 +797,14 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             }
         }
         Effect::OnStack(instruction) => casting::on_stack(instruction, &mut add),
-        Effect::AddMana { player, mana } => {
+        Effect::Mana(ManaGain::Choice { player, mana }) => {
             for (name, player) in recipients(player) {
-                add(Kind::EffectPlayers, name, Effect::AddMana { player, mana });
+                add(Kind::EffectPlayers, name, Effect::Mana(ManaGain::Choice { player, mana }));
             }
         }
-        Effect::AddProduct { player } => {
+        Effect::Mana(ManaGain::Product { player }) => {
             for (name, player) in recipients(player) {
-                add(Kind::EffectPlayers, name, Effect::AddProduct { player });
+                add(Kind::EffectPlayers, name, Effect::Mana(ManaGain::Product { player }));
             }
         }
         Effect::FlipCoin(player) => {

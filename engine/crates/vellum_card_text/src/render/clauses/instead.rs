@@ -9,6 +9,7 @@ mod may;
 mod printed;
 
 use std::fmt::Write as _;
+use vellum_card::KeepEffect;
 
 use super::super::Ctx;
 use super::super::effects::choose::YOU_CHOOSE;
@@ -482,22 +483,22 @@ impl Ctx {
         then: &Effect,
         otherwise: Option<&Effect>,
     ) -> Option<Vec<String>> {
-        let &Effect::KeepByTypeSacrificeRest {
+        let &Effect::Keep(KeepEffect::ByType {
             players,
             among,
             types,
             chosen_by_you: true,
-        } = then
+        }) = then
         else {
             return None;
         };
         let Some(
-            each_their_own @ &Effect::KeepByTypeSacrificeRest {
+            each_their_own @ &Effect::Keep(KeepEffect::ByType {
                 players: same_players,
                 among: same_among,
                 types: same_types,
                 chosen_by_you: false,
-            },
+            }),
         ) = otherwise
         else {
             return None;

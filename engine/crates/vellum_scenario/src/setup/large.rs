@@ -1,6 +1,7 @@
 //! Cards whose games do not stay in Small.
 
 use std::cell::Cell;
+use vellum_card::ManaGain;
 
 use vellum_engine::card::{Amount, Effect};
 use vellum_engine::{GameTable, LargeCardIx, REMEMBERED_MANA};
@@ -18,15 +19,17 @@ pub(super) fn overfills_the_pool(table: &GameTable) -> bool {
             let added = Cell::new(0_usize);
             for effect in ability.data_effects() {
                 effect.any(&|effect| {
-                    if let Effect::AddManaOfKind {
-                        amount: Amount::Fixed(n),
-                        spent_only: Some(_),
-                        ..
-                    }
-                    | Effect::AddRestrictedManaInAnyCombination {
-                        amount: Amount::Fixed(n),
-                        ..
-                    } = effect
+                    if let Effect::Mana(
+                        ManaGain::OfKind {
+                            amount: Amount::Fixed(n),
+                            spent_only: Some(_),
+                            ..
+                        }
+                        | ManaGain::RestrictedCombination {
+                            amount: Amount::Fixed(n),
+                            ..
+                        },
+                    ) = effect
                     {
                         added.set(added.get() + usize::from(*n));
                     }

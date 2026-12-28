@@ -30,14 +30,14 @@ pub static CARD: CardDef = card_with_shape(
     PrintedShape::BirgiGodOfStorytelling,
     &[
         Printed::BirgiGodOfStorytelling.abilities(&[
-            Ability::triggered(&Trigger::casts(Players::You, Filter::Any)).effect(
-                &Effect::AddManaKept {
+            Ability::triggered(&Trigger::casts(Players::You, Filter::Any)).effect(&Effect::Mana(
+                ManaGain::Kept {
                     player: Players::You,
                     color: ManaColor::Red,
                     amount: Amount::Fixed(1),
                     until: Duration::EndOfTurn,
                 },
-            ),
+            )),
             Ability::rule_change(&BOAST_TWICE),
         ]),
         Printed::HarnfelHornOfBounty.abilities(&[Ability::activated(Cost::of_parts(&[

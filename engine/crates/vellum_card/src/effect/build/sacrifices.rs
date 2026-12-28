@@ -1,5 +1,6 @@
 //! Builders for instructions to sacrifice permanents.
 
+use crate::KeepEffect;
 use crate::characteristics::Types;
 use crate::effect::{Amount, Effect, Objects, Players};
 use crate::filter::Filter;
@@ -101,13 +102,13 @@ pub const fn put_counter_and_sacrifice_rest(
     })
 }
 
-/// [`Effect::KeepAndSacrificeRest`]: "each [player] chooses [count] [permanents] they control,
+/// [`crate::KeepEffect::Exactly`]: "each [player] chooses [count] [permanents] they control,
 /// then sacrifices the rest". A player with that many or fewer keeps them all and isn't asked.
 /// Razia's Purification.
 pub const fn keep_and_sacrifice_rest(players: Players, among: Filter, count: u8) -> Effect {
-    Effect::KeepAndSacrificeRest {
+    Effect::Keep(KeepEffect::Exactly {
         players,
         among,
         count,
-    }
+    })
 }

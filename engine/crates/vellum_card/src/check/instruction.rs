@@ -10,6 +10,7 @@ use super::costs::ward_cost_ok;
 use super::dice::die_table;
 use super::modifications::one_keyword_each;
 use super::{Checked, Malformed, Scope, both};
+use crate::ManaGain;
 use crate::ability::AbilityKind;
 use crate::effect::{Amount, Effect, Objects, Players, Recipients};
 use crate::ids::Zone;
@@ -270,7 +271,7 @@ impl Scope<'_> {
             _ if super::created::attached_conflicts(effect) => {
                 Err(Malformed::NotYet("these tokens created attached"))
             }
-            Effect::AddMana { .. } | Effect::AddProduct { .. }
+            Effect::Mana(ManaGain::Choice { .. } | ManaGain::Product { .. })
                 if !matches!(self.ability.kind(), AbilityKind::Mana) =>
             {
                 Err(Malformed::AddMana)
@@ -487,12 +488,10 @@ impl Scope<'_> {
                     Ok(())
                 }
             }
-            Effect::AddManaInAnyCombination { colors, .. }
-            | Effect::AddManaKeptInColors(crate::KeptManaInColors { colors, .. })
-                if !colors.is_multicolored() =>
-            {
-                Err(Malformed::ManaCombination)
-            }
+            Effect::Mana(
+                ManaGain::InAnyCombination { colors, .. }
+                | ManaGain::KeptInColors(crate::KeptManaInColors { colors, .. }),
+            ) if !colors.is_multicolored() => Err(Malformed::ManaCombination),
             Effect::ExtraTurn(_, Some(ability)) => self.in_extra_turn(*ability),
             Effect::GetEmblem { emblem, .. } => super::check_emblem(emblem),
             Effect::RollDie(crate::Roll { sides, results, .. }) => die_table(*sides, results),
@@ -556,11 +555,7 @@ impl Scope<'_> {
             | Effect::Repeat { .. }
             | Effect::Choose { .. }
             | Effect::ChooseCards { .. }
-            | Effect::KeepByPowerSacrificeRest { .. }
-            | Effect::KeepUpToSacrificeRest { .. }
-            | Effect::KeepAndSacrificeRest { .. }
-            | Effect::KeepByTypeSacrificeRest { .. }
-            | Effect::KeepByTypeDestroyRest { .. }
+            | Effect::Keep(_)
             | Effect::SacrificeChosen { .. }
             | Effect::ChooseAtRandom(_)
             | Effect::ChooseRandomUpTo { .. }
@@ -674,17 +669,7 @@ impl Scope<'_> {
             | Effect::MarkAbilityUsed
             | Effect::ItBecomes(_)
             | Effect::Proliferate
-            | Effect::AddMana { .. }
-            | Effect::AddManaOfKind { .. }
-            | Effect::AddManaKept { .. }
-            | Effect::AddManaKeptRestricted { .. }
-            | Effect::AddManaInAnyCombination { .. }
-            | Effect::AddRestrictedManaInAnyCombination { .. }
-            | Effect::AddManaInAnyCombinationOf(_)
-            | Effect::AddManaKeptInColors(_)
-            | Effect::AddManaOfOneColor { .. }
-            | Effect::AddManaTwoColors(_)
-            | Effect::AddProduct { .. }
+            | Effect::Mana(_)
             | Effect::ChangeText { .. }
             | Effect::NoteLifeTotal(_)
             | Effect::LinkPlayer(_)

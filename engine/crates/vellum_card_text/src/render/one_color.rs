@@ -10,6 +10,7 @@ use crate::effect::{
 };
 use crate::filter::Filter;
 use crate::mana::{AlsoPays, ManaColor, ManaRestriction, ManaSet};
+use vellum_card::ManaGain;
 
 impl Ctx {
     /// "One mana of that color for each charge counter on this artifact", after "Choose a
@@ -183,20 +184,20 @@ impl Ctx {
         }
     }
 
-    /// [`Effect::AddManaInAnyCombination`] and its restricted form: "Add two mana in any
+    /// [`vellum_card::ManaGain::InAnyCombination`] and its restricted form: "Add two mana in any
     /// combination of colors. Spend this mana only to cast Dragon spells."
     pub(super) fn add_combination(&mut self, effect: Effect) -> Vec<String> {
         match effect {
-            Effect::AddManaInAnyCombination {
+            Effect::Mana(ManaGain::InAnyCombination {
                 player,
                 amount,
                 colors,
-            } => self.add_mana_in_combination(player, amount, colors),
-            Effect::AddRestrictedManaInAnyCombination {
+            }) => self.add_mana_in_combination(player, amount, colors),
+            Effect::Mana(ManaGain::RestrictedCombination {
                 player,
                 amount,
                 restriction,
-            } => {
+            }) => {
                 let all = crate::characteristics::Colors(0b1_1111);
                 let mut clauses = self.add_mana_in_combination(player, amount, all);
                 let before = clauses.join(". ");
@@ -213,12 +214,12 @@ impl Ctx {
         let restriction = effects.first()?.restricted_mana()?;
         let mut mana = String::new();
         for effect in effects {
-            let &Effect::AddManaOfKind {
+            let &Effect::Mana(ManaGain::OfKind {
                 player: Players::You,
                 kind,
                 amount: Amount::Fixed(n),
                 spent_only: Some(only),
-            } = effect
+            }) = effect
             else {
                 return None;
             };

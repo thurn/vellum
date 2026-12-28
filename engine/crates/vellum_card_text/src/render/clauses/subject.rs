@@ -1,6 +1,7 @@
 //! Which player carries out an instruction, so clauses with one subject can be joined.
 
 use crate::effect::{Effect, Players};
+use vellum_card::{KeepEffect, ManaGain};
 
 /// The player an instruction is about, when it is one a player carries out.
 #[allow(clippy::too_many_lines, reason = "each effect is listed")]
@@ -25,13 +26,15 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
             modifications: &[crate::Modification::ControlBy(player)],
             ..
         } => Some(*player),
-        Effect::KeepUpToSacrificeRest {
-            player: players, ..
-        }
-        | Effect::KeepByPowerSacrificeRest { players, .. }
-        | Effect::KeepAndSacrificeRest { players, .. }
-        | Effect::KeepByTypeSacrificeRest { players, .. }
-        | Effect::KeepByTypeDestroyRest { players, .. } => Some(players),
+        Effect::Keep(
+            KeepEffect::UpTo {
+                player: players, ..
+            }
+            | KeepEffect::ByPower { players, .. }
+            | KeepEffect::Exactly { players, .. }
+            | KeepEffect::ByType { players, .. }
+            | KeepEffect::DestroyRestByType { players, .. },
+        ) => Some(players),
         Effect::Choose { player, .. }
         | Effect::ChooseCards { player, .. }
         | Effect::SacrificeChosen { player, .. }
@@ -70,17 +73,19 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::CreateSizedTokens(&crate::SizedTokens { player, .. })
         | Effect::CreateTokensWithCounters(&crate::CounteredTokens { player, .. })
         | Effect::CreateTokensBlocking(crate::BlockingTokens { player, .. })
-        | Effect::AddMana { player, .. }
-        | Effect::AddManaOfKind { player, .. }
-        | Effect::AddManaKept { player, .. }
-        | Effect::AddManaKeptRestricted { player, .. }
-        | Effect::AddManaInAnyCombination { player, .. }
-        | Effect::AddRestrictedManaInAnyCombination { player, .. }
-        | Effect::AddManaInAnyCombinationOf(crate::ManaInColorsOf { player, .. })
-        | Effect::AddManaKeptInColors(crate::KeptManaInColors { player, .. })
-        | Effect::AddManaOfOneColor { player, .. }
-        | Effect::AddManaTwoColors(&crate::TwoColorMana { player, .. })
-        | Effect::AddProduct { player, .. }
+        | Effect::Mana(
+            ManaGain::Choice { player, .. }
+            | ManaGain::OfKind { player, .. }
+            | ManaGain::Kept { player, .. }
+            | ManaGain::KeptRestricted { player, .. }
+            | ManaGain::InAnyCombination { player, .. }
+            | ManaGain::RestrictedCombination { player, .. }
+            | ManaGain::InAnyCombinationOf(crate::ManaInColorsOf { player, .. })
+            | ManaGain::KeptInColors(crate::KeptManaInColors { player, .. })
+            | ManaGain::OfOneColor { player, .. }
+            | ManaGain::TwoColors(&crate::TwoColorMana { player, .. })
+            | ManaGain::Product { player, .. },
+        )
         | Effect::PermitCast { player, .. }
         | Effect::PermitCastFreeFor { player, .. }
         | Effect::MayCast { player, .. }

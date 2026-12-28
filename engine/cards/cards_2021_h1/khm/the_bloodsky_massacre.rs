@@ -18,7 +18,7 @@ pub static CARD: CardDef = Printed::TheBloodskyMassacre
     .abilities(&[
         Ability::chapter(1).effect(&create_tokens(you(), &DEMON_BERSERKER, 1)),
         Ability::chapter(2).effect(&grant_trigger(3)),
-        Ability::chapter(3).effect(&Effect::AddManaKept {
+        Ability::chapter(3).effect(&Effect::Mana(ManaGain::Kept {
             player: Players::You,
             color: ManaColor::Red,
             amount: Amount::Count(&permanents(Filter::All(&[
@@ -26,7 +26,7 @@ pub static CARD: CardDef = Printed::TheBloodskyMassacre
                 Filter::Whose(&Players::You),
             ]))),
             until: Duration::EndOfTurn,
-        }),
+        })),
         Ability::triggered(
             &const {
                 Trigger::of(

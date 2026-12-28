@@ -9,6 +9,7 @@ use crate::effect::{
 };
 use crate::{Duration, Governed, RuleChange, When};
 use crate::{Keywords, Modification, TargetSpec};
+use vellum_card::ManaGain;
 
 mod chosen_target;
 
@@ -107,12 +108,12 @@ impl Ctx {
         }
         let mut mana = String::new();
         for effect in effects {
-            let &Effect::AddManaOfKind {
+            let &Effect::Mana(ManaGain::OfKind {
                 player: Players::You,
                 kind,
                 amount: Amount::Fixed(n),
                 spent_only: None,
-            } = effect
+            }) = effect
             else {
                 return None;
             };

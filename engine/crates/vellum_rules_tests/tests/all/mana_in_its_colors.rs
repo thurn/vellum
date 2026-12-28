@@ -1,5 +1,5 @@
 //! A card's colored mana symbols counted (`Condition::ColoredManaSymbolsAtLeast`), and mana added in
-//! any combination of its colors (`Effect::AddManaInAnyCombinationOf`), as Omnath, Locus of All
+//! any combination of its colors (`ManaGain::InAnyCombinationOf`), as Omnath, Locus of All
 //! says of the top card of its controller's library.
 
 use vellum_card::ObjectAbility;

@@ -2,6 +2,7 @@
 
 use serde::Serialize;
 use serde_json::Value;
+use vellum_card::KeepEffect;
 use vellum_card::{Ability, ChoiceEffect, Effect, Face, GrantedKeyword, Taken};
 
 use super::{
@@ -254,8 +255,9 @@ pub(super) fn mode_targets(ability: &Ability) -> Vec<Vec<TargetFacts>> {
 /// How many permanents each player keeps under a [`ChoiceEffect::ChooseByTypeSacrificeRest`].
 pub(crate) fn kept(effect: &Effect, out: &mut Instruction) {
     if let Effect::Choice(ChoiceEffect::ChooseByTypeSacrificeRest { types, .. })
-    | Effect::KeepByTypeSacrificeRest { types, .. }
-    | Effect::KeepByTypeDestroyRest { types, .. } = effect
+    | Effect::Keep(
+        KeepEffect::ByType { types, .. } | KeepEffect::DestroyRestByType { types, .. },
+    ) = effect
     {
         out.keep_categories = Some(types.len());
     }

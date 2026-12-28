@@ -220,8 +220,8 @@ class Adding:
         if kept is None:
             return f"add_mana_of_kind(that_player(), {color}, {size})"
         return (
-            f"Effect::AddManaKept {{ player: that_player(), color: {color}, "
-            f"amount: {size}, until: Duration::EndOfTurn }}"
+            f"Effect::Mana(ManaGain::Kept {{ player: that_player(), color: {color}, "
+            f"amount: {size}, until: Duration::EndOfTurn }})"
         )
 
 

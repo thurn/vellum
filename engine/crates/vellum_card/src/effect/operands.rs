@@ -5,6 +5,7 @@ use crate::effect::{
     Amount, Arrival, Attacking, ChoiceEffect, Condition, Effect, Objects, Players, Recipients,
     Taken,
 };
+use crate::{KeepEffect, ManaGain};
 use crate::{PutOnto, cost::CostPart, filter::Filter};
 
 mod attached;
@@ -166,8 +167,7 @@ impl Effect {
             | Effect::Shuffle { player }
             | Effect::DiscardAnyNumberAtRandom { player }
             | Effect::ChangeSpeed { player, .. }
-            | Effect::AddMana { player, .. }
-            | Effect::AddProduct { player, .. }
+            | Effect::Mana(ManaGain::Choice { player, .. } | ManaGain::Product { player, .. })
             | Effect::CreateTokensTogether(player, _)
             | Effect::GetEmblem { player, .. }
             | Effect::ManifestDread(player)
@@ -425,40 +425,36 @@ impl Effect {
                 ..
             }
             | Effect::Amass { player, count, .. }
-            | Effect::AddManaOfKind {
+            | Effect::Mana(ManaGain::OfKind {
                 player,
                 amount: count,
                 ..
-            }
-            | Effect::AddManaKept {
+            } | ManaGain::Kept {
                 player,
                 amount: count,
                 ..
-            }
-            | Effect::AddManaKeptRestricted {
+            } | ManaGain::KeptRestricted {
                 player,
                 amount: count,
                 ..
-            }
-            | Effect::AddManaOfOneColor {
+            } | ManaGain::OfOneColor {
                 player,
                 amount: count,
                 ..
-            }
-            | Effect::AddManaInAnyCombination {
+            } | ManaGain::InAnyCombination {
                 player,
                 amount: count,
                 ..
-            } => Operands::of_players(player).amount(count),
+            }) => Operands::of_players(player).amount(count),
             Effect::DealDamageToPlayerOrPlaneswalker { player, amount }
-            | Effect::AddRestrictedManaInAnyCombination { player, amount, .. } => {
+            | Effect::Mana(ManaGain::RestrictedCombination { player, amount, .. }) => {
                 Operands::of_players(player).amount(amount)
             }
-            Effect::AddManaTwoColors(mana) => Operands::of_players(&mana.player),
-            Effect::AddManaInAnyCombinationOf(mana) => Operands::of_players(&mana.player)
+            Effect::Mana(ManaGain::TwoColors(mana)) => Operands::of_players(&mana.player),
+            Effect::Mana(ManaGain::InAnyCombinationOf(mana)) => Operands::of_players(&mana.player)
                 .objects(&mana.colors_of)
                 .amount(&mana.count),
-            Effect::AddManaKeptInColors(mana) => {
+            Effect::Mana(ManaGain::KeptInColors(mana)) => {
                 Operands::of_players(&mana.player).amount(&mana.amount)
             }
             Effect::CreateSizedTokens(sized) => Operands {
@@ -532,10 +528,7 @@ impl Effect {
                 count,
                 ..
             } => Operands::of_players(player).objects(among).amount(count),
-            Effect::KeepByPowerSacrificeRest { players, among, .. }
-            | Effect::KeepAndSacrificeRest { players, among, .. }
-            | Effect::KeepByTypeSacrificeRest { players, among, .. }
-            | Effect::KeepByTypeDestroyRest { players, among, .. }
+            Effect::Keep(KeepEffect::ByPower { players, among, .. } | KeepEffect::Exactly { players, among, .. } | KeepEffect::ByType { players, among, .. } | KeepEffect::DestroyRestByType { players, among, .. })
             | Effect::Choice(
                 ChoiceEffect::ChooseForEachPlayer { players, among, .. }
                 | ChoiceEffect::ChooseOneForEachPlayer { players, among, .. }
@@ -658,7 +651,7 @@ impl Effect {
                 ..Operands::of_objects(objects)
             },
             Effect::Discover { player, value, .. } => Operands::of_players(player).amount(value),
-            Effect::KeepUpToSacrificeRest { player, filter, .. }
+            Effect::Keep(KeepEffect::UpTo { player, filter, .. })
             | Effect::RevealUntil { player, filter, .. } => {
                 Operands::of_players(player).filter(Some(filter))
             }

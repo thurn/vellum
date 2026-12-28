@@ -15,10 +15,10 @@ pub static CARD: CardDef = Printed::SakikoMotherOfSummer
         Players::EachPlayer,
         true,
     ))
-    .effect(&Effect::AddManaKept {
+    .effect(&Effect::Mana(ManaGain::Kept {
         player: Players::You,
         color: ManaColor::Green,
         amount: Amount::Carried,
         until: Duration::EndOfTurn,
-    })])
+    }))])
     .card();

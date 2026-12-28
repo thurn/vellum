@@ -13,12 +13,12 @@ const CREATURE_OR_PLANESWALKER: Types = Types::CREATURE.union(Types::PLANESWALKE
 
 pub static CARD: CardDef = Printed::SingleCombat
     .abilities(&[Ability::spell().effect(&sequence(&[
-        Effect::KeepByTypeSacrificeRest {
+        Effect::Keep(KeepEffect::ByType {
             players: Players::EachPlayer,
             among: Filter::Types(CREATURE_OR_PLANESWALKER),
             types: &[CREATURE_OR_PLANESWALKER],
             chosen_by_you: false,
-        },
+        }),
         change_rule(
             &RuleChange {
                 players: Players::EachPlayer,

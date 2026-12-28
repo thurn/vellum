@@ -1,5 +1,6 @@
 //! Neighbours of instructions to exile or sacrifice objects.
 
+use vellum_card::KeepEffect;
 use vellum_card::{Amount, Effect, Objects};
 
 use super::super::super::Kind;
@@ -72,21 +73,21 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
             add(Kind::EffectObjects, name, with_filter(changed));
         }
     }
-    if let Effect::KeepByPowerSacrificeRest {
+    if let Effect::Keep(KeepEffect::ByPower {
         players,
         among,
         limit,
-    } = effect
+    }) = effect
     {
         for (name, players) in chooser(players) {
             add(
                 Kind::EffectPlayers,
                 name,
-                Effect::KeepByPowerSacrificeRest {
+                Effect::Keep(KeepEffect::ByPower {
                     players,
                     among,
                     limit,
-                },
+                }),
             );
         }
     }
@@ -97,43 +98,43 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
 
 /// The chooser of a keep of one per card type changed.
 fn keep_by_type(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
-    if let Effect::KeepByTypeSacrificeRest {
+    if let Effect::Keep(KeepEffect::ByType {
         players,
         among,
         types,
         chosen_by_you,
-    } = effect
+    }) = effect
     {
         for (name, players) in chooser(players) {
             add(
                 Kind::EffectPlayers,
                 name,
-                Effect::KeepByTypeSacrificeRest {
+                Effect::Keep(KeepEffect::ByType {
                     players,
                     among,
                     types,
                     chosen_by_you,
-                },
+                }),
             );
         }
     }
-    if let Effect::KeepByTypeDestroyRest {
+    if let Effect::Keep(KeepEffect::DestroyRestByType {
         players,
         among,
         types,
         chosen_by_you,
-    } = effect
+    }) = effect
     {
         for (name, players) in chooser(players) {
             add(
                 Kind::EffectPlayers,
                 name,
-                Effect::KeepByTypeDestroyRest {
+                Effect::Keep(KeepEffect::DestroyRestByType {
                     players,
                     among,
                     types,
                     chosen_by_you,
-                },
+                }),
             );
         }
     }
@@ -141,21 +142,21 @@ fn keep_by_type(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
 
 /// The chooser of a keep of up to a number changed, and the number by one.
 fn keep_up_to(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
-    if let Effect::KeepUpToSacrificeRest {
+    if let Effect::Keep(KeepEffect::UpTo {
         player,
         filter,
         count,
-    } = effect
+    }) = effect
     {
         for (name, player) in chooser(player) {
             add(
                 Kind::EffectPlayers,
                 name,
-                Effect::KeepUpToSacrificeRest {
+                Effect::Keep(KeepEffect::UpTo {
                     player,
                     filter,
                     count,
-                },
+                }),
             );
         }
         for (name, count) in [
@@ -165,11 +166,11 @@ fn keep_up_to(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
             add(
                 Kind::Amount,
                 name.to_owned(),
-                Effect::KeepUpToSacrificeRest {
+                Effect::Keep(KeepEffect::UpTo {
                     player,
                     filter,
                     count,
-                },
+                }),
             );
         }
     }
@@ -177,16 +178,18 @@ fn keep_up_to(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
 
 /// The choosers of a keep of a number changed, and the number by one.
 fn keep_exactly(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
-    if let Effect::KeepAndSacrificeRest {
+    if let Effect::Keep(KeepEffect::Exactly {
         players,
         among,
         count,
-    } = effect
+    }) = effect
     {
-        let with = |players, count| Effect::KeepAndSacrificeRest {
-            players,
-            among,
-            count,
+        let with = |players, count| {
+            Effect::Keep(KeepEffect::Exactly {
+                players,
+                among,
+                count,
+            })
         };
         for (name, players) in chooser(players) {
             add(Kind::EffectPlayers, name, with(players, count));

@@ -8,7 +8,7 @@
 
 use super::words::duration_suffix;
 use super::{Ctx, conditions::time_of_day};
-use crate::effect::{Amount, Effect, Objects, Players, Taken};
+use crate::effect::{Amount, Effect, ManaGain, Objects, Players, Taken};
 use crate::filter::Filter;
 use crate::trigger::{Dealing, DealtTo, TriggerEvent};
 
@@ -255,11 +255,7 @@ impl Ctx {
                 self.sacrificers = Some(player);
                 self.sacrifice_chosen(player, filter, count, distinct_types, other)
             }
-            keep @ (Effect::KeepByPowerSacrificeRest { .. }
-            | Effect::KeepAndSacrificeRest { .. }
-            | Effect::KeepUpToSacrificeRest { .. }) => vec![self.keep_bounded(&keep)],
-            keep @ (Effect::KeepByTypeSacrificeRest { .. }
-            | Effect::KeepByTypeDestroyRest { .. }) => self.keep_by_type_rest(&keep),
+            Effect::Keep(keep) => self.keep(keep),
             Effect::ReturnToHand(objects) => self.return_to_hand(objects),
             Effect::PutIntoGraveyard(objects) => self.put_into_graveyard(objects),
             Effect::ReturnToBattlefield(Objects::ExceptThose(&Objects::All {
@@ -631,37 +627,38 @@ impl Ctx {
             } => self.enters_with_additional(spells, kind, count),
             Effect::Monstrosity(count) => vec![format!("monstrosity {}", self.amount(count))],
             Effect::Adapt(n) => vec![format!("adapt {n}")],
-            Effect::AddMana { player, mana } => self.add_mana(player, mana),
-            Effect::AddProduct { player } => self.add_product(player),
-            Effect::AddManaOfKind {
+            Effect::Mana(ManaGain::Choice { player, mana }) => self.add_mana(player, mana),
+            Effect::Mana(ManaGain::Product { player }) => self.add_product(player),
+            Effect::Mana(ManaGain::OfKind {
                 player,
                 kind,
                 amount,
                 spent_only,
-            } => self.add_restricted_mana(player, kind, amount, spent_only),
-            Effect::AddManaKept {
+            }) => self.add_restricted_mana(player, kind, amount, spent_only),
+            Effect::Mana(ManaGain::Kept {
                 player,
                 color,
                 amount,
                 until,
-            } => self.add_mana_kept(player, color, amount, until),
-            Effect::AddManaKeptRestricted {
+            }) => self.add_mana_kept(player, color, amount, until),
+            Effect::Mana(ManaGain::KeptRestricted {
                 player,
                 color,
                 amount,
                 until,
                 spent_only,
-            } => self.add_mana_kept_restricted(player, color, amount, until, spent_only),
-            Effect::AddManaOfOneColor {
+            }) => self.add_mana_kept_restricted(player, color, amount, until, spent_only),
+            Effect::Mana(ManaGain::OfOneColor {
                 player,
                 amount,
                 terms,
-            } => self.add_mana_of_one_color(player, amount, terms),
-            Effect::AddManaTwoColors(mana) => self.add_two_colors(mana),
-            Effect::AddManaInAnyCombination { .. }
-            | Effect::AddRestrictedManaInAnyCombination { .. } => self.add_combination(*effect),
-            Effect::AddManaInAnyCombinationOf(mana) => self.add_mana_in_colors_of(mana),
-            Effect::AddManaKeptInColors(mana) => self.add_mana_kept_in_colors(mana),
+            }) => self.add_mana_of_one_color(player, amount, terms),
+            Effect::Mana(ManaGain::TwoColors(mana)) => self.add_two_colors(mana),
+            Effect::Mana(
+                ManaGain::InAnyCombination { .. } | ManaGain::RestrictedCombination { .. },
+            ) => self.add_combination(*effect),
+            Effect::Mana(ManaGain::InAnyCombinationOf(mana)) => self.add_mana_in_colors_of(mana),
+            Effect::Mana(ManaGain::KeptInColors(mana)) => self.add_mana_kept_in_colors(mana),
             Effect::UntapUpTo {
                 player,
                 count,

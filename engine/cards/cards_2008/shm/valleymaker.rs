@@ -31,12 +31,12 @@ pub static CARD: CardDef = Printed::Valleymaker
             },
             &sequence(&[
                 choose_value(you(), ChosenKind::Player),
-                Effect::AddManaOfKind {
+                Effect::Mana(ManaGain::OfKind {
                     player: Players::Chosen,
                     kind: ManaColor::Green,
                     amount: Amount::Fixed(3),
                     spent_only: None,
-                },
+                }),
             ]),
         ),
     ])

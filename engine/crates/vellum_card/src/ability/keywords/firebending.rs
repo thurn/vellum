@@ -5,13 +5,14 @@
 
 use super::super::OfKind;
 use crate::Ability;
+use crate::ManaGain;
 use crate::effect::{Effect, Players};
 use crate::mana::ManaColor;
 use crate::trigger::Trigger;
 
 impl Ability {
     /// Firebending ([CR 702.189a]), with `effect` its mana: an
-    /// [`Effect::AddManaKept`] of {R} for "you". The ability uses the stack and is
+    /// [`crate::ManaGain::Kept`] of {R} for "you". The ability uses the stack and is
     /// no mana ability, and each instance triggers separately. The prelude's `firebending(n)`
     /// says "Firebending N", as Zuko, Exiled Prince's "Firebending 3"; a card whose N is an
     /// amount, as Firebending Student's "Firebending X, where X is this creature's power",
@@ -22,11 +23,11 @@ impl Ability {
         assert!(
             matches!(
                 effect,
-                Effect::AddManaKept {
+                Effect::Mana(ManaGain::Kept {
                     player: Players::You,
                     color: ManaColor::Red,
                     ..
-                }
+                })
             ),
             "firebending adds red mana for its controller"
         );

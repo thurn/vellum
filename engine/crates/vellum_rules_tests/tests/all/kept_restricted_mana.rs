@@ -1,5 +1,5 @@
 //! Mana that pays only for some spells and that its player also keeps until end of turn
-//! (`Effect::AddManaKeptRestricted`), with test-only cards. See [CR 106.4]: "Each player's mana
+//! (`ManaGain::KeptRestricted`), with test-only cards. See [CR 106.4]: "Each player's mana
 //! pool empties at the end of each step and phase, and the player is said to lose this mana."
 //!
 //! [CR 106.4]: https://yawgatog.com/resources/magic-rules/#R1064

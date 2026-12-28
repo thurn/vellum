@@ -1,5 +1,6 @@
 //! Tracks references that an earlier instruction in the resolution could have moved.
 
+use crate::ManaGain;
 use crate::PerPlayer;
 use crate::continuous::Duration;
 use crate::effect::{Amount, Effect, Found, Objects, Players, PutTo, Revealed};
@@ -130,11 +131,7 @@ const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::Repeat { .. }
         | Effect::Choose { .. }
         | Effect::ChooseCards { .. }
-        | Effect::KeepByPowerSacrificeRest { .. }
-        | Effect::KeepUpToSacrificeRest { .. }
-        | Effect::KeepAndSacrificeRest { .. }
-        | Effect::KeepByTypeSacrificeRest { .. }
-        | Effect::KeepByTypeDestroyRest { .. }
+        | Effect::Keep(_)
         | Effect::SacrificeChosen { .. }
         | Effect::ChooseAtRandom(_)
         | Effect::ChooseRandomUpTo { .. }
@@ -238,17 +235,7 @@ const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::MarkAbilityUsed
         | Effect::ItBecomes(_)
         | Effect::Proliferate
-        | Effect::AddMana { .. }
-        | Effect::AddManaOfKind { .. }
-        | Effect::AddManaKept { .. }
-        | Effect::AddManaKeptRestricted { .. }
-        | Effect::AddManaInAnyCombination { .. }
-        | Effect::AddRestrictedManaInAnyCombination { .. }
-        | Effect::AddManaInAnyCombinationOf(_)
-        | Effect::AddManaKeptInColors(_)
-        | Effect::AddManaOfOneColor { .. }
-        | Effect::AddManaTwoColors(_)
-        | Effect::AddProduct { .. }
+        | Effect::Mana(_)
         | Effect::Modify { .. }
         | Effect::ModifyByChoice(_)
         | Effect::ChangeText { .. }
@@ -624,20 +611,19 @@ pub(super) const fn misplaced_destination(effect: &Effect) -> bool {
 
 /// Whether `effect` keeps mana until some time other than the end of combat or of the turn, which
 /// are the only times kept mana empties, or keeps restricted mana until any time but the end of
-/// the turn, the one an entry of restricted mana has a flag for. [`Effect::AddManaOfOneColor`]
+/// the turn, the one an entry of restricted mana has a flag for. [`crate::ManaGain::OfOneColor`]
 /// keeps no restricted mana.
 pub(super) const fn keeps_mana_too_long(effect: &Effect) -> bool {
     matches!(
         effect,
-        Effect::AddManaKept { until, .. }
-        | Effect::AddManaKeptInColors(crate::KeptManaInColors { until, .. })
+        Effect::Mana(ManaGain::Kept { until, .. } | ManaGain::KeptInColors(crate::KeptManaInColors { until, .. }))
             if !matches!(until, Duration::EndOfCombat | Duration::EndOfTurn)
     ) || matches!(
         effect,
-        Effect::AddManaKeptRestricted { until, .. } if !matches!(until, Duration::EndOfTurn)
+        Effect::Mana(ManaGain::KeptRestricted { until, .. }) if !matches!(until, Duration::EndOfTurn)
     ) || matches!(
         effect,
-        Effect::AddManaOfOneColor { terms, .. }
+        Effect::Mana(ManaGain::OfOneColor { terms, .. })
             if match terms.kept {
                 Some(Duration::EndOfCombat | Duration::EndOfTurn) => terms.spent_only.is_some(),
                 Some(_) => true,

@@ -12,18 +12,18 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::FlamecacheGecko
     .abilities(&[
         when_enters(&sequence(&[
-            Effect::AddManaOfKind {
+            Effect::Mana(ManaGain::OfKind {
                 player: you(),
                 kind: ManaColor::Black,
                 amount: Amount::Fixed(1),
                 spent_only: None,
-            },
-            Effect::AddManaOfKind {
+            }),
+            Effect::Mana(ManaGain::OfKind {
                 player: you(),
                 kind: ManaColor::Red,
                 amount: Amount::Fixed(1),
                 spent_only: None,
-            },
+            }),
         ]))
         .only_if(&Condition::LostLifeThisTurn(Players::EachOpponent)),
         Ability::activated(Cost::of(mana("{1}{R}"), &[CostPart::discard(Filter::Any)]))

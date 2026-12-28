@@ -33,12 +33,12 @@ pub static CARD: CardDef = card_with_shape(
                     TriggerEvent::Transforms,
                     vellum_card::Subject::This,
                 ))
-                .effect(&Effect::AddManaKept {
+                .effect(&Effect::Mana(ManaGain::Kept {
                     player: Players::You,
                     color: ManaColor::Red,
                     amount: Amount::Fixed(2),
                     until: Duration::EndOfTurn,
-                }),
+                })),
                 Ability::activated(Cost::mana(mana("{R}{R}")))
                     .target(&TargetSpec::creature().other())
                     .effect(&modify(

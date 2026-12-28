@@ -11,12 +11,12 @@
 use crate::prelude::*;
 
 const fn add_three(color: ManaColor) -> Effect {
-    Effect::AddManaKept {
+    Effect::Mana(ManaGain::Kept {
         player: Players::You,
         color,
         amount: Amount::Fixed(3),
         until: Duration::EndOfTurn,
-    }
+    })
 }
 
 pub static CARD: CardDef = Printed::SavageVentmaw

@@ -26,12 +26,12 @@ pub static CARD: CardDef = Printed::TheLastAgniKai
             fight(target(), nth_target(1)),
             if_then(
                 Condition::Compare(EXCESS, Comparison::AtLeast, Amount::Fixed(1)),
-                &Effect::AddManaOfKind {
+                &Effect::Mana(ManaGain::OfKind {
                     player: Players::You,
                     kind: ManaColor::Red,
                     amount: EXCESS,
                     spent_only: None,
-                },
+                }),
             ),
             Effect::ChangeRule {
                 rule: &RuleChange {

@@ -76,20 +76,10 @@ impl Effect {
             | Effect::MarkAbilityUsed
             | Effect::ItBecomes(_)
             | Effect::Proliferate
-            | Effect::AddMana { .. }
-            | Effect::AddManaInAnyCombination { .. }
-            | Effect::AddRestrictedManaInAnyCombination { .. }
-            | Effect::AddManaInAnyCombinationOf(_)
-            | Effect::AddManaKeptInColors(_)
-            | Effect::AddManaOfOneColor { .. }
-            | Effect::AddManaTwoColors(_)
-            | Effect::AddManaOfKind { .. }
-            | Effect::AddManaKept { .. }
-            | Effect::AddManaKeptRestricted { .. }
+            | Effect::Mana(_)
             | Effect::AddPlayerCounters { .. }
             | Effect::DistributeCounters { .. }
             | Effect::DistributeCountersBy { .. }
-            | Effect::AddProduct { .. }
             | Effect::AdditionalPhases { .. }
             | Effect::PhasesAfterSecondMain(_)
             | Effect::AdditionalStep(_)
@@ -239,10 +229,7 @@ impl Effect {
             | Effect::RevealUntil { .. }
             | Effect::RevealUntilCounted { .. }
             | Effect::Sacrifice(_)
-            | Effect::KeepByPowerSacrificeRest { .. } | Effect::KeepUpToSacrificeRest { .. }
-            | Effect::KeepAndSacrificeRest { .. }
-            | Effect::KeepByTypeSacrificeRest { .. }
-            | Effect::KeepByTypeDestroyRest { .. }
+            | Effect::Keep(_)
             | Effect::SacrificeChosen { .. }
             | Effect::Scry { .. }
             | Effect::Search { .. }

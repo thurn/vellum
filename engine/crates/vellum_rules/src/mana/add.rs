@@ -2,6 +2,7 @@
 //!
 //! Implements: CR 106.3
 
+use vellum_card::ManaGain;
 use vellum_card::{
     Amount, ChosenKind, ColorChooser, Colors, Duration, Effect, FaceIx, ManaCost, ManaRestriction,
     OneColorTerms, Players, Prompt, TwoColorMana,
@@ -36,7 +37,7 @@ pub fn add<L: Layout>(
     super::mark(game.state, game.table, player, source, color, amount)
 }
 
-/// [`Effect::AddMana`](vellum_card::Effect::AddMana): "[Player] adds [mana]" ([CR 106.3]): "A
+/// [`ManaGain::Choice`](vellum_card::ManaGain::Choice): "[Player] adds [mana]" ([CR 106.3]): "A
 /// spell or ability that produces mana instructs a player to add that mana", of the kind its
 /// activator chose among those it produces. The outcome is the mana added.
 ///
@@ -58,7 +59,7 @@ pub(crate) fn add_instruction<L: Layout>(
     Ok(Outcome::of_count(Bitboard::EMPTY, added))
 }
 
-/// [`Effect::AddProduct`](vellum_card::Effect::AddProduct): "[Player] adds [the mana ability's
+/// [`ManaGain::Product`](vellum_card::ManaGain::Product): "[Player] adds [the mana ability's
 /// terms]" (see CR 106.3), each term's amount as it is now. A term of one kind adds that kind.
 /// A term of several kinds adds the kind its activator chose as they activated the ability,
 /// which must be one of them: the payments that choose a kind for each unit apart plan with
@@ -228,7 +229,7 @@ pub(crate) fn add_product_instruction<L: Layout>(
     Ok(Outcome::of_count(Bitboard::EMPTY, added))
 }
 
-/// [`Effect::AddManaOfKind`](vellum_card::Effect::AddManaOfKind): "[Player] adds [amount]
+/// [`ManaGain::OfKind`](vellum_card::ManaGain::OfKind): "[Player] adds [amount]
 /// mana of [kind]" (CR 106.4), by a spell or an ability that is no mana ability, of the one
 /// kind it names. Mana with a restriction on what it may be spent on is kept with it
 /// ([`add_restricted`]). The outcome is the mana added.
@@ -253,7 +254,7 @@ pub(crate) fn add_of_kind_instruction<L: Layout>(
     Ok(Outcome::of_count(Bitboard::EMPTY, added))
 }
 
-/// [`Effect::AddManaKept`](vellum_card::Effect::AddManaKept):
+/// [`ManaGain::Kept`](vellum_card::ManaGain::Kept):
 /// "[Player] adds [amount] mana of [kind]. Until [end of turn or end of combat], you don't
 /// lose this mana as steps and phases end." (see CR 702.189a) The mana goes into the pool as
 /// any mana does, with a marker that the turn's step ends read (`turn::next_step`). The
@@ -280,7 +281,7 @@ pub(crate) fn add_kept_instruction<L: Layout>(
     Ok(Outcome::of_count(Bitboard::EMPTY, added))
 }
 
-/// [`Effect::AddManaKeptRestricted`](vellum_card::Effect::AddManaKeptRestricted): "[Player] adds
+/// [`ManaGain::KeptRestricted`](vellum_card::ManaGain::KeptRestricted): "[Player] adds
 /// [amount] mana of [kind]. This mana can't be spent to [...]. Until end of turn, you don't lose
 /// this mana as steps and phases end." Each mana is an entry of the pool with its restriction
 /// (see CR 106.6), which the turn's step ends keep until the cleanup step ends (see CR 514.2). The
@@ -329,7 +330,7 @@ enum Chosen {
     Only(&'static ManaRestriction),
 }
 
-/// [`Effect::AddManaInAnyCombination`](vellum_card::Effect::AddManaInAnyCombination):
+/// [`ManaGain::InAnyCombination`](vellum_card::ManaGain::InAnyCombination):
 /// the player chooses the color of each mana, among `colors`, as the effect is applied (see
 /// [CR 608.2d]): "the player announces these while applying the effect."
 ///
@@ -402,18 +403,18 @@ pub(crate) fn add_combination_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     effect: Effect,
 ) -> Result<Outcome<L>, Stop> {
-    let (players, amount, colors, then) = if let Effect::AddRestrictedManaInAnyCombination {
+    let (players, amount, colors, then) = if let Effect::Mana(ManaGain::RestrictedCombination {
         player,
         amount,
         restriction,
-    } = effect
+    }) = effect
     {
         (player, amount, Colors::ALL, Chosen::Only(restriction))
-    } else if let Effect::AddManaInAnyCombination {
+    } else if let Effect::Mana(ManaGain::InAnyCombination {
         player,
         amount,
         colors,
-    } = effect
+    }) = effect
     {
         (player, amount, colors, Chosen::Pool)
     } else {
@@ -422,7 +423,7 @@ pub(crate) fn add_combination_instruction<L: Layout>(
     add_in_any_combination_instruction(run, players, amount, colors, then)
 }
 
-/// [`Effect::AddManaInAnyCombinationOf`](vellum_card::Effect::AddManaInAnyCombinationOf):
+/// [`ManaGain::InAnyCombinationOf`](vellum_card::ManaGain::InAnyCombinationOf):
 /// [`add_in_any_combination_instruction`] of the colors an object has, or had as an earlier
 /// instruction moved it (see CR 608.2h). An object with no color adds none (see [CR 106.5]): "If
 /// an ability would produce one or more mana of an undefined type, it produces no mana instead."
@@ -441,7 +442,7 @@ pub(crate) fn add_in_colors_of<L: Layout>(
     add_in_any_combination_instruction(run, mana.player, mana.count, colors, Chosen::Pool)
 }
 
-/// [`Effect::AddManaKeptInColors`](vellum_card::Effect::AddManaKeptInColors):
+/// [`ManaGain::KeptInColors`](vellum_card::ManaGain::KeptInColors):
 /// [`add_in_any_combination_instruction`] of mana that its player doesn't lose as steps and phases
 /// end. Each mana has its own marker (see [`keep`]), so mana that was already in the pool is lost
 /// as usual.
@@ -455,7 +456,7 @@ pub(crate) fn add_kept_in_colors<L: Layout>(
     add_in_any_combination_instruction(run, mana.player, mana.amount, mana.colors, until)
 }
 
-/// [`Effect::AddManaOfOneColor`](vellum_card::Effect::AddManaOfOneColor):
+/// [`ManaGain::OfOneColor`](vellum_card::ManaGain::OfOneColor):
 /// each player chooses one color while the effect resolves (see [CR 608.2d]):
 /// "the player announces these while applying the effect."
 /// The choice is among [`OneColorTerms::colors`]: "add {U}, {R}, or {W}".
@@ -577,7 +578,7 @@ fn one_color_prompt(total: u16) -> Prompt {
         .most(u16::from(total == 1))
 }
 
-/// [`Effect::AddManaTwoColors`](vellum_card::Effect::AddManaTwoColors): the player chooses a
+/// [`ManaGain::TwoColors`](vellum_card::ManaGain::TwoColors): the player chooses a
 /// color, then another that is not the first, while the effect resolves (see
 /// [CR 608.2d](https://yawgatog.com/resources/magic-rules/#R6082d)): "the player announces
 /// these while applying the effect."

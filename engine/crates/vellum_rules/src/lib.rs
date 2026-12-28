@@ -88,13 +88,13 @@
 //! a rollout replay the answers, and a change to any of the three breaks them.
 //! [`interpret::choices`] says how an effect that needs several answers asks them.
 //!
-//! The kind of mana an [`Effect::AddMana`](vellum_card::Effect::AddMana) adds comes from, in
+//! The kind of mana a [`ManaGain::Choice`](vellum_card::ManaGain::Choice) adds comes from, in
 //! order: the choice of a mana ability's activator (see CR 605.3b), which the resolution carries;
 //! the one kind of a set that names one; and for a set of several outside a mana ability, a
 //! question asked as the effect is applied (see CR 608.2d). The first is
-//! [`Effect::AddMana`](vellum_card::Effect::AddMana), a mana ability's alone, and the second
-//! [`Effect::AddManaOfKind`](vellum_card::Effect::AddManaOfKind), a spell's or any other
-//! ability's. [`Effect::AddManaInAnyCombination`](vellum_card::Effect::AddManaInAnyCombination)
+//! [`ManaGain::Choice`](vellum_card::ManaGain::Choice), a mana ability's alone, and the second
+//! [`ManaGain::OfKind`](vellum_card::ManaGain::OfKind), a spell's or any other
+//! ability's. [`ManaGain::InAnyCombination`](vellum_card::ManaGain::InAnyCombination)
 //! asks for each color as the spell or ability resolves.
 //!
 //! ## How a resolution stops

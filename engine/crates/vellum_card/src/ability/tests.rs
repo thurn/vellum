@@ -1,4 +1,5 @@
 use super::*;
+use crate::ManaGain;
 use crate::characteristics::Keywords;
 use crate::continuous::Modification;
 use crate::effect::Objects;
@@ -34,7 +35,7 @@ fn a_mana_ability_adds_what_it_produces() {
     let ability = Ability::tap_for_mana(produces);
     assert!(matches!(
         ability.body(),
-        Behavior::Data(Effect::AddMana { mana, .. }) if *mana == produces
+        Behavior::Data(Effect::Mana(ManaGain::Choice { mana, .. })) if *mana == produces
     ));
 }
 
@@ -62,7 +63,7 @@ fn a_mana_ability_holds_its_product_as_terms() {
     assert!(signet.targets().is_empty());
     assert!(matches!(
         signet.body(),
-        Behavior::Data(Effect::AddProduct { .. })
+        Behavior::Data(Effect::Mana(ManaGain::Product { .. }))
     ));
     // No ability but a mana ability has a product.
     assert!(Ability::spell().product().is_empty());

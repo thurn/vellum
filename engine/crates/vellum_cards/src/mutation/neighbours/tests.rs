@@ -1,5 +1,6 @@
 //! The nodes [`unmutated`] reports, on real cards.
 
+use vellum_card::ManaGain;
 use vellum_card::{Amount, Behavior, Effect, Objects, Players, Recipients};
 
 use super::{lines, mutants, unmutated, unmutated_except};
@@ -70,12 +71,12 @@ fn fixed_mana_can_go_to_the_other_player() {
     detected_change("Dark Ritual", "ability 0", 0, |e| {
         matches!(
             e,
-            Effect::AddManaOfKind {
+            Effect::Mana(ManaGain::OfKind {
                 player: Players::EachOpponent,
                 kind: vellum_card::ManaColor::Black,
                 amount: Amount::Fixed(3),
                 spent_only: None,
-            }
+            })
         )
     });
     assert!(unmutated(card("Dark Ritual")).is_empty());
@@ -403,10 +404,10 @@ fn mana_ability_recipient_is_covered_while_after_mana_still_mutates() {
     assert!(mutants(def).iter().any(|m| matches!(
         m.def.faces[0].abilities[0].body(),
         Behavior::Data(Effect::Sequence([
-            Effect::AddMana {
+            Effect::Mana(ManaGain::Choice {
                 player: Players::You,
                 ..
-            },
+            }),
             Effect::DealDamage {
                 to: Recipients::Players(Players::EachOpponent),
                 amount: Amount::Fixed(2)

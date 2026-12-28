@@ -20,12 +20,12 @@ static SPELL_MANA: ManaRestriction = ManaRestriction {
 
 pub static CARD: CardDef = Printed::JayaBallard
     .abilities(&[
-        Ability::loyalty(1).effect(&Effect::AddManaOfKind {
+        Ability::loyalty(1).effect(&Effect::Mana(ManaGain::OfKind {
             player: you(),
             kind: ManaColor::Red,
             amount: Amount::Fixed(3),
             spent_only: Some(&SPELL_MANA),
-        }),
+        })),
         Ability::loyalty(1).effect(&sequence(&[
             discard_up_to(you(), 3),
             Effect::Draw {

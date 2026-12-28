@@ -29,6 +29,7 @@ mod run;
 mod scene;
 mod widths;
 
+use vellum_card::ManaGain;
 use vellum_card::{Amount, Condition, Effect, Objects, Players};
 use vellum_kernel::chosen::ChosenValue;
 
@@ -151,10 +152,10 @@ pub(crate) fn mana_ability<L: Layout>(
     words: Option<Words>,
 ) -> Result<(), Full> {
     crate::coverage::hit(ability);
-    if let Behavior::Data(&Effect::AddMana {
+    if let Behavior::Data(&Effect::Mana(ManaGain::Choice {
         player: Players::You,
         mana,
-    }) = ability.body()
+    })) = ability.body()
     {
         debug_assert!(mana.includes(color));
         let activation = activation();
@@ -304,10 +305,10 @@ pub(crate) fn mana_ability_multiplied<L: Layout>(
     use vellum_kernel::{Number as _, UnsignedNumber as _};
 
     crate::coverage::hit(ability);
-    if let Behavior::Data(&Effect::AddMana {
+    if let Behavior::Data(&Effect::Mana(ManaGain::Choice {
         player: Players::You,
         mana,
-    }) = ability.body()
+    })) = ability.body()
     {
         debug_assert!(mana.includes(color));
         let amount = u64::from(mana.amount)
@@ -322,10 +323,10 @@ pub(crate) fn mana_ability_multiplied<L: Layout>(
         return layers::refresh(s, t, sink);
     }
     if let Behavior::Data(
-        Effect::AddProduct {
+        Effect::Mana(ManaGain::Product {
             player: Players::You,
-        }
-        | Effect::Sequence([Effect::AddProduct { .. }, ..]),
+        })
+        | Effect::Sequence([Effect::Mana(ManaGain::Product { .. }), ..]),
     ) = ability.body()
     {
         let activation = activation();

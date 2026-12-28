@@ -2,6 +2,7 @@
 
 mod counters;
 
+use crate::ManaGain;
 use acc::{ToneAcc, tone_if};
 use counters::{counter_tone, pt_tone};
 
@@ -267,17 +268,19 @@ impl Effect {
             | Effect::DrawUpTo { player, .. }
             | Effect::Scry { player, .. }
             | Effect::Surveil { player, .. }
-            | Effect::AddMana { player, .. }
-            | Effect::AddManaOfKind { player, .. }
-            | Effect::AddManaKept { player, .. }
-            | Effect::AddManaKeptRestricted { player, .. }
-            | Effect::AddManaInAnyCombination { player, .. }
-            | Effect::AddRestrictedManaInAnyCombination { player, .. }
-            | Effect::AddManaInAnyCombinationOf(crate::ManaInColorsOf { player, .. })
-            | Effect::AddManaKeptInColors(crate::KeptManaInColors { player, .. })
-            | Effect::AddManaOfOneColor { player, .. }
-            | Effect::AddManaTwoColors(&crate::TwoColorMana { player, .. })
-            | Effect::AddProduct { player }
+            | Effect::Mana(
+                ManaGain::Choice { player, .. }
+                | ManaGain::OfKind { player, .. }
+                | ManaGain::Kept { player, .. }
+                | ManaGain::KeptRestricted { player, .. }
+                | ManaGain::InAnyCombination { player, .. }
+                | ManaGain::RestrictedCombination { player, .. }
+                | ManaGain::InAnyCombinationOf(crate::ManaInColorsOf { player, .. })
+                | ManaGain::KeptInColors(crate::KeptManaInColors { player, .. })
+                | ManaGain::OfOneColor { player, .. }
+                | ManaGain::TwoColors(&crate::TwoColorMana { player, .. })
+                | ManaGain::Product { player },
+            )
             | Effect::CreateTokens { player, .. }
             | Effect::CreateTokensTogether(player, _)
             | Effect::ExtraTurn(player, _)
@@ -465,11 +468,7 @@ impl Effect {
             | Effect::Proliferate
             | Effect::ChangeText { .. }
             | Effect::Choose { .. }
-            | Effect::KeepByPowerSacrificeRest { .. }
-            | Effect::KeepUpToSacrificeRest { .. }
-            | Effect::KeepAndSacrificeRest { .. }
-            | Effect::KeepByTypeSacrificeRest { .. }
-            | Effect::KeepByTypeDestroyRest { .. }
+            | Effect::Keep(_)
             | Effect::ChooseAtRandom(_)
             | Effect::ChooseRandomUpTo { .. }
             | Effect::ChooseFor(_)

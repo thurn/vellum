@@ -16,11 +16,11 @@ pub static CARD: CardDef = Printed::SuChiCaveGuard
     .keywords(Keywords::VIGILANCE)
     .abilities(&[
         Ability::ward(Cost::mana(mana("{4}"))),
-        Ability::triggered(&Trigger::DIES).effect(&Effect::AddManaKept {
+        Ability::triggered(&Trigger::DIES).effect(&Effect::Mana(ManaGain::Kept {
             player: Players::You,
             color: ManaColor::Colorless,
             amount: Amount::Fixed(8),
             until: Duration::EndOfTurn,
-        }),
+        })),
     ])
     .card();

@@ -1,6 +1,7 @@
 //! Neighbours that a builder of the vocabulary makes: another activation limit, and another product
 //! of a mana ability whose mana goes to a chosen player.
 
+use vellum_card::ManaGain;
 use vellum_card::{Ability, AbilityKind, Amount, Cost, Effect, ManaSet, Players};
 
 use crate::{Kind, leak, leak_slice};
@@ -32,12 +33,12 @@ pub(super) fn for_chosen_player(cost: Cost, product: ManaSet) -> Ability {
         .expect("a product has a kind of mana");
     let body = leak(Effect::Sequence(leak_slice(vec![
         vellum_card::effect::build::choose_value(Players::You, vellum_card::ChosenKind::Player),
-        Effect::AddManaOfKind {
+        Effect::Mana(ManaGain::OfKind {
             player: Players::Chosen,
             kind,
             amount: Amount::Fixed(product.amount),
             spent_only: None,
-        },
+        }),
     ])));
     let one = ManaSet {
         colors: ManaSet::one(kind).colors,

@@ -24,12 +24,12 @@ pub static CARD: CardDef = Printed::NehebDreadhordeChampion
                             player: you(),
                             count: Amount::ThatMany,
                         },
-                        Effect::AddManaKept {
+                        Effect::Mana(ManaGain::Kept {
                             player: Players::You,
                             color: ManaColor::Red,
                             amount: Amount::ThatMany,
                             until: Duration::EndOfTurn,
-                        },
+                        }),
                     ]),
                 ),
             ]),
