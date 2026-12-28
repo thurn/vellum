@@ -18,8 +18,8 @@ was not found and fixed in the same session. Newest first.
   own abilities name a changed word keeps the set of words among its copiable
   values (`Addition::read_words`), so a copy of it has them too. Guard: the
   scenarios in `vellum_cards/src/tests/text/created.rs`, and `AddedTokens` and
-  `TokenKind::instead` take a `ReadToken`, so a new caller has to say whose words
-  they are.
+  `TokenKind::instead` take a `ReadToken`, so a new caller has to say whose
+  words they are.
 
 - `Ouphe Vandals` left the artifact on the battlefield when its ability couldn't
   be countered (`Spider-Punk`). The card destroyed `Objects::CounteredSources`,
