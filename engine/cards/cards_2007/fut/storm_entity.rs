@@ -17,6 +17,7 @@ pub static CARD: CardDef = Printed::StormEntity
     ))])
     .card();
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 
