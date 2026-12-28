@@ -58,6 +58,35 @@
 //!
 //! [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
 //!
+//! # `GrantEvoke`
+//!
+//! Matching permanent spells gain evoke while cast from the specified zone, as "Elemental permanent
+//! spells you cast from your hand gain evoke {4} as you cast them." says ([CR 702.74a]): "'Evoke
+//! [cost]' means 'You may cast this card by paying [cost] rather than paying its mana cost' and
+//! 'When this permanent enters, if its evoke cost was paid, its controller sacrifices it.'" It is
+//! offered beside the mana cost and any evoke the face prints. A spell cast for it keeps the
+//! triggered ability as the permanent it becomes, whether or not the permanent that says this is
+//! still there ([CR 611.3d]): "If the effect also grants that object an ability that functions only
+//! on the battlefield, that ability lasts as long as stated by the effect granting that permission or
+//! ability. If no duration is stated, it lasts until the end of the game." The face that says this
+//! lists that ability, [`Ability::evoke`](crate::Ability::evoke), in its
+//! [`Face::grants`](crate::Face::grants). For "you", from your own hand or library or from exile. The
+//! cost has no {X}. Ashling, the Limitless.
+//!
+//! [CR 611.3d]: https://yawgatog.com/resources/magic-rules/#R6113d
+//! [CR 702.74a]: https://yawgatog.com/resources/magic-rules/#R70274a
+//!
+//! # `GrantWarp`
+//!
+//! The cards these players hold that a filter accepts have warp with this cost, as "Artifact cards
+//! and red creature cards in your hand have warp {2}{R}." says ([CR 702.185a]): "You may cast this
+//! card from your hand by paying [cost] rather than its mana cost". It is offered beside the card's
+//! mana cost and any warp it prints, and a spell cast for it has the same delayed ability as a
+//! printed warp gives, whether or not the permanent that says this is still there. A game's cards
+//! may name one such cost ([`crate::KeyedGrants::MOST`]). Tannuk, Steadfast Second.
+//!
+//! [CR 702.185a]: https://yawgatog.com/resources/magic-rules/#R702185a
+//!
 //! # `UmbraArmor`
 //!
 //! Umbra armor ([CR 702.89a]): "“Umbra armor” means “If enchanted permanent would be destroyed,

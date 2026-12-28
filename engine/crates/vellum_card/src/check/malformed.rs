@@ -405,6 +405,10 @@ pub enum Malformed {
     /// [`Ability::flanking`] of its face's [`Face::grants`], or grants that ability without
     /// adding the bit.
     FlankingGrant,
+    /// A [`crate::Governed::GrantEvoke`] that is not for "you", whose cost has {X}, whose zone is
+    /// neither a hand, a library nor exile, or whose face lists no [`Ability::evoke`] in its
+    /// [`Face::grants`]: the permanent has that ability from there.
+    GivenEvoke,
     /// An instruction that puts a decayed counter on a permanent, on a face whose
     /// [`Face::grants`] list no [`Ability::decayed`]: the counter gives the creature that
     /// triggered ability, which layer 6 grants from there.

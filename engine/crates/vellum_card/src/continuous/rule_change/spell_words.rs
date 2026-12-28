@@ -3,6 +3,30 @@
 use crate::characteristics::Types;
 use crate::filter::Filter;
 
+use super::Governed;
+
+/// Casting spells to which `what` gives a keyword with a cost: emerge, replicate, warp or evoke.
+///
+/// # Panics
+///
+/// For a change that gives none of them.
+pub(super) fn keyword_words(what: Governed) -> String {
+    let (filter, keyword) = if let Governed::GrantEmerge { spells: filter } = what {
+        (filter, "emerge")
+    } else if let Governed::GrantReplicate(filter)
+    | Governed::GrantReplicateCost { spells: filter, .. } = what
+    {
+        (filter, "replicate")
+    } else if let Governed::GrantEvoke { filter, .. } = what {
+        (filter, "evoke")
+    } else if let Governed::GrantWarp { cards, .. } = what {
+        return format!("casting {} from their hand with warp", spells(cards));
+    } else {
+        unreachable!("the caller gives one of these")
+    };
+    format!("casting {} with {keyword}", spells(filter))
+}
+
 /// The spells a filter accepts, in a word or two.
 #[allow(
     clippy::too_many_lines,

@@ -499,6 +499,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::MorphCost(_)
         | Governed::AlternativeCost { .. }
         | Governed::GrantWarp { .. }
+        | Governed::GrantEvoke { .. }
         | Governed::CastFreeOnceEachTurn { .. }
         | Governed::CollectEvidenceInstead { .. }
         | Governed::KeyedCost { .. }

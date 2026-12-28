@@ -530,6 +530,25 @@ impl super::Ctx {
         format!("each {spell} you cast has conspire")
     }
 
+    /// "Elemental permanent spells you cast from your hand gain evoke {4} as you cast them"
+    /// ([`crate::Governed::GrantEvoke`]).
+    pub(super) fn granted_evoke(
+        &mut self,
+        spells: Filter,
+        from: crate::Zone,
+        cost: crate::ManaCost,
+    ) -> String {
+        let kind = super::filters::Kind::Spell;
+        let spells = self.noun(spells, kind).plural(kind);
+        let from = match from {
+            crate::Zone::Exile => "exile",
+            crate::Zone::Library => "your library",
+            _ => "your hand",
+        };
+        let cost = super::words::mana_text(cost);
+        format!("{spells} you cast from {from} gain evoke {cost} as you cast them")
+    }
+
     /// "artifact spells you cast have replicate {2}{U}" ([`crate::Governed::GrantReplicateCost`]).
     pub(super) fn granted_replicate(&mut self, spells: Filter, cost: crate::ManaCost) -> String {
         let kind = super::filters::Kind::Spell;

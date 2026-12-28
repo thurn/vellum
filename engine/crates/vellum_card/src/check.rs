@@ -58,6 +58,7 @@ mod everywhere;
 mod exile_grants;
 mod expressions;
 mod flanking;
+mod given_evoke;
 mod history;
 mod instruction;
 mod lasting_replacement;
@@ -174,7 +175,10 @@ impl CardDef {
                 check_abilities(face, face.grants, Source::Object, true),
                 both(check_excepts(face), check_granted_riders(face.grants)),
             );
-            let rules = both(casting::conditions(face, has_source), flanking::face(face));
+            let rules = both(
+                casting::conditions(face, has_source),
+                both(flanking::face(face), given_evoke::face(face)),
+            );
             let keywords = both(
                 both(suspend::face(face), craft::face(face)),
                 both(siege::face(face), anchors::face(face)),

@@ -4,18 +4,18 @@
 
 mod counter;
 mod exiled;
+mod triggers;
 mod untap;
 
 use vellum_card::{
     AbilitySources, Assigns, EquipRule, Governed, Group, Objects, Players, RuleChange, SpellCost,
-    TriggerSources, When, Zone,
+    When, Zone,
 };
 
 use super::{
-    RuleKind, Unchecked, of_a_permanent, of_a_permanent_or_an_amount,
-    of_a_permanent_or_the_chosen_type, of_a_spells_characteristics, of_ability_cost, of_casting,
-    of_combat, of_cost, of_library_casts, of_library_casts_or_the_chosen_type, of_more_blocks,
-    of_permanents, of_targeting, paid_beside,
+    RuleKind, Unchecked, of_a_permanent, of_a_permanent_or_an_amount, of_a_spells_characteristics,
+    of_ability_cost, of_casting, of_combat, of_cost, of_library_casts,
+    of_library_casts_or_the_chosen_type, of_more_blocks, of_permanents, of_targeting, paid_beside,
 };
 
 impl RuleKind {
@@ -97,6 +97,7 @@ impl RuleKind {
             (
                 Governed::KeyedCost { spells, .. }
                 | Governed::GrantWarp { cards: spells, .. }
+                | Governed::GrantEvoke { filter: spells, .. }
                 | Governed::CastFreeOnceEachTurn { spells, .. }
                 | Governed::CollectEvidenceInstead { spells, .. }
                 | Governed::PayManaValueInstead(spells),
@@ -322,46 +323,14 @@ impl RuleKind {
             (Governed::TargetGraveyardCards, When::Never) => {
                 for_players(RuleKind::CantTargetGraveyardCards)
             }
-            // "If a triggered ability of an Ally you control triggers, ...": each filter is of a
-            // permanent, read for the controller of the one that says it.
-            (Governed::TriggersAgain { sources, cause, .. }, When::AsUsual) => {
-                let permanents = cause.filter();
-                // "Another creature you control of the chosen type": the type that the permanent
-                // that says it chose.
-                let sources_read = if let TriggerSources::Permanents(filter) = sources {
-                    of_a_permanent_or_the_chosen_type(filter)
-                } else {
-                    sources
-                        .filter()
-                        .is_none_or(|&filter| of_a_permanent(filter))
-                };
-                if !sources_read || !permanents.is_none_or(|&filter| of_a_permanent(filter)) {
-                    return Err(Unchecked::Filter);
-                }
-                for_controller(RuleKind::TriggersAgain)
-            }
-            // "Artifacts and creatures entering don't cause abilities to trigger.": of a permanent
-            // that entered, read for the controller of the one that says it.
-            (Governed::EnteringCausesNoTriggers(filter), When::AsUsual) => {
-                if !of_a_permanent(filter) {
-                    return Err(Unchecked::Filter);
-                }
-                for_controller(RuleKind::EnteringCausesNoTriggers)
-            }
-            (Governed::DyingCausesNoTriggers(filter), When::AsUsual) => {
-                if !of_a_permanent(filter) {
-                    return Err(Unchecked::Filter);
-                }
-                for_controller(RuleKind::DyingCausesNoTriggers)
-            }
-            // "Permanents entering don't cause abilities of permanents your opponents control to
-            // trigger.": of what entered and of the permanent with the triggered ability.
-            (Governed::EnteringCausesNoTriggersOf { entering, sources }, When::AsUsual) => {
-                if !of_a_permanent(entering) || !of_a_permanent(sources) {
-                    return Err(Unchecked::Filter);
-                }
-                for_controller(RuleKind::EnteringCausesNoTriggersOf)
-            }
+            // Which events cause triggered abilities to trigger again, or not at all.
+            (
+                what @ (Governed::TriggersAgain { .. }
+                | Governed::EnteringCausesNoTriggers(_)
+                | Governed::DyingCausesNoTriggers(_)
+                | Governed::EnteringCausesNoTriggersOf { .. }),
+                When::AsUsual,
+            ) => triggers::kind(what).and_then(for_controller),
             (Governed::OfPermanents { permanents, rule }, When::AsUsual) => {
                 of_permanents(permanents, rule).and_then(for_controller)
             }
@@ -748,6 +717,7 @@ impl RuleKind {
                 | Governed::SpellCosts { .. }
                 | Governed::AlternativeCost { .. }
                 | Governed::GrantWarp { .. }
+                | Governed::GrantEvoke { .. }
                 | Governed::PayManaValueInstead(_)
                 | Governed::CastFreeOnceEachTurn { .. }
                 | Governed::CollectEvidenceInstead { .. }

@@ -15,6 +15,9 @@ impl Malformed {
             Malformed::FlankingGrant => {
                 "a grant of flanking has both halves: list `Modification::AddKeywords(Keywords::FLANKING)` beside a `Modification::grant(n)` of an `Ability::flanking()` in the face's `.grants(...)`, or neither"
             }
+            Malformed::GivenEvoke => {
+                "a rule that gives spells evoke gives the permanents they become the trigger too: list `Ability::evoke()` in the face's `.grants(...)`, for \"you\", from a hand, a library or exile, at a cost with no {X}"
+            }
             Malformed::DecayedCounter => {
                 "a decayed counter gives its creature the whole keyword: list `Ability::decayed(n)` in the face's `.grants(...)`, where `n` is the index of an `Ability::decayed_sacrifice()` in its `.abilities(...)`"
             }

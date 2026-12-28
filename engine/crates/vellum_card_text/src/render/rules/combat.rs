@@ -291,6 +291,7 @@ impl Ctx {
             | Governed::AlternativeCost { .. }
             | Governed::PayManaValueInstead(_)
             | Governed::GrantWarp { .. }
+            | Governed::GrantEvoke { .. }
             | Governed::CastFreeOnceEachTurn { .. }
             | Governed::CollectEvidenceInstead { .. }
             | Governed::KeyedCost { .. }

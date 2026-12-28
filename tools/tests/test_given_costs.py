@@ -64,6 +64,25 @@ def test_a_given_madness_is_told_from_the_other_given_costs() -> None:
     assert given_keyed(both, "Spell", KEYED) == ("WebSlinging", "")
 
 
+def test_a_given_evoke_is_named_by_its_keyword() -> None:
+    cost = {"keyword": "Evoke", "mana": "{4}"}
+    faces: dict[str, object] = {
+        "Giver": {"faces": [{"name": "Giver", "gives_keyed": [cost]}]},
+        "Spell": {"faces": [{"name": "Spell"}]},
+    }
+    evoke = Cards(faces, {})
+    assert given_keyed(evoke, "Spell", GIVEN_COST_FROM) == ("Evoke", "{4}")
+    assert forge_casting.cast_cost(evoke, "Spell", GIVEN_COST_FROM, "Evoke") == {
+        "cost": "Evoke",
+        "given_mana": "{4}",
+    }
+    chosen = xmage_java.spell_cast(evoke, "Spell", 0, GIVEN_COST_FROM)
+    assert chosen.command == "Spell"
+    assert xmage_payment.cast_choices(
+        evoke, "playerA", "Spell", chosen.costs, 0, at="", asks_replicate=False
+    ) == ['setCastCost(playerA, "Cast with Evoke");']
+
+
 def test_forge_is_told_the_mana_of_a_given_beam_me_up() -> None:
     printed = {
         "bit": 0,

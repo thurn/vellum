@@ -677,6 +677,14 @@ impl Scope<'_> {
             Condition::FirstCastThisTurn { filters, .. } => self.first_cast(filters),
             Condition::CastAnother(filter) => self.cast_another(filter),
             Condition::AsCast(condition) => self.as_cast(condition),
+            // The evoke cost that the face gives the spell of the permanent it grants evoke to.
+            Condition::Paid(crate::CastingKind::Evoke)
+                if self.granted
+                    && self.ability.is_evoke()
+                    && super::given_evoke::gives(self.face) =>
+            {
+                Ok(())
+            }
             Condition::Paid(kind) => self.paid(*kind),
             Condition::Compare(left, comparison, right) => self.compared(left, *comparison, right),
             Condition::Is(Objects::Paid(_) | Objects::DestroyedBySpell, filter) => {

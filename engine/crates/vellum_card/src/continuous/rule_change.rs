@@ -265,15 +265,8 @@ pub enum Governed {
         keyword: CostKeyword,
         cost: ManaCost,
     },
-    /// The cards these players hold that a filter accepts have warp with this cost, as "Artifact
-    /// cards and red creature cards in your hand have warp {2}{R}." says ([CR 702.185a]): "You
-    /// may cast this card from your hand by paying [cost] rather than its mana cost". It is
-    /// offered beside the card's mana cost and any warp it prints, and a spell cast for it has
-    /// the same delayed ability as a printed warp gives, whether or not the permanent that says
-    /// this is still there. Made with [`When::AsUsual`]. A game's cards may name one such cost
-    /// ([`crate::KeyedGrants::MOST`]). Tannuk, Steadfast Second says it.
-    ///
-    /// [CR 702.185a]: https://yawgatog.com/resources/magic-rules/#R702185a
+    /// "Artifact cards and red creature cards in your hand have warp {2}{R}."
+    /// [Rules](keyword_docs#grantwarp).
     GrantWarp { cards: Filter, cost: ManaCost },
     /// "Once during each of your turns, you may cast a [spell] from [zones] without paying its mana
     /// cost." An alternative cost of nothing ([CR 118.9]), so X is 0 (see CR 107.3b) and additional
@@ -361,6 +354,13 @@ pub enum Governed {
     /// "Each red or green instant or sorcery spell you cast has conspire."
     /// [Rules](keyword_docs#grantconspire).
     GrantConspire(Filter),
+    /// "Elemental permanent spells you cast from your hand gain evoke {4} as you cast them."
+    /// [Rules](keyword_docs#grantevoke).
+    GrantEvoke {
+        filter: Filter,
+        from: Zone,
+        cost: ManaCost,
+    },
     /// "As an additional cost to cast creature spells, you may pay any amount of mana. If you do,
     /// that creature enters with that many additional +1/+1 counters on it."
     PayMoreForCounters {

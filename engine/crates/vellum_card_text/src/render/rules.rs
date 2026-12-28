@@ -654,6 +654,9 @@ impl Ctx {
                 cost,
             } => return self.graveyard_keyed(rule.players, cards, keyword, cost),
             Governed::GrantWarp { cards, cost } => return self.hand_has_warp(cards, cost),
+            Governed::GrantEvoke { filter, from, cost } => {
+                return self.granted_evoke(filter, from, cost);
+            }
             Governed::CastFreeOnceEachTurn { spells, from } => {
                 return self.free_once_each_turn(spells, from);
             }

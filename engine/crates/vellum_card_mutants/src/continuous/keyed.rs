@@ -96,8 +96,49 @@ pub(super) fn graveyard_keyed_neighbours(what: Governed) -> Neighbours<Governed>
     out
 }
 
+/// The neighbours of a change that gives cards warp or spells evoke.
+pub(super) fn given_cost_neighbours(what: Governed) -> Neighbours<Governed> {
+    if let G::GrantWarp { cards, cost } = what {
+        grant_warp_neighbours(cards, cost)
+    } else if let G::GrantEvoke { filter, from, cost } = what {
+        grant_evoke_neighbours(filter, from, cost)
+    } else {
+        unreachable!("the caller gives one of these")
+    }
+}
+
+/// Other spells given evoke, the spells cast from another zone, and one generic mana more or less.
+fn grant_evoke_neighbours(
+    filter: Filter,
+    from: vellum_card::Zone,
+    cost: ManaCost,
+) -> Neighbours<Governed> {
+    use vellum_card::Zone;
+    let mut out: Neighbours<Governed> = filters(filter)
+        .into_iter()
+        .map(|(name, filter)| (name, G::GrantEvoke { filter, from, cost }))
+        .collect();
+    let other = if from == Zone::Hand {
+        Zone::Exile
+    } else {
+        Zone::Hand
+    };
+    let elsewhere = G::GrantEvoke {
+        filter,
+        from: other,
+        cost,
+    };
+    out.push((format!("cast from {other:?}"), elsewhere));
+    out.extend(costs::unsigned(cost.generic).map(|generic| {
+        let cost = ManaCost { generic, ..cost };
+        let what = G::GrantEvoke { filter, from, cost };
+        (format!("generic {generic}"), what)
+    }));
+    out
+}
+
 /// Other cards given warp, and one generic mana more or less.
-pub(super) fn grant_warp_neighbours(cards: Filter, cost: ManaCost) -> Neighbours<Governed> {
+fn grant_warp_neighbours(cards: Filter, cost: ManaCost) -> Neighbours<Governed> {
     let mut out: Neighbours<Governed> = filters(cards)
         .into_iter()
         .map(|(name, cards)| (name, G::GrantWarp { cards, cost }))

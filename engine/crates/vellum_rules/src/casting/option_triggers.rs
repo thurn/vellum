@@ -60,6 +60,7 @@ pub(super) fn trigger_on_cast<L: Layout>(
         return Ok(());
     }
     let cast_face = t.def(card).face(face);
+    super::given_evoke::keep(s, t, object, cast_face, costs)?;
     let mut given = if costs.granted_count(cast_face) == 0 {
         0
     } else {
