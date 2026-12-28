@@ -134,6 +134,7 @@ was not found and fixed in the same session. Newest first.
   that only prevent damage, which that damage skips. `only_prevents` in
   `vellum_rules/src/replacement/damage/modifiers.rs` now names that list. Guard:
   the card's scenario with `Leyline of Punishment`, which the oracles also play.
+
 - The land or creature that `Eternal Dominion` found in an opponent's library
   entered under that opponent's control. A search of a named player's zones put
   each card it found onto the battlefield under its owner's control, although
