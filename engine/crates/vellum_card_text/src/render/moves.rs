@@ -734,6 +734,9 @@ impl Ctx {
                     let counters = counted(count, &one, &format!("additional {name} counters"));
                     format!("{put} that card onto the battlefield with {counters} on {it}")
                 }
+                Found::OntoBattlefieldWithCounted { kind, count } => {
+                    c.found_with_counted((put, it), kind, *count)
+                }
                 Found::Sorted {
                     mana_value_at_most,
                     then,

@@ -299,6 +299,7 @@ fn accepts_face(filter: Filter, face: &Face, x: u64, words: &Words) -> bool {
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX
+        | Filter::ManaCostHasColor(_)
         | Filter::HasPhyrexianMana
         | Filter::Keywords(_)
         | Filter::HasWarp

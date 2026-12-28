@@ -1,5 +1,5 @@
-//! The wording of triggers that need a helper of their own: damage dealt to a player, blocking
-//! and blocked-by, graveyard triggers, batched subjects and whose step.
+//! The wording of triggers that need a helper of their own: blocking and blocked-by,
+//! graveyard triggers, batched subjects and whose step.
 
 use super::super::filters::{Kind, zone_name};
 use super::super::words::{self, ordinal, step_name};
@@ -7,7 +7,7 @@ use super::Ctx;
 use crate::continuous::Duration;
 use crate::effect::{Amount, Comparison, Condition, Objects, Players, Span, Tally};
 use crate::ids::{TurnStep, Zone, ZoneSet};
-use crate::trigger::{DamageTaker, Dealing, Subject, Trigger, TriggerEvent};
+use crate::trigger::{Subject, Trigger, TriggerEvent};
 
 mod transforms;
 
@@ -199,104 +199,6 @@ impl Ctx {
             }
         } else {
             format!("whenever {cast} {spell}")
-        }
-    }
-
-    /// A player dealt damage: "whenever you're dealt damage", "whenever an opponent is dealt
-    /// combat damage", and with the source named, "whenever a creature deals damage to you",
-    /// "whenever a source deals damage to you". The permanent form is
-    /// [`Ctx::object_trigger_text`]'s.
-    pub(super) fn dealt_damage_text(
-        &mut self,
-        trigger: &Trigger,
-        to: DamageTaker,
-        dealing: Dealing,
-    ) -> String {
-        let damage = super::damage::damage_phrase(dealing);
-        if trigger.batched {
-            let whom = match trigger.whose {
-                Players::EachOpponent => "opponents",
-                _ => "players",
-            };
-            return format!("whenever one or more {whom} are dealt {damage}");
-        }
-        let (whom, third) = self.trigger_player(trigger.whose);
-        if to == DamageTaker::PlayerOrPlaneswalker {
-            let control = if third { "controls" } else { "control" };
-            return format!(
-                "whenever {damage} is dealt to {whom} or a planeswalker {whom} {control}"
-            );
-        }
-        if to == DamageTaker::PermanentBySource {
-            let subject = self.damaged_permanent(trigger.subject);
-            // Only a creature deals combat damage (CR 510.1).
-            let source = match dealing {
-                Dealing::Combat => "a creature",
-                Dealing::Any | Dealing::Noncombat => "a source",
-            };
-            return format!("whenever {source} deals {damage} to {subject}");
-        }
-        if !matches!(
-            to,
-            DamageTaker::PlayerBySource | DamageTaker::PlayerOrPermanentBySource
-        ) {
-            let verb = match (trigger.whose, third) {
-                (Players::You, _) => "you're".to_owned(),
-                (_, true) => format!("{whom} is"),
-                (_, false) => format!("{whom} are"),
-            };
-            return format!("whenever {verb} dealt {damage}");
-        }
-        let or_permanent = to == DamageTaker::PlayerOrPermanentBySource;
-        let source = match trigger.subject {
-            Subject::A(crate::Filter::Any) => "a source".to_owned(),
-            // A spell deals damage too (CR 120.1), so the source is no permanent.
-            Subject::A(crate::Filter::Whose(&Players::EachOpponent)) if or_permanent => {
-                "a source an opponent controls".to_owned()
-            }
-            Subject::A(crate::Filter::Whose(&Players::You)) if or_permanent => {
-                "a source you control".to_owned()
-            }
-            Subject::A(filter @ (crate::Filter::Chosen(_) | crate::Filter::ColorWords(_))) => {
-                self.noun(filter, Kind::Source).indefinite(Kind::Source)
-            }
-            Subject::A(filter) => self
-                .noun(filter, Kind::Permanent)
-                .indefinite(Kind::Permanent),
-            Subject::Another(filter) => format!(
-                "another {}",
-                self.noun(filter, Kind::Permanent).singular(Kind::Permanent)
-            ),
-            Subject::AttachedTo => self.attached_to(),
-            Subject::This
-            | Subject::ThisOr(_)
-            | Subject::Carried(_)
-            | Subject::AttackingYouOrYourPlaneswalkers => self.this.clone(),
-        };
-        let permanent = match trigger.whose {
-            _ if !or_permanent => String::new(),
-            Players::You => " or a permanent you control".to_owned(),
-            Players::EachOpponent => " or a permanent an opponent controls".to_owned(),
-            _ => " or a permanent they control".to_owned(),
-        };
-        format!("whenever {source} deals {damage} to {whom}{permanent}")
-    }
-
-    /// The permanent a source deals damage to: "this creature", "a creature you control".
-    fn damaged_permanent(&mut self, subject: Subject) -> String {
-        match subject {
-            Subject::A(filter) => self
-                .noun(filter, Kind::Permanent)
-                .indefinite(Kind::Permanent),
-            Subject::Another(filter) => format!(
-                "another {}",
-                self.noun(filter, Kind::Permanent).singular(Kind::Permanent)
-            ),
-            Subject::AttachedTo => self.attached_to(),
-            Subject::This
-            | Subject::ThisOr(_)
-            | Subject::Carried(_)
-            | Subject::AttackingYouOrYourPlaneswalkers => self.this.clone(),
         }
     }
 

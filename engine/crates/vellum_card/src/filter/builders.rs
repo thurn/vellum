@@ -281,4 +281,12 @@ impl Filter {
     pub const fn Colors(colors: Colors) -> Filter {
         Filter::ColorWords(ColorWords::new(colors))
     }
+
+    /// Has "one or more [color] mana symbols in its mana cost" ([`Filter::ManaCostHasColor`]), the
+    /// colors being those the card's text prints. A hybrid symbol is each of its colors (see
+    /// CR 107.4e) and a Phyrexian symbol is its color (see CR 107.4f). A color indicator is no
+    /// symbol. [`crate::Amount::ManaSymbols`] counts the symbols. Namor the Sub-Mariner.
+    pub const fn with_mana_symbol(colors: Colors) -> Filter {
+        Filter::ManaCostHasColor(ColorWords::new(colors))
+    }
 }

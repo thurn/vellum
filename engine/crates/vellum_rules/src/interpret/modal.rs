@@ -60,6 +60,27 @@ impl<L: Layout> LastKnown<L> {
     }
 }
 
+/// Carries out the one instruction that the chosen modes of `modal` each say of their target
+/// ([`Modal::together`]), about every legal target of theirs at once.
+#[cold]
+#[inline(never)]
+fn all_at_once<'a, L: Layout>(
+    game: &mut Game<'a, L>,
+    resolution: &mut Resolution<'a, L>,
+    modal: &'static Modal,
+    (targets, legal): (L::Queue<Target<L>, TARGETS>, TargetPlaces<L>),
+) -> Flow {
+    let mode = &modal.modes[0];
+    resolution.mode_specs = Some(mode.targets);
+    resolution.entry.targets.clear();
+    // The first word "target" of the instruction names what each mode targets.
+    for &target in targets.as_slice() {
+        (resolution.entry.targets).push_bounded(target.with_spec(SpecIx::new(0)));
+    }
+    resolution.legal = legal;
+    Run::new(game, resolution).carry_out(mode.effect)
+}
+
 /// See [CR 608.2c]: "The controller of the spell or ability follows its instructions in the
 /// order written." See CR 700.2d: "If a particular mode is chosen multiple times, the spell
 /// is treated as if that mode appeared that many times in sequence." See [CR 608.2b]:
@@ -88,6 +109,9 @@ pub(super) fn resolve<'a, L: Layout>(
     let targets = std::mem::take(&mut resolution.entry.targets);
     let legal = std::mem::take(&mut resolution.legal);
     let shares = std::mem::take(&mut resolution.damage_shares);
+    if modal.choose.together {
+        return all_at_once(game, resolution, modal, (targets, legal));
+    }
     let mut from = 0;
     let mut last_known = LastKnown::<L>::nothing();
     let remembers = picks.len() > 1 && !targets.is_empty();

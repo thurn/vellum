@@ -13,6 +13,7 @@ impl Scope<'_> {
         }
         // A random mode is picked as a triggered ability is put on the stack.
         if !mode_count_fits(modal)
+            || (modal.choose.together && !returns_together(modal))
             || (modal.choose.random
                 && !matches!(self.ability.kind(), crate::AbilityKind::Triggered))
         {
@@ -167,6 +168,22 @@ const fn mode_count_fits(modal: &crate::Modal) -> bool {
     }
     // "Choose one or both —" and "Choose one or more —" are the ranges whose wording renders.
     count.min == 1 && count.max as usize == modes && !modal.repeat && !modal.tiered
+}
+
+/// Whether every mode of `modal` returns its one target to a hand and says nothing else, so that
+/// the chosen modes can be one instruction ([`crate::Modal::together`]).
+const fn returns_together(modal: &crate::Modal) -> bool {
+    let mut i = 0;
+    while i < modal.modes.len() {
+        let mode = &modal.modes[i];
+        let returns = matches!(mode.effect, crate::Effect::ReturnToHand(crate::Objects::Target(spec))
+            if spec.get() == 0);
+        if !returns || mode.targets.len() != 1 {
+            return false;
+        }
+        i += 1;
+    }
+    modal.shared.is_none() && !modal.repeat
 }
 
 /// Whether each mode of `modal` has one target, a player.

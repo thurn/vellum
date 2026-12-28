@@ -23,6 +23,8 @@ mod watched_draws;
 use vellum_card::{Objects, Players, PutOnto, Types};
 use vellum_kernel::reference::{Cards, ZoneMark};
 
+use vellum_kernel::Number as _;
+
 use crate::bitboard::Bitboard;
 use crate::card::{FaceIx, Stop};
 use crate::fixed::Full;
@@ -523,6 +525,29 @@ pub(crate) fn put_onto_battlefield_under<L: Layout>(
     let entry = Entry {
         tapped,
         controller: Some(player),
+        ..Entry::default()
+    };
+    let (to, reason) = (Zone::Battlefield, Reason::Effect);
+    let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
+    event::move_batch_by(s, t, sink, player, cards, to, reason, entry)
+}
+
+/// [`put_onto_battlefield_under`], untapped and with as many counters as `counters` says, there as
+/// the cards enter (see CR 122.6).
+#[cold]
+#[inline(never)]
+pub(crate) fn put_onto_battlefield_under_with<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    cards: Bitboard<L::Slot>,
+    counters: (CounterKind, L::Count),
+) -> Result<(), Full> {
+    if cards.is_empty() {
+        return Ok(());
+    }
+    let entry = Entry {
+        controller: Some(player),
+        counters: (!counters.1.is_zero()).then_some(counters),
         ..Entry::default()
     };
     let (to, reason) = (Zone::Battlefield, Reason::Effect);

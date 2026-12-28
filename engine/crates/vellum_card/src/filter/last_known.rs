@@ -98,6 +98,7 @@ impl Filter {
             | Filter::Keywords(_)
             | Filter::ManaCostIs(_)
             | Filter::ManaCostHasX
+            | Filter::ManaCostHasColor(_)
             | Filter::HasPhyrexianMana
             | Filter::HasFlashback
             | Filter::HasFreerunning

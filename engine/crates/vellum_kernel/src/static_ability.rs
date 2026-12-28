@@ -673,6 +673,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::Named(_)
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX
+        | Filter::ManaCostHasColor(_)
         | Filter::HasPhyrexianMana
         | Filter::Stat {
             stat: Stat::ManaValue,

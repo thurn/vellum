@@ -88,6 +88,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX
+        | Filter::ManaCostHasColor(_)
         | Filter::HasPhyrexianMana
         | Filter::Keywords(_)
         | Filter::HasWarp

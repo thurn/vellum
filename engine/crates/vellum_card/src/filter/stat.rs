@@ -258,6 +258,7 @@ impl Filter {
             | Filter::ChosenNumberIs(_)
             | Filter::ManaCostIs(_)
             | Filter::ManaCostHasX
+            | Filter::ManaCostHasColor(_)
             | Filter::HasPhyrexianMana
             | Filter::InZone(_)
             | Filter::Attacking
@@ -617,6 +618,7 @@ impl Filter {
             | Filter::ChosenNumberIs(_)
             | Filter::ManaCostIs(_)
             | Filter::ManaCostHasX
+            | Filter::ManaCostHasColor(_)
             | Filter::HasPhyrexianMana
             | Filter::Keywords(_)
             | Filter::HasWarp

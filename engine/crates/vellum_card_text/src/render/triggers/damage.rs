@@ -1,12 +1,13 @@
-//! The wording of source-side damage triggers: "whenever this creature deals combat damage to
-//! a player", "deals noncombat damage to an opponent", "deals combat damage to a creature".
+//! The wording of damage triggers: a player dealt damage, "whenever you're dealt damage", and the
+//! source side, "whenever this creature deals combat damage to a player", "deals noncombat damage
+//! to an opponent", "deals combat damage to a creature".
 
 use super::super::filters::{Kind, names_noncreatures};
 use super::Ctx;
 use crate::Filter;
 use crate::continuous::Duration;
 use crate::effect::{Objects, Players};
-use crate::trigger::{Dealing, DealtTo, Trigger, TriggerEvent};
+use crate::trigger::{DamageTaker, Dealing, DealtTo, Subject, Trigger, TriggerEvent};
 
 pub(super) const fn damage_phrase(dealing: Dealing) -> &'static str {
     match dealing {
@@ -17,6 +18,111 @@ pub(super) const fn damage_phrase(dealing: Dealing) -> &'static str {
 }
 
 impl Ctx {
+    /// A player dealt damage: "whenever you're dealt damage", "whenever an opponent is dealt
+    /// combat damage", and with the source named, "whenever a creature deals damage to you",
+    /// "whenever a source deals damage to you". The permanent form is
+    /// [`Ctx::object_trigger_text`]'s.
+    pub(super) fn dealt_damage_text(
+        &mut self,
+        trigger: &Trigger,
+        to: DamageTaker,
+        dealing: Dealing,
+    ) -> String {
+        let damage = damage_phrase(dealing);
+        // "Whenever one or more Heroes you control deal damage to a player".
+        if trigger.is_batched_by_source()
+            && let Some(sources) = self.batched_subject(trigger, Kind::Permanent)
+        {
+            let (whom, _) = self.trigger_player(trigger.whose);
+            return format!("whenever {sources} deal {damage} to {whom}");
+        }
+        if trigger.batched {
+            let whom = match trigger.whose {
+                Players::EachOpponent => "opponents",
+                _ => "players",
+            };
+            return format!("whenever one or more {whom} are dealt {damage}");
+        }
+        let (whom, third) = self.trigger_player(trigger.whose);
+        if to == DamageTaker::PlayerOrPlaneswalker {
+            let control = if third { "controls" } else { "control" };
+            return format!(
+                "whenever {damage} is dealt to {whom} or a planeswalker {whom} {control}"
+            );
+        }
+        if to == DamageTaker::PermanentBySource {
+            let subject = self.damaged_permanent(trigger.subject);
+            // Only a creature deals combat damage (CR 510.1).
+            let source = match dealing {
+                Dealing::Combat => "a creature",
+                Dealing::Any | Dealing::Noncombat => "a source",
+            };
+            return format!("whenever {source} deals {damage} to {subject}");
+        }
+        if !matches!(
+            to,
+            DamageTaker::PlayerBySource | DamageTaker::PlayerOrPermanentBySource
+        ) {
+            let verb = match (trigger.whose, third) {
+                (Players::You, _) => "you're".to_owned(),
+                (_, true) => format!("{whom} is"),
+                (_, false) => format!("{whom} are"),
+            };
+            return format!("whenever {verb} dealt {damage}");
+        }
+        let or_permanent = to == DamageTaker::PlayerOrPermanentBySource;
+        let source = match trigger.subject {
+            Subject::A(crate::Filter::Any) => "a source".to_owned(),
+            // A spell deals damage too (CR 120.1), so the source is no permanent.
+            Subject::A(crate::Filter::Whose(&Players::EachOpponent)) if or_permanent => {
+                "a source an opponent controls".to_owned()
+            }
+            Subject::A(crate::Filter::Whose(&Players::You)) if or_permanent => {
+                "a source you control".to_owned()
+            }
+            Subject::A(filter @ (crate::Filter::Chosen(_) | crate::Filter::ColorWords(_))) => {
+                self.noun(filter, Kind::Source).indefinite(Kind::Source)
+            }
+            Subject::A(filter) => self
+                .noun(filter, Kind::Permanent)
+                .indefinite(Kind::Permanent),
+            Subject::Another(filter) => format!(
+                "another {}",
+                self.noun(filter, Kind::Permanent).singular(Kind::Permanent)
+            ),
+            Subject::AttachedTo => self.attached_to(),
+            Subject::This
+            | Subject::ThisOr(_)
+            | Subject::Carried(_)
+            | Subject::AttackingYouOrYourPlaneswalkers => self.this.clone(),
+        };
+        let permanent = match trigger.whose {
+            _ if !or_permanent => String::new(),
+            Players::You => " or a permanent you control".to_owned(),
+            Players::EachOpponent => " or a permanent an opponent controls".to_owned(),
+            _ => " or a permanent they control".to_owned(),
+        };
+        format!("whenever {source} deals {damage} to {whom}{permanent}")
+    }
+
+    /// The permanent a source deals damage to: "this creature", "a creature you control".
+    fn damaged_permanent(&mut self, subject: Subject) -> String {
+        match subject {
+            Subject::A(filter) => self
+                .noun(filter, Kind::Permanent)
+                .indefinite(Kind::Permanent),
+            Subject::Another(filter) => format!(
+                "another {}",
+                self.noun(filter, Kind::Permanent).singular(Kind::Permanent)
+            ),
+            Subject::AttachedTo => self.attached_to(),
+            Subject::This
+            | Subject::ThisOr(_)
+            | Subject::Carried(_)
+            | Subject::AttackingYouOrYourPlaneswalkers => self.this.clone(),
+        }
+    }
+
     /// What [`TriggerEvent::DealsDamage`] says the source does: "deals 4 or more damage", the
     /// total to every recipient at once, or "to an opponent" what one player is dealt, else [`Ctx::deals_damage_verb`]. "With the chosen name"
     /// ends the subject before it, and "this turn" follows a granted trigger's event.

@@ -52,10 +52,14 @@ pub(super) fn of(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         (Governed::UntapOnlyChosenType([_, _, ..]), When::AsUsual) => {
             for_players(RuleKind::UntapsOneType)
         }
-        // "Enchanted creature ... can't become untapped": asked as it would untap.
-        (Governed::CantUntap(Objects::This | Objects::AttachedTo), When::AsUsual) => {
-            for_controller(RuleKind::CantUntap)
-        }
+        // "Enchanted creature ... can't become untapped", and "That creature can't become untapped
+        // for as long as ..." as a resolved effect: asked as it would untap.
+        (
+            Governed::CantUntap(
+                Objects::This | Objects::AttachedTo | Objects::Target(_) | Objects::Those,
+            ),
+            When::AsUsual,
+        ) => for_controller(RuleKind::CantUntap),
         _ => Err(Unchecked::Rule),
     }
 }

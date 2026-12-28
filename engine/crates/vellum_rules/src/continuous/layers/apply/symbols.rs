@@ -4,6 +4,7 @@
 //!
 //! Implements: none. Chroma is an ability word, which has no rule of its own (see CR 207.2c).
 
+use vellum_card::words::ColorWords;
 use vellum_card::{Colors, Filter, Objects};
 use vellum_kernel::derive::Rederive;
 use vellum_kernel::static_ability;
@@ -13,6 +14,21 @@ use super::amounts::{graveyard_scope, read_member};
 use super::filtering::passes;
 use crate::layout::Layout;
 use crate::table::GameTable;
+
+/// Whether the permanent at battlefield position `i` has a mana symbol of one of `colors` in its
+/// mana cost ([`Filter::ManaCostHasColor`]).
+#[cold]
+#[inline(never)]
+pub(super) fn has_symbol<L: Layout>(
+    s: &Rederive<'_, L>,
+    t: &GameTable,
+    i: usize,
+    colors: ColorWords,
+    by: Reader,
+) -> bool {
+    let colors = colors.read(&by.words);
+    vellum_kernel::filter::mana_cost_has_color(s, t, s.battlefield()[i], colors)
+}
 
 /// "The number of [color] mana symbols in the mana costs of [objects]". Copy effects alone change a
 /// mana cost, before every layer (see CR 613.2a). Of permanents, those the layers so far left the

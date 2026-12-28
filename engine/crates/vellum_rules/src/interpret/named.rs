@@ -467,6 +467,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::Foretold
             | Filter::Suspended
             | Filter::ManaCostHasX
+            | Filter::ManaCostHasColor(_)
             | Filter::HasPhyrexianMana
             | Filter::Goaded
             | Filter::Renowned

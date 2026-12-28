@@ -358,6 +358,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::Foretold
             | Filter::Suspended
             | Filter::ManaCostHasX
+            | Filter::ManaCostHasColor(_)
             | Filter::HasPhyrexianMana
             | Filter::Goaded
             | Filter::Renowned

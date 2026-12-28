@@ -65,6 +65,8 @@ pub struct ModeCount {
     /// "Each mode must target a different player": no two chosen modes may share a target
     /// ([`Modal::distinct_targets`]).
     pub distinct_targets: bool,
+    /// The chosen modes are carried out as one instruction ([`Modal::together`]).
+    pub together: bool,
     /// "Choose one at random": no player chooses, and the game picks one legal mode uniformly
     /// at random as the triggered ability is put on the stack ([`ModeCount::ONE_AT_RANDOM`]).
     pub random: bool,
@@ -119,6 +121,7 @@ impl ModeCount {
             budget: 0,
             or_none: false,
             distinct_targets: false,
+            together: false,
             random: false,
         }
     }
@@ -149,13 +152,23 @@ impl ModeCount {
     /// "Choose up to X —", where X is `amount`, of a triggered ability of `modes` modes: Bumi,
     /// King of Three Trials. With X at 0 no mode is chosen, so the ability is removed from the
     /// stack without asking ([CR 700.2b]): "If no mode is chosen, the ability is removed from
-    /// the stack."
+    /// the stack." A spell may say it too, of an [`Amount::Fixed`] alone, and is still cast with
+    /// no mode chosen: Call Damage Control's "Choose up to two."
     ///
     /// [CR 700.2b]: https://yawgatog.com/resources/magic-rules/#R7002b
     pub const fn up_to(amount: &'static Amount, modes: u8) -> ModeCount {
         ModeCount {
             up_to: Some(amount),
             ..ModeCount::range(0, modes)
+        }
+    }
+
+    /// The number of "choose up to two" ([`ModeCount::up_to`] of an [`Amount::Fixed`]), and no
+    /// more than there are modes. `None` where the most modes is not a printed number.
+    pub fn up_to_number(self) -> Option<u8> {
+        match self.up_to {
+            Some(&Amount::Fixed(n)) => Some(n.min(self.max)),
+            _ => None,
         }
     }
 
@@ -655,6 +668,22 @@ impl Modal {
     pub const fn sharing(self, shared: &'static Effect) -> Self {
         Self {
             shared: Some(shared),
+            ..self
+        }
+    }
+
+    /// These modes, which all say the same thing of a target each, carried out as one instruction
+    /// about the targets of every chosen mode: Call Damage Control's "Return those cards from your
+    /// graveyard to your hand." before a list of what each mode targets. The cards move at the
+    /// same time, so an ability that triggers when "one or more" of them move triggers once (see
+    /// CR 603.2c). Each mode has one target, and its effect is [`Effect::ReturnToHand`] of it.
+    #[must_use]
+    pub const fn together(self) -> Self {
+        Self {
+            choose: ModeCount {
+                together: true,
+                ..self.choose
+            },
             ..self
         }
     }

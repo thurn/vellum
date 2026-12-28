@@ -78,7 +78,9 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
                 );
             }
             // A card that enters with no counter, untapped as before.
-            if let Found::OntoBattlefieldWithCounters { .. } = found {
+            if let Found::OntoBattlefieldWithCounters { .. }
+            | Found::OntoBattlefieldWithCounted { .. } = found
+            {
                 let changed = Effect::Search {
                     player,
                     filter,
@@ -326,6 +328,33 @@ fn search_zones(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
                     either,
                 },
             );
+        }
+    }
+    // Another number of counters, or none.
+    if let Found::OntoBattlefieldWithCounted {
+        kind,
+        count: counters,
+    } = found
+    {
+        let counted = (amounts(*counters).into_iter()).map(|(name, count)| {
+            let count = leak(count);
+            (name, Found::OntoBattlefieldWithCounted { kind, count })
+        });
+        let none = (
+            "arriving with no counter".to_owned(),
+            Found::OntoBattlefield,
+        );
+        for (name, found) in counted.chain([none]) {
+            let changed = Effect::SearchZones {
+                searcher,
+                owner,
+                zones,
+                filter,
+                count,
+                found,
+                either,
+            };
+            add(Kind::Amount, name, changed);
         }
     }
     // "Library and/or graveyard" against searching both without asking.

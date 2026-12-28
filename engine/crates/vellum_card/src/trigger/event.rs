@@ -195,7 +195,8 @@ impl super::Trigger {
     /// blocked" record that opponent as the player attacked (see CR 508.3a), and "one or more
     /// creatures attack you and aren't blocked" the player who controls them.
     pub const fn names_a_player(&self) -> bool {
-        self.event.names_a_player() && !self.is_batched_player_damage()
+        self.event.names_a_player()
+            && (!self.is_batched_player_damage() || self.is_batched_by_source())
             || self.event.records_dealers_controller()
             || matches!(
                 self.event,

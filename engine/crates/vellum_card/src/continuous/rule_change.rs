@@ -799,8 +799,8 @@ pub enum Governed {
     CantTargetWhenCasting(Filter),
     /// "It can't phase in for as long as you control this.", "Permanents can't phase in." (CR 502.1).
     CantPhaseIn(Objects),
-    /// These permanents can't become untapped (see CR 101.2): [`Objects::This`] or
-    /// [`Objects::AttachedTo`], with [`When::AsUsual`].
+    /// These permanents can't become untapped (see CR 101.2): the ability's own, the enchanted one,
+    /// or those a resolved effect names, with [`When::AsUsual`].
     CantUntap(Objects),
     /// "You have protection from [quality]" ([CR 702.16a]), for a quality [`PlayerRules`] lacks.
     ///

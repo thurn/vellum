@@ -310,7 +310,12 @@ impl Effect {
             | Effect::Search {
                 found:
                     crate::Found::TappedWithCounters { kind, .. }
+                    | crate::Found::OntoBattlefieldWithCounted { kind, .. }
                     | crate::Found::OntoBattlefieldWithCounters { kind, .. },
+                ..
+            }
+            | Effect::SearchZones {
+                found: crate::Found::OntoBattlefieldWithCounted { kind, .. },
                 ..
             }
             | Effect::Dig {

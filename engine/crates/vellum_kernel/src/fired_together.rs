@@ -17,6 +17,7 @@ use std::hash::{Hash, Hasher};
 use crate::event::{EventKind, Listens};
 use crate::fit::{Misfit, room};
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::invariants::{Violation, check};
 use crate::layout::{Layout, Queue, Small};
 use crate::relayout::{Relayout, queue};
@@ -28,10 +29,39 @@ const ROWS: usize = 4;
 
 type Fired<L> = AbilityRef<L, TriggeredAbility>;
 
+/// One time that an ability triggered on the event in progress.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct Time<L: Layout> {
+    of: Fired<L>,
+    /// The player whose part of the event it triggered on, for an ability that triggers once for
+    /// each: "whenever one or more creatures deal damage to a player".
+    player: Option<Seat>,
+}
+
+impl<L: Layout> Hash for Time<L> {
+    fn hash<H: Hasher>(&self, h: &mut H) {
+        self.of.hash(h);
+        if let Some(player) = self.player {
+            player.hash(h);
+        }
+    }
+}
+
+impl<L: Layout> Relayout for Time<L> {
+    type In<M: Layout> = Time<M>;
+
+    fn relayout<M: Layout>(&self) -> Time<M> {
+        Time {
+            of: self.of.relayout(),
+            player: self.player,
+        }
+    }
+}
+
 /// The abilities that triggered on the event in progress, one entry for each time.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct FiredTogether<L: Layout> {
-    rows: L::Queue<Fired<L>, ROWS>,
+    rows: L::Queue<Time<L>, ROWS>,
     /// How the permanent being tapped now becomes tapped ([`State::set_taps`]).
     /// [`Taps::Alone`] between decisions.
     taps: Taps,
@@ -78,7 +108,7 @@ impl<L: Layout> FiredTogether<L> {
         room(
             "abilities that triggered on one event",
             self.rows.len(),
-            <M::Queue<Fired<M>, ROWS> as Queue<_>>::CAPACITY,
+            <M::Queue<Time<M>, ROWS> as Queue<_>>::CAPACITY,
         )
     }
 
@@ -106,16 +136,18 @@ impl<L: Layout> Relayout for FiredTogether<L> {
 }
 
 impl<L: Layout> State<L> {
-    /// How many times the ability has triggered on the event in progress: more than once only
-    /// where an object has two abilities that nothing tells apart, as two emblems are.
-    pub fn fired_together(&self, of: &Fired<L>) -> usize {
+    /// How many times the ability has triggered on the event in progress, or on `player`'s part of
+    /// it: more than once only where an object has two abilities that nothing tells apart, as two
+    /// emblems are.
+    pub fn fired_together(&self, of: &Fired<L>, player: Option<Seat>) -> usize {
         let rows = self.fired_together.rows.iter();
-        rows.filter(|&row| row == of).count()
+        rows.filter(|row| row.of == *of && row.player == player)
+            .count()
     }
 
-    /// Notes that the ability triggered on the event in progress.
-    pub fn note_fired_together(&mut self, of: Fired<L>) -> Result<(), Full> {
-        self.fired_together.rows.push(of)
+    /// Notes that the ability triggered on the event in progress, or on `player`'s part of it.
+    pub fn note_fired_together(&mut self, of: Fired<L>, player: Option<Seat>) -> Result<(), Full> {
+        self.fired_together.rows.push(Time { of, player })
     }
 
     /// Ends the event in progress, unless it is held ([`State::hold_event`]): what happens next

@@ -116,6 +116,8 @@ impl Scope<'_> {
                                 | crate::TriggerEvent::UntapsInUntapStep
                                 | crate::TriggerEvent::DiesTotalingPower
                         )
+                        // It is about every source of the damage.
+                        || trigger.is_batched_by_source()
                         // It is about every permanent dealt the damage.
                         || trigger.event.damages_one_or_more()
                         // It is about all the players who lost life.

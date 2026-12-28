@@ -53,7 +53,11 @@ pub(crate) use self::cycling::has_own_cycling;
 pub use self::cycling::prints_cycling;
 pub use self::foretell::{foretold_you_own, prints_foretell};
 pub use self::kicked::prints_kicker;
-pub use self::mana_cost::{mana_cost_has_phyrexian, mana_cost_has_x, mana_cost_is};
+use self::mana_cost::either_cost_has_color;
+pub use self::mana_cost::{
+    face_cost_has_color, mana_cost_has_color, mana_cost_has_phyrexian, mana_cost_has_x,
+    mana_cost_is,
+};
 pub use self::names::{Names, same_name};
 pub use self::no_abilities::prints_casting_ability;
 pub use self::no_abilities::prints_none as prints_no_abilities;
@@ -279,6 +283,7 @@ impl Evaluate for Filter {
             Filter::ManaCostIs(costs) => mana_cost_is(s, t, slot, costs),
             Filter::ManaCostHasX => mana_cost_has_x(s, t, slot),
             Filter::HasPhyrexianMana => mana_cost_has_phyrexian(s, t, slot),
+            Filter::ManaCostHasColor(colors) => mana_cost_has_color(s, t, slot, colors.read(words)),
             // A target's "with the same name as that spell": X is the spell the ability
             // triggered on.
             Filter::SameNameAs(vellum_card::Objects::TriggeredOn) => {
@@ -571,6 +576,7 @@ fn matches_printed(
             front.has_mana_cost && front.cost.x > 0
                 || back.is_some_and(|f| f.has_mana_cost && f.cost.x > 0)
         }
+        Filter::ManaCostHasColor(set) => either_cost_has_color(front, back, set.read(words)),
         Filter::HasPhyrexianMana => on_either(front, back, |face| {
             face.has_mana_cost && face.cost.phyrexian() > 0
         }),

@@ -100,7 +100,7 @@ impl CardDef {
             Node::Filter(&Filter::SubtypeWord(word)) => {
                 note(word.read(words) != word.printed());
             }
-            Node::Filter(&Filter::ColorWords(colors)) => {
+            Node::Filter(&(Filter::ColorWords(colors) | Filter::ManaCostHasColor(colors))) => {
                 note(changes_colors(words, colors));
             }
             Node::Filter(_)

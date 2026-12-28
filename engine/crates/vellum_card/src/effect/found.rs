@@ -1,6 +1,6 @@
 //! Where the cards a search finds go.
 
-use super::{Condition, PutTo, Quality};
+use super::{Amount, Condition, PutTo, Quality};
 use crate::Players;
 use crate::characteristics::Types;
 use crate::counter::CounterKind;
@@ -184,6 +184,14 @@ pub enum Found {
     ///
     /// [CR 122.6]: https://yawgatog.com/resources/magic-rules/#R1226
     OntoBattlefieldWithCounters { kind: CounterKind, count: u8 },
+    /// "Put it onto the battlefield with X additional +1/+1 counters on it": the card enters
+    /// untapped under the searcher's control with `count` more of these counters, an amount read
+    /// before it moves. A count of 0 gives none. A search of several zones may say it too.
+    /// Vision Quest.
+    OntoBattlefieldWithCounted {
+        kind: CounterKind,
+        count: &'static Amount,
+    },
     /// "Search your library for a black card, a green card, and a blue card. Put those cards
     /// into your graveyard": up to one card for each kind of the search filter's
     /// [`Filter::AnyOf`](crate::filter::Filter::AnyOf), all in one search. One card fills one
@@ -256,6 +264,15 @@ impl Found {
         }
     }
 
+    /// The number of counters a found card enters with, where it is counted.
+    pub const fn counters(self) -> Option<&'static Amount> {
+        if let Found::OntoBattlefieldWithCounted { count, .. } = self {
+            Some(count)
+        } else {
+            None
+        }
+    }
+
     /// The players a found card is put onto the battlefield attached to, where it names some.
     pub const fn attached_to(&self) -> Option<&Players> {
         if let Found::OntoBattlefieldAttachedToPlayer(players) = self {
@@ -279,6 +296,7 @@ impl Found {
                 | Found::ThatCardOntoBattlefield
                 | Found::OntoBattlefieldTapped
                 | Found::TappedWithCounters { .. }
+                | Found::OntoBattlefieldWithCounted { .. }
                 | Found::OntoBattlefieldWithCounters { .. }
                 | Found::OntoBattlefieldTappedWithoutShuffle
                 | Found::DifferentNamesOpponentSplit { .. }

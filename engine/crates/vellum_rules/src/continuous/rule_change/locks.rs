@@ -608,6 +608,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::NoAbilities
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX
+        | Filter::ManaCostHasColor(_)
         | Filter::HasPhyrexianMana
         | Filter::InZone(_)
         | Filter::Attacking

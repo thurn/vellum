@@ -4,6 +4,7 @@
 
 use vellum_card::Objects;
 
+use super::restricted_by_an_effect;
 use super::sacrifice::says_of_itself;
 use crate::continuous::combat_rules::attached_ban;
 use crate::layout::Layout;
@@ -11,7 +12,7 @@ use crate::state::{RuleKind, Rules, State};
 use crate::table::GameTable;
 
 /// Whether the permanent in `slot` can't become untapped, as an ability of its own or of what is
-/// attached to it says (see [CR 101.2]): "When a rule or effect allows or directs something to
+/// attached to it, or a resolved effect about it, says (see [CR 101.2]): "When a rule or effect allows or directs something to
 /// happen, and another effect states that it can't happen, the "can't" effect takes precedence."
 /// One test while no card of the game says it.
 ///
@@ -29,6 +30,7 @@ fn said_of<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, of_kind: Rules
     let about_itself = (of_kind.iter())
         .filter(|&id| t.rule(id).what.about() == Some(Objects::This))
         .fold(Rules::NONE, Rules::with);
-    (!about_itself.is_empty() && says_of_itself(s, t, slot, about_itself))
+    restricted_by_an_effect(s, slot, of_kind)
+        || (!about_itself.is_empty() && says_of_itself(s, t, slot, about_itself))
         || attached_ban(s, t, slot, of_kind)
 }

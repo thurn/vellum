@@ -138,7 +138,7 @@ impl Ctx {
 
     /// "An additional +1/+1 counter on it if it's a creature": one kind of counter that a permanent
     /// is given as it enters, and what `only` says it must be.
-    fn additional_counter(
+    pub(super) fn additional_counter(
         &mut self,
         kind: CounterKind,
         amount: Amount,

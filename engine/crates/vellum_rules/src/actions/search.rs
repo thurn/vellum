@@ -595,6 +595,9 @@ pub(crate) fn instruction<L: Layout>(
             Found::OntoBattlefieldWithCounters { kind, count } => {
                 zones::put_onto_battlefield_counted(game, player, cards, kind, count, false)?;
             }
+            Found::OntoBattlefieldWithCounted { kind, count } => {
+                found::enter_with_counted(run, player, cards, kind, *count)?;
+            }
             Found::OneOfEach(to) => library::put_to(game, player, cards, to)?,
             Found::Sorted {
                 mana_value_at_most,
@@ -669,6 +672,7 @@ pub(super) fn found_by<L: Layout>(
             | Found::DifferentNamesOntoBattlefieldTapped
             | Found::OntoBattlefieldTappedWithoutShuffle
             | Found::TappedWithCounters { .. }
+            | Found::OntoBattlefieldWithCounted { .. }
             | Found::OntoBattlefieldWithCounters { .. }
     );
     if enters {

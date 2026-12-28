@@ -184,6 +184,7 @@ fn matches_spell<L: Layout>(
         | Filter::Named(_)
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX
+        | Filter::ManaCostHasColor(_)
         | Filter::HasPhyrexianMana
         | Filter::HasAdventure
         | Filter::EnchantsCreature

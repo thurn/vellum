@@ -254,7 +254,8 @@ pub enum Amount {
     /// word: see CR 207.2c). A symbol counts once if it is any of `colors`, so a hybrid or a
     /// Phyrexian symbol of the color counts (see CR 107.4e and CR 107.4f). An object with no mana
     /// cost, such as a land or most tokens, has none (see CR 202.1b). An effect that raises
-    /// devotion does not change it. Primalcrux.
+    /// devotion does not change it. Of [`Objects::TriggeredOn`] it is "that many" of a spell "with
+    /// one or more blue mana symbols in its mana cost" ([`crate::Filter::with_mana_symbol`]). Primalcrux.
     ManaSymbols { objects: Objects, colors: Colors },
     /// One of two amounts: `then` while the condition holds, else `otherwise`, as "Add {C}. If a
     /// card is exiled with Ugin's Labyrinth, add {C}{C} instead." makes two colorless mana or

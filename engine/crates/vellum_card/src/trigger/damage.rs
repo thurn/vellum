@@ -337,9 +337,23 @@ impl Trigger {
     }
 
     /// Whether this is "whenever one or more [players] are dealt damage"
-    /// ([`Trigger::player_dealt`] with [`Trigger::batched`]).
+    /// ([`Trigger::player_dealt`] with [`Trigger::batched`]) or "whenever one or more [sources]
+    /// deal damage to a player" ([`Trigger::deals_damage_to`] with it). Neither has one amount.
     pub const fn is_batched_player_damage(&self) -> bool {
         self.batched && matches!(self.event, TriggerEvent::IsDealtDamage { .. })
+    }
+
+    /// Whether this is "whenever one or more [sources] deal damage to a player", which has no one
+    /// source ([`Trigger::deals_damage_to`] with [`Trigger::batched`]).
+    pub const fn is_batched_by_source(&self) -> bool {
+        self.batched
+            && matches!(
+                self.event,
+                TriggerEvent::IsDealtDamage {
+                    to: DamageTaker::PlayerBySource,
+                    ..
+                }
+            )
     }
 
     /// "Whenever damage is dealt to [whose] or a planeswalker they control", or "combat damage"
@@ -386,6 +400,15 @@ impl Trigger {
     ///
     /// Circle of Affliction's "Whenever a source of the chosen color deals damage to you" has a
     /// source filter, and `Subject::A(Filter::Any)` is "a source".
+    ///
+    /// With [`Trigger::batched`] it is "whenever one or more [sources] deal damage to [whose]",
+    /// once for each player dealt damage in one event, however many sources deal it
+    /// ([CR 603.2c]): "An ability triggers only once each time its trigger event occurs." Combat
+    /// damage in one step is one event, and so is the damage of one instruction. Such an ability
+    /// has a "that player" but no one source and no one amount. The Thing, Ben Grimm. For combat
+    /// damage alone, [`Trigger::combat_damage_batch`] also carries the sources and the amount.
+    ///
+    /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
     pub const fn deals_damage_to(source: Subject, whose: Players, combat: bool) -> Trigger {
         Trigger::of(
             TriggerEvent::IsDealtDamage {

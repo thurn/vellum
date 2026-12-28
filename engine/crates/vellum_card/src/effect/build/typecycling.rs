@@ -106,6 +106,7 @@ pub(crate) const fn is_typecycling_type(filter: Filter) -> bool {
         | Filter::Foretold
         | Filter::Suspended
         | Filter::ManaCostHasX
+        | Filter::ManaCostHasColor(_)
         | Filter::HasPhyrexianMana
         | Filter::Goaded
         | Filter::Renowned

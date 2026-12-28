@@ -15634,5 +15634,25 @@
       "until they're removed from combat or the combat phase ends, whichever ",
       "comes first.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Call Damage Control",
+    "scenario": "The cards of both modes leave the graveyard together",
+    "reason": [
+      "XMage gives each mode its own return effect, so the two cards leave ",
+      "the graveyard one after the other and Teval's 'one or more cards leave ",
+      "your graveyard' ability triggers twice. The card has one instruction, ",
+      "'Return those cards', which moves both at once."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/c/CallDamageControl.java#CallDamageControl"
+    ],
+    "cr": [
+      "CR 603.2c (https://yawgatog.com/resources/magic-rules/#R6032c): \"An ",
+      "ability triggers only once each time its trigger event occurs. ",
+      "However, it can trigger repeatedly if one event contains multiple ",
+      "occurrences.\""
+    ]
   }
 ]
