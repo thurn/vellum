@@ -230,7 +230,7 @@ impl Spec {
     }
 
     /// The candidates its generation dropped, each with why.
-    fn dropped(&self) -> &[(String, String)] {
+    pub fn dropped(&self) -> &[(String, String)] {
         &self.generated().dropped
     }
 

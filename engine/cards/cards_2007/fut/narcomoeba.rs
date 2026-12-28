@@ -100,15 +100,23 @@ pub mod scenarios {
             REVEALED,
         )
         .interaction(&[SPY, Card::TormodsCrypt])
-        .battlefield(P1, &[Card::TormodsCrypt])
+        .battlefield(
+            P0,
+            &[
+                Card::Swamp,
+                Card::Swamp,
+                Card::Swamp,
+                Card::Swamp,
+                Card::TormodsCrypt,
+            ],
+        )
         .actions(&[
             ME.casts(SPY),
             Resolve,
             ME.targets_player(THEM),
             Resolve,
-            ME.passes(),
-            THEM.activates(Card::TormodsCrypt, 0),
-            THEM.targets_player(THEM),
+            ME.activates(Card::TormodsCrypt, 0),
+            ME.targets_player(THEM),
             Resolve,
             Resolve,
             THEM.controls(MOEBA, 0),
