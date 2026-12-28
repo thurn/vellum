@@ -12,21 +12,22 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::PanopticMirror
     .abilities(&[
-        Ability::activated(Cost::of(mana("{X}"), &[CostPart::TAP])).effect(&sequence(&[
-            may_choose(
-                you(),
-                cards_in(
-                    Zone::Hand,
-                    &you(),
-                    Filter::All(&[instant_or_sorcery(), mana_value_is_x()]),
+        Ability::activated(Cost::of(mana("{X}"), &[CostPart::TAP]))
+            .effect(&sequence(&[
+                may_choose(
+                    you(),
+                    cards_in(
+                        Zone::Hand,
+                        &you(),
+                        Filter::All(&[instant_or_sorcery(), mana_value_is_x()]),
+                    ),
+                    Prompt::new(Purpose::Look)
+                        .most(1)
+                        .places(Place::Exile, Place::None),
                 ),
-                Prompt::new(Purpose::Look)
-                    .most(1)
-                    .places(Place::Exile, Place::None),
-            ),
-            exile_linked(those()),
-        ]))
-        .imprint(),
+                exile_linked(those()),
+            ]))
+            .imprint(),
         Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).effect(&sequence(&[
             may_choose(
                 you(),

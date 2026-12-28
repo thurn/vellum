@@ -74,4 +74,3 @@ pub mod scenarios {
         ME.has(Zone::Battlefield, Token::ElementalToken.name, 0),
     ])];
 }
-

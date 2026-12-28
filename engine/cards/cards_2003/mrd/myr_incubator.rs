@@ -12,18 +12,18 @@ use crate::prelude::*;
 static MYR: CardDef = Token::MyrToken.card();
 
 pub static CARD: CardDef = Printed::MyrIncubator
-    .abilities(&[Ability::activated(Cost::of(
-        mana("{6}"),
-        &[CostPart::TAP, CostPart::SACRIFICE],
-    ))
-    .effect(&sequence(&[
-        Effect::Search {
-            player: Players::You,
-            filter: Filter::Types(Types::ARTIFACT),
-            count: Amount::Fixed(u8::MAX),
-            found: Found::Exile,
-        },
-        create_tokens_arriving(you(), &MYR, Amount::ThatMany, Arrival::NONE),
-    ]))])
+    .abilities(&[
+        Ability::activated(Cost::of(mana("{6}"), &[CostPart::TAP, CostPart::SACRIFICE])).effect(
+            &sequence(&[
+                Effect::Search {
+                    player: Players::You,
+                    filter: Filter::Types(Types::ARTIFACT),
+                    count: Amount::Fixed(u8::MAX),
+                    found: Found::Exile,
+                },
+                create_tokens_arriving(you(), &MYR, Amount::ThatMany, Arrival::NONE),
+            ]),
+        ),
+    ])
     .card()
     .creating(&[&MYR]);

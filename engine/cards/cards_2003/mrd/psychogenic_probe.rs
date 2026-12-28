@@ -10,6 +10,8 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::PsychogenicProbe
-    .abilities(&[Ability::triggered(&Trigger::shuffles(Players::EachPlayer))
-        .effect(&deal_damage_to(that_player(), 2))])
+    .abilities(
+        &[Ability::triggered(&Trigger::shuffles(Players::EachPlayer))
+            .effect(&deal_damage_to(that_player(), 2))],
+    )
     .card();
