@@ -1,6 +1,6 @@
 //! The build script's scanner, fed synthetic Fluent text.
 
-use crate::scan_source::{constructors, scan};
+use vellum_messages_build::scan::{constructors, scan};
 
 /// Each id with its parameters, each marked `true` when it is a number.
 type Params = Vec<(String, Vec<(String, bool)>)>;

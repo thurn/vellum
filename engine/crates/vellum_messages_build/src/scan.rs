@@ -1,15 +1,16 @@
-//! Reads the English Fluent files far enough to generate the message ids: each message's id,
+//! Reads Fluent files far enough to generate the message ids: each message's id,
 //! its attributes, the `$variables` each uses, which variables select a plural, and which other
 //! messages each refers to with `{ message-id }`. It is not a Fluent parser: the formatter crate
 //! parses the files properly, and this scanner only needs what the generated Rust names.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// One Fluent message: its value and attributes, and the variables declared above it with
 /// `# client: picked, of`, which the client adds when it formats instead of the constructor.
 #[derive(Debug, Default)]
 pub struct Message {
     pub id: String,
+    pub(crate) location: String,
     pub client: Vec<String>,
     pub value: Option<Pattern>,
     pub attributes: Vec<(String, Pattern)>,
@@ -18,11 +19,12 @@ pub struct Message {
 /// What one pattern (a message's value or one attribute) uses.
 #[derive(Debug, Default)]
 pub struct Pattern {
+    location: String,
     /// Variables in order of first use.
     pub vars: Vec<String>,
     /// Variables that select a variant (`{ $count -> ... }`), which are numbers.
     pub selectors: Vec<String>,
-    /// Referenced messages, as `id` or `id.attribute`.
+    /// Referenced messages and terms, as `id` or `id.attribute`.
     pub refs: Vec<String>,
 }
 
@@ -31,11 +33,55 @@ pub struct Pattern {
 #[derive(Debug)]
 pub struct Constructor {
     pub key: String,
+    pub(crate) location: String,
     pub params: Vec<(String, bool)>,
 }
 
 /// A message being read, with its value text and its attributes' names and texts.
-type Entry = (Message, String, Vec<(String, String)>);
+struct Entry {
+    message: Message,
+    value: SourcePattern,
+    attributes: Vec<(String, SourcePattern)>,
+}
+
+impl Entry {
+    fn finish(self, file: &str) -> Result<Message, String> {
+        let Self {
+            mut message,
+            value,
+            attributes,
+        } = self;
+        if !value.text.trim().is_empty() {
+            message.value = Some(value.scan(file, &message.id)?);
+        }
+        for (name, source) in attributes {
+            let key = format!("{}.{name}", message.id);
+            message.attributes.push((name, source.scan(file, &key)?));
+        }
+        if message.value.is_none() && message.attributes.is_empty() {
+            return Err(format!(
+                "{}: `{}` has no value or attributes",
+                message.location, message.id
+            ));
+        }
+        Ok(message)
+    }
+}
+
+struct SourcePattern {
+    line: usize,
+    text: String,
+}
+
+impl SourcePattern {
+    fn scan(&self, file: &str, key: &str) -> Result<Pattern, String> {
+        let location = format!("{file}:{}", self.line);
+        let mut scanned =
+            pattern(&self.text).map_err(|error| format!("{location}: `{key}` {error}"))?;
+        scanned.location = location;
+        Ok(scanned)
+    }
+}
 
 /// Scans one file's text. `file` names it in errors.
 pub fn scan(file: &str, text: &str) -> Result<Vec<Message>, String> {
@@ -71,7 +117,13 @@ pub fn scan(file: &str, text: &str) -> Result<Vec<Message>, String> {
                 .and_then(|rest| rest.split_once('='))
             {
                 Some((name, rest)) if is_ident(name.trim()) => {
-                    entry.2.push((name.trim().to_owned(), rest.to_owned()));
+                    entry.attributes.push((
+                        name.trim().to_owned(),
+                        SourcePattern {
+                            line: number + 1,
+                            text: rest.to_owned(),
+                        },
+                    ));
                 }
                 _ => push_line(entry, trimmed),
             }
@@ -80,12 +132,8 @@ pub fn scan(file: &str, text: &str) -> Result<Vec<Message>, String> {
                 return Err(format!("{}: expected `id = text`", at()));
             };
             let id = id.trim();
-            // A term (`-brand = ...`) is private to the files and has no id of its own.
-            open = !id.starts_with('-');
-            if !open {
-                continue;
-            }
-            if !is_ident(id) {
+            open = true;
+            if !is_ident(id.strip_prefix('-').unwrap_or(id)) {
                 return Err(format!("{}: `{id}` is not a Fluent identifier", at()));
             }
             let client = comments
@@ -97,10 +145,18 @@ pub fn scan(file: &str, text: &str) -> Result<Vec<Message>, String> {
                 .collect();
             let message = Message {
                 id: id.to_owned(),
+                location: at(),
                 client,
                 ..Message::default()
             };
-            entries.push((message, rest.to_owned(), Vec::new()));
+            entries.push(Entry {
+                message,
+                value: SourcePattern {
+                    line: number + 1,
+                    text: rest.to_owned(),
+                },
+                attributes: Vec::new(),
+            });
         }
         if !line.starts_with('#') {
             comments.clear();
@@ -108,18 +164,7 @@ pub fn scan(file: &str, text: &str) -> Result<Vec<Message>, String> {
     }
     entries
         .into_iter()
-        .map(|(mut message, value, attributes)| {
-            let at = |part: &str| format!("{file}: `{}{part}`", message.id);
-            if !value.trim().is_empty() {
-                message.value =
-                    Some(pattern(&value).map_err(|error| format!("{}: {error}", at("")))?);
-            }
-            for (name, text) in attributes {
-                let scanned = pattern(&text).map_err(|error| format!("{}: {error}", at(&name)))?;
-                message.attributes.push((name, scanned));
-            }
-            Ok(message)
-        })
+        .map(|entry| entry.finish(file))
         .collect()
 }
 
@@ -128,7 +173,14 @@ pub fn scan(file: &str, text: &str) -> Result<Vec<Message>, String> {
 /// variable that it never uses.
 pub fn constructors(messages: &[Message]) -> Result<Vec<Constructor>, String> {
     let mut by_key: BTreeMap<String, (&Message, &Pattern)> = BTreeMap::new();
+    let mut ids = BTreeSet::new();
     for message in messages {
+        if !ids.insert(&message.id) {
+            return Err(format!(
+                "{}: `{}` is defined twice",
+                message.location, message.id
+            ));
+        }
         let parts = message
             .value
             .iter()
@@ -139,7 +191,7 @@ pub fn constructors(messages: &[Message]) -> Result<Vec<Constructor>, String> {
             .map(|(name, attribute)| (format!("{}.{name}", message.id), attribute));
         for (key, pattern) in parts.chain(attributes) {
             if by_key.insert(key.clone(), (message, pattern)).is_some() {
-                return Err(format!("`{key}` is defined twice"));
+                return Err(format!("{}: `{key}` is defined twice", pattern.location));
             }
         }
     }
@@ -155,6 +207,10 @@ pub fn constructors(messages: &[Message]) -> Result<Vec<Constructor>, String> {
         for key in keys {
             let mut vars = Vec::new();
             resolve(&by_key, &key, &mut vars, &mut Vec::new())?;
+            // Terms are local to Fluent. They keep their own arguments and have no Rust constructor.
+            if key.starts_with('-') {
+                continue;
+            }
             used.extend(vars.iter().map(|(name, _, _)| name.clone()));
             let mut params = Vec::new();
             for (name, numeric, owner) in vars {
@@ -163,20 +219,24 @@ pub fn constructors(messages: &[Message]) -> Result<Vec<Constructor>, String> {
                 }
                 if owner != message.id && by_key[&owner].0.client.contains(&name) {
                     return Err(format!(
-                        "`{key}` uses `${name}` through `{{ {owner} }}`, where only the client \
+                        "{}: `{key}` uses `${name}` through `{{ {owner} }}`, where only the client \
                          supplies it, so no caller of `{key}`'s constructor can: declare it with \
                          `# client: {name}` above `{}`",
-                        message.id
+                        by_key[&key].1.location, message.id
                     ));
                 }
                 params.push((name, numeric));
             }
-            out.push(Constructor { key, params });
+            out.push(Constructor {
+                location: by_key[&key].1.location.clone(),
+                key,
+                params,
+            });
         }
         if let Some(name) = message.client.iter().find(|name| !used.contains(name)) {
             return Err(format!(
-                "`{}` declares the client variable `${name}`, which it does not use",
-                message.id
+                "{}: `{}` declares the client variable `${name}`, which it does not use",
+                message.location, message.id
             ));
         }
     }
@@ -191,15 +251,11 @@ fn resolve(
     vars: &mut Vec<(String, bool, String)>,
     path: &mut Vec<String>,
 ) -> Result<(), String> {
-    let Some((_, pattern)) = by_key.get(key) else {
-        let from = path
-            .last()
-            .map_or(String::new(), |from| format!("`{from}` refers to "));
-        return Err(format!("{from}`{key}`, which no file defines"));
-    };
+    let (_, pattern) = by_key[key];
     if path.iter().any(|seen| seen == key) {
         return Err(format!(
-            "`{key}` refers to itself through {}",
+            "{}: `{key}` refers to itself through {}",
+            pattern.location,
             path.join(", ")
         ));
     }
@@ -212,16 +268,29 @@ fn resolve(
     }
     path.push(key.to_owned());
     for target in &pattern.refs {
-        resolve(by_key, target, vars, path)?;
+        if !by_key.contains_key(target) {
+            return Err(format!(
+                "{}: `{key}` refers to `{target}`, which no file in this locale defines",
+                pattern.location
+            ));
+        }
+        if target.starts_with('-') {
+            resolve(by_key, target, &mut Vec::new(), path)?;
+        } else {
+            resolve(by_key, target, vars, path)?;
+        }
     }
     path.pop();
     Ok(())
 }
 
 fn push_line(entry: &mut Entry, line: &str) {
-    let text = entry.2.last_mut().map_or(&mut entry.1, |(_, text)| text);
-    text.push('\n');
-    text.push_str(line);
+    let source = entry
+        .attributes
+        .last_mut()
+        .map_or(&mut entry.value, |(_, source)| source);
+    source.text.push('\n');
+    source.text.push_str(line);
 }
 
 fn is_ident(name: &str) -> bool {
@@ -321,6 +390,9 @@ impl Cursor {
                 },
                 '$' => {
                     let name = self.ident();
+                    if !is_ident(&name) {
+                        return Err(format!("invalid Fluent variable `${name}`"));
+                    }
                     if !out.vars.contains(&name) {
                         out.vars.push(name.clone());
                     }
@@ -334,11 +406,9 @@ impl Cursor {
                     }
                     return self.variants(out);
                 }
-                // A term reference (`-brand`) or a negative number.
-                '-' => {
-                    self.ident();
-                }
-                c if c.is_ascii_alphabetic() => {
+                c if c.is_ascii_alphabetic()
+                    || (c == '-' && self.peek().is_some_and(|next| next.is_ascii_alphabetic())) =>
+                {
                     self.at -= 1;
                     let mut name = self.ident();
                     if self.peek() == Some('.') {
@@ -347,7 +417,9 @@ impl Cursor {
                     }
                     self.skip_space();
                     // A function (`NUMBER(...)`) or a named argument (`style: "percent"`).
-                    if !matches!(self.peek(), Some('(' | ':')) && !out.refs.contains(&name) {
+                    if (name.starts_with('-') || !matches!(self.peek(), Some('(' | ':')))
+                        && !out.refs.contains(&name)
+                    {
                         out.refs.push(name);
                     }
                 }

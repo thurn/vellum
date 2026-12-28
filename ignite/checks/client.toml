@@ -210,7 +210,8 @@ zero_extra_builds_always_when = [
   "engine/crates/vellum_protocol/src/script/timing/own.rs",
   "engine/crates/vellum_messages/Cargo.toml",
   "engine/crates/vellum_messages/build.rs",
-  "engine/crates/vellum_messages/build/**",
+  "engine/crates/vellum_messages_build/Cargo.toml",
+  "engine/crates/vellum_messages_build/src/**",
   "engine/crates/vellum_messages/src/**",
 ]
 adapter = "jsonl"

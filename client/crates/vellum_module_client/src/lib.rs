@@ -1,6 +1,6 @@
 //! Table contributions that draw from one player's projection of a game.
 
-pub use vellum_messages::{Arg, Msg};
+pub use vellum_messages::{Arg, ModuleMessage, Msg};
 pub use vellum_module::ModuleId;
 pub use vellum_protocol::protocol::{
     CommanderDamage, ObjectId, ObjectView, PlayerState, PlayerView, Players, Side, ZoneName,

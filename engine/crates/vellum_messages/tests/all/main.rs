@@ -1,6 +1,4 @@
-#[path = "../../build/scan.rs"]
-mod scan_source;
-
 mod constructors;
+mod fluent_codegen;
 mod json;
 mod scan;

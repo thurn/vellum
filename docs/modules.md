@@ -531,10 +531,10 @@ language is optional and may be incomplete.
 nobody edits, reads the module's English files and generates a `words` module
 with one function for each message, taking the variables that the message uses:
 `words::chaos_ensues(player)`. A misspelled id or a missing variable doesn't
-compile. This is what `vellum_messages` does for the core. Its scanner and
-generator (`vellum_messages/build/`) move to a crate that both use. The `rules`
-crate and the `client` crate can each have these functions, because prompts and
-log lines come from the rules.
+compile. The core and module build scripts use `vellum_messages_build`. Both
+crate roles generate their constructors from their own module's English files.
+The functions produce a `ModuleMessage` with the module ID, local Fluent key,
+and named arguments.
 
 **A message that names its module.** The core's message ids are one closed Rust
 enum, generated from `data/words/`. A module's ids can't join it, or every edit

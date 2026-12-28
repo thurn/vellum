@@ -8553,7 +8553,15 @@ dependencies = [
  "serde",
  "serde_json",
  "vellum_messages",
+ "vellum_messages_build",
  "vellum_test_files",
+ "vellum_workspace_hack",
+]
+
+[[package]]
+name = "vellum_messages_build"
+version = "0.1.0"
+dependencies = [
  "vellum_workspace_hack",
 ]
 
