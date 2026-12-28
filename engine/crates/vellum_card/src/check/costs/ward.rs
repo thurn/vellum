@@ -1,0 +1,57 @@
+//! Which costs ward can ask for.
+
+use super::no_mana;
+use crate::cost::{Chosen, CostAction, CostPart, Measure};
+use crate::ids::Zone;
+
+/// Whether `ability` is ward with a cost its effect can ask for ([`Malformed::WardCost`]).
+pub(in crate::check) const fn ward_cost_ok(ability: &crate::Ability) -> bool {
+    let is_ward = matches!(
+        ability.trigger(),
+        Some(crate::Trigger {
+            event: crate::TriggerEvent::BecomesTargetOfSpellOrAbility,
+            ..
+        })
+    );
+    let cost = ability.cost();
+    let no_mana = no_mana(cost);
+    is_ward
+        && cost.mana.x == 0
+        && match cost.parts() {
+            [] => !no_mana,
+            [CostPart::Life(n)] => *n > 0,
+            // "Ward—Get five poison counters."
+            [CostPart::GetPoison(n)] => no_mana && *n > 0,
+            // "Ward—Discard a card or pay {2}."
+            [CostPart::OneOf(_)] => cost.discard_or_mana().is_some(),
+            // "Ward—Pay life equal to Raubahn's power", or a discard.
+            [
+                CostPart::LifeFor(_)
+                | CostPart::DiscardAtRandom(1..)
+                | CostPart::Chosen(
+                    CostAction::Discard,
+                    Chosen {
+                        zone: Zone::Hand,
+                        other: false,
+                        measure: Measure::Count(1),
+                        ..
+                    },
+                ),
+            ] => no_mana,
+            [
+                CostPart::Chosen(
+                    CostAction::Sacrifice,
+                    Chosen {
+                        zone: Zone::Battlefield,
+                        other: false,
+                        measure: Measure::Count(n),
+                        ..
+                    },
+                ),
+            ] => no_mana && *n > 0,
+            // "Ward—Collect evidence 4".
+            [part] if matches!(part.evidence(), Some(1..)) => no_mana,
+            // "Ward—Waterbend {4}".
+            _ => cost.waterbends().is_some(),
+        }
+}
