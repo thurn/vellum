@@ -18260,5 +18260,32 @@
     ],
     "extra": [],
     "order": "draw -> draw, draw"
+  },
+  "Heart-Shaped Herb": {
+    "reason": "wording",
+    "note": "\"That card\" is the card of the creature just sacrificed, which the renderer calls the sacrificed creature.",
+    "missing": [],
+    "extra": [
+      "battlefield",
+      "sacrificed"
+    ]
+  },
+  "Ultimate Nullification": {
+    "reason": "wording",
+    "note": "Exiling all graveyards is exiling every card in every graveyard.",
+    "missing": [],
+    "extra": [
+      "card"
+    ]
+  },
+  "Stick, Fearless Mentor": {
+    "reason": "wording",
+    "note": "The trigger matches any source you control, spells included; the renderer calls it a permanent.",
+    "missing": [
+      "source"
+    ],
+    "extra": [
+      "permanent"
+    ]
   }
 }

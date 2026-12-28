@@ -31,6 +31,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Brudiclad, Telchor Engineer",
+    "scenario": "generated 12: to BeginningOfCombat of turn 3 on the battlefield",
+    "gap": "XMage asks \"Select a token to copy?\" as a yes or no question before the token is chosen, and the exporter writes no answer for it, so XMage fails with \"Missing CHOICE def\"."
+  },
+  {
+    "oracle": "xmage",
     "card": "Cautery Sliver",
     "scenario": "generated 66: activate granted ability 1 on the battlefield with exclusive partners",
     "gap": "Both granted abilities begin \"{1}, Sacrifice\", and the script's activation picks XMage's damage ability instead of the prevention ability, so XMage damages Jace."
