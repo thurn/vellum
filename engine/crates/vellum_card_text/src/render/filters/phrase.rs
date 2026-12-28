@@ -206,7 +206,12 @@ impl Noun {
     }
 
     /// The phrase, one thing or several, with its kinds joined by `joiner`.
-    pub(in crate::render) fn phrase_joined(&self, kind: Kind, several: bool, joiner: &str) -> String {
+    pub(in crate::render) fn phrase_joined(
+        &self,
+        kind: Kind,
+        several: bool,
+        joiner: &str,
+    ) -> String {
         let form = |noun: &String| if several { plural(noun) } else { noun.clone() };
         let kinds: Vec<String> = self.kinds.iter().map(form).collect();
         let head = if self.token && kind == Kind::Permanent {
