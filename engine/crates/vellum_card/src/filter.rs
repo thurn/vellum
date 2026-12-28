@@ -811,9 +811,9 @@ pub enum Filter {
     ///
     /// [CR 205.2b]: https://yawgatog.com/resources/magic-rules/#R2052b
     SharesCardTypeWith(&'static crate::Objects),
-    /// Has a creature type in common with one of these objects (see CR 205.3m), as named by a
-    /// resolution (one that left is read as last known, CR 608.2h), a static ability ("equipped
-    /// creature") or a graveyard cast trigger ([`Filter::shares_type_with_graveyard`]).
+    /// Has a creature type in common with one of these (CR 205.3m), or with each that a cost took
+    /// ([`crate::Objects::Paid`]), named by a resolution (as last known once gone, CR 608.2h), a
+    /// static ability or a graveyard cast trigger ([`Filter::shares_type_with_graveyard`]).
     SharesCreatureTypeWithObjects(&'static crate::Objects),
     /// Has a color in common with one of these objects (CR 105.2), named by a resolution or static.
     SharesColorWithObjects(&'static crate::Objects),

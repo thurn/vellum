@@ -11,7 +11,7 @@ use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
 use crate::object::ObjectRef;
 use crate::pending::{ManaActionStart, Pending};
-use crate::stack::{CarriedObject, TriggerInfo};
+use crate::stack::TriggerInfo;
 use crate::state::State;
 
 use super::{Kinds, Link, Memo};
@@ -123,15 +123,7 @@ impl<L: Layout> State<L> {
         info: TriggerInfo<L>,
         of_one: &dyn Fn(ObjectRef<L>) -> crate::bitboard::Bitboard<L::Slot>,
     ) -> crate::bitboard::Bitboard<L::Slot> {
-        let grouped = info.carries_group();
-        let group = self
-            .carried_objects
-            .iter()
-            .filter(|row| grouped && row.group == info.subject)
-            .filter_map(CarriedObject::object);
-        let alone = info.object.filter(|_| !grouped);
-        group
-            .chain(alone)
+        self.each_carried(info)
             .fold(crate::bitboard::Bitboard::EMPTY, |all, object| {
                 all | of_one(object)
             })

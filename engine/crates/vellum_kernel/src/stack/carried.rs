@@ -791,10 +791,11 @@ impl<L: Layout> State<L> {
                 .map(|tr| &tr.info)
                 .chain(self.triggers.iter().map(|tr| &tr.info))
                 .any(refers)
-                || self
-                    .stack
-                    .iter()
-                    .any(|entry| entry.info().is_some_and(refers))
+                || (self.stack.iter()).any(|entry| entry.info().is_some_and(refers))
+                // A copy of a countered ability names what the original tapped (see CR 707.10).
+                || (self.stack.iter())
+                    .chain(self.departed_spells.iter().map(|row| &row.entry))
+                    .any(|entry| entry.paid_group() == Some(row.group))
         });
     }
 

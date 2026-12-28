@@ -133,7 +133,7 @@ pub(super) fn discarded_mana_value<L: Layout>(
 /// Whether the stack keeps what the part of `entry`'s cost that does `action` took
 /// ([`vellum_card::Objects::Paid`]). An activated ability keeps it where its effect reads it,
 /// which the card table allows only of an ability whose cost has one chosen part, of one object
-/// (`vellum_kernel`'s `payable::keeps_paid_object`). Every spell keeps the permanent it
+/// (`vellum_kernel`'s `payable::keeps_paid_object`) or of several it taps. Every spell keeps the permanent it
 /// returned to its owner's hand, since the permanent it becomes may enter as a copy of a card
 /// that reads it. It keeps what its cost chose too ([`CostAction::Choose`]), and the permanent
 /// its own additional cost `part` sacrificed, or the card it discarded, exiled or revealed, where
@@ -189,7 +189,9 @@ pub(in crate::casting) fn keeps_paid<L: Layout>(
 /// condition, it still affects that object even if the object has changed characteristics."
 /// A permanent about to be sacrificed or returned to a hand keeps its last-known information,
 /// which its effect reads once it is gone (see CR 608.2h). A card about to be discarded or exiled, and one
-/// chosen where it lies, keeps it as it moves (`State::record_departing_sources`).
+/// chosen where it lies, keeps it as it moves (`State::record_departing_sources`). Of several
+/// permanents that an activated ability's cost taps, each is recorded where the effect reads each
+/// of them ([`State::record_paid_group`]).
 ///
 /// [CR 608.2k]: https://yawgatog.com/resources/magic-rules/#R6082k
 #[cold]
@@ -202,6 +204,9 @@ pub(in crate::casting) fn record_paid<L: Layout>(
     chosen: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
     let Some(slot) = chosen.sole() else {
+        if (super::top(s).ability_in(t)).is_some_and(vellum_card::Ability::reads_each_tapped) {
+            s.record_paid_group(chosen)?;
+        }
         return Ok(());
     };
     if matches!(

@@ -4580,6 +4580,20 @@
       "covered": "CostKeyword::Surge"
     }
   ],
+  "Cryptic Gateway": [
+    {
+      "published_at": "2022-12-08",
+      "hash": "2a0fb55b351e",
+      "covered": "CostPart::tap_n"
+    },
+    {
+      "published_at": "2022-12-08",
+      "hash": "9240743e1d2e",
+      "scenario": [
+        "Cryptic Gateway puts in only a creature that shares a type with each tapped"
+      ]
+    }
+  ],
   "Cryptolith Rite": [
     {
       "published_at": "2016-04-08",

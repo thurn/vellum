@@ -630,7 +630,8 @@ impl Ctx {
         };
         let clause = self.clause(player, ("put", "puts"), |c| {
             let owner = c.possessive(*whose);
-            let noun = c.noun(filter, Kind::Card(None));
+            let mut noun = c.noun(filter, Kind::Card(None));
+            noun.say_zone(format!("from {owner} {}", zone_name(zone)));
             let noun = match u8::try_from(prompt.most) {
                 Ok(most) if several => {
                     format!("up to {} {}", number(most), noun.plural(Kind::Card(None)))
@@ -640,10 +641,7 @@ impl Ctx {
                 }
                 _ => noun.indefinite(Kind::Card(None)),
             };
-            format!(
-                "{noun} from {owner} {} onto the battlefield{tapped}",
-                zone_name(zone)
-            )
+            format!("{noun} onto the battlefield{tapped}")
         });
         self.group = saved;
         // One player's pick is named again by its kind, as Oracle text says "that creature".
