@@ -342,6 +342,17 @@ impl DecisionVisitor for CheckPrompt<'_> {
                 assert!(!d.about.is_empty(), "nothing to pick among or aim: {at}");
             }
             (Shape::YesNo | Shape::Mode, _) => {}
+            // An optional sacrifice payment can name the permanent that owes the cost in
+            // `about`. The chooser may sacrifice any of their permanents the cost accepts,
+            // including the named permanent when the cost does not require another one.
+            (Shape::Pick, Part::Pick) if d.prompt.purpose == Purpose::MaySacrifice => {
+                assert_controlled_battlefield_candidates(state, d.player, offered(d), &at);
+                assert_eq!(
+                    d.candidates.options().any(|option| option == Opt::Done),
+                    d.prompt.most == d.prompt.count,
+                    "declining is only offered before the first pick: {at}"
+                );
+            }
             (Shape::Pick, Part::Pick)
                 if matches!(d.prompt.purpose, Purpose::EnterAsCopy | Purpose::Enchant) =>
             {
@@ -444,13 +455,22 @@ fn assert_battlefield_candidates_exclude_subject<L: Layout>(
         (offered & d.about).is_empty(),
         "{subject} is a candidate: {at}"
     );
+    assert_controlled_battlefield_candidates(state, d.player, offered, at);
+}
+
+fn assert_controlled_battlefield_candidates<L: Layout>(
+    state: &State<L>,
+    chooser: Seat,
+    offered: Bitboard<L::Slot>,
+    at: &str,
+) {
     let on_battlefield: Bitboard<L::Slot> = state.battlefield().iter().copied().collect();
     assert!(
         (offered & !on_battlefield).is_empty(),
         "candidate is not a permanent: {at}"
     );
     assert!(
-        offered.all(|p| state.controller(p) == d.player),
+        offered.all(|p| state.controller(p) == chooser),
         "candidate is not the chooser's: {at}"
     );
 }
