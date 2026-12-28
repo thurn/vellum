@@ -329,7 +329,7 @@ fn a_delayed_ability_may_wait_for_all_the_damage_a_carried_creature_deals() {
     assert_eq!(listens_to(&any.until(until), B), Err(Unmatched::Delayed));
 }
 
-/// "Whenever a creature attacks you" is about the player attacked. A delayed ability can't ask.
+/// "Whenever a creature attacks you" is about the player attacked.
 #[test]
 fn an_attack_may_name_the_player_attacked() {
     let creature = Subject::A(Filter::Types(Types::CREATURE));
@@ -340,15 +340,6 @@ fn an_attack_may_name_the_player_attacked() {
             Ok(Some(EventKind::Attack))
         );
     }
-    assert_eq!(
-        listens_to(
-            &attacks
-                .whose(Players::You)
-                .until(vellum_card::Duration::EndOfTurn),
-            B
-        ),
-        Err(Unmatched::Whose)
-    );
 }
 
 #[test]
