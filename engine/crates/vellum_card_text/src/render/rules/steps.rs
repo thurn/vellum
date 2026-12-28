@@ -166,11 +166,7 @@ pub(super) fn opponent_rule(ctx: &mut Ctx, what: Governed) -> String {
                 .to_owned()
         }
         Governed::CantBeTargetedByOpponents(objects) => {
-            let targets = if ctx.is_plural(objects) {
-                "targets"
-            } else {
-                "target"
-            };
+            let targets = targets(ctx, objects);
             // Permanents by themselves are on the battlefield without saying so.
             let alone = matches!(
                 objects,
@@ -187,11 +183,7 @@ pub(super) fn opponent_rule(ctx: &mut Ctx, what: Governed) -> String {
             format!("{who} can't be the {targets} of spells or abilities your opponents control")
         }
         Governed::CantBeTargetedByOpponentsSpells { objects, spells } => {
-            let targets = if ctx.is_plural(objects) {
-                "targets"
-            } else {
-                "target"
-            };
+            let targets = targets(ctx, objects);
             let kind = Kind::Spell;
             let spells = ctx.noun(spells, kind).plural(kind);
             format!(
@@ -200,22 +192,22 @@ pub(super) fn opponent_rule(ctx: &mut Ctx, what: Governed) -> String {
             )
         }
         Governed::CantBeTargetedBySpells { objects, spells } => {
-            let targets = if ctx.is_plural(objects) {
-                "targets"
-            } else {
-                "target"
-            };
+            let targets = targets(ctx, objects);
             let spells = ctx.noun(spells, Kind::Spell).plural(Kind::Spell);
             format!("{} can't be the {targets} of {spells}", ctx.group(objects))
+        }
+        Governed::CantBeTargetedByOpponentsAbilities { objects, sources } => {
+            let targets = targets(ctx, objects);
+            let sources = ctx.noun(sources, Kind::Source).plural(Kind::Source);
+            format!(
+                "{} can't be the {targets} of abilities from {sources} your opponents control",
+                ctx.group(objects)
+            )
         }
         // "This creature can't be the target of nongreen spells or abilities from nongreen
         // sources."
         Governed::TargetedBySource(objects, sources) => {
-            let targets = if ctx.is_plural(objects) {
-                "targets"
-            } else {
-                "target"
-            };
+            let targets = targets(ctx, objects);
             let spells = ctx.noun(sources, Kind::Spell).plural(Kind::Spell);
             let sources = ctx.noun(sources, Kind::Source).plural(Kind::Source);
             format!(
@@ -224,6 +216,26 @@ pub(super) fn opponent_rule(ctx: &mut Ctx, what: Governed) -> String {
             )
         }
         _ => unreachable!("an opponent rule change"),
+    }
+}
+
+/// "The target" of one permanent, "the targets" of several.
+fn targets(ctx: &Ctx, objects: crate::effect::Objects) -> &'static str {
+    if ctx.is_plural(objects) {
+        "targets"
+    } else {
+        "target"
+    }
+}
+
+/// "[This token] can't be sacrificed", or "you can't sacrifice [permanents]" of those you control,
+/// since only a permanent's controller sacrifices it.
+pub(super) fn cant_be_sacrificed(ctx: &mut Ctx, objects: crate::effect::Objects) -> String {
+    let what = ctx.group(objects);
+    if let Some(yours) = what.strip_suffix(" you control") {
+        format!("you can't sacrifice {yours}")
+    } else {
+        format!("{what} can't be sacrificed")
     }
 }
 

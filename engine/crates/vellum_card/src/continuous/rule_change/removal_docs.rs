@@ -9,6 +9,12 @@
 //! something to happen, and another effect states that it can't happen, the "can't" effect
 //! takes precedence." Zurgo, Thunder's Decree gives it to tokens.
 //!
+//! It may also be about the permanents on the battlefield that a filter accepts, read for the
+//! controller of the permanent that says it. Only its controller sacrifices a permanent, so "You
+//! can't sacrifice Treasure tokens." is a ban on the Treasure tokens you control
+//! ([`crate::phrases::you_cant_sacrifice`]). An instruction to sacrifice an artifact takes one of
+//! the others, if there is one. Quark, Humble Proprietor.
+//!
 //! # `Regenerate`
 //!
 //! With [`crate::When::Never`], "It can't be regenerated this turn." ([CR 701.19c]): such effects

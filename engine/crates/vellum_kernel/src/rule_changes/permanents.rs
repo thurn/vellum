@@ -34,6 +34,27 @@ pub(super) fn of_transforming(permanents: Objects) -> Result<RuleKind, Unchecked
     }
 }
 
+/// The kind of "can't be sacrificed": of the permanent that says it, or of those on the battlefield
+/// a filter accepts, read for the controller of the one that says it ("You can't sacrifice Treasure
+/// tokens").
+pub(super) fn of_sacrificing(permanents: Objects) -> Result<RuleKind, Unchecked> {
+    if let Objects::All {
+        zone: Zone::Battlefield,
+        filter,
+    } = permanents
+    {
+        if of_a_permanent(filter) {
+            Ok(RuleKind::CantBeSacrificed)
+        } else {
+            Err(Unchecked::Filter)
+        }
+    } else if permanents == Objects::This {
+        Ok(RuleKind::CantBeSacrificed)
+    } else {
+        Err(Unchecked::Rule)
+    }
+}
+
 /// The kind of a rule about permanents: each is asked where the rules can find what it is about.
 pub(super) fn of_permanents(
     permanents: Objects,

@@ -408,8 +408,8 @@ pub enum RuleKind {
     ///
     /// [CR 702.122a]: https://yawgatog.com/resources/magic-rules/#R702122a
     CrewsWith,
-    /// The permanent with the ability can't be sacrificed (see [CR 101.2]): "the "can't" effect
-    /// takes precedence." Asked of a permanent wherever one is offered or taken for a sacrifice.
+    /// The permanent with the ability, or each that its filter accepts, can't be sacrificed (see
+    /// [CR 101.2]): "the "can't" effect takes precedence." Asked of a permanent wherever one is offered or taken for a sacrifice.
     ///
     /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
     CantBeSacrificed,

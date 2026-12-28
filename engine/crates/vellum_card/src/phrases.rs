@@ -6,6 +6,7 @@ mod of_itself;
 pub use of_itself::{
     ATTACHED_CANT_BE_TURNED_FACE_UP, ATTACHED_CANT_BECOME_SUSPECTED, ATTACHED_CANT_CREW,
     ATTACHED_CANT_TRANSFORM, CANT_BE_ATTACKED, CANT_BE_SACRIFICED, KEEPS_DAMAGE, MAY_STAY_TAPPED,
+    you_cant_sacrifice,
 };
 
 use crate::continuous::{Replacement, Rewrite};

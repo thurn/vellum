@@ -571,6 +571,13 @@ impl Effect {
                 | ChoiceEffect::EachPlayerChoosesCreatureType { .. }
                 | ChoiceEffect::EachPlayerChoosesCreatureTypeSparing { .. }),
             ) => chosen::held(c),
+            Effect::Choice(ChoiceEffect::ChooseOwnedFrom {
+                from,
+                owners,
+                filter,
+            }) => Operands::of_players(owners)
+                .objects(from)
+                .filter(Some(filter)),
             Effect::Choice(ChoiceEffect::RevealUntilCapped(capped)) => {
                 Operands::of_players(&capped.player)
                     .filter(Some(&capped.filter))

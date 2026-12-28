@@ -101,6 +101,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::CantCauseSacrifice
         | Governed::CantBeTargetedByOpponents(_)
         | Governed::CantBeTargetedByOpponentsSpells { .. }
+        | Governed::CantBeTargetedByOpponentsAbilities { .. }
         | Governed::CantBeTargetedBySpells { .. }
         | Governed::TargetedBySource(..)
         | Governed::CantTargetWithAbilities(_)

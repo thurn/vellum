@@ -155,6 +155,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::CantCauseSacrifice
         | Governed::CantBeTargetedByOpponents(_)
         | Governed::CantBeTargetedByOpponentsSpells { .. }
+        | Governed::CantBeTargetedByOpponentsAbilities { .. }
         | Governed::CantBeTargetedBySpells { .. }
         | Governed::TargetedBySource(..)
         | Governed::CantTargetWithAbilities(_)
@@ -752,6 +753,9 @@ impl RuleChange {
             }
             (Governed::CantBeTargetedBySpells { spells: filter, .. }, _) => {
                 format!("with objects {} can't target", spells(filter))
+            }
+            (Governed::CantBeTargetedByOpponentsAbilities { .. }, _) => {
+                "with objects some abilities opponents control can't target".to_owned()
             }
             (Governed::TargetedBySource(..), _) => {
                 "unable to target some objects from some sources".to_owned()

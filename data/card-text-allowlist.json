@@ -16320,5 +16320,12 @@
       "chosen",
       "otherwise"
     ]
+  },
+  "Ensign Pavel Chekov": {
+    "reason": "wording",
+    "note": "\"Ensign Chekov\" is the card's own short name. Oracle text says X and then that X is the number of differently named lands you control, and the renderer puts that number in place of X. The effect counts it once, as the cards are exiled.",
+    "diff": [
+      "Ensign Pavel Chekov: strange new worlds — whenever [-Ensign Chekov-] {+~+} enters , each opponent exiles the top [-X cards of their library , where X is-] the number of differently named lands you control {+cards of their library+} . for each opponent , choose a land card that player owns exiled this way . you may play the chosen cards for as long as they remain exiled ."
+    ]
   }
 }

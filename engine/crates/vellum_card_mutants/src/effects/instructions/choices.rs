@@ -285,6 +285,38 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
             among,
             prompt,
         } => in_each_graveyard(players, among, prompt, add),
+        ChoiceEffect::ChooseOwnedFrom {
+            from,
+            owners,
+            filter,
+        } => {
+            let build = |from, owners, filter| {
+                Effect::Choice(ChoiceEffect::ChooseOwnedFrom {
+                    from,
+                    owners,
+                    filter,
+                })
+            };
+            let (name, others) = if owners == Players::EachPlayer {
+                ("each opponent", Players::EachOpponent)
+            } else {
+                ("each player", Players::EachPlayer)
+            };
+            let changed = build(from, others, filter);
+            if accepted(changed) {
+                add(Kind::EffectPlayers, name.to_owned(), changed);
+            }
+            for (name, from) in objects(from) {
+                let changed = build(from, owners, filter);
+                if accepted(changed) {
+                    add(Kind::EffectObjects, name, changed);
+                }
+            }
+            let valid = |filter: Filter| accepted(build(from, owners, filter));
+            for (name, changed) in filters_matching(filter, Scope::Card, &valid) {
+                add(Kind::SearchFilter, name, build(from, owners, changed));
+            }
+        }
         ChoiceEffect::ChooseUntilUnpaid {
             chooser,
             among,

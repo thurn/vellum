@@ -264,6 +264,7 @@ impl Ctx {
                 let card = with_article(&card);
                 format!("for each {who}, choose {card} in that player's graveyard")
             }
+            ChoiceEffect::ChooseOwnedFrom { .. } => self.choose_owned(choice),
             &ChoiceEffect::ChooseUntilUnpaid {
                 chooser,
                 among,

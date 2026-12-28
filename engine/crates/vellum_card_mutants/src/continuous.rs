@@ -564,6 +564,10 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::IgnoreHexproof(_) | G::TriggerWard(_) => small::hexproof_or_ward(what),
         G::CantBeTargetedByOpponents(o) => objects_of(o, G::CantBeTargetedByOpponents),
         G::CantBeTargetedByOpponentsSpells { objects: o, spells } => small::untargetable(o, spells),
+        G::CantBeTargetedByOpponentsAbilities {
+            objects: o,
+            sources,
+        } => small::untargetable_by_abilities(o, sources),
         G::TargetedBySource(o, sources) => small::untargetable_by_source(o, sources),
         // Anyone's spells and abilities, not only those `by` accepts.
         G::CounterBy { objects, .. } => vec![("any countering".to_owned(), G::Counter(objects))],

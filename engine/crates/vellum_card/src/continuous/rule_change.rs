@@ -834,6 +834,8 @@ pub enum Governed {
     CantBeTargetedByOpponents(Objects),
     /// Objects can't be the targets of matching spells your opponents control ([rules](opponent_docs#cantbetargetedbyopponentsspells)).
     CantBeTargetedByOpponentsSpells { objects: Objects, spells: Filter },
+    /// The same of abilities from matching sources your opponents control ([rules](opponent_docs#cantbetargetedbyopponentsabilities)).
+    CantBeTargetedByOpponentsAbilities { objects: Objects, sources: Filter },
     /// Objects can't be the targets of matching spells, whoever controls them ([rules](opponent_docs#cantbetargetedbyspells)).
     CantBeTargetedBySpells { objects: Objects, spells: Filter },
     /// A source matching the filter cannot target these objects ([rules](opponent_docs#targetedbysource)).

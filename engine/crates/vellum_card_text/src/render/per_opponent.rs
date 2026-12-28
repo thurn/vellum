@@ -1,8 +1,11 @@
 //! "For each opponent, ... up to one target card from that player's graveyard": what an ability
-//! casts or puts onto the battlefield from each opponent's graveyard.
+//! casts or puts onto the battlefield from each opponent's graveyard. And "for each opponent, choose
+//! a card that player owns".
 
 use super::Ctx;
-use crate::effect::{Amount, CastTerms, Effect, Objects, PickLimit, Players};
+use super::filters::Kind;
+use super::words::with_article;
+use crate::effect::{Amount, CastTerms, ChoiceEffect, Effect, Objects, PickLimit, Players};
 use crate::target::TargetKind;
 
 impl Ctx {
@@ -77,5 +80,55 @@ impl Ctx {
             return None;
         }
         Some((lead, self.target_phrase(spec)))
+    }
+}
+
+impl Ctx {
+    /// "For each opponent, choose a land card that player owns exiled this way."
+    pub(super) fn choose_owned(&mut self, choice: &ChoiceEffect) -> String {
+        let &ChoiceEffect::ChooseOwnedFrom {
+            from,
+            owners,
+            filter,
+        } = choice
+        else {
+            unreachable!("a choice for each owner");
+        };
+        let who = if owners == Players::EachOpponent {
+            "opponent"
+        } else {
+            "player"
+        };
+        let kind = Kind::Card(None);
+        let card = with_article(&self.noun(filter, kind).singular(kind));
+        let from = self.objects(from);
+        let which = from.strip_prefix("cards ").unwrap_or(&from);
+        self.plural = true;
+        format!("for each {who}, choose {card} that player owns {which}")
+    }
+
+    /// What put the cards there, the same choice, and "you may play the chosen cards for as long as they remain exiled": the
+    /// instruction after the choice calls them "the chosen cards", where it would say "the exiled cards".
+    pub(super) fn owned_chosen_then_played(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            lead,
+            Effect::Choice(choice @ ChoiceEffect::ChooseOwnedFrom { .. }),
+            permit @ Effect::PermitCast {
+                cards: Objects::Those,
+                ..
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let mut clauses = self.effect(lead);
+        clauses.push(self.choice(choice));
+        let played = self.effect(permit);
+        clauses.extend(
+            played
+                .into_iter()
+                .map(|clause| clause.replacen("the exiled cards", "the chosen cards", 1)),
+        );
+        Some(clauses)
     }
 }

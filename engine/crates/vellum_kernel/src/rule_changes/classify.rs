@@ -204,9 +204,9 @@ impl RuleKind {
             (Governed::Regenerate(Objects::This | Objects::Target(_) | Objects::Those), When::Never) => {
                 for_controller(RuleKind::CantBeRegenerated)
             }
-            // "This token can't be sacrificed": asked of the permanent wherever one is sacrificed.
-            (Governed::BeSacrificed(Objects::This), When::Never) => {
-                for_controller(RuleKind::CantBeSacrificed)
+            // "This token can't be sacrificed", "You can't sacrifice Treasure tokens."
+            (Governed::BeSacrificed(permanents), When::Never) => {
+                super::permanents::of_sacrificing(permanents).and_then(for_controller)
             }
             // "Enchanted creature ... can't become suspected": asked of the creature, or of the
             // Aura on it, as an instruction would suspect it, and is for "you" or for nobody.
@@ -563,6 +563,7 @@ impl RuleKind {
                 | Governed::TriggerWard(_)
                 | Governed::CantBeTargetedByOpponents(_)
                 | Governed::CantBeTargetedByOpponentsSpells { .. }
+                | Governed::CantBeTargetedByOpponentsAbilities { .. }
                 | Governed::CantBeTargetedBySpells { .. }
                 | Governed::IgnoreOpponentHexproof
                 | Governed::IgnoreOpponentHexproofFor(_),

@@ -169,9 +169,12 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
         matches!(rule.what, Governed::CantTargetWhenCasting(_)),
         Capability::LimitsCastTargets,
     ) | Capabilities::when(
-        // The colors of an ability's source that leaves before the ability resolves are kept, as
+        // The colors and card types of an ability's source that leaves before the ability resolves are kept, as
         // they are for hexproof from a color (see CR 608.2b).
-        matches!(rule.what, Governed::TargetedBySource(..)),
+        matches!(
+            rule.what,
+            Governed::TargetedBySource(..) | Governed::CantBeTargetedByOpponentsAbilities { .. }
+        ),
         Capability::Hexproof,
     );
     found | super::given_costs::facts(rule) | player_rule_facts(rule)

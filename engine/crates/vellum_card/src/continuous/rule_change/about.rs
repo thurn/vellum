@@ -235,6 +235,7 @@ impl Governed {
             | Governed::UmbraArmor(objects)
             | Governed::IgnoreHexproof(objects)
             | Governed::CantBeTargetedByOpponents(objects)
+            | Governed::CantBeTargetedByOpponentsAbilities { objects, .. }
             | Governed::CantBeTargetedByOpponentsSpells { objects, .. }
             | Governed::CantBeTargetedBySpells { objects, .. }
             | Governed::TargetedBySource(objects, _)

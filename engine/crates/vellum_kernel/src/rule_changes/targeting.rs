@@ -78,6 +78,7 @@ pub(super) fn of_targeting(what: Governed, when: When) -> Result<RuleKind, Unche
             objects,
             spells: sources,
         }
+        | Governed::CantBeTargetedByOpponentsAbilities { objects, sources }
         | Governed::TargetedBySource(objects, sources),
         When::Never,
     ) = (what, when)
