@@ -58,6 +58,7 @@ was not found and fixed in the same session. Newest first.
   copy using their respective controllers (CR 707.10d). Guard:
   `a_spell_for_its_controllers_creatures_gets_no_copy_from_an_opponent` in
   `vellum_rules_tests` checks the stack before the copy could fail to resolve.
+
 - An object that assimilated the same permanent twice wrote the link between
   them (`Memo::AssimilatedWith`) twice, which stops a debug build and leaves two
   equal memos in a release build. `linked::link` writes a memo for every object
