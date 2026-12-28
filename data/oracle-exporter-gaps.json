@@ -14314,5 +14314,26 @@
     "card": "Hit It!",
     "scenario": "Hit It! puts its one land onto the battlefield and bins the rest",
     "gap": "XMage asks which land card to put onto the battlefield through a target prompt that the script does not answer, so it stops with a missing TARGET definition."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Pattern Buffer Preservation",
+    "scenario": "generated 10: cast with options 1 from the graveyard with a creature to return",
+    "failure": "Missing CHOICE def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "XMage casts the spell with beam me up and then, as it resolves, asks a question that the exporter queued no answer for. It cannot be recorded as a divergence because Forge does not play the scenario either."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Pure Energy",
+    "scenario": "generated 12: cast with options 1 from the graveyard",
+    "failure": "Must be target amount, but found unknown target: Watchwolf",
+    "gap": "XMage is still waiting for the amounts of the distributed counters when the script gives its next answer, the creature that beam me up returns, so the script's answers do not line up. Forge does not play the scenario either."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Pure Energy",
+    "scenario": "the counter of a creature returned to beam it up is lost",
+    "failure": "Must be target amount, but found unknown target: Wetland Sambar",
+    "gap": "XMage is still waiting for the amounts of the distributed counters when the script gives its next answer, the creature that beam me up returns, so the script's answers do not line up. Forge plays the scenario successfully."
   }
 ]
