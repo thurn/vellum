@@ -17169,5 +17169,17 @@
       "Nog, Ambitious Cadet: {1} : if ~ is a Rogue , it becomes a {+3/4+} Ferengi Scout [-with base power and toughness 3/4-] and gains \" whenever ~ becomes tapped , surveil 2 . \"",
       "Nog, Ambitious Cadet: {3} : if ~ is a Scout , it becomes a Ferengi Officer and gains \" you may play lands from your graveyard {+.+} \" and \" you may play an additional land on each of your turns . \""
     ]
+  },
+  "Cosmic Cube": {
+    "reason": "wording",
+    "note": "Mana values are whole numbers, so 'less than the greatest power plus 1' is the same limit as 'less than or equal to the greatest power'.",
+    "missing": [
+      "most"
+    ],
+    "extra": [
+      "1",
+      "less",
+      "plu"
+    ]
   }
 }

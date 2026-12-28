@@ -14413,5 +14413,35 @@
     "card": "The City on the Edge of Forever",
     "scenario": "generated 1: cast from hand",
     "gap": "XMage creates the 0/1 Human but names it \"Human 0/1 Token\", and the script looks for \"Human Token\". The table of token names (data/oracle-token-names.json) holds for every card, so it can't rename the token of this one alone."
+  },
+  {
+    "oracle": "forge",
+    "card": "Tony Stark",
+    "scenario": "generated 124: activate ability 1 on the battlefield with three creatures among the top six cards",
+    "gap": "Forge words the transform ability as \"Transform Tony\", and the harness looks for \"Transform Tony Stark\", so it finds no ability to activate."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tony Stark",
+    "scenario": "generated 152: take the last of 4 cards looked at on the battlefield",
+    "gap": "XMage asks which of the looked-at cards to take through a target choice that the script queues no answer for, so XMage stops with a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tony Stark",
+    "scenario": "generated 56: pay exactly for ability 0 on the battlefield",
+    "gap": "XMage asks which of the looked-at cards to take through a target choice that the script queues no answer for, so XMage stops with a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Origin of the Avengers",
+    "scenario": "generated 10: reach chapter 1 on the battlefield",
+    "gap": "XMage asks for the scry 2 choice through a target choice that the script queues no answer for, so XMage stops with a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Worlds Within Worlds",
+    "scenario": "generated 2: cast from hand",
+    "gap": "XMage asks each player which creature cards to put onto the battlefield, even a player who has none, and the script queues no answer, so XMage stops with a missing target."
   }
 ]
