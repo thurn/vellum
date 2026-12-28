@@ -288,24 +288,72 @@ def output(done: subprocess.CompletedProcess[str], codes: tuple[int, ...]) -> st
     return done.stdout
 
 
+def _snapshot_input_stamp(inputs: tuple[Path, ...]) -> str | None:
+    # Unix ctime changes on a same-size rewrite even when the writer restores mtime.
+    # Windows stat does not expose change time, so always hash the contents there.
+    if os.name == "nt":
+        return None
+    entries: list[tuple[str, tuple[int, ...] | None]] = []
+    for path in inputs:
+        try:
+            info = path.stat()
+        except FileNotFoundError:
+            entries.append((path.name, None))
+            continue
+        except OSError:
+            return None
+        entries.append(
+            (
+                path.name,
+                (
+                    info.st_dev,
+                    info.st_ino,
+                    info.st_size,
+                    info.st_mtime_ns,
+                    info.st_ctime_ns,
+                ),
+            )
+        )
+    return hashlib.sha256(repr(entries).encode()).hexdigest()
+
+
 def _snapshot_cache_path(corpus_pack: Path, inspector: Path) -> Path:
-    """Key the snapshot by the recorder's source hash and the inputs to signature measurement."""
-    digest = hashlib.sha256()
-    # The recorder updates the pack's modification time to keep it from being evicted.
-    # Measure::new also reads the window profiles and badge sizes from the checkout.
+    """Reuse the baseline content digest while its pack and measurement inputs are unchanged."""
+    cache = client_paths.cache()
+    # Measure::new reads the window profiles and badge sizes from the checkout.
     data = Path(os.environ.get("VELLUM_CLIENT_DATA", client_paths.DATA))
-    for path in (
+    inputs = (
         corpus_pack,
         inspector,
         data / "badges.json",
         *sorted(data.glob("profiles/*.json")),
-    ):
+    )
+    stamp = _snapshot_input_stamp(inputs)
+    memo = cache / "corpus-signature-inputs-v1.txt"
+    if stamp is not None:
+        try:
+            saved_stamp, saved_digest = memo.read_text(encoding="ascii").split()
+            if saved_stamp == stamp and re.fullmatch(r"[0-9a-f]{24}", saved_digest):
+                return cache / f"corpus-signatures-{saved_digest}.bin"
+        except (OSError, ValueError):
+            pass
+
+    # The key still describes the bytes, so touching a pack to keep it in the cache
+    # can require a rehash but does not force the inspector to rebuild the snapshot.
+    digest = hashlib.sha256()
+    for path in inputs:
         digest.update(os.fsencode(path.name) + b"\0")
         if path.is_file():
             with path.open("rb") as handle:
                 digest.update(hashlib.file_digest(handle, "sha256").digest())
         digest.update(b"\0")
-    return client_paths.cache() / f"corpus-signatures-{digest.hexdigest()[:24]}.bin"
+    content = digest.hexdigest()[:24]
+    if stamp is not None and stamp == _snapshot_input_stamp(inputs):
+        try:
+            _save(memo, f"{stamp} {content}\n")
+        except OSError:
+            pass
+    return cache / f"corpus-signatures-{content}.bin"
 
 
 def _persist_snapshot(source: Path, destination: Path) -> None:

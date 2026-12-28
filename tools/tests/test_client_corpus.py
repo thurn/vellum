@@ -7,6 +7,7 @@ import subprocess
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager, nullcontext
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
@@ -603,13 +604,19 @@ def test_coverage_checks_only_the_touched_crates_and_skips_the_replay(
     assert name_reads == header_reads == ["spell"]
 
 
-@pytest.mark.parametrize("change", ["generator", "corpus"])
+@pytest.mark.parametrize("change", ["generator", "corpus", "fixture"])
 def test_coverage_reports_each_crate_again_after_shared_input_edit(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, change: str
 ) -> None:
     results = tmp_path / "results.jsonl"
     monkeypatch.setenv("IGNITE_RESULTS", str(results))
     monkeypatch.setattr(corpus.client_paths, "cache", lambda: tmp_path)
+    monkeypatch.setenv("VELLUM_CLIENT_DATA", str(tmp_path))
+    inspector = tmp_path / exe(Path("client"))
+    inspector.write_bytes(b"inspector")
+    profile = tmp_path / "profiles" / "phone.json"
+    profile.parent.mkdir()
+    profile.write_text("{}")
     cards = {"cards_a": ["Alpha"], "cards_b": ["Beta"], "cards_c": ["Gamma"]}
     monkeypatch.setattr(corpus, "crates", lambda: list(cards))
     monkeypatch.setattr(
@@ -629,18 +636,23 @@ def test_coverage_reports_each_crate_again_after_shared_input_edit(
         # The recorder hashes the generator sources into every pack name.
         selected_cards = selection[1:] if selection else ("baseline",)
         tag = "-".join(selected_cards)
-        path = tmp_path / f"{tag}-{generation}.bin"
+        pack_generation = 1 if change == "fixture" else generation
+        path = tmp_path / f"{tag}-{pack_generation}.bin"
+        if path.exists():
+            return path
         entries: list[tuple[str, int, str | None]]
         if selection:
             entries = [(f"{name.lower()}/cast", 0, "[]") for name in selected_cards]
             has_extra = "Beta" in selected_cards and (
-                change == "corpus" or generation == 2
+                change != "generator" or generation == 2
             )
         else:
-            entries = [("opening", 0, "[]")]
+            entries = [("opening", 0, "[1]" if change == "fixture" else "[]")]
             has_extra = change == "corpus" and generation == 1
         if has_extra:
             entries.append(("beta/generated-2-respond", 0, "[1]"))
+        if change == "fixture" and not selection:
+            entries.append(("other-fixture", 0, "[]"))
         path.write_bytes(encode(entries))
         return path
 
@@ -667,11 +679,32 @@ def test_coverage_reports_each_crate_again_after_shared_input_edit(
     monkeypatch.setattr(pack, "record", record)
     monkeypatch.setattr(corpus, "inspect", inspect)
     passed = [{"check": check, "outcome": "pass"} for check in checks]
-    assert client_corpus.coverage_main(["run", *checks], tmp_path) == 0
+    with patch.object(
+        corpus.hashlib, "file_digest", wraps=corpus.hashlib.file_digest
+    ) as reads:
+        assert client_corpus.coverage_main(["run", *checks], tmp_path) == 0
+        assert reads.call_count == 4
+        reads.reset_mock()
+        assert client_corpus.coverage_main(["run", *checks], tmp_path) == 0
+        # Each retry still reads the selected pack. Unix also reuses the baseline input
+        # digest when the pack, inspector and profile have the same file identity.
+        assert reads.call_count == (4 if os.name == "nt" else 1)
+
     generation = 2
+    expected_pack = "baseline-2.bin"
+    if change == "fixture":
+        expected_pack = "baseline-1.bin"
+        baseline_pack = tmp_path / expected_pack
+        original = baseline_pack.stat()
+        baseline_pack.write_bytes(
+            encode([("opening", 0, "[2]"), ("other-fixture", 0, "[]")])
+        )
+        os.utime(baseline_pack, ns=(original.st_atime_ns, original.st_mtime_ns))
+        assert baseline_pack.stat().st_size == original.st_size
     assert client_corpus.coverage_main(["run", *checks], tmp_path) == 1
-    assert snapshots == ["baseline-1.bin", "baseline-2.bin"]
+    assert snapshots == ["baseline-1.bin", expected_pack]
     assert [json.loads(line) for line in results.read_text().splitlines()] == [
+        *passed,
         *passed,
         passed[0],
         {
