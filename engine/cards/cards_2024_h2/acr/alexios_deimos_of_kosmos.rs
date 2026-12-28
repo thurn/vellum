@@ -49,5 +49,21 @@ pub static CARD: CardDef = Printed::AlexiosDeimosOfKosmos
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const BOMBARDMENT: &str = Card::GoblinBombardment;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Alexios can't be sacrificed, though another creature of his controller can",
+    )
+    .interaction(&[BOMBARDMENT])
+    .battlefield(
+        P0,
+        &[Card::AlexiosDeimosOfKosmos, BOMBARDMENT, Card::GrizzlyBears],
+    )
+    .actions(&[
+        ME.activates(BOMBARDMENT, 0),
+        ME.targets_player(THEM),
+        Resolve,
+        ME.controls(Card::GrizzlyBears, 0),
+        ME.controls(Card::AlexiosDeimosOfKosmos, 1),
+    ])];
 }

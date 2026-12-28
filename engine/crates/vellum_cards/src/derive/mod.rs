@@ -28,7 +28,8 @@
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
 
-use vellum_card::{Ability, Effect, TargetSpec};
+use vellum_card::words::Words;
+use vellum_card::{Ability, Effect, FaceIx, Subtypes, Supertypes, TargetSpec, Types};
 use vellum_engine::card::{Behavior, CardDef};
 use vellum_engine::{CardTable, Large, Small};
 use vellum_scenario::{Counters, Scenario};
@@ -203,14 +204,26 @@ pub fn malformed(def: &CardDef) -> Vec<String> {
 }
 
 /// Every card file's card that a generated scenario may add beside the card it is for: all but
-/// those that only a game for ante may have, which would make any other card's game one.
+/// those that only a game for ante may have, which would make any other card's game one, and
+/// legendary cards of every creature type. Such a card meets every filter for a creature type,
+/// so a scenario would borrow it for any of them, and it can't be two of the permanents that a
+/// cost or a count asks for.
 pub(crate) fn partner_cards() -> &'static [&'static CardDef] {
     static PARTNERS: LazyLock<Vec<&'static CardDef>> = LazyLock::new(|| {
         (CARDS.cards().iter().copied())
-            .filter(|card| !card.is_only_for_ante())
+            .filter(|card| !card.is_only_for_ante() && !is_legendary_of_every_type(card))
             .collect()
     });
     &PARTNERS
+}
+
+fn is_legendary_of_every_type(card: &CardDef) -> bool {
+    let face = card.face(FaceIx::FRONT);
+    face.supertypes.contains(Supertypes::LEGENDARY)
+        && face
+            .subtypes
+            .read(&Words::NONE)
+            .contains_all(Subtypes::every(Types::CREATURE))
 }
 
 /// Whether a game can be dealt from `start`, in the layout it is played in.

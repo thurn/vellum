@@ -4824,16 +4824,6 @@
       "player"
     ]
   },
-  "Flame Channeler // Embodiment of Flame": {
-    "reason": "wording",
-    "note": "The filter is an object on the stack you control, which is a spell; the renderer calls it a permanent.",
-    "missing": [
-      "spell"
-    ],
-    "extra": [
-      "permanent"
-    ]
-  },
   "Florian, Voldaren Scion": {
     "reason": "wording",
     "note": "The renderer says X in place as the total life the opponents lost this turn, and the exiled card is one of the cards looked at.",
@@ -5069,13 +5059,6 @@
       "Disrupt Decorum: goad [-all creatures-] {+each creature+} you don't control ."
     ]
   },
-  "District Guide": {
-    "reason": "wording",
-    "note": "The second article in \"a basic land card or a Gate card\" (or Cave card) changes nothing.",
-    "diff": [
-      "District Guide: whenever ~ enters , you may search your library for a basic land card or {+a+} Gate card , reveal it , put it into your hand , then shuffle ."
-    ]
-  },
   "Dread Cacodemon": {
     "reason": "wording",
     "note": "\"All\" and \"each\" name the same set of objects, which one instruction changes at once.",
@@ -5112,13 +5095,6 @@
     ],
     "extra": [
       "1"
-    ]
-  },
-  "Open the Gates": {
-    "reason": "wording",
-    "note": "The second article in \"a basic land card or a Gate card\" (or Cave card) changes nothing.",
-    "diff": [
-      "Open the Gates: search your library for a basic land card or {+a+} Gate card , reveal it , put it into your hand , then shuffle ."
     ]
   },
   "Orazca Puzzle-Door": {
@@ -7777,14 +7753,6 @@
       "spell"
     ]
   },
-  "Syr Carah, the Bold": {
-    "reason": "wording",
-    "note": "Syr Carah is a creature, so every instant or sorcery spell you control is another object than it.",
-    "missing": [],
-    "extra": [
-      "another"
-    ]
-  },
   "The Cauldron of Eternity": {
     "reason": "wording",
     "note": "{2} less for each creature card is {X} less where X is twice the number of those cards, and both reduce only generic mana.",
@@ -7971,21 +7939,8 @@
     "note": "The only permanent it may be attached to is the one among the objects that triggered the ability, which is that Ninja.",
     "missing": [],
     "extra": [
-      "among",
-      "permanent"
-    ]
-  },
-  "Winding Way": {
-    "reason": "wording",
-    "note": "The rest of the revealed cards are exactly those that are not of the chosen type, and they all go to their owner's zones, which are yours.",
-    "missing": [
-      "rest"
-    ],
-    "extra": [
-      "among",
-      "not",
-      "owner",
-      "you"
+      "graveyard",
+      "your"
     ]
   },
   "Bounty Agent": {
@@ -10620,17 +10575,6 @@
     "extra": [
       "otherwise"
     ]
-  },
-  "Skinshifter": {
-    "reason": "wording",
-    "note": "The renderer leaves out \"Activate only once each turn\" on a modal activated ability, which the definition limits with once_each_turn, and it moves \"until end of turn\" to the end of each mode.",
-    "missing": [
-      "activate",
-      "once",
-      "only"
-    ],
-    "extra": [],
-    "order": "activate -> "
   },
   "Jace, Architect of Thought": {
     "reason": "wording",
@@ -14066,15 +14010,6 @@
       "no"
     ]
   },
-  "Roar of Reclamation": {
-    "reason": "wording",
-    "note": "Each card in a player's graveyard is owned by that player, so returning all of them under their owners' control is each player returning their own.",
-    "missing": [],
-    "extra": [
-      "control",
-      "owner"
-    ]
-  },
   "Bloodletter Quill": {
     "reason": "wording",
     "note": "\"Equal to the number of blood counters\" is the same number as 1 life for each blood counter.",
@@ -14606,6 +14541,7 @@
     ],
     "extra": [
       "among",
+      "card",
       "may",
       "not"
     ],
@@ -14618,21 +14554,6 @@
       "destroyed"
     ],
     "extra": []
-  },
-  "Carrion Rats": {
-    "reason": "wording",
-    "note": "The renderer says \"your graveyard\" of the cost each player pays, since each player exiles from their own graveyard, and says one trigger of two events as two.",
-    "diff": [
-      "Carrion Rats: whenever ~ attacks [-or-] {+and whenever ~+} blocks , any player may exile a card from [-their-] {+your+} graveyard . if a player does , ~ assigns no combat damage this turn ."
-    ]
-  },
-  "Carrion Wurm": {
-    "reason": "wording",
-    "note": "The renderer says \"your graveyard\" of the cost each player pays: each player exiles from their own graveyard.",
-    "missing": [],
-    "extra": [
-      "your"
-    ]
   },
   "Cephalid Shrine": {
     "reason": "wording",
@@ -14946,11 +14867,9 @@
     "reason": "wording",
     "note": "The target player chooses three cards from their own hand and reveals them, you choose one, its owner discards it, and the card returns if that player's hand then holds more cards than yours.",
     "missing": [
-      "more",
-      "you"
+      "more"
     ],
     "extra": [
-      "among",
       "greater",
       "your"
     ]
@@ -15191,7 +15110,8 @@
     "note": "The renderer says the choice and the exile as two sentences. The player chooses as the ability resolves and then exiles the chosen card or land, which is the same instruction.",
     "missing": [],
     "extra": [
-      "among"
+      "among",
+      "card"
     ]
   },
   "Wormfang Turtle": {
@@ -15199,7 +15119,8 @@
     "note": "The renderer says the choice and the exile as two sentences. The player chooses as the ability resolves and then exiles the chosen card or land, which is the same instruction.",
     "missing": [],
     "extra": [
-      "among"
+      "among",
+      "card"
     ]
   },
   "Pain's Reward": {
@@ -15404,15 +15325,6 @@
       "owner"
     ]
   },
-  "Balthor the Defiled": {
-    "reason": "wording",
-    "note": "Returning all black and all red creature cards is returning the creature cards that are black or red, each under its owner's control.",
-    "missing": [],
-    "extra": [
-      "control",
-      "owner"
-    ]
-  },
   "Devoted Caretaker": {
     "reason": "wording",
     "note": "\"Instant spells\" and \"sorcery spells\" are the instant and sorcery sources on the stack, which the definition says; the renderer leaves out \"spells\".",
@@ -15570,14 +15482,12 @@
   },
   "Whipgrass Entangler": {
     "reason": "wording",
-    "note": "In the granted ability \"you\" is the creature's controller, and {X}, where X is the number of Clerics, is {1} for each Cleric.",
+    "note": "In the granted ability \"you\" is the controller of the creature that has it, which is who Oracle says pays.",
     "missing": [
-      "controller",
-      "{1}"
+      "controller"
     ],
     "extra": [
-      "you",
-      "{x}"
+      "you"
     ]
   },
   "Longhorn Firebeast": {
@@ -15851,14 +15761,14 @@
   },
   "Last Rites": {
     "reason": "wording",
-    "note": "Any number includes zero, so \"you may discard any number\" is the same, and choosing that many cards from the revealed hand, which their owner discards, is one card for each card discarded this way.",
+    "note": "Any number includes zero, and choosing that many cards from the revealed hand, which their owner discards, is one card for each card discarded this way.",
     "missing": [
-      "discarded"
+      "discarded",
+      "you"
     ],
     "extra": [
       "among",
       "many",
-      "may",
       "owner"
     ]
   },
@@ -16461,22 +16371,11 @@
       "owner"
     ]
   },
-  "Captain Jonathan Archer": {
-    "reason": "wording",
-    "note": "The renderer writes the card's shortened name as a self-reference.",
-    "missing": [
-      "archer",
-      "captain"
-    ],
-    "extra": []
-  },
   "Captain Kathryn Janeway": {
     "reason": "wording",
     "note": "Janeway is one of the creatures you control, so \"Janeway or another creature you control\" is every creature you control, and \"that creature\" is \"it\".",
     "missing": [
-      "another",
-      "captain",
-      "janeway"
+      "another"
     ],
     "extra": []
   },
@@ -17474,6 +17373,25 @@
     "extra": [
       "choice",
       "your"
+    ]
+  },
+  "An-Havva Inn": {
+    "reason": "wording",
+    "note": "The renderer writes the 1 in \"1 plus the number of green creatures\" as \"one\".",
+    "diff": [
+      "An-Havva Inn: you gain X life , where X is [-1-] {+one+} plus the number of green creatures on the battlefield ."
+    ]
+  },
+  "Suppression Ray // Orderly Plaza": {
+    "reason": "wording",
+    "note": "Paying no energy taps nothing down, so paying one or more {E} or nothing is paying any amount.",
+    "missing": [
+      "amount",
+      "any"
+    ],
+    "extra": [
+      "1",
+      "least"
     ]
   }
 }

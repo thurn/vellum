@@ -24,3 +24,42 @@ pub static CARD: CardDef = Printed::ChromaticOrrery
         }),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const GROWTH: &str = Card::GiantGrowth;
+    const SHOCK: &str = Card::Shock;
+
+    /// Whether `player` can cast `card` from their hand.
+    const fn can_cast(player: Player, card: &'static str, available: bool) -> Action {
+        Action::assert(Assertion::CastAvailable {
+            player: player.seat(),
+            zone: Zone::Hand,
+            card,
+            available,
+        })
+    }
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Chromatic Orrery lets only its controller spend red mana as green")
+                .interaction(&[GROWTH, SHOCK])
+                .at(2, P1, TurnStep::PrecombatMain)
+                .battlefield(
+                    P0,
+                    &[Card::ChromaticOrrery, Card::Mountain, Card::GrizzlyBears],
+                )
+                .battlefield(P1, &[Card::Mountain])
+                .hand(P0, &[GROWTH])
+                // The Shock gives the opponent something to do, so that they get priority.
+                .hand(P1, &[GROWTH, SHOCK])
+                .actions(&[
+                    can_cast(THEM, SHOCK, true),
+                    can_cast(THEM, GROWTH, false),
+                    THEM.passes(),
+                    can_cast(ME, GROWTH, true),
+                ]),
+        ];
+}
