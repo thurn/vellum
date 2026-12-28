@@ -332,7 +332,9 @@ fn kinds(
                 | Rewrite::ToLibraryBottom
                 | Rewrite::MayToLibraryTop,
             )
-            | (Replaced::PutInto(_, Zone::Graveyard), Rewrite::RevealAndPutOnBottom) => {
+            | (Replaced::PutInto(_, Zone::Graveyard), Rewrite::RevealAndPutOnBottom)
+            // Its reflexive ability triggers once the batch has moved.
+            | (Replaced::Dies(_), Rewrite::ExileThenTrigger(_)) => {
                 mask = mask | ReplacementKind::Move | ReplacementKind::MoveChoice;
             }
             (
@@ -343,10 +345,6 @@ fn kinds(
                 mask = mask | ReplacementKind::Move | ReplacementKind::MoveChoice;
             }
             // The body is done once the batch has moved, where nothing can be asked.
-            // Its reflexive ability triggers once the batch has moved.
-            (Replaced::Dies(_), Rewrite::ExileThenTrigger(_)) => {
-                mask = mask | ReplacementKind::Move | ReplacementKind::MoveChoice;
-            }
             (Replaced::Dies(_), Rewrite::ExileLinked)
                 if matches!(ability.body(), Behavior::Data(effect) if !effect.asks()) =>
             {

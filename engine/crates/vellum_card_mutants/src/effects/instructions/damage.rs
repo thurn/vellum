@@ -73,6 +73,7 @@ pub(super) fn dealing(to: Recipients, amount: Amount, add: &mut impl FnMut(Kind,
     }
 }
 
+#[expect(clippy::too_many_lines, reason = "one near miss for each prevention")]
 pub(super) fn preventing(
     to: Recipients,
     prevention: Prevention,
