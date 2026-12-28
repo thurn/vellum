@@ -134,6 +134,10 @@ impl Ctx {
             TriggerCause::CreatureAttacking => "a creature attacking".to_owned(),
             TriggerCause::YouGainLife => "you gaining life".to_owned(),
             TriggerCause::CardDrawn => "a player drawing a card".to_owned(),
+            TriggerCause::CastOrCopySpell(filter) => {
+                let spell = self.noun(*filter, Kind::Spell).indefinite(Kind::Spell);
+                format!("you casting or copying {spell}")
+            }
         };
         format!(
             "if {cause} causes a triggered ability of {source} to trigger, that ability triggers \

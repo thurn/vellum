@@ -37,6 +37,8 @@ pub(in super::super) enum Caused<L: Layout> {
     GainedLife(Seat),
     /// A player drew a card, or several one after another.
     Drew,
+    /// The player `by` cast this spell, or put it on the stack as a copy of one.
+    Spell { spell: L::Slot, by: Seat },
     /// A player moved their venture marker into a room of their dungeon (see CR 309.4c).
     Room,
 }
@@ -60,6 +62,42 @@ impl<L: Layout> Caused<L> {
             Caused::GainedLife(player)
         } else if let MatchedEvent::Draw { .. } = *e {
             Caused::Drew
+        } else if let MatchedEvent::Cast {
+            spell, controller, ..
+        }
+        | MatchedEvent::Copied {
+            spell, controller, ..
+        } = *e
+        {
+            Caused::spell(s, spell, controller)
+        } else if let MatchedEvent::PutOntoStack {
+            spell: Some(spell),
+            controller,
+            ..
+        } = *e
+        {
+            // A spell is put onto the stack by being cast or as a copy, and an ability is no spell.
+            Caused::spell(s, spell, controller)
+        } else if let MatchedEvent::Played { object, player, .. } = *e {
+            // A card played is a land played or a spell cast (see CR 701.18b).
+            Caused::spell(
+                s,
+                object,
+                player.unwrap_or_else(|| s.controller(object.slot)),
+            )
+        } else {
+            Caused::Otherwise
+        }
+    }
+
+    /// The player `by` casting or copying `spell`, or if it is no spell on the stack, such as a
+    /// land that was played, nothing that a rule change asks about.
+    fn spell(s: &State<L>, spell: ObjectRef<L>, by: Seat) -> Self {
+        if s.is_current(spell) && s.object(spell.slot).zone() == Zone::Stack {
+            Caused::Spell {
+                spell: spell.slot,
+                by,
+            }
         } else {
             Caused::Otherwise
         }
@@ -136,6 +174,7 @@ impl<L: Layout> Caused<L> {
             | Caused::Attacking
             | Caused::GainedLife(_)
             | Caused::Drew
+            | Caused::Spell { .. }
             | Caused::Room
             | Caused::Otherwise => false,
         }
@@ -166,6 +205,7 @@ impl<L: Layout> Caused<L> {
             Caused::Attacking
             | Caused::GainedLife(_)
             | Caused::Drew
+            | Caused::Spell { .. }
             | Caused::Room
             | Caused::Otherwise => false,
         }
@@ -203,11 +243,15 @@ impl<L: Layout> Caused<L> {
             }
             (TriggerCause::CreatureDying, caused) => caused.is_a_creature_dying(s),
             (TriggerCause::YouGainLife, Caused::GainedLife(player)) => player == you,
+            (TriggerCause::CastOrCopySpell(filter), Caused::Spell { spell, by }) => {
+                by == you && filter.matches(s, t, spell, you, &s.words_of(maker))
+            }
             (
                 TriggerCause::PermanentEntering(_)
                 | TriggerCause::CreatureAttacking
                 | TriggerCause::YouGainLife
-                | TriggerCause::CardDrawn,
+                | TriggerCause::CardDrawn
+                | TriggerCause::CastOrCopySpell(_),
                 _,
             ) => false,
         }

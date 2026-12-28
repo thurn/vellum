@@ -68,6 +68,18 @@ pub enum TriggerCause {
     ///
     /// [CR 121.2]: https://yawgatog.com/resources/magic-rules/#R1212
     CardDrawn,
+    /// "If you casting or copying an instant or sorcery spell causes a triggered ability ... to
+    /// trigger": the permanent triggered from its controller casting or copying a matching spell.
+    /// "You" is the controller of the permanent that says this, and the filter is read of the
+    /// spell on the stack. "Whenever you cast or copy", "whenever a player casts", "whenever you
+    /// play a card" and "whenever a spell or ability is put onto the stack" are caused by it, once for each spell or copy ([CR 707.10]): "To copy a
+    /// spell, activated ability, or triggered ability means to put a copy of it onto the stack; a
+    /// copy of a spell isn't cast". A copy of a card made in another zone is no copy of a spell
+    /// until it is cast. Becoming the target of a spell, committing a crime and spending mana are
+    /// other events, though a player may do each while casting a spell. Veyran, Voice of Duality.
+    ///
+    /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+    CastOrCopySpell(&'static Filter),
 }
 
 /// Whose triggered abilities trigger an additional time ([`super::Governed::TriggersAgain`]),
@@ -79,8 +91,8 @@ pub enum TriggerCause {
 /// triggered, determine how many times it should trigger, then that ability triggers that
 /// many times." `sources` says whose abilities, read for the controller of the permanent
 /// that says it ("this"), and `cause` which triggers: any, or those a permanent
-/// entering or leaving the battlefield, a creature dying, a creature attacking or a player
-/// drawing a card caused ([`TriggerCause`]). Each static ability that says it adds one, so two make an ability
+/// entering or leaving the battlefield, a creature dying, a creature attacking, a player
+/// drawing a card or its controller casting or copying a spell caused ([`TriggerCause`]). Each static ability that says it adds one, so two make an ability
 /// trigger three times. A delayed triggered ability is not one its source has, so it is left alone. Made with
 /// [`super::When::AsUsual`] for "you", as Katara, the Fearless, Starfield Vocalist, Traveling
 /// Chocobo and Cloud, Midgar Mercenary say it. An Equipment may give it to the creature it is
@@ -161,12 +173,14 @@ impl TriggerSources {
 }
 
 impl TriggerCause {
-    /// The filter its permanents must pass, if it has one.
+    /// The filter its permanents, or for [`TriggerCause::CastOrCopySpell`] its spells, must pass,
+    /// if it has one.
     #[must_use]
     pub const fn filter(&self) -> Option<&'static Filter> {
         match self {
             TriggerCause::PermanentEntering(filter)
-            | TriggerCause::PermanentEnteringOrLeaving(filter) => Some(filter),
+            | TriggerCause::PermanentEnteringOrLeaving(filter)
+            | TriggerCause::CastOrCopySpell(filter) => Some(filter),
             TriggerCause::Any
             | TriggerCause::CreatureDying
             | TriggerCause::CreatureAttacking

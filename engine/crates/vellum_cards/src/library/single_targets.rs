@@ -1,9 +1,11 @@
-//! "If it has a single target" ([`vellum_card::Condition::HasSingleTarget`]), and that target
-//! changed to one object ([CR 115.7a](https://yawgatog.com/resources/magic-rules/#R1157a)).
+//! "If it has a single target" ([`vellum_card::Condition::HasSingleTarget`]), that target
+//! changed to one object ([CR 115.7a](https://yawgatog.com/resources/magic-rules/#R1157a)), and
+//! what happens to the only creature that a spell targets
+//! ([`vellum_card::Objects::TriggeringSpellTarget`]).
 
 use vellum_engine::{TurnStep, Zone};
-use vellum_scenario::{P0, P1, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
+use vellum_scenario::{P0, P1, P2, Permanent, Scenario};
+use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
 
@@ -13,6 +15,8 @@ const BEARS: &str = props::GREEN_CREATURE.card;
 const BOLT: &str = names::LIGHTNING_BOLT;
 const DISENCHANT: &str = names::DISENCHANT;
 const SEEDS: &str = names::SEEDS_OF_STRENGTH;
+const GROWTH: &str = names::GIANT_GROWTH;
+const LOKI: &str = names::LOKI_GOD_OF_LIES;
 const TERROR: &str = names::TERROR;
 const THOPTER: &str = names::ORNITHOPTER;
 
@@ -147,7 +151,113 @@ const AURA_GONE: &[Scenario] = &[WATCHFUL
         ME.has(Zone::Graveyard, CAPTURED, 1),
     ])];
 
+/// [`LOKI`], a Forest and a Plains, with Giant Growth and Seeds of Strength to cast.
+const LOKI_READY: Scenario = Scenario::new("loki")
+    .battlefield(P0, &[LOKI, names::FOREST, names::PLAINS])
+    .hand(P0, &[GROWTH, SEEDS]);
+
+/// "Whenever you cast a spell that targets only a single creature, gain control of that creature".
+/// A spell that chose one creature for each of several targets targets only that creature
+/// ([CR 115.9c]): "If that number is one (even if the spell or ability targets that object or player
+/// multiple times), the current state of that spell or ability's target is checked".
+///
+/// [CR 115.9c]: https://yawgatog.com/resources/magic-rules/#R1159c
+const TAKEN: &[Scenario] = &[
+    LOKI_READY
+        .titled("on your turn Loki takes the creature untapped, and it can attack")
+        .interaction(&[GROWTH, SEEDS])
+        .permanents(P1, &[Permanent::new(BEARS).tapped()])
+        .actions(&[
+            ME.casts(GROWTH),
+            ME.targets(BEARS),
+            Resolve,
+            ME.controls(BEARS, 1),
+            ME.tapped(BEARS, 0),
+            Resolve,
+            ME.pt(BEARS, 5, 5),
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(BEARS),
+        ]),
+    LOKI_READY
+        .titled("on another player's turn the creature Loki takes stays tapped")
+        .at(2, P1, TurnStep::PrecombatMain)
+        .interaction(&[GROWTH, SEEDS])
+        .permanents(P1, &[Permanent::new(BEARS).tapped()])
+        .actions(&[
+            ME.casts(GROWTH),
+            ME.targets(BEARS),
+            Resolve,
+            ME.controls(BEARS, 1),
+            ME.tapped(BEARS, 1),
+        ]),
+    LOKI_READY
+        .titled("Loki takes the one creature that a spell targets three times")
+        .interaction(&[GROWTH, SEEDS])
+        .battlefield(P1, &[BEARS])
+        .actions(&[
+            ME.casts(SEEDS),
+            ME.targets(BEARS),
+            ME.targets(BEARS),
+            ME.targets(BEARS),
+            stack(2),
+            Resolve,
+            ME.controls(BEARS, 1),
+        ]),
+    LOKI_READY
+        .titled("a spell that targets two creatures does not trigger Loki")
+        .interaction(&[GROWTH, SEEDS])
+        .battlefield(P1, &[BEARS])
+        .actions(&[
+            ME.casts(SEEDS),
+            ME.targets(BEARS),
+            ME.targets(LOKI),
+            ME.targets(BEARS),
+            stack(1),
+            Resolve,
+            THEM.controls(BEARS, 1),
+        ]),
+    LOKI_READY
+        .titled("Loki takes nothing once the creature has died")
+        .interaction(&[GROWTH, SEEDS, BOLT])
+        .battlefield(P1, &[BEARS, names::MOUNTAIN])
+        .hand(P1, &[BOLT])
+        .actions(&[
+            ME.casts(GROWTH),
+            ME.targets(BEARS),
+            THEM.casts(BOLT),
+            THEM.targets(BEARS),
+            Resolve,
+            THEM.has(Zone::Graveyard, BEARS, 1),
+            Resolve,
+            ME.controls(BEARS, 0),
+        ]),
+    LOKI_READY
+        .titled("the player whose creature Loki took has it back when the turn ends")
+        .seats(3)
+        .interaction(&[GROWTH, SEEDS])
+        .battlefield(P2, &[BEARS])
+        .library(P1, &[names::ISLAND; 2])
+        .actions(&[
+            ME.casts(GROWTH),
+            ME.targets(BEARS),
+            Resolve,
+            ME.controls(BEARS, 1),
+            Player(P2).controls(BEARS, 0),
+            Resolve,
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.done_attacking(),
+            advance_to(2, TurnStep::PrecombatMain),
+            Player(P2).controls(BEARS, 1),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
-    &[(CAPTURED, CHANGED), (CAPTURED, HELD), (CAPTURED, AURA_GONE)];
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (CAPTURED, CHANGED),
+    (CAPTURED, HELD),
+    (CAPTURED, AURA_GONE),
+    (LOKI, TAKEN),
+];

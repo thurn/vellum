@@ -1,5 +1,6 @@
 //! Abilities that trigger an additional time because a player drew a card
-//! ([`vellum_card::TriggerCause::CardDrawn`]), one ability that an opponent's attack, second draw or
+//! ([`vellum_card::TriggerCause::CardDrawn`]) or because you cast or copied a spell
+//! ([`vellum_card::TriggerCause::CastOrCopySpell`]), one ability that an opponent's attack, second draw or
 //! second spell triggers, and "until end of turn, whenever another creature dies", a delayed ability
 //! that leaves out only the permanent that made it.
 
@@ -13,6 +14,7 @@ use crate::names;
 const KRANG: &str = names::KRANG_THE_ALL_POWERFUL;
 const PAIRS: &str = names::TROUBLE_IN_PAIRS;
 const SEAWEED: &str = names::ELECTRIC_SEAWEED;
+const VEYRAN: &str = names::VEYRAN_VOICE_OF_DUALITY;
 
 /// "Draw two cards."
 const DIVINATION: &str = names::DIVINATION;
@@ -30,6 +32,10 @@ const DAMNATION: &str = names::DAMNATION;
 const TEYSA: &str = names::TEYSA_KARLOV;
 const TRAP: &str = names::BOOBY_TRAP;
 const SHOCK: &str = names::SHOCK;
+const TWINCAST: &str = names::TWINCAST;
+const TREASON: &str = names::ACT_OF_TREASON;
+/// "You may copy the exiled card. If you do, you may cast the copy without paying its mana cost."
+const SCEPTER: &str = names::ISOCHRON_SCEPTER;
 const ISLAND: &str = names::ISLAND;
 const MOUNTAIN: &str = names::MOUNTAIN;
 const PLAINS: &str = names::PLAINS;
@@ -111,6 +117,90 @@ pub const DRAWN: &[Scenario] = &[
         .hand(P1, &[REACH])
         .library(P1, &[PLAINS; 3])
         .actions(&[THEM.casts(REACH), Resolve, stack(1), Resolve, THEM.life(21)]),
+];
+
+/// Casting a spell and putting a copy of one on the stack each cause the ability to trigger
+/// ([CR 707.10]): "a copy of a spell isn't cast". Only what the controller of Veyran casts or copies
+/// does, and only for the abilities of permanents they control.
+///
+/// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+pub const CAST_OR_COPIED: &[Scenario] = &[
+    Scenario::new("a spell, the spell that copies it and the copy each trigger Veyran twice")
+        .interaction(&[SHOCK, TWINCAST])
+        .battlefield(P0, &[VEYRAN, MOUNTAIN, ISLAND, ISLAND])
+        .hand(P0, &[SHOCK, TWINCAST])
+        .actions(&[
+            ME.casts(SHOCK),
+            ME.targets_player(THEM),
+            stack(3),
+            ME.casts(TWINCAST),
+            stack(6),
+            Resolve,
+            Resolve,
+            ME.pt(VEYRAN, 4, 4),
+            Resolve,
+            ME.targets_player(THEM),
+            Resolve,
+            Resolve,
+            ME.pt(VEYRAN, 6, 6),
+        ]),
+    Scenario::new("copying an exiled card triggers nothing, and casting that copy does")
+        .interaction(&[SHOCK, SCEPTER])
+        .battlefield(P0, &[VEYRAN, ISLAND, ISLAND, ISLAND, ISLAND])
+        .hand(P0, &[SCEPTER, SHOCK])
+        .actions(&[
+            ME.casts(SCEPTER),
+            Resolve,
+            Resolve,
+            ME.yes(),
+            ME.pt(VEYRAN, 2, 2),
+            ME.activates(SCEPTER, 1),
+            Resolve,
+            ME.chooses(DecisionKind::CastOffer, SHOCK),
+            ME.targets_player(THEM),
+            stack(3),
+            Resolve,
+            Resolve,
+            ME.pt(VEYRAN, 4, 4),
+        ]),
+    Scenario::new("a player who takes Veyran has their own abilities trigger again")
+        .at(2, P1, MAIN)
+        .interaction(&[TREASON, SHOCK])
+        .battlefield(P0, &[VEYRAN])
+        .battlefield(P1, &[MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN])
+        .hand(P1, &[TREASON, SHOCK])
+        .actions(&[
+            THEM.casts(TREASON),
+            Resolve,
+            THEM.controls(VEYRAN, 1),
+            THEM.casts(SHOCK),
+            THEM.targets_player(ME),
+            stack(3),
+            Resolve,
+            Resolve,
+            THEM.pt(VEYRAN, 4, 4),
+        ]),
+    Scenario::new("another player's copy of your spell triggers nothing of yours again")
+        .seats(3)
+        .interaction(&[SHOCK, TWINCAST])
+        .battlefield(P0, &[VEYRAN, MOUNTAIN])
+        .hand(P0, &[SHOCK])
+        .battlefield(P2, &[ISLAND, ISLAND])
+        .hand(P2, &[TWINCAST])
+        .actions(&[
+            ME.casts(SHOCK),
+            ME.targets_player(THEM),
+            Resolve,
+            Resolve,
+            ME.pt(VEYRAN, 4, 4),
+            ME.passes(),
+            Player(P2).casts(TWINCAST),
+            Resolve,
+            Player(P2).targets_player(ME),
+            Resolve,
+            ME.life(18),
+            ME.pt(VEYRAN, 4, 4),
+        ]),
 ];
 
 const TABLE: Scenario = Scenario::setup()
@@ -339,5 +429,9 @@ pub const ANOTHER_DIES: &[Scenario] = &[
         ]),
 ];
 
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
-    &[(KRANG, DRAWN), (PAIRS, PAIRED), (SEAWEED, ANOTHER_DIES)];
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (KRANG, DRAWN),
+    (VEYRAN, CAST_OR_COPIED),
+    (PAIRS, PAIRED),
+    (SEAWEED, ANOTHER_DIES),
+];

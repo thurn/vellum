@@ -685,6 +685,13 @@ pub(super) fn triggers_again(
             }
             TriggerCause::PermanentEntering(filter)
         }
+        TriggerCause::CastOrCopySpell(filter) => {
+            for (name, filter) in filters(*filter) {
+                let cause = TriggerCause::CastOrCopySpell(leak(filter));
+                add(format!("casting or copying {name}"), sources, cause);
+            }
+            TriggerCause::Any
+        }
         TriggerCause::CreatureDying
         | TriggerCause::CreatureAttacking
         | TriggerCause::YouGainLife

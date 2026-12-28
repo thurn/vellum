@@ -12,7 +12,7 @@ use vellum_card::{
 };
 
 use super::{
-    RuleKind, Unchecked, of_a_permanent, of_a_permanent_or_an_amount,
+    RuleKind, Unchecked, of_a_cause, of_a_permanent, of_a_permanent_or_an_amount,
     of_a_permanent_or_the_chosen_type, of_a_spells_characteristics, of_ability_cost, of_casting,
     of_combat, of_cost, of_library_casts, of_library_casts_or_the_chosen_type, of_more_blocks,
     of_permanents, of_targeting, paid_beside,
@@ -320,9 +320,9 @@ impl RuleKind {
                 for_players(RuleKind::CantTargetGraveyardCards)
             }
             // "If a triggered ability of an Ally you control triggers, ...": each filter is of a
-            // permanent, read for the controller of the one that says it.
+            // permanent, or of the spell cast or copied, read for the controller of the one that
+            // says it.
             (Governed::TriggersAgain { sources, cause, .. }, When::AsUsual) => {
-                let permanents = cause.filter();
                 // "Another creature you control of the chosen type": the type that the permanent
                 // that says it chose.
                 let sources_read = if let TriggerSources::Permanents(filter) = sources {
@@ -332,7 +332,7 @@ impl RuleKind {
                         .filter()
                         .is_none_or(|&filter| of_a_permanent(filter))
                 };
-                if !sources_read || !permanents.is_none_or(|&filter| of_a_permanent(filter)) {
+                if !sources_read || !of_a_cause(cause) {
                     return Err(Unchecked::Filter);
                 }
                 for_controller(RuleKind::TriggersAgain)

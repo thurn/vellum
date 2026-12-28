@@ -14350,5 +14350,11 @@
     "card": "Desert Were-Worm",
     "scenario": "An earlier attack with less power doesn't use up the first time",
     "gap": "The scenario starts with the Worm on the battlefield in the first turn. Forge's card arms the ability only as the Worm enters or a turn begins (its variable TrigSwitch), and the harness does neither, so the ability never triggers. XMage's exporter refuses a scenario that repeats a phase in one turn."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Veyran, Voice of Duality",
+    "scenario": "copying an exiled card triggers nothing, and casting that copy does",
+    "gap": "XMage's Isochron Scepter asks whether to create the copy and then whether to cast it, and the script answers only the offer to cast, so XMage never casts the copy and the answers after it stay unused."
   }
 ]

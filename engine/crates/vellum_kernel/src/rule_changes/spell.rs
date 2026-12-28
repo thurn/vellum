@@ -4,10 +4,10 @@
 
 use vellum_card::{
     AbilityCost, AbilitySources, Amount, Comparison, Filter, Governed, Objects, Stat, StatValue,
-    When,
+    TriggerCause, When,
 };
 
-use super::{RuleKind, Unchecked};
+use super::{RuleKind, Unchecked, of_a_permanent};
 
 /// [`RuleKind::of`] for a change to what casting the spells `spells` accepts costs: a change
 /// to the total cost, or an alternative cost. An alternative cost of mana is one that a cast names
@@ -300,6 +300,18 @@ pub(super) fn of_a_spell_on_the_stack(filter: Filter) -> bool {
     } else {
         accepts(filter)
     }
+}
+
+/// Whether what must have caused an ability to trigger can be read ([`TriggerCause`]): its filter
+/// is of a permanent, or of the spell that a player cast or copied.
+pub(super) fn of_a_cause(cause: TriggerCause) -> bool {
+    cause.filter().is_none_or(|&filter| {
+        if let TriggerCause::CastOrCopySpell(_) = cause {
+            of_a_spell_on_the_stack(filter)
+        } else {
+            of_a_permanent(filter)
+        }
+    })
 }
 
 /// Whether a filter is "with power N or greater", or another comparison of power with a number.
