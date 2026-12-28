@@ -15,12 +15,8 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::TooEvilToStayDead
     .abilities(&[Ability::spell()
         .targeting(&[
-            TargetSpec::graveyard_card(Filter::All(&[
-                creature(),
-                mana_value_at_most(4),
-                yours(),
-            ]))
-            .unless_paid(CastingKind::Teamwork),
+            TargetSpec::graveyard_card(Filter::All(&[creature(), mana_value_at_most(4), yours()]))
+                .unless_paid(CastingKind::Teamwork),
             TargetSpec::graveyard_card(Filter::All(&[creature(), yours()]))
                 .if_paid(CastingKind::Teamwork),
         ])
