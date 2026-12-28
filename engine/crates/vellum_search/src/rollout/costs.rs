@@ -59,6 +59,15 @@ impl<L: Layout> Policy<'_, L> {
         })
     }
 
+    /// Whether to discard the hand so that `spell` is not countered: with no card to lose, or
+    /// where the spell is worth more than every card in the hand together.
+    pub(super) fn discards_hand_for(&self, spell: L::Slot) -> bool {
+        let hand = self.obs.zone(ZoneKey::Of(self.me, Zone::Hand));
+        hand.is_empty()
+            || self.value(spell)
+                > hand.fold(0i32, |lost, card| lost.saturating_add(self.in_hand(card)))
+    }
+
     /// How gladly the seat gives the object it values least among those that pay `action`: the
     /// cards of its hand that `filter` accepts, or its permanents. None where that object is worth
     /// more than the card or two the payment brings, or is a land it still needs in play.

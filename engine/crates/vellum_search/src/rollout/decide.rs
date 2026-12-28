@@ -94,6 +94,17 @@ impl RolloutPolicy {
                             .intersects(Types::INSTANT.union(Types::SORCERY))
                     }),
                     Purpose::Miracle => miracle_castable(t, obs, d),
+                    // "Unless its controller discards their hand": the question is about the
+                    // spell on the stack that a no would counter.
+                    Purpose::MayPay
+                        if let Some(spell) = d.about.sole().filter(|&slot| {
+                            d.prompt.places[0] == vellum_engine::card::Place::Graveyard
+                                && d.prompt.cost.is_zero()
+                                && obs.object(slot).zone() == vellum_engine::Zone::Stack
+                        }) =>
+                    {
+                        p.discards_hand_for(spell)
+                    }
                     // What another player chose for our creatures helps that player, so none of
                     // it is paid for.
                     Purpose::MayPay => !matches!(

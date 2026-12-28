@@ -14613,5 +14613,13 @@
       "toughness",
       "type"
     ]
+  },
+  "Brainspoil": {
+    "reason": "wording",
+    "note": "\"A creature that isn't an enchanted permanent\" is a creature that isn't enchanted: the target is already a permanent.",
+    "missing": [],
+    "extra": [
+      "permanent"
+    ]
   }
 }

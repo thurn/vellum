@@ -19,6 +19,10 @@ was not found and fixed in the same session. Newest first.
   `Purpose::PayMoreForCounters` in the middle shifted the numbers used to hash
   later purposes. The new purpose is now last. The existing
   `purposes_keep_their_numbers` test checks the order.
+- `Perplex`'s question named its destination in the second place of the prompt,
+  not the first, so a player holding three cards was asked to exile them, not to
+  discard them. Guard: the `counter_unless_hand` rules tests assert the prompt's
+  destination and count. No type stops this class: both places are a `Place`.
 
 - A shield on what two or more targets would deal prevented nothing.
   `Soul Parry` with two targets let all the damage through, because a shield on

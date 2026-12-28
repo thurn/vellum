@@ -27,6 +27,11 @@ impl Ctx {
             let bends = if bare_verb { "waterbend" } else { "waterbends" };
             return format!("{who} {bends} {}", words::mana_text(cost.mana));
         }
+        // "Unless its controller discards their hand": the hand is the payer's.
+        if matches!(cost.parts(), [CostPart::DiscardHand]) && player != Players::You {
+            let discards = if bare_verb { "discard" } else { "discards" };
+            return format!("{who} {discards} their hand");
+        }
         let actions = self.cost_actions(cost);
         let actions = if bare_verb {
             actions

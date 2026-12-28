@@ -13516,5 +13516,11 @@
     "card": "Mausoleum Turnkey",
     "scenario": "The opponent chooses which creature card returns",
     "gap": "Forge's game ends in the script's run before it asks the opponent for the graveyard card."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dimir Machinations",
+    "scenario": "generated 20: cast from hand with no creature among the top six cards",
+    "gap": "XMage asks for a choice as Dimir Machinations resolves that the script does not answer, so it stops with a missing CHOICE definition."
   }
 ]

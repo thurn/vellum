@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Reads and pays for an effect that its parent module offers to prevent.
 
-use vellum_card::{Effect, Filter};
+use vellum_card::{Effect, Filter, Place};
 
 use crate::actions::discard;
 use crate::bitboard::Bitboard;
@@ -58,6 +58,44 @@ pub(super) fn unless_several<L: Layout>(
         return Ok(false);
     };
     discard::discard_batch(run, chosen)?;
+    Ok(true)
+}
+
+/// "Unless its controller discards their hand": whether `player` did, so that the effect does
+/// not happen. The question is about the spell that a no would counter, and counts the cards to
+/// lose. An empty hand may still be discarded (see [CR 118.5]): "Some costs are represented by
+/// {0}, or are reduced to {0}. The action necessary for a player to pay such a cost is the
+/// player's acknowledgment that they are paying it."
+///
+/// [CR 118.5]: https://yawgatog.com/resources/magic-rules/#R1185
+#[cold]
+#[inline(never)]
+pub(super) fn unless_hand<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    effect: &'static Effect,
+    player: Seat,
+) -> Result<bool, Stop> {
+    let state = run.state();
+    let hand = state.only_cards(state.zone(ZoneKey::Of(player, Zone::Hand)));
+    if !hand.is_empty()
+        && rule_change::cant_cause_discard(run.state(), run.scene().t, player, run.you())
+    {
+        return Ok(false);
+    }
+    let about = match *effect {
+        Effect::Counter(spell) => run.scene().objects(spell),
+        _ => Bitboard::EMPTY,
+    };
+    let prompt = Prompt::new(Purpose::MayPay)
+        .count(u16::try_from(hand.count()).map_err(|_| Full::here())?)
+        .places(Place::Graveyard, Place::None);
+    let (game, resolution) = run.resolving();
+    if !choices::yes_no(game, resolution, player, prompt, about)? {
+        return Ok(false);
+    }
+    if !hand.is_empty() {
+        discard::discard_batch(run, hand)?;
+    }
     Ok(true)
 }
 

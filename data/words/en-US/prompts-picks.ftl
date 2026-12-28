@@ -742,8 +742,10 @@ prompt-may-pay-exile =
     .yes = Pay
 
 # Composed: as `prompt-may-pay-exile`, for cards discarded with the mana ("You may pay {1} and
-# discard a card"). `.alone` is a discard and no mana ("Any player may discard three cards").
+# discard a card"). `.alone` is a discard and no mana ("Any player may discard three cards"), and
+# `.hand` is the discard of a hand with no cards in it, as Perplex may still ask for.
 prompt-may-pay-discard =
+    .hand = Discard your hand?
     .alone =
         { $most ->
             [1] Discard a card?
