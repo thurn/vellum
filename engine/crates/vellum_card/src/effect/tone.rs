@@ -37,7 +37,10 @@ impl Effect {
             | Effect::Exile(objects)
             | Effect::Airbend(objects)
             | Effect::ExileUntilThisLeaves(objects)
-            | Effect::Bring(super::Bring::ExileUntilLeaves { objects, .. })
+            | Effect::Bring(
+                super::Bring::ExileUntilLeaves { objects, .. }
+                | super::Bring::IntoCommandZone(objects),
+            )
             | Effect::PhaseOutUntilThisLeaves(objects)
             | Effect::ExileLinked(objects)
             | Effect::Sacrifice(objects)
@@ -636,6 +639,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::BlockSameSector
         | Governed::CycleCards
         | Governed::EchoCostZero
+        | Governed::LandDuringCascade
         | Governed::Ignored
         | Governed::CantCauseDiscardOrSacrifice
         | Governed::CantCauseSacrifice

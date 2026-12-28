@@ -66,6 +66,7 @@ impl RuleKind {
                 | RuleKind::CantActivateAny
                 | RuleKind::CantCycleCards
                 | RuleKind::EchoCostZero
+                | RuleKind::LandDuringCascade
                 | RuleKind::CantCastNamed
                 | RuleKind::SpellCap
                 | RuleKind::SpellsCantBeCountered

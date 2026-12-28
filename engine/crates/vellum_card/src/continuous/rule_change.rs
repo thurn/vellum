@@ -5,9 +5,8 @@ use crate::characteristics::Keywords;
 use crate::cost::{CostKeyword, CostPart};
 use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
-use crate::ids::Zone;
 use crate::mana::{ManaColor, ManaCost};
-use crate::{CounterKind, ZoneSet};
+use crate::{CounterKind, Zone, ZoneSet};
 
 mod ability_sources;
 mod about;
@@ -851,6 +850,8 @@ pub enum Governed {
     CycleCards,
     /// "You may pay {0} rather than pay the echo cost for permanents you control." ([rules](keyword_docs#echocostzero)).
     EchoCostZero,
+    /// "As you cascade, you may put a land card from among the exiled cards onto the battlefield tapped." ([rules](land_docs#landduringcascade)).
+    LandDuringCascade,
     /// "Effects from spells named [name] count it as a card named [name]." ([rules](graveyard_docs#countedasnamedbyspell)).
     CountedAsNamedBySpell {
         counted_as: &'static str,

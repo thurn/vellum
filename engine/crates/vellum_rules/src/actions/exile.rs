@@ -21,6 +21,8 @@ use crate::table::Capability;
 use crate::{stack, zones};
 use vellum_kernel::reference::Library;
 
+mod cascade_lands;
+
 /// Exiles a set of objects simultaneously
 /// ([CR 701.13a](https://yawgatog.com/resources/magic-rules/#R70113a)): "To exile an object,
 /// move it to the exile zone from wherever it is." A spell among them leaves the stack
@@ -182,6 +184,7 @@ pub(crate) fn until_instruction<L: Layout>(
     let exiled = (cards.iter()).filter_map(|&card| run.state().current(card));
     let exiled = exiled.map(|card| card.reference().slot).collect();
     run.now_exiled(exiled)?;
+    cascade_lands::offer(run, player, cards.as_slice())?;
     let found = several.unwrap_or_else(|| found.map_or(Bitboard::EMPTY, Bitboard::single));
     if !found.is_empty() {
         run.carry_out_after(Outcome::acted_on(run.state(), found), when_found)?;

@@ -53,7 +53,9 @@ impl Those {
                 | Effect::Airbend(_)
                 | Effect::DiscardCards(_)
                 | Effect::ExileUntilThisLeaves(_)
-                | Effect::Bring(crate::Bring::ExileUntilLeaves { .. })
+                | Effect::Bring(
+                    crate::Bring::ExileUntilLeaves { .. } | crate::Bring::IntoCommandZone(_)
+                )
                 | Effect::ExileLinked(_)
                 | Effect::ReturnToHand(_)
                 | Effect::PutIntoGraveyard(_)

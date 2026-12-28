@@ -83,3 +83,14 @@
 //! [`Zone::Library`]: crate::Zone::Library
 //! [CR 305.2]: https://yawgatog.com/resources/magic-rules/#R3052
 //! [CR 116.2a]: https://yawgatog.com/resources/magic-rules/#R1162a
+//!
+//! # `LandDuringCascade`
+//!
+//! As one of the players this is for cascades, they may put a land card from among the cards that
+//! ability exiled onto the battlefield tapped under their control: after the last card is exiled and
+//! before they decide whether to cast the nonland card, also when cascade found no such card. Only
+//! cascade ([CR 702.85a]) does this, not another instruction that exiles cards until one is found.
+//! It is no land play (see CR 305.4). Each ability that says so allows one land. The cards left go
+//! to the bottom of the library with the rest. Averna, the Chaos Bloom.
+//!
+//! [CR 702.85a]: https://yawgatog.com/resources/magic-rules/#R70285a

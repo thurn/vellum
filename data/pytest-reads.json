@@ -1814,6 +1814,9 @@
     "tools/tests/test_xmage_chosen_x.py": [
       "data/oracle-token-names.json"
     ],
+    "tools/tests/test_xmage_command_and_cascade.py": [
+      "data/oracle-token-names.json"
+    ],
     "tools/tests/test_xmage_commander.py": [
       "data/card-store.tsv",
       "data/oracle-token-names.json",

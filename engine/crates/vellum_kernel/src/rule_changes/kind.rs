@@ -628,6 +628,9 @@ pub enum RuleKind {
     /// The players this applies to may pay {0} rather than the echo cost of a permanent they
     /// control (see CR 118.9). Asked as an echo ability resolves.
     EchoCostZero,
+    /// The players this applies to may put a land card that their cascade exiled onto the
+    /// battlefield (see CR 702.85a). Asked as a cascade ability resolves.
+    LandDuringCascade,
     /// A player ignores the effect of the static ability of the permanent this is on (see
     /// [CR 116.2d]): "Some effects from static abilities allow a player to take an action to ignore
     /// the effect from that ability for a duration." Only a resolving effect starts it, with the

@@ -585,6 +585,7 @@ impl Ctx {
                     "{who} may pay {{0}} rather than pay the echo cost for permanents {who} control"
                 );
             }
+            Governed::LandDuringCascade => return super::bring::land_during_cascade(&who),
             // "You can't play lands."
             Governed::PlayLands => {
                 if rule.players == Players::EachPlayer {

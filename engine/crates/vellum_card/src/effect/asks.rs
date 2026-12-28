@@ -30,7 +30,9 @@ impl Effect {
     pub const fn asks(&self) -> bool {
         match *self {
             Effect::Keyword(keyword) => keyword.asks(),
-            Effect::Bring(super::Bring::ExileUntilLeaves { .. }) => false,
+            Effect::Bring(
+                super::Bring::ExileUntilLeaves { .. } | super::Bring::IntoCommandZone(_),
+            ) => false,
             // "You gain protection from the color of your choice".
             Effect::ChangeRule { rule, .. } => matches!(
                 rule.what,

@@ -726,6 +726,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::BlockSameSector
         | G::CycleCards
         | G::EchoCostZero
+        | G::LandDuringCascade
         | G::MorphCost(_)
         | G::Ignored
         | G::SpendAsAnyColorForAnything

@@ -41,6 +41,7 @@ from .xmage_choices import (
 )
 from .xmage_optional import (
     answer_optional_pick,
+    cascade_land_pick,
     discard_or_another,
     emit_move_any_counters,
     forced_to_discard_next,
@@ -266,6 +267,8 @@ def queue_answer(
             exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
         return
     if orders_copies(exporter, action.get("purpose", p.purpose), source, pick, p):
+        return
+    if cascade_land_pick(exporter, who, p, source, kind, card):
         return
     if action.get("purpose", p.purpose) == "look" and puts_one_looked_at(
         exporter, who, source or "", (kind, what), card
