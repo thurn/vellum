@@ -22,8 +22,8 @@ impl Kinds {
     pub(super) const CHOSEN: u32 = 1 << 11;
     /// Shared by [`Memo::Really`] and [`Memo::Doors`], both of a permanent that is a copy.
     pub(super) const REALLY: u32 = 1 << 12;
-    /// Shared by [`Memo::PutOntoBattlefieldWith`], [`Memo::PairedWith`], [`Memo::PairedUnder`] and
-    /// [`Memo::CreatedBy`].
+    /// Shared by [`Memo::PutOntoBattlefieldWith`], [`Memo::AssimilatedWith`],
+    /// [`Memo::PairedWith`], [`Memo::PairedUnder`] and [`Memo::CreatedBy`].
     pub(super) const PUT_WITH: u32 = 1 << 13;
     pub(super) const PHASED_OUT_UNDER: u32 = 1 << 14;
     pub(super) const PART_OF: u32 = 1 << 15;

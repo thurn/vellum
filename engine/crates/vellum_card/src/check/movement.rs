@@ -363,6 +363,7 @@ impl Moved {
             | Objects::BlockedOrWasBlockedByThisTurn(_)
             | Objects::ExceptThoseOf(..)
             | Objects::PutOntoBattlefieldWithThis
+            | Objects::AssimilatedWithThis
             | Objects::Convoked
             | Objects::WasAttachedToThis(_)
             | Objects::WasAttachedToTarget(..)
@@ -420,6 +421,7 @@ impl Moved {
             | Objects::BlockedOrWasBlockedByThisTurn(_)
             | Objects::ExceptThoseOf(..)
             | Objects::PutOntoBattlefieldWithThis
+            | Objects::AssimilatedWithThis
             | Objects::Convoked
             | Objects::WasAttachedToThis(_)
             | Objects::WasAttachedToTarget(..)
@@ -526,6 +528,7 @@ impl super::Scope<'_> {
             | Objects::BlockedOrWasBlockedByThisTurn(_)
             | Objects::ExceptThoseOf(..)
             | Objects::PutOntoBattlefieldWithThis
+            | Objects::AssimilatedWithThis
             | Objects::Convoked
             | Objects::WasAttachedToThis(_)
             | Objects::WasAttachedToTarget(..)

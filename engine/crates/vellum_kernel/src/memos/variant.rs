@@ -57,6 +57,7 @@ impl<L: Layout> Memo<L> {
             | Memo::EncodedOn(_)
             | Memo::Haunts(_)
             | Memo::PutOntoBattlefieldWith(_)
+            | Memo::AssimilatedWith(_)
             | Memo::Convoked(_)
             | Memo::ChosenAsEntered(_)
             | Memo::WasAttachedTo(_)
@@ -205,6 +206,8 @@ impl<L: Layout> Memo<L> {
             // permanent whose cost exiled them.
             (Memo::ExiledFor(a), Memo::ExiledFor(b))
             | (Memo::ExiledWith(a), Memo::ExiledWith(b))
+            // Two objects may each assimilate one permanent.
+            | (Memo::AssimilatedWith(a), Memo::AssimilatedWith(b))
             | (Memo::Convoked(a), Memo::Convoked(b))
             | (Memo::CrewedBy(a), Memo::CrewedBy(b))
             | (Memo::Mounted(a), Memo::Mounted(b))
@@ -275,6 +278,7 @@ impl<L: Layout> Memo<L> {
             Memo::Chosen(value) => Memo::Chosen(value.relayout()),
             Memo::Really(card) => Memo::Really(crate::relayout::card(card)),
             Memo::PutOntoBattlefieldWith(link) => Memo::PutOntoBattlefieldWith(link.relayout()),
+            Memo::AssimilatedWith(link) => Memo::AssimilatedWith(link.relayout()),
             Memo::PhasedOutUnder(player) => Memo::PhasedOutUnder(player),
             Memo::ControlledBy(player) => Memo::ControlledBy(player),
             Memo::PartOf(of) => Memo::PartOf(slot(of)),
@@ -416,6 +420,7 @@ impl<L: Layout> Memo<L> {
             | Memo::LinkedPlayer(_)
             | Memo::Really(_)
             | Memo::PutOntoBattlefieldWith(_)
+            | Memo::AssimilatedWith(_)
             | Memo::CreatedBy(_)
             | Memo::PhasedOutUnder(_)
             | Memo::PhasedOutUntil(_)

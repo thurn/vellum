@@ -632,6 +632,11 @@ pub enum Memo<L: Layout = Small> {
     /// change ([`vellum_card::Governed::GrantReplicateCost`]), those of every permanent that makes it
     /// together. The rest are of the spell's mana cost.
     GrantedReplicateCost(crate::rule_changes::RuleId, L::Count),
+    /// The permanent was assimilated by an ability of this object, whose other abilities refer to
+    /// it ([`vellum_card::Objects::AssimilatedWithThis`], see CR 701.72c). A permanent remembers
+    /// each object that assimilated it. Written only in a game with
+    /// [`crate::Capability::NamesAssimilated`].
+    AssimilatedWith(Link<L>),
 }
 
 impl<L: Layout> Memo<L> {
@@ -661,6 +666,7 @@ impl<L: Layout> Memo<L> {
             | Memo::LinkedPlayer(_) => Kinds::CHOSEN,
             Memo::Really(_) | Memo::Doors(_) | Memo::FaceUnderCopy(_) => Kinds::REALLY,
             Memo::PutOntoBattlefieldWith(_)
+            | Memo::AssimilatedWith(_)
             | Memo::PairedWith(_)
             | Memo::PairedUnder(_)
             | Memo::CreatedBy(_) => Kinds::PUT_WITH,

@@ -458,6 +458,7 @@ impl Ctx {
             | Objects::BlockedOrWasBlockedByThisTurn(_)
             | Objects::ExceptThoseOf(..)
             | Objects::PutOntoBattlefieldWithThis
+            | Objects::AssimilatedWithThis
             | Objects::Convoked
             | Objects::WasAttachedToThis(_)
             | Objects::WasAttachedToTarget(..)

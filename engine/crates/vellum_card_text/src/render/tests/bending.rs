@@ -383,3 +383,21 @@ fn assimilate_renders_as_the_cards_say() {
         "Assimilate a creature card exiled with it. If you can't, exile up to one target creature."
     );
 }
+
+/// The Best of Both Worlds's last chapter.
+#[test]
+fn what_an_object_assimilated_renders_as_the_borg_assimilated_with_it() {
+    use crate::effect::build::{
+        assimilated_with_this, exile, onto_battlefield, put_onto_battlefield,
+    };
+
+    static RETURNED: Effect = sequence(&[
+        exile(assimilated_with_this()),
+        put_onto_battlefield(&onto_battlefield(those())),
+    ]);
+    assert_eq!(
+        render_ability(&Ability::chapter(3).effect(&RETURNED)),
+        "III — Exile the Borg assimilated with this permanent, then return it to the battlefield \
+         under its owner's control."
+    );
+}

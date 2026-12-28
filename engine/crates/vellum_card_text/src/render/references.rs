@@ -110,8 +110,7 @@ impl Ctx {
             | Objects::CarriedPart(CarriedPart::Others) => {
                 "the other cards exiled this way".to_owned()
             }
-            // The two that one instruction exiled together: "exile this artifact and target
-            // permanent. ... that player owns this card and you own the other exiled card".
+            // Exiled together: "that player owns this card and you own the other exiled card".
             Objects::Matching(&Objects::ExiledThisWay, Filter::OneOf(&Objects::ThisIn(_))) => {
                 "this card".to_owned()
             }
@@ -209,6 +208,7 @@ impl Ctx {
             Objects::PutOntoBattlefieldWithThis
             | Objects::AttachedToOf(_)
             | Objects::HostOfTarget(_) => "that creature".to_owned(),
+            Objects::AssimilatedWithThis => format!("the Borg assimilated with {}", self.this),
             Objects::Convoked => "each creature that convoked it".to_owned(),
             Objects::BlockedEarlierBy(&blockers) => self.blocked_earlier(blockers),
             Objects::BlockedOrWasBlockedByThisTurn(&of) => self.in_block_this_turn(of),
@@ -303,7 +303,6 @@ impl Ctx {
             } => {
                 let noun = self.noun(filter, Kind::Card(None));
                 let cards = noun.every(Kind::Card(None), true);
-                // "Enchantment cards in all graveyards".
                 if *players == Players::EachPlayer {
                     format!("{cards} in all {}s", zone_name(zone))
                 } else if *players == Players::EachOpponent {
@@ -364,6 +363,7 @@ impl Ctx {
             | Objects::BlockedOrWasBlockedByThisTurn(_)
             | Objects::ExceptThoseOf(..)
             | Objects::PutOntoBattlefieldWithThis
+            | Objects::AssimilatedWithThis
             | Objects::Convoked
             | Objects::WasAttachedToThis(_)
             | Objects::WasAttachedToTarget(..)

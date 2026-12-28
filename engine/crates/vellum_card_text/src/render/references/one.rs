@@ -200,6 +200,7 @@ impl Ctx {
             | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::And(..)
+            | Objects::AssimilatedWithThis
             | Objects::Paid(_) => self.objects(objects),
         }
     }

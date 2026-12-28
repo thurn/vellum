@@ -241,6 +241,7 @@ impl Objects {
             | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::PutOntoBattlefieldWithThis
+            | Objects::AssimilatedWithThis
             | Objects::RevealedAsNamed
             | Objects::HostOfTarget(_)
             | Objects::OtherExiledWithThis

@@ -245,6 +245,15 @@ pub enum Objects {
     /// Animate Dead's delayed ability sacrifices. Known whether or not this is still where it
     /// was, as long as no new object has arrived in its place.
     PutOntoBattlefieldWithThis,
+    /// "The Borg assimilated with this Saga": each permanent on the battlefield that an ability of
+    /// this object assimilated ([`crate::Effect::Assimilate`], [CR 701.72c]): "These abilities are
+    /// linked; the second refers only to permanents that have been assimilated due to the first."
+    /// It is all of them where a copied ability assimilated several, whatever each is now and
+    /// whoever controls it. One that left the battlefield and returned is a new object
+    /// (see CR 400.7), so it is not among them. The Best of Both Worlds.
+    ///
+    /// [CR 701.72c]: https://yawgatog.com/resources/magic-rules/#R70172c
+    AssimilatedWithThis,
     /// "Each creature that convoked it": the creatures on the battlefield that were tapped to
     /// pay for this spell's convoke cost ([CR 702.51a]): "For each colored mana in this spell's
     /// total cost, you may tap an untapped creature of that color you control rather than pay
@@ -720,6 +729,7 @@ impl Objects {
             | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::PutOntoBattlefieldWithThis
+            | Objects::AssimilatedWithThis
             | Objects::Convoked
             | Objects::WasAttachedToThis(_) => false,
             Objects::Target(_)

@@ -128,6 +128,7 @@ pub(in crate::continuous::layers) fn static_members<L: Layout>(
         | Objects::BlockedOrWasBlockedByThisTurn(_)
         | Objects::ExceptThoseOf(..)
         | Objects::PutOntoBattlefieldWithThis
+        | Objects::AssimilatedWithThis
         | Objects::Convoked
         | Objects::WasAttachedToThis(_)
         | Objects::WasAttachedToTarget(..)

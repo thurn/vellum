@@ -791,4 +791,8 @@ with_first_capabilities! {
     /// A static ability changes what spells cost from the command zone as well as from the
     /// battlefield ([`vellum_card::Ability::eminence`]), so a cost is asked of the cards there.
     Eminence = 322,
+    /// An ability names what another ability of its object assimilated
+    /// ([`vellum_card::Objects::AssimilatedWithThis`]), so assimilating a permanent records that
+    /// object ([`crate::Memo::AssimilatedWith`]).
+    NamesAssimilated = 331,
 }

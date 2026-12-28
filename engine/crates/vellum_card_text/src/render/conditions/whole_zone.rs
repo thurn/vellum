@@ -85,6 +85,7 @@ pub(super) fn whole_zone(objects: Objects) -> Option<(Players, Zone)> {
         | Objects::BlockedOrWasBlockedByThisTurn(_)
         | Objects::ExceptThoseOf(..)
         | Objects::PutOntoBattlefieldWithThis
+        | Objects::AssimilatedWithThis
         | Objects::Convoked
         | Objects::WasAttachedToThis(_)
         | Objects::WasAttachedToTarget(..)

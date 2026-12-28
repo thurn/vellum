@@ -1,13 +1,14 @@
 //! Assimilate (CR 701.72): a permanent changes hands, gets a +1/+1 counter and becomes a Borg
 //! artifact creature, and a card in another zone enters that way.
 
-use vellum_card::Subject;
 use vellum_card::prelude::*;
+use vellum_card::{ObjectAbility, Subject};
+use vellum_kernel::memos::{LinkKind, Memo};
 
 use super::LAND;
 use super::cast::{Game, cast};
 use crate::facade::ids::Slot;
-use crate::facade::{CardTable, DecisionKind, Decklist, Profile};
+use crate::facade::{CardTable, DecisionKind, Decklist, Opt, Profile};
 
 static ANY_PERMANENT: TargetSpec = TargetSpec::permanent(Filter::Any);
 static ASSIMILATE: CardDef = card(
@@ -100,6 +101,31 @@ static WATCHER: CardDef = card(
     }],
 );
 
+/// "{0}: Assimilate target permanent. {0}: Destroy each permanent assimilated with this artifact.
+/// {0}: Target opponent gains control of target permanent. {0}: Sacrifice this artifact."
+static COLLECTIVE: CardDef = card(
+    "Test Collective",
+    &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[
+            Ability::activated(Cost::NONE)
+                .target(&ANY_PERMANENT)
+                .effect(&assimilate(target())),
+            Ability::activated(Cost::NONE).effect(&destroy(assimilated_with_this())),
+            Ability::activated(Cost::NONE)
+                .target(&ANY_PERMANENT)
+                .effect(&modify(
+                    target(),
+                    &[Modification::ControlBy(&Players::EachOpponent)],
+                    Duration::Indefinite,
+                )),
+            Ability::activated(Cost::NONE).effect(&sacrifice(this())),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &ASSIMILATE,
@@ -110,6 +136,14 @@ static CARDS: CardTable = CardTable::new(&[
     &KILL,
     &WATCHER,
 ]);
+/// The same cards with one that names what it assimilated.
+static LINKED_CARDS: CardTable = CardTable::new(&[&LAND, &ASSIMILATE, &ZOMBIE, &COLLECTIVE]);
+const LINKED_DECK: &Decklist = &[
+    (24, "Test Land"),
+    (2, "Test Assimilate"),
+    (4, "Test Zombie"),
+    (2, "Test Collective"),
+];
 const DECK: &Decklist = &[
     (24, "Test Land"),
     (2, "Test Assimilate"),
@@ -207,4 +241,76 @@ fn a_card_enters_as_a_borg_with_its_counter_and_an_instant_stays_where_it_is() {
     // What watches for an artifact Borg with a counter saw one enter (see CR 614.12).
     g.pass_both();
     assert_eq!(g.s.player(g.me).life(), life + 3);
+}
+
+/// Activates the ability of `slot` numbered `index`, choosing `target` if asked.
+fn activate(g: &mut Game, slot: Slot, index: u8, target: Option<Slot>) {
+    g.pick(Opt::Activate {
+        slot,
+        ability: ObjectAbility::own(index),
+    });
+    if let Some(target) = target
+        && g.current().kind == DecisionKind::Target
+    {
+        g.pick_object(target);
+    }
+}
+
+fn assimilated_with(g: &Game, source: Slot, slot: Slot) -> bool {
+    let link = LinkKind::AssimilatedWith;
+    g.s.linked(link, g.s.object_ref(source)).contains(slot)
+}
+
+/// See CR 701.72c: "the second refers only to permanents that have been assimilated due to the
+/// first."
+#[test]
+fn an_object_names_only_what_it_assimilated_itself() {
+    let mut g = Game::with(&LINKED_CARDS, LINKED_DECK, Profile::EXACT);
+    let [one, two] = [(); 2].map(|()| g.give(g.me, COLLECTIVE.name, Zone::Battlefield));
+    let [ours, both, other] = [(); 3].map(|()| g.give(g.them, ZOMBIE.name, Zone::Battlefield));
+    // The first assimilates one of them twice.
+    for (source, target) in [(one, ours), (one, ours), (one, both), (two, both)] {
+        activate(&mut g, source, 0, Some(target));
+        g.pass_both();
+    }
+    resolve(&mut g, ASSIMILATE.name, Some(other));
+    assert!(assimilated_with(&g, one, both) && assimilated_with(&g, two, both));
+    activate(&mut g, two, 1, None);
+    g.pass_both();
+    let zone = |g: &Game, slot: Slot| g.s.object(slot).zone();
+    assert_eq!(zone(&g, both), Zone::Graveyard);
+    assert_eq!(zone(&g, ours), Zone::Battlefield);
+    activate(&mut g, one, 1, None);
+    g.pass_both();
+    assert_eq!(zone(&g, ours), Zone::Graveyard);
+    assert_eq!(zone(&g, other), Zone::Battlefield);
+}
+
+/// The ability on the stack finds the permanent though its source has left (see CR 113.7a) and
+/// another player controls the permanent.
+#[test]
+fn the_link_outlives_its_source_and_a_change_of_control() {
+    let mut g = Game::with(&LINKED_CARDS, LINKED_DECK, Profile::EXACT);
+    let source = g.give(g.me, COLLECTIVE.name, Zone::Battlefield);
+    let zombie = g.give(g.them, ZOMBIE.name, Zone::Battlefield);
+    activate(&mut g, source, 0, Some(zombie));
+    g.pass_both();
+    activate(&mut g, source, 2, Some(zombie));
+    g.pass_both();
+    assert_eq!(g.s.controller(zombie), g.them);
+    activate(&mut g, source, 1, None);
+    activate(&mut g, source, 3, None);
+    g.pass_both();
+    assert_eq!(g.s.object(source).zone(), Zone::Graveyard);
+    g.pass_both();
+    assert_eq!(g.s.object(zombie).zone(), Zone::Graveyard);
+}
+
+/// A game in which no card says "assimilated with this" remembers nothing of it.
+#[test]
+fn nothing_is_remembered_where_no_card_asks() {
+    let mut g = game();
+    let zombie = g.give(g.them, ZOMBIE.name, Zone::Battlefield);
+    resolve(&mut g, ASSIMILATE.name, Some(zombie));
+    assert!(!(g.s.memos(zombie).iter()).any(|memo| matches!(memo, Memo::AssimilatedWith(_))));
 }

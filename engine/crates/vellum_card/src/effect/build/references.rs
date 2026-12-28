@@ -76,6 +76,11 @@ pub const fn exiled_with_this() -> Objects {
     Objects::ExiledWithThis
 }
 
+/// [`Objects::AssimilatedWithThis`]: "the Borg assimilated with this Saga".
+pub const fn assimilated_with_this() -> Objects {
+    Objects::AssimilatedWithThis
+}
+
 /// The most cards [`top_of_library`] counts: no printed card names a fixed number above 20.
 pub const TOP_OF_LIBRARY_MOST: u8 = 20;
 

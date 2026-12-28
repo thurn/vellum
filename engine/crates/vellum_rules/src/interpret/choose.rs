@@ -225,6 +225,7 @@ fn described_filter(among: Objects, purpose: Purpose) -> Filter {
         | Objects::BlockedOrWasBlockedByThisTurn(_)
         | Objects::ExceptThoseOf(..)
         | Objects::PutOntoBattlefieldWithThis
+        | Objects::AssimilatedWithThis
         | Objects::Convoked
         | Objects::RevealedBy(_)
         | Objects::RevealedAsNamed

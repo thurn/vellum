@@ -61,6 +61,7 @@ impl Ctx {
             Objects::Everywhere(filter) => zone_of(filter).is_none(),
             // "Each other creature is" and "each of those creatures gets": one at a time.
             Objects::PutOntoBattlefieldWithThis
+            | Objects::AssimilatedWithThis
             | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::Convoked

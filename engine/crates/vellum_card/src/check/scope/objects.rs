@@ -14,6 +14,7 @@ impl Scope<'_> {
             | Objects::ExiledWithThis
             | Objects::LastExiledCreatureWithThis
             | Objects::PutOntoBattlefieldWithThis
+            | Objects::AssimilatedWithThis
             | Objects::Convoked
             | Objects::WasAttachedToThis(_)
             | Objects::WasAttachedToTarget(..)
@@ -64,6 +65,7 @@ impl Scope<'_> {
             | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::PutOntoBattlefieldWithThis
+            | Objects::AssimilatedWithThis
             | Objects::Convoked
             | Objects::RevealedAsNamed
             | Objects::WasAttachedToThis(_)

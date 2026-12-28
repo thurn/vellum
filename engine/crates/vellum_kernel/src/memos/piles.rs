@@ -97,6 +97,7 @@ impl<L: Layout> State<L> {
                 | Memo::LinkedPlayer(_)
                 | Memo::Really(_)
                 | Memo::PutOntoBattlefieldWith(_)
+                | Memo::AssimilatedWith(_)
                 | Memo::PhasedOutUnder(_)
                 | Memo::PhasedOutUntil(_)
                 | Memo::ControlledBy(_)
