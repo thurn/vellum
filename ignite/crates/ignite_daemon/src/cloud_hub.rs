@@ -317,6 +317,7 @@ impl CloudHub {
             Sent::Lost(_) => true,
             Sent::Answered { status, .. } => *status >= 500 && *status != 507,
         };
+        let _step = crate::steps::during("confirming the cloud checkout with the hub");
         let sent = self.send_retrying("POST", "/claim", body, CLAIM_TRIES, transient);
         sent.decode("POST", "/claim")
     }

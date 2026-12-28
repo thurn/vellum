@@ -77,7 +77,7 @@ pub fn start(ticket: &str, code: &str, listener: &str, cwd: PathBuf) -> Reply {
             wait_s: CLOUD_WAIT_S,
             pid: Some(std::process::id()),
         };
-        send(&session, request, false, false)
+        send(&session, request, true, false)
     })
 }
 

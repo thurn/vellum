@@ -78,6 +78,60 @@ impl Worked {
 }
 
 #[test]
+fn retry_reuses_the_restore_until_its_inputs_change() {
+    let worked = worked();
+    let steps = crate::steps::Steps::new(std::sync::Arc::new(ignite_core::fakes::FakeClock::new(
+        ignite_core::time::Timestamp::from_millis(0),
+    )));
+    let start = steps.begin(
+        crate::steps::Kind::Verb("start".into()),
+        crate::steps::Work::default(),
+    );
+    let progress = start.subscribe();
+    let _entered = start.enter();
+
+    let first = worked.unpack(&|_| Some(1 << 40)).unwrap();
+    assert!(matches!(first, Outcome::Unpacked { .. }), "{first:?}");
+    let progress: Vec<_> = progress.try_iter().collect();
+    for expected in [
+        "finding a cloud build pack",
+        "reading the cloud build pack manifest",
+        "downloading and extracting the cloud build pack",
+        "preparing the cloud build pack outputs",
+        "installing the cloud build pack outputs",
+    ] {
+        assert!(progress.iter().any(|step| step == expected), "{progress:?}");
+    }
+
+    // An identical retry needs neither the mirror nor another disk-fit calculation.
+    let part = worked.part();
+    let bytes = fs::read(&part).unwrap();
+    fs::write(&part, "").unwrap();
+    let retry = worked
+        .unpack(&|_| panic!("retry measured disk fit"))
+        .unwrap();
+    assert!(matches!(retry, Outcome::Skipped(reason) if reason.contains("already restored")));
+
+    // The same commit can need a different set of outputs under a changed cloud policy.
+    fs::write(&part, bytes).unwrap();
+    let changed = worked
+        .fixture
+        .trees
+        .unpack_cloud_pack_with(&worked.tree, &worked.url, &[], None, &|_| Some(1 << 40))
+        .unwrap();
+    let Outcome::Unpacked { dirs, .. } = changed else {
+        panic!("{changed:?}");
+    };
+    fs::remove_dir_all(worked.fixture.repo.join(&dirs[0])).unwrap();
+    let missing = worked
+        .fixture
+        .trees
+        .unpack_cloud_pack_with(&worked.tree, &worked.url, &[], None, &|_| Some(1 << 40))
+        .unwrap();
+    assert!(matches!(missing, Outcome::Unpacked { .. }), "{missing:?}");
+}
+
+#[test]
 fn a_pack_that_fits_once_caches_are_trimmed_is_unpacked() {
     let worked = worked();
     let cache = worked.cache.clone();

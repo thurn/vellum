@@ -403,6 +403,7 @@ fn download(
         Ok(space) => space,
         Err(short) => return Ok(Err(Outcome::NoRoom(short))),
     };
+    let _step = crate::steps::during("reading the cloud build pack manifest");
     let mut stream = Stream::start(pack.url, &found.parts, staging)?;
     let manifest = match read_manifest(&stream.first_member(MANIFEST)?, found, pack.rustc)? {
         Ok(manifest) => manifest,
@@ -422,6 +423,7 @@ fn download(
         ))));
     }
     fs::create_dir_all(new).map_err(|e| format!("{}: {e}", new.display()))?;
+    let _step = crate::steps::during("downloading and extracting the cloud build pack");
     let bytes = stream.extract_rest(new, &plan.left_out)?;
     Ok(Ok((manifest, plan.shortfall, bytes)))
 }
@@ -471,6 +473,7 @@ fn unpack_in(
     if dirs.is_empty() {
         return Err("the pack holds none of the checkout's target directories".to_owned());
     }
+    let _step = crate::steps::during("preparing the cloud build pack outputs");
     let manifest_cargo_home = Path::new(manifest.cargo_home.trim_end_matches('/'));
     let aliased_cargo_home = alias_path(manifest_cargo_home, pack.cargo_home);
     let manifest_root = Path::new(manifest.root.trim_end_matches('/'));
@@ -495,6 +498,7 @@ fn unpack_in(
     let times = times::times(checkout, &found.commit, &manifest, ceiling)?;
     let outside = place_outside(pack, &manifest, &new, staging, &pairs)?;
     before_replace()?;
+    let _step = crate::steps::during("installing the cloud build pack outputs");
     let old = staging.join("old");
     for dir in outermost(pack.dirs).iter().filter(|d| !dirs.contains(d)) {
         times::age_kept(&checkout.join(dir), &times)?;
