@@ -7,18 +7,6 @@ use crate::effect::{Players, Recipients};
 use crate::ids::Zone;
 use crate::words::{ColorWords, SubtypeWord};
 
-impl Filter {
-    /// "Your commander" designates a card you own, regardless of its zone or controller.
-    pub const YOUR_COMMANDER_CARD: Self = Self::All(&[Self::Commander, Self::Owned(&Players::You)]);
-
-    /// "Target opponent whose turn it is", for a player target. The condition is read
-    /// from the perspective of each candidate opponent.
-    pub const ACTIVE_OPPONENT: Self = Self::Whose(&Players::Who(
-        &Players::EachOpponent,
-        &crate::Condition::TurnOf(Players::You),
-    ));
-}
-
 /// A predicate over objects. Evaluating one is a pass over a candidate set; the hot ones
 /// become ANDs over per-slot attribute bitboards as the cards that need them arrive.
 ///
@@ -210,11 +198,9 @@ pub enum Filter {
     LeastOfController(Stat, crate::Types),
     /// Of the permanents with one of the first types and none of the second ([`with_least`]).
     Least(Stat, crate::Types, crate::Types),
-    /// Shares a creature type with some permanent the inner filter accepts, read for the same
-    /// "you": Radagast the Brown's "a creature card that doesn't share a creature type with a
-    /// creature you control", under [`Filter::Not`]. Creatures and kindreds share their creature
-    /// types (see CR 205.3m): one is enough, and a changeling has all. The layers don't read it.
-    /// With [`Filter::YOUR_COMMANDER_CARD`], compare with each commander in any zone.
+    /// Shares a creature type with a matching permanent, or with either commander in any
+    /// zone for [`Filter::YOUR_COMMANDER_CARD`]. Creatures and kindreds share creature types
+    /// (see CR 205.3m). One is enough and a changeling has all. The layers don't read it.
     SharesCreatureTypeWith(&'static Filter),
     /// Shares at least one color with some permanent the inner filter accepts, read for the same
     /// "you": Ringsight's "a card that shares a color with a legendary creature you control". A

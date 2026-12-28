@@ -1,11 +1,23 @@
 //! Filters a card file writes as a function or a constant.
 
 use super::{Filter, Stat};
-use crate::CastNumber;
 use crate::characteristics::{Colors, Subtype, Supertypes, Types};
 use crate::counter::CounterKind;
 use crate::ids::Zone;
 use crate::words::{ColorWords, SubtypeWord};
+use crate::{CastNumber, Players};
+
+impl Filter {
+    /// "Your commander" designates a card you own, regardless of its zone or controller.
+    pub const YOUR_COMMANDER_CARD: Self = Self::All(&[Self::Commander, Self::Owned(&Players::You)]);
+
+    /// "Target opponent whose turn it is", for a player target. The condition is read
+    /// from the perspective of each candidate opponent.
+    pub const ACTIVE_OPPONENT: Self = Self::Whose(&Players::Who(
+        &Players::EachOpponent,
+        &crate::Condition::TurnOf(Players::You),
+    ));
+}
 
 /// [`Filter::WithCounter`] of one kind: "creatures you control with +1/+1 counters on them", Dauthi
 /// Voidwalker's "card with a void counter on it" and Aquastrand Spider's "creature with a +1/+1
