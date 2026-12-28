@@ -10,6 +10,8 @@ use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to, stack};
 use super::multiplayer::{ADELINE, POD, REKI, URZA};
 use crate::{names, props};
 
+mod power_ups;
+
 const GLOVE: &str = names::GENJI_GLOVE;
 const BALTHIER: &str = names::BALTHIER_AND_FRAN;
 const YSHTOLA: &str = names::YSHTOLA_RHUL;
@@ -471,4 +473,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (VAAN, DAMAGED_PLAYER),
     (EMRAKUL, EXTRA_AFTER_CONTROLLED),
     (EMRAKUL, EXTRA_AMONG_THREE),
+    (power_ups::SPIRIT, power_ups::FREE),
+    (power_ups::BOY, power_ups::WATCHED),
 ];

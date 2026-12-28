@@ -565,6 +565,7 @@ fn other_uses(
     };
     for (also, costs) in [
         (AlsoPays::EquipAbilities, "equip abilities"),
+        (AlsoPays::PowerUp, "power-up abilities"),
         (AlsoPays::ClassLevel, "Class levels"),
         (AlsoPays::CostsWithX, "costs with X"),
     ] {

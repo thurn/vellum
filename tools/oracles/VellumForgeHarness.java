@@ -2958,6 +2958,15 @@ public final class VellumForgeHarness {
                                         : part instanceof CostTapType))
                         .toList();
             }
+            // The {0} copy of a power-up ability has only its cost as its description, so its effect
+            // text finds the printed one alone.
+            if (matches.size() == 1 && matches.get(0).isPowerUp()) {
+                SpellAbility printed = matches.get(0);
+                matches = offered.stream()
+                        .filter(sa -> sa == printed || sa.isPowerUp() && sa.getApi() == printed.getApi()
+                                && sa.getPayCosts() != null && sa.getPayCosts().getTotalMana().isZero())
+                        .toList();
+            }
             // "You may pay {0} rather than pay the equip/cycling cost": Forge offers the ability
             // once with each cost. Disambiguate using a following cost-choice (0 = {0}, 1 = printed),
             // or by whether Vellum tapped mana sources.

@@ -829,6 +829,7 @@ pub(super) fn finish<L: Layout>(
     } else {
         sink.push(ability_event(entry));
         sink.read_through(|| s.entry_words(entry));
+        crate::continuous::rule_change::power_up_activated(s, t)?;
         if t.listens_anywhere().hears(EventKind::Cycled) {
             super::cycled::top_cycled(s, t)?;
         }

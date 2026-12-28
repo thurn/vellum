@@ -407,3 +407,29 @@ def free_cycling(exporter: Exporter, who: str, card: str, p: Position) -> None:
         and next_purpose != "cost-choice"
     ):
         exporter.emit(f'setOptionalChoice({who}, {exporter.at(p)}, "Yes");')
+
+
+def free_power_up(exporter: Exporter, who: str, p: Position) -> None:
+    """Answer XMage's optional "Pay {0} to power-up instead?" prompt under Advancing the Spirit when
+    Vellum paid {0} without a cost-choice prompt, as it does for a cost of mana alone.
+    """
+    paid = exporter.payment()
+    if paid is not None and (paid.taps or paid.mana):
+        return
+    following = exporter.trace[exporter.index + 1 : exporter.index + 2]
+    offered = any(
+        "pay {0} rather than pay the power-up cost" in " ".join(o.lower().split())
+        for o in exporter.cards.oracle.values()
+    )
+    if offered and all(step.purpose != "cost-choice" for step in following):
+        exporter.emit(f'setOptionalChoice({who}, {exporter.at(p)}, "Yes");')
+
+
+def offered_free(
+    exporter: Exporter, who: str, card: str, p: Position, text: str
+) -> None:
+    """Answer whether to pay {0} rather than the cost of the activated ability `text`."""
+    if text.startswith("Cycling"):
+        free_cycling(exporter, who, card, p)
+    elif text.startswith("Power-up"):
+        free_power_up(exporter, who, p)

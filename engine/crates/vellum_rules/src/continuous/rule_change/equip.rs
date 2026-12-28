@@ -5,7 +5,7 @@
 //!
 //! [`Governed::Equip`]: vellum_card::Governed::Equip
 
-use vellum_card::{EquipRule, Governed, Span};
+use vellum_card::{EquipRule, Governed, Limit, Span};
 use vellum_kernel::Number as _;
 use vellum_kernel::trackers::Count;
 
@@ -62,8 +62,9 @@ fn free_each_turn<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool 
 }
 
 /// Whether `player` pays {0} rather than the cost of `ability` of the object in `source`: a
-/// first equip ability ([`first_equip_is_free`]), or a cycling ability that a permanent offers
-/// for {0} (see CR 118.9).
+/// first equip ability ([`first_equip_is_free`]), or a cycling ability or a first power-up ability
+/// that a permanent offers for {0} (see CR 118.9). Two tests of the table in a game with no such
+/// card.
 #[inline]
 pub(crate) fn pays_nothing<L: Layout>(
     s: &State<L>,
@@ -73,8 +74,24 @@ pub(crate) fn pays_nothing<L: Layout>(
     ability: &Ability,
 ) -> bool {
     first_equip_is_free(s, t, player, ability)
-        || (ability.is_cycling()
-            && crate::continuous::ability_cost::reductions(s, t, player, source, ability).free)
+        || (!t.rules_of(RuleKind::AbilityCost).is_empty()
+            && offered_for_nothing(s, t, player, source, ability))
+}
+
+/// Whether a permanent offers `ability` for {0}, in a game with a card that changes what some
+/// abilities cost.
+#[cold]
+#[inline(never)]
+fn offered_for_nothing<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    source: L::Slot,
+    ability: &Ability,
+) -> bool {
+    (ability.is_cycling()
+        || (ability.limit() == Limit::PowerUp && super::power_up::asks_for_first(t)))
+        && crate::continuous::ability_cost::reductions(s, t, player, source, ability).free
 }
 
 #[inline]

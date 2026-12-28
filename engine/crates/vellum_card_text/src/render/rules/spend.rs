@@ -320,8 +320,12 @@ impl Ctx {
                  or pay a cost that contains {{C}}{rider}."
             );
         }
+        if restriction.also == AlsoPays::PowerUp && matches!(restriction.cast, Filter::AnyOf([])) {
+            return format!("Spend this mana only to activate power-up abilities{rider}.");
+        }
         if let Some(phrase) = match restriction.also {
             AlsoPays::EquipAbilities => Some("activate an equip ability"),
+            AlsoPays::PowerUp => Some("activate a power-up ability"),
             AlsoPays::ClassLevel => Some("to gain a Class level"),
             AlsoPays::Disturb => Some("pay a disturb cost"),
             _ => None,

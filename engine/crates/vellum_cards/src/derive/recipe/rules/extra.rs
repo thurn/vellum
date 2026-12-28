@@ -12,7 +12,7 @@ use vellum_engine::{DecisionKind, Zone};
 use vellum_scenario::{Action, Assertion, P0, P1};
 use vellum_scenario_types::{ME, THEM};
 
-use super::super::acts::boast;
+use super::super::acts::{boast, power_up};
 use super::super::opening::ninjutsu_opening;
 use super::super::spells::conspire_creatures;
 use super::super::{Opening, Recipe, open_recipe, source_name};
@@ -453,8 +453,8 @@ fn ability_cost_openings(
         out.extend(super::super::opening::foretell::for_less(def, place));
         return;
     }
-    if only == CostedAbilities::Boast {
-        out.extend([P0, P1].map(|player| boast(def, place, player, 1)));
+    if let Some(openings) = limited_ability_openings(def, place, only) {
+        out.extend(openings);
         return;
     }
     if only == CostedAbilities::FirstEachTurn {
@@ -543,6 +543,27 @@ fn ability_cost_openings(
             .push(Stimulus::Try(Action::activate(player, card, ability_ix)));
         opening.stimuli.push(Stimulus::Hold);
         out.push(opening);
+    }
+}
+
+/// Exercise a change to the cost of boast abilities, or [`CostedAbilities::FirstPowerUpFree`]: with
+/// no lands, only a player who may pay {0} can activate a power-up ability. None for another change.
+fn limited_ability_openings(
+    def: &'static CardDef,
+    place: Place,
+    only: CostedAbilities,
+) -> Option<Vec<Opening>> {
+    if only == CostedAbilities::Boast {
+        Some([P0, P1].map(|player| boast(def, place, player, 1)).into())
+    } else if only == CostedAbilities::FirstPowerUpFree {
+        let lands = [(P0, 0), (P0, 5), (P1, 0)];
+        Some(
+            lands
+                .map(|(player, n)| power_up(def, place, player, n))
+                .into(),
+        )
+    } else {
+        None
     }
 }
 

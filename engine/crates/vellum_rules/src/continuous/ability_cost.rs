@@ -252,7 +252,7 @@ pub(crate) struct Reductions {
     pub(crate) less: u32,
     pub(crate) floored: u32,
     pub(crate) min_mana: u8,
-    /// {0} may be paid rather than the whole cost ([`CostedAbilities::FreeCycling`]).
+    /// {0} may be paid rather than the whole cost ([`CostedAbilities::free_costs`]).
     pub(crate) free: bool,
 }
 
@@ -330,6 +330,14 @@ fn reductions_in_force<L: Layout>(
                     CostedAbilities::Foretell => foretells,
                     CostedAbilities::Ninjutsu => ability.is_ninjutsu(),
                     CostedAbilities::FreeCycling => ability.is_cycling(),
+                    // "During each of your turns", before the first is activated.
+                    CostedAbilities::FirstPowerUpFree => {
+                        ability.limit() == Limit::PowerUp
+                            && s.turn().active() == player
+                            && (s.counted(t, Count::PowerUpActivations, Span::ThisTurn, player))
+                                .to_i64()
+                                == 0
+                    }
                     // "During your turn", before any other that aimed at such a creature. The one
                     // being activated is counted only once its cost is found.
                     CostedAbilities::FirstTargetingOwnCreature => {
@@ -396,7 +404,7 @@ fn reductions_in_force<L: Layout>(
                 let less = less.saturating_mul(makers);
                 let more = u32::from(cost.more).saturating_mul(makers);
                 out.more = out.more.saturating_add(more);
-                out.free |= cost.only == CostedAbilities::FreeCycling;
+                out.free |= cost.only.free_costs().is_some();
                 if cost.min_mana > 0 {
                     out.floored = out.floored.saturating_add(less);
                     out.min_mana = out.min_mana.max(cost.min_mana);

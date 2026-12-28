@@ -116,7 +116,7 @@ pub(super) fn x_options_with<L: Layout>(
     };
     // {0} rather than a cycling cost with {X} makes X 0 (see CR 107.3b), and a larger X is paid as
     // printed.
-    let zero_is_free = super::cost_choice::free_cycling(s, t, entry).is_some();
+    let zero_is_free = super::cost_choice::offered_free(s, t, entry).is_some();
     let pay_at = |x: u64, raise: Raise| -> Result<bool, Full> {
         if flash_max.is_some_and(|max| x > u64::from(max)) {
             return Ok(false);

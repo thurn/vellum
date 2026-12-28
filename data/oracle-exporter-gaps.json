@@ -14406,5 +14406,23 @@
     "scenario": "A countered free spell still uses up the one play among three exiled cards",
     "gap": "XMage's test player casts Counterspell at the only spell on the stack without taking the target that the script queued for it, and the test then fails because that target is left over. Every assertion about the game passes first, the countered spell and the lost second play among them. Forge plays the scenario and agrees with Vellum.",
     "failure": "(Targets of PlayerD) Count are not equal (found [Grizzly Bears]). Make sure you use target.chooseXXX instead player.choose. Also some inner choose dialogs can be set up only in strict mode. expected:<0> but was:<1>"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Quinjet Technician",
+    "scenario": "generated 3: tap ability 1 for mana on the battlefield",
+    "gap": "Vellum activates the {R} ability when a player taps the Technician by hand for red mana, since its mana may be spent on anything, and activates the {R}{R} ability only to pay for a power-up ability. The generated scenario names the {R}{R} ability, which XMage activates, so its mana pool holds one more {R}."
+  },
+  {
+    "oracle": "forge",
+    "card": "Quinjet Technician",
+    "scenario": "generated 3: tap ability 1 for mana on the battlefield",
+    "gap": "Vellum activates the {R} ability when a player taps the Technician by hand for red mana, since its mana may be spent on anything, and activates the {R}{R} ability only to pay for a power-up ability. The generated scenario names the {R}{R} ability, which Forge activates, so its mana pool holds one more {R}."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Quinjet Technician",
+    "scenario": "Quinjet Technician pays only {R} of another ability",
+    "gap": "XMage's test asks `getPlayable` whether an ability can be activated, which counts the Technician's {R}{R} without its restriction, so it lists Burnout Bashtronaut's {2} ability. Forge agrees that the ability can't be activated."
   }
 ]

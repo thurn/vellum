@@ -1,11 +1,13 @@
 //! Triggers on what a player does: commits a crime, casts or copies a spell, sacrifices a
 //! permanent, cycles a card, and the acts of [`TriggerEvent::Acts`]: scrying, surveilling,
-//! searching one's library, activating an ability, crewing and saddling, day and night
+//! searching one's library, activating an ability (`activations`), crewing and saddling, day and night
 //! changing.
 
 use super::{Subject, Trigger, TriggerEvent};
-use crate::effect::{Players, Recipients};
+use crate::effect::Players;
 use crate::filter::Filter;
+
+mod activations;
 
 impl Trigger {
     /// "Whenever [whose] cast or copy a spell" that `spell` accepts
@@ -187,10 +189,11 @@ crate::bit_kinds! {
         /// put on the stack does not ([CR 707.10]): "a copy of an activated ability isn’t
         /// activated". An exhaust ability is raised as [`Act::ActivatesExhaust`] alone, and a
         /// ninjutsu ability as [`Act::ActivatesNinjutsu`], a boast ability as
-        /// [`Act::ActivatesBoast`], a loyalty ability as [`Act::ActivatesLoyalty`], an outlast
-        /// ability as [`Act::ActivatesOutlast`], and embalm and eternalize as
-        /// [`Act::ActivatesEmbalm`] and [`Act::ActivatesEternalize`], which a trigger on this act
-        /// hears too. Ertha Jo, Frontier Mentor's.
+        /// [`Act::ActivatesBoast`], a power-up ability as [`Act::ActivatesPowerUp`], a loyalty
+        /// ability as [`Act::ActivatesLoyalty`], an outlast ability as [`Act::ActivatesOutlast`],
+        /// and embalm and eternalize as [`Act::ActivatesEmbalm`] and
+        /// [`Act::ActivatesEternalize`], which a trigger on this act hears too. Ertha Jo, Frontier
+        /// Mentor's.
         ///
         /// [CR 602.2]: https://yawgatog.com/resources/magic-rules/#R6022
         /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
@@ -377,6 +380,14 @@ crate::bit_kinds! {
         /// A creature becomes tapped to pay a spell's teamwork cost (see CR 702.194a). The creature
         /// is the subject. Agent Maria Hill's.
         TapsForTeamwork,
+        /// A player activates a power-up ability ([CR 702.193a]): "'Power-up — [Cost]: [Effect]'
+        /// means '[Cost]: [Effect]. If this permanent entered this turn, this ability's cost is
+        /// reduced by this permanent's mana cost. Activate this ability only once.'" It happens
+        /// once the costs are paid, whatever was paid, as [`Act::ActivatesAbility`] says, and is
+        /// raised alone: a trigger on that act hears it too. Marvel Boy, Noh-Varr's.
+        ///
+        /// [CR 702.193a]: https://yawgatog.com/resources/magic-rules/#R702193a
+        ActivatesPowerUp,
     }
     /// The act's bit in an [`Acts`] set.
     const fn bit(self) -> u64;
@@ -434,7 +445,8 @@ impl Act {
             | Act::WinsClash
             | Act::PaysEcho
             | Act::FacesDilemma
-            | Act::TapsForTeamwork => None,
+            | Act::TapsForTeamwork
+            | Act::ActivatesPowerUp => None,
         }
     }
 
@@ -468,6 +480,7 @@ impl Acts {
         .or(Acts::of(Act::ActivatesNinjutsu))
         .or(Acts::of(Act::ActivatesLoyalty))
         .or(Acts::of(Act::ActivatesBoast))
+        .or(Acts::of(Act::ActivatesPowerUp))
         .or(Acts::of(Act::ActivatesOutlast))
         .or(Acts::GRAVEYARD_COPIES)
         .or(Acts::of(Act::CompletesDungeon))
@@ -512,6 +525,7 @@ impl Acts {
         .or(Acts::of(Act::ActivatesNinjutsu))
         .or(Acts::of(Act::ActivatesLoyalty))
         .or(Acts::of(Act::ActivatesBoast))
+        .or(Acts::of(Act::ActivatesPowerUp))
         .or(Acts::of(Act::ActivatesOutlast))
         .or(Acts::GRAVEYARD_COPIES);
     /// Activating an eternalize or embalm ability.
@@ -688,86 +702,6 @@ impl Trigger {
     /// Librarian's "Whenever an opponent searches their library".
     pub const fn searches_library(whose: Players) -> Trigger {
         Trigger::player_acts(whose, Acts::of(Act::SearchOwnLibrary))
-    }
-
-    /// "Whenever [whose] activate an exhaust ability", mana abilities included: Adrenaline
-    /// Jockey's and Rangers' Refueler's.
-    pub const fn activates_exhaust(whose: Players) -> Trigger {
-        Trigger::player_acts(whose, Acts::EXHAUSTS)
-    }
-
-    /// "Whenever [whose] activate an exhaust ability that isn't a mana ability": Pit Automaton's
-    /// "When you next activate an exhaust ability that isn't a mana ability this turn, copy it",
-    /// where "it" is [`crate::Objects::TriggeredOn`].
-    pub const fn activates_exhaust_not_for_mana(whose: Players) -> Trigger {
-        Trigger::player_acts(whose, Acts::of(Act::ActivatesExhaust))
-    }
-
-    /// "Whenever [whose] activate an ability that isn't a mana ability"
-    /// ([`Act::ActivatesAbility`]): Locus of Enlightenment's "Whenever you activate an ability that
-    /// isn't a mana ability, copy it", where "it" is [`crate::Objects::TriggeredOn`].
-    pub const fn activates(whose: Players) -> Trigger {
-        Trigger::player_acts(whose, Acts::of(Act::ActivatesAbility))
-    }
-
-    /// "Whenever [whose] activate an ability of [a permanent `of` accepts] that isn't a mana
-    /// ability" ([`Act::ActivatesAbility`]): Immolation Shaman's "of an artifact, creature, or
-    /// land". Only an ability of a permanent counts, so none activated from a hand or a graveyard.
-    pub const fn activates_ability_of(whose: Players, of: Filter) -> Trigger {
-        let activates = TriggerEvent::Acts(Acts::of(Act::ActivatesAbility));
-        Trigger::of(activates, Subject::A(of)).whose(whose)
-    }
-
-    /// "Whenever [whose] activate an ability of [a permanent `of` accepts]", a mana ability or not
-    /// ([`Act::ActivatesAbility`], [`Act::ActivatesMana`]): Sarkhan's Whelp's, of a Sarkhan
-    /// planeswalker. A mana ability never uses the stack, so the effect can't name the ability.
-    pub const fn activates_any_ability_of(whose: Players, of: Filter) -> Trigger {
-        let acts = Acts::of(Act::ActivatesAbility).or(Acts::of(Act::ActivatesMana));
-        Trigger::of(TriggerEvent::Acts(acts), Subject::A(of)).whose(whose)
-    }
-
-    /// "Whenever [whose] activate a ninjutsu ability" ([`Act::ActivatesNinjutsu`]): Satoru
-    /// Umezawa's.
-    pub const fn activates_ninjutsu(whose: Players) -> Trigger {
-        Trigger::player_acts(whose, Acts::of(Act::ActivatesNinjutsu))
-    }
-
-    /// "Whenever [whose] activate a boast ability" ([`Act::ActivatesBoast`]): Frenzied Raider's.
-    pub const fn activates_boast(whose: Players) -> Trigger {
-        Trigger::player_acts(whose, Acts::of(Act::ActivatesBoast))
-    }
-
-    /// "Whenever you activate this creature's outlast ability" ([`Act::ActivatesOutlast`]), one it
-    /// prints or one an effect gives it, and no other creature's: Herald of Anafenza's.
-    pub const ACTIVATES_OWN_OUTLAST: Trigger = Trigger::of(
-        TriggerEvent::Acts(Acts::of(Act::ActivatesOutlast)),
-        Subject::This,
-    )
-    .whose(Players::You);
-
-    /// "Whenever [whose] activate an eternalize or embalm ability" ([`Acts::GRAVEYARD_COPIES`]):
-    /// Vizier of the Anointed's.
-    pub const fn activates_eternalize_or_embalm(whose: Players) -> Trigger {
-        Trigger::player_acts(whose, Acts::GRAVEYARD_COPIES)
-    }
-
-    /// "Whenever [whose] activate a loyalty ability of [a permanent `of` accepts]"
-    /// ([`Act::ActivatesLoyalty`]): Keral Keep Disciples's, of a Chandra planeswalker.
-    pub const fn activates_loyalty(whose: Players, of: Filter) -> Trigger {
-        let activates = TriggerEvent::Acts(Acts::of(Act::ActivatesLoyalty));
-        Trigger::of(activates, Subject::A(of)).whose(whose)
-    }
-
-    /// "Whenever [whose] activate an ability that targets [what]" ([`Act::ActivatesAbility`]):
-    /// Ertha Jo, Frontier Mentor's "Whenever you activate an ability that targets a creature or
-    /// player, copy that ability", where "that ability" is [`crate::Objects::TriggeredOn`]. An
-    /// ability with several such targets triggers it once ([CR 115.9b]).
-    ///
-    /// [CR 115.9b]: https://yawgatog.com/resources/magic-rules/#R1159b
-    pub const fn activates_targeting(whose: Players, what: &'static Recipients) -> Trigger {
-        let aimed = Filter::Targets { what, only: false };
-        let activates = TriggerEvent::Acts(Acts::of(Act::ActivatesAbility));
-        Trigger::of(activates, Subject::A(aimed)).whose(whose)
     }
 
     /// "Whenever [whose] expend N" ([`TriggerEvent::Expends`]): Bark-Knuckle Boxer's and

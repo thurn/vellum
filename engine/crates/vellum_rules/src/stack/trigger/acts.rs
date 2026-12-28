@@ -153,7 +153,7 @@ pub(crate) fn mana_ability_activated<L: Layout>(
 
 /// The top of the stack has just been activated, its costs paid: its controller activates an
 /// exhaust ability ([`Act::ActivatesExhaust`]), a boast ability ([`Act::ActivatesBoast`], see
-/// CR 702.142b), an outlast ability ([`Act::ActivatesOutlast`], see CR 702.107a), a ninjutsu
+/// CR 702.142b), a power-up ability ([`Act::ActivatesPowerUp`], see CR 702.193a), an outlast ability ([`Act::ActivatesOutlast`], see CR 702.107a), a ninjutsu
 /// ability ([`Act::ActivatesNinjutsu`]), an embalm or eternalize ability ([`Act::ActivatesEmbalm`], [`Act::ActivatesEternalize`]) or, in a game that
 /// watches every activation ([`Capability::WatchesActivations`]), a loyalty ability
 /// ([`Act::ActivatesLoyalty`]) or any other ([`Act::ActivatesAbility`]). The ability is on
@@ -177,6 +177,8 @@ pub(crate) fn ability_activated<L: Layout>(s: &mut State<L>, t: &GameTable) -> R
         Act::ActivatesExhaust
     } else if ability.is_some_and(|a| a.limit() == Limit::Boast) {
         Act::ActivatesBoast
+    } else if ability.is_some_and(|a| a.limit() == Limit::PowerUp) {
+        Act::ActivatesPowerUp
     } else if ability.is_some_and(Ability::is_outlast) {
         Act::ActivatesOutlast
     } else if t.can(Capability::Ninjutsu) && ability.is_some_and(Ability::is_ninjutsu) {
@@ -249,7 +251,7 @@ pub(super) fn acted<L: Layout>(
         return None;
     };
     // An exhaust ability is an activated ability too, and so are ninjutsu, embalm, eternalize, a
-    // boast ability, an outlast ability and a loyalty ability.
+    // boast ability, a power-up ability, an outlast ability and a loyalty ability.
     let any = Acts::ACTIVATIONS.has(act) && acts.has(Act::ActivatesAbility);
     if !acts.has(act) && !any {
         return None;
@@ -276,6 +278,7 @@ pub(super) fn acted<L: Layout>(
         Act::ActivatesExhaust
         | Act::ActivatesNinjutsu
         | Act::ActivatesBoast
+        | Act::ActivatesPowerUp
         | Act::ActivatesOutlast
         | Act::ActivatesEmbalm
         | Act::ActivatesEternalize
