@@ -24,7 +24,11 @@ const UPDATED_TO: &str = "IGNITE_CLOUD_UPDATED_TO";
 /// this executable is current, is itself that newer one, or its version is unknown, and when
 /// the newer one cannot be built, which is noted on standard error and leaves this one to run.
 /// A refused fetch stops the command before a build or another fetch.
-pub fn run_newest(cwd: &Path, verb: &str, progress: Option<&Arc<dyn ProgressSink>>) -> Option<Reply> {
+pub fn run_newest(
+    cwd: &Path,
+    verb: &str,
+    progress: Option<&Arc<dyn ProgressSink>>,
+) -> Option<Reply> {
     let own = std::env::current_exe().ok()?;
     let version = ExecutableStore::version_of(&own);
     if let (Some(version), Ok(updated)) = (&version, std::env::var(UPDATED_TO))

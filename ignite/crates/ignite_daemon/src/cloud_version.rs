@@ -98,7 +98,13 @@ pub fn is_stored(own: &Path, master: &Commit) -> bool {
 /// Builds `ignite` at `master` in the worktree [`BUILD_TREE`] under `work`, stores it in the
 /// executable store that holds `own` (the running executable), and returns the stored
 /// executable. The worktree and its compiled output are kept for the session's next rebuild.
-pub fn rebuild(repo: &Path, own: &Path, master: &Commit, work: &Path, progress: Option<&Arc<dyn ProgressSink>>) -> Result<PathBuf> {
+pub fn rebuild(
+    repo: &Path,
+    own: &Path,
+    master: &Commit,
+    work: &Path,
+    progress: Option<&Arc<dyn ProgressSink>>,
+) -> Result<PathBuf> {
     let store = store_of(own)?;
     if store.has(master) {
         return Ok(store.path(master));
@@ -139,8 +145,20 @@ pub fn rebuild(repo: &Path, own: &Path, master: &Commit, work: &Path, progress: 
     }
     // Only this private build tree needs a sparse checkout. Cone mode includes the
     // root files (including the toolchain) and leaves the ticket's checkout alone.
-    git(&tree, &["sparse-checkout", "set", "--cone", "ignite", ".cargo"])?;
-    git(&tree, &["checkout", "--quiet", "--force", "--detach", master.as_str()])?;
+    git(
+        &tree,
+        &["sparse-checkout", "set", "--cone", "ignite", ".cargo"],
+    )?;
+    git(
+        &tree,
+        &[
+            "checkout",
+            "--quiet",
+            "--force",
+            "--detach",
+            master.as_str(),
+        ],
+    )?;
     let built = CheckoutBuilder { repo: tree }.build(master)?;
     Ok(store.store(master, &built)?)
 }

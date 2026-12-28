@@ -37,20 +37,33 @@ pub(super) fn install(
         fs::remove_dir_all(&dir).ok()?;
     }
     fs::create_dir(&dir).ok()?;
-    let installed = download(url, &name, &index, &dir)
-        .and_then(|path| store.store(release, &path).ok());
+    let installed =
+        download(url, &name, &index, &dir).and_then(|path| store.store(release, &path).ok());
     let _ = fs::remove_dir_all(dir);
     installed
 }
 
 pub(super) fn matching(repo: &Path, release: &Commit, recent: &str) -> Option<Commit> {
     let inputs = |commit: &Commit| {
-        git(repo, &["ls-tree", commit.as_str(), "--", "ignite", ".cargo", "rust-toolchain.toml", "rust-toolchain"])
-            .ok()
-            .filter(|entries| entries.lines().any(|line| line.ends_with("\tignite")))
+        git(
+            repo,
+            &[
+                "ls-tree",
+                commit.as_str(),
+                "--",
+                "ignite",
+                ".cargo",
+                "rust-toolchain.toml",
+                "rust-toolchain",
+            ],
+        )
+        .ok()
+        .filter(|entries| entries.lines().any(|line| line.ends_with("\tignite")))
     };
     let expected = inputs(release)?;
-    recent.lines().take(8)
+    recent
+        .lines()
+        .take(8)
         .filter(|line| line.len() == 40)
         .filter_map(|line| Commit::new(line).ok())
         .find(|commit| commit == release || inputs(commit).as_ref() == Some(&expected))
@@ -58,7 +71,16 @@ pub(super) fn matching(repo: &Path, release: &Commit, recent: &str) -> Option<Co
 
 fn curl(url: &str, limit: &str, seconds: &str) -> Command {
     let mut command = Command::new("curl");
-    command.args(["-q", "-fsS", "--max-time", seconds, "--max-filesize", limit, "--", url]);
+    command.args([
+        "-q",
+        "-fsS",
+        "--max-time",
+        seconds,
+        "--max-filesize",
+        limit,
+        "--",
+        url,
+    ]);
     command
 }
 
@@ -74,14 +96,19 @@ fn text(url: &str) -> Option<String> {
 /// incompatible artifact falls back to Cargo without installing anything.
 fn download(url: &str, name: &str, index: &str, dir: &Path) -> Option<PathBuf> {
     let part = format!("{name}.part-00");
-    let bytes = index.trim().strip_prefix(&format!("{part} "))?.parse::<u64>().ok()?;
+    let bytes = index
+        .trim()
+        .strip_prefix(&format!("{part} "))?
+        .parse::<u64>()
+        .ok()?;
     if !(1..=256 * 1024 * 1024).contains(&bytes) {
         return None;
     }
     let archive = dir.join("release.tar.zst");
     let status = curl(&format!("{url}/{part}"), &bytes.to_string(), "45")
         .stdout(fs::File::create(&archive).ok()?)
-        .status().ok()?;
+        .status()
+        .ok()?;
     if !status.success() || fs::metadata(&archive).ok()?.len() != bytes {
         return None;
     }
@@ -89,11 +116,18 @@ fn download(url: &str, name: &str, index: &str, dir: &Path) -> Option<PathBuf> {
     let extracted = Command::new("tar")
         .current_dir(dir)
         .args(["-xf", "release.tar.zst", "ignite"])
-        .status().ok()?;
+        .status()
+        .ok()?;
     if !extracted.success() || !exe.symlink_metadata().ok()?.is_file() {
         return None;
     }
-    Command::new(&exe).arg("--version").stdout(Stdio::null()).status().ok()?.success().then_some(exe)
+    Command::new(&exe)
+        .arg("--version")
+        .stdout(Stdio::null())
+        .status()
+        .ok()?
+        .success()
+        .then_some(exe)
 }
 
 #[cfg(unix)]
@@ -101,7 +135,8 @@ fn download(url: &str, name: &str, index: &str, dir: &Path) -> Option<PathBuf> {
 fn only_the_complete_runnable_executable_is_accepted() {
     use std::os::unix::fs::PermissionsExt as _;
 
-    let dir = ignite_core::test_files::temp_dir().join(format!("cloud-binary-{}", std::process::id()));
+    let dir =
+        ignite_core::test_files::temp_dir().join(format!("cloud-binary-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     let download_dir = dir.join("download");
     fs::create_dir_all(&download_dir).unwrap();
@@ -112,8 +147,12 @@ fn only_the_complete_runnable_executable_is_accepted() {
     for exit in [0, 1] {
         fs::write(&source, format!("#!/bin/sh\nexit {exit}\n")).unwrap();
         fs::set_permissions(&source, fs::Permissions::from_mode(0o755)).unwrap();
-        let tar = Command::new("tar").current_dir(&dir)
-            .env("COPYFILE_DISABLE", "1").args(["-cf", "-", "ignite"]).output().unwrap();
+        let tar = Command::new("tar")
+            .current_dir(&dir)
+            .env("COPYFILE_DISABLE", "1")
+            .args(["-cf", "-", "ignite"])
+            .output()
+            .unwrap();
         assert!(tar.status.success());
         let bytes = zstd::encode_all(&tar.stdout[..], 1).unwrap();
         let index = format!("{part} {}\n", bytes.len());

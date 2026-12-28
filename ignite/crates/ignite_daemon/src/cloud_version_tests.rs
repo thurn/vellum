@@ -197,7 +197,10 @@ fn a_second_rebuild_uses_the_first_ones_worktree() {
         let update = || rebuild(&repo, &own, &commit, &work, Some(&sink)).unwrap();
         let newer = update();
         assert_eq!(update(), newer);
-        assert_eq!(*reports.0.lock().unwrap(), ["checkout-binary", "checkout-build"]);
+        assert_eq!(
+            *reports.0.lock().unwrap(),
+            ["checkout-binary", "checkout-build"]
+        );
         assert!(!work.join(BUILD_TREE).join("other/input").exists());
         assert_eq!(std::fs::read_to_string(&unrelated).unwrap(), "ticket");
         assert!(is_stored(&own, &commit));

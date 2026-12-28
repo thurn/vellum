@@ -234,9 +234,16 @@ fn nightly_keeps_pin_across_continuations_and_switches_directly_between_pins() {
 fn a_checkout_retry_only_keeps_the_pack_of_the_same_head() {
     let (fixture, url) = trees::behind_its_mirror();
     let tree = TreeId::new(trees::CHECKOUT_TREE).unwrap();
-    let restore = || fixture.trees.unpack_cloud_pack(&tree, &url, &["a.txt".to_owned()], None).unwrap();
+    let restore = || {
+        fixture
+            .trees
+            .unpack_cloud_pack(&tree, &url, &["a.txt".to_owned()], None)
+            .unwrap()
+    };
     assert!(matches!(restore(), trees::PackOutcome::Unpacked { .. }));
-    assert!(matches!(restore(), trees::PackOutcome::Skipped(reason) if reason.contains("already restored")));
+    assert!(
+        matches!(restore(), trees::PackOutcome::Skipped(reason) if reason.contains("already restored"))
+    );
     git(&fixture.repo, &["checkout", "--quiet", "--detach", "HEAD^"]);
     assert!(matches!(restore(), trees::PackOutcome::Skipped(reason) if reason.contains("no pack")));
 }

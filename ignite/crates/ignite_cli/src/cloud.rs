@@ -287,8 +287,7 @@ fn deliver(
             Ok(listener) => {
                 drop(listener);
                 let _step = (request.verb == "start").then(|| {
-                    let hub: Arc<dyn ProgressSink> =
-                        Arc::new(CloudHub::new(session.clone()));
+                    let hub: Arc<dyn ProgressSink> = Arc::new(CloudHub::new(session.clone()));
                     CheckoutStep::begin(&hub, "checkout-daemon")
                 });
                 if let Err(reply) = crate::cloud_daemon::launch(&request.cwd) {

@@ -631,8 +631,18 @@ pub fn open_sessions(conn: &Connection, now: Timestamp) -> Result<Vec<OpenCloudS
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     for row in claimed {
-        let (ticket, machine, claimed_at, last_post, started, progress, version, traded, account, progress_verb) =
-            row;
+        let (
+            ticket,
+            machine,
+            claimed_at,
+            last_post,
+            started,
+            progress,
+            version,
+            traded,
+            account,
+            progress_verb,
+        ) = row;
         let session = machine.strip_prefix(CLOUD_MACHINE_PREFIX);
         let provider = session
             .and_then(|id| CloudSessionId::new(id).ok())
