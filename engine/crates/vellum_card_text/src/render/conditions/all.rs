@@ -4,6 +4,7 @@ use super::super::Ctx;
 use super::super::filters::Kind;
 use super::super::words::list;
 use super::controls;
+use super::turns::first_of_turn;
 use crate::effect::{Condition, Objects};
 
 impl Ctx {
@@ -19,6 +20,14 @@ impl Ctx {
             let kind = Kind::Permanent;
             let noun = self.noun(filter, kind).indefinite(kind);
             return format!("{noun} is sacrificed this way");
+        }
+        // "If it's the first combat phase of your turn."
+        if let &[Condition::TurnOf(players), Condition::FirstOfTurn(step)] = conditions {
+            let whose = format!("{} turn", self.possessive(players));
+            return format!(
+                "it's {}",
+                first_of_turn(step).replacen("the turn", &whose, 1)
+            );
         }
         if let Some(clause) = self.attached_undamaging(conditions) {
             return clause;

@@ -110,6 +110,17 @@ static BLADE: CardDef = vellum_card::definition::card(
     }
     .subtypes(Subtypes::of(&[Subtype::Equipment]))],
 );
+/// "Whenever an attacking creature becomes blocked by two or more creatures, you gain 1 life."
+static SPECTATOR: CardDef = creature!(
+    "Test Spectator",
+    1,
+    1,
+    Keywords::NONE,
+    &[Ability::triggered(
+        &const { Trigger::becomes_blocked_by_at_least(Subject::A(Filter::Attacking), 2) }
+    )
+    .effect(&gain_life(you(), 1))],
+);
 static BEAR: CardDef = creature!("Test Bear", 2, 2, Keywords::NONE, &[]);
 static SQUIRE: CardDef = creature!("Test Squire", 1, 1, Keywords::NONE, &[]);
 static BANDER: CardDef = creature!("Test Bander", 1, 1, Keywords::BANDING, &[]);
@@ -119,6 +130,7 @@ static MENACER: CardDef = creature!("Test Menacer", 1, 1, Keywords::MENACE, &[])
 
 static CARDS: CardTable = CardTable::new(&[
     &LAND, &WARRIOR, &SOWER, &FENCER, &HOUND, &SWEEPER, &BLADE, &BEAR, &SQUIRE, &BANDER, &MENACER,
+    &SPECTATOR,
 ]);
 
 const DECK: &Decklist = &[
@@ -131,6 +143,7 @@ const DECK: &Decklist = &[
     (2, BLADE.name),
     (4, BEAR.name),
     (4, SQUIRE.name),
+    (2, SPECTATOR.name),
 ];
 
 const BANDING_DECK: &Decklist = &[
@@ -271,6 +284,47 @@ fn blocks_or_becomes_blocked_on_an_attacker_of_two_blockers() {
         attack_into(&t, &mut s, &mut x, me, name, &[BEAR.name, BEAR.name]);
         assert_eq!(s.triggers().len(), triggers, "{name}");
     }
+}
+
+#[test]
+fn two_or_more_blockers_are_counted_once_for_each_attacker() {
+    const BLOCKERS: [&str; 3] = [BEAR.name, BEAR.name, SQUIRE.name];
+    for (blockers, triggers) in [(0, 0), (1, 0), (2, 1), (3, 1)] {
+        let (t, mut s, me, mut x) = game();
+        put(&t, &mut s, &mut x, me, SPECTATOR.name);
+        let attacker = attack_into(&t, &mut s, &mut x, me, SQUIRE.name, &BLOCKERS[..blockers]);
+        assert_eq!(s.triggers().len(), triggers, "{blockers} blockers");
+        for trigger in s.triggers() {
+            assert_eq!(trigger.info.object, Some(s.object_ref(attacker)));
+        }
+        // What becomes of the blockers after that changes nothing.
+        for slot in s.battlefield().to_vec() {
+            if s.object(slot).is_blocking() {
+                s.remove_from_combat(s.permanent_at(slot).unwrap());
+            }
+        }
+        resolve_all(&t, &mut s, &mut x);
+        assert_eq!(s.player(me).life(), if triggers == 1 { 21 } else { 20 });
+    }
+}
+
+#[test]
+fn blockers_of_two_attackers_are_not_added_together() {
+    let (t, mut s, me, mut x) = game();
+    let them = me.other();
+    // It triggers whoever controls the attacker.
+    put(&t, &mut s, &mut x, them, SPECTATOR.name);
+    for _ in 0..2 {
+        let attacker = put(&t, &mut s, &mut x, me, BEAR.name);
+        let attacker = s.permanent_at(attacker).unwrap();
+        s.declare_attacker(attacker, them);
+        let blocker = put(&t, &mut s, &mut x, them, SQUIRE.name);
+        let blocker = s.permanent_at(blocker).unwrap();
+        s.declare_blocker(blocker);
+        s.block(blocker, attacker).unwrap();
+    }
+    crate::facade::combat::finish_blocks(&mut s, &t, &mut Sink::off()).unwrap();
+    assert!(s.triggers().is_empty());
 }
 
 /// How many of the permanents named `name` are on the battlefield.

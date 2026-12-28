@@ -141,6 +141,26 @@ impl Ability {
         named
     }
 
+    /// Whether the ability triggers apart for each player attacked
+    /// ([`Trigger::is_about_the_attacked_player`](crate::Trigger::is_about_the_attacked_player))
+    /// and names that player, as "that player", "defending player" or whose permanent it targets.
+    /// The triggers of one that names nobody are all alike, whomever each is about.
+    pub fn names_the_attacked_player(&self) -> bool {
+        if !(self.trigger()).is_some_and(crate::Trigger::is_about_the_attacked_player) {
+            return false;
+        }
+        let theirs = |targets: &[crate::TargetSpec]| targets.iter().any(|spec| spec.whose_carried);
+        let mut named = theirs(self.targets())
+            || (self.modes()).is_some_and(|modal| modal.modes.iter().any(|m| theirs(m.targets)));
+        self.walk(&mut |node| {
+            named |= matches!(
+                node,
+                crate::Node::Players(crate::Players::ThatPlayer | crate::Players::DefendingPlayer)
+            );
+        });
+        named
+    }
+
     /// Whether the effect creates a token copy of the object this ability triggered on
     /// ([`Objects::TriggeredOn`]), or has a permanent become a copy of it.
     pub fn copies_triggered_on(&self) -> bool {

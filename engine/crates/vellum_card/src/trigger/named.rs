@@ -99,6 +99,7 @@ impl Trigger {
                 | TriggerEvent::AttacksWith(_)
                 | TriggerEvent::AttacksWithOther(_)
                 | TriggerEvent::BecomesBlocked { by: None }
+                | TriggerEvent::BecomesBlockedByAtLeast(_)
                 | TriggerEvent::AttacksAndIsntBlocked
         ) && !self.batched
             && !self.delayed

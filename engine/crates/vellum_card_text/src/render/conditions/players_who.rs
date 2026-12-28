@@ -15,6 +15,13 @@ impl Ctx {
         amount: Amount,
     ) -> (String, String) {
         let (one, many) = self.players_who(players, Condition::All(&[]));
+        // "Opponents who control more creatures than you."
+        if let Some(("control", noun)) = self.holding(amount) {
+            return (
+                format!("{one} who controls more {noun} than you"),
+                format!("{many} who control more {noun} than you"),
+            );
+        }
         let more = match amount {
             Amount::Count(Objects::InZoneOf {
                 zone: Zone::Hand,

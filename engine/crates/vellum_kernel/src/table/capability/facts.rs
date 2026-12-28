@@ -91,6 +91,8 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
         found |= Capability::RemembersModes.bit();
     }
     found |= Capabilities::when(ability.names_attacked(), Capability::NamesAttacked);
+    let asks = crate::last_known::asks_of_attackers(ability);
+    found |= Capabilities::when(asks, Capability::CarriesEntrants);
     found |= Capabilities::when(
         ability.counts_kicks_as_it_enters(),
         Capability::EntersCountingKicks,

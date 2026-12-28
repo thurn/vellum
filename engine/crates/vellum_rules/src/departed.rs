@@ -3,7 +3,8 @@
 //!
 //! Implements: none. Reads a filter under its callers' rules.
 
-use vellum_card::{ChosenKind, Filter, Players, Subtype, Types, Words};
+use vellum_card::{ChosenKind, Filter, Players, Stat, Subtype, Types, Words};
+use vellum_kernel::Number as _;
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::filter::Evaluate as _;
 
@@ -11,6 +12,7 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{LastKnown, ObjectRef, State};
 use crate::table::GameTable;
+use vellum_kernel::state::Derived;
 
 /// [`departed_matches_x`] with an X of 0, for a filter that reads none.
 #[inline]
@@ -64,6 +66,13 @@ pub(crate) fn departed_matches_x<L: Layout>(
         }
         // Kept only of what a cost sacrificed (`casting::parts::record_paid`).
         Filter::Modified => row.was_modified(),
+        // The chosen number plus one, or zero for none, is X here too. See CR 208.3: a creature
+        // alone had power and toughness on the battlefield.
+        Filter::ChosenNumberIs(stats) if !stats.contains(&Stat::ManaValue) => {
+            matches!(ChosenValue::<L>::of_x(ChosenKind::ANY_NUMBER, x),
+                Some(ChosenValue::Number(chosen)) if known.types.intersects(Types::CREATURE)
+                    && stats.iter().any(|&stat| stat_of(known, stat) == Some(i64::from(chosen))))
+        }
         // The caller passes the value that the ability's source chose as X. A mana value is no
         // characteristic a row keeps, so a parity or a number is read of the card.
         Filter::Chosen(kind) if kind != ChosenKind::Parity => ChosenValue::<L>::of_x(kind, x)
@@ -209,6 +218,18 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::HasManaAbility
         | Filter::CouldProduceColorless
         | Filter::NoAbilities => filter.matches(s, t, slot, you, words),
+    }
+}
+
+/// The power, the toughness or their sum that a permanent had as `known` says it last was. A row
+/// keeps no mana value.
+fn stat_of<L: Layout>(known: &Derived<L>, stat: Stat) -> Option<i64> {
+    let (power, toughness) = (known.power.to_i64(), known.toughness.to_i64());
+    match stat {
+        Stat::Power => Some(power),
+        Stat::Toughness => Some(toughness),
+        Stat::PowerPlusToughness => Some(power.saturating_add(toughness)),
+        Stat::ManaValue => None,
     }
 }
 

@@ -48,6 +48,31 @@ impl Ctx {
         Some(format!("{one} is attacking"))
     }
 
+    /// "Any of those creatures have power or toughness equal to the chosen number": one at least of
+    /// the attackers that the trigger is about has what the filter says. `None` for a filter that
+    /// says anything but what they have.
+    pub(super) fn any_attacker_has(
+        &mut self,
+        left: Amount,
+        comparison: Comparison,
+        right: Amount,
+    ) -> Option<String> {
+        let (
+            Amount::Count(&Objects::Matching(Objects::Carried, filter)),
+            Comparison::AtLeast,
+            Amount::Fixed(1),
+        ) = (left, comparison, right)
+        else {
+            return None;
+        };
+        if !self.carries_attackers() {
+            return None;
+        }
+        let noun = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
+        let has = noun.strip_prefix("permanents with ")?;
+        Some(format!("any of those creatures have {has}"))
+    }
+
     /// "The Aetherspark is attached to a creature": what an Equipment asks of its host, which its
     /// text says of itself. `None` for any other condition.
     fn equipment_on_a_creature(&self, objects: Objects, filter: Filter) -> Option<String> {

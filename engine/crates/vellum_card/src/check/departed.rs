@@ -18,6 +18,7 @@ pub(super) const fn keeps_stats(trigger: Option<&Trigger>) -> bool {
                 | TriggerEvent::Attacks
                 | TriggerEvent::Blocks { .. }
                 | TriggerEvent::BecomesBlocked { .. }
+                | TriggerEvent::BecomesBlockedByAtLeast(_)
                 | TriggerEvent::BlocksOrBecomesBlocked { .. },
             batched: false,
             ..

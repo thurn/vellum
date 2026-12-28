@@ -368,7 +368,8 @@ with_first_capabilities! {
     /// ([`vellum_card::Ability::names_entrants`]), as Kambal, Profiteering Mayor's does, so the
     /// ability carries them and each keeps its last known information if it leaves before
     /// the ability resolves ([`crate::State::carry_entrants`]). Or a damage trigger's effect names
-    /// the source of the damage ([`crate::State::carry_dealer`]), or an activated ability's effect
+    /// the source of the damage ([`crate::State::carry_dealer`]), or an attack trigger asks what its
+    /// attackers are ([`crate::last_known::asks_of_attackers`]), or an activated ability's effect
     /// reads each permanent its cost tapped ([`crate::State::record_paid_group`]), kept the same way.
     CarriesEntrants = 188,
     /// A triggered ability on damage asks what the source of that damage is ("a source you

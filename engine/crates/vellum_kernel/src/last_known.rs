@@ -23,6 +23,7 @@
 //! [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
 
 mod announced;
+mod attackers;
 mod cast;
 mod choice;
 mod departing;
@@ -33,6 +34,7 @@ mod helped;
 mod standing;
 
 pub use announced::Announced;
+pub use attackers::asks_of_attackers;
 pub use flags::KnownFlags;
 pub use gift::ColorsAndGift;
 pub use helped::Helped;

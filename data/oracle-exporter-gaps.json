@@ -14383,5 +14383,11 @@
     "card": "Hungering Puppetbeast",
     "scenario": "generated 13: sacrifice exact targeted fodder for ability 1 on the battlefield",
     "gap": "Forge asks which keyword Hungering Puppetbeast gains and finishes resolving at the script's first resolve, while the script resolves a second time after the answer and finds an empty stack."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Amarant Coral",
+    "scenario": "The opponent who was not dealt the damage is dealt as much, once",
+    "gap": "Amarant Coral must attack, so XMage asks which of the two opponents it attacks before it takes the scripted attack, and the script queues no target for that question."
   }
 ]

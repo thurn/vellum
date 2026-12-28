@@ -98,7 +98,7 @@ impl ChosenKind {
         max: u8::MAX,
     };
 
-    /// "Choose a number", with no bounds printed, of a mana value: 0 through 20. The rules let a
+    /// "Choose a number", with no bounds printed, of a mana value, power or toughness: 0 through 20. The rules let a
     /// player choose any whole number. No card has a mana value above 16, so past that only a
     /// spell with {X} in its cost could match, and a longer list would only make the question
     /// harder to answer.

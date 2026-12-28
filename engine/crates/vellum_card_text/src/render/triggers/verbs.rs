@@ -4,6 +4,7 @@
 use super::{Ctx, damage, objects};
 use crate::effect::Players;
 use crate::render::filters::{self, need_not_be_creature};
+use crate::render::words::number;
 use crate::trigger::{Subject, Trigger, TriggerEvent};
 
 impl Ctx {
@@ -101,6 +102,9 @@ impl Ctx {
                 self.blocked_by_one_or_more(*by)
             }
             TriggerEvent::BecomesBlocked { by } => self.blocked_by("becomes blocked", by),
+            TriggerEvent::BecomesBlockedByAtLeast(n) => {
+                format!("becomes blocked by {} or more creatures", number(n))
+            }
             TriggerEvent::BlocksOrBecomesBlocked { by } => {
                 self.blocked_by("blocks or becomes blocked", by)
             }

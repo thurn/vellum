@@ -2,11 +2,14 @@
 //! triggered abilities (see the rules on the individual queries).
 //! Implements: none. Reads the snapshots kept for resolving abilities.
 
-use vellum_card::{Colors, Objects};
+use vellum_card::{Colors, Filter, Objects};
 use vellum_kernel::Number as _;
 use vellum_kernel::chosen::ChosenValue;
+use vellum_kernel::last_known::asks_of_attackers;
 
 use super::{Layout, Scene, color_count, known_mana_value};
+use crate::departed::departed_matches_x;
+use crate::table::Capability;
 
 impl<L: Layout> Scene<'_, L> {
     /// [`vellum_card::Amount::ChosenColorsOf`]: how many of the two colors the source chose as
@@ -41,11 +44,40 @@ impl<L: Layout> Scene<'_, L> {
             return self.departed_this(|row| what.count(&row.counters));
         }
         let current = self.s.count_objects(self.objects(*objects)).to_i64();
+        if self.t.can(Capability::CarriesEntrants)
+            && let Objects::Matching(Objects::Carried, filter) = objects
+        {
+            return current.saturating_add(self.departed_attackers(filter));
+        }
         if self.registers.revealed_discards.is_empty() {
             return current;
         }
         self.revealed_discards(*objects)
             .fold(current, |n, _| n.saturating_add(1))
+    }
+
+    /// How many of the attackers that a "whenever one or more creatures attack" ability carries have
+    /// left the battlefield since and passed `filter` as they last existed there ([CR 608.2h]): "if
+    /// it's no longer in that zone ... the effect uses the object's last known information." None
+    /// for an ability that asks nothing of them that a row keeps ([`asks_of_attackers`]).
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    #[cold]
+    #[inline(never)]
+    fn departed_attackers(&self, filter: &Filter) -> i64 {
+        let ability = crate::stack::trigger::ability(self.t, &self.subject.of);
+        if !self.subject.info.carries_group() || !asks_of_attackers(ability) {
+            return 0;
+        }
+        let (words, x) = (self.words(), self.chosen_x(*filter));
+        (self.s.departed_entrants(self.subject.info))
+            .filter(|(row, ..)| {
+                let source = (row.object().slot, *row);
+                departed_matches_x(self.s, self.t, *filter, source, self.you(), &words, x)
+            })
+            .fold(0, |sum: i64, (.., n)| {
+                sum.saturating_add(i64::try_from(n).unwrap_or(i64::MAX))
+            })
     }
 
     /// The mana value of current objects, moved targets and discards revealed into a library

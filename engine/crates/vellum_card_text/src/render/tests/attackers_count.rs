@@ -125,3 +125,43 @@ fn an_opponent_attacks_planeswalkers_of_yours() {
          gain 1 life."
     );
 }
+
+static OPPONENT_ATTACKS_YOU: Trigger = Trigger::attack_with(
+    Players::EachOpponent,
+    crate::Filter::Any,
+    Declared::ANY.at_you(),
+);
+static OPPONENTS_TWO: Trigger = Trigger::attack_with(
+    Players::EachOpponent,
+    creature(),
+    Declared::at_least(2).at_you(),
+);
+static YOU_ATTACK_A_PLAYER: Trigger =
+    Trigger::attack_with(Players::You, crate::Filter::Any, Declared::ANY.at_player());
+static BLOCKED_BY_THREE: Trigger = Trigger::becomes_blocked_by_at_least(Subject::This, 3);
+static SENTRY: CardDef = card(
+    "Test Sentry",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
+        abilities: &[
+            Ability::triggered(&OPPONENT_ATTACKS_YOU).effect(&GAIN),
+            Ability::triggered(&OPPONENTS_TWO).effect(&GAIN),
+            Ability::triggered(&YOU_ATTACK_A_PLAYER).effect(&GAIN),
+            Ability::triggered(&BLOCKED_BY_THREE).effect(&GAIN),
+        ],
+        ..Face::EMPTY
+    }],
+);
+
+#[test]
+fn an_attack_on_a_player_says_how_many_only_where_it_counts() {
+    assert_eq!(
+        render(&SENTRY),
+        "Whenever an opponent attacks you, you gain 1 life.\n\
+         Whenever an opponent attacks you with two or more creatures, you gain 1 life.\n\
+         Whenever you attack a player, you gain 1 life.\n\
+         Whenever this creature becomes blocked by three or more creatures, you gain 1 life."
+    );
+}

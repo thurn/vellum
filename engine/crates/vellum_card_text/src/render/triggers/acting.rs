@@ -312,6 +312,7 @@ const fn happens_again(event: TriggerEvent) -> bool {
             | TriggerEvent::BecomesBlocked { .. }
             | TriggerEvent::BlocksOrBecomesBlocked { .. }
             | TriggerEvent::BlocksOrBecomesBlockedOnce
+            | TriggerEvent::BecomesBlockedByAtLeast(_)
             | TriggerEvent::IsDealtDamage { .. }
             | TriggerEvent::IsDealtDamageAtLeast(_)
             | TriggerEvent::BecomesTapped

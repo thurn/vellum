@@ -134,6 +134,8 @@ pub enum BlockedTrigger {
     /// "Blocks or becomes blocked by one or more creatures": once per creature, about all those on
     /// the other side.
     BlocksOrBecomesBlockedOnce,
+    /// "Becomes blocked by [n] or more creatures": once per attacker so blocked.
+    BecomesBlockedByAtLeast(u8),
     /// "Attacks and isn't blocked": an attacker no blocker was declared for
     /// ([`crate::event::Event::Unblocked`]).
     Unblocked,
@@ -566,6 +568,9 @@ impl ClassifiedTrigger {
             }
             TriggerEvent::BlocksOrBecomesBlockedOnce => {
                 Self::Blocked(BlockedTrigger::BlocksOrBecomesBlockedOnce)
+            }
+            TriggerEvent::BecomesBlockedByAtLeast(n) => {
+                Self::Blocked(BlockedTrigger::BecomesBlockedByAtLeast(n))
             }
             TriggerEvent::AttacksAndIsntBlocked => Self::Blocked(BlockedTrigger::Unblocked),
             TriggerEvent::LastCounterRemoved(kind) => Self::LastCounterRemoved(kind),

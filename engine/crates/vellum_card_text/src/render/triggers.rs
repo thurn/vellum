@@ -210,6 +210,7 @@ impl Ctx {
             | TriggerEvent::BecomesBlocked { .. }
             | TriggerEvent::BlocksOrBecomesBlocked { .. }
             | TriggerEvent::BlocksOrBecomesBlockedOnce
+            | TriggerEvent::BecomesBlockedByAtLeast(_)
             | TriggerEvent::AttacksWith(_)
             | TriggerEvent::AttacksWithOther(_)
             | TriggerEvent::AttacksAndIsntBlocked
@@ -694,6 +695,7 @@ impl Ctx {
             | TriggerEvent::IsDealtDamage { .. }
             // "Whenever this creature becomes blocked, it gets +1/+1": the attacker itself.
             | TriggerEvent::BecomesBlocked { .. }
+            | TriggerEvent::BecomesBlockedByAtLeast(_)
             // "Whenever this or another Spirit becomes the target of a spell, it phases out."
             | TriggerEvent::BecomesTargetOfSpellPermanent
             | TriggerEvent::PhasesIn

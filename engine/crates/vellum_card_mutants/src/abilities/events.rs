@@ -143,7 +143,10 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // Once for each such attacker, or once for a block of any.
         Event::Blocks { what: Some(_) } => Event::Blocks { what: None },
         // Once per creature, or once for each opposing creature, or without naming those creatures.
-        Event::BecomesBlocked { by: Some(_) } | Event::BlocksOrBecomesBlocked { by: None } => {
+        // Or blocked by any number of creatures.
+        Event::BecomesBlocked { by: Some(_) }
+        | Event::BecomesBlockedByAtLeast(_)
+        | Event::BlocksOrBecomesBlocked { by: None } => {
             Event::BecomesBlocked { by: None }
         }
         Event::BecomesBlocked { by: None } | Event::BlocksOrBecomesBlockedOnce => {
