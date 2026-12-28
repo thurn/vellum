@@ -15691,5 +15691,85 @@
       "you",
       "{x}"
     ]
+  },
+  "Longhorn Firebeast": {
+    "reason": "wording",
+    "note": "The creature deals the 5 damage to the opponent who chose it.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
+  },
+  "Obstinate Familiar": {
+    "reason": "wording",
+    "note": "The replacement is optional (may_replace_draws), which the renderer prints without \"you may\".",
+    "missing": [
+      "may"
+    ],
+    "extra": []
+  },
+  "Painbringer": {
+    "reason": "wording",
+    "note": "Announcing X and exiling X cards from your graveyard is exiling any number of them, and X is the number exiled.",
+    "missing": [
+      "any",
+      "exiled"
+    ],
+    "extra": [
+      "x"
+    ]
+  },
+  "Pardic Miner": {
+    "reason": "wording",
+    "note": "\"Until end of turn\" and \"this turn\" both end the restriction at cleanup.",
+    "missing": [],
+    "extra": [
+      "end",
+      "until"
+    ]
+  },
+  "Pitchstone Wall": {
+    "reason": "wording",
+    "note": "\"That card\" is the discarded card, and its owner is you.",
+    "missing": [
+      "discarded"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Sandstone Deadfall": {
+    "reason": "wording",
+    "note": "The renderer lists each sacrifice of the one cost separately.",
+    "missing": [],
+    "extra": [],
+    "order": "sacrifice, destroy -> sacrifice, sacrifice, destroy"
+  },
+  "Verdant Succession": {
+    "reason": "wording",
+    "note": "\"Its controller\" is the dead creature's controller.",
+    "missing": [
+      "controller"
+    ],
+    "extra": [
+      "player"
+    ]
+  },
+  "Zombie Assassin": {
+    "reason": "wording",
+    "note": "The renderer lists each exile of the one cost separately.",
+    "missing": [],
+    "extra": [],
+    "order": "exile, destroy -> exile, exile, destroy"
+  },
+  "Zoologist": {
+    "reason": "wording",
+    "note": "You reveal a card you own, so putting it onto the battlefield under your control is the same.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "control"
+    ]
   }
 }
