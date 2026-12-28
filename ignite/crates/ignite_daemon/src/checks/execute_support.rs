@@ -114,7 +114,7 @@ pub(super) fn told_class(options: &RunOptions) -> Class {
 
 /// What a run's Cargo build said when it failed before any check ran (see
 /// [`repair::run_failure`]).
-pub(super) fn build_failure(
+pub(in crate::checks) fn build_failure(
     reported: &[Reported],
     output: &RunResult,
 ) -> Option<repair::CompileFailure> {

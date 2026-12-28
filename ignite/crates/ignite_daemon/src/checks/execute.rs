@@ -208,9 +208,17 @@ impl Checks {
                 pending.clear();
                 break;
             }
-            let Some(commands) =
-                self.run_family(ctx, tree, name, family, &pending, options, run, repairs)
-            else {
+            let Some(commands) = self.run_family(
+                ctx,
+                tree,
+                name,
+                family,
+                &pending,
+                options,
+                run,
+                repairs,
+                &first_tries,
+            ) else {
                 run.skipped += u32::try_from(pending.len()).unwrap_or(u32::MAX);
                 break;
             };
@@ -544,87 +552,6 @@ impl Checks {
         }
     }
 
-    /// Runs one part of a split command, recovering damaged products, and says
-    /// whether the Cargo build that a cargo-nextest run starts failed, so no check ran.
-    ///
-    /// A cargo-nextest run builds whatever is out of date before it tests. A build ended partway
-    /// in the tree is cleared up first, and a build failure that looks like damage to the tree's
-    /// build products (see `crate::build::repair`) is cleared and run once more, at most once
-    /// per `repairs`. The first run's time is added to `run`. `None` when the run was stopped
-    /// while it waited to clear a build that other commands were reading.
-    #[allow(clippy::too_many_arguments)]
-    pub(super) fn run_family_built(
-        &self,
-        ctx: &Context,
-        tree: &OpenTree,
-        name: &str,
-        family: &Family,
-        checks: &[Keyed],
-        options: &RunOptions,
-        run: &mut CheckRun,
-        repairs: &mut super::holds::Repairs<'_>,
-    ) -> Option<(Vec<Reported>, RunResult, Option<RecordId>, bool)> {
-        if family.adapter != Adapter::Nextest {
-            let (reported, output, record) =
-                self.run_family_once(ctx, tree, name, family, checks, options, repairs.hold());
-            let targets = self.target_dirs(tree, family);
-            if !repairs.done
-                && !reported.iter().any(Reported::build_failed)
-                && repair::retry_damaged_run(&tree.path, tree.id.as_str(), name, &targets, &output)
-            {
-                repairs.done = true;
-                run.spend(name, &output.usage);
-                let (reported, output, record) =
-                    self.run_family_once(ctx, tree, name, family, checks, options, repairs.hold());
-                return Some((reported, output, record, false));
-            }
-            return Some((reported, output, record, false));
-        }
-        if !repairs.ready_for_cargo(tree, name) {
-            return None;
-        }
-        let targets = self.target_dirs(tree, family);
-        if targets.iter().any(|target| repair::is_suspect(target)) {
-            if !repairs.may_clear(ctx, tree, name) {
-                return None;
-            }
-            for target in &targets {
-                repair::clear_if_suspect(target);
-            }
-        }
-        let (reported, output, record) =
-            self.run_family_once(ctx, tree, name, family, checks, options, repairs.hold());
-        if repair::mark_if_ended(&output, &targets) {
-            return Some((reported, output, record, false));
-        }
-        let failure = build_failure(&reported, &output);
-        let Some(failure) = failure else {
-            return Some((reported, output, record, false));
-        };
-        if !failure.damaged || repairs.done {
-            return Some((reported, output, record, true));
-        }
-        repairs.done = true;
-        run.spend(name, &output.usage);
-        if !repairs.may_clear(ctx, tree, name) {
-            return None;
-        }
-        for target in &targets {
-            repair::clear_crates(target, &failure.crates);
-        }
-        eprintln!(
-            "ignite: the build of {name}'s checks failed in {}; running them once more after \
-             clearing {}",
-            tree.id,
-            failure.crates.join(", ")
-        );
-        let (reported, output, record) =
-            self.run_family_once(ctx, tree, name, family, checks, options, repairs.hold());
-        let ended = repair::mark_if_ended(&output, &targets);
-        let unbuilt = !ended && build_failure(&reported, &output).is_some();
-        Some((reported, output, record, unbuilt))
-    }
-
     /// Runs the family's `run` command once for `checks` and reads what it reported, with the
     /// ID the hub gave the run's record if it took it. Callers use `run_family` (`split.rs`),
     /// which splits a run that one command line cannot hold.
@@ -827,7 +754,5 @@ impl Checks {
 #[path = "execute_support.rs"]
 mod execute_support;
 pub(crate) use execute_support::Stop;
-use execute_support::{
-    CLASS_ENV, RUN, build_failure, cores_for, nextest_reported, said, timeout_env, told_class,
-};
-pub(super) use execute_support::{LIST, interrupted, packages_for, stopped};
+use execute_support::{CLASS_ENV, RUN, cores_for, nextest_reported, said, timeout_env, told_class};
+pub(super) use execute_support::{LIST, build_failure, interrupted, packages_for, stopped};

@@ -178,3 +178,106 @@ fn an_advisory_in_a_later_command_keeps_the_neighbor_cost_and_waits_for_new_proo
     assert_eq!(b.record, number(&w, 3.));
     assert_eq!(b.cost.cpu_ms, 3000);
 }
+
+/// The first landing ran 423 tests. After 272 passes and six failure reports a signal
+/// stopped the command with 145 tests still to run. Its successor selected 428 tests.
+#[test]
+fn an_interrupted_nextest_gate_keeps_only_passes_on_unchanged_inputs() {
+    let manifest = format!(
+        "{MANIFEST}\nalways = true\n[family.rs.package_inputs]\nother = [\"data/core.json\"]\n"
+    );
+    let mut w = world(&manifest, &["src/a.py"], FakeHistory::default());
+    w.ctx.config.gate.zero_extra_builds = true;
+    w.ctx.config.gate.stream_fail_fast = true;
+    w.git.set_tree_id(&w.dir, "original");
+    w.git
+        .set_object("data/core.json", Oid::new("c".repeat(40)).unwrap());
+    let tree = TreeId::new("tree-01").unwrap();
+    let landing = RunOptions {
+        verb: "land".into(),
+        stage: RunStage::Gate,
+        class: Class::Land,
+        ..options(false)
+    };
+    let suite = |package: &str, count: usize| {
+        let cases = (0..count)
+            .map(|i| {
+                (
+                    format!("t{i}"),
+                    serde_json::json!({"ignored": false, "filter-match":{"status":"matches"}}),
+                )
+            })
+            .collect::<serde_json::Map<_, _>>();
+        serde_json::json!({"binary-id":package, "binary-name":package, "package-name":package, "testcases": cases})
+    };
+    let list = |others| {
+        *w.launcher.listing.lock().unwrap() = serde_json::json!({
+            "rust-suites": {"core": suite("core", 422), "other": suite("other", others)}
+        })
+        .to_string();
+    };
+    let event = |pkg: &str, i: usize, result: &str| {
+        format!(r#"{{"type":"test","event":"{result}","name":"{pkg}::{pkg}$t{i}"}}"#) + "\n"
+    };
+    list(1);
+    let mut partial = event("other", 0, "ok");
+    for i in 0..277 {
+        partial += &event("core", i, if i < 271 { "ok" } else { "failed" });
+    }
+    partial += &event("core", 277, "started");
+    w.launcher
+        .nextest_failures
+        .lock()
+        .unwrap()
+        .push_back(partial);
+    fs::write(w.dir.join("ended"), "").unwrap();
+    let result = crate::supervise::ResultFile {
+        exit: Some(101),
+        output: w.dir.join("output.log"),
+        usage: Usage::default(),
+        hung: false,
+    };
+    fs::write(
+        w.dir.join("result.json"),
+        serde_json::to_vec(&result).unwrap(),
+    )
+    .unwrap();
+    let first = w.checks.gate(&w.ctx, &tree, &landing);
+    assert!(!first.run.passed());
+    assert!(!first.finished.contains("rs"));
+    assert_eq!(first.run.skipped, 423);
+    assert_eq!(w.hub.stored_results().len(), 272);
+    fs::remove_file(w.dir.join("ended")).unwrap();
+
+    // One pass depended on a changed file. Five tests are new in that package.
+    w.git.set_tree_id(&w.dir, "revised");
+    w.git
+        .set_object("data/core.json", Oid::new("d".repeat(40)).unwrap());
+    list(6);
+    let mut retry = String::new();
+    for i in 271..422 {
+        retry += &event("core", i, if i == 271 { "failed" } else { "ok" });
+    }
+    for i in 0..6 {
+        retry += &event("other", i, "ok");
+    }
+    w.launcher
+        .nextest_failures
+        .lock()
+        .unwrap()
+        .extend([retry, event("core", 271, "failed")]);
+    let second = w.checks.gate(&w.ctx, &tree, &landing);
+    assert!(!second.run.passed());
+    assert_eq!(second.run.from_cache, 271);
+    assert_eq!(second.run.outcomes.len(), 428);
+    assert_eq!(second.run.count(Outcome::Pass), 427);
+    assert_eq!(outcome(&second.run, "rs:core::t271"), Outcome::Fail);
+    let runs: Vec<_> = w
+        .launcher
+        .commands("cargo")
+        .into_iter()
+        .filter(|args| args[2] == "run")
+        .map(|args| args.join(" ").matches("binary_id(").count())
+        .collect();
+    assert_eq!(runs, [423, 157, 1], "only the failure needs confirmation");
+}

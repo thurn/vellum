@@ -19,15 +19,20 @@
 //! one command holds thousands of tests ([`MAX_NEXTEST_LINE`]). Before that, a landing ran the
 //! 5,584 tests of the `ignite` family in six commands.
 
+use std::collections::BTreeMap;
 use std::ops::Range;
 use std::path::PathBuf;
 
-use ignite_core::ids::RecordId;
+use ignite_core::ids::{CheckName, RecordId};
 use ignite_core::manifest::{Adapter, Family, Kind};
+use ignite_core::protocol::Outcome;
+use ignite_core::protocol::hub::ResultCost;
 use ignite_core::traits::RunResult;
 
-use super::execute::interrupted;
-use super::{CheckRun, Checks, Keyed, OpenTree, Reported, RunOptions, adapters};
+use super::execute::{build_failure, interrupted};
+use super::flaky::FirstTry;
+use super::{CheckRun, Checks, Final, Keyed, OpenTree, Reported, RunOptions, adapters};
+use crate::build::repair;
 use crate::server::Context;
 
 /// The longest command line a family's run may have, in bytes: Windows's 32,767-character limit
@@ -92,8 +97,8 @@ impl Checks {
         dirs
     }
 
-    /// Run every part before judging any reports. As with a single command,
-    /// cancellation leaves the entire attempt unanswered.
+    /// Cancellation leaves the attempt unanswered. Keep individual nextest passes for
+    /// the next attempt, even when a signal stopped the command that reported them.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn run_family(
         &self,
@@ -105,11 +110,13 @@ impl Checks {
         options: &RunOptions,
         run: &mut CheckRun,
         repairs: &mut super::holds::Repairs<'_>,
+        first_tries: &BTreeMap<CheckName, FirstTry>,
     ) -> Option<Vec<Command>> {
         let parts = command_parts(family, checks);
         let mut commands = Vec::with_capacity(parts.len());
         for part in parts {
             let count = part.len();
+            let part_end = part.end;
             let built = self.run_family_built(
                 ctx,
                 tree,
@@ -120,13 +127,15 @@ impl Checks {
                 run,
                 repairs,
             );
-            let (reported, output, record, unbuilt) = built?;
+            let Some((reported, output, record, unbuilt)) = built else {
+                break;
+            };
             run.spend(name, &output.usage);
             let interrupted = interrupted(&output);
             // A command ended at its hang limit is not one of these.
             run.ended_outside |=
                 interrupted && crate::supervise::ResultFile::ended_from_outside(&output.output);
-            if interrupted || self.ended_by_full_disk(&output) {
+            if self.ended_by_full_disk(&output) {
                 return None;
             }
             commands.push(Command {
@@ -136,9 +145,151 @@ impl Checks {
                 record,
                 unbuilt,
             });
+            if interrupted {
+                break;
+            }
+            if part_end == checks.len() {
+                return Some(commands);
+            }
         }
-        Some(commands)
+        if family.adapter == Adapter::Nextest {
+            let passes = completed_passes(checks, commands, first_tries);
+            if !passes.is_empty() {
+                // Use the usual read lists, input validation and gate snapshot. Keep the
+                // results out of the cancelled gate even if its final test had finished.
+                self.settle(
+                    ctx,
+                    tree,
+                    family,
+                    (passes, BTreeMap::new()),
+                    options,
+                    &mut CheckRun::default(),
+                );
+            }
+        }
+        None
     }
+
+    /// Runs one part of a split command, recovering damaged products, and says
+    /// whether the Cargo build that a cargo-nextest run starts failed, so no check ran.
+    ///
+    /// A cargo-nextest run builds whatever is out of date before it tests. A build ended partway
+    /// in the tree is cleared up first, and a build failure that looks like damage to the tree's
+    /// build products (see `crate::build::repair`) is cleared and run once more, at most once
+    /// per `repairs`. The first run's time is added to `run`. `None` when the run was stopped
+    /// while it waited to clear a build that other commands were reading.
+    #[allow(clippy::too_many_arguments)]
+    fn run_family_built(
+        &self,
+        ctx: &Context,
+        tree: &OpenTree,
+        name: &str,
+        family: &Family,
+        checks: &[Keyed],
+        options: &RunOptions,
+        run: &mut CheckRun,
+        repairs: &mut super::holds::Repairs<'_>,
+    ) -> Option<(Vec<Reported>, RunResult, Option<RecordId>, bool)> {
+        if family.adapter != Adapter::Nextest {
+            let (reported, output, record) =
+                self.run_family_once(ctx, tree, name, family, checks, options, repairs.hold());
+            let targets = self.target_dirs(tree, family);
+            if !repairs.done
+                && !reported.iter().any(Reported::build_failed)
+                && repair::retry_damaged_run(&tree.path, tree.id.as_str(), name, &targets, &output)
+            {
+                repairs.done = true;
+                run.spend(name, &output.usage);
+                let (reported, output, record) =
+                    self.run_family_once(ctx, tree, name, family, checks, options, repairs.hold());
+                return Some((reported, output, record, false));
+            }
+            return Some((reported, output, record, false));
+        }
+        if !repairs.ready_for_cargo(tree, name) {
+            return None;
+        }
+        let targets = self.target_dirs(tree, family);
+        if targets.iter().any(|target| repair::is_suspect(target)) {
+            if !repairs.may_clear(ctx, tree, name) {
+                return None;
+            }
+            for target in &targets {
+                repair::clear_if_suspect(target);
+            }
+        }
+        let (reported, output, record) =
+            self.run_family_once(ctx, tree, name, family, checks, options, repairs.hold());
+        if repair::mark_if_ended(&output, &targets) {
+            return Some((reported, output, record, false));
+        }
+        let failure = build_failure(&reported, &output);
+        let Some(failure) = failure else {
+            return Some((reported, output, record, false));
+        };
+        if !failure.damaged || repairs.done {
+            return Some((reported, output, record, true));
+        }
+        repairs.done = true;
+        run.spend(name, &output.usage);
+        if !repairs.may_clear(ctx, tree, name) {
+            return None;
+        }
+        for target in &targets {
+            repair::clear_crates(target, &failure.crates);
+        }
+        eprintln!(
+            "ignite: the build of {name}'s checks failed in {}; running them once more after \
+             clearing {}",
+            tree.id,
+            failure.crates.join(", ")
+        );
+        let (reported, output, record) =
+            self.run_family_once(ctx, tree, name, family, checks, options, repairs.hold());
+        let ended = repair::mark_if_ended(&output, &targets);
+        let unbuilt = !ended && build_failure(&reported, &output).is_some();
+        Some((reported, output, record, unbuilt))
+    }
+}
+
+/// A stopped nextest can report a signal as a test failure. Leave failures and missing
+/// reports for a fresh run. A pass after a failure could be flaky and must not enter the cache.
+fn completed_passes(
+    checks: &[Keyed],
+    commands: Vec<Command>,
+    first_tries: &BTreeMap<CheckName, FirstTry>,
+) -> Vec<Final> {
+    let mut passes = Vec::new();
+    let mut requests = checks.iter();
+    for command in commands {
+        let checks = requests.by_ref().take(command.count);
+        for keyed in checks {
+            let check = &keyed.key.check;
+            let mut reports = command.reported.iter().filter(|r| &r.check == check);
+            let Some(report) = reports.next() else {
+                continue;
+            };
+            if report.outcome != Outcome::Pass
+                || report.unkeyed
+                || reports.next().is_some()
+                || first_tries.contains_key(check)
+            {
+                continue;
+            }
+            let cost = report
+                .cost
+                .unwrap_or_else(|| ResultCost::share_of(&command.output.usage, command.count));
+            passes.push((
+                keyed.clone(),
+                Outcome::Pass,
+                None,
+                None,
+                cost,
+                command.record,
+            ));
+        }
+    }
+    passes
 }
 
 /// A native sweep loses the command in flight when a landing needs its tree or the daemon

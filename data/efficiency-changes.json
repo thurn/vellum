@@ -4885,5 +4885,10 @@
     "label": "Ignite measures disk space before downloading a cloud build pack so temporary files cannot cause it to omit Clippy outputs that fit alongside the download.",
     "metric": "ignite.gate-build-seconds",
     "expect": "down"
+  },
+  {
+    "label": "Ignite keeps completed nextest passes when a landing is interrupted and reuses them on matching inputs. In a replay of a cancelled 423-test run with one changed pass and five new tests, the next command ran 157 tests instead of 428.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
