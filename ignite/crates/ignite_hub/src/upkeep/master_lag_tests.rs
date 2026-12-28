@@ -624,7 +624,9 @@ fn promote(conn: &mut rusqlite::Connection, clock: &FakeClock) {
     use ignite_core::tipround::shared::train::{Mutation, Operation, Phase};
     use ignite_store::hub::train;
 
-    let tx = conn.transaction().unwrap();
+    let tx = conn
+        .transaction_with_behavior(TransactionBehavior::Immediate)
+        .unwrap();
     let record = train::status(&tx).unwrap().active.unwrap();
     let now = clock.now();
     let writer = "m-1".parse().unwrap();
