@@ -14302,5 +14302,17 @@
     "card": "Barbflare Gremlin",
     "scenario": "Barbflare Gremlin triggers as it is tapped for mana itself as a land",
     "gap": "XMage lists the spells a player can cast from the mana its sources make as they stand, while Barbflare Gremlin is untapped, so the script finds no Grizzly Bears to cast for the two mana the tap would make."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hit It!",
+    "scenario": "generated 3: cast from hand with a creature of one's own",
+    "gap": "XMage asks which land card to put onto the battlefield through a target prompt that the script does not answer, so it stops with a missing TARGET definition."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hit It!",
+    "scenario": "Hit It! puts its one land onto the battlefield and bins the rest",
+    "gap": "XMage asks which land card to put onto the battlefield through a target prompt that the script does not answer, so it stops with a missing TARGET definition."
   }
 ]

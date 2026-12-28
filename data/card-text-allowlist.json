@@ -16630,5 +16630,85 @@
       "among",
       "amount"
     ]
+  },
+  "Captain Jean-Luc Picard": {
+    "reason": "wording",
+    "note": "The card enters with no charge counters of its own, so the seven \"additional\" counters are the seven counters the card names.",
+    "missing": [],
+    "extra": [
+      "additional"
+    ]
+  },
+  "Combadge": {
+    "reason": "wording",
+    "note": "Only an Equipment has the Communicator type, so \"an Equipment Communicator\" is the same object as \"a Communicator\".",
+    "diff": [
+      "Combadge: whenever you cast ~ , copy [-it-] {+~+} .",
+      "Combadge: equipped creature has \" whenever ~ attacks while you control another creature with [-a-] {+an Equipment+} Communicator attached to it , ~ can't be blocked this turn . \""
+    ]
+  },
+  "Conquest Mission": {
+    "reason": "wording",
+    "note": "Creating two tokens if there are six or more counters and one otherwise is what creating one, or two instead, does.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "1/1",
+      "otherwise"
+    ]
+  },
+  "Deep Space 9": {
+    "reason": "wording",
+    "note": "The exiled cards come from your own library, so returning the permanent cards among them under their owners' control puts all the exiled permanent cards onto the battlefield.",
+    "diff": [
+      "Deep Space 9: whenever ~ enters and at the beginning of your upkeep , exile the top four cards of your library . [-put all-] {+return the+} permanent cards [-exiled this way onto-] {+among them to+} the battlefield {+under their owners' control+} ."
+    ]
+  },
+  "Exploratory Mission": {
+    "reason": "wording",
+    "note": "The clauses are the same and in the same order; only the joining word \"then\" differs.",
+    "diff": [
+      "Exploratory Mission: landfall — whenever a land you control enters , put a quest counter on ~ . [-then-] exile cards from the top of your library until you exile a nonland card . you may play that card this turn . if ~ has five or more quest counters on it , add {R} {R} ."
+    ]
+  },
+  "Hit It!": {
+    "reason": "wording",
+    "note": "Putting the revealed cards that weren't put onto the battlefield into your graveyard is putting the rest there.",
+    "diff": [
+      "Hit It!: whenever ~ enters , reveal the top five cards of your library . put a land card from among them onto the battlefield tapped [-and-] {+. then put all cards revealed this way that weren't put onto+} the [-rest-] {+battlefield+} into your graveyard ."
+    ]
+  },
+  "Starfleet Academy": {
+    "reason": "wording",
+    "note": "X mana of any one color, where X is the number of creature types, is an amount of the chosen color equal to that number.",
+    "missing": [
+      "among"
+    ],
+    "extra": []
+  },
+  "Those Old Scientists": {
+    "reason": "wording",
+    "note": "Shuffling the targeted graveyard cards into their owners' libraries is what choosing them and having their owners shuffle them does.",
+    "diff": [
+      "Those Old Scientists: III — [-choose-] {+shuffle+} up to two target cards [-in graveyards-] {+into its owner's library+} . [-the owners of those cards shuffle them into their libraries .-]"
+    ]
+  },
+  "U.S.S. Enterprise-D, Galaxy-Class": {
+    "reason": "wording",
+    "note": "A charge counter put on it for the first time each turn triggers once however many counters that first event puts, as \"one or more\" does.",
+    "missing": [
+      "1",
+      "least"
+    ],
+    "extra": []
+  },
+  "Zefram Cochrane, Warp Pioneer": {
+    "reason": "wording",
+    "note": "A once-each-turn permission that holds as long as it's your turn is once during each of your turns, and \"each other Spacecraft you control\" is every Spacecraft that can enter while this creature is on the battlefield.",
+    "diff": [
+      "Zefram Cochrane, Warp Pioneer: once [-during-] each [-of your turns-] {+turn+} , you may cast an artifact spell from the top of your library {+as long as it's your turn+} .",
+      "Zefram Cochrane, Warp Pioneer: [-spacecraft-] {+each other Spacecraft+} you control [-enter-] {+enters+} with two additional charge counters on [-them-] {+it+} ."
+    ]
   }
 }

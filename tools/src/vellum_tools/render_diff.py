@@ -123,6 +123,8 @@ def strip_reminder_text(text: str, context: Context) -> str:
     mana abilities (CR 305.6). A land creature's explanation of its rules is
     still reminder text.
     """
+    # Some card records break a line inside a parenthesis, which is joined first.
+    text = re.sub(r"\([^()]*\)", lambda found: found[0].replace("\n", " "), text)
     lines = text.split("\n")
     return "\n".join(
         (

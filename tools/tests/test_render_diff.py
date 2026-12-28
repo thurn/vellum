@@ -32,6 +32,11 @@ def test_strip_reminder_text_removes_a_land_creatures_standalone_reminder() -> N
     assert render_diff.strip_reminder_text(text, PLAIN) == ""
 
 
+def test_strip_reminder_text_removes_a_reminder_that_breaks_a_line() -> None:
+    text = "(As this Saga enters and after your draw\nstep, add a lore counter.)\nDraw."
+    assert render_diff.strip_reminder_text(text, PLAIN) == "\nDraw."
+
+
 def test_unify_self_reference_covers_the_name_its_short_form_and_this_type() -> None:
     text = (
         "Exile Jace, the Mind Sculptor. Jace deals 1 damage. Sacrifice this creature."
