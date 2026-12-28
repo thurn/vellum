@@ -219,7 +219,11 @@ def forced(exporter: Exporter, answer: Json, p: Position) -> None:
             if discards_together(exporter, source or ""):
                 queue_discard(exporter, who, cast(str, pick["card"]))
                 return
-            if source and xmage_classes.uses(source, "DrawDiscardControllerEffect("):
+            if (
+                source
+                and xmage_classes.uses(source, "DrawDiscardControllerEffect(")
+                and not answer.get("discards_hand")
+            ):
                 exporter.emit(
                     f"setChoice({who}, {java_string(cast(str, pick['card']))});"
                 )

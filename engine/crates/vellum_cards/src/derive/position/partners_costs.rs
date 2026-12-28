@@ -61,10 +61,22 @@ pub(in crate::derive::position) fn add_counted_sacrifices(
     def: &CardDef,
     board: &mut Vec<Permanent>,
 ) {
+    add_counted_action(def, board, CostAction::Sacrifice);
+}
+
+/// Supply enough distinct untapped permanents for a spell that costs tapping several permanents.
+pub(in crate::derive::position) fn add_counted_taps(def: &CardDef, board: &mut Vec<Permanent>) {
+    add_counted_action(def, board, CostAction::Tap);
+}
+
+fn add_counted_action(def: &CardDef, board: &mut Vec<Permanent>, action: CostAction) {
     for part in def.faces.iter().flat_map(|face| face.additional_cost) {
-        let CostPart::Chosen(CostAction::Sacrifice, chosen) = part else {
+        let CostPart::Chosen(part_action, chosen) = part else {
             continue;
         };
+        if *part_action != action {
+            continue;
+        }
         let Measure::Count(count @ 2..) = chosen.measure else {
             continue;
         };

@@ -430,6 +430,34 @@ pub(super) fn text_scales(slots: &PromptSlots<'_>, subtitle: bool) -> impl Itera
         .chain(smaller.filter(move |&scale| scale < own && scale >= readable - f32::EPSILON))
 }
 
+/// `preferred`, narrowed to `beside`, the left and right ends of the room beside the area the pill
+/// keeps clear of. Without such room, as with a full-width row of ways to use a card on a short
+/// landscape phone, it moves below that area where the two overlap.
+fn beside_or_below(slots: &PromptSlots, preferred: Rect, beside: Option<(f32, f32)>) -> Rect {
+    if let Some((from, to)) = beside {
+        return Rect {
+            x: from,
+            width: to - from,
+            ..preferred
+        };
+    }
+    let gap = slots.metrics.asked_gap;
+    match slots.keep_clear {
+        Some(words)
+            if preferred.y < words.bottom() + gap
+                && words.y < preferred.bottom()
+                && preferred.x < words.right()
+                && words.x < preferred.right() =>
+        {
+            Rect {
+                y: words.bottom() + gap,
+                ..preferred
+            }
+        }
+        _ => preferred,
+    }
+}
+
 /// Held cards shade the battlefield. A casting chooser keeps its heading beside the life orb
 /// when moving it above the orb would put the heading over the cards. `ways` is such a heading's
 /// least width there and its height over the strip's whole width, which it takes above the orb
@@ -457,15 +485,14 @@ fn over_slot(
     // provided that space is wide enough for the pill's longest word.
     let (left, right) = slots.middle_room();
     let beside = slots.keep_clear.and_then(|words| {
-        [(left, words.x - gap), (words.right() + gap, right)]
-            .into_iter()
-            .find(|(from, to)| to - from >= slots.metrics.button_min_width.max(min_width))
+        [
+            (left.max(preferred.x), words.x - gap),
+            (words.right() + gap, right.min(preferred.right())),
+        ]
+        .into_iter()
+        .find(|(from, to)| to - from >= slots.metrics.button_min_width.max(min_width))
     });
-    let preferred = beside.map_or(preferred, |(from, to)| Rect {
-        x: from,
-        width: to - from,
-        ..preferred
-    });
+    let preferred = beside_or_below(slots, preferred, beside);
     // When beside is too narrow for the scaled words, the pill moves above the life orb and can
     // use the full strip width so the wrapped instruction stays clear of the pile-ends label.
     let above = if beside.is_none() && slots.keep_clear.is_some() {
@@ -507,7 +534,7 @@ fn over_slot(
             ),
         }
     };
-    let beside_orb = ways.into_iter().flat_map(|(needed, _)| {
+    let beside_orb = ways.into_iter().flat_map(|_| {
         [
             (slots.bar.x, orb.x - gap),
             (orb.right() + gap, preferred.right()),
@@ -515,7 +542,7 @@ fn over_slot(
         .into_iter()
         .filter_map(move |(left, right)| {
             let width = preferred.width.min(right - left);
-            (width >= needed).then(|| {
+            (width >= slots.metrics.button_min_width.max(min_width)).then(|| {
                 let x = preferred.x.min(right - width).max(left);
                 (
                     "prompt.asked (beside life orb)",

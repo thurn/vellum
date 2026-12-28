@@ -168,27 +168,33 @@ def resolve_after_choice(before: JsonObject, after: JsonObject) -> JsonObject | 
     return {"op": "resolve", "stack": len(remaining) + 1}
 
 
-def resolve_after_cast(before: JsonObject, after: JsonObject) -> JsonObject | None:
+def resolve_after_cast(
+    before: JsonObject, after: JsonObject, *, before_assert: bool = False
+) -> JsonObject | None:
     """Replay a spell that Vellum cast and began to resolve with no priority in between, before
     the question its resolution asked: whether to move a commander returned to its owner's hand
     to the command zone instead (CR 903.9b), asked with the spell still on the stack, or whether
-    to move one that died to the command zone (CR 903.9a), asked after it left. Vellum gives no
+    to move one that died to the command zone (CR 903.9a), asked after it left, or before an
+    assertion that expects the spell already resolved (`before_assert=True`). Vellum gives no
     priority to a player who could only pass, so the trace goes from the cast straight to that
-    question, while Forge still holds the spell. Only that question is replayed so: Vellum
-    asks others, such as the order of a cast trigger, where Forge has nothing to resolve yet. A
-    spell still on the stack counts as resolving only once its costs were paid (`taps`), the
-    last step of casting it (CR 601.2h)."""
+    question or assertion, while Forge still holds the spell. Only those cases are replayed so:
+    Vellum asks others, such as the order of a cast trigger, where Forge has nothing to resolve
+    yet. A spell still on the stack counts as resolving only once its costs were paid (`taps`),
+    the last step of casting it (CR 601.2h)."""
     same_step = (before.get("turn"), before.get("step")) == (
         after.get("turn"),
         after.get("step"),
     )
-    if after.get("purpose") != COMMAND_ZONE or "stack" not in after or not same_step:
+    if "stack" not in after or not same_step:
+        return None
+    if not before_assert and after.get("purpose") != COMMAND_ZONE:
         return None
     stack = cast(list[JsonObject], before.get("stack", []))
     remaining = cast(list[JsonObject], after.get("stack", []))
     resolved = remaining == stack
     resolving = (
-        len(remaining) == len(stack) + 1
+        not before_assert
+        and len(remaining) == len(stack) + 1
         and remaining[: len(stack)] == stack
         and bool(after.get("taps"))
     )
@@ -225,11 +231,13 @@ def resolved_silently(
     previous: JsonObject,
     before: JsonObject,
     after: JsonObject,
+    current: JsonObject | None = None,
 ) -> list[JsonObject]:
     """The `resolve` step, if any, for what Vellum resolved within the `previous` action."""
     replay = None
     if previous["action"] == "Cast":
-        replay = resolve_after_cast(before, after)
+        before_assert = current is not None and current["action"] == "Assert"
+        replay = resolve_after_cast(before, after, before_assert=before_assert)
     elif previous["action"] == "Activate":
         replay = resolve_after_activation(steps, before, after)
     return [] if replay is None else [replay]

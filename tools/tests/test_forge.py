@@ -3419,3 +3419,21 @@ def test_a_printed_loyalty_of_x_is_none_to_place() -> None:
     """Exporting a set with Nissa, Steward of Elements failed on her printed "X"."""
     name = "Nissa, Steward of Elements"
     assert forge.card_faces(card_store.STORE, [name])[name].loyalty is None
+
+
+def test_refuse_sacrifice_x_cast_rejects_mana_value_x_sacrifice() -> None:
+    from vellum_tools import card_facts, forge_casting
+
+    cards = card_facts.Cards(
+        {},
+        {
+            "Nahiri's Sacrifice": (
+                "As an additional cost to cast this spell, sacrifice an artifact "
+                "or creature with mana value X."
+            )
+        },
+    )
+    with pytest.raises(card_facts.Unsupported, match="sacrifice cost sets X"):
+        forge_casting.refuse_sacrifice_x_cast(
+            {"op": "cast", "card": "Nahiri's Sacrifice"}, cards
+        )

@@ -784,7 +784,7 @@ fn permanent_card(source: &CardDef, permanent: Permanent) -> Option<&'static Car
 
 #[path = "partners_costs.rs"]
 mod casting_costs;
-pub(super) use casting_costs::{add_counted_sacrifices, add_return_costs};
+pub(super) use casting_costs::{add_counted_sacrifices, add_counted_taps, add_return_costs};
 
 #[path = "partners_pick.rs"]
 mod pick;

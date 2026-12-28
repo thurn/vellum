@@ -22,6 +22,7 @@ const PROMPT_STACK: ElementId = ElementId(u32::MAX - 7);
 const PILES: ElementId = ElementId(u32::MAX - 8);
 const VIEWER_POOL: ElementId = ElementId(u32::MAX - 9);
 const PROMPT_TOGGLE: ElementId = ElementId(u32::MAX - 10);
+const PLAYER_COUNTERS: ElementId = ElementId(u32::MAX - 100);
 
 /// A group of table nodes whose occupied boxes can be queried by a control.
 #[derive(Clone, Copy)]
@@ -85,6 +86,7 @@ impl Default for PlacementScene {
             (STACK, "stack"),
             (HAND, "viewer hand"),
             (PILES, "zone piles"),
+            (PLAYER_COUNTERS, "player counters"),
         ] {
             tree.push(Node::screen(id, name, Rect::default()));
         }
@@ -176,12 +178,34 @@ impl PlacementScene {
     }
 
     /// The boxes of the controls that a prompt's question keeps clear of wherever it stands: the
-    /// life orb with the Mana button's space, the floating mana pool, the stepper or stacked
-    /// buttons, which may stand on the strip's line, and the buttons under the opponent's hand.
-    pub(crate) fn controls(&self) -> impl Iterator<Item = Rect> + '_ {
-        [VIEWER_CONTROLS, VIEWER_POOL, PROMPT_STACK, PROMPT_TOGGLE]
+    /// life orb with the Mana button's space, the floating mana pool, player counter badges, the
+    /// stepper or stacked buttons, which may stand on the strip's line, and the buttons under the
+    /// opponent's hand.
+    pub(crate) fn controls(&self) -> Vec<Rect> {
+        let mut out: Vec<Rect> = [VIEWER_CONTROLS, VIEWER_POOL, PROMPT_STACK, PROMPT_TOGGLE]
             .into_iter()
             .filter_map(|id| self.bounds(id))
+            .collect();
+        out.extend(
+            self.tree
+                .borrow()
+                .avoided(u32::MAX, &[Self::player_counters_query()]),
+        );
+        out
+    }
+
+    /// Registers a player's counter badge row (such as energy or poison) beside their life orb.
+    pub fn register_player_counters(&mut self, side: Side, bounds: Rect) {
+        let tree = self.tree.get_mut();
+        let id = ElementId(PLAYER_COUNTERS.0 - 1 - side.index() as u32);
+        let mut node = Node::screen(id, "player counters", bounds);
+        node.parent = tree.resolve(&NodeRef::Id(PLAYER_COUNTERS));
+        tree.push(node);
+    }
+
+    #[must_use]
+    pub fn player_counters_query() -> NodeQuery {
+        NodeQuery::Children(NodeRef::Id(PLAYER_COUNTERS))
     }
 
     #[must_use]

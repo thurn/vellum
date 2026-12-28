@@ -316,7 +316,17 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         /** A setup alias follows the permanent even when XMage lists its abilities in another order. */
         private boolean matchesSource(Game game, Ability ability, String selector, boolean trigger) {
             if (selector.startsWith("vellum_source_")) {
-                return setupPermanent(selector, game).getId().equals(ability.getSourceId());
+                UUID id = getAliasByName(selector);
+                if (id == null) {
+                    return false;
+                }
+                if (id.equals(ability.getSourceId())) {
+                    return true;
+                }
+                // The setup alias for a front-face double-faced card names its whole card.
+                Card card = game.getCard(id);
+                return card instanceof DoubleFacedCard
+                        && ((DoubleFacedCard) card).getLeftHalfCard().getId().equals(ability.getSourceId());
             }
             MageObject source = ability.getSourceObject(game);
             if (!trigger) {
@@ -2053,10 +2063,22 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
      */
     protected void tapAtStart(TestPlayer player, PhaseStep step, String name) {
         runCode("tap " + name + " at the start", 1, step, player, (info, who, game) -> {
-            Permanent untapped = controlled(who, name).stream()
-                    .filter(p -> !p.isTapped())
-                    .findFirst()
-                    .orElse(null);
+            Permanent untapped;
+            if (name.startsWith("vellum_")) {
+                UUID id = ((VellumTestPlayer) player).getAliasByName(name);
+                untapped = game.getPermanent(id);
+                if (untapped == null && id != null) {
+                    Card card = game.getCard(id);
+                    if (card instanceof DoubleFacedCard) {
+                        untapped = game.getPermanent(((DoubleFacedCard) card).getLeftHalfCard().getId());
+                    }
+                }
+            } else {
+                untapped = controlled(who, name).stream()
+                        .filter(p -> !p.isTapped())
+                        .findFirst()
+                        .orElse(null);
+            }
             Assert.assertNotNull(who.getName() + " controls no untapped " + name, untapped);
             untapped.setTapped(true);
         });

@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use vellum_engine::Seat;
 use vellum_engine::card::{AbilityKind, CardDef, FaceIx, TargetKind, Types, Words};
 use vellum_engine::filter::Evaluate;
-use vellum_scenario::{Action, Permanent, Scenario};
+use vellum_scenario::{Action, GameFormat, Permanent, Scenario};
 use vellum_search::{Agent, AgentDecision};
 use vellum_session::{GameUpdate, Prepared, Sessions, StopsSetting};
 
@@ -57,6 +57,12 @@ fn actor(action: &Action) -> Option<Seat> {
     }
 }
 
+/// Whether a pair of boards can play `scenario`: an example has one board for each of two players
+/// and no command zone, so a game with a third player or with commanders can't open as one.
+fn fits_two_boards(scenario: &Scenario) -> bool {
+    scenario.setup.seats == 2 && scenario.setup.format == GameFormat::Constructed
+}
+
 /// Existing scenario setups are reusable data, not card-name branches in the viewer.
 /// Each distinct variant has its own pair of full-width boards on the scrolling page.
 ///
@@ -69,9 +75,12 @@ pub fn generate(catalog: &'static Catalog, card: &'static str) -> Playground {
         .copied()
         .find(|d| d.name == card)
         .expect("card definition");
-    let scenarios = super::scenarios(catalog, def);
+    let scenarios: Vec<Scenario> = (super::scenarios(catalog, def).iter())
+        .filter(|scenario| fits_two_boards(scenario))
+        .copied()
+        .collect();
     let mut groups: BTreeMap<String, Vec<Variant>> = BTreeMap::new();
-    add_scenarios(catalog, def, scenarios, &mut groups);
+    add_scenarios(catalog, def, &scenarios, &mut groups);
     // Definitions supply ability setups even when the scenario suite has no activation.
     for moment in auto::playground_probes(def) {
         let title = moment.title.to_owned();

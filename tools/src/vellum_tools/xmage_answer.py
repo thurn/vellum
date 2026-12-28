@@ -40,7 +40,9 @@ from .xmage_choices import (
     top_or_bottom_answered,
 )
 from .xmage_optional import (
+    decline_may_choose,
     discard_or_another,
+    emit_may_choose,
     emit_move_any_counters,
     forced_to_discard_next,
     granted_hand_put,
@@ -494,8 +496,7 @@ def queue_answer(
     elif (
         exporter.may_choose is not None and kind == "ChooseObject" and card is not None
     ):
-        exporter.emit(f"{exporter.may_choose}({who}, {java_string(card)});")
-        exporter.may_choose = None
+        emit_may_choose(exporter, who, action, p, card)
     elif kind == "ChooseUpTo" and purpose in (
         "look",
         "separate",
@@ -521,8 +522,7 @@ def queue_answer(
         if what == "Yes":
             exporter.may_choose = command
         elif not asks:
-            skip = "CHOICE_SKIP" if command == "setChoice" else "TARGET_SKIP"
-            exporter.emit(f"{command}({who}, TestPlayer.{skip});")
+            decline_may_choose(exporter, who, command)
     elif action.get("purpose", p.purpose) == "exile-cost" and exporter.cards.crafts(
         source or ""
     ):

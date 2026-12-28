@@ -386,12 +386,17 @@ impl<'a> PromptSlots<'a> {
 /// the table's cards, and the highest of several alike. `candidates` starts with the strip.
 fn least_covering(scene: &PlacementScene, candidates: &[(usize, Rect)]) -> (usize, Rect) {
     let covered = |place: Rect| -> f32 {
-        [Group::YourRows, Group::TheirRows, Group::Stack]
-            .into_iter()
-            .flat_map(|group| scene.group(group))
-            .filter_map(|card| intersection(place, card))
-            .map(|part| part.width * part.height)
-            .sum()
+        [
+            Group::YourRows,
+            Group::TheirRows,
+            Group::Stack,
+            Group::Piles,
+        ]
+        .into_iter()
+        .flat_map(|group| scene.group(group))
+        .filter_map(|card| intersection(place, card))
+        .map(|part| part.width * part.height)
+        .sum()
     };
     let mut best = candidates[0];
     let mut least = covered(best.1);
@@ -412,7 +417,9 @@ pub(super) fn table_rows() -> Vec<NodeQuery> {
         Group::YourRows.children(),
         Group::TheirRows.children(),
         Group::Stack.children(),
+        Group::Piles.children(),
         PlacementScene::viewer_controls_query(),
         PlacementScene::viewer_pool_query(),
+        PlacementScene::player_counters_query(),
     ]
 }

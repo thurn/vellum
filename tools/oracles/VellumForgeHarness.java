@@ -2710,14 +2710,32 @@ public final class VellumForgeHarness {
                                         : part instanceof CostTapType))
                         .toList();
             }
-            // "You may pay {0} rather than pay the equip cost": Forge offers the ability once with
-            // each cost. Vellum tapped nothing for the free one, so its step names no taps.
-            if (matches.size() > 1 && (!step.has("taps") || step.getAsJsonArray("taps").isEmpty())) {
-                List<SpellAbility> free = matches.stream()
-                        .filter(sa -> sa.getPayCosts() != null && sa.getPayCosts().getTotalMana().isZero())
-                        .toList();
-                if (free.size() == 1) {
-                    matches = free;
+            // "You may pay {0} rather than pay the equip/cycling cost": Forge offers the ability
+            // once with each cost. Disambiguate using a following cost-choice (0 = {0}, 1 = printed),
+            // or by whether Vellum tapped mana sources.
+            if (matches.size() > 1) {
+                if (step.has("cost-choice")) {
+                    boolean wantFree = step.get("cost-choice").getAsInt() == 0;
+                    List<SpellAbility> picked = matches.stream()
+                            .filter(sa -> sa.toString().contains("{0}") == wantFree)
+                            .toList();
+                    if (picked.size() == 1) {
+                        matches = picked;
+                    }
+                } else if (!step.has("taps") || step.getAsJsonArray("taps").isEmpty()) {
+                    List<SpellAbility> free = matches.stream()
+                            .filter(sa -> sa.getPayCosts() != null && sa.getPayCosts().getTotalMana().isZero())
+                            .toList();
+                    if (free.size() == 1) {
+                        matches = free;
+                    }
+                } else {
+                    List<SpellAbility> paid = matches.stream()
+                            .filter(sa -> sa.getPayCosts() != null && !sa.getPayCosts().getTotalMana().isZero())
+                            .toList();
+                    if (paid.size() == 1) {
+                        matches = paid;
+                    }
                 }
             }
             // Forge builds a description from its own script, whose wording may be older than
@@ -2994,6 +3012,9 @@ public final class VellumForgeHarness {
                     }
                     default -> throw new StepFailed("a " + kind + " pick where Forge wants one of " + options);
                 }
+            }
+            if (paymentDoubt != null && options.isEmpty()) {
+                throw new Unsupported("Forge's AI could not make " + paymentDoubt);
             }
             throw new StepFailed("no " + pick + " among " + options);
         }
@@ -5878,7 +5899,10 @@ public final class VellumForgeHarness {
                         return option;
                     }
                 }
-                throw new StepFailed("no " + pick + " among " + options);
+                if (run.paymentDoubt != null && options.isEmpty()) {
+                throw new Unsupported("Forge's AI could not make " + run.paymentDoubt);
+            }
+            throw new StepFailed("no " + pick + " among " + options);
             }
             // The permanent a copy effect copies is Vellum's one pick of it, whatever the count.
             boolean copying = sa != null && sa.getApi() == ApiType.Clone;

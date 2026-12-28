@@ -5,7 +5,7 @@
 use game_table::table::tray_boxes;
 use glam::Vec2;
 use kit_base::tokens::{color, size};
-use kit_ui::element::{Anchor, Element, TextAlign, row, text};
+use kit_ui::element::{Align, Anchor, Element, TextAlign, row, text};
 use vellum_protocol::prompt::PromptView;
 
 use crate::hud::HudIn;
@@ -30,6 +30,7 @@ pub(super) fn boxes(prompt: &PromptView, input: &HudIn<'_>) -> Vec<Element> {
                 .name(&words)
                 .width(area.width)
                 .height(area.height)
+                .align_items(Align::Start)
                 .passes(true)
                 .border((color::TRAY_PILE_RIM, size::TRAY_PILE_BORDER))
                 .radius(size::TRAY_PILE_RADIUS)
@@ -39,9 +40,7 @@ pub(super) fn boxes(prompt: &PromptView, input: &HudIn<'_>) -> Vec<Element> {
                         .color(color::HEADING)
                         .text_align(TextAlign::Center)
                         .grow(1.0)
-                        .min_width(0.0)
-                        .fit(true)
-                        .height(heading),
+                        .min_height(heading),
                 );
             group_box.anchor = Some(Anchor::Point(Vec2::new(area.x, area.y), Vec2::ZERO));
             group_box

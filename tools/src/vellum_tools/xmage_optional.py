@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, cast
 
 from . import oracle_names, xmage_classes
 from .card_facts import Cards, Json
-from .xmage_java import java_string
+from .xmage_java import STEPS, java_string
 from .xmage_trace import Position
 
 if TYPE_CHECKING:
@@ -158,10 +158,39 @@ def optional_pick(exporter: Exporter, card: str) -> tuple[bool, str] | None:
             xmage_classes.uses(card, "new TargetCardInHand(0, 1,")
             and not xmage_classes.uses(card, "chooseUse")
         ):
-            # XMage can ask for up to one hand card in a single choice. The same
-            # queue takes the card if Vellum picked it silently after a yes.
+            # If the exile lasts until the source leaves, XMage skips the choice
+            # when the source has already left the battlefield.
+            if exporter.cards.instruction(card, "ExileUntilThisLeaves") is not None:
+                return (False, "setOptionalChoice")
             return (False, "setChoice")
     return exporter.cards.may_choose(card)
+
+
+def emit_may_choose(
+    exporter: Exporter, who: str, action: Json, p: Position, card: str
+) -> None:
+    """Emits the card pick queued after an optional choice and clears `exporter.may_choose`."""
+    command = exporter.may_choose
+    exporter.may_choose = None
+    if command == "setOptionalChoice":
+        turn = exporter.turn(cast(int, action.get("turn", p.turn)))
+        step = STEPS[cast(str, action.get("step", p.step))]
+        exporter.emit(
+            f"setOptionalChoice({who}, {turn}, PhaseStep.{step}, {java_string(card)});"
+        )
+    else:
+        exporter.emit(f"{command}({who}, {java_string(card)});")
+
+
+def decline_may_choose(exporter: Exporter, who: str, command: str) -> None:
+    """Skips an optional choice whose yes-or-no XMage does not ask separately."""
+    skip = (
+        "CHOICE_SKIP"
+        if command in ("setChoice", "setOptionalChoice")
+        else "TARGET_SKIP"
+    )
+    emit_cmd = "setChoice" if command == "setOptionalChoice" else command
+    exporter.emit(f"{emit_cmd}({who}, TestPlayer.{skip});")
 
 
 def exiles_chosen_graveyard_card(exporter: Exporter, card: str) -> bool:

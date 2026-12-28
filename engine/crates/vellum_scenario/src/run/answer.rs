@@ -628,6 +628,13 @@ impl<L: Layout> Runner<L> {
             convoke_color: super::convoke_color(d, Choice(0)),
             convoke_pair: super::convoke_pair(d, Choice(0)),
             enter_as_copy: self.enter_as_copy,
+            discards_hand: d.prompt.purpose == Purpose::Discard
+                && d.kind == DecisionKind::ChooseObject
+                && u32::from(d.prompt.most)
+                    >= self
+                        .s
+                        .zone(vellum_engine::ZoneKey::Of(d.player, Zone::Hand))
+                        .count(),
             mode_max: (d.prompt.purpose == Purpose::Modes)
                 .then(|| u8::try_from(d.prompt.count).unwrap_or(u8::MAX)),
             target_most: self.target_most(d),

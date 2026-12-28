@@ -3,6 +3,7 @@
 
 use vellum_card::{CardDef, Filter, Node, Seat, TargetKind};
 use vellum_scenario::{Action, Assertion, P0, P1};
+use vellum_scenario_types::{ME, THEM};
 
 use super::{add_lands_for_cost, opponent_lead};
 use crate::derive::play::Stimulus;
@@ -66,5 +67,9 @@ pub(in crate::derive) fn openings(def: &'static CardDef) -> Vec<Opening> {
         Stimulus::Keep,
     ]);
     out.push(unanswered);
+    // Some responses require a spell targeting the player, not a permanent they control.
+    let mut player = lead("respond to a spell targeting the player", names::LAVA_SPIKE, &[]);
+    player.stimuli.extend([Stimulus::Aim(THEM.targets_player(ME)), respond]);
+    out.push(player);
     out
 }

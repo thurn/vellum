@@ -78,6 +78,7 @@ from .forge_casting import (
     casting_option,
     melded,
     placed_face,
+    refuse_sacrifice_x_cast,
     resolves,
     splices_onto_cast,
 )
@@ -584,7 +585,7 @@ def export(
                         steps.insert(at, replay)
                 if 0 < i < len(trace):
                     steps += resolved_silently(
-                        steps, actions[i - 1], trace[i - 1], position
+                        steps, actions[i - 1], trace[i - 1], position, action
                     )
                 if position.get("kind") == "Priority":
                     paying = None
@@ -711,6 +712,7 @@ def export(
                             "keep_by_type_category", []
                         )
                 if converted is not None and starts_payment(converted):
+                    refuse_sacrifice_x_cast(converted, described)
                     if converted.get("cost") == "Escape":
                         graveyard = cast(
                             "list[int] | None", position.get("graveyard_cards")
