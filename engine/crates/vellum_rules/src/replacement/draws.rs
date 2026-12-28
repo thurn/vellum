@@ -459,6 +459,9 @@ fn next_replacement<L: Layout>(
     Ok(Some(chosen))
 }
 
+/// A replacement and the object it comes from ([`DrawnInstead::shown`]).
+type WithSource<L> = (DrawnInstead<L>, Option<<L as Layout>::Slot>);
+
 /// The drawing player's choice among the replacements of their draw in `found`, which do not
 /// all do the same ([`draw`]): one candidate for each that differs from those before it.
 ///
@@ -475,7 +478,7 @@ fn choose_draw_replacement<L: Layout>(
     found: &Fixed<Option<DrawnInstead<L>>, MOST>,
 ) -> Result<DrawnInstead<L>, Full> {
     let s = &*game.state;
-    let mut distinct: Fixed<Option<(DrawnInstead<L>, Option<L::Slot>)>, MOST> = Fixed::new();
+    let mut distinct: Fixed<Option<WithSource<L>>, MOST> = Fixed::new();
     for r in found.iter().flatten() {
         if !distinct.iter().flatten().any(|(f, _)| f.same_as(r)) {
             distinct.push(Some((*r, r.shown(s, game.table)?)))?;
