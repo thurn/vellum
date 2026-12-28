@@ -170,10 +170,13 @@ class Position:
                 return cast(str, item["name"])
         return None
 
-    def stack_wait(self, at: str, who: str) -> str:
-        """Has `who` pass until XMage's stack holds as many spells and abilities as this."""
+    def stack_wait(self, at: str, who: str, *, top: str | None = None) -> str:
+        """Has `who` pass until the stack matches these counts and, if given, the top name."""
         spells = sum(1 for item in self.stack if item["spell"])
-        return f"waitStack({at}, {who}, {spells}, {len(self.stack) - spells});"
+        counts = f"{at}, {who}, {spells}, {len(self.stack) - spells}"
+        if top is not None:
+            return f"waitStackTop({counts}, {java_string(top)});"
+        return f"waitStack({counts});"
 
     def spell_on_top(self) -> str | None:
         """The name of the top of the stack, if it is a spell."""

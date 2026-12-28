@@ -54,12 +54,7 @@ def wait_for_top(
         # If prepare already passes the earlier objects, an extra resolve would pass
         # over the ability this command is meant to answer.
         exporter.emit(f"resolveTop({exporter.at(p)}, {who});")
-    spells = sum(1 for item in p.stack if item["spell"])
-    top = java_string(cast(str, p.stack[-1]["name"]))
-    exporter.emit(
-        f"waitStackTop({exporter.at(p)}, {who}, {spells}, "
-        f"{len(p.stack) - spells}, {top});"
-    )
+    exporter.emit(p.stack_wait(exporter.at(p), who, top=cast(str, p.stack[-1]["name"])))
 
 
 def ward_triggers(cards: Cards, p: Position) -> list[Json]:
