@@ -221,8 +221,8 @@ const AURA_SEARCHED: &[Scenario] = &[
             ME.casts(GIANT),
             Resolve,
             Resolve,
+            // No choice of zones: the library is not one that can be chosen (see CR 608.2d).
             ME.yes(),
-            EVERYWHERE,
             ME.library_top(SHUFFLE_WOULD_MOVE),
         ]),
     Scenario::new("Boonweaver Giant gone, its search puts nothing onto the battlefield")

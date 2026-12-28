@@ -534,7 +534,7 @@ pub const COPIES_FOR_THE_CASTER: &[Scenario] = &[
             ME.casts(GROWTH),
             ME.targets(MIRRORWING),
             ME.casts(names::REDIRECT),
-            ME.targets(GROWTH),
+            // Growth is the only spell Redirect can target, so no target is asked for.
             Resolve,
             ME.targets(BEARS),
             Resolve,

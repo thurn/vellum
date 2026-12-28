@@ -153,6 +153,8 @@ const ARCANIST_SCENARIOS: &[Scenario] = &[
         .actions(&[ME.can_activate(ARCANIST, false)]),
     Scenario::new("Elite Arcanist with no exiled card costs nothing and does nothing")
         .battlefield(P0, &[ARCANIST])
+        // A land to play: an activation that does nothing does not earn priority on its own.
+        .hand(P0, &[ISLAND])
         .actions(&[
             COPY,
             stack(1),
