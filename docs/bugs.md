@@ -16,6 +16,7 @@ was not found and fixed in the same session. Newest first.
   `change_counters` splits off the tokens that were dealt it. Guard:
   `combat_damage_to_one_token_of_a_stack_removes_only_its_counters` in
   `vellum_rules_tests`. No type tells a slot from one token of the stack in it.
+
 - With `Herigast, Erupting Nullkite` on the battlefield, `Patron of the Akki`
   could be cast for the emerge cost that Herigast gives it or with its Goblin
   offering, but never with both. Offering is an additional cost (CR 702.48a) and
@@ -50,6 +51,7 @@ was not found and fixed in the same session. Newest first.
   such a question pending. They are now at the end of the list. Guard: the test
   `purposes_keep_their_numbers` already catches this, but the landing left it to
   tip verification, so it did not stop the change.
+
 - `Spectral Searchlight` and `Valleymaker` could not be activated while a cost
   was being paid, so a spell that only their mana could pay for was not offered.
   Their controller chooses who gets the mana, which no payment may decide, and
