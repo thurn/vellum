@@ -16,13 +16,13 @@ include!(concat!(env!("OUT_DIR"), "/messages.rs"));
 
 /// A generated message addressed to a module's own Fluent bundle.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct ModuleMessage {
+pub struct ModuleMessage<S = &'static str> {
     /// The module that owns the message.
-    pub module: &'static str,
+    pub module: S,
     /// The Fluent key, including an attribute name when present.
-    pub id: &'static str,
+    pub id: S,
     /// Arguments named as they are in Fluent.
-    pub args: Vec<(&'static str, Arg)>,
+    pub args: Vec<(S, Arg)>,
 }
 
 /// A message to show, or text that is already final.
@@ -30,11 +30,49 @@ pub struct ModuleMessage {
 pub enum Msg {
     /// A message with its arguments.
     Id(MessageId, Vec<(ArgName, Arg)>),
+    /// Module keys come from the wire as well as generated code. Keep their owned strings
+    /// out of the space every core message occupies.
+    Module(Box<ModuleMessage<String>>),
     /// Text that is already final: data, or a view recorded before ids existed.
     Literal(String),
 }
 
+impl From<ModuleMessage> for Msg {
+    fn from(message: ModuleMessage) -> Self {
+        Msg::Module(Box::new(ModuleMessage {
+            module: message.module.to_owned(),
+            id: message.id.to_owned(),
+            args: message
+                .args
+                .into_iter()
+                .map(|(name, arg)| (name.to_owned(), arg))
+                .collect(),
+        }))
+    }
+}
+
+impl From<ModuleMessage> for Arg {
+    fn from(message: ModuleMessage) -> Self {
+        Msg::from(message).into()
+    }
+}
+
 impl Msg {
+    /// The Fluent variable names and values, in constructor or wire order.
+    pub fn arguments(&self) -> impl Iterator<Item = (&str, &Arg)> {
+        let core: &[_] = match self {
+            Msg::Id(_, args) => args,
+            _ => &[],
+        };
+        let local: &[_] = match self {
+            Msg::Module(message) => &message.args,
+            _ => &[],
+        };
+        core.iter()
+            .map(|(name, arg)| (name.as_str(), arg))
+            .chain(local.iter().map(|(name, arg)| (name.as_str(), arg)))
+    }
+
     /// Text that is already final, such as a card's name or wording not yet given an id.
     pub fn literal(text: impl Into<String>) -> Msg {
         Msg::Literal(text.into())
@@ -45,7 +83,7 @@ impl Msg {
     pub fn as_literal(&self) -> Option<&str> {
         match self {
             Msg::Literal(text) => Some(text),
-            Msg::Id(..) => None,
+            Msg::Id(..) | Msg::Module(_) => None,
         }
     }
 

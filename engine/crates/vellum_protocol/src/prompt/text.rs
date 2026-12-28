@@ -73,25 +73,25 @@ pub struct MsgText<'a>(pub &'a Msg);
 impl Display for MsgText<'_> {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         match self.0 {
-            Msg::Literal(text) => f.write_str(text),
-            Msg::Id(id, args) => {
-                f.write_str(id.as_str())?;
-                if args.is_empty() {
-                    return Ok(());
-                }
-                f.write_char('(')?;
-                for (i, (name, arg)) in args.iter().enumerate() {
-                    let comma = if i == 0 { "" } else { ", " };
-                    write!(f, "{comma}{}=", name.as_str())?;
-                    match arg {
-                        Arg::Number(number) => write!(f, "{number}")?,
-                        Arg::Text(text) => write!(f, "{text:?}")?,
-                        Arg::Msg(msg) => write!(f, "{}", MsgText(msg))?,
-                    }
-                }
-                f.write_char(')')
+            Msg::Literal(text) => return f.write_str(text),
+            Msg::Id(id, _) => f.write_str(id.as_str())?,
+            Msg::Module(message) => write!(f, "{}:{}", message.module, message.id)?,
+        }
+        let mut args = self.0.arguments().peekable();
+        if args.peek().is_none() {
+            return Ok(());
+        }
+        f.write_char('(')?;
+        for (i, (name, arg)) in args.enumerate() {
+            let comma = if i == 0 { "" } else { ", " };
+            write!(f, "{comma}{name}=")?;
+            match arg {
+                Arg::Number(number) => write!(f, "{number}")?,
+                Arg::Text(text) => write!(f, "{text:?}")?,
+                Arg::Msg(msg) => write!(f, "{}", MsgText(msg))?,
             }
         }
+        f.write_char(')')
     }
 }
 

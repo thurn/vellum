@@ -36,7 +36,7 @@ impl Candidate {
     /// `{ $text }.` does: such a message is taken only as the outermost one, never nested.
     #[must_use]
     pub fn wraps(&self) -> bool {
-        self.letters == 0 && matches!(&self.msg, Msg::Id(_, args) if args.len() == 1)
+        self.letters == 0 && self.msg.arguments().count() == 1
     }
 
     /// How many arguments, nested ones included, are plain text: fewer means more of the text
@@ -44,17 +44,16 @@ impl Candidate {
     #[must_use]
     pub fn texts(&self) -> usize {
         fn count(msg: &Msg) -> usize {
-            match msg {
-                Msg::Literal(_) => 1,
-                Msg::Id(_, args) => args
-                    .iter()
-                    .map(|(_, arg)| match arg {
-                        Arg::Text(_) => 1,
-                        Arg::Number(_) => 0,
-                        Arg::Msg(nested) => count(nested),
-                    })
-                    .sum(),
+            if msg.as_literal().is_some() {
+                return 1;
             }
+            msg.arguments()
+                .map(|(_, arg)| match arg {
+                    Arg::Text(_) => 1,
+                    Arg::Number(_) => 0,
+                    Arg::Msg(nested) => count(nested),
+                })
+                .sum()
         }
         count(&self.msg)
     }
@@ -371,6 +370,7 @@ pub fn rank(
 ) {
     let (args, id) = match &candidate.msg {
         Msg::Id(id, args) => (args.len(), id.as_str().len()),
+        Msg::Module(message) => (message.args.len(), message.id.len()),
         Msg::Literal(_) => (usize::MAX, usize::MAX),
     };
     (

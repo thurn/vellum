@@ -321,6 +321,7 @@ fn describe(value: &Value) -> String {
 fn name(msg: &Msg) -> String {
     match msg {
         Msg::Id(id, _) => id.as_str().to_owned(),
+        Msg::Module(message) => format!("{}:{}", message.module, message.id),
         Msg::Literal(text) => format!("{text:?}"),
     }
 }

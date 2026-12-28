@@ -534,22 +534,25 @@ with one function for each message, taking the variables that the message uses:
 compile. The core and module build scripts use `vellum_messages_build`. Both
 crate roles generate their constructors from their own module's English files.
 The functions produce a `ModuleMessage` with the module ID, local Fluent key,
-and named arguments.
+and named arguments. Convert it to a `Msg` with `.into()`, or pass it directly
+as an argument to another message.
 
 **A message that names its module.** The core's message ids are one closed Rust
 enum, generated from `data/words/`. A module's ids can't join it, or every edit
-to a module's text would rebuild the engine. `Msg` gains a variant that holds
+to a module's text would rebuild the engine. `Msg::Module` holds
 the module's id, the message's id and its named arguments. In JSON it is
 `{"module": "planechase", "id": "chaos-ensues", "args": {"player": "Ana"}}`.
 Views, recordings, saves and multiplayer therefore carry a module's text as they
 carry the core's, and each player reads it in their own language.
 
-**Formatting.** The app gives `Words` the files of every module, and `Words`
-keeps a separate Fluent bundle for each:
+**Formatting.** `Words::with_modules` takes a slice of `ModuleWords`. Each entry
+pairs a module id with a function that returns its compiled Fluent files for a
+language tag, or an empty slice for a missing translation. The returned formatter
+shares the core bundles and keeps a separate cache for that set of modules.
 
 - Two modules, or a module and the core, can use the same id.
 - A message is looked up in the module's file for the player's language, then in
-  its English file.
+  its English file. If neither has the key, the formatter shows `module:id`.
 - The core's functions, such as `LIST`, and its rules for numbers, plurals and
   sorting work in a module's files.
 - A bundle is built when one of its messages is first shown, so a module that is
