@@ -321,6 +321,18 @@ pub enum Tally {
     ///
     /// [CR 700.17]: https://yawgatog.com/resources/magic-rules/#R70017
     DilemmasFaced,
+    /// The total mana value of the spells the player cast. Each spell's is added as it becomes
+    /// cast ([CR 601.2i]): "the spell becomes cast." So one that was countered still counts, its
+    /// {X} is the value announced for it ([CR 202.3e]): "X is treated as the number chosen for it
+    /// while the object is on the stack", and a copy of a spell never counts ([CR 707.10]): "a
+    /// copy of a spell isn't cast". Kept for [`Span::ThisTurn`] only. A resolving spell leaves
+    /// itself out with [`crate::Amount::OTHER_SPELLS_CAST_MANA_VALUE`], as Call Forth the Tempest
+    /// does.
+    ///
+    /// [CR 202.3e]: https://yawgatog.com/resources/magic-rules/#R2023e
+    /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+    /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+    SpellsCastManaValue,
 }
 
 /// The moves between zones that a [`Tally::ZoneMoves`] counts, for each player.
@@ -492,6 +504,7 @@ impl Tally {
                             | Tally::CreatureSpellCounteredByOpponent
                             | Tally::DistinctCreaturesDealtDamageTo
                             | Tally::OpponentsAttacked
+                            | Tally::SpellsCastManaValue
                     )
             }
             Span::ThisGame => matches!(self, Tally::SpellsCast),

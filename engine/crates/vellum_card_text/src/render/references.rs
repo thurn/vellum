@@ -31,9 +31,9 @@ pub(super) use aggregate::{are_rooms, with_different};
 
 impl Ctx {
     /// What mana was spent to cast: the object that says so is "it", as Bat Colony's "spent to
-    /// cast it".
+    /// cast it", and so is the spell the ability triggered on, as in Smaug, Wicked Worm's text.
     fn cast_object(&mut self, objects: Objects) -> String {
-        if objects == Objects::This {
+        if matches!(objects, Objects::This | Objects::TriggeredOn) {
             self.naming(objects, "it".to_owned())
         } else {
             self.objects(objects)

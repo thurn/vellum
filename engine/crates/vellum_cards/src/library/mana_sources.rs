@@ -6,7 +6,7 @@
 use vellum_card::CounterKind;
 use vellum_engine::{DecisionKind, Zone};
 use vellum_scenario::{P0, P1, Pick, Scenario};
-use vellum_scenario_types::{ME, Permanent, Resolve, THEM};
+use vellum_scenario_types::{ME, Permanent, Resolve, THEM, stack};
 
 use crate::{names, props};
 
@@ -121,8 +121,68 @@ const FROM_AN_ARTIFACT: &[Scenario] = &[
         ]),
 ];
 
+const SMAUG: &str = names::SMAUG_WICKED_WORM;
+const COUNTERSPELL: &str = names::COUNTERSPELL;
+
+/// "Whenever you cast a spell, if mana from a Treasure was spent to cast it, you draw a card and
+/// lose 1 life."
+const FROM_A_TREASURE_TO_CAST: &[Scenario] = &[
+    Scenario::new("Smaug draws a card for a spell cast with a Treasure and none for one without")
+        .interaction(&[names::LIGHTNING_BOLT, names::SHOCK])
+        .battlefield(P0, &[SMAUG])
+        .permanents(P0, &[TREASURE])
+        .hand(P0, &[names::LIGHTNING_BOLT, names::SHOCK, names::MOUNTAIN])
+        .library(P0, &[names::PLAINS, names::PLAINS])
+        .actions(&[
+            ME.casts(names::LIGHTNING_BOLT),
+            ME.targets_player(THEM),
+            stack(2),
+            Resolve,
+            ME.life(19),
+            ME.has(Zone::Hand, names::PLAINS, 1),
+            Resolve,
+            ME.plays(names::MOUNTAIN),
+            ME.casts(names::SHOCK),
+            ME.targets_player(THEM),
+            stack(1),
+            Resolve,
+            ME.life(19),
+            THEM.life(15),
+        ]),
+    // See CR 608.2h: what was spent is known although the spell has left the stack.
+    Scenario::new("Smaug draws although the spell was countered in response")
+        .interaction(&[names::LIGHTNING_BOLT])
+        .battlefield(P0, &[SMAUG])
+        .permanents(P0, &[TREASURE])
+        .hand(P0, &[names::LIGHTNING_BOLT])
+        .library(P0, &[names::PLAINS, names::PLAINS])
+        .battlefield(P1, &[names::ISLAND, names::ISLAND])
+        .hand(P1, &[COUNTERSPELL])
+        .actions(&[
+            ME.casts(names::LIGHTNING_BOLT),
+            ME.targets_player(THEM),
+            THEM.casts(COUNTERSPELL),
+            Resolve,
+            ME.life(19),
+            THEM.life(20),
+            ME.has(Zone::Hand, names::PLAINS, 1),
+        ]),
+    Scenario::new("Smaug ignores a spell an opponent casts with a Treasure")
+        .interaction(&[names::LIGHTNING_BOLT])
+        .battlefield(P0, &[SMAUG])
+        .permanents(P1, &[TREASURE])
+        .hand(P1, &[names::LIGHTNING_BOLT])
+        .actions(&[
+            THEM.casts(names::LIGHTNING_BOLT),
+            THEM.targets_player(ME),
+            ME.life(17),
+            ME.has_cards(Zone::Hand, 0),
+        ]),
+];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (COLONY, FROM_A_CAVE),
     (KALAIN, FROM_A_TREASURE),
     (COIN, FROM_AN_ARTIFACT),
+    (SMAUG, FROM_A_TREASURE_TO_CAST),
 ];

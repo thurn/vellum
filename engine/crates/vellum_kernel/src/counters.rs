@@ -491,6 +491,16 @@ impl<L: Layout> State<L> {
             .filter_map(|row| Some((row.slot, row.kind.pt_change()?, row.count)))
     }
 
+    /// Each object with hone counters on it, with how many (see CR 122.1j).
+    #[inline]
+    pub fn hone_counters(&self) -> impl Iterator<Item = (L::Slot, L::Count)> + '_ {
+        self.counters
+            .rows
+            .iter()
+            .filter(|row| row.kind == CounterKind::Hone)
+            .map(|row| (row.slot, row.count))
+    }
+
     /// How many counters of a kind are on the object in `slot`
     /// (see [CR 122.1](https://yawgatog.com/resources/magic-rules/#R1221)). A kind the object
     /// keeps in a field is one read; any other, with nothing stored about the object, one

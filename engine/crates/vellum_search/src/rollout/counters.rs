@@ -48,11 +48,11 @@ impl RolloutPolicy {
     }
 }
 
-/// How a counter of a kind serves the permanent it is on: +1/+1, loyalty, shield and keyword
-/// counters help it, -1/-1, stun and finality counters hurt it, and the rest do neither.
+/// How a counter of a kind serves the permanent it is on: +1/+1, loyalty, shield, hone and
+/// keyword counters help it (a hone counter through the creature its Equipment is attached to), -1/-1, stun and finality counters hurt it, and the rest do neither.
 fn worth(kind: CounterKind) -> i32 {
     match kind {
-        CounterKind::PlusOne | CounterKind::Loyalty | CounterKind::Shield => 1,
+        CounterKind::PlusOne | CounterKind::Loyalty | CounterKind::Shield | CounterKind::Hone => 1,
         CounterKind::MinusOne | CounterKind::Stun | CounterKind::Finality => -1,
         kind if kind.is_keyword() => 1,
         _ => 0,

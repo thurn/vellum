@@ -812,4 +812,8 @@ with_first_capabilities! {
     /// ([`vellum_card::designations::RADIATION`]), which is matched as the active player's
     /// where those of the designations are ([`Capability::PlayerMarks`]).
     Radiation = 335,
+    /// A card puts hone counters on permanents ([`vellum_card::CounterKind::Hone`]), so layer 7c
+    /// adds the power that the ones on each Equipment give the creature it is attached to (see
+    /// CR 122.1j).
+    HoneCounters = 336,
 }

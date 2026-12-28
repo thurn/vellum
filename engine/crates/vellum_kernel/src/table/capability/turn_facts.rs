@@ -97,7 +97,10 @@ pub(super) fn tally_capabilities(tally: Tally, span: Span) -> Capabilities {
     }
     if matches!(
         tally,
-        Tally::SpellsCastFromHand | Tally::SpellsCastMatching(_) | Tally::InstantsAndSorceriesCast
+        Tally::SpellsCastFromHand
+            | Tally::SpellsCastMatching(_)
+            | Tally::InstantsAndSorceriesCast
+            | Tally::SpellsCastManaValue
     ) {
         return Capability::TracksSpellCasts.bit();
     }

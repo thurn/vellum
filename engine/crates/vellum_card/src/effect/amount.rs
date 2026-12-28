@@ -290,7 +290,8 @@ pub enum Amount {
     /// copy of a spell and a permanent that was not cast read 0 ([CR 707.10]): "a copy of a spell isn't cast".
     ///
     /// Only an ability of the object itself may read it, on the stack or as the permanent
-    /// enters, or, of [`Objects::Those`], the amount of a
+    /// enters, or an ability that triggers as you cast a spell, of that spell
+    /// ([`Objects::TriggeredOn`]), or, of [`Objects::Those`], the amount of a
     /// [`crate::Replacement::others_enter_with_counters`], about the permanent entering. Mana from such a source is marked, and a payment for a spell that reads it takes
     /// that mana first, only in a game with a card that reads it (`vellum_kernel`'s
     /// `Capability::MarksMana`). Bat Colony reads it of a Cave.
@@ -645,6 +646,27 @@ impl Amount {
         condition: &crate::Condition::Cast(Objects::This),
         then: &Amount::Difference(&Amount::SpellsCast(Players::You), &Amount::Fixed(1)),
         otherwise: &Amount::SpellsCast(Players::You),
+    };
+
+    /// "The total mana value of other spells you've cast this turn", as a resolving spell counts
+    /// it. A spell that was cast is one of those counted, so its own mana value is taken off. A
+    /// copy that was not cast is not counted to begin with, and neither is a spell that another
+    /// player cast and you now control.
+    pub const OTHER_SPELLS_CAST_MANA_VALUE: Amount = Amount::If {
+        condition: &crate::Condition::Cast(Objects::This),
+        then: &Amount::Difference(
+            &Amount::Tally(
+                Players::You,
+                crate::Tally::SpellsCastManaValue,
+                crate::Span::ThisTurn,
+            ),
+            &Amount::ManaValue(Objects::This),
+        ),
+        otherwise: &Amount::Tally(
+            Players::You,
+            crate::Tally::SpellsCastManaValue,
+            crate::Span::ThisTurn,
+        ),
     };
 
     /// "Each other spell cast this turn", by any player, counted as a permanent enters. The

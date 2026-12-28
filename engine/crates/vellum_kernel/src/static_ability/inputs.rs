@@ -745,7 +745,8 @@ impl<L: Layout> State<L> {
     /// a layer result, so that the counter mutators mark the results stale
     /// ([`State::add_counters`]). Only +1/+1 and -1/-1 counters modify power and toughness
     /// (see [CR 613.4c]): "Effects and counters that modify power and/or toughness ... are
-    /// applied". Keyword counters add abilities in layer 6 (see CR 613.1f). Other counters
+    /// applied", and hone counters give power to the creature their Equipment is attached to (see
+    /// CR 122.1j). Keyword counters add abilities in layer 6 (see CR 613.1f). Other counters
     /// matter when an ability filters by counters ([`Inputs::ANY_COUNTERS`]), or when their
     /// own permanent has an "as long as" that compares their kind, or a change by an amount
     /// that counts them ([`Inputs::COUNTERS`]).
@@ -756,8 +757,10 @@ impl<L: Layout> State<L> {
     /// [CR 613.4c]: https://yawgatog.com/resources/magic-rules/#R6134c
     #[inline]
     pub fn layers_read_counters(&self, t: &GameTable, slot: L::Slot, kind: CounterKind) -> bool {
-        matches!(kind, CounterKind::PlusOne | CounterKind::MinusOne)
-            || kind.pt_change().is_some()
+        matches!(
+            kind,
+            CounterKind::PlusOne | CounterKind::MinusOne | CounterKind::Hone
+        ) || kind.pt_change().is_some()
             || !self.object(slot).on_battlefield()
             || self.layer_inputs.contains(Inputs::ANY_COUNTERS)
             || (self.layer_inputs.contains(Inputs::COUNTERS)

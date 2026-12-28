@@ -334,12 +334,13 @@ impl Scope<'_> {
             Amount::SnowManaSpent => Err(Malformed::NotYet(
                 "Amount::SnowManaSpent outside the object's own spell or enters ability",
             )),
-            Amount::ManaSpentFrom { .. } => Err(Malformed::NotYet(
-                "Amount::ManaSpentFrom outside the object's own spell or enters ability",
-            )),
             // Such a trigger carries the number too, and the payment asks which spells it is
             // about, of a face, before the spell is on the stack.
-            Amount::ManaSpentFromType {
+            Amount::ManaSpentFrom {
+                objects: Objects::TriggeredOn,
+                ..
+            }
+            | Amount::ManaSpentFromType {
                 objects: Objects::TriggeredOn,
                 ..
             } if matches!(
@@ -354,6 +355,10 @@ impl Scope<'_> {
             {
                 Ok(())
             }
+            Amount::ManaSpentFrom { .. } => Err(Malformed::NotYet(
+                "Amount::ManaSpentFrom outside the object's own spell or enters ability, or a \
+                 \"whenever you cast a [card type] spell\" trigger",
+            )),
             Amount::ManaSpentFromType { .. } => Err(Malformed::NotYet(
                 "Amount::ManaSpentFromType outside the object's own spell or enters ability, or a \
                  \"whenever you cast a [card type] spell\" trigger",

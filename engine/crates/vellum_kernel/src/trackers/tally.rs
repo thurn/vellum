@@ -65,6 +65,7 @@ impl Count {
             // One bit for each player, which `State::tallied` counts.
             Tally::OpponentsAttacked => Some(Count::AttackedPlayersThemselves),
             Tally::DilemmasFaced => Some(Count::DilemmasFaced),
+            Tally::SpellsCastManaValue => Some(Count::SpellsCastManaValue),
             Tally::PermanentsLeft
             | Tally::NonlandsLeft
             | Tally::SpellsWarped
@@ -152,6 +153,7 @@ impl TurnFlag {
             | Tally::DistinctCreaturesDealtDamageTo
             | Tally::OpponentsAttacked
             | Tally::DilemmasFaced
+            | Tally::SpellsCastManaValue
             | Tally::ZoneMoves(_)
             | Tally::CountersRemoved(_)
             | Tally::SpellsCastMatching(_)

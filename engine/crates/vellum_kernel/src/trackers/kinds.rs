@@ -488,6 +488,13 @@ kinds! {
         ///
         /// [CR 700.17]: https://yawgatog.com/resources/magic-rules/#R70017
         DilemmasFaced = "dilemmas they faced this turn" => None,
+        /// The total mana value of the spells the player cast this turn, each added as it becomes
+        /// cast (see [CR 601.2i]): "the spell becomes cast." Call Forth the Tempest's "the total
+        /// mana value of other spells you've cast this turn" reads it (`vellum_card`'s
+        /// `Tally::SpellsCastManaValue`).
+        ///
+        /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+        SpellsCastManaValue = "total mana value of spells cast this turn" => None,
     }
 }
 
