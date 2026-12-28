@@ -6,6 +6,10 @@ and Android hosts link. Code under
 out compiles only for those targets, so `client-clippy` on the host never sees it: an import used
 only on desktop is an unused import on a phone, and the workspace denies every warning.
 
+Each target's diagnostics are saved in the target directory, keyed by the content of
+`KEY_PATHS`, so candidates that leave those files alone, such as the others in a release train,
+compile nothing again.
+
 `python -m vellum_tools.ignite.client_phone client-phone-clippy list` prints the checks,
 `... build` compiles both targets for the `client-phone-clippy` product, so that a build tree
 receives the units from a donor tree, and
@@ -56,11 +60,44 @@ PHONES: tuple[Phone, ...] = (
 # Cargo's lock while `client-clippy` waits. The two targets share it, so they reuse the host's
 # build scripts and proc macros.
 TARGET_DIR = "target/phone-clippy"
-# Cached JSON diagnostics written by `build()` inside `TARGET_DIR`, so `run()` avoids a second
-# `cargo clippy` invocation when the tree, command, and target environment are unchanged.
+# Cached JSON diagnostics written inside `TARGET_DIR`, so a later `build()` or `run()` avoids
+# another `cargo clippy` invocation when the inputs, command and target environment are unchanged.
 DIAGNOSTICS_DIR = "ignite-diagnostics"
-DIAGNOSTICS_VERSION = 1
+DIAGNOSTICS_VERSION = 2
 MAX_STORED_STDERR = 64_000
+# Git pathspecs, relative to the repository, of everything a phone build of `vellum_client` can
+# read. They cover the family's `inputs` in ignite/checks/client.toml; the three source
+# directories stand for `crate-lib:vellum_client`, so some edits there rerun more than needed.
+KEY_PATHS = (
+    "client",
+    "engine",
+    "modules",
+    "Cargo.toml",
+    "Cargo.lock",
+    "rust-toolchain.toml",
+    ".cargo/config.toml",
+    "data/client/*.json",
+    "data/client/effects",
+    "data/client/profiles",
+    "data/design-tokens.json",
+    "data/ui-conventions.json",
+    "data/card-store.tsv",
+    "data/catalogs.json",
+    "data/set-groups.json",
+    "data/deck-printings.csv",
+    "data/fonts.json",
+    "data/audio/manifest.json",
+    "data/audio/loops.json",
+    "data/save-breaks.json",
+    "data/words",
+    "tools/src/vellum_tools/__init__.py",
+    "tools/src/vellum_tools/android_sdk.py",
+    "tools/src/vellum_tools/paths.py",
+    "tools/src/vellum_tools/client/__init__.py",
+    "tools/src/vellum_tools/client/paths.py",
+    "tools/src/vellum_tools/ignite/__init__.py",
+    "tools/src/vellum_tools/ignite/client_phone.py",
+)
 
 
 def command(phone: Phone) -> list[str]:
@@ -208,53 +245,55 @@ def _hash_file(digest: hashlib._Hash, path: Path) -> None:
             digest.update(chunk)
 
 
+def _git(*args: str) -> bytes | None:
+    """The output of `git` at the repository's root, or `None` when it fails."""
+    try:
+        done = subprocess.run(
+            ["git", *args],
+            cwd=client_paths.WORKSPACE.parent,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+    except OSError:
+        return None
+    return done.stdout if done.returncode == 0 else None
+
+
+def _head() -> str:
+    return (_git("rev-parse", "HEAD") or b"").decode().strip()
+
+
 def _cache_key(phone: Phone, env: Mapping[str, str]) -> str | None:
-    """Digest of `HEAD`, working-tree changes, command flags, and target environment.
+    """Digest of the files of `KEY_PATHS` (the index, then working-tree changes), command flags,
+    and target environment. The commit is left out, so it does not change the key.
 
     Returns `None` if the workspace is not a readable git checkout, which disables reuse.
     """
     root = client_paths.WORKSPACE.parent
-    try:
-        head = subprocess.run(
-            ["git", "rev-parse", "HEAD"],
-            cwd=root,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
-            check=False,
-        )
-        if head.returncode != 0:
-            return None
-        status = subprocess.run(
-            [
-                "git",
-                "status",
-                "--porcelain=v1",
-                "-z",
-                "-uall",
-                "--",
-                ".",
-                f":(exclude)client/{TARGET_DIR}",
-            ],
-            cwd=root,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
-            check=False,
-        )
-        if status.returncode != 0:
-            return None
-    except OSError:
+    index_entries = _git("ls-files", "-s", "-z", "--", *KEY_PATHS)
+    status = _git(
+        "status",
+        "--porcelain=v1",
+        "-z",
+        "-uall",
+        "--",
+        *KEY_PATHS,
+        f":(exclude)client/{TARGET_DIR}",
+    )
+    if index_entries is None or status is None:
         return None
 
     digest = hashlib.sha256()
     digest.update(f"v{DIAGNOSTICS_VERSION}\0".encode())
-    digest.update(head.stdout.strip() + b"\0")
+    digest.update(index_entries + b"\0")
     digest.update(json.dumps(command(phone)).encode() + b"\0")
     digest.update(json.dumps(sorted(env.items())).encode() + b"\0")
     for name in ("RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "RUSTUP_TOOLCHAIN"):
         value = os.environ.get(name)
         digest.update(f"{name}={value or ''}\0".encode())
 
-    entries = status.stdout.split(b"\0")
+    entries = status.split(b"\0")
     index = 0
     while index < len(entries):
         entry = entries[index]
@@ -289,6 +328,7 @@ def _save_diagnostics(
     record = {
         "version": DIAGNOSTICS_VERSION,
         "key": key,
+        "head": _head(),
         "stdout": _relevant_messages(stdout),
         "returncode": returncode,
         "stderr": stderr[-MAX_STORED_STDERR:],
@@ -327,7 +367,38 @@ def _load_diagnostics(
         or not isinstance(stderr, str)
     ):
         return None
+    # A failed build can be the machine's fault (a full disk, a killed compiler), so it is
+    # replayed only at the commit that saw it.
+    if returncode != 0 and record.get("head") != _head():
+        return None
     return stdout, returncode, stderr
+
+
+def diagnostics(phone: Phone, env: Mapping[str, str]) -> tuple[str, int, str]:
+    """Cargo's output, status and stderr for `phone`: saved ones when the inputs match, and
+    otherwise from a `cargo clippy` run, which is then saved. Says on stderr which it was."""
+    cached = _load_diagnostics(phone, env)
+    if cached is not None:
+        print(f"{phone.target}: inputs unchanged, reusing clippy", file=sys.stderr)
+        return cached
+    built = client_paths.WORKSPACE / TARGET_DIR / phone.target
+    state = "warm" if built.is_dir() else "cold"
+    print(f"{phone.target}: {state} clippy build", file=sys.stderr, flush=True)
+    key = _cache_key(phone, env)
+    done = subprocess.run(
+        command(phone),
+        cwd=client_paths.WORKSPACE,
+        env=dict(env) or None,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        errors="replace",
+        check=False,
+    )
+    sys.stderr.write(done.stderr)
+    if key is not None:
+        _save_diagnostics(phone, key, done.stdout, done.returncode, done.stderr)
+    return done.stdout, done.returncode, done.stderr
 
 
 def build() -> int:
@@ -338,22 +409,8 @@ def build() -> int:
     skips it, as `run` reports that as `cannot-run`."""
     for phone in PHONES:
         env = environment(phone.target)
-        if isinstance(env, str):
-            continue
-        key = _cache_key(phone, env)
-        done = subprocess.run(
-            command(phone),
-            cwd=client_paths.WORKSPACE,
-            env=dict(env) or None,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            errors="replace",
-            check=False,
-        )
-        sys.stderr.write(done.stderr)
-        if key is not None:
-            _save_diagnostics(phone, key, done.stdout, done.returncode, done.stderr)
+        if not isinstance(env, str):
+            diagnostics(phone, env)
     return 0
 
 
@@ -363,22 +420,7 @@ def run(phone: Phone) -> bool:
     if isinstance(env, str):
         cannot_run(phone.check, env)
         return False
-    cached = _load_diagnostics(phone, env)
-    if cached is not None:
-        stdout, returncode, stderr = cached
-    else:
-        done = subprocess.run(
-            command(phone),
-            cwd=client_paths.WORKSPACE,
-            env=dict(env) or None,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            errors="replace",
-            check=False,
-        )
-        stdout, returncode, stderr = done.stdout, done.returncode, done.stderr
-    sys.stderr.write(stderr)
+    stdout, returncode, stderr = diagnostics(phone, env)
     result = results(phone, stdout, returncode, stderr)
     report([result])
     return result.outcome == "fail"

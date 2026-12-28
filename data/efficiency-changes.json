@@ -5240,5 +5240,10 @@
     "label": "A repair that edits engine code keeps the listing of the `allocations` checks, and one that edits only Rust comments keeps the listing of `script-fixtures`. Their checks still rerun when their inputs change.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "The `client-phone-clippy` checks reuse their clippy diagnostics across commits that leave the phone build's inputs alone, such as the other candidates of a release train, and keep those a cold check run compiled.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

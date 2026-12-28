@@ -210,6 +210,79 @@ def test_run_invalidates_cached_diagnostics_when_source_changes(
     assert json.loads(results_file.read_text())["outcome"] == "pass"
 
 
+def _commit(root: Path, path: str, text: str) -> None:
+    file = root / path
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text(text, encoding="utf-8")
+    subprocess.run(["git", "add", path], cwd=root, check=True)
+    subprocess.run(["git", "commit", "-q", "-m", path], cwd=root, check=True)
+
+
+def test_paired_checks_prepare_once_until_a_native_input_changes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A train's candidates are different commits. Only one that changes what a phone build
+    reads compiles again, and each platform still reports its diagnostics."""
+    workspace = _init_repo(tmp_path)
+    monkeypatch.setattr(client_paths, "WORKSPACE", workspace)
+    monkeypatch.setattr(android_sdk, "ndk_tools", lambda: tmp_path)
+    monkeypatch.setattr(android_sdk, "native_env", lambda _target: {"CC": "ndk"})
+    results_file = tmp_path / "results.jsonl"
+    monkeypatch.setenv(RESULTS_ENV, str(results_file))
+    output = "\n".join([warning("client/lib.rs", 1, "unused import"), FINISHED])
+    calls = _fake_cargo(monkeypatch, output)
+    paired = [client_phone.FAMILY, "run", IOS.check, ANDROID.check]
+
+    def outcomes() -> list[tuple[str, str]]:
+        lines = [json.loads(line) for line in results_file.read_text().splitlines()]
+        results_file.unlink()
+        return [(line["check"], line["outcome"]) for line in lines]
+
+    both = [(IOS.check, "fail"), (ANDROID.check, "fail")]
+    assert client_phone.main(paired) == 1
+    assert (len(calls), outcomes()) == (2, both)
+
+    _commit(tmp_path, "docs/notes.md", "an unrelated candidate\n")
+    assert client_phone.main([client_phone.FAMILY, "build"]) == 0
+    assert client_phone.main(paired) == 1
+    assert (len(calls), outcomes()) == (2, both)
+
+    _commit(tmp_path, "data/words/game.ftl", "hello = Hello\n")
+    assert client_phone.main(paired) == 1
+    assert (len(calls), outcomes()) == (4, both)
+
+
+def test_a_failed_build_is_not_replayed_at_another_commit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    workspace = _init_repo(tmp_path)
+    monkeypatch.setattr(client_paths, "WORKSPACE", workspace)
+    monkeypatch.setenv(RESULTS_ENV, str(tmp_path / "results.jsonl"))
+    calls = _fake_cargo(monkeypatch, "", returncode=101, stderr="No space left")
+    paired = [client_phone.FAMILY, "run", IOS.check]
+
+    assert client_phone.main(paired) == 1
+    _commit(tmp_path, "docs/notes.md", "another candidate\n")
+    assert client_phone.main(paired) == 1
+    assert len(calls) == 2
+
+
+def test_the_reuse_key_covers_every_family_input() -> None:
+    import tomllib
+
+    from vellum_tools import paths
+
+    text = (paths.REPO / "ignite/checks/client.toml").read_text(encoding="utf-8")
+    family = tomllib.loads(text)["family"][client_phone.FAMILY]
+    for entry in family["inputs"]:
+        if not entry.startswith("crate-lib:"):
+            path = entry.removesuffix("/**")
+            assert any(
+                path == key or path.startswith(f"{key}/")
+                for key in client_phone.KEY_PATHS
+            ), entry
+
+
 def test_run_reuses_warnings_and_build_script_failures_identically(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
