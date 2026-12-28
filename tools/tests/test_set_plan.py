@@ -5,6 +5,7 @@ import gzip
 import hashlib
 import json
 import shlex
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -293,7 +294,8 @@ def test_one_listing_of_several_sets_reads_the_printings_and_files_once(
         "Shared\timplemented",
     ]
 
-    opened, census = gzip.open, card_files.implemented
+    opened: Callable[..., object] = gzip.open
+    census: Callable[..., dict[str, Path]] = card_files.implemented
     scans: list[object] = []
     censuses: list[object] = []
 
