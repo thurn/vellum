@@ -538,6 +538,7 @@
       "data/card-store.tsv",
       "data/set-groups.json",
       "data/ui-conventions.json",
+      "data/ui-timing.json",
       "docs/ui-conventions.md",
       "engine/crates/vellum_card/src",
       "ignite/checks/rules.toml",
