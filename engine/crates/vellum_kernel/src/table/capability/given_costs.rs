@@ -51,6 +51,15 @@ pub(super) fn facts(rule: &RuleChange) -> Capabilities {
             | super::facts::facts_read_by(&WARP);
         found |= Capabilities::when(cost.phyrexian() > 0, Capability::Phyrexian);
     }
+    // A spell cast for the cost is given the ability of a printed evoke as it becomes cast.
+    if let Governed::GrantEvoke { cost, .. } = rule.what {
+        const EVOKE: Ability = Ability::evoke();
+        found |= Capability::KeyedCostRule.bit()
+            | Capability::CastResolutionTriggers.bit()
+            | super::body::body_capabilities(EVOKE.body())
+            | super::facts::facts_read_by(&EVOKE);
+        found |= Capabilities::when(cost.phyrexian() > 0, Capability::Phyrexian);
+    }
     // A discard reads the grant where it reads a printed madness, and the card's trigger is the same.
     // The payment that discards a card with a madness of its own too asks which applies.
     if let Governed::GrantMadness(_) = rule.what {

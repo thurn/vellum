@@ -4,7 +4,7 @@ use super::blocked_by::blocked_by_words;
 use super::player_words::player_words;
 use super::shared::payment_keyword;
 use super::spell_cost::cost_words;
-use super::spell_words::{alternative_cost_words, spells};
+use super::spell_words::{alternative_cost_words, keyword_words, spells};
 use super::{EquipRule, Governed, HandSize, RuleChange, SpellCost, When};
 
 /// [`RuleChange::words`] of a combat requirement, restriction or cost to attack.
@@ -164,6 +164,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::UnlockCosts(_)
         | Governed::AlternativeCost { .. }
         | Governed::GrantWarp { .. }
+        | Governed::GrantEvoke { .. }
         | Governed::CastFreeOnceEachTurn { .. }
         | Governed::CollectEvidenceInstead { .. }
         | Governed::KeyedCost { .. }
@@ -579,9 +580,6 @@ impl RuleChange {
                 format!("with {n} more activations of each power-up ability")
             }
             (Governed::ExtraDevotion(added), _) => format!("with devotion +{added}"),
-            (Governed::GrantEmerge { spells: filter }, _) => {
-                format!("casting {} with emerge", spells(filter))
-            }
             (Governed::GrantMadness(cards), _) => format!("casting {} with madness", spells(cards)),
             (Governed::GrantRebound(cards), _) => format!("casting {} with rebound", spells(cards)),
             (Governed::GrantSplitSecond(cards), _) => {
@@ -590,12 +588,6 @@ impl RuleChange {
             (Governed::GrantConspire(what), _) => format!("casting {} with conspire", spells(what)),
             (Governed::PayMoreForCounters { spells: what, .. }, _) => {
                 format!("paying extra mana for counters on {}", spells(what))
-            }
-            (
-                Governed::GrantReplicate(what) | Governed::GrantReplicateCost { spells: what, .. },
-                _,
-            ) => {
-                format!("casting {} with replicate", spells(what))
             }
             (Governed::CounterAny, _) => {
                 "with spells and abilities that can't be countered".to_owned()
@@ -612,9 +604,14 @@ impl RuleChange {
                 let combat = if combat_only { "combat " } else { "" };
                 format!("unable to prevent {combat}damage")
             }
-            (Governed::GrantWarp { cards, .. }, _) => {
-                format!("casting {} from their hand with warp", spells(cards))
-            }
+            (
+                what @ (Governed::GrantEmerge { .. }
+                | Governed::GrantReplicate(_)
+                | Governed::GrantReplicateCost { .. }
+                | Governed::GrantWarp { .. }
+                | Governed::GrantEvoke { .. }),
+                _,
+            ) => keyword_words(what),
             (Governed::GraveyardKeyed { cards, .. }, _) => {
                 format!(
                     "able to cast {} from their graveyard for a keyword's cost",

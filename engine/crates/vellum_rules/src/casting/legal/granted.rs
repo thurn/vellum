@@ -65,6 +65,11 @@ fn numbers<L: Layout, const TARGETS: bool>(
                         && from.contains(zone)
                         && (zone != Zone::Library || is_top(s, now.player, slot))
                         && unused(s, t, now.player, id).is_some()
+                } else if let Governed::GrantEvoke { from, .. } = what {
+                    // "From your hand": each player's exiled cards share one zone.
+                    let object = s.object(slot);
+                    from == object.zone()
+                        && (from == Zone::Exile || object.owner() == Some(now.player))
                 } else {
                     true
                 }
@@ -106,6 +111,7 @@ fn accepts<L: Layout>(
     }
     let (Governed::KeyedCost { spells, .. }
     | Governed::GrantWarp { cards: spells, .. }
+    | Governed::GrantEvoke { filter: spells, .. }
     | Governed::CastFreeOnceEachTurn { spells, .. }
     | Governed::CollectEvidenceInstead { spells, .. }
     | Governed::PayManaValueInstead(spells)

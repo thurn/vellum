@@ -233,6 +233,7 @@ pub(crate) fn keyed_facts(face: &Face) -> Vec<KeyedFacts> {
                 keyword: match grant.keyword {
                     GrantedKeyword::Keyed(keyword) => variant(&keyword),
                     GrantedKeyword::Warp
+                    | GrantedKeyword::Evoke
                     | GrantedKeyword::Cost
                     | GrantedKeyword::CostFrom(_)
                     | GrantedKeyword::FreeFrom(_)

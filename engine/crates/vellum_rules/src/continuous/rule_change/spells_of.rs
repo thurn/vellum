@@ -77,6 +77,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::PayManaValueInstead(_)
         | Governed::BlockThoughTapped(_)
         | Governed::GrantWarp { .. }
+        | Governed::GrantEvoke { .. }
         | Governed::CastFreeOnceEachTurn { .. }
         | Governed::CollectEvidenceInstead { .. }
         | Governed::KeyedCost { .. }

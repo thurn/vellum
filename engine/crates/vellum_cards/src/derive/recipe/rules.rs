@@ -72,7 +72,8 @@ pub(in crate::derive) fn rule_openings(def: &'static CardDef) -> Vec<Opening> {
                     } => {
                         out.extend(keyed_openings(def, place, spells, 2));
                     }
-                    Governed::CastFreeOnceEachTurn { spells, .. } => {
+                    Governed::CastFreeOnceEachTurn { spells, .. }
+                    | Governed::GrantEvoke { filter: spells, .. } => {
                         out.extend(keyed_openings(def, place, spells, 3));
                     }
                     Governed::AttackDespiteDefender(objects) if objects != Objects::This => {

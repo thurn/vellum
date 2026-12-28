@@ -97,6 +97,7 @@ impl RuleKind {
             (
                 Governed::KeyedCost { spells, .. }
                 | Governed::GrantWarp { cards: spells, .. }
+                | Governed::GrantEvoke { filter: spells, .. }
                 | Governed::CastFreeOnceEachTurn { spells, .. }
                 | Governed::CollectEvidenceInstead { spells, .. }
                 | Governed::PayManaValueInstead(spells),
@@ -745,6 +746,7 @@ impl RuleKind {
                 | Governed::SpellCosts { .. }
                 | Governed::AlternativeCost { .. }
                 | Governed::GrantWarp { .. }
+                | Governed::GrantEvoke { .. }
                 | Governed::PayManaValueInstead(_)
                 | Governed::CastFreeOnceEachTurn { .. }
                 | Governed::CollectEvidenceInstead { .. }

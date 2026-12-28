@@ -17,6 +17,8 @@ pub enum GrantedKeyword {
     Keyed(CostKeyword),
     /// Warp, which [`crate::Governed::GrantWarp`] gives some cards in a hand.
     Warp,
+    /// Evoke, which [`crate::Governed::GrantEvoke`] gives some permanent spells.
+    Evoke,
     /// No keyword: the cost some spells may be cast for rather than their mana cost, from
     /// whatever zone ([`crate::Governed::AlternativeCost`]), as "{W}{U}{B}{R}{G}".
     Cost,
@@ -126,6 +128,10 @@ impl KeyedGrant {
             }
             GrantedKeyword::Keyed(keyword) => CastingOption::keyed(keyword, self.cost),
             GrantedKeyword::Warp => CastingOption::warp(self.cost),
+            GrantedKeyword::Evoke => CastingOption::Evoke {
+                cost: self.cost,
+                parts: self.parts,
+            },
             GrantedKeyword::Cost | GrantedKeyword::CostFrom(_) | GrantedKeyword::FreeFrom(_) => {
                 CastingOption::alternative(self.cost, self.parts)
             }
@@ -141,6 +147,7 @@ impl KeyedGrant {
         match self.keyword {
             GrantedKeyword::Keyed(keyword) => keyword.kind(),
             GrantedKeyword::Warp => Some(CastingKind::Warp),
+            GrantedKeyword::Evoke => Some(CastingKind::Evoke),
             GrantedKeyword::Foretell => Some(CastingKind::Foretell),
             GrantedKeyword::Madness => Some(CastingKind::Madness),
             GrantedKeyword::Miracle => Some(CastingKind::Miracle),
@@ -158,6 +165,7 @@ impl KeyedGrant {
         match self.keyword {
             GrantedKeyword::Keyed(keyword) => keyword.condition(),
             GrantedKeyword::Warp
+            | GrantedKeyword::Evoke
             | GrantedKeyword::Foretell
             | GrantedKeyword::Madness
             | GrantedKeyword::Miracle
@@ -195,6 +203,7 @@ impl KeyedGrant {
             GrantedKeyword::Cost => [2, 0, 3, 1],
             GrantedKeyword::Warp => [1, 3, 2, 0],
             GrantedKeyword::CostFrom(_)
+            | GrantedKeyword::Evoke
             | GrantedKeyword::FreeFrom(_)
             | GrantedKeyword::Evidence(_)
             | GrantedKeyword::Foretell

@@ -4,8 +4,9 @@
 
 use crate::characteristics::{Keywords, Types};
 use crate::continuous::{Duration, Governed, Modification, PtSigns, RuleChange, When};
+use crate::cost::CastingKind;
 use crate::effect::build::{may, target};
-use crate::effect::{Amount, Effect, Objects, Players};
+use crate::effect::{Amount, Condition, Effect, Objects, Players};
 use crate::filter::{CombatSide, Filter};
 use crate::ids::Zone;
 use crate::target::TargetSpec;
@@ -353,6 +354,26 @@ impl Ability {
             && std::ptr::eq(self.targets(), PROVOKE_TARGET.as_slice())
             && matches!(self.body(), Behavior::Data(effect)
                 if std::ptr::eq(effect, &raw const PROVOKE_EFFECT))
+    }
+
+    /// Whether this is [`Ability::evoke`]: it sacrifices its permanent, which entered with its evoke
+    /// cost paid.
+    pub const fn is_evoke(&self) -> bool {
+        if !matches!(self.kind(), AbilityKind::Triggered) {
+            return false;
+        }
+        matches!(
+            (self.trigger(), self.condition(), self.body()),
+            (
+                Some(Trigger {
+                    event: TriggerEvent::Enters,
+                    subject: Subject::This,
+                    ..
+                }),
+                Some(Condition::Paid(CastingKind::Evoke)),
+                Behavior::Data(Effect::Sacrifice(Objects::This)),
+            )
+        )
     }
 
     /// Whether this is [`Ability::flanking`]: its trigger and its effect are flanking's.

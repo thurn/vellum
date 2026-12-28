@@ -111,6 +111,12 @@ impl Governed {
                 cost,
                 parts: &[],
             })
+        } else if let Governed::GrantEvoke { cost, .. } = *self {
+            Some(KeyedGrant {
+                keyword: GrantedKeyword::Evoke,
+                cost,
+                parts: &[],
+            })
         } else if let Governed::PayManaValueInstead(_) = *self {
             Some(KeyedGrant::MANA_VALUE)
         } else if let Governed::GrantMadness(_) = *self {
@@ -397,6 +403,22 @@ impl RuleChange {
         RuleChange {
             players: Players::You,
             what: Governed::GrantConspire(spells),
+            when: When::AsUsual,
+        }
+    }
+
+    /// "[Permanent spells] you cast from [zone] gain evoke [cost] as you cast them"
+    /// ([`Governed::GrantEvoke`]), as "Elemental permanent spells you cast from your hand gain evoke
+    /// {4} as you cast them." The face lists [`Ability::evoke`](crate::Ability::evoke) in its
+    /// [`Face::grants`](crate::Face::grants) too.
+    pub const fn spells_gain_evoke(
+        filter: Filter,
+        from: crate::ids::Zone,
+        cost: ManaCost,
+    ) -> RuleChange {
+        RuleChange {
+            players: Players::You,
+            what: Governed::GrantEvoke { filter, from, cost },
             when: When::AsUsual,
         }
     }
