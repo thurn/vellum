@@ -532,7 +532,7 @@ impl Checks {
             }
             // The builds waited for may clean the tree, so its products are made current below.
             let built = self.build_products(ctx, tree, needs, &packages, &who, run);
-            built.map_err(|(product, _)| ListError::Build(product))?;
+            built.map_err(|(product, output)| ListError::Build(product, Some(output)))?;
             self.let_builds_go_first(ctx, tree, &access);
         }
         let mut products = super::holds::hold_build_products(
@@ -549,13 +549,13 @@ impl Checks {
                 let preparing = Stopwatch::start(ctx);
                 let built = self.build_products(ctx, tree, needs, &packages, &who, run);
                 preparing_s += preparing.seconds(ctx);
-                built.map_err(|(product, _)| ListError::Build(product))
+                built.map_err(|(product, output)| ListError::Build(product, Some(output)))
             },
             |error| {
                 if tree.listing_expired(ctx) {
                     ListError::Deadline
                 } else {
-                    ListError::Build(format!("cannot prepare build outputs: {error}"))
+                    ListError::Build(format!("cannot prepare build outputs: {error}"), None)
                 }
             },
         )?;

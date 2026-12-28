@@ -51,11 +51,12 @@ fn comparison_key(bytes: Vec<u8>) -> Vec<u8> {
 }
 
 pub(in crate::checks) fn tail(path: &Path) -> Option<String> {
+    const MAX_BYTES: u64 = 4096;
     let mut log = File::open(path).ok()?;
-    let start = log.metadata().ok()?.len().saturating_sub(4096);
+    let start = log.metadata().ok()?.len().saturating_sub(MAX_BYTES);
     log.seek(SeekFrom::Start(start)).ok()?;
     let mut bytes = Vec::new();
-    log.read_to_end(&mut bytes).ok()?;
+    log.take(MAX_BYTES).read_to_end(&mut bytes).ok()?;
     let text = String::from_utf8_lossy(&bytes);
     let lines: Vec<_> = text.lines().collect();
     Some(lines[lines.len().saturating_sub(40)..].join("\n"))

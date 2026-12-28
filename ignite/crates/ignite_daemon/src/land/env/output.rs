@@ -37,9 +37,12 @@ pub(in crate::land) fn family_fault(run: &CheckRun, family: &str) -> Option<Stri
     }
     run.listing_build_failures
         .iter()
-        .find(|(f, _)| f == family)
-        .map(|(_, product)| {
-            format!("listing the {family} checks needs {product}, whose build failed")
+        .find(|failure| failure.family == family)
+        .map(|failure| {
+            format!(
+                "listing the {family} checks needs {}, whose build failed",
+                failure.product
+            )
         })
 }
 

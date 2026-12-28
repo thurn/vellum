@@ -44,10 +44,13 @@ pub(super) fn unlisted_lines(run: &CheckRun, unmatched: &[&str]) -> Vec<(String,
     let mut lines: Vec<(String, String)> = run
         .listing_build_failures
         .iter()
-        .map(|(family, product)| {
+        .map(|failure| {
             (
                 "UNLISTED".to_owned(),
-                format!("{family}: listing it needs {product}, which failed to build"),
+                format!(
+                    "{}: listing it needs {}, which failed to build",
+                    failure.family, failure.product
+                ),
             )
         })
         .collect();

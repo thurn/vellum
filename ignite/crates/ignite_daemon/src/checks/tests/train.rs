@@ -22,6 +22,32 @@ run = "runner {checks}"
 inputs = ["src"]
 "#;
 
+/// Runs a train listing with a scripted compiler failure before the listing command starts.
+pub(crate) fn failed_product_listing(output: PathBuf) -> crate::tip::Unlisted {
+    let manifest = super::MANIFEST.split("[family.rs]").next().unwrap();
+    let mut world = world(manifest, &[], FakeHistory::default());
+    world.ctx.config.candidate.enabled = true;
+    world.ctx.config.train.enabled = true;
+    world.ctx.config.machine.get_mut("local").unwrap().os = Some(Os::Linux);
+    Arc::get_mut(&mut world.checks).unwrap().settings.os = Os::Linux;
+    let tree = TreeId::new("tree-01").unwrap();
+    world.builds.script(
+        &tree,
+        "deps",
+        ignite_core::traits::BuildResult::Failed {
+            output,
+            usage: Usage::default(),
+        },
+    );
+
+    let listing = world.checks.regression_checks(&world.ctx, &tree).unwrap();
+
+    assert_eq!(world.builds.requests().len(), 1);
+    assert!(world.launcher.commands("lister").is_empty());
+    let [missing] = listing.unlisted.try_into().unwrap();
+    missing
+}
+
 #[test]
 fn train_lists_the_unsampled_failure_and_requires_protected_checks_and_repair_witnesses() {
     let mut history = FakeHistory::default();

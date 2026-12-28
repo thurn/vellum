@@ -134,8 +134,8 @@ impl Held {
         for (family, _) in &run.incomplete_families {
             self.listings.remove(family);
         }
-        for (family, _) in &run.listing_build_failures {
-            self.listings.remove(family);
+        for failure in &run.listing_build_failures {
+            self.listings.remove(&failure.family);
         }
         for family in &run.unlisted {
             self.listings.remove(family);

@@ -11,7 +11,7 @@ use std::path::PathBuf;
 
 use ignite_core::fakes::FakeBuilds;
 use ignite_core::protocol::Usage;
-use ignite_core::traits::{BuildResult, RevertOutcome};
+use ignite_core::traits::{BuildResult, Clock, RevertOutcome};
 
 use super::fake::tree_at;
 use super::*;
@@ -128,6 +128,55 @@ fn a_tip_that_does_not_compile_reverts_the_landing_that_broke_it() {
     let at: Vec<Commit> = world.work.runs().into_iter().map(|run| run.1).collect();
     assert!(at.contains(&commit("bbbb000")), "{at:?}");
     let _ = std::fs::remove_file(output);
+}
+
+#[test]
+fn a_failed_listing_product_reports_its_compiler_diagnostic_at_the_train_head() {
+    let log = format!(
+        "earlier build output\n{}\nolder progress lines\n{}{TYPE_ERROR}",
+        "x".repeat(5000),
+        "compiling\n".repeat(50),
+    );
+    let output = build_output("train-listing", &log);
+    let missing = crate::checks::tests::train::failed_product_listing(output.clone());
+    std::fs::remove_file(output).unwrap();
+
+    let fleet = super::trains::Fleet::new();
+    fleet.local().next_target(&fleet.linux).unwrap().unwrap();
+    let tip = fleet.active().pin.head;
+    fleet
+        .world
+        .work
+        .unlisted
+        .lock()
+        .unwrap()
+        .insert(tip.clone(), vec![missing]);
+
+    let outcome = fleet.local().verify(&fleet.linux, &tip).unwrap();
+    assert!(matches!(outcome, TipOutcome::Waiting { .. }), "{outcome:?}");
+    let mut db = fleet.db.lock().unwrap();
+    let report = ignite_hub::upkeep::Upkeep::new(None)
+        .unwrap()
+        .pass(&mut db, fleet.world.clock.now())
+        .unwrap();
+    let listing = format!("Listing unit:listing failed on linux at {tip}.");
+    let body = report
+        .tickets_filed
+        .iter()
+        .map(|id| {
+            ignite_store::hub::tickets::load(&db, id)
+                .unwrap()
+                .unwrap()
+                .body
+        })
+        .find(|body| body.contains(&listing))
+        .unwrap_or_else(|| panic!("missing a repair for {listing} {report:?}"));
+
+    assert!(body.contains("failed to build: deps"), "{body}");
+    assert!(body.contains("error[E0308]: mismatched types"), "{body}");
+    assert!(body.contains("src/protocol/lib.rs:40:36"), "{body}");
+    assert!(!body.contains("earlier build output"), "{body}");
+    assert!(!body.contains("older progress lines"), "{body}");
 }
 
 /// A build that ran out of disk is the machine's fault, not the source's: the round waits for

@@ -505,8 +505,11 @@ fn failed_disjoint_listing_union_keeps_failure_isolated() {
     );
     assert_eq!(prepared[0].family, "core-tests");
     assert_eq!(
-        run.listing_build_failures,
-        [("cards-tests".to_owned(), "tests".to_owned())]
+        run.listing_build_failures
+            .iter()
+            .map(|failure| (failure.family.as_str(), failure.product.as_str()))
+            .collect::<Vec<_>>(),
+        [("cards-tests", "tests")]
     );
     assert!(builds.current(&tree_id, "tests", &["core".to_owned()]));
     assert!(!builds.current(&tree_id, "tests", &["cards".to_owned()]));

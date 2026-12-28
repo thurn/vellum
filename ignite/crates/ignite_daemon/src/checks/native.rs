@@ -487,13 +487,16 @@ fn unfinished(run: &CheckRun, family: &str) -> Option<String> {
     if let Some((_, output)) = run.incomplete_families.iter().find(|(f, _)| f == family) {
         return Some(format!("its `list` command failed{}", said(output)));
     }
-    if let Some((_, product)) = run.listing_build_failures.iter().find(|(f, _)| f == family) {
-        let detail = run
-            .build_failures
-            .iter()
-            .find(|(name, _)| name == product)
-            .map_or_default(|(_, output)| said(output));
-        return Some(format!("the listing's build of `{product}` failed{detail}"));
+    if let Some(failure) = run
+        .listing_build_failures
+        .iter()
+        .find(|f| f.family == family)
+    {
+        let detail = failure.output.as_deref().map_or_default(said);
+        return Some(format!(
+            "the listing's build of `{}` failed{detail}",
+            failure.product
+        ));
     }
     if let Some((product, output)) = run.build_failures.first() {
         return Some(format!("the build of `{product}` failed{}", said(output)));

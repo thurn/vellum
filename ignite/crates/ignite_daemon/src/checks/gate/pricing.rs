@@ -403,11 +403,11 @@ impl Prices {
         };
         let (cold, failed): (Vec<_>, Vec<_>) = std::mem::take(&mut run.listing_build_failures)
             .into_iter()
-            .partition(|(_, product)| deferred(product));
+            .partition(|failure| deferred(&failure.product));
         run.listing_build_failures = failed;
-        for (family, _) in cold {
-            if !run.cold_families.contains(&family) {
-                run.cold_families.push(family);
+        for failure in cold {
+            if !run.cold_families.contains(&failure.family) {
+                run.cold_families.push(failure.family);
             }
         }
     }

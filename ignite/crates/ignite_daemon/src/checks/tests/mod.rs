@@ -49,7 +49,7 @@ mod script_launcher;
 mod stage;
 mod staged_builds;
 mod tip_families;
-mod train;
+pub(crate) mod train;
 mod train_gate;
 mod tree_manifest;
 pub(crate) use tree_manifest::candidate_recordings;

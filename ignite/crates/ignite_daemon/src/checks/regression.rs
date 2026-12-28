@@ -681,21 +681,23 @@ fn missing_listing(name: &str, os: Os, run: Option<&CheckRun>, train: bool) -> S
             output.display()
         );
     }
-    if let Some((_, product)) = run
-        .listing_build_failures
-        .iter()
-        .find(|(family, _)| family == name)
-    {
-        let machine = run
-            .build_failures
-            .iter()
-            .any(|(failed, output)| failed == product && failed_by_machine(output));
-        let words = if machine {
+    if let Some(failure) = run.listing_build_failures.iter().find(|f| f.family == name) {
+        let output = failure.output.as_deref();
+        let words = if output.is_some_and(failed_by_machine) {
             LISTING_BUILD_NOT_RUN
         } else {
             LISTING_BUILD_FAILED
         };
-        return format!("a product the listing of {name}{words}{product}");
+        let mut message = format!("a product the listing of {name}{words}{}", failure.product);
+        if train
+            && let Some(tail) = output
+                .and_then(super::listings::tail)
+                .filter(|text| !text.is_empty())
+        {
+            message.push_str("\n\n");
+            message.push_str(&tail);
+        }
+        return message;
     }
     format!("the family {name} could not be listed")
 }

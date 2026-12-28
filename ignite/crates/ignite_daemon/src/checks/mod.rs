@@ -309,8 +309,8 @@ pub struct CheckRun {
     pub build_failures: Vec<(String, PathBuf)>,
     /// When each build ran, failed ones included, in milliseconds since the Unix epoch.
     pub(crate) build_spans: Vec<(i64, i64)>,
-    /// Families whose listing was blocked by a failed build, with the product that failed.
-    pub(crate) listing_build_failures: Vec<(String, String)>,
+    /// Families whose listing was blocked by a failed build, with the failed product and log.
+    pub(crate) listing_build_failures: Vec<ListingBuildFailure>,
     pub(crate) repeated_listings: HashSet<String>,
     /// Families whose `list` failed every try, with the last output.
     pub incomplete_families: Vec<(String, PathBuf)>,
@@ -382,6 +382,14 @@ type Final = (
     Option<ignite_core::ids::RecordId>,
 );
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct ListingBuildFailure {
+    pub(crate) family: String,
+    pub(crate) product: String,
+    /// The output of the build this listing asked for, which can differ by package selection.
+    pub(crate) output: Option<PathBuf>,
+}
+
 /// Why a family's `list` gave no checks.
 #[derive(Clone)]
 enum ListError {
@@ -389,8 +397,8 @@ enum ListError {
     Deadline,
     /// Listing the whole family would outlast this container's hang limit.
     Whole,
-    /// A product it needs failed to build. Holds the product's name.
-    Build(String),
+    /// A product it needs failed to build. Holds its name and output, when available.
+    Build(String, Option<PathBuf>),
     /// The command failed every try; holds the last output.
     Output(PathBuf),
 }

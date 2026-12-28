@@ -31,7 +31,10 @@ pub(crate) struct Gating<'a> {
     pub(crate) cold: Cold<'a>,
     pub(crate) defer: &'a dyn Fn(&mut CheckRun),
 }
-use super::{BeforeFamily, CheckRun, Checks, Keyed, ListError, OpenTree, Prepared, RunOptions};
+use super::{
+    BeforeFamily, CheckRun, Checks, Keyed, ListError, ListingBuildFailure, OpenTree, Prepared,
+    RunOptions,
+};
 use crate::server::Context;
 
 impl Checks {
@@ -727,8 +730,12 @@ impl Checks {
                 run.leave_whole(name);
                 None
             }
-            Err(ListError::Build(product)) => {
-                run.listing_build_failures.push((name.to_owned(), product));
+            Err(ListError::Build(product, output)) => {
+                run.listing_build_failures.push(ListingBuildFailure {
+                    family: name.to_owned(),
+                    product,
+                    output,
+                });
                 None
             }
             Err(ListError::Output(output)) => {

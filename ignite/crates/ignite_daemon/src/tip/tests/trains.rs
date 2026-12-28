@@ -21,7 +21,7 @@ pub(super) struct Fleet {
 }
 
 impl Fleet {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         let world = World::new();
         world.work.add_landing("TK.1", &[CUT], &["src/a"]);
         world.land(&commit(CUT));
