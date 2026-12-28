@@ -39,6 +39,12 @@
 //! seconds in all, against a protected landing that had not ended. The first pass still runs its
 //! checks beside the protected landing, because their results are often still good when it ends.
 //!
+//! What a landing learns about the protected commits it keeps for all its passes ([`Seen`]). The wait
+//! before the checks and the one before the push once each began with nothing, so a pass with
+//! nothing to recheck asked the hub three times in a row and replayed the same protected commit
+//! onto the same head twice. An answer is used only for the same head and the same protected
+//! commit. The request made with the lease is always sent, so no push relies on an older reply.
+//!
 //! Protection is a help and never a requirement. When the hub or the remote does not answer, a
 //! landing goes on as if nothing was protected.
 
@@ -210,10 +216,39 @@ impl Drop for Protection {
     }
 }
 
-/// The protected landings last seen, and whether each conflicts with the commit about to be
-/// pushed.
+/// What a landing knows about the protected landings, over all its passes. It holds for one head:
+/// another one, such as the change on a newer tip, forgets it all.
 #[derive(Default)]
-pub(super) struct Seen(Vec<(ProtectedLanding, bool)>);
+pub(super) struct Seen {
+    head: Option<Commit>,
+    /// The protected landings that the hub last named and that were replayed onto `head`, and
+    /// whether each conflicts with it.
+    replayed: Vec<(ProtectedLanding, bool)>,
+    /// When the landing last asked the hub, if the reply named nobody that `head` conflicts with.
+    clear_at: Option<Timestamp>,
+}
+
+impl Seen {
+    /// Forgets what was learned about another head than `head`.
+    fn about(&mut self, head: &Commit) {
+        if self.head.as_ref() != Some(head) {
+            *self = Seen {
+                head: Some(head.clone()),
+                ..Seen::default()
+            };
+        }
+    }
+
+    /// Whether the hub said less than [`POLL_S`] before `now` that nothing protected conflicts
+    /// with `head`. A landing that is about to queue for the lease need not ask again, because it
+    /// asks once it has the lease.
+    pub(super) fn just_clear(&self, head: &Commit, now: Timestamp) -> bool {
+        self.head.as_ref() == Some(head)
+            && self
+                .clear_at
+                .is_some_and(|at| now.seconds_since(at) < POLL_S)
+    }
+}
 
 /// Why a wait for a protected landing ended with a lost pass.
 struct Lost {
@@ -271,7 +306,8 @@ impl Landing {
 
     /// The first protected landing that a push of `head`, of `ticket`, would end with a conflict.
     /// Its commit is replayed onto `head`, as that landing itself would do after the push. `seen`
-    /// keeps the answers for the protected commits that were asked about before.
+    /// keeps the answers for the protected commits that were asked about before. The hub is asked
+    /// every time, so a landing whose protection ended or expired holds nobody up.
     pub(super) fn conflicts_with_protected(
         ctx: &Context,
         ticket: &TicketId,
@@ -279,6 +315,9 @@ impl Landing {
         head: &Commit,
         seen: &mut Seen,
     ) -> Result<Option<TicketId>> {
+        seen.about(head);
+        seen.clear_at = None;
+        let asked = ctx.clock.now();
         let request = ProtectionRequest {
             ticket: ticket.clone(),
             step: ProtectionStep::Look,
@@ -290,43 +329,47 @@ impl Landing {
         } else {
             reply.all
         };
-        seen.0.retain(|(landing, _)| others.contains(landing));
+        seen.replayed
+            .retain(|(landing, _)| others.contains(landing));
         for other in others {
-            let known = seen.0.iter().find(|(landing, _)| *landing == other);
+            let known = seen.replayed.iter().find(|(landing, _)| *landing == other);
             let conflicts = if let Some((_, conflicts)) = known {
                 *conflicts
             } else {
-                let conflicts = Self::would_end(ctx, ticket, repo, head, &other);
-                seen.0.push((other.clone(), conflicts));
-                conflicts
+                // A commit that cannot be read holds nobody up: its landing may just have ended.
+                // The next request tries it again.
+                match Self::would_end(ctx, repo, head, &other) {
+                    Ok(conflicts) => {
+                        seen.replayed.push((other.clone(), conflicts));
+                        conflicts
+                    }
+                    Err(error) => {
+                        eprintln!(
+                            "ignite: {ticket} was not compared with the protected {}: {error}",
+                            other.ticket
+                        );
+                        false
+                    }
+                }
             };
             if conflicts {
                 return Ok(Some(other.ticket));
             }
         }
+        seen.clear_at = Some(asked);
         Ok(None)
     }
 
     /// Whether the landing `other` would end with a conflict once `head` is pushed.
     fn would_end(
         ctx: &Context,
-        ticket: &TicketId,
         repo: &Path,
         head: &Commit,
         other: &ProtectedLanding,
-    ) -> bool {
-        let replay = ctx
-            .git
-            .fetch_commit(&other.commit)
-            .and_then(|()| ctx.git.replay(repo, &other.commit, head));
-        // A commit that cannot be read holds nobody up: its landing may just have ended.
-        if let Err(error) = &replay {
-            eprintln!(
-                "ignite: {ticket} was not compared with the protected {}: {error}",
-                other.ticket
-            );
-        }
-        matches!(replay, Ok(Rebase::Conflict { .. }))
+    ) -> Result<bool> {
+        ctx.git.fetch_commit(&other.commit)?;
+        let replay = ctx.git.replay(repo, &other.commit, head)?;
+        Ok(matches!(replay, Rebase::Conflict { .. }))
     }
 
     /// Rebases a pass that is about to run its checks until no protected landing conflicts with
@@ -356,7 +399,7 @@ impl Landing {
         while rebased.head != rebased.onto {
             let had_turn = turns.has_turn();
             let commit = (repo, &rebased.head, &tip);
-            let lost = self.wait_unless_moved(ctx, ticket, commit, turns, &mut Seen::default());
+            let lost = self.wait_unless_moved(ctx, ticket, commit, turns);
             let lost = lost.map_err(io)?;
             if had_turn && !turns.has_turn() {
                 turns.turn_unused();
@@ -393,10 +436,9 @@ impl Landing {
         ticket: &TicketId,
         commit: (&Path, &Commit, &Commit),
         turns: &mut Turns,
-        seen: &mut Seen,
     ) -> Result<Option<String>> {
         let had_turn = turns.has_turn();
-        let lost = self.wait_unless_moved(ctx, ticket, commit, turns, seen)?;
+        let lost = self.wait_unless_moved(ctx, ticket, commit, turns)?;
         if had_turn && !turns.has_turn() {
             turns.still_due();
         }
@@ -420,13 +462,12 @@ impl Landing {
         ticket: &TicketId,
         (repo, head, tip): (&Path, &Commit, &Commit),
         turns: &mut Turns,
-        seen: &mut Seen,
     ) -> Result<Option<Lost>> {
         if turns.waited_protected_s >= PROTECTED_S {
             return Ok(None);
         }
         let look = |seen: &mut Seen| Self::conflicts_with_protected(ctx, ticket, repo, head, seen);
-        let Ok(Some(mut other)) = look(seen) else {
+        let Ok(Some(mut other)) = look(&mut turns.seen) else {
             return Ok(None);
         };
         turns.end();
@@ -473,7 +514,7 @@ impl Landing {
                 ));
                 break;
             }
-            match look(seen) {
+            match look(&mut turns.seen) {
                 Ok(Some(ticket)) => {
                     answered = ctx.clock.now();
                     other = ticket;

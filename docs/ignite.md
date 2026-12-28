@@ -4357,7 +4357,10 @@ session):
   so no two landings wait for each other. It keeps its gate's results, and
   `ignite status` names the ticket it waits for. If they do not conflict, it
   pushes at once. It asks once more when it has the lease, because another
-  landing may have become the protected one while it queued.
+  landing may have become the protected one while it queued. It keeps the result
+  of each replay for its later passes, until its own commit or the protected one
+  changes. It leaves out the request before it queues when the hub said less
+  than 10 seconds earlier that nothing conflicts with the same commit.
 - A landing waits 30 minutes in all for protected ones, however many follow each
   other, and then pushes. It reads the tip every 10 seconds of the wait, from
   the remote every 30. Once `staging` has moved, its pass is lost, so it begins

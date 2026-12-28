@@ -115,6 +115,7 @@ fn world_with(
         regression_db: Mutex::new(None),
         comparison_db: Mutex::default(),
         protection_db: Mutex::default(),
+        protection_asks: Mutex::default(),
         leases: Mutex::new(HashMap::new()),
         acquired: Mutex::default(),
         position: Mutex::default(),

@@ -90,6 +90,7 @@ impl Container {
             regression_db: Mutex::new(Some(ignite_store::hub::open_in_memory().unwrap())),
             comparison_db: Mutex::default(),
             protection_db: Mutex::default(),
+            protection_asks: Mutex::default(),
             leases: Mutex::new(HashMap::new()),
             acquired: Mutex::default(),
             position: Mutex::default(),

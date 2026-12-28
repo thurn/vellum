@@ -44,6 +44,8 @@ pub struct LeaseHub {
     pub comparison_db: Mutex<Option<rusqlite::Connection>>,
     /// Where the hub keeps lost and protected landings, which an older hub does not.
     pub protection_db: Mutex<Option<rusqlite::Connection>>,
+    /// Every request about a protected landing, in order.
+    pub protection_asks: Mutex<Vec<ProtectionRequest>>,
     pub leases: Mutex<HashMap<String, (String, Timestamp)>>,
     /// What each acquired lease's holder said about itself, in order.
     pub acquired: Mutex<Vec<serde_json::Value>>,
@@ -454,6 +456,7 @@ impl Hub for LeaseHub {
         Ok(staging_comparisons::answer(conn, Place::Fleet, request, self.clock.now()).unwrap())
     }
     fn landing_protection(&self, request: &ProtectionRequest) -> Result<ProtectionReply> {
+        self.protection_asks.lock().unwrap().push(request.clone());
         let mut db = self.protection_db.lock().unwrap();
         let conn = db
             .as_mut()

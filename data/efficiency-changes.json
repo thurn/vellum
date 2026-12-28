@@ -5130,5 +5130,10 @@
     "label": "A fast `just set check` retry skips the CLI that only the full check uses. Its Cargo graph has 313 units instead of 363 with the same shared settings, and a card edit in `cards_1993` reaches five units instead of six because the CLI no longer relinks.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A landing keeps what it learned about protected landings between its passes. In the repeated-pass fixture, a second pass with the same head and the same protected commit takes the landing from 4 hub requests and 3 replays to 3 requests and 1 replay.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

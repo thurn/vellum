@@ -8,11 +8,13 @@ use std::sync::{Arc, Mutex, OnceLock, Weak};
 use ignite_core::ids::{Commit, TicketId};
 use ignite_core::protocol::client::Exit;
 use ignite_core::protocol::hub::{
-    PROTECTED_S, ProtectedLanding, ProtectionRequest, ProtectionStep,
+    PROTECTED_S, PROTECTION_TTL_S, ProtectedLanding, ProtectionRequest, ProtectionStep,
 };
 use ignite_core::time::Timestamp;
 use ignite_core::traits::{Clock, Hub};
 
+use super::super::Landing;
+use super::super::protection::Seen;
 use super::fakes::LeaseHub;
 use super::verdict::in_verdict_mode;
 use super::watch::in_activity;
@@ -512,4 +514,137 @@ fn a_landing_with_long_checks_leaves_the_queue_once_the_tip_moves() {
 
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
     assert!(reply.text.contains("in pass 2 ("), "{}", reply.text);
+}
+
+/// How often `t.2` asked which landings are protected, and the heads it replayed the protected
+/// `commit` onto, in order.
+fn looks_and_replays(world: &World, commit: &Commit) -> (usize, Vec<Commit>) {
+    let asks = world.hub.protection_asks.lock().unwrap();
+    let looks = asks
+        .iter()
+        .filter(|ask| ask.ticket.as_str() == "t.2" && ask.step == ProtectionStep::Look)
+        .count();
+    let repo = world.git.repo.lock().unwrap();
+    let onto = repo.replays.iter().filter(|(head, _)| head == commit);
+    (looks, onto.map(|(_, onto)| onto.clone()).collect())
+}
+
+/// The first pass loses its lease and `staging` stands still, so the second pass has the same head
+/// and the same protected commit. When each wait began with nothing, this took 4 requests and 3
+/// replays.
+#[test]
+fn a_repeated_pass_with_the_same_protected_commit_does_not_compare_it_again() {
+    for by_verdict in [false, true] {
+        let mut world = protecting();
+        if by_verdict {
+            world = in_verdict_mode(world);
+        }
+        protect_t1(&world);
+        world.hold("tree-02", "t.2", "local_b", &[("b.txt", "b by t.2")]);
+        world.hub.steal_after_acquire.store(true, Ordering::SeqCst);
+
+        let reply = world.land_as("tree-02", "local_b");
+
+        let case = format!("by verdict: {by_verdict}: {}", reply.text);
+        assert_eq!(reply.exit, Exit::Success, "{case}");
+        assert!(reply.text.contains("in pass 2 ("), "{case}");
+        // Before each pass's checks or push, and with the lease.
+        let (looks, onto) = looks_and_replays(&world, &head(&world, "tree-01"));
+        assert_eq!((looks, onto.len()), (3, 1), "{case}");
+    }
+}
+
+/// `staging` moves during the first gate, so the second pass pushes another commit.
+#[test]
+fn a_pass_with_a_new_head_compares_the_protected_commit_again() {
+    let world = protecting();
+    protect_t1(&world);
+    world.hold("tree-02", "t.2", "local_b", &[("b.txt", "b by t.2")]);
+    let git = world.git.clone();
+    world.queue_hook(move || git.land_other(&[("c.txt", "other")]));
+
+    let reply = world.land_as("tree-02", "local_b");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(reply.text.contains("in pass 2 ("), "{}", reply.text);
+    let (_, onto) = looks_and_replays(&world, &head(&world, "tree-01"));
+    assert_eq!(onto.len(), 2, "{onto:?}");
+    assert_ne!(onto[0], onto[1]);
+}
+
+/// `t.1` names a commit that conflicts with `t.2` while that one takes the lease for its second
+/// pass, whose head is the first one's. The older answer about `t.1` was about another commit.
+#[test]
+fn a_new_commit_of_the_protected_landing_is_compared_although_the_head_is_the_same() {
+    let mut world = protecting();
+    world.hold("tree-03", "t.3", "local_c", &[("b.txt", "b by t.1")]);
+    protect_t1(&world);
+    world.hold("tree-02", "t.2", "local_b", &[("b.txt", "b by t.2")]);
+    world.hub.steal_after_acquire.store(true, Ordering::SeqCst);
+    let (grants, waits) = (Arc::new(AtomicU32::new(0)), Arc::new(AtomicU32::new(0)));
+    let (hub, granted, count) = (world.hub.clone(), grants.clone(), waits.clone());
+    in_each_pause(&mut world, move |_| {
+        // Until then it waits for the lease, which another landing took over.
+        if granted.load(Ordering::SeqCst) < 2 {
+            return;
+        }
+        assert_eq!(hub.holder("staging"), None);
+        if count.fetch_add(1, Ordering::SeqCst) == 2 {
+            let landing = Timestamp::EPOCH;
+            ask(&hub, "t.1", ProtectionStep::End { landing });
+        }
+    });
+    let (hub, commit) = (world.hub.clone(), head(&world, "tree-03"));
+    world.hub.on_acquire(move |_| {
+        if grants.fetch_add(1, Ordering::SeqCst) == 1 {
+            let landing = Timestamp::EPOCH;
+            let commit = commit.clone();
+            ask(&hub, "t.1", ProtectionStep::Protect { landing, commit });
+        }
+    });
+
+    let reply = world.land_as("tree-02", "local_b");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(waits.load(Ordering::SeqCst), 3);
+    assert_eq!(world.git.pushes().len(), 1);
+}
+
+/// The machine of `t.1` is gone, so nobody renews or ends its protection.
+#[test]
+fn a_landing_goes_on_once_the_protection_it_waits_for_expires() {
+    let mut world = protecting();
+    protect_t1(&world);
+    world.hold("tree-02", "t.2", "local_b", &[("a.txt", "a by t.2")]);
+    in_each_pause(&mut world, |_| {});
+    let began = world.clock.now();
+
+    let reply = world.land_as("tree-02", "local_b");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    let waited = world.clock.now().seconds_since(began);
+    assert!((waited - PROTECTION_TTL_S).abs() < 1e-6, "{waited}");
+    // The conflict was compared once, however often the hub was asked.
+    let (looks, onto) = looks_and_replays(&world, &head(&world, "tree-01"));
+    assert_eq!((looks, onto.len()), (19 + 1, 1));
+}
+
+/// An answer that nothing conflicts holds for its own head, and only until the landing would have
+/// asked again if it had waited.
+#[test]
+fn an_answer_of_the_hub_about_another_head_or_an_older_one_is_not_used() {
+    let world = protecting();
+    protect_t1(&world);
+    world.hold("tree-02", "t.2", "local_b", &[("b.txt", "b by t.2")]);
+    let (ticket, own) = (TicketId::new("t.2").unwrap(), head(&world, "tree-02"));
+    let mut seen = Seen::default();
+    let now = world.clock.now();
+    assert!(!seen.just_clear(&own, now));
+    let found =
+        Landing::conflicts_with_protected(&world.ctx, &ticket, &tree("tree-02"), &own, &mut seen);
+    assert_eq!(found.unwrap(), None);
+
+    assert!(seen.just_clear(&own, now.plus_seconds(9.0)));
+    assert!(!seen.just_clear(&own, now.plus_seconds(10.0)));
+    assert!(!seen.just_clear(&head(&world, "tree-01"), now));
 }

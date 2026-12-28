@@ -274,6 +274,8 @@ pub(super) struct Turns {
     /// How many seconds this landing has waited for protected ones (see `super::protection`).
     pub(super) waited_protected_s: f64,
     held_up: HeldUp,
+    /// What this landing knows about the protected ones (see `super::protection`).
+    pub(super) seen: Seen,
 }
 
 impl Turns {
@@ -693,9 +695,10 @@ impl Landing {
                 "the {staging} lease was lost to another landing"
             )))
         };
-        let mut seen = Seen::default();
         let commit = (repo, head, tip);
-        if let Some(lost) = self.wait_for_protected(ctx, ticket, commit, turns, &mut seen)? {
+        // With a turn this is the last request before the push, so it is always sent.
+        let asks = turns.has_turn() || !turns.seen.just_clear(head, ctx.clock.now());
+        if asks && let Some(lost) = self.wait_for_protected(ctx, ticket, commit, turns)? {
             return Ok(Err(lost));
         }
         let turn = turns.turn().take();
@@ -725,14 +728,14 @@ impl Landing {
             // Another landing may have become the protected one while this one queued.
             if turns.waited_protected_s >= PROTECTED_S
                 || !matches!(
-                    Self::conflicts_with_protected(ctx, ticket, repo, head, &mut seen),
+                    Self::conflicts_with_protected(ctx, ticket, repo, head, &mut turns.seen),
                     Ok(Some(_))
                 )
             {
                 return Ok(Ok(lease));
             }
             drop(lease);
-            if let Some(lost) = self.wait_for_protected(ctx, ticket, commit, turns, &mut seen)? {
+            if let Some(lost) = self.wait_for_protected(ctx, ticket, commit, turns)? {
                 return Ok(Err(lost));
             }
         }
