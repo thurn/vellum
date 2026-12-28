@@ -292,7 +292,7 @@ fn hold_access(
                 None => acquire(Some(directories), Use::Replace)?,
             }
         }
-        Access::WriteTree => acquire(None, Use::Replace)?,
+        Access::Write(directories) => acquire(directories.as_deref(), Use::Replace)?,
     };
     Ok(Taken {
         outputs,
@@ -368,7 +368,7 @@ fn hold_build_products_separates_consumers_compilers_and_environment_only_checks
     let reader_too = hold(&read());
     assert!(blocked(probe.try_lock()));
     drop((reader, reader_too));
-    let compiler = hold(&Access::WriteTree);
+    let compiler = hold(&Access::Write(None));
     assert!(blocked(probe.try_lock_shared()));
     let _environment = hold(&Access::Other);
     drop(compiler);

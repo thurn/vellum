@@ -126,7 +126,7 @@ impl Trees {
                 && let Some(guard) = try_exclusive(path)?
                 && self.tree_processes_clear(&id, path)?
             {
-                locked.build_space.reclaiming = true;
+                locked.build_space.reclaiming = Some(id.clone());
                 locked.build_space.sizes.remove(&id);
                 return Ok(Some(FrozenEviction {
                     directories: self.directories(locked, row),
@@ -175,7 +175,7 @@ impl Trees {
         drop(guard);
         let notice = {
             let mut locked = self.lock();
-            locked.build_space.reclaiming = false;
+            locked.build_space.reclaiming = None;
             locked.build_space.freeze_notice.clone()
         };
         cleared?;

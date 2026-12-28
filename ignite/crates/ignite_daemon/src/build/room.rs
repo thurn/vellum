@@ -210,7 +210,8 @@ impl BuildManager {
         own: Option<&FlightKey>,
         stopped: &dyn Fn() -> bool,
     ) -> Result<PreparedBuild> {
-        let slot = Self::wait_for_slot(trees, tree, outputs, stopped)?;
+        let product = own.map_or("the express build", |(request, _)| request.product.as_str());
+        let slot = Self::wait_for_slot(trees, tree, outputs, product, stopped)?;
         let (_, settings) = trees.build_volume();
         self.discard_unneeded(trees, tree, outputs, own);
         let path = trees
@@ -246,6 +247,7 @@ impl BuildManager {
         trees: &Trees,
         tree: &TreeId,
         outputs: &[String],
+        product: &str,
         stopped: &dyn Fn() -> bool,
     ) -> Result<BuildSlot> {
         let mut waiting = None;
@@ -253,8 +255,9 @@ impl BuildManager {
             if let Some(slot) = trees.take_build_slot(tree, outputs, true)? {
                 return Ok(slot);
             }
-            waiting
-                .get_or_insert_with(|| crate::steps::waiting(format!("a build slot for {tree}")));
+            waiting.get_or_insert_with(|| {
+                crate::steps::waiting(format!("a build slot for {tree} before building {product}"))
+            });
             std::thread::sleep(STOP_RECHECK);
         }
         Err(Error::Conflict(format!(

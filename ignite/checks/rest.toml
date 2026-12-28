@@ -498,6 +498,8 @@ zero_extra_builds_always_when = [
   "tools/src/vellum_tools/ignite/rest.py",
 ]
 compiles_in_adapter = true
+# The adapter passes --target-dir target/clippy inside the Ignite workspace.
+adapter_outputs = ["ignite/target/clippy"]
 kind = "regression"
 adapter = "jsonl"
 platforms = ["macos", "linux"]
@@ -575,7 +577,7 @@ outputs = ["target", "engine/target/release"]
 build = "cargo nextest run --no-run --locked --cargo-quiet {packages} --tests"
 dir = "ignite"
 inputs = ["crate-closure", ".cargo/config.toml", "ignite/.cargo/config.toml"]
-outputs = ["ignite/target"]
+outputs = ["ignite/target/debug"]
 # No build pack holds `ignite/target`, so this build is cold in every new cloud container. From
 # nothing it added 8.5 GB there on 2026-12-25; this is that plus a quarter.
 cold_gb = 11
@@ -583,7 +585,7 @@ cold_gb = 11
 # Only the three test targets `ignite-platform` selects (`ignite_os`, `ignite_daemon`, and
 # `ignite_cli`'s `ignite` binary), so tip rounds do not compile and link the rest of the
 # workspace's test binaries (`ignite_hub`, `ignite_store`, `ignite_git`, `ignite_core`, and
-# `ignite_cli`'s integration suite). Shares `ignite/target` with `ignite-tests`.
+# `ignite_cli`'s integration suite). Shares the debug profile with `ignite-tests`.
 [product.ignite-platform-tests]
 build = "cargo nextest run --no-run --locked --cargo-quiet -p ignite_os -p ignite_daemon -p ignite_cli --lib --bin ignite"
 dir = "ignite"
@@ -598,6 +600,6 @@ inputs = [
   ".cargo/config.toml",
   "ignite/.cargo/config.toml",
 ]
-outputs = ["ignite/target"]
+outputs = ["ignite/target/debug"]
 # From nothing it added 3.8 GB in a cloud container on 2026-12-25; this is that plus a quarter.
 cold_gb = 5

@@ -30,12 +30,13 @@ use super::TreeConfig;
 type Products = (Vec<String>, Vec<String>, BTreeMap<String, Vec<String>>);
 
 impl TreeConfig {
-    /// What a reset keeps and which products are prebuilt, from the products of `manifest`.
+    /// Outputs to keep on reset and products to prebuild, from `manifest`.
     pub(super) fn products(manifest: &Manifest) -> Products {
         let keep: BTreeSet<String> = manifest
             .products
             .values()
             .flat_map(|product| product.outputs.iter())
+            .chain(manifest.adapter_outputs())
             .map(|dir| dir.trim_matches('/').to_owned())
             .collect();
         let gate_products: BTreeSet<&str> = manifest
@@ -197,7 +198,9 @@ impl TreeConfig {
             .products
             .values()
             .filter(|product| product.uses_build_slot())
-            .flat_map(|product| product.outputs.iter().cloned())
+            .flat_map(|product| product.outputs.iter())
+            .chain(manifest.adapter_outputs())
+            .cloned()
             .collect()
     }
 

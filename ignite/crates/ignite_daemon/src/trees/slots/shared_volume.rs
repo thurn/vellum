@@ -135,7 +135,7 @@ impl Trees {
                 let total = self.configured_slots(&locked);
                 let overcommitted = matches!(settings.tree_space_gb, Some(TreeSpace::Gigabytes(_)))
                     && total < slot_count(&settings, None);
-                if !overcommitted || locked.build_space.reclaiming {
+                if !overcommitted || locked.build_space.reclaiming.is_some() {
                     return Ok(());
                 }
                 let mut rows = store::all(&locked.db).map_err(|error| store_error(&error))?;

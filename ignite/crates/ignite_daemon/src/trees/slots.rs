@@ -59,7 +59,8 @@ pub(super) struct BuildSpace {
     sizes: BTreeMap<TreeId, Arc<sizing::Sizing>>,
     /// What the volume holds besides the trees, once their outputs have been measured.
     volume_use: Option<VolumeUse>,
-    reclaiming: bool,
+    /// The tree whose slot still counts while its build outputs are being removed.
+    reclaiming: Option<TreeId>,
     /// When a build first put off cleaning an over-ceiling tree because the tree was busy.
     deferred: BTreeMap<TreeId, Timestamp>,
     /// The last trim that left nothing more to delete in a single-tree checkout
@@ -291,11 +292,13 @@ impl Trees {
     }
 
     pub(super) fn occupied(&self, locked: &Locked, row: &rows::Tree) -> bool {
-        disk::id_of(row).is_ok_and(|id| locked.build_space.active.contains_key(&id))
-            || self
-                .directories(locked, row)
-                .iter()
-                .any(|dir| fs::symlink_metadata(dir).is_ok())
+        disk::id_of(row).is_ok_and(|id| {
+            locked.build_space.active.contains_key(&id)
+                || locked.build_space.reclaiming.as_ref() == Some(&id)
+        }) || self
+            .directories(locked, row)
+            .iter()
+            .any(|dir| fs::symlink_metadata(dir).is_ok())
     }
 
     pub(crate) fn build_slots(&self) -> BuildSlots {
@@ -497,6 +500,9 @@ impl Trees {
                         row.state
                     )));
                 }
+                if locked.build_space.reclaiming.as_ref() == Some(tree) {
+                    return Ok(None);
+                }
                 locked
                     .build_space
                     .outputs
@@ -514,18 +520,14 @@ impl Trees {
                 let ordinary_full = ordinary
                     && rows.iter().filter(|row| uses_ordinary_slot(row)).count()
                         >= (ordinary_limit(total, self.landing_count()) + extra) as usize;
-                if held
-                    || (!locked.build_space.reclaiming
-                        && !ordinary_full
-                        && rows.len() < (total + extra) as usize)
-                {
+                if held || (!ordinary_full && rows.len() < (total + extra) as usize) {
                     *locked.build_space.active.entry(tree.clone()).or_default() += 1;
                     return Ok(Some(BuildSlot {
                         trees: self.clone(),
                         tree: tree.clone(),
                     }));
                 }
-                if !evict || locked.build_space.reclaiming {
+                if !evict || locked.build_space.reclaiming.is_some() {
                     return Ok(None);
                 }
                 let Some(candidate) =

@@ -381,6 +381,10 @@ pub struct Family {
     /// A gate that forbids extra builds can only use cached optional results.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub compiles_in_adapter: bool,
+    /// The tree-relative directories a compiling adapter can write. An empty list requires
+    /// exclusive access to the tree's outputs.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub adapter_outputs: Vec<String>,
     /// What the family's `list` prints cannot depend on the comments in a Rust file, as with
     /// test names or what a compiled program does. Its listing hash and the hash of its
     /// listing's sources then cover each `.rs` file by its code without comments, so a change
@@ -599,6 +603,14 @@ struct ManifestFile {
 }
 
 impl Manifest {
+    /// Declared outputs of families that compile in their adapter.
+    pub fn adapter_outputs(&self) -> impl Iterator<Item = &String> {
+        self.families
+            .values()
+            .filter(|declared| declared.family.compiles_in_adapter)
+            .flat_map(|declared| &declared.family.adapter_outputs)
+    }
+
     /// Parses every manifest file, given as (path, text), and checks them against each other.
     pub fn from_files(files: &[(PathBuf, String)]) -> Result<Manifest, ManifestError> {
         Self::from_files_with_unknown(files).map(|(manifest, _)| manifest)

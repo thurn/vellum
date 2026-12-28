@@ -36,7 +36,7 @@ impl Trees {
     ) -> Result<Option<TreeId>> {
         let candidate = {
             let mut locked = self.lock();
-            if locked.build_space.reclaiming {
+            if locked.build_space.reclaiming.is_some() {
                 return Ok(None);
             }
             let mut rows = store::all(&locked.db).map_err(|error| store_error(&error))?;
@@ -102,7 +102,7 @@ impl Trees {
                 {
                     return Ok(None);
                 }
-                locked.build_space.reclaiming = true;
+                locked.build_space.reclaiming = Some(id.clone());
                 locked.build_space.sizes.remove(&id);
                 return Ok(Some(Reclaim {
                     row: row.clone(),
@@ -140,7 +140,7 @@ impl Trees {
         row.built_commit = None;
         drop(guard);
         let restored = self.put_back(&row);
-        self.lock().build_space.reclaiming = false;
+        self.lock().build_space.reclaiming = None;
         restored?;
         cleared?;
         // The bytes are not measured: walking a whole target directory before deleting it
@@ -155,5 +155,72 @@ impl Trees {
         );
         self.report_cleanup(format!("cleared {id}'s build directories for {reason}"));
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::trees::tests::Fixture;
+
+    #[test]
+    fn a_landing_takes_a_released_slot_while_another_tree_is_still_being_cleared() {
+        let f = Fixture::with_landing(1, 3, 1);
+        let idle = f.lease("T.1", false);
+        let writer = f.trees.lease_landing("writer", &f.tip()).unwrap().unwrap();
+        let land = f.trees.lease_landing("replay", &f.tip()).unwrap().unwrap();
+        let second = f.trees.lease_landing("tip", &f.tip()).unwrap().unwrap();
+        let output = idle.path.join("out");
+        std::fs::create_dir_all(&output).unwrap();
+        let mut locked = f.trees.lock();
+        store::release(
+            &locked.db,
+            idle.tree.as_str(),
+            Some(f.tip().as_str()),
+            &f.trees.now(),
+        )
+        .unwrap();
+        let row = store::get(&locked.db, idle.tree.as_str()).unwrap().unwrap();
+        let cleanup = f
+            .trees
+            .reclaim_candidate(&mut locked, &mut [row], false, &BTreeSet::new())
+            .unwrap()
+            .unwrap();
+        drop(locked);
+
+        let active = f
+            .trees
+            .take_slot(&writer.tree, &[], false, 2)
+            .unwrap()
+            .unwrap();
+        std::fs::remove_dir(&output).unwrap();
+        assert!(
+            f.trees
+                .take_slot(&land.tree, &[], true, 2)
+                .unwrap()
+                .is_none(),
+            "the active writer and unfinished deletion each still account for a slot"
+        );
+        drop(active);
+        let replay = f
+            .trees
+            .take_slot(&land.tree, &[], true, 2)
+            .unwrap()
+            .expect("the writer freed a slot that the replay may use during cleanup");
+        assert!(
+            f.trees
+                .take_slot(&second.tree, &[], true, 2)
+                .unwrap()
+                .is_none()
+        );
+
+        f.trees.finish_reclaim(cleanup, "a build slot").unwrap();
+        assert!(
+            f.trees
+                .take_slot(&second.tree, &[], true, 2)
+                .unwrap()
+                .is_some()
+        );
+        drop(replay);
     }
 }

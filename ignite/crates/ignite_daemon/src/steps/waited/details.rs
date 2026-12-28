@@ -58,6 +58,7 @@ fn timed(cause: &str) -> Option<&'static str> {
         "cores",
         "shared-build",
         "build-outputs",
+        "build-slot",
         "tree-copy",
         "tree-cleanup",
         "listing",
@@ -307,6 +308,51 @@ mod tests {
                 ),
             ]
         );
+    }
+
+    #[test]
+    fn a_build_slot_wait_names_the_verb_and_product_that_needed_it() {
+        use ignite_core::fakes::FakeHub;
+        use ignite_core::ids::MachineId;
+
+        let clock = Arc::new(FakeClock::new(Timestamp::EPOCH));
+        let steps = Steps::new(clock.clone());
+        let hub = Arc::new(FakeHub::default());
+        let cache = crate::cache::ResultCache::new(
+            ignite_store::local::open_in_memory().unwrap(),
+            hub.clone(),
+            MachineId::new("machine").unwrap(),
+            clock.clone(),
+        );
+        let land = steps.begin(Kind::Verb("land".to_owned()), Work::default());
+        let test = steps.begin(Kind::Verb("test".to_owned()), Work::default());
+        {
+            let _land = land.enter();
+            let _wait = waiting("a build slot for landing-1 before building api");
+            clock.advance(20.0);
+            {
+                let _test = test.enter();
+                let _wait = waiting("a build slot for tree-2 before building tests");
+                clock.advance(30.0);
+            }
+        }
+        clock.advance(60.0);
+        cache.record_waits_and_disk(&land.test_snapshot(), "version");
+        cache.record_waits_and_disk(&test.test_snapshot(), "version");
+
+        let records = hub.stored_records();
+        assert_eq!(records.len(), 2);
+        assert_eq!(records[0].family.as_deref(), Some("land:build-slot"));
+        assert_eq!(
+            records[0].waiting_for.as_deref(),
+            Some("50 s: a build slot for landing-1 before building api")
+        );
+        assert_eq!(records[1].family.as_deref(), Some("test:build-slot"));
+        assert_eq!(
+            records[1].waiting_for.as_deref(),
+            Some("30 s: a build slot for tree-2 before building tests")
+        );
+        assert!(records.iter().all(|row| row.at.millis() == 50_000));
     }
 
     #[test]

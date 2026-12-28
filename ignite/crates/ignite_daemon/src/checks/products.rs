@@ -393,8 +393,8 @@ pub(super) enum Access {
         crates: Vec<String>,
         programs: Vec<String>,
     },
-    /// Compiles, in directories no product declares.
-    WriteTree,
+    /// Compiles in the adapter. An unknown scope needs exclusive access to all outputs.
+    Write(Option<Vec<String>>),
 }
 
 impl Access {
@@ -426,8 +426,14 @@ impl Checks {
             .collect();
         // Nextest runs Cargo again even when the requested packages are warm.
         let nextest = matches!(family.adapter, ignite_core::manifest::Adapter::Nextest);
-        if compiles_here || (nextest && needed.is_empty()) {
-            Access::WriteTree
+        if compiles_here && !family.adapter_outputs.is_empty() {
+            let outputs = family
+                .adapter_outputs
+                .iter()
+                .chain(needed.iter().flat_map(|p| &p.outputs));
+            Access::Write(Some(self.declared(outputs)))
+        } else if compiles_here || (nextest && needed.is_empty()) {
+            Access::Write(None)
         } else if nextest {
             let copied = needs.iter().filter_map(|name| {
                 let product = products.get(name)?;
@@ -470,15 +476,16 @@ impl Checks {
         }
     }
 
-    /// Every output directory a product declares that overlaps one of `directories`, so that
-    /// a build of a directory inside or around one of them is kept out too.
+    /// Declared outputs overlapping `directories`, so a writer of a parent or child directory
+    /// cannot enter while a check uses them.
     fn declared<'a>(&self, directories: impl Iterator<Item = &'a String>) -> Vec<String> {
         let directories: Vec<_> = directories.collect();
-        self.settings
-            .manifest
+        let manifest = &self.settings.manifest;
+        manifest
             .products
             .values()
             .flat_map(|product| &product.outputs)
+            .chain(manifest.adapter_outputs())
             .filter(|output| {
                 directories
                     .iter()
