@@ -13630,5 +13630,11 @@
     "card": "Flaming Gambit",
     "scenario": "generated 154: cast graveyard option 0 from the graveyard",
     "gap": "casting a spell for its own flashback cost: XMage leaves the scripted choice of creature unused"
+  },
+  {
+    "oracle": "forge",
+    "card": "Well of Lost Dreams",
+    "scenario": "generated 6: gain life beside the source on the battlefield",
+    "gap": "Forge asks for X as a number to choose, and the harness does not hand it Vellum's \"x\" answer there, so the answer is reported as never asked for."
   }
 ]

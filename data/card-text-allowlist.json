@@ -15002,5 +15002,78 @@
     "extra": [
       "otherwise"
     ]
+  },
+  "Hum of the Radix": {
+    "reason": "wording",
+    "note": "The cost increase is counted for the player casting the spell, whom the amount calls you, so it counts that spell's controller's artifacts.",
+    "missing": [
+      "controller",
+      "{1}"
+    ],
+    "extra": [
+      "you",
+      "{x}"
+    ]
+  },
+  "Rust Elemental": {
+    "reason": "wording",
+    "note": "The sacrifice is mandatory, so not doing it and being unable to do it are the same event, which taps the Elemental and loses 4 life.",
+    "missing": [
+      "can't"
+    ],
+    "extra": [
+      "not"
+    ]
+  },
+  "Sphere of Purity": {
+    "reason": "wording",
+    "note": "The renderer calls the artifact that would deal the damage an artifact source, which is every artifact that deals damage.",
+    "missing": [],
+    "extra": [
+      "source"
+    ]
+  },
+  "Tangleroot": {
+    "reason": "wording",
+    "note": "The player who casts a spell is that spell's controller.",
+    "missing": [],
+    "extra": [
+      "controller"
+    ]
+  },
+  "Talon of Pain": {
+    "reason": "wording",
+    "note": "The trigger's subject is any source you control other than Talon of Pain, spells included, which the renderer words as another permanent.",
+    "missing": [
+      "other",
+      "source"
+    ],
+    "extra": [
+      "another",
+      "permanent"
+    ]
+  },
+  "Thunderstaff": {
+    "reason": "wording",
+    "note": "The renderer states the untapped condition before the prevention instead of after it.",
+    "missing": [
+      "long"
+    ],
+    "extra": []
+  },
+  "Well of Lost Dreams": {
+    "reason": "wording",
+    "note": "Both bound X by the life gained; the renderer says it in a sentence of its own.",
+    "missing": [
+      "gained",
+      "most"
+    ],
+    "extra": [
+      "can't",
+      "greater",
+      "x",
+      "x"
+    ],
+    "order": "draw -> draw x"
   }
 }
