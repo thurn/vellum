@@ -51,6 +51,7 @@ const KEYWORD: &[Scenario] = &[
         .hand(P1, &[BOLT])
         .actions(&[
             advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
             THEM.casts(BOLT),
             THEM.targets(MOUSE),
             Resolve,

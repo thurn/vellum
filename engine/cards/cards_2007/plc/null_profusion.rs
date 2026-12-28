@@ -36,7 +36,7 @@ pub mod scenarios {
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Null Profusion does not draw when you cast a copy of a card")
-            .interaction(&[BOOK, Card::PiaNalaarConsulOfRevival])
+            .interaction(&[BOOK, Card::PiaNalaarConsulOfRevival, Card::LightningBolt])
             .battlefield(
                 P0,
                 &[
@@ -46,14 +46,17 @@ pub mod scenarios {
                     Card::PiaNalaarConsulOfRevival,
                 ],
             )
+            // An unplayed land keeps the main-phase priority open for the oracle assertions.
+            .hand(P0, &[Card::Island])
             .battlefield(P1, &[Prop::Vanilla])
-            .graveyard(P1, &[Prop::Sorcery])
+            // Both oracles can choose the instant's casting ability while the Book resolves.
+            .graveyard(P1, &[Card::LightningBolt])
             .library(P0, &[Card::Swamp])
             .rolls(&[10])
             .actions(&[
                 ME.activates(BOOK, 0),
                 Resolve,
-                ME.chooses(DecisionKind::CastOffer, Prop::Sorcery),
+                ME.chooses(DecisionKind::CastOffer, Card::LightningBolt),
                 ME.targets(Prop::Vanilla),
                 THEM.controls(Prop::Vanilla, 0),
                 ME.controls("Thopter Token", 1),

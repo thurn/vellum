@@ -318,8 +318,9 @@ const STRIVE: &[Scenario] =
             .hand(P0, &[FEEDING])
             .actions(&[
                 ME.casts(FEEDING),
+                ME.target_count(2),
+                // After K'rrik, the Bears are the only creature left to target.
                 ME.targets(KRRIK),
-                ME.targets(BEARS),
                 ME.life(16),
                 ME.tapped(ISLAND, 2),
                 Resolve,
