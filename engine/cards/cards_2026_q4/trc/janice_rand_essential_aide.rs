@@ -46,19 +46,21 @@ pub static CARD: CardDef = Printed::JaniceRandEssentialAide
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new("Janice Rand as a commander gets a counter and puts the first land in tapped")
-        .format(GameFormat::Commander)
-        .hand(P0, &[Card::JaniceRandEssentialAide])
-        .commander(P0, Card::JaniceRandEssentialAide)
-        .command_zone(P1, &[Card::JaniceRandEssentialAide])
-        .battlefield(P0, &[Card::Forest; 4])
-        .library(P0, &[Prop::Vanilla, Card::Island, Card::Mountain])
-        .actions(&[
-            ME.casts(Card::JaniceRandEssentialAide),
-            Resolve,
-            Resolve,
-            ME.counters(Card::JaniceRandEssentialAide, CounterKind::PlusOne, 1),
-            ME.tapped(Card::Island, 1),
-            ME.has(Zone::Library, Prop::Vanilla, 1),
-        ])];
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Janice Rand as a commander gets a counter and puts the first land in tapped",
+    )
+    .format(GameFormat::Commander)
+    .hand(P0, &[Card::JaniceRandEssentialAide])
+    .commander(P0, Card::JaniceRandEssentialAide)
+    .command_zone(P1, &[Card::JaniceRandEssentialAide])
+    .battlefield(P0, &[Card::Forest; 4])
+    .library(P0, &[Prop::Vanilla, Card::Island, Card::Mountain])
+    .actions(&[
+        ME.casts(Card::JaniceRandEssentialAide),
+        Resolve,
+        Resolve,
+        ME.counters(Card::JaniceRandEssentialAide, CounterKind::PlusOne, 1),
+        ME.tapped(Card::Island, 1),
+        ME.has(Zone::Library, Prop::Vanilla, 1),
+    ])];
 }

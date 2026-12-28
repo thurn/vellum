@@ -35,25 +35,30 @@ pub static CARD: CardDef = Printed::ThePromiseOfKahless
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new("The Promise of Kahless returns every other Klingon, but not the one sacrificed")
-        .hand(P0, &[Card::ThePromiseOfKahless])
-        .battlefield(P0, &[
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "The Promise of Kahless returns every other Klingon, but not the one sacrificed",
+    )
+    .hand(P0, &[Card::ThePromiseOfKahless])
+    .battlefield(
+        P0,
+        &[
             Card::VoqTorchbearer,
             Card::Swamp,
             Card::Swamp,
             Card::Swamp,
             Card::Swamp,
             Card::Swamp,
-        ])
-        .graveyard(P0, &[Card::VoqTorchbearer, Prop::Vanilla])
-        .interaction(&[Card::VoqTorchbearer])
-        .actions(&[
-            ME.casts(Card::ThePromiseOfKahless),
-            Resolve,
-            ME.yes(),
-            ME.answers(DecisionKind::ChooseUpTo, Pick::Done),
-            ME.controls(Card::VoqTorchbearer, 1),
-            ME.has(Zone::Graveyard, Card::VoqTorchbearer, 1),
-            ME.has(Zone::Graveyard, Prop::Vanilla, 1),
-        ])];
+        ],
+    )
+    .graveyard(P0, &[Card::VoqTorchbearer, Prop::Vanilla])
+    .interaction(&[Card::VoqTorchbearer])
+    .actions(&[
+        ME.casts(Card::ThePromiseOfKahless),
+        Resolve,
+        ME.yes(),
+        ME.answers(DecisionKind::ChooseUpTo, Pick::Done),
+        ME.controls(Card::VoqTorchbearer, 1),
+        ME.has(Zone::Graveyard, Card::VoqTorchbearer, 1),
+        ME.has(Zone::Graveyard, Prop::Vanilla, 1),
+    ])];
 }

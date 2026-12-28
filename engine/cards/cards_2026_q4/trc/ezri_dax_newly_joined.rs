@@ -37,18 +37,24 @@ pub static CARD: CardDef = Printed::EzriDaxNewlyJoined
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new("Ezri Dax copies a creature that died this turn, under her own name")
-        .hand(P0, &[Card::EzriDaxNewlyJoined, Card::LightningBolt])
-        .battlefield(P0, &[Card::Mountain, Card::Plains, Card::Plains, Prop::Vanilla])
-        .interaction(&[Card::LightningBolt])
-        .actions(&[
-            ME.casts(Card::LightningBolt),
-            ME.targets(Prop::Vanilla),
-            Resolve,
-            ME.casts(Card::EzriDaxNewlyJoined),
-            Resolve,
-            ME.chooses(DecisionKind::ChooseUpTo, Prop::Vanilla),
-            ME.pt(Card::EzriDaxNewlyJoined, 2, 1),
-            ME.has(Zone::Graveyard, Prop::Vanilla, 1),
-        ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Ezri Dax copies a creature that died this turn, under her own name")
+                .hand(P0, &[Card::EzriDaxNewlyJoined, Card::LightningBolt])
+                .battlefield(
+                    P0,
+                    &[Card::Mountain, Card::Plains, Card::Plains, Prop::Vanilla],
+                )
+                .interaction(&[Card::LightningBolt])
+                .actions(&[
+                    ME.casts(Card::LightningBolt),
+                    ME.targets(Prop::Vanilla),
+                    Resolve,
+                    ME.casts(Card::EzriDaxNewlyJoined),
+                    Resolve,
+                    ME.chooses(DecisionKind::ChooseUpTo, Prop::Vanilla),
+                    ME.pt(Card::EzriDaxNewlyJoined, 2, 1),
+                    ME.has(Zone::Graveyard, Prop::Vanilla, 1),
+                ]),
+        ];
 }

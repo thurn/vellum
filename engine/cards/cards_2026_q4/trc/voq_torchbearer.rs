@@ -29,16 +29,18 @@ pub static CARD: CardDef = Printed::VoqTorchbearer
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new("Voq enters as a copy of a creature card in an opponent's graveyard, with menace")
-        .hand(P0, &[Card::VoqTorchbearer])
-        .battlefield(P0, &[Card::Swamp; 4])
-        .graveyard(P1, &[Prop::GreenWhiteCreature])
-        .actions(&[
-            ME.casts(Card::VoqTorchbearer),
-            Resolve,
-            ME.chooses(DecisionKind::ChooseUpTo, Prop::GreenWhiteCreature),
-            ME.controls(Prop::GreenWhiteCreature, 1),
-            ME.pt(Prop::GreenWhiteCreature, 3, 3),
-            THEM.has(Zone::Graveyard, Prop::GreenWhiteCreature, 1),
-        ])];
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Voq enters as a copy of a creature card in an opponent's graveyard, with menace",
+    )
+    .hand(P0, &[Card::VoqTorchbearer])
+    .battlefield(P0, &[Card::Swamp; 4])
+    .graveyard(P1, &[Prop::GreenWhiteCreature])
+    .actions(&[
+        ME.casts(Card::VoqTorchbearer),
+        Resolve,
+        ME.chooses(DecisionKind::ChooseUpTo, Prop::GreenWhiteCreature),
+        ME.controls(Prop::GreenWhiteCreature, 1),
+        ME.pt(Prop::GreenWhiteCreature, 3, 3),
+        THEM.has(Zone::Graveyard, Prop::GreenWhiteCreature, 1),
+    ])];
 }
