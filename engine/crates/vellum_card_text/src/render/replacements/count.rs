@@ -54,6 +54,7 @@ impl Count {
             | Rewrite::AttachToChosenPlayer
             | Rewrite::BecomeCopyOf { .. }
             | Rewrite::ScryFirst(_)
+            | Rewrite::DrawFirst(_)
             | Rewrite::NoteLifeTotal
             | Rewrite::ExileSourceAndSetLife(_)
             | Rewrite::TransformAndSetLifeOrLose(_)
@@ -104,6 +105,7 @@ impl Count {
             | Rewrite::CountersOnThisAndDamagedPlayerMills(_)
             | Rewrite::DestroyInsteadOnce
             | Rewrite::InsteadSacrificePermanents
+            | Rewrite::DealAndClearPriorDamage
             | Rewrite::PreventAndRemoveCounters(..)
             | Rewrite::PreventAndRemoveUpTo(_)
             | Rewrite::PreventRemoveAndCreateTokens(..)
@@ -210,6 +212,7 @@ impl Ctx {
             | Replaced::LoseLife(_)
             | Replaced::CoinFlips { .. }
             | Replaced::Explore(_)
+            | Replaced::Connive(_)
             | Replaced::AllLoyaltyFromDamage(_)
             | Replaced::Proliferate(_)
             | Replaced::Surveil(_)

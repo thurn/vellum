@@ -181,6 +181,8 @@ pub(crate) struct Prevented<L: Layout> {
     /// The permanents whose shield counters' prevention effect removed a counter for this damage
     /// ([`super::Damage::shielded`]), which a redirection may send more of it to.
     shielded: Bitboard<L::Slot>,
+    /// The permanents healed of their earlier damage for this damage ([`super::heals_prior`]).
+    healed: Bitboard<L::Slot>,
     /// Parts of the damage that go to another recipient than the rest of it does, once every
     /// effect applied to them ([`super::redirect_next`]).
     parted: Vec<super::Damage<L>>,
@@ -206,6 +208,7 @@ impl<L: Layout> Prevented<L> {
             rows: Default::default(),
             cards: Default::default(),
             shielded: Bitboard::EMPTY,
+            healed: Bitboard::EMPTY,
             parted: Vec::new(),
             used_up: Vec::new(),
             destroyed: Vec::new(),
@@ -252,6 +255,16 @@ impl<L: Layout> Prevented<L> {
     /// Notes that the shield counters of `on` prevented some of the damage.
     pub(super) fn shield(&mut self, on: ObjectRef<L>) {
         self.shielded.insert(on.slot);
+    }
+
+    /// Notes that `on` was healed of the damage marked on it before this damage.
+    pub(super) fn healed(&mut self, on: ObjectRef<L>) {
+        self.healed.insert(on.slot);
+    }
+
+    /// Whether [`Prevented::healed`] noted `on`.
+    pub(super) fn has_healed(&self, on: ObjectRef<L>) -> bool {
+        self.healed.contains(on.slot)
     }
 
     /// Notes that the redirection or the shield that began at `timestamp` applied to some of the

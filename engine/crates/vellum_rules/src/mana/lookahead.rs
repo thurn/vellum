@@ -321,6 +321,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::AttachToChosenPlayer
             | Rewrite::BecomeCopyOf { .. }
             | Rewrite::ScryFirst(_)
+            | Rewrite::DrawFirst(_)
             | Rewrite::ExileLinked
             | Rewrite::NoteLifeTotal
             | Rewrite::ExileSourceAndSetLife(_)
@@ -382,6 +383,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::CountersOnThisAndDamagedPlayerMills(_)
             | Rewrite::DestroyInsteadOnce
             | Rewrite::InsteadSacrificePermanents
+            | Rewrite::DealAndClearPriorDamage
             | Rewrite::PreventAndRemoveCounters(..)
             | Rewrite::PreventAndRemoveUpTo(_)
             | Rewrite::PreventRemoveAndCreateTokens(..)

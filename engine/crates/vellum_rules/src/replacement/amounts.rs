@@ -4,7 +4,7 @@
 //!
 //! Implements: none. Applies replacement effects to milling, life totals, coins, proliferating and exploring.
 
-use vellum_card::{Ability, ObjectAbility, Players, Replaced, Replacement, Rewrite, Span};
+use vellum_card::{Ability, Filter, ObjectAbility, Players, Replaced, Replacement, Rewrite, Span};
 use vellum_kernel::Number;
 
 use crate::continuous::{layers, rule_change};
@@ -532,35 +532,79 @@ pub(crate) fn scries_before_exploring<L: Layout>(
     if !(game.table.replaces_any()).replaces(ReplacementKind::Explore) {
         return Ok(Vec::new());
     }
-    scries(game, explorer, player)
+    before_acting(
+        game,
+        ReplacementKind::Explore,
+        (explorer, player),
+        |r| match *r {
+            Replacement {
+                replaces: Replaced::Explore(filter),
+                rewrite: Rewrite::ScryFirst(n),
+            } => Some((*filter, n)),
+            _ => None,
+        },
+    )
+    .map(|found| found.into_iter().map(|(seat, n, _)| (seat, n)).collect())
 }
 
-/// [`scries_before_exploring`] in a game with a card that says so.
+/// Who draws, and how many cards, before `conniver` connives under the control of `player`
+/// ([`Replacement::draws_before_conniving`]), as [`scries_before_exploring`] says of exploring:
+/// the controller of each permanent with such an effect, once for each, and for each token of a
+/// stack. One AND, and no allocation, in a game with no such card.
+#[inline]
+pub(crate) fn draws_before_conniving<L: Layout>(
+    game: &mut Game<'_, L>,
+    conniver: ObjectRef<L>,
+    player: Seat,
+) -> Result<Vec<(Seat, L::Count)>, Full> {
+    if !(game.table.replaces_any()).replaces(ReplacementKind::Connive) {
+        return Ok(Vec::new());
+    }
+    let found = before_acting(
+        game,
+        ReplacementKind::Connive,
+        (conniver, player),
+        |r| match *r {
+            Replacement {
+                replaces: Replaced::Connive(filter),
+                rewrite: Rewrite::DrawFirst(n),
+            } => Some((*filter, n)),
+            _ => None,
+        },
+    )?;
+    (found.into_iter())
+        .map(|(seat, n, tokens)| {
+            let cards = u64::from(n).checked_mul(tokens);
+            let cards = cards.and_then(L::Count::try_from_u64);
+            Ok((seat, cards.ok_or_else(Full::here)?))
+        })
+        .collect()
+}
+
+/// The controller of each permanent whose effect of `kind` has them do something before `actor`
+/// acts under the control of `player`, the number `read` finds in it, for a filter that accepts
+/// `actor`, and how many tokens of a stack that permanent is, or 1.
 #[cold]
 #[inline(never)]
-fn scries<L: Layout>(
+fn before_acting<L: Layout>(
     game: &mut Game<'_, L>,
-    explorer: ObjectRef<L>,
-    player: Seat,
-) -> Result<Vec<(Seat, u32)>, Full> {
+    kind: ReplacementKind,
+    (actor, player): (ObjectRef<L>, Seat),
+    read: fn(&Replacement) -> Option<(Filter, u8)>,
+) -> Result<Vec<(Seat, u32, u64)>, Full> {
     layers::refresh(game.state, game.table, game.sink)?;
     let (s, t) = (game.state(), game.table);
-    let pick = |slot, _: &Ability, r: &Replacement| match *r {
-        Replacement {
-            replaces: Replaced::Explore(filter),
-            rewrite: Rewrite::ScryFirst(n),
-        } => {
-            let you = s.controller(slot);
-            let words = s.words_of(slot);
-            explorer_matches(s, t, *filter, (explorer, player), you, &words)
-                .then_some((you, u32::from(n)))
-        }
-        _ => None,
+    let pick = |slot, _: &Ability, r: &Replacement| {
+        let (filter, n) = read(r)?;
+        let you = s.controller(slot);
+        let words = s.words_of(slot);
+        explorer_matches(s, t, filter, (actor, player), you, &words)
+            .then(|| (you, u32::from(n), s.multiplicity(slot)))
     };
     let mut found = Vec::new();
-    for (_, _, ability, scry) in super::replacements(s, t, ReplacementKind::Explore, pick) {
+    for (_, _, ability, first) in super::replacements(s, t, kind, pick) {
         crate::coverage::hit(ability);
-        found.push(scry);
+        found.push(first);
     }
     Ok(found)
 }

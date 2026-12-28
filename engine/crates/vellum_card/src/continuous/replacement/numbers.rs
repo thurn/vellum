@@ -421,6 +421,21 @@ impl Replacement {
         }
     }
 
+    /// "If [a permanent the filter accepts] would connive, instead you draw [n cards], then that
+    /// creature connives." (Leader, Super-Genius). It applies once to each time a permanent
+    /// connives ([CR 614.5]): "A replacement effect doesn’t invoke itself repeatedly; it gets
+    /// only one opportunity to affect an event". "Connives N" is one event, so it gives one draw,
+    /// and a creature that connives 0 has no event to replace (see CR 701.50e). Whether the filter
+    /// accepts a permanent that has left is read from its last known information (see CR 701.50b).
+    ///
+    /// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
+    pub const fn draws_before_conniving(objects: &'static Filter, n: u8) -> Replacement {
+        Replacement {
+            replaces: Replaced::Connive(objects),
+            rewrite: Rewrite::DrawFirst(n),
+        }
+    }
+
     /// "If [players] would proliferate, they proliferate [N times] instead" (Tekuthal, Inquiry
     /// Dominus). Each of the times is a proliferation of its own, with its own choices, and an
     /// ability that triggers on proliferating triggers for each. Two such effects multiply

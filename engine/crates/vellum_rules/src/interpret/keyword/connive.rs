@@ -3,7 +3,6 @@
 //! [CR 701.50]: https://yawgatog.com/resources/magic-rules/#R70150
 
 use vellum_card::{Amount, Objects, Players, Types};
-use vellum_kernel::reference::Permanent;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::actions::discard;
@@ -12,8 +11,9 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
+use crate::replacement::amounts;
 use crate::resolution::Resolution;
-use crate::state::{CounterKind, Zone};
+use crate::state::{CounterKind, ObjectRef, Zone};
 use crate::zones::{
     counters::{self, Putter},
     drawing,
@@ -44,6 +44,9 @@ use crate::zones::{
 /// connive in the order they entered the battlefield rather than an order they choose. The
 /// outcome is the permanents that connived.
 ///
+/// Effects that have a player draw first do so once before each permanent connives
+/// ([`amounts::draws_before_conniving`]).
+///
 /// [CR 701.50a]: https://yawgatog.com/resources/magic-rules/#R70150a
 /// [CR 701.50b]: https://yawgatog.com/resources/magic-rules/#R70150b
 /// [CR 701.50c]: https://yawgatog.com/resources/magic-rules/#R70150c
@@ -60,32 +63,35 @@ pub(super) fn instruction<L: Layout>(
     }
     let named = run.scene().objects(objects) & run.state().in_zone(Zone::Battlefield);
     let departed =
-        objects == Objects::This && named.is_empty() && run.resolution().source().is_some();
+        (run.resolution().source()).filter(|_| objects == Objects::This && named.is_empty());
     let you = run.you();
     for player in run.in_turn_order(Players::EachPlayer) {
         let state = run.state();
         let mut theirs = state.permanents_in(named.filter(|slot| state.controller(slot) == player));
         while let Some(permanent) = run.state().next_permanent(&mut theirs) {
             let (game, resolution) = run.resolving();
-            connive(game, resolution, player, Some(permanent), n)?;
+            connive(game, resolution, player, permanent.into(), n)?;
         }
-        if departed && player == you {
+        if let Some(source) = departed.filter(|_| player == you) {
             let (game, resolution) = run.resolving();
-            connive(game, resolution, player, None, n)?;
+            connive(game, resolution, player, source, n)?;
         }
     }
     Ok(Outcome::acted_on(run.state(), named))
 }
 
-/// `player` draws `n` cards, discards `n` cards, and puts a +1/+1 counter on `permanent` for
+/// `player` draws `n` cards, discards `n` cards, and puts a +1/+1 counter on `conniver` for
 /// each nonland card discarded, if it is still on the battlefield.
 fn connive<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
     player: Seat,
-    permanent: Option<Permanent<L>>,
+    conniver: ObjectRef<L>,
     n: L::Count,
 ) -> Result<(), Stop> {
+    for (seat, cards) in amounts::draws_before_conniving(game, conniver, player)? {
+        drawing::draw(game, seat, cards)?;
+    }
     drawing::draw(game, player, n)?;
     let discarded = discard::discard_cards(game, resolution, player, n.to_u32_saturating())?;
     // A card in a graveyard has its front face's characteristics (see CR 712.6a).
@@ -101,7 +107,7 @@ fn connive<L: Layout>(
     if nonland == 0 {
         return Ok(());
     }
-    if let Some(permanent) = permanent.and_then(|p| game.state().permanent(p.into())) {
+    if let Some(permanent) = game.state().permanent(conniver) {
         let counters_count = L::Count::saturating_from_usize(nonland as usize);
         // Conniving is an effect's instruction, so an effect puts the counters.
         counters::add(

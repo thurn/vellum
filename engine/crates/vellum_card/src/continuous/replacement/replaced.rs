@@ -82,6 +82,8 @@ pub enum Replaced {
     /// ([`Replacement::prevents_damage_for_counters`]).
     /// With [`Rewrite::PreventAndTrigger`], a reflexive ability triggers for it instead
     /// ([`Replacement::prevents_damage_then`]).
+    /// With [`Rewrite::DealAndClearPriorDamage`], the damage is dealt and the damage marked before
+    /// it is removed ([`Replacement::DAMAGE_HEALS_PRIOR`]).
     DamageToThis,
     /// Noncombat damage to the permanent with the ability. Counters are put only for damage
     /// this ability actually prevents ([`Replacement::prevents_noncombat_damage_for_counters`]).
@@ -156,6 +158,9 @@ pub enum Replaced {
     /// A permanent the filter accepts exploring, read for the controller of the one with the
     /// ability ([`Replacement::scries_before_exploring`]).
     Explore(&'static Filter),
+    /// A permanent the filter accepts conniving, read for the controller of the one with the
+    /// ability ([`Replacement::draws_before_conniving`]).
+    Connive(&'static Filter),
     /// One of these players proliferating ([`Replacement::multiplies_proliferating`]), "you"
     /// being the permanent's controller.
     Proliferate(Players),

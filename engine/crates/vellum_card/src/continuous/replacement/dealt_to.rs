@@ -494,6 +494,16 @@ impl Replacement {
         }
     }
 
+    /// "If damage would be dealt to [this permanent], instead that damage is dealt, but all other
+    /// damage already dealt to it is healed." ([`Rewrite::DealAndClearPriorDamage`]) Damage that
+    /// several sources deal at the same time is one event (see CR 510.2), so none of it is healed:
+    /// only what was marked before. It prevents nothing, so it applies to damage that can't be
+    /// prevented too.
+    pub const DAMAGE_HEALS_PRIOR: Replacement = Replacement {
+        replaces: Replaced::DamageToThis,
+        rewrite: Rewrite::DealAndClearPriorDamage,
+    };
+
     /// "If damage dealt to [a planeswalker `matching` accepts] would result in all loyalty counters
     /// on it being removed, instead all but one of those counters are removed"
     /// ([`Rewrite::LeaveOneLoyalty`]). See [CR 614.1a]: "Effects that use the word 'instead' are

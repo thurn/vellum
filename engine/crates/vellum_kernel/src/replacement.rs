@@ -490,6 +490,9 @@ fn kinds(
             (Replaced::Explore(_), Rewrite::ScryFirst(n)) if n > 0 => {
                 mask = mask | ReplacementKind::Explore;
             }
+            (Replaced::Connive(_), Rewrite::DrawFirst(1..)) => {
+                mask = mask | ReplacementKind::Connive;
+            }
             (Replaced::ThisUntapsInUntapStep, Rewrite::RemoveCounterToUntap(_)) => {
                 mask = mask | ReplacementKind::Untap;
             }
@@ -542,7 +545,8 @@ fn kinds(
                 | Rewrite::PreventRemoveAndCreateTokens(..)
                 | Rewrite::PreventAndTrigger(_)
                 | Rewrite::PreventAndSourceControllerDraws
-                | Rewrite::InsteadSacrificePermanents,
+                | Rewrite::InsteadSacrificePermanents
+                | Rewrite::DealAndClearPriorDamage,
             )
             | (Replaced::NoncombatDamageToThis, Rewrite::PreventAndAddCounters(_))
             | (Replaced::AllLoyaltyFromDamage(_), Rewrite::LeaveOneLoyalty) => {
@@ -685,6 +689,7 @@ fn kinds(
                 | Replaced::CoinFlips { .. }
                 | Replaced::RollDie(_)
                 | Replaced::Explore(_)
+                | Replaced::Connive(_)
                 | Replaced::Proliferate(_)
                 | Replaced::Surveil(_)
                 | Replaced::SearchLibrary(_)
@@ -759,6 +764,7 @@ fn kinds(
                 | Rewrite::FlipTwoIgnoreOne
                 | Rewrite::ExtraDieIgnoreLowest
                 | Rewrite::ScryFirst(_)
+                | Rewrite::DrawFirst(_)
                 | Rewrite::Madness
                 | Rewrite::DealtTo(_)
                 | Rewrite::RedirectNext { .. }
@@ -776,6 +782,7 @@ fn kinds(
                 | Rewrite::CountersOnThisAndDamagedPlayerMills(_)
                 | Rewrite::DestroyInsteadOnce
                 | Rewrite::InsteadSacrificePermanents
+                | Rewrite::DealAndClearPriorDamage
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndRemoveUpTo(_)
                 | Rewrite::PreventRemoveAndCreateTokens(..)

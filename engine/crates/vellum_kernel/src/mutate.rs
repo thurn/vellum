@@ -284,6 +284,19 @@ impl<L: Layout> State<L> {
         self.object_mut(permanent.slot()).clear_damage();
     }
 
+    /// Heals a permanent of the damage marked on it, for an effect that heals it without
+    /// regenerating it ([`vellum_card::Rewrite::DealAndClearPriorDamage`]). That a source with
+    /// deathtouch dealt it damage stays true until the next check (see [CR 704.5h]): it "has been
+    /// dealt damage by a source with deathtouch since the last time state-based actions were
+    /// checked".
+    ///
+    /// [CR 704.5h]: https://yawgatog.com/resources/magic-rules/#R7045h
+    #[cold]
+    #[inline(never)]
+    pub fn heal_damage(&mut self, permanent: Permanent<L>) {
+        self.object_mut(permanent.slot()).damage = L::Count::ZERO;
+    }
+
     /// Turns the face-down permanent in `slot` face up. It stays the same object, with its
     /// counters, damage and status, and does not enter again (see [CR 708.8]): "As a face-down
     /// permanent is turned face up, its copiable values revert to its normal copiable values. Any

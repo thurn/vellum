@@ -12476,3 +12476,11 @@ was not found and fixed in the same session. Newest first.
   that reads each permanent its cost tapped now sets it. Guard: the scenario
   "Cryptic Gateway reads a tapped creature that has left as it last was", which
   the card check plays with the slots dealt and reversed.
+
+- While writing `Wolverine, Fierce Fighter`, whose damage heals the damage
+  already marked on him, review found that excess damage was measured against
+  the toughness that the healed damage had left, so 4 damage from two creatures
+  counted as excess on a 3/5 that had 2 damage marked. What is lethal was read
+  before the damage was replaced. `Lasts::before_all` now leaves out marked
+  damage that will be healed. Guard: `healed_damage_makes_no_damage_excess`,
+  which deals such damage in combat and outside it.

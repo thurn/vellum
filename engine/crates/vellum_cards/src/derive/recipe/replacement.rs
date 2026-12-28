@@ -144,8 +144,9 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
         Replaced::SearchLibrary(whose) => each_does(players(whose), Act::SearchOwnLibrary),
         // A planeswalker entering puts its loyalty counters on it by an effect.
         Replaced::Counters { .. } => vec![Recipe::CastPlaneswalker],
-        // Only a modular creature dying makes these, which no recipe of the card's own does.
-        Replaced::ModularCounters(_) => Vec::new(),
+        // Only a modular creature dying makes these, and only an ability that says so has a creature
+        // connive, which no recipe of the card's own does.
+        Replaced::ModularCounters(_) | Replaced::Connive(_) => Vec::new(),
     }
 }
 

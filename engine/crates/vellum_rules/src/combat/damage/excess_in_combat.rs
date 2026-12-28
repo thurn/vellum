@@ -50,7 +50,7 @@ impl<L: Layout> ExcessInCombat<L> {
             .filter(|&&slot| s.types(t, slot).intersects(damaged))
             .map(|&slot| Before {
                 permanent: s.object_ref(slot),
-                lasts: Lasts::of(s, t, slot),
+                lasts: Lasts::before_all(s, t, slot),
                 tokens: s.multiplicity(slot),
             })
             .collect();

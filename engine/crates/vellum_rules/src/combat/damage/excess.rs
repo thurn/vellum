@@ -40,8 +40,9 @@ impl<L: Layout> Excess<L> {
         source: ObjectRef<L>,
         to: Recipient<L>,
     ) -> Option<Lethal<L>> {
-        self.noted.as_ref()?;
-        lethal(s, t, source, to)
+        let noted = self.noted.as_ref()?;
+        let first = |to: ObjectRef<L>| !noted.iter().any(|&(slot, _)| slot == to.slot);
+        lethal_at_once(s, t, source, to, first)
     }
 
     /// Notes the damage dealt to a permanent past what was lethal to it. `to` is what was dealt
@@ -171,7 +172,8 @@ impl<L: Layout> Shared<L> {
         source: ObjectRef<L>,
         to: Recipient<L>,
     ) {
-        self.lethal = lethal(s, t, source, to);
+        let first = |to| !self.dealt.iter().any(|dealt| dealt.permanent == to);
+        self.lethal = lethal_at_once(s, t, source, to, first);
     }
 
     /// Notes that `source` dealt `amount` to `to`.
@@ -290,6 +292,26 @@ pub(super) fn lethal<L: Layout>(
     Some(Lethal { permanent, amount })
 }
 
+/// [`lethal`] of the damage that several sources may deal to `to` at one time, read before any
+/// effect replaces the part `source` deals. For the `first` part, a permanent that is healed as it
+/// is dealt damage lasts as though none were marked on it ([`Lasts::before_all`]).
+fn lethal_at_once<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    source: ObjectRef<L>,
+    to: Recipient<L>,
+    first: impl Fn(ObjectRef<L>) -> bool,
+) -> Option<Lethal<L>> {
+    let mut lethal = lethal(s, t, source, to)?;
+    let permanent = lethal.permanent;
+    if crate::replacement::heals_prior(s, t, permanent.slot) && first(permanent) {
+        let (keywords, _) = super::source_abilities(s, t, source);
+        let lasts = Lasts::before_all(s, t, permanent.slot);
+        lethal.amount = lasts.lethal(keywords.contains(Keywords::DEATHTOUCH))?;
+    }
+    Some(lethal)
+}
+
 /// How much damage a permanent lasts before it is dealt excess damage: [`lethal`] before the
 /// source is known.
 #[derive(Clone, Copy)]
@@ -313,6 +335,19 @@ impl Lasts {
             }),
             counters: planeswalker.into_iter().chain(battle).min(),
         }
+    }
+
+    /// [`Lasts::of`] before any of the damage dealt at one time is replaced. A creature that the
+    /// damage heals of what is marked on it now ([`vellum_card::Rewrite::DealAndClearPriorDamage`])
+    /// lasts for all of its toughness.
+    pub(super) fn before_all<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Lasts {
+        let mut lasts = Lasts::of(s, t, slot);
+        if let Some(left) = &mut lasts.creature
+            && crate::replacement::heals_prior(s, t, slot)
+        {
+            *left += s.object(slot).damage().to_i64();
+        }
+        lasts
     }
 
     /// The least damage past which there is excess damage, with a source that has `deathtouch` or

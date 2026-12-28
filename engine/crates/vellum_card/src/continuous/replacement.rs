@@ -340,6 +340,9 @@ pub enum Rewrite {
     /// The controller of the permanent with the ability scries N, then the event happens
     /// ([`Replaced::Explore`], [`Replacement::scries_before_exploring`]).
     ScryFirst(u8),
+    /// The controller of the permanent with the ability draws N cards, then the event happens
+    /// ([`Replaced::Connive`], [`Replacement::draws_before_conniving`]).
+    DrawFirst(u8),
     /// Damage plus an amount read for the replacement's source.
     PlusAmount(&'static Amount),
     /// Raises the damage ([`Replaced::Damage`]) to an amount read for the replacement's source:
@@ -521,6 +524,9 @@ pub enum Rewrite {
     /// The controller of the permanent that would be dealt the damage ([`Replaced::DamageToThis`])
     /// sacrifices that many permanents instead ([`Replacement::damage_to_this_sacrifices`]).
     InsteadSacrificePermanents,
+    /// The damage ([`Replaced::DamageToThis`]) is dealt, and the damage already marked on the
+    /// permanent is removed ([`Replacement::DAMAGE_HEALS_PRIOR`]).
+    DealAndClearPriorDamage,
     /// Leaves one of the loyalty counters ([`Replaced::AllLoyaltyFromDamage`]). All the damage is
     /// still dealt.
     LeaveOneLoyalty,

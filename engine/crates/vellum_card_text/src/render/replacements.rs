@@ -82,6 +82,12 @@ impl Ctx {
             | (Replaced::Tokens { of: Some(_), .. }, Rewrite::Multiply(_))
             | (Replaced::Enters { .. }, Rewrite::EntersUntapped)
             | (Replaced::Explore(_), Rewrite::ScryFirst(_))
+            | (Replaced::Connive(_), Rewrite::DrawFirst(_))
+            | (Replaced::AllLoyaltyFromDamage(_), Rewrite::LeaveOneLoyalty)
+            | (
+                Replaced::DamageToThis,
+                Rewrite::InsteadSacrificePermanents | Rewrite::DealAndClearPriorDamage,
+            )
             | (Replaced::SearchLibrary(_), Rewrite::SearchTop(_))
             | (Replaced::CounteredByYou, Rewrite::ExileAndMayPlayFree)
             | (Replaced::ControllerDiscardsByOpponent, Rewrite::MayRevealToLibraryTop) => {
@@ -534,14 +540,6 @@ impl Ctx {
             (Replaced::DamageTo(players), Rewrite::DamageLifeFloor(n)) => {
                 vec![self.life_floor(players, n)]
             }
-            (Replaced::AllLoyaltyFromDamage(filter), Rewrite::LeaveOneLoyalty) => {
-                let kind = Kind::Permanent;
-                let whom = self.noun(*filter, kind).indefinite(kind);
-                vec![format!(
-                    "if damage dealt to {whom} would result in all loyalty counters on it being \
-                     removed, instead all but one of those counters are removed"
-                )]
-            }
             (Replaced::DamageToThis, Rewrite::PreventAndRemoveOneCounter(kind)) => {
                 let name = kind.name();
                 vec![format!(
@@ -580,9 +578,6 @@ impl Ctx {
             (Replaced::DamageToThis, Rewrite::PreventAndSourceControllerDraws) => {
                 super::prevention::source_controller_draws(&this)
             }
-            (Replaced::DamageToThis, Rewrite::InsteadSacrificePermanents) => vec![format!(
-                "if damage would be dealt to {this}, sacrifice that many permanents instead"
-            )],
             (Replaced::DamageToThis, Rewrite::PreventAndTrigger(then)) => {
                 let mut clauses = vec![format!(
                     "if damage would be dealt to {this}, prevent that damage"
@@ -657,6 +652,7 @@ impl Ctx {
                 | Replaced::LoseLife(_)
                 | Replaced::CoinFlips { .. }
                 | Replaced::Explore(_)
+                | Replaced::Connive(_)
                 | Replaced::Proliferate(_)
                 | Replaced::Surveil(_)
                 | Replaced::SearchLibrary(_)
@@ -703,6 +699,7 @@ impl Ctx {
                 | Rewrite::AttachToChosenPlayer
                 | Rewrite::BecomeCopyOf { .. }
                 | Rewrite::ScryFirst(_)
+                | Rewrite::DrawFirst(_)
                 | Rewrite::Madness
                 | Rewrite::DealtTo(_)
                 | Rewrite::RedirectNext { .. }
@@ -720,6 +717,7 @@ impl Ctx {
                 | Rewrite::CountersOnThisAndDamagedPlayerMills(_)
                 | Rewrite::DestroyInsteadOnce
                 | Rewrite::InsteadSacrificePermanents
+                | Rewrite::DealAndClearPriorDamage
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndRemoveUpTo(_)
                 | Rewrite::PreventRemoveAndCreateTokens(..)

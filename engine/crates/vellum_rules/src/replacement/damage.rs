@@ -24,6 +24,8 @@ use vellum_kernel::UnsignedNumber as _;
 
 mod alike;
 mod destroy_next;
+mod heals_prior;
+pub(crate) use heals_prior::heals_prior;
 pub(crate) mod lasting;
 mod may_prevent;
 mod modifiers;
@@ -442,6 +444,7 @@ fn rewritten<L: Layout>(
     mut applied: Applied<L>,
 ) -> Result<Damage<L>, Full> {
     while p.amount > L::Count::default() {
+        heals_prior::apply(game, &p, counters);
         let (s, t, sources) = (game.state(), game.table(), counters.sources());
         let mut found = candidates(s, t, &p, counters, applied.as_slice())?;
         counters.keep_choice(s, found.as_mut_slice());

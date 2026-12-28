@@ -209,8 +209,8 @@ pub(crate) fn departed_matches_x<L: Layout>(
     }
 }
 
-/// Whether `filter`, read for `you`, accepts the permanent `explorer`, which explores under the
-/// control of `player` (see [CR 701.44c]): "If a permanent is no longer on the battlefield as an
+/// Whether `filter`, read for `you`, accepts the permanent `explorer`, which explores or connives
+/// (see CR 701.50b) under the control of `player` (see [CR 701.44c]): "If a permanent is no longer on the battlefield as an
 /// effect instructs it to explore, its last known information is used to determine which object
 /// explored and who controlled it." A permanent that left with no row kept, as one does that left before a reflexive or delayed
 /// ability was made to have it explore, is taken to have been

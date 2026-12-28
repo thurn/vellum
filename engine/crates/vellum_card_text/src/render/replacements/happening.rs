@@ -232,6 +232,24 @@ impl Ctx {
                 format!("if {who} would flip a coin, instead flip two coins and ignore one")
             }
             (Replaced::Explore(objects), Rewrite::ScryFirst(n)) => self.scry_first(*objects, n),
+            (Replaced::Connive(objects), Rewrite::DrawFirst(n)) => self.draw_first(*objects, n),
+            (Replaced::AllLoyaltyFromDamage(filter), Rewrite::LeaveOneLoyalty) => {
+                let kind = Kind::Permanent;
+                let whom = self.noun(*filter, kind).indefinite(kind);
+                format!(
+                    "if damage dealt to {whom} would result in all loyalty counters on it being \
+                     removed, instead all but one of those counters are removed"
+                )
+            }
+            (Replaced::DamageToThis, Rewrite::InsteadSacrificePermanents) => format!(
+                "if damage would be dealt to {}, sacrifice that many permanents instead",
+                self.this
+            ),
+            (Replaced::DamageToThis, Rewrite::DealAndClearPriorDamage) => format!(
+                "if damage would be dealt to {}, instead that damage is dealt, but all other \
+                 damage already dealt to it is healed",
+                self.this
+            ),
             // The callers pass the pairs above.
             _ => String::new(),
         }
@@ -240,8 +258,23 @@ impl Ctx {
     /// "If a creature you control would explore, instead you scry 1, then that creature explores".
     fn scry_first(&mut self, explorers: Filter, n: u8) -> String {
         let kind = Kind::Permanent;
-        let explorer = self.noun(explorers, kind).singular(kind);
+        let explorer = self.noun(explorers, kind).indefinite(kind);
         format!("if {explorer} would explore, instead you scry {n}, then that creature explores")
+    }
+
+    /// "If a creature you control would connive, instead you draw a card, then that creature
+    /// connives".
+    fn draw_first(&mut self, connivers: Filter, n: u8) -> String {
+        let kind = Kind::Permanent;
+        let conniver = self.noun(connivers, kind).indefinite(kind);
+        let cards = if n == 1 {
+            "a card".to_owned()
+        } else {
+            format!("{} cards", number(n))
+        };
+        format!(
+            "if {conniver} would connive, instead you draw {cards}, then that creature connives"
+        )
     }
 
     /// "If you would create one or more tokens, you may instead create that many [tokens] or that

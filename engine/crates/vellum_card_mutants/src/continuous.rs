@@ -393,6 +393,7 @@ pub(super) fn replacements(
         Rewrite::EntersTappedUnlessPayLife(n) => numbers(n, Rewrite::EntersTappedUnlessPayLife),
         Rewrite::Dredge(n) => numbers(n, Rewrite::Dredge),
         Rewrite::ScryFirst(n) => numbers(n, Rewrite::ScryFirst),
+        Rewrite::DrawFirst(n) => numbers(n, Rewrite::DrawFirst),
         Rewrite::Multiply(n) => numbers(n, Rewrite::Multiply),
         Rewrite::Plus(n) => numbers(n, Rewrite::Plus),
         Rewrite::Prevent(n) => numbers(n, Rewrite::Prevent),

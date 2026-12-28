@@ -832,4 +832,7 @@ with_first_capabilities! {
     /// ([`vellum_card::Condition::Paid`] in its instructions), so the source's last-known row keeps
     /// the costs if it leaves while the ability waits ([`crate::state::LastKnown::paid`]).
     ReadsDepartedCosts = 340,
+    /// Damage dealt to a permanent may heal it of the damage marked before
+    /// ([`vellum_card::Rewrite::DealAndClearPriorDamage`]).
+    HealsPriorDamage = 341,
 }

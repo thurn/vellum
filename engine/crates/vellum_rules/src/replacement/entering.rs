@@ -408,6 +408,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::AttachToChosenPlayer
             | Rewrite::BecomeCopyOf { .. }
             | Rewrite::ScryFirst(_)
+            | Rewrite::DrawFirst(_)
             | Rewrite::None
             | Rewrite::ToZone(_)
             | Rewrite::ToZoneWithCounter(..)
@@ -443,6 +444,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::CountersOnThisAndDamagedPlayerMills(_)
             | Rewrite::DestroyInsteadOnce
             | Rewrite::InsteadSacrificePermanents
+            | Rewrite::DealAndClearPriorDamage
             | Rewrite::PreventAndRemoveCounters(..)
             | Rewrite::PreventAndRemoveUpTo(_)
             | Rewrite::PreventRemoveAndCreateTokens(..)

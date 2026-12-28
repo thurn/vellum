@@ -31,10 +31,7 @@ pub(super) fn replacement_capabilities(
     if matches!(replacement.rewrite, Rewrite::Compleated) {
         found |= Capability::Compleated.bit();
     }
-    // Whether one of those permanents is there is asked as damage is dealt to a permanent.
-    if matches!(replacement.rewrite, Rewrite::LeaveOneLoyalty) {
-        found |= Capability::LeavesOneLoyalty.bit();
-    }
+    found |= asked_of_damage(replacement.rewrite);
     // A permanent that enters as a copy counts the mana spent on the card that became it, which
     // does not read it itself, so every spell records what it spent. That card's mana decides
     // how many counters the copy enters with, or whether a conditional replacement applies, as
@@ -126,6 +123,15 @@ pub(super) fn replacement_capabilities(
         found |= Capability::ChoosesAsEnters.bit() | Capability::ChoosesAsSpellResolves.bit();
     }
     found
+}
+
+/// What `rewrite` has the game ask each time damage is dealt to a permanent: whether a planeswalker
+/// keeps one loyalty counter, or whether the permanent is healed of earlier damage.
+fn asked_of_damage(rewrite: Rewrite) -> Capabilities {
+    let leaves_one = matches!(rewrite, Rewrite::LeaveOneLoyalty);
+    let heals = matches!(rewrite, Rewrite::DealAndClearPriorDamage);
+    Capabilities::when(leaves_one, Capability::LeavesOneLoyalty)
+        | Capabilities::when(heals, Capability::HealsPriorDamage)
 }
 
 /// Whether `rewrite` may ask something as a mana ability is activated, whose damage or life gain it

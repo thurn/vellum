@@ -175,6 +175,7 @@ impl Ability {
                 | Replaced::Dies(filter)
                 | Replaced::OtherDies(filter)
                 | Replaced::Explore(filter)
+                | Replaced::Connive(filter)
                 | Replaced::AllLoyaltyFromDamage(filter)
                 | Replaced::NextEnter(filter)
                 | Replaced::DestroyedMatching(filter)
@@ -371,6 +372,7 @@ impl Ability {
                 | Rewrite::ExtraDieIgnoreLowest
                 | Rewrite::AttachToChosenPlayer
                 | Rewrite::ScryFirst(_)
+                | Rewrite::DrawFirst(_)
                 | Rewrite::NoteLifeTotal
                 | Rewrite::TransformAndSetLifeOrLose(_)
                 | Rewrite::DrawInstead
@@ -410,6 +412,7 @@ impl Ability {
                 | Rewrite::PreventAlwaysAndRemoveOneCounter(_)
                 | Rewrite::InsteadDamagedPlayerMills
                 | Rewrite::InsteadSacrificePermanents
+                | Rewrite::DealAndClearPriorDamage
                 | Rewrite::DamageLifeFloor(_)
                 | Rewrite::Minus(_)
                 | Rewrite::SearchTop(_)

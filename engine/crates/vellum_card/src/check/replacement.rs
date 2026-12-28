@@ -214,6 +214,7 @@ impl Scope<'_> {
                 | Rewrite::ExtraDieIgnoreLowest
                 | Rewrite::AttachToChosenPlayer
                 | Rewrite::ScryFirst(_)
+                | Rewrite::DrawFirst(_)
                 | Rewrite::DealtTo(_)
                 | Rewrite::RedirectNext { .. }
                 | Rewrite::RedirectNextEvent { .. }
@@ -228,6 +229,7 @@ impl Scope<'_> {
                 | Rewrite::CountersOnThisAndDamagedPlayerMills(_)
                 | Rewrite::DestroyInsteadOnce
                 | Rewrite::InsteadSacrificePermanents
+                | Rewrite::DealAndClearPriorDamage
                 | Rewrite::PreventAndAddCounters(_)
                 | Rewrite::PreventAndPutCounter(_)
                 | Rewrite::PreventAndMill(_)
@@ -576,6 +578,7 @@ const fn damaged_by_this(replaces: Replaced) -> Checked {
         }
         | Replaced::ModularCounters(filter)
         | Replaced::Explore(filter)
+        | Replaced::Connive(filter)
         | Replaced::AllLoyaltyFromDamage(filter)
         | Replaced::DestroyedMatching(filter)
         | Replaced::NextEnter(filter) => (filter, false),

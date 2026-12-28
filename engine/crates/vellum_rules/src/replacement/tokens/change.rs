@@ -117,6 +117,7 @@ impl Change {
             | Rewrite::EntersWithChoiceOfCounters(_)
             | Rewrite::EntersWithCounterChoice { .. }
             | Rewrite::ScryFirst(_)
+            | Rewrite::DrawFirst(_)
             | Rewrite::NoteLifeTotal
             | Rewrite::ExileSourceAndSetLife(_)
             | Rewrite::TransformAndSetLifeOrLose(_)
@@ -176,6 +177,7 @@ impl Change {
             | Rewrite::CountersOnThisAndDamagedPlayerMills(_)
             | Rewrite::DestroyInsteadOnce
             | Rewrite::InsteadSacrificePermanents
+            | Rewrite::DealAndClearPriorDamage
             | Rewrite::PreventAndRemoveCounters(..)
             | Rewrite::PreventAndRemoveUpTo(_)
             | Rewrite::PreventRemoveAndCreateTokens(..)
