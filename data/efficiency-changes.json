@@ -5220,5 +5220,10 @@
     "label": "A request whose product a finished build already made is answered at once, even when the build of another product has taken the shared output directory next. Before, the request also waited for that whole build although it had nothing left to compile.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "`just client spec --film` keeps each finished film, so a run that was interrupted draws only the missing or changed ones when it is run again.",
+    "metric": "ignite.cycle-minutes",
+    "expect": "down"
   }
 ]

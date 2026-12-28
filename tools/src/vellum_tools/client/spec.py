@@ -7,21 +7,26 @@ what the `specs` skill's web side gives, from each seat: the prompts of `just cl
 `just client describe` makes all of them in one process, however many cards are named.
 `--film` also draws each moment (`just client film`) and prints the pictures' paths. It runs the
 `just client` commands rather than the programs, so the cargo build and the recordings pack are
-handled as for each of them alone.
+handled as for each of them alone. Each finished film is kept (`spec_films`), so a run that was
+interrupted draws only the missing ones when it is run again.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import shlex
 import subprocess
 import sys
+from pathlib import Path
 from typing import TypedDict
 
 from .. import specs
 from ..paths import BY
 from .command import Command
+from .pack import PACK_ENV
+from .spec_films import Films, recording_digests, renderer_digest
 
 # The most lines of a tree printed for one prompt, so the output stays bounded.
 TREE_LINES = 40
@@ -86,6 +91,22 @@ def moments(
     return json.loads(text.splitlines()[-1])["moments"]
 
 
+def films(slugs: list[str]) -> Films:
+    """The finished films, matched against `slugs`' recordings as they are now. When the pack of
+    those recordings cannot be read, every film is drawn."""
+    pack_file = os.environ.get(PACK_ENV)
+    if not pack_file:
+        code, text = run_client(["record", "--cards", *slugs])
+        if code == 0:
+            pack_file = text.strip().splitlines()[-1]
+    try:
+        recordings = recording_digests(Path(pack_file)) if pack_file else {}
+    except (OSError, ValueError) as error:
+        print(f"spec: every film is drawn again: {error}", file=sys.stderr)
+        recordings = {}
+    return Films(recordings, renderer_digest() if recordings else "")
+
+
 def cut(text: str, command: str) -> str:
     """`text` with at most `TREE_LINES` lines, and a notice of how many are left out."""
     lines = text.splitlines()
@@ -100,7 +121,7 @@ def reproduce(command: list[str]) -> str:
     return "just client " + shlex.join(command)
 
 
-def describe(m: Moment, film: bool) -> tuple[list[str], int]:
+def describe(m: Moment, film: Films | None) -> tuple[list[str], int]:
     """The lines that describe one moment from one seat, and the worst exit status of the
     commands that made them."""
     recording = m["recording"]
@@ -120,8 +141,8 @@ def describe(m: Moment, film: bool) -> tuple[list[str], int]:
     text = checked["text"].rstrip("\n")
     out.append(text if checked["code"] != 0 else f"no fault: {text.splitlines()[-1]}")
     if film:
-        code, pictured = run_client(
-            ["film", recording, *view, "--frames", str(FILM_FRAMES)]
+        code, pictured = film.draw(
+            ["film", recording, *view, "--frames", str(FILM_FRAMES)], run_client
         )
         worst = max(worst, code)
         out.append(pictured.rstrip("\n"))
@@ -145,10 +166,12 @@ def run_spec(args: argparse.Namespace) -> int:
     if found is None:
         return 2
     worst = 0
+    film = films(slugs) if args.film else None
     for m in found:
-        lines, code = describe(m, args.film)
+        lines, code = describe(m, film)
         worst = max(worst, code)
-        print("\n".join(lines), end="\n\n")
+        # Flushed, so that an interrupted run has reported every moment it finished.
+        print("\n".join(lines), end="\n\n", flush=True)
     shown = {m["card"] for m in found}
     missing = [s for s in slugs if s not in shown]
     for slug in missing:
