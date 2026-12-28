@@ -18076,5 +18076,44 @@
       "enter"
     ],
     "extra": []
+  },
+  "W'Kabi, Shield of the Nation": {
+    "reason": "wording",
+    "note": "Your commander is a commander you own, so attacking with your commander is attacking with one or more commanders you own.",
+    "missing": [
+      "your"
+    ],
+    "extra": [
+      "1",
+      "least",
+      "own"
+    ]
+  },
+  "Scriv, the Obligator": {
+    "reason": "wording",
+    "note": "The renderer names a token created attached by its name alone, as it does a Role. The Contract token's color, types, enchant creature and attack trigger are in its definition in the card file.",
+    "missing": [
+      "+2/+0",
+      "1",
+      "2",
+      "attacking",
+      "aura",
+      "controller",
+      "enchant",
+      "enchanted",
+      "enchantment",
+      "end",
+      "every-opponent",
+      "life",
+      "lose",
+      "named",
+      "otherwise",
+      "token",
+      "turn",
+      "until",
+      "white"
+    ],
+    "extra": [],
+    "order": "create, lose 2 -> create"
   }
 }
