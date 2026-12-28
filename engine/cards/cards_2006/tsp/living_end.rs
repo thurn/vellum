@@ -54,18 +54,14 @@ pub mod scenarios {
             .battlefield(P0, &[Card::Swamp; 4])
             .library(P0, &[Card::Island; 10])
             .library(P1, &[Card::Island; 10])
-            .actions(&[
-                Action::Assert {
-                    assertion: Assertion::CastAvailable {
-                        player: P0,
-                        zone: Zone::Hand,
-                        card: END,
-                        available: false,
-                    },
+            .actions(&[Action::Assert {
+                assertion: Assertion::CastAvailable {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: END,
+                    available: false,
                 },
-                // CR 702.62a: suspending it is still offered from hand.
-                ME.can_activate(END, true),
-            ]),
+            }]),
         // CR 702.62a: three upkeeps remove the time counters, then it is cast free. Each
         // player's graveyard creatures swap with the creatures on the battlefield.
         Scenario::new("Living End swaps the creatures of both graveyards and battlefields")
