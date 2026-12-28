@@ -116,6 +116,56 @@ pub(super) fn keeps(face: &Face, a: &Ability) -> bool {
     a.kind() == AbilityKind::Spell && sacrifices_any_number && !announces_x && !others
 }
 
+/// Whether `a` reads the X of its stack entry, or the total power that takes the place of one.
+fn reads_x(a: &Ability) -> bool {
+    let mut reads = false;
+    a.walk(&mut |node| {
+        reads |= matches!(
+            node,
+            Node::Amount(Amount::X | Amount::TotalPowerPaid)
+                | Node::Filter(Filter::Stat {
+                    value: StatValue::X | StatValue::XPlus(_),
+                    ..
+                })
+        );
+    });
+    reads
+}
+
+/// Whether the engine keeps each of the permanents that the cost of the activated ability `a`
+/// taps, where that is a printed number of them, more than one, and every reference of `a` to them
+/// asks for a creature type in common with each ([`Filter::SharesCreatureTypeWithObjects`]). The
+/// stack entry keeps the number of their group in the place of its X
+/// ([`crate::State::record_paid_group`]), so nothing else about the ability may use that place: its
+/// cost has only mana with no {X}, {T} and {Q} beside them.
+pub(super) fn keeps_each_tapped(a: &Ability) -> bool {
+    let cost = a.cost();
+    let mut others = cost
+        .parts()
+        .iter()
+        .filter(|part| !matches!(part, CostPart::This(CostAction::Tap | CostAction::Untap)));
+    let (Some(CostPart::Chosen(CostAction::Tap, _)), None) = (others.next(), others.next()) else {
+        return false;
+    };
+    let (mut references, mut answered) = (0usize, 0usize);
+    a.walk(&mut |node| {
+        references += usize::from(matches!(node, Node::Objects(Objects::Paid(_))));
+        answered += usize::from(matches!(
+            node,
+            Node::Filter(Filter::SharesCreatureTypeWithObjects(Objects::Paid(
+                CostAction::Tap
+            )))
+        ));
+    });
+    a.reads_each_tapped()
+        && references == answered
+        && !cost.announces_x()
+        && !a.takes_x_from_cost()
+        && !a.names_granter()
+        && !a.reads_activation_mana()
+        && !reads_x(a)
+}
+
 /// Whether the engine keeps what the spell ability `a` of `face` reads of the permanents its
 /// additional cost tapped or sacrificed, where that cost takes any number of them
 /// ([`CostPart::tap_any_number`], [`CostPart::sacrifice_any_number`]): how many
@@ -144,18 +194,7 @@ pub(super) fn keeps_how_many(face: &Face, a: &Ability) -> bool {
         || face.casting.iter().any(|option| option.cost().x > 0)
         || (face.additional_cost.iter())
             .any(|part| matches!(part, CostPart::LifeX | CostPart::DiscardAtRandomX));
-    let mut reads_x = false;
-    a.walk(&mut |node| {
-        reads_x |= matches!(
-            node,
-            Node::Amount(Amount::X | Amount::TotalPowerPaid)
-                | Node::Filter(Filter::Stat {
-                    value: StatValue::X | StatValue::XPlus(_),
-                    ..
-                })
-        );
-    });
-    !announces_x && !reads_x && names_only_how_many(a, *action)
+    !announces_x && !reads_x(a) && names_only_how_many(a, *action)
 }
 
 /// Whether the engine keeps what the spell ability `a` of `face` reads of the cards its additional
@@ -175,30 +214,22 @@ pub(super) fn keeps_discarded(face: &Face, a: &Ability) -> bool {
         )]
     );
     let announces_x = face.cost.x > 0 || face.casting.iter().any(|option| option.cost().x > 0);
-    let (mut named, mut totals, mut reads_x) = (0, 0, false);
+    let (mut named, mut totals) = (0, 0);
     a.walk(&mut |node| {
         if let Node::Objects(Objects::Paid(_)) = node {
             named += 1;
         } else if let Node::Amount(Amount::ManaValue(Objects::Paid(CostAction::Discard))) = node {
             totals += 1;
         }
-        reads_x |= matches!(
-            node,
-            Node::Amount(Amount::X | Amount::TotalPowerPaid)
-                | Node::Filter(Filter::Stat {
-                    value: StatValue::X | StatValue::XPlus(_),
-                    ..
-                })
-        );
     });
-    a.kind() == AbilityKind::Spell && discards_x && !announces_x && named == totals && !reads_x
+    a.kind() == AbilityKind::Spell && discards_x && !announces_x && named == totals && !reads_x(a)
 }
 
 #[cfg(test)]
 mod tests {
     use vellum_card::{
-        Ability, Amount, CardDef, CostAction, CostPart, Effect, Face, Filter, ManaCost, Objects,
-        Players, SizedTokens,
+        Ability, Amount, CardDef, Cost, CostAction, CostPart, Effect, Face, Filter, ManaCost,
+        Objects, Players, SizedTokens, Zone,
     };
 
     use super::super::{Unpayable, ability};
@@ -327,5 +358,35 @@ mod tests {
         assert!(keeps_how_many(&SACRIFICES, &gains(&SACRIFICED)));
         assert!(!keeps_how_many(&SACRIFICES, &gains(&COUNTS)));
         assert!(!keeps_how_many(&SACRIFICES, &gains(&OF_BOTH)));
+    }
+
+    /// "Tap two untapped creatures: You gain 1 life for each creature that shares a creature type
+    /// with each creature tapped this way" is kept. Their total power is not, and neither are the
+    /// two of a cost whose X needs the same place.
+    #[test]
+    fn each_of_several_tapped_permanents_is_kept_for_a_shared_creature_type() {
+        const TAPPED: Objects = Objects::Paid(CostAction::Tap);
+        const SHARING: Amount = Amount::Count(&Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::SharesCreatureTypeWithObjects(&TAPPED),
+        });
+        const TAP_TWO: CostPart = CostPart::tap_n(Filter::Any, 2);
+        const fn gains(amount: Amount) -> Effect {
+            Effect::GainLife {
+                player: Players::You,
+                amount,
+            }
+        }
+        const SHARED: Effect = gains(SHARING);
+        const POWER: Effect = gains(Amount::Power(TAPPED));
+        const X: ManaCost = ManaCost {
+            x: 1,
+            ..ManaCost::NONE
+        };
+        let two = Ability::activated(Cost::part(&TAP_TWO));
+        assert_eq!(ability(&two.effect(&SHARED)), Ok(()));
+        assert_eq!(ability(&two.effect(&POWER)), Err(Unpayable::Named));
+        let with_x = Ability::activated(Cost::of(X, &[TAP_TWO]));
+        assert_eq!(ability(&with_x.effect(&SHARED)), Err(Unpayable::Named));
     }
 }

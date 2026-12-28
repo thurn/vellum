@@ -12315,3 +12315,12 @@ was not found and fixed in the same session. Newest first.
   scenarios in `vellum_cards/src/tests/text.rs`, one for each reader.
   `ColorChanges` and `LandChanges`, which kept a part of a text's words, are
   gone, so an effect can no longer keep some of the words and drop the others.
+
+- While writing `Cryptic Gateway`, whose cost taps two creatures and whose
+  effect reads both, the ability forgot the types of one of them if it had left
+  the battlefield, but only when that creature had the higher slot number. The
+  rows of last-known information for a carried group are kept only in a game
+  with `Capability::CarriesEntrants`, which its card did not set. An ability
+  that reads each permanent its cost tapped now sets it. Guard: the scenario
+  "Cryptic Gateway reads a tapped creature that has left as it last was", which
+  the card check plays with the slots dealt and reversed.

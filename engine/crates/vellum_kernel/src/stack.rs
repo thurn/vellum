@@ -28,6 +28,7 @@ mod dealer;
 mod exploited;
 mod item;
 mod modes;
+mod paid_group;
 mod pending;
 mod places;
 mod spent;

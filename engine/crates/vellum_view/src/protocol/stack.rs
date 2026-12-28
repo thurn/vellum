@@ -184,9 +184,10 @@ fn stack_targets<L: Layout>(obs: Observation<'_, L>, e: &StackEntry<L>) -> Vec<T
 
 /// The X of the ability `e`. That of one whose cost revealed a chosen value stands for the value,
 /// and is no number the card names, and neither is what an ability reads of the mana spent on it
-/// or of the permanent its cost unattached from.
+/// or of the permanents that its cost tapped or unattached from.
 fn named_x<L: Layout>(e: &StackEntry<L>, ability: &vellum_engine::card::Ability) -> u64 {
     if ability.cost().does(vellum_card::CostAction::RevealChoice)
+        || ability.reads_each_tapped()
         || (e.activation_spent() != 0 && ability.reads_activation_mana())
         || ability.unattached_from().is_some()
     {

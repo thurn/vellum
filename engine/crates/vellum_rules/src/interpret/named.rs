@@ -698,20 +698,15 @@ impl<L: Layout> Scene<'_, L> {
     /// names (see CR 205.3m). A target the effect has already moved is read from its saved
     /// subtypes, and a source or triggering object that has left the battlefield is read from its
     /// last-known information (see [CR 608.2h]). So is the permanent a cost took
-    /// ([`Objects::Paid`]), such as "the sacrificed creature".
+    /// ([`Objects::Paid`]), such as "the sacrificed creature", and of several that it took each
+    /// must have a type in common: "shares a creature type with each creature tapped this way".
     ///
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     #[cold]
     fn shares_creature_type(&self, slot: L::Slot, others: Objects) -> bool {
         let mine = vellum_kernel::filter::creature_types(self.s, self.t, slot);
-        if let Objects::Paid(_) = others
-            && self.paid_gone()
-        {
-            let row = self.paid_object().and_then(|paid| self.s.last_known(paid));
-            return row.is_some_and(|row| {
-                let theirs = row.derived.subtypes;
-                vellum_kernel::filter::subtypes_share_creature_type(self.t, mine, theirs)
-            });
+        if let Objects::Paid(_) = others {
+            return self.shares_creature_type_with_each_paid(mine);
         }
         let live = self.objects(others);
         let has_live = !live.is_empty();

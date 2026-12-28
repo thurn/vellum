@@ -88,3 +88,54 @@ fn an_ability_carries_each_kind_of_counter_once() {
     s.forget_unnamed_carried_objects();
     assert!(s.carried_objects.is_empty());
 }
+
+/// Two activations on the stack keep a group each of the permanents that their costs tapped, with
+/// the same members in a layout with more seats, and a group goes with its activation.
+#[test]
+fn each_activation_keeps_the_permanents_its_cost_tapped() {
+    use crate::relayout::Relayout as _;
+    use vellum_card::{
+        Ability, Amount, Cost, CostAction, CostPart, Effect, Filter, Objects, Players, Zone,
+    };
+    const SHARING: Objects = Objects::All {
+        zone: Zone::Battlefield,
+        filter: Filter::SharesCreatureTypeWithObjects(&Objects::Paid(CostAction::Tap)),
+    };
+    let ability = Ability::activated(Cost::part(&const { CostPart::tap_n(Filter::Any, 2) }))
+        .effect(
+            &const {
+                Effect::GainLife {
+                    player: Players::You,
+                    amount: Amount::Count(&SHARING),
+                }
+            },
+        );
+    let slots = |s: &State<Small>, info| -> Vec<usize> {
+        s.each_carried(info).map(|r| r.slot.index()).collect()
+    };
+    let mut s: State<Small> = State::empty(crate::profile::Profile::EXACT);
+    for tapped in [[1, 2], [2, 3]] {
+        let of = AbilityRef::default();
+        let entry = StackEntry::new(StackItem::Activated {
+            of,
+            paid: None,
+            modes: vellum_card::ModePicks::default(),
+        });
+        s.stack.push(entry).unwrap();
+        let tapped = tapped.map(crate::ids::Slot::new);
+        s.record_paid_group(tapped.into_iter().collect()).unwrap();
+    }
+    let info = |s: &State<Small>, at: usize| s.stack.as_slice()[at].paid_info(&ability);
+    let (first, second) = (info(&s, 0), info(&s, 1));
+    s.forget_unnamed_carried_objects();
+    assert_eq!(slots(&s, first), [1, 2]);
+    assert_eq!(slots(&s, second), [2, 3]);
+    let large: State<crate::layout::Large> = s.widen();
+    let wide = large.stack.as_slice()[1].paid_info(&ability);
+    assert_eq!(wide, second.relayout());
+    assert_eq!(large.each_carried(wide).count(), 2);
+    s.stack.pop();
+    s.forget_unnamed_carried_objects();
+    assert_eq!(slots(&s, first), [1, 2]);
+    assert!(slots(&s, second).is_empty());
+}

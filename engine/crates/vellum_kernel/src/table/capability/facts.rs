@@ -59,10 +59,7 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
         found |= source_and_phase_facts(trigger);
     }
     found |= Capabilities::when(ability.is_for_others(), Capability::OpponentsActivate);
-    if ability.cost_reduction().is_some() || ability.mana_reduction().is_some() {
-        found |= Capability::AbilityCostReduction.bit();
-    }
-    found |= mana_facts(ability);
+    found |= cost_facts(ability) | mana_facts(ability);
     if ability.limit() != Limit::None
         || ability.kind() == AbilityKind::Activated && ability.condition().is_some()
     {
@@ -143,6 +140,15 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
         found |= facts_read_by_node(node, on_stack) | departed_characteristics(node, on_stack);
     });
     found
+}
+
+/// What `ability` asks about its own cost: whether something reduces it, and what it took.
+fn cost_facts(ability: &Ability) -> Capabilities {
+    let reduced = ability.cost_reduction().is_some() || ability.mana_reduction().is_some();
+    // Each of several permanents a cost tapped is carried as an entrant is, so its last known
+    // information is kept too.
+    Capabilities::when(reduced, Capability::AbilityCostReduction)
+        | Capabilities::when(ability.reads_each_tapped(), Capability::CarriesEntrants)
 }
 
 /// "Target player dealt damage by this" reads the record of the damage each source dealt.

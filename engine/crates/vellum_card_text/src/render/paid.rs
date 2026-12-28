@@ -400,6 +400,10 @@ impl super::Ctx {
                 {
                     return format!("the {noun} tapped to pay this spell's additional cost");
                 }
+                if action == CostAction::Tap && self.ability.is_some_and(|a| a.reads_each_tapped())
+                {
+                    return format!("each {noun} tapped this way");
+                }
                 format!("{verb} {noun}")
             }
             _ => base.to_owned(),

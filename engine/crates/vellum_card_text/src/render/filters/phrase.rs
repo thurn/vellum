@@ -67,6 +67,16 @@ impl Noun {
         }
     }
 
+    /// Adds `text`, the zone a card comes from, after what else is said of it but before what it
+    /// shares with other objects: "creature card with mana value 3 or less from your hand", but
+    /// "creature card from your hand that shares a creature type with each creature tapped this way".
+    pub(in crate::render) fn say_zone(&mut self, text: String) {
+        let at = (self.suffixes.iter())
+            .position(|suffix| suffix.text(false).starts_with("that shares "))
+            .unwrap_or(self.suffixes.len());
+        self.suffixes.insert(at, super::Suffix::Fixed(text));
+    }
+
     /// Adds `text` before the words that say whose graveyard it is in: "creature card of an
     /// opponent's choice from your graveyard".
     pub(super) fn before_graveyard(&mut self, text: String) {

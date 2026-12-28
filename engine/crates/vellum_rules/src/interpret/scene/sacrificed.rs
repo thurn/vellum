@@ -5,10 +5,13 @@
 
 use vellum_card::{Amount, CounterKind, Filter, Objects, Types, Zone};
 use vellum_kernel::Number as _;
+use vellum_kernel::filter::{creature_types, subtypes_share_creature_type};
+use vellum_kernel::subtypes::GameSubtypes;
 
 use super::Scene;
 use crate::bitboard::Bitboard;
 use crate::layout::Layout;
+use crate::state::ObjectRef;
 
 /// What the last instruction to sacrifice anything sacrificed ([`vellum_card::Objects::Sacrificed`]): the
 /// objects it became, and the totals of its numbers as it last was on the battlefield (see
@@ -81,6 +84,27 @@ impl<L: Layout> Scene<'_, L> {
         let exiled = (self.found_in(object, Zone::Exile).sole())
             .map_or(Bitboard::EMPTY, |slot| self.s.exiled_together(slot));
         exiled | self.found_in(object, Zone::Graveyard)
+    }
+
+    /// Whether `mine`, the subtypes of an object, have a creature type in common with each object
+    /// that the ability's cost took (see CR 205.3m), which need not share one with each other. One
+    /// that has left is read as it last existed (see CR 608.2h).
+    #[cold]
+    #[inline(never)]
+    pub(in crate::interpret) fn shares_creature_type_with_each_paid(
+        &self,
+        mine: GameSubtypes,
+    ) -> bool {
+        let shares = |paid: ObjectRef<L>| {
+            let theirs = if self.s.is_current(paid) {
+                Some(creature_types(self.s, self.t, paid.slot))
+            } else {
+                (self.s.last_known(paid)).map(|row| row.derived.subtypes)
+            };
+            theirs.is_some_and(|theirs| subtypes_share_creature_type(self.t, mine, theirs))
+        };
+        let mut taken = self.s.each_carried(self.subject.info).peekable();
+        taken.peek().is_some() && taken.all(shares)
     }
 
     /// What the last instruction to sacrifice anything sacrificed, where it is now.
