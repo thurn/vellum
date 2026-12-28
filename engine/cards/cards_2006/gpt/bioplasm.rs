@@ -1,0 +1,19 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Bioplasm {3}{G}{G}
+//! Creature — Ooze, 4/4
+//!
+//! Whenever this creature attacks, exile the top card of your library. If it's a creature card,
+//! this creature gets +X/+Y until end of turn, where X is the exiled creature card's power and Y is
+//! its toughness.
+// End of the generated card header.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::Bioplasm.card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[];
+}

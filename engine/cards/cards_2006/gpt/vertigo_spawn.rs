@@ -1,0 +1,19 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Vertigo Spawn {1}{U}
+//! Creature — Illusion, 0/3
+//!
+//! Defender
+//! Whenever this creature blocks a creature, tap that creature. That creature doesn't untap during
+//! its controller's next untap step.
+// End of the generated card header.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::VertigoSpawn.keywords(Keywords::DEFENDER).card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[];
+}
