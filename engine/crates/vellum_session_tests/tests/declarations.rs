@@ -642,3 +642,44 @@ fn a_creature_made_attacking_is_aimed_by_one_click() {
     assert_eq!(play.game.state(), picked.game.state());
     assert_eq!(play.game.replay().log, picked.game.replay().log);
 }
+
+/// The defender can respond to either attack trigger (Arena, `Z7v8MeRXmR0` at 10:42.5).
+#[test]
+fn the_defender_can_resolve_firebending_separately_from_the_other_attack_trigger() {
+    use vellum_cards::names::{AZULA_ON_THE_HUNT, LIGHTNING_BOLT, MOUNTAIN};
+    use vellum_session::protocol::{PassTo, StackItem};
+
+    const ATTACK: Scenario = Scenario::new("The defender holds an instant")
+        .at(2, P1, TurnStep::BeginningOfCombat)
+        .battlefield(P1, &[AZULA_ON_THE_HUNT])
+        .battlefield(P0, &[MOUNTAIN])
+        .hand(P0, &[LIGHTNING_BOLT]);
+    let mut play = Play::against(&ATTACK, Some(Box::new(AttackAll)));
+    if play.view.stack.is_empty() {
+        play.choose(|c| *c == Candidate::Pass);
+    }
+    assert_eq!(play.view.stack.len(), 2);
+    for left in [2, 1] {
+        assert_eq!(play.decision().pass_to, Some(PassTo::Resolve));
+        let Some(StackItem::Ability {
+            firebending,
+            text,
+            targets,
+            ..
+        }) = play.view.stack.last()
+        else {
+            panic!("expected an attack trigger");
+        };
+        assert!(targets.is_empty());
+        if *firebending {
+            assert_eq!(text.as_deref(), Some("Firebending 2"));
+        }
+        let red = play.view.players.at(Side::OPPONENT).mana.red;
+        let gain = if *firebending { 2 } else { 0 };
+        assert_eq!(play.press(ButtonId::Decline), None);
+        assert_eq!(play.view.stack.len(), left - 1);
+        assert_eq!(play.view.players.at(Side::OPPONENT).mana.red, red + gain);
+    }
+    assert_eq!(play.view.players.at(Side::OPPONENT).mana.red, 2);
+    assert_eq!(play.view.players.at(Side::OPPONENT).life, 19);
+}

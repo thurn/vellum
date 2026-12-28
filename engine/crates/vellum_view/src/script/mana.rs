@@ -128,6 +128,12 @@ impl Builder<'_> {
             self.streak(from, Subject::Player { player }, stream, pooled, cause);
             *now += pooled;
             mana.snow = snow_by_now(mana, self.after.player(player).mana);
+            // Show the gold count as the fireball lands, even if another trigger resolves
+            // before the next view. CR 702.189a: "Until end of combat, you don’t lose this
+            // mana as steps and phases end."
+            if burning.is_some() {
+                mana.kept = end.kept;
+            }
             let tally = Tally::Pool { player, mana };
             self.emit(Act::Count { tally }, cause);
         }

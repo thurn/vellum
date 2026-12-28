@@ -6,6 +6,7 @@ mod affected;
 mod attachments;
 mod awaken;
 mod designations;
+mod firebending;
 
 use crate::common;
 use crate::common::fixtures::{

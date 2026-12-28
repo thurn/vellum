@@ -491,18 +491,26 @@ fn motion(
             ..own
         };
     }
-    // The mana count updates as the source flashes, while the streak is still in flight.
+    // Ordinary mana counts as the source flashes. Firebending leaves its mana in the pool
+    // as the fireball bursts there (Arena, Z7v8MeRXmR0 at 9:27.1).
     if let Act::Count {
         tally: Tally::Pool { player, .. },
     } = act
-        && matches!(before, Some(Act::Streak {
-            stream: Stream::Mana { .. },
-            to: Subject::Player { player: recipient },
-            ..
-        }) if player == recipient)
+        && let Some(
+            streak @ Act::Streak {
+                stream: Stream::Mana { fire, .. },
+                to: Subject::Player { player: recipient },
+                ..
+            },
+        ) = before
+        && player == recipient
     {
         return StepTiming {
-            delay: 0.0,
+            delay: if *fire {
+                timing_of(streak, found, None, beside).duration
+            } else {
+                0.0
+            },
             with: true,
             ..own
         };

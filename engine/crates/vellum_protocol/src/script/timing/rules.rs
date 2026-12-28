@@ -266,6 +266,35 @@ fn a_strike_plays_in_its_creatures_power_band() {
     assert_eq!(blow[0].into, Some(0.238));
 }
 
+#[test]
+fn firebending_counts_as_it_lands_and_other_mana_counts_as_it_leaves() {
+    use crate::protocol::{Mana, ManaPool};
+
+    for fire in [false, true] {
+        let stream = Stream::Mana {
+            color: Mana::Red,
+            fire,
+        };
+        let flight = streak(Some(object(1)), player(Side::YOU), stream);
+        let count = Act::Count {
+            tally: Tally::Pool {
+                player: Side::YOU,
+                mana: ManaPool {
+                    red: 1,
+                    kept: fire,
+                    ..ManaPool::default()
+                },
+            },
+        };
+        let timings = beat(&[flight, count]);
+        assert!(timings[1].with);
+        assert_eq!(
+            timings[1].delay,
+            if fire { timings[0].duration } else { 0.0 }
+        );
+    }
+}
+
 /// The life a streak of damage or a strike takes from a player goes as it lands on them.
 #[test]
 fn a_life_total_changes_as_what_hits_it_lands() {
