@@ -37,6 +37,7 @@ was not found and fixed in the same session. Newest first.
   creature's abilities trigger an additional time would have made a second Wolf.
   It now uses `enqueue_reflexive`. Guard: the card's scenario with
   `Roaming Throne`. No type separates reflexive abilities from other triggers.
+
 - `Ares, God of War` was reported to ignore attackers that died: "Whenever an
   attacking creature you control dies, return that card to its owner's hand"
   left the card in the graveyard. The ability did trigger, because a dies
@@ -106,6 +107,7 @@ was not found and fixed in the same session. Newest first.
   `vellum_cards/src/library/monarch.rs`, where the player attacked is the
   monarch, is not, and becomes the monarch after the attack. No type can hold
   this, because `is_for` takes every `Players` value.
+
 - An ability that several events trigger, such as `Trouble in Pairs`' "draws
   their second card each turn, or casts their second spell each turn", never
   triggered on an event after the first that has a number, unless another card
