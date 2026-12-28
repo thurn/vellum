@@ -12649,5 +12649,11 @@
     "card": "Pulmonic Sliver",
     "scenario": "Two Slivers that would die together go on top in the order their owner picks",
     "gap": "The Forge harness ends the game before answering the order of the cards put on top, so the arrangement picks have nothing to answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sadistic Augermage",
+    "scenario": "generated 2: attack on the battlefield",
+    "gap": "XMage stops at \"Missing CHOICE def\": the script does not answer the choice of which card each player puts on top of their library when it dies in combat."
   }
 ]

@@ -13933,5 +13933,21 @@
     "extra": [
       "battlefield"
     ]
+  },
+  "Jagged Poppet": {
+    "reason": "wording",
+    "note": "The player discards as many cards as the combat damage dealt, which \"equal to the damage\" and \"that many\" both say.",
+    "missing": [],
+    "extra": [
+      "many"
+    ]
+  },
+  "Bioplasm": {
+    "reason": "wording",
+    "note": "\"Its power\" refers to the exiled creature card that the sentence before names.",
+    "missing": [
+      "exiled"
+    ],
+    "extra": []
   }
 }
