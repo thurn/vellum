@@ -91,10 +91,10 @@ pub(super) fn leave_to_active_player<L: Layout>(
         s.controller(slot) == active
             && (has(s, slot, Keywords::BANDING) || bands_with(s, t, slot).next().is_some())
     });
-    list.retain(|opt| match opt {
-        Opt::Attack { band, .. } => band.is_none(),
-        Opt::AttackAll(_) => !one_by_one,
-        _ => true,
+    list.retain(|opt| {
+        let in_band = matches!(opt, Opt::Attack { band: Some(_), .. });
+        let group = matches!(opt, Opt::AttackAll(_));
+        !in_band && (!group || !one_by_one)
     });
 }
 
