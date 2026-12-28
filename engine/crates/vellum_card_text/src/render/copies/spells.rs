@@ -130,6 +130,50 @@ impl Ctx {
         let changes = except
             .and_then(|ix| self.face?.excepts.get(ix.index()))
             .map_or(&[][..], |exception| exception.0);
+        // "Copy any number of target ... spells. You may choose new targets for the copies."
+        let single = count == Amount::Fixed(1)
+            && !(matches!(spells, Objects::Target(_)) && self.is_plural(spells));
+        let the_copy = if single { "the copy" } else { "the copies" };
+        let except = self.copy_exceptions(changes, single);
+        let again = (self.wording).is_some_and(|wording| wording.copies_additional_time());
+        let times = if again {
+            " an additional time".to_owned()
+        } else {
+            times
+        };
+        let rest = format!("{times}{except}");
+        // Demonstrate's "That player copies the spell": another player puts the copy on the
+        // stack and chooses its targets.
+        let itself = spells == Objects::This
+            && (self.trigger).is_some_and(|t| {
+                t.event == TriggerEvent::Casts && matches!(t.subject, Subject::This)
+            });
+        let copy = if itself && controller == Players::You {
+            // "When you cast this spell, copy it for each time ...".
+            format!("copy it{rest}")
+        } else if controller == Players::You {
+            self.acts(("copy", "copies"), spells, &rest)
+        } else {
+            self.clause(controller, ("copy", "copies"), |c| {
+                format!("{}{rest}", c.moved(spells))
+            })
+        };
+        let mut clauses = vec![copy];
+        let inline = self.trigger.is_some_and(|t| t.this_turn) && self.records_and_or_nothing(0);
+        if new_targets && controller == Players::You && inline {
+            use std::fmt::Write as _;
+            let _ = write!(clauses[0], " and you may choose new targets for {the_copy}");
+        } else if new_targets && controller == Players::You {
+            clauses.push(format!("you may choose new targets for {the_copy}"));
+        } else if new_targets {
+            clauses.push(format!("they may choose new targets for {the_copy}"));
+        }
+        clauses
+    }
+
+    /// ", except that the copy is red": what `changes` make different about the copy,
+    /// where `single` says there is one copy.
+    fn copy_exceptions(&mut self, changes: &[CopyChange], single: bool) -> String {
         // The colors the last change that sets them sets (CR 707.9b).
         let colors = changes.iter().rev().find_map(|change| match *change {
             CopyChange::Colors(colors) => Some(colors.read(&self.words)),
@@ -173,9 +217,6 @@ impl Ctx {
                 | CopyChange::IfNotCreature(_)
                 | CopyChange::AddKeywords(_) => all,
             });
-        // "Copy any number of target ... spells. You may choose new targets for the copies."
-        let single = count == Amount::Fixed(1)
-            && !(matches!(spells, Objects::Target(_)) && self.is_plural(spells));
         let the_copy = if single { "the copy" } else { "the copies" };
         let mut except = colors.map_or(String::new(), |colors| {
             let words = super::super::words::colors(colors);
@@ -198,39 +239,6 @@ impl Ctx {
                 except.push_str(&self.copy_change(change, !single));
             }
         }
-        let again = (self.wording).is_some_and(|wording| wording.copies_additional_time());
-        let times = if again {
-            " an additional time".to_owned()
-        } else {
-            times
-        };
-        let rest = format!("{times}{except}");
-        // Demonstrate's "That player copies the spell": another player puts the copy on the
-        // stack and chooses its targets.
-        let itself = spells == Objects::This
-            && (self.trigger).is_some_and(|t| {
-                t.event == TriggerEvent::Casts && matches!(t.subject, Subject::This)
-            });
-        let copy = if itself && controller == Players::You {
-            // "When you cast this spell, copy it for each time ...".
-            format!("copy it{rest}")
-        } else if controller == Players::You {
-            self.acts(("copy", "copies"), spells, &rest)
-        } else {
-            self.clause(controller, ("copy", "copies"), |c| {
-                format!("{}{rest}", c.moved(spells))
-            })
-        };
-        let mut clauses = vec![copy];
-        let inline = self.trigger.is_some_and(|t| t.this_turn) && self.records_and_or_nothing(0);
-        if new_targets && controller == Players::You && inline {
-            use std::fmt::Write as _;
-            let _ = write!(clauses[0], " and you may choose new targets for {the_copy}");
-        } else if new_targets && controller == Players::You {
-            clauses.push(format!("you may choose new targets for {the_copy}"));
-        } else if new_targets {
-            clauses.push(format!("they may choose new targets for {the_copy}"));
-        }
-        clauses
+        except
     }
 }
