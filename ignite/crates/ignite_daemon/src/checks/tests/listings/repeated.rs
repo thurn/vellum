@@ -23,6 +23,7 @@ fn repeated_passes_of_a_landing_read_the_discovery_signals_and_listing_once() {
         ..FakeHistory::default()
     };
     let mut world = world(STAGED, &["src/a.py"], history);
+    world.ctx.config.candidate.enabled = true;
     world.ctx.config.gate.family_shares = true;
     *world.launcher.listing.lock().unwrap() = r#"{"check":"unit:a"}"#.into();
     let gate = ChecksGate {
