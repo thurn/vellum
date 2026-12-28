@@ -11,7 +11,7 @@ use crate::complete::Group;
 use crate::files::{card_files, set_crates};
 use crate::generate::{REGISTRY_WATCH_DIRECTIVES, write_if_changed, write_out};
 use crate::names::{camel, card_module, constant, constant_of_camel, set_module};
-use crate::printed::{Subtypes, face_source, faces, shape_source};
+use crate::printed::{Subtypes, face_source, shape_source};
 use crate::store::Store;
 use crate::{Printed, names_source, registry_source, set_crate_source, shared_source};
 
