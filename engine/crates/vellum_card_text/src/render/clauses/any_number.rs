@@ -311,8 +311,14 @@ impl Ctx {
                     let one = noun.singular(Kind::Permanent);
                     let several = noun.plural(Kind::Permanent);
                     clause
-                        .replace("that many cards", &format!("a card for each {one} returned this way"))
-                        .replace("that many", &format!("the number of {several} returned this way"))
+                        .replace(
+                            "that many cards",
+                            &format!("a card for each {one} returned this way"),
+                        )
+                        .replace(
+                            "that many",
+                            &format!("the number of {several} returned this way"),
+                        )
                 } else {
                     clause.replace("an amount of {C} equal to that many", "that much {C}")
                 });
