@@ -38,6 +38,13 @@ was not found and fixed in the same session. Newest first.
   and the scenarios of `Goblin Flectomancer` in the rules library cover "that
   player controls" and "from their graveyard".
 
+- A player who cast `Radiate` on an opponent's spell that targeted a creature
+  its controller controlled got an extra copy. Both target checks used the
+  original spell's controller. `every_other` now checks the original and the
+  copy using their respective controllers (CR 707.10d). Guard:
+  `a_spell_for_its_controllers_creatures_gets_no_copy_from_an_opponent` in
+  `vellum_rules_tests` checks the stack before the copy could fail to resolve.
+
 - Three new prompt purposes were added in the middle of `purposes!`, which
   renumbered every later purpose and so changed the hash of each game state with
   such a question pending. They are now at the end of the list. Guard: the test

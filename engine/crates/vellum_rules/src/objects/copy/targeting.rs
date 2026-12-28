@@ -139,7 +139,9 @@ pub(crate) fn instruction<L: Layout>(
     }
     let controller = by.player(run);
     let t = run.game().table;
-    let judge = if every {
+    // EveryOther checks the original separately in every_other. Its probe checks the
+    // copy's targets under the player who will control it (CR 707.10d).
+    let judge = if every && matches!(to, AimedAt::Permanents(_)) {
         original.controller()
     } else {
         controller
