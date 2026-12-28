@@ -74,7 +74,9 @@ def test_a_stopped_full_sweep_goes_on_from_its_last_finished_batch(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     monkeypatch.setattr(script, "LISTING_BATCH", 1)
-    generate = script.generate
+    generate: Callable[[Path, Sequence[str]], dict[str, dict[str, Any]]] = (
+        script.generate
+    )
 
     def stopped(root: Path, cards: Sequence[str]) -> dict[str, dict[str, Any]]:
         if cards == ["beta"]:
