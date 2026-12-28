@@ -171,6 +171,33 @@ static WATCHER: CardDef = card(
         ])],
 );
 
+/// "{0}: Roll forty six-sided dice. For each odd result, you may gain 1 life. For each even
+/// result, you gain 1 life."
+static SEVERAL: CardDef = card(
+    "Test Several Roller",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::CREATURE)
+        .power_toughness(1, 1)
+        .abilities(&[Ability::activated(Cost::NONE).effect(&Effect::roll_dice(
+            &Amount::Fixed(40),
+            6,
+            &[
+                each_odd(&[may(
+                    you(),
+                    &Effect::GainLife {
+                        player: you(),
+                        amount: Amount::ThatMany,
+                    },
+                )]),
+                each_even(&[Effect::GainLife {
+                    player: you(),
+                    amount: Amount::ThatMany,
+                }]),
+            ],
+        ))])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &TABLE,
@@ -182,6 +209,7 @@ static CARDS: CardTable = CardTable::new(&[
     &AGAIN,
     &ADVANTAGE,
     &WATCHER,
+    &SEVERAL,
 ]);
 const DECK: &[(u8, &str)] = &[
     (30, LAND.name),
@@ -194,6 +222,7 @@ const DECK: &[(u8, &str)] = &[
     (1, AGAIN.name),
     (3, ADVANTAGE.name),
     (1, WATCHER.name),
+    (1, SEVERAL.name),
 ];
 
 /// A game whose events are kept, with `name` on the battlefield and the next die rolls
@@ -515,4 +544,20 @@ fn a_long_chain_of_rolls_with_advantage_stays_in_play() {
     game.pick(Opt::No);
     assert_eq!(life(&game) - before, 12);
     assert_eq!(rolled(&mut game).len(), ROLLS);
+}
+
+/// More dice than a paused resolution has random entries for: the resolution stops to ask about
+/// the odd results, and runs again with the same dice. Forty dice are one roll to "one or more
+/// dice".
+#[test]
+fn many_dice_keep_their_results_across_a_question() {
+    let rolls: Vec<u8> = (0..40).map(|i| 1 + u8::from(i % 4 == 0)).collect();
+    let (mut game, roller) = game(SEVERAL.name, &rolls);
+    game.give(game.me, WATCHER.name, Zone::Battlefield);
+    let before = life(&game);
+    roll(&mut game, roller);
+    game.pick(Opt::Yes);
+    settle_triggers(&mut game);
+    assert_eq!(life(&game) - before, 30 + 10 + 10);
+    assert_eq!(rolled(&mut game).len(), 40);
 }

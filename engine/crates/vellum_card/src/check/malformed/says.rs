@@ -394,7 +394,7 @@ impl Malformed {
                 "`Effect::RollAgain` goes in a row of the `Effect::RollDie` it repeats: move it into that row's instructions"
             }
             Malformed::DieTable => {
-                "`Effect::RollDie` rolls a die of at least one side, and its rows (`row(low, high, ...)`), in order, cover 1 to the die's sides once each, with \"N+\" written last as `row_up(N, ...)`: fix the row bounds"
+                "`Effect::RollDie` rolls a die of at least one side, and its rows (`row(low, high, ...)`), in order, cover 1 to the die's sides once each, with \"N+\" written last as `row_up(N, ...)`. An `Effect::roll_dice` has `each_odd` and `each_even` rows alone and at most 20 sides: fix the rows"
             }
             Malformed::SizedToken => {
                 "`Effect::CreateSizedTokens` creates a token of one face that has `Ability::sized_by_x()` and `*`/`*` power and toughness"

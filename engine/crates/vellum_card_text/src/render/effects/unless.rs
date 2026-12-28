@@ -4,7 +4,8 @@ use super::super::clauses::{subject_of, third_person};
 use super::super::{Ctx, words};
 use crate::Filter;
 use crate::cost::{Cost, CostAction, CostPart};
-use crate::effect::{Amount, Condition, Effect, Objects, Players};
+use crate::effect::{Amount, Condition, Effect, KeywordEffect, Objects, Players, PlayersEffect};
+use crate::ids::Zone;
 
 impl Ctx {
     /// What follows "unless" in "[effect] unless [player] pays [cost]", such as "you discard
@@ -253,6 +254,52 @@ impl Ctx {
         let mut clauses = self.effect(effect);
         super::super::clauses::prefix(&mut clauses, "if they don't, ");
         clauses.insert(0, format!("they may pay {life} life"));
+        Some(clauses)
+    }
+
+    /// "... unless its controller pays {X}. If that player doesn't, they tap all lands with
+    /// mana abilities they control and lose all unspent mana.": what is done to the player who
+    /// didn't pay names them as its subject.
+    pub(in crate::render) fn unpaid_tap_out(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            unless @ Effect::Unless { player, .. },
+            Effect::If {
+                condition,
+                then:
+                    Effect::Sequence(
+                        [
+                            Effect::Tap(Objects::InZoneOf {
+                                zone: Zone::Battlefield,
+                                players,
+                                filter,
+                            }),
+                            Effect::Keyword(KeywordEffect::Players(
+                                PlayersEffect::LoseUnspentMana(emptied),
+                            )),
+                        ],
+                    ),
+                otherwise: None,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let player = *player;
+        if *condition != Condition::Not(&Condition::Did)
+            || player == Players::You
+            || **players != player
+            || *emptied != player
+        {
+            return None;
+        }
+        let mut clauses = self.effect(unless);
+        let tapped = self.tap(Objects::All {
+            zone: Zone::Battlefield,
+            filter: *filter,
+        });
+        clauses.push(format!(
+            "if that player doesn't, they {tapped} they control and lose all unspent mana"
+        ));
         Some(clauses)
     }
 }

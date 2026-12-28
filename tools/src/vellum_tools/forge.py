@@ -461,13 +461,13 @@ def step(action: JsonObject, cards: Cards, purpose: object = None) -> JsonObject
 
 
 def forge_spelled(entry: JsonObject) -> JsonObject:
-    """`entry` with every card named as Forge writes it, which has a colon for the saltillo
-    (꞉) of `Ratonhnhaké꞉ton`. Its `card` and `name` label the result, so they stay."""
+    """`entry` with every card named as Forge writes it. Its `card` and `name` label the
+    result, so they stay."""
     text = json.dumps(entry, ensure_ascii=False)
-    if "\ua789" not in text:
+    if (spelled := oracle_names.forge_spelling(text)) == text:
         return entry
-    spelled = cast(JsonObject, json.loads(text.replace("\ua789", ":")))
-    return {**spelled, "card": entry["card"], "name": entry["name"]}
+    respelled = cast(JsonObject, json.loads(spelled))
+    return {**respelled, "card": entry["card"], "name": entry["name"]}
 
 
 def export(

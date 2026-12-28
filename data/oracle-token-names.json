@@ -2,7 +2,11 @@
   "forge": {
     "Speed": "Start Your Engines!"
   },
+  "forge_cards": {
+    "CLOWN CAR": "Clown Car"
+  },
   "xmage": {
+    "CLOWN CAR": "Clown Car",
     "Human Citizen Token": "Human Token",
     "Illusion Villain Token": "Illusion Token",
     "Jace Token": "Jace",

@@ -162,7 +162,7 @@ pub mod prelude {
     pub use crate::discover;
     pub use crate::effect::build::*;
     pub use crate::effect::{CHOOSE_SECTOR, JACE_TOKEN, empower_jace};
-    pub use crate::effect::{grant_card_ability, row, row_up};
+    pub use crate::effect::{each_even, each_odd, grant_card_ability, row, row_up};
     pub use crate::filter::stat::{
         mana_value_at_least, mana_value_at_most, mana_value_at_most_x, mana_value_even,
         mana_value_is, mana_value_is_x, mana_value_is_x_plus, mana_value_odd, power_above_base,

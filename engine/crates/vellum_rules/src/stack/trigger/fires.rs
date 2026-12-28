@@ -613,9 +613,10 @@ pub(super) fn fires<L: Layout>(
             result,
             natural,
             source,
+            leads,
             ..
         } => {
-            let heard = matches!(classified, ClassifiedTrigger::RolledDice)
+            let heard = leads && matches!(classified, ClassifiedTrigger::RolledDice)
                 || matches!(classified, ClassifiedTrigger::RolledNatural(n) if n == natural);
             (heard && whose(player)).then(|| info(source, player, L::Count::from(result)))
         }

@@ -1,7 +1,8 @@
 //! Die rolls and their results tables, and coins flipped together.
 
 use super::Ctx;
-use crate::effect::{Amount, CoinFlips, Effect, Players, Roll, Stop};
+use super::words::number;
+use crate::effect::{Amount, CoinFlips, DieResult, Effect, Parity, Players, Roll, Stop};
 
 /// "Whenever you roll one or more dice", or with a `natural` result, "when you roll a natural 20".
 /// `rolls` is who rolls and the verb: "you roll".
@@ -106,7 +107,7 @@ impl Ctx {
         )
     }
 
-    /// What is done for each flip won or lost, said of one flip.
+    /// What is done for each flip won or lost, or each result of a tally, said of one.
     fn for_each_flip(&mut self, effect: &Effect) -> String {
         let one = match *effect {
             Effect::Draw { player, count } => Effect::Draw {
@@ -128,6 +129,15 @@ impl Ctx {
                 count: for_one(count),
                 arrival,
             },
+            Effect::AddCounters {
+                objects,
+                kind,
+                count,
+            } => Effect::AddCounters {
+                objects,
+                kind,
+                count: for_one(count),
+            },
             other => other,
         };
         self.effect(&one).join(". ")
@@ -138,11 +148,15 @@ impl Ctx {
     pub(super) fn roll_die(&mut self, roll: Roll) -> String {
         let Roll {
             player,
+            dice,
             sides,
             subtract,
             zero_or_less,
             results,
         } = roll;
+        if let Some(&dice) = dice {
+            return self.roll_several(*player, dice, sides, results);
+        }
         let mut text = self.clause(*player, ("roll", "rolls"), |_| format!("a d{sides}"));
         if let Some(amount) = subtract {
             text.push_str(" and subtract ");
@@ -167,6 +181,36 @@ impl Ctx {
             };
             let effect = super::abilities::sentences(&self.effect(&Effect::Sequence(row.effect)));
             for part in ["\n", &range, " | ", &effect] {
+                text.push_str(part);
+            }
+        }
+        text
+    }
+
+    /// "Roll X six-sided dice. For each odd result, ... For each even result, ..." A row does
+    /// for all its results at once what it says of one, as coins flipped together do.
+    fn roll_several(
+        &mut self,
+        player: Players,
+        dice: Amount,
+        sides: u8,
+        results: &[DieResult],
+    ) -> String {
+        let dice = self.amount(dice);
+        let faces = number(sides);
+        let mut text = self.clause(player, ("roll", "rolls"), |_| {
+            format!("{dice} {faces}-sided dice")
+        });
+        for row in results {
+            let parity = match row.each {
+                Some(Parity::Odd) => "odd",
+                _ => "even",
+            };
+            let effect = match row.effect {
+                [one] => self.for_each_flip(one),
+                several => self.effect(&Effect::Sequence(several)).join(". "),
+            };
+            for part in [". For each ", parity, " result, ", &effect] {
                 text.push_str(part);
             }
         }

@@ -17,6 +17,15 @@ def xmage_spelling(text: str) -> str:
     return "".join(c for c in folded if not unicodedata.combining(c))
 
 
+def forge_spelling(text: str) -> str:
+    """`text` with card names as Forge writes them: a colon for the saltillo (꞉) of
+    `Ratonhnhaké꞉ton`, and its own capitals for a card the store prints in others."""
+    text = text.replace("\ua789", ":")
+    for name, forge_name in renamed("forge_cards").items():
+        text = text.replace(name, forge_name)
+    return text
+
+
 @cache
 def renamed(oracle: str) -> dict[str, str]:
     """The oracle's name for each token or designation that it names otherwise."""

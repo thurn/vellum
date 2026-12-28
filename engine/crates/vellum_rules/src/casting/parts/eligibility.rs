@@ -5,9 +5,11 @@
 use vellum_kernel::Number as _;
 
 use crate::bitboard::Bitboard;
-use crate::card::{Chosen, Cost, CostAction, CostPart, Face, Measure, Purpose, Words};
+use crate::card::{
+    Chosen, Cost, CostAction, CostPart, Face, Filter, Measure, Objects, Purpose, Words,
+};
 use crate::continuous::rule_change::{cant_be_sacrificed, crew_power};
-use crate::filter::Evaluate;
+use crate::filter::{Evaluate, same_name};
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::CounterKind;
@@ -180,9 +182,58 @@ fn eligible<L: Layout, const CAST_OR_ACTIVATE: bool>(
             cards.remove(itself);
             cards.filter(|slot| {
                 s.card_behind(slot).is_some()
-                    && chosen.filter.matches_x(s, t, slot, player, &words, x)
+                    && accepts_card(s, t, &chosen.filter, slot, (player, &words, x))
             })
         }
+    }
+}
+
+/// Whether `filter` accepts the card in `slot`, which is in no zone of permanents or spells.
+#[inline]
+fn accepts_card<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    filter: &Filter,
+    slot: L::Slot,
+    of: (Seat, &Words, u32),
+) -> bool {
+    if filter.compares_names() {
+        accepts_namesake(s, t, filter, slot, of)
+    } else {
+        let (player, words, x) = of;
+        filter.matches_x(s, t, slot, player, words, x)
+    }
+}
+
+/// Whether the card in `slot` passes `filter`, which may ask that it have the same name as a
+/// permanent ([`Filter::SameNameAs`]): "discard a legendary card with the same name as a
+/// legendary permanent you control". A cost is paid outside any resolution, so the permanents
+/// are read from the battlefield (see CR 201.2a). Out of line: only a game with a card whose
+/// cost asks comes here.
+#[cold]
+#[inline(never)]
+fn accepts_namesake<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    filter: &Filter,
+    slot: L::Slot,
+    of: (Seat, &Words, u32),
+) -> bool {
+    let (player, words, x) = of;
+    if let Filter::All(parts) = filter {
+        (parts.iter()).all(|part| accepts_namesake(s, t, part, slot, of))
+    } else if let Filter::SameNameAs(Objects::All {
+        zone: Zone::Battlefield,
+        filter,
+    }) = filter
+    {
+        let names = s.names_of(t, slot);
+        s.battlefield().iter().any(|&other| {
+            filter.matches_x(s, t, other, player, words, x)
+                && same_name(names, s.names_of(t, other))
+        })
+    } else {
+        filter.matches_x(s, t, slot, player, words, x)
     }
 }
 
@@ -283,7 +334,7 @@ pub(in crate::casting) fn payable_through<L: Layout>(
             cards.remove(itself);
             cards.at_least(usize::from(n), |slot| {
                 s.card_behind(slot).is_some()
-                    && chosen.filter.matches_x(s, t, slot, player, &words, x)
+                    && accepts_card(s, t, &chosen.filter, slot, (player, &words, x))
             })
         }
         Measure::Count(n) if let Some(Taken { kind, .. }) = super::among::removes(action) => {

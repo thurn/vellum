@@ -283,6 +283,7 @@ pub enum MatchedEvent<L: Layout> {
         result: u8,
         natural: u8,
         source: Option<ObjectRef<L>>,
+        leads: bool,
     },
     /// `spell`, which `controller` controls, was cast (`cast`, from
     /// [`Event::as_cast_or_copy`]) or is a copy of a spell put on the stack
@@ -715,12 +716,14 @@ impl<L: Layout> Event<L> {
                 result,
                 natural,
                 source,
+                leads,
             } => MatchedEvent::DieRolled {
                 player,
                 sides,
                 result,
                 natural,
                 source,
+                leads,
             },
             Event::ZoneChange { .. }
             | Event::Damage { .. }

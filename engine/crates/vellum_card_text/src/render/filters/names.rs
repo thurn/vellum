@@ -26,6 +26,16 @@ impl Ctx {
         {
             return self.another_named(filter);
         }
+        // "A legendary permanent you control", of which one is enough.
+        if let Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        } = objects
+            && matches!(filter, Filter::All(parts) if parts.contains(&Filter::Whose(&Players::You)))
+        {
+            let kind = Kind::Permanent;
+            return self.noun(filter, kind).indefinite(kind);
+        }
         let Objects::Target(n) = objects else {
             // One name in common is enough: "the same name as a card exiled with this enchantment".
             // Where one card at most is exiled with it, that one is "the exiled card".
