@@ -14621,5 +14621,49 @@
     "extra": [
       "permanent"
     ]
+  },
+  "Domineer": {
+    "reason": "wording",
+    "note": "The renderer leaves \"creature\" off the enchanted permanent; the enchant restriction already limits it to an artifact creature.",
+    "missing": [
+      "creature"
+    ],
+    "extra": []
+  },
+  "Screams from Within": {
+    "reason": "wording",
+    "note": "The Owned filter is the 2004-12-01 ruling that only the controller's graveyard is searched, so the owner is that player.",
+    "missing": [
+      "graveyard",
+      "your"
+    ],
+    "extra": [
+      "among",
+      "card",
+      "control",
+      "own",
+      "owner",
+      "you"
+    ]
+  },
+  "Shield of Kaldra": {
+    "reason": "wording",
+    "note": "The renderer says \"permanent named\" for each name; the filter still requires the Equipment subtype.",
+    "missing": [
+      "equipment"
+    ],
+    "extra": [
+      "permanent"
+    ]
+  },
+  "Spellbinder": {
+    "reason": "wording",
+    "note": "Casting any number of copies of the one exiled card is the optional copy and the optional cast of that copy.",
+    "missing": [
+      "if-done"
+    ],
+    "extra": [
+      "any"
+    ]
   }
 }
