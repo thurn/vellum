@@ -664,6 +664,7 @@ pub fn phyrexian_least_life<L: Layout>(
         | Opt::Object(_)
         | Opt::Lock { .. }
         | Opt::CancelDelayed(_)
+        | Opt::PayLifeForMana { .. }
         | Opt::Companion
         | Opt::ConvokeHybrid { .. }
         | Opt::FreeMulligan => 0,

@@ -85,6 +85,7 @@ mod keyword_lines;
 mod land_faces;
 mod large_protocol;
 mod library_reveals;
+mod life_for_mana;
 mod mana_prompts;
 mod modes;
 mod multiplayer;

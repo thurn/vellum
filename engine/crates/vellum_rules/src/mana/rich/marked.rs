@@ -142,6 +142,6 @@ pub(in crate::mana) fn watched_extras<L: Layout>(
     watched: crate::bitboard::Bitboard<L::Slot>,
 ) -> Vec<bool> {
     (extras.iter())
-        .map(|extra| extra.members & watched == extra.members)
+        .map(|extra| !extra.is_paid_life() && extra.members & watched == extra.members)
         .collect()
 }

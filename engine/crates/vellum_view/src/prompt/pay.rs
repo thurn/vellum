@@ -28,7 +28,7 @@ use super::open::act_prompt;
 use super::wording::counted;
 use super::{ButtonId, Click, Marked, PartName, PromptView, ShapeBody};
 use crate::protocol::ObjectId;
-use crate::protocol::{Candidate, DecisionView, mana_text};
+use crate::protocol::{Candidate, CandidateView, DecisionView, mana_text};
 use crate::script::{Mark, Subject};
 
 /// The state of a payment.
@@ -52,6 +52,9 @@ pub struct Pay {
     /// on it: the Auto button then says how much of it the default spends.
     snow: Vec<ObjectId>,
     cancel: Option<Msg>,
+    /// The candidates that pay life for mana, each a button that says how much. No permanent makes
+    /// that mana, so there is none to pick, and the default pays so only where nothing else can.
+    life: Vec<(u16, Msg)>,
     /// The payment under the chooser and the open chooser, if a source pays in two ways.
     base: PromptView,
     choosing: Option<(ObjectId, PromptView)>,
@@ -147,6 +150,12 @@ impl Pay {
                     .stack()
                     .last()
                     .is_some_and(|entry| matches!(entry.item, StackItem::Activated { .. })));
+        // No permanent makes the mana that life pays for, so each payment is a button. Its player
+        // may take one back, as it is a choice of theirs.
+        let life: Vec<_> = (decision.candidates.iter().zip(0..))
+            .filter(|(c, _)| matches!(c.option, Candidate::PayLifeForMana { .. }))
+            .map(|(c, i)| (i, c.label.clone()))
+            .collect();
         Some(Pay {
             how,
             picked: Vec::new(),
@@ -163,6 +172,7 @@ impl Pay {
             // Permanents that must be tapped can leave Auto Pay disabled, so a player who
             // would rather keep them needs a way out of the cast.
             cancel: ((cancellable_mana
+                || !life.is_empty()
                 || pays_power(purpose)
                 || matches!(
                     purpose,
@@ -170,6 +180,7 @@ impl Pay {
                 ))
                 && decision.cancellable)
                 .then(|| prompt.words.cancel.clone()),
+            life,
             base: (**prompt).clone(),
             choosing: None,
         })
@@ -258,6 +269,12 @@ impl Pay {
                     return Clicked::Same;
                 }
                 self.select(s, t, d, picked)
+            }
+            // One payment at a time: the prompt opens again for the rest of the cost.
+            Click::Button {
+                button: ButtonId::Option { index },
+            } if self.life.iter().any(|&(i, _)| i == index) => {
+                Clicked::Answers(Run::new(self.base.purpose, [Step::Index(index)]))
             }
             Click::Button {
                 button: ButtonId::Auto,
@@ -377,7 +394,10 @@ impl Pay {
             .cancel
             .as_ref()
             .map(|label| labelled(ButtonId::Cancel, label.clone(), true, false));
-        view.buttons = auto.into_iter().chain(cancel).chain(confirm).collect();
+        let life = (self.life.iter())
+            .map(|&(index, ref label)| (ButtonId::Option { index }, label))
+            .map(|(id, label)| labelled(id, label.clone(), true, false));
+        view.buttons = life.chain(auto).chain(cancel).chain(confirm).collect();
         // Arena's title for a waterbend cost names what is left of it, so it counts down as
         // permanents are picked (`Z7v8MeRXmR0` 6:40.0 "Pay {3}." and 6:40.5 "Pay {1}.").
         if view.is(Purpose::Waterbend) {
@@ -409,7 +429,8 @@ impl Plans {
     /// they can be told apart by what they tap.
     fn of(purpose: Purpose, decision: &DecisionView, cost: String) -> Option<Plans> {
         let mut plans = Vec::new();
-        for candidate in &decision.candidates {
+        let paid_life = |c: &&CandidateView| matches!(c.option, Candidate::PayLifeForMana { .. });
+        for candidate in decision.candidates.iter().filter(|c| !paid_life(c)) {
             let Candidate::Plan { index } = candidate.option else {
                 return None;
             };

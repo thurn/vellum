@@ -596,6 +596,9 @@ impl Line {
                 self.steps.push(pick(Want::Mana { slot, color }));
             }
             Opt::Pool(color) => self.steps.push(pick(Want::Pool(color))),
+            Opt::PayLifeForMana { life, color } => {
+                self.steps.push(pick(Want::PayLife { life, color }));
+            }
             Opt::Object(slot) => {
                 self.tappers.push(ObjectId(slot.num()));
                 let on = Subject::Object {
@@ -777,9 +780,15 @@ fn line<L: Layout>(
                 i
             } else if let Some(i) = find(&|o| o == Opt::Done) {
                 i
-            } else if (offered.iter()).all(|o| matches!(o, Opt::Mana { .. } | Opt::Pool(_))) {
-                // Each unit paid by hand: every source offered leaves the rest payable.
-                0
+            } else if (offered.iter()).all(|o| {
+                matches!(
+                    o,
+                    Opt::Mana { .. } | Opt::Pool(_) | Opt::PayLifeForMana { .. }
+                )
+            }) {
+                // Each unit paid by hand: every source offered leaves the rest payable. Life is paid
+                // for mana only where nothing else can pay.
+                find(&|o| !matches!(o, Opt::PayLifeForMana { .. })).unwrap_or(0)
             } else {
                 return None;
             };

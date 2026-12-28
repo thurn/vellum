@@ -14350,5 +14350,17 @@
     "card": "Desert Were-Worm",
     "scenario": "An earlier attack with less power doesn't use up the first time",
     "gap": "The scenario starts with the Worm on the battlefield in the first turn. Forge's card arms the ability only as the Worm enters or a turn begins (its variable TrigSwitch), and the harness does neither, so the ability never triggers. XMage's exporter refuses a scenario that repeats a phase in one turn."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Channel",
+    "scenario": "An artifact is paid for with life as it is cast after Channel",
+    "gap": "XMage's test player lists the spells it can cast from the mana its permanents and pool make, and counts no special action such as Channel's, so it offers no cast (\"Can't find ability to activate command: Cast Manalith\"). A person can pay with the special mana button once the cast has begun."
+  },
+  {
+    "oracle": "forge",
+    "card": "Channel",
+    "scenario": "An artifact is paid for with life as it is cast after Channel",
+    "gap": "Forge's AI, which pays the costs of the harness's player, looks for mana abilities on the battlefield and not on Channel's effect in the command zone, so it does not cast Manalith. The harness activates that ability at priority, which another scenario of the card does."
   }
 ]

@@ -24,7 +24,8 @@ use super::sources::{Class, Sources, alternative_ability};
 use super::{KINDS, Taps};
 
 /// One option offered during manual mana payment: spending a floating mana from the pool,
-/// activating a source for a named color, or activating a named mana ability.
+/// activating a source for a named color, activating a named mana ability, or paying life that an
+/// effect lets the payer pay for mana.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 pub enum ManualOption<L: Layout = Small> {
     Pool(ManaColor),
@@ -36,6 +37,11 @@ pub enum ManualOption<L: Layout = Small> {
         slot: L::Slot,
         ability: ObjectAbility,
     },
+    /// Pay `life` life for one mana of `color` ([`super::paid_life`]).
+    PayLife {
+        life: u8,
+        color: ManaColor,
+    },
 }
 
 impl<L: Layout> Default for ManualOption<L> {
@@ -45,10 +51,11 @@ impl<L: Layout> Default for ManualOption<L> {
 }
 
 impl<L: Layout> ManualOption<L> {
-    /// The permanent or card in hand this option activates, or `None` when spending floating mana.
+    /// The permanent or card in hand this option activates, or `None` when spending floating mana or
+    /// paying life.
     pub fn slot(self) -> Option<L::Slot> {
         match self {
-            Self::Pool(_) => None,
+            Self::Pool(_) | Self::PayLife { .. } => None,
             Self::Mana { slot, .. } | Self::Activate { slot, .. } => Some(slot),
         }
     }
@@ -63,6 +70,7 @@ impl<L: Layout> ManualOption<L> {
             Opt::Pool(color) => Some(Self::Pool(color)),
             Opt::Mana { slot, color } => Some(Self::Mana { slot, color }),
             Opt::Activate { slot, ability } => Some(Self::Activate { slot, ability }),
+            Opt::PayLifeForMana { life, color } => Some(Self::PayLife { life, color }),
             Opt::Pass
             | Opt::PlayLand(_)
             | Opt::PlayLandFace { .. }
@@ -114,6 +122,7 @@ impl<L: Layout> From<ManualOption<L>> for Opt<L> {
             ManualOption::Pool(color) => Opt::Pool(color),
             ManualOption::Mana { slot, color } => Opt::Mana { slot, color },
             ManualOption::Activate { slot, ability } => Opt::Activate { slot, ability },
+            ManualOption::PayLife { life, color } => Opt::PayLifeForMana { life, color },
         }
     }
 }
@@ -663,6 +672,13 @@ pub(super) fn manual_step<
         && counts_a_source(s, t, &Sources::of(s, t, player, exclude, paying)?);
     let color = match option {
         ManualOption::Pool(color) => color,
+        // It takes one mana's worth of life at a time, and its mana stays in the pool.
+        ManualOption::PayLife { life, color } => {
+            sink.together();
+            let paid = super::paid_life::pay(s, t, sink, player, life.into(), color);
+            sink.apart();
+            return paid.map(|()| (remaining, None));
+        }
         ManualOption::Mana { slot, color } => {
             sink.together();
             let activated = if s.object(slot).on_battlefield() {

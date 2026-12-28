@@ -446,6 +446,7 @@ pub(crate) fn attack<L: Layout>(
         | Opt::PlotTop(_)
         | Opt::Lock { .. }
         | Opt::CancelDelayed(_)
+        | Opt::PayLifeForMana { .. }
         | Opt::Companion => finish_attack(s, t, sink),
     }
 }
@@ -779,6 +780,7 @@ pub fn choose_blocker<L: Layout>(
         | Opt::PlotTop(_)
         | Opt::Lock { .. }
         | Opt::CancelDelayed(_)
+        | Opt::PayLifeForMana { .. }
         | Opt::Companion => finish_blocks(s, t, sink),
     }
 }

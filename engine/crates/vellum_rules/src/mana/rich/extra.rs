@@ -38,7 +38,7 @@ pub(crate) struct Extra<L: Layout = Small> {
     /// Whether an activation of it takes life or energy and the player has too little for all the
     /// activations of their sources that do ([`super::Sources::life`],
     /// [`super::Sources::energy`]), so that a payment cannot
-    /// make them all.
+    /// make them all. Always so of life paid for mana ([`super::paid_life`]).
     pub(in crate::mana) bound: bool,
     /// Whether it activates an exhaust ability while the player may activate one again that was
     /// activated before, or an ability of an artifact while the first of the turn costs less, so

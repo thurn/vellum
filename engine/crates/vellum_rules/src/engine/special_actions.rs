@@ -1,5 +1,5 @@
 //! The special actions a player with priority may take, and whether anything they may do then is
-//! worth stopping them for.
+//! worth stopping them for. Also opens the scope of an action of theirs ([`act`]).
 //!
 //! Implements: none. Each special action's own module declares its rule.
 
@@ -9,7 +9,8 @@ use crate::game::{cancel_delayed, companion, ignoring, plot_top};
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::objects::{face_down, room};
-use crate::state::State;
+use crate::replacement::event::{Cause, Sink, StackIx};
+use crate::state::{Pending, State};
 use crate::table::GameTable;
 use crate::{casting, mana};
 
@@ -49,7 +50,7 @@ pub(super) fn only_idle<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>)
     match &d.candidates {
         Candidates::Options(list) => list.iter().all(|o| match *o {
             Opt::Pass => true,
-            Opt::Mana { .. } => floats,
+            Opt::Mana { .. } | Opt::PayLifeForMana { .. } => floats,
             // A standalone mana ability offered as `Opt::Activate` beside `Opt::Mana`:
             // a source's sacrifice alternative, or a mana-priced / multi-term mana ability.
             Opt::Activate { slot, ability }
@@ -92,4 +93,58 @@ pub(super) fn only_idle<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>)
         }),
         Candidates::Objects(_) | Candidates::Catalog(_) | Candidates::NumberRange(_) => false,
     }
+}
+
+/// Opens the scope of `player`'s own action, which answering the open decision with `option`
+/// is: until the caller closes it, the events come from that player, but for those of the
+/// mana abilities' effects, which open scopes of their own.
+///
+/// A player's own action is taking a special action
+/// (see [CR 116.1](https://yawgatog.com/resources/magic-rules/#R1161): "Special actions are
+/// actions a player may take when they have priority that don't use the stack."), activating
+/// a mana ability, or any step of casting a spell, activating an ability
+/// (see [CR 602.2b](https://yawgatog.com/resources/magic-rules/#R6022b): "The remainder of the
+/// process for activating an ability is identical to the process for casting a spell listed
+/// in rules 601.2b-i.") or putting a triggered ability on the stack
+/// (see [CR 603.3b](https://yawgatog.com/resources/magic-rules/#R6033b): "each player, in APNAP
+/// order, puts each triggered ability they control ... on the stack in any order they
+/// choose"), which names that spell or ability: the top of the stack once it is there, the
+/// place above the top as it is put there.
+///
+/// Every other answer is the game's and opens no scope: passing priority resolves the top of
+/// the stack or ends the step, declaring attackers and blockers and dealing combat damage are
+/// turn-based actions
+/// (see [CR 703.1](https://yawgatog.com/resources/magic-rules/#R7031): "Turn-based actions are
+/// game actions that happen automatically when certain steps or phases begin, or when each
+/// step and phase ends."), as is the cleanup step's discard, the legend rule is a
+/// state-based action, and the mulligans are the game's procedure for starting (see CR 103).
+///
+/// No resolution is under way while a decision is carried out as a player's action, so a
+/// place on the stack is the state's index there ([`StackIx`]).
+#[inline]
+pub(super) fn act<L: Layout>(
+    s: &State<L>,
+    sink: &mut Sink<L>,
+    player: Seat,
+    option: Option<Opt<L>>,
+) {
+    sink.enter(|_| {
+        // List index of the top stack entry; saturating at 0 is only used when the stack is empty.
+        let top = StackIx::at(s.stack().len().saturating_sub(1));
+        let next = StackIx::at(s.stack().len());
+        let entry = match (s.pending(), option) {
+            (Pending::Casting(_), _) => Some(top),
+            (_, Some(Opt::Cast { .. } | Opt::Activate { .. } | Opt::Trigger(_))) => Some(next),
+            _ => None,
+        };
+        // An opponent who chooses a target does not cast the spell: what follows is its caster's.
+        let player = if let Pending::Casting(c) = s.pending()
+            && matches!(c.step, crate::state::CastStep::OpponentTarget(_))
+        {
+            c.player
+        } else {
+            player
+        };
+        Cause::Player { player, entry }
+    });
 }

@@ -477,6 +477,11 @@ pub enum Want {
     },
     /// A unit of floating mana of this color.
     Pool(ManaColor),
+    /// This much life for a mana of this color.
+    PayLife {
+        life: u8,
+        color: ManaColor,
+    },
     /// The payment plan at this index.
     Plan(u16),
     /// The waiting trigger of this ability of the object in this slot, as a trigger is named
@@ -680,6 +685,10 @@ impl Step {
                 |&o| matches!(o, Opt::Mana { slot: s, color: c } if s.num() == slot.0 && c == *color),
             ),
             Step::One(_, Want::Pool(color)) => position(Opt::Pool(*color)),
+            Step::One(_, Want::PayLife { life, color }) => position(Opt::PayLifeForMana {
+                life: *life,
+                color: *color,
+            }),
             Step::One(_, Want::Plan(plan)) => options.iter().position(
                 |&o| matches!(o, Opt::Plan(i) if Into::<usize>::into(i) == usize::from(*plan)),
             ),

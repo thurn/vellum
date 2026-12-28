@@ -282,6 +282,13 @@ pub(super) fn candidate<L: Layout>(
                 color: color.into(),
             },
         ),
+        Opt::PayLifeForMana { life, color } => (
+            Msg::prompt_candidate_pay_life(Arg::Number(life.into())),
+            Candidate::PayLifeForMana {
+                life,
+                color: color.into(),
+            },
+        ),
         Opt::Number(n) => (
             Msg::prompt_candidate_number(Arg::Number(vellum_engine::Number::to_i64(n))),
             Candidate::Number {

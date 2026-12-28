@@ -170,6 +170,15 @@ impl Player {
         }
     }
 
+    /// Pays `life` life for one mana of `color` at priority ([`Action::PayLifeForMana`]).
+    pub const fn pays_life_for_mana(self, life: u8, color: ManaColor) -> Action {
+        Action::PayLifeForMana {
+            player: self.0,
+            life,
+            color,
+        }
+    }
+
     /// Passes priority.
     pub const fn passes(self) -> Action {
         Action::pass(self.0)

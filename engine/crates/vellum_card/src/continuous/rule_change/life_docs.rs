@@ -13,6 +13,15 @@
 //! The spell gets no Phyrexian symbol. The filter reads the face being cast. Made with
 //! [`When::AsUsual`] for "you". The Defilers of Dominaria United say it.
 //!
+//! # `PayLifeForMana`
+//!
+//! "Any time you could activate a mana ability, you may pay 1 life. If you do, add {C}.": these
+//! players may pay this much life for one mana of this color while they have priority and while they
+//! pay a cost (see CR 117.1d), as often as they have the life. A payment is no activated ability: it
+//! has no source, uses no stack, and nothing that stops or watches activations applies to it. A
+//! resolving spell starts it for a turn, and it lasts whatever becomes of that spell (see CR
+//! 611.2a). Made with [`When::AsUsual`]. Channel, of Yavimaya Bloomsage.
+//!
 //! # `PayLifeToCastOrActivate`
 //!
 //! "Players can't pay life to cast spells or to activate abilities that aren't mana abilities.":

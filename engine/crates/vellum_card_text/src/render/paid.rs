@@ -539,7 +539,7 @@ impl super::Ctx {
     }
 
     /// A rule about paying life for spells and abilities ([`Governed::LifeForMana`],
-    /// [`Governed::LifeForLess`], [`Governed::PayLifeToCastOrActivate`] and
+    /// [`Governed::PayLifeForMana`], [`Governed::LifeForLess`], [`Governed::PayLifeToCastOrActivate`] and
     /// [`Governed::ManaAbilitiesCostLife`]).
     pub(super) fn life_rule(&mut self, rule: &crate::RuleChange, who: &str) -> String {
         const SYMBOLS: [&str; 6] = ["{W}", "{U}", "{B}", "{R}", "{G}", "{C}"];
@@ -547,6 +547,12 @@ impl super::Ctx {
         if let Governed::LifeForMana(color) = rule.what {
             let symbol = SYMBOLS[color.index()];
             format!("for each {symbol} in a cost, {who} may pay 2 life rather than pay that mana")
+        } else if let Governed::PayLifeForMana { life, color } = rule.what {
+            let symbol = SYMBOLS[color.index()];
+            format!(
+                "any time {who} could activate a mana ability, {who} may pay {life} life. If {who} \
+                 do, add {symbol}"
+            )
         } else if let Governed::LifeForLess { spells, color } = rule.what {
             let spells = self
                 .noun(spells, super::filters::Kind::Spell)

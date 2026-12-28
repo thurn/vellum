@@ -3947,3 +3947,17 @@ def test_refuse_sacrifice_x_cast_rejects_mana_value_x_sacrifice() -> None:
         forge_casting.refuse_sacrifice_x_cast(
             {"op": "cast", "card": "Nahiri's Sacrifice"}, cards
         )
+
+
+def test_life_paid_for_mana_is_an_effects_mana_ability() -> None:
+    paid = forge.step(
+        {"action": "PayLifeForMana", "player": 1, "life": 1, "color": "Colorless"},
+        Cards(SAMPLE, ORACLE),
+    )
+    assert paid == {
+        "op": "activate",
+        "player": 1,
+        "ability": "Pay 1 life: Add {C}",
+        "mana": True,
+        "from_effect": True,
+    }

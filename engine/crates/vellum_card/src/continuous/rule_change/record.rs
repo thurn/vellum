@@ -62,3 +62,22 @@ impl RuleChange {
         }
     }
 }
+
+impl Governed {
+    /// The life that a rule about mana says is paid for it: more for each mana ability of this
+    /// permanent ([`Governed::ManaAbilitiesCostLife`]), 0 for those of any other, which no rule may
+    /// say, or for each mana itself ([`Governed::PayLifeForMana`]). None for any other rule.
+    pub(crate) const fn life_for_mana(self) -> Option<u8> {
+        if let Governed::PayLifeForMana { life, .. } = self {
+            Some(life)
+        } else if let Governed::ManaAbilitiesCostLife { of, life } = self {
+            if matches!(of, crate::Objects::This) {
+                Some(life)
+            } else {
+                Some(0)
+            }
+        } else {
+            None
+        }
+    }
+}

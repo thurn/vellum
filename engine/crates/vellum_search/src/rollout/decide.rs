@@ -160,6 +160,10 @@ impl RolloutPolicy {
                     }
                     _ => true,
                 };
+                // Life that an effect lets the player pay for mana is never their last.
+                let yes = yes
+                    && !(matches!(d.prompt.purpose, Purpose::MayPay | Purpose::UnlessPays)
+                        && vellum_engine::takes_last_life(obs.shown(), t, p.me, d.prompt.cost));
                 pick.choose_fixed(d, |c| {
                     Some(i32::from((c.option() == Some(Opt::Yes)) == yes))
                 })
@@ -568,6 +572,15 @@ impl RolloutPolicy {
                 pick.choose_fixed(d, |c| match c.option() {
                     Some(Opt::Number(n)) => {
                         let v = n.quantity();
+                        // Life that an effect lets the player pay for mana is never their last.
+                        let cost = vellum_engine::offers_life_for_mana(obs.shown(), t, p.me)
+                            .then(|| vellum_engine::cost_being_cast(obs.shown(), t, n))
+                            .flatten();
+                        if cost.is_some_and(|cost| {
+                            vellum_engine::takes_last_life(obs.shown(), t, p.me, cost)
+                        }) {
+                            return Some(i32::MIN / 2 - v);
+                        }
                         Some(target.map_or(v, |x| -(v - x).abs()))
                     }
                     _ => None,

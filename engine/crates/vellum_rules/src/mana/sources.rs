@@ -389,7 +389,14 @@ impl<L: Layout> Sources<L> {
         let mut rich_activations = Vec::new();
         // Before the permanents, as the cards of the hand below are.
         if scan.rich_mana && t.can(Capability::GraveyardMana) {
-            super::rich::collect_graveyard(s, t, player, exclude, paying, &mut out.extras)?;
+            super::rich::graveyard::collect_graveyard(
+                s,
+                t,
+                player,
+                exclude,
+                paying,
+                &mut out.extras,
+            )?;
         }
         // Before the permanents, while `exclude` is read anyway: kept past their loop, it cost
         // the rollout benchmark 0.1% in a game with no such card. The sort below puts these
@@ -621,6 +628,10 @@ impl<L: Layout> Sources<L> {
             }
         }
         if scan.rich_mana {
+            // After the permanents, which a manual payment then lists before it.
+            if t.can(Capability::LifeOrUnlimitedMana) {
+                super::rich::paid_life::collect_paid_life(s, t, player, paying, &mut out.extras)?;
+            }
             for a in out.extras.iter().flat_map(|e| &e.activations) {
                 out.has_consumed |= a.consumed;
                 out.has_untap |= a.untaps;

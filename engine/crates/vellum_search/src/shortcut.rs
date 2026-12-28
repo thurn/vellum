@@ -424,7 +424,12 @@ fn play_on<L: Layout>(
     let mut progress = Progress::default();
     loop {
         if d.decider != me && d.kind == DecisionKind::Priority && progress.ran == 0 {
-            let acts = |c| !matches!(d.candidates.option(c), Some(Opt::Pass | Opt::Mana { .. }));
+            let acts = |c| {
+                !matches!(
+                    d.candidates.option(c),
+                    Some(Opt::Pass | Opt::Mana { .. } | Opt::PayLifeForMana { .. })
+                )
+            };
             trial.could_act[d.decider.index()] |= choices(&d).any(acts);
         }
         let c = if d.len() == 1 {

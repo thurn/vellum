@@ -509,6 +509,11 @@ pub enum Act {
     Pool {
         color: Color,
     },
+    /// Pay life for one mana, as an effect lets the player do.
+    PayLifeForMana {
+        life: u8,
+        color: Color,
+    },
     ConvokeHybrid {
         creature: Obj,
         pair: u8,
@@ -762,6 +767,10 @@ impl Act {
                 pair,
             },
             Opt::Pool(color) => Act::Pool {
+                color: color.into(),
+            },
+            Opt::PayLifeForMana { life, color } => Act::PayLifeForMana {
+                life,
                 color: color.into(),
             },
             Opt::Number(n) => Self::number::<L>(t, d.prompt.purpose, n),

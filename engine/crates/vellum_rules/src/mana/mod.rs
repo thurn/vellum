@@ -35,6 +35,7 @@ mod lookahead;
 mod manual;
 mod monocolored;
 mod outlet;
+mod paid_life;
 mod pay;
 mod pool;
 mod price;
@@ -94,6 +95,11 @@ pub(crate) use outlet::{
     floats_first, keeps_own_ability, outlet_decision, outlet_evidence, pick_purpose,
     products as outlet_products,
 };
+pub(crate) use paid_life::{
+    offers as life_offers, pay_at_priority as pay_life_at_priority, possible as may_offer_life,
+    spendable as life_for_mana,
+};
+pub use paid_life::{offers_life_for_mana, takes_last_life};
 pub use pay::activate;
 pub use pay::pay;
 pub(crate) use pay::{discard_hand, pay_from_sources};

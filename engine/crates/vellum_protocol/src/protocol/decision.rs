@@ -564,6 +564,12 @@ pub enum Candidate {
     Pool {
         color: Mana,
     },
+    /// Pay `life` life for one mana of `color`, as an effect lets the player do whenever they could
+    /// activate a mana ability.
+    PayLifeForMana {
+        life: u8,
+        color: Mana,
+    },
     Number {
         n: u64,
     },

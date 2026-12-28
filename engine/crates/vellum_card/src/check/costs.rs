@@ -565,9 +565,9 @@ pub(super) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bool {
         // {C} is no colored symbol, so no rule makes life pay for one (see CR 107.4f).
         matches!(rule.when, crate::When::AsUsual) && !matches!(color, crate::ManaColor::Colorless)
     } else if let Some(rule) = rule
-        && let crate::Governed::ManaAbilitiesCostLife { of, life } = rule.what
+        && let Some(life) = rule.what.life_for_mana()
     {
-        matches!(rule.when, crate::When::AsUsual) && matches!(of, crate::Objects::This) && life > 0
+        matches!(rule.when, crate::When::AsUsual) && life > 0
     } else if let Some(rule) = rule
         && let crate::Governed::LoyaltyCosts(added) = rule.what
     {

@@ -9,6 +9,7 @@ from typing import cast
 from .card_facts import Cards, Unsupported
 from .keyword_costs import keyword_cost
 from .mana_symbols import (
+    SYMBOLS,
     SELF_REFERENCE as FORGE_SELF,
     cost_text,
     equip_line,
@@ -237,3 +238,16 @@ def activate_step(cards: Cards, action: JsonObject) -> JsonObject:
     elif described is not None and described.get("once_each_turn"):
         out["once_each_turn"] = True
     return out
+
+
+def pay_life_step(action: JsonObject) -> JsonObject:
+    """The harness's step for `action`, a payment of life for mana at priority. Forge makes
+    the permission an effect in the command zone that has a mana ability."""
+    symbol = SYMBOLS[cast(str, action["color"])]
+    return {
+        "op": "activate",
+        "player": action["player"],
+        "ability": f"Pay {action['life']} life: Add {symbol}",
+        "mana": True,
+        "from_effect": True,
+    }

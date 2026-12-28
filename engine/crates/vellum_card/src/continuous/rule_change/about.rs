@@ -290,6 +290,7 @@ impl Governed {
             | Governed::KeyedCost { .. }
             | Governed::GrantPayment { .. }
             | Governed::LifeForMana(_)
+            | Governed::PayLifeForMana { .. }
             | Governed::LifeForLess { .. }
             | Governed::PayLifeToCastOrActivate
             | Governed::ForbidManaLifeAndNonlandSacrifice

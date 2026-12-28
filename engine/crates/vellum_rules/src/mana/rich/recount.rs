@@ -142,6 +142,10 @@ pub(super) fn settle<L: Layout>(
                     }
                 }
                 Op::Step(at) => {
+                    let extra = &sources.extras[usize::from(seq.steps[at].extra)];
+                    if super::paid_life::carry_out(s, t, sink, player, extra, &seq.steps[at])? {
+                        continue;
+                    }
                     let slot = slots.step(s, t, sink, sources, &seq.steps[at])?;
                     let step = &mut seq.steps[at];
                     let act = &sources.extras[usize::from(step.extra)].activations[step.activation];

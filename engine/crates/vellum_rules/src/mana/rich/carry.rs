@@ -67,6 +67,10 @@ pub(in crate::mana) fn pay<L: Layout>(
         match op {
             Op::Step(at) => {
                 let step = &seq.steps[at];
+                let extra = &sources.extras[usize::from(step.extra)];
+                if super::paid_life::carry_out(s, t, sink, player, extra, step)? {
+                    continue;
+                }
                 let slot = slots.step(s, t, sink, sources, step)?;
                 steps.carry_out(s, t, sink, player, slot, paying, step)?;
             }
@@ -141,6 +145,10 @@ impl<L: Layout> Slots<L> {
         }
         let mut extra = Vec::with_capacity(sources.extras.len());
         for (i, e) in sources.extras.iter().enumerate() {
+            if e.is_paid_life() {
+                extra.push(Vec::new());
+                continue;
+            }
             if e.repeats {
                 let slot = e.members.min(|m| m).expect("an extra has a member");
                 extra.push(vec![slot; usize::from(extra_counts[i])]);

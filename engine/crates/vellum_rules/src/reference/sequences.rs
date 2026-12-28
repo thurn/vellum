@@ -486,12 +486,9 @@ fn activations<L: Layout>(
             permanents.push(options);
         }
     }
-    permanents.extend(graveyard::activations(
-        s,
-        t,
-        player,
-        exclude | paying.spared(s, player),
-    ));
+    let exclude = exclude | paying.spared(s, player);
+    permanents.extend(graveyard::activations(s, t, player, exclude));
+    permanents.extend(life::paid_for_mana(s, t, player, paying)?);
     // What each tap adds then depends on what was sacrificed before it, which is not enumerated.
     if counts_others && any_sacrifice {
         return None;

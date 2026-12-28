@@ -266,5 +266,8 @@ prompt-candidate-cancel-delayed = Pay { $cost }: stop { $card }
 # Composed: as `prompt-candidate-cancel-delayed`, where the same card made another such ability that is
 # about something else. `$target` is the permanent this one is about.
 prompt-candidate-cancel-delayed-on = Pay { $cost }: stop { $card } on { $target }
+# Composed: from Arena's "Pay 2 life?" (WCknTZNbraE 27:25.5). Paying life that an effect lets the player
+# pay for mana whenever they could activate a mana ability (Channel). `$count` is the life.
+prompt-candidate-pay-life = Pay { $count } life
 # Composed: a companion whose name is not known.
 prompt-candidate-companion-unnamed = companion

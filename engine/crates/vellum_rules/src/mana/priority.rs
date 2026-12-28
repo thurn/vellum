@@ -311,6 +311,9 @@ pub fn standalone_options<L: Layout>(
     if t.can(Capability::GraveyardMana) {
         super::graveyard::options(s, t, player, out);
     }
+    if super::paid_life::possible(t) {
+        super::paid_life::options(s, t, player, out);
+    }
 }
 
 /// The mana abilities `player` may activate only while they have priority

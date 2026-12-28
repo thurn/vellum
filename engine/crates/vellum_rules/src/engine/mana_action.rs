@@ -34,7 +34,11 @@ pub(super) fn start<L: Layout>(
     let asks = payment_may_ask(s, t, d.player);
     let start = if d.kind == DecisionKind::Priority {
         let option = option?;
-        let pays = asks && matches!(option, Opt::Cast { .. } | Opt::Activate { .. });
+        let pays = asks
+            && matches!(
+                option,
+                Opt::Cast { .. } | Opt::Activate { .. } | Opt::PayLifeForMana { .. }
+            );
         if !pays
             && !matches!(option, Opt::Mana { .. })
             && !matches!(option, Opt::Activate { slot, ability }

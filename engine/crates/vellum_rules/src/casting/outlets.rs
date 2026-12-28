@@ -45,9 +45,11 @@ use super::steps::{after_mana, ask_plan, pay_mana as pay_again, top};
 use super::{owed, spent};
 
 mod evidence;
+mod paid_life;
 mod payees;
 mod picks;
 mod resolving;
+pub(super) use paid_life::beside_plans;
 pub(crate) use payees::{asks_to_give, gives_mana};
 pub(super) use picks::{begin_outlet, takes_any};
 use picks::{perform_pick, takes};
@@ -381,7 +383,7 @@ pub(super) fn pay_mana<L: Layout>(
 }
 
 /// The options of [`CastStep::Plan`] where the payer controls an outlet: the plans, then what
-/// [`step_options`] adds.
+/// [`step_options`] adds, then the life they may pay for mana ([`paid_life`]).
 fn plan_options<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -407,6 +409,7 @@ fn plan_options<L: Layout>(
         &casting_keeps(t, c),
         Found::All(&mut out),
     )?;
+    paid_life::options(s, t, c.player, cost, &casting_keeps(t, c), &mut out)?;
     Ok(out)
 }
 
@@ -762,6 +765,7 @@ pub(super) fn pay_resolving<L: Layout>(
                     &keeps,
                     Found::All(&mut options),
                 )?;
+                paid_life::options(game.state, t, player, matched, &keeps, &mut options)?;
             }
             if let Some(option) = mana_payment::taken_alone(game.state, t, &options, greedy) {
                 option

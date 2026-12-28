@@ -155,6 +155,7 @@ impl Scripted {
                 | Action::Unlock { player, .. }
                 | Action::PlotTop { player, .. }
                 | Action::CancelDelayed { player, .. }
+                | Action::PayLifeForMana { player, .. }
                 | Action::Companion { player }
                 | Action::Answer { player, .. } => {
                     if player == seat {

@@ -108,6 +108,9 @@ impl RuleKind {
                 super::grants::of_payment(rule.what).and_then(for_players)
             }
             (Governed::LifeForMana(_), When::AsUsual) => for_players(RuleKind::LifeForMana),
+            (Governed::PayLifeForMana { .. }, When::AsUsual) => {
+                for_players(RuleKind::PayLifeForMana)
+            }
             // Each permanent that says it offers it once, so it is asked of the permanents.
             (Governed::LifeForLess { spells, .. }, When::AsUsual) => {
                 of_spells(spells, for_controller(RuleKind::LifeForLess))
@@ -749,6 +752,7 @@ impl RuleKind {
                 | Governed::KeyedCost { .. }
                 | Governed::GrantPayment { .. }
                 | Governed::LifeForMana(_)
+                | Governed::PayLifeForMana { .. }
                 | Governed::LifeForLess { .. }
                 | Governed::PayLifeToCastOrActivate
                 | Governed::ForbidManaLifeAndNonlandSacrifice

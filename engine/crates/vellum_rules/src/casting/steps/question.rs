@@ -129,7 +129,7 @@ pub(crate) fn decision<L: Layout>(
             most,
         } => return divide::decision(s, t, top(s), c.player, place, remaining, most),
         CastStep::Plan | CastStep::PlanAfterMana { .. }
-            if super::super::outlets::offered(s, t, c.player) =>
+            if super::super::outlets::beside_plans(s, t, c.player) =>
         {
             super::super::outlets::plan_decision(s, t, sink, c)?
         }

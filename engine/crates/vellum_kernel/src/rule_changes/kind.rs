@@ -111,6 +111,9 @@ pub enum RuleKind {
     /// Some players may pay 2 life rather than each symbol of a color in a cost they pay
     /// ([`vellum_card::Governed::LifeForMana`]), read as the cost is paid (see CR 107.4f).
     LifeForMana,
+    /// Some players may pay life for mana whenever they could activate a mana ability
+    /// ([`vellum_card::Governed::PayLifeForMana`]), read as mana is sought (see CR 117.1d).
+    PayLifeForMana,
     /// The spells some players cast have emerge, with an emerge cost equal to their mana cost
     /// ([`vellum_card::Governed::GrantEmerge`]), an alternative cost (see [CR 118.9]).
     ///

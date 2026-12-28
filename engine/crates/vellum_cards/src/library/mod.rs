@@ -225,6 +225,7 @@ pub mod life;
 pub mod life_causes;
 mod life_for_colors;
 mod life_gain_loss;
+mod life_paid_for_mana;
 pub mod linked;
 pub mod linked_emblems_and_wishes;
 mod linked_exile_faces;
@@ -674,6 +675,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     life::BY_CARD,
     life_causes::BY_CARD,
     life_for_colors::BY_CARD,
+    life_paid_for_mana::BY_CARD,
     paying_life::BY_CARD,
     linked::BY_CARD,
     loyalty_and_exile::BY_CARD,

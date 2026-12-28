@@ -59,6 +59,11 @@ pub fn script<L: Layout>(
             door: s.copiable(slot).turned(t, door.face()).name(t),
         },
         Opt::Companion => Action::Companion { player },
+        Opt::PayLifeForMana { life, color } => Action::PayLifeForMana {
+            player,
+            life,
+            color,
+        },
         Opt::CancelDelayed(at) => Action::CancelDelayed {
             player,
             card: s.delayed_card(t, at),
@@ -303,6 +308,14 @@ pub fn source(action: &Action) -> String {
         ),
         Action::CancelDelayed { player, card } => format!(
             "Action::CancelDelayed {{ player: {}, card: {card:?} }}",
+            seat(player)
+        ),
+        Action::PayLifeForMana {
+            player,
+            life,
+            color,
+        } => format!(
+            "Action::PayLifeForMana {{ player: {}, life: {life}, color: ManaColor::{color:?} }}",
             seat(player)
         ),
         Action::Companion { player } => {
