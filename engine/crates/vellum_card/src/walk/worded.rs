@@ -33,6 +33,7 @@ fn changes_protection(words: &Words, protection: &Protection) -> bool {
         | Protection::ChosenName
         | Protection::ColorlessOrChosenColor
         | Protection::ArtifactOrChosenColor
+        | Protection::SourceChosenColor
         | Protection::PermanentsCastThisTurn => false,
     }
 }
