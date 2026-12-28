@@ -14108,5 +14108,68 @@
     "extra": [
       "tapped"
     ]
+  },
+  "Anthem of Rakdos": {
+    "reason": "wording",
+    "note": "\"While\" and \"as long as\" state the same condition on the damage doubling.",
+    "missing": [
+      "long"
+    ],
+    "extra": [
+      "while"
+    ]
+  },
+  "Bottled Cloister": {
+    "reason": "wording",
+    "note": "The cards you own among those exiled with this all go to your hand, which is their owner's hand.",
+    "missing": [],
+    "extra": [
+      "among",
+      "owner"
+    ]
+  },
+  "Earth Surge": {
+    "reason": "wording",
+    "note": "A land that is a creature is exactly a land creature.",
+    "missing": [
+      "long"
+    ],
+    "extra": []
+  },
+  "Killer Instinct": {
+    "reason": "wording",
+    "note": "The card is put onto the battlefield under its owner's control, who is you, since it comes from your library.",
+    "missing": [],
+    "extra": [
+      "control"
+    ]
+  },
+  "Moratorium Stone": {
+    "reason": "wording",
+    "note": "The named cards in every player's graveyard include the target, so these are the target, the other such cards and the permanents with its name.",
+    "missing": [
+      "other"
+    ],
+    "extra": [
+      "player"
+    ]
+  },
+  "Nivix, Aerie of the Firemind": {
+    "reason": "wording",
+    "note": "The permission lasts until your next turn and is given only for an instant or sorcery card, which is cast as a spell of that type.",
+    "missing": [
+      "spell"
+    ],
+    "extra": []
+  },
+  "Voyager Staff": {
+    "reason": "wording",
+    "note": "\"It\" is the card the first instruction exiled.",
+    "missing": [
+      "battlefield",
+      "card",
+      "exiled"
+    ],
+    "extra": []
   }
 }
