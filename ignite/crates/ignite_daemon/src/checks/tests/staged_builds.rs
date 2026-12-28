@@ -32,6 +32,7 @@ pub(super) struct DisjointLauncher {
     pub(super) packages: Vec<String>,
     pub(super) builds: Mutex<Vec<Vec<String>>>,
     pub(super) test_runs: Mutex<Vec<Vec<String>>>,
+    pub(super) lists: Mutex<Vec<Vec<String>>>,
     pub(super) fail_packages: Mutex<Vec<String>>,
     fail_test: Mutex<Option<String>>,
     pub(super) solo_feature: Mutex<BTreeMap<String, String>>,
@@ -126,6 +127,8 @@ impl Launcher for DisjointLauncher {
         let is_run = args.get(2).is_some_and(|arg| arg == "run");
         if is_run {
             self.test_runs.lock().unwrap().push(args.clone());
+        } else if args.get(2).is_some_and(|arg| arg == "list") {
+            self.lists.lock().unwrap().push(args.clone());
         }
         let suffix = self.suffix.lock().unwrap().clone();
         let filter = args
@@ -335,6 +338,7 @@ pub(super) fn workspace_with_packages(
         packages: packages.iter().map(|p| (*p).to_owned()).collect(),
         builds: Mutex::default(),
         test_runs: Mutex::default(),
+        lists: Mutex::default(),
         fail_packages: Mutex::default(),
         fail_test: Mutex::default(),
         solo_feature: Mutex::default(),

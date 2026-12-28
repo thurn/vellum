@@ -5005,5 +5005,10 @@
     "label": "Script fixture discovery resolves each named deck and scans each fixed-deck card input once per listing.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A landing whose tip moved reuses the test listing of its last pass when the listed packages and their inputs are unchanged, and a test build no longer expires when only another workspace's Cargo files changed.",
+    "metric": "ignite.cycle-minutes",
+    "expect": "down"
   }
 ]

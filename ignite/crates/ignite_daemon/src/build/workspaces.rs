@@ -136,8 +136,17 @@ pub(crate) fn literal_prefix(path: &str) -> String {
         .join("/")
 }
 
+/// The directory of each tracked lock file.
+pub(super) fn homes(tracked: &[String]) -> Vec<&str> {
+    tracked
+        .iter()
+        .filter(|path| file_name(path) == "Cargo.lock")
+        .map(|lock| lock.rsplit_once('/').map_or("", |(dir, _)| dir))
+        .collect()
+}
+
 /// The closest workspace lock at or above a directory.
-fn nearest<'a>(dir: &str, homes: &[&'a str]) -> Option<&'a str> {
+pub(super) fn nearest<'a>(dir: &str, homes: &[&'a str]) -> Option<&'a str> {
     homes
         .iter()
         .copied()
@@ -154,11 +163,7 @@ pub(super) fn read(
     scope: &CargoScope,
     mut cargo: impl FnMut() -> Command,
 ) -> Result<CrateGraph> {
-    let homes: Vec<_> = tracked
-        .iter()
-        .filter(|path| file_name(path) == "Cargo.lock")
-        .map(|lock| lock.rsplit_once('/').map_or("", |(dir, _)| dir))
-        .collect();
+    let homes = homes(tracked);
     let mut wanted = BTreeSet::new();
     for dir in &scope.dirs {
         wanted.extend(nearest(dir, &homes));

@@ -56,6 +56,61 @@ pub(super) fn product_hash(
     super::hash_of(ids, &command)
 }
 
+/// The state of the Cargo files that can change how Cargo resolves a build in the product's
+/// directory: every one of `cargo_ids` except those in a workspace that neither holds the
+/// directory nor is reached from it by path dependencies.
+///
+/// It once covered every Cargo file of the repository. A commit that added a dependency to an
+/// unrelated workspace then expired the packages a tree had built, and the next landing pass
+/// asked Cargo for them again and compared their features again.
+fn product_state(
+    product: &Product,
+    graph: &CrateGraph,
+    tracked: &[String],
+    cargo_ids: &[(String, ignite_core::ids::Oid)],
+) -> InputHash {
+    let every = || hash_of(cargo_ids, &[]);
+    let homes = super::workspaces::homes(tracked);
+    let Some(home) = product
+        .dir
+        .as_deref()
+        .and_then(|dir| super::workspaces::nearest(dir, &homes))
+    else {
+        return every();
+    };
+    let mut reached = BTreeSet::from([home]);
+    let mut queue = vec![home];
+    while let Some(home) = queue.pop() {
+        let mut members = graph
+            .packages
+            .iter()
+            .filter(|package| package.workspace == home)
+            .peekable();
+        // A workspace the graph does not describe could reach any other.
+        if members.peek().is_none() {
+            return every();
+        }
+        for dir in members.flat_map(|package| &package.dep_dirs) {
+            if let Some(next) = super::workspaces::nearest(dir, &homes)
+                && reached.insert(next)
+            {
+                queue.push(next);
+            }
+        }
+    }
+    let dir = std::path::Path::new(product.dir.as_deref().unwrap_or_default());
+    let own: Vec<_> = cargo_ids
+        .iter()
+        .filter(|(path, _)| {
+            let parent = path.rsplit_once('/').map_or("", |(parent, _)| parent);
+            super::workspaces::nearest(parent, &homes).is_none_or(|home| reached.contains(home))
+                || setting_root(path).is_some_and(|root| dir.starts_with(root))
+        })
+        .cloned()
+        .collect();
+    hash_of(&own, &[])
+}
+
 /// The packages of `packages` that a build in the product's directory can select: its
 /// directory's packages. Cargo refuses `-p` for a package of another workspace, even one the
 /// members depend on by path, and the whole build fails, and a package of the same workspace
@@ -317,6 +372,7 @@ impl BuildManager {
         let paths = inputs::resolve(&patterns, None, &graph, &tracked)
             .map_err(|e| Error::Invalid(format!("product.{name}.inputs: {e}")))?;
         let ids = inputs::object_ids(self.git.as_ref(), &path, &paths)?;
+        let cargo_state = product_state(&product, &graph, &tracked, &cargo_ids);
         let exclude = whole_exclude(&product, &graph);
         let args = command(&product.build, &packages, &exclude);
         let hash = product_hash(&product, &args, &ids, &cargo_ids);

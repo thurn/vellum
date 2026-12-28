@@ -534,6 +534,8 @@ pub struct Shared {
     builds_underway: builds_first::Underway,
     /// What named tests listed of single packages (see `package_listings`).
     recent_packages: package_listings::RecentPackages,
+    /// What landings' gates listed of the packages they chose.
+    scoped_listings: listings::ScopedListings,
     /// The `ignite.toml` current on `staging`, read once for a cloud machine.
     cloud_config: OnceLock<ignite_core::traits::Result<Option<ignite_core::config::Config>>>,
 }
@@ -582,6 +584,7 @@ impl Checks {
                 command_room: OnceLock::new(),
                 builds_underway: builds_first::Underway::default(),
                 recent_packages: package_listings::RecentPackages::default(),
+                scoped_listings: listings::ScopedListings::default(),
                 cloud_config: OnceLock::new(),
             }),
             fresh_reads: Mutex::default(),

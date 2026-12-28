@@ -25,6 +25,10 @@ impl Checks {
         let foreign = scope.is_none() && !self.families().any(|(own, _)| own == name);
         let hash = key.as_ref().filter(|_| foreign).map(|k| k.hash.clone());
         let Some(hash) = hash else {
+            if let (Some(key), None, Some(scope)) = (&key, &kept, scope) {
+                let key = key.clone();
+                return self.list_scope(ctx, tree, (name, family), options, run, key, scope);
+            }
             return self.list(ctx, tree, name, family, options, run, key, kept, scope);
         };
         let remembered = self

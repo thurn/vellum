@@ -377,3 +377,123 @@ fn failed_combined_programs_retry_alone_without_publishing_the_other() {
     f.manager.ensure(&tree(), "other", &[]);
     assert_eq!(f.launcher.builds().len(), 3);
 }
+
+/// Two workspaces, as `a` with `b` in one and `other` in the next, and a build of `a` with `b`.
+/// Returns how many builds and feature trees a request for `a` alone starts after each path
+/// of `edited` changed.
+fn after_edits(name: &str, edited: &[&str]) -> (usize, usize) {
+    let mut f = fixture(name, false);
+    f.launcher.with(|s| {
+        s.whole_tree.push_str("b v0.1.0 (/t/b)|\n");
+        s.subset_tree.clone_from(&s.whole_tree);
+    });
+    let package = |name: &str, home: &str, deps: &[&str]| Package {
+        name: name.to_owned(),
+        dir: format!("{home}/{name}"),
+        target_dirs: Vec::new(),
+        dep_dirs: names(deps),
+        runtime_dep_dirs: names(deps),
+        workspace: home.to_owned(),
+        root: home.to_owned(),
+    };
+    let tracked = [
+        ".cargo/config.toml",
+        "game/Cargo.lock",
+        "game/a/Cargo.toml",
+        "game/b/Cargo.toml",
+        "linked/Cargo.lock",
+        "linked/c/Cargo.toml",
+        "other/Cargo.lock",
+        "other/d/Cargo.toml",
+    ];
+    for path in tracked.iter().chain(&["game/a", "game/b", "linked/c"]) {
+        f.git.set_object(path, oid('1'));
+    }
+    let mut manifest = Manifest::default();
+    manifest.products.insert(
+        "tests".to_owned(),
+        Product {
+            dir: Some("game".to_owned()),
+            ..product("cargo test --no-run {packages}", &["crate-closure"])
+        },
+    );
+    let manager = Arc::get_mut(&mut f.manager).unwrap();
+    manager.settings.manifest = manifest.into();
+    manager.trees = Arc::new(Workspaces {
+        path: f.dir.clone(),
+        tracked: names(&tracked),
+        graph: CrateGraph {
+            packages: vec![
+                package("a", "game", &[]),
+                package("b", "game", &["linked/c"]),
+                package("c", "linked", &[]),
+                package("d", "other", &[]),
+            ],
+            ..CrateGraph::default()
+        },
+    });
+    fs::create_dir_all(f.dir.join("target")).unwrap();
+    fs::write(f.dir.join("target/tests"), "binary").unwrap();
+    let pair = f.manager.ensure(&tree(), "tests", &names(&["a", "b"]));
+    assert!(matches!(pair, BuildResult::Built { .. }), "{pair:?}");
+    f.manager.ensure(&tree(), "tests", &names(&["a"]));
+    let before = (f.launcher.builds().len(), f.launcher.tree_runs());
+    for path in edited {
+        f.git.set_object(path, oid('2'));
+        // Git gives the directory that holds an edited file a new ID too.
+        if let Some(package) = path.strip_suffix("/Cargo.toml") {
+            f.git.set_object(package, oid('2'));
+        }
+    }
+    f.manager.ensure(&tree(), "tests", &names(&["a"]));
+    let after = (f.launcher.builds().len(), f.launcher.tree_runs());
+    (after.0 - before.0, after.1 - before.1)
+}
+
+struct Workspaces {
+    path: PathBuf,
+    tracked: Vec<String>,
+    graph: CrateGraph,
+}
+
+impl TreeFacts for Workspaces {
+    fn path(&self, _tree: &TreeId) -> Option<PathBuf> {
+        Some(self.path.clone())
+    }
+    fn tracked(&self, _path: &Path) -> Result<Vec<String>> {
+        Ok(self.tracked.clone())
+    }
+    fn crate_graph(
+        &self,
+        _path: &Path,
+        _tracked: &[String],
+        _scope: &crate::build::CargoScope,
+    ) -> Result<CrateGraph> {
+        Ok(self.graph.clone())
+    }
+}
+
+/// Every manifest of the repository once counted, so a landed commit that gave another workspace
+/// a dependency expired the test binaries that a landing's first pass had built.
+#[test]
+fn only_cargo_files_the_build_can_read_expire_its_packages() {
+    for unrelated in ["other/Cargo.lock", "other/d/Cargo.toml"] {
+        // With `b` edited too, the build of the pair no longer answers for `a` as a whole.
+        for edits in [vec![unrelated], vec![unrelated, "game/b"]] {
+            let started = after_edits("cargo-unrelated", &edits);
+            assert_eq!(started, (0, 0), "{edits:?}");
+        }
+    }
+    // Its own workspace, one it reaches by a path dependency, and the settings above it.
+    for read in [
+        "game/Cargo.lock",
+        "game/b/Cargo.toml",
+        "linked/Cargo.lock",
+        "linked/c/Cargo.toml",
+        ".cargo/config.toml",
+    ] {
+        let (builds, trees) = after_edits("cargo-read", &[read]);
+        assert_eq!(builds, 1, "{read}");
+        assert!(trees > 0, "{read}");
+    }
+}

@@ -272,7 +272,7 @@ struct Plan {
     reads: Vec<String>,
     coverage: Option<Arc<coverage::Inputs>>,
     graph: Arc<CrateGraph>,
-    /// The state of the tree's Cargo files.
+    /// The state of the Cargo files that this build can read ([`cargo::product_state`]).
     cargo_state: InputHash,
     /// The packages a build of the product's whole directory leaves out
     /// ([`cargo::whole_exclude`]).

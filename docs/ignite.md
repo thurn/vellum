@@ -1916,6 +1916,12 @@ compiled the whole workspace a second time, unreported: about 1,000 s of one
 landing's 1,160 s. A command without `{packages}` builds the same thing for any
 caller, so Ignite compares no features for it.
 
+The comparison is made again, and the packages built from it expire, only when a
+Cargo file changes that the build can read: one in the workspace of the
+product's directory, in a workspace that it reaches by path dependencies, or a
+Cargo setting or toolchain file in a directory above it. A dependency added to
+any other workspace expires nothing.
+
 Every compiler process runs through Ignite as Cargo's `RUSTC_WRAPPER`, which
 records each unit's cost and whether it was rebuilt.
 
@@ -2773,6 +2779,12 @@ The fields:
   dependency changes no test name, so the listing is reused, and the run's build
   still recompiles what depends on the edit. A machine with no newest listing
   has nothing to hash against and lists each name's packages afresh.
+- The gate of a landing lists a `nextest` family for the packages the change
+  edits. The daemon remembers the last such listing of each family in each tree.
+  When the tip moves and the landing gates again, the listing is used again if
+  the packages, the family's listing hash and the files its builds were observed
+  to read are the same, and the tree still holds the packages' build. The checks
+  are keyed at the new tip, so each still needs a verdict for the tip's inputs.
 - In the landing gate and in `ignite check`, a family that misses its kept
   listing and needs a product that is not current in order to be listed is first
   answered from its newest listing on the machine, without building. The gate

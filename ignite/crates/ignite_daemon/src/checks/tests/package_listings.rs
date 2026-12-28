@@ -7,6 +7,8 @@
 use super::*;
 use crate::checks::package_listings::Reuse;
 
+mod moved_tip;
+
 pub(super) const PACKAGES: &str = r#"
 [product.deps]
 build = "make deps"
