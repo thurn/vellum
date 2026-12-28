@@ -22,7 +22,8 @@ use super::{Camera, Layout, RowArea};
 /// column the prompt dock rises in, by the same rule. The two parts of the back row also end
 /// clear of their player's life total and its step stops, and a back row that those cuts leave no
 /// room to do so keeps the room the stack and dock cut instead. On a shared-deck table every row
-/// starts clear of the shared piles.
+/// starts clear of the shared piles. On a phone the opponent's lands can reach into the
+/// graveyard when the top safe inset is deep. Only that row gives up room beside the piles.
 pub fn row_area((layout, camera): (&Layout, &Camera), side: Side, row: RowName) -> (RowArea, f32) {
     // The desktop layout fitted to a window has each side's rows where the web interface draws
     // them, already clear of the stack's column and the life orbs (`ROOM` and `ROWS` in
@@ -45,7 +46,7 @@ pub fn row_area((layout, camera): (&Layout, &Camera), side: Side, row: RowName) 
         }
     }
     let (area, y) = cleared.expect("the loop runs at least once");
-    let area = right_of_shared_piles((layout, camera), (area, y));
+    let area = right_of_piles((layout, camera), (side, row), (area, y));
     (right_of_speed((layout, camera), side, (area, y)), y)
 }
 
@@ -96,23 +97,33 @@ fn inside_battlefield(
     }
 }
 
-/// `area`, a row at height `y` on the table, started a `layout.gap` right of the shared piles'
-/// column where the row's band of the screen meets the column's. The shared library, graveyard
-/// and exile stand in one column at the table's left edge, so on a shared-deck table the rows
-/// beside it give up that part of the table. A row clear of the column's height, and every row
-/// of a table with per-player piles, keeps its area.
-fn right_of_shared_piles(
+/// Reserve the shared column, or the opponent's library and graveyard on a phone. Test the
+/// largest land the row can draw so that tapping a land never moves the row. Landscape already
+/// reserves the pile column in `inside_battlefield`.
+fn right_of_piles(
     (layout, camera): (&Layout, &Camera),
+    (side, row): (Side, RowName),
     (area, y): (RowArea, f32),
 ) -> RowArea {
-    if !layout.shape.is_shared() {
+    if layout.shape.is_shared() {
+        return right_of(
+            (layout, camera),
+            (area, y),
+            layout.shared_piles_bounds(camera),
+            1.0,
+        );
+    }
+    if layout.bands.is_none()
+        || layout.pile_room > 0.0
+        || side == Side::YOU
+        || row != RowName::Lands
+    {
         return area;
     }
-    right_of(
-        (layout, camera),
-        (area, y),
-        layout.shared_piles_bounds(camera),
-    )
+    let region = layout.region(side);
+    let piles = piles_bounds(camera, &region.piles[..2], region.pile_scale);
+    let scale = layout.row_zoom.map_or(1.0, |zoom| zoom.lands_most.min(1.0));
+    right_of((layout, camera), (area, y), piles, scale)
 }
 
 /// `area`, a row of `side`'s at height `y` on the table, started a `layout.gap` right of the
@@ -130,7 +141,7 @@ fn right_of_speed(
     let region = layout.region(side);
     let left = (layout.regions.len() > 2).then(|| region.screen_edges(camera).0);
     let tile = crate::profiles::speed_tile(data, camera.window, region.anchor.life, left);
-    right_of((layout, camera), (area, y), tile)
+    right_of((layout, camera), (area, y), tile, 1.0)
 }
 
 /// `area`, a row at height `y` on the table, started a `layout.gap` right of `column`, a box of
@@ -140,12 +151,13 @@ fn right_of(
     (layout, camera): (&Layout, &Camera),
     (area, y): (RowArea, f32),
     column: Rect,
+    scale: f32,
 ) -> RowArea {
     let card = camera.data.card;
     let (right, top, bottom) = (column.right(), column.y, column.bottom());
     // The band a tapped card of the row lies across or an untapped one stands across, the
     // taller of the two.
-    let reach = card.height.max(card.width) / 2.0;
+    let reach = card.height.max(card.width) * scale / 2.0;
     let height = |along: f32| camera.to_screen(Vec3::new(0.0, y + along, 0.0)).y;
     let (near, far) = (height(-reach), height(reach));
     if near.max(far) < top || near.min(far) > bottom {
@@ -364,25 +376,30 @@ impl Layout {
     /// that keeps clear of this box keeps a small gap from it as well.
     #[must_use]
     pub fn shared_piles_bounds(&self, camera: &Camera) -> Rect {
-        let card = camera.data.card;
-        let half = Vec2::new(card.width, card.height) * self.shared_pile_scale / 2.0;
-        let corners = self.shared_piles.iter().flat_map(|&anchor| {
-            let base = camera.on_table(anchor);
-            [-1.0, 1.0].into_iter().flat_map(move |across: f32| {
-                [-1.0, 1.0].map(|along: f32| {
-                    camera.to_screen((base + half * Vec2::new(across, along)).extend(0.0))
-                })
+        piles_bounds(camera, &self.shared_piles, self.shared_pile_scale)
+    }
+}
+
+/// The projected bounds of the bottom cards, including their far and near edges.
+fn piles_bounds(camera: &Camera, anchors: &[Vec2], scale: f32) -> Rect {
+    let card = camera.data.card;
+    let half = Vec2::new(card.width, card.height) * scale / 2.0;
+    let corners = anchors.iter().flat_map(|&anchor| {
+        let base = camera.on_table(anchor);
+        [-1.0, 1.0].into_iter().flat_map(move |across: f32| {
+            [-1.0, 1.0].map(|along: f32| {
+                camera.to_screen((base + half * Vec2::new(across, along)).extend(0.0))
             })
-        });
-        let (low, high) = corners.fold(
-            (Vec2::splat(f32::INFINITY), Vec2::splat(f32::NEG_INFINITY)),
-            |(low, high), corner| (low.min(corner), high.max(corner)),
-        );
-        Rect {
-            x: low.x,
-            y: low.y,
-            width: high.x - low.x,
-            height: high.y - low.y,
-        }
+        })
+    });
+    let (low, high) = corners.fold(
+        (Vec2::splat(f32::INFINITY), Vec2::splat(f32::NEG_INFINITY)),
+        |(low, high), corner| (low.min(corner), high.max(corner)),
+    );
+    Rect {
+        x: low.x,
+        y: low.y,
+        width: high.x - low.x,
+        height: high.y - low.y,
     }
 }
