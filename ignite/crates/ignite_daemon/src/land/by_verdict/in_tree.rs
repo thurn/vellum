@@ -88,6 +88,9 @@ impl Landing {
             && recheck.counts_on_any_tip(&ctx.config.land.recheck_on_overlap);
         let (heeds, skips, at_limit) = turns.rules(*commit == candidate.head, counts);
         let in_turn = turns.has_turn();
+        // A fixed turn excludes other pushes. Checks that count on any tip can
+        // outlast their lease, so keep watching them for conflicts.
+        let watch = (!in_turn || counts).then_some((heeds, skips));
         let mut families = recheck.tree_families.to_vec();
         families.extend(recheck.held.iter().map(|check| check.family().to_owned()));
         let mut partial_verdicts = Vec::new();
@@ -110,12 +113,13 @@ impl Landing {
                     let found = match moved {
                         Some(tip) => Err(Stale {
                             tip,
+                            conflicts: None,
                             ran_s: None,
                             only_listed: false,
                             verdicts: Vec::new(),
                         }),
                         None => {
-                            self.run_in(ctx, &tree, onto, recheck, skip, options, (heeds, skips))
+                            self.run_in(ctx, &tree, onto, recheck, skip, options, watch)
                         }
                     };
                     let tree = KeptTree::new(self.trees.clone(), tree, at);
@@ -159,6 +163,9 @@ impl Landing {
             })),
             Some(Some((Err(stale), tree))) => {
                 turns.remember_verdicts(&candidate.onto, &stale.verdicts, 0.0);
+                if let Some(files) = stale.conflicts {
+                    return Err(super::super::replies::conflict(ctx, &stale.tip, &files));
+                }
                 turns.kept.set(tree);
                 let staging = &ctx.config.repository.staging;
                 Ok(Err(turns.went_stale(staging, &candidate.onto, &stale)))
@@ -178,14 +185,15 @@ impl Landing {
         recheck: &Recheck<'_>,
         skip: &HashSet<CheckName>,
         options: &RunOptions,
-        (heeds, skips): (Heeds, bool),
+        watch: Option<(Heeds, bool)>,
     ) -> Result<Results, Stale> {
-        if heeds != Heeds::Nothing
+        if watch.is_some_and(|(heeds, _)| heeds != Heeds::Nothing)
             && let Ok(tip) = ctx.git.tip(&ctx.config.repository.staging)
             && tip != *onto
         {
             return Err(Stale {
                 tip,
+                conflicts: None,
                 ran_s: None,
                 only_listed: false,
                 verdicts: Vec::new(),
@@ -215,18 +223,17 @@ impl Landing {
             }
             (verdicts, held, reads.take())
         };
-        let ran = if heeds == Heeds::Nothing {
-            Ok(run(&ReadPaths::default()))
+        let ran = if let Some((heeds, skips)) = watch {
+            stale::unless_stale(ctx, onto, recheck.source, heeds, skips, run)
         } else {
-            stale::unless_stale(ctx, onto, heeds, skips, run)
+            Ok(run(&ReadPaths::default()))
         };
         let seconds = ctx.clock.now().seconds_since(started);
         ran.map(|(verdicts, held, reads)| (verdicts, held, seconds, reads))
-            .map_err(|(tip, only_listed, (verdicts, _, _))| Stale {
-                tip,
-                ran_s: Some(seconds),
-                only_listed,
-                verdicts,
+            .map_err(|(mut stale, (verdicts, _, _))| {
+                stale.ran_s = Some(seconds);
+                stale.verdicts = verdicts;
+                stale
             })
     }
 

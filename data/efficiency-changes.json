@@ -1,5 +1,10 @@
 [
   {
+    "label": "Ignite stops replay checks as soon as Git confirms a conflict with staging and reuses a clean replay on the next pass.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
+  },
+  {
     "label": "Core workspace feature unification excludes module and final app roots so independent module features do not invalidate core builds.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
@@ -4877,11 +4882,6 @@
     "expect": "down"
   },
   {
-    "label": "Ignite batch commands in a calibrated Codex session count the checkout once. The gate reuses completed counts across commits with identical streamed inputs. On two cores with a warm target, the paired count gate took 64.1 s wall and 99.3 CPU-s, down from 153.7 s wall and 244.6 CPU-s, with identical champion and Dandân counts and every bar unchanged.",
-    "metric": "ignite.cpu-per-work",
-    "expect": "down"
-  },
-  {
     "label": "Ignite measures disk space before downloading a cloud build pack so temporary files cannot cause it to omit Clippy outputs that fit alongside the download.",
     "metric": "ignite.gate-build-seconds",
     "expect": "down"
@@ -4894,6 +4894,11 @@
   {
     "label": "Cloud landings name the builds and check families holding disk reservations and take a fresh reading when those claims change. Check commands defer whole-tree cleanup while a compiling peer holds the tree, and build admission reuses a cleanup that ran out of caches to trim. From 12:00 AM to 6:30 PM Pacific on December 27, 2026, cloud landings recorded 192 disk admission waits and 177 reclaim records, totaling 214 and 15 minutes respectively.",
     "metric": "land:disk-space",
+    "expect": "down"
+  },
+  {
+    "label": "Ignite batch commands in a calibrated Codex session count the checkout once. The gate reuses completed counts across commits with identical streamed inputs. On two cores with a warm target, the paired count gate took 64.1 s wall and 99.3 CPU-s, down from 153.7 s wall and 244.6 CPU-s, with identical champion and Dandân counts and every bar unchanged.",
+    "metric": "ignite.cpu-per-work",
     "expect": "down"
   }
 ]

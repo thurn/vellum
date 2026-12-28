@@ -10,6 +10,8 @@ use ignite_core::protocol::hub::BaselineResolution;
 use ignite_core::protocol::tickets::Operation;
 
 use super::super::ticket_titled;
+use super::super::watch::in_activity;
+use super::older_base::incomplete_at_base;
 use super::{World, in_verdict_mode, world};
 
 /// What `b.txt` holds after each landing of another machine. `unit:both` fails with each one.
@@ -443,4 +445,74 @@ fn a_build_family_check_failing_on_staging_is_filed_and_skipped_on_replay() {
     assert_eq!(world.hub.hub.regressions().len(), 1);
     assert_eq!(world.git.pushes().len(), 1);
     assert_eq!(world.hub.turns_taken(), 1);
+}
+
+/// The ticket edits both a.txt and d.txt, but the check left to the replay reads only
+/// a.txt and b.txt. A conflict in d.txt makes even this reusable check unnecessary.
+#[test]
+fn a_conflict_outside_the_listed_inputs_starts_no_command_or_second_pass() {
+    let world = incomplete_at_base(&[("b.txt", "fixed")]);
+    world.git.repo.lock().unwrap().overlaps_conflict = true;
+    let (git, hub) = (world.git.clone(), world.hub.clone());
+    world.gate.on_replay_listing.lock().unwrap().push_back(Box::new(move || {
+        assert!(hub.other_takes("staging", || git.land_other(&[("d.txt", "theirs")])));
+    }));
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Conflict, "{}", reply.text);
+    assert_eq!(reply.json.unwrap()["rebase_conflict"][0], "d.txt");
+    assert!(world.gate.checks_runs.lock().unwrap().is_empty());
+    assert!(world.git.pushes().is_empty());
+    // Only the other landing took the lease.
+    assert_eq!(world.hub.acquired.lock().unwrap().len(), 1);
+}
+
+/// The fake clock stands still. A conflict must interrupt a running recheck even
+/// before the four minutes that protect useful work from an ordinary input change.
+#[test]
+fn a_conflict_interrupts_a_running_recheck_before_it_takes_the_push_lease() {
+    let world = super::turn::gated();
+    world.git.repo.lock().unwrap().overlaps_conflict = true;
+    let (git, hub) = (world.git.clone(), world.hub.clone());
+    world.gate.during_recheck(move || {
+        assert!(hub.other_takes("staging", || git.land_other(&[("a.txt", "theirs")])));
+        let activity = crate::steps::current().unwrap();
+        assert!(activity.wait_stop_requested(std::time::Duration::from_secs(120)));
+    });
+
+    let (activity, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+
+    assert_eq!(reply.exit, Exit::Conflict, "{}", reply.text);
+    assert_eq!(reply.json.unwrap()["rebase_conflict"][0], "a.txt");
+    assert!(!activity.stop_requested());
+    assert!(world.gate.checks_runs.lock().unwrap()[0].1.is_empty());
+    assert!(world.git.pushes().is_empty());
+    // Only the other landing took the lease.
+    assert_eq!(world.hub.acquired.lock().unwrap().len(), 1);
+}
+
+/// A clean advance changes even an input of the check left to the replay. That
+/// check counts on any tip, and the next pass can use the probe's clean merge.
+#[test]
+fn a_clean_probe_supplies_the_next_candidate_and_keeps_the_replays_pass() {
+    let world = incomplete_at_base(&[("b.txt", "fixed")]);
+    world.git.repo.lock().unwrap().overlaps_conflict = true;
+    let head = super::checked_out(&world);
+    let (git, hub) = (world.git.clone(), world.hub.clone());
+    world.gate.on_replay_listing.lock().unwrap().push_back(Box::new(move || {
+        assert!(hub.other_takes("staging", || git.land_other(&[("b.txt", "fixed again")])));
+    }));
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(reply.json.unwrap()["passes"], 2);
+    let runs = world.gate.checks_runs.lock().unwrap();
+    assert_eq!(runs.len(), 1);
+    assert_eq!(runs[0].1, ["unit:both"]);
+    let repo = world.git.repo.lock().unwrap();
+    let pushed_on = &repo.parent[&repo.pushes[0].1];
+    assert_eq!(repo.replays.iter().filter(|(_, tip)| tip == pushed_on).count(), 1);
+    assert!(repo.replays.iter().all(|(source, _)| *source == head));
 }

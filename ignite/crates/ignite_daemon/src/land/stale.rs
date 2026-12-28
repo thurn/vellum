@@ -7,7 +7,9 @@
 //! nearly three hours of that window compiling, much of it for tips that were already old.
 //!
 //! So while a recheck runs, a thread compares the tip with the commit the change was replayed
-//! onto. It ends the recheck's commands once both of these hold:
+//! onto. A confirmed conflict with the original branch ends even a short recheck or one
+//! whose passes count on any tip. A clean replay by itself never ends a check. The watcher
+//! only discards work for changed inputs once both of these hold:
 //!
 //! - The commits since that commit touch a file that one of the recheck's checks reads. The next
 //!   pass has to run such a check again whatever this pass finds. When they touch none, the next
@@ -42,8 +44,10 @@ use std::time::Duration;
 use ignite_core::ids::Commit;
 use ignite_core::protocol::leases::TURN_LIMIT_S;
 use ignite_core::time::Timestamp;
+use ignite_core::traits::Rebase;
 
 use super::env::CheckVerdict;
+use super::watch::Replay;
 use crate::checks::reach::Side;
 use crate::server::Context;
 use crate::steps::{self, Activity};
@@ -83,6 +87,8 @@ pub(super) enum Heeds {
 /// Why a recheck gave no result: `staging` moved.
 pub(super) struct Stale {
     pub tip: Commit,
+    /// A conflict ends the landing instead of starting another pass.
+    pub conflicts: Option<Vec<String>>,
     /// How long its checks had run, or `None` when the tip had moved before they began.
     pub ran_s: Option<f64>,
     /// Whether the checks were only listed, and none of them had begun.
@@ -160,7 +166,7 @@ pub struct ReadPaths {
     /// Per-check inputs of currently in-flight scopes, cleared when each scope finishes.
     active: Mutex<ActiveChecks>,
     /// The replay base and start time, present only for a recheck that can end early.
-    replay: Option<(Commit, Timestamp)>,
+    replay: Option<(Commit, Timestamp, Arc<Replay>)>,
     /// Whether the recheck may end after a check has begun, once it is long enough.
     ends_begun: bool,
     /// Whether it may end before the first check begins, however short it is.
@@ -171,8 +177,8 @@ pub struct ReadPaths {
     /// The last tip compared and its edits since the replay base.
     seen: Mutex<Option<(Commit, Vec<String>)>>,
     activity: Option<Arc<Activity>>,
-    /// The tip that ended the recheck, and whether no check had begun.
-    stopped: OnceLock<(Commit, bool)>,
+    /// Why the recheck ended. The caller adds the duration and completed verdicts.
+    stopped: OnceLock<Stale>,
 }
 
 impl ReadPaths {
@@ -232,12 +238,12 @@ impl ReadPaths {
     /// look may be seconds away. While no check has begun this reads the newest tip and asks no
     /// minimum time. After that the rule of the watcher holds.
     pub(crate) fn obsolete(&self, ctx: &Context) -> bool {
+        let fetch = self.skips && !*self.begun.lock().unwrap_or_else(PoisonError::into_inner);
+        // Do Git work before taking the listing lock. A concurrent family may have
+        // begun by the time we decide whether the input change warrants a restart.
+        let tip = self.probe(ctx, fetch);
         let mut begun = self.begun.lock().unwrap_or_else(PoisonError::into_inner);
-        let ends = if self.skips && !*begun {
-            self.check(ctx, true, true)
-        } else {
-            self.check(ctx, false, false)
-        };
+        let ends = self.check(ctx, tip, self.skips && !*begun);
         // A family with no selected check begins nothing.
         let reads = self.paths.lock().unwrap_or_else(PoisonError::into_inner);
         *begun |= !ends && !reads.is_empty();
@@ -252,18 +258,19 @@ impl ReadPaths {
 pub(super) fn unless_stale<T>(
     ctx: &Context,
     onto: &Commit,
+    source: &Arc<Replay>,
     heeds: Heeds,
     skips: bool,
     recheck: impl FnOnce(&ReadPaths) -> T,
-) -> Result<T, (Commit, bool, T)> {
+) -> Result<T, (Stale, T)> {
     let reads = ReadPaths {
-        replay: Some((onto.clone(), ctx.clock.now())),
+        replay: Some((onto.clone(), ctx.clock.now(), source.clone())),
         ends_begun: heeds == Heeds::Always,
-        skips,
+        skips: skips && heeds != Heeds::Nothing,
         activity: steps::current(),
         ..ReadPaths::default()
     };
-    let result = if reads.ends_begun && reads.activity.is_some() {
+    let result = if reads.activity.is_some() {
         let (done, ended) = mpsc::channel::<()>();
         thread::scope(|scope| {
             let inputs = &reads;
@@ -276,12 +283,12 @@ pub(super) fn unless_stale<T>(
         recheck(&reads)
     };
     // Someone else's stop that arrived meanwhile stays, and the landing answers as stopped.
-    if let Some((tip, only_listed)) = reads.stopped.into_inner()
+    if let Some(stale) = reads.stopped.into_inner()
         && reads
             .activity
             .is_none_or(|activity| activity.withdraw_own_stop())
     {
-        return Err((tip, only_listed, result));
+        return Err((stale, result));
     }
     Ok(result)
 }
@@ -292,37 +299,48 @@ impl ReadPaths {
         let mut count = 0;
         while matches!(ended.recv_timeout(POLL), Err(RecvTimeoutError::Timeout)) {
             count += 1;
-            if self.check(ctx, count % fetch_every == 0, false) {
+            let tip = self.probe(ctx, count % fetch_every == 0);
+            if self.check(ctx, tip, false) {
                 return;
             }
         }
     }
 
-    /// Only the first caller to stop the activity records a restart. A failed tip read or
-    /// diff leaves the recheck running and the usual push-time comparison in force. `unbegun` says
-    /// that no check has begun, so that the time so far does not matter.
-    fn check(&self, ctx: &Context, fetch: bool, unbegun: bool) -> bool {
-        let Some((onto, began)) = &self.replay else {
-            return false;
-        };
-        if self.stopped.get().is_some()
-            || self.activity.as_ref().is_some_and(|a| a.stop_requested())
-        {
+    /// One tip read serves both the conflict probe and the existing input comparison.
+    /// Git errors leave the ordinary push-time checks in force.
+    fn probe(&self, ctx: &Context, fetch: bool) -> Option<Commit> {
+        let (onto, _, source) = self.replay.as_ref()?;
+        if self.ending() {
+            return None;
+        }
+        let staging = &ctx.config.repository.staging;
+        let tip = if fetch {
+            ctx.git.tip(staging)
+        } else {
+            ctx.git.known_tip(staging)
+        }.ok().filter(|now| now != onto)?;
+        if let Ok(Rebase::Conflict { files }) = source.onto(ctx, &tip) {
+            self.stop(staging, tip, false, Some(files));
+            return None;
+        }
+        Some(tip)
+    }
+
+    fn ending(&self) -> bool {
+        self.stopped.get().is_some() || self.activity.as_ref().is_some_and(|a| a.stop_requested())
+    }
+
+    fn check(&self, ctx: &Context, tip: Option<Commit>, unbegun: bool) -> bool {
+        if self.ending() {
             return true;
         }
+        let (Some(now), Some((onto, began, _))) = (tip, &self.replay) else {
+            return false;
+        };
         let long = ctx.clock.now().seconds_since(*began) > TURN_LIMIT_S;
         if !(unbegun || self.ends_begun && long) {
             return false;
         }
-        let staging = &ctx.config.repository.staging;
-        let now = if fetch {
-            ctx.git.tip(staging)
-        } else {
-            ctx.git.known_tip(staging)
-        };
-        let Some(now) = now.ok().filter(|now| now != onto) else {
-            return false;
-        };
         let mut seen = self.seen.lock().unwrap_or_else(PoisonError::into_inner);
         if seen.as_ref().is_none_or(|(tip, _)| *tip != now) {
             let Ok(landed) = ctx.git.changed(onto, &now) else {
@@ -337,17 +355,31 @@ impl ReadPaths {
         if !self.touched_by(landed, unbegun) {
             return false;
         }
+        self.stop(&ctx.config.repository.staging, tip.clone(), unbegun, None);
+        true
+    }
+
+    fn stop(&self, staging: &str, tip: Commit, only_listed: bool, conflicts: Option<Vec<String>>) {
         if let Some(activity) = &self.activity {
             if !activity.stop_itself() {
-                return true;
+                return;
             }
+            let why = if conflicts.is_some() {
+                "conflicts with this change"
+            } else {
+                "changed what it reads"
+            };
             activity.set_step(&format!(
-                "ending the recheck: {staging} moved to {} and changed what it reads",
-                super::short(tip)
+                "ending the recheck: {staging} {} {why}", super::short(&tip)
             ));
         }
-        let _ = self.stopped.set((tip.clone(), unbegun));
-        true
+        let _ = self.stopped.set(Stale {
+            tip,
+            conflicts,
+            ran_s: None,
+            only_listed,
+            verdicts: Vec::new(),
+        });
     }
 }
 

@@ -255,7 +255,7 @@ fn left_a_check_and_found_no_tree() -> (World, Vec<Vec<String>>) {
 
 /// A world whose `unit:both` cannot run on the landing's base, where `b.txt` holds
 /// "no-calibration", with `later` landed since.
-fn incomplete_at_base(later: &[(&str, &str)]) -> World {
+pub(super) fn incomplete_at_base(later: &[(&str, &str)]) -> World {
     let world = in_verdict_mode(world_with_checks(vec![
         ("unit:both", vec!["a.txt", "b.txt"]),
         ("other:ok", vec!["d.txt"]),

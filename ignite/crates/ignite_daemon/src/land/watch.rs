@@ -30,8 +30,8 @@
 //! declared since the landing began refuses it, and ends the gate the same way when one does
 //! (see [`super::frozen`]). Before, such a gate ran to the end and was refused at the push.
 
-use std::path::Path;
-use std::sync::Mutex;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::thread;
 use std::time::Duration;
@@ -91,17 +91,46 @@ impl Settled {
     }
 }
 
-/// Runs `gate` while watching `staging` for a tip that holds every change of `head`, the
-/// landing's commit in the repository at `repo`, or that `head` conflicts with; `tip` is the tip
-/// the landing already rebased onto. `frozen` is asked about once a minute whether an emergency
-/// refuses the landing. `Err` when the watcher found such a tip, a tip that commits another gate
+/// The ticket branch as it was gated. Both the gate and its rechecks must replay this
+/// original head, since replaying a previous merge can hide a conflict or invent one.
+/// The watcher, parallel family listings and the next pass share the last Git result.
+pub(super) struct Replay {
+    repo: PathBuf,
+    head: Commit,
+    last: Mutex<Option<(Commit, Rebase)>>,
+}
+
+impl Replay {
+    pub(super) fn new(repo: &Path, head: &Commit) -> Arc<Self> {
+        Arc::new(Self {
+            repo: repo.to_owned(),
+            head: head.clone(),
+            last: Mutex::new(None),
+        })
+    }
+
+    pub(super) fn onto(&self, ctx: &Context, tip: &Commit) -> ignite_core::traits::Result<Rebase> {
+        // Only probes for this landing serialize. A failed probe leaves the push path
+        // free to try again.
+        let mut last = self.last.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some((seen, result)) = &*last && seen == tip {
+            return Ok(result.clone());
+        }
+        let result = ctx.git.replay(&self.repo, &self.head, tip)?;
+        *last = Some((tip.clone(), result.clone()));
+        Ok(result)
+    }
+}
+
+/// Runs `gate` while watching `staging` for a tip that holds or conflicts with
+/// the ticket branch. The landing already checked `tip`. Once a minute, `frozen` checks
+/// whether an emergency refuses the landing. `Err` when the watcher found such a tip, a tip that commits another gate
 /// policy, or such an emergency and ended the gate,
 /// with what the gate returned, which says what it finished before that.
 /// Work that no activity runs, which cannot be stopped, runs `gate` unwatched.
 pub(super) fn unless_settled<T>(
     ctx: &Context,
-    repo: &Path,
-    head: &Commit,
+    source: &Replay,
     tip: &Commit,
     frozen: Frozen<'_>,
     gate: impl FnOnce() -> T,
@@ -118,8 +147,7 @@ pub(super) fn unless_settled<T>(
         scope.spawn(move || {
             let eyes = Watcher {
                 ctx,
-                repo,
-                head,
+                source,
                 frozen,
                 activity: watched,
                 found: slot,
@@ -144,8 +172,7 @@ pub(super) fn unless_settled<T>(
 /// What the watcher thread watches for, and where it says what it found.
 struct Watcher<'a> {
     ctx: &'a Context,
-    repo: &'a Path,
-    head: &'a Commit,
+    source: &'a Replay,
     frozen: Frozen<'a>,
     activity: &'a Activity,
     found: &'a Mutex<Option<Settled>>,
@@ -191,7 +218,7 @@ impl Watcher<'_> {
                 continue;
             }
             seen = now;
-            let (settled, why) = match ctx.git.replay(self.repo, self.head, &seen) {
+            let (settled, why) = match self.source.onto(ctx, &seen) {
                 Ok(Rebase::Clean { onto, head, .. }) if head == onto => {
                     (Settled::Holds, "already holds this change")
                 }

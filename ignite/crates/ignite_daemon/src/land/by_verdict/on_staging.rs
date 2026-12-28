@@ -78,6 +78,7 @@ impl Landing {
         let waits = !turns.has_turn();
         let run = |left: &[CheckName]| {
             let first = Recheck {
+                source: recheck.source,
                 repairs: &[],
                 checks: left,
                 left: &[],

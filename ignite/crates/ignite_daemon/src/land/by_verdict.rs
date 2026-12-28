@@ -43,7 +43,6 @@
 //! source with files outside the `[express] paths` is refused, by `ignite land` and by
 //! `ignite check` ([`refuse_mixed`]), so that every change to Ignite stays an express landing.
 
-use ignite_core::protocol::hub::RunStage;
 use std::collections::HashSet;
 
 use serde_json::json;
@@ -52,7 +51,7 @@ use ignite_core::config::LandMode;
 use ignite_core::ids::{CheckName, Commit};
 use ignite_core::protocol::Class;
 use ignite_core::protocol::client::{Exit, Reply, Request};
-use ignite_core::protocol::hub::{VerdictKey, verdict_settings};
+use ignite_core::protocol::hub::{RunStage, VerdictKey, verdict_settings};
 use ignite_core::protocol::tickets::LandedWork;
 use ignite_core::traits::{Error, Push};
 
@@ -60,7 +59,6 @@ use super::args::LandArgs;
 use super::base::{MovedTip, partial_passed, without_failed_families};
 use super::both_sides::Sides;
 use super::env::{GateTree, TicketTree};
-use super::older_base;
 use super::passes::Passed;
 use super::possibly_fixed::Doubted;
 use super::progress::SavedGate;
@@ -68,11 +66,9 @@ use super::records::{LandingRecord, RecordState};
 use super::replies::{failed_gate, nothing_to_land, stopped};
 use super::staging_tip::Stage;
 use super::timeline::{Mode, Timeline};
-use super::turn;
-use super::{Landing, Rebased, Stop, line, short, stop};
+use super::{Landing, Rebased, Stop, line, older_base, short, stop, turn};
 use crate::checks::verbs::render;
 use crate::checks::{Excused, GateRun, RunOptions};
-
 use crate::server::{Context, error_reply};
 use crate::steps;
 
@@ -273,7 +269,7 @@ impl Landing {
         // tree is rebased onto the tip for real and the gate runs there once more (see
         // `GateRun::fails_at_older_base`).
         let mut gate_rebases = 0;
-        let mut replay_before_gate = None;
+        let mut source;
         let mut last_passed: Option<Passed> = None;
         let mut oldest_base = None;
         let mut excused = Excused::new();
@@ -285,6 +281,7 @@ impl Landing {
         let judged = loop {
             timeline.next_pass(ctx, &gate_cause);
             Self::refuse_if_policy_changed(ctx)?;
+            source = super::watch::Replay::new(&held.path, &at.head);
             protection.cover(&held.path, &at.head);
             let key = VerdictKey {
                 tree: ctx.git.tree_id(&held.path).map_err(io)?,
@@ -314,8 +311,7 @@ impl Landing {
             // A conflict already on staging makes this gate's result unusable. Keep a
             // clean replay for the push path if neither commit changes while the gate runs.
             if at.onto != tip {
-                let candidate = replay_candidate(ctx, held, &at.head, &tip)?;
-                replay_before_gate = Some((at.head.clone(), candidate));
+                replay_candidate(ctx, &source, &tip)?;
             }
             let tree = GateTree {
                 tree: held.tree.clone(),
@@ -374,24 +370,21 @@ impl Landing {
                 let since = oldest_base.clone();
                 self.note_unstored(ctx, &ticket, &key, &at.head, (gated, false), left, since);
             };
-            // Another landing may put a copy of the change, or a change it conflicts with, on
-            // staging while the gate runs: the gate then ends early, as the push loop would find
-            // nothing to land or the same conflict anyway (see `watch`).
-            // The checks the last gate refused the change for run alone first (see
-            // `recheck_first`).
-            let settled = saved.or_else(|| {
-                steps::step(format!("running the gate in {}", held.tree));
-                self.recheck_first(ctx, &tree, &at.head, &options, &excused)
-            });
-            let result = match settled {
-                Some(settled) => Ok(settled),
+            // Watch the previously failed checks too. They can take as long as the gate.
+            let result = match saved {
+                Some(saved) => Ok(saved),
                 None => super::watch::unless_settled(
                     ctx,
-                    &held.path,
-                    &at.head,
+                    &source,
                     &tip,
                     &|| self.frozen_mid_gate(ctx, held, &session, &ticket, &|| false),
-                    || self.gate_pass(ctx, &pass, &mut excused, Some(&seed)),
+                    || {
+                        steps::step(format!("running the gate in {}", held.tree));
+                        if let Some(refused) = self.recheck_first(ctx, &tree, &at.head, &options, &excused) {
+                            return Ok(refused);
+                        }
+                        self.gate_pass(ctx, &pass, &mut excused, Some(&seed))
+                    },
                 )
                 .map_err(|(settled, ended)| {
                     note(&ended, &excused);
@@ -549,17 +542,9 @@ impl Landing {
                 .map_err(io)?;
             let tip = Self::staging_tip(ctx, Stage::BeforeChecks)?;
             Self::refuse_if_policy_changed(ctx)?;
-            let candidate = match replay_before_gate.take() {
-                Some((source, candidate)) if source == at.head && candidate.onto == tip => {
-                    if steps::stop_requested() {
-                        return Err(stopped());
-                    }
-                    candidate
-                }
-                _ => replay_candidate(ctx, held, &at.head, &tip)?,
-            };
+            let candidate = replay_candidate(ctx, &source, &tip)?;
             let (tip, candidate) = if passes > 1 {
-                let replay = |tip: &Commit| replay_candidate(ctx, held, &at.head, tip);
+                let replay = |tip: &Commit| replay_candidate(ctx, &source, tip);
                 let on_tip = (tip, candidate);
                 let who = (&*holder, &ticket);
                 let (turns, timeline) = (&mut turns, &mut timeline);
@@ -619,6 +604,7 @@ impl Landing {
             // The gate passed the held checks on its own base only (see `held`).
             let rechecks_held = gated_on != onto;
             let recheck = recheck::Recheck {
+                source: &source,
                 held: if rechecks_held { &switch_on } else { &[] },
                 repairs: &repairs,
                 checks: &named,

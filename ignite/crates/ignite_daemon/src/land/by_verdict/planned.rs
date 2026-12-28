@@ -4,7 +4,8 @@ use ignite_core::ids::{CheckName, Commit};
 use ignite_core::traits::Rebase;
 
 use super::super::both_sides::Sides;
-use super::super::env::{CheckVerdict, TicketTree};
+use super::super::env::CheckVerdict;
+use super::super::watch::Replay;
 use super::super::replies::{conflict, nothing_to_land, stopped};
 use super::{Rebased, Stop, short};
 use crate::server::{Context, error_reply};
@@ -12,6 +13,7 @@ use crate::steps;
 
 /// What a replay runs again before it is pushed.
 pub(super) struct Recheck<'a> {
+    pub source: &'a std::sync::Arc<Replay>,
     pub repairs: &'a [CheckName],
     /// `recheck_on_overlap`, when the ticket and the commits since its gated base change a
     /// common path, and the checks the gate left to the replay because they fail at its base.
@@ -117,15 +119,12 @@ impl Recheck<'_> {
 /// Replays in Git's object database without changing the ticket tree.
 pub(super) fn replay_candidate(
     ctx: &Context,
-    held: &TicketTree,
-    source: &Commit,
+    source: &Replay,
     tip: &Commit,
 ) -> Result<Rebased, Stop> {
     let staging = &ctx.config.repository.staging;
     steps::step(format!("rebasing onto {staging} {} in git", short(tip)));
-    let replay = ctx
-        .git
-        .replay(&held.path, source, tip)
+    let replay = source.onto(ctx, tip)
         .map_err(|error| Box::new(error_reply(&error)))?;
     if steps::stop_requested() {
         return Err(stopped());

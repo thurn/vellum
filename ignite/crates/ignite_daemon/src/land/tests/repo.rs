@@ -51,6 +51,8 @@ pub struct Repo {
     pub base: HashMap<PathBuf, Commit>,
     pub edits: HashMap<PathBuf, BTreeMap<String, Oid>>,
     pub conflicts: HashMap<PathBuf, Vec<String>>,
+    /// Each request to replay a branch head onto a tip in the object database.
+    pub replays: Vec<(Commit, Commit)>,
     /// Merged blobs supplied by a test for paths both sides edited, one set per replay.
     pub replay_merges: VecDeque<BTreeMap<String, Oid>>,
     pub pushes: Vec<(PathBuf, Commit)>,
@@ -140,6 +142,7 @@ impl Repo {
     /// as one new commit on `tip`. No tree's branch, base or checkout changes. A replay of the
     /// commit a tree has checked out conflicts when that tree's rebase would.
     pub fn replay(&mut self, head: &Commit, tip: &Commit) -> Rebase {
+        self.replays.push((head.clone(), tip.clone()));
         let conflict = self
             .checked_out
             .iter()

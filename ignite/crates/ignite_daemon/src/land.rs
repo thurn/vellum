@@ -528,8 +528,7 @@ impl Landing {
                     // ends the gate at once (see `watch`).
                     let gated = watch::unless_settled(
                         ctx,
-                        &held.path,
-                        &rebased.head,
+                        &watch::Replay::new(&held.path, &rebased.head),
                         &tip,
                         &|| {
                             self.frozen_mid_gate(ctx, held, &session, &ticket, &|| {
