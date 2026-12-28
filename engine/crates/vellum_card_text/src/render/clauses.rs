@@ -101,6 +101,11 @@ impl Ctx {
         {
             return clauses;
         }
+        if otherwise.is_none()
+            && let Some(said) = super::shared_phrases::sacrificed_unless_spent(condition, then)
+        {
+            return vec![said];
+        }
         if let Some(clauses) = self.return_as_creatures(condition, then, otherwise) {
             return clauses;
         }
@@ -131,7 +136,11 @@ impl Ctx {
         let state_you = self.other_subject && matches!(condition, Condition::HasChosenName(_))
             || did
                 && matches!(previous, Some(Effect::Unless { player, .. }) if *player != Players::You);
-        let state_you = state_you || another_declined(condition, previous);
+        let state_you = state_you
+            || another_declined(condition, previous)
+            // "If the player can't, sacrifice this creature": its own sacrifice needs no "you".
+            || self.could_not(condition, previous).is_some()
+                && !matches!(then, Effect::Sacrifice(Objects::This));
         // An X threshold adds a second batch of tokens to the first.
         let additional_tokens = otherwise.is_none()
             && matches!(condition, Condition::Compare(crate::Amount::X, ..))
@@ -413,7 +422,9 @@ impl Ctx {
                 // "... with a memory counter on it. Then for each creature card ..."
                 // "... to your hand, then reorder your graveyard as you choose."
                 let goes_on = |after: &&Effect| {
-                    matches!(after, Effect::CreateCopies { .. }) || reorders(after)
+                    matches!(after, Effect::CreateCopies { .. })
+                        || reorders(after)
+                        || self.asks_whether_could(after, next)
                 };
                 previous = if exiled_from_hand::exiles_chosen_cards(effect, next) {
                     // "Target opponent exiles two cards from their hand and loses 2 life."

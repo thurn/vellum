@@ -37,6 +37,7 @@ impl Ctx {
         };
         // A whole hand is several cards, whatever was drawn or discarded before.
         self.discarded = Some(self.plural || whole_hand);
+        self.discard_not_yours = player != Players::You;
         self.those_named = None;
         vec![clause]
     }
@@ -59,6 +60,7 @@ impl Ctx {
         });
         self.plural = count != Amount::Fixed(1);
         self.discarded = Some(self.plural);
+        self.discard_not_yours = false;
         self.those_named = None;
         vec![clause]
     }
@@ -85,6 +87,7 @@ impl Ctx {
     ) -> Vec<String> {
         let clause = self.cards(player, ("discard", "discards"), count);
         self.discarded = Some(self.plural);
+        self.discard_not_yours = true;
         self.those_named = None;
         vec![format!("{clause} at random")]
     }
@@ -119,6 +122,7 @@ impl Ctx {
         };
         self.plural = plural;
         self.discarded = Some(plural);
+        self.discard_not_yours = false;
         self.those_named = None;
         clause
     }

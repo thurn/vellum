@@ -14058,5 +14058,130 @@
       "player can't begin to activate an ability that's prohibited from being ",
       "activated.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Court Hussar",
+    "scenario": "generated 19: take the last of 3 cards looked at from hand",
+    "reason": [
+      "Its card script checks the mana on the trigger itself (ManaNotSpent$), ",
+      "an intervening if the text does not have, so the sacrifice ability ",
+      "never triggers when the mana was spent."
+    ],
+    "code": "forge-gui/res/cardsfolder/c/court_hussar.txt#TrigSac",
+    "cr": [
+      "CR 603.4 (https://yawgatog.com/resources/magic-rules/#R6034): \"A ",
+      "triggered ability may read 'When/Whenever/At [trigger event], if ",
+      "[condition], [effect].' When the trigger event occurs, the ability ",
+      "checks whether the stated condition is true. The ability triggers only ",
+      "if it is; otherwise it does nothing. If the ability triggers, it ",
+      "checks the stated condition again as it resolves. If the condition ",
+      "isn't true at that time, the ability is removed from the stack and ",
+      "does nothing. Note that this mirrors the check for legal targets. This ",
+      "rule is referred to as the 'intervening 'if' clause' rule. (The word ",
+      "'if' has only its normal English meaning anywhere else in the text of ",
+      "a card; this rule only applies to an 'if' that immediately follows a ",
+      "trigger condition.)\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Court Hussar",
+    "scenario": "generated 3: cast from hand",
+    "reason": [
+      "Its card script checks the mana on the trigger itself (ManaNotSpent$), ",
+      "an intervening if the text does not have, so the sacrifice ability ",
+      "never triggers when the mana was spent."
+    ],
+    "code": "forge-gui/res/cardsfolder/c/court_hussar.txt#TrigSac",
+    "cr": [
+      "CR 603.4 (https://yawgatog.com/resources/magic-rules/#R6034): \"A ",
+      "triggered ability may read 'When/Whenever/At [trigger event], if ",
+      "[condition], [effect].' When the trigger event occurs, the ability ",
+      "checks whether the stated condition is true. The ability triggers only ",
+      "if it is; otherwise it does nothing. If the ability triggers, it ",
+      "checks the stated condition again as it resolves. If the condition ",
+      "isn't true at that time, the ability is removed from the stack and ",
+      "does nothing. Note that this mirrors the check for legal targets. This ",
+      "rule is referred to as the 'intervening 'if' clause' rule. (The word ",
+      "'if' has only its normal English meaning anywhere else in the text of ",
+      "a card; this rule only applies to an 'if' that immediately follows a ",
+      "trigger condition.)\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Patagia Viper",
+    "scenario": "generated 10: cast from hand",
+    "reason": [
+      "Its card script checks the mana on the trigger itself (ManaNotSpent$), ",
+      "an intervening if the text does not have, so the sacrifice ability ",
+      "never triggers when the mana was spent."
+    ],
+    "code": "forge-gui/res/cardsfolder/p/patagia_viper.txt#TrigSac",
+    "cr": [
+      "CR 603.4 (https://yawgatog.com/resources/magic-rules/#R6034): \"A ",
+      "triggered ability may read 'When/Whenever/At [trigger event], if ",
+      "[condition], [effect].' When the trigger event occurs, the ability ",
+      "checks whether the stated condition is true. The ability triggers only ",
+      "if it is; otherwise it does nothing. If the ability triggers, it ",
+      "checks the stated condition again as it resolves. If the condition ",
+      "isn't true at that time, the ability is removed from the stack and ",
+      "does nothing. Note that this mirrors the check for legal targets. This ",
+      "rule is referred to as the 'intervening 'if' clause' rule. (The word ",
+      "'if' has only its normal English meaning anywhere else in the text of ",
+      "a card; this rule only applies to an 'if' that immediately follows a ",
+      "trigger condition.)\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Patagia Viper",
+    "scenario": "generated 12: cast from hand",
+    "reason": [
+      "Its card script checks the mana on the trigger itself (ManaNotSpent$), ",
+      "an intervening if the text does not have, so the sacrifice ability ",
+      "never triggers when the mana was spent."
+    ],
+    "code": "forge-gui/res/cardsfolder/p/patagia_viper.txt#TrigSac",
+    "cr": [
+      "CR 603.4 (https://yawgatog.com/resources/magic-rules/#R6034): \"A ",
+      "triggered ability may read 'When/Whenever/At [trigger event], if ",
+      "[condition], [effect].' When the trigger event occurs, the ability ",
+      "checks whether the stated condition is true. The ability triggers only ",
+      "if it is; otherwise it does nothing. If the ability triggers, it ",
+      "checks the stated condition again as it resolves. If the condition ",
+      "isn't true at that time, the ability is removed from the stack and ",
+      "does nothing. Note that this mirrors the check for legal targets. This ",
+      "rule is referred to as the 'intervening 'if' clause' rule. (The word ",
+      "'if' has only its normal English meaning anywhere else in the text of ",
+      "a card; this rule only applies to an 'if' that immediately follows a ",
+      "trigger condition.)\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Squealing Devil",
+    "scenario": "generated 107: pay for a trigger from hand",
+    "reason": [
+      "Its card script checks the mana on the trigger itself (ManaNotSpent$), ",
+      "an intervening if the text does not have, so the sacrifice ability ",
+      "never triggers when the mana was spent."
+    ],
+    "code": "forge-gui/res/cardsfolder/s/squealing_devil.txt#TrigSac",
+    "cr": [
+      "CR 603.4 (https://yawgatog.com/resources/magic-rules/#R6034): \"A ",
+      "triggered ability may read 'When/Whenever/At [trigger event], if ",
+      "[condition], [effect].' When the trigger event occurs, the ability ",
+      "checks whether the stated condition is true. The ability triggers only ",
+      "if it is; otherwise it does nothing. If the ability triggers, it ",
+      "checks the stated condition again as it resolves. If the condition ",
+      "isn't true at that time, the ability is removed from the stack and ",
+      "does nothing. Note that this mirrors the check for legal targets. This ",
+      "rule is referred to as the 'intervening 'if' clause' rule. (The word ",
+      "'if' has only its normal English meaning anywhere else in the text of ",
+      "a card; this rule only applies to an 'if' that immediately follows a ",
+      "trigger condition.)\""
+    ]
   }
 ]

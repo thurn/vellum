@@ -129,6 +129,7 @@ mod rules;
 mod same_is_true;
 mod several_targets;
 mod shared_draw;
+mod shared_phrases;
 mod shared_subject;
 mod statics;
 mod taken;
@@ -288,6 +289,10 @@ struct Ctx {
     /// Whether the instruction that set "those" discarded them, and whether that was several
     /// cards.
     discarded: Option<bool>,
+    /// Whether that discard was at random or another player's.
+    discard_not_yours: bool,
+    /// The player who last chose a card of their own hand to discard.
+    hand_discarder: Option<crate::effect::Players>,
     /// Whether the last instruction put a card picked from among others into a hand, so that a
     /// condition about "those" asks what was put there "this way".
     taken_this_way: bool,
@@ -675,6 +680,8 @@ impl Ctx {
             recipient_first: false,
             defender_named: false,
             sacrificed: None,
+            discard_not_yours: false,
+            hand_discarder: None,
             sacrificed_this: false,
             ability: None,
             meld: None,
@@ -705,6 +712,8 @@ impl Ctx {
         self.chose = None;
         self.that_creature.take();
         self.discarded = None;
+        self.discard_not_yours = false;
+        self.hand_discarder = None;
         self.taken_this_way = false;
         self.milled_this_way = false;
         self.carried_milled = false;

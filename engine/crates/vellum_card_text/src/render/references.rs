@@ -739,6 +739,9 @@ impl Ctx {
             Amount::Toughness(objects @ (Objects::All { .. } | Objects::ExiledWithThis)) => {
                 format!("the total toughness of {}", self.counted_objects(objects))
             }
+            Amount::Power(Objects::Sacrificed) if self.sacrificed_by_another() => {
+                self.their_sacrifice_power()
+            }
             Amount::Power(objects) => format!("{} power", self.objects_possessive(objects)),
             Amount::BasePower(objects) => {
                 format!("{} base power", self.objects_possessive(objects))
@@ -763,7 +766,7 @@ impl Ctx {
             // Right after a discard, "its" would read as the object acting: "That player
             // loses life equal to the discarded card's mana value".
             Amount::ManaValue(Objects::Those) if self.discarded == Some(false) => {
-                "the discarded card's mana value".to_owned()
+                self.discarded_mana_value()
             }
             // "If it's a creature card, you lose life equal to its mana value."
             Amount::ManaValue(Objects::ExiledWithThis) if self.searches_into_exile() => {

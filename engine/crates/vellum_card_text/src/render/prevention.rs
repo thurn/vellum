@@ -402,6 +402,13 @@ impl Ctx {
         {
             return clause;
         }
+        // "Prevent all damage a source of your choice would deal this turn", to anything.
+        if everything
+            && prevention == Prevention::All
+            && let Some(source) = &source
+        {
+            return format!("prevent all {damage} {source} would deal this turn");
+        }
         // "Prevent all damage that would be dealt to you this turn by a source of your choice",
         // and "prevent the next 3 damage that would be dealt to any target this turn by ...".
         if let Prevention::All | Prevention::Next(_) = prevention
@@ -525,6 +532,13 @@ impl Ctx {
             }
             Some(to) => self.one_recipient(to),
         };
+        // "Prevent all damage that this creature would deal to snow creatures."
+        if matching.to.is_some()
+            && let Filter::OneOf(one @ (&Objects::This | &Objects::AttachedTo)) = matching.source
+        {
+            let dealer = self.one_damaged(*one);
+            return format!("prevent all {damage} that {dealer} would deal to {to}");
+        }
         let by = if matching.source == Filter::Any {
             String::new()
         } else {

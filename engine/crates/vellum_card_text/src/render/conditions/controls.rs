@@ -197,6 +197,9 @@ impl Ctx {
             let card = self.noun(filter, kind).indefinite(kind);
             return format!("you put {card} into your hand this way");
         }
+        if let Some(said) = self.could_not(condition, previous) {
+            return said.to_owned();
+        }
         // Another player declined: "If they don't, ...".
         if another_declined(condition, previous) {
             return "they don't".to_owned();
