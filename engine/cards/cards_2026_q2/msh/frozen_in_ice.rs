@@ -6,7 +6,7 @@
 //! When this Aura enters, tap enchanted creature.
 //! Enchanted creature loses all abilities and can't become untapped.
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
