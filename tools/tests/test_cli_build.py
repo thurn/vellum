@@ -64,6 +64,7 @@ def cli_commands() -> dict[str, list[str]]:
         **{name: shlex.split(products[name]["build"]) for name in PRODUCT_PROGRAMS},
         "CLI_BUILD": paths.CLI_BUILD,
         "build.COMMAND": build.COMMAND,
+        "build.SCENARIO_COMMAND": build.SCENARIO_COMMAND,
         "just review": shlex.split(review_build),
     }
 
@@ -143,6 +144,9 @@ def test_each_program_has_a_product_that_builds_only_it() -> None:
         "product"
     ]
     scenario, cli = (products[name] for name in PRODUCT_PROGRAMS)
+    assert [arg for arg in build.SCENARIO_COMMAND if arg != "--keep-going"] == (
+        shlex.split(scenario["build"])
+    )
     for name, program in PRODUCT_PROGRAMS.items():
         (other,) = set(PRODUCT_PROGRAMS.values()) - {program}
         command = shlex.split(products[name]["build"])

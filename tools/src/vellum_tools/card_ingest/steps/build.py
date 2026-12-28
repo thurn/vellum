@@ -42,6 +42,13 @@ if TYPE_CHECKING:
 # (and `engine-scenario`) so Cargo reuses their units, plus `--keep-going` so one round reports
 # errors from every independent card crate.
 COMMAND: list[str] = ["cargo", "build", "--keep-going", *paths.CLI_BUILD[2:]]
+# Fast set checks end after scenario play. Keep the engine-scenario product's
+# package selection and profile so Cargo can share its libraries with a full check.
+SCENARIO_COMMAND: list[str] = [
+    *COMMAND[: COMMAND.index("--bin")],
+    "--bin",
+    "vellum_scenario",
+]
 
 # Runs the compiled binary directly; its arguments follow. Calling `cargo run` here would pass
 # a single `-p` without `--lib` and recompile under a different fingerprint.
@@ -155,15 +162,19 @@ def mentioned(message: str, cards: list[Card]) -> list[Card]:
 
 
 def compile_cards(
-    report: Report, count: int, crate: str | None = None
+    report: Report,
+    count: int,
+    crate: str | None = None,
+    *,
+    command: list[str] = COMMAND,
 ) -> CompletedProcess[str]:
-    command = (
-        COMMAND
+    args = (
+        command
         if crate is None
         else ["cargo", "build", "--quiet", "--profile", "test", "-p", crate]
     )
     start = time.monotonic()
-    result = card_check.command(command)
+    result = card_check.command(args)
     report.build_attempt(crate, count, result.returncode, time.monotonic() - start)
     return result
 
@@ -276,11 +287,14 @@ def ensure() -> None:
 class Build:
     name = "build"
 
+    def __init__(self, command: list[str] = COMMAND) -> None:
+        self.command = command
+
     def run(self, cards: list[Card], report: Report, measure: bool) -> list[Card]:
         alive = list(cards)
         while alive:
             progress.say(f"ingest build: compiling {len(alive)} cards")
-            result = compile_cards(report, len(alive))
+            result = compile_cards(report, len(alive), command=self.command)
             if result.returncode == 0:
                 return alive
             output = result.stdout + result.stderr
@@ -303,3 +317,4 @@ class Build:
 
 
 STEP = Build()
+SCENARIO_STEP = Build(SCENARIO_COMMAND)

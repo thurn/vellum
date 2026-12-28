@@ -16,7 +16,8 @@ batch:
    desktop and one phone window. A fault in how a recording looks (`set_drafts.LOOKS`) is a debt,
    `ui`, for a card that may land provisionally. Any other fault is a failure.
 
-With no names it takes the card files this change adds or edits. `--fast` stops after `play`.
+With no names it takes the card files this change adds or edits. `--fast` builds only the
+scenario executable and stops after `play`.
 A card goes on to the later steps after a failure, so one run says everything that is wrong
 with it.
 
@@ -388,7 +389,8 @@ def verify(
         return driver.Timer(report, name)
 
     with begin("build"):
-        alive = build.STEP.run(alive, report, True)
+        compiler = build.SCENARIO_STEP if fast else build.STEP
+        alive = compiler.run(alive, report, True)
     if not alive:
         return found
     with begin("render"):

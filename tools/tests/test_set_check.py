@@ -269,13 +269,13 @@ def test_fast_stops_before_the_oracles(
     assert check(sources, KEPT, fast=True, mark=True) == 2
 
 
-@pytest.mark.parametrize("fast", [False, True])
-def test_retry_keeps_completed_checks_and_a_new_run_checks_fresh_inputs(
+@pytest.mark.parametrize("fast_retry", [False, True])
+def test_retry_builds_the_required_programs_and_checks_fresh_inputs(
     sources: card.Sources,
     tree: HandCommands,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
-    fast: bool,
+    fast_retry: bool,
 ) -> None:
     shared: Path = sources.cards / "shared.txt"
     shared.write_text("before")
@@ -299,30 +299,46 @@ def test_retry_keeps_completed_checks_and_a_new_run_checks_fresh_inputs(
                 args, 1, done + "{", "panicked at failing card"
             )
         result = tree(args, cwd, env)
-        if shared.read_text() == "after":
-            result.stdout = result.stdout.replace("life 18, not 20", "shared failure")
-        else:
-            result.stdout = result.stdout.replace('"life 18, not 20"', "")
+        verdicts = [json.loads(line) for line in result.stdout.splitlines()]
+        for verdict in verdicts:
+            if verdict["card"] == LOSING:
+                verdict["failures"] = []
+            if verdict["card"] == KEPT:
+                # The corrected card changes what a scenario on the unedited card proves.
+                if shared.read_text() == "before":
+                    verdict["unproven"] = ["a mutant survives with the corrected card"]
+                else:
+                    verdict["failures"] = ["shared failure"]
+        result.stdout = "".join(json.dumps(v) + "\n" for v in verdicts)
         return result
 
     monkeypatch.setattr(card_check, "command", command)
-    assert check(sources, KEPT, LOSING, fast=fast) == 1
+    assert check(sources, KEPT, LOSING) == 1
     assert "play:crashed" in capsys.readouterr().out
     assert batches == [[KEPT, LOSING], [LOSING]]
     calls = tree.ran.copy()
     assert sum(args == build.COMMAND for args in calls) == 1
     oracle_calls = [args for args in calls if "oracle" in args]
-    assert len(oracle_calls) == int(not fast)
-    assert all("--scenario-built" in args for args in oracle_calls)
+    assert len(oracle_calls) == 1
+    assert "--scenario-built" in oracle_calls[0]
 
     path.write_text(original + "// Correction\n")
-    assert check(sources, KEPT, LOSING, fast=fast) == 0
-    assert "play:crashed" not in capsys.readouterr().out
+    assert check(sources, KEPT, LOSING, fast=fast_retry) == 0
+    printed = capsys.readouterr().out
+    assert "play:crashed" not in printed
+    assert f"pass  {KEPT}  (owes proof)" in printed
     shared.write_text("after")
-    assert check(sources, KEPT, LOSING, fast=fast) == 1
-    assert "shared failure" in capsys.readouterr().out
+    assert check(sources, KEPT, LOSING, fast=fast_retry) == 1
+    printed = capsys.readouterr().out
+    assert f"FAIL  {KEPT}\n" in printed and "shared failure" in printed
     assert batches == [[KEPT, LOSING], [LOSING], [KEPT, LOSING], [KEPT, LOSING]]
-    assert sum(args == build.COMMAND for args in tree.ran) == 3
+    retry_build = build.SCENARIO_COMMAND if fast_retry else build.COMMAND
+    assert [args for args in tree.ran if args[:2] == ["cargo", "build"]] == [
+        build.COMMAND,
+        retry_build,
+        retry_build,
+    ]
+    assert sum("oracle" in args for args in tree.ran) == (1 if fast_retry else 3)
 
 
 def test_a_card_that_was_settled_may_not_become_unproven(

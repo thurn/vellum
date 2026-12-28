@@ -5120,5 +5120,10 @@
     "label": "Release trains reuse the no-default-features client boundary result after replay-only edits or unrelated lockfile updates. Two candidate checks with equivalent compile inputs request one preparation instead of two.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A fast `just set check` retry skips the CLI that only the full check uses. Its Cargo graph has 313 units instead of 363 with the same shared settings, and a card edit in `cards_1993` reaches five units instead of six because the CLI no longer relinks.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
