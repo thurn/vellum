@@ -14877,5 +14877,52 @@
       "among",
       "owner"
     ]
+  },
+  "Auriok Steelshaper": {
+    "reason": "wording",
+    "note": "Reducing the equip costs you pay and reducing the cost of equip abilities you activate are the same reduction, since a player pays an equip cost only by activating one.",
+    "missing": [
+      "pay"
+    ],
+    "extra": [
+      "ability",
+      "activate"
+    ],
+    "order": " -> activate, activate"
+  },
+  "Lumengrid Augur": {
+    "reason": "wording",
+    "note": "The renderer asks whether the discarded card is an artifact card, which is the same test as the player discarding an artifact card this way.",
+    "missing": [],
+    "extra": [],
+    "order": "draw, discard, discard, untap -> draw, discard, untap"
+  },
+  "Eater of Days": {
+    "reason": "wording",
+    "note": "Skipping your next turn twice skips your next two turns, since each skip waits for its own turn.",
+    "missing": [
+      "2",
+      "you"
+    ],
+    "extra": []
+  },
+  "Neurok Transmuter": {
+    "reason": "wording",
+    "note": "\"Isn't an artifact\" and \"stops being an artifact\" both remove the type for the same duration.",
+    "missing": [
+      "not"
+    ],
+    "extra": [
+      "being",
+      "stop"
+    ]
+  },
+  "Arcbound Wanderer": {
+    "reason": "wording",
+    "note": "Modular with sunburst is printed as one keyword line; the two abilities are sunburst's counters and modular's dies trigger, and the renderer names only sunburst.",
+    "missing": [
+      "modular"
+    ],
+    "extra": []
   }
 }

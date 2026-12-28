@@ -38,11 +38,7 @@ pub static CARD: CardDef = Printed::AuriokSiegeSled
                 ]),
             ))
             .effect(&change_rule(
-                &RuleChange {
-                    players: Players::You,
-                    what: Governed::Block(target()),
-                    when: When::Never,
-                },
+                &blocked_by(this(), BlockedBy::Matching(&Filter::OneOf(&target()))),
                 Duration::EndOfTurn,
             )),
     ])

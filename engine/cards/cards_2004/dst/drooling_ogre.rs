@@ -15,9 +15,7 @@ pub static CARD: CardDef = Printed::DroolingOgre
     ))
     .effect(&modify(
         this(),
-        &[Modification::ControlBy(&Players::ControllerOf(
-            &Objects::TriggeredOn,
-        ))],
+        &[Modification::ControlBy(&Players::ControllerOf(Objects::TriggeredOn))],
         Duration::Indefinite,
     ))])
     .card();

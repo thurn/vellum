@@ -9,7 +9,7 @@
 
 use crate::prelude::*;
 
-const EXILED_WITH_THIS: LentFrom = LentFrom::ExiledWithThis(Filter::Types(Types::CREATURE));
+const EXILED_WITH_THIS: LentFrom = LentFrom::ExiledWithThis(Filter::Any);
 
 const BORROWED: Keywords = Keywords::FLYING
     .union(Keywords::FEAR)

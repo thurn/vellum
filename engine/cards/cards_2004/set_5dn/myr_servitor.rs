@@ -8,8 +8,7 @@
 
 use crate::prelude::*;
 
-const ON_BATTLEFIELD: Condition =
-    Condition::Is(Objects::This, Filter::InZone(Zone::Battlefield));
+const ON_BATTLEFIELD: Condition = Condition::OnBattlefield(Objects::This);
 
 pub static CARD: CardDef = Printed::MyrServitor
     .abilities(&[

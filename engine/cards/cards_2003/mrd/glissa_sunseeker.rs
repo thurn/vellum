@@ -16,13 +16,10 @@ pub static CARD: CardDef = Printed::GlissaSunseeker
             Filter::Types(Types::ARTIFACT),
         ))
         .effect(&if_then(
-            Condition::Is(
-                target(),
-                Filter::stat(
-                    Stat::ManaValue,
-                    Comparison::Equal,
-                    StatValue::Amount(&Amount::UnspentMana(Players::You)),
-                ),
+            Condition::Compare(
+                Amount::ManaValue(target()),
+                Comparison::Equal,
+                Amount::UnspentMana(Players::You),
             ),
             &destroy(target()),
         ))])
