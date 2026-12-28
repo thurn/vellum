@@ -92,21 +92,7 @@ impl Ctx {
             clauses.push(format!("it costs {{{less}}} less to cast this way"));
         }
         if terms.exiled_instead {
-            let graveyard = if self.is_in_your_graveyard(card) {
-                "your"
-            } else {
-                "a"
-            };
-            let spell = match terms.exiled_if {
-                Some(&kind) => {
-                    let spell = self.noun(kind, Kind::Spell).indefinite(Kind::Spell);
-                    format!("{spell} cast this way")
-                }
-                None => "that spell".to_owned(),
-            };
-            clauses.push(format!(
-                "if {spell} would be put into {graveyard} graveyard, exile it instead"
-            ));
+            clauses.push(self.exiled_clause(card, terms));
         }
         if terms.bottomed_instead {
             clauses.push(BOTTOMED_INSTEAD.to_owned());
@@ -341,31 +327,6 @@ impl Ctx {
             format!("any number of the copies{free}")
         });
         vec![format!("copy {them}"), cast]
-    }
-
-    /// Whether `card` is a target in your graveyard, so that the spell it becomes would be put
-    /// into yours too, rather than one in any graveyard.
-    fn is_in_your_graveyard(&self, card: Objects) -> bool {
-        const YOURS: Filter = Filter::Whose(&Players::You);
-        // "A spell from your graveyard", none of which is a target.
-        if let Objects::InZoneOf {
-            zone: Zone::Graveyard,
-            players: Players::You,
-            ..
-        } = card
-        {
-            return true;
-        }
-        let Objects::Target(spec) = card else {
-            return false;
-        };
-        (self.targets.get(spec.index())).is_some_and(|target| {
-            if let Filter::All(parts) = target.filter {
-                parts.contains(&YOURS)
-            } else {
-                target.filter == YOURS
-            }
-        })
     }
 
     /// "You may cast [card] by discarding a card rather than paying its mana cost."

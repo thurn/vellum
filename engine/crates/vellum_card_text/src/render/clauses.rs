@@ -55,9 +55,6 @@ impl Ctx {
         otherwise: Option<&Effect>,
         previous: Option<&Effect>,
     ) -> Vec<String> {
-        if let Some(clauses) = self.counter_permanent_to_cast(condition, then, otherwise) {
-            return clauses;
-        }
         if let Some(clauses) = plays::copy_if_cast(previous, condition, then, otherwise) {
             return clauses;
         }
