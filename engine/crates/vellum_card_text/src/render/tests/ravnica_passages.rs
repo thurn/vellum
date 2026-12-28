@@ -1,8 +1,8 @@
 //! Passages of several instructions, targets or abilities that their shape alone words.
 
-use crate::{SpecIx, Subject};
 use crate::prelude::*;
 use crate::render::{render, render_ability};
+use crate::{SpecIx, Subject};
 
 const NO_CARDS: Condition = Condition::Compare(
     Amount::Count(&hand_of(&Players::You)),
