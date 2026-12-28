@@ -63,9 +63,10 @@ impl<L: Layout> Paying<L> {
                     }
                     rule_change::accepts_through(filter, spell, spelled.as_ref(), 0, words)
                 };
-                match spells {
-                    Filter::All(parts) => parts.iter().copied().all(accepts),
-                    _ => accepts(spells),
+                if let Filter::All(parts) = spells {
+                    parts.iter().copied().all(accepts)
+                } else {
+                    accepts(spells)
                 }
             })
         })

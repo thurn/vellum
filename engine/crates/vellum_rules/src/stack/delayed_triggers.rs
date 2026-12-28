@@ -127,12 +127,12 @@ pub(crate) fn instruction<L: Layout>(
     let objects = object.map_or(Bitboard::EMPTY, |objects| {
         // The cost already moved the paid card. Remember the new object (see CR 400.7j).
         let scene = run.scene();
-        match objects {
-            Objects::Paid(_) => scene.paid_card(objects),
-            Objects::And(first, second @ Objects::Paid(_)) => {
-                scene.objects(*first) | scene.paid_card(*second)
-            }
-            _ => scene.objects(objects),
+        if let Objects::And(first, second @ Objects::Paid(_)) = objects {
+            scene.objects(*first) | scene.paid_card(*second)
+        } else if matches!(objects, Objects::Paid(_)) {
+            scene.paid_card(objects)
+        } else {
+            scene.objects(objects)
         }
     });
     let objects = still_exiled(run, ability, objects);

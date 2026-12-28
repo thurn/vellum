@@ -110,7 +110,10 @@ impl<L: Layout> Paying<L> {
         }
         if restriction.cast == Filter::YOUR_COMMANDER_CARD || restriction.cast == Filter::Commander
         {
-            let slot = self.object.map(|spell| spell.slot()).or(self.card_at);
+            let slot = self
+                .object
+                .map(vellum_kernel::reference::Spell::slot)
+                .or(self.card_at);
             return slot.is_some_and(|slot| {
                 s.is_commander(slot)
                     && (restriction.cast == Filter::Commander
