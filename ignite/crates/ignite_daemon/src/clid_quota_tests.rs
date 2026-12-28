@@ -129,9 +129,6 @@ fn a_codex_hold_is_rechecked_and_clears_before_its_recorded_reset() {
     let mut db = open_in_memory().unwrap();
     seed_hold(&db, "codex", now);
 
-    quota
-        .poll(&health, &ctx, false, |_, _| panic!("no hold yet"))
-        .unwrap();
     notice(&db, &health, now);
     assert!(
         quota
@@ -188,10 +185,35 @@ fn a_codex_hold_is_rechecked_and_clears_before_its_recorded_reset() {
     import_usage(&mut db, &ctx, &published[0]);
     notice(&db, &health, ctx.clock.now());
     assert!(crate::dispatchd::usage_holds(&health.pool, ctx.clock.now()).is_empty());
+}
+
+#[test]
+fn idle_codex_refreshes_every_five_minutes_while_enabled() {
+    let (ctx, clock, hub) = context();
+    let pool = Arc::new(Pool::new(ignite_store::local::open_in_memory().unwrap()));
+    let health = Health::new(pool, "test-home".into(), "LAUNCH-HOST".to_owned());
+    let mut quota = Quota::for_launcher(&health, &ctx, "codex").unwrap();
+    let mut notice = FleetNotice::default();
+    let read = |_: &str, _: &Path| Ok(json!({
+        "rateLimits": {"primary": {"usedPercent": 0, "windowDurationMins": 10080}}
+    }));
+    quota.poll(&health, &ctx, false, read).unwrap();
+    assert_eq!(hub.metrics_imports().len(), 1);
+    clock.advance(299.0);
+    quota.poll(&health, &ctx, false, read).unwrap();
+    assert_eq!(hub.metrics_imports().len(), 1);
+    clock.advance(1.0);
+    quota.poll(&health, &ctx, false, read).unwrap();
+    assert_eq!(hub.metrics_imports().len(), 2);
+
+    notice.providers.entry("codex".to_owned()).or_default().enabled = false;
+    crate::fleet_notice::store(&health.pool, &notice).unwrap();
     clock.advance(300.0);
-    quota
-        .poll(&health, &ctx, false, |_, _| panic!("hold cleared"))
-        .unwrap();
+    quota.poll(&health, &ctx, true, |_, _| panic!("disabled")).unwrap();
+    notice.providers.get_mut("codex").unwrap().enabled = true;
+    crate::fleet_notice::store(&health.pool, &notice).unwrap();
+    quota.poll(&health, &ctx, false, read).unwrap();
+    assert_eq!(hub.metrics_imports().len(), 3);
 }
 
 #[test]

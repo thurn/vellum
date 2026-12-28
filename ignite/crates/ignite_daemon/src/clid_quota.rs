@@ -56,8 +56,20 @@ impl Quota {
         })
     }
 
-    /// Reads the plan's usage when it is due: while a hold is in force, or while the account's
-    /// launcher follows open cloud sessions (`in_cloud`).
+    /// Codex reports usage without a turn, so refresh it even when idle. Claude needs
+    /// a probe turn, which we reserve for holds and open cloud sessions.
+    fn should_poll(&self, health: &Health, now: Timestamp, in_cloud: bool) -> bool {
+        if self.provider == "codex" {
+            return crate::fleet_notice::current(&health.pool)
+                .and_then(|notice| notice.providers.get(&self.provider).copied())
+                .unwrap_or_default()
+                .enabled;
+        }
+        in_cloud || crate::dispatchd::usage_holds(&health.pool, now)
+            .get(&self.provider)
+            .is_some_and(|windows| windows.iter().any(|window| !is_monthly(&window.label)))
+    }
+
     pub(crate) fn tick(
         &mut self,
         health: &Health,
@@ -75,11 +87,7 @@ impl Quota {
         read: impl FnOnce(&str, &Path) -> io::Result<Value>,
     ) -> Result<(), String> {
         let started = ctx.clock.now();
-        let holds = crate::dispatchd::usage_holds(&health.pool, started);
-        let held = holds
-            .get(&self.provider)
-            .is_some_and(|windows| windows.iter().any(|window| !is_monthly(&window.label)));
-        if !held && !in_cloud {
+        if !self.should_poll(health, started, in_cloud) {
             self.last_attempt = None;
             return Ok(());
         }
