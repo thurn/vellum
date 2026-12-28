@@ -653,6 +653,16 @@ def has_tapped_for_mana_trigger(cards: Cards, taps: list[str]) -> bool:
             for p in cards.paragraphs(name)
         ):
             return True
+        # Phyrexian Atlas's "Whenever this artifact becomes tapped" sees only its own tap.
+        if (
+            triggered
+            and name in taps
+            and any(
+                re.search(r"\bWhenever this \w+ becomes tapped", p)
+                for p in cards.paragraphs(name)
+            )
+        ):
+            return True
         if triggered and any(
             "for mana," in p
             and "adds " not in p
@@ -686,12 +696,24 @@ def refuse_payment_taken_unasked(card: str, oracle: str) -> None:
         raise Unsupported(f"{card}'s payment, which XMage takes without asking")
 
 
+def targets_card(after: Sequence[Json]) -> bool:
+    """Whether the answers right after a cast, which `after` starts with, target a card."""
+    for action in after:
+        if action["action"] != "Answer":
+            return False
+        if action["kind"] == "Target" and "card" in cast(Json, action["pick"]):
+            return True
+    return False
+
+
 def refuse_card_bugs(setup: Json, actions: list[Json]) -> None:
     """Refuses a scenario where XMage's version of a card differs from the card's text, as
     `data/oracle-xmage-card-bugs.json` lists. `counts_every_players` names a subtype whose
     permanents the card's bonus counts for every player, not only its controller.
     `sacrifices_nothing_as_it_leaves` is a leaves-the-battlefield sacrifice that XMage
-    writes with its effect for "target player sacrifices" and no target."""
+    writes with its effect for "target player sacrifices" and no target.
+    `needs_every_target` is a spell whose "up to one target" XMage requires, so it can't be
+    cast without one."""
     bugs = cast(dict[str, Json], json.loads(CARD_BUGS.read_text(encoding="utf-8")))
     asserted = [cast(Json, a["assertion"]) for a in actions if a["action"] == "Assert"]
     states = [
@@ -708,6 +730,11 @@ def refuse_card_bugs(setup: Json, actions: list[Json]) -> None:
                 for of, state in states
             ):
                 raise Unsupported(f"XMage's {card} counts another player's {subtype}s")
+        if bug.get("needs_every_target") and any(
+            a["action"] == "Cast" and a.get("card") == card and not targets_card(rest)
+            for a, *rest in (actions[i:] for i in range(len(actions)))
+        ):
+            raise Unsupported(f'XMage\'s {card} requires its "up to one target"')
         # A card that started in one of these zones says nothing about its leaving.
         already = {
             zone

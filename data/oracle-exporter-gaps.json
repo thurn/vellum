@@ -4741,18 +4741,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Armored Scrapgorger",
-    "scenario": "generated 2: cast Wetland Sambar paying beside Island",
-    "gap": "XMage's test player stops with \"Can't find ability to activate command\" when the script casts a spell with mana from Armored Scrapgorger's tap, whose becomes-tapped ability targets a card in a graveyard. Forge plays the scenario."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Armored Scrapgorger",
-    "scenario": "generated 13: spend White mana on the battlefield",
-    "gap": "XMage's test player stops with \"Can't find ability to activate command\" when the script casts a spell with mana from Armored Scrapgorger's tap, whose becomes-tapped ability targets a card in a graveyard. Forge plays the scenario."
-  },
-  {
-    "oracle": "xmage",
     "card": "Expand the Sphere",
     "scenario": "Expand the Sphere with no land among the six proliferates twice",
     "gap": "XMage's test player stops with \"Missing TARGET def\": XMage asks a choice that Vellum skips when none of the six cards is a land, so the script has no answer for it. Forge plays the scenario."
@@ -7995,12 +7983,6 @@
     "gap": "Forge's harness can't target the entwined spell whose two modes each take a creature ('Couldn't add to stack, failed to target'), so the game ends before the first step."
   },
   {
-    "oracle": "xmage",
-    "card": "Channeled Force",
-    "scenario": "generated 45: cast from hand with no targets",
-    "gap": "XMage's test player reports \"Can't find ability to activate command: Cast Channeled Force\" before the script can announce X or choose the player."
-  },
-  {
     "oracle": "forge",
     "card": "Gideon Blackblade",
     "scenario": "generated 31: activate ability 2 on the battlefield with filter partners",
@@ -9330,30 +9312,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Bow of Nylea",
-    "scenario": "generated 11: activate ability 1 on the battlefield with a creature of one's own",
-    "gap": "XMage's test player stops with \"Can't find ability to activate command\" for Bow of Nylea's \"{1}{G}, {T}: Choose one \u2014\" modal ability. Forge plays the scenario."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Bow of Nylea",
-    "scenario": "generated 46: activate ability 1 on the battlefield with no targets",
-    "gap": "XMage's test player stops with \"Can't find ability to activate command\" for Bow of Nylea's \"{1}{G}, {T}: Choose one \u2014\" modal ability. Forge plays the scenario."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Bow of Nylea",
-    "scenario": "generated 47: activate ability 1 on the battlefield with no targets",
-    "gap": "XMage's test player stops with \"Can't find ability to activate command\" for Bow of Nylea's \"{1}{G}, {T}: Choose one \u2014\" modal ability. Forge plays the scenario."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Bow of Nylea",
-    "scenario": "generated 61: observable 2 damage on Ornithopter",
-    "gap": "XMage's test player stops with \"Can't find ability to activate command\" for Bow of Nylea's \"{1}{G}, {T}: Choose one \u2014\" modal ability. Forge plays the scenario."
-  },
-  {
-    "oracle": "xmage",
     "card": "Liliana of the Dark Realms",
     "scenario": "generated 18: activate ability 1 on the battlefield with filter partners",
     "gap": "XMage asks a yes or no question for +X/+X against -X/-X. The exporter answers Vellum's choice of a branch, which XMage's test player does not read as either answer, so XMage always gives -X/-X."
@@ -10584,12 +10542,6 @@
     "card": "Abuna Acolyte",
     "scenario": "generated 42: activate ability 1 on the battlefield then deal 2 damage to each creature",
     "gap": "Both activated abilities have the same cost, {T}, and the exporter picks XMage's ability by its cost, so it activates the first one and prevents 1 damage instead of 2."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Contagion Engine",
-    "scenario": "generated 6: activate ability 1 on the battlefield with counters on creatures",
-    "gap": "XMage words the ability \"{4}, {T}: Proliferate twice\", and the exporter's command does not find it."
   },
   {
     "oracle": "xmage",
@@ -12412,18 +12364,6 @@
     "card": "Elemental Resonance",
     "scenario": "Elemental Resonance adds two colorless mana for the generic half of a symbol",
     "gap": "Vellum asks for a color or colorless for each monocolored hybrid symbol. The Forge harness has no handler for that question, so the answer is left over and the harness stops."
-  },
-  {
-    "oracle": "xmage",
-    "card": "City of Brass",
-    "scenario": "generated 11: spend White mana on the battlefield",
-    "gap": "XMage stops at \"Can't find ability to activate command: Cast Abu Ja'far\": the script cannot pay for the cast with City of Brass's mana."
-  },
-  {
-    "oracle": "xmage",
-    "card": "City of Brass",
-    "scenario": "generated 4: cast Wetland Sambar paying beside Island",
-    "gap": "XMage stops at \"Can't find ability to activate command: Cast Wetland Sambar\": the script cannot pay for the cast with City of Brass's mana."
   },
   {
     "oracle": "xmage",

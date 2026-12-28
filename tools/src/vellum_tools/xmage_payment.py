@@ -451,7 +451,7 @@ class Payments:
             added_basic_land_colors(self.cards) if land_types_change else set()
         )
         every_basic = land_types_change and gives_every_basic_land_type(self.cards)
-        fed = feeding_prices(taps, mana)
+        fed = feeding_prices(taps, mana, self.cards.snow)
         # With two or more prices paid, an earlier one's output floats while a later one is
         # paid, so each names the colors that pay it.
         chained = sum(any("spent" in m for m in produced) for _, produced in fed) > 1
@@ -472,9 +472,16 @@ class Payments:
                 and made.get("amount", 1) == 1
                 and not made["restricted"]
             )
+            fixed = "{T}: Add " + SYMBOLS[color]
+            printed_fixed = any(
+                a["kind"] == "Mana" and tap_text(a) == fixed
+                for a in self.cards.abilities(name)
+            )
             if (
                 single
                 and not land_types_change
+                # Plaza of Harmony's own "{T}: Add {C}" makes mana no Gate has to produce.
+                and not printed_fixed
                 and (reflected := reflected_tap(paragraphs))
             ):
                 lines.append(
@@ -482,11 +489,6 @@ class Payments:
                     f"{java_string(reflected)}, {java_string(color)});"
                 )
                 continue
-            fixed = "{T}: Add " + SYMBOLS[color]
-            printed_fixed = any(
-                a["kind"] == "Mana" and tap_text(a) == fixed
-                for a in self.cards.abilities(name)
-            )
             if not (single and (printed_fixed or color in added_colors)) and (
                 counted := self.cards.counted_removal_made(name, list(produced))
             ):
@@ -495,8 +497,12 @@ class Payments:
                 lines.append(self.cards.tap_source(at, who, name, text))
                 lines.append(f'setChoice({who}, "X={number}");')
                 continue
-            priced = self.cards.priced_made_text(
-                name, produced, paid=any("spent" in m for m in produced)
+            paid = any("spent" in m for m in produced)
+            # Crypt of Agadeem's "{T}: Add {B}" makes what its "{2}, {T}: Add {B} for each
+            # black creature card" can, and the trace says that no mana paid for this tap.
+            free = single and printed_fixed and not paid
+            priced = (
+                None if free else self.cards.priced_made_text(name, produced, paid=paid)
             )
             # A mana price or a matched fixed bundle identifies the printed ability
             # even when the land has gained a basic land type.
