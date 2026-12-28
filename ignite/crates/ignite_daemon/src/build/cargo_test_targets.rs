@@ -30,6 +30,20 @@ fn a_command_selects_the_packages_its_build_selects() {
     assert!(f.manager.selected(&tree(), "tests", &a).is_empty());
 }
 
+#[test]
+fn a_test_target_selection_requires_features_for_every_package() {
+    let f = package_fixture("test-targets-incomplete");
+    f.launcher.with(|s| {
+        s.subset_tree = "a v0.1.0 (/t/a)|\n".into();
+    });
+    let both = names(&["a", "b"]);
+    assert!(
+        f.manager
+            .selected(&tree(), "test-targets", &both)
+            .is_empty()
+    );
+}
+
 /// Every Ignite test build compiled every workspace test target, whatever the gate needed. A
 /// command with `{packages}` before `--tests` builds the named packages alone, and a later
 /// run of fewer of them builds nothing. Naming none still builds every package.

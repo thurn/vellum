@@ -24,7 +24,7 @@
 //! replaces the newest listing. What it found of each package is remembered for its tree, with
 //! the package's hash (see [`recent`]), so the next name lists only what that does not answer.
 //! A tree without a whole-family inventory can also reuse the scoped listing from an earlier
-//! focused command that selected the same Cargo packages.
+//! focused command, including the packages it shares with another selection.
 
 mod recent;
 
@@ -41,6 +41,27 @@ use super::listings::{Declared, Kept, Listing, Origin};
 use super::observed;
 use super::{CheckRun, Checks, ListError, OpenTree, RunOptions};
 use crate::server::Context;
+
+/// Add listings of already prepared packages to a fresh scoped listing.
+pub(super) fn join_scoped(
+    mut fresh: Listing,
+    reused: impl IntoIterator<Item = Listing>,
+) -> Listing {
+    if matches!(fresh.origin, Origin::Scoped) {
+        for listing in reused {
+            fresh.checks.extend(listing.checks);
+            if let (Some(reads), Some(other)) = (&mut fresh.reads, listing.reads) {
+                for (package, paths) in other {
+                    let combined = reads.entry(package).or_default();
+                    combined.extend(paths);
+                    combined.sort();
+                    combined.dedup();
+                }
+            }
+        }
+    }
+    fresh
+}
 
 /// What a `nextest` family's newest listing still says for the tree at hand.
 #[derive(Debug)]

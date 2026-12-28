@@ -5,17 +5,17 @@
 //! packages for each new filter. A landing whose tip moved did the same on every pass.
 //!
 //! A cloud command can run in a separate process from the previous focused test. Keep the
-//! test's listing locally by tree, family and Cargo package selection, and a gate's in memory
-//! for its next pass. Reuse requires the same listing inputs and product declarations, the
-//! same observed reads, and current builds for that selection. Each caller keys the checks
-//! again and applies its own filters.
+//! test's listing locally, and a gate's in memory for its next pass. Focused tests also keep
+//! individual package listings when Cargo proves that the selection uses workspace features.
+//! A later selection lists only missing packages when they can use those same features.
+//! Each caller keys the checks again and applies its own filters.
 
-use super::super::{OpenTree, RunOptions};
+use super::super::{OpenTree, RunOptions, package_listings::join_scoped};
 use super::{
     Arc, BTreeMap, CheckRun, Checks, Family, HashMap, InputHash, ListError, Listed, Listing,
     ListingKey, Origin, PoisonError, Reads, hash, inputs, observed, read_checks,
 };
-use crate::server::Context;
+use crate::{build, server::Context};
 use ignite_core::ids::TreeId;
 use ignite_core::manifest::InputPattern;
 use ignite_core::protocol::hub::RunStage;
@@ -46,9 +46,18 @@ fn focused(tree: &TreeId, name: &str, packages: &[String]) -> ListingKey {
     }
 }
 
+/// Keep one current entry per package. A large selection cannot evict its own packages
+/// through the database's per-family retention limit.
+fn focused_package(tree: &TreeId, name: &str, package: &str) -> ListingKey {
+    ListingKey {
+        family: format!(":focused-package:{tree}:{name}:{package}"),
+        hash: hash::text_hash(&[]),
+    }
+}
+
 impl Checks {
     /// [`Checks::list`] for `scope`, or what a focused test or earlier gate listed for it.
-    #[allow(clippy::too_many_arguments)]
+    #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
     pub(super) fn list_scope(
         &self,
         ctx: &Context,
@@ -87,15 +96,59 @@ impl Checks {
                     listing_hash.clone()
                 };
                 let hash = hash::text_hash(&[inputs.as_str(), &declarations]);
-                Some((packages, hash))
+                Some((packages, hash, declarations))
             })
             .flatten();
-        if let Some((packages, hash)) = &selection
+        if let Some((packages, hash, _)) = &selection
             && let Some(listing) = self.scoped_again(ctx, tree, name, needs, hash, packages)
         {
             run.listings_kept += 1;
             return Ok(listing);
         }
+        let package_hash = selection.as_ref().and_then(|(_, _, declarations)| {
+            // The product's comparison proves that both selections use the
+            // workspace's features. Commands with their own feature options
+            // cannot use that comparison.
+            let product = self.settings.manifest.products.get(family.needs.first()?)?;
+            let list = family.list.as_deref()?;
+            if !test || !build::can_share_listing_packages(product, list) {
+                return None;
+            }
+            Self::package_listing_hash(ctx, tree, &listing_hash, declarations)
+        });
+        let mut reused = Vec::new();
+        let mut missing = Vec::new();
+        if let (Some((packages, _, _)), Some(hash)) = (&selection, &package_hash) {
+            for package in packages {
+                if let Some(listing) =
+                    self.focused_package_again(ctx, tree, name, needs, hash, package)
+                {
+                    reused.push(listing);
+                } else {
+                    missing.push(package.clone());
+                }
+            }
+            // Removing packages can remove features they enable on shared dependencies.
+            if !reused.is_empty()
+                && !missing.is_empty()
+                && Self::selected(ctx, tree, family, &missing) != missing
+            {
+                reused.clear();
+            }
+        }
+        if !reused.is_empty() && missing.is_empty() {
+            run.listings_kept += 1;
+            return Ok(join_scoped(
+                Listing {
+                    partial: false,
+                    checks: Vec::new(),
+                    origin: Origin::Scoped,
+                    reads: Some(Reads::default()),
+                },
+                reused,
+            ));
+        }
+        let list_scope = if reused.is_empty() { scope } else { &missing };
         let listing = self.list(
             ctx,
             tree,
@@ -103,19 +156,77 @@ impl Checks {
             family,
             options,
             run,
-            Some(key),
+            Some(key.clone()),
             None,
-            Some(scope),
+            Some(list_scope),
         )?;
+        let same_listing_inputs = selection.is_some()
+            && self.listing_hashes(ctx, tree, &[(name, family)]).get(name) == Some(&listing_hash);
+        let same_cargo_inputs = package_hash.as_ref().is_some_and(|hash| {
+            selection.as_ref().is_some_and(|(_, _, declarations)| {
+                Self::package_listing_hash(ctx, tree, &listing_hash, declarations).as_ref()
+                    == Some(hash)
+            })
+        });
+        if !reused.is_empty() && (!same_listing_inputs || !same_cargo_inputs) {
+            // The narrower listing can no longer answer the original request.
+            return self.list(
+                ctx,
+                tree,
+                name,
+                family,
+                options,
+                run,
+                Some(key),
+                None,
+                Some(scope),
+            );
+        }
+
         // An edit during the listing must not be filed under the inputs from before it.
-        if let Some((packages, hash)) = selection
+        if let Some((packages, hash, _)) = selection
             && !listing.partial
             && matches!(listing.origin, Origin::Scoped)
             && listing.checks.iter().all(|c| c.refused.is_none())
-            && self.listing_hashes(ctx, tree, &[(name, family)]).get(name) == Some(&listing_hash)
+            && same_listing_inputs
             && let Some(reads) = &listing.reads
             && let Some(reads_hash) = Self::reads_hash(ctx, tree, reads)
         {
+            let freshly_listed = if reused.is_empty() {
+                &packages
+            } else {
+                &missing
+            };
+            if let Some(package_hash) = package_hash
+                && same_cargo_inputs
+                && listing.checks.iter().all(|check| {
+                    check
+                        .package
+                        .as_ref()
+                        .is_some_and(|package| freshly_listed.contains(package))
+                })
+            {
+                for package in freshly_listed {
+                    let scoped = Scoped {
+                        packages: vec![package.clone()],
+                        hash: package_hash.clone(),
+                        reads_hash: reads_hash.clone(),
+                        checks: listing
+                            .checks
+                            .iter()
+                            .filter(|check| check.package.as_ref() == Some(package))
+                            .cloned()
+                            .collect(),
+                        reads: reads.clone(),
+                    };
+                    if let Ok(text) = serde_json::to_string(&scoped) {
+                        self.cache.store_narrowed_listing(
+                            &focused_package(&tree.id, name, package),
+                            &text,
+                        );
+                    }
+                }
+            }
             let scoped = Scoped {
                 packages,
                 hash,
@@ -124,7 +235,9 @@ impl Checks {
                 reads: reads.clone(),
             };
             if test {
-                if let Ok(text) = serde_json::to_string(&scoped) {
+                if reused.is_empty()
+                    && let Ok(text) = serde_json::to_string(&scoped)
+                {
                     self.cache
                         .store_narrowed_listing(&focused(&tree.id, name, &scoped.packages), &text);
                 }
@@ -135,7 +248,43 @@ impl Checks {
                     .insert((tree.id.clone(), name.to_owned()), scoped);
             }
         }
-        Ok(listing)
+        Ok(join_scoped(listing, reused))
+    }
+
+    fn package_listing_hash(
+        ctx: &Context,
+        tree: &OpenTree,
+        listing: &InputHash,
+        declarations: &str,
+    ) -> Option<InputHash> {
+        // Use whole lockfiles and manifests. A different selection can unify
+        // features through a member outside the package's dependency closure.
+        let files = build::resolution_files(&tree.tracked);
+        let ids = inputs::object_ids(ctx.git.as_ref(), &tree.path, &files).ok()?;
+        Some(hash::text_hash(&[
+            listing.as_str(),
+            declarations,
+            Self::sources_hash(&ids).as_str(),
+        ]))
+    }
+
+    fn focused_package_again(
+        &self,
+        ctx: &Context,
+        tree: &OpenTree,
+        name: &str,
+        needs: &[String],
+        hash: &InputHash,
+        package: &str,
+    ) -> Option<Listing> {
+        let text = self
+            .cache
+            .narrowed_listing(&focused_package(&tree.id, name, package))?;
+        let last: Scoped = serde_json::from_str(&text).ok()?;
+        if last.packages != [package] || last.hash != *hash {
+            return None;
+        }
+        Self::validate_scoped(ctx, tree, needs, last)
     }
 
     /// A release gate lists only the selected packages. A source edit in another
@@ -203,11 +352,20 @@ impl Checks {
                 .narrowed_listing(&focused(&tree.id, name, packages))?;
             serde_json::from_str(&text).ok().filter(matches)
         })?;
+        Self::validate_scoped(ctx, tree, needs, last)
+    }
+
+    fn validate_scoped(
+        ctx: &Context,
+        tree: &OpenTree,
+        needs: &[String],
+        last: Scoped,
+    ) -> Option<Listing> {
         if Self::reads_hash(ctx, tree, &last.reads)? != last.reads_hash {
             return None;
         }
         // The checks' commands expect the build the listing would have made.
-        super::super::products::all_current(ctx, tree, needs, packages).then_some(Listing {
+        super::super::products::all_current(ctx, tree, needs, &last.packages).then_some(Listing {
             partial: false,
             checks: last.checks,
             origin: Origin::Scoped,

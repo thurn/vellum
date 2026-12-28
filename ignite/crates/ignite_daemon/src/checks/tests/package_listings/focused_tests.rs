@@ -25,7 +25,7 @@ fn focused_filters_share_preparation_until_build_inputs_change() {
     ctx.launcher = world.launcher.clone();
 
     let run = |package: &str, case: &str, whole_workspace: bool| {
-        *world.launcher.listing.lock().unwrap() = listing(package, whole_workspace);
+        *world.launcher.listing.lock().unwrap() = listing(&[package], whole_workspace);
         *world.launcher.nextest_run.lock().unwrap() =
             serde_json::json!({"type": "test", "event": "ok", "name": format!("{package}::{package}${case}")})
                 .to_string();
@@ -95,7 +95,7 @@ fn focused_filters_share_preparation_until_build_inputs_change() {
     assert!(compiler.builds.lock().unwrap()[3].contains(&"--workspace".to_owned()));
 }
 
-fn listing(package: &str, whole_workspace: bool) -> String {
+fn listing(packages: &[&str], whole_workspace: bool) -> String {
     let testcases = |names: &[&str]| {
         names
             .iter()
@@ -111,8 +111,9 @@ fn listing(package: &str, whole_workspace: bool) -> String {
     for (member, cases) in [
         ("cards", &["b1", "b2", "b3", "b4"][..]),
         ("core", &["a1"][..]),
+        ("ui", &["c1", "c2"][..]),
     ] {
-        if whole_workspace || member == package {
+        if whole_workspace || packages.contains(&member) {
             suites.insert(
                 member,
                 serde_json::json!({
@@ -123,4 +124,84 @@ fn listing(package: &str, whole_workspace: bool) -> String {
         }
     }
     serde_json::json!({"rust-suites": suites}).to_string()
+}
+
+#[test]
+fn overlapping_focused_filters_list_only_missing_packages_and_run_both() {
+    let packages = &["core", "cards", "ui"];
+    let (world, mut ctx, _, _, compiler) = staged_builds::workspace_with_packages(SCOPED, packages);
+    fs::create_dir_all(world.dir.join("target/debug/deps")).unwrap();
+    ctx.launcher = world.launcher.clone();
+    let run = |tests: &[(&str, &str)], listed: &[&str], whole: bool| {
+        // Reopen the listing database for each request, as separate cloud commands do.
+        let checks = daemon(
+            &world,
+            ignite_store::local::open(&world.dir.join("local.db")).unwrap(),
+            staged_builds::workspace_trees_packages(&world, packages),
+        );
+        *world.launcher.listing.lock().unwrap() = listing(listed, whole);
+        *world.launcher.nextest_run.lock().unwrap() = tests
+            .iter()
+            .map(|(package, case)| {
+                serde_json::json!({"type": "test", "event": "ok", "name": format!("{package}::{package}${case}")})
+                    .to_string() + "\n"
+            })
+            .collect();
+        let expected: Vec<_> = tests.iter().map(|(p, t)| format!("rs:{p}::{t}")).collect();
+        let names: Vec<_> = expected.iter().map(String::as_str).collect();
+        let verb = TestVerb {
+            checks,
+            express: None,
+        };
+        let before = list_commands(&world).len();
+        let reply = verb.run(&ctx, &named::test_request(&world, &names));
+        let commands = list_commands(&world);
+        let selection: Vec<_> = if whole {
+            vec!["--workspace"]
+        } else {
+            listed.iter().flat_map(|p| ["-p", *p]).collect()
+        };
+        assert_eq!(commands.len(), before + 1, "{commands:?}");
+        let expected_command = [
+            &["cargo", "nextest", "list"][..],
+            &selection,
+            &["--message-format", "json"],
+        ]
+        .concat();
+        assert_eq!(commands[before], expected_command);
+        assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+        let json = reply.json.unwrap();
+        let outcomes = json["outcomes"].as_array().unwrap();
+        assert_eq!(outcomes.len(), expected.len(), "{json}");
+        for check in expected {
+            assert!(
+                outcomes.iter().any(|outcome| outcome["check"] == check),
+                "{json}"
+            );
+        }
+    };
+    run(
+        &[("core", "a1"), ("cards", "b1")],
+        &["cards", "core"],
+        false,
+    );
+    run(&[("cards", "b2"), ("ui", "c1")], &["ui"], false);
+    let builds = compiler.builds.lock().unwrap().clone();
+    assert_eq!(builds.len(), 2, "{builds:?}");
+    assert_eq!(&builds[1][3..], ["-p", "ui", "--tests"]);
+
+    change_file(
+        &world,
+        "game/cards/Cargo.toml",
+        Some("game/cards"),
+        "[features]\nextra = []\n",
+        'e',
+    );
+    compiler
+        .solo_feature
+        .lock()
+        .unwrap()
+        .insert("cards".into(), "extra".into());
+    run(&[("cards", "b3"), ("ui", "c2")], &["cards", "ui"], false);
+    assert!(compiler.builds.lock().unwrap()[2].contains(&"cards".to_owned()));
 }

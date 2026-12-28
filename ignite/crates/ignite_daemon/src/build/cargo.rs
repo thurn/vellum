@@ -32,6 +32,48 @@ fn setting_root(path: &str) -> Option<&std::path::Path> {
     }
 }
 
+/// Tracked Cargo inputs that can change resolution for a package selection.
+pub(crate) fn resolution_files(tracked: &[String]) -> Vec<String> {
+    tracked
+        .iter()
+        .filter(|path| CARGO_FILES.contains(&file_name(path)) || settings(path))
+        .cloned()
+        .collect()
+}
+
+/// Whether the build's Cargo feature comparison also applies to the listing.
+/// The listing may set target and test filters while keeping Cargo's default features.
+pub(crate) fn can_share_listing_packages(product: &Product, command: &str) -> bool {
+    if !product.inputs.contains(&InputPattern::CrateClosure)
+        || !super::coverage::test_build(&product.build)
+        || !product
+            .build
+            .split_whitespace()
+            .any(|word| word == PACKAGES)
+    {
+        return false;
+    }
+    let mut words = command.split_whitespace();
+    if words.next() != Some("cargo")
+        || words.next() != Some("nextest")
+        || words.next() != Some("list")
+    {
+        return false;
+    }
+    while let Some(word) = words.next() {
+        match word {
+            "{packages}" | "--locked" | "--cargo-quiet" | "--tests" => {}
+            "--message-format" | "--cargo-message-format" | "-E" => {
+                if words.next().is_none() {
+                    return false;
+                }
+            }
+            _ => return false,
+        }
+    }
+    true
+}
+
 /// The toolchain pin and repository Cargo configuration can change the artifacts
 /// even if a product only declares the crate sources as inputs.
 pub(super) fn product_hash(
@@ -341,11 +383,7 @@ impl BuildManager {
         // A command without `{packages}` builds the same thing whatever the caller needs, so
         // every request for it is one request, and there is no subset whose features to check.
         let tracked = self.trees.tracked(&path)?;
-        let cargo_files: Vec<String> = tracked
-            .iter()
-            .filter(|p| CARGO_FILES.contains(&file_name(p)) || settings(p))
-            .cloned()
-            .collect();
+        let cargo_files = resolution_files(&tracked);
         let cargo_ids = inputs::object_ids(self.git.as_ref(), &path, &cargo_files)?;
         let cargo_state = hash_of(&cargo_ids, &[]);
         let mut scope = super::CargoScope::product(&product, packages);
@@ -420,6 +458,13 @@ impl BuildManager {
         };
         if plan.request.packages.is_empty() {
             return packages.to_vec();
+        }
+        if super::coverage::test_build(&plan.product.build) && plan.reads_crates {
+            return if self.equivalent_features(&plan) {
+                plan.request.packages
+            } else {
+                Vec::new()
+            };
         }
         match self.differing_features(&plan) {
             Ok(differing) if differing.is_empty() => plan.request.packages,
