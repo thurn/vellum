@@ -15,12 +15,6 @@ impl Ctx {
         amount: Amount,
     ) -> (String, String) {
         let (one, many) = self.players_who(players, Condition::All(&[]));
-        // `players_who` words a condition that always holds: keep only the noun.
-        let noun = |said: String| {
-            said.split_once(" who ")
-                .or_else(|| said.split_once(" for whom "))
-                .map_or(said.clone(), |(noun, _)| noun.to_owned())
-        };
         let more = match amount {
             Amount::Count(Objects::InZoneOf {
                 zone: Zone::Hand,
@@ -31,8 +25,8 @@ impl Ctx {
             other => format!("a greater {} than you", self.amount(other)),
         };
         (
-            format!("{} who has {more}", noun(one)),
-            format!("{} who have {more}", noun(many)),
+            format!("{one} who has {more}"),
+            format!("{many} who have {more}"),
         )
     }
 
@@ -82,6 +76,10 @@ impl Ctx {
                 )
             }
         };
+        // A condition that always holds counts every player, so there is nothing to say of them.
+        if condition == Condition::All(&[]) {
+            return (one, many);
+        }
         // A speed is at most 4, so one below it is not max speed (see CR 702.179e: "A player has
         // max speed if their speed is 4").
         if condition
