@@ -115,6 +115,70 @@ fn a_missing_report_is_retried_without_borrowing_a_siblings_output_or_charge() {
     assert_eq!(b.cost.cpu_ms, 24000);
 }
 
+struct SupervisorRefusal {
+    script: Arc<ScriptLauncher>,
+    output: PathBuf,
+    refused: AtomicU64,
+}
+
+impl Launcher for SupervisorRefusal {
+    fn run(&self, spec: &CommandSpec) -> RunResult {
+        if spec.args.iter().any(|arg| arg == "unit:b") {
+            self.refused.fetch_add(1, Ordering::Relaxed);
+            return RunResult {
+                exit: None,
+                output: self.output.clone(),
+                usage: Usage::default(),
+                hung: false,
+            };
+        }
+        self.script.run(spec)
+    }
+}
+
+#[test]
+fn a_tip_keeps_earlier_passes_and_leaves_checks_pending_after_a_supervisor_refusal() {
+    for written in [true, false] {
+        let mut w = split();
+        let output = w.dir.join("refused.log");
+        if written {
+            fs::write(
+                &output,
+                "the daemon refused it: its supervisor could not be started: No space left on device (os error 28)",
+            )
+            .unwrap();
+        }
+        let launcher = Arc::new(SupervisorRefusal {
+            script: w.launcher.clone(),
+            output,
+            refused: AtomicU64::new(0),
+        });
+        w.ctx.launcher = launcher.clone();
+        let opts = RunOptions {
+            verb: "tip".to_owned(),
+            class: Class::Tip,
+            stage: RunStage::TipAfter,
+            ..options(false)
+        };
+        let tree = TreeId::new("tree-01").unwrap();
+        let names = [name("unit:a"), name("unit:b")];
+        let run = w.checks.run(&w.ctx, &tree, &names, &opts);
+        assert!(!run.passed());
+        assert!(run.outcomes.is_empty(), "{run:?}");
+        assert!(run.failures.is_empty(), "{run:?}");
+        assert_eq!(launcher.refused.load(Ordering::Relaxed), 1);
+        let saved = w.hub.stored_results();
+        assert_eq!(saved.len(), 1);
+        assert_eq!(saved[0].key.check, names[0]);
+        assert_eq!(saved[0].outcome, Outcome::Pass);
+
+        w.ctx.launcher = w.launcher.clone();
+        let retry = w.checks.run(&w.ctx, &tree, &names, &opts);
+        assert!(retry.passed(), "{retry:?}");
+        assert_eq!(retry.from_cache, 1);
+    }
+}
+
 #[test]
 fn separate_first_failures_do_not_count_as_a_single_failed_command() {
     let w = split();

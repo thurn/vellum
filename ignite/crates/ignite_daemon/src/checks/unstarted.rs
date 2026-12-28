@@ -40,6 +40,24 @@ pub(super) fn looks_unstarted(reported: &[Reported], result: &RunResult, pending
     all_failed || silent
 }
 
+/// A supervisor that could not start for lack of resources leaves the checks pending. Its
+/// diagnostic can also be missing when the disk that holds Ignite's state is full.
+pub(super) fn unavailable(result: &RunResult) -> Option<String> {
+    if result.exit.is_some() || result.hung {
+        return None;
+    }
+    match std::fs::read(&result.output) {
+        Ok(bytes) => {
+            let output = String::from_utf8_lossy(&bytes);
+            let first = output.lines().next().unwrap_or_default();
+            (first.starts_with("the daemon refused it: its supervisor could not be started:")
+                && crate::build::repair::machine_fault(first))
+            .then(|| first.to_owned())
+        }
+        Err(error) => Some(format!("no command output was available: {error}")),
+    }
+}
+
 /// What the machine looked like when a run's checks failed to start. Each field is `None` when
 /// it could not be read, as on an operating system without the tool that reads it.
 #[derive(Debug, Default)]

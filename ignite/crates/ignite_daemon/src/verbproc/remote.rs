@@ -45,7 +45,7 @@ impl Remote {
     fn note(&self, name: &str, text: &str) -> PathBuf {
         let path = self.notes.join(format!("{name}.log"));
         if let Err(error) = std::fs::write(&path, text) {
-            eprintln!("ignite: cannot write {}: {error}", path.display());
+            eprintln!("ignite: cannot write {}: {error}. {text}", path.display());
         }
         path
     }

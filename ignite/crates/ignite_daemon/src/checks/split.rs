@@ -25,7 +25,7 @@ use std::path::PathBuf;
 
 use ignite_core::ids::{CheckName, RecordId};
 use ignite_core::manifest::{Adapter, Family, Kind};
-use ignite_core::protocol::Outcome;
+use ignite_core::protocol::{Class, Outcome};
 use ignite_core::protocol::hub::ResultCost;
 use ignite_core::traits::RunResult;
 
@@ -114,6 +114,7 @@ impl Checks {
     ) -> Option<Vec<Command>> {
         let parts = command_parts(family, checks);
         let mut commands = Vec::with_capacity(parts.len());
+        let mut unavailable = false;
         for part in parts {
             let count = part.len();
             let part_end = part.end;
@@ -138,6 +139,14 @@ impl Checks {
             if self.ended_by_full_disk(&output) {
                 return None;
             }
+            if options.class == Class::Tip
+                && reported.is_empty()
+                && let Some(why) = super::unstarted::unavailable(&output)
+            {
+                eprintln!("ignite: cannot run {name} in {}: {why}", tree.id);
+                unavailable = true;
+                break;
+            }
             commands.push(Command {
                 count,
                 reported,
@@ -154,8 +163,9 @@ impl Checks {
         }
         // A streaming train gate verifies both families against one final source
         // snapshot. Other JSONL runs, including preempted native sweeps, must
-        // discard the command in flight and retry it as a whole.
-        if family.adapter == Adapter::Nextest || tree.train_grace().is_some() {
+        // discard the command in flight and retry it as a whole. If the supervisor never
+        // started, every command collected so far ran before that refusal.
+        if unavailable || family.adapter == Adapter::Nextest || tree.train_grace().is_some() {
             let passes = completed_passes(checks, commands, first_tries);
             if !passes.is_empty() {
                 // Use the usual read lists, input validation and gate snapshot. Keep the
