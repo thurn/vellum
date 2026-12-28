@@ -12,11 +12,12 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::BaronStruckerHydraOverlord
-    .abilities(&[Ability::rule_change(&RuleChange::spell_costs(
-        Players::You,
-        Filter::Subtype(Subtype::Villain),
-        SpellCost::Less(1),
-    )),
+    .abilities(&[
+        Ability::rule_change(&RuleChange::spell_costs(
+            Players::You,
+            Filter::Subtype(Subtype::Villain),
+            SpellCost::Less(1),
+        )),
         Ability::triggered(&Trigger::of(
             vellum_card::TriggerEvent::Enters,
             vellum_card::Subject::Another(Filter::All(&[

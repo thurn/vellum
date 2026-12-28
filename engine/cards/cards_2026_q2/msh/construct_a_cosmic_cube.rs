@@ -25,7 +25,10 @@ pub static CARD: CardDef = Printed::ConstructACosmicCube
             7,
             vellum_card::Subject::This,
         ))
-        .effect(&sequence(&[sacrifice(this()), reflexive(Condition::Did, 2)])),
+        .effect(&sequence(&[
+            sacrifice(this()),
+            reflexive(Condition::Did, 2),
+        ])),
         Ability::triggered(&Trigger::REFLEXIVE)
             .target(&TargetSpec::opponent())
             .effect(&control_player(target_player())),

@@ -23,7 +23,10 @@ pub static CARD: CardDef = Printed::DeathToOurEnemies
             4,
             vellum_card::Subject::This,
         ))
-        .effect(&sequence(&[sacrifice(this()), reflexive(Condition::Did, 2)])),
+        .effect(&sequence(&[
+            sacrifice(this()),
+            reflexive(Condition::Did, 2),
+        ])),
         Ability::triggered(&Trigger::REFLEXIVE)
             .target(&TargetSpec::any_target().range(1, 2))
             .effect(&deal_divided(7)),

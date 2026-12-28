@@ -20,17 +20,21 @@ const TRIGGER_0: Trigger = Trigger::of(
 );
 
 pub static CARD: CardDef = Printed::DoomReignsSupreme
-    .abilities(&[Ability::triggered(&TRIGGER_0).effect(&sequence(&[
-        lose_life(each_opponent(), 1),
-        gain_life(you(), 1),
-        add_counters(this(), CounterKind::Plan, 1),
-    ])),
+    .abilities(&[
+        Ability::triggered(&TRIGGER_0).effect(&sequence(&[
+            lose_life(each_opponent(), 1),
+            gain_life(you(), 1),
+            add_counters(this(), CounterKind::Plan, 1),
+        ])),
         Ability::triggered(&Trigger::counter_threshold(
             CounterKind::Plan,
             5,
             vellum_card::Subject::This,
         ))
-        .effect(&sequence(&[sacrifice(this()), reflexive(Condition::Did, 2)])),
+        .effect(&sequence(&[
+            sacrifice(this()),
+            reflexive(Condition::Did, 2),
+        ])),
         Ability::triggered(&Trigger::REFLEXIVE)
             .target(&TargetSpec::opponent())
             .effect(&sequence(&[

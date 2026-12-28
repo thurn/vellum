@@ -19,22 +19,26 @@ const TRIGGER_0: Trigger = Trigger::of(
 );
 
 pub static CARD: CardDef = Printed::ClaimTheKingdom
-    .abilities(&[Ability::triggered(&TRIGGER_0)
-        .landfall()
-        .target(&TargetSpec::one(
-            TargetKind::Permanent,
-            Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
-        ))
-        .effect(&sequence(&[
-            add_counters(target(), CounterKind::PlusOne, 1),
-            add_counters(this(), CounterKind::Plan, 1),
-        ])),
+    .abilities(&[
+        Ability::triggered(&TRIGGER_0)
+            .landfall()
+            .target(&TargetSpec::one(
+                TargetKind::Permanent,
+                Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
+            ))
+            .effect(&sequence(&[
+                add_counters(target(), CounterKind::PlusOne, 1),
+                add_counters(this(), CounterKind::Plan, 1),
+            ])),
         Ability::triggered(&Trigger::counter_threshold(
             CounterKind::Plan,
             4,
             vellum_card::Subject::This,
         ))
-        .effect(&sequence(&[sacrifice(this()), reflexive(Condition::Did, 2)])),
+        .effect(&sequence(&[
+            sacrifice(this()),
+            reflexive(Condition::Did, 2),
+        ])),
         Ability::triggered(&Trigger::REFLEXIVE)
             .target(&TargetSpec::one(
                 TargetKind::Permanent,
