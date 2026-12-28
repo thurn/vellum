@@ -17513,5 +17513,14 @@
       "not",
       "owner"
     ]
+  },
+  "Disintegrate": {
+    "reason": "wording",
+    "note": "\"That battle, creature, or planeswalker\" is how the renderer names any target; the whole clause applies only if the target is a creature.",
+    "missing": [],
+    "extra": [
+      "battle",
+      "planeswalker"
+    ]
   }
 }
