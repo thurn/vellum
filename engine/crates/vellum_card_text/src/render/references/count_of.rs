@@ -32,6 +32,10 @@ impl Ctx {
         if self.says_x(amount) {
             return format!("X {plural}");
         }
+        // "If it had one or more counters on it, you may put that number of +1/+1 counters".
+        if self.is_counter_total_asked(amount) {
+            return format!("that number of {plural}");
+        }
         // The discarded card is "it" in the ability that its discard made.
         if amount == Amount::Carried && matches!(self.carried_as, Some(Amount::ManaValue(_))) {
             return format!("{plural} equal to its mana value");

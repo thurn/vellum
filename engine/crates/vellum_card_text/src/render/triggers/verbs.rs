@@ -52,8 +52,10 @@ impl Ctx {
                     && matches!(
                         trigger.subject,
                         Subject::A(filter) | Subject::Another(filter)
-                            if need_not_be_creature(&filter)
-                                && !objects::creature_or_planeswalker(&filter)
+                            // "Another permanent you control" names no type at all.
+                            if matches!(filter, crate::Filter::Whose(_))
+                                || need_not_be_creature(&filter)
+                                    && !objects::creature_or_planeswalker(&filter)
                     ) =>
             {
                 "is put into a graveyard from the battlefield".to_owned()

@@ -16,7 +16,9 @@
 //! ability whose effect reads it, and only in the `Large` layout, so recording it in a `Small`
 //! game is [`Full`] and moves the game to `Large` (`vellum_kernel`'s `SpentMana`). The colors
 //! are kept only in a game with a card that reads them ([`Capability::ColorsSpent`]), only for
-//! a spell whose face reads them, as a memo of the spell (`vellum_kernel`'s `Memo::ColorsSpent`).
+//! a spell whose face reads them or that a card may give sunburst or ask about
+//! ([`GameTable::remembers_colors_spent`]), as a memo of the spell (`vellum_kernel`'s
+//! `Memo::ColorsSpent`).
 
 use vellum_kernel::mana_memory::marks::MANA_MARKS;
 use vellum_kernel::{CardId, Number, UnsignedNumber};
@@ -149,10 +151,7 @@ fn record_read<L: Layout>(
     if let StackItem::Spell { card, face, .. } = entry.item
         && let Some(spell) = entry.spell()
     {
-        if t.can(Capability::ColorsSpent)
-            && (t.can(Capability::ColorsSpentOnAnySpell)
-                || t.facts(card, face).reads_colors_spent())
-        {
+        if t.can(Capability::ColorsSpent) && t.remembers_colors_spent(card, face) {
             s.add_colors_spent(spell.slot, colors_of(&spent))?;
         }
         let copies = t.can(Capability::CopiesReadManaSpent) && copies_as_it_enters(t, card, face);

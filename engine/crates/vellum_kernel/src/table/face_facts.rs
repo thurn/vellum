@@ -460,6 +460,21 @@ impl SpellTiming {
 }
 
 impl GameTable {
+    /// Whether a spell of the face `face` of the card at `card` remembers the colors of mana spent
+    /// to cast it: the face counts them itself, a card asks about any spell's
+    /// ([`Capability::ColorsSpentOnAnySpell`]), or it is a permanent spell in a game where a card
+    /// gives spells sunburst ([`Capability::GrantsSunburst`]). A spell gains sunburst from an
+    /// ability that triggers as it becomes cast, after its costs are paid (see [CR 601.2i]).
+    ///
+    /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+    #[inline]
+    pub fn remembers_colors_spent(&self, card: impl CardId, face: FaceIx) -> bool {
+        self.facts(card, face).reads_colors_spent()
+            || self.can(Capability::ColorsSpentOnAnySpell)
+            || (self.can(Capability::GrantsSunburst)
+                && self.def(card).face(face).types.intersects(Types::PERMANENT))
+    }
+
     /// Whether any face passes the ordinary timing check. The caller checks for
     /// special ways to cast the card and effects that change its timing.
     #[inline]

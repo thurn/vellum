@@ -539,7 +539,7 @@ pub(super) fn entering<L: Layout>(
         entry = others::given_from_graveyards(s, t, slot, entry, copied, controller)?;
     }
     if s.resolved_card_grants(slot).next().is_some() {
-        others::spell_grants(s, t, slot, controller, &mut entry)?;
+        others::spell_grants(s, t, slot, controller, &mut entry, copied)?;
     }
     if super::may_modify_entering_counters(s, t) {
         entry = others::given_entering(s, t, sink, slot, entry, copied, controller)?;

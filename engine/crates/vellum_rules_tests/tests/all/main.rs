@@ -287,6 +287,7 @@ mod granted_look;
 mod granted_player_rules;
 mod granted_prevention;
 mod granted_spell_costs;
+mod granted_sunburst;
 mod granted_to_others;
 mod granted_triggers;
 mod granted_upkeep;

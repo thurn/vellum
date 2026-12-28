@@ -18,7 +18,7 @@ use crate::facade::state::{CounterKind, Zone};
 use crate::facade::{CardTable, DecisionKind, Decklist, Opt, Profile};
 
 /// "{T}: Add {R}."
-static MOUNTAIN: CardDef = vellum_card::definition::card(
+pub(super) static MOUNTAIN: CardDef = vellum_card::definition::card(
     "Test Red Land",
     &[Face {
         types: Types::LAND,
@@ -28,7 +28,7 @@ static MOUNTAIN: CardDef = vellum_card::definition::card(
 );
 
 /// "{T}: Add {C}."
-static WASTES: CardDef = vellum_card::definition::card(
+pub(super) static WASTES: CardDef = vellum_card::definition::card(
     "Test Colorless Land",
     &[Face {
         types: Types::LAND,
@@ -50,7 +50,7 @@ static PRISM: CardDef = vellum_card::definition::card(
 );
 
 /// {3}: a 1/1 artifact creature with sunburst.
-static ORACLE: CardDef = vellum_card::definition::card(
+pub(super) static ORACLE: CardDef = vellum_card::definition::card(
     "Test Sunburst Creature",
     &[Face {
         types: Types::ARTIFACT.union(Types::CREATURE),
@@ -64,7 +64,7 @@ static ORACLE: CardDef = vellum_card::definition::card(
 );
 
 /// "Each artifact is a 1/1 artifact creature."
-static ANIMATOR: CardDef = vellum_card::definition::card(
+pub(super) static ANIMATOR: CardDef = vellum_card::definition::card(
     "Test Animator",
     &[Face {
         types: Types::ENCHANTMENT,
@@ -208,7 +208,7 @@ static NON_VAMPIRE: CardDef = vellum_card::definition::card(
 );
 
 /// {0}: "Counter target spell."
-static COUNTERSPELL: CardDef = vellum_card::definition::card(
+pub(super) static COUNTERSPELL: CardDef = vellum_card::definition::card(
     "Test Counterspell",
     &[Face {
         has_mana_cost: true,
@@ -221,7 +221,7 @@ static COUNTERSPELL: CardDef = vellum_card::definition::card(
 );
 
 /// {0}: "Copy target spell."
-static FORK: CardDef = vellum_card::definition::card(
+pub(super) static FORK: CardDef = vellum_card::definition::card(
     "Test Fork",
     &[Face {
         has_mana_cost: true,
@@ -287,7 +287,7 @@ fn game() -> Game {
 
 /// Casts the starting player's `card` with `lands` and resolves it, taking the first payment
 /// plan if asked.
-fn cast_with(g: &mut Game, lands: &[&CardDef], card: &CardDef) -> Slot {
+pub(super) fn cast_with(g: &mut Game, lands: &[&CardDef], card: &CardDef) -> Slot {
     for land in lands {
         g.give(g.me, land.name, Zone::Battlefield);
     }
@@ -308,7 +308,7 @@ fn ping(g: &mut Game, at: Opt) {
     settle(g);
 }
 
-const THREE_COLORS: [&CardDef; 3] = [&LAND, &ISLAND, &MOUNTAIN];
+pub(super) const THREE_COLORS: [&CardDef; 3] = [&LAND, &ISLAND, &MOUNTAIN];
 
 #[test]
 fn sunburst_cast_with_three_colors_enters_with_three_charge_counters() {

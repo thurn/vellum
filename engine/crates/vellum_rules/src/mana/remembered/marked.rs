@@ -576,9 +576,8 @@ impl<L: Layout> Paying<L> {
         let colors = match entry.item {
             StackItem::Spell { card, face, .. } => {
                 let facts = t.facts(card, face);
-                facts.reads_colors_spent()
-                    || facts.reads_color_spent()
-                    || t.can(Capability::ColorsSpentOnAnySpell)
+                facts.reads_color_spent()
+                    || t.remembers_colors_spent(card, face)
                     || (t.can(Capability::CopiesReadColorSpent)
                         && crate::casting::copies_as_it_enters(t, card, face))
             }

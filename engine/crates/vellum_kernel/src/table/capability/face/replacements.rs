@@ -159,6 +159,14 @@ pub(super) fn granted_of_death(grants: &[vellum_card::Ability]) -> Capabilities 
     }
 }
 
+/// What a game needs for a card that gives spells sunburst: any permanent spell may gain it after
+/// it is paid for, so each remembers the colors of mana spent on it (see CR 702.44a).
+pub(super) fn granted_sunburst(grants: &[vellum_card::Ability]) -> Capabilities {
+    let gives = (grants.iter())
+        .any(|a| (a.replacement()).is_some_and(|r| matches!(r.rewrite, Rewrite::Sunburst)));
+    Capabilities::when(gives, Capability::GrantsSunburst)
+}
+
 /// What a replacement of `draws` counts: the cards drawn this turn or in the draw step, and the
 /// draws that would have happened.
 fn draw_counts(draws: Draws) -> Capabilities {

@@ -27,6 +27,14 @@ fn tens_and_units(n: u8) -> String {
     }
 }
 
+/// "Three or more", and "thirty or more" where [`how_many`] writes digits.
+fn how_many_counters(comparison: Comparison, n: u8) -> String {
+    match (comparison, n) {
+        (Comparison::AtLeast, 21..=99) => format!("{} or more", tens_and_units(n)),
+        _ => how_many(comparison, n),
+    }
+}
+
 impl Ctx {
     /// "There are 1,000 or more time counters on this artifact": a number too large for
     /// [`Ctx::counter_condition`], written in digits.
@@ -60,7 +68,7 @@ impl Ctx {
             let among = self.counted_objects(objects);
             return format!(
                 "there are {} counters among {among}",
-                how_many(comparison, n)
+                how_many_counters(comparison, n)
             );
         }
         let subject = self.objects(objects);
@@ -68,9 +76,35 @@ impl Ctx {
             return format!("{subject} has no counters on it");
         }
         if n == 1 && comparison == Comparison::AtLeast {
+            // "Whenever another permanent you control is put into a graveyard from the
+            // battlefield, if it had one or more counters on it": what the object that left had.
+            if objects == Objects::TriggeredOn
+                && (self.trigger).is_some_and(|trigger| {
+                    trigger.event == TriggerEvent::Dies
+                        || trigger.event == TriggerEvent::Leaves
+                        || trigger.event.to_graveyard_from_battlefield()
+                })
+            {
+                let it = self.naming(objects, "it".to_owned());
+                return format!("{it} had one or more counters on it");
+            }
             return format!("{subject} has a counter on it");
         }
         format!("{subject} has {} counters on it", how_many(comparison, n))
+    }
+
+    /// Whether `amount` is the number of counters that the ability's own condition just asked
+    /// about, as "if it had one or more counters on it" does, so that the text calls it "that
+    /// number".
+    pub(in crate::render) fn is_counter_total_asked(&self, amount: Amount) -> bool {
+        matches!(amount, Amount::AllCounters(Objects::TriggeredOn))
+            && (self.ability).is_some_and(|ability| {
+                matches!(
+                    ability.condition(),
+                    Some(Condition::Compare(asked, Comparison::AtLeast, Amount::Fixed(1)))
+                        if *asked == amount
+                )
+            })
     }
 
     /// "It's the first time +1/+1 counters have been put on that permanent this turn"
@@ -115,10 +149,7 @@ impl Ctx {
         comparison: Comparison,
         n: u8,
     ) -> String {
-        let many = match (comparison, n) {
-            (Comparison::AtLeast, 21..=99) => format!("{} or more", tens_and_units(n)),
-            _ => how_many(comparison, n),
-        };
+        let many = how_many_counters(comparison, n);
         // A set of objects is a total across all of them, so "on all creatures you
         // control" would read as a counter on each one. Say "among" instead.
         let on = if matches!(objects, Objects::All { .. } | Objects::InZoneOf { .. }) {

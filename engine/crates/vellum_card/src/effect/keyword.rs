@@ -394,7 +394,7 @@ pub enum KeywordEffect {
     GainInExile(super::CardGrant),
     /// "[Spells] gain [ability]" (see [CR 400.7a]): gives each named spell on the stack one of
     /// the face's [`crate::Face::grants`], a static replacement ability that modifies how the
-    /// permanent the spell becomes enters the battlefield, such as bloodthirst. It ends if the
+    /// permanent the spell becomes enters the battlefield, such as bloodthirst or sunburst. It ends if the
     /// spell leaves the stack without entering, and a copy of the spell does not copy the effect
     /// (see CR 707.2). Bloodlord of Vaasgoth.
     ///
