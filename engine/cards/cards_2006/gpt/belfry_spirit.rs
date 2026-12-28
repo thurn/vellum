@@ -7,6 +7,7 @@
 //! When this creature enters or the creature it haunts dies, create two 1/1 black Bat creature
 //! tokens with flying.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Belfry Spirit

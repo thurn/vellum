@@ -7,6 +7,7 @@
 //! creature.)
 //! When the creature this card haunts dies, you gain 1 life for each player.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 static GAIN: Effect = Effect::GainLife {

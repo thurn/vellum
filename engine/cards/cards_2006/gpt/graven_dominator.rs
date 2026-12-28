@@ -7,6 +7,7 @@
 //! When this creature enters or the creature it haunts dies, each other creature has base power and
 //! toughness 1/1 until end of turn.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 static ENTERS_OR_HAUNTED_DIES: Trigger = Trigger::ENTERS.also(&Trigger::HAUNTED_CREATURE_DIES);

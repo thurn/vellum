@@ -9,6 +9,7 @@
 //! When the creature this card haunts dies, destroy target nonwhite, nonblack creature. Create a
 //! 1/1 white Spirit creature token with flying.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Seize the Soul

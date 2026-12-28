@@ -7,6 +7,7 @@
 //! When this creature enters or the creature it haunts dies, target player loses 2 life and you
 //! gain 2 life.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 static ENTERS_OR_HAUNTED_DIES: Trigger = Trigger::ENTERS.also(&Trigger::HAUNTED_CREATURE_DIES);
