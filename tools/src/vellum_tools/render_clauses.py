@@ -24,8 +24,8 @@ RETURN_EXILED: re.Pattern[str] = re.compile(
     r"( to the battlefield under )(?:its owner's|their owners') control\b"
 )
 
-# "If it's not that player's turn"
-IS_NOT: re.Pattern[str] = re.compile(r"\b([Ii]f it)'s not\b")
+# "If it's not that player's turn". Only this turn: other rules read "if it's not your turn".
+IS_NOT: re.Pattern[str] = re.compile(r"\b([Ii]f it) isn't(?= that player's turn\b)")
 
 EMPTY_GRAVEYARD: re.Pattern[str] = re.compile(
     r"\b([Aa]s long as) your graveyard has no cards in it\b"
@@ -68,7 +68,7 @@ def unify_equivalent_clauses(text: str, context: Context) -> str:
     """Writes each clause above one way."""
     text = OPTIONAL_ANY_NUMBER.sub("discard", text)
     text = RETURN_EXILED.sub(r"\1the exiled cards\2their owners' control", text)
-    text = IS_NOT.sub(r"\1 isn't", text)
+    text = IS_NOT.sub(r"\1's not", text)
     text = EMPTY_GRAVEYARD.sub(r"\1 there are no cards in your graveyard", text)
     text = LIFE_PER_CARD.sub(
         r"\1 1 life for each \2card in each player's graveyard", text
