@@ -300,3 +300,8 @@ impl Ctx {
         Some(clauses)
     }
 }
+
+/// Where [`PutTo::BattlefieldMayTransform`] puts a card, after the verb "put".
+pub(super) fn may_transform_words() -> String {
+    "onto the battlefield. If it's a double-faced card, you may transform it".to_owned()
+}
