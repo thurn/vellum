@@ -21,8 +21,9 @@ pub enum RuleKind {
     ///
     /// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
     CantCast,
-    /// The loyalty abilities of the permanent with the ability may be activated any time its
-    /// controller could cast an instant. The usual timing is "during a main phase of their
+    /// The loyalty abilities of the permanent with the ability, or of those that a filter accepts
+    /// among the ones a player controls, may be activated any time that player could cast an
+    /// instant. The usual timing is "during a main phase of their
     /// turn" (see [CR 606.3]).
     ///
     /// [CR 606.3]: https://yawgatog.com/resources/magic-rules/#R6063

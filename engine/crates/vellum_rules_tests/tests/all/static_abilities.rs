@@ -522,8 +522,8 @@ static TAPPED_RULE: RuleChange = RuleChange {
     what: Governed::CastSpells(Filter::Tapped),
     ..CURFEW_RULE
 };
-/// "You may activate loyalty abilities of planeswalkers you control any time you could
-/// cast an instant": other permanents' abilities.
+/// "You may activate loyalty abilities of planeswalkers any time you could cast an instant":
+/// those of other players' permanents too, which nobody but their controllers may activate.
 static COURT_RULE: RuleChange = RuleChange {
     what: Governed::ActivateLoyaltyAbilities(Objects::All {
         zone: Zone::Battlefield,

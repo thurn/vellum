@@ -81,7 +81,7 @@ pub enum Governed {
     TakeStep(crate::TurnStep),
     /// Taking any phase of this kind: with [`When::Never`], each affected player skips them all.
     TakePhase(crate::TurnPhase),
-    /// Activating the loyalty abilities of these permanents.
+    /// Activating the loyalty abilities of these permanents, or of a [`Group`].
     ActivateLoyaltyAbilities(Objects),
     /// Blocking with these creatures, as "This creature can't block." says.
     /// [Rules](combat_docs#block).

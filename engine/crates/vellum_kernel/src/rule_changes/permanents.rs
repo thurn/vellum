@@ -92,6 +92,29 @@ fn of_sacrificing(permanents: Objects) -> Result<RuleKind, Unchecked> {
     }
 }
 
+/// The kind of "you may activate the loyalty abilities of [permanents] any time you could cast an
+/// instant": of the permanent that says it, or of those on the battlefield that "you" control and a
+/// filter accepts ("Jace planeswalkers you control"). The filter says whose they are, because only
+/// a permanent's controller may activate its loyalty abilities (see CR 606.3).
+pub(super) fn of_loyalty_timing(permanents: Objects) -> Result<RuleKind, Unchecked> {
+    if let Objects::All {
+        zone: Zone::Battlefield,
+        filter: filter @ Filter::All(parts),
+    } = permanents
+        && parts.contains(&Filter::Whose(&Players::You))
+    {
+        if of_a_permanent(filter) {
+            Ok(RuleKind::LoyaltyAsInstant)
+        } else {
+            Err(Unchecked::Filter)
+        }
+    } else if permanents == Objects::This {
+        Ok(RuleKind::LoyaltyAsInstant)
+    } else {
+        Err(Unchecked::Rule)
+    }
+}
+
 /// The kind of a rule about permanents: each is asked where the rules can find what it is about.
 pub(super) fn of_permanents(
     permanents: Objects,

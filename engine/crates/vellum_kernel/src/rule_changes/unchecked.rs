@@ -8,8 +8,8 @@ use super::{RuleKind, Rules};
 /// Why the rules cannot check a rule change: the part of it no code reads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Unchecked {
-    /// It governs what no check reads: the loyalty abilities of permanents other than the
-    /// one with the ability, or their timing as the rules have it already; casting that no
+    /// It governs what no check reads: the loyalty abilities of permanents that need not be
+    /// "yours", or their timing as the rules have it already; casting that no
     /// one can do; blocking or attacking with creatures other than the one with the ability,
     /// or when rather than whether one blocks or attacks; what a spell costs together with
     /// when it is cast; a combat requirement or restriction about creatures the check does

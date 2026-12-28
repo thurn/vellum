@@ -108,6 +108,13 @@ impl Ctx {
                     zone_list(from, "and")
                 );
             }
+            // "Loyalty abilities of Jace planeswalkers you control on any player's turn".
+            Governed::ActivateLoyaltyAbilities(objects @ Objects::All { .. })
+                if rule.when == When::AsInstant =>
+            {
+                let whose = self.group(objects);
+                format!("activate loyalty abilities of {whose} on any player's turn")
+            }
             Governed::ActivateLoyaltyAbilities(objects) => {
                 let whose = self.whose_loyalty(objects);
                 if rule.players == Players::EachPlayer && rule.when == When::Never {

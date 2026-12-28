@@ -4,17 +4,22 @@
 //! no player has previously activated a loyalty ability of that permanent that turn."
 //! An effect that lets a player activate each planeswalker they control again is for that player alone
 //! too, and one player's extra activations don't use up another's.
+//! "You may activate loyalty abilities of Jace planeswalkers you control ... any time you could cast
+//! an instant" is for those planeswalkers and that player alone.
 //!
 //! [CR 606.3]: https://yawgatog.com/resources/magic-rules/#R6063
 
 use vellum_card::{Governed, Objects, PermanentRule, Players, RuleChange, When};
 
-use vellum_card::effect::build::change_rule;
+use vellum_card::effect::build::{change_rule, permanents};
+use vellum_card::{Filter, Subtype, Subtypes};
 
 use super::LAND;
 use super::cast::Game;
 use super::events::{resolve_all, with_game};
 use crate::facade::card::{Ability, CardDef, Face, ObjectAbility, Types};
+use crate::facade::continuous::rule_change;
+use crate::facade::ids::Slot;
 use crate::facade::state::{Duration, Zone};
 use crate::facade::{CardTable, Decklist, Opt, Profile, continuous};
 
@@ -136,6 +141,110 @@ fn each_player_has_their_own_extra_loyalty_activations() {
     resolve_all(&g.t, &mut g.s, &mut g.x);
     g.s.board().set_priority(them);
     assert!(!offers(&mut g, plain), "and only one");
+}
+
+/// "You may activate loyalty abilities of Jace planeswalkers you control on any player's turn any
+/// time you could cast an instant."
+static JACES_AT_INSTANT_SPEED: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::ActivateLoyaltyAbilities(permanents(Filter::All(&[
+        Filter::Types(Types::PLANESWALKER),
+        Filter::Subtype(Subtype::Jace),
+        Filter::Whose(&Players::You),
+    ]))),
+    when: When::AsInstant,
+};
+const fn walker(name: &'static str, faces: &'static [Face]) -> CardDef {
+    CardDef {
+        name,
+        shape: vellum_card::definition::Shape::Single,
+        faces,
+        tokens: &[],
+    }
+}
+const PLAIN: Face = Face {
+    types: Types::PLANESWALKER,
+    loyalty: Some(3),
+    has_mana_cost: true,
+    abilities: &[Ability::loyalty(1)],
+    ..Face::EMPTY
+};
+static JACE: CardDef = walker(
+    "Test Jace",
+    &[PLAIN.subtypes(Subtypes::of(&[Subtype::Jace]))],
+);
+/// No Jace itself, with the static ability.
+static HERALD: CardDef = walker(
+    "Test Herald",
+    &[Face {
+        abilities: &[
+            Ability::loyalty(1),
+            Ability::rule_change(&JACES_AT_INSTANT_SPEED),
+        ],
+        ..PLAIN
+    }],
+);
+/// No Jace itself, with a loyalty ability that says the same until end of turn.
+static SCHEMER: CardDef = walker(
+    "Test Schemer",
+    &[Face {
+        abilities: &[Ability::loyalty(1).effect(&change_rule(
+            &JACES_AT_INSTANT_SPEED,
+            vellum_card::Duration::EndOfTurn,
+        ))],
+        ..PLAIN
+    }],
+);
+
+/// Whether the loyalty abilities of the planeswalker in `slot` have the timing of an instant now.
+fn at_instant_speed(g: &mut Game, slot: Slot) -> bool {
+    g.current();
+    rule_change::loyalty_as_instant(&g.s, &g.t, slot)
+}
+
+/// A static ability lets me activate my Jace at instant speed: not the planeswalker that says so,
+/// which is no Jace, and not my opponent theirs.
+#[test]
+fn a_static_ability_gives_instant_timing_to_the_planeswalkers_it_names() {
+    static CARDS: CardTable = CardTable::new(&[&LAND, &JACE, &HERALD]);
+    const DECK: &Decklist = &[(9, LAND.name), (1, JACE.name), (1, HERALD.name)];
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let (me, them) = (g.me, g.them);
+    let theirs = g.give(them, JACE.name, Zone::Battlefield);
+    let jace = g.give(me, JACE.name, Zone::Battlefield);
+    assert!(!at_instant_speed(&mut g, jace), "nothing says so yet");
+    let herald = g.give(me, HERALD.name, Zone::Battlefield);
+    assert!(at_instant_speed(&mut g, jace));
+    assert!(!at_instant_speed(&mut g, herald), "it is no Jace");
+
+    assert!(!at_instant_speed(&mut g, theirs), "it is for me alone");
+}
+
+/// An effect covers a Jace that arrives after it began ([CR 611.2c]), and ends with the turn: "it
+/// can affect objects that weren't affected when that continuous effect began."
+///
+/// [CR 611.2c]: https://yawgatog.com/resources/magic-rules/#R6112c
+#[test]
+fn an_effect_gives_instant_timing_to_a_planeswalker_that_arrives_later() {
+    static CARDS: CardTable = CardTable::new(&[&LAND, &JACE, &SCHEMER]);
+    const DECK: &Decklist = &[(9, LAND.name), (1, JACE.name), (2, SCHEMER.name)];
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let (me, them) = (g.me, g.them);
+    let schemer = g.give(me, SCHEMER.name, Zone::Battlefield);
+    let other = g.give(me, SCHEMER.name, Zone::Battlefield);
+    g.pick(Opt::Activate {
+        slot: schemer,
+        ability: ObjectAbility::own(0),
+    });
+    resolve_all(&g.t, &mut g.s, &mut g.x);
+    let jace = g.give(me, JACE.name, Zone::Battlefield);
+    let theirs = g.give(them, JACE.name, Zone::Battlefield);
+    assert!(at_instant_speed(&mut g, jace));
+    assert!(!at_instant_speed(&mut g, other), "it is no Jace");
+    assert!(!at_instant_speed(&mut g, theirs), "it is for me alone");
+
+    g.s.expire(Duration::EndOfTurn);
+    assert!(!at_instant_speed(&mut g, jace), "the turn is over");
 }
 
 fn offers(g: &mut Game, opt: Opt) -> bool {

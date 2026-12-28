@@ -11,13 +11,12 @@ use vellum_card::{
 
 use super::super::land_plays;
 use super::makers::makers;
-use super::own_rule_holds;
 use crate::card::{Keywords, Types};
 use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Number as _};
-use crate::state::{Count, Derived, ObjectMarks, RuleKind, State};
+use crate::state::{Count, Derived, ObjectMarks, RuleKind, Rules, State};
 use crate::table::GameTable;
 
 /// Whether summoning sickness keeps the permanent in `slot`, whose derived characteristics are `d`,
@@ -57,13 +56,30 @@ fn said_to_be_hasty<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bo
 }
 
 /// Whether the loyalty abilities of the permanent in `slot` may be activated any time its
-/// controller could cast an instant, through a static ability of its own whose condition
-/// holds ([`own_rule_holds`]). Usually it is "during a main phase of their turn" (see [CR 606.3]).
+/// controller could cast an instant: a static ability of its own says so and its condition holds
+/// ([`super::says_of_itself`]), or a static ability or a resolved effect says it of the
+/// planeswalkers its player controls ([`super::groups`]), one that entered since among them. Usually
+/// it is "during a main phase of their turn" (see [CR 606.3]). One test in a game with no such card.
 ///
 /// [CR 606.3]: https://yawgatog.com/resources/magic-rules/#R6063
 #[inline]
 pub fn loyalty_as_instant<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    own_rule_holds(s, t, slot, RuleKind::LoyaltyAsInstant)
+    let of_kind = t.rules_of(RuleKind::LoyaltyAsInstant);
+    !of_kind.is_empty() && said_to_be_instant(s, t, slot, of_kind)
+}
+
+#[cold]
+#[inline(never)]
+fn said_to_be_instant<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    of_kind: Rules,
+) -> bool {
+    // A permanent that says it of a group need not be one of that group.
+    let of_itself = of_kind.without(t.group_rules_of(RuleKind::LoyaltyAsInstant));
+    super::says_of_itself(s, t, slot, of_itself)
+        || super::groups::includes(s, t, slot, RuleKind::LoyaltyAsInstant)
 }
 
 /// Whether `player` may activate one more loyalty ability of the permanent in `slot`, which had one
