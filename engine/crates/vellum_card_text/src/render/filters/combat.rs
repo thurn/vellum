@@ -69,12 +69,26 @@ pub(super) fn add_history(noun: &mut Noun, filter: Filter) {
 
 /// Whom a creature attacks: "one of your opponents" of Oviya, Automech Artisan's "each creature
 /// that's attacking one of your opponents" ([`Filter::AttackingPlayer`]).
-pub(super) fn attacked(players: Players) -> &'static str {
+pub(in crate::render) fn attacked(players: Players) -> &'static str {
     match players {
         Players::You => "you",
         Players::EachOpponent => "one of your opponents",
         Players::Enchanted => "enchanted player",
+        Players::ThatPlayer => "them",
+        Players::MostLife => "the player with the most life or tied for most life",
         _ => "a player",
+    }
+}
+
+/// "That's attacking [players]" of one creature, and of several "attacking them", as Within Range
+/// says of each opponent.
+pub(super) fn add_attacked(noun: &mut Noun, players: Players) {
+    let whom = attacked(players);
+    let one = format!("that's attacking {whom}");
+    if players == Players::ThatPlayer {
+        noun.numbered_suffix(one, format!("attacking {whom}"));
+    } else {
+        noun.suffix(one);
     }
 }
 

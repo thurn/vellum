@@ -17926,5 +17926,15 @@
       "you"
     ],
     "extra": []
+  },
+  "Gornog, the Red Reaper": {
+    "reason": "wording",
+    "note": "\"Warriors can't be blocked by Cowards\" is the same restriction as \"Cowards can't block Warriors\", and the Warriors you attack a player with are Warriors you control.",
+    "missing": [
+      "block"
+    ],
+    "extra": [
+      "blocked"
+    ]
   }
 }

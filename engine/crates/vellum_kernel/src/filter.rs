@@ -725,7 +725,7 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
         {
             enchanted += 1;
         } else if let Filter::AttackingPlayer(players) = filter {
-            read &= reads(players);
+            read &= reads(players) || filter.attacks_a_player_an_ability_finds();
         } else if let Filter::ProtectedBy(players) = filter {
             that_player += usize::from(**players == Players::ThatPlayer);
             read &= reads(players) || **players == Players::ThatPlayer;

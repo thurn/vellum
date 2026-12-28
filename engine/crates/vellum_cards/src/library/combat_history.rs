@@ -11,6 +11,8 @@ use vellum_scenario_types::{ME, Pick, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
 
+mod last_combats;
+
 const TRIUMPH: &str = names::GIDEONS_TRIUMPH;
 const STORREV: &str = names::STORREV_DEVKARIN_LICH;
 const CHANDRA: &str = names::CHANDRA_FIRE_ARTISAN;
@@ -298,4 +300,10 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (TRIUMPH, ATTACKED_OR_BLOCKED),
     (STORREV, NOT_THIS_COMBAT),
     (CHANDRA, LOYALTY_REMOVED),
+    (last_combats::HELLKITE, last_combats::EVERY_OTHER_COMBAT),
+    (last_combats::CURSE, last_combats::ENCHANTED_PLAYER_ATTACKED),
+    (last_combats::RANGE, last_combats::EACH_FOR_THEIR_ATTACKERS),
+    (last_combats::SCOURGE, last_combats::MOST_LIFE_ATTACKED),
+    (last_combats::LEADER, last_combats::WITH_A_COMMANDER),
+    (last_combats::GORNOG, last_combats::A_COWARD_FOR_EACH),
 ];

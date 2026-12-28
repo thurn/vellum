@@ -45,6 +45,7 @@ impl<L: Layout> Memo<L> {
             Memo::DelvedKeywords(packed) | Memo::DelvedHexproof(packed) => packed != [0; 2],
             // Some color, and only the five.
             Memo::ColorsSpent(colors) => colors != 0 && colors < 1 << 5,
+            Memo::RecentAttacks(_, attacked) => !attacked.is_empty(),
             Memo::Chosen(value) => value.holds(),
             // A card exiled with an object stays exiled with it, and a permanent put onto the
             // battlefield with one stays linked to it, after the object has left its zone or,
@@ -230,6 +231,7 @@ impl<L: Layout> Memo<L> {
             (Memo::ColorSpent(a, _), Memo::ColorSpent(b, _)) => a == b,
             (Memo::PaidCounters(a, _), Memo::PaidCounters(b, _)) => a == b,
             (Memo::LorePutBy(a), Memo::LorePutBy(b))
+            | (Memo::RecentAttacks(a, _), Memo::RecentAttacks(b, _))
             | (Memo::TargetedBy(a), Memo::TargetedBy(b)) => a == b,
             (Memo::Resolutions(a, _), Memo::Resolutions(b, _))
             | (Memo::AmountAsCast(a, _), Memo::AmountAsCast(b, _))
@@ -334,6 +336,7 @@ impl<L: Layout> Memo<L> {
                 Memo::AttackedOrBlockedSinceUpkeep(players)
             }
             Memo::Attacks(players, times) => Memo::Attacks(players, number(times)),
+            Memo::RecentAttacks(by, attacked) => Memo::RecentAttacks(by, attacked),
             Memo::Met(players, number) => Memo::Met(players, number),
             Memo::EnteredSinceTurnOf(players) => Memo::EnteredSinceTurnOf(players),
             Memo::BuriedWith(link) => Memo::BuriedWith(link.relayout()),
@@ -506,6 +509,7 @@ impl<L: Layout> Memo<L> {
             | Memo::CombatDamaged(_)
             | Memo::AttackedOrBlockedSinceUpkeep(_)
             | Memo::Attacks(..)
+            | Memo::RecentAttacks(..)
             | Memo::BlockedThisTurn
             | Memo::CameUnderControlThisTurn
             | Memo::DeclaredThisCombat

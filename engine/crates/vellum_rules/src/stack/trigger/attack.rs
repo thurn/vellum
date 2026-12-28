@@ -449,13 +449,9 @@ pub(super) fn fire_each_defender<L: Layout>(
     (player, attackers): (Seat, Bitboard<L::Slot>),
     words: Option<Words>,
 ) -> Result<(), Full> {
-    each_group(
-        s,
-        declared,
-        of.controller.seat(),
-        attackers,
-        &mut |s, group| fire_group(s, t, trigger, of, (player, group), words),
-    )
+    each_group(s, declared, &of.clone(), attackers, &mut |s, group| {
+        fire_group(s, t, trigger, of, (player, group), words)
+    })
 }
 
 /// What is done with each group of attackers ([`each_group`]).
@@ -463,16 +459,22 @@ type VisitGroup<'a, L> =
     &'a mut dyn FnMut(&mut State<L>, Bitboard<<L as Layout>::Slot>) -> Result<(), Full>;
 
 /// Calls `visit` with the attackers of each player, and of each planeswalker, that `declared`
-/// counts apart for an ability `you` control. A group may be empty.
+/// counts apart for the ability `of`. A group may be empty.
 fn each_group<L: Layout>(
     s: &mut State<L>,
     declared: Declared,
-    you: Seat,
+    of: &AbilityRef<L, TriggeredAbility>,
     attackers: Bitboard<L::Slot>,
     visit: VisitGroup<'_, L>,
 ) -> Result<(), Full> {
     let players = if declared.is_at_an_opponent() {
-        s.opponents_of(you)
+        s.opponents_of(of.controller.seat())
+    } else if declared.is_at_enchanted_player() {
+        // "Whenever enchanted player is attacked": the player the Aura is attached to now (see
+        // CR 303.4b).
+        (of.source
+            .and_then(|aura| s.object(aura.slot).enchanted_player()))
+        .map_or(PlayerSet::NOBODY, PlayerSet::only)
     } else if declared.per_player() {
         s.players()
     } else {
@@ -512,33 +514,27 @@ pub(super) fn delayed_groups<L: Layout>(
     (player, attackers): (Seat, Bitboard<L::Slot>),
 ) -> Result<Vec<PendingTrigger<L>>, Full> {
     let mut made = Vec::new();
-    each_group(
-        s,
-        declared,
-        of.controller.seat(),
-        attackers,
-        &mut |s, group| {
-            let attack = MatchedEvent::Attack {
-                player,
-                attackers: group,
+    each_group(s, declared, &of.clone(), attackers, &mut |s, group| {
+        let attack = MatchedEvent::Attack {
+            player,
+            attackers: group,
+        };
+        let mut of = of;
+        if group.is_empty() {
+            return Ok(());
+        }
+        if let Some(info) = super::fires(s, t, trigger, &mut of, &attack, None)? {
+            let mut pending = PendingTrigger {
+                of,
+                info,
+                words: None,
+                batch: Default::default(),
             };
-            let mut of = of;
-            if group.is_empty() {
-                return Ok(());
-            }
-            if let Some(info) = super::fires(s, t, trigger, &mut of, &attack, None)? {
-                let mut pending = PendingTrigger {
-                    of,
-                    info,
-                    words: None,
-                    batch: Default::default(),
-                };
-                carry_attackers(s, t, (trigger, declared), &mut pending, &attack, None)?;
-                made.push(pending);
-            }
-            Ok(())
-        },
-    )?;
+            carry_attackers(s, t, (trigger, declared), &mut pending, &attack, None)?;
+            made.push(pending);
+        }
+        Ok(())
+    })?;
     Ok(made)
 }
 

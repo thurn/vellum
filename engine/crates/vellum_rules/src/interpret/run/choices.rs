@@ -31,6 +31,7 @@ mod kinds;
 mod named_hand;
 mod own;
 mod piles;
+mod random_opponent;
 mod redistribute;
 mod secret_numbers;
 mod tiebreak;
@@ -169,6 +170,9 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::AddOrRemoveCounterKind { to } => {
             counters::any::add_or_remove_kind_instruction(run, to)
         }
+        ChoiceEffect::OpponentAtRandom {
+            not_attacked_last_combat: spared,
+        } => Ok(random_opponent::choose(run, spared)?),
         ChoiceEffect::FlipUntilLoss => Ok(crate::actions::coins::flip_until_loss(run)?),
         ChoiceEffect::FlipCoinEachPlayer { players } => {
             Ok(crate::actions::coins::flip_each_player(run, players)?)

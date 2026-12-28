@@ -66,6 +66,16 @@ was not found and fixed in the same session. Newest first.
   `an opponent's Warrior token attacks Najeela's controller` and its
   three-player counterpart. The type has none, because every other card names
   the attacking player as the controller.
+- While `Scourge of the Throne` was being written, a scenario showed that an
+  attacker destroyed in response to its own ability was forgotten, so "if it's
+  attacking the player with the most life" failed and nothing untapped. The
+  rules test one list of capabilities before they keep anything about a
+  departing permanent and a second list before they keep how it attacked, and
+  the first list lacked `RemembersAttacks` and `AttackedThisCombat`. Cards that
+  ask whom or whether a departed source attacked had the same fault in a game
+  with no other card that opened the first test. Guard: both tests now read one
+  constant, `MARKED_SOURCES`, and the library scenario
+  `Scourge of the Throne that died still untaps the other attackers`.
 
 - `Burn Together` costs {R}, but a copy on the stack was black, the color of the
   creature it is printed on. The inset spells of 41 Adventure, Omen and

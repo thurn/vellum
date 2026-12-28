@@ -554,7 +554,8 @@ impl Filter {
     }
 
     /// Whether this names other objects of the resolution ([`Filter::SameNameAs`],
-    /// [`Filter::OneOf`], [`Filter::AttachedTo`]) or compares names with a
+    /// [`Filter::OneOf`], [`Filter::AttachedTo`]) or a player that the resolution finds
+    /// ([`Filter::AttackingPlayer`] of "that player"), or compares names with a
     /// chosen name ([`Filter::Chosen`] of [`ChosenKind::CardName`]), itself or through a filter
     /// it is made of.
     #[allow(clippy::too_many_lines, reason = "one arm per filter")]
@@ -573,6 +574,7 @@ impl Filter {
             | Filter::AttachedTo(_)
             | Filter::AttachedToPlayer(_)
             | Filter::InCombatWith(..)
+            | Filter::AttackingPlayer(crate::Players::ThatPlayer | crate::Players::MostLife)
             | Filter::Chosen(ChosenKind::CardName) => true,
             Filter::Not(filter) => filter.compares_names(),
             Filter::All(filters) | Filter::AnyOf(filters) => {

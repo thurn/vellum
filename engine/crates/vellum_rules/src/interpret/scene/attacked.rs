@@ -97,4 +97,15 @@ impl<L: Layout> Scene<'_, L> {
         let mut who = self.players(players).in_seat_order();
         !objects.is_empty() && who.any(|by| objects.all(|slot| self.s.lore_put_by(slot, by)))
     }
+
+    /// Whether the ability's source, which has left, was attacking one of `players` as it last
+    /// existed (see CR 608.2h). The player it attacked is the one its trigger recorded.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn gone_source_attacked(&self, players: Players) -> bool {
+        (self.subject.of.source)
+            .and_then(|gone| self.s.last_known(gone))
+            .is_some_and(crate::state::LastKnown::was_attacking)
+            && self.players(players).contains(self.event_player())
+    }
 }

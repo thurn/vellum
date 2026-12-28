@@ -166,6 +166,7 @@ impl<L: Layout> State<L> {
                 | Memo::CombatDamaged(_)
                 | Memo::AttackedOrBlockedSinceUpkeep(_)
                 | Memo::Attacks(..)
+                | Memo::RecentAttacks(..)
                 | Memo::Met(..)
                 | Memo::EnteredSinceTurnOf(_)
                 | Memo::CostAttackedPlayer(_)

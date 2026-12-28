@@ -285,8 +285,13 @@ pub(crate) fn step_actions<L: Layout>(
             crate::saga::advance(s, t, sink, active)?;
         }
         // "That creature attacks during its controller's next combat phase if able."
-        TurnStep::BeginningOfCombat if t.can(Capability::BoundDurations) => {
-            s.begin_awaited_combat();
+        TurnStep::BeginningOfCombat => {
+            if t.can(Capability::BoundDurations) {
+                s.begin_awaited_combat();
+            }
+            if t.can(Capability::RemembersCombats) {
+                s.begin_remembered_combat();
+            }
         }
         TurnStep::DeclareAttackers => combat::begin_attackers(s, t),
         TurnStep::DeclareBlockers => combat::begin_blockers(s, t, sink)?,
@@ -296,7 +301,6 @@ pub(crate) fn step_actions<L: Layout>(
         TurnStep::Cleanup => cleanup(s, t, sink)?,
         TurnStep::Upkeep
         | TurnStep::PrecombatMain
-        | TurnStep::BeginningOfCombat
         | TurnStep::EndOfCombat
         | TurnStep::PostcombatMain
         | TurnStep::End => {}

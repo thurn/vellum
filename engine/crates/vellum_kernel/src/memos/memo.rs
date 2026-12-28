@@ -661,6 +661,10 @@ pub enum Memo<L: Layout = Small> {
     ///
     /// [CR 702.122b]: https://yawgatog.com/resources/magic-rules/#R702122b
     Crewed(Link<L>),
+    /// Whom this permanent attacked in the current and the last combat of this player's turns, never
+    /// neither. It outlasts the turn, and a permanent has one for each player under whose control
+    /// it attacked. Written only in a game with [`crate::Capability::RemembersCombats`].
+    RecentAttacks(Seat, super::RecentAttacks),
 }
 
 impl<L: Layout> Memo<L> {
@@ -715,7 +719,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Marks(_)
             | Memo::Sector(_)
             | Memo::RingBearer(_) => Kinds::SOLVED,
-            Memo::CombatBand(_) => Kinds::COMBAT_BAND,
+            Memo::CombatBand(_) | Memo::RecentAttacks(..) => Kinds::COMBAT_BAND,
             Memo::Prepared(_) => Kinds::PREPARED,
             Memo::CastFromGraveyard(_)
             | Memo::DamageTaken(_)

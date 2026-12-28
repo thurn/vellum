@@ -40,6 +40,7 @@ use vellum_card::OneAtATime;
 mod attacks;
 mod blocks;
 mod combat;
+mod combats;
 mod control;
 mod created;
 mod crewed;
@@ -68,6 +69,7 @@ mod spell;
 mod variant;
 
 pub use chosen::chosen_color;
+pub use combats::RecentAttacks;
 pub use created::Inherited;
 pub use graveyard_cast::AbilityKey;
 use kinds::Kinds;

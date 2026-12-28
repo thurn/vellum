@@ -112,7 +112,7 @@ impl Effect {
                 | ChoiceEffect::ChooseColors
                 | ChoiceEffect::GreatestExiledTakesExtraTurn
                 | ChoiceEffect::FlipCoinsRange(_)
-                | ChoiceEffect::FlipUntilLoss
+                | ChoiceEffect::FlipUntilLoss | ChoiceEffect::OpponentAtRandom { .. }
                 | ChoiceEffect::FlipPair { .. }
                 | ChoiceEffect::FlipUntilLossOrStop { .. },
             )

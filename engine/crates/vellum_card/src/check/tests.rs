@@ -912,6 +912,7 @@ fn emblems_and_designations_refuse_instructions_that_need_a_source() {
 }
 
 mod ante;
+mod attacked_by_name;
 mod bending;
 mod cast_memory;
 mod colored_reduction;

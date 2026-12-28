@@ -684,3 +684,31 @@ fn a_permanent_is_new_to_each_player_until_their_own_turn_ends() {
     s.board().place(slots[1], Zone::Battlefield).unwrap();
     assert_eq!(since(&s, slots[1]), [false; 2]);
 }
+
+/// Each player's combats are remembered apart: another player's combat, or control of the creature
+/// passing to them and back, ages nobody else's memory, and a combat without an attack is the last
+/// one all the same.
+#[test]
+fn a_creature_remembers_whom_it_attacked_in_each_players_last_combat() {
+    let (t, mut s, slots) = bears(1);
+    let bear = slots[0];
+    let turn_of = |s: &mut State, player| while s.begin_turn(&t).unwrap() != player {};
+    let last = |s: &State| [Seat::P0, Seat::P1].map(|you| s.attacked_last_combat(bear, you));
+    turn_of(&mut s, Seat::P0);
+    s.begin_remembered_combat();
+    s.remember_attack_on(bear, Seat::P1).unwrap();
+    assert_eq!(last(&s), [None; 2]);
+    turn_of(&mut s, Seat::P1);
+    s.begin_remembered_combat();
+    s.remember_attack_on(bear, Seat::P0).unwrap();
+    s.begin_remembered_combat();
+    assert_eq!(last(&s), [None, Some(Seat::P0)]);
+    turn_of(&mut s, Seat::P0);
+    s.begin_remembered_combat();
+    assert_eq!(last(&s), [Some(Seat::P1), Some(Seat::P0)]);
+    s.begin_remembered_combat();
+    assert_eq!(last(&s), [None, Some(Seat::P0)]);
+    s.move_object(&mut Sink::off(), bear, Zone::Graveyard, Place::Top)
+        .unwrap();
+    assert_eq!(last(&s), [None; 2]);
+}

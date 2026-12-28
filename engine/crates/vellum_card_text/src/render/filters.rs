@@ -21,7 +21,7 @@ mod card_types;
 mod colored;
 mod combat;
 mod counters;
-pub(super) use combat::are_blocking;
+pub(super) use combat::{are_blocking, attacked};
 mod divided;
 mod factored;
 mod keyword;
@@ -369,7 +369,7 @@ impl Ctx {
                 noun.suffix("attacking enchanted player".to_owned());
             }
             Filter::AttackingPlayer(players) => {
-                noun.suffix(format!("that's attacking {}", combat::attacked(*players)));
+                combat::add_attacked(noun, *players);
             }
             // "Battle that player protects", "each battle they protect".
             Filter::ProtectedBy(players) => {

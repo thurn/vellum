@@ -93,6 +93,12 @@ impl Scope<'_> {
         if !super::valid_rule(Some(rule)) || !pays_counters_alone(rule) {
             return Err(Malformed::Rules);
         }
+        // The rule is read with no resolution once it has begun.
+        if let Some(Objects::All { filter, .. }) = rule.what.about()
+            && filter.attacks_a_player_an_ability_finds()
+        {
+            return Err(super::scope::FOUND_BY_A_RESOLUTION);
+        }
         // "You may choose not to untap this artifact during your untap step" is the one
         // choice a player may make not to follow a rule: of the permanent itself.
         if matches!(rule.when, When::Optionally)

@@ -91,6 +91,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::DuplicateCounterKind { .. }
         | ChoiceEffect::AddOrRemoveCounterKind { .. }
         | ChoiceEffect::FlipUntilLoss
+        | ChoiceEffect::OpponentAtRandom { .. }
         | ChoiceEffect::FlipCoinForEach { .. }
         | ChoiceEffect::FlipPair { .. }
         | ChoiceEffect::FlipUntilAllHeads { .. }

@@ -83,6 +83,8 @@ impl Ctx {
             .or_else(|| self.random_revealed_and_discarded(effects))
             .or_else(|| self.hands_revealed_for_discards(effects))
             .or_else(|| self.owner_lost_it(effects))
+            .or_else(|| self.attacks_the_opponent_chosen(effects))
+            .or_else(|| self.attackers_do_the_same(effects))
             .or_else(|| self.attacking_player_loses(effects))
             .or_else(|| self.pays_for_each_looked_at(effects))
             .or_else(|| self.divided_then_struck_back(effects))

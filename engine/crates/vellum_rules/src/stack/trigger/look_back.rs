@@ -51,24 +51,16 @@ pub(crate) fn match_look_back<L: Layout>(
                 Capability::ReadsTriggeringController,
                 Capability::ReadsPaid,
                 Capability::ReadsGranter,
-                Capability::ReadsSaddled,
-                Capability::ReadsSuspected,
-                Capability::RemembersCast,
-                Capability::RemembersCastZone,
-                Capability::ReadsCrewedBy,
-                Capability::ReadsCrewerKinds,
                 Capability::ReadsSourceStats,
                 Capability::SharingTargets,
                 Capability::ReadsDepartedHost,
                 Capability::LeavingCausesAgain,
                 Capability::LorePutBy,
-                Capability::CombatDeclarations,
-                Capability::ReadsDamagedPlayers,
                 Capability::RemembersModes,
-                Capability::ReadsTappedSource,
                 Capability::ExploresAfterLeaving,
                 Capability::ReadsChosen,
             ])
+            .union(kept::MARKED_SOURCES)
         },
     ) {
         if t.can(Capability::SharingTargets) {

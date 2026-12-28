@@ -199,6 +199,17 @@ pub enum ChoiceEffect {
     /// was chosen for, so that "untap those permanents" follows as [`Objects::Those`].
     /// Scrambleverse.
     ControlAtRandom(Objects),
+    /// "Choose an opponent at random": one opponent of the ability's controller, each as likely, whom
+    /// every player learns. The instructions after it name that opponent as [`Players::Chosen`].
+    /// With `not_attacked_last_combat` it is one "that this creature didn't attack during your last
+    /// combat": the latest combat phase of the controller's turns before the one now, whether or
+    /// not the ability's source attacked in it. A creature attacked a player if it was declared as
+    /// an attacker attacking them ([CR 508.6]), so an attack on their planeswalker doesn't count.
+    /// It is no target. With no such opponent nobody is chosen and nothing was done, so a
+    /// [`super::Condition::Did`] after it reads "if you can". Territorial Hellkite.
+    ///
+    /// [CR 508.6]: https://yawgatog.com/resources/magic-rules/#R5086
+    OpponentAtRandom { not_attacked_last_combat: bool },
     /// "For each of those permanents, choose a different opponent. Each opponent gains control of
     /// the permanent for which they were chosen." The controller of the effect chooses an opponent
     /// for each permanent in turn, never one chosen before, and then the control changes happen
