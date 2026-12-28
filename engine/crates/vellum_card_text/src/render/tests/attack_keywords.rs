@@ -7,7 +7,7 @@ use crate::effect::build::gain_life;
 use crate::phrases::creature_you_control;
 use crate::render::{render, render_ability};
 use crate::trigger::{Subject, Trigger};
-use crate::{Ability, Types};
+use crate::{Ability, Condition, Types};
 
 static PEST: CardDef = card(
     "Test Pest",
@@ -145,5 +145,19 @@ fn pack_tactics_says_the_total_power_attacked_with() {
         render_ability(&PACK),
         "Pack tactics — Whenever this permanent attacks, if you attacked with creatures with total \
          power 6 or greater this combat, you gain 1 life."
+    );
+}
+
+/// Said of the trigger event itself, the total power is no pack tactics.
+#[test]
+fn an_attack_with_enough_power_is_said_of_the_event() {
+    static FIRST: Ability = Ability::triggered(&const { Trigger::attack(Players::You) })
+        .triggers_while(&Condition::AttackedWithTotalPower(Players::You, 12))
+        .first_time_each_turn()
+        .effect(&GAIN);
+    assert_eq!(
+        render_ability(&FIRST),
+        "Whenever you attack with creatures with total power 12 or greater for the first time each \
+         turn, you gain 1 life."
     );
 }

@@ -29,7 +29,9 @@
 //! permanents that were dealt damage, so "a permanent dealt damage this way" is
 //! [`Objects::Those`] after it. An [`Effect::Tap`] or [`Effect::Untap`] acted on every
 //! permanent it names, one that was tapped or untapped already among them, but did something
-//! only to those it turned, which [`Amount::ThatMany`] counts. The first instruction of a nested effect reads what the
+//! only to those it turned, which [`Amount::ThatMany`] counts. A [`KeywordEffect::Behold`]
+//! acted on nothing: the objects are still those of the instruction before it, and it did
+//! something if an object was beheld. The first instruction of a nested effect reads what the
 //! enclosing one would. Nothing is named and nothing is looked up by name: a reference is a
 //! value of its expression type.
 

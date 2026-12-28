@@ -133,7 +133,7 @@ impl RuleKind {
     /// only as they are offered what they may play. Its static ability may have a condition that
     /// the layers don't read ([`crate::static_ability::reads_as_asked`]).
     #[inline]
-    pub(super) const fn permits_playing(self) -> bool {
+    pub(crate) const fn permits_playing(self) -> bool {
         matches!(
             self,
             RuleKind::PlayLandsFrom

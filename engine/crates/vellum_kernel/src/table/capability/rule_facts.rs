@@ -276,7 +276,7 @@ pub(super) fn add_first_arrivals(
 }
 
 /// Registers per-turn tallies required by "for the first time each turn" triggers on batched
-/// discards, cycling, investigating and surveilling, so games without those triggers allocate
+/// discards, cycling, investigating, surveilling and attacking with enough power, so games without those triggers allocate
 /// nothing.
 pub(super) fn first_time_tallies(
     ability: &Ability,
@@ -288,7 +288,9 @@ pub(super) fn first_time_tallies(
     let Some(trigger) = ability.trigger() else {
         return;
     };
-    let count = if trigger.batched && trigger.event == vellum_card::TriggerEvent::Discards {
+    let count = if ability.first_attack_with_power().is_some() {
+        crate::trackers::Count::AttackedPowerEarlierCombats
+    } else if trigger.batched && trigger.event == vellum_card::TriggerEvent::Discards {
         crate::trackers::Count::CardsDiscarded
     } else if trigger.event == vellum_card::TriggerEvent::Cycles {
         crate::trackers::Count::CardsCycled

@@ -64,8 +64,36 @@ static BATTLE: CardDef = card(
     "Test Battle",
     &[Face::EMPTY.types(Types::BATTLE).defense(4)],
 );
+/// "You may cast creature spells as though they had flash" while you haven't cast one this turn.
+static UNTIL_CAST: CardDef = card(
+    "Test Until Cast",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::rule_change(&RuleChange {
+            players: Players::You,
+            what: Governed::CastSpells(creature()),
+            when: When::AsInstant,
+        })
+        .only_if(&Condition::Not(&Condition::CastSpellThisTurn(
+            Players::You,
+            &creature(),
+        )))])],
+);
+static PLAIN: CardDef = card("Test Plain", &[CREATURE]);
+static LARGER: CardDef = card("Test Larger", &[CREATURE.power_toughness(3, 3)]);
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &FIRST, &COUNTER, &SECOND, &FLASH, &FREE, &DEFEND, &WALKER, &BATTLE,
+    &UNTIL_CAST,
+    &PLAIN,
+    &LARGER,
+    &LAND,
+    &FIRST,
+    &COUNTER,
+    &SECOND,
+    &FLASH,
+    &FREE,
+    &DEFEND,
+    &WALKER,
+    &BATTLE,
 ]);
 
 fn game() -> Game {
@@ -78,6 +106,9 @@ fn game() -> Game {
             (1, SECOND.name),
             (1, FLASH.name),
             (1, FREE.name),
+            (1, UNTIL_CAST.name),
+            (1, PLAIN.name),
+            (1, LARGER.name),
             (1, DEFEND.name),
             (1, WALKER.name),
             (1, BATTLE.name),
@@ -104,6 +135,22 @@ fn a_spell_on_the_stack_counts_but_does_not_grant_flash() {
     assert!(!g.offers_cast(second));
     g.pass_both();
     assert!(g.offers_cast(second));
+}
+
+/// The rule change ends as the spell is cast, not at the next event that has the layers run again.
+#[test]
+fn a_permission_until_a_spell_is_cast_ends_with_the_cast() {
+    let mut g = game();
+    g.give(g.me, UNTIL_CAST.name, Zone::Battlefield);
+    let instant = g.give(g.me, FIRST.name, Zone::Hand);
+    let first = g.give(g.me, PLAIN.name, Zone::Hand);
+    let second = g.give(g.me, LARGER.name, Zone::Hand);
+    g.main(g.them);
+    g.s.board().set_priority(g.me);
+    g.pick(cast(instant));
+    assert!(g.offers_cast(first), "an instant is no creature spell");
+    g.pick(cast(first));
+    assert!(!g.offers_cast(second));
 }
 
 #[test]

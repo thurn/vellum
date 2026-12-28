@@ -43,6 +43,11 @@ fn as_one(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> 
             "{spells} you cast cost {{{amount}}} less to cast and can't be countered"
         )]));
     }
+    if first_discounted_with_flash(before, ability) {
+        let costs = ctx.paragraph(before);
+        let costs = costs.strip_suffix('.')?;
+        return Some(format!("{costs} and can be cast as though it had flash."));
+    }
     if prohibitions_join(before, ability) {
         return ctx.joined_prohibitions(before, ability);
     }
@@ -158,6 +163,7 @@ pub(super) fn joins_unmarked(before: &Ability, ability: &Ability) -> bool {
     prohibitions_join(before, ability)
         || graveyard_lock(before, ability)
         || discounted_and_protected(before, ability).is_some()
+        || first_discounted_with_flash(before, ability)
         || same_reveal_first_draw_on_your_turn(before, ability)
         || (chooses_as_enters(before) && chooses_as_enters(ability))
 }
@@ -227,6 +233,29 @@ fn discounted_and_protected(before: &Ability, ability: &Ability) -> Option<(crat
     } else {
         None
     }
+}
+
+/// "The first creature spell you cast each turn costs {2} less to cast and can be cast as though it
+/// had flash.": the cost of the first such spell, and a permission for as long as none was cast.
+fn first_discounted_with_flash(before: &Ability, ability: &Ability) -> bool {
+    let (Some(cost), Some(permission)) = (before.rule(), ability.rule()) else {
+        return false;
+    };
+    matches!(
+        (cost.what, permission.what, ability.condition().copied()),
+        (
+            Governed::SpellCosts {
+                spells,
+                change: crate::SpellCost::Less(_),
+                nth: Some(1),
+            },
+            Governed::CastSpells(permitted),
+            Some(Condition::Not(&Condition::CastSpellThisTurn(Players::You, &cast))),
+        ) if spells == permitted && spells == cast
+    ) && permission.when == When::AsInstant
+        && cost.players == Players::You
+        && permission.players == Players::You
+        && before.condition().is_none()
 }
 
 /// "This land enters tapped. As it enters, choose a color.": two replacements of one entry

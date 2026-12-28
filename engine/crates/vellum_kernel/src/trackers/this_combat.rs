@@ -59,6 +59,13 @@ impl<L: Layout> State<L> {
         });
         let total = total.clamp(0, i64::from(u8::MAX));
         let total = L::Count::try_from_i64(total).ok_or(Full::here())?;
+        // The end of the combat keeps the total for later combats, and can't say that it has no room.
+        self.count_by(
+            t,
+            Count::AttackedPowerEarlierCombats,
+            player,
+            L::Count::ZERO,
+        )?;
         self.count_by(t, Count::AttackedPowerThisCombat, player, total)
     }
 
@@ -68,6 +75,18 @@ impl<L: Layout> State<L> {
         self.counted(t, Count::AttackedPowerThisCombat, Span::ThisTurn, player)
             .to_i64()
             >= i64::from(least)
+    }
+
+    /// Whether `player` declared attackers with total power `least` or greater in an earlier
+    /// combat of this turn ([`Count::AttackedPowerEarlierCombats`]).
+    pub fn attacked_with_total_power_earlier(
+        &self,
+        t: &GameTable,
+        player: Seat,
+        least: u8,
+    ) -> bool {
+        let count = Count::AttackedPowerEarlierCombats;
+        self.counted(t, count, Span::ThisTurn, player).to_i64() >= i64::from(least)
     }
 
     /// Whether at least `others` creatures besides one of them were declared as attackers this
@@ -109,12 +128,34 @@ impl<L: Layout> State<L> {
         if t.can(Capability::ReadsCombatArrivals) {
             self.forget_combat_arrivals();
         }
-        for count in [
-            Count::AttackerKindsThisCombat,
-            Count::AttackedPowerThisCombat,
-        ] {
-            self.clear_this_turn(t, count);
+        self.clear_this_turn(t, Count::AttackerKindsThisCombat);
+        if (t.tally_place(Count::AttackedPowerThisCombat, Span::ThisTurn)).is_some() {
+            self.forget_attacked_power(t);
         }
+    }
+
+    /// Forgets the total power each player declared this combat, first keeping it as the greatest
+    /// of the turn's earlier combats if it is and a card of the game asks for that
+    /// ([`Count::AttackedPowerEarlierCombats`]).
+    #[cold]
+    #[inline(never)]
+    fn forget_attacked_power(&mut self, t: &GameTable) {
+        let place = |count| t.tally_place(count, Span::ThisTurn).map(usize::from);
+        if let (Some(now), Some(earlier)) = (
+            place(Count::AttackedPowerThisCombat),
+            place(Count::AttackedPowerEarlierCombats),
+        ) {
+            for row in self.trackers.counts.as_mut_slice() {
+                let row = row.as_mut();
+                // An attack needed room for both ([`State::note_attacked_power`]).
+                if let Some(&declared) = row.get(now)
+                    && let Some(greatest) = row.get_mut(earlier)
+                {
+                    *greatest = (*greatest).max(declared);
+                }
+            }
+        }
+        self.clear_this_turn(t, Count::AttackedPowerThisCombat);
     }
 
     /// Clears each player's `count` of this turn, if a card of the game reads it.

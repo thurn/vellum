@@ -14563,5 +14563,17 @@
     "card": "Wingnut, Bat on the Belfry",
     "scenario": "generated 33: cast a matching spell on the battlefield and on to the next upkeep",
     "gap": "After the answer to which keyword Wingnut gains, the generated script resolves once more, and Forge, which finished the ability as it took the answer, has an empty stack."
+  },
+  {
+    "oracle": "forge",
+    "card": "Desert Were-Worm",
+    "scenario": "Two attacks with 12 power in one turn trigger only the first time",
+    "gap": "The scenario starts with the Worm on the battlefield in the first turn. Forge's card arms the ability only as the Worm enters or a turn begins (its variable TrigSwitch), and the harness does neither, so the ability never triggers. XMage's exporter refuses a scenario that repeats a phase in one turn."
+  },
+  {
+    "oracle": "forge",
+    "card": "Desert Were-Worm",
+    "scenario": "An earlier attack with less power doesn't use up the first time",
+    "gap": "The scenario starts with the Worm on the battlefield in the first turn. Forge's card arms the ability only as the Worm enters or a turn begins (its variable TrigSwitch), and the harness does neither, so the ability never triggers. XMage's exporter refuses a scenario that repeats a phase in one turn."
   }
 ]

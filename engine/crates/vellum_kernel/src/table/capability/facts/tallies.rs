@@ -2,9 +2,12 @@
 //!
 //! Implements: none. Finds the state a game's abilities read.
 
-use vellum_card::{Amount, Condition, Node, Players, Span};
+use vellum_card::{
+    Ability, AbilityKind, Amount, Condition, Governed, Node, Players, Span, ZoneSet,
+};
 
 use super::super::{Capabilities, Capability};
+use crate::rule_changes::RuleKind;
 use crate::trackers::Count;
 
 /// A visitor that adds to `reads` each count and span a tally node reads, with the kinds of spell
@@ -116,6 +119,30 @@ fn read_last_turn(reads: &mut Vec<(Count, Span)>, count: Count) {
     if !reads.contains(&(count, Span::LastTurn)) {
         reads.push((count, Span::LastTurn));
     }
+}
+
+/// Whether `ability` changes a rule for players on a condition that reads a tally: "you may cast
+/// creature spells as though they had flash" while you haven't cast one this turn. The layers
+/// find the rule changes in force for each player, the condition among what they read, so each
+/// change of a tally must mark their results stale ([`crate::trackers::Tallies::in_layers`]).
+/// A permission to play whose condition is asked as it is used, and a spell's change of its own
+/// cost, are read by no layer.
+pub(super) fn player_rule_asks_tally(ability: &Ability) -> bool {
+    let (Some(rule), Some(condition)) = (ability.rule(), ability.condition()) else {
+        return false;
+    };
+    let asked_as_used = |kind: RuleKind| {
+        kind.permits_playing() && crate::static_ability::reads_as_asked(condition)
+            || matches!(rule.what, Governed::SpellCosts { .. }) && ability.zones() == ZoneSet::STACK
+    };
+    if ability.kind() != AbilityKind::Static
+        || !RuleKind::of(rule).is_ok_and(|kind| kind.of_players() && !asked_as_used(kind))
+    {
+        return false;
+    }
+    let (mut reads, mut asks) = (Vec::new(), false);
+    condition.walk(&mut tally_reader(&mut reads, &mut asks));
+    asks || !reads.is_empty()
 }
 
 /// Adds the count of this turn to `reads`, once.

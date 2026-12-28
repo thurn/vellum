@@ -847,7 +847,8 @@ pub(crate) fn given(def: &CardDef) -> Result<Listens, Unmatched> {
 
 /// Refuses "for the first time each turn" on a trigger the engine keeps no first time for.
 fn first_time(ability: &Ability, trigger: &Trigger) -> Result<(), Unmatched> {
-    let refused = ability.limit() == Limit::FirstTimeEachTurn && !trigger.takes_first_time();
+    let refused =
+        ability.limit() == Limit::FirstTimeEachTurn && !ability.records_first_time_of(trigger);
     if refused {
         Err(Unmatched::FirstTime)
     } else {

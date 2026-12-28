@@ -507,6 +507,13 @@ kinds! {
         ///
         /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
         SpellTypesCast = "card types of the spells they cast this turn, one bit each" => None,
+        /// The greatest total power of the attackers the player declared in one of the turn's
+        /// earlier combats, from 0 to 255: the end of each combat keeps
+        /// [`Count::AttackedPowerThisCombat`] here if it is greater
+        /// ([`State::forget_combat_attackers`]). `vellum_card`'s `Ability::first_attack_with_power`,
+        /// "whenever you attack with creatures with total power 12 or greater for the first time
+        /// each turn", reads it.
+        AttackedPowerEarlierCombats = "greatest total power of attackers declared in an earlier combat this turn" => None,
     }
 }
 

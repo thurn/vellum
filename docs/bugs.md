@@ -6,6 +6,20 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- While `Radagast of Rhosgobel` was being written, a player who had cast a
+  creature spell could still cast a second one as though it had flash, although
+  only the first creature spell of a turn may be cast so. The rule changes in
+  force for each player are found with the layers, whose results are recomputed
+  when a count of the turn changes only if some card needs it. The engine asked
+  that of static abilities that change a permanent and of a few kinds of rule
+  change, and not of every rule change for a player that has a condition.
+  `Captain Mar-Vell, Space-Born` had the same fault. The engine now asks it of
+  each of them (`player_rule_asks_tally` in
+  `vellum_kernel/src/table/capability/facts/tallies.rs`). Guard: the test
+  `a_permission_until_a_spell_is_cast_ends_with_the_cast`, and the existing
+  comparison of the stored rules with a fresh recompute, which now meets such a
+  card.
+
 - While `Seifer, Balamb Rival` was being written, review found that attacking
   two players with `Bitter Work` would have asked for the order of two identical
   draws. A trigger that fires once for each attacked player had begun to record

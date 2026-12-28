@@ -263,6 +263,17 @@ impl Ctx {
                 None => format!("{lead} during an opponent's turn"),
             });
         }
+        // "Whenever you attack with creatures with total power 12 or greater for the first time
+        // each turn".
+        if let Condition::AttackedWithTotalPower(Players::You, least) = condition {
+            let first = " for the first time each turn";
+            let (event, often) = lead
+                .strip_suffix(first)
+                .map_or((lead, ""), |event| (event, first));
+            return Some(format!(
+                "{event} with creatures with total power {least} or greater{often}"
+            ));
+        }
         self.turn_point(condition)
             .map(|when| format!("{lead} {when}"))
     }
