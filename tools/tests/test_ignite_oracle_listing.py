@@ -10,7 +10,7 @@ import os
 import sqlite3
 import sys
 import threading
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -899,12 +899,13 @@ def test_overlapping_requests_generate_each_card_once_through_edits_and_removals
     fake = Fake(tmp_path, monkeypatch, pool)
     generated: list[list[str]] = []
 
+    real: Callable[..., Iterator[bytes]] = adapter.dump_lines
+
     def logged(repo: Path, count: int, *args: Any) -> Iterator[bytes]:
         cards = args[-1]
         generated.append(list(cards))
         return real(repo, count, *args)
 
-    real = adapter.dump_lines
     monkeypatch.setattr(adapter, "dump_lines", logged)
 
     def listing(*groups: str) -> list[dict[str, object]]:
