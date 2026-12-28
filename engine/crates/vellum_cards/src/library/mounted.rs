@@ -34,6 +34,14 @@ const SCHOONER: &str = names::SUBTERRANEAN_SCHOONER;
 const SADDLE: u8 = 1;
 const FORTUNE_SADDLE: u8 = 2;
 const CREW: u8 = 1;
+/// "Put a +1/+1 counter on target creature that crewed it this turn. Then if that creature is a
+/// Mutant, Ninja, or Turtle, double the number of +1/+1 counters on it." Crew 1.
+const VAN: &str = names::TURTLE_VAN;
+/// A 1/1 that is a Mutant, a Ninja and a Turtle.
+const LEONARDO: &str = names::LEONARDO_CUTTING_EDGE;
+/// "Untap target permanent and gain control of it until end of turn." {3}{R}{R}.
+const SEIZING: &str = names::WORD_OF_SEIZING;
+const MOUNTAIN: &str = names::MOUNTAIN;
 
 /// A 3/3, a 3/1 and a 2/1.
 const WOLF: &str = props::GREEN_WHITE_CREATURE.card;
@@ -414,11 +422,85 @@ const CREW_EXPLORES: &[Scenario] = &[
         ]),
 ];
 
+/// "Target creature that crewed it this turn" ([`vellum_card::Filter::CrewedThisThisTurn`]).
+const CREW_GROWS: &[Scenario] = &[
+    // The creature has three of the kinds that Turtle Van asks about, and its counters double once.
+    Scenario::new("Turtle Van doubles the counters of a Mutant Ninja Turtle once")
+        .interaction(&[LEONARDO])
+        .battlefield(P0, &[VAN, LEONARDO])
+        .actions(&[
+            ME.activates(VAN, CREW),
+            Resolve,
+            TO_COMBAT,
+            ME.passes(),
+            ME.attacks_with(VAN),
+            stack(1),
+            Resolve,
+            ME.counters(LEONARDO, CounterKind::PlusOne, 2),
+        ]),
+    Scenario::new("Turtle Van's counter goes on the creature that crewed it and is not doubled")
+        .battlefield(P0, &[VAN, WOLF, ELK])
+        .actions(&[
+            ME.activates(VAN, CREW),
+            taps(WOLF),
+            ME.done_picking(),
+            Resolve,
+            TO_COMBAT,
+            ME.passes(),
+            ME.attacks_with(VAN),
+            ME.done_attacking(),
+            // The Elk crewed nothing, so the Wolf is the only legal target.
+            stack(1),
+            Resolve,
+            ME.counters(WOLF, CounterKind::PlusOne, 1),
+            ME.counters(ELK, CounterKind::PlusOne, 0),
+        ]),
+    // CR 400.7: the creature that returns is a new object, which crewed nothing.
+    Scenario::new("a creature that crewed Turtle Van, left and returned is no target")
+        .interaction(&[FLICKER])
+        .battlefield(P0, &[VAN, WOLF, PLAINS, PLAINS])
+        .hand(P0, &[FLICKER])
+        .actions(&[
+            ME.activates(VAN, CREW),
+            Resolve,
+            ME.casts(FLICKER),
+            ME.targets(WOLF),
+            Resolve,
+            ME.tapped(WOLF, 0),
+            TO_COMBAT,
+            ME.passes(),
+            ME.attacks_with(VAN),
+            advance_to(1, TurnStep::DeclareAttackers),
+            stack(0),
+            ME.counters(WOLF, CounterKind::PlusOne, 0),
+        ]),
+    Scenario::new("a creature that crewed Turtle Van and was stolen since is still its target")
+        .interaction(&[SEIZING])
+        .battlefield(P0, &[VAN, WOLF])
+        .battlefield(P1, &[MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN])
+        .hand(P1, &[SEIZING])
+        .actions(&[
+            ME.activates(VAN, CREW),
+            Resolve,
+            TO_COMBAT,
+            ME.passes(),
+            THEM.casts(SEIZING),
+            // Nobody can respond to a spell with split second, so it resolves at once.
+            THEM.targets(WOLF),
+            THEM.controls(WOLF, 1),
+            ME.attacks_with(VAN),
+            stack(1),
+            Resolve,
+            THEM.counters(WOLF, CounterKind::PlusOne, 1),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (BEAVER, COUNTERS),
     (SCHOONER, CREW_EXPLORES),
+    (VAN, CREW_GROWS),
     (POSSUM, RETURNED),
     (GITROG, SACRIFICED),
     (TRAIN, CREWED),

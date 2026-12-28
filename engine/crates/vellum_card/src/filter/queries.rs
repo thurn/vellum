@@ -201,6 +201,7 @@ impl Filter {
             | Filter::CastFrom(_)
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
+            | Filter::CrewedThisThisTurn
             | Filter::DealtDamageByThisThisTurn
             | Filter::Modified
             | Filter::Equipped
@@ -365,6 +366,7 @@ impl Filter {
             | Filter::CastFrom(_)
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
+            | Filter::CrewedThisThisTurn
             | Filter::DealtDamageByThisThisTurn
             | Filter::Modified
             | Filter::Equipped
@@ -510,6 +512,7 @@ impl Filter {
             | Filter::CastFrom(_)
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
+            | Filter::CrewedThisThisTurn
             | Filter::DealtDamageByThisThisTurn
             | Filter::Modified
             | Filter::Equipped
@@ -673,6 +676,7 @@ impl Filter {
             | Filter::CastFrom(_)
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
+            | Filter::CrewedThisThisTurn
             | Filter::DealtDamageByThisThisTurn
             | Filter::Modified
             | Filter::Equipped

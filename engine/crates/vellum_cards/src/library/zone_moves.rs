@@ -37,6 +37,15 @@ const GOBLIN: &str = "Goblin Token";
 const BEAR: &str = "Bear Token";
 
 const FOREST: &str = names::FOREST;
+/// "Return up to four target creature cards in your graveyard that were put there from the
+/// battlefield this turn to the battlefield." {1}{W}.
+const CONTINUE: &str = names::CARD_CONTINUE;
+/// "Return target creature card from your graveyard to your hand." {B}.
+const RAISE: &str = names::RAISE_DEAD;
+/// "Draw two cards, then discard two cards." {U}.
+const STUDY: &str = names::CAREFUL_STUDY;
+const PLAINS: &str = names::PLAINS;
+const SWAMP: &str = names::SWAMP;
 const ISLAND: &str = names::ISLAND;
 const MOUNTAIN: &str = names::MOUNTAIN;
 
@@ -241,6 +250,51 @@ const PUT_THERE_FROM_THE_BATTLEFIELD: &[Scenario] = &[
         ]),
 ];
 
+/// "Up to four target creature cards in your graveyard that were put there from the battlefield
+/// this turn": which card is a legal target.
+const DIED_THIS_TURN: &[Scenario] = &[
+    Scenario::new("Continue? returns the creature that died and can't target the one that didn't")
+        .interaction(&[BOLT])
+        .battlefield(P0, &[BEARS, MOUNTAIN, PLAINS, PLAINS])
+        .graveyard(P0, &[ELK])
+        .hand(P0, &[BOLT, CONTINUE])
+        .actions(&[
+            KILLS_BEARS[0],
+            KILLS_BEARS[1],
+            KILLS_BEARS[2],
+            ME.casts(CONTINUE),
+            // The Elk was there before, so the Bears are the only legal target.
+            ME.target_count(1),
+            Resolve,
+            ME.controls(BEARS, 1),
+            ME.tapped(BEARS, 0),
+            ME.has(Zone::Graveyard, ELK, 1),
+        ]),
+    // CR 400.7: the discarded card is a new object, which came from the hand.
+    Scenario::new("a creature card that died, went to the hand and was discarded is no target")
+        .interaction(&[BOLT, RAISE, STUDY])
+        .battlefield(P0, &[BEARS, MOUNTAIN, SWAMP, ISLAND, PLAINS, PLAINS])
+        .library(P0, &[FOREST, FOREST, FOREST])
+        .hand(P0, &[BOLT, RAISE, STUDY, CONTINUE])
+        .actions(&[
+            KILLS_BEARS[0],
+            KILLS_BEARS[1],
+            KILLS_BEARS[2],
+            ME.casts(RAISE),
+            Resolve,
+            ME.has(Zone::Hand, BEARS, 1),
+            ME.casts(STUDY),
+            Resolve,
+            ME.picks(BEARS),
+            ME.picks(FOREST),
+            ME.has(Zone::Graveyard, BEARS, 1),
+            ME.casts(CONTINUE),
+            Resolve,
+            ME.controls(BEARS, 0),
+            ME.has(Zone::Graveyard, BEARS, 1),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as that card's
 /// ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -248,4 +302,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (ZUBERA, ZUBERA_THAT_DIED),
     (BARRIN, INTO_YOUR_HAND),
     (CRAWLER, PUT_THERE_FROM_THE_BATTLEFIELD),
+    (CONTINUE, DIED_THIS_TURN),
 ];

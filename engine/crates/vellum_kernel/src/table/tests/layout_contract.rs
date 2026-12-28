@@ -299,6 +299,7 @@ fn numbers() {
         (Memo::ExiledThisTurnBy(Seat::P0), 120),
         (Memo::NotedMana(1), 121),
         (Memo::Sector(vellum_card::Sector::Alpha), 122),
+        (Memo::Crewed(link), 123),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

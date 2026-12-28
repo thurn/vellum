@@ -42,6 +42,7 @@ mod blocks;
 mod combat;
 mod control;
 mod created;
+mod crewed;
 mod delved;
 mod designation;
 mod doors;
@@ -228,6 +229,7 @@ impl<L: Layout> Store<L> for Memos<L> {
                         | Memo::CrewedBy(_)
                         | Memo::CrewedByKinds(_)
                         | Memo::Mounted(_)
+                        | Memo::Crewed(_)
                         | Memo::WasAttachedTo(_)
                         | Memo::WasBlocking(_)
                         | Memo::WasBlockedBy(_)

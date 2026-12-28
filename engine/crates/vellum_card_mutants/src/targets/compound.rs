@@ -132,6 +132,7 @@ pub(super) fn not_parts(
                 | Filter::Saddled
                 | Filter::CrewedByThisThisTurn
                 | Filter::CrewedOrSaddledThisThisTurn
+                | Filter::CrewedThisThisTurn
                 | Filter::DealtDamageByThisThisTurn
                 | Filter::Greatest(..)
                 | Filter::SameNameAsSpellCastThisTurn

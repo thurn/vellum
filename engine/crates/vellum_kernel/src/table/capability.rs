@@ -832,4 +832,8 @@ with_first_capabilities! {
     /// ([`vellum_card::Condition::Paid`] in its instructions), so the source's last-known row keeps
     /// the costs if it leaves while the ability waits ([`crate::state::LastKnown::paid`]).
     ReadsDepartedCosts = 340,
+    /// A card asks which creatures crewed its source this turn, and not which saddled it
+    /// ([`vellum_card::Filter::CrewedThisThisTurn`]), so each creature tapped for a crew cost
+    /// remembers the Vehicle ([`crate::Memo::Crewed`]).
+    ReadsCrewOfThis = 341,
 }

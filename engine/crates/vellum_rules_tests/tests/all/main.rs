@@ -159,6 +159,7 @@ mod creature_mana;
 mod creatures_enter_by_mana;
 mod crew_ban;
 mod crew_triggers;
+mod crewed_this;
 mod crimes;
 mod cycling_triggers;
 mod damage_additions;

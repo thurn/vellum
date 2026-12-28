@@ -161,6 +161,7 @@ impl Scope<'_> {
             | Filter::CastFrom(_)
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
+            | Filter::CrewedThisThisTurn
             | Filter::DealtDamageByThisThisTurn
             | Filter::Modified
             | Filter::Equipped
@@ -489,6 +490,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::CastFrom(_)
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
+        | Filter::CrewedThisThisTurn
         | Filter::DealtDamageByThisThisTurn
         | Filter::Modified
         | Filter::Equipped

@@ -65,6 +65,7 @@ impl<L: Layout> Memo<L> {
             | Memo::CrewedByKinds(_)
             | Memo::BuriedWith(_)
             | Memo::Mounted(_)
+            | Memo::Crewed(_)
             | Memo::DamagedBy(_)
             | Memo::SoleTarget(_)
             | Memo::EmblemOf(_)

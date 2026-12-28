@@ -283,6 +283,7 @@ impl Scope<'_> {
             )),
             Filter::Any
             | Filter::CrewedOrSaddledThisThisTurn
+            | Filter::CrewedThisThisTurn
             | Filter::Types(_)
             | Filter::Supertypes(_)
             | Filter::Historic

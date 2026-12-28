@@ -392,9 +392,9 @@ pub enum Filter {
     Saddled,
     /// "Crewed by [this] this turn": a Vehicle for whose crew cost the ability's own source was
     /// tapped this turn ([CR 702.122b]): "A creature 'crews a Vehicle' when it's tapped to pay the
-    /// cost to activate a Vehicle's crew ability." Whether the crew ability resolved, or something
-    /// else made the Vehicle a creature, doesn't matter. It is read only as the subject of a
-    /// trigger, whose matcher passes the slot of the source plus one as X. Balthier and Fran.
+    /// cost to activate a Vehicle's crew ability." Whether the crew ability resolved doesn't matter.
+    /// It is read only as the subject of a trigger, whose matcher passes the slot of the source plus
+    /// one as X. Balthier and Fran.
     ///
     /// [CR 702.122b]: https://yawgatog.com/resources/magic-rules/#R702122b
     CrewedByThisThisTurn,
@@ -404,12 +404,13 @@ pub enum Filter {
     /// saddle ability." Whether the ability resolved doesn't matter, nor who controls the
     /// creature now, but one that left the battlefield and returned is a new object and doesn't
     /// pass. The source may have left. Only a target and the objects a resolving ability names
-    /// may ask it: their readers pass the source ([`Filter::reads_mounted_by`]). Giant Beaver,
-    /// Rambling Possum, The Gitrog, Ravenous Ride and Fortune, Loyal Steed.
+    /// may ask it: their readers pass the source ([`Filter::reads_mounted_by`]). Giant Beaver.
     ///
     /// [CR 702.122b]: https://yawgatog.com/resources/magic-rules/#R702122b
     /// [CR 702.171c]: https://yawgatog.com/resources/magic-rules/#R702171c
     CrewedOrSaddledThisThisTurn,
+    /// [`Filter::CrewedOrSaddledThisThisTurn`] of a crew cost alone. Turtle Van.
+    CrewedThisThisTurn,
     /// "Dealt damage by [this] this turn": a permanent to which the ability's own source dealt
     /// damage this turn, in combat or not. Read only by a "dies" trigger's subject and a replacement
     /// of dying ([`crate::Replacement::dies_to`]), which pass the slot of the source plus one as X.
