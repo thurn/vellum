@@ -69,6 +69,8 @@ pub use fit::{NoRoom, Shortfall};
 pub use lookup::fetch;
 use lookup::{Fetch, Found};
 pub use outside::PackProbe;
+pub(crate) use outside::keep_outside;
+use outside::wanted_outside;
 use stream::{Stream, twice};
 
 /// The file at the pack's root that describes it.
@@ -375,7 +377,8 @@ fn open(
         Ok(manifest) => manifest,
         Err(reason) => return Ok(Err(Outcome::Skipped(reason))),
     };
-    let plan = match outside::plan_fit(&manifest, targets, pack.required, space) {
+    let wanted_homes = outside::wanted_outside(pack.checkout);
+    let plan = match outside::plan_fit(&manifest, targets, pack.required, &wanted_homes, space) {
         Ok(plan) => plan,
         Err(short) => return Ok(Err(Outcome::NoRoom(short))),
     };

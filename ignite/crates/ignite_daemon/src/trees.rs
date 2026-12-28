@@ -82,7 +82,9 @@ pub use seed_pack::{
     NextBuild, NoRoom, Outcome as PackOutcome, PackProbe, Product as PackProduct, Shortfall,
     fetch as fetch_from_mirror,
 };
-pub(crate) use seed_pack::{OutsideCleanup, OutsideReclaim, pack_cargo_env, rebuild_reason};
+pub(crate) use seed_pack::{
+    OutsideCleanup, OutsideReclaim, keep_outside, pack_cargo_env, rebuild_reason,
+};
 #[cfg(test)]
 pub(crate) use seed_pack::{behind_its_mirror, record_pack_cargo_home, running};
 pub use setup::Unfinished;

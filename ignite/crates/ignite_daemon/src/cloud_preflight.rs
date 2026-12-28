@@ -45,7 +45,6 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Instant;
 
-use ignite_core::capacity::BYTES_PER_GB;
 use ignite_core::config::{CloudPool, Os};
 use ignite_core::ids::{Commit, TreeId};
 use ignite_core::manifest::{Adapter, Kind, Manifest};
@@ -58,11 +57,11 @@ use serde_json::{Value, json};
 
 use crate::checks::adapters;
 use crate::claim::{Claims, HeldInfo, StartVerb};
-use crate::cloud_preflight_scope::TicketScope;
+use crate::cloud_preflight_scope::{TicketScope, cold_build_room, needed_caches};
 use crate::cloud_trees;
 use crate::manifests::{LiveManifest, cloud_tip_config, in_tree};
 use crate::server::{Context, Verb};
-use crate::trees::{CLOUD_HEADROOM_BYTES, NoRoom, PackOutcome, PackProbe, Shortfall, Trees};
+use crate::trees::{NoRoom, PackOutcome, PackProbe, Shortfall, Trees, keep_outside};
 
 /// Hang limit for a single preflight family listing (e.g. probing a calibrated runtime).
 const PROBE_HANG_LIMIT_S: u64 = 300;
@@ -237,6 +236,7 @@ pub(crate) fn run(
         let tracked = ignite_git::tracked::files(&held.path).unwrap_or_default();
         TicketScope::of(ticket, &tracked)
     });
+    let cloud = policy.1.clone();
     let (gate, manifest, gate_families, required_paths) =
         check_gate(ctx, held, scope.as_ref(), fallback_manifest, policy);
     // The listing runs against the leased tree's sources, which may be a saved branch from
@@ -256,6 +256,8 @@ pub(crate) fn run(
     );
     let fast_ok = gate.ok && runtime.ok;
     let room = cold_build_room(&manifest, &gate_families);
+    let caches = needed_caches(scope.as_ref(), cloud.as_ref(), &manifest);
+    keep_outside(&held.path, &caches);
     drop(step);
     let _step = crate::steps::during("checking the cloud build pack");
     let pack = check_pack(ctx, &held.tree, &required_paths, room, fast_ok, packs);
@@ -599,20 +601,6 @@ fn fallback_pack_commit(ctx: &Context) -> Option<Commit> {
         .known_tip(&repo.staging)
         .or_else(|_| ctx.git.tip(&repo.staging))
         .ok()
-}
-
-/// The free bytes with which a container that holds no build outputs can build without a pack:
-/// the largest `cold_gb` among the products the gate's families need, and at least the free space
-/// below which a build deletes outputs before it starts. Builds after the first reclaim what
-/// they do not use, so the sizes are not added up.
-fn cold_build_room(manifest: &Manifest, gate_families: &[String]) -> u64 {
-    gate_families
-        .iter()
-        .filter_map(|name| manifest.families.get(name))
-        .flat_map(|declared| &declared.family.needs)
-        .filter_map(|product| manifest.products.get(product)?.cold_gb)
-        .map(|gb| u64::from(gb) * BYTES_PER_GB)
-        .fold(CLOUD_HEADROOM_BYTES, u64::max)
 }
 
 /// Checks build pack existence and disk fit (and unpacks when `fast_ok` is true). A landing

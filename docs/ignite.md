@@ -9588,6 +9588,14 @@ every such folder whose path ends in its own (`engine/target/release` goes with
 `target/release`), because the binaries in one are hard links to the units in
 the other.
 
+Cloud preflight also records the `outside` folders that the ticket's checks use:
+those whose `[pool.cloud.outside_reclaim]` family the ticket requires, or whose
+`dispatch_paths` it names a file of. The lease and every later repack keep such
+a folder where it fits after the first-listed workspace's target directory,
+leaving out the other folders first, the later workspaces' among them. When it
+cannot fit even then, the unpack chooses as it would without the record and its
+output says which folder the ticket's checks lack.
+
 The lease sets times so that Cargo sees what it saw on the machine that made the
 pack. A file whose content at the leased commit is its content at the pack's
 commit takes the recorded time, and every other file is touched now. A directory

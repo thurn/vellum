@@ -700,6 +700,8 @@ fn make_pack_with_client(donor: &Path, dir: &Path, mirror: &Path, packed: &Commi
     .unwrap();
 }
 
+#[path = "seed_pack_count_tests.rs"]
+mod count;
 #[path = "seed_pack_fallback_tests.rs"]
 mod fallback_tests;
 

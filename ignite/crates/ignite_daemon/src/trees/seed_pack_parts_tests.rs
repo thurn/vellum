@@ -181,6 +181,7 @@ fn the_download_window_leaves_room_for_clippy_on_a_short_disk() {
         &manifest,
         &["target", "engine/target", "client/target"].map(str::to_owned),
         &["engine/crates/**", "client/crates/**"].map(str::to_owned),
+        &[],
         space,
     )
     .unwrap();

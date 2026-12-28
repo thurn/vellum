@@ -16,7 +16,7 @@ use ignite_core::ids::{Commit, TreeId};
 use serde::{Deserialize, Serialize};
 
 use super::super::Trees;
-use super::fit::{Fit, NoRoom, Shortfall, Space, download_space, fit, fit_required, split};
+use super::fit::{Fit, NoRoom, Shortfall, Space, download_space, fit, fit_wanted, split};
 use super::lookup::{ANCESTORS, find, recent};
 use super::stream::{Stream, twice};
 use super::{
@@ -41,6 +41,36 @@ pub(super) fn deferred(manifest: &Manifest) -> Vec<&Outside> {
         .collect()
 }
 
+/// The file beside `checkout` that names, by their `home` paths, the `outside` folders that
+/// the claimed ticket's checks use.
+fn wanted_file(checkout: &Path) -> PathBuf {
+    let name = checkout
+        .file_name()
+        .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+    checkout.with_file_name(format!(".{name}.cloud-pack-wanted"))
+}
+
+/// Records `homes` as the `outside` folders that every later unpack into `checkout` keeps where
+/// they fit ([`fit_wanted`]), replacing an earlier ticket's. A record that cannot be written
+/// only loses that preference.
+pub(crate) fn keep_outside(checkout: &Path, homes: &[String]) {
+    let file = wanted_file(checkout);
+    if homes.is_empty() {
+        let _ = fs::remove_file(file);
+    } else {
+        let _ = fs::write(file, homes.join("\n"));
+    }
+}
+
+/// The `home` paths that [`keep_outside`] recorded for `checkout`.
+pub(super) fn wanted_outside(checkout: &Path) -> Vec<String> {
+    fs::read_to_string(wanted_file(checkout))
+        .unwrap_or_default()
+        .lines()
+        .map(str::to_owned)
+        .collect()
+}
+
 /// Partitions `manifest.outside` into deferred family-gated entries and active entries, runs
 /// [`fit`] on the active folders (allowing active `outside` folders to be dropped when disk is
 /// short), and returns a [`FitPlan`] or the space that is missing.
@@ -48,6 +78,7 @@ pub(super) fn plan_fit(
     manifest: &Manifest,
     targets: &[String],
     required: &[String],
+    wanted: &[String],
     space: Space,
 ) -> Result<FitPlan, NoRoom> {
     let deferred = deferred(manifest);
@@ -60,7 +91,13 @@ pub(super) fn plan_fit(
     // target directories whose workspace `required` names. Active `outside` folders (whose names
     // have no `/`, so `is_required` would mistake them for a root workspace target) and any pack
     // folder not listed in `targets` stay droppable.
-    let shortfall = match fit_required(&active_sizes, targets, required, space) {
+    let wanted: Vec<String> = manifest
+        .outside
+        .iter()
+        .filter(|entry| wanted.contains(&entry.home))
+        .map(|entry| entry.dir.clone())
+        .collect();
+    let shortfall = match fit_wanted(&active_sizes, targets, required, &wanted, space) {
         Fit::All => None,
         Fit::Without(shortfall) => Some(shortfall),
         Fit::Nothing(short) => return Err(short),
@@ -462,7 +499,8 @@ fn probe_found(pack: &Pack, found: &Found) -> Result<PackProbe, String> {
             Err(reason) => return Ok(PackProbe::Unusable(reason)),
         };
         let targets = outermost(pack.dirs);
-        match plan_fit(&manifest, &targets, pack.required, space) {
+        let wanted = wanted_outside(checkout);
+        match plan_fit(&manifest, &targets, pack.required, &wanted, space) {
             Ok(planned) => Ok(PackProbe::Fits {
                 commit: found.commit.clone(),
                 behind: found.behind,

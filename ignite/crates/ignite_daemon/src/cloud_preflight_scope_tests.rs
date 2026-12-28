@@ -204,3 +204,26 @@ fn a_ticket_that_requires_the_family_still_probes_it() {
     assert_eq!(launcher.runs().len(), 1);
     let _ = fs::remove_dir_all(&dir);
 }
+
+/// A count ticket's container left the count gate's build out of its pack, because preflight
+/// did not tell the unpack that the ticket's checks use it.
+#[test]
+fn a_ticket_naming_a_familys_files_records_its_outside_cache() {
+    let (mut world, _launcher, dir) = hanging_meter();
+    let config = format!(
+        "{CONFIG}outside_reclaim.gate = {{ family = \"meter\", home = \"targets/gate\", \
+         lock = \"meter.lock\" }}\n"
+    );
+    world.ctx.config = Config::parse("ignite.toml", &config).unwrap();
+    let name = dir.file_name().unwrap().to_str().unwrap();
+    let record = dir.with_file_name(format!(".{name}.cloud-pack-wanted"));
+
+    let count = held(&dir, "Fix `tools/meter.py`.");
+    run(&world.ctx, &count, &manifest(), &NoPacks).unwrap();
+    assert_eq!(fs::read_to_string(&record).unwrap(), "targets/gate");
+
+    let other = held(&dir, "Edit `app/screen.rs`.");
+    run(&world.ctx, &other, &manifest(), &NoPacks).unwrap();
+    assert!(!record.exists());
+    let _ = fs::remove_dir_all(&dir);
+}

@@ -1,6 +1,7 @@
 //! What cloud preflight does with a ticket when its build pack cannot be used.
 
 use super::*;
+use crate::cloud_preflight_scope::cold_build_room;
 use crate::trees::NoRoom;
 
 /// Starts a ticket whose pack unpack gives `result`, in a container that has build outputs of

@@ -35,6 +35,9 @@ pub struct Shortfall {
     pub free: u64,
     /// Bytes the whole pack needed: every folder's unpacked size plus the reserved space.
     pub needed: u64,
+    /// Folders of `left_out` that the ticket's checks use, so this container builds them from
+    /// nothing or does without them.
+    pub unkept: Vec<String>,
 }
 
 impl fmt::Display for Shortfall {
@@ -50,7 +53,15 @@ impl fmt::Display for Shortfall {
             left_out.join(", "),
             gb(self.free),
             gb(self.needed)
-        )
+        )?;
+        if !self.unkept.is_empty() {
+            write!(
+                f,
+                "; the ticket's checks use {}, which did not fit",
+                self.unkept.join(", ")
+            )?;
+        }
+        Ok(())
     }
 }
 
@@ -211,22 +222,58 @@ pub(super) fn fit(sizes: &[(String, u64)], droppable: &[String], space: Space) -
         left_out,
         free,
         needed,
+        unkept: Vec::new(),
     })
+}
+
+/// [`fit_required`], keeping the folders of `wanted`, which the ticket's checks use, where
+/// they fit. A wanted folder ranks just below the first-listed workspace of `required`: every
+/// other droppable folder is left out before it, and so are the later workspaces. When it does
+/// not fit even then, the choice is the one `fit_required` makes without it, and the result
+/// names it in [`Shortfall::unkept`].
+///
+/// A count ticket's container otherwise dropped the count gate's 2.5 GB build to keep a client
+/// build it had no use for, and then spent over an hour building the gate from nothing.
+pub(super) fn fit_wanted(
+    sizes: &[(String, u64)],
+    targets: &[String],
+    required: &[String],
+    wanted: &[String],
+    space: Space,
+) -> Fit {
+    if !wanted.is_empty() {
+        let kept = fit_required(sizes, targets, required, wanted, space);
+        if !matches!(kept, Fit::Nothing(_)) {
+            return kept;
+        }
+    }
+    let mut result = fit_required(sizes, targets, required, &[], space);
+    if let Fit::Without(shortfall) = &mut result {
+        shortfall.unkept = shortfall
+            .left_out
+            .iter()
+            .map(|(dir, _)| dir.clone())
+            .filter(|dir| wanted.contains(dir))
+            .collect();
+    }
+    result
 }
 
 /// [`fit`] where `droppable` is every folder of `sizes` except the target directories in
 /// `targets` whose workspace `required` names ([`is_required`]). When those do not fit, the
 /// patterns at the end of `required` are given up one at a time, so their workspaces' target
 /// directories may be left out too, and the first pattern's workspace is the last one kept.
-pub(super) fn fit_required(
+/// The folders of `wanted` are never left out.
+fn fit_required(
     sizes: &[(String, u64)],
     targets: &[String],
     required: &[String],
+    wanted: &[String],
     space: Space,
 ) -> Fit {
     let full_reserve = space.full_download.max(space.reserve);
     if full_reserve == space.reserve {
-        return fit_workspaces(sizes, targets, required, space).1;
+        return fit_workspaces(sizes, targets, required, wanted, space).1;
     }
     // Use the space saved by streaming to keep more of the selected workspaces. Requiring
     // an additional workspace just because the download is smaller can cost the first
@@ -235,18 +282,19 @@ pub(super) fn fit_required(
         reserve: full_reserve,
         ..space
     };
-    let (kept, baseline) = fit_workspaces(sizes, targets, required, full);
+    let (kept, baseline) = fit_workspaces(sizes, targets, required, wanted, full);
     let required = match baseline {
         Fit::Nothing(_) => required,
         _ => &required[..kept],
     };
-    fit_workspaces(sizes, targets, required, space).1
+    fit_workspaces(sizes, targets, required, wanted, space).1
 }
 
 fn fit_workspaces(
     sizes: &[(String, u64)],
     targets: &[String],
     required: &[String],
+    wanted: &[String],
     space: Space,
 ) -> (usize, Fit) {
     let mut kept = required.len();
@@ -258,7 +306,7 @@ fn fit_workspaces(
                 let used = targets
                     .iter()
                     .any(|target| Path::new(target).starts_with(dir));
-                !(used && is_required(dir, &required[..kept]))
+                !(used && is_required(dir, &required[..kept]) || wanted.contains(dir))
             })
             .map(|(dir, _)| dir.clone())
             .collect();
@@ -318,18 +366,20 @@ mod tests {
         let targets = ["engine/target/debug".to_owned(), "client/target".to_owned()];
         let required = ["engine/crates/**".to_owned(), "client/crates/**".to_owned()];
         // Both targets need 24 GB with the margin; the engine's alone, 14 GB.
-        let Fit::Without(shortfall) = fit_required(&sizes, &targets, &required, space(15)) else {
+        let Fit::Without(shortfall) = fit_required(&sizes, &targets, &required, &[], space(15))
+        else {
             panic!("expected the engine's target to fit");
         };
         let left: Vec<&str> = shortfall.left_out.iter().map(|(d, _)| d.as_str()).collect();
         assert_eq!(left, ["client/target", "gate"]);
         // With room for both, the client's target is not given up for the gate.
-        let Fit::Without(shortfall) = fit_required(&sizes, &targets, &required, space(24)) else {
+        let Fit::Without(shortfall) = fit_required(&sizes, &targets, &required, &[], space(24))
+        else {
             panic!("expected both targets to fit");
         };
         assert_eq!(shortfall.left_out, [("gate".to_owned(), 2_000_000_000)]);
         assert!(matches!(
-            fit_required(&sizes, &targets, &required, space(13)),
+            fit_required(&sizes, &targets, &required, &[], space(13)),
             Fit::Nothing(_)
         ));
     }
@@ -358,7 +408,8 @@ mod tests {
         let targets = ["target".to_owned(), "engine/target".to_owned()];
         let required = ["engine/crates/**".to_owned()];
         // 27 GB with the margin; the units and their binaries go together, and are enough.
-        let Fit::Without(shortfall) = fit_required(&folders, &targets, &required, space(21)) else {
+        let Fit::Without(shortfall) = fit_required(&folders, &targets, &required, &[], space(21))
+        else {
             panic!("expected the rest to fit");
         };
         assert_eq!(
@@ -367,11 +418,11 @@ mod tests {
         );
         // The debug units and binaries, 11 GB, fit a container with 15 GB free.
         assert!(matches!(
-            fit_required(&folders, &targets, &required, space(15)),
+            fit_required(&folders, &targets, &required, &[], space(15)),
             Fit::Without(_)
         ));
         assert!(matches!(
-            fit_required(&folders, &targets, &required, space(14)),
+            fit_required(&folders, &targets, &required, &[], space(14)),
             Fit::Nothing(_)
         ));
     }

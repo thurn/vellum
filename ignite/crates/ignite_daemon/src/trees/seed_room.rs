@@ -20,7 +20,7 @@ use super::super::store_error;
 use super::fit::is_required;
 use super::{
     Blocker, Outcome, Pack, PackLock, cargo_home, free_bytes, home, lock_for_pack, outermost,
-    recorded, rustc_version,
+    recorded, rustc_version, wanted_outside,
 };
 use ignite_store::local::trees as store;
 
@@ -36,6 +36,9 @@ struct RestoreInputs {
     fallback: Option<Commit>,
     url: String,
     required: Vec<String>,
+    /// The `outside` folders the ticket's checks use, which change what a restore keeps.
+    #[serde(default)]
+    wanted: Vec<String>,
     dirs: Vec<String>,
     rustc: String,
     cargo_home: PathBuf,
@@ -110,6 +113,7 @@ impl Trees {
             fallback: fallback.cloned(),
             url: url.trim_end_matches('/').to_owned(),
             required: required.to_vec(),
+            wanted: wanted_outside(&checkout),
             dirs: self.inner.config.keep.get().to_vec(),
             rustc: rustc_version(&checkout)?,
             cargo_home: cargo_home()?,

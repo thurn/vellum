@@ -18,10 +18,14 @@
 
 use std::collections::BTreeSet;
 
+use ignite_core::capacity::BYTES_PER_GB;
+use ignite_core::config::CloudPool;
 use ignite_core::inputs;
-use ignite_core::manifest::Family;
+use ignite_core::manifest::{Family, Manifest};
 use ignite_core::protocol::tickets::Ticket;
 use serde_json::Value;
+
+use crate::trees::CLOUD_HEADROOM_BYTES;
 
 /// Metadata key where a release records the files changed on a ticket's saved branch.
 const SAVED_FILES_KEY: &str = "ignite_saved_files";
@@ -65,15 +69,57 @@ impl TicketScope {
     /// Whether the landing gate would leave `family` to tip verification if this container
     /// could not measure it, so that preflight need not probe it.
     pub fn leaves_unprobed(&self, name: &str, family: &Family) -> bool {
-        let Some(own) = &family.dispatch_paths else {
-            return false;
-        };
-        !self.required.contains(name)
-            && !self.named.iter().chain(&self.saved).any(|path| {
-                own.iter()
-                    .any(|pattern| inputs::path_matches(pattern, path))
+        family.dispatch_paths.is_some() && !self.needs(name, family)
+    }
+
+    /// Whether the ticket requires `family`, or names or has saved a file of its
+    /// `dispatch_paths`.
+    fn needs(&self, name: &str, family: &Family) -> bool {
+        self.required.contains(name)
+            || family.dispatch_paths.as_ref().is_some_and(|own| {
+                self.named.iter().chain(&self.saved).any(|path| {
+                    own.iter()
+                        .any(|pattern| inputs::path_matches(pattern, path))
+                })
             })
     }
+}
+
+/// The `home` paths of the outside caches (`[pool.cloud] outside_reclaim`) whose family the
+/// ticket needs, which an unpack of a build pack keeps where they fit.
+pub(crate) fn needed_caches(
+    scope: Option<&TicketScope>,
+    cloud: Option<&CloudPool>,
+    manifest: &Manifest,
+) -> Vec<String> {
+    let (Some(scope), Some(cloud)) = (scope, cloud) else {
+        return Vec::new();
+    };
+    cloud
+        .outside_reclaim
+        .values()
+        .filter(|cache| {
+            manifest
+                .families
+                .get(&cache.family)
+                .is_some_and(|declared| scope.needs(&cache.family, &declared.family))
+        })
+        .map(|cache| cache.home.clone())
+        .collect()
+}
+
+/// The free bytes with which a container that holds no build outputs can build without a pack:
+/// the largest `cold_gb` among the products the gate's families need, and at least the free space
+/// below which a build deletes outputs before it starts. Builds after the first reclaim what
+/// they do not use, so the sizes are not added up.
+pub(crate) fn cold_build_room(manifest: &Manifest, gate_families: &[String]) -> u64 {
+    gate_families
+        .iter()
+        .filter_map(|name| manifest.families.get(name))
+        .flat_map(|declared| &declared.family.needs)
+        .filter_map(|product| manifest.products.get(product)?.cold_gb)
+        .map(|gb| u64::from(gb) * BYTES_PER_GB)
+        .fold(CLOUD_HEADROOM_BYTES, u64::max)
 }
 
 #[cfg(test)]
