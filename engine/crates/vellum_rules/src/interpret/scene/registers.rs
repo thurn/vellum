@@ -2,6 +2,7 @@
 //!
 //! Implements: none. Holds what the instructions of an effect record for later ones.
 
+use vellum_card::ChosenKind;
 use vellum_kernel::chosen::ChosenValue;
 
 use super::{Known, Outcome, Sacrificed};
@@ -54,6 +55,8 @@ pub(crate) struct Registers<L: Layout> {
     pub(crate) controlled: PerPlayer<L, Bitboard<L::Slot>>,
     /// What [`vellum_card::Effect::ChooseValue`] chose, until the resolution ends.
     pub(crate) chosen: Option<ChosenValue<L>>,
+    /// The number this resolution chose last, kept though a name was chosen too.
+    pub(crate) number: Option<u8>,
     /// The cards each player revealed here ([`vellum_card::Objects::RevealedBy`]), as the objects
     /// they were: a card that moves to another zone becomes a new object (see CR 400.7).
     pub(crate) revealed: Vec<(Seat, ObjectRef<L>)>,
@@ -169,6 +172,7 @@ impl<L: Layout> Default for Registers<L> {
             each_is_one: false,
             controlled: Table::filled(Bitboard::EMPTY),
             chosen: None,
+            number: None,
             revealed: Vec::new(),
             named: Vec::new(),
             spliced: Vec::new(),
@@ -248,4 +252,18 @@ fn total_of<L: Layout>(counts: &PerPlayer<L, L::Count>, who: PlayerSet) -> i64 {
     who.in_seat_order().fold(0i64, |acc, player| {
         acc.saturating_add(vellum_kernel::Number::to_i64(counts[player.index()]))
     })
+}
+
+impl<L: Layout> Registers<L> {
+    /// Keeps `value` as what this resolution chose. A number is also kept apart, so that "a
+    /// card name and a number" keeps both.
+    pub(crate) fn keep_chosen(&mut self, value: ChosenValue<L>) {
+        if let ChosenValue::Number(number) = value {
+            self.number = Some(number);
+            if (self.chosen).is_some_and(|kept| kept.kind() == ChosenKind::CardName) {
+                return;
+            }
+        }
+        self.chosen = Some(value);
+    }
 }

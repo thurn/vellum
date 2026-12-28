@@ -79,9 +79,13 @@ pub(crate) fn instruction<L: Layout>(
             }
         }
         None if let ChosenKind::Number { min, max } = kind => {
+            // A range too long to list is asked from zero, with its least number in the
+            // prompt's count, and a lower answer is that least one.
             let prompt = Prompt::new(kind.purpose());
-            let n = if min == 0 && usize::from(max) >= crate::decision::OPTIONS {
-                resolution.answer_range(game, player, prompt, L::Count::from(max))?
+            let n = if usize::from(max) >= crate::decision::OPTIONS {
+                let prompt = prompt.count(u16::from(min));
+                let least = L::Count::from(min);
+                (resolution.answer_range(game, player, prompt, L::Count::from(max))?).max(least)
             } else {
                 let numbers = (min..=max).map(L::Count::from);
                 choices::number(game, resolution, player, numbers, prompt)?

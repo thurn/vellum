@@ -69,6 +69,9 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::FlipPair { .. }
         | ChoiceEffect::FlipUntilAllHeads { .. }
         | ChoiceEffect::DraftExiled { .. }
+        | ChoiceEffect::BidLife
+        | ChoiceEffect::RedistributeLifeTotals
+        | ChoiceEffect::AlternateExileFromHand { .. }
         | ChoiceEffect::RevealForDestroyed { .. }
         | ChoiceEffect::ChooseByTypeSacrificeRest { .. }
         | ChoiceEffect::DealDividedDamage { .. }

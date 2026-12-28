@@ -480,6 +480,21 @@ prompt-distribute-counters =
 # confirms a division.
 prompt-submit-alone = Submit
 
+# Composed: no recording shows a bid. It is drawn as the payment of any amount of life above,
+# with "Pass" on the button while the number set does not top the high bid. `$count` is the high
+# bid, and `.opening` is the first bid, which has none to top.
+prompt-bid-life =
+    .opening = Choose your opening bid of life.
+    .title = Top the bid of { $count } life?
+    .confirm = Bid { $count }
+    .pass = Pass
+
+# Composed: no recording shows a redistribution of life totals. `$player` is `hud-shortcut-seat`.
+prompt-redistribute-life =
+    .you = Choose whose life total you get.
+    .opponent = Choose whose life total your opponent gets.
+    .player = Choose whose life total { $player } gets.
+
 # Composed: no recording shows a number choice; "Submit" is `prompt-submit-alone`.
 prompt-choose-number =
     .title = Choose a number.

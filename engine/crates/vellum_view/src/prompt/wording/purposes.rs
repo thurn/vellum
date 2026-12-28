@@ -321,6 +321,14 @@ impl Holes<'_> {
                 confirm: Msg::prompt_decline(),
                 ..Said::default()
             },
+            Purpose::BidLife => Said {
+                title: match prompt.count.checked_sub(1) {
+                    Some(high) => Msg::prompt_bid_life_title(i64::from(high)),
+                    None => Msg::prompt_bid_life_opening(),
+                },
+                confirm: Msg::prompt_bid_life_confirm(0),
+                ..Said::default()
+            },
             Purpose::ChooseNumber => Said {
                 title: Msg::prompt_choose_number_title(),
                 confirm: Msg::prompt_submit_alone(),

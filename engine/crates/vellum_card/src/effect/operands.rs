@@ -539,6 +539,9 @@ impl Effect {
                 | ChoiceEffect::MayRevealAnyNumberFromHand { .. }
                 | ChoiceEffect::RevealHandAndTopChooseBottom { .. }
                 | ChoiceEffect::BalanceToFewest
+                | ChoiceEffect::BidLife
+                | ChoiceEffect::RedistributeLifeTotals
+                | ChoiceEffect::AlternateExileFromHand { .. }
                 | ChoiceEffect::KeepInGraveyardExileRest { .. }
                 | ChoiceEffect::SacrificeInChosenOrder { .. }
                 | ChoiceEffect::ChooseOneOfEach { .. }

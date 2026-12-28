@@ -13750,5 +13750,101 @@
     "card": "Entrails Feaster",
     "scenario": "generated 24: wait for a step twice on the battlefield",
     "gap": "XMage asks whether to exile a card and then which one. The exporter queues only the card's name, so XMage's test player exiles nothing and taps the Feaster."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Choice of Damnations",
+    "scenario": "Choice of Damnations leaves the opponent only the number they chose",
+    "gap": "The script answers XMage's yes-or-no about losing the life with Vellum's choice between two instructions, so XMage never gets the answer it asks for."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Choice of Damnations",
+    "scenario": "Choice of Damnations makes the opponent lose the number they chose",
+    "gap": "The script answers XMage's yes-or-no about losing the life with Vellum's choice between two instructions, so XMage never gets the answer it asks for."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Choice of Damnations",
+    "scenario": "generated 4: cast from hand",
+    "gap": "The script answers XMage's yes-or-no about losing the life with Vellum's choice between two instructions, so XMage never gets the answer it asks for."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mindblaze",
+    "scenario": "Mindblaze deals 8 damage when the number is exact",
+    "gap": "XMage asks for the number as a choice keyed by the bare number, among 1 to 4, and the script gives it as \"X=2\"."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mindblaze",
+    "scenario": "Mindblaze deals nothing when the library has more than the number",
+    "gap": "XMage asks for the number as a choice keyed by the bare number, among 1 to 4, and the script gives it as \"X=2\"."
+  },
+  {
+    "oracle": "forge",
+    "card": "Mindblaze",
+    "scenario": "generated 10: cast from hand with a creature of toughness 10",
+    "gap": "Forge's number prompt takes 1 to 99, and the harness answers it with the 0 of a generated board."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Pain's Reward",
+    "scenario": "Pain's Reward goes to the player who tops the bid",
+    "gap": "The script queues no answer for XMage's question about the amount of life to bid."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Pain's Reward",
+    "scenario": "Pain's Reward stays with the first bid when the others pass",
+    "gap": "The script queues no answer for XMage's question about the amount of life to bid."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Pain's Reward",
+    "scenario": "generated 1: cast from hand",
+    "gap": "The script queues no answer for XMage's question about the amount of life to bid."
+  },
+  {
+    "oracle": "forge",
+    "card": "Pain's Reward",
+    "scenario": "Pain's Reward goes to the player who tops the bid",
+    "gap": "The Forge harness has no answer for Vellum's bid-life choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Pain's Reward",
+    "scenario": "Pain's Reward stays with the first bid when the others pass",
+    "gap": "The Forge harness has no answer for Vellum's bid-life choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Pain's Reward",
+    "scenario": "generated 1: cast from hand",
+    "gap": "The Forge harness has no answer for Vellum's bid-life choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Reverse the Sands",
+    "scenario": "Reverse the Sands may leave the life totals as they are",
+    "gap": "XMage offers the life totals as choices labelled \"N life of PlayerA\", and the script answers with the player's name alone."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Reverse the Sands",
+    "scenario": "Reverse the Sands swaps two life totals",
+    "gap": "XMage offers the life totals as choices labelled \"N life of PlayerA\", and the script answers with the player's name alone."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Reverse the Sands",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage offers the life totals as choices labelled \"N life of PlayerA\", and the script answers with the player's name alone."
+  },
+  {
+    "oracle": "forge",
+    "card": "Reverse the Sands",
+    "scenario": "Reverse the Sands swaps two life totals",
+    "gap": "The Forge harness does not pass Vellum's choice of whose life total a player gets to Forge, which leaves both totals where they were."
   }
 ]

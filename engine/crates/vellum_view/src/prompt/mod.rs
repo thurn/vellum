@@ -81,6 +81,7 @@ mod order;
 mod pay;
 mod pick;
 mod prevention;
+mod redistribution;
 mod split;
 mod throw;
 pub mod wording;

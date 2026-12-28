@@ -536,6 +536,26 @@ pub enum ChoiceEffect {
         kinds: &'static [CounterKind],
         count: &'static Amount,
     },
+    /// "Each player may bid life. You start the bidding with a bid of any number. In turn
+    /// order, each player may top the high bid. The bidding ends if the high bid stands": the
+    /// ability's controller bids any number, zero included, and then each player in turn order
+    /// tops the high bid or passes, until the turn comes back to the high bidder. The next
+    /// instructions read the high bidder as the chosen player ([`Players::Chosen`]) and the
+    /// high bid as "that much" ([`Amount::ThatMany`]). Pain's Reward.
+    BidLife,
+    /// "Redistribute any number of players' life totals": as the instruction is reached
+    /// ([CR 608.2d]), the ability's controller chooses for each player whose life total that
+    /// player gets, each total going to one player, and then every total changes at once. A
+    /// player who keeps their own is not one of the players redistributed among. Reverse the
+    /// Sands.
+    ///
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    RedistributeLifeTotals,
+    /// "[Player] reveals their hand. That player exiles a card from it, then you exile a card
+    /// from it. Repeat this process until all cards in that hand have been exiled. That player
+    /// returns the cards they exiled this way to their hand and puts the rest into their
+    /// graveyard." `player` is one player. Struggle for Sanity.
+    AlternateExileFromHand { player: Players },
 }
 
 impl ChoiceEffect {

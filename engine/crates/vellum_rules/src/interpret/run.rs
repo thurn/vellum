@@ -189,7 +189,7 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
     /// Keeps `value` as what this resolution chose, for the instructions after the one that
     /// chose it ([`vellum_card::Condition::HasChosenName`]).
     pub(crate) fn remember_chosen(&mut self, value: ChosenValue<L>) {
-        self.registers.chosen = Some(value);
+        self.registers.keep_chosen(value);
     }
 
     /// The value this resolution chose last, for an instruction that chooses others in its own

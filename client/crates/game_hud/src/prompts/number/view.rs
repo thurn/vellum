@@ -26,6 +26,7 @@ pub(in crate::prompts) fn inline_confirm(prompt: &PromptView) -> Option<&PromptB
             | Purpose::Squad
             | Purpose::PayAnyCounters
             | Purpose::PayAnyLife
+            | Purpose::BidLife
             | Purpose::PayUpTo
             | Purpose::PutCounters
     ) || !matches!(prompt.body, ShapeBody::Number { .. })
@@ -45,7 +46,9 @@ fn uses_large_steps(purpose: Purpose, range_max: Option<u64>, span: u64) -> bool
         | Purpose::PayMoreForCounters
         | Purpose::Multikicker
         | Purpose::Squad => true,
-        Purpose::PayAnyCounters | Purpose::PayAnyLife | Purpose::PayUpTo => range_max.is_some(),
+        Purpose::PayAnyCounters | Purpose::PayAnyLife | Purpose::BidLife | Purpose::PayUpTo => {
+            range_max.is_some()
+        }
         _ => span >= 10,
     }
 }

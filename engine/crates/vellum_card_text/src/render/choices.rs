@@ -3,6 +3,7 @@
 
 use super::Ctx;
 use super::filters::Kind;
+use super::turns::{bidding, redistributing};
 use super::words::{color_words, list, types, with_article};
 use crate::characteristics::Types;
 use crate::continuous::Modification;
@@ -437,6 +438,9 @@ impl Ctx {
                      all cards exiled this way have been chosen"
                 )
             }
+            ChoiceEffect::BidLife => bidding(),
+            ChoiceEffect::RedistributeLifeTotals => redistributing(),
+            &ChoiceEffect::AlternateExileFromHand { player } => self.exiles_in_turns(player),
             ChoiceEffect::BalanceToFewest => "each player chooses a number of lands they control \
                 equal to the number of lands controlled by the player who controls the fewest, \
                 then sacrifices the rest. players sacrifice creatures and discard cards the same \

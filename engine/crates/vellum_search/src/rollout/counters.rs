@@ -122,6 +122,17 @@ impl<L: Layout> Policy<'_, L> {
         })
     }
 
+    /// The answer to a [`Purpose::BidLife`] choice: the least bid that tops the high one, while
+    /// that is no more than a third of the decider's life, and otherwise a pass.
+    ///
+    /// [`Purpose::BidLife`]: vellum_engine::card::Purpose::BidLife
+    pub(super) fn bid_life(&self, d: &Decision<L>, pick: &mut Pick<'_, '_>) -> Choice {
+        let most = self.obs.player(self.me).life().quantity() / 3;
+        let least = i32::from(d.prompt.count);
+        let bid = if least <= most { least } else { 0 };
+        pick.fixed(d, Choice::Number(u64::try_from(bid).unwrap_or(0)))
+    }
+
     /// The answer to a [`Purpose::PutCounters`] choice: the most counters that do not hurt the
     /// decider's own permanent, or that hurt an opponent's, and none otherwise. The first option
     /// would put none, and a Saga copy that lasts one turn would do nothing but its first

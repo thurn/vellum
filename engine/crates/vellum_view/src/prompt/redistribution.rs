@@ -1,0 +1,27 @@
+//! Whose life total a player gets, asked as a choice of a player
+//! ([`Purpose::ChoosePlayer`](vellum_engine::card::Purpose::ChoosePlayer) whose count names the
+//! player who gets the total).
+
+use vellum_engine::ids::Seat;
+use vellum_engine::{Decision, Layout, Observation};
+use vellum_messages::Msg;
+
+use super::PromptView;
+use crate::protocol::{Side, side};
+
+/// "Choose whose life total you get." The count is one more than the seat of the player who gets
+/// it, and zero for every other choice of a player, which keeps its words.
+pub(super) fn word<L: Layout>(view: &mut PromptView, obs: Observation<'_, L>, d: &Decision<L>) {
+    let Some(seat) = d.prompt.count.checked_sub(1) else {
+        return;
+    };
+    let player = Seat::new(u8::try_from(seat).unwrap_or_default());
+    view.subtitle = match side(obs, player) {
+        Side::YOU => Msg::prompt_redistribute_life_you(),
+        _ if obs.shown().seated().count() == 2 => Msg::prompt_redistribute_life_opponent(),
+        other => {
+            let seat = i64::try_from(other.index()).unwrap_or(i64::MAX);
+            Msg::prompt_redistribute_life_player(Msg::hud_shortcut_seat(seat))
+        }
+    };
+}

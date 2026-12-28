@@ -15368,5 +15368,39 @@
     "extra": [
       "among"
     ]
+  },
+  "Pain's Reward": {
+    "reason": "wording",
+    "note": "The high bidder is the player the bidding chose, and \"that much\" life is the high bid, so both texts give the same instructions in the same order.",
+    "diff": [
+      "Pain's Reward: each player may bid life . you start the bidding with a bid of any number . in turn order , each player may top the high bid . the bidding ends if the high bid stands . the [-high bidder-] {+chosen player+} loses {+that much+} life [-equal to-] {+.+} the [-high bid and-] {+chosen player+} draws four cards ."
+    ]
+  },
+  "Mindblaze": {
+    "reason": "wording",
+    "note": "The renderer says the two choices as two sentences, and \"contains exactly N cards with the name\" as the number of cards with that name among the library being equal to the chosen number.",
+    "missing": [
+      "contain",
+      "exactly"
+    ],
+    "extra": [
+      "among"
+    ]
+  },
+  "Choice of Damnations": {
+    "reason": "wording",
+    "note": "You choose one of losing the chosen number of life or sacrificing the permanents above that number, which is what \"you may ... If you don't\" offers.",
+    "missing": [
+      "but",
+      "many",
+      "may",
+      "much",
+      "not",
+      "you"
+    ],
+    "extra": [
+      "chosen",
+      "difference"
+    ]
   }
 }

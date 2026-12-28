@@ -12,6 +12,8 @@
 
 use std::cmp::Reverse;
 
+use crate::bounded::Quantity as _;
+
 use vellum_engine::card::{
     ChosenKind, Effect, FaceIx, Filter, Objects, Purpose, Quantities, Subtypes, TextWord,
 };
@@ -72,6 +74,11 @@ impl Catalog {
             Purpose::PlaneswalkerType => Catalog::PlaneswalkerType(planeswalker_type(p)),
             Purpose::CardType => {
                 Catalog::ByType(destroyed_types(p).or_else(|| untapping_types(p))?)
+            }
+            // Whose life total a player gets: the most for the decider and the least for
+            // anyone else.
+            Purpose::ChoosePlayer if d.prompt.count > 0 => {
+                Catalog::Opponent(life_total(p, d).map_or(PlayerSet::NOBODY, PlayerSet::only))
             }
             Purpose::ChoosePlayer => {
                 let opponents = p.obs.shown().opponents_of(d.player);
@@ -134,6 +141,27 @@ fn most_valuable<L: Layout>(
     // Of equals, the first.
     let (_, Reverse(slot)) = listed.max(|slot| (p.value(slot), Reverse(slot)))?;
     Some(p.obs.controller(slot))
+}
+
+/// Of the players whose life totals are offered, the one with the most life where the decider
+/// gets it, and with the least where another player does.
+#[cold]
+#[inline(never)]
+fn life_total<L: Layout>(p: &Policy<'_, L>, d: &Decision<L>) -> Option<Seat> {
+    let mine = usize::from(d.prompt.count - 1) == d.player.index();
+    let offered =
+        (0..d.len()).filter_map(
+            |i| match d.candidates.option(vellum_engine::Choice::at(i))? {
+                Opt::Player(seat) => Some(seat),
+                _ => None,
+            },
+        );
+    let life = |seat: &Seat| p.obs.player(*seat).life().quantity();
+    if mine {
+        offered.max_by_key(life)
+    } else {
+        offered.min_by_key(life)
+    }
 }
 
 /// The number of the planeswalker type to choose: the one that most planeswalkers the player

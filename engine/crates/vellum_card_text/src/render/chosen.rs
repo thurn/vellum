@@ -144,7 +144,15 @@ pub(super) fn kind(kind: ChosenKind) -> String {
         ChosenKind::Parity => "odd or even".to_owned(),
         // The face's own words are listed instead ([`anchors`]).
         ChosenKind::Anchor => "an anchor word".to_owned(),
-        ChosenKind::A_NUMBER => "a number".to_owned(),
+        // The most a number can be is no limit.
+        ChosenKind::A_NUMBER
+        | ChosenKind::Number {
+            min: 0,
+            max: u8::MAX,
+        } => "a number".to_owned(),
+        ChosenKind::Number { min, max: u8::MAX } => {
+            format!("a number greater than {}", min.saturating_sub(1))
+        }
         ChosenKind::Number { min, max } => format!("a number between {min} and {max}"),
     }
 }

@@ -244,6 +244,14 @@ impl RolloutPolicy {
                         {
                             p.material_permanent(slot)
                         }
+                        // Cards exiled in turns are no cost: the owner's own come back to hand
+                        // and the other player's are lost, so each takes the best left.
+                        Purpose::ExileCost
+                            if (obs.resolving_ability(t))
+                                .is_some_and(vellum_engine::card::Ability::exiles_in_turns) =>
+                        {
+                            p.in_hand(slot)
+                        }
                         Purpose::ExileCost | Purpose::ExileOtherCost | Purpose::ForageCost => {
                             -p.in_hand(slot)
                         }
@@ -465,6 +473,7 @@ impl RolloutPolicy {
             DecisionKind::Mode if d.prompt.purpose == Purpose::PayAnyLife => {
                 p.pay_any_life(d, pick)
             }
+            DecisionKind::Mode if d.prompt.purpose == Purpose::BidLife => p.bid_life(d, pick),
             DecisionKind::Mode if d.prompt.purpose == Purpose::PayUpTo => p.replicate_mode(d, pick),
             DecisionKind::Mode if d.prompt.purpose == Purpose::PutCounters => {
                 p.put_counters(d, pick)

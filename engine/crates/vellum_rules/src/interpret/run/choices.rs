@@ -15,7 +15,9 @@ use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::event::Event;
 use vellum_kernel::reference::Permanent;
 
+mod alternate;
 mod balance;
+mod bid;
 mod colors;
 mod destroyed;
 mod divided;
@@ -27,6 +29,7 @@ mod kinds;
 mod named_hand;
 mod own;
 mod piles;
+mod redistribute;
 mod secret_numbers;
 
 use crate::actions::reveal::reveal;
@@ -211,6 +214,9 @@ pub(super) fn instruction<L: Layout>(
             kinds,
             count,
         } => each_of::put_chosen_counter_kind(run, *objects, kinds, *count),
+        ChoiceEffect::BidLife => bid::life(run),
+        ChoiceEffect::RedistributeLifeTotals => redistribute::life_totals(run),
+        ChoiceEffect::AlternateExileFromHand { player } => alternate::exile_from_hand(run, player),
     }
 }
 

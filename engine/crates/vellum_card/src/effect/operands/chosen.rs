@@ -57,7 +57,8 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
     | ChoiceEffect::ExileOneOfOwn { player, .. }
     | ChoiceEffect::OneOfBy { player, .. }
     | ChoiceEffect::NameCardOpponentGuessesInHand { guesser: player }
-    | ChoiceEffect::GuessChosenManaValue { player, .. } = choice
+    | ChoiceEffect::GuessChosenManaValue { player, .. }
+    | ChoiceEffect::AlternateExileFromHand { player } = choice
     {
         return Operands::of_players(player);
     }
@@ -66,7 +67,10 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
     {
         return Operands::of_players(players);
     }
-    if let ChoiceEffect::BalanceToFewest = choice {
+    if let ChoiceEffect::BalanceToFewest
+    | ChoiceEffect::BidLife
+    | ChoiceEffect::RedistributeLifeTotals = choice
+    {
         return Operands::of_players(&Players::EachPlayer);
     }
     if let ChoiceEffect::SeparatePermanentsRandom { among, .. } = choice {

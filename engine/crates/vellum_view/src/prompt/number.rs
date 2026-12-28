@@ -82,13 +82,26 @@ impl Number {
             .collect();
         sorting::by_key(&mut values, |value| value.n);
         let phyrexian = purpose == Purpose::PhyrexianCost;
+        // A bid opens at the high bid, below which there is nothing to choose: that passes. A
+        // range of other numbers opens at the least one that may be chosen.
+        let least = match purpose {
+            Purpose::BidLife => record.count.checked_sub(1).map(u64::from),
+            Purpose::ChooseNumber if record.count > 0 => Some(u64::from(record.count)),
+            _ => None,
+        };
         let range = match decision.prompt.body {
             ShapeBody::Number {
                 range_max: Some(max),
                 ..
-            } => Some((0, max)),
+            } => Some((least.unwrap_or(0), max)),
             _ => None,
         };
+        values.extend(least.map(|n| Value {
+            n,
+            index: 0,
+            detail: None,
+            taps: Vec::new(),
+        }));
         let mut number = (range.is_some() || !values.is_empty()).then(|| Number {
             purpose,
             range,
@@ -239,6 +252,10 @@ impl Number {
                         .map_or_else(|_| Arg::from(value.n.to_string()), Arg::from),
                 ),
                 Purpose::PayUpTo if value.n == 0 => Msg::prompt_decline(),
+                Purpose::BidLife if self.values.iter().any(|least| least.n == value.n) => {
+                    Msg::prompt_bid_life_pass()
+                }
+                Purpose::BidLife => Msg::prompt_bid_life_confirm(count),
                 Purpose::PayUpTo => Msg::prompt_pay_up_to_confirm(count),
                 Purpose::PutCounters => Msg::prompt_put_counters_confirm(count),
                 _ => self.confirm.clone(),
@@ -252,6 +269,7 @@ impl Number {
                 | Purpose::Squad
                 | Purpose::PayAnyCounters
                 | Purpose::PayAnyLife
+                | Purpose::BidLife
                 | Purpose::PayUpTo
                 | Purpose::PutCounters => Msg::default(),
                 _ => Msg::prompt_x_value(count),
@@ -265,7 +283,8 @@ impl Number {
                 .push(labelled(ButtonId::Cancel, cancel.clone(), true, false));
         }
         view.body = ShapeBody::Number {
-            values: if self.range.is_some() {
+            // A range with a least value above zero sends it as its one value.
+            values: if (self.range).is_some_and(|_| self.values.is_empty()) {
                 Vec::new()
             } else {
                 self.values.iter().map(|value| value.n).collect()

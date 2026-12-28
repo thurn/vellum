@@ -148,6 +148,7 @@ impl ChosenKind {
             Purpose::Priority
             | Purpose::KeepTapped
             | Purpose::Proliferate
+            | Purpose::BidLife
             | Purpose::CommandZone
             | Purpose::Learn
             | Purpose::SearchZone

@@ -72,7 +72,11 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         | ChoiceEffect::ChooseOneOfEach { .. }
         | ChoiceEffect::NameCardOpponentGuessesInHand { .. }
         | ChoiceEffect::PutChosenCounterKind { .. }
-        | ChoiceEffect::BalanceToFewest => {}
+        | ChoiceEffect::BalanceToFewest
+        // It has no field to change, or only the one player its text names.
+        | ChoiceEffect::BidLife
+        | ChoiceEffect::RedistributeLifeTotals
+        | ChoiceEffect::AlternateExileFromHand { .. } => {}
         ChoiceEffect::GuessChosenManaValue { player, over } => {
             for near in [over.saturating_sub(1), over.saturating_add(1)] {
                 if near != over {

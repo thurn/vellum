@@ -170,6 +170,18 @@ impl Ability {
         }))
     }
 
+    /// Whether two players take turns to exile the cards of a hand as it resolves
+    /// ([`ChoiceEffect::AlternateExileFromHand`](crate::ChoiceEffect::AlternateExileFromHand)),
+    /// which makes each of those picks no cost.
+    pub fn exiles_in_turns(&self) -> bool {
+        matches!(self.body, Behavior::Data(effect) if effect.any(&|instruction| {
+            matches!(
+                instruction,
+                Effect::Choice(crate::ChoiceEffect::AlternateExileFromHand { .. })
+            )
+        }))
+    }
+
     /// Whether this body can suspend resolution to play a new game.
     pub const fn starts_subgame(&self) -> bool {
         if let Some(modal) = self.modes() {

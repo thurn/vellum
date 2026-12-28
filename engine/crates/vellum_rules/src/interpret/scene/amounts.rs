@@ -240,7 +240,9 @@ impl<L: Layout> Scene<'_, L> {
             Amount::X => vellum_kernel::Number::to_i64(self.x_value()),
             // See CR 608.2d, see CR 614.12a: this resolution's chosen number, else the source's.
             Amount::ChosenNumber => {
+                let kept = self.registers.number;
                 let chosen = match self.registers.chosen {
+                    _ if kept.is_some() => kept,
                     Some(vellum_kernel::chosen::ChosenValue::Number(n)) => Some(n),
                     _ => (self.subject.of.source).and_then(|source| {
                         match self
