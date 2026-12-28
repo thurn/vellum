@@ -13,7 +13,7 @@ use vellum_engine::{
 use vellum_scenario_types::{PermanentState, SnapshotRef};
 
 use super::{Runner, answer, upcoming};
-use crate::setup::{Slots, with_layout};
+use crate::setup::{Slots, with_shared_layout};
 use crate::{Action, Assertion, Failure, Scenario, StackItem, script};
 
 /// Runs a scenario like [`super::run`], and returns its final snapshot: the facts about the position
@@ -49,13 +49,13 @@ fn outcome_for(
     small: impl FnMut(&State<Small>, &Step<Small>),
     large: impl FnMut(&State<Large>, &Step<Large>),
 ) -> Result<Vec<Assertion>, Failure> {
-    with_layout(
+    with_shared_layout(
         cards,
         scenario,
         Slots::Dealt,
         scenario,
-        |t, s, scenario| snapshot_from(Runner::from_position(t, s), scenario, oracle, small),
-        |t, s, scenario| snapshot_from(Runner::from_position(t, s), scenario, oracle, large),
+        |t, s, scenario| snapshot_from(Runner::from_shared_position(t, s), scenario, oracle, small),
+        |t, s, scenario| snapshot_from(Runner::from_shared_position(t, s), scenario, oracle, large),
     )
 }
 

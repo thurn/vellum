@@ -5,12 +5,13 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import replace
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
 
-from vellum_tools import card_store, forge, xmage_java, xmage_waterbend
+from vellum_tools import card_store, forge, oracle_exports, xmage_java, xmage_waterbend
 from vellum_tools.card_facts import Cards, Unsupported
 from vellum_tools.forge_abilities import activate_step, ability_selector
 from vellum_tools.forge_payment import record_payment_pick, refuse_unexported_pick
@@ -553,3 +554,58 @@ def test_an_energy_cost_of_six_or_more_is_spelled_as_a_number(
     assert text is not None
     assert text.startswith(f"{written}:")
     assert ability_selector(source, "Energy Source", "Own", 0) == "Draw three cards"
+
+
+def test_both_oracles_export_a_changed_snapshot_on_the_same_decklists(
+    tmp_path: Path,
+) -> None:
+    def exported(life: int) -> oracle_exports.Exports:
+        player: Json = {
+            "life": 20,
+            "library": ["Plains"],
+            "hand": [],
+            "battlefield": [],
+            "graveyard": [],
+            "exile": [],
+        }
+        entry: Json = {
+            "card": "Plains",
+            "name": "starting life",
+            "setup": {
+                "seed": 0,
+                "turn": 1,
+                "step": "PrecombatMain",
+                "active": 0,
+                "players": [{**player, "life": life}, player],
+            },
+            "snapshot": 0,
+            "actions": [
+                {
+                    "action": "Assert",
+                    "assertion": {"assert": "Life", "player": 0, "life": life},
+                }
+            ],
+            "trace": [
+                {
+                    "turn": 1,
+                    "step": "PrecombatMain",
+                    "active": 0,
+                    "decider": 0,
+                    "kind": "Priority",
+                    "stack": [],
+                    "flips": [],
+                    "forced": [],
+                    "taps": [],
+                }
+            ],
+        }
+        return oracle_exports.Exports.prepare([entry], tmp_path, cards={"Plains"})
+
+    original, changed = exported(20), exported(16)
+    for exports in (original, changed):
+        assert exports.xmage[0].unsupported is None
+        assert len(exports.forge) == 1
+        assert exports.skipped == []
+    assert original.xmage[0].body != changed.xmage[0].body
+    assert original.forge[0]["steps"] != changed.forge[0]["steps"]
+    assert original.keys() != changed.keys()

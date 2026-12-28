@@ -1,0 +1,108 @@
+//! Selects the smallest state layout that can play a scenario.
+
+use std::borrow::Borrow;
+use std::sync::Arc;
+
+use vellum_engine::card::{Effect, Modification};
+use vellum_engine::table::Capability;
+use vellum_engine::{CardTable, GameTable, Large, LargeCardIx, Profile, State};
+
+use super::{Slots, arrange, large, setup_failure, table, table_shared};
+use crate::{Failure, Scenario};
+
+/// Starts in Small if the deal fits, the cards cannot start a subgame, none records the mana
+/// spent on an ability's X, which only Large holds ([`Capability::SpentOnX`]), none adds more
+/// restricted mana than Small's pool holds, and none changes a
+/// power or toughness past Small's numbers ([`Modification::ModifyPtLarge`]). A game in a
+/// session widens into Large as it runs out of room; a scenario starts there, so it can inspect
+/// decisions in a subgame, after an activation that records mana or after such a change.
+pub fn with_layout<T, Context>(
+    cards: &'static CardTable,
+    scenario: &Scenario,
+    slots: Slots,
+    context: Context,
+    small: impl FnOnce(GameTable, State, Context) -> Result<T, Failure>,
+    large: impl FnOnce(GameTable, State<Large>, Context) -> Result<T, Failure>,
+) -> Result<T, Failure> {
+    play_with_layout(
+        table(cards, scenario)?,
+        scenario,
+        slots,
+        context,
+        small,
+        large,
+    )
+}
+
+/// Plays on the same table as another scenario with identical decklists, dealing and arranging
+/// a fresh state. Oracle snapshots, traces and mutant comparisons repeatedly open such games.
+pub(crate) fn with_shared_layout<T, Context>(
+    cards: &'static CardTable,
+    scenario: &Scenario,
+    slots: Slots,
+    context: Context,
+    small: impl FnOnce(Arc<GameTable>, State, Context) -> Result<T, Failure>,
+    large: impl FnOnce(Arc<GameTable>, State<Large>, Context) -> Result<T, Failure>,
+) -> Result<T, Failure> {
+    play_with_layout(
+        table_shared(cards, scenario)?,
+        scenario,
+        slots,
+        context,
+        small,
+        large,
+    )
+}
+
+fn play_with_layout<T, Table: Borrow<GameTable>, Context>(
+    table: Table,
+    scenario: &Scenario,
+    slots: Slots,
+    context: Context,
+    small: impl FnOnce(Table, State, Context) -> Result<T, Failure>,
+    large: impl FnOnce(Table, State<Large>, Context) -> Result<T, Failure>,
+) -> Result<T, Failure> {
+    let t = table.borrow();
+    let seed = scenario.setup.seed;
+    if !has_subgame_card(t)
+        && !t.can(Capability::SpentOnX)
+        && !has_large_change(t)
+        && !large::overfills_the_pool(t)
+        && let Ok(s) = State::new(t, seed, Profile::EXACT)
+    {
+        let s = arrange(t, s, scenario, slots)?;
+        small(table, s, context)
+    } else {
+        let s = State::<Large>::deal(t, seed, Profile::EXACT)
+            .map_err(|error| setup_failure(scenario, error.to_string()))?;
+        let s = arrange(t, s, scenario, slots)?;
+        large(table, s, context)
+    }
+}
+
+fn has_subgame_card(table: &GameTable) -> bool {
+    table.indices::<LargeCardIx>().any(|card| {
+        table.def(card).faces.iter().any(|face| {
+            face.abilities
+                .iter()
+                .any(vellum_engine::card::Ability::starts_subgame)
+        })
+    })
+}
+
+fn has_large_change(table: &GameTable) -> bool {
+    let large = |parts: &[Modification]| {
+        (parts.iter()).any(|part| matches!(part, Modification::ModifyPtLarge(..)))
+    };
+    table.indices::<LargeCardIx>().any(|card| {
+        let faces = table.def(card).faces;
+        (faces.iter().flat_map(|face| face.abilities.iter().chain(face.grants))).any(|ability| {
+            ability.layer().is_some_and(|layer| large(layer.modifications))
+                || ability.data_effects().any(|effect| {
+                    effect.any(&|effect| {
+                        matches!(effect, Effect::Modify { modifications, .. } if large(modifications))
+                    })
+                })
+        })
+    })
+}

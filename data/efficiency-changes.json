@@ -4945,5 +4945,10 @@
     "label": "Adjacent card-scenario batches reuse the spelling index for the same card store, so each batch resolves only its own files without scanning and normalizing every name.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Oracle listings reuse the constructed deck's game table when tracing scenarios and computing snapshots. Three matched batches produced identical dumps for 3,993 scenarios and used 90.2 CPU-seconds, down from 101.0.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

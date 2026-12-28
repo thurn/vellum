@@ -15,7 +15,7 @@ mod live;
 mod snapshot;
 mod trace_position;
 
-use crate::setup::{Slots, setup_shared, with_layout};
+use crate::setup::{Slots, setup_shared, with_shared_layout};
 use crate::{Action, AutomaticTake, Failure, Forced, Pick, Position, Scenario};
 pub use answer::{answer, describe};
 use answer::{option_index, pick_in, taking};
@@ -79,15 +79,15 @@ pub fn trace_with(
     scenario: &Scenario,
     slots: Slots,
 ) -> Result<Vec<Position>, Failure> {
-    with_layout(cards, scenario, slots, scenario, trace_from, trace_from)
+    with_shared_layout(cards, scenario, slots, scenario, trace_from, trace_from)
 }
 
 fn trace_from<L: Layout>(
-    t: GameTable,
+    t: std::sync::Arc<GameTable>,
     s: State<L>,
     scenario: &Scenario,
 ) -> Result<Vec<Position>, Failure> {
-    let mut runner = Runner::from_position(t, s);
+    let mut runner = Runner::from_shared_position(t, s);
     runner.events = Sink::recording_with_automatic_looks();
     runner.record_setup_sources(scenario);
     runner.trace_stack = Some(runner.stack_items().map(|entry| entry.name).collect());
@@ -123,7 +123,7 @@ pub fn visit_with_layout(
     scenario: &Scenario,
     visitor: &mut impl DecisionVisitor,
 ) -> Result<(), Failure> {
-    with_layout(
+    with_shared_layout(
         cards,
         scenario,
         Slots::Dealt,
@@ -134,12 +134,12 @@ pub fn visit_with_layout(
 }
 
 fn visit_from<L: Layout, V: DecisionVisitor>(
-    table: GameTable,
+    table: std::sync::Arc<GameTable>,
     state: State<L>,
     (scenario, visitor): (&Scenario, &mut V),
 ) -> Result<(), Failure> {
     walk(
-        Runner::from_position(table, state),
+        Runner::from_shared_position(table, state),
         scenario,
         &mut |t, s, d| visitor.decision(t, s, d),
         &mut |_, _, _| {},

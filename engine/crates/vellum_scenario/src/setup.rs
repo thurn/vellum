@@ -3,15 +3,19 @@
 
 mod ante;
 mod large;
+mod layout;
 
-use vellum_engine::card::{CardShape, Colors, Effect, FaceIx, Modification};
+pub use layout::with_layout;
+pub(crate) use layout::with_shared_layout;
+
+use vellum_engine::card::{CardShape, Colors, FaceIx};
 use vellum_engine::rng::SplitMix64;
 use vellum_engine::state::LinkKind;
 use vellum_engine::state::{CounterKind, Memo, Tracker};
 use vellum_engine::table::Capability;
 use vellum_engine::{
-    CardId, CardTable, Choice, DecisionKind, Format, GameTable, Large, LargeCardIx, Layout, Opt,
-    Profile, Replay, Scratch, Seat, State, Step, Zone, apply, next,
+    CardId, CardTable, Choice, DecisionKind, Format, GameTable, Layout, Opt, Profile, Replay,
+    Scratch, Seat, State, Step, Zone, apply, next,
 };
 use vellum_scenario_types::{FILLER_LIBRARY, GameFormat, PlayerSetup};
 
@@ -92,65 +96,6 @@ pub(crate) fn setup_shared<L: Layout>(
         .map_err(|error| setup_failure(scenario, error.to_string()))?;
     let s = arrange(&t, s, scenario, slots)?;
     Ok((t, s))
-}
-
-/// Starts in Small if the deal fits, the cards cannot start a subgame, none records the mana
-/// spent on an ability's X, which only Large holds ([`Capability::SpentOnX`]), none adds more
-/// restricted mana than Small's pool holds, and none changes a
-/// power or toughness past Small's numbers ([`Modification::ModifyPtLarge`]). A game in a
-/// session widens into Large as it runs out of room; a scenario starts there, so it can inspect
-/// decisions in a subgame, after an activation that records mana or after such a change.
-pub fn with_layout<T, Context>(
-    cards: &'static CardTable,
-    scenario: &Scenario,
-    slots: Slots,
-    context: Context,
-    small: impl FnOnce(GameTable, State, Context) -> Result<T, Failure>,
-    large: impl FnOnce(GameTable, State<Large>, Context) -> Result<T, Failure>,
-) -> Result<T, Failure> {
-    let t = table(cards, scenario)?;
-    let seed = scenario.setup.seed;
-    if !has_subgame_card(&t)
-        && !t.can(Capability::SpentOnX)
-        && !has_large_change(&t)
-        && !large::overfills_the_pool(&t)
-        && let Ok(s) = State::new(&t, seed, Profile::EXACT)
-    {
-        let s = arrange(&t, s, scenario, slots)?;
-        small(t, s, context)
-    } else {
-        let s = State::<Large>::deal(&t, seed, Profile::EXACT)
-            .map_err(|error| setup_failure(scenario, error.to_string()))?;
-        let s = arrange(&t, s, scenario, slots)?;
-        large(t, s, context)
-    }
-}
-
-fn has_subgame_card(table: &GameTable) -> bool {
-    table.indices::<LargeCardIx>().any(|card| {
-        table.def(card).faces.iter().any(|face| {
-            face.abilities
-                .iter()
-                .any(vellum_engine::card::Ability::starts_subgame)
-        })
-    })
-}
-
-fn has_large_change(table: &GameTable) -> bool {
-    let large = |parts: &[Modification]| {
-        (parts.iter()).any(|part| matches!(part, Modification::ModifyPtLarge(..)))
-    };
-    table.indices::<LargeCardIx>().any(|card| {
-        let faces = table.def(card).faces;
-        (faces.iter().flat_map(|face| face.abilities.iter().chain(face.grants))).any(|ability| {
-            ability.layer().is_some_and(|layer| large(layer.modifications))
-                || ability.data_effects().any(|effect| {
-                    effect.any(&|effect| {
-                        matches!(effect, Effect::Modify { modifications, .. } if large(modifications))
-                    })
-                })
-        })
-    })
 }
 
 fn setup_failure(scenario: &Scenario, message: String) -> Failure {
