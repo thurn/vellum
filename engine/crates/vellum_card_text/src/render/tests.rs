@@ -57,6 +57,7 @@ mod phrasing;
 mod printed_order;
 mod protection;
 mod quantifiers;
+mod ravnica_passages;
 mod recover;
 mod references;
 mod removals;

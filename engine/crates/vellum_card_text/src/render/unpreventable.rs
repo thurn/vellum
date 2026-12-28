@@ -4,7 +4,9 @@
 use super::Ctx;
 use super::filters::Kind;
 use super::prevention::{asks_for_creatures, damage_kind};
-use crate::effect::{Amount, Recipients};
+use crate::ability::Behavior;
+use crate::continuous::Governed;
+use crate::effect::{Amount, Condition, Effect, Objects, Recipients};
 use crate::filter::Filter;
 
 impl Ctx {
@@ -29,6 +31,31 @@ impl Ctx {
         clauses
     }
 
+    /// Damage that a condition makes unpreventable, where a later ability of the face keeps the
+    /// spell from being countered under the same condition: that ability's paragraph says both,
+    /// so the instruction here is only the damage.
+    pub(super) fn unpreventable_by_rider(
+        &mut self,
+        condition: Condition,
+        then: &Effect,
+        otherwise: Option<&Effect>,
+    ) -> Option<Vec<String>> {
+        let &Effect::DealDamageUnpreventable { to, amount } = then else {
+            return None;
+        };
+        let dealt = otherwise?;
+        let same =
+            matches!(*dealt, Effect::DealDamage { to: t, amount: a } if t == to && a == amount);
+        // Only the ability right after the damage is merged into its paragraph.
+        let said_later = self.face?.abilities.windows(2).any(|pair| {
+            matches!(pair[0].body(), Behavior::Data(first) if unpreventable_under(first, &condition))
+                && pair[1].condition() == Some(&condition)
+                && (pair[1].rule())
+                    .is_some_and(|rule| matches!(rule.what, Governed::Counter(Objects::This)))
+        });
+        (same && said_later).then(|| self.effect(dealt))
+    }
+
     /// A prohibition may apply to every source or only the ones the rule names.
     pub(super) fn unpreventable(&mut self, combat_only: bool, source: Option<Filter>) -> String {
         let damage = damage_kind(combat_only.then_some(true));
@@ -51,4 +78,21 @@ impl Ctx {
         };
         self.noun(source, kind).plural(kind)
     }
+}
+
+/// Whether `effect`, or the first instruction of its sequence, deals the same damage either way,
+/// unpreventably when `condition` holds.
+pub(super) fn unpreventable_under(effect: &Effect, condition: &Condition) -> bool {
+    let effect = match effect {
+        Effect::Sequence([first, ..]) => first,
+        other => other,
+    };
+    matches!(
+        *effect,
+        Effect::If {
+            condition: checked,
+            then: &Effect::DealDamageUnpreventable { to, amount },
+            otherwise: Some(&Effect::DealDamage { to: t, amount: a }),
+        } if checked == *condition && t == to && a == amount
+    )
 }

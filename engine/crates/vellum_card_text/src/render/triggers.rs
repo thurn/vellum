@@ -24,9 +24,10 @@ use super::filters::Kind;
 use super::words::step_name;
 use crate::continuous::Duration;
 use crate::effect::{Amount, Comparison, Condition, Objects, Players};
+use crate::filter::Filter;
 use crate::ids::TurnStep;
 use crate::render::whole_sentences::as_you_cast_it;
-use crate::trigger::{DamageTaker, PlayKind, Subject, Trigger, TriggerEvent};
+use crate::trigger::{DamageTaker, Dealing, DealtTo, PlayKind, Subject, Trigger, TriggerEvent};
 
 impl Ctx {
     /// An intervening condition becomes part of the trigger's introductory clause.
@@ -96,6 +97,21 @@ impl Ctx {
                 format!("{who} {base}")
             }
         };
+        // Damage dealt to one player at one time is counted for each source, whatever it is, so
+        // the text names the player dealt it: a spell deals damage too (CR 120.1).
+        if let TriggerEvent::DealsDamage {
+            dealing: Dealing::Any,
+            to: DealtTo::Player,
+            at_least: Some(n @ 2..),
+            exactly_toughness: false,
+        } = trigger.event
+            && matches!(trigger.subject, Subject::A(Filter::Any))
+            && !trigger.chosen_name
+            && trigger.until.is_none()
+        {
+            let is = if third { "is" } else { "are" };
+            return format!("whenever {who} {is} dealt {n} or more damage by a single source");
+        }
         match trigger.event {
             TriggerEvent::ReturnedToHand
                 if let Some(text) = self.returned_to_your_hand(trigger) =>
@@ -427,6 +443,11 @@ impl Ctx {
                 Comparison::Equal | Comparison::AtMost,
                 Amount::Fixed(0),
             )) => format!("when {} has no {} counters on it", self.this, kind.name()),
+            // "When a player other than this creature's owner controls it".
+            TriggerEvent::State(&Condition::Is(
+                Objects::This,
+                Filter::Not(Filter::OwnedByController),
+            )) => format!("when a player other than {}'s owner controls it", self.this),
             TriggerEvent::State(&condition) => format!("when {}", self.condition(condition)),
             // Its condition is the instruction's that makes it trigger (`Ctx::reflexive`).
             TriggerEvent::Reflexive => (self.triggering_mana()).map_or_else(

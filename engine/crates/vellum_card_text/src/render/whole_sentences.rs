@@ -11,10 +11,10 @@ use crate::cost::CostPart;
 use crate::effect::build::onto_battlefield_under;
 use crate::effect::{
     Amount, CastFace, ChoiceEffect, Comparison, Condition, Effect, Found, Objects, PickLimit,
-    Players, Regeneration,
+    Players, Recipients, Regeneration,
 };
 use crate::filter::{Filter, StatValue};
-use crate::trigger::{Trigger, TriggerEvent};
+use crate::trigger::{Dealing, Trigger, TriggerEvent};
 use crate::{Behavior, Duration, Modification, Subtype, TurnStep, Types, Zone};
 
 /// "You cast it from your hand" asked of a permanent: it was cast from its owner's hand by its
@@ -32,6 +32,39 @@ pub(super) fn as_you_cast_it(condition: Condition) -> Condition {
     }
 }
 
+/// The player whose whole hand `shown` is, and the player who chooses the card of it that is then
+/// discarded.
+fn discard_of_choice(
+    shown: Objects,
+    pick: &Effect,
+    discard: &Effect,
+) -> Option<(Players, Players)> {
+    let (
+        Objects::InZoneOf {
+            zone: Zone::Hand,
+            players: &hand,
+            filter: Filter::Any,
+        },
+        &Effect::Choose {
+            player: chooser,
+            among:
+                Objects::InZoneOf {
+                    zone: Zone::Hand,
+                    players: &among,
+                    filter: Filter::Any,
+                },
+            prompt,
+            optional: false,
+            ..
+        },
+        Effect::DiscardCards(Objects::Those),
+    ) = (shown, pick, discard)
+    else {
+        return None;
+    };
+    (hand == among && prompt.most == 1).then_some((hand, chooser))
+}
+
 impl Ctx {
     /// The clauses of `effects` when they are one of the passages of this module.
     pub(super) fn whole_passage(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
@@ -44,6 +77,170 @@ impl Ctx {
             .or_else(|| self.least_one_destroyed(effects))
             .or_else(|| self.chosen_returned_to_hand(effects))
             .or_else(|| self.put_from_revealed_hand(effects))
+            .or_else(|| self.chosen_type_revealed_sorted(effects))
+            .or_else(|| self.random_revealed_and_discarded(effects))
+            .or_else(|| self.hands_revealed_for_discards(effects))
+            .or_else(|| self.owner_lost_it(effects))
+            .or_else(|| self.attacking_player_loses(effects))
+    }
+
+    /// "Choose a card type, then reveal the top four cards of your library. Put all cards of the
+    /// chosen type revealed this way into your hand and the rest into your graveyard."
+    fn chosen_type_revealed_sorted(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let &[
+            choice @ Effect::ChooseValue {
+                player: Players::You,
+                ..
+            },
+            reveal @ Effect::Reveal(Objects::LibraryTop {
+                players: Players::You,
+                ..
+            }),
+            Effect::ReturnToHand(Objects::Matching(Objects::RevealedBy(Players::You), kept)),
+            Effect::PutIntoGraveyard(Objects::Matching(
+                Objects::RevealedBy(Players::You),
+                Filter::Not(&rest),
+            )),
+        ] = effects
+        else {
+            return None;
+        };
+        if kept != rest {
+            return None;
+        }
+        let choice = self.effect(&choice).concat();
+        let reveal = self.effect(&reveal).concat();
+        let kind = Kind::Card(None);
+        let cards = self.noun(kept, kind).plural(kind);
+        Some(vec![
+            format!("{choice}, then {reveal}"),
+            format!(
+                "put all {cards} revealed this way into your hand and the rest into your graveyard"
+            ),
+        ])
+    }
+
+    /// "Target player reveals two cards at random from their hand, then discards each nonland
+    /// card revealed this way."
+    fn random_revealed_and_discarded(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let &[
+            Effect::ChooseRandomUpTo {
+                among:
+                    Objects::InZoneOf {
+                        zone: Zone::Hand,
+                        players: &Players::Target(spec),
+                        filter: Filter::Any,
+                    },
+                count: Amount::Fixed(count @ 2..),
+            },
+            Effect::Reveal(Objects::Those),
+            Effect::DiscardCards(Objects::Matching(Objects::Those, filter)),
+        ] = effects
+        else {
+            return None;
+        };
+        let player = self.target(spec)?;
+        let kind = Kind::Card(None);
+        let card = self.noun(filter, kind).singular(kind);
+        Some(vec![format!(
+            "{player} reveals {} cards at random from their hand, then discards each {card} \
+             revealed this way",
+            number(count)
+        )])
+    }
+
+    /// "Reveal your hand and discard a card of target opponent's choice. Then that player reveals
+    /// their hand and discards a card of your choice."
+    fn hands_revealed_for_discards(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [first @ .., Effect::Reveal(their_shown), their_pick, theirs] = effects else {
+            return None;
+        };
+        let [Effect::Reveal(your_shown), your_pick, yours] = first else {
+            return None;
+        };
+        let (your_hand, spec) = discard_of_choice(*your_shown, your_pick, yours)?;
+        let (their_hand, chooser) = discard_of_choice(*their_shown, their_pick, theirs)?;
+        let (Players::You, Players::Target(spec)) = (your_hand, spec) else {
+            return None;
+        };
+        if their_hand != Players::Target(spec) || chooser != Players::You {
+            return None;
+        }
+        let opponent = self.target(spec)?;
+        Some(vec![
+            format!("reveal your hand and discard a card of {opponent}'s choice"),
+            "then that player reveals their hand and discards a card of your choice".to_owned(),
+        ])
+    }
+
+    /// "That player sacrifices it. If the player does, this creature deals 7 damage to the
+    /// player": of an ability that triggers while a player other than the owner controls its
+    /// source, so its controller is the player the trigger names.
+    fn owner_lost_it(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::Sacrifice(Objects::This),
+            Effect::If {
+                condition: Condition::Did,
+                then:
+                    Effect::DealDamage {
+                        to: Recipients::Players(Players::You),
+                        amount: Amount::Fixed(damage),
+                    },
+                otherwise: None,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let event = self.ability.and_then(|ability| ability.trigger())?.event;
+        if !matches!(
+            event,
+            TriggerEvent::State(&Condition::Is(
+                Objects::This,
+                Filter::Not(Filter::OwnedByController)
+            ))
+        ) {
+            return None;
+        }
+        Some(vec![
+            "that player sacrifices it".to_owned(),
+            format!(
+                "if the player does, {} deals {damage} damage to the player",
+                self.this
+            ),
+        ])
+    }
+
+    /// "You gain that much life and attacking player loses that much life": the active player of
+    /// a combat damage trigger is the attacking player (see CR 508.1).
+    fn attacking_player_loses(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            gain @ Effect::GainLife {
+                player: Players::You,
+                amount: Amount::Carried,
+            },
+            Effect::LoseLife {
+                player: Players::Who(Players::EachPlayer, Condition::TurnOf(Players::You)),
+                amount: Amount::Carried,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let event = self.ability.and_then(|ability| ability.trigger())?.event;
+        if !matches!(
+            event,
+            TriggerEvent::IsDealtDamage {
+                dealing: Dealing::Combat,
+                ..
+            }
+        ) {
+            return None;
+        }
+        let gain = self.effect(gain).concat();
+        Some(vec![format!(
+            "{gain} and attacking player loses that much life"
+        )])
     }
 
     /// "Enchanted permanent's controller sacrifices it": the permanent may be another

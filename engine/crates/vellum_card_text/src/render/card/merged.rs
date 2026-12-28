@@ -3,11 +3,12 @@
 use super::super::Ctx;
 use super::super::abilities::sentences;
 use super::super::replacements::chooses_as_enters;
+use super::super::unpreventable::unpreventable_under;
 use super::super::words;
+use super::with_flavor_word;
 use crate::ability::{Ability, Behavior};
 use crate::continuous::{AbilitySources, Governed, Replaced, Replacement, Rewrite, When};
 use crate::cost::CastingKind;
-use crate::effect::Effect;
 use crate::trigger::{Subject, Trigger, TriggerEvent};
 use crate::{ChosenKind, Condition, Keywords, Modification, Objects, Players};
 
@@ -281,40 +282,39 @@ pub(super) fn continues_paragraph(
 
 /// "Banefire deals X damage to any target." and in a paragraph of its own "If X is 5 or more, this
 /// spell can't be countered and the damage can't be prevented.": a spell whose damage can't be
-/// prevented under the condition of the ability after it, which keeps it from being countered.
+/// prevented under the condition of the ability after it, which keeps it from being countered. The
+/// first paragraph says the damage once (`Ctx::unpreventable_by_rider`).
 fn uncounterable_and_unpreventable(
     ctx: &mut Ctx,
     before: &Ability,
     ability: &Ability,
     lines: &mut [String],
 ) -> bool {
-    let Behavior::Data(&Effect::If {
-        condition,
-        then: &Effect::DealDamageUnpreventable { to, amount },
-        otherwise: Some(dealt),
-    }) = before.body()
+    let (Some(rule), Some(condition), Some(last)) =
+        (ability.rule(), ability.condition(), lines.last_mut())
     else {
         return false;
     };
-    let same_damage =
-        matches!(*dealt, Effect::DealDamage { to: t, amount: a } if t == to && a == amount);
-    let (Some(rule), Some(last)) = (ability.rule(), lines.last_mut()) else {
-        return false;
-    };
-    if !same_damage
-        || !matches!(rule.what, Governed::Counter(Objects::This))
-        || ability.condition() != Some(&condition)
-    {
+    let said =
+        matches!(before.body(), Behavior::Data(effect) if unpreventable_under(effect, condition));
+    if !said || !matches!(rule.what, Governed::Counter(Objects::This)) {
         return false;
     }
-    let first = ctx.paragraph(&before.effect(dealt));
     ctx.begin(&[], None);
-    let kept = ctx.rule_change(rule);
-    let second = words::sentence(&format!(
+    // The spell is "this spell" here, as these cards print it, and not its name.
+    let kept = ctx.rule_change(rule).replacen(&ctx.this, "this spell", 1);
+    let mut second = words::sentence(&format!(
         "if {}, {kept} and the damage can't be prevented",
-        ctx.condition(condition)
+        ctx.condition(*condition)
     ));
-    *last = format!("{first}\n{second}");
+    let face = ctx.face;
+    if let Some(face) = face
+        && let Some(at) = face.abilities.iter().position(|a| std::ptr::eq(a, ability))
+    {
+        second = with_flavor_word(face, at, second);
+    }
+    last.push('\n');
+    last.push_str(&second);
     true
 }
 

@@ -13060,5 +13060,17 @@
     "card": "Sun Droplet",
     "scenario": "generated 35: reach P0's upkeep before drawing on the battlefield",
     "gap": "Forge puts no question to the player when Sun Droplet has no charge counter to remove, so the harness has no matching stack step to resolve."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sabertooth Alley Cat",
+    "scenario": "generated 3: activate ability 1 on the battlefield",
+    "gap": "XMage words the activated ability from its effect, as the Cat being unable to be blocked by creatures without defender, not as the card prints it, so the script's activation command, which starts with the printed words, finds no ability."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rise // Fall",
+    "scenario": "generated 11: cast back face from hand with exclusive partners",
+    "gap": "Fall reveals two cards at random and discards the nonland ones. Vellum and XMage use independent random number generators, so they can reveal different cards, and the hands then hold different numbers of cards."
   }
 ]

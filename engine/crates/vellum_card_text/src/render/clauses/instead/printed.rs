@@ -7,6 +7,7 @@ use crate::cost::CastingKind;
 use crate::definition::WordPlace;
 use crate::effect::{Amount, Condition, Effect, Objects, Prevention, Recipients};
 use crate::render::Ctx;
+use crate::render::filters::Kind;
 use crate::render::words::number;
 
 impl Ctx {
@@ -201,6 +202,20 @@ impl Ctx {
             if let Some(at) = clause.rfind(" to ") {
                 clause.truncate(at);
             }
+            return;
+        }
+        // "Destroy those creatures instead": several targets are named again, not "them".
+        if let &Effect::Destroy {
+            objects: Objects::Target(spec),
+            ..
+        } = effect
+            && self.target_is_plural(spec)
+            && let Some(target) = self.targets.get(spec.index())
+            && let Some(start) = clause.strip_suffix(" them")
+        {
+            let kind = Kind::Permanent;
+            let those = self.noun(target.filter, kind).plural(kind);
+            *clause = format!("{start} those {those}");
             return;
         }
         let (Effect::Modify {

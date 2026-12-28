@@ -89,14 +89,17 @@ impl Ctx {
             );
         }
         // "Creatures with power less than the number of Islands you control can't block this
-        // creature.": a power below a counted number is said of the blockers.
+        // creature.": a power below a counted number is said of the blockers. So is a missing
+        // keyword for a turn: "Creatures without defender can't block this creature this turn."
         if let BlockedBy::Matching(
-            &filter @ Filter::Stat {
+            &filter @ (Filter::Stat {
                 stat: Stat::Power,
                 cmp: Comparison::LessThan,
                 value: StatValue::Amount(_),
-            },
+            }
+            | Filter::Not(Filter::Keywords(_))),
         ) = by
+            && (matches!(filter, Filter::Stat { .. }) || !when.is_empty())
         {
             let blockers = self.creatures_matching(filter);
             return format!("{blockers} can't block {attackers}{when}");
