@@ -171,20 +171,23 @@ def test_interface_rows_preserve_card_inputs_and_variant_allowances(
         )
         conditions.append([profile, None, None, False, None])
 
-    base = "spec/example/you/1440x900"
-    names = [
-        base,
-        "screen/you/1440x900",
-        *(f"{base}/{v}" for v in client.INTERFACE_VARIANTS),
-    ]
+    recording = "counterspell/example"
+    base = f"{recording}/you/1440x900"
+    screen = "screen/you/1440x900"
+    names = [base, screen, *(f"{base}/{v}" for v in client.INTERFACE_VARIANTS)]
     faults = {f"client:{base}/japanese": {"reachable": 2}}
-    cards = ["engine/cards/a/lea/counterspell.rs"]
+    card = "engine/cards/cards_1993/lea/counterspell.rs"
     monkeypatch.setattr(client.paths, "REPO", tmp_path)
+    monkeypatch.setattr(client, "DEBUG", tmp_path)
     monkeypatch.setattr(client, "build", lambda **kwargs: 0)
-    monkeypatch.setattr(client, "pack_path", lambda: tmp_path)
+    monkeypatch.setattr(
+        client.pack, "manifest", lambda binary, *, verify=False: f"{recording}\t1"
+    )
     monkeypatch.setattr(client, "test_names", lambda: names)
-    monkeypatch.setattr(client, "cards_by_recording", lambda: {"spec/example": cards})
+    monkeypatch.setattr(client, "card_names", lambda: {"Counterspell": card})
+    monkeypatch.setattr(client, "fixture_deck_cards", lambda names: {})
     monkeypatch.setattr(client, "load_test_faults", lambda: faults)
+    monkeypatch.delenv("IGNITE_PROGRAMS", raising=False)
     monkeypatch.delenv("IGNITE_STAGE_HISTORY", raising=False)
 
     assert client.main(["client-interface", "list", "--stage", stage]) == 0
@@ -194,8 +197,8 @@ def test_interface_rows_preserve_card_inputs_and_variant_allowances(
         data = [faults.get(f"client:{name}"), "desktop", layout, conditions]
         payload = json.dumps(data, sort_keys=True, separators=(",", ":")).encode()
         row: dict[str, object] = {"check": f"client-interface:{name}"}
-        if name.startswith("spec/") or stage == "candidate":
-            row["inputs"] = cards if name.startswith("spec/") else []
+        if name != screen or stage == "candidate":
+            row["inputs"] = [card] if name != screen else []
         row["digest"] = hashlib.sha256(payload).hexdigest()
         if stage == "candidate":
             row["candidate_required"] = True
