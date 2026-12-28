@@ -269,7 +269,7 @@ def test_one_listing_of_several_sets_reads_the_printings_and_files_once(
     (landed / "landed_draft.rs").write_text(
         marker.stamp(f"{card_header.END}\npub static CARD: CardDef = x;\n")
     )
-    sources = card.Sources(store=store, cards=tmp_path / "cards")
+    sources: card.Sources = card.Sources(store=store, cards=tmp_path / "cards")
     bulk = tmp_path / "default_cards.jsonl.gz"
     rows: list[Json] = [
         {"set": "ths", "oracle_id": "shared"},
