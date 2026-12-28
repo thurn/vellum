@@ -51,7 +51,7 @@ from vellum_tools.xmage_trace import ObjectPayment, Position, resolved_above
 from vellum_tools.xmage_trample import trample_amount
 
 Json = dict[str, object]
-MACHINE_CACHE = paths.cache_root()
+MACHINE_CACHE: Path = paths.cache_root()
 
 TAP: Json = {"action": "Tap", "of": "This"}
 ATTACH: Json = {"kind": "Attach", "objects": "This"}
@@ -747,6 +747,62 @@ def test_payment_replays_a_fixed_combination_instead_of_a_granted_tap() -> None:
     assert Payments(cards).pay("playerA", at, False, [source], mana, None) == [
         f'tapSource({at}, playerA, "{source}", "{{T}}: Add {{C}}{{G}}");'
     ]
+
+
+@pytest.mark.parametrize("with_another_choice", [False, True])
+def test_payment_replays_the_recorded_color_of_a_life_cost_tap(
+    with_another_choice: bool,
+) -> None:
+    source = "Fiery Islet"
+    abilities: dict[str, list[Json]] = {
+        source: [
+            {
+                "kind": "Mana",
+                "cost": {"parts": [TAP, {"action": "Life", "amount": 1}]},
+                "produces": {"colors": ["Blue", "Red"], "amount": 1},
+            },
+        ]
+    }
+    oracle = {source: "{T}, Pay 1 life: Add {U} or {R}."}
+    taps = [source]
+    mana: list[Json] = [
+        {"source": source, "color": "Red", "amount": 1, "restricted": False}
+    ]
+    at = "1, PhaseStep.PRECOMBAT_MAIN"
+    expected = [
+        f'tapSource({at}, playerA, "{source}", "{{T}}, Pay 1 life: Add {{R}}");'
+    ]
+    if with_another_choice:
+        land = "Archway Commons"
+        abilities[land] = [
+            {
+                "kind": "Mana",
+                "cost": {"parts": [TAP]},
+                "produces": {
+                    "colors": ["White", "Blue", "Black", "Red", "Green"],
+                    "amount": 1,
+                },
+            }
+        ]
+        oracle[land] = "{T}: Add one mana of any color."
+        taps.append(land)
+        mana.append(
+            {"source": land, "color": "White", "amount": 1, "restricted": False}
+        )
+        expected.extend(
+            [
+                f'tapSource({at}, playerA, "{land}", "{{T}}: Add one mana of any color");',
+                'setChoice(playerA, "White");',
+            ]
+        )
+    cards = Cards(
+        {
+            name: {"faces": [{"name": name, "abilities": options}]}
+            for name, options in abilities.items()
+        },
+        oracle,
+    )
+    assert Payments(cards).pay("playerA", at, False, taps, mana, None) == expected
 
 
 def test_payment_uses_the_recorded_color_of_a_dual_land() -> None:
