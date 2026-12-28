@@ -444,6 +444,26 @@ fn other_reductions(terms: CastTerms) -> impl Iterator<Item = (u8, CastTerms)> {
         .filter(|(costs_less, priced)| *costs_less == 0 || priced.reduction().is_some())
 }
 
+/// The terms with the spell exiled otherwise than they say: of any kind of spell where they name
+/// one, and not at all.
+fn other_exiles(terms: CastTerms) -> Vec<(&'static str, CastTerms)> {
+    let mut out = Vec::new();
+    if terms.exiled_if.is_some() {
+        let exiled_if = None;
+        out.push(("any spell exiled instead", CastTerms { exiled_if, ..terms }));
+    }
+    if terms.exiled_instead {
+        let (exiled_instead, exiled_if) = (false, None);
+        let stays = CastTerms {
+            exiled_instead,
+            exiled_if,
+            ..terms
+        };
+        out.push(("not exiled instead", stays));
+    }
+    out
+}
+
 /// A free cast becomes one that pays, and one that pays a free one. An offer that casts face
 /// down or is limited by the mana spent on X also casts face up, and flips that limit. A spell that would be exiled instead goes to the
 /// graveyard.
@@ -516,30 +536,10 @@ pub(super) fn may_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Effec
             offer(card, priced, free_below, face, within_x),
         );
     }
-    if terms.exiled_if.is_some() {
-        let exiled_if = None;
+    for (name, stays) in other_exiles(terms) {
         add(
             Kind::FreeCast,
-            "any spell exiled instead".to_owned(),
-            offer(
-                card,
-                CastTerms { exiled_if, ..terms },
-                free_below,
-                face,
-                within_x,
-            ),
-        );
-    }
-    if terms.exiled_instead {
-        let (exiled_instead, exiled_if) = (false, None);
-        let stays = CastTerms {
-            exiled_instead,
-            exiled_if,
-            ..terms
-        };
-        add(
-            Kind::FreeCast,
-            "not exiled instead".to_owned(),
+            name.to_owned(),
             offer(card, stays, free_below, face, within_x),
         );
     }

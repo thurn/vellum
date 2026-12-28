@@ -67,7 +67,7 @@ impl Ctx {
         };
         let exiles_them = matches!(
             *exiles,
-            Effect::CounterInto { spells: exiled, zone: Zone::Exile } if exiled == spells
+            Effect::CounterInto { spells: of, zone: Zone::Exile } if of == spells
         );
         let permits_them = matches!(
             *permits,
