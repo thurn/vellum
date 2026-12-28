@@ -623,6 +623,9 @@ pub enum Amount {
     /// read from the permanent as it left (CR 608.2h). A merged permanent counts once if its
     /// top component is a card (CR 731.2d).
     NontokensExiledThisWay,
+    /// "For each past vote": how many votes the option at this place got in the vote whose
+    /// instructions are being carried out ([`crate::ChoiceEffect::Vote`]). Legal only there.
+    Votes(u8),
 }
 
 impl Amount {
@@ -698,6 +701,7 @@ impl Amount {
             | Amount::TotalPowerPaid
             | Amount::KeptOnTop
             | Amount::NontokensExiledThisWay
+            | Amount::Votes(_)
             | Amount::DestroyedThisWay
             | Amount::Carried
             | Amount::ThoseOf(_)

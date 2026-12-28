@@ -102,6 +102,11 @@ impl Ctx {
                 let one = super::super::words::with_article(singular);
                 format!("{one} for each 1 life {who} paid this way")
             }
+            // "A card for each past vote".
+            Amount::Votes(option) => {
+                let one = super::super::words::with_article(singular);
+                format!("{one} for each {}", self.vote_for(option))
+            }
             Amount::Times(2, Amount::ThatMany) => format!("twice that many {plural}"),
             Amount::CountersPaid if self.names_number_removed() => {
                 format!("that many {plural}")

@@ -5,9 +5,8 @@
 //! A characteristic-defining ability works in every zone ([CR 604.3]): "Characteristic-defining
 //! abilities function in all zones. They also function outside the game and before the game
 //! begins." On the battlefield the layers apply it in layer 7a (`vellum_rules`' `layers`). A
-//! card in a graveyard, hand, library or exile, or a spell on the stack, has no layer results,
-//! so a read of its power or toughness evaluates the ability here: Tarmogoyf in a graveyard
-//! counts the card types among cards in all graveyards, itself included.
+//! card in any other zone, or a spell on the stack, has no layer results, so its power and
+//! toughness are read here: Tarmogoyf in a graveyard counts itself among the cards there.
 //!
 //! The card table admits a "power is equal to [amount]" only as a characteristic-defining
 //! ability (`static_ability::read_amounts`), and only amounts the layers can read as they
@@ -440,6 +439,7 @@ impl<L: Layout> State<L> {
             | Amount::TotalPowerPaid
             | Amount::KeptOnTop
             | Amount::NontokensExiledThisWay
+            | Amount::Votes(_)
             | Amount::DestroyedThisWay
             | Amount::Carried
             | Amount::ThoseOf(_)

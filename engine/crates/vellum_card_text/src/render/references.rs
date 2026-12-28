@@ -559,6 +559,7 @@ impl Ctx {
             Amount::NontokensExiledThisWay => {
                 "the number of nontoken permanents exiled this way".to_owned()
             }
+            Amount::Votes(option) => format!("the number of {}s", self.vote_for(option)),
             Amount::Most(Players::EachPlayer, &Amount::DiscardedThisWayBy(Players::You)) => {
                 "the greatest number of cards a player discarded this way".to_owned()
             }
@@ -602,8 +603,7 @@ impl Ctx {
             }
             Amount::Times(2, amount) => format!("twice {}", self.amount(*amount)),
             Amount::Times(n, amount) => format!("{n} times {}", self.amount(*amount)),
-            // What a cost took is a long phrase, so Oracle text leads with the number: "2 plus the
-            // sacrificed permanent's mana value".
+            // The number leads what a cost took: "2 plus the sacrificed permanent's mana value".
             Amount::Plus(n, amount @ Amount::ManaValue(Objects::Paid(_))) => {
                 format!("{n} plus {}", self.amount(*amount))
             }

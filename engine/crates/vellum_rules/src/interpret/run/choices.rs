@@ -34,6 +34,7 @@ mod piles;
 mod redistribute;
 mod secret_numbers;
 mod tiebreak;
+mod vote;
 
 use crate::actions::reveal::reveal;
 use crate::actions::sacrifice;
@@ -249,6 +250,7 @@ pub(super) fn instruction<L: Layout>(
             count,
         } => each_of::put_chosen_counter_kind(run, *objects, kinds, *count),
         ChoiceEffect::BidLife => bid::life(run),
+        ChoiceEffect::Vote { options, then } => vote::instruction(run, options, then),
         ChoiceEffect::RedistributeLifeTotals => redistribute::life_totals(run),
         ChoiceEffect::AlternateExileFromHand { player } => alternate::exile_from_hand(run, player),
     }

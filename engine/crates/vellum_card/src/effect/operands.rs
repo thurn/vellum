@@ -579,6 +579,7 @@ impl Effect {
             Effect::Choice(ChoiceEffect::FlipUntilAllHeads { with, .. }) => {
                 Operands::of_players(with)
             }
+            Effect::Choice(ChoiceEffect::Vote { .. }) => Operands::of_players(&Players::EachPlayer),
             Effect::Choice(ChoiceEffect::DraftExiled { .. }) => {
                 Operands::of_objects(&Objects::ExiledThisWay)
             }

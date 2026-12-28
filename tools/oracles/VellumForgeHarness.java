@@ -1,5 +1,6 @@
 package vellum;
 
+import com.google.common.collect.ListMultimap;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
@@ -5668,6 +5669,24 @@ public final class VellumForgeHarness {
             String name = pick.get("name").getAsString();
             return options.stream().filter(option -> name.equals(option.getParam("RoomName"))).findFirst()
                     .orElseThrow(() -> new StepFailed("room " + name + " among " + options));
+        }
+
+        /**
+         * "Starting with you, each player votes for past or present" (Vellum's purpose "vote"):
+         * the option by its place among those the card lists, which Forge gives in that order.
+         */
+        @Override
+        public Object vote(SpellAbility sa, String prompt, List<Object> options,
+                ListMultimap<Object, Player> votes, Player forPlayer, boolean optional) {
+            JsonObject pick = run.takeFollowingFor(player, "vote");
+            if (pick == null) {
+                return super.vote(sa, prompt, options, votes, forPlayer, optional);
+            }
+            int place = pick.get("n").getAsInt();
+            if (place >= options.size()) {
+                throw new StepFailed("vote " + place + " among " + options);
+            }
+            return options.get(place);
         }
 
         /**

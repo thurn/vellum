@@ -580,6 +580,20 @@ pub enum ChoiceEffect {
     /// instructions read the high bidder as the chosen player ([`Players::Chosen`]) and the
     /// high bid as "that much" ([`Amount::ThatMany`]). Pain's Reward.
     BidLife,
+    /// "Starting with you, each player votes for [one] or [other]", and then what is done with
+    /// the votes: each player in turn order, starting with the ability's controller, votes for one
+    /// of `options` ([CR 701.38a]), and every player learns each vote before the next. `then` is
+    /// carried out once all have voted and reads how many votes each option got
+    /// ([`Amount::Votes`]). An option is a word with no rules meaning ([CR 701.38b]). The
+    /// definition check allows an ability one vote, among two to
+    /// [`ChoiceEffect::MOST_VOTE_OPTIONS`] options. Fateful Tempest.
+    ///
+    /// [CR 701.38a]: https://yawgatog.com/resources/magic-rules/#R70138a
+    /// [CR 701.38b]: https://yawgatog.com/resources/magic-rules/#R70138b
+    Vote {
+        options: &'static [&'static str],
+        then: &'static super::Effect,
+    },
     /// "Redistribute any number of players' life totals": as the instruction is reached
     /// ([CR 608.2d]), the ability's controller chooses for each player whose life total that
     /// player gets, each total going to one player, and then every total changes at once. A

@@ -440,6 +440,8 @@ fn rewrite(
             lasting,
         }),
         Effect::ForEachColor(body) => inner(body).map(Effect::ForEachColor),
+        Effect::Choice(vellum_card::ChoiceEffect::Vote { options, then }) => inner(then)
+            .map(|then| Effect::Choice(vellum_card::ChoiceEffect::Vote { options, then })),
         Effect::WithSavedCount(count, body) => {
             inner(body).map(|body| Effect::WithSavedCount(count, body))
         }

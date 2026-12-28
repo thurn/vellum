@@ -23,6 +23,7 @@ impl Scope<'_> {
                 for_a_player: false,
                 for_an_object: false,
                 in_saved_count: false,
+                vote_options: 0,
                 ..self
             }
             .condition(&extra.condition),
@@ -65,6 +66,7 @@ impl Scope<'_> {
             for_a_player: false,
             for_an_object: false,
             in_saved_count: false,
+            vote_options: 0,
             ..self
         };
         let condition = match self.ability.condition() {

@@ -178,6 +178,7 @@ impl Ctx {
             | Amount::TotalPowerPaid
             | Amount::KeptOnTop
             | Amount::NontokensExiledThisWay
+            | Amount::Votes(_)
             | Amount::DestroyedThisWay
             | Amount::Carried
             | Amount::ThoseOf(_)
@@ -283,6 +284,7 @@ impl Ctx {
             | Amount::TotalPowerPaid
             | Amount::KeptOnTop
             | Amount::NontokensExiledThisWay
+            | Amount::Votes(_)
             | Amount::DestroyedThisWay
             | Amount::ThoseOf(_)
             | Amount::ShuffledFor(_)
@@ -412,6 +414,7 @@ impl Ctx {
                         | Amount::TotalPowerPaid
                         | Amount::KeptOnTop
                         | Amount::NontokensExiledThisWay
+                        | Amount::Votes(_)
                         | Amount::DestroyedThisWay
                         | Amount::Carried
                         | Amount::ThoseOf(_)

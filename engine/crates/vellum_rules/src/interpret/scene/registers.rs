@@ -113,6 +113,9 @@ pub(crate) struct Registers<L: Layout> {
     pub(crate) revealed_discards: Vec<(Seat, super::Copiable<L>)>,
     /// What [`vellum_card::Effect::WithSavedCount`] found, while its body is carried out.
     pub(crate) saved_count: Option<L::Count>,
+    /// How many votes each option got, while what a [`vellum_card::ChoiceEffect::Vote`] does with
+    /// them is carried out ([`vellum_card::Amount::Votes`]).
+    pub(crate) votes: [u8; vellum_card::ChoiceEffect::MOST_VOTE_OPTIONS],
     /// What the instructions to exile of this resolution exiled
     /// ([`vellum_card::Objects::ExiledThisWay`]), kept in a game with a card that reads it.
     pub(crate) exiled: Vec<ObjectRef<L>>,
@@ -193,6 +196,7 @@ impl<L: Layout> Default for Registers<L> {
             discarded: Vec::new(),
             revealed_discards: Vec::new(),
             saved_count: None,
+            votes: [0; vellum_card::ChoiceEffect::MOST_VOTE_OPTIONS],
             exiled: Vec::new(),
             exiled_permanents: Vec::new(),
             put_into_graveyard: Vec::new(),

@@ -626,6 +626,7 @@ impl<L: Layout> Event<L> {
             | Event::Surveil { .. }
             | Event::TopOrBottom { .. }
             | Event::ValueChosen { .. }
+            | Event::Voted { .. }
             | Event::PermanentAffected { .. }
             | Event::SpeedChanged { .. }
             | Event::Attached { .. }
@@ -729,6 +730,7 @@ impl<L: Layout> Event<L> {
             | Event::Surveil { .. }
             | Event::TopOrBottom { .. }
             | Event::ValueChosen { .. }
+            | Event::Voted { .. }
             | Event::PermanentAffected { .. }
             | Event::SpeedChanged { .. }
             | Event::Attached { .. }

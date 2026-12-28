@@ -26,6 +26,15 @@ pub(super) fn offered_way<L: Layout>(
     })
 }
 
+/// An option of a vote as its button and its announcement say it: "Past" for "past".
+pub(crate) fn vote_option(option: &str) -> String {
+    let mut letters = option.chars();
+    match letters.next() {
+        Some(first) => first.to_uppercase().chain(letters).collect(),
+        None => String::new(),
+    }
+}
+
 /// The message for option `o` of `d`, where the options of its purpose are always worded alike.
 pub(super) fn worded_option<L: Layout>(d: &Decision<L>, o: Opt<L>) -> Option<Msg> {
     if d.prompt.purpose == Purpose::Choose && d.prompt.most == 1 && o == Opt::Done {

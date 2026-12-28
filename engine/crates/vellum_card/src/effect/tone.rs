@@ -387,6 +387,7 @@ impl Effect {
             | Effect::ForEachTarget { effect, .. }
             | Effect::ForEachColor(effect)
             | Effect::WithSavedCount(_, effect)
+            | Effect::Choice(crate::ChoiceEffect::Vote { then: effect, .. })
             | Effect::ReplaceNextDraw {
                 instead: effect, ..
             } => effect.tone_acc(target, kind),

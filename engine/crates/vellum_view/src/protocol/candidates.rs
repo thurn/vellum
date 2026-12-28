@@ -41,6 +41,7 @@ pub(crate) use doors::{choice_label, returned_face};
 pub use form::{choose_keyword_label, form_label};
 use triggers::cancel_delayed;
 pub(super) use triggers::trigger;
+pub(crate) use worded::vote_option;
 use worded::{offered_way, worded_option};
 
 /// What each candidate of `d` is called, to the seat `obs` sees for: as the UI names the

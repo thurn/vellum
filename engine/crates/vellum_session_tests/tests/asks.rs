@@ -703,7 +703,8 @@ fn every_prompt_the_scenarios_reach_is_sent_with_its_shape_and_a_whole_title() {
                 | Purpose::OneOf
                 | Purpose::Anchor
                 | Purpose::ReadAhead
-                | Purpose::GuessManaValue => Some(Shape::Mode),
+                | Purpose::GuessManaValue
+                | Purpose::Vote => Some(Shape::Mode),
                 // A spell's additional costs are buttons under a line over the table, and only
                 // the costs of an ability are listed in the chooser.
                 Purpose::CostChoice if english(&prompt.title) != "Choose an additional cost." => {

@@ -245,14 +245,14 @@ impl Holes<'_> {
             },
             // The words of a modal ability's chooser, with composed options.
             Purpose::Form => Said::choose_one(Msg::prompt_modes_single()),
-            // Composed: the keyword an effect gives, or the token it creates or card it copies,
-            // chosen as it resolves. The options name the keyword and show the card. So are the
-            // door an effect unlocks or locks, and which of two instructions to follow.
+            // Composed: the keyword an effect gives, the token it creates or card it copies, the
+            // door it unlocks or locks, which of two instructions to follow, or a vote.
             Purpose::ChooseKeyword
             | Purpose::CreateTokenKind
             | Purpose::CardToCopy
             | Purpose::Door
-            | Purpose::OneOf => Said {
+            | Purpose::OneOf
+            | Purpose::Vote => Said {
                 title: Msg::prompt_modes_title(1),
                 ..Said::default()
             },

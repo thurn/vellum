@@ -522,6 +522,11 @@ fn game_event<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &Event<L>) -
             player: side(player),
             value: value.name(t),
         },
+        // A vote is told as any other public choice is, with the option's word.
+        Event::Voted { player, option } => GameEvent::ValueChosen {
+            player: side(player),
+            value: crate::protocol::vote_option(option),
+        },
         Event::PermanentAffected {
             object,
             controller,

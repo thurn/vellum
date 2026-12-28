@@ -262,6 +262,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::TotalPowerPaid
         | Amount::KeptOnTop
         | Amount::NontokensExiledThisWay
+        | Amount::Votes(_)
         | Amount::DestroyedThisWay
         | Amount::Carried
         | Amount::ThoseOf(_)

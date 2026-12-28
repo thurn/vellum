@@ -109,6 +109,14 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::KeepInHandDiscardRest { .. }
         | ChoiceEffect::ExchangeChosenControl { .. }
         | ChoiceEffect::CreateCopiesForControllers { .. } => Ok(()),
+        // One option has nothing to vote between, and a tally is kept for each.
+        ChoiceEffect::Vote { options, .. } => {
+            if options.len() > 1 && options.len() <= ChoiceEffect::MOST_VOTE_OPTIONS {
+                Ok(())
+            } else {
+                Err(Malformed::Chosen)
+            }
+        }
         // One kind has nothing to choose between.
         ChoiceEffect::PutChosenCounterKind { kinds, .. } => {
             if kinds.len() > 1 {

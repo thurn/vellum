@@ -223,6 +223,8 @@ const NUMBERED: &[&str] = &[
     "guess-card-in-hand",
     "may-reveal-hand",
     "flip-again",
+    "bid-life",
+    "vote",
 ];
 
 /// A purpose keeps its number. One added in the middle renumbers every later one, which changes
