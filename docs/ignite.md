@@ -4991,6 +4991,11 @@ inert = ["docs/ignite.md", "data/efficiency-changes.json"]
   checks took 5 to 8.5 minutes through the scheduler while Vellum builds held
   its cores: one test build got 4 cores for 319 s and its run 1 core for 180 s,
   against 65 s in all when it got 12 cores.
+- An express run prepares the build outputs once, before its first command that
+  builds, and records their size once, after the last. Preparing means waiting
+  for a build slot, cleaning old outputs and checking the disk. The commands run
+  back to back on the same files and write into the same directory, so a second
+  preparation between Clippy and nextest only repeated that work.
 - `ignite run` of a command in the commands' directory of a build tree still
   asks the scheduler, and its reply ends with a hint naming
   `ignite test ignite: ignite-lint:`.

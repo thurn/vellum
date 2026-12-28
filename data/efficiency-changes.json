@@ -5135,5 +5135,10 @@
     "label": "A landing keeps what it learned about protected landings between its passes. In the repeated-pass fixture, a second pass with the same head and the same protected commit takes the landing from 4 hub requests and 3 replays to 3 requests and 1 replay.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "An express run prepares and measures its build outputs once, not once for Clippy and again for nextest. A repair sequence that fails formatting, then Clippy, then a test, then passes makes 3 preparation calls instead of 5.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

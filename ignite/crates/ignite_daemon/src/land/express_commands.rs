@@ -13,6 +13,11 @@ use super::{ExpressRun, HANG_LIMIT, LOOK_EVERY, MachineExpress, Release, steps, 
 
 impl MachineExpress {
     /// Runs checks in order, skipping build commands with a matching pass. Stops at the first failure.
+    ///
+    /// The build outputs are prepared once, before the first command that builds, and recorded
+    /// once, after the last. The commands run back to back on the same files and write into the
+    /// same directory, so preparing again between them would repeat the wait for a build slot,
+    /// the cleanup and the disk check. The log both write is measured whole.
     pub(super) fn run_commands(
         &self,
         tree: &Path,
@@ -35,6 +40,9 @@ impl MachineExpress {
         let check_log = tree.with_added_extension("express-check.log");
         let mut first_build = true;
         let mut first_check = true;
+        // The recorder of the prepared outputs, and how the last build command ended.
+        let mut prepared = None;
+        let mut stage = ExpressBuildStage::Passed;
         for command in commands {
             let builds_outputs = !non_build_commands.contains(command);
             if builds_outputs && reuse_builds {
@@ -44,6 +52,7 @@ impl MachineExpress {
             let _step = steps::during(format!("setting up or recording `{command}`"));
             let builds = self.builds.as_ref().filter(|_| builds_outputs);
             if let Some(builds) = builds
+                && prepared.is_none()
                 && let Err(error) = builds.express_build(tree, &target, ExpressBuildStage::Prepare)
             {
                 run.failure = Some((
@@ -52,6 +61,7 @@ impl MachineExpress {
                 ));
                 return;
             }
+            prepared = prepared.or(builds);
             let (log, first) = if builds_outputs {
                 (&build_log, &mut first_build)
             } else {
@@ -59,20 +69,18 @@ impl MachineExpress {
             };
             let result = self.run_prepared(tree, &dir, command, run, log, *first);
             *first = false;
-            if let Some(builds) = builds {
-                let stage = if result.is_ok() {
-                    ExpressBuildStage::Passed
-                } else {
-                    ExpressBuildStage::Failed
-                };
-                if let Err(error) = builds.express_build(tree, &target, stage) {
-                    eprintln!("ignite: cannot record express build outputs: {error}");
-                }
+            if builds.is_some() && result.is_err() {
+                stage = ExpressBuildStage::Failed;
             }
             if let Err(why) = result {
                 run.failure = Some((command.clone(), why));
-                return;
+                break;
             }
+        }
+        if let Some(builds) = prepared
+            && let Err(error) = builds.express_build(tree, &target, stage)
+        {
+            eprintln!("ignite: cannot record express build outputs: {error}");
         }
     }
 
