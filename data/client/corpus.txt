@@ -10195,6 +10195,7 @@ ways-once-upon-a-time
 ways-pathway
 ways-snuff-out
 ways-unavailable-cast
+ways-waterbend
 wear-tear/both-targets-of-fused-wear-tear-can-regenerate
 wear-tear/flashback-offers-only-the-individual-halves-of-wear-tear
 wear-tear/fused-wear-tear-can-target-the-same-permanent-twice

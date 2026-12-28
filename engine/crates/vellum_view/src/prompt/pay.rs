@@ -65,7 +65,7 @@ struct Pick {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum PaymentRole {
-    Improvise,
+    Tap,
     Mana,
 }
 
@@ -204,7 +204,7 @@ impl Pay {
             let role = match click {
                 Click::Button {
                     button: ButtonId::Option { index: 0 },
-                } => PaymentRole::Improvise,
+                } => PaymentRole::Tap,
                 Click::Button {
                     button: ButtonId::Option { index: 1 },
                 } => PaymentRole::Mana,
@@ -233,8 +233,8 @@ impl Pay {
                     picked.remove(at);
                 } else if self.now.eligible.contains(&slot) || self.now.suggested.contains(&slot) {
                     if let How::Taps(due) = &self.how
-                        && let Some(mana) = due.improvise_alternative(slot)
-                        && [PaymentRole::Improvise, PaymentRole::Mana]
+                        && let Some(mana) = due.mana_alternative(slot)
+                        && [PaymentRole::Tap, PaymentRole::Mana]
                             .into_iter()
                             .all(|role| {
                                 picked.push(Pick {
@@ -247,7 +247,8 @@ impl Pay {
                             })
                     {
                         let mut prompt = act_prompt(slot);
-                        let mode = Mode::improvise(slot, mana, &prompt.words.cancel);
+                        let mode =
+                            Mode::payment_role(self.base.purpose, slot, mana, &prompt.words.cancel);
                         mode.show(&mut prompt);
                         self.choosing = Some((slot, prompt));
                         return Clicked::Changed;

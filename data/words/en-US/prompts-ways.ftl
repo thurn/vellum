@@ -137,6 +137,8 @@ prompt-way-channel = Channel
 # Arena: hLEgbzXzmhM 9:15.0, hLEgbzXzmhM 9:19.5 (the left-hand choice for an artifact that
 # could also produce mana).
 prompt-way-tap-for-improvise = Tap For Improvise
+# Arena: SN9QFe2kM4Y 40:22.0, 52:09.0 (the alternative to making mana).
+prompt-way-tap-for-waterbend = Tap For Waterbend
 # Arena: hLEgbzXzmhM 9:15.0 (the mana as `prompt-candidate-tap-for` gives it).
 prompt-way-tap-mana = { "{T}" }: Add { $mana }.
 # Composed: from the tap form; no recording shows an artifact sacrificed for its mana.

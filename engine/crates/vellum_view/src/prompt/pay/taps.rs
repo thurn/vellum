@@ -190,9 +190,9 @@ impl Due {
         }
     }
 
-    /// The mana action to show beside improvise when this artifact can do both.
-    pub(super) fn improvise_alternative(&self, slot: ObjectId) -> Option<Msg> {
-        if self.purpose != Purpose::Improvise {
+    /// The mana ability to offer when the permanent can also tap in place of mana.
+    pub(super) fn mana_alternative(&self, slot: ObjectId) -> Option<Msg> {
+        if !matches!(self.purpose, Purpose::Improvise | Purpose::Waterbend) {
             return None;
         }
         let roles = self.sources.get(&slot)?;
@@ -200,7 +200,7 @@ impl Due {
         let role = roles.iter().find(|role| role.mana.is_some())?;
         let mut mana = ManaCost::NONE;
         mana.symbols[role.mana?.color.index()] = u8::try_from(role.amount).ok()?;
-        Some(super::super::wording::improvise_mana_label(
+        Some(super::super::wording::mana_label(
             &mana_text(mana),
             role.consumed,
         ))
@@ -282,7 +282,7 @@ fn roles(
                 let kind = if role.mana.is_some() {
                     PaymentRole::Mana
                 } else {
-                    PaymentRole::Improvise
+                    PaymentRole::Tap
                 };
                 if pick.role.is_some_and(|chosen| chosen != kind) {
                     continue;

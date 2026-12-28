@@ -3,9 +3,10 @@
 //! the table with the same play scripted.
 
 use vellum_card_names::names::{
-    AANGS_ICEBERG, ABHORRENT_OCULUS, ATRAXA_GRAND_UNIFIER, BEZA_THE_BOUNDING_SPRING, BLOOD_ARTIST,
-    BRAINSTORM, COUNTERSPELL, CURRENCY_CONVERTER, DAMN, DAZE, ELITE_SPELLBINDER, FORCE_OF_WILL,
-    FOREST, GOLD_MYR, GRAND_ENTRYWAY, GRAND_ENTRYWAY_ELEGANT_ROTUNDA, GRIZZLY_BEARS,
+    AANG_SWIFT_SAVIOR, AANGS_ICEBERG, ABHORRENT_OCULUS, ATRAXA_GRAND_UNIFIER,
+    BEZA_THE_BOUNDING_SPRING, BLOOD_ARTIST, BRAINSTORM, CONTROL_MAGIC, COUNTERSPELL,
+    CURRENCY_CONVERTER, DAMN, DAZE, DELVER_OF_SECRETS, ELITE_SPELLBINDER, FORCE_OF_WILL, FOREST,
+    GOLD_MYR, GRAND_ENTRYWAY, GRAND_ENTRYWAY_ELEGANT_ROTUNDA, GRIZZLY_BEARS,
     HOGAAK_ARISEN_NECROPOLIS, ISLAND, JACE_THE_MIND_SCULPTOR, JACE_VRYNS_PRODIGY,
     JACE_WIELDER_OF_MYSTERIES, LIGHTNING_BOLT, MALCOLM_ALLURING_SCOUNDREL, MANA_CRYPT, MANA_DRAIN,
     MOUNTAIN, OMNISCIENCE, OUST, OVERLORD_OF_THE_MISTMOORS, PLAINS, PRISMATIC_ENDING, REMOTE_ISLE,
@@ -624,6 +625,29 @@ pub(super) const SHAPES: &[Scenario] = &[
     alternate_counterspell("ways-force-of-will", &[FORCE_OF_WILL, COUNTERSPELL]),
     class_ways(),
     improvise(),
+    // The player who took Aang chooses how the Myr pays. The transformed Delver
+    // and the Bears can tap too, leaving the Islands to pay the rest.
+    Scenario::new("ways-waterbend")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[CONTROL_MAGIC])
+        .battlefield(P0, &[ISLAND; 9])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(GOLD_MYR),
+                Permanent::new(DELVER_OF_SECRETS).transformed(),
+                Permanent::new(GRIZZLY_BEARS),
+            ],
+        )
+        .battlefield(P1, &[AANG_SWIFT_SAVIOR])
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+        .actions(&[
+            Action::cast(P0, CONTROL_MAGIC),
+            choose(P0, DecisionKind::Target, AANG_SWIFT_SAVIOR),
+            Action::Resolve,
+            Action::activate(P0, AANG_SWIFT_SAVIOR, 1),
+        ]),
     // The same play, for the seat across the table to watch.
     pick("shape-pick-theirs").actions(&[
         play_land(P0, ISLAND),

@@ -1,6 +1,7 @@
 //! The lines above a card's casting or payment options. The words are messages of
 //! `data/words/en-US/prompts-ways.ftl`, each with the recording it comes from.
 
+use vellum_engine::card::Purpose;
 use vellum_messages::Msg;
 use vellum_protocol::prompt::WayCaption;
 
@@ -88,9 +89,8 @@ pub(in crate::prompt) fn cast_caption(cost: &CastingCost) -> Option<WayCaption> 
     })
 }
 
-/// The words of the mana option beside improvise, `prompt-way-sacrifice-mana` where the
-/// artifact is `consumed`.
-pub(in crate::prompt) fn improvise_mana_label(mana: &str, consumed: bool) -> Msg {
+/// The mana option says whether the player sacrifices the permanent.
+pub(in crate::prompt) fn mana_label(mana: &str, consumed: bool) -> Msg {
     if consumed {
         Msg::prompt_way_sacrifice_mana(mana)
     } else {
@@ -98,13 +98,26 @@ pub(in crate::prompt) fn improvise_mana_label(mana: &str, consumed: bool) -> Msg
     }
 }
 
-/// The heading and name over the choice an artifact offers while improvising.
-pub(in crate::prompt) fn improvise_caption() -> WayCaption {
-    WayCaption {
-        heading: Msg::prompt_way_pay_with(),
-        name: Msg::prompt_way_improvise(),
-        casting: None,
-    }
+/// Arena labels tapping for waterbend as an alternate cost (`SN9QFe2kM4Y` 52:09).
+pub(in crate::prompt) fn payment_caption(purpose: Purpose) -> (WayCaption, Msg) {
+    let (heading, name, label) = if purpose == Purpose::Waterbend {
+        let tap = Msg::prompt_way_tap_for_waterbend();
+        (Msg::prompt_way_alternative(), tap.clone(), tap)
+    } else {
+        (
+            Msg::prompt_way_pay_with(),
+            Msg::prompt_way_improvise(),
+            Msg::prompt_way_tap_for_improvise(),
+        )
+    };
+    (
+        WayCaption {
+            heading,
+            name,
+            casting: None,
+        },
+        label,
+    )
 }
 
 /// The line over a keyword's ability, in the choice of ways to use the card called `card`:

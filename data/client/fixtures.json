@@ -2594,6 +2594,21 @@
       "clicks": ["Reverse Engineer", "Gold Myr"]
     },
     {
+      "name": "ways-waterbend",
+      "board": "ways-waterbend",
+      "until": "first manaPayment decision for seat 0",
+      "where": ["prompt waterbend"],
+      "clicks": [
+        "Insectile Aberration",
+        "Gold Myr",
+        "press decline",
+        "Gold Myr",
+        "press option 0",
+        "Grizzly Bears",
+        "press auto"
+      ]
+    },
+    {
       "name": "shape-cycle",
       "board": "shape-cycle",
       "until": "first priority decision for seat 0",

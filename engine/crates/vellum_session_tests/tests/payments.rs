@@ -537,8 +537,49 @@ const SOURCES: Scenario = Scenario::new("mana sources")
     .library(P0, &[ISLAND; 6])
     .library(P1, &[ISLAND; 6]);
 
+/// Waterbend can tap the rock for one instead of making two mana. Only the payer
+/// chooses, and neither opening the choice nor backing out commits a tap.
+#[test]
+fn waterbend_can_tap_a_mana_rock_in_place_of_one_mana() {
+    let mut play = bending(&SOURCES);
+    let rock = permanent(&play, MANA_CRYPT);
+    let open = play.prompt();
+    play.on(rock).expect("choose how to pay");
+    let prompt = &play.decision().prompt;
+    let ShapeBody::Mode { displays, .. } = &prompt.body else {
+        panic!("expected the mana ability and waterbend");
+    };
+    assert_eq!(
+        crate::common::english(&displays[0].captions[0].heading),
+        "Alternate Cost"
+    );
+    assert_eq!(
+        crate::common::english(&displays[0].captions[0].name),
+        "Tap For Waterbend"
+    );
+    assert!(matches!(
+        play.game.opponent_view().status,
+        vellum_session::Status::WaitingForHuman
+    ));
+    assert_eq!(play.press(ButtonId::Decline), Some(open));
+    play.on(rock);
+    play.press(ButtonId::Option { index: 0 })
+        .expect("two mana left");
+    assert_eq!(marked(&play, Mark::Paying), [rock]);
+    assert_eq!(
+        crate::common::english(&play.decision().prompt.title),
+        "Pay {2}."
+    );
+    play.view = play
+        .game
+        .cancel()
+        .expect("the activation can be taken back");
+    assert!(!play.object(rock).tapped);
+    assert!(play.decision().prompt.is(Purpose::Priority));
+}
+
 /// Auto Pay taps lands, and a Treasure in place of mana rather than sacrificing it, but no
-/// mana rock the player did not pick; a rock picked pays with its mana.
+/// mana rock the player did not pick; the player chooses the rock's mana ability here.
 #[test]
 fn auto_pay_spares_what_its_mana_would_use_up_and_asks_for_mana_rocks() {
     let mut play = bending(&SOURCES);
@@ -560,7 +601,9 @@ fn auto_pay_spares_what_its_mana_would_use_up_and_asks_for_mana_rocks() {
             .any(|m| m.on == card(converter))
     );
     // The rock's two mana and the Treasure, tapped.
-    assert!(play.on(rock).is_some());
+    play.on(rock).expect("the rock offers two ways to pay");
+    play.press(ButtonId::Option { index: 1 })
+        .expect("one mana left");
     assert_eq!(marked(&play, Mark::Paying), [rock]);
     assert_eq!(marked(&play, Mark::Suggested), [treasure]);
     let body = play.decision().prompt.body.clone();
@@ -575,8 +618,10 @@ fn auto_pay_spares_what_its_mana_would_use_up_and_asks_for_mana_rocks() {
     let mut picked = bending(&SOURCES);
     picked.choose(|c| matches!(c, Candidate::Mana { slot, .. } if *slot == rock));
     picked.follow(|c| *c == Candidate::Object { slot: treasure });
+    play.on(treasure)
+        .expect("the Treasure offers two ways to pay");
     assert_eq!(
-        play.on(treasure),
+        play.press(ButtonId::Option { index: 0 }),
         None,
         "the pick that pays the cost answers"
     );

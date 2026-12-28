@@ -18,7 +18,7 @@ use vellum_engine::card::{ManaCost, Part, Purpose};
 use vellum_messages::Msg;
 
 use super::held::{Clicked, Run, Step, Want, labelled};
-use super::wording::{cast_caption, improvise_caption, keyword_caption};
+use super::wording::{cast_caption, keyword_caption, payment_caption};
 use super::{ButtonId, ButtonKind, Click, Marked, Pile, PromptButton, PromptView, ShapeBody};
 use crate::protocol::{Candidate, CandidateView, CastingCost, CastingName, DecisionView};
 use crate::protocol::{EvidenceView, ObjectId, Side, WayKeyword, mana_text};
@@ -504,11 +504,12 @@ impl Mode {
     }
 
     /// A payment choice returns to the cost with one of the permanent's roles selected.
-    pub(super) fn improvise(slot: ObjectId, mana: Msg, cancel: &Msg) -> Mode {
-        let improvise = ButtonId::Option { index: 0 };
+    pub(super) fn payment_role(purpose: Purpose, slot: ObjectId, mana: Msg, cancel: &Msg) -> Mode {
+        let (caption, label) = payment_caption(purpose);
+        let tap = ButtonId::Option { index: 0 };
         let mana_option = ButtonId::Option { index: 1 };
         Mode {
-            answers: Purpose::Improvise,
+            answers: purpose,
             about: vec![slot],
             counted: None,
             piles: Vec::new(),
@@ -516,15 +517,15 @@ impl Mode {
             spree: false,
             selection: None,
             displays: vec![WayDisplay {
-                button: improvise,
-                captions: vec![improvise_caption()],
+                button: tap,
+                captions: vec![caption],
                 level: None,
                 evidence: None,
                 label_below: false,
             }],
             question: false,
             buttons: vec![
-                labelled(improvise, Msg::prompt_way_tap_for_improvise(), true, false),
+                labelled(tap, label, true, false),
                 labelled(mana_option, mana, true, false),
                 labelled(ButtonId::Decline, cancel.clone(), true, false),
             ],
