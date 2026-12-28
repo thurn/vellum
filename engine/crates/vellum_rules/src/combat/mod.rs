@@ -563,6 +563,13 @@ fn eligible_blockers<'a, L: Layout>(
     })
 }
 
+/// Whether being tapped keeps the creature from blocking, "The chosen creatures must be
+/// untapped" (see CR 509.1a), which a rule may lift.
+#[inline]
+pub fn tapped_bars_block<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    s.object(slot).is_tapped() && !crate::continuous::combat_rules::blocks_though_tapped(s, t, slot)
+}
+
 /// Applies the defending creature's restrictions before asking whether it has a target.
 fn eligible_blockers_with<'a, L: Layout>(
     s: &'a State<L>,
@@ -586,7 +593,7 @@ fn eligible_blockers_with<'a, L: Layout>(
                 return None;
             }
             let o = s.object(slot);
-            let can = !o.is_tapped()
+            let can = !tapped_bars_block(s, t, slot)
                 && if o.is_blocking() {
                     rule_change::multiple_blocks_possible(t)
                         && can_block_again(s, t, slot)

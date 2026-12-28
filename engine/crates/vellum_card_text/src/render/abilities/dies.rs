@@ -82,7 +82,19 @@ fn dies_keyword(ability: &Ability, reminder: bool, bestow: bool) -> Option<Strin
 
 impl Ctx {
     /// [`dies_keyword`] on this face, which says whether it has bestow.
-    pub(super) fn dies_line(&self, ability: &Ability, reminder: bool) -> Option<String> {
+    pub(super) fn dies_line(&mut self, ability: &Ability, reminder: bool) -> Option<String> {
+        if let Some(amount) = ability.soulshift_x_amount() {
+            let counted = self.amount(*amount);
+            let line = format!("{} has soulshift X, where X is {counted}.", self.this);
+            return Some(if reminder {
+                format!(
+                    "{line} (When this creature dies, you may return target Spirit card with mana \
+                     value X or less from your graveyard to your hand.)"
+                )
+            } else {
+                line
+            });
+        }
         let bestow = matches!(self.attached, Attached::Aura { .. });
         dies_keyword(ability, reminder, bestow)
     }

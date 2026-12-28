@@ -43,6 +43,9 @@ pub(super) fn compared<L: Layout>(
         // ability carries is the one it names as triggered on. Jackdaw Savior's ruling: "Use
         // the mana value of that creature as it last existed on the battlefield".
         mana_value_of(s, t, triggered_on?)
+    } else if let Amount::WerePermanents(_) = amount {
+        // Counted as the permanent left, which the trigger carries as its X.
+        Some(x)
     } else if let Amount::Carried = amount {
         // A number settled as a reflexive or delayed ability was made (see CR 608.2h), which
         // its entry carries as its X.

@@ -153,7 +153,7 @@ impl<L: Layout> Policy<'_, L> {
             && !self.obs.battlefield().iter().any(|&b| {
                 self.obs.controller(b) != self.me
                     && self.creature(b)
-                    && !self.obs.object(b).is_tapped()
+                    && !vellum_engine::tapped_bars_block(self.obs.shown(), self.t, b)
                     && !self.evades(attacker, b)
                     && self.kills(b, attacker)
             })
@@ -231,7 +231,7 @@ impl<L: Layout> Policy<'_, L> {
         let unblockable = !self.obs.battlefield().iter().any(|&b| {
             self.obs.controller(b) != self.me
                 && self.creature(b)
-                && !self.obs.object(b).is_tapped()
+                && !vellum_engine::tapped_bars_block(self.obs.shown(), self.t, b)
                 && !self.evades(aimed, b)
         });
         let defense = self
@@ -420,7 +420,7 @@ impl<L: Layout> Policy<'_, L> {
         let defender_has_untapped = self.obs.battlefield().iter().any(|&slot| {
             Some(self.obs.controller(slot)) == defender
                 && self.creature(slot)
-                && !self.obs.object(slot).is_tapped()
+                && !vellum_engine::tapped_bars_block(self.obs.shown(), self.t, slot)
         });
         pick.choose_fixed(d, |c| {
             if let Some(slot) = c.object() {

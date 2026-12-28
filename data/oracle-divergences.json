@@ -14429,5 +14429,30 @@
       "conditions, or no type of mana can be defined this way, there's no ",
       "type of mana it could produce.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kodama of the Center Tree",
+    "scenario": [
+      "Kodama of the Center Tree counts itself and returns itself with five ",
+      "Spirits"
+    ],
+    "reason": [
+      "SoulshiftAbility gives its target a ManaValueTargetAdjuster with the ",
+      "dynamic count, which counts the Spirits on the battlefield as targets ",
+      "are chosen, after Kodama has left, so X is one short of the card's ",
+      "ruling that X is read immediately before the trigger and counts Kodama."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/keyword/SoulshiftAbility.java",
+      "#SoulshiftAbility"
+    ],
+    "cr": [
+      "CR 702.46a (https://yawgatog.com/resources/magic-rules/#R70246a): ",
+      "\"Soulshift is a triggered ability. 'Soulshift N' means 'When this ",
+      "permanent is put into a graveyard from the battlefield, you may return ",
+      "target Spirit card with mana value N or less from your graveyard to ",
+      "your hand.'\""
+    ]
   }
 ]

@@ -29,12 +29,14 @@ mod condition;
 mod emblems;
 mod graveyards;
 mod inputs;
+mod member;
 mod mentions;
 mod namesakes;
 mod player_totals;
 mod refusals;
 mod results;
 mod unlocked_doors;
+use member::reads_member;
 
 use crate::filter::foretold_you_own;
 use crate::query::ExiledCards;
@@ -358,36 +360,6 @@ pub fn reads_each(spec: &LayerSpec, part: u8) -> bool {
         })
 }
 
-/// Whether `amount` is "its mana value", "its creature types", "its colors" or "each white mana
-/// symbol in its mana cost", said of each permanent a
-/// static ability affects ([`read_amounts`]), or is reckoned from one of them.
-fn reads_member(amount: &Amount) -> bool {
-    if let Amount::Times(_, amount)
-    | Amount::Plus(_, amount)
-    | Amount::AtMost(_, amount)
-    | Amount::DividedBy { of: amount, .. }
-    | Amount::Half { of: amount, .. }
-    | Amount::Fraction { of: amount, .. } = amount
-    {
-        reads_member(amount)
-    } else if let Amount::Sum(a, b) = amount {
-        reads_member(a) || reads_member(b)
-    } else {
-        matches!(
-            amount,
-            Amount::ManaValue(Objects::Those)
-                | Amount::CreatureTypesOf(Objects::Those)
-                | Amount::ColorsOf(Objects::Those)
-                | Amount::ManaSymbols {
-                    objects: Objects::Those,
-                    ..
-                }
-                | Amount::AttacksThisTurn(Objects::Those)
-                | Amount::Counters(Objects::Those | Objects::ExceptThose(_), _)
-        ) || matches!(amount, Amount::Count(objects) if counted_for_each(objects, &|_| true).is_some())
-    }
-}
-
 /// Refuses an amount the layers cannot read as they apply: they have each permanent's
 /// characteristics and controller as the layers before left them, and the card types of the
 /// cards in graveyards, which no layer changes.
@@ -462,6 +434,8 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         Amount::Fixed(_)
         | Amount::ManaValue(Objects::This | Objects::Those | Objects::ExiledWithThis)
         | Amount::CreatureTypesOf(Objects::Those)
+        // The abilities each permanent has are settled by layer 6 (see CR 613.1f).
+        | Amount::BushidoPoints(Objects::Those)
         // Each attack marks the results stale (`State::count_attack`).
         | Amount::AttacksThisTurn(Objects::Those)
         // The counters on what created the token (see CR 201.5a), stale as a counter changes
@@ -579,6 +553,7 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         | Amount::UnlockedDoors(_)
         | Amount::ManaValue(_)
         | Amount::TotalToxic(_)
+        | Amount::BushidoPoints(_)
         | Amount::ColorsOf(_)
         | Amount::ChosenColorsOf(_)
         | Amount::CreatureTypesOf(_)
@@ -625,6 +600,7 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         | Amount::UpkeepManaSpent(_)
         | Amount::ManaSpentOnEntrants
         | Amount::WereAttached(_)
+        | Amount::WerePermanents(_)
         | Amount::ColorSpent(..) | Amount::ManaSpent(_)
         | Amount::Greatest(..)
         | Amount::Least(..)

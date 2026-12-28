@@ -8,6 +8,7 @@ mod adventure;
 mod aimed;
 mod amounts;
 mod attached;
+mod bushido;
 mod combined;
 mod cycling;
 mod double_faced;

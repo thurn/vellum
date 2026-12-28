@@ -108,6 +108,7 @@ fn accepts<L: Layout>(
     | Governed::GrantWarp { cards: spells, .. }
     | Governed::CastFreeOnceEachTurn { spells, .. }
     | Governed::CollectEvidenceInstead { spells, .. }
+    | Governed::PayManaValueInstead(spells)
     | Governed::AlternativeCost { spells, .. }) = what
     else {
         unreachable!("a rule of kind KeyedCost")

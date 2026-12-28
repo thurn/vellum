@@ -3,12 +3,14 @@
 //!
 //! Implements: none. Reads the exile zone; other modules own the rules that link the cards.
 
-use vellum_card::{Amount, Filter, Objects, Types, Words};
+use vellum_card::{Amount, Filter, Objects, Types, Words, Zone};
 
 use super::CardAmount;
 use crate::bitboard::Bitboard;
+use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{ObjectRef, State};
+use crate::object::Flag;
+use crate::state::{ObjectRef, State, ZoneKey};
 use crate::table::{Capability, GameTable};
 
 /// Which of the cards exiled with a permanent an amount reads.
@@ -207,5 +209,43 @@ impl<L: Layout> State<L> {
                 colors.union(self.colors(t, slot))
             });
         colors.0.count_ones() as usize
+    }
+}
+
+impl<L: Layout> State<L> {
+    /// The number of cards `you` own in exile, those exiled face down included, and none for a
+    /// card in a shared zone, which has no owner. A token or a copy of a card there is not a card
+    /// (see [CR 111.6]): "A token isn't a card".
+    ///
+    /// [CR 111.6]: https://yawgatog.com/resources/magic-rules/#R1116
+    #[cold]
+    #[inline(never)]
+    pub fn cards_owned_in_exile(&self, you: Option<Seat>) -> usize {
+        you.map_or(0, |you| {
+            (self.zone(ZoneKey::Of(you, Zone::Exile)).iter())
+                .filter(|&slot| {
+                    let object = self.object(slot);
+                    object.owner() == Some(you)
+                        && !object.is_token()
+                        && !object.flags().has(Flag::Copy)
+                })
+                .count()
+        })
+    }
+
+    /// The number of cards in exile, whoever owns them, those exiled face down included. A token
+    /// or a copy of a card there is not a card (see [CR 111.6]): "A token isn't a card".
+    ///
+    /// [CR 111.6]: https://yawgatog.com/resources/magic-rules/#R1116
+    #[cold]
+    #[inline(never)]
+    pub fn cards_in_exile(&self) -> usize {
+        self.in_zone(Zone::Exile)
+            .iter()
+            .filter(|&slot| {
+                let object = self.object(slot);
+                !object.is_token() && !object.flags().has(Flag::Copy)
+            })
+            .count()
     }
 }

@@ -387,7 +387,7 @@ impl<'a, L: Layout, J: Judgments<L>> Sim<'a, L, J> {
         s.battlefield().iter().any(|&b| {
             s.controller(b) != self.me
                 && s.derived(b).types.intersects(Types::CREATURE)
-                && !s.object(b).is_tapped()
+                && !vellum_engine::tapped_bars_block(s, self.t, b)
                 && can_block(s, b, attacker)
                 && s.derived(b).power.quantity_i64() >= left(attacker)
                 && s.derived(attacker).power.quantity_i64() < left(b)
@@ -720,7 +720,7 @@ impl<'a, L: Layout, J: Judgments<L>> Sim<'a, L, J> {
         e = e.saturating_add(life(mine).saturating_sub(life(J::life(self.t, s, self.foe))));
         // After our attack, our attackers stay tapped through their turn; after our blocks,
         // all of ours untap before they attack again.
-        let back = swing_back(s, me, leader, !ours, mine <= 5);
+        let back = swing_back(s, self.t, me, leader, !ours, mine <= 5);
         let to_us = if back >= mine {
             i64::from(DEAD_ON_BOARD)
         } else {

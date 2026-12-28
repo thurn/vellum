@@ -204,6 +204,7 @@ impl RuleKind {
                 | RuleKind::AttackersLimited
                 | RuleKind::ReachAgainst
                 | RuleKind::BlocksShadow
+                | RuleKind::BlockThoughTapped
                 | RuleKind::BlocksDespiteLandwalk
                 | RuleKind::AttackCostPart
         )
@@ -212,7 +213,7 @@ impl RuleKind {
     /// The combat kinds asked of the creature they are about ([`RuleKind::is_combat`]): the
     /// kinds read by the combat requirements and restrictions walker. A ban on attacking
     /// uses its own rule set, shared by static and temporary prohibitions.
-    pub const OF_A_CREATURE_IN_COMBAT: [RuleKind; 19] = [
+    pub const OF_A_CREATURE_IN_COMBAT: [RuleKind; 20] = [
         RuleKind::MustBlock,
         RuleKind::MustBeBlocked,
         RuleKind::RequireBlock,
@@ -231,6 +232,7 @@ impl RuleKind {
         RuleKind::CombatCostOn,
         RuleKind::ReachAgainst,
         RuleKind::BlocksShadow,
+        RuleKind::BlockThoughTapped,
         RuleKind::BlocksDespiteLandwalk,
     ];
 
@@ -269,6 +271,7 @@ impl RuleKind {
                     | RuleKind::AttackCostPart
                     | RuleKind::ReachAgainst
                     | RuleKind::BlocksShadow
+                    | RuleKind::BlockThoughTapped
                     | RuleKind::BlocksDespiteLandwalk
             ))
     }
@@ -301,6 +304,7 @@ impl RuleKind {
                 | RuleKind::CantSearchLibraries
                 | RuleKind::ReachAgainst
                 | RuleKind::BlocksShadow
+                | RuleKind::BlockThoughTapped
                 | RuleKind::BlocksDespiteLandwalk
         )
     }

@@ -53,7 +53,7 @@ impl<S: SlotId> SingleAttacker<S> {
         let mut last = Bitboard::EMPTY;
         for (blocker, derived) in s.permanents_with_derived() {
             let o = s.object(blocker);
-            if o.is_tapped()
+            if crate::combat::tapped_bars_block(s, t, blocker)
                 || (!o.is_blocking()
                     && (!defending.contains(derived.controller)
                         || !derived.types.contains(Types::CREATURE)))

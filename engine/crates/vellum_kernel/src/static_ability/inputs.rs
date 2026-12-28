@@ -2,8 +2,10 @@
 //!
 //! Implements: none. Classifies which non-battlefield changes mark the layer results stale.
 
+mod combat;
 mod linked;
 mod player_rules;
+use combat::{amount_mentions, reads_attackers, reads_blocks, reads_entries};
 
 use vellum_card::{Ability, Amount, CounterKind, Face, LentFrom, Modification, Objects};
 
@@ -280,54 +282,6 @@ impl Inputs {
     }
 }
 
-/// Whether the layers read which creatures are attacking as they apply `spec`: to find what it
-/// affects, for its "as long as" or for an amount.
-fn reads_attackers(spec: &vellum_card::LayerSpec) -> bool {
-    affected_mentions(spec, mentions_attacking)
-        || (spec.condition.as_ref())
-            .is_some_and(|condition| inputs_read(condition).contains(Inputs::ATTACKERS))
-        || (spec.modifications.iter())
-            .filter_map(|m| m.pt_amounts())
-            .flat_map(|(power, toughness)| [power, toughness])
-            .flatten()
-            .any(|amount| amount_mentions(amount, mentions_attacking))
-}
-
-/// Whether the layers read [`Inputs::BLOCKS`] as they apply `spec`: to find what it affects, for its
-/// "as long as" or for an amount.
-fn reads_blocks(spec: &vellum_card::LayerSpec) -> bool {
-    affected_mentions(spec, mentions_block)
-        || (spec.condition.as_ref())
-            .is_some_and(|condition| inputs_read(condition).contains(Inputs::BLOCKS))
-        || (spec.modifications.iter())
-            .filter_map(|m| m.pt_amounts())
-            .flat_map(|(power, toughness)| [power, toughness])
-            .flatten()
-            .any(|amount| amount_mentions(amount, mentions_block))
-}
-
-/// Whether the layers read which permanents entered this turn as they apply `spec`: to find what
-/// it affects, for its "as long as" or for an amount. The beginning of a turn changes the answer.
-fn reads_entries(spec: &vellum_card::LayerSpec) -> bool {
-    affected_mentions(spec, mentions_entered)
-        || (spec.condition.as_ref())
-            .is_some_and(|condition| super::condition::reads_filter(condition, mentions_entered))
-        || (spec.modifications.iter())
-            .filter_map(|m| m.pt_amounts())
-            .flat_map(|(power, toughness)| [power, toughness])
-            .flatten()
-            .any(|amount| amount_mentions(amount, mentions_entered))
-}
-
-/// Whether a filter inside `amount` satisfies `mentions`.
-fn amount_mentions(amount: &Amount, mentions: fn(vellum_card::Filter) -> bool) -> bool {
-    let mut found = false;
-    amount.walk(&mut |node| {
-        found |= matches!(node, vellum_card::Node::Filter(filter) if mentions(*filter));
-    });
-    found
-}
-
 /// Whether the layers' reading of `amount` counts the counters on the permanents a filter
 /// accepts, on each permanent the ability affects or on the one that its own is attached to.
 fn counts_others_counters(amount: &Amount) -> bool {
@@ -347,6 +301,7 @@ fn counts_others_counters(amount: &Amount) -> bool {
 /// Whether a part of `spec` changes power and toughness by the counters on the permanent with
 /// the ability ([`Amount::Counters`] of [`Objects::This`]), of `kind` or of any kind for none:
 /// "equipped creature gets +1/+1 for each +1/+1 counter on this Equipment".
+#[allow(clippy::too_many_lines, reason = "one arm per amount")]
 fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>) -> bool {
     fn counts(amount: &Amount, kind: Option<CounterKind>) -> bool {
         match *amount {
@@ -411,6 +366,8 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::UpkeepManaSpent(_)
             | Amount::ManaSpentOnEntrants
             | Amount::WereAttached(_)
+            | Amount::WerePermanents(_)
+            | Amount::BushidoPoints(_)
             | Amount::ColorSpent(..)
             | Amount::ManaSpent(_)
             | Amount::TimesReplicated
@@ -566,6 +523,8 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::UpkeepManaSpent(_)
         | Amount::ManaSpentOnEntrants
         | Amount::WereAttached(_)
+        | Amount::WerePermanents(_)
+        | Amount::BushidoPoints(_)
         | Amount::ColorSpent(..)
         | Amount::ManaSpent(_)
         | Amount::Greatest(..)
@@ -662,6 +621,8 @@ fn reads_hand(amount: &Amount) -> bool {
         | Amount::UpkeepManaSpent(_)
         | Amount::ManaSpentOnEntrants
         | Amount::WereAttached(_)
+        | Amount::WerePermanents(_)
+        | Amount::BushidoPoints(_)
         | Amount::ColorSpent(..)
         | Amount::ManaSpent(_)
         | Amount::Greatest(..)
@@ -762,6 +723,8 @@ fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::UpkeepManaSpent(_)
         | Amount::ManaSpentOnEntrants
         | Amount::WereAttached(_)
+        | Amount::WerePermanents(_)
+        | Amount::BushidoPoints(_)
         | Amount::ColorSpent(..)
         | Amount::ManaSpent(_)
         | Amount::Greatest(..)

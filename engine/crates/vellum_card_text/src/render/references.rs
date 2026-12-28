@@ -586,6 +586,20 @@ impl Ctx {
             Amount::DevouredMatching(objects, &filter) => self.devoured_matching(objects, filter),
             Amount::TimesMutated(_) => format!("the number of times {} has mutated", self.this),
             Amount::WereAttached(&filter) => self.number_attached(filter),
+            // Counted as it left the battlefield, in the words of a count.
+            Amount::WerePermanents(&filter) => {
+                let counted = Objects::All {
+                    zone: crate::Zone::Battlefield,
+                    filter,
+                };
+                format!("the number of {}", self.tallied(counted))
+            }
+            Amount::BushidoPoints(&objects) => {
+                format!(
+                    "the number of points of bushido {} has",
+                    self.objects(objects)
+                )
+            }
             Amount::PlayersAttacked => {
                 "the number of opponents you attacked with a creature this combat".to_owned()
             }

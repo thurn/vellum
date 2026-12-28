@@ -478,6 +478,22 @@
 //!
 //! [CR 609.4]: https://yawgatog.com/resources/magic-rules/#R6094
 //! [CR 702.184c]: https://yawgatog.com/resources/magic-rules/#R702184c
+//!
+//! # `BlockThoughTapped`
+//!
+//! "Tapped creatures you control can block as though they were untapped": the creatures may be
+//! declared as blockers while tapped, against the restriction of [CR 509.1a] ("The chosen
+//! creatures must be untapped"). Every other restriction still holds, and blocking leaves them
+//! tapped. Made with [`When::AsUsual`] for "you". Masako the Humorless.
+//!
+//! # `PayManaValueInstead`
+//!
+//! "You may pay {X} rather than pay the mana cost for [spells] you cast, where X is that spell's
+//! mana value": an alternative cost ([CR 118.9]) of that much generic mana, for the spells the
+//! filter accepts, cast from any zone. An {X} in the mana cost is then 0 (see CR 107.3b).
+//! Kentaro, the Smiling Cat.
+//!
+//! [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
 
 // The names that the sections link to.
 #[cfg(doc)]

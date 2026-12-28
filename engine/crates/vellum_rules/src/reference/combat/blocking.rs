@@ -172,7 +172,7 @@ impl<L: Layout> BlockEnv<L> {
             if !defending.contains(d.controller)
                 || (!already_blocking
                     && (!d.types.contains(Types::CREATURE)
-                        || o.is_tapped()
+                        || crate::combat::tapped_bars_block(s, t, slot)
                         || rule_change::cant_block(s, t, slot)))
             {
                 continue;
@@ -198,7 +198,9 @@ impl<L: Layout> BlockEnv<L> {
             };
             let first = !already_blocking || chosen == Some(slot);
             let left = more.max(usize::from(first));
-            let can_add = !o.is_tapped() && !rule_change::cant_block(s, t, slot) && left > 0;
+            let can_add = !crate::combat::tapped_bars_block(s, t, slot)
+                && !rule_change::cant_block(s, t, slot)
+                && left > 0;
             let mut legal_mask = 0u8;
             if can_add {
                 for (a_idx, atk) in attackers.iter().enumerate() {

@@ -109,6 +109,8 @@ impl Governed {
                 cost,
                 parts: &[],
             })
+        } else if let Governed::PayManaValueInstead(_) = *self {
+            Some(KeyedGrant::MANA_VALUE)
         } else if let Governed::GrantMadness(_) = *self {
             Some(KeyedGrant::MADNESS)
         } else if let Governed::CastFreeOnceEachTurn { from, .. } = *self {
@@ -228,6 +230,16 @@ impl RuleChange {
                 own_turn: false,
                 once_each_turn: false,
             },
+            when: When::AsUsual,
+        }
+    }
+
+    /// "You may pay {X} rather than pay the mana cost for [spells] you cast, where X is that
+    /// spell's mana value" ([`Governed::PayManaValueInstead`]).
+    pub const fn pay_mana_value_instead(players: Players, spells: Filter) -> RuleChange {
+        RuleChange {
+            players,
+            what: Governed::PayManaValueInstead(spells),
             when: When::AsUsual,
         }
     }

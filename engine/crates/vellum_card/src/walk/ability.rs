@@ -560,7 +560,8 @@ impl crate::RuleChange {
             | Governed::PayMoreForCounters { spells: filter, .. }
             | Governed::GrantReplicate(filter)
             | Governed::GrantReplicateCost { spells: filter, .. }
-            | Governed::GrantEmerge { spells: filter } => {
+            | Governed::GrantEmerge { spells: filter }
+            | Governed::PayManaValueInstead(filter) => {
                 filter.walk(visit);
             }
             Governed::ReachAgainst(creatures, filter) => {
@@ -612,6 +613,7 @@ impl crate::RuleChange {
             }
             | Governed::BlockAnyNumber(objects)
             | Governed::BlockAdditional(objects, _)
+            | Governed::BlockThoughTapped(objects)
             | Governed::SpendAnyTypeToActivate(objects)
             | Governed::Counter(objects)
             | Governed::MustBlock(objects)

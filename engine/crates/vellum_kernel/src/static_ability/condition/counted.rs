@@ -337,6 +337,8 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::UpkeepManaSpent(_)
         | Amount::ManaSpentOnEntrants
         | Amount::WereAttached(_)
+        | Amount::WerePermanents(_)
+        | Amount::BushidoPoints(_)
         | Amount::ColorSpent(..)
         | Amount::ManaSpent(_)
         | Amount::Greatest(..)

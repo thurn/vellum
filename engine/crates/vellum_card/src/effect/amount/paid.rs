@@ -4,6 +4,7 @@ use super::Amount;
 
 impl Amount {
     /// Whether it reads what a cost took ([`Objects::Paid`]).
+    #[allow(clippy::too_many_lines, reason = "one arm per amount")]
     pub const fn names_paid(&self) -> bool {
         match self {
             Amount::TotalPowerPaid => true,
@@ -27,12 +28,14 @@ impl Amount {
             | Amount::ActivationColorsSpent
             | Amount::ManaSpentOnEntrants
             | Amount::WereAttached(_)
+            | Amount::WerePermanents(_)
             | Amount::SnowManaSpent
             | Amount::UpkeepManaSpent(_)
             | Amount::Divided { .. }
             | Amount::DividedEvenly { .. }
             | Amount::PlayersAttacked => false,
-            Amount::Count(objects)
+            Amount::BushidoPoints(objects)
+            | Amount::Count(objects)
             | Amount::GreatestSharingCreatureType(objects)
             | Amount::AbilitiesAmong(_, objects)
             | Amount::Greatest(_, objects)

@@ -51,7 +51,7 @@ fn costing_now<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bitboard
     (s.battlefield().iter().copied())
         .filter(|&slot| {
             s.controller(slot) == player
-                && !s.object(slot).is_tapped()
+                && !crate::combat::tapped_bars_block(s, t, slot)
                 && !s.object(slot).is_blocking()
                 && combat_cost_on(s, t, slot).map_or(true, |cost| !cost.is_zero())
         })

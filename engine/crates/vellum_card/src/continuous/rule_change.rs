@@ -110,6 +110,10 @@ pub enum Governed {
     BlockAdditional(Objects, u8),
     /// The same, by an amount read at declaration. [Rules](combat_docs#blockadditionalamount).
     BlockAdditionalAmount(Objects, &'static Amount),
+    /// These creatures can block though tapped. [Rules](combat_docs#blockthoughtapped).
+    BlockThoughTapped(Objects),
+    /// "Pay {X}, the spell's mana value." [Rules](combat_docs#paymanavalueinstead).
+    PayManaValueInstead(Filter),
     /// Attacking with these creatures, as "This creature can't attack." says.
     /// [Rules](combat_docs#attack).
     Attack(Objects),

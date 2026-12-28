@@ -173,6 +173,8 @@ impl Ctx {
             | Amount::DestroyedThisWay
             | Amount::ManaSpentOnEntrants
             | Amount::WereAttached(_)
+            | Amount::WerePermanents(_)
+            | Amount::BushidoPoints(_)
             | Amount::ColorSpent(..)
             | Amount::TimesKickedOf(_)
             | Amount::ManaSpent(_)) => format!("{unit} equal to {}", self.amount(other)),

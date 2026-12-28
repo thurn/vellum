@@ -38,6 +38,8 @@ impl Scope<'_> {
             Amount::Carried | Amount::ManaValue(Objects::Carried) | Amount::Power(Objects::Carried)
         ) {
             self.amount(amount).is_ok()
+        } else if let Amount::WerePermanents(_) = amount {
+            self.amount(amount).is_ok()
         } else if let Amount::Count(Objects::All {
             zone: Zone::Battlefield,
             filter,

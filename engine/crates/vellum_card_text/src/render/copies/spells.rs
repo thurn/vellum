@@ -100,6 +100,8 @@ impl Ctx {
             | Amount::UpkeepManaSpent(_)
             | Amount::ManaSpentOnEntrants
             | Amount::WereAttached(_)
+            | Amount::WerePermanents(_)
+            | Amount::BushidoPoints(_)
             | Amount::ColorSpent(..)
             | Amount::ManaSpent(_)) => format!(" for each of {}", self.amount(other)),
         }

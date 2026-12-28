@@ -81,6 +81,12 @@ impl Ctx {
                     "{blockers} can block creatures with shadow as though they didn't have shadow"
                 )
             }
+            Governed::BlockThoughTapped(objects) => {
+                let blockers = self.objects(objects);
+                // "Tapped creatures you control", not "tapped all creatures you control".
+                let blockers = blockers.strip_prefix("all ").unwrap_or(&blockers);
+                format!("tapped {blockers} can block as though they were untapped")
+            }
             Governed::BlockDespiteLandwalk(objects) => {
                 let blockers = self.objects(objects);
                 format!(
@@ -206,6 +212,10 @@ impl Ctx {
                     "its controller pays"
                 };
                 match amount {
+                    Amount::Count(&counted) => format!(
+                        "{creature} can't attack or block unless {pays} {{1}} for each {}",
+                        self.one_of_counted(counted)
+                    ),
                     Amount::Counters(on, kind) if on == objects => format!(
                         "{creature} can't attack or block unless {pays} {{1}} for each {} \
                          counter on it",
@@ -268,6 +278,7 @@ impl Ctx {
             | Governed::UnlockCosts(_)
             | Governed::MorphCost(_)
             | Governed::AlternativeCost { .. }
+            | Governed::PayManaValueInstead(_)
             | Governed::GrantWarp { .. }
             | Governed::CastFreeOnceEachTurn { .. }
             | Governed::CollectEvidenceInstead { .. }

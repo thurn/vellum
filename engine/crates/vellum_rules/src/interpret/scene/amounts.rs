@@ -275,6 +275,7 @@ impl<L: Layout> Scene<'_, L> {
             | Amount::TimesReplicated
             | Amount::PlayersAttacked
             | Amount::WereAttached(_)
+            | Amount::WerePermanents(_)
             | Amount::ManaSpentOnEntrants
             | Amount::UpkeepManaSpent(_) => self.subject.info.amount.to_i64(),
             // The times the source, a spell or the permanent it became, was kicked
@@ -296,6 +297,9 @@ impl<L: Layout> Scene<'_, L> {
                 Some(slot) => self.s.damage_taken(slot).to_i64(),
                 None => self.departed_this(|row| row.damage_taken.to_i64()),
             },
+            Amount::BushidoPoints(_) => {
+                unreachable!("only a static ability adds up a permanent's bushido")
+            }
             // The card table leaves it to the layers, which read each permanent's own.
             Amount::AttacksThisTurn(_) => {
                 unreachable!("only a static ability counts a permanent's attacks")

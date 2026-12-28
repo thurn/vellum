@@ -15,7 +15,7 @@ use crate::state::{AbilityRef, State, TriggeredAbility};
 use crate::table::GameTable;
 
 /// The number `of`, an ability that triggers on the permanent in `left` dying, keeps of what is
-/// attached to it, or `None` if it asks for none. Nothing has left the battlefield yet, so an Aura
+/// attached to it, or of the permanents on the battlefield ([`vellum_card::Amount::WerePermanents`]), or `None` if it asks for none. Nothing has left the battlefield yet, so an Aura
 /// that dies in the same event counts, and each is what it was and under whose control it was just
 /// before the event (see [CR 603.10]): "the game “looks back in time” to determine if those
 /// abilities trigger, using the existence of those abilities and the appearance of objects
@@ -31,13 +31,14 @@ pub(super) fn counted<L: Layout>(
     left: L::Slot,
     words: &Words,
 ) -> Result<Option<L::Count>, Full> {
-    let Some(filter) = ability(t, of).counts_attached() else {
+    let Some((filter, attached)) = ability(t, of).counts_as_it_left() else {
         return Ok(None);
     };
     let you = of.controller.seat();
     let count = (s.battlefield().iter())
         .filter(|&&slot| {
-            s.object(slot).attached_to() == Some(left) && filter.matches(s, t, slot, you, words)
+            (!attached || s.object(slot).attached_to() == Some(left))
+                && filter.matches(s, t, slot, you, words)
         })
         .count();
     let count = i64::try_from(count).ok().and_then(L::Count::try_from_i64);

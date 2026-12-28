@@ -549,6 +549,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         Governed::BlockAnyNumber(objects)
         | Governed::BlockAdditional(objects, _)
         | Governed::BlockAdditionalAmount(objects, _)
+        | Governed::BlockThoughTapped(objects)
         | Governed::AttackDespiteDefender(objects)
             if matches_obj(objects) =>
         {
@@ -588,6 +589,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::BlockAnyNumber(_)
         | Governed::BlockAdditional(..)
         | Governed::BlockAdditionalAmount(..)
+        | Governed::BlockThoughTapped(_)
         | Governed::AttackDespiteDefender(_)
         | Governed::TakeStep(_)
         | Governed::TakePhase(_)
@@ -643,6 +645,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::AbilityCostsBy { .. }
         | Governed::UnlockCosts(_)
         | Governed::AlternativeCost { .. }
+        | Governed::PayManaValueInstead(_)
         | Governed::GrantWarp { .. }
         | Governed::CastFreeOnceEachTurn { .. }
         | Governed::CollectEvidenceInstead { .. }
