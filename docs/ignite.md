@@ -3943,16 +3943,15 @@ The steps, in order:
    [A landing's turn](#a-landings-turn)), and that pass's key goes to the hub.
    Until December 28, 2026 each pass listed the family again, which built its
    programs at the new commit before the cache could answer. A held check that
-   fails there
-   or is incomplete refuses the landing, which names it, and it stays off.
-   `POST /landed` carries the passes on the pushed commit as `replay_passes`,
-   and after a replay the hub switches a check on by those alone. Their time
-   counts as the recheck's, so when they need over 4 minutes they run without
-   the `staging` lease. Until December 24, 2026 such a ticket ran its whole gate
-   on the newest `staging` commit instead, again at each new one: that day two
-   finished changes lost 12 passes, 331 minutes, because a commit reached
-   `staging` every few minutes and a gate took 25 to 45. A landing with no
-   commit to push that restores a held switched-off check
+   fails there or is incomplete refuses the landing, which names it, and it
+   stays off. `POST /landed` carries the passes on the pushed commit as
+   `replay_passes`, and after a replay the hub switches a check on by those
+   alone. Their time counts as the recheck's, so when they need over 4 minutes
+   they run without the `staging` lease. Until December 24, 2026 such a ticket
+   ran its whole gate on the newest `staging` commit instead, again at each new
+   one: that day two finished changes lost 12 passes, 331 minutes, because a
+   commit reached `staging` every few minutes and a gate took 25 to 45. A
+   landing with no commit to push that restores a held switched-off check
    (`POST /regressions/restore`) does not wait for `staging` to hold still
    either. It runs only the ticket's held checks at the current `staging` tip
    and sends that commit to the hub even if `staging` moved while the checks
