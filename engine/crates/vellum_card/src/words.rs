@@ -416,6 +416,19 @@ impl SubtypeWord {
         self.0
     }
 
+    /// The part of `words` that changes this word, with every other word as printed: for a text that
+    /// names only this one, such as "amass Goblins", whose other words are a rule's.
+    #[cold]
+    #[inline(never)]
+    pub fn alone(self, words: &Words) -> Words {
+        let read = self.read(words);
+        if read == self.0 {
+            Words::NONE
+        } else {
+            Words::NONE.changing(TextChange::of_subtypes(self.0, read))
+        }
+    }
+
     /// The subtype this word names on an object with `words`.
     #[allow(
         clippy::inline_always,

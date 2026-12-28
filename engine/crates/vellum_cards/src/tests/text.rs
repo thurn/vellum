@@ -49,6 +49,8 @@ use vellum_scenario_types::prelude::{Action, ME, P0, P1, Resolve, THEM, advance_
 use crate::props::Prop;
 use crate::{CARDS, names};
 
+mod created;
+
 const ISLAND: TextWord = TextWord::LandType(Subtype::Island);
 const SWAMP: TextWord = TextWord::LandType(Subtype::Swamp);
 

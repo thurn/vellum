@@ -56,6 +56,7 @@ pub(super) use one_choice::others_on_this;
 pub(super) use shield::lethal_to_each;
 
 use super::Follows;
+use crate::zones::tokens::ReadToken;
 
 /// The most permanents and abilities that damage dealt at one time is kept for in `Small`; one
 /// more makes the game continue in `Large`.
@@ -119,8 +120,9 @@ enum Then<L: Layout> {
     Mill(PlayerSet),
     /// The permanent's controller gains that much life.
     GainLife,
-    /// The permanent's controller creates that many of this token.
-    Create(vellum_card::AddedToken),
+    /// The permanent's controller creates that many of this token, as the permanent's text said it
+    /// when it prevented the damage.
+    Create(ReadToken),
     /// These players each exile that many from the top of their library.
     ExileTop(PlayerSet),
     /// These players each exile that many cards of their choice from their graveyard.
@@ -350,7 +352,10 @@ impl<L: Layout> Prevented<L> {
         let (by, you) = (s.object_ref(by), s.controller(by));
         let then = match follows {
             Follows::GainLife => Then::GainLife,
-            Follows::Tokens(token) => Then::Create(token),
+            Follows::Tokens(token) => {
+                let words = s.words_of(by.slot);
+                Then::Create(ReadToken { token, words })
+            }
             Follows::Counters(kind) => {
                 return self.counters_on_damaged(game, (you, Some(ability)), kind, p);
             }
@@ -387,7 +392,9 @@ impl<L: Layout> Prevented<L> {
                 then.map(|then| reflexive(game, (by, ability), then, combat)),
             ),
             Removal::ThatManyForTokens(token) => {
-                self.for_each_dealt(game, (by, ability), Then::Create(token), (amount, combat))?;
+                let words = game.state().words_of(by);
+                let then = Then::Create(ReadToken { token, words });
+                self.for_each_dealt(game, (by, ability), then, (amount, combat))?;
                 CounterChange::RemoveThatMany(None)
             }
             Removal::One => CounterChange::RemoveOne,

@@ -43,6 +43,7 @@ use vellum_card::{TextChange, Words};
 
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
+use crate::object::Flag;
 use crate::stack::{AS_PRINTED, READ_NOW, StackEntry};
 use crate::state::{State, Zone};
 use crate::store::Duration;
@@ -99,9 +100,37 @@ impl<L: Layout> State<L> {
     /// The text changes on the object in `slot`, and with `of_all` those of every spell and
     /// permanent, composed by timestamp. A spell carries its changes onto the battlefield as
     /// later entries of the store, so the entries of an object and those of all are not in order.
+    ///
+    /// The changes to the text that created a token came before all of these, since that text is
+    /// where the token's own comes from ([`crate::additions::Addition::read_words`]).
     #[cold]
     #[inline(never)]
     fn words_in_order(&self, slot: L::Slot, of_all: bool) -> Words {
+        let created = if self.object(slot).flags.has(Flag::Copy) {
+            self.captured(self.copiable(slot).words_kept())
+        } else {
+            None
+        };
+        self.words_after(slot, of_all, created.unwrap_or(Words::NONE))
+    }
+
+    /// The words that the type line of the object in `slot` is read through: [`State::words_of`]
+    /// less the changes to the text that created a token, since the token's subtypes are already
+    /// what those words read as ([`crate::query::Copiable::read_through`]). One AND while no text change is in
+    /// force.
+    #[inline]
+    pub fn type_line_words(&self, slot: L::Slot) -> Words {
+        if self.effects.kinds.0 & Kinds::TEXT == 0 {
+            return Words::NONE;
+        }
+        let of_all = matches!(self.object(slot).zone, Zone::Battlefield | Zone::Stack);
+        self.words_after(slot, of_all, Words::NONE)
+    }
+
+    /// `words`, then the changes that [`State::words_in_order`] composes.
+    #[cold]
+    #[inline(never)]
+    fn words_after(&self, slot: L::Slot, of_all: bool, mut words: Words) -> Words {
         let changes = || {
             (self.effects.entries.iter().enumerate()).filter_map(|(at, e)| {
                 let Payload::Text(change) = e.payload else {
@@ -115,7 +144,6 @@ impl<L: Layout> State<L> {
                 applies.then_some(((e.timestamp, at), change))
             })
         };
-        let mut words = Words::NONE;
         let mut last = None;
         while let Some((at, change)) = changes()
             .filter(|&(at, _)| last.is_none_or(|last| at > last))
@@ -260,13 +288,16 @@ impl<L: Layout> State<L> {
         match words {
             AS_PRINTED => Words::NONE,
             READ_NOW => source.map_or(Words::NONE, |slot| self.changed_words(slot)),
-            n => self
-                .captured_words
-                .as_slice()
-                .get(usize::from(n - 1))
-                .copied()
+            n => (self.captured(n))
                 .unwrap_or_else(|| source.map_or(Words::NONE, |slot| self.changed_words(slot))),
         }
+    }
+
+    /// The captured set numbered `n` ([`State::capture_ability_words`]), or none for
+    /// [`AS_PRINTED`] and for a set that is not kept.
+    fn captured(&self, n: u8) -> Option<Words> {
+        let at = usize::from(n).checked_sub(1)?;
+        self.captured_words.as_slice().get(at).copied()
     }
 
     /// Whether a text change is in force on any object: what the layers test once before
@@ -345,7 +376,8 @@ impl<L: Layout> State<L> {
     }
 
     /// Clears captured text once neither the stack, a kept entry that left it, a waiting trigger
-    /// nor mana in a pool can read it, and no lasting effect does ([`Payload::captured_words`]).
+    /// nor mana in a pool can read it, and no lasting effect nor what was known of a token that left
+    /// does ([`Payload::captured_words`]).
     #[inline]
     pub fn settle_captured_words(&mut self) {
         if !self.captured_words.is_empty()
@@ -358,6 +390,7 @@ impl<L: Layout> State<L> {
             && !(self.players().in_seat_order())
                 .any(|p| (self.player(p).remembered_mana().iter()).any(|m| m.words != AS_PRINTED))
             && !self.effects_name_words()
+            && !(self.last_known_rows().iter()).any(|row| row.copiable.words_kept() != AS_PRINTED)
         {
             self.captured_words.clear();
         }
@@ -368,7 +401,8 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     fn effects_name_words(&self) -> bool {
-        let keeping = Kinds::PREVENTION | Kinds::DAMAGE | Kinds::REPLACING | Kinds::MANA;
+        let keeping =
+            Kinds::TEXT | Kinds::PREVENTION | Kinds::DAMAGE | Kinds::REPLACING | Kinds::MANA;
         (self.effects.of(keeping).iter()).any(|e| e.payload.captured_words() != AS_PRINTED)
     }
 }

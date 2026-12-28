@@ -482,8 +482,12 @@ fn resolve_linear<L: Layout>(
             {
                 return Ok(BatchOutcome::PeelOne);
             }
-            let what: Copiable<L> =
-                tokens::predefined(t, token).read_through(t, &s.entry_words(entry))?;
+            let words = s.entry_words(entry);
+            let token = tokens::ReadToken {
+                token: vellum_card::AddedToken(token),
+                words,
+            };
+            let what: Copiable<L> = token.made(s, t)?;
             if !tokens::stack::can_stack(t, &what) {
                 return Ok(BatchOutcome::PeelOne);
             }

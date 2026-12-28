@@ -437,9 +437,9 @@ fn replaced<L: Layout>(
 ) -> Result<Created<L>, Full> {
     let mut added = crate::replacement::AddedTokens::<L>::new();
     let mut counts: Vec<_> = (kinds.iter())
-        .map(|&(_, count, _)| (count, None::<&'static CardDef>))
+        .map(|&(_, count, _)| (count, None::<super::ReadToken>))
         .collect();
-    let sum = |counts: &[(L::Count, Option<&'static CardDef>)]| {
+    let sum = |counts: &[(L::Count, Option<super::ReadToken>)]| {
         (counts.iter()).try_fold(L::Count::ZERO, |total, &(count, _)| {
             total.checked_add(count).ok_or(Full::here())
         })
@@ -451,11 +451,12 @@ fn replaced<L: Layout>(
     let instead = (counts.iter())
         .map(|(_, token)| copied.is_some() || token.is_some())
         .collect();
-    let kinds = (kinds.iter().zip(counts))
-        .map(|(&(what, _, kept), (count, token))| match (token, copied) {
+    let mut made = Vec::with_capacity(kinds.len());
+    for (&(what, _, kept), (count, token)) in kinds.iter().zip(counts) {
+        made.push(match (token, copied) {
             // Each of them is this token instead.
             (Some(token), _) => (
-                super::predefined(game.table, token),
+                token.made(game.state, game.table)?,
                 count,
                 Inherited::NOTHING,
             ),
@@ -469,11 +470,11 @@ fn replaced<L: Layout>(
                 )
             }
             (None, None) => (what, count, kept),
-        })
-        .collect();
+        });
+    }
     Ok(Created {
         controller,
-        kinds,
+        kinds: made,
         added,
         instead,
     })

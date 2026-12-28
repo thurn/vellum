@@ -9,6 +9,7 @@ mod expr;
 mod filter_ix;
 mod layer;
 mod mana;
+mod worded;
 
 pub use filter_ix::FilterIx;
 

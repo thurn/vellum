@@ -130,17 +130,18 @@ fn type_line<L: Layout>(
         return Ok(Changed::default());
     }
     let slot = s.battlefield()[i];
+    let line = s.type_line_words(slot);
     // A copy keeps the subtypes its exceptions add (see CR 707.9b): they are not words of the
     // type line the copy took.
     let subtypes = if s.object(slot).flags().has(Flag::Copy) {
         let values = s.copiable(slot);
-        values.with_excepted_subtypes(t, values.own_subtypes(t, &words))
+        values.with_excepted_subtypes(t, values.own_subtypes(t, &line))
     } else {
         t.subtypes().of(face.subtypes.read(&words))
     };
     let own_lands = if s.object(slot).flags().has(Flag::Copy) {
         let values = s.copiable(slot);
-        (values.own_land_types(t, &Words::NONE)).zip(values.own_land_types(t, &words))
+        (values.own_land_types(t, &Words::NONE)).zip(values.own_land_types(t, &line))
     } else {
         None
     };

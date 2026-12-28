@@ -6,7 +6,7 @@
 use vellum_card::{Amount, Arrival};
 use vellum_kernel::Number as _;
 
-use super::{attacked_players, create_batch, predefined};
+use super::{attacked_players, create_batch, defined};
 use crate::additions::{Addition, DefinedStat};
 use crate::bitboard::Bitboard;
 use crate::card::{CardDef, Stop};
@@ -36,13 +36,13 @@ pub(crate) fn create_with_size<L: Layout>(
     let defending = attacked_players(run, arrival);
     let controller = run.resolution().entry.controller();
     let arrival = (arrival, arrival::counters(run, arrival)?);
-    let (game, resolution) = run.resolving();
-    let what = predefined(game.table, token)
+    let what = defined(run, token)?
         .with_addition(Addition::defined(DefinedStat::Power, power.to_i64()))?
         .with_addition(Addition::defined(
             DefinedStat::Toughness,
             toughness.to_i64(),
         ))?;
+    let (game, resolution) = run.resolving();
     let tokens: Bitboard<L::Slot> = arrival::arrive(
         game,
         resolution,

@@ -3,6 +3,7 @@
 //! Implements: none. Names the bit of each kind of [`super::Payload`].
 
 use crate::layout::Layout;
+use crate::stack::AS_PRINTED;
 
 use super::Payload;
 
@@ -57,6 +58,9 @@ impl<L: Layout> Payload<L> {
             Payload::Cost(_) => Kinds::COST,
             Payload::Regeneration => Kinds::REGENERATION,
             Payload::Prevent(_) => Kinds::PREVENTION,
+            // A token whose own abilities name words that a text change on its creator changed is
+            // one with a changed text.
+            Payload::Copy(values) if values.words_kept() != AS_PRINTED => Kinds::COPY | Kinds::TEXT,
             Payload::Copy(_) => Kinds::COPY,
             Payload::Text(_) | Payload::RuleWords(..) => Kinds::TEXT,
             Payload::Control(..) => Kinds::CONTROL,

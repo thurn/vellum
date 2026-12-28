@@ -243,7 +243,8 @@ fn form_to_enter<L: Layout>(
         chosen_form(s, sink, player, forms, shown)?
     };
     crate::coverage::hit(ability);
-    let values = (values.recorded(t)).with_addition(Addition::new(card, face_up, form))?;
+    let form = Addition::new(card, face_up, form);
+    let values = (values.recorded(t)).with_addition_read(form, t, &s.words_as_spell(slot))?;
     Ok(Some((values, duration)))
 }
 
@@ -641,7 +642,10 @@ impl<L: Layout> Offer<L> {
         if let Some(except) = self.except.filter(|_| applies) {
             let (card, face) = self.own.record(t);
             let addition = Addition::listed(t, card, face, except);
-            copy = copy.with_addition(addition)?;
+            // The exception is text of the entering permanent as it would exist on the battlefield,
+            // a permanent whose words may be changed (see CR 612.1).
+            let words = s.words_as_spell(slot);
+            copy = copy.with_addition_read(addition, t, &words)?;
             if let Some(&CopyChange::IfCreature {
                 except: then,
                 counter: kind,
@@ -657,7 +661,8 @@ impl<L: Layout> Offer<L> {
                 };
                 let would_be = layers::entering::as_it_would_exist(s, t, slot, entry, Some(copy))?;
                 if would_be.types.intersects(Types::CREATURE) {
-                    copy = copy.with_addition(Addition::listed(t, card, face, then))?;
+                    let then = Addition::listed(t, card, face, then);
+                    copy = copy.with_addition_read(then, t, &words)?;
                     counters = Some((kind, count));
                 }
             }

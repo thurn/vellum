@@ -441,7 +441,7 @@ impl<L: Layout> State<L> {
         // see CR 612.1: a text change may make its type line name other basic land types.
         let words = self.words_of(slot);
         let own = (self.object(slot).flags.has(Flag::Copy))
-            .then(|| self.copiable(slot).own_land_types(t, &words))
+            .then(|| (self.copiable(slot)).own_land_types(t, &self.type_line_words(slot)))
             .flatten();
         let printed = if let Some(types) = own {
             types.mana().intrinsic_mana()

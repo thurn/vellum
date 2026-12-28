@@ -127,8 +127,9 @@ impl Exception {
     pub(crate) fn of<L: Layout>(t: &GameTable, s: &State<L>, slot: L::Slot) -> Vec<Exception> {
         s.copiable(slot)
             .additions()
-            // Only a spell on the stack lacks epic, and no spell is rebuilt from these.
-            .filter(|a| !a.is_without_epic())
+            // Only a spell on the stack lacks epic, and no spell is rebuilt from these. No game is
+            // rebuilt with a token that keeps changed words (`Checkpoint::lingering`).
+            .filter(|a| !a.is_without_epic() && a.words_read().is_none())
             .map(|a| match Defined::of(t, a) {
                 // It names no card.
                 Some(defined) => Exception {

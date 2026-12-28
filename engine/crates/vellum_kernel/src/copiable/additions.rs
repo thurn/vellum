@@ -28,7 +28,8 @@
 //! ("a 1/1 red Goblin creature token", "except it's a Spirit"), what the word read as is kept too
 //! ([`Addition::read_colors`], [`Addition::read_subtype`]). Those at the start of the list are for
 //! the token's own color and type line, and those right after an exception are for the subtypes that
-//! exception names, in its order.
+//! exception names, in its order. A token whose own abilities name a changed word has one more, which
+//! names the words they are read through ([`Addition::read_words`]).
 //!
 //! [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
 //! [CR 707.9b]: https://yawgatog.com/resources/magic-rules/#R7079b
@@ -76,8 +77,12 @@ impl<C: CardId> Addition<C> {
     /// The index of an addition that is the subtype a word read as ([`Addition::read_subtype`]),
     /// whose [`Addition::card`] holds the game's number for it and names no card.
     const READ_SUBTYPE: u8 = Addition::<C>::READ_COLORS - 1;
+    /// The index of an addition that names the changed words a token's own abilities are read
+    /// through ([`Addition::read_words`]), whose [`Addition::card`] holds the number of the set and
+    /// names no card.
+    const READ_WORDS: u8 = Addition::<C>::READ_SUBTYPE - 1;
     /// How many exceptions of a face the byte numbers.
-    const EXCEPTIONS: u8 = Addition::<C>::READ_SUBTYPE;
+    const EXCEPTIONS: u8 = Addition::<C>::READ_WORDS;
     /// The number [`Addition::chosen`] keeps for no creature type and [`Addition::read_subtype`]
     /// for one that no card of the game names: the game numbers its subtypes below it.
     const NO_TYPE: usize = 254;
@@ -259,15 +264,36 @@ impl<C: CardId> Addition<C> {
         })
     }
 
+    /// The words that the abilities of a token are read through, where a text change on its creator
+    /// changed one they name: "a token with “This token can’t block non-Spirit creatures”" is
+    /// text of the creator (see CR 612.1). `words` is the number of the set that the state keeps
+    /// ([`crate::State::capture_ability_words`]).
+    #[must_use]
+    pub fn read_words(words: u8) -> Addition<C> {
+        Addition {
+            card: C::from_index(usize::from(words)),
+            entry: Addition::<C>::READ_WORDS,
+        }
+    }
+
+    /// The number of the set of words it holds, if it is one ([`Addition::read_words`]).
+    #[inline]
+    pub fn words_read(self) -> Option<u8> {
+        (self.entry == Addition::<C>::READ_WORDS)
+            .then(|| u8::try_from(self.card.index()).ok())
+            .flatten()
+    }
+
     /// Whether it holds what a token's creator defined ([`Addition::defined`],
     /// [`Addition::chosen`]) or what a word read as ([`Addition::read_colors`],
-    /// [`Addition::read_subtype`]), and so names no card.
+    /// [`Addition::read_subtype`], [`Addition::read_words`]), and so names no card.
     #[inline]
     pub fn names_no_card(self) -> bool {
         self.defined_value().is_some()
             || self.chosen_qualities().is_some()
             || self.colors_read().is_some()
             || self.subtype_read().is_some()
+            || self.words_read().is_some()
     }
 
     /// The bit of [`Addition::entry`] for `face`.
