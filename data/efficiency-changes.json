@@ -1,5 +1,10 @@
 [
   {
+    "label": "Calibrated instruction counts reuse Legacy or Dandân measurements independently when the executable, workload inputs and measurement environment match.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Ignite reads the candidate's Git diff once per gate pass and reuses it for listing and check reporting.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
@@ -4992,13 +4997,13 @@
     "expect": "down"
   },
   {
-    "label": "Script fixture discovery resolves each named deck and scans each fixed-deck card input once per listing.",
-    "metric": "ignite.cpu-per-work",
+    "label": "Cloud checkout retries reuse a completed build pack restore when the checkout, restore inputs and restored directories still match, skipping pack discovery and extraction.",
+    "metric": "ignite.cycle-minutes",
     "expect": "down"
   },
   {
-    "label": "Cloud checkout retries reuse a completed build pack restore when the checkout, restore inputs and restored directories still match, skipping pack discovery and extraction.",
-    "metric": "ignite.cycle-minutes",
+    "label": "Script fixture discovery resolves each named deck and scans each fixed-deck card input once per listing.",
+    "metric": "ignite.cpu-per-work",
     "expect": "down"
   }
 ]

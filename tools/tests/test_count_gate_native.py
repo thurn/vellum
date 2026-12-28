@@ -833,3 +833,83 @@ def test_each_finished_benchmark_is_an_advance(
     ] + [f"count: {n} of {total} benchmarks finished" for n in range(1, total + 1)] + [
         "measurement finished"
     ]
+
+
+def test_calibrated_counts_reuse_only_unchanged_workloads(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if sys.platform == "win32":
+        pytest.skip("the benchmark script needs a local Unix shell")
+    corpus = tmp_path / "crates/vellum_bench/corpus"
+    legacy = corpus / "lucca/deck-a--deck-a.json"
+    legacy.parent.mkdir(parents=True)
+    legacy.write_text(run_output(1000) + "\n")
+    dandan = corpus / "dandan.json"
+    tracked = count_gate.TRACKED["champion-dandan"]
+
+    steps = '\n{"pairing":"dandan","steps":10}\n'
+    dandan.write_text(summary(tracked, 100) + steps)
+    fake = tmp_path / "bench"
+    fake.write_text("""\
+#!/bin/bash
+case "${!#}" in
+  *::decide::*) file=lucca/deck-a--deck-a.json ;;
+  *) file=dandan.json ;;
+esac
+echo "$file" >>"$HOME/calls"
+input="crates/vellum_bench/corpus/$file"
+arg="${@: -2:1}"
+sed -n '/^{"pairing"/p' "$input" >>"${arg#--envs=LUCCA_STEPS=}"
+sed '/^{"pairing"/d' "$input"
+""")
+    fake.chmod(0o755)
+    built = json.dumps(
+        {
+            "reason": "compiler-artifact",
+            "target": {"name": "lucca_counts"},
+            "executable": str(fake),
+        }
+    )
+    monkeypatch.setattr(
+        count_gate,
+        "parallel_gate_build",
+        lambda *_: ["python3", "-c", f"print({built!r})"],
+    )
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("GUNGRAUN_HOME", str(tmp_path / "gungraun"))
+    shell: str = """
+nproc() { echo 1; }
+rustc() { echo "$FIXTURE_RUSTC"; }
+valgrind() { echo valgrind; }
+gungraun-runner() { echo gungraun-runner; }
+"""
+    monkeypatch.setenv("FIXTURE_RUSTC", "rustc 1")
+    calls: Path = tmp_path / "calls"
+
+    def run(scope: str) -> tuple[count_relative.Counts, list[str]]:
+        calls.write_text("")
+        body = count_gate.parallel_gate_body(GATE, 1, workload_scope=scope)
+        result = progress.run(
+            ["bash", "-c", shell + body], cwd=str(tmp_path), stdout=subprocess.PIPE
+        )
+        assert result.returncode == 0
+        return counts(result.stdout), calls.read_text().splitlines()
+
+    both = ["lucca/" + legacy.name, dandan.name]
+    assert run("profile") == (
+        count_relative.Counts(1000, {"champion-dandan": 100}, {"deck-a": 10.0}),
+        both,
+    )
+    dandan.write_text(summary(tracked, 200) + steps)
+    after, reran = run("profile")
+    assert reran == ["dandan.json"]
+    assert run("") == (after, both)
+    assert after == count_relative.Counts(
+        1000, {"champion-dandan": 200}, {"deck-a": 10.0}
+    )
+    assert run("profile") == (after, [])
+    fake.write_text(fake.read_text() + "# changed executable\n")
+    assert run("profile") == (after, both)
+    monkeypatch.setenv("FIXTURE_RUSTC", "rustc 2")
+    assert run("profile") == (after, both)
+    assert run("other profile") == (after, both)

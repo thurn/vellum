@@ -339,13 +339,60 @@ def prebuild_command(root: Path) -> list[str]:
 CALLGRIND_ARGS = "--callgrind-args=--cache-sim=no"
 
 
-def parallel_gate_body(rollout: Gate, jobs: int) -> str:
+def cached_workload() -> list[str]:
+    """Run one calibrated workload or reuse its count and steps under the VM lock."""
+    key = shlex.join(["python3", "-c", champion_counts.WORKLOAD_KEY])
+    return [
+        '  local fingerprint saved=""',
+        '  if [ -n "$tools" ]; then',
+        f'    if fingerprint=$({key} "$scope" "$tools" "$tag" "$1" "${{!#}}"); then',
+        '      saved="$cache/$fingerprint.out"',
+        "    fi",
+        "  fi",
+        '  if [ -n "$saved" ] && [ -s "$saved" ] && cat "$saved" >"$out/$tag.stdout"; then',
+        '    echo "bench: reusing the stored $tag workload count" >&2',
+        "  else",
+        '    if ! GUNGRAUN_HOME="$out/$tag" "$@" >"$out/$tag.stdout" 2>"$out/$tag.stderr"; then',
+        "      failed=1",
+        "      saved=",
+        "    fi",
+        '    if [ -s "$out/$tag.steps" ]; then',
+        '      if [ -n "$saved" ] && [ -s "$out/$tag.stdout" ]; then',
+        '        cat "$out/$tag.stdout" "$out/$tag.steps" >"$saved.new" '
+        '&& mv -f "$saved.new" "$saved" || true',
+        "      fi",
+        '      cat "$out/$tag.steps" >>"$out/$tag.stdout"',
+        "    fi",
+        "  fi",
+    ]
+
+
+def parallel_gate_body(rollout: Gate, jobs: int, *, workload_scope: str = "") -> str:
     """Builds the needed benchmark binaries once, then runs each requested benchmark in turn,
     with its own `GUNGRAUN_HOME`. Gungraun runs up to `jobs` of a group's benchmarks at the
     same time. Each is a process of its own, so its count does not depend on the others. Each
     appends the steps its decisions spent to one more output file. A base commit whose benchmarks
     predate that gives no steps, so its count comes without the per-deck table.
     """
+    run = [
+        '  GUNGRAUN_HOME="$out/$tag" "$@" >"$out/$tag.stdout" 2>"$out/$tag.stderr" || failed=1'
+    ]
+    steps = "champion_steps.stdout"
+    prepare_cache = []
+    if workload_scope and rollout.benchmark == champion_counts.GATED:
+        run = cached_workload()
+        steps = "{tag}.steps"
+        prepare_cache = [
+            f"scope={shlex.quote(workload_scope)}",
+            'cache="$HOME/bench-workload-counts"',
+            'tools=""',
+            "if tools=$(rustc --version && valgrind --version && gungraun-runner --version) "
+            '&& mkdir -p "$cache"; then',
+            f'  find "$cache" -type f -mtime +{COUNT_DAYS} -delete || true',
+            "else",
+            "  tools=",
+            "fi",
+        ]
     build = shlex.join(parallel_gate_build(rollout))
     lines = [
         "set -eo pipefail",
@@ -381,23 +428,24 @@ def parallel_gate_body(rollout: Gate, jobs: int) -> str:
         f"count_jobs={max(1, jobs)}",
         "cpus=$(nproc)",
         "if ((count_jobs > cpus)); then count_jobs=$cpus; fi",
+        *prepare_cache,
         "counted=0",
         "failed=0",
         "run() {",
         '  local tag="$1"; shift',
-        '  GUNGRAUN_HOME="$out/$tag" "$@" >"$out/$tag.stdout" 2>"$out/$tag.stderr" || failed=1',
+        *run,
         "  counted=$((counted + 1))",
         "  " + progress(f"count: $counted of {len(TRACKED) + 1} benchmarks finished"),
         "}",
     ]
     counting = f'--bench --output-format=json {CALLGRIND_ARGS} "--parallel=$count_jobs"'
-    counting += ' "--envs=LUCCA_STEPS=$out/champion_steps.stdout"'
-    lines.append(
-        f'run rollouts "$rollout_bin" {counting} {shlex.quote(rollout.benchmark)}'
-    )
-    for series, name in TRACKED.items():
-        variable = series.replace("-", "_")
-        lines.append(f'run {series} "${variable}_bin" {counting} {shlex.quote(name)}')
+    for tag, name in [("rollouts", rollout.benchmark), *TRACKED.items()]:
+        variable = "rollout" if tag == "rollouts" else tag.replace("-", "_")
+        steps_file = steps.format(tag=tag)
+        lines.append(
+            f'run {tag} "${variable}_bin" {counting} '
+            f'"--envs=LUCCA_STEPS=$out/{steps_file}" {shlex.quote(name)}'
+        )
     lines += [
         progress("measurement finished"),
         'for f in "$out"/*.stderr; do [ -s "$f" ] && cat "$f" >&2; done',
@@ -416,7 +464,14 @@ def measure(
     sends the sources and can take another place in the queue before the first finishes.
     """
     cargo = parallel_gate_build(setup.rollout)
-    body = parallel_gate_body(setup.rollout, jobs=bench.count_jobs())
+    scope = (
+        json.dumps(
+            (setup.profile.digest, setup.runtime, CALLGRIND_ARGS), sort_keys=True
+        )
+        if commit is not None
+        else ""
+    )
+    body = parallel_gate_body(setup.rollout, bench.count_jobs(), workload_scope=scope)
     if commit is None:
         code, out = bench.run_count(cargo, bench.GATE_NAME, body=body, key=None)
         return code, out, False

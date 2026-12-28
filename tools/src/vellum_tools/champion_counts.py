@@ -22,6 +22,47 @@ DECIDE_PREFIX = f"{COUNTS_BENCH}::decide::"
 TRACKED = {"champion-dandan": f"{COUNTS_BENCH}::dandan::shared_deck::forgetful_fish"}
 
 
+# Lucca dispatches these two filters to disjoint runtime corpus files. Everything else
+# the harness measures (including the deck lists and card data) is in the executable.
+# Fingerprint the built binary, as Cargo may have selected a different one. Add any new
+# files the harness reads at runtime to the corresponding workload's inputs.
+WORKLOAD_KEY = """\
+import hashlib
+import json
+import os
+import sys
+from pathlib import Path
+
+scope, tools, tag, binary, benchmark = sys.argv[1:]
+corpus = Path("crates/vellum_bench/corpus")
+if tag == "rollouts" and benchmark == "lucca_counts::decide::*":
+    files = sorted((corpus / "lucca").glob("*.json"))
+elif tag == "champion-dandan" and benchmark == "lucca_counts::dandan::shared_deck::forgetful_fish":
+    files = [corpus / "dandan.json"]
+else:
+    sys.exit(1)
+if not files:
+    sys.exit(1)
+
+def digest(path):
+    with open(path, "rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+try:
+    measured = [(str(path), digest(path)) for path in files]
+    executable = digest(binary)
+except OSError:
+    sys.exit(1)
+
+environment = {
+    name: value for name, value in os.environ.items()
+    if name.startswith("GUNGRAUN_") and name != "GUNGRAUN_HOME"
+}
+inputs = [scope, tools, benchmark, executable, measured, environment]
+print(hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest())
+"""
+
+
 def benchmark_id(pairing: str) -> str:
     """The Gungraun benchmark id of the pairing `a--b`: each deck key's hyphens become
     underscores and the two keys are joined by one underscore (`lucca_counts.rs`)."""
