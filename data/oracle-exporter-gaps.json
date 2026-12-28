@@ -12173,7 +12173,7 @@
   {
     "oracle": "xmage",
     "card": "Jhoira's Timebug",
-    "scenario": "generated 7: activate ability 0 on the battlefield with a time counter on a creature",
+    "scenario": "generated 6: activate ability 0 on the battlefield with a time counter on a creature",
     "gap": "XMage's JhoirasTimebugEffect asks one yes/no, whether to add a time counter rather than remove one, while Vellum offers adding, removing, and declining in one chooser. The XMage exporter cannot answer the binary question with the chooser answer."
   },
   {
@@ -12191,7 +12191,7 @@
   {
     "oracle": "forge",
     "card": "Jhoira's Timebug",
-    "scenario": "generated 7: activate ability 0 on the battlefield with a time counter on a creature",
+    "scenario": "generated 6: activate ability 0 on the battlefield with a time counter on a creature",
     "gap": "Forge's AddOrRemoveCounter asks a binary add-or-remove choice, while Vellum offers adding, removing, and declining in one chooser. The Forge exporter cannot answer the binary question with the chooser answer."
   },
   {
