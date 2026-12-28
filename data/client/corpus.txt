@@ -968,6 +968,7 @@ autumns-veil/a-red-spell-still-targets-your-creature-after-autumns-veil
 autumns-veil/ends-with-the-turn
 autumns-veil/lets-a-white-spell-counter-your-spell
 autumns-veil/lets-an-ability-from-a-blue-source-counter-your-spell
+autumns-veil/still-lets-you-counter-an-opponents-spell
 autumns-veil/stops-a-blue-spell-countering-your-spell
 autumns-veil/stops-a-blue-spell-countering-your-spell-0
 autumns-veil/your-own-black-spell-cant-target-your-creature-after-autumns-veil
