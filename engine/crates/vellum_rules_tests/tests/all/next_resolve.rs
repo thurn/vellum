@@ -127,6 +127,19 @@ static ADVENTURE: CardDef = card_with_shape(
     ],
 );
 
+/// "The next instant or sorcery spell you cast this turn can't be countered."
+static SHIELD: CardDef = card(
+    "Test Shield",
+    &[NOTHING
+        .types(Types::SORCERY)
+        .abilities(&[Ability::spell().effect(&Effect::Keyword(
+            &KeywordEffect::NextSpellOfKindCantBeCountered {
+                player: Players::You,
+                spells: SPELLS,
+            },
+        ))])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &MASTER,
@@ -137,11 +150,13 @@ static CARDS: CardTable = CardTable::new(&[
     &REBOUND,
     &BUYBACK,
     &COUNTER,
+    &SHIELD,
     &SHATTER,
     &ADVENTURE,
 ]);
 const DECK: &Decklist = &[
-    (20, "Test Land"),
+    (18, "Test Land"),
+    (1, "Test Shield"),
     (2, "Test Master"),
     (1, "Test Shared Master"),
     (1, "Test Exiler"),
@@ -149,7 +164,7 @@ const DECK: &Decklist = &[
     (1, "Test Self Exile"),
     (1, "Test Rebound"),
     (1, "Test Buyback"),
-    (1, "Test Counter"),
+    (2, "Test Counter"),
     (2, "Test Shatter"),
     (1, "Test Adventurer"),
 ];
@@ -401,4 +416,31 @@ fn the_check_refuses_a_zone_nothing_is_cast_from() {
         assert!(matches!(effect.check(), Err(Malformed::NotYet(_))));
     }
     assert!(YOURS.check().is_ok());
+}
+
+/// "The next instant or sorcery spell you cast this turn can't be countered" waits past a creature
+/// spell, stays with the spell that takes it, and leaves the one after it alone.
+#[test]
+fn the_next_spell_of_the_kind_alone_cannot_be_countered() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let shield = g.give(g.me, SHIELD.name, Zone::Hand);
+    resolve(&mut g, shield);
+    assert_eq!(waiting(&g), 1);
+    let creature = g.give(g.me, ADVENTURE.name, Zone::Hand);
+    resolve(&mut g, creature);
+    assert_eq!((zone(&g, creature), waiting(&g)), (Zone::Battlefield, 1));
+    let life = g.s.player(g.me).life();
+    for (card, countered) in [(PLAIN.name, false), (SELF_EXILE.name, true)] {
+        let spell = g.give(g.me, card, Zone::Hand);
+        g.pick(cast(spell));
+        assert_eq!(waiting(&g), 0);
+        let counter = g.give(g.me, COUNTER.name, Zone::Hand);
+        g.pick(cast(counter));
+        g.pass_both();
+        assert_eq!(zone(&g, spell) == Zone::Graveyard, countered, "{card}");
+        if !countered {
+            g.pass_both();
+            assert_eq!(g.s.player(g.me).life(), life + 1);
+        }
+    }
 }

@@ -3,6 +3,16 @@
 
 use crate::filter::Filter;
 use crate::ids::Zone;
+use crate::render::words::{with_article, zone_name};
+
+/// Where a spell was cast from when nobody in particular has the zone: "a graveyard", "exile".
+pub(super) fn cast_from_place(zone: Zone) -> String {
+    if zone == Zone::Exile {
+        zone_name(zone).to_owned()
+    } else {
+        with_article(zone_name(zone))
+    }
+}
 
 /// Whether `filter` restricts its matches to the stack (`Filter::InZone(Zone::Stack)`), directly
 /// or inside a conjunction.

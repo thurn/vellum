@@ -295,6 +295,7 @@ impl<L: Layout> Scene<'_, L> {
             // (`look_back::keep_source_stats`). The card table refuses it of anything else.
             Amount::DamageTakenThisTurn(objects) => match self.objects(*objects).sole() {
                 Some(slot) => self.s.damage_taken(slot).to_i64(),
+                None if matches!(objects, Objects::Target(_)) => 0,
                 None => self.departed_this(|row| row.damage_taken.to_i64()),
             },
             Amount::BushidoPoints(_) => {

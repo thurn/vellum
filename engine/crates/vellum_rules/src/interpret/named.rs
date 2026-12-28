@@ -501,7 +501,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::EnchantsCreature
             | Filter::DoubleFaced
             | Filter::Modal
-            | Filter::CastFromOwnersHand
+            | Filter::CastFrom(_)
             | Filter::CrewedByThisThisTurn
             | Filter::DealtDamageByThisThisTurn
             | Filter::Modified

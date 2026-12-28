@@ -26,6 +26,14 @@ was not found and fixed in the same session. Newest first.
   `Paying::accepts` and `Paying::rides` now take the words as an argument, so a
   new caller has to say whose they are.
 
+- Once a card in a graveyard could give permanents an ability, the card table
+  accepted any ability there, also a static one, which the layers would apply
+  only from their next run, and a mana ability with restricted mana. The check
+  of emblems already refused those, and the check of cards in graveyards had its
+  own copy of the list of changes, without that test. Both now ask
+  `gives_an_ability`. Guard: `the_table_refuses_one_that_gives_a_static_ability`
+  in `vellum_rules_tests`.
+
 - In a game in the `Large` layout, which keeps identical tokens in one slot,
   combat damage to one token whose own ability prevents it and removes that many
   +1/+1 counters, as `Protean Hydra` does, removed them from every token in the

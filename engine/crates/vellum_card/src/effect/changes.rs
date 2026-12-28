@@ -134,7 +134,8 @@ impl Ability {
 
     /// The replacement of the [`Effect::ReplaceUntil`] at `part`
     /// ([`Ability::lasting_replacement_part`]), or none if the instruction there is a
-    /// [`crate::KeywordEffect::NextResolveToHand`].
+    /// [`crate::KeywordEffect::NextResolveToHand`] or a
+    /// [`crate::KeywordEffect::NextSpellOfKindCantBeCountered`].
     pub fn lasting_replacement_at(&self, part: u8) -> Option<&'static crate::Replacement> {
         if let Effect::ReplaceUntil { replacement, .. } = self.lasting_at(part)? {
             Some(replacement)
@@ -212,6 +213,9 @@ const fn starts_a_lasting_replacement(instruction: &Effect) -> bool {
     matches!(
         instruction,
         Effect::ReplaceUntil { .. }
-            | Effect::Keyword(crate::KeywordEffect::NextResolveToHand { .. })
+            | Effect::Keyword(
+                crate::KeywordEffect::NextResolveToHand { .. }
+                    | crate::KeywordEffect::NextSpellOfKindCantBeCountered { .. }
+            )
     )
 }

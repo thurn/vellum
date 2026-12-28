@@ -583,7 +583,7 @@ pub(in crate::derive) fn printed(
         | Filter::HasMorph
         | Filter::HasUnearth
         | Filter::Modal
-        | Filter::CastFromOwnersHand
+        | Filter::CastFrom(_)
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
         | Filter::DealtDamageByThisThisTurn

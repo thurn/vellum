@@ -676,6 +676,7 @@ pub(super) const fn enters_changed(changed: &[crate::Modification]) -> bool {
                 | crate::Modification::AddKeywords(_)
                 | crate::Modification::AddTypes(_)
                 | crate::Modification::AddColorWords(_)
+                | crate::Modification::SetColorWords(_)
                 | crate::Modification::LoseAllAbilities
                 | crate::Modification::SetTypes(_)
                 | crate::Modification::SetSubtypeWord(_)

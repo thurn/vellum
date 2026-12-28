@@ -122,7 +122,7 @@ fn requires_basic(filter: Filter) -> bool {
         | Filter::EnchantsCreature
         | Filter::DoubleFaced
         | Filter::Modal
-        | Filter::CastFromOwnersHand
+        | Filter::CastFrom(_)
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
         | Filter::DealtDamageByThisThisTurn

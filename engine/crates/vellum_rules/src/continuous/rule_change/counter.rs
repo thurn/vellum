@@ -285,7 +285,7 @@ fn matches_spell<L: Layout>(
         | Filter::HasLevelUp
         | Filter::HasModular
         | Filter::Modal
-        | Filter::CastFromOwnersHand
+        | Filter::CastFrom(_)
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
         | Filter::DealtDamageByThisThisTurn

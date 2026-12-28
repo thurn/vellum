@@ -601,6 +601,7 @@ fn next_spell_capabilities(instruction: &Effect) -> Capabilities {
     let protects = matches!(
         keyword,
         vellum_card::KeywordEffect::NextSpellCantBeCountered(_)
+            | vellum_card::KeywordEffect::NextSpellOfKindCantBeCountered { .. }
             | vellum_card::KeywordEffect::NextSpellCostsLess(..)
             | vellum_card::KeywordEffect::NextSpellMayFlash(_)
     );

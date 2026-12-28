@@ -75,8 +75,8 @@ fn granted_by_counters<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) ->
 
 /// The abilities granted to the permanent in `slot`, in no order: those the exceptions
 /// of a copy effect give it, those of each static ability of a permanent on the battlefield that
-/// affects it, those of each player's emblems, and those of each effect of a resolved spell or
-/// ability on it. `None` where
+/// affects it, those of each player's emblems, those of the cards in graveyards whose abilities
+/// work there, and those of each effect of a resolved spell or ability on it. `None` where
 /// the reference cannot say: a static ability with a condition, one that affects permanents
 /// in a way it does not read, or one whose filter reads power, toughness or abilities, which
 /// the layers read as layer 6 applies and not as they finally are.
@@ -127,6 +127,9 @@ fn reference_grants<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Op
     }
     if t.can(Capability::EmblemStatics) {
         granted_by_emblems(s, t, slot, &mut grants)?;
+    }
+    if t.can(Capability::GraveyardStatics) {
+        granted_from_graveyards(s, t, slot, &mut grants)?;
     }
     for (e, on, change) in s.layer_effects() {
         let LayerChange::Grant(grant, words) = change else {
@@ -185,6 +188,50 @@ fn granted_by_emblems<L: Layout>(
                             let grant = GrantRef::<L>::on_face(t, card, face, grant);
                             grants.push((grant, Words::NONE));
                         }
+                    }
+                }
+            }
+        }
+    }
+    Some(())
+}
+
+/// Appends each ability that a card in a graveyard grants the permanent in `slot`, with "you" the
+/// player whose graveyard it is (see CR 113.6b). `None` for a condition or a filter the reference
+/// cannot read, as [`reference_grants`] says of a permanent's.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "a card in a graveyard has the abilities of its face there"
+)]
+fn granted_from_graveyards<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    grants: &mut Grants<L>,
+) -> Option<()> {
+    let late = Characteristics::PT
+        .union(Characteristics::ADDS_ABILITIES)
+        .union(Characteristics::REMOVES_ABILITIES);
+    for you in s.players().in_seat_order() {
+        for &from in s.graveyard(you) {
+            let definition = s.definition(from);
+            let (card, face) = definition.record(t);
+            let specs = definition.face(t).abilities.iter();
+            for spec in specs.filter_map(vellum_kernel::elsewhere::in_graveyard) {
+                for &m in spec.modifications {
+                    let Modification::Grant(grant) = m else {
+                        continue;
+                    };
+                    let (Objects::All { filter, .. }, None) = (spec.affected, spec.condition)
+                    else {
+                        return None;
+                    };
+                    if crate::continuous::layers::filter_reads(filter).intersects(late) {
+                        return None;
+                    }
+                    let words = s.words_of(from);
+                    if filter.matches(s, t, slot, you, &words) {
+                        grants.push((GrantRef::<L>::on_face(t, card, face, grant), words));
                     }
                 }
             }

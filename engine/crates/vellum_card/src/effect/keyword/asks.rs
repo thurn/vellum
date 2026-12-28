@@ -33,7 +33,7 @@ impl KeywordEffect {
             | KeywordEffect::Pair { .. }
             | KeywordEffect::Champion { .. }
             | KeywordEffect::Behold { .. }
-            | KeywordEffect::WishOntoLibrary { .. }
+            | KeywordEffect::WishUnrevealed { .. }
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::DiscardSharingNames { .. }
             | KeywordEffect::ManaOfMilledSymbols(_)
@@ -77,6 +77,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::NextSpellMayFlash(_)
             | KeywordEffect::NextResolveToHand { .. }
+            | KeywordEffect::NextSpellOfKindCantBeCountered { .. }
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::DestroyThenDamageByPower { .. }
             | KeywordEffect::ExtraTurn(_)

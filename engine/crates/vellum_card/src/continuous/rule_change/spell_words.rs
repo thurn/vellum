@@ -116,7 +116,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::DoubleFaced
         | Filter::Transformed
         | Filter::Modal
-        | Filter::CastFromOwnersHand
+        | Filter::CastFrom(_)
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
         | Filter::DealtDamageByThisThisTurn

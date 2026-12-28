@@ -426,6 +426,12 @@ impl RuleKind {
                 if !of_a_permanent(filter) {
                     return Err(Unchecked::Filter);
                 }
+                // "Creatures they control can't attack you this turn", for the player it names.
+                if matches!(rule.what, Governed::AttackYou(_))
+                    && matches!(rule.players, Players::ThatPlayer)
+                {
+                    return Ok(RuleKind::CantAttackYou);
+                }
                 for_controller(RuleKind::CantAttackYou)
             }
             // "Each of those creatures can't attack you ...": started on each with "you" beside it.

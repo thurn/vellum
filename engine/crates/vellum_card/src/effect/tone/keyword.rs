@@ -5,6 +5,7 @@ use crate::effect::{AnteEffect, KeywordEffect, Recipients};
 use crate::index::SpecIx;
 use crate::target::TargetTone;
 
+#[allow(clippy::too_many_lines, reason = "one arm per keyword instruction")]
 pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
     match *kw {
         // It can no longer block.
@@ -99,9 +100,10 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::NextSpellCostsLess(..)
         | KeywordEffect::NextSpellMayFlash(_)
         | KeywordEffect::NextResolveToHand { .. }
+        | KeywordEffect::NextSpellOfKindCantBeCountered { .. }
         | KeywordEffect::BecomeSaddled(_)
         | KeywordEffect::Behold { .. }
-        | KeywordEffect::WishOntoLibrary { .. }
+        | KeywordEffect::WishUnrevealed { .. }
         | KeywordEffect::ChooseRandomNumber { .. }
         | KeywordEffect::CollectEvidenceX(_)
         | KeywordEffect::DiscardSharingNames { .. }

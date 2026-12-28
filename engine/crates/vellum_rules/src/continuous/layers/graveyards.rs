@@ -22,7 +22,7 @@ use crate::card::AbilityIx;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{GrantSource, LayerChange, State, Zone, ZoneKey};
+use crate::state::{GrantRef, GrantSource, LayerChange, State, Zone, ZoneKey};
 use crate::table::GameTable;
 
 /// Lists the continuous effect of each such ability among the effects to apply, for each player
@@ -63,6 +63,10 @@ fn list_card<L: Layout>(
         let (source, face) = s.definition(slot).record(t);
         let words = s.words_of(slot);
         let change = match LayerChange::resolve(modification, t, you, &words, &|_| None)? {
+            vellum_kernel::effects::Resolved::Apply(LayerChange::Grant(index, words)) => {
+                let grant = GrantRef::<L>::on_face(t, source, face, index).grant;
+                LayerChange::Grant(grant, words)
+            }
             vellum_kernel::effects::Resolved::Apply(change) => change,
             vellum_kernel::effects::Resolved::Skip => continue,
             vellum_kernel::effects::Resolved::ReadInLayers => {

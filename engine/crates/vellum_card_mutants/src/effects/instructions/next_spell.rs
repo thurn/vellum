@@ -1,9 +1,10 @@
 //! Neighbours of "the next sorcery spell you cast this turn can be cast as though it had flash".
 
-use vellum_card::{Effect, KeywordEffect, NextSpellFlash};
+use vellum_card::{Effect, Filter, KeywordEffect, NextSpellFlash, Players, Zone};
 
 use super::super::super::continuous::rules;
 use super::super::super::operands::{counters as object_counters, players};
+use super::super::super::targets::{Scope, filters_in};
 use super::super::super::{Kind, leak};
 
 /// The next spell given nothing, other players' next spells, the next spell of another kind, and
@@ -61,4 +62,31 @@ pub(super) fn flash(next: NextSpellFlash, add: &mut impl FnMut(Kind, String, Eff
         };
         add(Kind::PlacedCounter, name, with(changed));
     }
+}
+
+/// The next spell of the kind given nothing, another player's, the next spell of another kind, and
+/// the next spell of any kind at all.
+pub(super) fn protected(
+    player: Players,
+    spells: Filter,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    add(Kind::Keyword, "no protection".to_owned(), Effect::NOTHING);
+    let with = |player, spells| {
+        Effect::Keyword(leak(KeywordEffect::NextSpellOfKindCantBeCountered {
+            player,
+            spells,
+        }))
+    };
+    for (name, player) in players(player) {
+        add(Kind::EffectPlayers, name, with(player, spells));
+    }
+    for (name, spells) in filters_in(spells, Scope::for_zone(Zone::Stack)) {
+        add(Kind::EffectObjects, name, with(player, spells));
+    }
+    add(
+        Kind::EffectObjects,
+        "next spell of any kind".to_owned(),
+        Effect::Keyword(leak(KeywordEffect::NextSpellCantBeCountered(player))),
+    );
 }

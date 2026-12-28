@@ -157,7 +157,7 @@ impl Scope<'_> {
             | Filter::EnchantsCreature
             | Filter::DoubleFaced
             | Filter::Modal
-            | Filter::CastFromOwnersHand
+            | Filter::CastFrom(_)
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
             | Filter::DealtDamageByThisThisTurn
@@ -484,7 +484,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::EnchantsCreature
         | Filter::DoubleFaced
         | Filter::Modal
-        | Filter::CastFromOwnersHand
+        | Filter::CastFrom(_)
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
         | Filter::DealtDamageByThisThisTurn

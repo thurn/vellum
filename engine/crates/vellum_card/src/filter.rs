@@ -218,11 +218,11 @@ pub enum Filter {
     ///
     /// [CR 205.3i]: https://yawgatog.com/resources/magic-rules/#R2053i
     SharesLandTypeWith(&'static Filter),
-    /// A spell on the stack that was cast from its owner's hand: Wash Away's "target spell that
-    /// wasn't cast from its owner's hand", under [`Filter::Not`]. A hand holds only its owner's
-    /// cards (see CR 400.3), so this asks whether it was cast from a hand at all. A copy of a
-    /// spell wasn't cast (see CR 707.10), and nothing off the stack passes.
-    CastFromOwnersHand,
+    /// A spell on the stack that was cast from this zone, whoever's it is: "target spell cast from
+    /// a graveyard". A hand holds only its owner's cards (see CR 400.3), so of [`Zone::Hand`] it is
+    /// [`Filter::CastFromOwnersHand`]. A copy of a spell wasn't cast (see CR 707.10), and nothing
+    /// off the stack passes.
+    CastFrom(Zone),
     /// Has a mana value, power or toughness that compares with a number as `cmp` says:
     /// Disdainful Stroke's "spell with mana value 4 or greater", Repeal's "nonland permanent
     /// with mana value X", casualty's "a creature with power N or greater" ([`Stat`],

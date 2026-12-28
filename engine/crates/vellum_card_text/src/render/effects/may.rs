@@ -98,7 +98,11 @@ impl Ctx {
                 ),
             ] => (("put", "puts"), super::super::costs::processed(*n)),
             [CostPart::Chosen(CostAction::Exile, chosen)] => {
-                let cards = self.exiled_cards(*chosen);
+                let mut cards = self.exiled_cards(*chosen);
+                // "That player may exile a card from their graveyard."
+                if player != Players::You {
+                    cards = cards.replace(" from your ", " from their ");
+                }
                 if cost.mana.is_zero() {
                     (("exile", "exiles"), cards)
                 } else {

@@ -16,6 +16,7 @@ mod started;
 mod upkeep;
 
 pub use jace::{EMPOWER_JACE_MOST, JACE_TOKEN, empower_jace};
+pub use next_resolve::WaitsForCast;
 pub use upkeep::{UpkeepAction, UpkeepLimit};
 
 use crate::CardDef;
@@ -444,6 +445,13 @@ pub enum KeywordEffect {
         spells: Filter,
         from: Zone,
     },
+    /// "The next [kind of] spell [player] casts this turn can't be countered":
+    /// [`KeywordEffect::NextSpellCantBeCountered`] for a spell that `spells` accepts. It waits
+    /// past every other spell they cast, until end of turn ([CR 611.2f]): it "begins to apply" to
+    /// the next spell of the kind alone. Overmaster.
+    ///
+    /// [CR 611.2f]: https://yawgatog.com/resources/magic-rules/#R6112f
+    NextSpellOfKindCantBeCountered { player: Players, spells: Filter },
     /// "Behold a [quality]" ([CR 701.4a]): "Reveal a [quality] card from your hand or choose a
     /// [quality] permanent you control on the battlefield." The controller picks one object that
     /// `filter` accepts from both together, which is no target, and nothing else happens to it.
@@ -476,13 +484,13 @@ pub enum KeywordEffect {
     ExtraTurn(super::ExtraTurn),
     /// What happens the next time a player or a permanent would do something ([`NextTime`]).
     NextTime(NextTime),
-    /// "You may put a [quality] card you own from outside the game on top of your library"
-    /// ([CR 400.11b]): "Some effects bring cards into a game from outside the game." It is
-    /// [`Effect::Wish`] with another destination, and the card is not revealed, since nothing says
-    /// so. The outcome is the card. The Raven's Warning.
+    /// "You may put a [quality] card you own from outside the game" into your hand or on top of your
+    /// library, as `to` says ([CR 400.11b]): "Some effects bring cards into a game from outside the
+    /// game." It is [`Effect::Wish`] for a card that is not revealed, since nothing says so. The
+    /// outcome is the card. The Raven's Warning, Death Wish.
     ///
     /// [CR 400.11b]: https://yawgatog.com/resources/magic-rules/#R40011b
-    WishOntoLibrary { filter: Filter },
+    WishUnrevealed { filter: Filter, to: Zone },
     /// "Choose [min], ..., or [max] at random": each number is as likely as another, and no player
     /// decides. The count of the outcome is the number, which the next instruction reads as
     /// [`Amount::ThatMany`]. A permanent's own as it enters is
@@ -663,7 +671,7 @@ impl KeywordEffect {
                 filter: Some(&KeywordEffect::AURA_CARD),
                 ..Operands::NONE
             },
-            KeywordEffect::WishOntoLibrary { filter } => Operands {
+            KeywordEffect::WishUnrevealed { filter, .. } => Operands {
                 players: Some(&Players::You),
                 filter: Some(filter),
                 ..Operands::NONE
@@ -673,7 +681,8 @@ impl KeywordEffect {
                 filter: next.spells(),
                 ..Operands::NONE
             },
-            KeywordEffect::NextResolveToHand { player, spells, .. } => Operands {
+            KeywordEffect::NextResolveToHand { player, spells, .. }
+            | KeywordEffect::NextSpellOfKindCantBeCountered { player, spells } => Operands {
                 players: Some(player),
                 filter: Some(spells),
                 ..Operands::NONE
@@ -731,7 +740,7 @@ impl KeywordEffect {
             | KeywordEffect::CreateAttached { player, .. } => Some(*player),
             KeywordEffect::Clash { .. }
             | KeywordEffect::Behold { .. }
-            | KeywordEffect::WishOntoLibrary { .. }
+            | KeywordEffect::WishUnrevealed { .. }
             | KeywordEffect::ChooseRandomNumber { .. }
             | KeywordEffect::AuraSwap
             | KeywordEffect::EndCombatPhase
@@ -781,6 +790,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::NextSpellMayFlash(_)
             | KeywordEffect::NextResolveToHand { .. }
+            | KeywordEffect::NextSpellOfKindCantBeCountered { .. }
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::DestroyThenDamageByPower { .. }
             // Its permanents are the subject of the sentence, not the player.

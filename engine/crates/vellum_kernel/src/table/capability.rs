@@ -303,6 +303,7 @@ with_first_capabilities! {
     /// An effect is about the next spell a player casts, which ends it: it can't be countered, has
     /// a keyword, costs less, may be cast as though it had flash or goes to a hand as it resolves
     /// ([`vellum_card::KeywordEffect::NextSpellCantBeCountered`],
+    /// [`vellum_card::KeywordEffect::NextSpellOfKindCantBeCountered`],
     /// [`vellum_card::KeywordEffect::NextSpellMayFlash`],
     /// [`vellum_card::KeywordEffect::NextResolveToHand`],
     /// [`vellum_card::KeywordEffect::NextSpellHas`],

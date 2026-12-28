@@ -1,6 +1,6 @@
 //! What "not [filter]" says: "nonland", "untapped", "you don't control".
 
-use super::{Ctx, Kind, Noun, alternatives, combat};
+use super::{Ctx, Kind, Noun, alternatives, cast_from_place, combat};
 use crate::effect::{Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -230,7 +230,10 @@ impl Ctx {
                 "that doesn't share a color with that card".to_owned(),
                 "that don't share a color with that card".to_owned(),
             ),
-            Filter::CastFromOwnersHand => noun.numbered_suffix(
+            Filter::CastFrom(zone) if zone != Zone::Hand => {
+                noun.suffix(format!("that wasn't cast from {}", cast_from_place(zone)));
+            }
+            Filter::CastFrom(_) => noun.numbered_suffix(
                 "that wasn't cast from its owner's hand".to_owned(),
                 "that weren't cast from their owners' hands".to_owned(),
             ),

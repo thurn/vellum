@@ -192,12 +192,13 @@ pub(crate) fn keyword<L: Layout>(
             next_spell::costs_less(run, players, less)
         }
         KeywordEffect::NextSpellMayFlash(next) => next_spell::may_flash(run, next),
-        KeywordEffect::NextResolveToHand { player, .. } => Ok(
+        KeywordEffect::NextResolveToHand { player, .. }
+        | KeywordEffect::NextSpellOfKindCantBeCountered { player, .. } => Ok(
             crate::replacement::lasting::next_resolve::instruction(run, effect, player)?,
         ),
         KeywordEffect::Behold { filter } => behold::instruction(run, *filter),
-        KeywordEffect::WishOntoLibrary { filter } => {
-            crate::zones::outside::wish_onto_library(run, filter)
+        KeywordEffect::WishUnrevealed { filter, to } => {
+            crate::zones::outside::wish_unrevealed(run, filter, to)
         }
         KeywordEffect::ChooseRandomNumber { min, max } => {
             Ok(random_number::instruction(run, min, max)?)

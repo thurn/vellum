@@ -100,7 +100,7 @@ impl Filter {
             | Filter::EnchantsCreature
             | Filter::DoubleFaced
             | Filter::Modal
-            | Filter::CastFromOwnersHand
+            | Filter::CastFrom(_)
             | Filter::CrewedByThisThisTurn
             | Filter::DealtDamageByThisThisTurn
             | Filter::Modified

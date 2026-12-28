@@ -14180,5 +14180,25 @@
     "card": "Charmed Pendant",
     "scenario": "Charmed Pendant adds one mana for a hybrid symbol",
     "gap": "XMage asks for every hybrid symbol's color as one choice among the combinations, where Vellum asks one color for each symbol, so the script's first color is not among its choices."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Firecat Blitz",
+    "scenario": "generated 32: cast graveyard option 0 from the graveyard",
+    "gap": "casting a spell with flashback"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Riftstone Portal",
+    "scenario": "Riftstone Portal in the graveyard lets an Island pay for a white spell",
+    "failure": "Can't find ability to activate command: Cast Oust",
+    "gap": "The script taps the Island with its own \"{T}: Add {U}\", since the exporter does not see that a card in a graveyard gives lands a mana ability, so XMage has no white mana for the spell. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "False Memories",
+    "scenario": "generated 10: cast from hand",
+    "failure": "Missing TARGET def for turn 1, step END_TURN, PlayerA",
+    "gap": "XMage asks for the seven cards to exile from the graveyard as a target of the delayed ability, and the exporter does not queue that answer. Forge plays the scenario successfully."
   }
 ]

@@ -24,6 +24,7 @@ impl KeywordEffect {
     /// The rule change it starts ([`Effect::started_rule`]).
     pub(crate) const fn started_rule(&self) -> Option<&'static crate::RuleChange> {
         if let KeywordEffect::NextSpellCantBeCountered(_)
+        | KeywordEffect::NextSpellOfKindCantBeCountered { .. }
         | KeywordEffect::CantBeCountered(_)
         | KeywordEffect::NextSpellMayFlash(crate::effect::NextSpellFlash {
             cant_be_countered: true,

@@ -65,13 +65,14 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::NextSpellMayFlash(_)
             | KeywordEffect::NextResolveToHand { .. }
+            | KeywordEffect::NextSpellOfKindCantBeCountered { .. }
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::DestroyThenDamageByPower { .. }
             | KeywordEffect::ExtraTurn(_)
             | KeywordEffect::Ante(_)
             | KeywordEffect::NextTime(_)
             | KeywordEffect::Behold { .. }
-            | KeywordEffect::WishOntoLibrary { .. }
+            | KeywordEffect::WishUnrevealed { .. }
             | KeywordEffect::ChooseRandomNumber { .. }
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::DiscardSharingNames { .. }
@@ -139,13 +140,14 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::NextSpellMayFlash(_)
             | KeywordEffect::NextResolveToHand { .. }
+            | KeywordEffect::NextSpellOfKindCantBeCountered { .. }
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::DestroyThenDamageByPower { .. }
             | KeywordEffect::ExtraTurn(_)
             | KeywordEffect::Ante(_)
             | KeywordEffect::NextTime(_)
             | KeywordEffect::Behold { .. }
-            | KeywordEffect::WishOntoLibrary { .. }
+            | KeywordEffect::WishUnrevealed { .. }
             | KeywordEffect::ChooseRandomNumber { .. }
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::DiscardSharingNames { .. }

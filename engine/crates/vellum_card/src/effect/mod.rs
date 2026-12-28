@@ -108,7 +108,7 @@ pub use fraction::fraction;
 pub use graveyard_keyword::GraveyardKeyword;
 pub use instruction::Effect;
 pub use keyword::{
-    EMPOWER_JACE_MOST, JACE_TOKEN, KeywordEffect, UpkeepAction, UpkeepLimit,
+    EMPOWER_JACE_MOST, JACE_TOKEN, KeywordEffect, UpkeepAction, UpkeepLimit, WaitsForCast,
     each_player::PlayersEffect, empower_jace,
 };
 pub use next_spell::NextSpellFlash;

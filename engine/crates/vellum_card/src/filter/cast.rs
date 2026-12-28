@@ -1,8 +1,14 @@
 //! What a filter of spells reads of how a spell is cast.
 
 use super::{Filter, Stat, StatValue};
+use crate::ids::Zone;
 
 impl Filter {
+    /// A spell on the stack that was cast from its owner's hand: "target spell that wasn't cast from
+    /// its owner's hand", under [`Filter::Not`]. As a card file writes [`Filter::CastFrom`].
+    #[allow(non_upper_case_globals)]
+    pub const CastFromOwnersHand: Filter = Filter::CastFrom(Zone::Hand);
+
     /// Whether this filter includes a comparison that can rule out values of the X of a spell
     /// being cast: an upper limit, one mana value ([`Filter::is_mana_value_of_that_spell`],
     /// [`Filter::is_of_chosen_mana_value`]), or every odd or every even one
@@ -400,7 +406,7 @@ impl Filter {
             | Filter::EnchantsCreature
             | Filter::DoubleFaced
             | Filter::Modal
-            | Filter::CastFromOwnersHand
+            | Filter::CastFrom(_)
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
             | Filter::DealtDamageByThisThisTurn

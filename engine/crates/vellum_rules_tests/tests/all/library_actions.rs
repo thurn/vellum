@@ -95,6 +95,14 @@ static LESSON: CardDef = card(
     }],
 );
 
+/// "You may put a card you own from outside the game into your hand."
+static WISH: CardDef = card(
+    "Test Wish",
+    &[sorcery(&[Ability::spell().effect(
+        &vellum_card::prelude::wish_into_hand_unrevealed(),
+    )])],
+);
+
 static DRAW_ONE: Effect = draw(you(), 1);
 static CLASH_THEN_DRAW: [Effect; 2] = [
     clash_with_an_opponent(),
@@ -129,11 +137,13 @@ static CARDS: CardTable = CardTable::new(&[
     &EVERY_CREATURE_CONNIVES,
     &LEARNING,
     &LESSON,
+    &WISH,
     &CLASH,
     &TUCK,
 ]);
 const DECK: &Decklist = &[
-    (20, "Test Land"),
+    (19, "Test Land"),
+    (1, "Test Wish"),
     (2, "Test Conniver"),
     (1, "Test Conniver Two"),
     (4, "Test Bear"),
@@ -352,6 +362,21 @@ fn learn_with_an_empty_hand_offers_the_lesson_and_nothing() {
     assert_eq!(count(&g, g.me, Zone::Hand), 1);
     let lesson = first_in_hand(&g, g.me);
     assert_eq!(g.s.definition_name(&g.t, lesson), LESSON.name);
+}
+
+/// An effect that puts a card from outside the game into a hand and does not say to reveal it shows
+/// it to its owner alone (see CR 400.2).
+#[test]
+fn a_wish_that_does_not_reveal_shows_the_card_to_its_owner_alone() {
+    let mut g = game(SIDEBOARD);
+    cast(&mut g, WISH.name);
+    g.pass_both();
+    assert_eq!(g.decide().prompt.purpose, Purpose::Wish);
+    g.pick(Opt::Number(0));
+    let card = first_in_hand(&g, g.me);
+    assert_eq!(g.s.definition_name(&g.t, card), LESSON.name);
+    assert!(g.s.knows(g.me, card));
+    assert!(!g.s.knows(g.them, card));
 }
 
 #[test]

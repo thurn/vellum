@@ -121,7 +121,8 @@ pub enum Governed {
     /// Charmed Apple's "Each creature that's enchanted by an Aura you control can't attack you
     /// or planeswalkers you control." says. [Rules](combat_docs#attackyouoryourplaneswalkers).
     AttackYouOrYourPlaneswalkers(Objects),
-    /// Attacking "you" (not your planeswalkers) with these creatures (see CR 508.1c).
+    /// Attacking "you" (not your planeswalkers) with these creatures (see CR 508.1c). Of
+    /// [`Players::ThatPlayer`] it is what a resolved effect says of "creatures they control".
     AttackYou(Objects),
     /// Attacking their owner with these creatures. [Rules](combat_docs#attackitsowner).
     AttackItsOwner(Objects),

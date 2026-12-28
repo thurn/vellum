@@ -149,6 +149,8 @@ impl Ctx {
             Found::RevealOneOfEachToHand | Found::OneOfEach(PutTo::Hand { reveal: true }) => {
                 ("Reveal those cards, put them", "hand")
             }
+            Found::OneOfEach(PutTo::Battlefield { tapped: true }) => ("", "battlefield tapped"),
+            Found::OneOfEach(PutTo::Battlefield { tapped: false }) => ("", "battlefield"),
             Found::OneOfEach(PutTo::Graveyard) => ("Put those cards", "graveyard"),
             Found::OneOfEach(_) => ("Put those cards", "hand"),
             Found::DifferentNamesOpponentSplit { .. }
@@ -201,6 +203,12 @@ impl Ctx {
             .collect();
         let cards = list(&cards, "and");
         let whose = self.possessive(player);
+        // "A Forest card and a Plains card, put them onto the battlefield tapped, then shuffle".
+        if let Found::OneOfEach(PutTo::Battlefield { .. }) = found {
+            return Some(format!(
+                "{whose} library for {cards}, put them onto the {into}, then shuffle"
+            ));
+        }
         Some(format!(
             "{whose} library for {cards}. {reveal} into {whose} {into}, then shuffle"
         ))

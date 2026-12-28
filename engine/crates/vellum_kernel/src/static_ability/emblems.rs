@@ -300,13 +300,13 @@ fn counts_its_holder(amount: &Amount) -> bool {
     }
 }
 
-/// Whether the ability at `grant` in the [`Face::grants`] of an emblem's `face` is one that the
-/// emblem may give permanents: a triggered, an activated or a plain mana ability, which is then an
+/// Whether the ability at `grant` in the [`Face::grants`] of the `face` of an emblem, or of a card in
+/// a graveyard, is one that it may give permanents: a triggered, an activated or a plain mana ability, which is then an
 /// ability of each permanent. "Swamps you control have '{T}: Add {B}{B}{B}{B}.'" gives a mana
 /// ability, which the mana solver reads from the abilities each Swamp has, whatever gave it. One
-/// with another cost or restricted mana is refused, since no emblem gives it, and so is a static
+/// with another cost or restricted mana is refused, since neither gives one, and so is a static
 /// ability, which would apply only from the layers' next run.
-fn gives_an_ability(face: &Face, grant: usize) -> bool {
+pub(crate) fn gives_an_ability(face: &Face, grant: usize) -> bool {
     (face.grants.get(grant)).is_some_and(|a| {
         matches!(a.kind(), AbilityKind::Triggered | AbilityKind::Activated)
             || crate::table::is_simple(a)

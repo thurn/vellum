@@ -109,18 +109,26 @@ pub(super) fn one_of_alike<L: Layout>(walk: &mut Walk<L>, d: &Decision<L>) -> Op
     walk.live.picks(d).first().map(|&(_, action)| action)
 }
 
-/// The answer to a choice among cards in exile where each shares its name with another, as the
-/// player who returns one of several exiled basic lands at each of their upkeeps has it. Face-up
+/// The answer to a choice among cards in exile, or in one graveyard, where each shares its name with
+/// another, as the player who returns one of several exiled basic lands at each of their upkeeps
+/// has it, or who exiles seven cards from a graveyard with two of each. Face-up
 /// cards of one name and owner there are alike ([`vellum_scenario`] and the oracles find either by
 /// its name), so the run goes on with the first.
-pub(super) fn one_of_the_exiled<L: Layout>(walk: &Walk<L>, d: &Decision<L>) -> Option<Action> {
+pub(super) fn one_of_like_cards<L: Layout>(walk: &Walk<L>, d: &Decision<L>) -> Option<Action> {
     let s = walk.live.state();
-    let exiled = (0..d.len()).map(Choice::at).all(|c| {
-        (d.candidates.object(c)).is_some_and(|slot| {
+    let slots = || (0..d.len()).map(|i| d.candidates.object(Choice::at(i)));
+    let exiled = slots().all(|slot| {
+        slot.is_some_and(|slot| {
             s.object(slot).zone() == Zone::Exile && !s.object(slot).face().is_face_down()
         })
     });
-    (exiled && d.kind == DecisionKind::ChooseObject)
+    let owner = slots().next().flatten().map(|slot| s.object(slot).owner());
+    let one_graveyard = slots().all(|slot| {
+        slot.is_some_and(|slot| {
+            s.object(slot).zone() == Zone::Graveyard && Some(s.object(slot).owner()) == owner
+        })
+    });
+    ((exiled || one_graveyard) && d.kind == DecisionKind::ChooseObject)
         .then(|| walk.live.picks(d).first().map(|&(_, action)| action))
         .flatten()
 }

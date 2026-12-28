@@ -228,6 +228,37 @@
           }
         ]
       }
+    },
+    {
+      "makers": [
+        "Firecat Blitz"
+      ],
+      "record": {
+        "name": "Elemental Cat Token",
+        "oracle_id": "20a56d91-0700-5ada-add1-85de626b1eda",
+        "scryfall_id": "4cb9f902-40b2-5fb4-92be-a8ac6f16e329",
+        "set": "jud",
+        "collector_number": "",
+        "layout": "token",
+        "artist": "",
+        "keywords": [
+          "Haste"
+        ],
+        "faces": [
+          {
+            "name": "Elemental Cat Token",
+            "mana_cost": "",
+            "type_line": "Token Creature — Elemental Cat",
+            "oracle_text": "Haste",
+            "power": "1",
+            "toughness": "1",
+            "colors": [
+              "R"
+            ],
+            "side": "front"
+          }
+        ]
+      }
     }
   ],
   "type_lines": {

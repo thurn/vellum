@@ -511,12 +511,8 @@ impl Ctx {
                 self.player(players)
             ),
             Amount::AsCast(amount) => format!("{} as you cast this spell", self.amount(*amount)),
-            Amount::DamageTakenThisTurn(objects) => {
-                format!(
-                    "the amount of damage dealt to {} this turn",
-                    self.objects(*objects)
-                )
-            }
+            // Of a target, which the instruction has just named.
+            Amount::DamageTakenThisTurn(_) => "the damage already dealt to it this turn".to_owned(),
             Amount::TimesKicked => "the number of times it was kicked".to_owned(),
             Amount::TimesKickedOf(_) => "the number of times that spell was kicked".to_owned(),
             Amount::ColorsSpent => "the number of colors of mana spent to cast this spell".into(),

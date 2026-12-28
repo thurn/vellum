@@ -143,8 +143,8 @@ pub(super) fn combined<L: Layout>(
             })
         }
         // A copy was not cast, so it keeps no zone ([`State::cast_from`]).
-        Filter::CastFromOwnersHand => {
-            s.object(slot).zone == Zone::Stack && s.cast_from(slot) == Some(Zone::Hand)
+        Filter::CastFrom(zone) => {
+            s.object(slot).zone == Zone::Stack && s.cast_from(slot) == Some(zone)
         }
         Filter::SpellCastOrdinalThisTurn(number) => s.was_nth_cast(slot, number),
         Filter::AttackingYouOrYourPlaneswalkers => attacks_you_or_yours(s, slot, you),

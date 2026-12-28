@@ -149,6 +149,10 @@ impl Ctx {
             Governed::AttackYou(attackers) => {
                 let creatures = self.banned_creatures(attackers);
                 return match rule.when {
+                    // Of the player whom a resolved effect has named: "creatures they control".
+                    When::Never if rule.players != Players::You => {
+                        format!("{creatures} they control can't attack you")
+                    }
                     When::Never => format!("{creatures} can't attack {who}"),
                     When::OnlyAsSorcery
                     | When::OnlyOnOwnTurn

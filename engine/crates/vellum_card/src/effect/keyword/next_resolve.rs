@@ -1,5 +1,7 @@
 //! "The next time you cast an instant or sorcery spell from your hand this turn, put that card into
-//! your hand instead of into your graveyard as it resolves" ([`KeywordEffect::NextResolveToHand`]).
+//! your hand instead of into your graveyard as it resolves" ([`KeywordEffect::NextResolveToHand`]),
+//! and "the next instant or sorcery spell you cast this turn can't be countered"
+//! ([`KeywordEffect::NextSpellOfKindCantBeCountered`]), which wait for a cast in the same way.
 
 use super::KeywordEffect;
 use crate::effect::Effect;
@@ -24,8 +26,18 @@ pub(super) const fn check(spells: &Filter, from: Zone) -> Result<(), Malformed> 
     Ok(())
 }
 
+/// What an effect waits for, and what becomes of the spell when it is cast.
+#[derive(Clone, Copy, Debug)]
+pub struct WaitsForCast {
+    pub spells: &'static Filter,
+    /// The zone it must be cast from, or any at all.
+    pub from: Option<Zone>,
+    /// "It can't be countered", where the spell otherwise goes to a hand as it resolves.
+    pub cant_be_countered: bool,
+}
+
 impl Ability {
-    /// The place of the [`KeywordEffect::NextResolveToHand`] `target` (by pointer identity) among
+    /// The place of the instruction that waits for a cast, `target` (by pointer identity) among
     /// the instructions of this ability that start a lasting replacement
     /// ([`Ability::lasting_replacement_part`]).
     pub fn next_resolve_part(&self, target: &KeywordEffect) -> Option<u8> {
@@ -34,13 +46,24 @@ impl Ability {
         )
     }
 
-    /// The spells and the zone of the [`KeywordEffect::NextResolveToHand`] at `part`
-    /// ([`Ability::next_resolve_part`]), or none if another lasting replacement is there.
-    pub fn next_resolve_at(&self, part: u8) -> Option<(&'static Filter, Zone)> {
-        if let Effect::Keyword(KeywordEffect::NextResolveToHand { spells, from, .. }) =
-            self.lasting_at(part)?
-        {
-            Some((spells, *from))
+    /// What the instruction at `part` ([`Ability::next_resolve_part`]) waits for, or none if another
+    /// lasting replacement is there.
+    pub fn next_resolve_at(&self, part: u8) -> Option<WaitsForCast> {
+        let Effect::Keyword(keyword) = self.lasting_at(part)? else {
+            return None;
+        };
+        if let KeywordEffect::NextResolveToHand { spells, from, .. } = keyword {
+            Some(WaitsForCast {
+                spells,
+                from: Some(*from),
+                cant_be_countered: false,
+            })
+        } else if let KeywordEffect::NextSpellOfKindCantBeCountered { spells, .. } = keyword {
+            Some(WaitsForCast {
+                spells,
+                from: None,
+                cant_be_countered: true,
+            })
         } else {
             None
         }
