@@ -14240,5 +14240,38 @@
     "extra": [
       "1"
     ]
+  },
+  "Blademane Baku": {
+    "reason": "wording",
+    "note": "\"Gets +X/+0, where X is twice X\" is +2/+0 for each counter removed.",
+    "missing": [
+      "+2/+0",
+      "removed",
+      "x"
+    ],
+    "extra": [
+      "+x/+0",
+      "twice"
+    ]
+  },
+  "Burning-Eye Zubera": {
+    "reason": "wording",
+    "note": "\"The amount of damage dealt to it this turn is at least 4\" is the same intervening condition as \"4 or more damage was dealt to it this turn\".",
+    "missing": [
+      "was"
+    ],
+    "extra": [
+      "amount"
+    ]
+  },
+  "Rushing-Tide Zubera": {
+    "reason": "wording",
+    "note": "\"The amount of damage dealt to it this turn is at least 4\" is the same intervening condition as \"4 or more damage was dealt to it this turn\".",
+    "missing": [
+      "was"
+    ],
+    "extra": [
+      "amount"
+    ]
   }
 }

@@ -270,6 +270,12 @@
     "gap": "Signal the Clans chooses one of the revealed cards at random. Vellum and Forge use independent random number generators, so Vellum put Crimson Kobolds into the hand and Forge chose another of the three."
   },
   {
+    "oracle": "xmage",
+    "card": "Skullsnatcher",
+    "scenario": "generated 13: activate ability 0 after blockers from hand",
+    "gap": "XMage asks for the targets of the combat damage trigger while the damaged player's graveyard is empty; Vellum asks nothing, so the script has no answer."
+  },
+  {
     "oracle": "forge",
     "card": "Sphinx's Herald",
     "scenario": "generated 3: activate ability 0 on the battlefield with filter partners",
