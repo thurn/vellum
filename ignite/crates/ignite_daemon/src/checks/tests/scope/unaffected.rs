@@ -117,3 +117,175 @@ fn a_check_with_unknown_reads_still_runs() {
     let gated = gate_of(&world, tree_with(&world, &["docs/ignite.md"]));
     assert!(ran(&gated).contains(&"rust:core::a"), "{gated:?}");
 }
+
+const SKIP: &str = r#"gate_skip_under = ["docs"]"#;
+const GUIDE: &str = "docs/guide/intro.md";
+
+fn scoped_tree(world: &World, paths: &[&str]) -> FakeTrees {
+    let mut trees = tree_with(world, paths);
+    trees.tracked.push(GUIDE.to_owned());
+    trees
+}
+
+#[test]
+fn gate_skip_under_requires_literal_parents_and_a_jsonl_listing() {
+    let load = |family: &str, dir: &str| {
+        let section = format!("[family.{family}]");
+        let text = REPOSITORY.replace(&section, &format!("{section}\ngate_skip_under = ['{dir}']"));
+        ignite_core::manifest::Manifest::from_files(&[("checks/test.toml".into(), text)])
+    };
+    assert!(load("client-interface", "src/plugins").is_ok());
+    for dir in ["", ".", "/root", "a/../b", "a//b", "a/*", "a/**", r"a\b"] {
+        assert_eq!(
+            load("client-interface", dir).unwrap_err().key,
+            "family.client-interface.gate_skip_under"
+        );
+    }
+    assert_eq!(
+        load("rust", "src").unwrap_err().key,
+        "family.rust.gate_skip_under"
+    );
+}
+
+#[test]
+fn a_single_child_skips_a_cold_listing_and_its_build_but_tip_discovers_every_family() {
+    let manifest = REPOSITORY.replace(
+        "[family.client-interface]",
+        &format!("[family.client-interface]\n{SKIP}"),
+    );
+    let world = repository_using(&manifest, FakeHistory::default());
+    let mut trees = scoped_tree(&world, &[GUIDE, "docs/guide/old.md"]);
+    trees.deleted.push("docs/guide/old.md".into());
+    let gated = gate_of(&world, trees);
+    assert_eq!(gated.run.unselectable, ["client-interface"]);
+    assert_eq!(list_commands(&world), 1);
+    assert!(world.builds.requests().is_empty());
+    assert_eq!(ran(&gated), ["markdown:format"]);
+
+    listed_at_the_tip(&world);
+    assert!(
+        world
+            .launcher
+            .commands("lister")
+            .iter()
+            .any(|args| args[1] == "client-interface")
+    );
+    assert!(
+        world
+            .builds
+            .requests()
+            .iter()
+            .any(|(_, product, _)| product == "client")
+    );
+    let before = (list_commands(&world), world.builds.requests().len());
+    let warm = gate_of(&world, scoped_tree(&world, &[GUIDE]));
+    assert!(
+        warm.run
+            .out_of_scope
+            .contains(&"client-interface".to_owned())
+    );
+    assert_eq!(
+        (list_commands(&world), world.builds.requests().len()),
+        before
+    );
+}
+
+#[test]
+fn ambiguous_changes_and_moves_outside_one_child_use_normal_discovery() {
+    for paths in [
+        vec![],
+        vec!["docs/ignite.md"],
+        vec![GUIDE, "docs/guidebook/old.md"],
+        vec![GUIDE, "other/guide/old.md"],
+        vec![GUIDE, "docs/guide/../old.md"],
+    ] {
+        let world = listing_free(SKIP);
+        let mut trees = scoped_tree(&world, &paths);
+        if paths.len() > 1 {
+            trees.deleted.push(paths[1].to_owned());
+        }
+        let gated = gate_of(&world, trees);
+        assert!(gated.run.unselectable.is_empty(), "{paths:?}");
+        assert!(
+            world
+                .launcher
+                .commands("lister")
+                .iter()
+                .any(|args| args[1] == "client-interface"),
+            "{paths:?}"
+        );
+    }
+}
+
+#[test]
+fn declared_inputs_and_a_regression_override_the_exclusion() {
+    let world = listing_free(r#"gate_skip_under = ["data"]"#);
+    let gated = gate_of(&world, tree_with(&world, &["data/client/layout.json"]));
+    assert!(ran(&gated).contains(&"client-interface:hover"));
+
+    let world = listing_free(SKIP);
+    world.hub.set_open_regressions(vec![OpenRegression {
+        check: name("client-interface:hover"),
+        ticket: "tk.7".parse().unwrap(),
+        off: false,
+        retiring: false,
+    }]);
+    let gated = gate_of(&world, scoped_tree(&world, &[GUIDE]));
+    assert!(ran(&gated).contains(&"client-interface:hover"));
+}
+
+#[test]
+fn a_named_gate_input_outside_the_listed_inputs_wins_with_either_cache_state() {
+    for warm in [false, true] {
+        let world = listing_free(&format!(
+            "{SKIP}\ngate_inputs = {{ \"client-interface:hover\" = [\"docs/**\"] }}"
+        ));
+        if warm {
+            listed_at_the_tip(&world);
+        }
+        let gated = gate_of(&world, scoped_tree(&world, &[GUIDE]));
+        assert!(ran(&gated).contains(&"client-interface:hover"), "{gated:?}");
+    }
+}
+
+#[test]
+fn a_previous_listing_can_disprove_a_subtree_exclusion() {
+    let world = listing_free(SKIP);
+    let checks = daemon(&world, memory(), scoped_tree(&world, &[GUIDE]));
+    let previous = serde_json::json!({
+        "sources": "0".repeat(64),
+        "checks": [{"check": "client-interface:hover", "inputs": ["docs/**"]}]
+    });
+    checks.keep_names(
+        "client-interface",
+        &serde_json::from_value(previous).unwrap(),
+    );
+    let gated = checks.gate(&world.ctx, &TreeId::new("tree-01").unwrap(), &landing());
+    assert!(gated.run.passed(), "{gated:?}");
+    assert_eq!(list_commands(&world), 2);
+    // The new listing no longer names that input, so normal selection drops the check.
+    assert!(
+        gated
+            .run
+            .unaffected
+            .contains(&name("client-interface:hover"))
+    );
+}
+
+#[test]
+fn an_unresolved_listing_key_cannot_prove_an_exclusion() {
+    let world = listing_free(SKIP);
+    let mut trees = scoped_tree(&world, &[GUIDE]);
+    trees.graph = CrateGraph::default();
+    let gated = daemon(&world, memory(), trees).gate(
+        &world.ctx,
+        &TreeId::new("tree-01").unwrap(),
+        &landing(),
+    );
+    assert!(gated.run.unselectable.is_empty(), "{gated:?}");
+    assert!(
+        !gated.run.passed(),
+        "missing crate:core must block the gate: {gated:?}"
+    );
+    assert!(format!("{gated:?}").contains("core"));
+}

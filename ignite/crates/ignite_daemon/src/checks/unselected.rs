@@ -10,12 +10,36 @@
 
 use std::collections::BTreeSet;
 
+use ignite_core::inputs::ChangedPaths;
 use ignite_core::manifest::{Family, Stage};
 use ignite_core::protocol::Class;
+use ignite_core::protocol::delegation::is_relative_file;
 
 use super::scope::GateChanges;
 use super::{CheckRun, Checks, OpenTree, RunOptions, plan};
 use crate::server::Context;
+
+/// Every path, including the old side of a move, must be below the same
+/// immediate child of a declared parent. A file directly in the parent
+/// identifies no child, and an empty diff proves nothing.
+fn single_child(parents: &[String], paths: &[String]) -> bool {
+    let Some(first) = paths.first() else {
+        return false;
+    };
+    parents.iter().any(|parent| {
+        let Some((child, _)) = first
+            .strip_prefix(parent)
+            .and_then(|rest| rest.strip_prefix('/'))
+            .and_then(|rest| rest.split_once('/'))
+        else {
+            return false;
+        };
+        let prefix = format!("{parent}/{child}/");
+        paths
+            .iter()
+            .all(|path| path.starts_with(&prefix) && is_relative_file(path))
+    })
+}
 
 impl Checks {
     /// Takes out of `among` each family that this gate could run no check of, and names it in
@@ -34,15 +58,20 @@ impl Checks {
         if tree.train.is_some() || options.class == Class::Tip {
             return;
         }
+        let mut index = None;
         // The first component of every path in the tree or the change.
         let mut roots: Option<BTreeSet<&str>> = None;
         among.retain(|&(name, family)| {
+            let candidate =
+                changes.cold.contains(name) && single_child(&family.gate_skip_under, changes.paths);
+            if family.stage == Stage::Gate && !candidate {
+                return true;
+            }
             let roots = roots.get_or_insert_with(|| {
                 let paths = tree.tracked.iter().chain(changes.paths);
                 paths.filter_map(|p| p.split('/').next()).collect()
             });
-            let may_run = family.stage == Stage::Gate
-                || family.always_for(changes.paths)
+            let required = family.always_for(changes.paths)
                 || family.forces_builds(changes.paths)
                 || !family.touched_gate_inputs(changes.paths).is_empty()
                 || family.own_inputs_run_in_gate
@@ -54,8 +83,27 @@ impl Checks {
                 })
                 || ctx.config.rules.protected.iter().any(|entry| {
                     entry == name || entry.split_once(':').is_some_and(|(f, _)| f == name)
-                })
-                || self.may_hold_edited(name, changes.paths, roots);
+                });
+            // Only substitute the manifest promise for an absent listing. Keep
+            // the ordinary gate whenever we have evidence of a possible reader.
+            let may_run = if required {
+                true
+            } else if candidate {
+                let index = index.get_or_insert_with(|| ChangedPaths::new(changes.paths));
+                family
+                    .list_inputs
+                    .iter()
+                    .any(|path| index.any_matches(path))
+                    || self.touches_known_inputs(
+                        ctx,
+                        tree,
+                        (name, family),
+                        index,
+                        self.latest_listing(name).as_ref(),
+                    )
+            } else {
+                self.may_hold_edited(name, changes.paths, roots)
+            };
             if !may_run {
                 run.unselectable.push(name.to_owned());
             }

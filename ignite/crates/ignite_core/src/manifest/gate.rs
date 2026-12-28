@@ -3,6 +3,18 @@
 use super::{Adapter, Family};
 
 pub(super) fn validate(family: &Family) -> Result<(), (String, String)> {
+    if !family.gate_skip_under.is_empty()
+        && (family.adapter != Adapter::Jsonl
+            || family.gate_skip_under.iter().any(|dir| {
+                !crate::protocol::delegation::is_relative_file(dir)
+                    || dir.contains(['*', '?', '[', ']'])
+            }))
+    {
+        return Err((
+            "gate_skip_under".to_owned(),
+            "requires a jsonl adapter and literal relative parent directories".to_owned(),
+        ));
+    }
     if !family.rule_inputs.is_empty() && family.adapter != Adapter::Jsonl {
         return Err((
             "rule_inputs".to_owned(),

@@ -2834,6 +2834,14 @@ The fields:
   `script` family uses it: in the 24 hours to 9:13 PM Pacific on 2026-12-09, 55
   of its 119 gate runs listed it, playing every card moment, in landings that
   edited nothing it reads.
+- `gate_skip_under = ["extensions"]` lets a JSONL family skip discovery when
+  every changed path lies under one immediate child, such as `extensions/editor/`.
+  Each entry is a literal parent directory. Include a parent only if the adapter
+  cannot add inputs or file-named checks for those edits beyond the declared
+  inputs. The gate checks the whole diff, including deleted paths. An empty
+  diff, a file directly under the parent or edits in two children use ordinary
+  selection. A listing that shows a reader, a required check or an unresolved
+  listing key prevents this shortcut. Tip discovery is unchanged.
 - `own_inputs_run_in_gate = true` runs a check in the landing gate, outside the
   budget, when the change touches one of the inputs its list line names for
   itself. See [Where regression checks run](#where-regression-checks-run).

@@ -26,17 +26,6 @@ pub struct ChecksGate {
     pub checks: Arc<Checks>,
 }
 
-/// Keeps, of the checks of `family` in `prepared`, those `checks` names and those whose name
-/// starts with one of `prefixes`.
-fn keep_named(prepared: &mut [Prepared], family: &str, checks: &[CheckName], prefixes: &[&str]) {
-    for listed in prepared.iter_mut().filter(|p| p.family == family) {
-        listed.keyed.retain(|keyed| {
-            let check = &keyed.listed.check;
-            checks.contains(check) || prefixes.iter().any(|p| check.as_str().starts_with(p))
-        });
-    }
-}
-
 /// Keeps, of a replay's checks of the `whole` families in `prepared`, those that `sides` leaves
 /// to run again, and every check `checks` names.
 fn narrow(
@@ -49,14 +38,13 @@ fn narrow(
     whole: &[&str],
 ) {
     let command_files = |family: &str| runner.command_files(ctx, family);
-    sides.narrow(command_files, open, prepared, checks, whole);
+    let triggers = runner
+        .families()
+        .filter(|(name, family)| !family.builds && whole.contains(name))
+        .map(|(name, family)| (name, family.replayed_gate_inputs(&sides.change)))
+        .collect();
+    sides.narrow(command_files, &triggers, open, prepared, checks, whole);
     runner.narrow_replay_packages(ctx, open, sides, prepared, checks, whole);
-    for (name, family) in runner.families().filter(|(_, family)| !family.builds) {
-        if whole.contains(&name) {
-            let prefixes = family.replayed_gate_inputs(&sides.change);
-            keep_named(prepared, name, checks, &prefixes);
-        }
-    }
 }
 
 /// Publish only the known inputs of the checks selected for this replay. A long listing can end

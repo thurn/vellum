@@ -290,6 +290,11 @@ pub struct Family {
     /// this empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub check_inputs: Vec<String>,
+    /// Literal parent directories. For an edit confined to one child directory,
+    /// the JSONL adapter promises it adds no matching inputs or file-named checks
+    /// beyond those declared. Only the landing gate uses this on a cache miss.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub gate_skip_under: Vec<String>,
     /// A check whose own inputs (the `inputs` of its list line) the change adds, edits or
     /// deletes runs in the landing gate, whatever its record and the budget. Its record was
     /// earned on other inputs: a random scenario lists the card files it draws, and one that

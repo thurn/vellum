@@ -72,6 +72,9 @@ pub(super) struct GateChanges<'a> {
     pub unchanged: inputs::UnchangedLocks,
     pub paths: &'a [String],
     pub deleted: &'a [String],
+    /// Opted-in families with a valid listing key but no listing for this tree.
+    /// A failure to resolve the key is not evidence that the family can be skipped.
+    pub cold: BTreeSet<String>,
     pub deleted_input_families: BTreeSet<String>,
     pub deleted_input_checks: BTreeSet<CheckName>,
     pub digest_changed_checks: BTreeSet<CheckName>,
@@ -178,7 +181,16 @@ impl Checks {
         let mut index = ChangedPaths::new(paths);
         index.unchanged = changes.unchanged.clone();
         let deleted = ChangedPaths::new(changes.deleted);
-        let kept = self.kept_listings(ctx, tree, families);
+        let hashes = self.listing_hashes(ctx, tree, families);
+        changes.cold = families
+            .iter()
+            .filter(|(name, family)| {
+                !family.gate_skip_under.is_empty() && hashes.contains_key(*name)
+            })
+            .map(|(name, _)| (*name).to_owned())
+            .collect();
+        let kept = self.kept_for(hashes);
+        changes.cold.retain(|name| !kept.contains_key(name));
         let express_only = ctx
             .config
             .express
@@ -198,7 +210,9 @@ impl Checks {
             }
             let in_scope = match listing {
                 _ if changes.deleted_input_families.contains(name)
-                    || changes.repair_families.contains(name) =>
+                    || changes.repair_families.contains(name)
+                    // A name trigger can be outside the inputs printed by the adapter.
+                    || !family.touched_gate_inputs(paths).is_empty() =>
                 {
                     true
                 }
@@ -442,18 +456,27 @@ impl Checks {
         {
             return true;
         }
+        self.touches_known_inputs(ctx, tree, (name, family), &index, listing.as_ref())
+    }
+
+    /// A previous listing can disprove a declared exclusion, but cannot by
+    /// itself justify skipping discovery on another tree.
+    pub(super) fn touches_known_inputs(
+        &self,
+        ctx: &Context,
+        tree: &OpenTree,
+        (name, family): (&str, &Family),
+        index: &ChangedPaths,
+        listing: Option<&Kept>,
+    ) -> bool {
         let mut patterns = self.declared_patterns(ctx, tree, name, family);
         let declared = family.check_inputs.iter().cloned();
         // A gate may have listed only the checks of its own edits, which `gate_list_paths` bounds.
         let bounds = family.gate_list_paths.iter().chain(&family.always_when);
         let bounds = bounds.cloned();
         patterns.extend(declared.chain(bounds).map(InputPattern::from));
-        if let Some(listing) = &listing {
-            if listing
-                .checks
-                .iter()
-                .any(|c| plan::edited(&c.check, &index))
-            {
+        if let Some(listing) = listing {
+            if listing.checks.iter().any(|c| plan::edited(&c.check, index)) {
                 return true;
             }
             patterns.extend(Self::source_patterns(tree, family, &listing.checks));
@@ -461,7 +484,7 @@ impl Checks {
             patterns.extend(observed.map(InputPattern::Path));
             patterns.extend(self.run_read_paths(ctx, tree, (name, family), &listing.checks));
         }
-        inputs::touches(&patterns, &tree.graph, &index).unwrap_or(true)
+        inputs::touches(&patterns, &tree.graph, index).unwrap_or(true)
     }
 
     /// Every path the kept read lists of a recording family's packages name (see

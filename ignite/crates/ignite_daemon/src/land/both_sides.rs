@@ -14,7 +14,7 @@
 //!
 //! `checks/reach.rs` decides what a side touches, a path it deletes included.
 
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use ignite_core::ids::{CheckName, Commit};
 use ignite_core::inputs::{UnchangedLocks, is_lock};
@@ -76,6 +76,7 @@ impl Sides {
     pub(crate) fn narrow(
         &self,
         command_files: impl Fn(&str) -> BTreeSet<String>,
+        triggers: &BTreeMap<&str, Vec<&str>>,
         tree: &OpenTree,
         prepared: &mut [Prepared],
         named: &[CheckName],
@@ -84,12 +85,20 @@ impl Sides {
         let touching = self.at(tree.tracked.iter().map(String::as_str));
         for listed in prepared {
             let manifests = command_files(&listed.family);
+            let prefixes = triggers.get(listed.family.as_str());
             listed.keyed.retain(|keyed| {
                 let check = &keyed.listed.check;
-                named.contains(check)
-                    || !whole.contains(&check.family())
-                    || touching
-                        .both(keyed_inputs(keyed).chain(manifests.iter().map(String::as_str)))
+                if named.contains(check) || !whole.contains(&check.family()) {
+                    return true;
+                }
+                let inputs = keyed_inputs(keyed).chain(manifests.iter().map(String::as_str));
+                // A non-build family replays only explicit gate triggers. The trigger
+                // proves the change side even if the listing omits the triggering file.
+                if let Some(prefixes) = prefixes {
+                    return prefixes.iter().any(|p| check.as_str().starts_with(p))
+                        && touching.landed.touches(inputs);
+                }
+                touching.both(inputs)
             });
         }
     }

@@ -1,6 +1,6 @@
 //! Checks a change forces by name (`gate_inputs`): the landing gate runs them outside its CPU
 //! limit and their family's share, and a replay runs them again when what landed since touches
-//! them too (`gate_inputs_run_on_replay`). In these worlds `translator/**` is a program that many
+//! them too (`gate_inputs_run_on_replay`). In these worlds `src/translator/**` is a program that many
 //! tests of one large family read.
 
 use ignite_core::traits::Builds;
@@ -27,13 +27,15 @@ run = "runner {checks}"
 inputs = ["lock"]
 "#;
 
-const NAMED: &str = r#"gate_inputs_run_on_replay = true
-gate_inputs = { "py:tests/test_phase" = ["translator/**"] }
+const NAMED: &str = r#"gate_skip_under = ["src"]
+gate_inputs_run_on_replay = true
+gate_inputs = { "py:tests/test_phase" = ["src/translator/**"] }
 "#;
 
-const READER: &str = "translator/costs.py";
-const OTHER_READER: &str = "translator/words.py";
+const READER: &str = "src/translator/costs.py";
+const OTHER_READER: &str = "src/translator/words.py";
 const ELSEWHERE: &str = "cli/main.py";
+const TRIGGER: &str = "src/translator/config.py";
 
 /// A tree that never built the interpreter, and a priced gate with no CPU left for any check it may choose, for a change to `changed`. No
 /// translator test has a record. `named` says whether the manifest forces the translator's tests.
@@ -68,17 +70,17 @@ fn landing(changed: &[&str], named: bool) -> World {
     w.ctx.config.gate.family_shares = true;
     w.ctx.config.gate.zero_extra_builds = true;
     w.ctx.config.gate.total_cpu_minutes = 0;
-    let tracked = ["lock", READER, OTHER_READER, ELSEWHERE];
-    for path in tracked.into_iter().chain(["translator", "cli"]) {
+    let tracked = ["lock", READER, OTHER_READER, ELSEWHERE, TRIGGER];
+    for path in tracked.into_iter().chain(["src/translator", "cli"]) {
         w.git.set_object(path, Oid::new("a".repeat(40)).unwrap());
     }
     let mut trees = FakeTrees::new(&w.dir, changed);
     trees.tracked = tracked.map(str::to_owned).to_vec();
     w.checks = daemon(&w, ignite_store::local::open_in_memory().unwrap(), trees);
     *w.launcher.listing.lock().unwrap() = [
-        r#"{"check": "py:tests/test_phase_costs::reads", "inputs": ["translator/costs.py"]}"#,
-        r#"{"check": "py:tests/test_phase_all::reads", "inputs": ["translator/costs.py", "translator/words.py"]}"#,
-        r#"{"check": "py:tests/test_cli::reads", "inputs": ["translator/costs.py", "cli/main.py"]}"#,
+        r#"{"check": "py:tests/test_phase_costs::reads", "inputs": ["src/translator/costs.py"]}"#,
+        r#"{"check": "py:tests/test_phase_all::reads", "inputs": ["src/translator/costs.py", "src/translator/words.py"]}"#,
+        r#"{"check": "py:tests/test_cli::reads", "inputs": ["src/translator/costs.py", "cli/main.py"]}"#,
     ]
     .join("\n");
     w
@@ -163,4 +165,28 @@ fn a_replay_runs_the_named_checks_that_both_sides_touch() {
     assert!(replayed(READER, ELSEWHERE).is_empty());
     // A change that touches no path of `gate_inputs` replays nothing of the family.
     assert!(replayed(ELSEWHERE, READER).is_empty());
+}
+
+#[test]
+fn a_named_trigger_outside_the_listing_still_counts_on_the_change_side_of_replay() {
+    let w = landing(&[TRIGGER], true);
+    assert_eq!(
+        gate(&w),
+        [
+            "py:tests/test_phase_all::reads",
+            "py:tests/test_phase_costs::reads"
+        ]
+    );
+    assert_eq!(w.launcher.commands("lister").len(), 1);
+    assert!(
+        w.builds
+            .requests()
+            .iter()
+            .any(|(_, product, _)| product == "interpreter")
+    );
+    assert_eq!(
+        replayed(TRIGGER, OTHER_READER),
+        ["py:tests/test_phase_all::reads"]
+    );
+    assert!(replayed(TRIGGER, ELSEWHERE).is_empty());
 }

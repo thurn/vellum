@@ -1,5 +1,10 @@
 [
   {
+    "label": "Ignite can skip unrelated JSONL listings and their builds on a change confined to one declared subtree, even on a machine without a cached listing.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Ignite reuses Cargo builds and test listings when lockfile edits only affect dependencies outside the selected packages.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
@@ -4837,11 +4842,6 @@
     "expect": "down"
   },
   {
-    "label": "When all remaining checks can pass on any replay, a landing keeps its replay if staging moves while it waits for a tree or resets one. With three changes to staging in the daemon test, replay checkouts fell from four to one and landing passes from four to two.",
-    "metric": "ignite.gate-wait-seconds",
-    "expect": "down"
-  },
-  {
     "label": "After a card edit, the `engine-scenario` build reuses the commands compiled in `vellum_card_checks` and links them to the current registry. Over four paired edits to a scenario in `cards_2023_h1` on two cloud cores with dependencies built and no incremental cache for the rebuilt crates, the mean fell from 17.72 to 14.04 seconds on the clock and from 18.63 to 14.90 CPU-seconds. The executable alone fell from 5.21 to 0.66 seconds. The listing looks up each definition by name instead of scanning every scenario entry per card, with identical `vellum_scenario sources` output.",
     "metric": "ignite.gate-seconds",
     "expect": "down"
@@ -4859,6 +4859,11 @@
   {
     "label": "A listing of every card's script checks plays the cards in batches of 200 and keeps each finished batch, so a listing that was stopped goes on where it ended. Before, one silent command played all 24,198 cards, about 20,600 CPU-seconds, and reached the 40-minute hang limit with nothing kept.",
     "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
+    "label": "When all remaining checks can pass on any replay, a landing keeps its replay if staging moves while it waits for a tree or resets one. With three changes to staging in the daemon test, replay checkouts fell from four to one and landing passes from four to two.",
+    "metric": "ignite.gate-wait-seconds",
     "expect": "down"
   }
 ]
