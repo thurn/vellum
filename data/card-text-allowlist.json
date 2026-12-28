@@ -7197,14 +7197,6 @@
       "until"
     ]
   },
-  "Master of Winds": {
-    "reason": "wording",
-    "note": "The renderer says each of the two sizes as its own choice. You may still have it become 4/1, 1/4, or neither.",
-    "missing": [
-      "become"
-    ],
-    "extra": []
-  },
   "Shadows' Verdict": {
     "reason": "wording",
     "note": "The renderer leaves out \"from the battlefield\", which the permanents are, and says all graveyards as each player's graveyard. One instruction exiles both.",
@@ -12164,7 +12156,7 @@
     "reason": "wording",
     "note": "Every card searched from your library is owned by you, so returning them tapped under their owners' control is the same as putting them onto the battlefield tapped.",
     "diff": [
-      "Clarion Ultimatum: choose five permanents you control . for each of those [-permanents-] {+cards+} , you may search your library for a card with the same name as [-that permanent-] {+the card+} . [-put those cards onto-] {+return them to+} the battlefield tapped [-,-] {+under their owners' control .+} then shuffle ."
+      "Clarion Ultimatum: choose five permanents you control . for each of those [-permanents-] {+cards+} , you may search your library for a card with the same name as [-that permanent-] {+the card+} . [-put those cards onto-] {+return them to+} the battlefield tapped [-,-] {+under their owner's control .+} then shuffle ."
     ]
   },
   "Sacellum Godspeaker": {
@@ -16496,7 +16488,7 @@
     "reason": "wording",
     "note": "The exiled cards come from your own library, so returning the permanent cards among them under their owners' control puts all the exiled permanent cards onto the battlefield.",
     "diff": [
-      "Deep Space 9: whenever ~ enters and at the beginning of your upkeep , exile the top four cards of your library . [-put all-] {+return the+} permanent cards [-exiled this way onto-] {+among them to+} the battlefield {+under their owners' control+} ."
+      "Deep Space 9: whenever ~ enters and at the beginning of your upkeep , exile the top four cards of your library . [-put all-] {+return the+} permanent cards [-exiled this way onto-] {+among them to+} the battlefield {+under their owner's control+} ."
     ]
   },
   "Exploratory Mission": {
@@ -16888,13 +16880,6 @@
       "every-opponent"
     ],
     "extra": []
-  },
-  "Scientist Supreme of A.I.M.": {
-    "reason": "wording",
-    "note": "The renderer says the two activation limits, during your turn and once each turn, as two sentences instead of joining them with \"and\".",
-    "missing": [],
-    "extra": [],
-    "order": "activate -> activate, activate"
   },
   "Taskmaster, Mercenary Mimic": {
     "reason": "wording",

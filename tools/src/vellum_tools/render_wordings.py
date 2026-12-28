@@ -45,15 +45,55 @@ PHRASES: tuple[tuple[re.Pattern[str], str], ...] = tuple(
             r"\b(activate only once each turn\.) (this ability costs [^.\n]*\.)",
             r"\2 \1",
         ),
+        # One owner may own several objects, and Oracle text writes the singular.
+        (r"\bunder their owners' control\b", "under their owner's control"),
+        (r"\b(for as long as [^.\n]*?, )it's (an? )", r"\1it is \2"),
+        # Setting base power and toughness reads either way after "you may have".
+        (
+            r"\bhave ~'s base power and toughness become (\S+)",
+            r"have ~ have base power and toughness \1",
+        ),
+        # "They" after "each player" in a damage amount is that player.
+        (
+            r"\b(damage to each player equal to [^.\n]*?)\bthey control\b",
+            r"\1that player controls",
+        ),
+        # The duration of a permission to play an exiled card may come first.
+        (
+            r"\buntil the end of your next turn, you may play (it|that card|those cards)\b",
+            r"you may play \1 until the end of your next turn",
+        ),
+        (
+            r"\b(activate only during your turn) and only once each turn\b",
+            r"\1. activate only once each turn",
+        ),
+        # Two restrictions on an attacking creature read in either order.
+        (r"\ba nontoken attacking creature\b", "an attacking nontoken creature"),
+        (r"\bthe owner of (target \w+) puts\b", r"\1's owner puts"),
+        # Choosing an Equipment and then attaching it is "you may attach an Equipment".
+        (
+            r"\bmay choose (an equipment you control)\. attach it to (it|that creature)\b",
+            r"may attach \1 to \2",
+        ),
+        (r"\bif that creature is (an? [\w-]+, you may attach)\b", r"if it's \1"),
+        # Two things an Aura does to what it enchants, in one sentence or two.
+        (
+            r"\b(enchanted creature loses all abilities)\. enchanted creature (doesn't untap)\b",
+            r"\1 and \2",
+        ),
     )
 )
 
 
 def unify_short_wordings(text: str, context: Context) -> str:
     """Applies `PHRASES`, and reads a card named for two people as one object: "when David and
-    Carol Marcus enter" is "when ~ enters"."""
+    Carol Marcus enter" is "when ~ enters". So is a card named for a family: "when The
+    Sackville-Bagginses enter"."""
     for pattern, plain in PHRASES:
         text = pattern.sub(plain, text)
-    if any(" and " in name for name in context.names):
+    if any(
+        " and " in name or (name.startswith("The ") and name.endswith("s"))
+        for name in context.names
+    ):
         text = re.sub(r"~ enter\b", "~ enters", text)
     return text

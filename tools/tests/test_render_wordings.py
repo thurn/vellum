@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from vellum_tools import render_diff
 
 
@@ -96,3 +98,21 @@ def test_sacrifice_then_search_in_two_sentences() -> None:
         "Sacrifice any number of lands you control, then search your library.",
         "Sacrifice any number of lands you control. Search your library.",
     )
+
+
+@pytest.mark.parametrize(
+    ("name", "oracle", "rendered"),
+    [
+        ("Gandalf, Shadow's Foe", "Return them to the battlefield tapped under their owner's control.", "Return them to the battlefield tapped under their owners' control."),
+        ("Minas Morgul, Dark Fortress", "For as long as it has a shadow counter on it, it's a Wraith.", "For as long as it has a shadow counter on it, it is a Wraith."),
+        ("Mirkwood Meditator", "You may have this creature's base power and toughness become 4/2 until end of turn.", "You may have this creature have base power and toughness 4/2 until end of turn."),
+        ("Price of Progress", "Price of Progress deals damage to each player equal to twice the number of nonbasic lands that player controls.", "Price of Progress deals damage to each player equal to twice the number of nonbasic lands they control."),
+        ("Snowslope Hunter", "Exile the top card of your library. You may play it until the end of your next turn. Activate only during your turn and only once each turn.", "Exile the top card of your library. Until the end of your next turn, you may play it. Activate only during your turn. Activate only once each turn."),
+        ("Uneasy Partings", "This spell costs {1} less to cast if it targets an attacking nontoken creature. Target creature's owner puts it on the bottom of their library.", "This spell costs {1} less to cast if it targets a nontoken attacking creature. The owner of target creature puts it on the bottom of their library."),
+        ("Vow to Erebor", "If it's a Dwarf, you may attach an Equipment you control to it.", "If that creature is a Dwarf, you may choose an Equipment you control. Attach it to it."),
+        ("Enchanted River's Grasp", "Enchanted creature loses all abilities and doesn't untap during its controller's untap step.", "Enchanted creature loses all abilities. Enchanted creature doesn't untap during its controller's untap step."),
+        ("The Sackville-Bagginses", "When The Sackville-Bagginses enter, draw a card.", "When The Sackville-Bagginses enters, draw a card."),
+    ],
+)
+def test_one_phrase_said_two_ways(name: str, oracle: str, rendered: str) -> None:
+    assert_same(name, oracle, rendered)

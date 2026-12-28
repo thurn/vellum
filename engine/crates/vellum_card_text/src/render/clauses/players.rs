@@ -21,6 +21,9 @@ impl Ctx {
         let may = std::mem::take(&mut self.may);
         let continued = std::mem::take(&mut self.continued);
         let state_you = std::mem::take(&mut self.state_you);
+        // "Two target players each draw a card", where the targets are first named.
+        let several = matches!(player, Players::Target(n)
+            if self.target_is_plural(n) && self.mentioned.get(n.index()) == Some(&false));
         let subject = (player != Players::You).then(|| self.player(player));
         self.other_subject |= subject.is_some();
         let saved = self.subject.replace(player);
@@ -45,6 +48,7 @@ impl Ctx {
             }
             (None, false) => format!("{base}{rest}"),
             (None, true) => format!("you may {base}{rest}"),
+            (Some(who), false) if several => format!("{who} each {base}{rest}"),
             (Some(who), false) => format!("{who} {third}{rest}"),
             (Some(who), true) => format!("{who} may {base}{rest}"),
         }

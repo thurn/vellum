@@ -14545,5 +14545,11 @@
     "card": "Tamiyo, Upriser Crowned",
     "scenario": "Tamiyo taps and stuns every creature that hit the monarch",
     "gap": "The scenario orders Tamiyo's trigger among the monarch's two, and the script names the monarch's trigger in words XMage's own text for it does not match."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vow to Erebor",
+    "scenario": "generated 10: cast and on to the next upkeep from hand with filter partners",
+    "gap": "XMage asks whether to attach and then which Equipment, with none allowed, and the script answers only the first, so no Equipment is attached to the Dwarf."
   }
 ]

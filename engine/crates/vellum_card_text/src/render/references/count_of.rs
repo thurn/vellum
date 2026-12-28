@@ -6,6 +6,7 @@ use super::super::filters::Kind;
 use super::super::words::counted;
 use crate::effect::{Amount, Objects, Players, Span, Tally};
 use crate::filter::Filter;
+use crate::Zone;
 
 impl Ctx {
     /// The cards of `filter` where all of them are meant: all of two kinds are "creature and
@@ -325,6 +326,24 @@ impl Ctx {
                 "{} for each {}",
                 super::super::words::with_article(singular),
                 self.players_with_more(players, *amount).0
+            ),
+            // "Draw a card for each graveyard with seven or more cards in it": each player has
+            // one graveyard, so Oracle text counts the graveyards.
+            Amount::PlayersWho(
+                Players::EachPlayer,
+                &crate::Condition::Compare(
+                    Amount::Count(&Objects::InZoneOf {
+                        zone: Zone::Graveyard,
+                        players: Players::You,
+                        filter: Filter::Any,
+                    }),
+                    crate::Comparison::AtLeast,
+                    Amount::Fixed(least),
+                ),
+            ) => format!(
+                "{} for each graveyard with {} or more cards in it",
+                super::super::words::with_article(singular),
+                super::super::words::number(least)
             ),
             Amount::PlayersWho(players, condition) => format!(
                 "{} for each {}",
