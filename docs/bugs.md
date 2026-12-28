@@ -7,17 +7,19 @@ of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
 - The kernel layout test saw `Memo::ExileViewers` hash as 97 instead of 96.
-  Inserting `AttackedOrBlockedSinceUpkeep` before it shifted the hash number
-  of every later variant because the derived hash uses declaration order.
+  Inserting `AttackedOrBlockedSinceUpkeep` before it shifted the hash number of
+  every later variant because the derived hash uses declaration order.
   [`60de04f67e`](https://github.com/thurn/vellum/commit/60de04f67ef53fb44036c8e96286512e126ed5c3)
-  moves the new variant to the end. The `layout_contract` test now checks
-  every memo number from 29 through 113.
+  moves the new variant to the end. The `layout_contract` test now checks every
+  memo number from 29 through 113.
+
 - Zealot il-Vec dealt no damage when it left before its attack trigger resolved.
   The instruction for damage from a group of permanents could no longer find it.
   [`81969033d7`](https://github.com/thurn/vellum/commit/81969033d7080fdc4f1c663c3993c311d6409f63)
   uses the source's last known information when it deals its own damage. The
   departure test compares the damage and life gained with lifelink before and
   after the source leaves.
+
 - A static ability that lends the abilities of permanents with a counter kept
   what it lent when the counters changed. A Forest that is a creature, for
   example, gave the borrower no mana ability when it got its first +1/+1
