@@ -26,7 +26,10 @@ pub static CARD: CardDef = Printed::FacesOfThePast
         vellum_card::TriggerEvent::Dies,
         vellum_card::Subject::A(Filter::Types(Types::CREATURE)),
     ))
-    .effect(&one_of(&[Effect::Tap(UNTAPPED_KIN), Effect::Untap(TAPPED_KIN)]))])
+    .effect(&one_of(&[
+        Effect::Tap(UNTAPPED_KIN),
+        Effect::Untap(TAPPED_KIN),
+    ]))])
     .card();
 
 #[cfg(feature = "scenarios")]
@@ -41,10 +44,20 @@ pub mod scenarios {
         "Faces of the Past taps every untapped creature that shares a type with the dead one",
     )
     .interaction(&[DYING, KIN, Card::Murder])
-    .hand(P0, &[Card::Murder])
+    .hand(P0, &[Card::Murder, Prop::Removal])
     .battlefield(
         P0,
-        &[FACES, DYING, KIN, Card::Swamp, Card::Swamp, Card::Swamp],
+        &[
+            FACES,
+            DYING,
+            KIN,
+            Card::Swamp,
+            Card::Swamp,
+            Card::Swamp,
+            Card::Island,
+            Card::Island,
+            Card::Island,
+        ],
     )
     .permanents(
         P1,
@@ -61,6 +74,9 @@ pub mod scenarios {
         Resolve,
         ME.answers(DecisionKind::Mode, Pick::Number { n: 0 }),
         ME.tapped(KIN, 1),
+        THEM.controls(KIN, 1),
+        THEM.controls(DYING, 1),
+        ME.controls(DYING, 0),
         THEM.tapped(KIN, 1),
         THEM.tapped(DYING, 1),
         THEM.tapped(Prop::Vanilla, 0),
