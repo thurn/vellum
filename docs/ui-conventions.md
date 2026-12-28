@@ -1215,17 +1215,22 @@ restore the old behavior.
   and turn face down (krskVfn2v5Q 23:46.5, krskVfn2v5Q 23:52.6, AhTcvQ-lQQQ
   12:52.0).
 - **Choosing what an entering permanent copies.** When an entering card may copy
-  a permanent, the picker says "({source}) Select object to copy." on the table.
-  Eligible permanents are marked where they stand. Submit confirms a pick, and
-  Decline lets the card enter as itself. The player across the table sees the
-  spell resolve and the copied face enter. The copied face adds any new subtype
-  after those printed, and a permanent that gains flying shows its flying mark.
-  After Mockingbird's X and mana are paid, its spell stays on the stack while
-  the player picks a creature. The five eligible creatures in the first clip are
-  marked across both rows. At 20:13.5 the copied Orcish Bowmasters reads
+  a permanent, the picker says "Select object to copy." on the table. Eligible
+  permanents are marked where they stand. The spell stays on the stack. The
+  choice draws no target arrow. Submit 0 stays disabled until the player picks a
+  permanent. Decline lets the card enter as itself when copying is optional. The
+  player across the table sees the spell resolve and the copied face enter. The
+  copied face adds any new subtype after those printed, and a permanent that
+  gains flying shows its flying mark. At 11:26.5 Sculpting Steel waits behind a
+  Paradox Engine trigger. At 11:32 the eligible artifacts glow and the spell
+  remains visible. At 19:03.7 the same picker offers Decline and a disabled
+  Submit 0. After Mockingbird's X and mana are paid, its spell stays on the
+  stack while the player picks a creature. The five eligible creatures at 20:12
+  are marked across both rows. At 20:13.5 the copied Orcish Bowmasters reads
   Creature — Orc Archer Bird and has flying. In the other recording the opponent
-  sees the spell on the stack without the picker (\_IBqPx0gcag 20:12.0,
-  \_IBqPx0gcag 20:13.5, \_IBqPx0gcag 26:31.0, GMOLhMTuijg 19:27.5).
+  sees the spell on the stack without the picker (Q-Hlet3WXig 11:26.5,
+  Q-Hlet3WXig 11:32.0, Q-Hlet3WXig 19:03.7, \_IBqPx0gcag 20:12.0, \_IBqPx0gcag
+  20:13.5, \_IBqPx0gcag 26:31.0, GMOLhMTuijg 19:27.5).
 - **Collect evidence.** A card whose cost collects evidence wears a number
   badge, the total mana value of its player's graveyard over the number it
   needs, at the left edge of the card in hand, on its faces in the chooser and

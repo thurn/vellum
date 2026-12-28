@@ -2664,10 +2664,22 @@
     {
       "kind": "settled",
       "name": "Choosing what an entering permanent copies",
-      "rule": "When an entering card may copy a permanent, the picker says \"({source}) Select object to copy.\" on the table. Eligible permanents are marked where they stand. Submit confirms a pick, and Decline lets the card enter as itself. The player across the table sees the spell resolve and the copied face enter. The copied face adds any new subtype after those printed, and a permanent that gains flying shows its flying mark.",
+      "rule": "When an entering card may copy a permanent, the picker says \"Select object to copy.\" on the table. Eligible permanents are marked where they stand. The spell stays on the stack. The choice draws no target arrow. Submit 0 stays disabled until the player picks a permanent. Decline lets the card enter as itself when copying is optional. The player across the table sees the spell resolve and the copied face enter. The copied face adds any new subtype after those printed, and a permanent that gains flying shows its flying mark.",
       "arena": {
-        "does": "After Mockingbird's X and mana are paid, its spell stays on the stack while the player picks a creature. The five eligible creatures in the first clip are marked across both rows. At 20:13.5 the copied Orcish Bowmasters reads Creature — Orc Archer Bird and has flying. In the other recording the opponent sees the spell on the stack without the picker.",
+        "does": "At 11:26.5 Sculpting Steel waits behind a Paradox Engine trigger. At 11:32 the eligible artifacts glow and the spell remains visible. At 19:03.7 the same picker offers Decline and a disabled Submit 0. After Mockingbird's X and mana are paid, its spell stays on the stack while the player picks a creature. The five eligible creatures at 20:12 are marked across both rows. At 20:13.5 the copied Orcish Bowmasters reads Creature — Orc Archer Bird and has flying. In the other recording the opponent sees the spell on the stack without the picker.",
         "evidence": [
+          {
+            "recording": "Q-Hlet3WXig",
+            "time": "11:26.5"
+          },
+          {
+            "recording": "Q-Hlet3WXig",
+            "time": "11:32.0"
+          },
+          {
+            "recording": "Q-Hlet3WXig",
+            "time": "19:03.7"
+          },
           {
             "recording": "_IBqPx0gcag",
             "time": "20:12.0"

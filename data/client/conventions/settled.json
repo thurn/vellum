@@ -247,7 +247,7 @@
     "Choosing what an entering permanent copies": {
       "recording": "mockingbird/copies-a-one-mana-creature-for-x-0-0",
       "at": "prompt:1",
-      "shows": "text \"(Mockingbird) Select object to copy.\""
+      "shows": "text \"Select object to copy.\""
     },
     "A library search that may find one card": {
       "recording": "verdant-catacombs/costs-one-life-and-finds-a-swamp-0",

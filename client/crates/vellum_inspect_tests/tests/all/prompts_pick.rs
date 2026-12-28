@@ -170,19 +170,69 @@ fn a_player_is_picked_by_a_press_on_their_life_total() {
     );
 }
 
+const LAYOUTS: [(SizeClass, Size); 2] = [
+    (SizeClass::Regular, SIZE),
+    (
+        SizeClass::Compact,
+        Size {
+            width: 393.0,
+            height: 759.0,
+        },
+    ),
+];
+
+#[test]
+fn choosing_a_copy_marks_the_creature_without_aiming_at_it() {
+    let recording = "mockingbird/copies-a-one-mana-creature-for-x-0-0";
+    for (class, size) in LAYOUTS {
+        let mut page = page(recording, Side::YOU, class, size).unwrap();
+        page.seek(&Moment::from_str("prompt:1").unwrap()).unwrap();
+        page.step(Duration::from_millis(300));
+        page.find("text \"Select object to copy.\"");
+        // Another Mockingbird is still in hand.
+        let spell = page.find("card #6");
+        assert_eq!(spell.name, "Mockingbird");
+        assert_eq!(spell.zone(), Some(ZoneName::Stack));
+        let creature = "card \"Mother of Runes\"";
+        let choice = page.find(creature);
+        assert_eq!(choice.zone(), Some(ZoneName::Battlefield));
+        assert!(choice.interactive && choice.states().has(StateBits::ELIGIBLE));
+        assert!(!choice.states().has(StateBits::TARGET));
+        assert!(
+            page.find("button \"Submit 0\"")
+                .states()
+                .has(StateBits::DISABLED)
+        );
+        let decline = page.find("button \"Decline\"");
+        assert!(decline.interactive && !decline.states().has(StateBits::DISABLED));
+        page.hover(creature);
+        page.step(Duration::from_millis(100));
+        assert!(aim_end(&mut page).is_none());
+        page.check();
+    }
+}
+
+#[test]
+fn both_seats_see_the_copy_and_the_original_before_the_trigger() {
+    let recording = "mockingbird/copies-orcish-bowmasters-as-a-flying-bird-and-amasses";
+    for (class, size) in LAYOUTS {
+        for seat in [Side::YOU, Side::OPPONENT] {
+            let mut page = page(recording, seat, class, size).unwrap();
+            // Mockingbird (#3) has landed. The original Bowmasters (#265) stays put.
+            page.seek(&Moment::from_str("step:4.0.0").unwrap()).unwrap();
+            page.step(Duration::from_millis(200));
+            for card in ["card #3", "card #265"] {
+                let permanent = page.find(card);
+                assert_eq!(permanent.name, "Orcish Bowmasters");
+                assert_eq!(permanent.zone(), Some(ZoneName::Battlefield));
+            }
+        }
+    }
+}
+
 #[test]
 fn choosing_among_two_exiled_cards_opens_a_prominent_tray_in_both_layouts() {
-    let cases = [
-        (SizeClass::Regular, SIZE),
-        (
-            SizeClass::Compact,
-            Size {
-                width: 393.0,
-                height: 759.0,
-            },
-        ),
-    ];
-    for (size_class, size) in cases {
+    for (size_class, size) in LAYOUTS {
         let mut page = page("converter-choose", Side::YOU, size_class, size)
             .unwrap_or_else(|why| panic!("{why}"));
         let moment = Moment::from_str("prompt:7").unwrap();
