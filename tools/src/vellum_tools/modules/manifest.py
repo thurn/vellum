@@ -16,6 +16,26 @@ FIELDS: frozenset[str] = frozenset(
     {"id", "title", "authors", "kind", "modes", "menu", "needs", "platforms", "client"}
 )
 DEPENDENCIES = ("dependencies", "dev-dependencies", "build-dependencies")
+RULES_LINTS: dict[str, dict[str, str]] = {
+    "rust": {"unsafe_code": "forbid"},
+    "clippy": {
+        "disallowed_macros": "forbid",
+        "disallowed_methods": "forbid",
+        "disallowed_types": "forbid",
+        "iter_over_hash_type": "forbid",
+    },
+}
+
+
+def rules_lints(workspace: dict[str, Any]) -> dict[str, Any]:
+    """Extend the core lint policy with levels that rules code cannot lower."""
+    shared = workspace.get("lints", {})
+    return {
+        group: {**shared.get(group, {}), **required}
+        for group, required in RULES_LINTS.items()
+    }
+
+
 API_PATHS: dict[str, str] = {
     "vellum_module": "engine/crates/vellum_module",
     "vellum_module_testing": "engine/crates/vellum_module_testing",
@@ -130,9 +150,11 @@ def validate_tree(directory: Path, build_scripts: tuple[Path, ...] = ()) -> None
                 "skill.md",
                 ".agents",
                 ".cargo",
+                "clippy.toml",
+                ".clippy.toml",
             }:
                 raise ValueError(
-                    f"{path}: module instructions and Cargo configuration are not allowed"
+                    f"{path}: module instructions and local Cargo or Clippy configuration are not allowed"
                 )
             if name.casefold() == "build.rs":
                 if path not in build_scripts or not path.is_file():
@@ -269,7 +291,7 @@ def validate_dependencies(
 
 
 def validate_crate(
-    directory: Path, module: Module, role: str, inherited: dict[str, Any]
+    directory: Path, module: Module, role: str, workspace: dict[str, Any]
 ) -> None:
     crate = directory / role
     manifest = crate / "Cargo.toml"
@@ -279,7 +301,9 @@ def validate_crate(
     if not isinstance(package, dict) or package.get("name") != expected:
         raise ValueError(f"{manifest}: conflicting package name, expected {expected!r}")
     validate_sources(crate, data, manifest)
-    validate_dependencies(crate, role, data, inherited)
+    if role == "rules" and data.get("lints") != rules_lints(workspace):
+        raise ValueError(f"{manifest}: rules lints must match the generated manifest")
+    validate_dependencies(crate, role, data, workspace.get("dependencies", {}))
 
 
 def discover(root: Path) -> list[Module]:
@@ -311,7 +335,7 @@ def discover(root: Path) -> list[Module]:
             raise ValueError(f"{path}: duplicate module id {declared!r}")
         module = read_module(directory, declared, data)
         for role in module.roles:
-            validate_crate(directory, module, role, inherited)
+            validate_crate(directory, module, role, workspace)
         ids.add(module.id)
         found.append(module)
     return found
