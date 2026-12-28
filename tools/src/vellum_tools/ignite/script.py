@@ -355,7 +355,8 @@ def generate(
     root: Path, cards: Sequence[str], keep: Callable[[dict[str, Any]], None]
 ) -> None:
     """Play `cards`, passing each card's plays to `keep` as soon as `specs-check` has printed
-    all of them (`played <card>`), so they outlive a command that fails or is stopped."""
+    all of them (`played <card>`), so they outlive a command that fails or is stopped.
+    """
     playing: dict[str, list[str]] = {card: [] for card in cards}
     output: list[str] = []
     # A file cannot fill up and block the child while only its standard output is being read.

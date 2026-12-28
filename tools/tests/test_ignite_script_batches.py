@@ -126,9 +126,7 @@ def test_a_retry_plays_only_the_cards_a_stopped_batch_had_not_finished(
         assert script.script_checks(tmp_path, ["gamma", "alpha", "beta"]) == retried
 
     # A build or data edit plays the finished cards again.
-    (tmp_path / script.STORE).write_text(
-        (tmp_path / script.STORE).read_text() + "\n"
-    )
+    (tmp_path / script.STORE).write_text((tmp_path / script.STORE).read_text() + "\n")
     monkeypatch.setenv("PLAYED_ALPHA", "1")
     edited = script.script_checks(tmp_path, ["gamma", "alpha", "beta"])
     assert calls[-1] == ["specs-check", "gamma", "alpha", "beta"]
