@@ -28,7 +28,9 @@ use crate::effect::{Amount, Comparison, Condition, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::TurnStep;
 use crate::render::whole_sentences::as_you_cast_it;
-use crate::trigger::{Declared, DamageTaker, Dealing, DealtTo, PlayKind, Subject, Trigger, TriggerEvent};
+use crate::trigger::{
+    DamageTaker, Dealing, DealtTo, Declared, PlayKind, Subject, Trigger, TriggerEvent,
+};
 
 impl Ctx {
     /// An intervening condition becomes part of the trigger's introductory clause.
