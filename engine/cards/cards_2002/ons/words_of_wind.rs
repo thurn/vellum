@@ -5,6 +5,7 @@
 //! {1}: The next time you would draw a card this turn, each player returns a permanent they control
 //! to its owner's hand instead.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

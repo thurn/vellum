@@ -5,6 +5,7 @@
 //! At the beginning of your upkeep, if you have four or more creature cards in your graveyard, you
 //! may return target creature card from your graveyard to your hand.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

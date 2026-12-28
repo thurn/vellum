@@ -5,6 +5,7 @@
 //! Choose a color. Creatures you control gain protection from the chosen color until end of turn.
 //! Cycling {W} ({W}, Discard this card: Draw a card.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -4,6 +4,7 @@
 //!
 //! {1}: The next time you would draw a card this turn, each opponent discards a card instead.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -7,6 +7,7 @@
 //! When you cycle this card, you may prevent the next 1 damage that would be dealt to any target
 //! this turn.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::SpecIx;

@@ -5,6 +5,7 @@
 //! Whenever a creature enters, you may add an amount of {C} equal to the number of creatures you
 //! control that share a creature type with it.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

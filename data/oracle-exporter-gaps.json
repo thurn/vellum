@@ -13330,5 +13330,29 @@
     "card": "Torrent of Stone",
     "scenario": "generated 14: splice onto an Arcane spell from hand",
     "gap": "Forge pays the sacrifice of a splice cost without asking the harness for it under the spell it is spliced onto, so the harness reports its sacrifice picks as unused."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Faces of the Past",
+    "scenario": "generated 6: destroy a creature on the battlefield",
+    "gap": "XMage asks whether to tap or untap with a yes or no question (chooseUse), and the script queues the branch of a one-of choice, which that question never consumes."
+  },
+  {
+    "oracle": "forge",
+    "card": "Faces of the Past",
+    "scenario": "generated 6: destroy a creature on the battlefield",
+    "gap": "Forge's TaporUntapAll effect asks tap or untap with its own question and never asks the one-of choice between two instructions that the script answers."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Faces of the Past",
+    "scenario": "generated 10: destroy a creature on the battlefield",
+    "gap": "XMage asks whether to tap or untap with a yes or no question (chooseUse), and the script queues the branch of a one-of choice, which that question never consumes."
+  },
+  {
+    "oracle": "forge",
+    "card": "Faces of the Past",
+    "scenario": "generated 10: destroy a creature on the battlefield",
+    "gap": "Forge's TaporUntapAll effect asks tap or untap with its own question and never asks the one-of choice between two instructions that the script answers."
   }
 ]

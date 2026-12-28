@@ -7,6 +7,7 @@
 //! Cycling {4}{U}{U} ({4}{U}{U}, Discard this card: Draw a card.)
 //! When you cycle this card, you may counter target spell.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
