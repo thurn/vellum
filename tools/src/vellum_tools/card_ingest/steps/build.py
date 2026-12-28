@@ -38,14 +38,13 @@ if TYPE_CHECKING:
     from ..driver import Card
     from ..report import Report
 
-# Built with the same `--profile test`, package selection and `--lib` flag as `paths.CLI_BUILD`
-# (and `engine-scenario`) so Cargo reuses their units, plus `--keep-going` so one round reports
+# Full set checks use `paths.CLI_BUILD` plus `--keep-going` so one round reports
 # errors from every independent card crate.
 COMMAND: list[str] = ["cargo", "build", "--keep-going", *paths.CLI_BUILD[2:]]
-# Fast set checks end after scenario play. Keep the engine-scenario product's
-# package selection and profile so Cargo can share its libraries with a full check.
+# Match the engine-scenario product so fast set checks reuse its artifacts and
+# build only the scenario binary and its dependencies.
 SCENARIO_COMMAND: list[str] = [
-    *COMMAND[: COMMAND.index("--bin")],
+    *COMMAND[: COMMAND.index("--lib")],
     "--bin",
     "vellum_scenario",
 ]

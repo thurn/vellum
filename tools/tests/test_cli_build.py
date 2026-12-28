@@ -127,10 +127,11 @@ def test_the_cli_builds_over_the_tests_steps_packages_in_its_profile() -> None:
             assert (
                 packages.get(crate.name, {}).get("codegen-units") == 1
             ), f"add codegen-units = 1 to [profile.test.package.{crate.name}] in Cargo.toml"
+    binary_only = {*PRODUCT_PROGRAMS, "build.SCENARIO_COMMAND"}
     for label, command in cli_commands().items():
         assert package_selection(command) == paths.CLI_SCOPE, label
         assert command[command.index("--profile") + 1] == "test", label
-        assert ("--lib" in command) == (label not in PRODUCT_PROGRAMS), label
+        assert ("--lib" in command) == (label not in binary_only), label
     # The oracle lane's dump also uses CLI_BUILD's scenario binary.
     assert "vellum_scenario" in paths.CLI_BUILD
 
