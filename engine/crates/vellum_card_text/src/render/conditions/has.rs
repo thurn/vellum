@@ -32,6 +32,26 @@ impl Ctx {
         ))
     }
 
+    /// "If you control fewer creatures than each opponent" and "you have more cards in hand
+    /// than each opponent": yours against the fewest or the most any of them has.
+    pub(super) fn against_each_opponent(
+        &mut self,
+        left: Amount,
+        comparison: Comparison,
+        right: Amount,
+    ) -> Option<String> {
+        let (inner, than) = match (comparison, right) {
+            (Comparison::LessThan, Amount::Fewest(Players::EachOpponent, inner)) => (inner, "fewer"),
+            (Comparison::MoreThan, Amount::Most(Players::EachOpponent, inner)) => (inner, "more"),
+            _ => return None,
+        };
+        if *inner != left {
+            return None;
+        }
+        let (verb, noun) = self.holding(left)?;
+        Some(format!("you {verb} {than} {noun} than each opponent"))
+    }
+
     /// What a player has, as "[player] [controls] [lands]" says it, for an amount about
     /// you: the permanents you control, your life, the cards in your hand.
     #[allow(clippy::too_many_lines, reason = "one arm per amount")]

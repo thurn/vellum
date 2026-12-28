@@ -764,23 +764,8 @@ impl Ctx {
         if let Some(phrase) = self.compared_in_their_words(left, comparison, right) {
             return phrase;
         }
-        // "If you control fewer creatures than each opponent": yours against the fewest any of
-        // them has.
-        if let Amount::Fewest(Players::EachOpponent, inner) = right
-            && *inner == left
-            && comparison == Comparison::LessThan
-            && let Some((verb, noun)) = self.holding(left)
-        {
-            return format!("you {verb} fewer {noun} than each opponent");
-        }
-        // "You have more cards in hand than each opponent": yours against the most any of them
-        // has.
-        if let Amount::Most(Players::EachOpponent, inner) = right
-            && *inner == left
-            && comparison == Comparison::MoreThan
-            && let Some((verb, noun)) = self.holding(left)
-        {
-            return format!("you {verb} more {noun} than each opponent");
+        if let Some(phrase) = self.against_each_opponent(left, comparison, right) {
+            return phrase;
         }
         // "An opponent controls more lands than you": the most any of them has against
         // yours.
