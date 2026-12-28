@@ -207,9 +207,7 @@ impl Ctx {
             // What an enchanted Equipment is attached to is named after the condition said so.
             Objects::PutOntoBattlefieldWithThis
             | Objects::AttachedToOf(_)
-            | Objects::HostOfTarget(_) => {
-                "that creature".to_owned()
-            }
+            | Objects::HostOfTarget(_) => "that creature".to_owned(),
             Objects::Convoked => "each creature that convoked it".to_owned(),
             Objects::BlockedEarlierBy(&blockers) => self.blocked_earlier(blockers),
             Objects::BlockedOrWasBlockedByThisTurn(&of) => self.in_block_this_turn(of),
