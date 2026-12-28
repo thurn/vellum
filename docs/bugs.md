@@ -124,6 +124,7 @@ was not found and fixed in the same session. Newest first.
   while they still chose which lands to tap (CR 406.4). Such an ability now pays
   its mana first. Guard: `a_hidden_card_is_seen_only_once_the_mana_is_paid` in
   `vellum_rules_tests`. No type orders the parts of a cost.
+
 - The game crashed when a player conceded while another player was choosing a
   card type for the conceding player's `Storage Matrix`. The open question named
   the permanent that asked by its place in a list, and the permanent had left
