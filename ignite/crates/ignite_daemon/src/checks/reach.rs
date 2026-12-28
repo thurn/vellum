@@ -9,6 +9,8 @@
 
 use std::collections::HashSet;
 
+use ignite_core::inputs::{UnchangedLocks, lock_file};
+
 use super::Keyed;
 use super::run_reads::RunReads;
 
@@ -40,6 +42,7 @@ pub(crate) struct Side {
     /// Each path the side edits, with every directory above it ("" for the root): an input that
     /// is one of these is that file, or a directory holding it.
     reach: HashSet<String>,
+    pub(crate) unchanged: UnchangedLocks,
     /// For each path the side deletes, the nearest directory above it that still holds a
     /// tracked file ("" for the root).
     near: HashSet<String>,
@@ -64,7 +67,11 @@ impl Side {
                 near.insert(dir.to_owned());
             }
         }
-        Self { reach, near }
+        Self {
+            reach,
+            near,
+            unchanged: UnchangedLocks::default(),
+        }
     }
 
     /// Whether the side touches any of `inputs`, the files and directories a result key hashes.
@@ -72,6 +79,9 @@ impl Side {
         inputs.any(|input| {
             let input = input.trim_end_matches('/');
             self.reach.contains(input)
+                || lock_file(input).is_some_and(|file| {
+                    self.reach.contains(file) && !self.unchanged.contains(input)
+                })
                 || (!self.near.is_empty()
                     && (self.near.contains(input) || above(input).any(|d| self.near.contains(d))))
         })

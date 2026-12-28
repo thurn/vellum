@@ -622,7 +622,7 @@ fn a_crate_digest_input_covers_the_packages_it_names() {
     assert_eq!(
         before["ui:scene-b"].1,
         [
-            "rust/Cargo.lock",
+            "rust/Cargo.lock//core",
             "rust/Cargo.toml",
             "rust/crates/core/Cargo.toml",
             "rust/crates/core/src",
@@ -632,6 +632,12 @@ fn a_crate_digest_input_covers_the_packages_it_names() {
     );
 
     let edited = Oid::new("a".repeat(40)).unwrap();
+    w.git.set_object("rust/Cargo.lock", edited.clone());
+    let lock_edit = profile_keys(&w, &checks, [Some("a1"), None]);
+    assert_eq!(lock_edit["ui:scene-a"], before["ui:scene-a"]);
+    assert_ne!(lock_edit["ui:scene-b"], before["ui:scene-b"]);
+    w.git
+        .set_object("rust/Cargo.lock", Oid::new("0".repeat(40)).unwrap());
     w.git
         .set_object("rust/crates/core/src/lib.rs", edited.clone());
     w.git.set_object("rust/crates/core/src", edited);

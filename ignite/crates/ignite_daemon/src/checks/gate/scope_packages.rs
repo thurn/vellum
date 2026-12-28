@@ -212,7 +212,11 @@ impl Checks {
             let Some((_, declared)) = package_product(self, family) else {
                 continue;
             };
-            if touches_non_crate_inputs(self, ctx, name, family, declared, &sides.change) {
+            // A lock edit can reach packages outside the source directories
+            // edited by the change. Both-side key selection already judged it.
+            if sides.change.iter().any(|p| inputs::is_lock(p))
+                || touches_non_crate_inputs(self, ctx, name, family, declared, &sides.change)
+            {
                 continue;
             }
             let kept = touched_members(tree, declared, &edited, family);

@@ -88,7 +88,7 @@ impl Checks {
         let files: HashSet<&str> = tracked.iter().map(String::as_str).collect();
         let mut under: HashMap<String, Vec<&String>> = HashMap::new();
         for (path, _) in &ids {
-            if files.contains(path.as_str()) {
+            if files.contains(path.as_str()) || ignite_core::inputs::lock_file(path).is_some() {
                 continue;
             }
             let files: Vec<&String> = tracked.iter().filter(|file| within(file, path)).collect();

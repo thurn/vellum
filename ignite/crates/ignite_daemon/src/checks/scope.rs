@@ -69,6 +69,7 @@ pub(super) struct GateChanges<'a> {
     /// The paths are from a tip move after a passing gate.
     rechecking: bool,
     repair_families: BTreeSet<String>,
+    pub unchanged: inputs::UnchangedLocks,
     pub paths: &'a [String],
     pub deleted: &'a [String],
     pub deleted_input_families: BTreeSet<String>,
@@ -82,6 +83,7 @@ pub(super) struct GateChanges<'a> {
 impl<'a> From<&'a WorktreeChanges> for GateChanges<'a> {
     fn from(changes: &'a WorktreeChanges) -> Self {
         Self {
+            unchanged: changes.unchanged.clone(),
             paths: &changes.paths,
             deleted: &changes.deleted,
             ..Self::default()
@@ -173,7 +175,8 @@ impl Checks {
         let paths = changes.paths;
         // Each family's patterns are tested against the changed paths, indexed once, so a change
         // of thousands of files is not matched path by path for every family and listed check.
-        let index = ChangedPaths::new(paths);
+        let mut index = ChangedPaths::new(paths);
+        index.unchanged = changes.unchanged.clone();
         let deleted = ChangedPaths::new(changes.deleted);
         let kept = self.kept_listings(ctx, tree, families);
         let express_only = ctx

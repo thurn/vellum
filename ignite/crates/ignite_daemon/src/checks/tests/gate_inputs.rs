@@ -139,6 +139,7 @@ fn replayed(change: &str, landed: &str) -> Vec<String> {
     let sides = Sides {
         change: vec![change.to_owned()],
         landed: vec![landed.to_owned()],
+        ..Sides::default()
     };
     let families = gate.replayed_gate_families(&sides.change);
     if families.is_empty() {

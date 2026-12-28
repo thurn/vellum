@@ -16,7 +16,9 @@
 
 use std::collections::{BTreeSet, HashSet};
 
-use ignite_core::ids::CheckName;
+use ignite_core::ids::{CheckName, Commit};
+use ignite_core::inputs::{UnchangedLocks, is_lock};
+use ignite_core::traits::Git;
 
 use crate::checks::reach::{Side, keyed_inputs};
 use crate::checks::{OpenTree, Prepared};
@@ -27,16 +29,43 @@ use crate::checks::{OpenTree, Prepared};
 pub struct Sides {
     pub change: Vec<String>,
     pub landed: Vec<String>,
+    pub change_unchanged: UnchangedLocks,
+    pub landed_unchanged: UnchangedLocks,
 }
 
 impl Sides {
+    /// Compare the result of the replay to the tip and to the actual gated
+    /// tree. The original patch alone cannot say how concurrent edits merged.
+    pub(super) fn compare_locks(
+        &mut self,
+        git: &dyn Git,
+        tip: &Commit,
+        gated: Option<&Commit>,
+        replay: &Commit,
+    ) {
+        let compare = |paths: &[String], base: &Commit| {
+            let mut same = UnchangedLocks::default();
+            for path in paths.iter().filter(|p| is_lock(p)) {
+                if let Ok(Some(old)) = git.read_file(base, path)
+                    && let Ok(Some(new)) = git.read_file(replay, path)
+                {
+                    same.compare(path, &old, &new);
+                }
+            }
+            same
+        };
+        self.change_unchanged = compare(&self.change, tip);
+        self.landed_unchanged = gated.map_or_default(|head| compare(&self.landed, head));
+    }
+
     /// The sides measured against a replayed tree whose tracked files are `tracked`.
     pub fn at<'a>(&self, tracked: impl IntoIterator<Item = &'a str>) -> Touching {
         let tracked: HashSet<&str> = tracked.into_iter().collect();
-        Touching {
-            change: Side::new(&self.change, &tracked),
-            landed: Side::new(&self.landed, &tracked),
-        }
+        let mut change = Side::new(&self.change, &tracked);
+        change.unchanged = self.change_unchanged.clone();
+        let mut landed = Side::new(&self.landed, &tracked);
+        landed.unchanged = self.landed_unchanged.clone();
+        Touching { change, landed }
     }
 
     /// Keeps, of the checks in `prepared` of the `whole` families that `named` does not name,
@@ -89,6 +118,7 @@ mod tests {
         Sides {
             change: owned(change),
             landed: owned(landed),
+            ..Sides::default()
         }
     }
 
@@ -135,5 +165,28 @@ mod tests {
         // A whole directory gone: the nearest one left is the root, which every check reads.
         let tree = sides(&["other/src/lib.rs"], &["removed/src/lib.rs"]);
         assert!(both(&tree, OTHER));
+    }
+
+    #[test]
+    fn lock_inputs_compare_each_replay_side_to_the_merged_graph() {
+        let git = ignite_core::fakes::FakeGit::default();
+        let tip = Commit::new("aaaa").unwrap();
+        let gated = Commit::new("bbbb").unwrap();
+        let replay = Commit::new("cccc").unwrap();
+        let lock = "version = 4\n[[package]]\nname = 'a'\nversion = '1.0.0'\n[[package]]\nname = 'b'\nversion = '1.0.0'";
+        git.set_file(&tip, "Cargo.lock", &lock.replacen("1.0.0", "2.0.0", 1));
+        git.set_file(&gated, "Cargo.lock", &lock.replace("1.0.0", "3.0.0"));
+        git.set_file(&replay, "Cargo.lock", lock);
+        let mut sides = Sides {
+            change: vec!["Cargo.lock".to_owned()],
+            landed: vec!["Cargo.lock".to_owned()],
+            ..Sides::default()
+        };
+        sides.compare_locks(&git, &tip, Some(&gated), &replay);
+        let touching = sides.at(["Cargo.lock"]);
+        assert!(touching.both(["Cargo.lock//a"].into_iter()));
+        assert!(!touching.both(["Cargo.lock//b"].into_iter()));
+        assert!(touching.both(["Cargo.lock"].into_iter()));
+        assert!(touching.both(["Cargo.lock//missing"].into_iter()));
     }
 }

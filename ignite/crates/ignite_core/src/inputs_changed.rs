@@ -17,6 +17,7 @@ use super::{count_matches, glob, has_wildcard};
 /// The paths of a change, sorted, with the paths that hold each path segment.
 #[derive(Debug, Default)]
 pub struct ChangedPaths {
+    pub unchanged: super::UnchangedLocks,
     /// Sorted and deduplicated.
     sorted: Vec<String>,
     /// For each segment of any path, the indexes in `sorted` of the paths that hold it.
@@ -46,6 +47,7 @@ impl ChangedPaths {
             }
         }
         Self {
+            unchanged: super::UnchangedLocks::default(),
             sorted,
             by_segment,
             globs: Mutex::new(HashMap::new()),

@@ -35,6 +35,19 @@ inputs = ["crate-closure"]
 listing_ignores_comments = true
 "#;
 
+const LOCK: &str = r#"version = 4
+[[package]]
+name = "cards"
+version = "1.0.0"
+dependencies = ["core"]
+[[package]]
+name = "core"
+version = "1.0.0"
+[[package]]
+name = "tools"
+version = "1.0.0"
+"#;
+
 const CARDS_V1: &str = "//! The cards.\npub fn exile() {}\n";
 /// [`CARDS_V1`] with another comment and layout, and no other change.
 const CARDS_COMMENTED: &str = "//! The cards, each in a file.\n\n/// Exiles.\npub fn exile() { }\n";
@@ -66,7 +79,7 @@ const NO_PACKAGE_TESTS: &str =
 pub(super) fn write_workspace(world: &World, cards: &str, version: char) {
     let files = [
         ("game/Cargo.toml", "[workspace]\n"),
-        ("game/Cargo.lock", "version = 4\n"),
+        ("game/Cargo.lock", LOCK),
         ("game/core/Cargo.toml", "[package]\n"),
         ("game/core/src/lib.rs", "pub fn core() {}\n"),
         ("game/cards/Cargo.toml", "[package]\n"),
@@ -76,6 +89,7 @@ pub(super) fn write_workspace(world: &World, cards: &str, version: char) {
         let file = world.dir.join(path);
         fs::create_dir_all(file.parent().unwrap()).unwrap();
         fs::write(file, text).unwrap();
+        world.git.set_worktree_file(path, text);
         let c = if path == "game/cards/src/lib.rs" {
             version
         } else {
@@ -390,72 +404,36 @@ listing_uses_compile_inputs = true"#,
     );
 }
 
-/// [`workspace_world`] with a third member, `tools`, that depends on neither `core` nor `cards`
-/// (`cards` depends on `core`), after the landing gate has listed every family once.
-fn three_member_world() -> (World, Arc<Checks>) {
-    let world = world(PACKAGES, &[], FakeHistory::default());
-    write_workspace(&world, CARDS_V1, 'b');
-    for (path, text) in [
-        ("game/tools/Cargo.toml", "[package]\n"),
-        ("game/tools/src/lib.rs", "pub fn tools() {}\n"),
-    ] {
-        let file = world.dir.join(path);
-        fs::create_dir_all(file.parent().unwrap()).unwrap();
-        fs::write(file, text).unwrap();
-        world
-            .git
-            .set_object(path, Oid::new("a".repeat(40)).unwrap());
-    }
-    world
-        .git
-        .set_object("game/tools", Oid::new("a".repeat(40)).unwrap());
-    *world.launcher.listing.lock().unwrap() = both_packages();
-    let mut trees = workspace_trees(&world, &["game/tools/Cargo.toml", "game/tools/src/lib.rs"]);
-    trees.graph.packages.push(ignite_core::inputs::Package {
-        name: "tools".to_owned(),
-        dir: "game/tools".to_owned(),
-        target_dirs: Vec::new(),
-        dep_dirs: Vec::new(),
-        runtime_dep_dirs: Vec::new(),
-        workspace: "game".to_owned(),
-        root: "game".to_owned(),
-    });
-    let checks = daemon(
+#[path = "package_listing_fixture.rs"]
+mod fixture;
+use fixture::{change_file, changed_packages, three_member_world};
+
+#[test]
+fn lock_inputs_relist_reachable_packages_and_fall_back_on_missing_edges() {
+    let (world, checks) = three_member_world();
+    let file = "game/Cargo.lock";
+    change_file(
         &world,
-        ignite_store::local::open_in_memory().unwrap(),
-        trees,
+        file,
+        None,
+        &LOCK.replace("core\"\nversion = \"1.0.0", "core\"\nversion = \"1.0.1"),
+        'd',
     );
-    gate_listing(&world, &checks);
-    (world, checks)
-}
-
-/// Gives `path` new text and a new object ID, and `dir`, the directory git hashes it under
-/// (when any), a new object ID too.
-fn change_file(world: &World, path: &str, dir: Option<&str>, text: &str, version: char) {
-    fs::write(world.dir.join(path), text).unwrap();
-    let oid = Oid::new(version.to_string().repeat(40)).unwrap();
-    world.git.set_object(path, oid.clone());
-    if let Some(dir) = dir {
-        world.git.set_object(dir, oid);
-    }
-}
-
-/// What the tree can reuse of the `rs` family's newest listing: `None` for a whole listing,
-/// `Some(vec![])` for the listing as it is, otherwise the packages to list again.
-fn changed_packages(world: &World, checks: &Checks) -> Option<Vec<String>> {
-    let (checks, tree) = checks
-        .open(&world.ctx, &TreeId::new("tree-01").unwrap())
-        .unwrap();
-    let family = checks
-        .families()
-        .find(|(name, _)| *name == "rs")
-        .unwrap()
-        .1
-        .clone();
-    match checks.reuse(&world.ctx, &tree, "rs", &family)? {
-        Reuse::Whole(_) => Some(Vec::new()),
-        Reuse::Partial { changed, .. } | Reuse::Named { changed, .. } => Some(changed),
-    }
+    assert_eq!(
+        changed_packages(&world, &checks).unwrap(),
+        ["cards", "core"]
+    );
+    change_file(
+        &world,
+        file,
+        None,
+        &LOCK.replace("[\"core\"]", "[\"missing\"]"),
+        'e',
+    );
+    assert_eq!(
+        changed_packages(&world, &checks).unwrap(),
+        ["cards", "core", "tools"]
+    );
 }
 
 #[test]
@@ -473,7 +451,9 @@ fn a_new_dependency_of_one_member_lists_that_member_alone() {
         &world,
         "game/Cargo.lock",
         None,
-        "version = 4\n# libc\n",
+        &format!(
+            "{LOCK}dependencies = [\"libc\"]\n[[package]]\nname = \"libc\"\nversion = \"0.2.0\"\n"
+        ),
         'd',
     );
     assert_eq!(
@@ -538,7 +518,7 @@ fn a_lock_file_change_alone_reuses_the_listing_whole() {
         &world,
         "game/Cargo.lock",
         None,
-        "version = 4\n# bump\n",
+        &format!("{LOCK}# bump\n"),
         'd',
     );
     assert_eq!(changed_packages(&world, &checks), Some(Vec::new()));

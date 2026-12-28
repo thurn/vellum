@@ -64,6 +64,11 @@ pub enum Push {
 pub trait Git: Send + Sync {
     /// The blob or tree ID of each path in the working tree, uncommitted edits included.
     fn object_ids(&self, tree: &Path, paths: &[String]) -> Result<Vec<(String, Oid)>>;
+    /// Working-tree text for package-specific Cargo lock inputs. Without it
+    /// readers conservatively hash the entire blob.
+    fn worktree_file(&self, _tree: &Path, _path: &str) -> Result<Option<String>> {
+        Ok(None)
+    }
     /// The blob or tree ID of each path as it exists at `commit`. Missing paths are omitted.
     fn object_ids_at(
         &self,

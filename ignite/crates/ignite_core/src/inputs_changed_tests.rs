@@ -117,3 +117,33 @@ fn a_pattern_is_tested_without_visiting_every_changed_path() {
     assert!(index.holds_prefix_of("src/m3/f3.rs::a_test"));
     assert!(crate::inputs::matches_tried() - before < 300);
 }
+
+#[test]
+fn lock_inputs_require_positive_evidence_for_every_root() {
+    use super::super::{UnchangedLocks, tests::LOCK, touched_with_locks};
+    let graph = graph();
+    let paths = changed(&["ws/Cargo.lock"]);
+    for (after, core_changed) in [
+        (LOCK.replace("second", "unused"), false),
+        (LOCK.replace("leaf-hash", "different"), true),
+        (LOCK.replace("core", "renamed"), true),
+        (LOCK.replace("dep 1.0.0", "dep"), true),
+        (String::new(), true),
+    ] {
+        let mut same = UnchangedLocks::default();
+        same.compare(&paths[0], LOCK, &after);
+        let mut index = ChangedPaths::new(&paths);
+        index.unchanged = same.clone();
+        for (pattern, expected) in [
+            ("crate:core", core_changed),
+            ("crate-lib:core", core_changed),
+            ("ws/Cargo.lock", true),
+            ("ws/**", true),
+        ] {
+            let patterns = [InputPattern::from(pattern.to_owned())];
+            let direct = touched_with_locks(&patterns, &graph, &paths, &same).unwrap();
+            assert_eq!(!direct.is_empty(), expected, "{pattern}");
+            assert_eq!(touches(&patterns, &graph, &index).unwrap(), expected);
+        }
+    }
+}

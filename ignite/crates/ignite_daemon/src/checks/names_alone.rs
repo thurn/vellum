@@ -67,8 +67,14 @@ impl Checks {
         family: &Family,
         changes: &GateChanges<'_>,
     ) -> bool {
-        let digested =
-            |paths: &[String]| inputs::touched(&family.digest_inputs, &tree.graph, paths);
+        let digested = |paths: &[String]| {
+            inputs::touched_with_locks(
+                &family.digest_inputs,
+                &tree.graph,
+                paths,
+                &changes.unchanged,
+            )
+        };
         let (Ok(edited), Ok(deleted)) = (digested(changes.paths), digested(changes.deleted)) else {
             return false;
         };
@@ -79,11 +85,8 @@ impl Checks {
             .filter(|path| !edited.contains(path))
             .cloned()
             .collect();
-        inputs::touches(
-            &self.check_patterns(family, false),
-            &tree.graph,
-            &ChangedPaths::new(&others),
-        )
-        .unwrap_or(false)
+        let mut index = ChangedPaths::new(&others);
+        index.unchanged = changes.unchanged.clone();
+        inputs::touches(&self.check_patterns(family, false), &tree.graph, &index).unwrap_or(false)
     }
 }

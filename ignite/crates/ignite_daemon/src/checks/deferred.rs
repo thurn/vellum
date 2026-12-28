@@ -31,7 +31,11 @@ impl Checks {
         let Some(own) = &self.settings.families else {
             return Vec::new();
         };
-        let changed = worktree_changes(self, ctx, tree).map(|c| ChangedPaths::new(&c.paths));
+        let changed = worktree_changes(self, ctx, tree).map(|c| {
+            let mut index = ChangedPaths::new(&c.paths);
+            index.unchanged = c.unchanged;
+            index
+        });
         self.settings
             .manifest
             .families

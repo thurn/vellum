@@ -10,10 +10,8 @@
 //! its `#[cfg(feature = ...)]` tests), the workspace's root manifest, the toolchain, Cargo and
 //! nextest configuration, and the family's commands. No package here gets tests from another
 //! package's code: the repository has no procedural macros and no exported macro that writes a
-//! test. So neither the lock file nor the manifest of a member that does not depend on the
-//! package can change its test names: one member's new dependency used to mark every package
-//! of the workspace as changed, and listing the client's tests then built 42 crates in 357 s.
-//! A lock file change still reruns the checks themselves, whose inputs hold it.
+//! test. A package also hashes its reachable lock entries and the manifests
+//! that supply features to its dependencies.
 //!
 //! So a `nextest` listing also keeps one hash per package over exactly those inputs. When a
 //! tree misses the kept listing, the family's newest listing is compared package by package:
@@ -237,6 +235,8 @@ impl Checks {
             Some(Declared::read(self, tree, family, &packages)?)
         };
         let shared = Self::shared_paths(tree, family, &packages);
+        let tracked: std::collections::HashSet<_> =
+            tree.tracked.iter().map(String::as_str).collect();
         let mut own: Vec<(String, Vec<String>)> = Vec::new();
         for package in &packages {
             let Some(found) = tree.graph.packages.iter().find(|p| p.name == *package) else {
@@ -244,11 +244,22 @@ impl Checks {
             };
             let mut paths = shared.clone();
             paths.push(found.dir.clone());
+            for name in inputs::closure(package, &tree.graph).ok()? {
+                let member = tree.graph.packages.iter().find(|p| p.name == name)?;
+                let lock = inputs::lock_input(member);
+                if tracked.contains(inputs::lock_file(&lock)?) {
+                    paths.push(lock);
+                }
+                let manifest = join(&member.dir, "Cargo.toml");
+                if tracked.contains(manifest.as_str()) {
+                    paths.push(manifest);
+                }
+            }
             paths.extend(found.target_dirs.iter().cloned());
             paths.extend(
                 Self::dependent_manifests(&tree.graph, found)
                     .into_iter()
-                    .filter(|p| tree.tracked.contains(p)),
+                    .filter(|p| tracked.contains(p.as_str())),
             );
             paths.extend(reads.get(package).into_iter().flatten().cloned());
             if !family.listing_uses_compile_inputs {

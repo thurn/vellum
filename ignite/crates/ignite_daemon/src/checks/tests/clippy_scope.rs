@@ -299,6 +299,7 @@ fn a_replay_recheck_runs_only_the_packages_both_sides_touch() {
         let sides = Sides {
             change: vec![leaf.to_owned()],
             landed: vec![landed.to_owned()],
+            ..Sides::default()
         };
         let verdicts = gate.run_checks_and_families(
             &world.ctx,
@@ -492,6 +493,7 @@ fn three_passes(manifest: &str) -> ([Vec<String>; 3], Vec<String>) {
     let mut sides = Sides {
         change: change.map(str::to_owned).to_vec(),
         landed: Vec::new(),
+        ..Sides::default()
     };
     let mut failed = Vec::new();
     let built = [

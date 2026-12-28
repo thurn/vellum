@@ -322,6 +322,7 @@ impl TreeSource for FakeTrees {
         Ok(ignite_git::changed::WorktreeChanges {
             paths: self.changed.clone(),
             deleted: self.deleted.clone(),
+            ..Default::default()
         })
     }
 }

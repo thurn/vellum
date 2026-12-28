@@ -603,10 +603,18 @@ impl Landing {
             let sides = if families.is_empty() {
                 Sides::default()
             } else {
-                Sides {
+                let mut sides = Sides {
                     change: ctx.git.changed(&onto, &replayed).map_err(io)?,
                     landed: ctx.git.changed(&gated_on, &onto).map_err(io)?,
-                }
+                    ..Sides::default()
+                };
+                sides.compare_locks(
+                    ctx.git.as_ref(),
+                    &onto,
+                    (gated_on == at.onto).then_some(&at.head),
+                    &replayed,
+                );
+                sides
             };
             // The gate passed the held checks on its own base only (see `held`).
             let rechecks_held = gated_on != onto;

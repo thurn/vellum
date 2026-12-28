@@ -43,8 +43,10 @@ impl Checks {
         run: &mut CheckRun,
     ) {
         let tracked: HashSet<&str> = tree.tracked.iter().map(String::as_str).collect();
-        let side = Side::new(changes.paths, &tracked);
-        let index = ChangedPaths::new(changes.paths);
+        let mut side = Side::new(changes.paths, &tracked);
+        side.unchanged = changes.unchanged.clone();
+        let mut index = ChangedPaths::new(changes.paths);
+        index.unchanged = changes.unchanged.clone();
         let deleted = ChangedPaths::new(changes.deleted);
         prepared.retain_mut(|listed| {
             let Some(declared) = self.settings.manifest.families.get(&listed.family) else {

@@ -16,7 +16,7 @@
 //!   check.
 //!
 //! A family that reads a Cargo package also reads its workspace's manifest (which holds the
-//! shared dependency versions, lints and profiles), its lock file and the nearest toolchain
+//! shared dependency versions, lints and profiles), its reachable lock entries and the nearest toolchain
 //! file, so all three are added whenever a crate pattern is resolved. A workspace's lock file
 //! need not sit beside its root manifest: Cargo's `resolver.lockfile-path` setting can keep it in
 //! a directory below the root, which [`Package::workspace`] then names and [`Package::root`]
@@ -28,13 +28,13 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::fmt;
-use std::path::Path;
 
 use serde::Deserialize;
 
-use crate::ids::Oid;
 use crate::manifest::{InputPattern, Manifest};
-use crate::traits::{Git, Result as GitResult};
+#[path = "inputs_lock.rs"]
+mod lock;
+pub use lock::{UnchangedLocks, is_lock, lock_file, lock_input, object_ids, object_ids_at};
 
 #[path = "inputs_changed.rs"]
 mod changed;
@@ -303,10 +303,17 @@ pub fn resolve(
         ));
     }
     for workspace in workspaces {
-        for name in [LOCK_FILE, WORKSPACE_MANIFEST] {
-            let file = join(workspace, name);
-            if tracked.contains(&file) {
-                paths.insert(file);
+        let manifest = join(workspace, WORKSPACE_MANIFEST);
+        if tracked.contains(&manifest) {
+            paths.insert(manifest);
+        }
+        if tracked.contains(&join(workspace, LOCK_FILE)) {
+            for package in &graph.packages {
+                if package.workspace == workspace
+                    && (crates.contains(&package.name) || lib_crates.contains(&package.name))
+                {
+                    paths.insert(lock_input(package));
+                }
             }
         }
         if let Some(toolchain) = toolchain_file(workspace, tracked) {
@@ -376,6 +383,15 @@ pub fn touched(
     graph: &CrateGraph,
     changed: &[String],
 ) -> Result<Vec<String>, InputError> {
+    touched_with_locks(patterns, graph, changed, &UnchangedLocks::default())
+}
+
+pub fn touched_with_locks(
+    patterns: &[InputPattern],
+    graph: &CrateGraph,
+    changed: &[String],
+    unchanged: &UnchangedLocks,
+) -> Result<Vec<String>, InputError> {
     let mut globs: Vec<&str> = Vec::new();
     let mut crates = BTreeSet::new();
     let mut lib_crates = BTreeSet::new();
@@ -418,9 +434,9 @@ pub fn touched(
                 .iter()
                 .any(|dir| is_within(path, dir) && !is_non_lib_path(path, dir))
             || workspaces.iter().any(|workspace| {
-                [LOCK_FILE, WORKSPACE_MANIFEST]
-                    .iter()
-                    .any(|name| path == join(workspace, name))
+                path == join(workspace, WORKSPACE_MANIFEST)
+                    || (path == join(workspace, LOCK_FILE)
+                        && reads_lock(workspace, graph, &crates, &lib_crates, unchanged))
                     || is_toolchain_above(path, workspace)
             })
             || roots
@@ -480,9 +496,9 @@ pub fn touches(
         return Ok(true);
     }
     let in_workspace = |workspace: &str| {
-        [LOCK_FILE, WORKSPACE_MANIFEST]
-            .iter()
-            .any(|name| changed.contains(&join(workspace, name)))
+        changed.contains(&join(workspace, WORKSPACE_MANIFEST))
+            || (changed.contains(&join(workspace, LOCK_FILE))
+                && reads_lock(workspace, graph, &crates, &lib_crates, &changed.unchanged))
             || toolchain_dirs(workspace).any(|dir| {
                 TOOLCHAIN_FILES
                     .iter()
@@ -493,6 +509,20 @@ pub fn touches(
         || roots
             .into_iter()
             .any(|root| changed.contains(&join(root, WORKSPACE_MANIFEST))))
+}
+
+fn reads_lock(
+    workspace: &str,
+    graph: &CrateGraph,
+    crates: &BTreeSet<String>,
+    libs: &BTreeSet<String>,
+    unchanged: &UnchangedLocks,
+) -> bool {
+    graph.packages.iter().any(|p| {
+        p.workspace == workspace
+            && (crates.contains(&p.name) || libs.contains(&p.name))
+            && !unchanged.contains(&lock_input(p))
+    })
 }
 
 /// `workspace` and each directory above it, up to the checkout's root.
@@ -548,112 +578,9 @@ fn is_toolchain_above(path: &str, workspace: &str) -> bool {
     TOOLCHAIN_FILES.contains(&name) && is_within(workspace, dir)
 }
 
-/// Each of `paths` with its git object ID in the working tree `tree`, sorted by path.
-pub fn object_ids(git: &dyn Git, tree: &Path, paths: &[String]) -> GitResult<Vec<(String, Oid)>> {
-    let mut ids = git.object_ids(tree, paths)?;
-    ids.sort();
-    Ok(ids)
-}
-
-/// What scores and admission group changes by. The workspace package that holds a path, or
-/// outside every package the path's second-level directory (or its first-level directory, or
-/// the file itself, for a path that is not that deep).
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum Area {
-    Package(String),
-    Directory(String),
-}
-
-impl fmt::Display for Area {
-    /// A package prints as its name and a directory with a trailing `/`, so the two never meet.
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Area::Package(name) => f.write_str(name),
-            Area::Directory(dir) => write!(f, "{dir}/"),
-        }
-    }
-}
-
-/// The area that holds `path`, relative to the checkout's root.
-pub fn area(path: &str, graph: &CrateGraph) -> Area {
-    let package = graph
-        .packages
-        .iter()
-        .filter(|p| !p.dir.is_empty() && is_within(path, &p.dir))
-        .max_by_key(|p| p.dir.len());
-    if let Some(package) = package {
-        return Area::Package(package.name.clone());
-    }
-    Area::Directory(directory_area(path))
-}
-
-/// The area name of a path outside every package: its first two directories, or its first
-/// directory when it is directly inside one, or the file's own name when it is at the top.
-/// Admission and scores both group by this, so they agree on every path.
-pub fn directory_area(path: &str) -> String {
-    let segments: Vec<&str> = path.split('/').collect();
-    let depth = if segments.len() > 2 { 2 } else { 1 };
-    segments[..depth].join("/")
-}
-
-/// One problem `lint` found: the manifest key and the pattern at fault.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct LintFinding {
-    /// Such as `family.rust.inputs[1]`.
-    pub key: String,
-    pub error: InputError,
-}
-
-impl fmt::Display for LintFinding {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}: {}", self.key, self.error)
-    }
-}
-
-/// Every pattern in `manifest` that matches no tracked file, every `crate:` that names no
-/// workspace package, and every key of a family's `package_inputs` that names no workspace
-/// package, in the order of the manifest's keys.
-pub fn lint(manifest: &Manifest, graph: &CrateGraph, tracked: &[String]) -> Vec<LintFinding> {
-    // Each list by its key, with the package a `package_inputs` list is for.
-    let mut lists: BTreeMap<String, (Option<&str>, &[InputPattern])> = BTreeMap::new();
-    for (name, declared) in &manifest.families {
-        let family = &declared.family;
-        lists.insert(format!("family.{name}.inputs"), (None, &family.inputs));
-        for (package, patterns) in &family.package_inputs {
-            let key = format!("family.{name}.package_inputs.{package}");
-            lists.insert(key, (Some(package), patterns));
-        }
-    }
-    for (name, product) in &manifest.products {
-        lists.insert(format!("product.{name}.inputs"), (None, &product.inputs));
-    }
-    let mut findings = Vec::new();
-    for (key, (package, patterns)) in lists {
-        if let Some(package) = package
-            && graph.package(package).is_none()
-        {
-            findings.push(LintFinding {
-                key: key.clone(),
-                error: input_error(package, "names no workspace package"),
-            });
-        }
-        for (index, pattern) in patterns.iter().enumerate() {
-            let checked = match pattern {
-                InputPattern::Path(text) => match_path(text, tracked).map(drop),
-                InputPattern::Crate(package) => closure(package, graph).map(drop),
-                InputPattern::CrateLib(package) => closure_lib(package, graph).map(drop),
-                InputPattern::CrateClosure => Ok(()),
-            };
-            if let Err(error) = checked {
-                findings.push(LintFinding {
-                    key: format!("{key}[{index}]"),
-                    error,
-                });
-            }
-        }
-    }
-    findings
-}
+#[path = "inputs_area.rs"]
+mod areas;
+pub use areas::{Area, LintFinding, area, directory_area, lint};
 
 /// The paths a path pattern names; an error if it names nothing tracked.
 fn match_path(pattern: &str, tracked: &[String]) -> Result<Vec<String>, InputError> {
@@ -796,6 +723,12 @@ pub fn uncovered(paths: &[String], covered: &[InputPattern], tracked: &[String])
         }
         // The checkout's root, which an empty path names.
         mixed.insert("");
+    }
+    // Projected lock inputs are absent from Git's tracked paths.
+    for path in paths {
+        if lock_file(path).is_some() && is_covered(path) {
+            mixed.insert(path);
+        }
     }
     if mixed.is_empty() {
         return paths.to_vec();

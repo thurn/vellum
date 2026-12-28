@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use super::*;
 use crate::fakes::FakeGit;
 use crate::hash::{HashParts, input_hash};
+use crate::ids::Oid;
 
 /// `cargo metadata` output for a workspace at `/repo/ws`: `app` depends on `core` normally and
 /// on `testkit` only for its tests; `core` depends on `base` and on a registry crate.
@@ -218,9 +219,10 @@ fn a_lock_file_below_the_root_manifest_names_the_workspace() {
     let paths = resolve(&patterns, None, &graph, &files).unwrap();
     for read in [
         "Cargo.toml",
-        "client/Cargo.lock",
+        "client/Cargo.lock//client_ui",
         "ws/crates/core",
-        "ws/Cargo.lock",
+        "ws/Cargo.lock//base",
+        "ws/Cargo.lock//core",
     ] {
         assert!(paths.contains(&read.to_owned()), "{read} in {paths:?}");
     }
@@ -240,7 +242,8 @@ fn crate_closure_adds_package_dirs_the_lock_file_and_the_toolchain() {
         resolved.unwrap(),
         [
             "rust-toolchain.toml",
-            "ws/Cargo.lock",
+            "ws/Cargo.lock//base",
+            "ws/Cargo.lock//core",
             "ws/Cargo.toml",
             "ws/crates/base",
             "ws/crates/core"
@@ -286,7 +289,7 @@ fn paths_inside_a_named_directory_are_dropped() {
         [
             "rust-toolchain.toml",
             "web",
-            "ws/Cargo.lock",
+            "ws/Cargo.lock//base",
             "ws/Cargo.toml",
             "ws/crates"
         ]
@@ -560,7 +563,9 @@ fn crate_lib_resolve_and_touched_exclude_non_lib_dirs_and_dev_deps() {
         resolved,
         [
             "rust-toolchain.toml",
-            "ws/Cargo.lock",
+            "ws/Cargo.lock//app",
+            "ws/Cargo.lock//base",
+            "ws/Cargo.lock//core",
             "ws/Cargo.toml",
             "ws/crates/app/Cargo.toml",
             "ws/crates/app/src",
@@ -708,4 +713,85 @@ fn a_pattern_that_names_many_files_costs_a_few_comparisons_a_file() {
         let compared = COMPARED.get() - before;
         assert!(compared <= 4 * files, "{pattern}: {compared} comparisons");
     }
+}
+
+pub(super) const LOCK: &str = r#"version = 4
+[[package]]
+name = "core"
+version = "1.0.0"
+dependencies = ["base", "dep 1.0.0"]
+[[package]]
+name = "base"
+version = "1.0.0"
+[[package]]
+name = "dep"
+version = "1.0.0"
+source = "registry+one"
+checksum = "first"
+dependencies = ["leaf"]
+[[package]]
+name = "leaf"
+version = "1.0.0"
+source = "registry+one"
+checksum = "leaf-hash"
+[[package]]
+name = "lonely"
+version = "1.0.0"
+dependencies = ["dep 2.0.0"]
+[[package]]
+name = "dep"
+version = "2.0.0"
+source = "registry+one"
+checksum = "second"
+"#;
+
+#[test]
+fn lock_inputs_follow_resolved_edges_at_both_revisions() {
+    let git = FakeGit::default();
+    let tree = Path::new("tree");
+    let base = crate::ids::Commit::new("abcd").unwrap();
+    let file = "ws/Cargo.lock";
+    let paths = resolve(&patterns(&["crate:core"]), None, &graph(), &tracked()).unwrap();
+    for path in &paths {
+        git.set_object(lock_file(path).unwrap_or(path), Oid::new("aaaa").unwrap());
+    }
+    git.set_file(&base, file, LOCK);
+    git.set_object_at(&base, file, Oid::new("bbbb").unwrap());
+    let old = object_ids_at(&git, tree, &paths, &base).unwrap();
+    let now = |text: &str| {
+        git.set_worktree_file(file, text);
+        object_ids(&git, tree, &paths).unwrap()
+    };
+    assert_eq!(old, now(&LOCK.replace("second", "unused")));
+    assert_eq!(
+        old,
+        now(&LOCK
+            .split("[[package]]\nname = \"lonely\"")
+            .next()
+            .unwrap()
+            .replace("dep 1.0.0", "dep"))
+    );
+    for text in [
+        LOCK.replace("first", "changed"),
+        LOCK.replace("leaf-hash", "changed"),
+        LOCK.replace("registry+one", "registry+two"),
+        LOCK.replace("1.0.0", "1.0.1"),
+        LOCK.replace("dep 1.0.0", "dep 2.0.0"),
+        LOCK.replace("dep 1.0.0", "dep"),
+        LOCK.replace("leaf\"", "gone\"").replacen("gone", "leaf", 1),
+        String::from("broken"),
+    ] {
+        assert_ne!(old, now(&text), "{text}");
+    }
+    git.set_object("ws/crates/base", Oid::new("cccc").unwrap());
+    assert_ne!(old, now(LOCK), "feature edit in a dependency manifest");
+    let explicit = resolve(
+        &patterns(&["crate:core", "ws/Cargo.lock"]),
+        None,
+        &graph(),
+        &tracked(),
+    )
+    .unwrap();
+    assert!(explicit.contains(&file.to_owned()));
+    assert!(explicit.iter().all(|p| lock_file(p).is_none()));
 }

@@ -202,3 +202,31 @@ fn a_workspace_in_each_directory_gives_the_arguments_of_before() {
         ["rules", "ui"]
     );
 }
+
+#[test]
+fn lock_inputs_expire_only_the_product_that_reaches_the_change() {
+    let f = fixture("lock-inputs", false);
+    let lock = r#"version = 4
+[[package]]
+name = "a"
+version = "1.0.0"
+[[package]]
+name = "b"
+version = "1.0.0"
+dependencies = ["a", "extra"]
+[[package]]
+name = "extra"
+version = "1.0.0"
+source = "registry+one"
+checksum = "old"
+"#;
+    f.git.set_worktree_file("Cargo.lock", lock);
+    let build = |name| f.manager.ensure(&tree(), "tests", &names(&[name]));
+    assert!(matches!(build("a"), BuildResult::Built { .. }));
+    assert!(matches!(build("b"), BuildResult::Built { .. }));
+    f.git.set_object("Cargo.lock", oid('2'));
+    f.git
+        .set_worktree_file("Cargo.lock", &lock.replace("old", "new"));
+    assert_eq!(build("a"), BuildResult::Current);
+    assert!(matches!(build("b"), BuildResult::Built { .. }));
+}

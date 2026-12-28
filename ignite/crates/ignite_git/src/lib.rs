@@ -48,6 +48,14 @@ impl Git for GitCli {
         treehash::object_ids(tree, paths)
     }
 
+    fn worktree_file(&self, tree: &Path, path: &str) -> Result<Option<String>> {
+        let file = tree.join(path);
+        if !std::fs::symlink_metadata(&file)?.is_file() {
+            return Err(ignite_core::traits::Error::Invalid(path.to_owned()));
+        }
+        Ok(Some(std::fs::read_to_string(file)?))
+    }
+
     fn object_ids_at(
         &self,
         tree: &Path,

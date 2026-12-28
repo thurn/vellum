@@ -670,6 +670,7 @@ fn lint_replayed(change: &[&str], landed: &[&str], named: &[&str]) -> Vec<String
     let sides = Sides {
         change: owned(change),
         landed: owned(landed),
+        ..Sides::default()
     };
     let named: Vec<_> = named.iter().map(|n| CheckName::new(*n).unwrap()).collect();
     let options = RunOptions {

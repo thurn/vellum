@@ -252,6 +252,7 @@ fn same_commit(a: &Commit, b: &Commit) -> bool {
 /// A worktree's changed paths since it diverged from the integration branch.
 #[derive(Default)]
 pub struct WorktreeChanges {
+    pub unchanged: ignite_core::inputs::UnchangedLocks,
     pub paths: Vec<String>,
     /// Paths removed from the merge base. A rename also removes its old path.
     pub deleted: Vec<String>,
@@ -287,7 +288,19 @@ pub fn worktree(root: &Path, integration: &str) -> Result<WorktreeChanges> {
         paths.insert(path.to_owned());
     }
     deleted.sort();
+    let mut unchanged = ignite_core::inputs::UnchangedLocks::default();
+    for path in paths.iter().filter(|p| ignite_core::inputs::is_lock(p)) {
+        let file = root.join(path);
+        if let Ok(commit) = Commit::new(base.trim())
+            && let Ok(Some(old)) = blob(root, &commit, path)
+            && std::fs::symlink_metadata(&file).is_ok_and(|m| m.is_file())
+            && let Ok(new) = std::fs::read_to_string(file)
+        {
+            unchanged.compare(path, &old, &new);
+        }
+    }
     Ok(WorktreeChanges {
+        unchanged,
         paths: paths.into_iter().collect(),
         deleted,
     })
@@ -317,6 +330,7 @@ pub fn uncommitted_under(root: &Path, paths: &[String]) -> Result<WorktreeChange
         return Ok(WorktreeChanges {
             paths: Vec::new(),
             deleted: Vec::new(),
+            ..WorktreeChanges::default()
         });
     }
     let pathspecs = || paths.iter().map(|path| format!(":(literal){path}"));
@@ -345,6 +359,7 @@ pub fn uncommitted_under(root: &Path, paths: &[String]) -> Result<WorktreeChange
     Ok(WorktreeChanges {
         paths: changed.into_iter().collect(),
         deleted: deleted.into_iter().collect(),
+        ..WorktreeChanges::default()
     })
 }
 

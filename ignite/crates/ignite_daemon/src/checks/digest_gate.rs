@@ -222,7 +222,15 @@ fn base_listing(
     tracked.extend(changed_at_base.into_iter().map(|(path, _)| path));
     tracked.sort();
     let paths = inputs::resolve(&patterns, None, &tree.graph, &tracked).ok()?;
-    let mut ids = ctx.git.object_ids_at(&tree.path, base, &paths).ok()?;
+    // The current metadata cannot describe a changed base manifest.
+    if paths.iter().any(|p| inputs::lock_file(p).is_some())
+        && changed
+            .iter()
+            .any(|p| p.rsplit('/').next() == Some("Cargo.toml"))
+    {
+        return None;
+    }
+    let mut ids = inputs::object_ids_at(ctx.git.as_ref(), &tree.path, &paths, base).ok()?;
     if family.listing_ignores_comments {
         ids = Checks::listing_ids_at(ctx, tree, &tracked, ids, base, changed);
     }

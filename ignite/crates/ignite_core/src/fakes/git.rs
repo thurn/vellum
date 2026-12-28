@@ -21,6 +21,7 @@ enum Update<'a> {
 /// A repository held in maps: object IDs by path, changed paths by commit pair, branch tips.
 #[derive(Debug, Default)]
 pub struct FakeGit {
+    working: Mutex<BTreeMap<String, String>>,
     objects: Mutex<BTreeMap<String, Oid>>,
     objects_at: Mutex<HashMap<Commit, BTreeMap<String, Oid>>>,
     changes: Mutex<HashMap<(Commit, Commit), Vec<String>>>,
@@ -77,6 +78,10 @@ impl FakeGit {
     /// fast-forward does. `None` accepts pushes again.
     pub fn reject_pushes(&self, reason: Option<&str>) {
         *lock(&self.rejection) = reason.map(str::to_owned);
+    }
+
+    pub fn set_worktree_file(&self, path: &str, text: &str) {
+        lock(&self.working).insert(path.to_owned(), text.to_owned());
     }
 
     pub fn set_object(&self, path: &str, oid: Oid) {
@@ -271,6 +276,10 @@ impl Git for FakeGit {
                 None => Err(Error::NotFound(path.clone())),
             })
             .collect()
+    }
+
+    fn worktree_file(&self, _: &Path, path: &str) -> Result<Option<String>> {
+        Ok(lock(&self.working).get(path).cloned())
     }
 
     fn object_ids_at(
