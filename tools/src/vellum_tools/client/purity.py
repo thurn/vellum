@@ -627,6 +627,7 @@ SOURCE_INPUTS: dict[str, list[str]] = {
     "toolkit-vocabulary": [LEVELS_FILE, "client/crates/**"],
     "data-names": [
         "data/ui-conventions.json",
+        "data/ui-timing.json",
         "data/client/verbs.json",
         "data/client/effects/**",
         "tools/src/vellum_tools/client/tuning_names.py",

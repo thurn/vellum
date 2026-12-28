@@ -145,6 +145,7 @@ inputs = [
   "data/catalogs.json",
   "data/save-breaks.json",
   "data/ui-conventions.json",
+  "data/ui-timing.json",
   "data/words/**",
   "docs/sample-decks/**",
   "data/set-groups.json",
@@ -198,6 +199,7 @@ inputs = [
   "data/catalogs.json",
   "data/save-breaks.json",
   "data/ui-conventions.json",
+  "data/ui-timing.json",
   "data/words/**",
   "docs/sample-decks/**",
   "data/set-groups.json",
@@ -261,6 +263,7 @@ always_when = [
   "data/deck-printings.csv",
   "data/save-breaks.json",
   "data/ui-conventions.json",
+  "data/ui-timing.json",
   "data/words/en-US/*.ftl",
   "data/set-groups.json",
   "ignite/checks/rust.toml",
@@ -512,6 +515,7 @@ inputs = [
   "data/catalogs.json",
   "data/save-breaks.json",
   "data/ui-conventions.json",
+  "data/ui-timing.json",
   "data/words/en-US/*.ftl",
   "data/deck-printings.csv",
   "data/set-groups.json",
@@ -525,7 +529,7 @@ outputs = ["target", "engine/target/debug"]
 [product.rust-tests.compile_inputs]
 vellum_card_records = ["data/deck-printings.csv"]
 vellum_messages = ["data/words/en-US/*.ftl"]
-vellum_protocol = ["data/ui-conventions.json"]
+vellum_protocol = ["data/ui-timing.json"]
 vellum_session = ["data/save-breaks.json"]
 vellum_words = ["data/words/en-US/*.ftl"]
 
@@ -660,6 +664,7 @@ inputs = [
   "data/deck-printings.csv",
   "data/save-breaks.json",
   "data/ui-conventions.json",
+  "data/ui-timing.json",
   "data/words/**",
   "data/set-groups.json",
 ]

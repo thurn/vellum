@@ -1114,7 +1114,7 @@ def test_clippy_rechecks_for_embedded_data_only_the_packages_that_compile_it_in(
             "vellum_messages",
             "vellum_session",
         ],
-        "data/ui-conventions.json": ["vellum_protocol"],
+        "data/ui-timing.json": ["vellum_protocol"],
         "data/save-breaks.json": ["vellum_session"],
     }
     # An input of the product is one of every package's, which rebuilds them all.
@@ -1127,7 +1127,7 @@ def test_clippy_rechecks_for_embedded_data_only_the_packages_that_compile_it_in(
         ("vellum_messages/build.rs", "data/words/en-US"),
         (
             "vellum_protocol/src/script/timing/conventions.rs",
-            "data/ui-conventions.json",
+            "data/ui-timing.json",
         ),
         ("vellum_session/src/migrate.rs", "data/save-breaks.json"),
     ):

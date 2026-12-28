@@ -5260,5 +5260,10 @@
     "label": "A landing retried after a product did not build moves to the newer tip before it builds again, instead of first building the same broken product on the old base.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "An edit to a ruling's wording in `data/ui-conventions.json` no longer recompiles `vellum_protocol`, `kit_base` and every crate above them, because they compile `data/ui-timing.json`, which holds only the verbs and effects. At most 17 of the last 200 commits to the source file changed the verbs or effects.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

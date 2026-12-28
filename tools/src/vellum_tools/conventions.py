@@ -49,6 +49,10 @@ from . import paths
 
 DATA: Path = paths.REPO / "data" / "ui-conventions.json"
 PAGE: Path = paths.REPO / "docs" / "ui-conventions.md"
+# The lists that the client and the protocol compile in. Cargo rebuilds every crate above
+# these readers when a file they compile changes, and most edits to `DATA` only reword a
+# ruling, so the readers compile this copy, which such an edit leaves alone.
+COMPILED: Path = paths.REPO / "data" / "ui-timing.json"
 KINDS = ("exception", "settled", "no-equivalent", "not-seen", "open")
 # What .mdformat.toml sets for the repo lane's mdformat, so the page passes it as written.
 MDFORMAT_OPTIONS: dict[str, Any] = {"wrap": 80, "number": True}
@@ -552,16 +556,29 @@ def write(path: Path, data: dict[str, Any]) -> None:
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
 
 
+def compiled_text(data: dict[str, Any]) -> str:
+    """What `COMPILED` holds: the parts of the data that code is built from."""
+    parts = {key: data.get(key, []) for key in ("verbs", "effects")}
+    return json.dumps(parts, indent=2, ensure_ascii=False) + "\n"
+
+
+def differs(path: Path, text: str) -> bool:
+    return not path.exists() or path.read_text() != text
+
+
 def stale(
-    data_path: Path = DATA, page: Path = PAGE, motion: Path | None = MOTION
+    data_path: Path = DATA,
+    page: Path = PAGE,
+    motion: Path | None = MOTION,
+    compiled: Path = COMPILED,
 ) -> bool:
-    """Whether the page differs from what its data renders."""
-    have = page.read_text() if page.exists() else ""
-    return have != render(load(data_path, motion))
+    """Whether a file generated from the data differs from what the data gives."""
+    data = load(data_path, motion)
+    return differs(page, render(data)) or differs(compiled, compiled_text(data))
 
 
 def step() -> int:
-    """The repo lane's check: the page matches its data."""
+    """The repo lane's check: the generated files match their data."""
     try:
         if not stale():
             return 0
@@ -569,7 +586,11 @@ def step() -> int:
         print(e)
         return 1
     page, data = PAGE.relative_to(paths.REPO), DATA.relative_to(paths.REPO)
-    print(f"{page} is stale: edit {data}, run `just conventions` and commit both")
+    compiled = COMPILED.relative_to(paths.REPO)
+    print(
+        f"{page} or {compiled} is stale: edit {data}, run `just conventions` and commit "
+        "what it writes"
+    )
     return 1
 
 
@@ -583,7 +604,11 @@ def run(args: argparse.Namespace) -> int:
     if sort_entries(raw):
         write(DATA, raw)
     try:
-        PAGE.write_text(render(load()))
+        data = load()
+        PAGE.write_text(render(data))
+        # An unchanged file keeps its time, so Cargo keeps the crates built from it.
+        if differs(COMPILED, compiled_text(data)):
+            COMPILED.write_text(compiled_text(data))
     except ValueError as e:
         print(e, file=sys.stderr)
         return 1

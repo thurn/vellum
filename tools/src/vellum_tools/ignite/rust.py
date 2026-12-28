@@ -310,7 +310,7 @@ class Embedded:
 EMBEDDED: tuple[Embedded, ...] = (
     Embedded("data/words/en-US/*.ftl", ("vellum_words",)),
     Embedded("data/words/en-US/*.ftl", ("vellum_messages",), generates_code=True),
-    Embedded("data/ui-conventions.json", ("vellum_protocol",)),
+    Embedded("data/ui-timing.json", ("vellum_protocol",)),
     Embedded("data/save-breaks.json", ("vellum_session",)),
 )
 

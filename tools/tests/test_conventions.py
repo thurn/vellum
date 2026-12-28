@@ -211,14 +211,25 @@ def test_the_check_fails_on_a_stale_page(tmp_path: Path) -> None:
     source = tmp_path / "ui-conventions.json"
     source.write_text(json.dumps(data(EXCEPTION)))
     page = tmp_path / "ui-conventions.md"
-    assert conventions.stale(source, page, None)
+    compiled = tmp_path / "ui-timing.json"
+    assert conventions.stale(source, page, None, compiled)
     page.write_text(conventions.render(conventions.load(source, None)))
-    assert not conventions.stale(source, page, None)
+    # The copy that code is built from is checked like the page.
+    assert conventions.stale(source, page, None, compiled)
+    compiled.write_text(conventions.compiled_text(conventions.load(source, None)))
+    assert not conventions.stale(source, page, None, compiled)
     source.write_text(json.dumps(data(EXCEPTION, SETTLED)))
-    assert conventions.stale(source, page, None)
+    assert conventions.stale(source, page, None, compiled)
     source.write_text(json.dumps(data({**EXCEPTION, "number": 3})))
     with pytest.raises(ValueError, match="numbered"):
-        conventions.stale(source, page, None)
+        conventions.stale(source, page, None, compiled)
+
+
+def test_a_reworded_ruling_leaves_the_compiled_data_alone() -> None:
+    reworded = {**SETTLED, "rule": "Arena still wins."}
+    assert conventions.compiled_text(data(SETTLED)) == conventions.compiled_text(
+        data(reworded)
+    )
 
 
 def taken(recording: str, duration: int, **more: Any) -> dict[str, Any]:

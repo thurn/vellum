@@ -705,6 +705,7 @@ CHECKS: tuple[Check, ...] = (
         conventions_check,
         (
             "data/ui-conventions.json",
+            "data/ui-timing.json",
             "data/arena-motion.json",
             "docs/ui-conventions.md",
             module("conventions"),

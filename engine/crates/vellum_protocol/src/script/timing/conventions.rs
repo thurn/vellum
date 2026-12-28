@@ -1,4 +1,4 @@
-//! The design language's timing data, `data/ui-conventions.json`, read once: each verb's
+//! The design language's timing data, `data/ui-timing.json`, read once: each verb's
 //! duration, delay, stagger and curve, its cases' own, the effects its steps begin, and the
 //! few numbers the timing rules take from the data beside them: a strike's phases, how long a
 //! hand takes to regroup and how far a tap turns before its row makes room.
@@ -13,8 +13,10 @@ use super::{Curve, Room, StepTiming};
 use crate::protocol::ZoneName;
 use crate::script::Verb;
 
-/// The data file, embedded so that the session times scripts with no file to find.
-pub(super) const DATA: &str = include_str!("../../../../../../data/ui-conventions.json");
+/// The data file, embedded so that the session times scripts with no file to find. `just
+/// conventions` copies it from `data/ui-conventions.json`, whose rulings are reworded far more
+/// often than a timing changes.
+pub(super) const DATA: &str = include_str!("../../../../../../data/ui-timing.json");
 
 /// The parts of the data the timing rules read.
 pub(crate) struct Conventions {
@@ -179,7 +181,7 @@ impl Conventions {
     }
 
     fn parse(text: &str) -> Conventions {
-        let data: Data = serde_json::from_str(text).expect("data/ui-conventions.json parses");
+        let data: Data = serde_json::from_str(text).expect("data/ui-timing.json parses");
         let verbs = data
             .verbs
             .into_iter()
@@ -244,7 +246,7 @@ impl Conventions {
             .map_or(&[][..], |t| &t.bands);
         assert!(
             !bands.is_empty(),
-            "the strike verb has bands in data/ui-conventions.json"
+            "the strike verb has bands in data/ui-timing.json"
         );
         bands
     }
@@ -273,7 +275,7 @@ impl Conventions {
         self.verbs
             .get(Verb::Fly.name())
             .and_then(|t| t.regroup)
-            .expect("the fly verb has a regroup in data/ui-conventions.json")
+            .expect("the fly verb has a regroup in data/ui-timing.json")
     }
 
     /// How far through a tap or an untap its permanent has turned, and its row begins to make
@@ -282,7 +284,7 @@ impl Conventions {
         self.verbs
             .get(Verb::Tap.name())
             .and_then(|t| t.room)
-            .expect("the tap verb has a room in data/ui-conventions.json")
+            .expect("the tap verb has a room in data/ui-timing.json")
     }
 
     /// How far through a step of the `destroyed by spell` case the bolt from the spell lands on
@@ -291,7 +293,7 @@ impl Conventions {
         self.verbs
             .get(Verb::Vanish.name())
             .and_then(|t| t.lands)
-            .expect("the vanish verb has a lands in data/ui-conventions.json")
+            .expect("the vanish verb has a lands in data/ui-timing.json")
     }
 
     /// How long what a step of `verb` and `case` left room for takes to close up after it
@@ -311,6 +313,6 @@ impl Conventions {
         self.verbs
             .get(Verb::Vanish.name())
             .and_then(|t| t.chain)
-            .expect("the vanish verb has a chain in data/ui-conventions.json")
+            .expect("the vanish verb has a chain in data/ui-timing.json")
     }
 }

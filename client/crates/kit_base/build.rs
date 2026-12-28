@@ -25,13 +25,13 @@ fn main() {
 
 /// The effect definitions every installation needs, from the names shared by both clients.
 fn write_effect_names(manifest: &Path, out_dir: &Path) {
-    let path = manifest.join("../../../data/ui-conventions.json");
+    let path = manifest.join("../../../data/ui-timing.json");
     println!("cargo:rerun-if-changed={}", path.display());
-    let text = fs::read_to_string(&path).expect("read UI conventions");
-    let data: serde_json::Value = serde_json::from_str(&text).expect("parse UI conventions");
+    let text = fs::read_to_string(&path).expect("read UI timing data");
+    let data: serde_json::Value = serde_json::from_str(&text).expect("parse UI timing data");
     let names: Vec<_> = data["effects"]
         .as_array()
-        .expect("UI conventions list effects")
+        .expect("UI timing data lists effects")
         .iter()
         .map(|effect| effect["name"].as_str().expect("each effect has a name"))
         .collect();
