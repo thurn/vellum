@@ -18,6 +18,7 @@ was not found and fixed in the same session. Newest first.
   scenario in each of the three card files, one of them with an opponent's
   creature. No type tells the dead creature from its card, because one reference
   names both.
+
 - While `Turncoat Kunoichi` and `Karai, Future of the Foot` were being written,
   Turncoat cast for her mana cost and killed with her enters trigger on the
   stack still exiled the target for good, as though her sneak cost had been
@@ -30,6 +31,7 @@ was not found and fixed in the same session. Newest first.
   from any triggered ability whose instructions ask `Condition::Paid`, so each
   such card keeps the row, and the scenarios `DEPARTED` and `DEPARTED_THIS_TURN`
   in `vellum_cards/src/library/casting/sneak_permits.rs`.
+
 - `Targ Wrangler` attacked, was destroyed while its end-step trigger was on the
   stack, and its controller sacrificed nothing. The trigger asks "if this
   creature attacked this turn" again as it resolves (CR 603.4), and for a source
@@ -97,6 +99,7 @@ was not found and fixed in the same session. Newest first.
   it (`layers/apply/hone.rs`). Guard: the scenarios in
   `vellum_cards/src/library/hone_counters.rs`. No type says that a kind of
   counter whose meaning is in the rules has code that carries it out.
+
 - While `Professor Hojo` was being written, a discount for what an ability
   targets, such as `Bladegraft Aspirant`'s, was counted before the targets are
   chosen only for an ability with one instance of "target". A modal ability, or
