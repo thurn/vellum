@@ -111,7 +111,7 @@ fn ever_targets(face: &Face) -> bool {
             .any(|a| !a.targets().is_empty() || a.modes().is_some())
 }
 
-/// Whether two static attack bans stop the same creatures. "Creatures without flying can't
+/// Whether two static attack bans that differ only in their players stop the same creatures. "Creatures without flying can't
 /// attack" bans the creatures its filter accepts, whoever controls them, so it is written for
 /// "you". Written for each player, it bans each player's creatures that the filter accepts,
 /// which are the same creatures when the filter asks nothing about who "you" are ([CR 508.1c]):
@@ -134,7 +134,6 @@ fn bans_the_same_attackers(ability: &Ability, changed: &Ability) -> bool {
     ability.kind() == AbilityKind::Static
         && rule.when == When::Never
         && other.when == When::Never
-        && other.what == rule.what
         && rule.players == Players::You
         && other.players == Players::EachPlayer
         && reads_no_player(&filter)
