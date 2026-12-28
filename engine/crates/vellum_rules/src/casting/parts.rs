@@ -39,6 +39,7 @@ use super::splice;
 use super::steps::{finish, pay_mana, top};
 use super::waterbend;
 
+mod attacked;
 mod acts;
 pub(crate) use acts::raise_foraged;
 pub(super) use acts::{foraged, waterbent};
