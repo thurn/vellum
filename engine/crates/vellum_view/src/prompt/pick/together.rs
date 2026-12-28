@@ -1,6 +1,5 @@
-//! Targets compared with each other: "that share a creature type", "that share no creature types",
-//! and "with total mana value
-//! X or less". Each pick rules out those that can't stand beside it.
+//! A choice can compare targets or cards with one another. Each pick rules out cards
+//! that would exceed the total or fail the required creature type comparison.
 
 use vellum_engine::{Layout, SlotId as _, Together as Rules, targets_together};
 use vellum_messages::Msg;
@@ -15,11 +14,11 @@ pub(super) struct Together {
     /// The cards that share each creature type, where the targets must share one, or each pair that
     /// shares none, where the two must not.
     sharing: Option<Vec<Vec<ObjectId>>>,
-    /// The most the targets may come to in all, and what each card adds.
+    /// The maximum total and what each card adds.
     total: Option<Total>,
 }
 
-/// The limit on what the targets come to, and what each card counts for it.
+/// The upper bound on the sum of the selected values.
 #[derive(Clone, Debug)]
 struct Total {
     limit: i64,
@@ -30,8 +29,7 @@ impl Total {
     fn of(&self, picked: &[Subject]) -> i64 {
         (self.counts.iter())
             .filter(|&&(slot, _)| picked.contains(&card(slot)))
-            .map(|&(_, n)| n)
-            .sum()
+            .fold(0_i64, |sum, &(_, n)| sum.saturating_add(n))
     }
 }
 
@@ -70,6 +68,27 @@ impl Together {
         })
     }
 
+    /// The rules ask for one card at a time. While the player edits the whole selection,
+    /// use the same printed limit and the same values as the resolving look.
+    pub(super) fn look<L: Layout>(table: &Table<'_, L>, offered: &[ObjectId]) -> Option<Self> {
+        let entry = table.s.stack().last()?;
+        let choice = crate::protocol::asker::look_total(table.t, table.s, table.d?, entry)?;
+        let counts = offered
+            .iter()
+            .map(|&id| {
+                let slot = L::Slot::from_num(id.0).expect("an offered library card has a slot");
+                (id, table.shown.filter_stat(table.t, slot, choice.stat))
+            })
+            .collect();
+        Some(Self {
+            sharing: None,
+            total: Some(Total {
+                limit: i64::from(choice.total),
+                counts,
+            }),
+        })
+    }
+
     /// Whether `slot` can be picked beside `picked`.
     fn fits(&self, picked: &[Subject], slot: ObjectId) -> bool {
         let shares = self.sharing.as_ref().is_none_or(|groups| {
@@ -81,7 +100,7 @@ impl Together {
         shares
             && self.total.as_ref().is_none_or(|total| {
                 let own = total.counts.iter().find(|(card, _)| *card == slot);
-                own.is_some_and(|(_, n)| total.of(picked) + n <= total.limit)
+                own.is_some_and(|(_, n)| total.of(picked).saturating_add(*n) <= total.limit)
             })
     }
 

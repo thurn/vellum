@@ -2,12 +2,13 @@
 //! changes a verb's check asks for, recorded from both seats.
 
 use vellum_card_names::names::{
-    AANGS_ICEBERG, ADELINE_RESPLENDENT_CATHAR, ASHEN_RIDER, BEZA_THE_BOUNDING_SPRING, COUNTERSPELL,
-    CURRENCY_CONVERTER, DAMN, ELITE_SPELLBINDER, GOLD_MYR, ISLAND, JACE_THE_MIND_SCULPTOR,
-    JACE_WIELDER_OF_MYSTERIES, MANA_CRYPT, OUST, OVERLORD_OF_THE_MISTMOORS, PANGLACIAL_WURM,
-    PLAINS, PORTABLE_HOLE, REPRIEVE, SNAPCASTER_MAGE, STOCK_UP, SUBTLETY, SWIFT_RECONFIGURATION,
-    TEFERI_TIME_RAVELER, THE_WANDERING_EMPEROR, THIEVING_SKYDIVER, THIRST_FOR_DISCOVERY,
-    TRINKET_MAGE,
+    AANGS_ICEBERG, ADELINE_RESPLENDENT_CATHAR, ANIMISTS_AWAKENING, AO_THE_DAWN_SKY, ASHEN_RIDER,
+    BEZA_THE_BOUNDING_SPRING, COUNTERSPELL, CURRENCY_CONVERTER, DAMN, ELITE_SPELLBINDER, FOREST,
+    GOLD_MYR, ISLAND, JACE_THE_MIND_SCULPTOR, JACE_WIELDER_OF_MYSTERIES, LLANOWAR_ELVES,
+    MANA_CRYPT, MIND_STONE, ORNITHOPTER, OUST, OVERLORD_OF_THE_MISTMOORS, PANGLACIAL_WURM, PLAINS,
+    PORTABLE_HOLE, REPRIEVE, ROD_OF_RUIN, SNAPCASTER_MAGE, STOCK_UP, SUBTLETY,
+    SWIFT_RECONFIGURATION, TEFERI_TIME_RAVELER, THE_WANDERING_EMPEROR, THIEVING_SKYDIVER,
+    THIRST_FOR_DISCOVERY, TRINKET_MAGE, WRATH_OF_GOD,
 };
 use vellum_engine::{DecisionKind, TurnStep};
 use vellum_scenario::{Action, P0, P1, Permanent, Pick, Scenario};
@@ -397,6 +398,27 @@ pub(super) const VERBS: &[Scenario] = &[
             choose(P0, DecisionKind::Target, SNAPCASTER_MAGE),
             Action::cast(P1, OUST),
             choose(P1, DecisionKind::Target, THIEVING_SKYDIVER),
+        ]),
+    // Both seats see the full reveal before two lands enter together tapped.
+    Scenario::new("verbs-library-reveal")
+        .battlefield(P0, &[FOREST; 5])
+        .hand(P0, &[ANIMISTS_AWAKENING, LLANOWAR_ELVES])
+        .library(P0, &[ISLAND, MIND_STONE, PLAINS, ORNITHOPTER, FOREST])
+        .library(P1, LANDS)
+        .actions(&[
+            Action::cast(P0, ANIMISTS_AWAKENING),
+            Action::answer(P0, DecisionKind::X, Pick::Number { n: 4 }),
+            Action::Resolve,
+        ]),
+    // The four-mana pick leaves room only for the zero-mana card.
+    Scenario::new("verbs-library-total")
+        .battlefield(P0, &[AO_THE_DAWN_SKY, PLAINS, PLAINS, PLAINS, PLAINS])
+        .hand(P0, &[WRATH_OF_GOD])
+        .library(P0, &[MIND_STONE, ROD_OF_RUIN, ORNITHOPTER, ISLAND, PLAINS])
+        .library(P1, LANDS)
+        .actions(&[
+            Action::cast(P0, WRATH_OF_GOD),
+            Action::answer(P0, DecisionKind::Mode, Pick::Number { n: 0 }),
         ]),
     // Cards revealed: the first seat's Trinket Mage finds Mana Crypt, revealed before it goes
     // to the hand; and in their turn the opponent Ousts the first seat's face-down Snapcaster

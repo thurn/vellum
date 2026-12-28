@@ -11,7 +11,7 @@ use vellum_engine::Zone;
 use vellum_engine::card::{Part, Place, Prompt, Purpose};
 use vellum_messages::{Arg, ArgName, Msg};
 
-use super::looks::{of_them, of_what, processed, turned_face_down};
+use super::looks::{of_them, pick_from_look, processed, turned_face_down};
 use super::{Does, Holes};
 
 /// A prompt's strings as messages, each empty where the prompt has no such thing.
@@ -472,15 +472,7 @@ impl Holes<'_> {
             Purpose::Look if self.does == Does::ExileFaceDown && to == Place::Exile => {
                 Said::picks(Msg::prompt_look_exile_face_down(most))
             }
-            // Taking none is asked first (`Part::Whether`) and folded into the look. A look
-            // that takes one card the filter describes names it.
-            Purpose::Look => {
-                let asks = matches!(part, Part::Whether);
-                let named = (most <= 1)
-                    .then(|| what.and_then(|what| of_what(to, asks, what)))
-                    .flatten();
-                Said::picks(named.unwrap_or_else(|| of_them(to, asks, most))).declining()
-            }
+            Purpose::Look => pick_from_look(to, part, most, what),
             Purpose::TakeByType | Purpose::TakeByCastType => Said {
                 subtitle: Msg::prompt_take_by_type_subtitle(),
                 ..Said::picks(Msg::prompt_take_by_type_title(most)).declining()

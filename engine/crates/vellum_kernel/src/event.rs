@@ -144,6 +144,8 @@ pub enum Event<L: Layout = Small> {
         /// The player whose effect revealed the card.
         player: Seat,
         slot: L::Slot,
+        /// This is part of a public look at the library, even if only one card remained.
+        public_look: bool,
         /// The face before a later shuffle can rebind the slot.
         card: L::Card,
         face: vellum_card::FaceIx,

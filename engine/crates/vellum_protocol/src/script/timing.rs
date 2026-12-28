@@ -31,9 +31,7 @@ use std::ptr;
 
 use serde::{Deserialize, Serialize};
 
-use self::acts::{
-    draws, draws_to_read, hidden_arrival_showcase, meets, next_zone, same_hidden_arrival,
-};
+use self::acts::{draws, draws_to_read, hidden_arrival_showcase, meets, next_zone, same_arrival};
 use self::batch::batched;
 use self::conventions::{Band, Conventions, snap};
 use self::effects::effects_for;
@@ -480,9 +478,9 @@ fn motion(
             ..own
         };
     }
-    // The blow a creature deals back is one with the strike at it, and cards put onto the
-    // battlefield together from hidden choices leave their hands together.
-    if meets(act, before) || same_hidden_arrival(act, before) {
+    // The two blows of a fight and simultaneous arrivals from a library or hidden
+    // choices each share one start time.
+    if meets(act, before) || same_arrival(act, before) {
         return StepTiming { with: true, ..own };
     }
     if let Some(card) = hidden_arrival_showcase(act, beside) {

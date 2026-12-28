@@ -561,6 +561,18 @@
       "where": ["step postcombatMain"]
     },
     {
+      "name": "verbs-library-reveal",
+      "board": "verbs-library-reveal",
+      "until": "first priority decision for seat 0 from turn 2"
+    },
+    {
+      "name": "verbs-library-total",
+      "board": "verbs-library-total",
+      "until": "first chooseUpTo decision for seat 0",
+      "where": ["prompt look"],
+      "clicks": ["Rod of Ruin"]
+    },
+    {
       "name": "verbs-reveal",
       "board": "verbs-reveal",
       "until": "first priority decision for seat 0 from turn 5"

@@ -319,6 +319,29 @@ fn exploit_payoff<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> bool {
     )
 }
 
+/// Keep the face shown at the reveal, before the card can move or a shuffle can
+/// reuse its slot. A public look shows it even to the player whose effect revealed it.
+fn note_reveal<L: Layout>(t: &GameTable, event: &Event<L>, heard: &mut Heard) {
+    if let Event::Reveal {
+        slot,
+        card,
+        face,
+        public_look,
+        ..
+    } = *event
+    {
+        if public_look {
+            heard.public_looks.push(heard.causes.len());
+        }
+        let def = t.def(card);
+        heard.revealed.push((
+            ObjectId(slot.num()),
+            def.face_name(face).to_owned(),
+            def.other_face_name(face).map(str::to_owned),
+        ));
+    }
+}
+
 /// What the engine said of `events` beyond what [`game_events`] tells the viewer of `obs`
 ///, for their screen to build its script from: what each of the view's events came
 /// from, as `said` has it of each of `events`, and the abilities that arrived on the stack
@@ -387,17 +410,7 @@ pub fn heard<L: Layout>(
             ) => {}
             (Event::LookedAt(look), _) if !look.visible_to(obs.viewer()) => {}
             _ => {
-                if let Event::Reveal {
-                    slot, card, face, ..
-                } = *event
-                {
-                    let def = t.def(card);
-                    heard.revealed.push((
-                        ObjectId(slot.num()),
-                        def.face_name(face).to_owned(),
-                        def.other_face_name(face).map(str::to_owned),
-                    ));
-                }
+                note_reveal(t, event, &mut heard);
                 if let Event::Cast { costs, .. } = *event
                     && let Some((card, face, picks)) = said.modes
                 {

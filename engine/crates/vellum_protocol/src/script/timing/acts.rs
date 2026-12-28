@@ -33,21 +33,21 @@ pub(super) fn meets(a: &Act, b: Option<&Act>) -> bool {
     )
 }
 
-/// Whether `a` and `b` are two cards put onto the battlefield together from hidden choices
-/// (Arena, `AhTcvQ-lQQQ 29:10.6`).
-pub(super) fn same_hidden_arrival(a: &Act, b: Option<&Act>) -> bool {
-    let is_hidden = |act: &Act| {
-        matches!(
-            act,
-            Act::Fly {
-                from: ZoneName::Hand,
-                why: Why::HiddenPick,
-                object,
-                ..
-            } if object.zone == ZoneName::Battlefield
-        )
+/// Cards entering together from a library (gh2t8ZP9wXM 35:55) or from hidden choices
+/// in hand (AhTcvQ-lQQQ 29:10.6) start flying at the same time.
+pub(super) fn same_arrival(a: &Act, b: Option<&Act>) -> bool {
+    let origin = |act: &Act| match act {
+        Act::Fly {
+            from, why, object, ..
+        } if object.zone == ZoneName::Battlefield
+            && (*from == ZoneName::Library
+                || (*from == ZoneName::Hand && *why == Why::HiddenPick)) =>
+        {
+            Some(*from)
+        }
+        _ => None,
     };
-    is_hidden(a) && b.is_some_and(is_hidden)
+    origin(a).is_some_and(|zone| b.and_then(origin) == Some(zone))
 }
 
 /// The card `act` showcases once its hidden-choice flight onto the battlefield in `beside`

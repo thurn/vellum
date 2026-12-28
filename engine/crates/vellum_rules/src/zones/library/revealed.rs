@@ -5,7 +5,6 @@
 use vellum_card::{Amount, DistinctTypes, Filter, Players, Types, prompt};
 
 use super::may_take_from_look;
-use crate::actions::reveal;
 use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose, Stop};
 use crate::decision::{Decision, DecisionKind};
@@ -104,7 +103,7 @@ pub(crate) fn reveal_dig<L: Layout>(
     cards: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
     for &slot in game.state.in_game_order(game.table, cards)?.iter() {
-        reveal::reveal(game, player, slot);
+        game.state.reveal_from_look(game.sink, player, slot);
     }
     Ok(())
 }

@@ -9905,6 +9905,8 @@ verbs-combat
 verbs-combat-theirs
 verbs-dig
 verbs-dig-theirs
+verbs-library-reveal
+verbs-library-total
 verbs-look
 verbs-look-theirs
 verbs-opening-theirs

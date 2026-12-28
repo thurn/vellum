@@ -71,14 +71,24 @@ impl<L: Layout> State<L> {
     /// Reveals a card to every player
     /// ([CR 701.20a](https://yawgatog.com/resources/magic-rules/#R70120a)): "To reveal a card,
     /// show that card to all players for a brief time." Each player knows it from then on,
-    /// until it is shuffled or otherwise hidden anew. `player` is the one whose effect reveals
-    /// it, which the UI uses to show the card to the others only.
+    /// until it is shuffled or otherwise hidden anew.
     pub fn reveal(&mut self, sink: &mut Sink<L>, player: Seat, slot: L::Slot) {
+        self.reveal_card(sink, player, slot, false);
+    }
+
+    /// A public look reveals every card to the player as well as the opponents (see CR
+    /// 701.20a above). The player may not have seen even the only card in a short library.
+    pub fn reveal_from_look(&mut self, sink: &mut Sink<L>, player: Seat, slot: L::Slot) {
+        self.reveal_card(sink, player, slot, true);
+    }
+
+    fn reveal_card(&mut self, sink: &mut Sink<L>, player: Seat, slot: L::Slot, public_look: bool) {
         self.show_to_all(sink, slot);
         if sink.records() {
             let object = self.object(slot);
             sink.note(Event::Reveal {
                 player,
+                public_look,
                 slot,
                 card: object.card,
                 // What is shown is the card, whichever way up it lies.

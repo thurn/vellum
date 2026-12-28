@@ -14,7 +14,9 @@ impl Objects {
         if let Some((total, need)) = self.limit.total(&self.picked) {
             return Msg::prompt_submit_total(total, need);
         }
-        if let Some(total) = (self.together.as_ref()).and_then(|all| all.submit(&self.picked)) {
+        if (picked > 0 || self.purpose != vellum_engine::card::Purpose::Look)
+            && let Some(total) = (self.together.as_ref()).and_then(|all| all.submit(&self.picked))
+        {
             return total;
         }
         if let Some(evidence) = &self.evidence {

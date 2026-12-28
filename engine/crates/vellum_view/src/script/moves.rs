@@ -176,9 +176,14 @@ impl Builder<'_> {
                 return;
             }
         } else if from == to || was.is_some_and(|o| o.zone == to) {
-            // A place in the same pile is settled as the pile's order, and what the table
-            // shows already has nothing left to show.
-            return;
+            // A revealed card put back into the library leaves the face-up pile. Other
+            // changes within a pile are settled by its order alone.
+            if from != ZoneName::Library
+                || to != ZoneName::Library
+                || !self.revealed.iter().any(|(id, ..)| *id == slot)
+            {
+                return;
+            }
         }
         let Some(mut object) = self.arrived(i, slot, to) else {
             return;
@@ -332,9 +337,9 @@ impl Builder<'_> {
     /// show that card to all players for a brief time." It is held up to be read where it
     /// lies, named as the seat's view comes to name it. A library reveal shows the complete
     /// set in the pile, even if some go to a public zone (`IHPV6yRaFlk` 20:23.0). For other
-    /// reveals a card's flight to a public zone shows its face. A card the seat's own effect reveals is
-    /// not held up either: the seat already knows it, and the pile is for what the
-    /// opponents are shown. When one effect has both players reveal, as "two target players
+    /// reveals a card's flight to a public zone shows its face. The seat sees its own library
+    /// reveal as a pile too (gh2t8ZP9wXM 35:56), but not a single search result or explored
+    /// card. When one effect has both players reveal, as "two target players
     /// each reveal the top card of their library" does, both cards are held up beside each
     /// other. An opposing hand the seat is asked to pick a card from is shown
     /// by that chooser instead ([`choosing`]), and a whole opposing hand revealed with no
@@ -363,12 +368,19 @@ impl Builder<'_> {
             return;
         }
         let hidden_opposing_hand = opposing_hand.is_some();
-        // Both players already saw the companion. Its flight shows it as it enters the game.
         let both_reveal = self.events.iter().zip(&self.causes).any(|(event, by)| {
             matches!(*event, GameEvent::Reveal { player: other, .. } if other != player)
                 && *by == self.causes[i]
         });
-        if (player == Side::YOU && !hidden_opposing_hand && !both_reveal) || self.events[i + 1..].iter().any(|event| {
+        if player == Side::YOU
+            && !hidden_opposing_hand
+            && !both_reveal
+            && !self.heard.public_looks.contains(&i)
+        {
+            return;
+        }
+        // Both players already saw the companion. Its flight shows it as it enters the game.
+        if self.events[i + 1..].iter().any(|event| {
             matches!(event, GameEvent::ZoneChange { slot: moved, reason: Why::Companion, .. } if *moved == slot)
         }) {
             return;

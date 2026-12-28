@@ -125,12 +125,12 @@ pub(super) fn decision_view<L: Layout>(
         (Some(StackItem::Spell { .. }), Some(e)) => e.object().and_then(|r| name(t, obs, r.slot)),
         _ => None,
     };
-    // What the asker's filter says its candidates are, for the prompt to name them.
     let what = super::rules_text::beheld(t, obs)
         .or_else(|| super::asker::championed_what(t, obs, d, resolving))
         .or_else(|| decision_what(t, obs, d, resolving));
     let does = decision_does(t, obs, d, resolving);
     let mut prompt = prompt_view(t, obs, d, asker, what.as_deref(), does);
+    super::asker::word_look_total(&mut prompt, t, obs, d, resolving);
     // An offer to cast asks in the words of the sentence that makes it, as "Cast the exiled
     // card without paying its mana cost?" (`_R14oAqrau4 30:05.0`).
     if d.prompt.purpose == Purpose::CastOffer

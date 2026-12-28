@@ -1,7 +1,8 @@
 //! The words of a look at cards, by where the cards picked go, and of a cost that puts cards from
 //! exile into graveyards.
 
-use vellum_engine::card::{FaceDownWay, Place};
+use super::said::Said;
+use vellum_engine::card::{FaceDownWay, Part, Place};
 use vellum_messages::Msg;
 
 /// What a look asks when it puts `most` of the cards onto the battlefield face down.
@@ -20,6 +21,26 @@ pub(super) fn processed(with: Option<&str>, most: i64) -> Msg {
         || Msg::prompt_process_title(most),
         Msg::prompt_process_linked,
     )
+}
+
+/// An optional pick asks whether to take a card, then which card. The tray answers both
+/// questions with one submission. Keep the destination in the instruction below the heading.
+pub(super) fn pick_from_look(to: Place, part: Part, most: i64, what: Option<&str>) -> Said {
+    let asks = part == Part::Whether;
+    let up_to_one = asks && most == 1 && matches!(to, Place::Battlefield | Place::Top);
+    let question = asks && !up_to_one;
+    let named = what
+        .filter(|_| most <= 1)
+        .and_then(|what| of_what(to, question, what));
+    let instruction = named.unwrap_or_else(|| of_them(to, question, most));
+    if up_to_one {
+        Said {
+            subtitle: instruction,
+            ..Said::picks(Msg::prompt_modes_up_to(most))
+        }
+    } else {
+        Said::picks(instruction).declining()
+    }
 }
 
 /// What a look at cards asks when it sends `most` of them to `to`: a question when taking none

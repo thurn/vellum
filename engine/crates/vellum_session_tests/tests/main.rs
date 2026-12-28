@@ -84,6 +84,7 @@ mod human_seats;
 mod keyword_lines;
 mod land_faces;
 mod large_protocol;
+mod library_reveals;
 mod mana_prompts;
 mod modes;
 mod multiplayer;

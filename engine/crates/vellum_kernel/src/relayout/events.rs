@@ -170,8 +170,10 @@ impl<L: Layout> Relayout for Event<L> {
                 slot: shown,
                 card: shown_card,
                 face,
+                public_look,
             } => Event::Reveal {
                 player,
+                public_look,
                 slot: slot(shown),
                 card: card(shown_card),
                 face,

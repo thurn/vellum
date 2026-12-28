@@ -2,7 +2,7 @@
 
 use std::cell::Cell;
 
-use vellum_card::{CounterKind, Filter};
+use vellum_card::{ChooseTotal, CounterKind, Filter, Taken};
 use vellum_engine::card::{Ability, Behavior, CostAction, CostPart, Effect, Measure, Purpose};
 use vellum_engine::state::{Pending, StackEntry};
 use vellum_engine::{
@@ -60,6 +60,75 @@ pub(super) fn decision_does<L: Layout>(
             Does::CopyChosen
         }
         _ => asker_does(t, resolving),
+    }
+}
+
+/// The printed limit of the resolving look. Only the chosen modes can ask this question.
+/// The tray and its instruction use the same limit even when only one card still fits.
+pub(crate) fn look_total<L: Layout>(
+    t: &GameTable,
+    state: &vellum_engine::State<L>,
+    d: &Decision<L>,
+    entry: &StackEntry<L>,
+) -> Option<&'static ChooseTotal> {
+    let ability = entry.ability_in(t)?;
+    let filter = d
+        .filter
+        .and_then(|ix| ability.filter_at(ix))
+        .unwrap_or(Filter::Any);
+    let budget = |effect: &Effect| {
+        let found = Cell::new(None);
+        effect.any(&|instruction| {
+            if let Effect::Dig {
+                take: Taken::ChooseTotal(choice),
+                ..
+            } = instruction
+                && choice.filter == filter
+            {
+                found.set(Some(*choice));
+            }
+            found.get().is_some()
+        });
+        found.get()
+    };
+    if let Some(modal) = ability.modes() {
+        let modes = modal.chosen(state.entry_modes(entry));
+        modal
+            .shared
+            .into_iter()
+            .chain(modes.map(|mode| mode.effect))
+            .find_map(budget)
+    } else {
+        ability.data_effects().find_map(budget)
+    }
+}
+
+/// The number of eligible cards is not a promise that they all fit. Name the total
+/// the player may spend and the cards that count toward it.
+pub(super) fn word_look_total<L: Layout>(
+    prompt: &mut crate::prompt::PromptView,
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    d: &Decision<L>,
+    resolving: Option<&StackEntry<L>>,
+) {
+    if d.prompt.purpose == Purpose::Look
+        && d.kind == DecisionKind::ChooseUpTo
+        && d.prompt.places[0] == vellum_engine::card::Place::Battlefield
+        && let Some(entry) = resolving
+        && let Some(choice) = look_total(t, obs.shown(), d, entry)
+    {
+        let words = obs.shown().entry_words(entry);
+        let x = vellum_engine::UnsignedNumber::to_u8_saturating(entry.x);
+        let cards = vellum_card_text::render_card_filter_plural(choice.filter, &words, Some(x));
+        let what = format!(
+            "{cards} with total {} {} or less",
+            choice.stat.name(),
+            choice.total
+        );
+        prompt.title = vellum_messages::Msg::prompt_choose_any_number();
+        prompt.subtitle = vellum_messages::Msg::prompt_look_battlefield_any(what);
+        prompt.words.decline = crate::prompt::wording::counted(&prompt.words.confirm, 0, 0);
     }
 }
 
