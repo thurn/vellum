@@ -194,9 +194,11 @@ fn idle_codex_refreshes_every_five_minutes_while_enabled() {
     let health = Health::new(pool, "test-home".into(), "LAUNCH-HOST".to_owned());
     let mut quota = Quota::for_launcher(&health, &ctx, "codex").unwrap();
     let mut notice = FleetNotice::default();
-    let read = |_: &str, _: &Path| Ok(json!({
-        "rateLimits": {"primary": {"usedPercent": 0, "windowDurationMins": 10080}}
-    }));
+    let read = |_: &str, _: &Path| {
+        Ok(json!({
+            "rateLimits": {"primary": {"usedPercent": 0, "windowDurationMins": 10080}}
+        }))
+    };
     quota.poll(&health, &ctx, false, read).unwrap();
     assert_eq!(hub.metrics_imports().len(), 1);
     clock.advance(299.0);
@@ -206,10 +208,16 @@ fn idle_codex_refreshes_every_five_minutes_while_enabled() {
     quota.poll(&health, &ctx, false, read).unwrap();
     assert_eq!(hub.metrics_imports().len(), 2);
 
-    notice.providers.entry("codex".to_owned()).or_default().enabled = false;
+    notice
+        .providers
+        .entry("codex".to_owned())
+        .or_default()
+        .enabled = false;
     crate::fleet_notice::store(&health.pool, &notice).unwrap();
     clock.advance(300.0);
-    quota.poll(&health, &ctx, true, |_, _| panic!("disabled")).unwrap();
+    quota
+        .poll(&health, &ctx, true, |_, _| panic!("disabled"))
+        .unwrap();
     notice.providers.get_mut("codex").unwrap().enabled = true;
     crate::fleet_notice::store(&health.pool, &notice).unwrap();
     quota.poll(&health, &ctx, false, read).unwrap();

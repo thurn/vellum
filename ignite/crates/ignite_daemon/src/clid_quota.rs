@@ -65,9 +65,10 @@ impl Quota {
                 .unwrap_or_default()
                 .enabled;
         }
-        in_cloud || crate::dispatchd::usage_holds(&health.pool, now)
-            .get(&self.provider)
-            .is_some_and(|windows| windows.iter().any(|window| !is_monthly(&window.label)))
+        in_cloud
+            || crate::dispatchd::usage_holds(&health.pool, now)
+                .get(&self.provider)
+                .is_some_and(|windows| windows.iter().any(|window| !is_monthly(&window.label)))
     }
 
     pub(crate) fn tick(
