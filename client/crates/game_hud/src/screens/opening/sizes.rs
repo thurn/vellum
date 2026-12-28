@@ -3,7 +3,7 @@
 
 use glam::Vec2;
 use kit_base::data::Card;
-use kit_base::data::profiles::{ScreenMetrics, SingleRow, SlotName, WrappedHand};
+use kit_base::data::profiles::{SingleRow, SlotName, WrappedHand};
 use kit_base::geometry::Rect;
 use kit_base::tokens::size;
 use kit_space::arrange::Grid;
@@ -11,7 +11,8 @@ use kit_text::text::TypeStyle;
 use kit_ui::element::Align;
 
 use super::{COIN, NOTE, Presentation, TITLE};
-use game_table::profiles::Profile;
+use crate::hud::HudIn;
+use crate::hud::placement_scene::Group;
 use game_table::table::ScreenProjection;
 
 /// How far one step away from the middle of the hand turns and lowers a card.
@@ -88,21 +89,15 @@ pub(super) struct Sizes {
 }
 
 impl Sizes {
-    pub(super) fn for_profile(shown: &Presentation, profile: Profile) -> Self {
+    pub(super) fn for_profile(shown: &Presentation, input: &HudIn) -> Self {
+        let profile = input.profile;
         let opening = profile.data().hud.opening;
         let room = profile
             .slot(SlotName::Opening)
             .expect("validated opening slot")
             .rect;
         if let Some(wrapped) = opening.wrapped_hand {
-            let screen = profile.data().screen.expect("validated wrapped opening");
-            Self::wrapped(
-                shown,
-                (wrapped, profile.card()),
-                room,
-                profile.window().size.width,
-                screen,
-            )
+            Self::wrapped(shown, (wrapped, profile.card()), room, input)
         } else {
             let window = profile.window();
             let inset = window.safe_area;
@@ -170,9 +165,13 @@ impl Sizes {
         shown: &Presentation,
         (wrapped, card): (WrappedHand, Card),
         room: Rect,
-        width: f32,
-        screen: ScreenMetrics,
+        input: &HudIn,
     ) -> Self {
+        let screen = input
+            .profile
+            .data()
+            .screen
+            .expect("validated wrapped opening");
         let Presentation {
             rows,
             slots,
@@ -181,7 +180,7 @@ impl Sizes {
         } = *shown;
         // Reserve space while cards move from the hand into the bottom slots.
         let rows = rows.div_ceil(wrapped.per_row.get());
-        let narrow = width < wrapped.narrow_below;
+        let narrow = input.window.size.width < wrapped.narrow_below;
         let coin = if narrow {
             wrapped.coin_narrow
         } else {
@@ -218,8 +217,14 @@ impl Sizes {
         let reserved_gap = if slots > 0 { wrapped.slots_gap } else { 0.0 };
         let card_rows = rows as f32 + if slots > 0 { wrapped.slot_scale } else { 0.0 };
         let aspect = card.height / card.width;
-        let height = room.height - header - footer - reserved_gap;
         let row_gaps = rows.saturating_sub(1) as f32 * wrapped.gap;
+        let bottom = (room.bottom() - footer).min(hand_bottom(
+            input,
+            room.y + header + reserved_gap + row_gaps,
+            card_rows * aspect,
+            wrapped.gap,
+        ));
+        let height = bottom - room.y - header - reserved_gap;
         let card = Grid::fitting_width(
             Vec2::new(room.width, height - row_gaps),
             Vec2::new(per_row, card_rows),
@@ -264,4 +269,17 @@ impl Sizes {
             hand_height: Some((height - if slots > 0 { slot * aspect } else { 0.0 }).max(0.0)),
         }
     }
+}
+
+/// A third row of opening cards can cover permanents already on the viewer's side.
+/// Fit above the first occupied row while keeping each card large enough to press.
+fn hand_bottom(input: &HudIn, top: f32, height_per_width: f32, gap: f32) -> f32 {
+    let minimum = top + height_per_width * input.profile.data().checks.target_points;
+    input
+        .placement_scene
+        .into_iter()
+        .flat_map(|scene| scene.group(Group::YourRows))
+        .map(|area| area.y - gap)
+        .fold(f32::INFINITY, f32::min)
+        .max(minimum)
 }

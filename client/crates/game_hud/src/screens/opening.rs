@@ -46,7 +46,6 @@ use vellum_protocol::protocol::{CardHandling, Declaration, ObjectId, Side, Statu
 use vellum_protocol::script::{Mark, Subject};
 
 use crate::hud::HudIn;
-use game_table::profiles::Profile;
 use game_table::words::Words;
 use kit_base::data::Card;
 use kit_base::data::hud::OpeningStyle;
@@ -237,8 +236,7 @@ pub fn opening(input: &HudIn) -> Option<Element> {
             choice: &choice,
             thinking,
         },
-        input.profile,
-        input.data.hud.opening,
+        input,
     ))
 }
 
@@ -278,8 +276,7 @@ fn opening_actions(input: &HudIn, view: &PlayerView, prompt: &PromptView) -> Ele
             choice: &[],
             thinking: false,
         },
-        input.profile,
-        input.data.hud.opening,
+        input,
     )
 }
 
@@ -369,7 +366,9 @@ pub enum HandShown {
 
 /// The opening `shown` describes, over the dimmed table: the coin, the title, the hand and the
 /// bottom slots, as the web's `OpeningPresentation` lays them out.
-pub fn present(shown: &Presentation, profile: Profile, style: OpeningStyle) -> Element {
+fn present(shown: &Presentation, input: &HudIn) -> Element {
+    let profile = input.profile;
+    let style = input.data.hud.opening;
     let window = profile.window();
     let Presentation {
         view,
@@ -377,7 +376,7 @@ pub fn present(shown: &Presentation, profile: Profile, style: OpeningStyle) -> E
         slots,
         ..
     } = *shown;
-    let sizes = Sizes::for_profile(shown, profile);
+    let sizes = Sizes::for_profile(shown, input);
     let card = |slot: ObjectId, width: f32| {
         let mut card = card_box(view, slot, (width, profile.card()));
         card.press = shown.press.map(|press| press(slot));

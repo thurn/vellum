@@ -100,12 +100,15 @@ pub(super) fn place(prompt: &PromptView, input: &HudIn<'_>) -> Option<Rect> {
     {
         y = line.y - height;
     }
-    // The phone pager's strip of opponent badges fills the slot's row from the first badge
-    // to the menu, so the toggle stands under the strip, at the slot's right. A badge grows
-    // down with a larger text size, about as much as the text does.
+    // Only badges across the toggle's width push it down. A short strip ends to its left,
+    // so moving below it would put the toggle over the tray headings at larger text sizes.
     let pager_foot = input.pager.and_then(|pager| {
         (pager.badges.iter())
-            .filter(|(side, _)| *side != Side::YOU)
+            .filter(|(side, badge)| {
+                *side != Side::YOU
+                    && badge.right() + space::S > slot.x
+                    && badge.x < slot.right() + space::S
+            })
             .map(|(_, badge)| badge.y + badge.height * input.font_scale.max(1.0))
             .reduce(f32::max)
     });
