@@ -251,6 +251,45 @@ def test_both_sides_compile_into_one_build_directory_and_keep_their_binaries() -
     ) | workspace.module_packages(paths.REPO)
 
 
+def test_core_selection_excludes_modules_registries_and_app_assemblies(
+    tmp_path: Path,
+) -> None:
+    client = tmp_path / "client"
+    engine = tmp_path / "engine"
+    (tmp_path / "Cargo.toml").write_text(
+        '[workspace]\nmembers = ["engine/crates/*", "client/crates/ui", '
+        '"client/crates/vellum_client_cdylib", "modules/*/rules", "modules/*/client"]\n',
+        encoding="utf-8",
+    )
+    modules = {
+        "vellum_module_sample_rules",
+        "vellum_module_sample_client",
+        "vellum_module_registry_rules",
+        "vellum_module_registry_client",
+    }
+    app = "vellum_client_cdylib"
+    (tmp_path / "Cargo.lock").write_text(
+        "".join(
+            f'[[package]]\nname = "{name}"\nversion = "0.1.0"\n'
+            for name in sorted(modules | {app, "core", "ui"})
+        ),
+        encoding="utf-8",
+    )
+
+    def excluded(selection: list[str]) -> set[str]:
+        assert selection[0] == "--workspace"
+        return set(selection[2::2])
+
+    assert workspace.side_packages(engine) == ("core",)
+    assert workspace.side_packages(client) == ("ui",)
+    assert excluded(workspace.side_scope(engine)) == modules | {app, "ui"}
+    assert excluded(workspace.side_scope(client)) == modules | {app, "core"}
+    assert excluded(workspace.core_scope(tmp_path)) == modules | {app}
+    assert excluded(workspace.side_scope(client, include_apps=True)) == modules | {
+        "core"
+    }
+
+
 def test_every_member_package_is_named_as_its_directory() -> None:
     # `workspace.side_packages` names packages by their directories, so that it reads only the
     # root manifest; a package named otherwise would be left in the other side's builds.
@@ -403,7 +442,7 @@ def test_side_packages_are_the_member_directories(side: Path) -> None:
         for directory in paths.REPO.glob(pattern)
         if directory.is_dir() and directory.is_relative_to(side)
     }
-    assert set(workspace.side_packages(side)) == directories
+    assert set(workspace.side_packages(side, include_apps=True)) == directories
 
 
 def test_a_card_landing_selects_no_package_with_a_test_target() -> None:

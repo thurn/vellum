@@ -1,5 +1,10 @@
 [
   {
+    "label": "Core workspace feature unification excludes module and final app roots so independent module features do not invalidate core builds.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Ignite can skip unrelated JSONL listings and their builds on a change confined to one declared subtree, even on a machine without a cached listing.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
@@ -4862,13 +4867,13 @@
     "expect": "down"
   },
   {
-    "label": "When all remaining checks can pass on any replay, a landing keeps its replay if staging moves while it waits for a tree or resets one. With three changes to staging in the daemon test, replay checkouts fell from four to one and landing passes from four to two.",
-    "metric": "ignite.gate-wait-seconds",
+    "label": "Named `nextest` checks in `on_base` comparisons and replays resolve their Cargo package from the `<family>:<package>::` check name when the local `latest_listing` is absent (as in cloud containers) or lacks a newly added test, and landing gates that repair an open `nextest` regression scope `rust-tests` to the edited and regressed packages instead of building the whole workspace. In a paired measurement on a warm tree after a public change in `vellum_card`, `cargo nextest run --no-run --locked` dropped from 200.96 s wall / 253.48 CPU-s (98 units) for the whole workspace to 3.86 s wall / 2.73 CPU-s (2 units) scoped to `vellum_card` and `vellum_card_unit_tests`.",
+    "metric": "ignite.cpu-per-work",
     "expect": "down"
   },
   {
-    "label": "Named `nextest` checks in `on_base` comparisons and replays resolve their Cargo package from the `<family>:<package>::` check name when the local `latest_listing` is absent (as in cloud containers) or lacks a newly added test, and landing gates that repair an open `nextest` regression scope `rust-tests` to the edited and regressed packages instead of building the whole workspace. In a paired measurement on a warm tree after a public change in `vellum_card`, `cargo nextest run --no-run --locked` dropped from 200.96 s wall / 253.48 CPU-s (98 units) for the whole workspace to 3.86 s wall / 2.73 CPU-s (2 units) scoped to `vellum_card` and `vellum_card_unit_tests`.",
-    "metric": "ignite.cpu-per-work",
+    "label": "When all remaining checks can pass on any replay, a landing keeps its replay if staging moves while it waits for a tree or resets one. With three changes to staging in the daemon test, replay checkouts fell from four to one and landing passes from four to two.",
+    "metric": "ignite.gate-wait-seconds",
     "expect": "down"
   }
 ]

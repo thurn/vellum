@@ -4,12 +4,13 @@ whole workspace's test binaries for a change that only needs that package's.
 """
 
 import os
+import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
-from vellum_tools import rustc_host, workspace_hack
+from vellum_tools import rustc_host, workspace, workspace_hack
 from vellum_tools.client import recovery_smoke
 
 
@@ -63,6 +64,61 @@ def package(directory: Path, name: str, extra: str = "") -> None:
         f'[package]\nname = "{name}"\nversion = "1.0.0"\nedition = "2021"\n{extra}',
         encoding="utf-8",
     )
+
+
+def test_module_tests_reuse_core_helper_features_without_unifying_module_features(
+    tmp_path: Path,
+) -> None:
+    engine = tmp_path / "engine"
+    (tmp_path / "Cargo.toml").write_text(
+        '[workspace]\nmembers = ["engine/*", "modules/*"]\nresolver = "3"\n',
+        encoding="utf-8",
+    )
+    package(engine, "helper", "[features]\nfixtures = []\nmodule = []\n")
+    package(
+        engine,
+        "core",
+        '[dev-dependencies]\nhelper = { path = "../helper", features = ["fixtures"] }\n',
+    )
+    module = "vellum_module_sample_rules"
+    package(
+        tmp_path / "modules",
+        module,
+        "[dev-dependencies]\n"
+        'helper = { path = "../../engine/helper", features = ["fixtures"] }\n'
+        "[target.'cfg(target_os = \"linux\")'.dev-dependencies]\n"
+        'helper = { path = "../../engine/helper", features = ["module"] }\n'
+        '[build-dependencies]\nhelper = { path = "../../engine/helper" }\n',
+    )
+    subprocess.run(
+        ["cargo", "generate-lockfile", "--offline"], cwd=tmp_path, check=True
+    )
+    selection = workspace.core_scope(tmp_path)
+    baseline = workspace_hack.feature_tree(selection, workspace=engine)
+    for target in ("x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc"):
+        core = workspace_hack.feature_tree(selection, workspace=engine, target=target)
+        assert core == baseline
+        module_test = workspace_hack.module_test_features(
+            module, workspace=engine, target=target
+        )
+        helper = next(
+            name
+            for side, name in core
+            if side == "target" and name.startswith("helper ")
+        )
+        assert core["target", helper] == "fixtures"
+        assert module_test["host", helper] == ""
+        assert ("host", helper) not in core
+        expected = (
+            {("target", helper): ("fixtures,module", "fixtures")}
+            if target == "x86_64-unknown-linux-gnu"
+            else {}
+        )
+        assert workspace_hack.compare(module_test, core) == expected
+        whole = workspace_hack.feature_tree(
+            ["--workspace"], workspace=engine, target=target
+        )
+        assert workspace_hack.compare(whole, core) == expected
 
 
 @pytest.mark.parametrize("platform", workspace_hack.PLATFORMS)

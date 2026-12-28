@@ -151,6 +151,13 @@ def feature_tree(
     return parse_feature_tree(out)
 
 
+def module_test_features(
+    package: str, *, workspace: Path = paths.ENGINE, target: str = "host-tuple"
+) -> Features:
+    """Resolve a module as a test root, including its test helper's dev edges."""
+    return feature_tree(["-p", package], workspace=workspace, target=target)
+
+
 @contextmanager
 def as_host(platform: str) -> Iterator[str]:
     """Make every Cargo command run inside this block resolve as on a `platform` machine, and
@@ -253,13 +260,13 @@ def differences(
     target: str = "host-tuple",
 ) -> dict[str, Difference]:
     """Compare the resolved features of the builds of one side of the workspace, `workspace`
-    (`paths.ENGINE` or `CLIENT_DIR`), with the whole workspace's: each of its packages alone,
+    (`paths.ENGINE` or `CLIENT_DIR`), with the core workspace's: each of its packages alone,
     the side's whole selection, and the side's own builds (the engine's test scope and libraries
     without iroh, the client's shared build). The reference includes iroh without making it a
-    regular build root.
+    regular build root. Modules and final apps are outside the reference.
     """
     whole: Features = feature_tree(
-        ["--workspace"], update_lock=update_lock, target=target
+        workspace_.core_scope(workspace.parent), update_lock=update_lock, target=target
     )
 
     def differ(package: str) -> tuple[str, Difference]:
@@ -288,7 +295,7 @@ def differences(
             feature_tree(workspace_.build_scope(), tests=False, target=target), whole
         )
     else:
-        found["shared build"] = compare(client_features(target), whole)
+        found["shared build"] = compare(client_features(target, core_only=True), whole)
     return {package: diff for package, diff in found.items() if diff}
 
 
@@ -493,18 +500,22 @@ def run(args: argparse.Namespace) -> int:
     return 0
 
 
-def client_features(target: str = "host-tuple") -> Features:
+def client_features(target: str = "host-tuple", *, core_only: bool = False) -> Features:
     """The features the client's shared build resolves (`shared_build` in `ignite/client_build.py`), which
     builds no tests and so turns on no dev-dependency's features."""
     # Imported here so the manifest writer does not load Ignite's client module for other uses.
     from .ignite import client_build
 
-    selection: list[str] = []
+    selection = workspace_.side_scope(CLIENT_DIR) if core_only else []
     words = iter(client_build.shared_build())
     for word in words:
-        if word in {"--features", "-F", "--exclude"}:
+        if word in {"--features", "-F"}:
             selection += [word, next(words)]
-        elif word == "--workspace":
+        elif word == "--exclude":
+            package = next(words)
+            if not core_only:
+                selection += [word, package]
+        elif word == "--workspace" and not core_only:
             selection.append(word)
     return feature_tree(selection, tests=False, update_lock=True, target=target)
 

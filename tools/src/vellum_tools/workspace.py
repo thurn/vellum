@@ -40,9 +40,14 @@ def module_packages(root: Path) -> set[str]:
     return {name for name in local_packages(root) if MODULE_PACKAGE.fullmatch(name)}
 
 
+# Final app entry points may link registries. The client library and the headless
+# entry points remain core packages.
+APP_PACKAGES: frozenset[str] = frozenset({"vellum_client_cdylib", "vellum_desktop"})
+
+
 @cache
-def side_packages(side: Path) -> tuple[str, ...]:
-    """The names of the workspace's packages under `side` (`paths.ENGINE` or `paths.CLIENT`).
+def side_packages(side: Path, *, include_apps: bool = False) -> tuple[str, ...]:
+    """Core package names under `side`, with app roots included on request.
     The root manifest lists each client member by its path, and `Cargo.lock` lists every member
     by name (the packages with no `source`), so the engine's are the rest of the core. A core
     member's package is named as its directory is (tools/tests/test_shared_units.py holds each manifest to that,
@@ -50,17 +55,30 @@ def side_packages(side: Path) -> tuple[str, ...]:
     root = side.parent
     members = tomllib.loads((root / "Cargo.toml").read_text())["workspace"]["members"]
     client = {Path(m).name for m in members if m.startswith(f"{paths.CLIENT.name}/")}
-    if side == paths.CLIENT:
-        return tuple(sorted(client))
+    if side.name == paths.CLIENT.name:
+        return tuple(sorted(client if include_apps else client - APP_PACKAGES))
     return tuple(sorted(local_packages(root) - client - module_packages(root)))
 
 
-def side_scope(side: Path, *, exclude: tuple[str, ...] = ()) -> list[str]:
-    """Cargo's arguments that select every package under `side` but `exclude`: the whole
-    workspace less the other side's packages and the modules."""
-    other = paths.CLIENT if side == paths.ENGINE else paths.ENGINE
-    left_out = [*side_packages(other), *sorted(module_packages(side.parent)), *exclude]
+def _scope(root: Path, packages: set[str], exclude: tuple[str, ...] = ()) -> list[str]:
+    """Select the given workspace roots with Cargo's workspace exclusions."""
+    left_out = sorted((local_packages(root) - packages) | set(exclude))
     return ["--workspace", *(arg for name in left_out for arg in ("--exclude", name))]
+
+
+def core_scope(root: Path) -> list[str]:
+    """Select both sides' core packages for the feature unifier's reference."""
+    core = set(side_packages(root / paths.ENGINE.name))
+    core.update(side_packages(root / paths.CLIENT.name))
+    return _scope(root, core)
+
+
+def side_scope(
+    side: Path, *, exclude: tuple[str, ...] = (), include_apps: bool = False
+) -> list[str]:
+    """Select one side's packages, with app assembly roots only when requested."""
+    packages = set(side_packages(side, include_apps=include_apps))
+    return _scope(side.parent, packages, exclude)
 
 
 def build_scope() -> list[str]:
@@ -73,5 +91,5 @@ def build_scope() -> list[str]:
 
 
 def client_scope() -> list[str]:
-    """Select client packages. Cargo compiles engine packages they depend on."""
-    return side_scope(paths.CLIENT)
+    """Select client packages for the native app build."""
+    return side_scope(paths.CLIENT, include_apps=True)
