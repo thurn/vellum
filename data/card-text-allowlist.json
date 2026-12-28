@@ -13531,5 +13531,33 @@
       "battlefield"
     ],
     "extra": []
+  },
+  "Coiling Oracle": {
+    "reason": "wording",
+    "note": "The card comes from your own library, so putting it onto the battlefield under its owner's control is the same as putting it onto the battlefield.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "control",
+      "owner"
+    ]
+  },
+  "Lurking Informant": {
+    "reason": "wording",
+    "note": "The card looked at is the top card of that player's library, and its owner's graveyard is that player's graveyard.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Rakdos the Defiler": {
+    "reason": "wording",
+    "note": "A player who sacrifices permanents always chooses which ones, so 'of your choice' adds nothing.",
+    "missing": [],
+    "extra": [
+      "choice",
+      "your"
+    ]
   }
 }
