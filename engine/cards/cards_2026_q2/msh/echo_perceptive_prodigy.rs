@@ -12,14 +12,13 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::EchoPerceptiveProdigy
     .keywords(Keywords::VIGILANCE)
-    .abilities(&[Ability::activated(Cost::of(mana("{1}"), &[CostPart::TAP]))
-        .target(&TargetSpec::one(
-            TargetKind::Ability,
-            Filter::All(&[
-                Filter::Whose(&Players::You),
-                Filter::Types(Types::CREATURE),
-            ]),
-        ))
-        .effect(&copy_spell(target()))])
+    .abilities(
+        &[Ability::activated(Cost::of(mana("{1}"), &[CostPart::TAP]))
+            .target(&TargetSpec::one(
+                TargetKind::Ability,
+                Filter::All(&[Filter::Whose(&Players::You), Filter::Types(Types::CREATURE)]),
+            ))
+            .effect(&copy_spell(target()))],
+    )
     .wordings(&[Wording::of(0).joined(&[Join::Stop])])
     .card();

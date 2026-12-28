@@ -21,8 +21,7 @@ pub static CARD: CardDef = Printed::PhotonBlastBarrage
                 amount: Amount::Fixed(1),
             }),
     ])
-    .wordings(&[Wording::of(0)
-        .joined(&[Join::Stop])])
+    .wordings(&[Wording::of(0).joined(&[Join::Stop])])
     .card();
 
 #[cfg(feature = "scenarios")]

@@ -37,7 +37,9 @@ pub static CARD: CardDef = Printed::ShuriWakandanInventor
                 duration: Duration::EndOfTurn,
             }),
     ])
-    .wordings(&[Wording::of(1).says_second_target().refers(&[(0, Reference::It)])])
+    .wordings(&[Wording::of(1)
+        .says_second_target()
+        .refers(&[(0, Reference::It)])])
     .excepts(&[CopyException(&[CopyChange::WithoutSupertypes(
         Supertypes::LEGENDARY,
     )])])

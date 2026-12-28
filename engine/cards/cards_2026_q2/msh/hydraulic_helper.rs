@@ -18,6 +18,7 @@ static NO_NONARTIFACT_SPELLS: ManaRestriction = ManaRestriction {
 
 pub static CARD: CardDef = Printed::HydraulicHelper
     .keywords(Keywords::DEFENDER)
-    .abilities(&[Ability::tap_for_mana(ManaSet::one(ManaColor::Blue))
-        .spent_only(&NO_NONARTIFACT_SPELLS)])
+    .abilities(&[
+        Ability::tap_for_mana(ManaSet::one(ManaColor::Blue)).spent_only(&NO_NONARTIFACT_SPELLS)
+    ])
     .card();
