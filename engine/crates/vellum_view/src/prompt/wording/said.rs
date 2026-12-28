@@ -437,7 +437,7 @@ impl Holes<'_> {
             Purpose::Look if self.does == Does::ExileFaceDown && to == Place::Exile => {
                 Said::picks(Msg::prompt_look_exile_face_down(most))
             }
-            Purpose::Look => pick_from_look(to, part, most, what),
+            Purpose::Look => pick_from_look(zone, to, part, most, what),
             Purpose::TakeByType | Purpose::TakeByCastType => Said {
                 subtitle: Msg::prompt_take_by_type_subtitle(),
                 ..Said::picks(Msg::prompt_take_by_type_title(most)).declining()
