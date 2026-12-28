@@ -3,9 +3,9 @@
 
 use super::Ctx;
 use super::filters::{Kind, names_noncreatures};
-use crate::Filter;
 use crate::continuous::When;
-use crate::effect::{NextSpellFlash, Players};
+use crate::effect::{NextSpellFlash, Players, storm_spells};
+use crate::{Filter, RuleChange};
 
 impl Ctx {
     /// "The next spell you cast this turn".
@@ -22,6 +22,17 @@ impl Ctx {
             "casts"
         };
         format!("the next {spell} {who} {casts} this turn")
+    }
+
+    /// "The next instant or sorcery spell you cast this turn has storm".
+    pub(super) fn next_spell_has_storm(
+        &mut self,
+        player: Players,
+        mark: &'static RuleChange,
+    ) -> Vec<String> {
+        let spells = *storm_spells(mark).unwrap_or(&Filter::Any);
+        let spell = self.noun(spells, Kind::Spell).singular(Kind::Spell);
+        vec![format!("{} has storm", self.next_spell_of(player, &spell))]
     }
 
     /// "The next creature spell you cast this turn can be cast as though it had flash. That spell

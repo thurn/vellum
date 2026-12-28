@@ -1,0 +1,99 @@
+//! The player who does what an instruction of a keyword says.
+
+use super::KeywordEffect;
+use crate::effect::{ExtraTurn, NextTime, Players};
+
+impl KeywordEffect {
+    /// The player who carries it out, for rendering a clause about them.
+    pub const fn subject(&self) -> Option<Players> {
+        match self {
+            KeywordEffect::Ante(ante) => ante.subject(),
+            KeywordEffect::Players(effect) => Some(*effect.players()),
+            KeywordEffect::Bolster { player, .. }
+            | KeywordEffect::Blight { player, .. }
+            | KeywordEffect::Learn(player)
+            | KeywordEffect::ExtraTurn(ExtraTurn { player, .. })
+            | KeywordEffect::NextTime(
+                NextTime::SkipUntapStep(player)
+                | NextTime::SkipDrawStep(player)
+                | NextTime::SkipPhase(player, _)
+                | NextTime::SkipTurn(player),
+            )
+            | KeywordEffect::Populate { player }
+            | KeywordEffect::CollectEvidenceX(player)
+            | KeywordEffect::DiscardSharingNames { player, .. }
+            | KeywordEffect::ManaOfMilledSymbols(player)
+            | KeywordEffect::Investigate { player, .. }
+            | KeywordEffect::Recruit { player, .. }
+            | KeywordEffect::InvestigateTimes { player, .. }
+            | KeywordEffect::Incubate { player, .. }
+            | KeywordEffect::CreateAttached { player, .. } => Some(*player),
+            KeywordEffect::Clash { .. }
+            | KeywordEffect::Behold { .. }
+            | KeywordEffect::WishUnrevealed { .. }
+            | KeywordEffect::ChooseRandomNumber { .. }
+            | KeywordEffect::AuraSwap
+            | KeywordEffect::EndCombatPhase
+            | KeywordEffect::EmpowerJace(_)
+            | KeywordEffect::ChooseSector
+            | KeywordEffect::ExileAndCollectEvidence { .. } => Some(Players::You),
+            KeywordEffect::ExileFaceDown(_)
+            | KeywordEffect::PairedWith(_)
+            | KeywordEffect::ExileFaceDownLinked(_)
+            | KeywordEffect::ExileFaceDownSeenBy { .. }
+            | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
+            | KeywordEffect::CloakShuffled(_)
+            | KeywordEffect::CloakShuffledTapped(_)
+            | KeywordEffect::ManifestShuffled(_)
+            | KeywordEffect::ReturnFaceDown(_)
+            | KeywordEffect::ReturnFaceDownUnder(..)
+            | KeywordEffect::Connive { .. }
+            | KeywordEffect::Fabricate { .. }
+            | KeywordEffect::Endure { .. }
+            | KeywordEffect::Exploit
+            | KeywordEffect::Echo
+            | KeywordEffect::CumulativeUpkeepAction(_)
+            | KeywordEffect::Recover
+            | KeywordEffect::BecomeRenowned(_)
+            | KeywordEffect::Pair { .. }
+            | KeywordEffect::Champion { .. }
+            | KeywordEffect::Suspect(_)
+            | KeywordEffect::Detain(_)
+            | KeywordEffect::IgnoreThis
+            | KeywordEffect::Unsuspect(_)
+            | KeywordEffect::RepeatDamageWatch(_, _)
+            | KeywordEffect::DelayForCountersPut(_)
+            | KeywordEffect::ReselectAttackTarget { .. }
+            | KeywordEffect::RemoveFromCombat(_)
+            | KeywordEffect::MoveBlocker { .. }
+            | KeywordEffect::Harness | KeywordEffect::NoteManaSpent
+            | KeywordEffect::Cipher
+            | KeywordEffect::Myriad
+            | KeywordEffect::Haunt
+            | KeywordEffect::GainSuspend(_)
+            | KeywordEffect::GainInExile(_)
+            | KeywordEffect::GrantSpellAbility(_)
+            | KeywordEffect::LinkExiled { .. }
+            | KeywordEffect::DigBothAndFight { .. }
+            | KeywordEffect::NextSpellCantBeCountered(_)
+            | KeywordEffect::CantBeCountered(_)
+            | KeywordEffect::MoveAllCounters { .. }
+            | KeywordEffect::NextSpellHas(..)
+            | KeywordEffect::NextSpellCostsLess(..)
+            | KeywordEffect::NextSpellFree(..)
+            | KeywordEffect::NextSpellHasStorm(..)
+            | KeywordEffect::NextSpellMayFlash(_)
+            | KeywordEffect::NextResolveToHand { .. }
+            | KeywordEffect::BecomeSaddled(_)
+            | KeywordEffect::DestroyThenDamageByPower { .. }
+            // Its permanents are the subject of the sentence, not the player.
+            | KeywordEffect::NextTime(
+                NextTime::AdaptAsBare(_)
+                | NextTime::KeepTapped(..)
+                | NextTime::KeepAllTapped(..)
+                | NextTime::TapAndSkipUntapOf { .. }
+                | NextTime::SkipUntapOf { .. },
+            ) => None,
+        }
+    }
+}

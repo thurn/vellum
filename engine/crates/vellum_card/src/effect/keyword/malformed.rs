@@ -72,8 +72,9 @@ impl KeywordEffect {
             | KeywordEffect::MoveAllCounters { .. }
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::DestroyThenDamageByPower { .. }
-            // The check reads more of these two (`check::Scope::{check_keyword, turn_with_rule}`).
+            // The check reads more of these three (`check::Scope::{check_keyword, turn_with_rule}`).
             | KeywordEffect::NextSpellFree(..)
+            | KeywordEffect::NextSpellHasStorm(..)
             | KeywordEffect::NextSpellMayFlash(_)
             | KeywordEffect::ExtraTurn(_)
             | KeywordEffect::Ante(_)

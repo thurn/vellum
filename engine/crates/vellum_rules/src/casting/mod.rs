@@ -129,7 +129,8 @@ pub(crate) use stack::{finish_inset, finish_resolving, gain_rebound, leave_stack
 pub use start::permission_met;
 pub(crate) use start::{increased_by_permission, search_cast_options};
 pub(crate) use steps::{
-    begin_activate, begin_cast, decision, from_elsewhere, note_played, perform, target_spec,
+    begin_activate, begin_cast, cast_before, decision, from_elsewhere, note_played, perform,
+    target_spec,
 };
 pub(crate) use targeted::{NewTargets, targeted, top_targeted};
 pub use targets::together::{Together, Total, targets_together};

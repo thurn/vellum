@@ -166,6 +166,9 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         KeywordEffect::NextSpellCostsLess(player, less) => next_spell_cost(player, less, add),
         KeywordEffect::NextSpellFree(player, free) => super::next_spell::free(player, free, add),
         KeywordEffect::NextSpellMayFlash(next) => super::next_spell::flash(next, add),
+        KeywordEffect::NextSpellHasStorm(player, mark) => {
+            super::next_spell::storm(player, mark, add);
+        }
         KeywordEffect::Players(effect) => players::neighbours(effect, add),
         KeywordEffect::PairedWith(_) => {
             add(Kind::Keyword, "no partner".to_owned(), Effect::NOTHING);

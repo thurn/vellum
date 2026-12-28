@@ -1,7 +1,7 @@
 //! What a definition may say of the first tap or the next spell of a turn.
 
 use super::{Checked, Scope};
-use crate::effect::free_spells;
+use crate::effect::{free_spells, storm_spells};
 use crate::{Ability, Condition, Governed, KeywordEffect, Malformed, Objects, TriggerEvent, When};
 
 /// "If it's the first time that creature has become tapped this turn" is about the tap that made the
@@ -35,6 +35,8 @@ impl Scope<'_> {
             (next.spells(), next.flash)
         } else if let KeywordEffect::NextSpellFree(_, free) = keyword {
             (free_spells(free), *free)
+        } else if let KeywordEffect::NextSpellHasStorm(_, mark) = keyword {
+            (storm_spells(mark), *mark)
         } else {
             return None;
         };

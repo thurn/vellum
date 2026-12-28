@@ -54,7 +54,7 @@ impl RuleKind {
                 super::spell_cap::of_spell_cap(rule.players, spells)
             }
             // The mark for your next spell of a kind, which permits nothing
-            // ([`vellum_card::NextSpellFlash`]).
+            // ([`vellum_card::NextSpellFlash`], [`vellum_card::effect::storm_spells`]).
             (Governed::CastSpells(filter), When::AsUsual) if rule.players == Players::You => {
                 if of_a_spells_characteristics(filter) {
                     Ok(RuleKind::CastMarked)

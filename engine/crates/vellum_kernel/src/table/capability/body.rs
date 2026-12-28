@@ -614,6 +614,7 @@ fn next_spell_capabilities(instruction: &Effect) -> Capabilities {
     Capabilities::when(gives || protects || returns, Capability::ProtectsNextSpell)
         | Capabilities::when(returns, Capability::RemembersCast)
         | Capabilities::when(gives, Capability::PaysWithObjects)
+        | super::given_costs::next_spell_storm(keyword)
 }
 
 /// What a game needs for an effect that lasts for `duration`. "Until you lose control" (see
