@@ -8,6 +8,7 @@
 //! graveyard for its flashback cost, then exile it. You can't exile Flash of Insight to pay for its
 //! own flashback cost.)
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

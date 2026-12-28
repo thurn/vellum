@@ -13618,5 +13618,17 @@
     "card": "Carrion Rats",
     "scenario": "generated 23: attack a player with less life",
     "gap": "XMage's CarrionRatsEffect stops asking after the first player who exiles a card, while Vellum asks each player in turn, as it does for every \"any player may\" cost, so the script has a second player exile a card that XMage never asks for."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Flaming Gambit",
+    "scenario": "generated 106: cast with options 1 from the graveyard with filter partners",
+    "gap": "casting a spell for its own flashback cost: the script's answers do not reach XMage's choice of creature, so XMage damages the player"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Flaming Gambit",
+    "scenario": "generated 154: cast graveyard option 0 from the graveyard",
+    "gap": "casting a spell for its own flashback cost: XMage leaves the scripted choice of creature unused"
   }
 ]

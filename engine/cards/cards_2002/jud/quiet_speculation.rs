@@ -5,6 +5,7 @@
 //! Search target player's library for up to three cards with flashback and put them into that
 //! player's graveyard. Then the player shuffles.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

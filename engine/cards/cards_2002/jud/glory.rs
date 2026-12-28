@@ -6,6 +6,7 @@
 //! {2}{W}: Choose a color. Creatures you control gain protection from the chosen color until end of
 //! turn. Activate only if this card is in your graveyard.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

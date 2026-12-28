@@ -7,6 +7,7 @@
 //! hand.
 //! When this creature leaves the battlefield, return the exiled cards to their owner's hand.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

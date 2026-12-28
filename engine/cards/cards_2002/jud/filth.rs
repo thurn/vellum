@@ -6,6 +6,7 @@
 //! As long as this card is in your graveyard and you control a Swamp, creatures you control have
 //! swampwalk.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

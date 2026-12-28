@@ -5,6 +5,7 @@
 //! As an additional cost to cast this spell, discard X cards.
 //! Return X target cards from your graveyard to your hand. Exile Nostalgic Dreams.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

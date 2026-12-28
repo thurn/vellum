@@ -8,6 +8,7 @@
 //! creature card other than this card from your graveyard. If you do, return this card to the
 //! battlefield.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

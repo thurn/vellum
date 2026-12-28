@@ -5,6 +5,7 @@
 //! When this creature enters, exile up to two target cards from a single graveyard.
 //! When this creature leaves the battlefield, return the exiled cards to their owner's graveyard.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
