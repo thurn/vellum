@@ -271,9 +271,11 @@ pub(super) fn counters_removed<L: Layout>(
 ///
 /// An activation that removes a number of counters its controller says counts as the mana it
 /// makes for that number, not as the most its source could make: tapping three lands and
-/// removing one counter is no waste where removing four would pay alone. So what such
-/// activations make is in the pool, their prices are part of the cost, and the plan is wasteful
-/// if it could do without one of them or of its other sources.
+/// removing one counter is no waste where removing four would pay alone. Only an activation
+/// without a mana price can put its mana in the pool up front. A priced one must stay in the
+/// sequence (see [CR 605.3b]) because it "resolves immediately after it is activated."
+///
+/// [CR 605.3b]: https://yawgatog.com/resources/magic-rules/#R6053b
 #[allow(clippy::too_many_arguments)]
 pub(super) fn is_wasteful_plan<L: Layout>(
     init_pool: [L::Mana; KINDS],
@@ -289,15 +291,41 @@ pub(super) fn is_wasteful_plan<L: Layout>(
         &all.extras[usize::from(step.extra)].activations[step.activation]
     };
     let sources = judged.beside(steps.iter().any(|step| act(step).exerts));
-    let removes =
-        |step: &&super::Step<L::Mana>| act(step).removes.is_some() && act(step).number > 0;
-    if !steps.iter().any(|step| removes(&step)) {
+    let removes = |step: &super::Step<L::Mana>| act(step).removes.is_some() && act(step).number > 0;
+    if !steps.iter().any(removes) {
         let exerted = Exerted::of(all, steps);
         return is_wasteful_beside(
             init_pool, sources, taps, extra_used, rem_used, cost, exerted,
         );
     }
-    // The payment without the counted activation at `without`, if one is named.
+    // The payability search tries only the largest removal. For a priced ability, make the
+    // plan's choice the largest it can try, so it cannot save a tap by spending more counters.
+    let mut limited = None;
+    for step in steps {
+        let chosen = act(step);
+        if !removes(step) || chosen.price.is_zero() {
+            continue;
+        }
+        let i = usize::from(step.extra);
+        if chosen.fewer
+            || sources.extras[i]
+                .activations
+                .iter()
+                .any(|a| a.number > chosen.number)
+        {
+            let capped = limited.get_or_insert_with(|| sources.clone());
+            let extra = &mut capped.extras[i];
+            extra.keep_activations(|a| a.number <= chosen.number);
+            for a in &mut extra.activations {
+                if a.number == chosen.number {
+                    a.fewer = false;
+                }
+            }
+        }
+    }
+    let sources = limited.as_ref().unwrap_or(sources);
+    let free = |step: &&super::Step<L::Mana>| removes(step) && act(step).price.is_zero();
+    // The payment without the free counted activation at `without`, if one is named.
     let beside = |without: Option<usize>| -> Result<_, Full> {
         let mut rest: ManaCost<u64, u64> = cost
             .map_generic(vellum_kernel::UnsignedNumber::to_u64)
@@ -305,7 +333,7 @@ pub(super) fn is_wasteful_plan<L: Layout>(
             .expect("wide symbols fit");
         let mut pool = init_pool;
         let mut others = extra_used.clone();
-        for (i, step) in steps.iter().enumerate().filter(|(_, step)| removes(step)) {
+        for (i, step) in steps.iter().enumerate().filter(|(_, step)| free(step)) {
             others[usize::from(step.extra)] -= 1;
             if without == Some(i) {
                 continue;
@@ -321,16 +349,9 @@ pub(super) fn is_wasteful_plan<L: Layout>(
                 *have = have.checked_add(made).ok_or(Full::here())?;
             }
         }
-        for (_, step) in
-            (steps.iter().enumerate()).filter(|&(i, ref step)| removes(step) && without != Some(i))
-        {
-            let price = act(step).price;
-            rest.generic = rest.generic.saturating_add(price.generic.into());
-            add_symbols(&mut rest, price);
-        }
         Ok((pool, others, rest))
     };
-    for (i, _) in steps.iter().enumerate().filter(|(_, step)| removes(step)) {
+    for (i, _) in steps.iter().enumerate().filter(|(_, step)| free(step)) {
         let (pool, others, rest) = beside(Some(i))?;
         if pays_with_plan(pool, sources, taps, &others, rem_used, rest)? {
             return Ok(true);

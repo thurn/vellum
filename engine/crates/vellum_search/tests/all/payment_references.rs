@@ -111,6 +111,49 @@ fn a_tapped_toad_is_sacrificed_for_two_kinds_of_mana() {
     run(&CARDS, &BOARD).unwrap();
 }
 
+const STORED_MANA: &[Permanent] = &[
+    Permanent::new(names::MOLTEN_SLAGHEAP)
+        .tapped()
+        .counters(CounterKind::Storage, 3),
+    Permanent::new(names::ISLAND),
+    Permanent::new(names::ISLAND),
+];
+
+/// One Island pays for the storage ability and the other supplies {U}. Chromatic Star turns
+/// one of the two mana from the counters into the second {U}. Without the Star, both Islands
+/// would have to pay for the spell and nothing could pay for the storage ability.
+#[test]
+fn a_storage_land_needs_a_filter_for_the_second_blue_mana() {
+    const BOARD: Scenario = Scenario::new("A storage land pays through Chromatic Star")
+        .hand(P0, &[names::PHANTOM_WARRIOR])
+        .permanents(P0, STORED_MANA)
+        .battlefield(P0, &[names::CHROMATIC_STAR])
+        .actions(&[
+            ME.casts(names::PHANTOM_WARRIOR),
+            ME.counters(names::MOLTEN_SLAGHEAP, CounterKind::Storage, 1),
+            ME.has(Zone::Graveyard, names::CHROMATIC_STAR, 1),
+            Resolve, // The Star's draw trigger.
+            Resolve,
+            ME.controls(names::PHANTOM_WARRIOR, 1),
+        ]);
+    run(&CARDS, &BOARD).unwrap();
+}
+
+/// The third counter could save an Island, but the player can keep it by tapping both lands.
+#[test]
+fn a_priced_storage_ability_spends_only_the_counters_needed() {
+    const BOARD: Scenario = Scenario::new("Two Islands save a storage counter")
+        .hand(P0, &[names::GRAY_OGRE])
+        .permanents(P0, STORED_MANA)
+        .actions(&[
+            ME.casts(names::GRAY_OGRE),
+            ME.counters(names::MOLTEN_SLAGHEAP, CounterKind::Storage, 1),
+            Resolve,
+            ME.controls(names::GRAY_OGRE, 1),
+        ]);
+    run(&CARDS, &BOARD).unwrap();
+}
+
 /// Fountain of Cho removes any number of storage counters to add that much {W}. Damping Sphere
 /// turns two or more mana from a land into one {C}, so with two counters only the removal of
 /// one of them pays {W} for Savannah Lions. The reference once removed every counter, since
