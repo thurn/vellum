@@ -85,6 +85,11 @@ pub(super) fn modifications_of(modification: Modification) -> Neighbours<Modific
                 add(M::GrantDredge(n));
             }
         }
+        M::GrantBeamMeUp { exclude_source } => {
+            add(M::GrantBeamMeUp {
+                exclude_source: !exclude_source,
+            });
+        }
         M::GrantFlashback { cost } => {
             let other = match cost {
                 FlashbackCost::ItsManaCost => FlashbackCost::Generic(0),

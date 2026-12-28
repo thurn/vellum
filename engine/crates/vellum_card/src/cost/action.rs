@@ -87,6 +87,18 @@ pub enum CostAction {
     RemoveCounter(Option<CounterKind>),
     /// Return a permanent to its owner's hand.
     ReturnToHand,
+    /// Return a permanent to its owner's hand to pay a beam me up cost ([CR 702.196b]): "If a
+    /// creature can't be beamed up, its controller can't return it to its owner's hand to pay the
+    /// portion of a beam me up cost that requires them to return a creature they control to its
+    /// owner's hand." It is [`CostAction::ReturnToHand`] but for the permanents that may pay it:
+    /// none that a rule change keeps from being beamed up
+    /// ([`crate::PermanentRule::CantBeBeamedUp`]).
+    ///
+    /// [CR 702.196b]: https://yawgatog.com/resources/magic-rules/#R702196b
+    BeamUp {
+        /// Whether the permanent that gives the spell's card beam me up can't pay it either.
+        not_granter: bool,
+    },
     /// Put this permanent on the bottom of its owner’s library as a cost ([CR 601.2h]): "The
     /// player pays the total cost." The ability stays on the stack without it, and is the
     /// activating player's whoever owns the card ([CR 400.3]): "If an object would go to any

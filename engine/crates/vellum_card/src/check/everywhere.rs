@@ -4,7 +4,7 @@
 use super::Scope;
 use crate::characteristics::Keywords;
 use crate::continuous::{LayerSpec, Modification};
-use crate::effect::{Condition, Players};
+use crate::effect::{Condition, Players, TurnPoint};
 use crate::filter::Filter;
 use crate::ids::Zone;
 
@@ -41,6 +41,7 @@ const fn reaches_every_zone(modifications: &[Modification]) -> bool {
                 | Modification::GrantEscape
                 | Modification::GrantRetrace
                 | Modification::GrantJumpStart
+                | Modification::GrantBeamMeUp { .. }
                 | Modification::GrantDredge(_)
                 | Modification::GrantMayhem
                 | Modification::GrantFlashback { .. }
@@ -72,6 +73,7 @@ const fn grants_graveyard_casts(modifications: &[Modification]) -> bool {
             Modification::GrantEscape
                 | Modification::GrantRetrace
                 | Modification::GrantJumpStart
+                | Modification::GrantBeamMeUp { .. }
                 | Modification::GrantMayhem
                 | Modification::GrantFlashback { .. }
                 | Modification::GrantToCards(_)
@@ -84,22 +86,26 @@ const fn grants_graveyard_casts(modifications: &[Modification]) -> bool {
 }
 
 /// Whether `condition` asks only whose turn it is, of the source's controller or of their
-/// opponents, as Six's "During your turn" does: the condition an effect on objects in every
-/// zone may have, read as a card is cast.
+/// opponents, as Six's "During your turn" does, or which phase of that turn, as "During your main
+/// phase" does: the condition an effect on objects in every zone may have, read as a card is cast.
 #[expect(
     clippy::wildcard_enum_match_arm,
     reason = "every other condition is refused"
 )]
 const fn asks_turn(condition: &Condition) -> bool {
     match condition {
-        Condition::TurnOf(Players::You | Players::EachOpponent) => true,
+        Condition::TurnOf(Players::You | Players::EachOpponent)
+        | Condition::During {
+            turn: Some(Players::You | Players::EachOpponent),
+            point: TurnPoint::Phase(_),
+        } => true,
         Condition::Not(inner) => asks_turn(inner),
         _ => false,
     }
 }
 
 /// Whether the check admits `layer`, an effect on objects in every zone: its changes are ones
-/// such an effect may make, and its condition, if any, asks only whose turn it is of an effect
+/// such an effect may make, and its condition, if any, asks only whose turn or phase it is of an effect
 /// that grants a way to cast from a graveyard or an ability to activate there. Ability removal
 /// on objects in every zone is admitted only when filtered to graveyards (see CR 613.1f).
 pub(super) const fn admits_everywhere(layer: &LayerSpec) -> bool {

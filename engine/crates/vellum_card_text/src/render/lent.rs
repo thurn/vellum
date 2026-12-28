@@ -7,6 +7,20 @@ use crate::continuous::FlashbackCost;
 use crate::{Filter, Objects, Zone};
 
 impl Ctx {
+    /// "Has beam me up. The beam me up cost is equal to that spell's mana cost. Scotty can't be
+    /// beamed up to cast a spell this way." ([`crate::Modification::GrantBeamMeUp`]), where `has` is
+    /// the verb.
+    pub(super) fn beam_me_up(&self, has: &str, exclude_source: bool) -> String {
+        let given =
+            format!("{has} beam me up. The beam me up cost is equal to that spell's mana cost");
+        if exclude_source {
+            let this = super::words::capitalized(&self.this);
+            format!("{given}. {this} can't be beamed up to cast a spell this way")
+        } else {
+            given
+        }
+    }
+
     /// "All activated abilities of all creature cards exiled with this artifact" or "all
     /// activated abilities of all creature cards in all graveyards" ([`crate::Modification::Lend`]).
     pub(super) fn lent(&mut self, lent: &crate::Lent) -> String {

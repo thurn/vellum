@@ -6,6 +6,7 @@ pub mod absorb;
 pub mod activation_choices;
 pub mod ascend;
 pub mod banding;
+pub mod beam_me_up;
 pub mod boast;
 pub mod cast_from_zone;
 pub mod combat_choices;
@@ -64,6 +65,7 @@ pub(super) static MODULES: &[&[(&str, &[Scenario])]] = &[
     activation_choices::BY_CARD,
     ascend::BY_CARD,
     banding::BY_CARD,
+    beam_me_up::BY_CARD,
     boast::BY_CARD,
     cast_from_zone::BY_CARD,
     combat_choices::BY_CARD,

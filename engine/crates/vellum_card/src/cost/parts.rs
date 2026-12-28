@@ -6,7 +6,7 @@ mod reveal;
 use super::{Chosen, Cost, CostAction, CostPart, Measure};
 use crate::characteristics::{Subtype, Types};
 use crate::counter::CounterKind;
-use crate::effect::Objects;
+use crate::effect::{Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::mana::ManaCost;
@@ -94,7 +94,10 @@ impl CostPart {
                     ..
                 },
             )
-            | Self::Chosen(CostAction::Sacrifice | CostAction::ReturnToHand, _)
+            | Self::Chosen(
+                CostAction::Sacrifice | CostAction::ReturnToHand | CostAction::BeamUp { .. },
+                _,
+            )
             | Self::Chosen(
                 _,
                 Chosen {
@@ -671,6 +674,23 @@ impl CostPart {
             Chosen {
                 zone: Zone::Battlefield,
                 filter,
+                other: false,
+                measure: Measure::Count(1),
+            },
+        )
+    }
+
+    /// Beam me up's "returning a creature you control to its owner's hand"
+    /// ([`CostAction::BeamUp`]).
+    pub const fn beam_up(not_granter: bool) -> CostPart {
+        CostPart::Chosen(
+            CostAction::BeamUp { not_granter },
+            Chosen {
+                zone: Zone::Battlefield,
+                filter: Filter::All(&[
+                    Filter::Types(Types::CREATURE),
+                    Filter::Whose(&Players::You),
+                ]),
                 other: false,
                 measure: Measure::Count(1),
             },

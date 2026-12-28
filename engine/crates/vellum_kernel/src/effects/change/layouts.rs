@@ -73,6 +73,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::GrantEscape
             | LayerChange::GrantRetrace
             | LayerChange::GrantJumpStart
+            | LayerChange::GrantBeamMeUp
             | LayerChange::GrantDredge
             | LayerChange::GrantMayhem
             | LayerChange::AddEveryBasicLandType
@@ -149,6 +150,7 @@ impl<L: Layout> LayerChange<L> {
             LayerChange::GrantEscape => LayerChange::GrantEscape,
             LayerChange::GrantRetrace => LayerChange::GrantRetrace,
             LayerChange::GrantJumpStart => LayerChange::GrantJumpStart,
+            LayerChange::GrantBeamMeUp => LayerChange::GrantBeamMeUp,
             LayerChange::GrantMayhem => LayerChange::GrantMayhem,
             LayerChange::GrantDredge => LayerChange::GrantDredge,
             LayerChange::AddEveryCreatureType => LayerChange::AddEveryCreatureType,

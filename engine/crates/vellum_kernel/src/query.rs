@@ -21,6 +21,7 @@ use crate::state::{StackEntry, State};
 use crate::table::{Capability, GameTable};
 
 mod base_power;
+pub mod beam_me_up;
 pub(crate) mod defined_power;
 pub use defined_power::{ExiledCards, PtStat, basic_land_types_among, reads_opponents_life};
 mod exiled_cards;

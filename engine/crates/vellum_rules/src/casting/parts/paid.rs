@@ -136,8 +136,10 @@ pub(in crate::casting) fn keeps_paid<L: Layout>(
     t.can(Capability::ReadsPaid)
         && match entry.item {
             StackItem::Spell { card, face, .. } => {
-                matches!(action, CostAction::ReturnToHand | CostAction::Choose)
-                    || part.is_some_and(is_casualty_x)
+                matches!(
+                    action,
+                    CostAction::ReturnToHand | CostAction::BeamUp { .. } | CostAction::Choose
+                ) || part.is_some_and(is_casualty_x)
                     || matches!(
                         action,
                         CostAction::Sacrifice
@@ -182,8 +184,10 @@ pub(in crate::casting) fn record_paid<L: Layout>(
     let Some(slot) = chosen.sole() else {
         return Ok(());
     };
-    if matches!(action, CostAction::Sacrifice | CostAction::ReturnToHand)
-        && let Some(permanent) = s.permanent_at(slot)
+    if matches!(
+        action,
+        CostAction::Sacrifice | CostAction::ReturnToHand | CostAction::BeamUp { .. }
+    ) && let Some(permanent) = s.permanent_at(slot)
     {
         crate::continuous::layers::refresh(s, t, sink)?;
         s.record_last_known(permanent)?;

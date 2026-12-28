@@ -487,7 +487,7 @@ fn paid_what<L: Layout>(
         return render_materials(left, words);
     }
     match (prompt.purpose, action) {
-        (Purpose::ReturnToHandCost, CostAction::ReturnToHand) => {
+        (Purpose::ReturnToHandCost, CostAction::ReturnToHand | CostAction::BeamUp { .. }) => {
             // The title says "you control" itself, as Arena's "Return an Island you
             // control to its owner's hand." does, so a filter that names its
             // controller, as ninjutsu's does, is not said twice.

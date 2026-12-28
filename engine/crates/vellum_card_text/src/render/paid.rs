@@ -267,7 +267,7 @@ pub(super) fn paid_object(action: CostAction) -> &'static str {
         CostAction::Tap => "the tapped permanent",
         CostAction::Untap => "the untapped permanent",
         CostAction::Sacrifice => "the sacrificed permanent",
-        CostAction::ReturnToHand => "the returned permanent",
+        CostAction::ReturnToHand | CostAction::BeamUp { .. } => "the returned permanent",
         CostAction::Bottom => "the permanent put into a library",
         CostAction::PutOnTop => "the card put on top of a library",
         CostAction::Discard => "the discarded card",

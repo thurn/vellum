@@ -413,6 +413,7 @@ pub(super) fn pay_with<L: Layout>(
         | CostAction::PutExiledWithThis
         | CostAction::Bottom
         | CostAction::PutOnTop
+        | CostAction::BeamUp { .. }
         | CostAction::ReturnToHand => {
             unreachable!("the card table refuses a cost the engine cannot pay")
         }

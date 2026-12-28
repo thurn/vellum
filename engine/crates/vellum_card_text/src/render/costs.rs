@@ -448,7 +448,10 @@ impl Ctx {
             CostPart::Loyalty(_)
             | CostPart::LoyaltyX
             | CostPart::This(
-                CostAction::Process | CostAction::PutExiledWithThis | CostAction::ExileAny,
+                CostAction::Process
+                | CostAction::PutExiledWithThis
+                | CostAction::ExileAny
+                | CostAction::BeamUp { .. },
             ) => {
                 return None;
             }
@@ -522,7 +525,7 @@ impl Ctx {
             CostAction::Tap => "tap",
             CostAction::Untap => "untap",
             CostAction::Sacrifice => "sacrifice",
-            CostAction::ReturnToHand => "return",
+            CostAction::ReturnToHand | CostAction::BeamUp { .. } => "return",
             CostAction::Bottom | CostAction::PutOnTop => "put",
             CostAction::Discard => "discard",
             CostAction::Exile | CostAction::ExileAny => "exile",
@@ -595,7 +598,7 @@ impl Ctx {
         }
         let things = (self.one_for_each_kind(chosen, kind))
             .or_else(|| Self::chosen_nouns(chosen, &noun, kind))?;
-        if action == CostAction::ReturnToHand {
+        if verb == "return" {
             let hand = if chosen.measure == Measure::Count(1) {
                 "its owner's hand"
             } else {

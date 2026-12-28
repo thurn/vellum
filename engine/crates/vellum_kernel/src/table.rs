@@ -413,26 +413,10 @@ impl GameTable {
                 card: def.name,
                 unapplied,
             })?;
-            if def.faces.iter().any(|face| {
-                face.abilities
-                    .iter()
-                    .chain(face.grants)
-                    .filter_map(vellum_card::Ability::layer)
-                    .any(|spec| {
-                        spec.modifications
-                            .contains(&vellum_card::Modification::GrantJumpStart)
-                    })
-            }) {
-                rule_changes
-                    .add_jump_start_grant()
-                    .map_err(|unchecked| TableError::Rule {
-                        card: def.name,
-                        unchecked,
-                    })?;
-            }
             for ability in (def.faces.iter()).flat_map(|f| f.abilities.iter().chain(f.grants)) {
                 (rule_changes.add_each_turn_cast(ability))
                     .and_then(|()| rule_changes.add_foretell_grant(ability))
+                    .and_then(|()| rule_changes.add_graveyard_keyword_grants(ability))
                     .map_err(|unchecked| TableError::Rule {
                         card: def.name,
                         unchecked,

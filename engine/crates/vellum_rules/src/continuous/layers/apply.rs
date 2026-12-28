@@ -260,6 +260,7 @@ pub(super) fn settle<L: Layout>(
         | LayerChange::GrantEscape
         | LayerChange::GrantRetrace
         | LayerChange::GrantJumpStart
+        | LayerChange::GrantBeamMeUp
         | LayerChange::GrantDredge
         | LayerChange::GrantMayhem
         | LayerChange::AddEveryBasicLandType
@@ -395,6 +396,7 @@ fn read<L: Layout>(
         | Modification::HexproofFromChosenColor
         | Modification::GrantRetrace
         | Modification::GrantJumpStart
+        | Modification::GrantBeamMeUp { .. }
         | Modification::GrantDredge(_)
         | Modification::GrantMayhem
         | Modification::AddEveryBasicLandType
@@ -474,6 +476,7 @@ pub(super) fn apply<L: Layout>(
         | LayerChange::GrantEscape
         | LayerChange::GrantRetrace
         | LayerChange::GrantJumpStart
+        | LayerChange::GrantBeamMeUp
         | LayerChange::GrantDredge
         | LayerChange::GrantMayhem
         | LayerChange::AddEveryBasicLandType
@@ -722,6 +725,7 @@ fn modify<L: Layout>(
         LayerChange::GrantEscape
         | LayerChange::GrantRetrace
         | LayerChange::GrantJumpStart
+        | LayerChange::GrantBeamMeUp
         | LayerChange::GrantDredge
         | LayerChange::GrantMayhem
         | LayerChange::GrantFlashback

@@ -59,6 +59,7 @@ pub(super) fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
             | Modification::CopyCreatureTypesFrom(_)
             | Modification::GrantRetrace
             | Modification::GrantJumpStart
+            | Modification::GrantBeamMeUp { .. }
             | Modification::GrantDredge(_)
             | Modification::GrantMayhem
             | Modification::GrantFlashback { .. }

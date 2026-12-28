@@ -17,7 +17,7 @@ const fn card_with(keyword: CostKeyword) -> &'static str {
         CostKeyword::Mayhem => names::ELECTROS_BOLT,
         CostKeyword::Freerunning => names::EAGLE_VISION,
         CostKeyword::Prowl => names::LATCHKEY_FAERIE,
-        CostKeyword::BeamMeUp => names::OPEN_COMMUNICATIONS,
+        CostKeyword::BeamMeUp { .. } => names::OPEN_COMMUNICATIONS,
     }
 }
 

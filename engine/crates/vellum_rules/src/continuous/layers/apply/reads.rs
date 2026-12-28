@@ -315,6 +315,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
         | LayerChange::GrantEscape
         | LayerChange::GrantRetrace
         | LayerChange::GrantJumpStart
+        | LayerChange::GrantBeamMeUp
         | LayerChange::GrantDredge
         | LayerChange::GrantMayhem
         | LayerChange::AddEveryBasicLandType

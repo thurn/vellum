@@ -17,7 +17,8 @@ pub(in crate::derive::position) fn add_return_costs(def: &CardDef, board: &mut V
             .chain(face.casting.iter().flat_map(|option| option.parts()))
     });
     for part in parts {
-        let CostPart::Chosen(CostAction::ReturnToHand, chosen) = part else {
+        let CostPart::Chosen(CostAction::ReturnToHand | CostAction::BeamUp { .. }, chosen) = part
+        else {
             continue;
         };
         let eligible = |&(permanent, face): &(Permanent, &Face)| {

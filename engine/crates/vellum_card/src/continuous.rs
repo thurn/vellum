@@ -394,6 +394,19 @@ pub enum Modification {
     ///
     /// [CR 702.133a]: https://yawgatog.com/resources/magic-rules/#R702133a
     GrantJumpStart,
+    /// Layer 6: "has beam me up. The beam me up cost is equal to that spell's mana cost.", of a card
+    /// in a graveyard ([CR 702.196a]): "Beam me up appears on some instants and sorceries. It
+    /// represents two static abilities: one that functions while the card is in a player's
+    /// graveyard and another that functions while the card is on the stack." Like
+    /// [`Modification::GrantRetrace`], only an effect on [`crate::Objects::Everywhere`] reaches it.
+    /// A card with no mana cost has no beam me up cost that can be paid (see CR 118.6). Scotty,
+    /// Miracle Worker.
+    ///
+    /// [CR 702.196a]: https://yawgatog.com/resources/magic-rules/#R702196a
+    GrantBeamMeUp {
+        /// "[This permanent] can't be beamed up to cast a spell this way."
+        exclude_source: bool,
+    },
     /// Layer 6: "has [keywords] as long as a card [from] has [keyword]" ([CR 613.1f]), as
     /// Urborg Scavengers's "This creature has flying as long as a card exiled with it has
     /// flying. The same is true for ...". Borrows each keyword in `keywords` that any matching
@@ -623,6 +636,7 @@ impl Modification {
             | Modification::HexproofFromChosenColor
             | Modification::GrantRetrace
             | Modification::GrantJumpStart
+            | Modification::GrantBeamMeUp { .. }
             | Modification::BorrowKeywords { .. }
             | Modification::BorrowProtection(_)
             | Modification::GrantDredge(_)
@@ -686,6 +700,7 @@ impl Modification {
             | Modification::GrantEscape
             | Modification::GrantRetrace
             | Modification::GrantJumpStart
+            | Modification::GrantBeamMeUp { .. }
             | Modification::BorrowKeywords { .. }
             | Modification::BorrowProtection(_)
             | Modification::GrantDredge(_)

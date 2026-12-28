@@ -239,7 +239,7 @@ pub(super) fn keyed_witnesses(def: &CardDef) -> Vec<&'static Witness> {
         let witness = match keyword {
             CostKeyword::Spectacle | CostKeyword::Surge => &DAMAGED_OPPONENT,
             CostKeyword::WebSlinging => &TAPPED_CREATURE,
-            CostKeyword::BeamMeUp => &CREATURE_TO_RETURN,
+            CostKeyword::BeamMeUp { .. } => &CREATURE_TO_RETURN,
             CostKeyword::JumpStart => &CARD_TO_DISCARD,
             CostKeyword::Mayhem => &HAND_DISCARDED,
             // Sneak is cast in its caster's declare blockers step, and freerunning and prowl after

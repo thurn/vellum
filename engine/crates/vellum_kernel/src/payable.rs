@@ -118,9 +118,9 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
             },
         )
         // Ninjutsu's "Return an unblocked attacking creature you control to its owner's hand"
-        // is an activation's (see CR 702.49a).
+        // is an activation's (see CR 702.49a), and beam me up's return a spell's.
         | CostPart::Chosen(
-            CostAction::ReturnToHand,
+            CostAction::ReturnToHand | CostAction::BeamUp { .. },
             Chosen {
                 zone: Zone::Battlefield,
                 measure: Measure::Count(_),

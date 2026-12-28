@@ -480,6 +480,7 @@ impl Cost {
             | CostAction::PutExiledWithThis
             | CostAction::Bottom
             | CostAction::PutOnTop
+            | CostAction::BeamUp { .. }
             | CostAction::ReturnToHand => {
                 self.kinds & kinds::THIS != 0
                     && self
@@ -606,6 +607,7 @@ impl Cost {
                 CostPart::Chosen(action, _) => match action {
                     CostAction::Sacrifice
                     | CostAction::ReturnToHand
+                    | CostAction::BeamUp { .. }
                     | CostAction::Untap
                     | CostAction::RemoveCounter(_) => true,
                     CostAction::Exile => self.chosen_exile().is_some(),

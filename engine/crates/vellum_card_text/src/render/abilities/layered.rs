@@ -109,6 +109,7 @@ impl Ctx {
                 layer.modifications,
                 [Modification::GrantFlashback { .. }
                     | Modification::GrantJumpStart
+                    | Modification::GrantBeamMeUp { .. }
                     | Modification::GrantToCards(_)]
             )
         {

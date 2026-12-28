@@ -202,6 +202,9 @@ impl Ctx {
             PermanentRule::CantBeEquipped => {
                 format!("{} can't be equipped", self.objects(permanents))
             }
+            PermanentRule::CantBeBeamedUp => {
+                format!("{} can't be beamed up", self.objects(permanents))
+            }
             PermanentRule::CantGetCounters(kind) => format!(
                 "{} can't have {} counters put on them",
                 self.group(permanents),

@@ -34,6 +34,12 @@ pub enum GrantedKeyword {
     /// Madness, its cost the mana cost of the face cast, which [`crate::Governed::GrantMadness`]
     /// gives some cards.
     Madness,
+    /// Beam me up, its cost the mana cost of the face cast, which
+    /// [`crate::Modification::GrantBeamMeUp`] gives some cards in a graveyard.
+    BeamMeUp {
+        /// Whether what gives it can't be the creature returned.
+        not_granter: bool,
+    },
 }
 
 /// A keyword and its cost that a rule change gives some spells
@@ -72,12 +78,24 @@ impl KeyedGrant {
         parts: &[],
     };
 
+    /// Granted beam me up ([`GrantedKeyword::BeamMeUp`]). Its cost is read of the face cast.
+    pub const fn beam_me_up(not_granter: bool) -> KeyedGrant {
+        KeyedGrant {
+            keyword: GrantedKeyword::BeamMeUp { not_granter },
+            cost: ManaCost::NONE,
+            parts: &[],
+        }
+    }
+
     /// The casting option that a cast of a face with the mana cost `printed` pays for this cost, as
     /// though the face listed it.
     pub const fn option(self, printed: ManaCost) -> CastingOption {
         match self.keyword {
             GrantedKeyword::Foretell => CastingOption::Foretell(foretell_cost_for_less(printed)),
             GrantedKeyword::Madness => CastingOption::Madness(printed),
+            GrantedKeyword::BeamMeUp { not_granter } => {
+                CastingOption::keyed(CostKeyword::BeamMeUp { not_granter }, printed)
+            }
             GrantedKeyword::Keyed(keyword) => CastingOption::keyed(keyword, self.cost),
             GrantedKeyword::Warp => CastingOption::warp(self.cost),
             GrantedKeyword::Cost | GrantedKeyword::CostFrom(_) | GrantedKeyword::FreeFrom(_) => {
@@ -97,7 +115,8 @@ impl KeyedGrant {
             GrantedKeyword::Warp => Some(CastingKind::Warp),
             GrantedKeyword::Foretell => Some(CastingKind::Foretell),
             GrantedKeyword::Madness => Some(CastingKind::Madness),
-            GrantedKeyword::Cost
+            GrantedKeyword::BeamMeUp { .. }
+            | GrantedKeyword::Cost
             | GrantedKeyword::CostFrom(_)
             | GrantedKeyword::FreeFrom(_)
             | GrantedKeyword::Evidence(_) => None,
@@ -111,6 +130,7 @@ impl KeyedGrant {
             GrantedKeyword::Warp
             | GrantedKeyword::Foretell
             | GrantedKeyword::Madness
+            | GrantedKeyword::BeamMeUp { .. }
             | GrantedKeyword::Cost
             | GrantedKeyword::CostFrom(_)
             | GrantedKeyword::FreeFrom(_)
@@ -146,6 +166,7 @@ impl KeyedGrant {
             | GrantedKeyword::FreeFrom(_)
             | GrantedKeyword::Evidence(_)
             | GrantedKeyword::Foretell
+            | GrantedKeyword::BeamMeUp { .. }
             | GrantedKeyword::Madness => [3, 1, 2, 0],
         }
     }
@@ -331,6 +352,18 @@ impl KeyedGrants {
             .find_map(|(number, grant)| (grant == KeyedGrant::MADNESS).then_some(number))
     }
 
+    /// The number of each [`KeyedGrant::beam_me_up`] that this game's cards give, with whether what
+    /// gives it can't be the creature returned.
+    pub fn beam_me_up(&self) -> impl Iterator<Item = (u8, bool)> + '_ {
+        self.iter().filter_map(|(number, grant)| {
+            if let GrantedKeyword::BeamMeUp { not_granter } = grant.keyword {
+                Some((number, not_granter))
+            } else {
+                None
+            }
+        })
+    }
+
     /// The number of [`KeyedGrant::JUMP_START`], if this game has a card that grants jump-start.
     #[inline]
     pub fn jump_start(&self) -> Option<u8> {
@@ -463,6 +496,15 @@ impl Castings {
         self.granted_keyed()
             .and_then(|number| grants.get(number))
             .is_some_and(|grant| grant == KeyedGrant::JUMP_START)
+    }
+
+    /// Whether the cast pays the beam me up an effect grants
+    /// ([`crate::Modification::GrantBeamMeUp`]), one of `grants`, the game's.
+    #[inline]
+    pub fn pays_granted_beam_me_up(self, grants: &KeyedGrants) -> bool {
+        self.granted_keyed()
+            .and_then(|number| grants.get(number))
+            .is_some_and(|grant| matches!(grant.keyword, GrantedKeyword::BeamMeUp { .. }))
     }
 }
 

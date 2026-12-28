@@ -1,9 +1,9 @@
-//! The ways to cast a card from a graveyard that an effect grants it: escape, retrace and
-//! mayhem. Granted flashback is a casting permission instead ([`flashback::granted_cost`]).
+//! The ways to cast a card from a graveyard that an effect grants it: escape, retrace, mayhem,
+//! jump-start and beam me up. Granted flashback is a casting permission instead ([`flashback::granted_cost`]).
 //!
 //! Implements: none. Reads what effects grant for the casting permissions of its parent module.
 
-use vellum_card::Castings;
+use vellum_card::{Castings, Face};
 use vellum_kernel::query::zone_characteristics::Reach;
 use vellum_kernel::reference::Graveyard;
 
@@ -22,6 +22,7 @@ pub(super) enum Granted {
     Retrace,
     Mayhem,
     JumpStart,
+    BeamMeUp,
 }
 
 /// The effect that gives the card in `slot` the ability `granted` now, if it is in a graveyard
@@ -38,6 +39,7 @@ fn reach<L: Layout>(
         Granted::Retrace => s.retrace_from(t, card),
         Granted::Mayhem => s.mayhem_from(t, card),
         Granted::JumpStart => s.jump_start_from(t, card),
+        Granted::BeamMeUp => s.beam_me_up_from(t, slot).map(|given| given.reach),
     }
 }
 
@@ -54,6 +56,7 @@ pub(super) fn has<L: Layout>(
         Granted::Escape | Granted::Retrace | Granted::JumpStart => {
             reach(s, t, slot, granted).is_some()
         }
+        Granted::BeamMeUp => beam_me_up(s, t, slot).is_some(),
         Granted::Mayhem => {
             t.can(Capability::Mayhem)
                 && mayhem_is_open(s, t, player, slot)
@@ -80,6 +83,33 @@ fn mayhem_is_open<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, slot: L:
         })
 }
 
+/// The number among the game's keyed grants of the beam me up that an effect gives the card in
+/// `slot` in its graveyard, where a spell of it could be cast for that: one of its faces is an
+/// instant or a sorcery (see CR 702.196a), and has a mana cost to pay (see CR 118.6).
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the types and mana cost of each face the card may be cast as"
+)]
+pub(super) fn beam_me_up<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Option<u8> {
+    let mut numbers = t.keyed_grants().beam_me_up().peekable();
+    numbers.peek()?;
+    s.card_in(s.object_ref(slot), Graveyard)?;
+    let def = s.card_def(t, slot)?;
+    if !(def.face_ixs().map(|f| def.face(f))).any(beams) {
+        return None;
+    }
+    let given = s.beam_me_up_from(t, slot)?;
+    numbers
+        .find_map(|(number, not_granter)| (not_granter == given.exclude_source).then_some(number))
+}
+
+/// Whether a card may be cast as `face` for a beam me up cost equal to its mana cost.
+pub(super) fn beams(face: &Face) -> bool {
+    face.playable() && face.is_instant_or_sorcery() && face.has_mana_cost
+}
+
 /// The cards in `player`'s graveyard that an effect gives escape, retrace or flashback, or
 /// mayhem they may use.
 #[cold]
@@ -91,6 +121,7 @@ pub(super) fn sources<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> B
             Granted::Retrace,
             Granted::Mayhem,
             Granted::JumpStart,
+            Granted::BeamMeUp,
         ]
         .into_iter()
         .any(|granted| has(s, t, player, slot, granted))
@@ -118,6 +149,8 @@ pub(in crate::casting) fn hit_granted<L: Layout>(
         Granted::Mayhem
     } else if costs.pays_granted_jump_start(t.keyed_grants()) {
         Granted::JumpStart
+    } else if costs.pays_granted_beam_me_up(t.keyed_grants()) {
+        Granted::BeamMeUp
     } else {
         return;
     };

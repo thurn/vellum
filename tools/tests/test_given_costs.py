@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from vellum_tools import forge, xmage_java, xmage_payment
+from vellum_tools import forge, forge_casting, xmage_java, xmage_payment
 from vellum_tools.card_facts import Cards, Unsupported
 from vellum_tools.casting_facts import (
     GIVEN_COST,
@@ -62,3 +62,34 @@ def test_a_given_madness_is_told_from_the_other_given_costs() -> None:
     assert given_keyed(both, "Spell", GIVEN_COST_FROM) == ("Madness", "")
     # The code of web-slinging does not name madness too.
     assert given_keyed(both, "Spell", KEYED) == ("WebSlinging", "")
+
+
+def test_forge_is_told_the_mana_of_a_given_beam_me_up() -> None:
+    printed = {
+        "bit": 0,
+        "keyword": "BeamMeUp",
+        "alternative": True,
+        "cost": {"mana": "{2}{U}"},
+    }
+    faces: dict[str, object] = {
+        "Engineer": {
+            "faces": [
+                {
+                    "name": "Engineer",
+                    "gives_keyed": [{"keyword": "BeamMeUp", "mana": ""}],
+                }
+            ]
+        },
+        "Signal": {"faces": [{"name": "Signal", "casting": [printed]}]},
+    }
+    both = Cards(faces, {})
+    both.mana_costs = {"Signal": "{1}{U}"}
+    assert forge.casting_option(both, "Signal", GIVEN_COST_FROM) == "BeamMeUp"
+    given = forge_casting.cast_cost(both, "Signal", GIVEN_COST_FROM, "BeamMeUp")
+    assert given == {"cost": "BeamMeUp", "given_mana": "{1}{U}"}
+    # The card's own beam me up has another cost.
+    own = forge_casting.cast_cost(both, "Signal", 1, "BeamMeUp")
+    assert own == {"cost": "BeamMeUp", "given_mana": "{2}{U}"}
+    # XMage has no card that gives beam me up.
+    with pytest.raises(Unsupported):
+        _ = xmage_java.spell_cast(both, "Signal", 0, GIVEN_COST_FROM)

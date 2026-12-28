@@ -44,7 +44,10 @@ fn moves_to_graveyard(part: &CostPart) -> bool {
 }
 
 fn returns_to_hand(part: &CostPart) -> bool {
-    matches!(part, CostPart::Chosen(CostAction::ReturnToHand, _))
+    matches!(
+        part,
+        CostPart::Chosen(CostAction::ReturnToHand | CostAction::BeamUp { .. }, _)
+    )
 }
 
 fn only_chooses(part: &CostPart) -> bool {
@@ -688,7 +691,7 @@ pub(crate) fn pay_with_all<L: Layout>(
             let permanents = game.state().permanents_in(objects);
             crate::actions::sacrifice::sacrifice_all(&mut game, permanents)
         }
-        (CostAction::ReturnToHand, Zone::Battlefield) => {
+        (CostAction::ReturnToHand | CostAction::BeamUp { .. }, Zone::Battlefield) => {
             if t.can_either(Capability::Ninjutsu, Capability::SneakWindow) {
                 remember_attacked(game.state, t, objects)?;
             }

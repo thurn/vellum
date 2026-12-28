@@ -666,6 +666,10 @@ pub enum RuleKind {
     /// static ability makes it. Asked as an Equipment would be attached to it, and by the
     /// state-based actions while one is (see CR 704.5n).
     CantBeEquipped,
+    /// The permanent this is about can't be returned to a hand to pay a beam me up cost (see CR
+    /// 702.196b). Only a static ability makes it. Asked of each creature that could pay one, of its
+    /// own abilities and those of what is attached to it.
+    CantBeBeamedUp,
     /// The players this applies to may activate a loyalty ability of each planeswalker they control
     /// more times this turn (see CR 606.3). Each effect or permanent that makes one adds its number.
     /// Asked only of a planeswalker that had a loyalty ability activated this turn.

@@ -69,7 +69,13 @@ pub enum CostKeyword {
     /// this card instead of putting it anywhere else any time it would leave the stack.”" Open
     /// Communications and Energize have it. The creature may be tapped, and the card keeps its own
     /// timing.
-    BeamMeUp,
+    BeamMeUp {
+        /// Whether what gives the card beam me up can't be the creature returned, as Scotty,
+        /// Miracle Worker's "Scotty can't be beamed up to cast a spell this way." says
+        /// ([`crate::Modification::GrantBeamMeUp`]). The beam me up that a card prints has no
+        /// such source.
+        not_granter: bool,
+    },
 }
 
 /// When a keyword's cost may be paid besides when its spell could be cast anyway.
@@ -123,10 +129,10 @@ static SNEAK_PARTS: [CostPart; 1] = [CostPart::return_to_hand(Filter::All(&[
 ]))];
 
 /// Beam me up's return: "returning a creature you control to its owner's hand".
-static BEAM_ME_UP_PARTS: [CostPart; 1] = [CostPart::return_to_hand(Filter::All(&[
-    Filter::Types(Types::CREATURE),
-    Filter::Whose(&Players::You),
-]))];
+static BEAM_ME_UP_PARTS: [CostPart; 1] = [CostPart::beam_up(false)];
+
+/// The return of a beam me up that an effect gives, whose source can't pay for it.
+static BEAM_UP_ANOTHER_PARTS: [CostPart; 1] = [CostPart::beam_up(true)];
 
 /// Jump-start's additional cost: "discarding a card".
 static JUMP_START_PARTS: [CostPart; 1] = [CostPart::discard(Filter::Any)];
@@ -142,7 +148,7 @@ impl CostKeyword {
         CostKeyword::Mayhem,
         CostKeyword::Freerunning,
         CostKeyword::Prowl,
-        CostKeyword::BeamMeUp,
+        CostKeyword::BeamMeUp { not_granter: false },
     ];
 
     /// The condition under which the keyword's cost may be paid, read for the caster as the
@@ -160,7 +166,7 @@ impl CostKeyword {
             CostKeyword::WebSlinging
             | CostKeyword::Sneak
             | CostKeyword::JumpStart
-            | CostKeyword::BeamMeUp => None,
+            | CostKeyword::BeamMeUp { .. } => None,
         }
     }
 
@@ -168,7 +174,9 @@ impl CostKeyword {
     /// else the hand.
     pub const fn zone(self) -> Zone {
         match self {
-            CostKeyword::JumpStart | CostKeyword::Mayhem | CostKeyword::BeamMeUp => Zone::Graveyard,
+            CostKeyword::JumpStart | CostKeyword::Mayhem | CostKeyword::BeamMeUp { .. } => {
+                Zone::Graveyard
+            }
             CostKeyword::Spectacle
             | CostKeyword::Surge
             | CostKeyword::WebSlinging
@@ -184,7 +192,8 @@ impl CostKeyword {
             CostKeyword::WebSlinging => &WEB_SLINGING_PARTS,
             CostKeyword::Sneak => &SNEAK_PARTS,
             CostKeyword::JumpStart => &JUMP_START_PARTS,
-            CostKeyword::BeamMeUp => &BEAM_ME_UP_PARTS,
+            CostKeyword::BeamMeUp { not_granter: false } => &BEAM_ME_UP_PARTS,
+            CostKeyword::BeamMeUp { not_granter: true } => &BEAM_UP_ANOTHER_PARTS,
             CostKeyword::Spectacle
             | CostKeyword::Surge
             | CostKeyword::Mayhem
@@ -202,13 +211,13 @@ impl CostKeyword {
     /// Whether a spell cast with it is exiled whenever it would leave the stack: jump-start's
     /// and beam me up's.
     pub const fn exiles_on_leave(self) -> bool {
-        matches!(self, CostKeyword::JumpStart | CostKeyword::BeamMeUp)
+        matches!(self, CostKeyword::JumpStart | CostKeyword::BeamMeUp { .. })
     }
 
     /// Whether it casts its card only "if the resulting spell is an instant or sorcery spell":
     /// jump-start's and beam me up's.
     pub const fn casts_only_instants_and_sorceries(self) -> bool {
-        matches!(self, CostKeyword::JumpStart | CostKeyword::BeamMeUp)
+        matches!(self, CostKeyword::JumpStart | CostKeyword::BeamMeUp { .. })
     }
 
     /// When else it may be cast: sneak's declare blockers step.
@@ -222,7 +231,7 @@ impl CostKeyword {
             | CostKeyword::Mayhem
             | CostKeyword::Freerunning
             | CostKeyword::Prowl
-            | CostKeyword::BeamMeUp => None,
+            | CostKeyword::BeamMeUp { .. } => None,
         }
     }
 
@@ -237,7 +246,7 @@ impl CostKeyword {
             CostKeyword::Surge => Some(CastingKind::Surge),
             CostKeyword::WebSlinging => Some(CastingKind::WebSlinging),
             CostKeyword::Sneak => Some(CastingKind::Sneak),
-            CostKeyword::JumpStart | CostKeyword::BeamMeUp => None,
+            CostKeyword::JumpStart | CostKeyword::BeamMeUp { .. } => None,
             CostKeyword::Mayhem => Some(CastingKind::Mayhem),
             CostKeyword::Freerunning => Some(CastingKind::Freerunning),
             CostKeyword::Prowl => Some(CastingKind::Prowl),
@@ -289,7 +298,7 @@ impl CostKeyword {
                 "You may cast this for its prowl cost if you dealt combat damage to a player \
                  this turn with {types}.",
             ),
-            CostKeyword::BeamMeUp => (
+            CostKeyword::BeamMeUp { .. } => (
                 "Beam me up",
                 "You may cast this card from your graveyard for {cost} if you also return a \
                  creature you control to its owner's hand. Then exile this spell.",
@@ -324,7 +333,7 @@ impl CastingOption {
     /// "Beam me up [cost]" ([`CostKeyword::BeamMeUp`]), as a card file writes it: "Beam me up
     /// {2}{U}" is `CastingOption::beam_me_up(mana("{2}{U}"))`.
     pub const fn beam_me_up(cost: ManaCost) -> CastingOption {
-        CastingOption::keyed(CostKeyword::BeamMeUp, cost)
+        CastingOption::keyed(CostKeyword::BeamMeUp { not_granter: false }, cost)
     }
 
     /// The keyword of the [`CostKeyword`] table that names this way to cast, whether its cost is

@@ -378,6 +378,7 @@ impl Ctx {
                 | Modification::HexproofFromChosenColor
                 | Modification::GrantRetrace
                 | Modification::GrantJumpStart
+                | Modification::GrantBeamMeUp { .. }
                 | Modification::BorrowKeywords { .. }
                 | Modification::BorrowProtection(_)
                 | Modification::GrantDredge(_)
@@ -503,6 +504,7 @@ impl Ctx {
             Modification::GrantEscape
             | Modification::GrantRetrace
             | Modification::GrantJumpStart
+            | Modification::GrantBeamMeUp { .. }
             | Modification::BorrowKeywords { .. }
             | Modification::BorrowProtection(_)
             | Modification::GrantDredge(_)

@@ -66,6 +66,7 @@ impl Modification {
             | Modification::HexproofFromChosenColor
             | Modification::GrantRetrace
             | Modification::GrantJumpStart
+            | Modification::GrantBeamMeUp { .. }
             | Modification::BorrowKeywords { .. }
             | Modification::BorrowProtection(_)
             | Modification::GrantDredge(_)

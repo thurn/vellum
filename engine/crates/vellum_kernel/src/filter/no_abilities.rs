@@ -112,6 +112,7 @@ impl<L: Layout> State<L> {
         self.escape_from(t, card).is_some()
             || self.retrace_from(t, card).is_some()
             || self.jump_start_from(t, card).is_some()
+            || self.beam_me_up_from(t, card.slot()).is_some()
             || self.mayhem_from(t, card).is_some()
             || self.flashback_from(t, card).is_some()
     }

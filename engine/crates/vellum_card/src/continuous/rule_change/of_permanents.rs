@@ -96,6 +96,14 @@ pub enum PermanentRule {
     /// [CR 701.3b]: https://yawgatog.com/resources/magic-rules/#R7013b
     /// [CR 704.5n]: https://yawgatog.com/resources/magic-rules/#R7045n
     CantBeEquipped,
+    /// "[Enchanted permanent] can't be beamed up." ([CR 702.196b]): "If a creature can't be beamed
+    /// up, its controller can't return it to its owner's hand to pay the portion of a beam me up
+    /// cost that requires them to return a creature they control to its owner's hand." It may still
+    /// be returned for any other cost or by an effect. Only a static ability says it, of its own
+    /// permanent or of the one it is attached to. Marooned.
+    ///
+    /// [CR 702.196b]: https://yawgatog.com/resources/magic-rules/#R702196b
+    CantBeBeamedUp,
 }
 
 impl PermanentRule {
@@ -110,7 +118,8 @@ impl PermanentRule {
             | PermanentRule::LethalDamageByPower
             | PermanentRule::BoastTwice
             | PermanentRule::AttachedOnlyTo(_)
-            | PermanentRule::CantBeEquipped => false,
+            | PermanentRule::CantBeEquipped
+            | PermanentRule::CantBeBeamedUp => false,
         }
     }
 
@@ -144,6 +153,7 @@ impl PermanentRule {
                 "with Equipment that can be attached only to some creatures".to_owned()
             }
             PermanentRule::CantBeEquipped => "with creatures that can't be equipped".to_owned(),
+            PermanentRule::CantBeBeamedUp => "with permanents that can't be beamed up".to_owned(),
         }
     }
 }

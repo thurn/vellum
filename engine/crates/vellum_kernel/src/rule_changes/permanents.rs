@@ -78,6 +78,10 @@ pub(super) fn of_permanents(
         }
         // Asked of the creature, as an Equipment is attached to it and while one is.
         (PermanentRule::CantBeEquipped, Objects::This) => Ok(RuleKind::CantBeEquipped),
+        // Asked of a creature as it would be returned for a beam me up cost.
+        (PermanentRule::CantBeBeamedUp, Objects::This | Objects::AttachedTo) => {
+            Ok(RuleKind::CantBeBeamedUp)
+        }
         // Asked of the planeswalker itself.
         (PermanentRule::AttackedByAtMost(_), Objects::This) => Ok(RuleKind::AttackersLimited),
         (PermanentRule::ActivateLoyaltyTwice, Objects::This) => Ok(RuleKind::ActivatesLoyaltyTwice),
@@ -138,6 +142,7 @@ pub(super) fn of_permanents(
             | PermanentRule::BoastTwice
             | PermanentRule::AttachedOnlyTo(_)
             | PermanentRule::CantBeEquipped
+            | PermanentRule::CantBeBeamedUp
             | PermanentRule::CantGetCounters(_)
             | PermanentRule::CantGetAnyCounters,
             _,

@@ -181,6 +181,10 @@ pub enum LayerChange<L: Layout = Small> {
     /// changes nothing of a permanent, as [`LayerChange::GrantRetrace`] doesn't. Last, for the
     /// same reason as [`LayerChange::SetSubtype`].
     GrantJumpStart,
+    /// Layer 6: "has beam me up", of a card in a graveyard ([`Modification::GrantBeamMeUp`]). It
+    /// changes nothing of a permanent, as [`LayerChange::GrantRetrace`] doesn't. Last, for the
+    /// same reason as [`LayerChange::SetSubtype`].
+    GrantBeamMeUp,
     /// Layer 4: "loses all creature types" ([`Modification::LoseCreatureTypes`]), and "becomes the
     /// creature type of your choice" for a type no card of the game names
     /// ([`crate::chosen::ANOTHER`], see [CR 205.1a]). Last, as [`LayerChange::SetSubtype`] is.
@@ -434,6 +438,7 @@ impl<L: Layout> LayerChange<L> {
             Modification::GrantEscape => LayerChange::GrantEscape,
             Modification::GrantRetrace => LayerChange::GrantRetrace,
             Modification::GrantJumpStart => LayerChange::GrantJumpStart,
+            Modification::GrantBeamMeUp { .. } => LayerChange::GrantBeamMeUp,
             Modification::GrantMayhem => LayerChange::GrantMayhem,
             Modification::GrantDredge(_) => LayerChange::GrantDredge,
             Modification::GrantFlashback { .. } => LayerChange::GrantFlashback,
@@ -474,6 +479,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::GrantEscape
             | LayerChange::GrantRetrace
             | LayerChange::GrantJumpStart
+            | LayerChange::GrantBeamMeUp
             | LayerChange::GrantDredge
             | LayerChange::GrantMayhem
             | LayerChange::GrantFlashback
@@ -541,6 +547,7 @@ impl<L: Layout> LayerChange<L> {
                     | LayerChange::GrantEscape
                     | LayerChange::GrantRetrace
                     | LayerChange::GrantJumpStart
+                    | LayerChange::GrantBeamMeUp
                     | LayerChange::GrantDredge
                     | LayerChange::GrantMayhem
                     | LayerChange::AddEveryBasicLandType
@@ -617,6 +624,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::GrantEscape
             | LayerChange::GrantRetrace
             | LayerChange::GrantJumpStart
+            | LayerChange::GrantBeamMeUp
             | LayerChange::GrantDredge
             | LayerChange::GrantMayhem
             | LayerChange::GrantFlashback
@@ -691,6 +699,7 @@ pub fn read_layer(modification: Modification) -> Layer {
         | Modification::HexproofFromChosenColor
         | Modification::GrantRetrace
         | Modification::GrantJumpStart
+        | Modification::GrantBeamMeUp { .. }
         | Modification::GrantDredge(_)
         | Modification::GrantMayhem
         | Modification::AddEveryBasicLandType

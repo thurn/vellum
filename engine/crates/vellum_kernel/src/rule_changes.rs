@@ -144,11 +144,25 @@ impl RuleChanges {
         !self.of_kind(RuleKind::GrantMadness).is_empty()
     }
 
-    /// Registers [`vellum_card::KeyedGrant::JUMP_START`] in the game's keyed grants when a card
-    /// grants jump-start ([`vellum_card::Modification::GrantJumpStart`]).
-    pub(crate) fn add_jump_start_grant(&mut self) -> Result<(), Unchecked> {
-        if !self.keyed_grants.add(vellum_card::KeyedGrant::JUMP_START) {
-            return Err(Unchecked::KeyedGrants);
+    /// Registers in the game's keyed grants the jump-start and the beam me up that `ability` gives
+    /// cards in a graveyard ([`vellum_card::Modification::GrantJumpStart`],
+    /// [`vellum_card::Modification::GrantBeamMeUp`]).
+    pub(crate) fn add_graveyard_keyword_grants(
+        &mut self,
+        ability: &vellum_card::Ability,
+    ) -> Result<(), Unchecked> {
+        use vellum_card::{KeyedGrant, Modification};
+        for modification in ability.layer().iter().flat_map(|spec| spec.modifications) {
+            let grant = if let Modification::GrantJumpStart = modification {
+                KeyedGrant::JUMP_START
+            } else if let Modification::GrantBeamMeUp { exclude_source } = modification {
+                KeyedGrant::beam_me_up(*exclude_source)
+            } else {
+                continue;
+            };
+            if !self.keyed_grants.add(grant) {
+                return Err(Unchecked::KeyedGrants);
+            }
         }
         Ok(())
     }

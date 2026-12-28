@@ -32,7 +32,7 @@
 
 use vellum_card::{
     CastingOption, Colors, Condition, FaceIx, Filter, FlashbackCost, Layer, LayerSpec,
-    Modification, Objects, Players, Subtype, Supertypes, Types, Words, Zone,
+    Modification, Objects, Players, Subtype, Supertypes, TurnPhase, TurnPoint, Types, Words, Zone,
 };
 
 use crate::chosen::ChosenValue;
@@ -235,6 +235,7 @@ impl<L: Layout> State<L> {
                 LayerChange::GrantEscape
                     | LayerChange::GrantRetrace
                     | LayerChange::GrantJumpStart
+                    | LayerChange::GrantBeamMeUp
                     | LayerChange::GrantDredge
                     | LayerChange::GrantMayhem
                     | LayerChange::GrantFlashback
@@ -539,6 +540,19 @@ impl<L: Layout> State<L> {
         granted: &impl Fn(Modification) -> bool,
         so_far: &mut Option<SoFar>,
     ) -> bool {
+        self.reach_grants_in(t, (slot, self.object(slot).zone()), reach, granted, so_far)
+    }
+
+    /// [`State::reach_grants`] of a card as though it were in this zone: a spell being cast has what
+    /// an effect gave its card in the zone it was cast from.
+    pub(super) fn reach_grants_in(
+        &self,
+        t: &GameTable,
+        at: (L::Slot, Zone),
+        reach: Reach<L>,
+        granted: &impl Fn(Modification) -> bool,
+        so_far: &mut Option<SoFar>,
+    ) -> bool {
         let spec = self.reach_spec(t, reach);
         if !granted(spec.modifications[usize::from(reach.part)]) {
             return false;
@@ -552,17 +566,9 @@ impl<L: Layout> State<L> {
         let Objects::Everywhere(filter) = spec.affected else {
             unreachable!("the layers list only abilities that reach every zone");
         };
-        let so_far = *so_far.get_or_insert_with(|| self.elsewhere(t, slot));
+        let so_far = *so_far.get_or_insert_with(|| self.elsewhere(t, at.0));
         let words = self.words_of(reach.source);
-        crate::filter::passes_so_far(
-            &filter,
-            self,
-            t,
-            (slot, self.object(slot).zone()),
-            you,
-            &words,
-            &so_far,
-        )
+        crate::filter::passes_so_far(&filter, self, t, at, you, &words, &so_far)
     }
 
     /// The abilities that static abilities give the card in `slot` in its graveyard or hand, or as a
@@ -602,8 +608,8 @@ impl<L: Layout> State<L> {
             })
     }
 
-    /// Whether `condition`, which asks only whose turn it is, holds for `you` (see
-    /// [CR 102.1]): "The active player is the player whose turn it is."
+    /// Whether `condition`, which asks only whose turn it is, or which phase of whose turn, holds
+    /// for `you` (see [CR 102.1]): "The active player is the player whose turn it is."
     ///
     /// [CR 102.1]: https://yawgatog.com/resources/magic-rules/#R1021
     #[expect(
@@ -614,13 +620,20 @@ impl<L: Layout> State<L> {
         match condition {
             Condition::TurnOf(Players::You) => self.turn().active() == you,
             Condition::TurnOf(Players::EachOpponent) => self.turn().active() != you,
+            Condition::During {
+                turn: Some(players),
+                point: TurnPoint::Phase(phase),
+            } => {
+                TurnPhase::of(self.turn().step()) == *phase
+                    && self.turn_condition_holds(&Condition::TurnOf(*players), you)
+            }
             Condition::Not(inner) => !self.turn_condition_holds(inner, you),
             _ => unreachable!("the card table admits only a turn condition here"),
         }
     }
 
     /// The continuous effect of the static ability `reach` names, as its source's face prints it.
-    fn reach_spec(&self, t: &GameTable, reach: Reach<L>) -> &'static LayerSpec {
+    pub(super) fn reach_spec(&self, t: &GameTable, reach: Reach<L>) -> &'static LayerSpec {
         let ability = &self.definition(reach.source).face(t).abilities[usize::from(reach.ability)];
         let Some(spec) = ability.layer() else {
             unreachable!("the layers list only static abilities with a continuous effect");
@@ -761,6 +774,7 @@ fn apply(t: &GameTable, so_far: &mut SoFar, change: LayerChange) {
         | LayerChange::GrantEscape
         | LayerChange::GrantRetrace
         | LayerChange::GrantJumpStart
+        | LayerChange::GrantBeamMeUp
         | LayerChange::GrantDredge
         | LayerChange::GrantMayhem
         | LayerChange::GrantFlashback
@@ -792,6 +806,7 @@ pub fn reaches<L: Layout>(change: LayerChange<L>) -> bool {
             | LayerChange::GrantEscape
             | LayerChange::GrantRetrace
             | LayerChange::GrantJumpStart
+            | LayerChange::GrantBeamMeUp
             | LayerChange::GrantDredge
             | LayerChange::GrantMayhem
             | LayerChange::GrantFlashback

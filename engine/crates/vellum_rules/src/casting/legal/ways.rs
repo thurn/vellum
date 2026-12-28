@@ -63,6 +63,9 @@ pub(super) struct Ways {
     /// With the jump-start an effect grants an instant or sorcery card in a graveyard
     /// ([`vellum_card::KeyedGrant::JUMP_START`]).
     pub(super) granted_jump_start: bool,
+    /// With the beam me up an effect grants an instant or sorcery card in a graveyard, by its
+    /// number among the game's grants ([`vellum_card::KeyedGrant::beam_me_up`]).
+    pub(super) granted_beam_me_up: Option<u8>,
     /// With the mayhem an effect grants a card this player discarded this turn
     /// ([`Castings::GRANTED_MAYHEM`]).
     pub(super) granted_mayhem: bool,
@@ -124,6 +127,7 @@ impl Ways {
             granted_escape: false,
             granted_retrace: false,
             granted_jump_start: false,
+            granted_beam_me_up: None,
             granted_mayhem: false,
             granted_harmonize: false,
             added: added::Open::NONE,
@@ -165,6 +169,11 @@ impl Ways {
                 let granted_jump_start = s.reaches_elsewhere()
                     && rule_change::plays_as_held(s, t, player, slot)
                     && granted::has(s, t, player, slot, Granted::JumpStart);
+                // See CR 702.196a: so does beam me up.
+                let granted_beam_me_up = (s.reaches_elsewhere()
+                    && rule_change::plays_as_held(s, t, player, slot))
+                .then(|| granted::beam_me_up(s, t, slot))
+                .flatten();
                 let granted_mayhem = s.reaches_elsewhere()
                     && rule_change::plays_as_held(s, t, player, slot)
                     && granted::has(s, t, player, slot, Granted::Mayhem);
@@ -199,6 +208,7 @@ impl Ways {
                         && (!(granted_escape
                             || granted_retrace
                             || granted_jump_start
+                            || granted_beam_me_up.is_some()
                             || granted_mayhem
                             || granted_harmonize
                             || printed_graveyard)
@@ -212,6 +222,7 @@ impl Ways {
                     granted_escape,
                     granted_retrace,
                     granted_jump_start,
+                    granted_beam_me_up,
                     granted_mayhem,
                     granted_harmonize,
                     added,
@@ -296,6 +307,7 @@ impl Ways {
         self.granted_escape
             | self.granted_retrace
             | self.granted_jump_start
+            | self.granted_beam_me_up.is_some()
             | self.granted_mayhem
             | self.granted_harmonize
             | self.added.any()
@@ -403,6 +415,13 @@ impl Ways {
                 option_sets::<false>(face, false, || false, |_| false)
                     .map(move |costs| costs.with_keyed(number))
             });
+        // Beam me up is an alternative cost (see CR 702.196a), so no other joins it.
+        let beam_me_up = (self.granted_beam_me_up)
+            .filter(|_| granted::beams(face))
+            .map(|number| {
+                option_sets::<false>(face, true, || false, |_| false)
+                    .map(move |costs| costs.with_keyed(number))
+            });
         // Mayhem and harmonize are each an alternative cost (see CR 702.180a), so no other joins
         // it. A face with no mana cost has no cost to pay for either (see CR 118.6).
         let for_mana_cost = ((self.granted_mayhem | self.granted_harmonize) && face.has_mana_cost)
@@ -426,6 +445,7 @@ impl Ways {
             .flatten()
             .chain(retrace.into_iter().flatten())
             .chain(jump_start.into_iter().flatten())
+            .chain(beam_me_up.into_iter().flatten())
             .chain(for_mana_cost.into_iter().flatten())
             .chain(added.into_iter().flatten())
             .chain(printed.into_iter().flatten())
@@ -446,6 +466,7 @@ pub(super) fn disturbed(ways: Ways) -> Ways {
         granted_escape: false,
         granted_retrace: false,
         granted_jump_start: false,
+        granted_beam_me_up: None,
         granted_mayhem: false,
         granted_harmonize: false,
         added: added::Open::NONE,
@@ -744,6 +765,7 @@ pub(in crate::casting) fn only_for_mayhem<'t, L: Layout>(
         || granted(Granted::Escape)
         || granted(Granted::Retrace)
         || granted(Granted::JumpStart)
+        || granted(Granted::BeamMeUp)
         || flashback::granted_cost(s, t, player, slot).is_some()
         || t.can(Capability::CastsFromGraveyard)
             && graveyard::sources(s, t, player).contains(slot)

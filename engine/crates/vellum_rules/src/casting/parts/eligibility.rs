@@ -85,6 +85,18 @@ fn eligible<L: Layout, const CAST_OR_ACTIVATE: bool>(
 ) -> Bitboard<L::Slot> {
     let x = this_colors(s, t, itself, chosen);
     match chosen.zone {
+        Zone::Battlefield if let CostAction::BeamUp { not_granter } = action => {
+            let returned = eligible::<L, CAST_OR_ACTIVATE>(
+                s,
+                t,
+                player,
+                itself,
+                CostAction::ReturnToHand,
+                chosen,
+                words,
+            );
+            super::beam_up::able(s, t, itself, not_granter, returned)
+        }
         Zone::Battlefield => s
             .battlefield()
             .iter()
@@ -210,6 +222,7 @@ pub(crate) fn beside_source(action: CostAction, chosen: &Chosen, parts: &[CostPa
         | CostAction::RevealChoice
         | CostAction::RemoveCounter(_)
         | CostAction::ReturnToHand
+        | CostAction::BeamUp { .. }
         | CostAction::Bottom
         | CostAction::PutOnTop
         | CostAction::RemoveCounters(..)
@@ -458,7 +471,9 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
             | Measure::TotalManaValueX,
         )
         | (CostAction::ExileAny, Measure::Count(_)) => Purpose::ExileCost,
-        (CostAction::ReturnToHand, Measure::Count(_)) => Purpose::ReturnToHandCost,
+        (CostAction::ReturnToHand | CostAction::BeamUp { .. }, Measure::Count(_)) => {
+            Purpose::ReturnToHandCost
+        }
         (
             CostAction::Sacrifice,
             Measure::Count(_)

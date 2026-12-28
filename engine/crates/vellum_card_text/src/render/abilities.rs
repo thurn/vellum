@@ -574,9 +574,9 @@ impl Ctx {
             ),
             // "Nonland permanent cards in your graveyard have retrace", as Six says.
             Modification::GrantRetrace => format!("{has} retrace"),
-            // "Each instant and sorcery card in your graveyard that's exactly two colors has
-            // jump-start", as Niv-Mizzet, Supreme says.
+            // "... has jump-start", as Niv-Mizzet, Supreme says.
             Modification::GrantJumpStart => format!("{has} jump-start"),
+            Modification::GrantBeamMeUp { exclude_source } => self.beam_me_up(has, exclude_source),
             Modification::BorrowKeywords { keywords, from } => {
                 format!("{has} {}", self.borrowed_keywords(keywords, from))
             }

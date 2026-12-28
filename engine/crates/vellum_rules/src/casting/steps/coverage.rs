@@ -33,7 +33,8 @@ pub(super) fn hit_graveyard_cast_coverage<L: Layout>(
     }
     if (costs.retraces()
         || costs.has_granted_mayhem()
-        || costs.pays_granted_jump_start(t.keyed_grants()))
+        || costs.pays_granted_jump_start(t.keyed_grants())
+        || costs.pays_granted_beam_me_up(t.keyed_grants()))
         && from == Zone::Graveyard
     {
         super::super::legal::hit_granted(s, t, slot, costs);

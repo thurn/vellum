@@ -182,7 +182,7 @@ const fn keyword(option: OptionKind) -> &'static str {
             crate::CostKeyword::Mayhem => "mayhem",
             crate::CostKeyword::Freerunning => "freerunning",
             crate::CostKeyword::Prowl => "prowl",
-            crate::CostKeyword::BeamMeUp => "beam me up",
+            crate::CostKeyword::BeamMeUp { .. } => "beam me up",
         },
     }
 }

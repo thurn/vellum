@@ -698,8 +698,8 @@ pub(super) fn permanent_rules(what: Governed) -> Neighbours<Governed> {
                 (name, Governed::OfPermanents { permanents, rule })
             })
             .collect(),
-        // The creature without the ability is a mutant of its own.
-        PermanentRule::CantBeEquipped => Vec::new(),
+        // The permanent without the ability is a mutant of its own.
+        PermanentRule::CantBeEquipped | PermanentRule::CantBeBeamedUp => Vec::new(),
         PermanentRule::ActivateAsThoughHasty
         | PermanentRule::ActivateLoyaltyTwice
         | PermanentRule::LethalDamageByPower
