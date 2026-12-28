@@ -5,6 +5,7 @@
 
 use std::process::{Child, Stdio};
 
+use ignite_os::ipc::Ipc as _;
 use ignite_os::occupants::Occupants as _;
 
 use super::*;
@@ -215,8 +216,18 @@ fn a_test_is_stopped_with_its_command_and_ends_no_other() {
         until(|| notes().contains("the command that asked for it has ended"));
     });
     assert_eq!(waiting.ran("slow:two"), 1, "run once: {text}");
-    // The next command that starts a daemon names the one that was cut off.
-    let (_, text) = waiting.session.ignite(&["why", "slow:two"]);
+    // The daemon can still hold the listener after both commands exit. Wait until
+    // a new daemon can bind it, because only a daemon start prints the notice.
+    let socket = waiting.session.home.join("daemon.sock");
+    until(|| match ignite_os::Native.listen(socket.to_str().unwrap()) {
+        Ok(_) => true,
+        Err(error) => {
+            assert_eq!(error.kind(), std::io::ErrorKind::AddrInUse, "{error}");
+            false
+        }
+    });
+    let (status, text) = waiting.session.ignite(&["why", "slow:two"]);
+    assert_eq!(status, Some(0), "{text}");
     assert!(text.contains("cut off  `ignite test slow:one`"), "{text}");
 }
 
