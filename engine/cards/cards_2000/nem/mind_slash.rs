@@ -10,19 +10,18 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::MindSlash
-    .abilities(&[Ability::activated(Cost::of(
-        mana("{B}"),
-        &[CostPart::sacrifice(creature())],
-    ))
-    .as_a_sorcery()
-    .target(&TargetSpec::opponent())
-    .effect(&sequence(&[
-        reveal(hand_of(&target_player())),
-        choose(
-            you(),
-            cards_in(Zone::Hand, &target_player(), Filter::Any),
-            Prompt::new(Purpose::Choose).most(1),
-        ),
-        discard_cards(those()),
-    ]))])
+    .abilities(&[
+        Ability::activated(Cost::of(mana("{B}"), &[CostPart::sacrifice(creature())]))
+            .as_a_sorcery()
+            .target(&TargetSpec::opponent())
+            .effect(&sequence(&[
+                reveal(hand_of(&target_player())),
+                choose(
+                    you(),
+                    cards_in(Zone::Hand, &target_player(), Filter::Any),
+                    Prompt::new(Purpose::Choose).most(1),
+                ),
+                discard_cards(those()),
+            ])),
+    ])
     .card();
