@@ -353,6 +353,9 @@ pub enum Governed {
     GrantMadness(Filter),
     /// "Instant and sorcery spells you control have rebound." [Rules](keyword_docs#grantrebound).
     GrantRebound(Filter),
+    /// "Instant and sorcery spells you control have split second."
+    /// [Rules](keyword_docs#grantsplitsecond).
+    GrantSplitSecond(Filter),
     /// "Each red or green instant or sorcery spell you cast has conspire."
     /// [Rules](keyword_docs#grantconspire).
     GrantConspire(Filter),
@@ -684,21 +687,9 @@ pub enum Governed {
     BeSacrificed(Objects),
     /// Regenerating these permanents. [Rules](removal_docs#regenerate).
     Regenerate(Objects),
-    /// Becoming suspected ([CR 701.60a]): "Certain spells and abilities instruct a player to suspect
-    /// a creature." With [`When::Never`], "Enchanted creature ... can't become suspected.": an
-    /// instruction to suspect it does nothing to it ([CR 101.2]). A creature that is suspected
-    /// already stays so (see CR 614.17a). Airtight Alibi.
-    ///
-    /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
-    /// [CR 701.60a]: https://yawgatog.com/resources/magic-rules/#R70160a
+    /// Becoming suspected (see CR 701.60a). [Rules](turning_docs#becomesuspected).
     BecomeSuspected(Objects),
-    /// Crewing Vehicles with these creatures ([CR 702.122a]). With [`When::Never`], "Enchanted
-    /// permanent can't ... crew Vehicles.": the creature can't be tapped to pay the cost of a crew
-    /// ability ([CR 101.2]). It may still saddle a Mount and pay any other cost that taps it.
-    /// Intercessor's Arrest.
-    ///
-    /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
-    /// [CR 702.122a]: https://yawgatog.com/resources/magic-rules/#R702122a
+    /// Crewing Vehicles with these creatures (see CR 702.122a). [Rules](turning_docs#crew).
     Crew(Objects),
     /// Turning these permanents face up. [Rules](turning_docs#turnfaceup).
     TurnFaceUp(Objects),
@@ -711,6 +702,12 @@ pub enum Governed {
     /// attacking the player this applies to or a planeswalker they control.
     /// [Rules](combat_docs#beattackedwithplaneswalkers).
     BeAttackedWithPlaneswalkers,
+    /// "Creatures they control can't attack Jaces you control this turn."
+    /// [Rules](combat_docs#cantattackmatchingplaneswalkers).
+    CantAttackMatchingPlaneswalkers {
+        attackers: Players,
+        subtype: crate::Subtype,
+    },
     /// "Creatures can't attack you.": they can attack planeswalkers this player controls.
     /// [Rules](combat_docs#playerbeattacked).
     PlayerBeAttacked,

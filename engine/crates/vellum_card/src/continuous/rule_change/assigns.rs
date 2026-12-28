@@ -11,6 +11,11 @@ pub enum Assigns {
     /// Tower (each creature), Belligerent Brontodon (each creature you control). Its power
     /// stays what it is.
     Toughness,
+    /// "If [its] power is negative, [it] assigns combat damage as though [its] power were positive":
+    /// Loot, the Anomaly. A creature with power -4 assigns 4 damage. Its power stays what it is, so
+    /// anything else that reads the power finds a negative number (see CR 107.1b).
+    /// [`Assigns::Toughness`] wins over it, as Loot's ruling says.
+    PositivePower,
     /// "Assigns no combat damage": Ophidian ("this turn", after it draws), Spitting Slug.
     /// Wins over [`Assigns::Toughness`].
     Nothing,
@@ -38,6 +43,9 @@ impl Assigns {
         match self {
             Assigns::Toughness => {
                 "with creatures that assign combat damage equal to their toughness"
+            }
+            Assigns::PositivePower => {
+                "with creatures that assign combat damage as though their power were positive"
             }
             Assigns::Nothing => "with creatures that assign no combat damage",
             Assigns::AsThoughUnblocked => {

@@ -44,6 +44,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::IgnoreHexproof(_)
         | Governed::TriggerWard(_)
         | Governed::BeAttackedWithPlaneswalkers
+        | Governed::CantAttackMatchingPlaneswalkers { .. }
         | Governed::PlayerBeAttacked
         | Governed::BeAttacked(_)
         | Governed::StationsWith { .. }
@@ -88,6 +89,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::GrantEmerge { .. }
         | Governed::GrantMadness(_)
         | Governed::GrantRebound(_)
+        | Governed::GrantSplitSecond(_)
         | Governed::GrantConspire(_)
         | Governed::PayMoreForCounters { .. }
         | Governed::GrantReplicate(_)

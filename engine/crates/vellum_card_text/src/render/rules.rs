@@ -117,16 +117,7 @@ impl Ctx {
             // "This creature can't block": of the creatures, not of who declares blocks.
             Governed::Block(objects) => {
                 let creatures = self.banned_creatures(objects);
-                return match rule.when {
-                    When::Never => format!("{creatures} can't block"),
-                    When::OnlyAsSorcery
-                    | When::OnlyOnOwnTurn
-                    | When::AsInstant
-                    | When::AsUsual
-                    | When::Optionally => {
-                        format!("{creatures} can block only at a changed time")
-                    }
-                };
+                return clauses::banned(&creatures, "block", rule.when);
             }
             // "Enchanted creature can't attack or block.": of the creatures, as blocking is.
             Governed::AttackOrBlock(objects) => {
@@ -147,20 +138,11 @@ impl Ctx {
             }
             Governed::AttackYou(attackers) => {
                 let creatures = self.banned_creatures(attackers);
-                return match rule.when {
-                    // Of the player whom a resolved effect has named: "creatures they control".
-                    When::Never if rule.players != Players::You => {
-                        format!("{creatures} they control can't attack you")
-                    }
-                    When::Never => format!("{creatures} can't attack {who}"),
-                    When::OnlyAsSorcery
-                    | When::OnlyOnOwnTurn
-                    | When::AsInstant
-                    | When::AsUsual
-                    | When::Optionally => {
-                        format!("{creatures} can attack {who} only at a changed time")
-                    }
-                };
+                // Of the player whom a resolved effect has named: "creatures they control".
+                if rule.when == When::Never && rule.players != Players::You {
+                    return format!("{creatures} they control can't attack you");
+                }
+                return clauses::banned(&creatures, &format!("attack {who}"), rule.when);
             }
             Governed::AttackItsOwner(attackers) => {
                 return format!("{} can't attack its owner", self.objects(attackers));
@@ -245,11 +227,13 @@ impl Ctx {
             }
             // "Ward abilities of creatures your opponents control don't trigger."
             Governed::TriggerWard(objects) => {
-                let objects = self.group(objects);
-                return format!("ward abilities of {objects} don't trigger");
+                return format!("ward abilities of {} don't trigger", self.group(objects));
             }
             Governed::BeAttacked(objects) => {
                 return format!("{} can't be attacked", self.objects(objects));
+            }
+            Governed::CantAttackMatchingPlaneswalkers { .. } => {
+                return self.planeswalkers_protected(rule.what, &who);
             }
             Governed::BeAttackedWithPlaneswalkers => return self.protected_from_attack(&who),
             Governed::PlayerBeAttacked => return format!("creatures can't attack {who}"),
@@ -667,7 +651,10 @@ impl Ctx {
             }
             Governed::GrantEmerge { spells } => return self.granted_emerge(spells, &who),
             Governed::GrantMadness(cards) => return self.granted_madness(cards),
-            Governed::GrantRebound(spells) => return self.granted_rebound(spells),
+            Governed::GrantRebound(spells) => return self.granted_keyword(spells, "rebound"),
+            Governed::GrantSplitSecond(spells) => {
+                return self.granted_keyword(spells, "split second");
+            }
             Governed::GrantConspire(spells) => return self.granted_conspire(spells),
             Governed::GrantReplicateCost { spells, cost } => {
                 return self.granted_replicate(spells, cost);

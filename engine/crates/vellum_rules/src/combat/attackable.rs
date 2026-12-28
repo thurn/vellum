@@ -134,9 +134,12 @@ pub(crate) fn barred_by_permanents<L: Layout>(
     if !protecting.is_empty() {
         for player in s.defending_players().in_seat_order() {
             for id in s.rules_for(player).common(protecting).iter() {
-                if matches!(t.rule(id).what, Governed::PlayerBeAttacked) {
+                let what = t.rule(id).what;
+                if matches!(what, Governed::PlayerBeAttacked) {
                     barred.alone.insert(player);
-                } else {
+                } else if matches!(what, Governed::BeAttackedWithPlaneswalkers) {
+                    // The third rule of this kind is of some planeswalkers alone, which
+                    // `cant_be_attacked` reads.
                     barred.players.insert(player);
                 }
             }

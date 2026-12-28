@@ -17,6 +17,7 @@ pub(super) fn assigns_neighbours(creatures: Objects, by: Assigns) -> Neighbours<
     };
     [
         Assigns::Toughness,
+        Assigns::PositivePower,
         Assigns::Nothing,
         unblocked,
         Assigns::DividedAmongDefendingAndCreatures,

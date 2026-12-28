@@ -501,6 +501,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::GrantEmerge { .. }
         | Governed::GrantMadness(_)
         | Governed::GrantRebound(_)
+        | Governed::GrantSplitSecond(_)
         | Governed::GrantConspire(_)
         | Governed::PayMoreForCounters { .. }
         | Governed::GrantReplicate(_)
@@ -577,6 +578,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::IgnoreHexproof(_)
         | Governed::TriggerWard(_)
         | Governed::BeAttackedWithPlaneswalkers
+        | Governed::CantAttackMatchingPlaneswalkers { .. }
         | Governed::PlayerBeAttacked
         | Governed::BeAttacked(_)
         | Governed::StationsWith { .. }

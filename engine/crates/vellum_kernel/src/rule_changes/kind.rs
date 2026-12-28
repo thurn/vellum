@@ -122,6 +122,10 @@ pub enum RuleKind {
     /// The spells some players control have rebound ([`vellum_card::Governed::GrantRebound`]), read
     /// as one finishes resolving (see CR 702.88a).
     GrantRebound,
+    /// The spells some players control have split second
+    /// ([`vellum_card::Governed::GrantSplitSecond`]), read of the spells on the stack as casts and
+    /// activations are offered (see CR 702.61a).
+    GrantSplitSecond,
     /// The spells some players cast have conspire ([`vellum_card::Governed::GrantConspire`]), read
     /// as a cast is offered and as the spell becomes cast (see CR 702.78a).
     GrantConspire,

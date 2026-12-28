@@ -136,17 +136,20 @@ impl Filter {
         Filter::Stat { stat, cmp, value }
     }
 
-    /// Whether this is "with mana value less than or equal to the number of lands you control",
-    /// of the player who would cast the spell ([`Amount::counts_casters_lands`]).
-    pub const fn is_mana_value_at_most_casters_lands(&self) -> bool {
-        matches!(
-            self,
-            Filter::Stat {
-                stat: Stat::ManaValue,
-                cmp: Comparison::AtMost,
-                value: StatValue::Amount(amount),
-            } if amount.counts_casters_lands()
-        )
+    /// The card types whose permanents limit the mana value, if this is "with mana value less than or
+    /// equal to the number of [lands] you control", of the player who would cast the spell
+    /// ([`Amount::casters_permanents`]).
+    pub const fn mana_value_at_most_casters(&self) -> Option<crate::Types> {
+        if let Filter::Stat {
+            stat: Stat::ManaValue,
+            cmp: Comparison::AtMost,
+            value: StatValue::Amount(amount),
+        } = self
+        {
+            amount.casters_permanents()
+        } else {
+            None
+        }
     }
 
     /// How many [`Filter::Stat`] values other than [`StatValue::Number`] this filter holds,

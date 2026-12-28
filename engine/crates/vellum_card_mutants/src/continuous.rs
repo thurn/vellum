@@ -705,6 +705,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::GrantMadness(cards) => filters_of(cards, G::GrantMadness),
         G::PayManaValueInstead(spells) => filters_of(spells, G::PayManaValueInstead),
         G::GrantRebound(spells) => filters_of(spells, G::GrantRebound),
+        G::GrantSplitSecond(spells) => filters_of(spells, G::GrantSplitSecond),
         G::GrantConspire(spells) => filters_of(spells, G::GrantConspire),
         G::PayMoreForCounters { spells, counter } => {
             filters_of(spells, |spells| G::PayMoreForCounters { spells, counter })
@@ -819,7 +820,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             .map(|n| (format!("extra land plays {n}"), G::ExtraLandPlays(n)))
             .collect(),
         G::ExtraLoyaltyActivations(n) => small::extra_loyalty_activations(n),
-        G::PlayerBeAttacked => vec![(
+        G::PlayerBeAttacked | G::CantAttackMatchingPlaneswalkers { .. } => vec![(
             "nor your planeswalkers".to_owned(),
             G::BeAttackedWithPlaneswalkers,
         )],

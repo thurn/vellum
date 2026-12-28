@@ -295,6 +295,7 @@ impl Ctx {
             | Governed::GrantEmerge { .. }
             | Governed::GrantMadness(_)
             | Governed::GrantRebound(_)
+            | Governed::GrantSplitSecond(_)
             | Governed::GrantConspire(_)
             | Governed::PayMoreForCounters { .. }
             | Governed::GrantReplicate(_)
@@ -371,6 +372,7 @@ impl Ctx {
             | Governed::IgnoreHexproof(_)
             | Governed::TriggerWard(_)
             | Governed::BeAttackedWithPlaneswalkers
+            | Governed::CantAttackMatchingPlaneswalkers { .. }
             | Governed::PlayerBeAttacked
             | Governed::BeAttacked(_)
             | Governed::StationsWith { .. }

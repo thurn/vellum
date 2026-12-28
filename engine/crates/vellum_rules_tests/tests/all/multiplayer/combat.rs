@@ -38,6 +38,7 @@ mod hosted;
 mod myriad;
 mod one_attacker;
 mod promised;
+mod protected_kind;
 mod reselected;
 mod sectors;
 mod toll;
@@ -208,6 +209,8 @@ static CARDS: CardTable = CardTable::new(&[
     &promised::DUELIST,
     &promised::LEDGER,
     &sectors::SCULPTOR,
+    &protected_kind::SENTRY,
+    &protected_kind::JACE,
 ]);
 
 const DECK: &Decklist = &[

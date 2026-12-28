@@ -265,6 +265,32 @@ static FOR_TWO: CardDef = CardDef {
     ..OMNI
 };
 
+/// "You may cast spells with mana value less than or equal to the number of creatures you control
+/// from your hand without paying their mana costs."
+static BY_CREATURES: CardDef = CardDef {
+    name: "Test By Creatures",
+    faces: &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::rule_change(&RuleChange::cast_without_paying(
+            Players::You,
+            Filter::stat(
+                vellum_card::Stat::ManaValue,
+                vellum_card::Comparison::AtMost,
+                vellum_card::StatValue::Amount(&Amount::Count(
+                    &vellum_card::effect::build::permanents(Filter::All(&[
+                        Filter::Types(Types::CREATURE),
+                        Filter::Whose(&Players::ThatPlayer),
+                    ])),
+                )),
+            ),
+            Some(Zone::Hand),
+        ))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    ..OMNI
+};
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &OMNI,
@@ -281,6 +307,7 @@ static CARDS: CardTable = CardTable::new(&[
     &FLASH_GRANT,
     &SORCERY_LIMIT,
     &X_CREATURE,
+    &BY_CREATURES,
 ]);
 const DECK: &Decklist = &[
     (20, "Test Land"),
@@ -298,6 +325,7 @@ const DECK: &Decklist = &[
     (2, "Test Flash Grant"),
     (2, "Test Sorcery Limit"),
     (2, "Test X Creature"),
+    (1, "Test By Creatures"),
 ];
 
 /// Casting `slot`'s front face with `costs`.
@@ -578,4 +606,25 @@ fn two_costs_that_rules_give_any_spell_are_offered_side_by_side() {
     assert_eq!(paid(&[&FOR_ONE]), [1]);
     assert_eq!(paid(&[&FOR_TWO]), [2]);
     assert_eq!(paid(&[&FOR_ONE, &FOR_TWO]), [1, 2]);
+}
+
+/// The limit is the number of creatures the caster controls as the cast is offered: neither an
+/// opponent's creatures nor lands count, {X} is 0, and the card must be in the caster's hand.
+#[test]
+fn a_free_cast_limited_by_the_casters_creatures_counts_them_now() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    g.give(g.me, BY_CREATURES.name, Zone::Battlefield);
+    g.give(g.me, LAND.name, Zone::Battlefield);
+    g.give(g.them, BEAR.name, Zone::Battlefield);
+    let bear = g.give(g.me, BEAR.name, Zone::Hand);
+    let surge = g.give(g.me, SURGE.name, Zone::Hand);
+    let ambusher = g.give(g.me, AMBUSHER.name, Zone::Hand);
+    assert!(!offered(&mut g, free(bear)), "no creature of theirs counts");
+    g.give(g.me, GIANT.name, Zone::Battlefield);
+    assert!(offered(&mut g, free(bear)));
+    assert!(offered(&mut g, free(surge)), "{{X}}{{W}} with X 0 is 1");
+    assert!(!offered(&mut g, free(ambusher)), "3 is more than 1");
+    g.give(g.me, KICKED.name, Zone::Battlefield);
+    g.give(g.me, KICKED.name, Zone::Battlefield);
+    assert!(offered(&mut g, free(ambusher)));
 }

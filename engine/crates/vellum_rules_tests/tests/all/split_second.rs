@@ -6,7 +6,8 @@
 
 use vellum_card::effect::build::{counter, gain_life, target, you};
 use vellum_card::{
-    Ability, CardDef, CastingOption, Cost, Face, ManaColor, ManaCost, TargetSpec, Types, card,
+    Ability, CardDef, CastingOption, Cost, Face, ManaColor, ManaCost, RuleChange, TargetSpec,
+    Types, card,
 };
 
 use super::LAND;
@@ -82,9 +83,20 @@ static MORPH: CardDef = card(
         .power_toughness(2, 2)
         .casting(&[CastingOption::Morph(Cost::mana(ManaCost::generic(1)))])],
 );
+/// "Instant and sorcery spells you control have split second."
+static GIVER: CardDef = card(
+    "Test Split Giver",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(
+            &[Ability::rule_change(&RuleChange::spells_have_split_second(
+                vellum_card::prelude::instant_or_sorcery(),
+            ))],
+        )],
+);
 
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &SPLIT, &SPLIT_TWO, &SLOW, &COUNTER, &CASCADER, &STORMER, &HIT, &PINGER, &MORPH,
+    &LAND, &SPLIT, &SPLIT_TWO, &SLOW, &COUNTER, &CASCADER, &STORMER, &HIT, &PINGER, &MORPH, &GIVER,
 ]);
 
 const DECK: &Decklist = &[
@@ -98,6 +110,7 @@ const DECK: &Decklist = &[
     (2, HIT.name),
     (1, PINGER.name),
     (1, MORPH.name),
+    (2, GIVER.name),
 ];
 
 /// A game in the first player's main phase. They have `card` in hand and six white mana
@@ -308,4 +321,42 @@ fn spells_already_on_the_stack_are_unaffected() {
     g.pass_both();
     assert_eq!(g.s.object(slow).zone(), Zone::Graveyard);
     assert_eq!(g.s.player(g.me).life(), life + 2);
+}
+
+/// A permanent gives its controller's instant and sorcery spells split second (CR 702.61a): a second
+/// one changes nothing (CR 702.61c), and once both are gone the spell on the stack locks nobody.
+#[test]
+fn a_spell_given_split_second_locks_only_while_a_giver_is_there() {
+    let (mut g, slow, counter) = prepare(&SLOW);
+    let givers = [
+        g.give(g.me, GIVER.name, Zone::Battlefield),
+        g.give(g.me, GIVER.name, Zone::Battlefield),
+    ];
+    g.pick(cast(slow));
+    let theirs = pass(&mut g);
+    assert_eq!(theirs.player, g.them);
+    assert!(!offers_action(&theirs), "{theirs:?}");
+    for (giver, locked) in givers.into_iter().zip([true, false]) {
+        g.s.board().set_controller(giver, g.them);
+        crate::facade::rederive(&mut g.s, &g.t).unwrap();
+        let theirs = g.current();
+        assert_eq!(offers_action(&theirs), !locked, "{theirs:?}");
+        assert_eq!(index_of(&theirs, cast(counter)).is_none(), locked);
+    }
+}
+
+/// "Instant and sorcery spells you control": neither a creature spell nor an opponent's instant.
+#[test]
+fn split_second_is_given_to_no_other_spell() {
+    let (mut g, morph, counter) = prepare(&MORPH);
+    g.give(g.me, GIVER.name, Zone::Battlefield);
+    g.pick(cast(morph));
+    let theirs = pass(&mut g);
+    assert!(index_of(&theirs, cast(counter)).is_some(), "{theirs:?}");
+
+    let (mut g, slow, counter) = prepare(&SLOW);
+    g.give(g.them, GIVER.name, Zone::Battlefield);
+    g.pick(cast(slow));
+    let theirs = pass(&mut g);
+    assert!(index_of(&theirs, cast(counter)).is_some(), "{theirs:?}");
 }

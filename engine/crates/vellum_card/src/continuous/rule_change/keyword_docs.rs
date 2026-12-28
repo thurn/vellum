@@ -23,6 +23,12 @@
 //! Each spell that you control and a filter accepts has rebound (see CR 702.88a), beside any it
 //! prints. For "you", and asked as the spell finishes resolving. Cast Through Time.
 //!
+//! # `GrantSplitSecond`
+//!
+//! Each spell that you control and a filter accepts has split second (see CR 702.61a), beside any
+//! it prints. For "you", and asked of each spell on the stack whenever a player could cast a spell
+//! or activate an ability, so a spell loses it when this ends. Samut, Tyrant of Naktamun.
+//!
 //! # `GrantConspire`
 //!
 //! Each spell that you cast and a filter accepts has conspire (see CR 702.78a), beside any it

@@ -40,6 +40,9 @@ impl Ctx {
             Assigns::Toughness => format!(
                 "{creatures_text} assigns combat damage equal to its toughness rather than its power{when}"
             ),
+            Assigns::PositivePower => format!(
+                "if {creatures_text}'s power is negative, it assigns combat damage as though its power were positive{when}"
+            ),
             Assigns::DividedAmongDefendingAndCreatures => format!(
                 "you may assign {creatures_text}'s combat damage divided as you choose among defending player and/or any number of creatures they control{when}"
             ),
@@ -71,7 +74,8 @@ impl Ctx {
             Assigns::Toughness => {
                 format!("{creatures} stations permanents using its toughness rather than its power")
             }
-            Assigns::Nothing
+            Assigns::PositivePower
+            | Assigns::Nothing
             | Assigns::AsThoughUnblocked
             | Assigns::AlwaysAsThoughUnblocked
             | Assigns::DividedAmongDefendingAndCreatures => {

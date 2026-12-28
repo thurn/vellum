@@ -95,6 +95,25 @@ creature!(
     Keywords::NONE,
     &[Ability::rule_change(&ASSIGNS_NOTHING)]
 );
+/// "If this creature's power is negative, it assigns combat damage as though its power were
+/// positive."
+static AS_THOUGH_POSITIVE: RuleChange =
+    assigns_combat_damage(Objects::This, Assigns::PositivePower);
+creature!(
+    ANOMALY,
+    "Test Anomaly",
+    -4 / 5,
+    Keywords::NONE,
+    &[Ability::rule_change(&AS_THOUGH_POSITIVE)]
+);
+creature!(
+    CALM_ANOMALY,
+    "Test Calm Anomaly",
+    3 / 5,
+    Keywords::NONE,
+    &[Ability::rule_change(&AS_THOUGH_POSITIVE)]
+);
+creature!(WISP, "Test Wisp", -3 / 5, Keywords::NONE, &[]);
 creature!(BEAR, "Bear", 2 / 2, Keywords::NONE, &[]);
 creature!(WALL, "Test Wall", 1 / 4, Keywords::NONE, &[]);
 creature!(ASP, "Test Asp", 0 / 2, Keywords::DEATHTOUCH, &[]);
@@ -139,6 +158,9 @@ static CARDS: CardTable = CardTable::new(&[
     &STRIKER,
     &BANDER,
     &WARD,
+    &ANOMALY,
+    &CALM_ANOMALY,
+    &WISP,
 ]);
 
 const DECK: &Decklist = &[
@@ -155,6 +177,9 @@ const DECK: &Decklist = &[
     (2, "Test Striker"),
     (2, "Test Bander"),
     (2, "Test Ward"),
+    (2, "Test Anomaly"),
+    (2, "Test Calm Anomaly"),
+    (2, "Test Wisp"),
 ];
 
 fn refresh(g: &mut Game) {
@@ -225,6 +250,37 @@ fn nothing_wins_over_toughness() {
     let slug = g.put(a, "Test Slug");
     refresh(&mut g);
     assert_eq!(assigned(&g.s, &g.t, slug), 0);
+}
+
+/// "As though its power were positive": -4 assigns 4 and stays -4, 3 assigns 3, and another creature
+/// with negative power assigns none (CR 510.1a).
+#[test]
+fn a_negative_power_assigned_as_though_positive() {
+    let mut g = game();
+    let (a, d) = (g.attacker, g.defender());
+    let anomaly = g.put(a, "Test Anomaly");
+    let calm = g.put(a, "Test Calm Anomaly");
+    let wisp = g.put(a, "Test Wisp");
+    refresh(&mut g);
+    assert_eq!(g.s.power(&g.t, anomaly), -4);
+    assert_eq!(assigned(&g.s, &g.t, anomaly), 4);
+    assert_eq!(assigned(&g.s, &g.t, calm), 3);
+    assert_eq!(assigned(&g.s, &g.t, wisp), 0);
+    attack_into(&mut g, anomaly, &[]);
+    g.finish_combat();
+    assert_eq!(g.life(d), 16);
+}
+
+/// Loot, the Anomaly's ruling: "use his toughness to determine how much combat damage to assign,
+/// even if he also has negative power."
+#[test]
+fn toughness_wins_over_a_negative_power_as_though_positive() {
+    let mut g = game();
+    let a = g.attacker;
+    let anomaly = g.put(a, "Test Anomaly");
+    g.put(a, "Test Doran");
+    refresh(&mut g);
+    assert_eq!(assigned(&g.s, &g.t, anomaly), 5);
 }
 
 /// Belligerent Brontodon's "each creature you control": the opponent's creatures use power.

@@ -1,4 +1,4 @@
-//! The keyword lines of the abilities that let a card be one of two commanders
+//! The lines of the abilities that let a card be a commander or one of two
 //! ([CR 702.124]), with Oracle's reminder text.
 //!
 //! [CR 702.124]: https://yawgatog.com/resources/magic-rules/#R702124
@@ -18,6 +18,12 @@ impl Ctx {
             ),
             CommanderKeyword::PartnerVariant(text) => {
                 return Some(format!("Partner\u{2014}{text}"));
+            }
+            CommanderKeyword::CanBeYourCommander => {
+                return Some(crate::render::words::capitalized(&format!(
+                    "{} can be your commander.",
+                    self.this
+                )));
             }
             CommanderKeyword::PartnerWith(name) => (
                 format!("Partner with {name}"),

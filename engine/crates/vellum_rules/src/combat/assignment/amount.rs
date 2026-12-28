@@ -22,7 +22,8 @@ use crate::table::GameTable;
 /// The combat damage the creature in `slot` assigns ([CR 510.1a]): "Each attacking creature
 /// and each blocking creature assigns combat damage equal to its power. Creatures that would
 /// assign 0 or less damage this way don't assign combat damage at all." A rule change may say
-/// it assigns damage equal to its toughness instead, or none, and none wins. One test of the
+/// it assigns damage equal to its toughness instead, or as though a negative power were positive, or
+/// none. None wins, and then toughness (Loot, the Anomaly's ruling). One test of the
 /// table in a game whose cards say neither.
 ///
 /// [CR 510.1a]: https://yawgatog.com/resources/magic-rules/#R5101a
@@ -44,11 +45,13 @@ fn assigned_in_force<L: Layout>(
     of_kind: Rules,
 ) -> L::Count {
     let mut toughness = false;
+    let mut positive = false;
     let nothing = any_rule_in_force(s, t, slot, of_kind, &mut |id, _, _| {
         let Governed::AssignsCombatDamage { by, .. } = t.rule(id).what else {
             unreachable!("a rule of kind `AssignsCombatDamage`");
         };
         toughness |= by == Assigns::Toughness;
+        positive |= by == Assigns::PositivePower;
         by == Assigns::Nothing
     });
     if nothing {
@@ -58,6 +61,9 @@ fn assigned_in_force<L: Layout>(
         // combat damage.
         L::Count::try_from_i64(s.derived(slot).toughness.to_i64().max(0))
             .expect("positive toughness fits the layout's count")
+    } else if positive {
+        L::Count::try_from_i64(s.derived(slot).power.to_i64().saturating_abs())
+            .expect("the size of a power fits the layout's count")
     } else {
         power(s, slot)
     }
