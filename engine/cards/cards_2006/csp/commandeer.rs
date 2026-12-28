@@ -11,7 +11,18 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::Commandeer
-    .abilities(&[Ability::spell().target(&TargetSpec::one(TargetKind::Spell, noncreature())).effect(&sequence(&[
-        Effect::OnStack(StackEffect::GainControl { of: target() }), Effect::OnStack(StackEffect::ChangeTargets { of: target(), how: TargetChange::ChooseNew })]))])
-    .casting(&[CastingOption::Alternative { condition: None, cost: ManaCost::NONE, parts: &[CostPart::exile(2, Zone::Hand, Filter::Colors(Colors::BLUE))] }])
+    .abilities(&[Ability::spell()
+        .target(&TargetSpec::one(TargetKind::Spell, noncreature()))
+        .effect(&sequence(&[
+            Effect::OnStack(StackEffect::GainControl { of: target() }),
+            Effect::OnStack(StackEffect::ChangeTargets {
+                of: target(),
+                how: TargetChange::ChooseNew,
+            }),
+        ]))])
+    .casting(&[CastingOption::Alternative {
+        condition: None,
+        cost: ManaCost::NONE,
+        parts: &[CostPart::exile(2, Zone::Hand, Filter::Colors(Colors::BLUE))],
+    }])
     .card();

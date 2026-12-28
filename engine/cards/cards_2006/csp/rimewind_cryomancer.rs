@@ -10,8 +10,17 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::RimewindCryomancer
-    .abilities(&[Ability::activated(Cost::of(mana("{1}"), &[CostPart::TAP]))
-        .only_if(&Condition::Compare(Amount::Count(&permanents(Filter::All(&[Filter::Supertypes(Supertypes::SNOW), yours()]))), Comparison::AtLeast, Amount::Fixed(4)))
-        .target(&TargetSpec::one(TargetKind::ActivatedAbility, Filter::Any))
-        .effect(&counter(target()))])
+    .abilities(
+        &[Ability::activated(Cost::of(mana("{1}"), &[CostPart::TAP]))
+            .only_if(&Condition::Compare(
+                Amount::Count(&permanents(Filter::All(&[
+                    Filter::Supertypes(Supertypes::SNOW),
+                    yours(),
+                ]))),
+                Comparison::AtLeast,
+                Amount::Fixed(4),
+            ))
+            .target(&TargetSpec::one(TargetKind::ActivatedAbility, Filter::Any))
+            .effect(&counter(target()))],
+    )
     .card();

@@ -10,7 +10,16 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::BroodingSaurian
-    .abilities(&[Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer))
-        .effect(&for_each_object(permanents(nontoken()),
-            &modify(Objects::Each, &[Modification::ControlBy(&Players::OwnerOf(Objects::Each))], Duration::Indefinite)))])
+    .abilities(&[
+        Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer)).effect(
+            &for_each_object(
+                permanents(nontoken()),
+                &modify(
+                    Objects::Each,
+                    &[Modification::ControlBy(&Players::OwnerOf(Objects::Each))],
+                    Duration::Indefinite,
+                ),
+            ),
+        ),
+    ])
     .card();

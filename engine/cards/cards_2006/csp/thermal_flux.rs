@@ -13,12 +13,29 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::ThermalFlux
     .abilities(&[
-        Ability::modal(&Modal::choose_one(&[
-            Mode::new(&modify(target(), &[Modification::AddSupertypes(Supertypes::SNOW)], Duration::EndOfTurn),
-                &[TargetSpec::permanent(Filter::Not(&Filter::Supertypes(Supertypes::SNOW)))]),
-            Mode::new(&modify(target(), &[Modification::RemoveSupertypes(Supertypes::SNOW)], Duration::EndOfTurn),
-                &[TargetSpec::permanent(Filter::Supertypes(Supertypes::SNOW))]),
-        ]).sharing(&delay(1))),
+        Ability::modal(
+            &Modal::choose_one(&[
+                Mode::new(
+                    &modify(
+                        target(),
+                        &[Modification::AddSupertypes(Supertypes::SNOW)],
+                        Duration::EndOfTurn,
+                    ),
+                    &[TargetSpec::permanent(Filter::Not(&Filter::Supertypes(
+                        Supertypes::SNOW,
+                    )))],
+                ),
+                Mode::new(
+                    &modify(
+                        target(),
+                        &[Modification::RemoveSupertypes(Supertypes::SNOW)],
+                        Duration::EndOfTurn,
+                    ),
+                    &[TargetSpec::permanent(Filter::Supertypes(Supertypes::SNOW))],
+                ),
+            ])
+            .sharing(&delay(1)),
+        ),
         Ability::triggered(&Trigger::next_turn_step(TurnStep::Upkeep)).effect(&draw(you(), 1)),
     ])
     .card();

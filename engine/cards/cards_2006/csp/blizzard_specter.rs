@@ -13,12 +13,24 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::BlizzardSpecter
     .keywords(Keywords::FLYING)
-    .abilities(&[Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).choosing(&Modal::choose_one(&[
-        Mode::new(&sequence(&[
-            choose(that_player(), cards_in(Zone::Battlefield, &Players::ThatPlayer, Filter::Any),
-                Prompt::new(Purpose::ReturnToHandCost).most(1).places(Place::Hand, Place::None)),
-            return_to_hand(those()),
-        ]), &[]),
-        Mode::new(&discard(that_player(), 1), &[]),
-    ]))])
+    .abilities(&[
+        Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).choosing(&Modal::choose_one(
+            &[
+                Mode::new(
+                    &sequence(&[
+                        choose(
+                            that_player(),
+                            cards_in(Zone::Battlefield, &Players::ThatPlayer, Filter::Any),
+                            Prompt::new(Purpose::ReturnToHandCost)
+                                .most(1)
+                                .places(Place::Hand, Place::None),
+                        ),
+                        return_to_hand(those()),
+                    ]),
+                    &[],
+                ),
+                Mode::new(&discard(that_player(), 1), &[]),
+            ],
+        )),
+    ])
     .card();

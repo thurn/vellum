@@ -13,6 +13,15 @@ const NONCREATURE: Filter = Filter::All(&[Filter::Types(Types::ARTIFACT), noncre
 
 pub static CARD: CardDef = Printed::ArcumDagsson
     .abilities(&[Ability::activated(Cost::TAP)
-        .target(&TargetSpec::permanent(Filter::All(&[Filter::Types(Types::ARTIFACT), creature()])))
-        .effect(&sequence(&[sacrifice(target()), may(its_controller(), &search(its_controller(), NONCREATURE, Found::OntoBattlefield))]))])
+        .target(&TargetSpec::permanent(Filter::All(&[
+            Filter::Types(Types::ARTIFACT),
+            creature(),
+        ])))
+        .effect(&sequence(&[
+            sacrifice(target()),
+            may(
+                its_controller(),
+                &search(its_controller(), NONCREATURE, Found::OntoBattlefield),
+            ),
+        ]))])
     .card();

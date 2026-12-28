@@ -13,8 +13,15 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::StalkingYeti
-    .abilities(&[when_enters(&mutual_damage(this(), target(), Stat::Power))
-        .only_if(&Condition::OnBattlefield(Objects::This))
-        .target(&TargetSpec::permanent(Filter::All(&[creature(), Filter::Whose(&Players::EachOpponent)]))),
-    Ability::activated(Cost::mana(mana("{2}{S}"))).as_a_sorcery().effect(&return_to_hand(this()))])
+    .abilities(&[
+        when_enters(&mutual_damage(this(), target(), Stat::Power))
+            .only_if(&Condition::OnBattlefield(Objects::This))
+            .target(&TargetSpec::permanent(Filter::All(&[
+                creature(),
+                Filter::Whose(&Players::EachOpponent),
+            ]))),
+        Ability::activated(Cost::mana(mana("{2}{S}")))
+            .as_a_sorcery()
+            .effect(&return_to_hand(this())),
+    ])
     .card();

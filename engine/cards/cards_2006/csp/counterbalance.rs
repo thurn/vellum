@@ -9,9 +9,19 @@
 
 use crate::prelude::*;
 
-const SAME: Condition = Condition::Compare(Amount::ManaValue(those()), Comparison::Equal, Amount::ManaValue(Objects::TriggeredOn));
+const SAME: Condition = Condition::Compare(
+    Amount::ManaValue(those()),
+    Comparison::Equal,
+    Amount::ManaValue(Objects::TriggeredOn),
+);
 
 pub static CARD: CardDef = Printed::Counterbalance
-    .abilities(&[Ability::triggered(&Trigger::casts(Players::EachOpponent, Filter::Any)).effect(&sequence(&[
-        may(you(), &reveal(top_of_library(&Players::You, 1))), if_then(if_you_do(), &if_then(SAME, &counter(Objects::TriggeredOn)))]))])
+    .abilities(&[
+        Ability::triggered(&Trigger::casts(Players::EachOpponent, Filter::Any)).effect(&sequence(
+            &[
+                may(you(), &reveal(top_of_library(&Players::You, 1))),
+                if_then(if_you_do(), &if_then(SAME, &counter(Objects::TriggeredOn))),
+            ],
+        )),
+    ])
     .card();

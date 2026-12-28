@@ -12,7 +12,19 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::FuryOfTheHorde
     .abilities(&[Ability::spell().effect(&sequence(&[
-        Effect::Untap(permanents(Filter::All(&[creature(), Filter::AttackedThisTurn]))),
-        Effect::AdditionalPhases { after: TurnPhase::Main, phases: &[TurnPhase::Combat, TurnPhase::Main], only: None }]))])
-    .casting(&[CastingOption::Alternative { condition: None, cost: ManaCost::NONE, parts: &[CostPart::exile(2, Zone::Hand, Filter::Colors(Colors::RED))] }])
+        Effect::Untap(permanents(Filter::All(&[
+            creature(),
+            Filter::AttackedThisTurn,
+        ]))),
+        Effect::AdditionalPhases {
+            after: TurnPhase::Main,
+            phases: &[TurnPhase::Combat, TurnPhase::Main],
+            only: None,
+        },
+    ]))])
+    .casting(&[CastingOption::Alternative {
+        condition: None,
+        cost: ManaCost::NONE,
+        parts: &[CostPart::exile(2, Zone::Hand, Filter::Colors(Colors::RED))],
+    }])
     .card();

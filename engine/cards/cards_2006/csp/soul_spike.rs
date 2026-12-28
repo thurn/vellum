@@ -10,7 +10,20 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::SoulSpike
-    .abilities(&[Ability::spell().target(&TargetSpec::any_target()).effect(&sequence(&[deal_damage_to_any_target(4), gain_life(you(), 4)]))])
-    .casting(&[CastingOption::Alternative { condition: None, cost: ManaCost::NONE, parts: &[CostPart::exile(2, Zone::Hand, Filter::Colors(Colors::BLACK))] }])
+    .abilities(&[Ability::spell()
+        .target(&TargetSpec::any_target())
+        .effect(&sequence(&[
+            deal_damage_to_any_target(4),
+            gain_life(you(), 4),
+        ]))])
+    .casting(&[CastingOption::Alternative {
+        condition: None,
+        cost: ManaCost::NONE,
+        parts: &[CostPart::exile(
+            2,
+            Zone::Hand,
+            Filter::Colors(Colors::BLACK),
+        )],
+    }])
     .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

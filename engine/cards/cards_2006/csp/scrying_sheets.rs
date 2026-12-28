@@ -11,11 +11,19 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::ScryingSheets
-    .abilities(&[Ability::tap_for_mana(ManaSet::one(ManaColor::Colorless)),
-    Ability::activated(Cost::of(mana("{1}{S}"), &[CostPart::TAP])).effect(&sequence(&[
-        look_at(you(), top_of_library(&Players::You, 1)),
-        may_choose(you(), Objects::Matching(&those(), Filter::Supertypes(Supertypes::SNOW)), Prompt::new(Purpose::Look).most(1).places(Place::Hand, Place::None)),
-        reveal(those()),
-        return_to_hand(those()),
-    ]))])
+    .abilities(&[
+        Ability::tap_for_mana(ManaSet::one(ManaColor::Colorless)),
+        Ability::activated(Cost::of(mana("{1}{S}"), &[CostPart::TAP])).effect(&sequence(&[
+            look_at(you(), top_of_library(&Players::You, 1)),
+            may_choose(
+                you(),
+                Objects::Matching(&those(), Filter::Supertypes(Supertypes::SNOW)),
+                Prompt::new(Purpose::Look)
+                    .most(1)
+                    .places(Place::Hand, Place::None),
+            ),
+            reveal(those()),
+            return_to_hand(those()),
+        ])),
+    ])
     .card();

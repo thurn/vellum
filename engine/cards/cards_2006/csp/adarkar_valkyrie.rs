@@ -12,9 +12,12 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::AdarkarValkyrie
     .keywords(Keywords::FLYING.union(Keywords::VIGILANCE))
-    .abilities(&[Ability::activated(Cost::TAP)
-        .target(&TargetSpec::creature().other())
-        .effect(&delay_with(1, target())),
-    Ability::triggered(&Trigger::carried_dies_this_turn())
-        .effect(&put_onto_battlefield(&onto_battlefield_under(that_card(), Players::You)))])
+    .abilities(&[
+        Ability::activated(Cost::TAP)
+            .target(&TargetSpec::creature().other())
+            .effect(&delay_with(1, target())),
+        Ability::triggered(&Trigger::carried_dies_this_turn()).effect(&put_onto_battlefield(
+            &onto_battlefield_under(that_card(), Players::You),
+        )),
+    ])
     .card();

@@ -11,5 +11,13 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::Sunscour
     .abilities(&[Ability::spell().effect(&destroy(permanents(creature())))])
-    .casting(&[CastingOption::Alternative { condition: None, cost: ManaCost::NONE, parts: &[CostPart::exile(2, Zone::Hand, Filter::Colors(Colors::WHITE))] }])
+    .casting(&[CastingOption::Alternative {
+        condition: None,
+        cost: ManaCost::NONE,
+        parts: &[CostPart::exile(
+            2,
+            Zone::Hand,
+            Filter::Colors(Colors::WHITE),
+        )],
+    }])
     .card();
