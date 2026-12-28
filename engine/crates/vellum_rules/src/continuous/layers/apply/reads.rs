@@ -242,6 +242,8 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::SpellsCastBefore
             | Amount::YourInstantsAndSorceriesCastBefore
             | Amount::ModesChosen
+            | Amount::TriggeringX
+            | Amount::PermanentAndSpellColorsThisTurn
             | Amount::ChosenNumber
             | Amount::TimesReplicated
             | Amount::TimesKicked

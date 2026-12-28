@@ -431,6 +431,8 @@ impl Ctx {
             | Amount::YourInstantsAndSorceriesCastBefore
             | Amount::AbilitiesAmong(..)
             | Amount::ModesChosen
+            | Amount::TriggeringX
+            | Amount::PermanentAndSpellColorsThisTurn
             | Amount::ChosenNumber
             | Amount::TimesReplicated
             | Amount::TimesKicked

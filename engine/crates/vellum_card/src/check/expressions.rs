@@ -270,6 +270,7 @@ impl Scope<'_> {
             }
             // Only a permanent's own memo says what it devoured.
             Amount::Fixed(_)
+            | Amount::PermanentAndSpellColorsThisTurn
             | Amount::CrewersThisTurn
             | Amount::X
             | Amount::ChosenNumber
@@ -521,6 +522,16 @@ impl Scope<'_> {
                     "Amount::ModesChosen outside the count of modes of a cast trigger",
                 )),
             },
+            Amount::TriggeringX => match self.ability.trigger() {
+                Some(Trigger {
+                    event: TriggerEvent::Casts,
+                    alternative: None,
+                    ..
+                }) if !self.casting() => Ok(()),
+                _ => Err(Malformed::NotYet(
+                    "Amount::TriggeringX outside an ability that triggers as a spell is cast",
+                )),
+            },
             Amount::TimesReplicated => match self.ability.trigger() {
                 Some(Trigger {
                     event: TriggerEvent::Casts,
@@ -597,6 +608,7 @@ impl Scope<'_> {
                 _,
                 crate::Tally::EnteredMatching(filter)
                 | crate::Tally::SpellsCastMatching(filter)
+                | crate::Tally::GreatestCastManaValue(filter)
                 | crate::Tally::SacrificedMatching(filter)
                 | crate::Tally::ZoneMoves(crate::ZoneMoves { filter, .. }),
                 _,

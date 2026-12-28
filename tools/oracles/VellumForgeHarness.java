@@ -2836,15 +2836,30 @@ public final class VellumForgeHarness {
                 return effectManaAbility(player, selector);
             }
             String name = step.get("card").getAsString();
-            Card card = find(player, name, ZoneType.Battlefield);
+            // Of several permanents with the name, one that is tapped already can't pay {T}, as the
+            // first of two Brass Infiniscopes can't once it has made its mana.
+            SpellAbility unpayable = null;
             List<String> seen = new ArrayList<>();
-            for (SpellAbility sa : card.getManaAbilities()) {
-                seen.add(sa.toString());
-                if (!selfAsTilde(sa.toString(), name).contains(selfAsTilde(selector, name))) {
+            for (Card card : player.getCardsIn(ZoneType.Battlefield)) {
+                if (!named(card, name)) {
                     continue;
                 }
-                sa.setActivatingPlayer(player);
-                return sa;
+                for (SpellAbility sa : card.getManaAbilities()) {
+                    seen.add(sa.toString());
+                    if (!selfAsTilde(sa.toString(), name).contains(selfAsTilde(selector, name))) {
+                        continue;
+                    }
+                    sa.setActivatingPlayer(player);
+                    if (!card.isTapped() || !sa.getPayCosts().hasTapCost()) {
+                        return sa;
+                    }
+                    if (unpayable == null) {
+                        unpayable = sa;
+                    }
+                }
+            }
+            if (unpayable != null) {
+                return unpayable;
             }
             throw new StepFailed("Forge offers no mana ability of " + name + " matching " + selector + "; it offers " + seen);
         }

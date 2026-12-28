@@ -780,3 +780,38 @@ fn cards_put_into_a_graveyard_from_either_zone_render_as_one_number() {
     );
     assert!(render(&DIFFERENT).contains(" plus "));
 }
+
+/// Rootha, Mastering the Moment's X, and First Family's two instructions of one X.
+#[test]
+fn numbers_of_the_spells_cast_render_as_oracle_clauses() {
+    static INSTANT_OR_SORCERY: Filter =
+        Filter::AnyOf(&[Filter::Types(Types::INSTANT), Filter::Types(Types::SORCERY)]);
+    static GAIN: Effect = Effect::GainLife {
+        player: you(),
+        amount: Amount::Tally(
+            Players::You,
+            Tally::GreatestCastManaValue(&INSTANT_OR_SORCERY),
+            Span::ThisTurn,
+        ),
+    };
+    static BOTH: Effect = sequence(&[
+        Effect::Draw {
+            player: you(),
+            count: Amount::PermanentAndSpellColorsThisTurn,
+        },
+        Effect::GainLife {
+            player: you(),
+            amount: Amount::PermanentAndSpellColorsThisTurn,
+        },
+    ]);
+    assert_eq!(
+        render(&GAIN),
+        "You gain life equal to the greatest mana value among instant and sorcery spells you've \
+         cast this turn."
+    );
+    assert_eq!(
+        render_ability(&Ability::spell().where_x().effect(&BOTH)),
+        "You draw X cards and gain X life, where X is the number of colors among permanents you \
+         control and spells you've cast this turn."
+    );
+}

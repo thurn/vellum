@@ -74,7 +74,8 @@ pub const LARGE_PLACES: usize = TALLY_PLACES
     + MOVE_PLACES
     + REMOVED_KIND_PLACES
     + MET_PLACES
-    + SACRIFICED_FILTER_PLACES;
+    + SACRIFICED_FILTER_PLACES
+    + super::GREATEST_CAST_PLACES;
 
 /// Every place fits a byte.
 const _: () = assert!(LARGE_PLACES <= u8::MAX as usize);
@@ -128,6 +129,8 @@ pub struct Tallies {
     /// Each filter whose matching permanents a card counts as they are sacrificed
     /// ([`Tally::SacrificedMatching`]), with the place of their count.
     sacrificed: Vec<(&'static Filter, u8)>,
+    /// Each filter whose spells' greatest mana value a card reads, with its place.
+    pub(super) greatest_casts: Vec<(&'static Filter, u8)>,
     /// Whether a static ability of the game reads a tally as its layer applies, so that a
     /// change in one marks the layer results stale ([`Tallies::in_layers`]).
     layers: bool,
@@ -216,6 +219,8 @@ pub(crate) struct HistoryFilters {
     /// The kinds of permanent whose sacrifices are counted, at most
     /// [`SACRIFICED_FILTER_PLACES`].
     pub(crate) sacrificed: Vec<&'static Filter>,
+    /// The kinds of spell whose greatest mana value is read.
+    pub(crate) greatest_casts: Vec<&'static Filter>,
     /// Whether some card asks whether another permanent entered.
     pub(crate) ranks_entries: bool,
     /// Whether some card asks whether a spell was the first of a kind.
@@ -251,6 +256,7 @@ impl Tallies {
         removed: Vec::new(),
         met_counts: Vec::new(),
         sacrificed: Vec::new(),
+        greatest_casts: Vec::new(),
         layers: false,
         entered: false,
         cast_filters: Vec::new(),
@@ -363,11 +369,12 @@ impl Tallies {
             tallies.sacrificed.push((filter, free));
             tallies.departures = true;
         }
+        tallies.place_greatest_casts(history.greatest_casts);
         tallies
     }
 
     /// The lowest place no count has.
-    fn free(&self) -> Option<u8> {
+    pub(super) fn free(&self) -> Option<u8> {
         (0..place(LARGE_PLACES))
             .find(|p| !self.places.contains(&Some(*p)) && !self.counts_matching(usize::from(*p)))
     }
@@ -392,6 +399,7 @@ impl Tallies {
             .chain(self.removed.iter().map(|&(_, at)| at))
             .chain(self.met_counts.iter().map(|&(_, at)| at))
             .chain(self.sacrificed.iter().map(|&(_, at)| at))
+            .chain(self.greatest_casts.iter().map(|&(_, at)| at))
             .any(|at| usize::from(at) == place)
     }
 

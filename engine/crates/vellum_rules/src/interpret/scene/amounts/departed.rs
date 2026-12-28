@@ -235,6 +235,23 @@ impl<L: Layout> Scene<'_, L> {
             .map_or(0, |row| known_mana_value(self.t, row))
     }
 
+    /// The X of the spell the ability triggered on, as it is on the stack or as it was when it left
+    /// without resolving ([CR 608.2h]): "if it's no longer in that zone ... the effect uses the
+    /// object's last known information."
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    #[cold]
+    #[inline(never)]
+    pub(super) fn triggering_spells_x(&self) -> i64 {
+        let Some(object) = self.subject.info.object else {
+            return 0;
+        };
+        (self.s.spell(object))
+            .and_then(|spell| self.s.spell_entry(spell))
+            .or_else(|| self.s.departed_spell(object).map(|row| &row.entry))
+            .map_or(0, |entry| entry.x.to_i64())
+    }
+
     /// The number of times the spell the ability triggered on was kicked: read of the spell while it
     /// is on the stack, and otherwise from the row kept as it left without resolving (see
     /// [CR 608.2h]).

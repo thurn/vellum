@@ -593,6 +593,8 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
                 | Tally::SpellCardTypes
                 // How many there were, whatever their mana values.
                 | Tally::SpellsCastManaValue => Some(Tally::SpellsCast),
+                // All of them added up, and of any kind.
+                Tally::GreatestCastManaValue(_) => Some(Tally::SpellsCastManaValue),
                 // A permanent of another kind.
                 Tally::SacrificedMatching(_) => Some(Tally::PermanentsSacrificed),
                 // A permanent card that arrived in the graveyard, and one that left it.
@@ -638,6 +640,16 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
                         (name, Amount::Tally(who, tally, span))
                     },
                 ));
+            }
+            if let Tally::GreatestCastManaValue(filter) = tally {
+                out.extend(
+                    filters_in(*filter, Scope::Stack)
+                        .into_iter()
+                        .map(|(name, filter)| {
+                            let tally = Tally::GreatestCastManaValue(leak(filter));
+                            (name, Amount::Tally(who, tally, span))
+                        }),
+                );
             }
             if let Tally::SpellsCastMatching(filter) = tally {
                 out.extend(
@@ -783,6 +795,23 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             ),
         ],
         Amount::X => vec![("X + 1".to_owned(), Amount::Plus(1, &Amount::X))],
+        Amount::TriggeringX => vec![
+            ("X + 1".to_owned(), Amount::Plus(1, &Amount::TriggeringX)),
+            (
+                "that spell's mana value".to_owned(),
+                Amount::ManaValue(Objects::TriggeredOn),
+            ),
+        ],
+        Amount::PermanentAndSpellColorsThisTurn => vec![(
+            "colors of permanents alone".to_owned(),
+            Amount::Distinct(
+                vellum_card::Quality::Color,
+                &Objects::All {
+                    zone: vellum_card::Zone::Battlefield,
+                    filter: Filter::Whose(&Players::You),
+                },
+            ),
+        )],
         Amount::Carried => vec![("carried + 1".to_owned(), Amount::Plus(1, &Amount::Carried))],
         Amount::SpellsCastBefore => vec![(
             "spells cast before + 1".to_owned(),

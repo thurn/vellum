@@ -539,6 +539,7 @@ mod speed;
 mod spell_card_types;
 mod spell_costs;
 mod spell_shield;
+mod spells_cast_numbers;
 mod spent_on_anything_else;
 mod splice;
 mod splice_costs;

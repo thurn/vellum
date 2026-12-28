@@ -68,6 +68,7 @@ impl Ctx {
                 ..
             } => counted(n, singular, plural),
             Amount::X
+            | Amount::TriggeringX
             | Amount::Divided {
                 total: crate::DividedTotal::X | crate::DividedTotal::Of(_),
                 ..
@@ -490,6 +491,7 @@ impl Ctx {
             | Amount::SpellsCastBefore
             | Amount::YourInstantsAndSorceriesCastBefore
             | Amount::ModesChosen
+            | Amount::PermanentAndSpellColorsThisTurn
             | Amount::ChosenNumber
             | Amount::TimesReplicated
             | Amount::CountersPaid

@@ -131,6 +131,12 @@ impl Ctx {
                 let cast = has_done(you, span, "cast", "cast");
                 format!("the total mana value of spells {who}{cast} {when}")
             }
+            Tally::GreatestCastManaValue(filter) => {
+                let spells = self.noun(*filter, Kind::Spell);
+                let spells = spells.phrase_joined(Kind::Spell, true, "and");
+                let cast = has_done(you, span, "cast", "cast");
+                format!("the greatest mana value among {spells} {who}{cast} {when}")
+            }
             Tally::SpellCardTypes => {
                 let cast = has_done(you, span, "cast", "cast");
                 format!("the number of card types among spells {who}{cast} {when}")

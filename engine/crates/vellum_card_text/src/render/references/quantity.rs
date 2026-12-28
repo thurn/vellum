@@ -29,7 +29,7 @@ impl Ctx {
         }
         match amount {
             Amount::Fixed(n) => format!("{n} {unit}"),
-            Amount::X => format!("X {unit}"),
+            Amount::X | Amount::TriggeringX => format!("X {unit}"),
             Amount::Plus(n, &Amount::X) if n > 0 => format!("X plus {n} {unit}"),
             Amount::Times(2, &Amount::X) => format!("twice X {unit}"),
             Amount::Times(3, &Amount::X) => format!("three times X {unit}"),
@@ -97,6 +97,14 @@ impl Ctx {
                 of: Amount::Life(_),
                 ..
             } if unit == "life" => self.amount(amount),
+            // "You draw a card and gain half X life, rounded down."
+            Amount::Half {
+                of: Amount::TriggeringX,
+                round_up,
+            } => {
+                let direction = if round_up { "up" } else { "down" };
+                format!("half X {unit}, rounded {direction}")
+            }
             // "5 minus X damage", of a number the spell chose.
             Amount::Difference(&Amount::Fixed(n), &Amount::X) => format!("{n} minus X {unit}"),
             other @ (Amount::ThoseOf(_)
@@ -162,6 +170,7 @@ impl Ctx {
             | Amount::SpellsCastBefore
             | Amount::YourInstantsAndSorceriesCastBefore
             | Amount::ModesChosen
+            | Amount::PermanentAndSpellColorsThisTurn
             | Amount::ChosenNumber
             | Amount::TimesReplicated
             | Amount::ColorsSpent

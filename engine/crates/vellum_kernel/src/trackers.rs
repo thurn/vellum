@@ -37,6 +37,7 @@ mod as_cast;
 mod counted_once;
 mod countered;
 mod cycles;
+mod greatest_cast;
 mod history;
 mod kinds;
 mod places;
@@ -45,6 +46,7 @@ mod this_combat;
 
 pub(crate) use as_cast::AsCast;
 pub use as_cast::AskedAsCast;
+pub use greatest_cast::GREATEST_CAST_PLACES;
 pub use kinds::{Count, GameFlag, Tracker, TurnFlag};
 pub(crate) use places::HistoryFilters;
 pub use places::{

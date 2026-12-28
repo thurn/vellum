@@ -3,7 +3,9 @@
 //!
 //! Implements: CR 105.5, CR 305.6
 
-use vellum_card::{BasicLandTypes, Colors, Keywords, Objects, Quality, Stat, Types};
+use vellum_card::{
+    BasicLandTypes, Colors, Filter, Keywords, Objects, Players, Quality, Stat, Types, Zone,
+};
 use vellum_kernel::Number as _;
 
 use super::super::{Known, Scene, distinct};
@@ -48,6 +50,23 @@ impl<L: Layout> Scene<'_, L> {
             Some(this) => self.s.convoked_by(this.slot).to_i64(),
             None => self.subject.info.amount.to_i64(),
         }
+    }
+
+    /// The number of colors among the permanents you control now and the spells you cast this turn,
+    /// each as it became cast ([`vellum_card::Amount::PermanentAndSpellColorsThisTurn`]). A color
+    /// that both have counts once (see CR 105.2).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn permanent_and_spell_colors(&self) -> i64 {
+        const YOURS: Objects = Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::Whose(&Players::You),
+        };
+        let cast = self.s.colors_cast(self.you());
+        let colors = (self.objects(YOURS)).fold(cast, |colors, slot| {
+            colors.union(self.s.colors(self.t, slot))
+        });
+        super::color_count(colors)
     }
 
     /// "The greatest [stat] among [objects]" ([`vellum_card::Amount::Greatest`]): the largest

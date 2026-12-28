@@ -596,6 +596,30 @@ pub enum Amount {
     ///
     /// [CR 700.2d]: https://yawgatog.com/resources/magic-rules/#R7002d
     ModesChosen,
+    /// "X" of the spell whose casting triggered this ability: the X announced for that spell
+    /// ([CR 107.3a]), and not one of the ability's own, which has no {X} in a cost. It is read as
+    /// the ability resolves, so doubling the spell's X first counts. A spell that has left the
+    /// stack without resolving is read as it last was there ([CR 608.2h]): "the effect uses the
+    /// object's last known information." It is the value of X and not what was paid for it, so a
+    /// spell with {X}{X} in its cost says its X once. Zero for a spell cast without paying its mana
+    /// cost ([CR 107.3b]). Legal only in an ability that triggers as a spell is cast. Nev, the
+    /// Practical Dean and Brass Infiniscope read it.
+    ///
+    /// [CR 107.3a]: https://yawgatog.com/resources/magic-rules/#R1073a
+    /// [CR 107.3b]: https://yawgatog.com/resources/magic-rules/#R1073b
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    TriggeringX,
+    /// "The number of colors among permanents you control and spells you've cast this turn": each
+    /// of the five colors once, whether permanents, spells or both have it ([CR 105.2]). The
+    /// permanents are those you control as the amount is read. Each spell has the colors it had as
+    /// it became cast ([CR 601.2i]): "the spell becomes cast." So one that was countered counts, as
+    /// does the resolving spell that asks, and a copy of a spell never does ([CR 707.10]): "a copy
+    /// of a spell isn't cast". First Family.
+    ///
+    /// [CR 105.2]: https://yawgatog.com/resources/magic-rules/#R1052
+    /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+    /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+    PermanentAndSpellColorsThisTurn,
     /// An amount found for each permanent an instruction puts counters on, which is
     /// [`Objects::Each`] in it: "for each creature you control with power greater than that
     /// creature's base power, put a number of +1/+1 counters on that creature equal to the

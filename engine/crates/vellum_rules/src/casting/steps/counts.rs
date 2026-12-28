@@ -131,6 +131,7 @@ pub(super) fn count_spell<L: Layout>(
         let value = value.and_then(L::Count::try_from_i64).ok_or(Full::here())?;
         s.count_by(t, Count::SpellsCastManaValue, controller, value)?;
     }
+    s.note_greatest_cast(t, controller, object.slot)?;
     // A static ability may read a count of the turn, and what follows reads permanents.
     layers::refresh(s, t, sink)?;
     if t.can(Capability::HeldAsCast) {

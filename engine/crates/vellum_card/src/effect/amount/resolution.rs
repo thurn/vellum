@@ -12,6 +12,7 @@ impl Amount {
             | Amount::TimesReplicated
             | Amount::TimesKicked
             | Amount::CrewersThisTurn
+            | Amount::PermanentAndSpellColorsThisTurn
             | Amount::SnowManaSpent => false,
             Amount::X
             | Amount::ThatMany
@@ -32,6 +33,7 @@ impl Amount {
             | Amount::SpellsCastBefore
             | Amount::YourInstantsAndSorceriesCastBefore
             | Amount::ModesChosen
+            | Amount::TriggeringX
             | Amount::ChosenNumber
             | Amount::ColorsSpent
             | Amount::ActivationColorsSpent

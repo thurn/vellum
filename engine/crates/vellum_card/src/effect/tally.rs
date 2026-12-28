@@ -339,6 +339,21 @@ pub enum Tally {
     /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
     /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
     SpellsCastManaValue,
+    /// The greatest mana value among the spells the player cast that the filter accepts, and 0 with
+    /// none: Rootha, Mastering the Moment's "the greatest mana value among instant and sorcery
+    /// spells you've cast this turn". Each spell is judged and its mana value read as it becomes
+    /// cast ([CR 601.2i]): "the spell becomes cast." So one that was countered still counts, its
+    /// {X} is the value announced for it ([CR 202.3e]): "X is treated as the number chosen for it
+    /// while the object is on the stack", and a copy of a spell never counts ([CR 707.10]): "a
+    /// copy of a spell isn't cast". A spell of mana value 0 leaves it 0, so whether there was a
+    /// spell is asked with [`crate::Condition::CastSpellThisTurn`]. The filter is read as for
+    /// [`Tally::SpellsCastMatching`]. Of several players, their greatest are added up. Kept for
+    /// [`Span::ThisTurn`] only.
+    ///
+    /// [CR 202.3e]: https://yawgatog.com/resources/magic-rules/#R2023e
+    /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+    /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+    GreatestCastManaValue(&'static Filter),
     /// The different card types among the spells the player cast: April O'Neil, Hacktivist's "for
     /// each card type among spells you've cast this turn" ([CR 300.1]): "The card types are
     /// artifact, battle, conspiracy, creature, dungeon, enchantment, instant, kindred, land,
@@ -534,6 +549,7 @@ impl Tally {
                             | Tally::DistinctCreaturesDealtDamageTo
                             | Tally::OpponentsAttacked
                             | Tally::SpellsCastManaValue
+                            | Tally::GreatestCastManaValue(_)
                             | Tally::SpellCardTypes
                             | Tally::TokensCreated
                     )
