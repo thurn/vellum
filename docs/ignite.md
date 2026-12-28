@@ -7315,8 +7315,10 @@ machine and the reason in the journal.
   the deferred landing, of an excluded receipt, or for a deferred landing that
   already has a replacement. Every canonical verifier then runs the deferred
   landing's original failing checks again at the same head, and the exclusion
-  lifts only once all of them pass. Use it when a later landing under another
-  ticket fixed the failure.
+  lifts only once all of them pass. A check that the replacement's own landing
+  retired, because it deleted or renamed the check, needs no pass once no
+  verifier lists it. Use it when a later landing under another ticket fixed the
+  failure.
 
   The same command names the landing that replaced an adaptation closed without
   one: `<source>` is the repair on the train that shipped it, and `--owner` is

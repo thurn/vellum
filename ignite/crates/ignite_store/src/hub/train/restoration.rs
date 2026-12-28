@@ -11,7 +11,7 @@ use ignite_core::tipround::shared::train::{
 };
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 
-use crate::hub::results::parse;
+use crate::hub::{results::parse, retirements};
 
 use super::{decode, dispositions, exclusions, groups, json, reject, save, sql_id, status};
 use crate::Result;
@@ -381,25 +381,39 @@ pub(super) fn observed(tx: &Transaction<'_>, train: &Record, mutation: &Mutation
 }
 
 /// Called only after every canonical verifier completed the same generation
-/// with no failures. A renamed, missing or switched-off check is not a pass.
+/// with no failures. Each original failing check needs a pass at this head, unless the
+/// replacement itself deleted or renamed the check: its landing retired it, and no verifier
+/// lists it any more. No round can pass such a check, and requiring one refused release train 57
+/// for good on December 28, after every check it required passed. Any other missing or
+/// switched-off check is not a pass.
 pub(crate) fn verified(tx: &Transaction<'_>, train: &Record, all: &[Evidence]) -> Result<()> {
     let plan = plan(tx, train.pin.train)?;
     if !plan.ready() {
         return Err(reject("deferred work still needs a branch decision"));
     }
     for (mut d, receipt) in plan.trials {
-        if d.evidence.is_empty()
-            || !d.evidence.iter().all(|key| {
-                all.iter().any(|e| {
-                    e.passed
+        if d.evidence.is_empty() {
+            return Err(reject("the deferred landing records no original failure"));
+        }
+        for key in &d.evidence {
+            let passed = all.iter().any(|e| {
+                e.passed
+                    .iter()
+                    .any(|k| k.check == key.check && k.platform == key.platform)
+            });
+            let listed = all.iter().any(|e| {
+                !e.listing_complete
+                    || e.required
                         .iter()
-                        .any(|k| k.check == key.check && k.platform == key.platform)
-                })
-            })
-        {
-            return Err(reject(
-                "the replacement lacks a pass for the original failure",
-            ));
+                        .chain(&e.deferred)
+                        .any(|k| k.check == key.check)
+            });
+            if !passed && (listed || !retirements::retired_by(tx, key.check.as_str(), &receipt)?) {
+                return Err(reject(&format!(
+                    "the replacement {receipt} lacks a pass for the original failure {}",
+                    key.check
+                )));
+            }
         }
         d.train = Applied(receipt.clone());
         d.staging = Applied(receipt.clone());

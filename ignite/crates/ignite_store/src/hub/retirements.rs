@@ -73,6 +73,19 @@ pub fn last_commit(conn: &Connection, check: &str) -> Result<Option<Commit>> {
     commit.map(|sha| parse("commit", &sha)).transpose()
 }
 
+/// Whether the landing whose last commit is `receipt` retired `check` as deleted, and
+/// the check's regression has not reopened since.
+pub fn retired_by(conn: &Connection, check: &str, receipt: &Commit) -> Result<bool> {
+    Ok(conn.query_row(
+        "SELECT EXISTS (
+           SELECT 1 FROM check_retirements c JOIN regressions r ON r.check_name = c.check_name
+           WHERE c.check_name = ?1 AND c.commit_sha = ?2
+             AND r.state = 'retired')",
+        params![check, receipt.as_str()],
+        |row| row.get(0),
+    )?)
+}
+
 /// Whether the latest verified tip confirms `check` is absent from a successful authoritative
 /// listing.
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -12,6 +12,9 @@ use ignite_core::traits::Clock;
 use rusqlite::TransactionBehavior;
 use std::sync::Barrier;
 
+#[path = "renamed_tests.rs"]
+mod renamed;
+
 pub(super) const NOW: Timestamp = Timestamp::EPOCH;
 
 fn sha(text: &str) -> Commit {
