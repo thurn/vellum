@@ -1,0 +1,154 @@
+//! The words of a condition that compares two amounts: "if you control more creatures than
+//! each other player".
+
+use super::super::Ctx;
+use crate::effect::{Amount, Comparison, Objects, Players};
+
+impl Ctx {
+    /// One amount held against another, in the words a card uses for the common shapes.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one template per shape of comparison"
+    )]
+    pub(super) fn compare(
+        &mut self,
+        left: Amount,
+        comparison: Comparison,
+        right: Amount,
+    ) -> String {
+        if let (Amount::TimesResolvedThisTurn, Comparison::Equal, Amount::Fixed(n)) =
+            (left, comparison, right)
+        {
+            let nth = super::super::words::ordinal(n);
+            return format!("this is the {nth} time this ability has resolved this turn");
+        }
+        if comparison == Comparison::Prime {
+            return self.prime(left);
+        }
+        if let Some(said) = self.compare_this_way(left, comparison, right) {
+            return said;
+        }
+        // "If mana from a Treasure was spent to cast it".
+        if matches!(left, Amount::ManaSpentFrom { .. })
+            && matches!(
+                (comparison, right),
+                (Comparison::MoreThan, Amount::Fixed(0)) | (Comparison::AtLeast, Amount::Fixed(1))
+            )
+        {
+            let amount = self.amount(left);
+            if let Some(mana) = amount.strip_prefix("the amount of ") {
+                return mana.replacen(" spent to cast ", " was spent to cast ", 1);
+            }
+        }
+        // "If none of them were cast or no mana was spent to cast them".
+        if let (Amount::ManaSpentOnEntrants, Comparison::Equal, Amount::Fixed(0)) =
+            (left, comparison, right)
+        {
+            return "none of them were cast or no mana was spent to cast them".to_owned();
+        }
+        // "If the amount of mana spent to cast that spell was less than its mana value".
+        if let (Amount::ManaSpent(spent), Comparison::LessThan, Amount::ManaValue(value)) =
+            (left, comparison, right)
+            && spent == value
+        {
+            let subject = if let Objects::Target(_) = spent {
+                "that spell".to_owned()
+            } else {
+                self.condition_subject(spent)
+            };
+            return format!(
+                "the amount of mana spent to cast {subject} was less than its mana value"
+            );
+        }
+        // "That opponent's speed is greater than each other player's speed".
+        if let (
+            Amount::Speed(player),
+            Comparison::MoreThan,
+            Amount::Most(Players::EachOther(other), &Amount::Speed(Players::You)),
+        ) = (left, comparison, right)
+            && *other == player
+        {
+            let whose = self.speed_owner(player);
+            return format!("{whose} speed is greater than each other player's speed");
+        }
+        if let Some(phrase) = self.compared_in_their_words(left, comparison, right) {
+            return phrase;
+        }
+        if let Some(phrase) = self.against_each_opponent(left, comparison, right) {
+            return phrase;
+        }
+        // "An opponent controls more lands than you": the most any of them has against
+        // yours.
+        if let Amount::Most(players, inner) = left
+            && *inner == right
+            && let Some((verb, noun)) = self.holding(right)
+        {
+            let who = match players {
+                Players::EachOpponent => "an opponent".to_owned(),
+                Players::EachPlayer => "a player".to_owned(),
+                other @ (Players::You
+                | Players::Target(_)
+                | Players::ControllerOf(_)
+                | Players::OwnerOf(_)
+                | Players::Enchanted
+                | Players::DefendingPlayer
+                | Players::GiftRecipient
+                | Players::Chosen
+                | Players::MostLife
+                | Players::LeastLife
+                | Players::Who(..)
+                | Players::ThatPlayer
+                | Players::SubgameNonwinners
+                | Players::ClashOpponent
+                | Players::Unable
+                | Players::OpponentsUnable
+                | Players::SacrificedThisWay
+                | Players::LostLifeThisTurn
+                | Players::TargetOrController(_)
+                | Players::DamagedThisWay
+                | Players::Unpaid
+                | Players::WithNumber(_)
+                | Players::DidntDiscard(_)
+                | Players::DidntDiscardCount { .. }
+                | Players::DealtCombatDamageByThisThisTurn
+                | Players::AttackedByThisTurn(_)
+                | Players::OpponentsWhoAttackedYou
+                | Players::OpponentsWho(_)
+                | Players::OpponentsControllingMore(_)
+                | Players::EachOther(_)) => self.player(other),
+            };
+            let than = match comparison {
+                Comparison::MoreThan | Comparison::AtLeast => "more",
+                Comparison::LessThan | Comparison::AtMost => "fewer",
+                Comparison::Equal => "as many",
+                Comparison::Prime => unreachable!("worded above"),
+            };
+            let word = if comparison == Comparison::Equal {
+                "as"
+            } else {
+                "than"
+            };
+            let verb = if verb == "have" { "has" } else { "controls" };
+            return format!("{who} {verb} {than} {noun} {word} you");
+        }
+        if let Amount::Fixed(n) = right
+            && let Some(phrase) = self.compare_fixed(left, comparison, n)
+        {
+            return phrase;
+        }
+        if let Some(phrase) = self.many_counters(left, comparison, right) {
+            return phrase;
+        }
+        let left = self.amount(left);
+        let right = self.amount(right);
+        let relation = match comparison {
+            Comparison::AtLeast => "at least",
+            Comparison::AtMost => "at most",
+            Comparison::Equal => "equal to",
+            Comparison::MoreThan => "greater than",
+            Comparison::LessThan => "less than",
+            Comparison::Prime => unreachable!("worded above"),
+        };
+        format!("{left} is {relation} {right}")
+    }
+}
