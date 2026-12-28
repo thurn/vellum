@@ -34,7 +34,7 @@ pub static CARD: CardDef = Printed::KonstrariCharm
             &[TargetSpec::creature()],
         ),
         Mode::new(
-            &add_mana(you(), ManaSet::of(ManaColor::Colorless, 3)),
+            &add_mana_of_kind(you(), ManaColor::Colorless, Amount::Fixed(3)),
             &[],
         ),
     ]))])

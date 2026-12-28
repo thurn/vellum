@@ -17264,5 +17264,69 @@
       "own",
       "you"
     ]
+  },
+  "Occult Epiphany": {
+    "reason": "wording",
+    "note": "The renderer counts the card types among the discarded cards as \"them\" and writes the token count as X, which is the same number.",
+    "missing": [
+      "discarded",
+      "x",
+      "x"
+    ],
+    "extra": [],
+    "order": "draw x, discard x, create -> draw, discard, create"
+  },
+  "Prophesied End": {
+    "reason": "wording",
+    "note": "Whether the creature was attacking is read before it is destroyed, and both branches destroy it; only the branch for one that was not attacking draws.",
+    "missing": [
+      "wasn't"
+    ],
+    "extra": [
+      "otherwise"
+    ],
+    "order": "destroy, draw -> destroy, destroy, draw"
+  },
+  "Sphinx's Approach": {
+    "reason": "wording",
+    "note": "The optional cost exiles the four other copies, and \"if you do\" then exiles the spell itself, so both are exiled exactly when the four copies are.",
+    "missing": [],
+    "extra": [],
+    "order": "draw 2, exile, shuffle -> draw 2, exile, exile, shuffle"
+  },
+  "Stinging Vitriol": {
+    "reason": "wording",
+    "note": "\"You choose\" is the caster choosing, and the chosen card is discarded by its owner, who is the target opponent.",
+    "missing": [
+      "you"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Synthetic Destiny": {
+    "reason": "wording",
+    "note": "X is the number of creatures exiled, and the rest of the revealed cards go back into the library, which shuffles it as the Oracle text does.",
+    "missing": [
+      "many",
+      "revealed",
+      "shuffle"
+    ],
+    "extra": [
+      "amount",
+      "back"
+    ],
+    "order": "exile, reveal, reveal, shuffle -> exile, reveal, reveal"
+  },
+  "Twinned Vision": {
+    "reason": "wording",
+    "note": "The renderer states the cast-from-hand case first: one card if it was cast from hand, two otherwise, as the Oracle text says.",
+    "missing": [
+      "wasn't"
+    ],
+    "extra": [
+      "was"
+    ],
+    "order": "draw, draw 2, discard -> draw 2, draw, discard"
   }
 }

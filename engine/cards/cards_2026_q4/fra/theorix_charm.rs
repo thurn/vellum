@@ -11,6 +11,11 @@
 
 use crate::prelude::*;
 
+const NONCREATURE_SPELL: TargetSpec = TargetSpec::one(
+    TargetKind::Spell,
+    Filter::Not(&Filter::Types(Types::CREATURE)),
+);
+
 pub static CARD: CardDef = Printed::TheorixCharm
     .abilities(&[Ability::modal(&Modal::choose_one(&[
         Mode::new(

@@ -8,14 +8,14 @@
 
 use crate::prelude::*;
 
-const UNDER_EIGHT: Condition = Condition::Compare(
+const UNDER_EIGHT: Condition = Condition::Not(&Condition::Compare(
     Amount::Count(&permanents(Filter::All(&[
         land(),
         Filter::Whose(&Players::EachOpponent),
     ]))),
-    Comparison::LessThan,
+    Comparison::AtLeast,
     Amount::Fixed(8),
-);
+));
 
 pub static CARD: CardDef = Printed::TurbulentShore
     .abilities(&[

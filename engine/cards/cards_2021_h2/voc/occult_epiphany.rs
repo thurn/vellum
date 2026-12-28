@@ -8,7 +8,7 @@
 
 use crate::prelude::*;
 
-static SPIRIT: CardDef = Token::SpiritTokenW.keywords(Keywords::FLYING).card();
+static SPIRIT: CardDef = Token::SpiritToken.keywords(Keywords::FLYING).card();
 
 pub static CARD: CardDef = Printed::OccultEpiphany
     .abilities(&[Ability::spell().effect(&sequence(&[
