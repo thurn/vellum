@@ -204,6 +204,7 @@ impl Ctx {
         }
         // A counted number is said after the library, as X.
         if let Amount::Count(_)
+        | Amount::Tally(..)
         | Amount::Times(2, &Amount::Count(_))
         | Amount::Counters(..)
         | Amount::Greatest(..)

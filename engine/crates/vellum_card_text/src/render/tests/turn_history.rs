@@ -105,6 +105,36 @@ fn what_the_traps_ask_of_the_turn_renders_as_oracle_clauses() {
     );
 }
 
+/// The Battlefront cards' amount, and a condition on it.
+#[test]
+fn the_opponents_you_attacked_this_turn_render_as_oracle_clauses() {
+    const ATTACKED: Amount = Amount::Tally(Players::You, Tally::OpponentsAttacked, Span::ThisTurn);
+    static GAINED: Effect = Effect::GainLife {
+        player: you(),
+        amount: ATTACKED,
+    };
+    static DRAWN: Effect = Effect::Draw {
+        player: you(),
+        count: ATTACKED,
+    };
+    static ASKED: Effect = if_then(
+        Condition::Compare(ATTACKED, Comparison::AtLeast, Amount::Fixed(2)),
+        &draw(you(), 1),
+    );
+    assert_eq!(
+        render(&GAINED),
+        "You gain life equal to the number of opponents you attacked this turn."
+    );
+    assert_eq!(
+        render(&DRAWN),
+        "Draw a card for each opponent you attacked this turn."
+    );
+    assert_eq!(
+        render(&ASKED),
+        "If you attacked two or more opponents this turn, draw a card."
+    );
+}
+
 /// Rhino, Barreling Brute, and the same question negated and asked of an opponent.
 #[test]
 fn a_kind_of_spell_cast_this_turn_renders_as_an_oracle_clause() {

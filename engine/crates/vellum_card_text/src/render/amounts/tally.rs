@@ -195,6 +195,7 @@ impl Ctx {
             Tally::DistinctCreaturesDealtDamageTo => {
                 format!("the number of creatures that dealt damage to {who} {when}")
             }
+            Tally::OpponentsAttacked => format!("the number of opponents {who} attacked {when}"),
             Tally::CreaturesEntered => self.entered_amount("creatures", players, when),
             Tally::ArtifactsEntered => self.entered_amount("artifacts", players, when),
             Tally::LandsEntered => self.entered_amount("lands", players, when),

@@ -442,6 +442,7 @@ impl Ctx {
             Tally::CreatureSpellCounteredByOpponent => format!(
                 "{many} creature spells {who} cast {when} were countered by a spell or ability an opponent controlled"
             ),
+            Tally::OpponentsAttacked => format!("{who} attacked {many} opponents {when}"),
             Tally::DistinctCreaturesDealtDamageTo => format!(
                 "{who}{} dealt damage by {many} creatures {when}",
                 has_done(you, span, "was", "been")
@@ -626,6 +627,7 @@ fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
         Tally::CreatureSpellCounteredByOpponent => format!(
             "a creature spell {who} cast {when} was countered by a spell or ability an opponent controlled"
         ),
+        Tally::OpponentsAttacked => format!("{who} attacked an opponent {when}"),
         Tally::DistinctCreaturesDealtDamageTo => format!(
             "{who}{} dealt damage by a creature {when}",
             has_done(you, span, "was", "been")
@@ -720,6 +722,7 @@ const fn base_verb(tally: Tally) -> Option<&'static str> {
         Tally::InstantsAndSorceriesCast => "cast an instant or sorcery spell",
         Tally::CardsDrawn => "draw a card",
         Tally::AttackersDeclared => "attack with a creature",
+        Tally::OpponentsAttacked => "attack an opponent",
         Tally::LifeLost => "lose life",
         Tally::LifeGained => "gain life",
         Tally::Descended => "descend",

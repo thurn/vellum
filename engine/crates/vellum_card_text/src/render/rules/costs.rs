@@ -568,6 +568,9 @@ impl Ctx {
                 crate::Tally::CreaturesAttacked,
                 crate::Span::ThisTurn,
             ) => format!("{{1}} less to {action} for each creature that attacked this turn"),
+            Amount::Tally(Players::You, crate::Tally::OpponentsAttacked, crate::Span::ThisTurn) => {
+                format!("{{1}} less to {action} for each opponent you attacked this turn")
+            }
             Amount::Times(
                 n,
                 Amount::Tally(Players::You, crate::Tally::CardsDiscarded, crate::Span::ThisTurn),
