@@ -18150,5 +18150,39 @@
       "many"
     ],
     "extra": []
+  },
+  "Absorbing Man and Titania": {
+    "reason": "wording",
+    "note": "The sources a player controls that are creatures are what the card calls creature sources you control; the renderer calls them creatures you control.",
+    "missing": [
+      "source"
+    ],
+    "extra": []
+  },
+  "Darksteel Mutation": {
+    "reason": "wording",
+    "note": "The renderer says each type change, the loss of abilities and indestructible as its own phrase; together they are the Insect artifact creature with base power and toughness 0/1 that keeps only indestructible.",
+    "missing": [],
+    "extra": [],
+    "order": "lose -> lose, lose"
+  },
+  "Doorman": {
+    "reason": "wording",
+    "note": "Only creatures can block, so a creature with power 2 or less or a Wall is the same set of blockers, and \"this turn\" is \"until end of turn\" for a blocking restriction.",
+    "missing": [
+      "end",
+      "until"
+    ],
+    "extra": []
+  },
+  "Karolina Dean, Runaway": {
+    "reason": "wording",
+    "note": "The restriction lets the mana pay for anything except a spell cast from your hand; the renderer has no words for that zone restriction and prints it badly.",
+    "missing": [
+      "hand"
+    ],
+    "extra": [
+      "not"
+    ]
   }
 }
