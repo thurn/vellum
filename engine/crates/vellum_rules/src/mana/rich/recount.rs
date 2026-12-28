@@ -16,7 +16,7 @@ use crate::replacement::event::{self, Sink};
 use crate::state::State;
 use crate::table::GameTable;
 
-use super::super::changes::matching;
+use super::super::changes::{MatchingChanges, matching};
 use super::super::pay::{activate_consuming, tapped_source};
 use super::super::solver::{Plan, PlanRef};
 use super::super::sources::Sources;
@@ -153,8 +153,6 @@ pub(super) fn settle<L: Layout>(
                     }
                     if act.counted || act.counts_others {
                         let mut kept = kept(act);
-                        // How much mana of a type the tap produced was added to the plan, and
-                        // how much is added now.
                         let mut added = [0; 2];
                         if act.counts_others {
                             let member = (sources.extras[usize::from(step.extra)].members)
@@ -162,31 +160,20 @@ pub(super) fn settle<L: Layout>(
                                 .expect("an extra has a member");
                             let was = matching(board, t, member)?;
                             let now = matching(s, t, slot)?;
-                            // What is added of a fixed color counts permanents too
-                            // ([`vellum_card::Added::Counted`]).
-                            for (k, made) in step.made.iter_mut().enumerate() {
-                                let (less, more) = (was.fixed[k], now.fixed[k]);
-                                let planned = made.to_u64();
-                                let Some(is) = (planned.checked_add(more))
-                                    .and_then(|total| total.checked_sub(less))
-                                else {
-                                    return Ok(false);
-                                };
-                                *made = L::Mana::try_from_u64(is).ok_or(Full::here())?;
-                                pool[k] = (pool[k] + is).saturating_sub(planned);
-                                kept[k] = (kept[k] + more).saturating_sub(less);
+                            let made = &mut step.made;
+                            if !add_again::<L>([&was, &now], made, &mut pool, &mut kept)? {
+                                return Ok(false);
                             }
                             added = [was.type_produced, now.type_produced];
                         }
                         let planned = (step.made.iter().chain(&step.restricted_made))
                             .map(|n| n.to_u64())
                             .sum::<u64>();
-                        let now = if act.ability.is_some() {
-                            total_now(s, t, slot, act)?
-                        } else {
-                            // What a basic land type's own ability makes counts nothing, so only
-                            // the additions can have changed.
-                            (planned + added[1]).saturating_sub(added[0])
+                        // What a basic land type's own ability makes counts nothing, so only the
+                        // additions can have changed.
+                        let now = match act.ability {
+                            Some(_) => total_now(s, t, slot, act)?,
+                            None => (planned + added[1]).saturating_sub(added[0]),
                         };
                         let mut less = planned.saturating_sub(now);
                         let mut more = now.saturating_sub(planned);
@@ -236,6 +223,28 @@ pub(super) fn settle<L: Layout>(
     }
     plan.left = left;
     seq.final_spend = spend;
+    Ok(true)
+}
+
+/// Changes what a source `made`, and with it the `pool` and what is `kept`, from the mana of a fixed
+/// color that the changes to its mana added as the payment was planned to what they add now, which
+/// counts permanents too ([`vellum_card::Added::Counted`]). False if the plan made less than that.
+fn add_again<L: Layout>(
+    [was, now]: [&MatchingChanges<L::Slot>; 2],
+    made: &mut [L::Mana; KINDS],
+    pool: &mut [u64; KINDS],
+    kept: &mut [u64; KINDS],
+) -> Result<bool, Full> {
+    for (k, made) in made.iter_mut().enumerate() {
+        let (less, more) = (was.fixed[k], now.fixed[k]);
+        let planned = made.to_u64();
+        let Some(is) = (planned.checked_add(more)).and_then(|total| total.checked_sub(less)) else {
+            return Ok(false);
+        };
+        *made = L::Mana::try_from_u64(is).ok_or(Full::here())?;
+        pool[k] = (pool[k] + is).saturating_sub(planned);
+        kept[k] = (kept[k] + more).saturating_sub(less);
+    }
     Ok(true)
 }
 
