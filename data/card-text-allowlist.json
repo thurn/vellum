@@ -4739,16 +4739,6 @@
     ],
     "extra": []
   },
-  "Prismari Apprentice": {
-    "reason": "wording",
-    "note": "Saying \"its mana value is at least 5\" means the same as \"that spell has mana value 5 or greater\".",
-    "missing": [
-      "greater"
-    ],
-    "extra": [
-      "least"
-    ]
-  },
   "Show of Confidence": {
     "reason": "wording",
     "note": "Saying \"copy that spell for each other instant and sorcery spell you've cast before it this turn\" gives the same copy count as \"copy it for each other instant and sorcery spell you've cast this turn\".",

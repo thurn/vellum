@@ -81,19 +81,39 @@ PHRASES: tuple[tuple[re.Pattern[str], str], ...] = tuple(
             r"\b(enchanted creature loses all abilities)\. enchanted creature (doesn't untap)\b",
             r"\1 and \2",
         ),
+        # "Unless you have two or more opponents" is the opposite of having fewer than two.
+        (
+            r"\bif the number of opponents you have is less than (?:2|two), ~ enters tapped\b",
+            "~ enters tapped unless you have two or more opponents",
+        ),
+        # "Have her deal damage" reads "her" as a possessive, but it is the one dealing it.
+        (r"\bhave its (?=(?:deal|fight)\b)", "have it "),
+        # A copy's exceptions read as a list or as one "and" after another.
+        (
+            r"\b(except its name is ~) and (it's \d+/\d+) and (it has [^.,]+?) and it has"
+            r" (this ability)\b",
+            r"\1, \2, and \3 and \4",
+        ),
+        # "A mana value of at least 5" is one of 5 or greater.
+        (r"\b(mana value is) at least (\d+)\b", r"\1 \2 or greater"),
+        # "Three of those tokens" are three of the token the sentence before creates.
+        (
+            r"\b(create an? ([^.]+?) token\. if [^.]+?, create \w+ )of those tokens instead\b",
+            r"\1\2 tokens instead",
+        ),
     )
 )
 
 
 def unify_short_wordings(text: str, context: Context) -> str:
     """Applies `PHRASES`, and reads a card named for two people as one object: "when David and
-    Carol Marcus enter" is "when ~ enters". So is a card named for a family: "when The
-    Sackville-Bagginses enter"."""
+    Carol Marcus enter" is "when ~ enters", and "~ deal" is "~ deals". So is a card named for a
+    family: "when The Sackville-Bagginses enter"."""
     for pattern, plain in PHRASES:
         text = pattern.sub(plain, text)
     if any(
         " and " in name or (name.startswith("The ") and name.endswith("s"))
         for name in context.names
     ):
-        text = re.sub(r"~ enter\b", "~ enters", text)
+        text = re.sub(r"~ (enter|deal)\b", r"~ \1s", text)
     return text

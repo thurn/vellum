@@ -152,3 +152,73 @@ def test_sacrifice_then_search_in_two_sentences() -> None:
 )
 def test_one_phrase_said_two_ways(name: str, oracle: str, rendered: str) -> None:
     assert_same(name, oracle, rendered)
+
+
+@pytest.mark.parametrize(
+    ("name", "oracle", "rendered"),
+    [
+        (
+            "Luxury Suite",
+            "This land enters tapped unless you have two or more opponents.",
+            "If the number of opponents you have is less than 2, this land enters tapped.",
+        ),
+        (
+            "Elektra, Femme Fatale",
+            "When Elektra enters, you may have her deal 2 damage to you.",
+            "When Elektra enters, you may have it deal 2 damage to you.",
+        ),
+        (
+            "Falcon and Redwing",
+            "Whenever Falcon and Redwing deal combat damage to a player, draw a card.",
+            "Whenever Falcon and Redwing deals combat damage to a player, draw a card.",
+        ),
+        (
+            "Hulkling, Young Avenger",
+            "It becomes a copy of target creature, except his name is Hulkling, Young Avenger,"
+            " he's 4/4, and he has flying and this ability.",
+            "It becomes a copy of target creature, except its name is Hulkling and it's 4/4 and"
+            " it has flying and it has this ability.",
+        ),
+        (
+            "Prismari Pianist",
+            "Create a 1/1 blue and red Elemental creature token. If that spell's mana value is 5"
+            " or greater, create three of those tokens instead.",
+            "Create a 1/1 blue and red Elemental creature token. If that spell's mana value is at"
+            " least 5, create three 1/1 blue and red Elemental creature tokens instead.",
+        ),
+    ],
+)
+def test_wordings_of_a_set_of_cards(name: str, oracle: str, rendered: str) -> None:
+    assert_same(name, oracle, rendered)
+
+
+@pytest.mark.parametrize(
+    ("name", "oracle", "rendered"),
+    [
+        (
+            "Luxury Suite",
+            "This land enters tapped unless you have two or more opponents.",
+            "If the number of opponents you have is less than 3, this land enters tapped.",
+        ),
+        (
+            "Luxury Suite",
+            "This land enters tapped unless you have two or more opponents.",
+            "This land enters tapped.",
+        ),
+        (
+            "Prismari Pianist",
+            "If that spell's mana value is 5 or greater, draw a card.",
+            "If that spell's mana value is at least 4, draw a card.",
+        ),
+        (
+            "Harmless Offering",
+            "Have its controller draw a card.",
+            "Have it controller draw a card.",
+        ),
+    ],
+)
+def test_a_different_clause_still_differs(name: str, oracle: str, rendered: str) -> None:
+    context = render_diff.context_of(name, [name], legendary=True)
+    assert render_diff.normalize(oracle, context, compared=True) != (
+        render_diff.normalize(rendered, context, compared=True)
+    )

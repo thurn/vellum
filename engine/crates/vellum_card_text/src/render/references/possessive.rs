@@ -28,7 +28,8 @@ impl Ctx {
                     trigger.event.is_cast()
                         || matches!(
                             trigger.event,
-                            TriggerEvent::BecomesTargetOfSpell
+                            TriggerEvent::CastsOrCopies
+                                | TriggerEvent::BecomesTargetOfSpell
                                 | TriggerEvent::BecomesTargetOfSpellOf(_)
                         )
                 }) =>
