@@ -619,7 +619,7 @@ impl ExpressLane for MachineExpress {
             &self.dir,
             &self.commands,
             &[],
-            Reuse::default(),
+            &Reuse::default(),
             &mut run,
         );
         run
@@ -666,7 +666,7 @@ impl ExpressLane for MachineExpress {
             &express.dir,
             &express.commands,
             &express.non_build_commands,
-            Reuse {
+            &Reuse {
                 builds: reuse_builds,
                 formatting: formatting.as_ref(),
             },

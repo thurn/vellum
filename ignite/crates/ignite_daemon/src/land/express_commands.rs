@@ -26,7 +26,7 @@ impl MachineExpress {
         dir: &str,
         commands: &[String],
         non_build_commands: &[String],
-        reuse: Reuse<'_>,
+        reuse: &Reuse<'_>,
         run: &mut ExpressRun,
     ) {
         // A seed swaps the target directory in once no build holds Cargo's lock, which
