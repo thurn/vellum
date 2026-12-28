@@ -421,6 +421,24 @@ impl Sessions {
         )
     }
 
+    /// Starts a headless recording that ends when the turn exceeds its decision budget.
+    pub fn start_recording<L: Deal + Send + 'static>(
+        &self,
+        prepared: Prepared<L>,
+    ) -> Result<SessionId, SessionError> {
+        self.launch(
+            |session| {
+                let mut game = Game::prepared(prepared, session);
+                game.limit_recording();
+                Ok((game, None))
+            },
+            None,
+            None,
+            false,
+            json!({ "recording": true }),
+        )
+    }
+
     /// Starts a prepared game whose two seats are both played manually after setup.
     pub fn start_review<L: Deal + Send + 'static>(
         &self,

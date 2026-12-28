@@ -108,7 +108,7 @@ pub fn start_guarded(
     guard: Option<crate::panics::Guard>,
     emit: impl Fn(GameUpdate, Phase) + Send + Sync + 'static,
 ) -> Result<(Sessions, Shared), String> {
-    start_guarded_from(catalog, moment, view, guard, None, emit)
+    start_guarded_from(catalog, moment, view, guard, None, false, emit)
 }
 
 /// [`start_guarded`], reusing a prebuilt starting position when the caller plays the
@@ -121,6 +121,7 @@ pub(super) fn start_guarded_from(
     view: View,
     guard: Option<crate::panics::Guard>,
     position: Option<Position>,
+    recording: bool,
     emit: impl Fn(GameUpdate, Phase) + Send + Sync + 'static,
 ) -> Result<(Sessions, Shared), String> {
     let checked = position.is_none() || view == View::Yours;
@@ -136,7 +137,12 @@ pub(super) fn start_guarded_from(
     } else {
         sessions.without_engine_checks()
     };
-    prepared.start(&sessions).map_err(|e| e.to_string())?;
+    match prepared {
+        PreparedMoment::Small(p) if recording => sessions.start_recording(*p),
+        PreparedMoment::Large(p) if recording => sessions.start_recording(*p),
+        live => live.start(&sessions),
+    }
+    .map_err(|e| e.to_string())?;
     Ok((sessions, progress))
 }
 

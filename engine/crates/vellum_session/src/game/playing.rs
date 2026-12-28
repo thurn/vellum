@@ -546,7 +546,10 @@ impl Game {
     /// once their triggers are ordered, and what chance produced is logged.
     pub(super) fn after_apply(&mut self, d: &Decision<Large>) {
         if d.kind == DecisionKind::TriggerOrder {
-            let profile = super::with_seat_stops(self.board.profile(), &self.seat_stops());
+            let before = self.board.profile();
+            let mut profile = super::with_seat_stops(before, &self.seat_stops());
+            // Restoring the human's stops must not lift a recording's decision limit.
+            profile.limits = before.limits;
             self.board.set_profile(profile);
         }
         self.log_chance();

@@ -62,6 +62,7 @@ pub struct Played {
     pub view: View,
     /// Zero for a candidate that repeats an earlier one of the card and so was not played.
     pub seconds: f64,
+    /// The failure reported by script-check, including a terminal decision stall.
     pub panic: Option<String>,
     /// FNV-1a over the JSON of every view the seat was shown, or just the reason a play
     /// stopped short. Playing is deterministic, so a script check of this candidate and seat can only
@@ -76,6 +77,9 @@ fn digest(traced: &Result<Vec<PlayerView>, Unreached>) -> u64 {
     match traced {
         Ok(views) => digest.add_views(views),
         Err(Unreached::Panicked(why)) => digest.add(format!("panicked: {why}").as_bytes()),
+        Err(Unreached::DecisionBudget) => {
+            digest.add(Unreached::DecisionBudget.to_string().as_bytes());
+        }
         Err(Unreached::Failed(why)) => digest.add(format!("failed: {why}").as_bytes()),
     }
     digest.finish()
@@ -183,7 +187,10 @@ pub fn generate(
     }
     let mut played = Vec::new();
     let mut plays = Vec::new();
-    let mut recorded = record(catalog, def, &candidates, &mut plays, &mut played);
+    let mut recorded = match record(catalog, def, &candidates, &mut plays, &mut played) {
+        Ok(records) => records,
+        Err(stall) => return stalled(stall),
+    };
     // Run the preliminary selection only for cards whose activated abilities can add follow-ons,
     // and reuse it when no follow-ons were produced.
     let mut dropped = Vec::new();
@@ -199,7 +206,10 @@ pub fn generate(
         if follow.is_empty() {
             kept
         } else {
-            recorded.extend(record(catalog, def, &follow, &mut plays, &mut played));
+            match record(catalog, def, &follow, &mut plays, &mut played) {
+                Ok(records) => recorded.extend(records),
+                Err(stall) => return stalled(stall),
+            }
             candidates.extend(follow);
             dropped.clear();
             select(def, &candidates, &recorded, &mut dropped)
@@ -391,6 +401,16 @@ impl Play {
     }
 }
 
+/// A later candidate or the other seat can repeat the same loop. Report just the
+/// failing check and publish no partial set of moments for this card.
+fn stalled(play: Played) -> Generated {
+    Generated {
+        moments: Vec::new(),
+        dropped: vec![(play.name.clone(), Unreached::DecisionBudget.to_string())],
+        played: vec![play],
+    }
+}
+
 /// Each candidate played from both seats to its first live decision, and what held there; each
 /// seat's play goes to `played`.
 ///
@@ -403,7 +423,7 @@ fn record(
     candidates: &[Candidate],
     plays: &mut Vec<Play>,
     played: &mut Vec<Played>,
-) -> Vec<Result<Recorded, String>> {
+) -> Result<Vec<Result<Recorded, String>>, Played> {
     candidates
         .iter()
         .map(|c| {
@@ -419,7 +439,7 @@ fn record(
                         digest: *digest,
                     });
                 }
-                return earlier.recorded.clone();
+                return Ok(earlier.recorded.clone());
             }
             let m: &'static Moment = Box::leak(Box::new(moment(c, c.title.clone(), None)));
             let starting = match Position::of(catalog, &m.board) {
@@ -437,35 +457,34 @@ fn record(
                             digest: d,
                         });
                     }
-                    return Err(why);
+                    return Ok(Err(why));
                 }
             };
-            let mut first_pos = Some(starting.clone());
-            let mut second_pos = Some(starting);
-            let [yours, theirs] = [0usize, 1].map(|seat_index| {
-                let view = View::ALL[seat_index];
-                let position = if seat_index == 0 {
-                    first_pos.take()
-                } else {
-                    second_pos.take()
-                };
+            let mut play = |view, position| {
                 let started = std::time::Instant::now();
-                let traced =
-                    play_to_decision_from(catalog, m, view, position).map(Reached::into_views);
-                played.push(Played {
+                let traced = play_to_decision_from(catalog, m, view, Some(position))
+                    .map(Reached::into_views);
+                let check = Played {
                     name: c.name.clone(),
                     view,
                     seconds: started.elapsed().as_secs_f64(),
                     panic: match &traced {
                         Err(Unreached::Panicked(why)) => Some(why.clone()),
+                        Err(why @ Unreached::DecisionBudget) => Some(why.to_string()),
                         _ => None,
                     },
                     digest: digest(&traced),
-                });
-                traced
+                };
+                if matches!(traced, Err(Unreached::DecisionBudget)) {
+                    return Err(check);
+                }
+                played.push(check);
+                Ok(traced
                     .map(|mut views| views.pop().expect("a reached moment has a final view"))
-                    .map_err(String::from)
-            });
+                    .map_err(String::from))
+            };
+            let yours = play(View::Yours, starting.clone())?;
+            let theirs = play(View::Theirs, starting)?;
             let recorded = yours.and_then(|yours| {
                 let theirs = theirs?;
                 Ok(Recorded {
@@ -490,7 +509,7 @@ fn record(
                     recorded: recorded.clone(),
                 });
             }
-            recorded
+            Ok(recorded)
         })
         .collect()
 }

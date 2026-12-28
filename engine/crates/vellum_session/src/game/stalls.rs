@@ -24,6 +24,14 @@ use super::{Boards, Game, on_board};
 const REPORTED_DECISIONS_PER_TURN: u16 = 5 * Limits::DEFAULT.decisions_per_turn;
 
 impl Game {
+    /// A headless recording has no player to break a loop. Have the engine stop at the
+    /// same decision budget that a live session would only report, even for silent choices.
+    pub(crate) fn limit_recording(&mut self) {
+        let mut profile = self.board.profile();
+        profile.limits.decisions_per_turn = REPORTED_DECISIONS_PER_TURN;
+        self.board.set_profile(profile);
+    }
+
     /// Each budget this game passed, once each, in the order the session found them: what a
     /// report of the game, such as one sent to telemetry, reads. A game resumed from its replay
     /// keeps the reports of its record.

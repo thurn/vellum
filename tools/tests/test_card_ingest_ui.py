@@ -140,6 +140,42 @@ def test_the_step_rejects_failing_moments_missing_moments_and_faults(
     }
 
 
+@pytest.mark.parametrize("measure", [False, True])
+def test_decision_stall_rejects_only_its_card_without_replaying_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, measure: bool
+) -> None:
+    # Use the real script listing and verdict cache. Only the CLI and inspector are fake.
+    binary = tmp_path / "vellum_cli"
+    binary.touch()
+    monkeypatch.setenv("VELLUM_CACHE", str(tmp_path))
+    monkeypatch.setattr(paths, "REPO", tmp_path)
+    monkeypatch.setattr(ui.script, "binary", lambda root: binary)
+    calls: list[list[str]] = []
+
+    def play(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        calls.append(args[1:])
+        return subprocess.CompletedProcess[str](
+            args,
+            0,
+            "digest tundra / start / yours abc\n"
+            "digest tundra / start / theirs def\n"
+            "digest chain-of-acid / indestructible-target / yours 123\n"
+            "panic chain-of-acid / indestructible-target / yours decisionsPerTurn\n",
+        )
+
+    fake = Fakes()
+    monkeypatch.setattr(ui.script, "subprocess", SimpleNamespace(run=play))
+    monkeypatch.setattr(ui, "build", lambda: "")
+    monkeypatch.setattr(ui, "swept", fake.swept)
+    cards = [card(tmp_path, n) for n in ("Chain of Acid", "Tundra")]
+    report = Report(["cards_1993"], measure=measure)
+    passed = ui.STEP.run(cards, report, measure=measure)
+    assert calls == [["specs-check", "--digests", "chain-of-acid", "tundra"]]
+    assert failures(report) == {"Chain of Acid": ["script:decisionsPerTurn"]}
+    assert fake.recorded == [["Tundra"]]
+    assert [c.name for c in passed] == ["Tundra"]
+
+
 def test_measure_records_every_card(tmp_path: Path, fakes: Fakes) -> None:
     cards = [card(tmp_path, n) for n in (PASSING, SCRIPTED, CRAMPED)]
     report = Report(["cards_1993"], measure=True)

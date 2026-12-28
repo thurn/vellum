@@ -28,7 +28,8 @@ code reruns.
    run, and the CPU-seconds the step's checks spent, its builds left out. The stages give
    CPU and elapsed milliseconds for the checks alone, including retries after crashes.
 
-In a `--measure` run every card with at least one spec moment goes to `layout`, whatever `script` found.
+In a `--measure` run every card with at least one spec moment goes to `layout` except one
+whose generation exhausted the decision budget. Its only check reports the stall.
 """
 
 from __future__ import annotations
@@ -360,9 +361,9 @@ class Ui:
         started = cpu_seconds()
         timings = Timings()
         failed: set[str] = set()
-        moments, no_moments = self.scripted(cards, report, failed, timings)
+        moments, unrecordable = self.scripted(cards, report, failed, timings)
         rest = (
-            [c for c in cards if c.name not in no_moments]
+            [c for c in cards if c.name not in unrecordable]
             if measure
             else [c for c in cards if c.name not in failed]
         )
@@ -386,7 +387,8 @@ class Ui:
         cards: list[Card], report: Report, failed: set[str], timings: Timings
     ) -> tuple[int, set[str]]:
         """Runs the cards' `script` checks, rejecting each card that fails one or has none.
-        Returns the number of checks run and the names of cards with no spec moments."""
+        Returns the number of checks run and the names of cards that cannot be recorded.
+        """
         by_slug = {script.slug(c.name): c for c in cards}
         try:
             with timings.measure("listing"):
@@ -436,16 +438,20 @@ class Ui:
                 f"{check}: {result.message}"
             )
         listed_slugs = {owner(check) for check in checks}
-        no_moments: set[str] = set()
+        unrecordable: set[str] = set()
         for slug, card in by_slug.items():
             if slug not in listed_slugs:
                 report.reject(card, "ui", "no spec moment", "script:no-moments")
                 failed.add(card.name)
-                no_moments.add(card.name)
+                unrecordable.add(card.name)
+            # specs-check gives a terminal stall a failing check of its own. It has
+            # no moments to record, and requesting a pack would play the loop again.
+            if "script:decisionsPerTurn" in found[slug]:
+                unrecordable.add(card.name)
             for bucket, lines in found[slug].items():
                 report.reject(card, "ui", "\n".join(lines), bucket)
                 failed.add(card.name)
-        return len(checks), no_moments
+        return len(checks), unrecordable
 
     def layout(
         self, cards: list[Card], report: Report, failed: set[str], timings: Timings

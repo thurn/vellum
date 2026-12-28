@@ -263,3 +263,57 @@ pub(super) fn assert_same_discovery(
         );
     }
 }
+
+/// The target survives every copy. With no scripted answer left the caster keeps
+/// copying the spell while the recording waits for the next turn.
+#[test]
+fn a_decision_stall_fails_one_card_once() {
+    use vellum_card_names::names::{CHAIN_OF_ACID, DARKSTEEL_CITADEL, LLANOWAR_ELVES};
+    use vellum_engine::{DecisionKind, TurnStep};
+
+    const LOOP: &[Scenario] = &[Scenario::new("Indestructible target")
+        .hand(P0, &[CHAIN_OF_ACID])
+        .battlefield(
+            P0,
+            &[
+                DARKSTEEL_CITADEL,
+                LLANOWAR_ELVES,
+                LLANOWAR_ELVES,
+                LLANOWAR_ELVES,
+            ],
+        )
+        .actions(&[
+            Action::cast(P0, CHAIN_OF_ACID),
+            Action::choose(P0, DecisionKind::Target, DARKSTEEL_CITADEL),
+            Action::AdvanceTo {
+                turn: 2,
+                step: TurnStep::Upkeep,
+            },
+        ])];
+    static BATCH: Catalog = Catalog {
+        scenarios: || &[(CHAIN_OF_ACID, LOOP), (TUNDRA, TUNDRA_SCENARIOS)],
+        ..TEST
+    };
+    let fresh = specs::fresh(&BATCH, &[CHAIN_OF_ACID, TUNDRA]);
+    let mut checks = BTreeMap::new();
+    moments(&fresh.iter().collect::<Vec<_>>(), &[], &mut checks);
+    let failures: Vec<_> = checks
+        .iter()
+        .filter_map(|(id, c)| Some((id.as_str(), c.failure.as_deref()?)))
+        .collect();
+    assert_eq!(
+        failures,
+        [(
+            "chain-of-acid/indestructible-target/yours",
+            "decisionsPerTurn"
+        )]
+    );
+    assert!(fresh[0].moments().is_empty());
+    assert_eq!(fresh[0].played().len(), 1);
+    for view in View::ALL {
+        assert!(checks.contains_key(&format!(
+            "tundra/script-check-on-another-card/{}",
+            view.name()
+        )));
+    }
+}

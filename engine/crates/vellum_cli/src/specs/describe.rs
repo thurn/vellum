@@ -1,6 +1,7 @@
 //! A moment as text: played headless to its first live decision from each seat ([`reach`]),
 //! with the views shown on the way, for `specs-describe`.
 
+use vellum_session::protocol::{OutcomeView, Stall};
 use vellum_session::script::Follow;
 use vellum_session::{GameUpdate, PlayerView, Sessions, Status};
 
@@ -26,6 +27,8 @@ pub enum Unreached {
     /// else that broke. The message says where ([`crate::panics`]). Or the scripts did not
     /// play from the first view shown, started over ([`restart`]).
     Panicked(String),
+    /// Recording this turn exhausted the decision budget. Stop generating this card.
+    DecisionBudget,
     /// The game went another way: the moment's actions did not fit, or it ended first.
     Failed(String),
 }
@@ -33,6 +36,7 @@ pub enum Unreached {
 impl std::fmt::Display for Unreached {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            Unreached::DecisionBudget => f.write_str("decisionsPerTurn"),
             Unreached::Panicked(why) | Unreached::Failed(why) => f.write_str(why),
         }
     }
@@ -99,6 +103,7 @@ pub(super) fn play_to_decision_from(
         view,
         Some(guard),
         position,
+        true,
         move |update, phase| {
             let _ = sent.send(Ok((update, phase)));
         },
@@ -112,6 +117,16 @@ pub(super) fn play_to_decision_from(
             .recv_timeout(std::time::Duration::from_secs(30))
             .map_err(|_| Unreached::Failed("no live decision within 30 s".to_owned()))?
             .map_err(Unreached::Panicked)?;
+        // A stall is not a recorded win or loss, even if both scripts finished.
+        if let Status::Over {
+            outcome:
+                OutcomeView::Stalled {
+                    reason: Stall::DecisionsPerTurn,
+                },
+        } = update.view.status
+        {
+            return Err(Unreached::DecisionBudget);
+        }
         if let Some(failure) = boards::lock(&progress).failure.take() {
             return Err(Unreached::Failed(failure));
         }
