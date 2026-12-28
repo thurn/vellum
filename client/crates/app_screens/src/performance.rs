@@ -83,44 +83,7 @@ impl FloatFeature for FpsMonitor {
 
 fn monitor(rates: FrameRates, view: MonitorView, words: &Words) -> Element {
     let compact = view.compact;
-    let accent = pace_color(rates);
-    let (number_style, digits, gap) = if compact {
-        (
-            type_style::FPS_MONITOR_COMPACT_NUMBER,
-            size::FPS_MONITOR_COMPACT_DIGITS,
-            space::S * 0.5,
-        )
-    } else {
-        (
-            type_style::FPS_MONITOR_NUMBER,
-            size::FPS_MONITOR_DIGITS,
-            space::S,
-        )
-    };
-    let current = row()
-        .align_items(Align::Center)
-        .gap(gap)
-        .child(
-            holder()
-                .width(size::FPS_MONITOR_INDICATOR)
-                .height(size::FPS_MONITOR_INDICATOR)
-                .radius(size::FPS_MONITOR_INDICATOR * 0.5)
-                .background(accent),
-        )
-        .child(
-            holder()
-                .min_width(digits)
-                .justify_content(Justify::End)
-                .child(
-                    text(&number(rates.current))
-                        .style(number_style)
-                        .color(accent),
-                ),
-        )
-        .child(label(
-            &words.format(&Msg::screens_remaining_fps()),
-            color::TEXT,
-        ));
+    let current = current_reading(rates, compact, words);
     let (low, lag) = low_and_lag(rates, words);
     let target = label(
         &words.format(&Msg::screens_remaining_target(number(rates.target))),
@@ -191,6 +154,47 @@ fn monitor(rates: FrameRates, view: MonitorView, words: &Words) -> Element {
                 .child(low)
                 .children(lag),
         )
+}
+
+fn current_reading(rates: FrameRates, compact: bool, words: &Words) -> Element {
+    let accent = pace_color(rates);
+    let (number_style, digits, gap) = if compact {
+        (
+            type_style::FPS_MONITOR_COMPACT_NUMBER,
+            size::FPS_MONITOR_COMPACT_DIGITS,
+            space::S * 0.5,
+        )
+    } else {
+        (
+            type_style::FPS_MONITOR_NUMBER,
+            size::FPS_MONITOR_DIGITS,
+            space::S,
+        )
+    };
+    row()
+        .align_items(Align::Center)
+        .gap(gap)
+        .child(
+            holder()
+                .width(size::FPS_MONITOR_INDICATOR)
+                .height(size::FPS_MONITOR_INDICATOR)
+                .radius(size::FPS_MONITOR_INDICATOR * 0.5)
+                .background(accent),
+        )
+        .child(
+            holder()
+                .min_width(digits)
+                .justify_content(Justify::End)
+                .child(
+                    text(&number(rates.current))
+                        .style(number_style)
+                        .color(accent),
+                ),
+        )
+        .child(label(
+            &words.format(&Msg::screens_remaining_fps()),
+            color::TEXT,
+        ))
 }
 
 /// The lowest rate in the last minute, and the input lag where it is measured.
