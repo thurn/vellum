@@ -350,6 +350,7 @@
       "engine/crates",
       "ignite.toml",
       "ignite/checks",
+      "modules",
       "rust-toolchain.toml",
       "tools/cloud/cloud-pack.service",
       "tools/cloud/cloud-pack.timer",
@@ -623,6 +624,22 @@
     ],
     "tools/tests/test_model_trial_report.py": [
       "tools/src/vellum_tools/model_trial/reviewer_prompt.txt"
+    ],
+    "tools/tests/test_module_sync.py": [
+      "tools/src/vellum_tools/bug_receiver.py",
+      "tools/src/vellum_tools/card_new.py",
+      "tools/src/vellum_tools/card_recall.py",
+      "tools/src/vellum_tools/citation_migrate.py",
+      "tools/src/vellum_tools/citation_shorten.py",
+      "tools/src/vellum_tools/phase_coverage.py",
+      "tools/src/vellum_tools/phase_pin.py",
+      "tools/src/vellum_tools/rulesguru.py",
+      "tools/src/vellum_tools/set_check.py",
+      "tools/src/vellum_tools/set_debt.py",
+      "tools/src/vellum_tools/video_cards.py",
+      "tools/src/vellum_tools/video_cloud.py",
+      "tools/src/vellum_tools/video_fleet.py",
+      "tools/src/vellum_tools/video_source.py"
     ],
     "tools/tests/test_oracle_casting.py": [
       "data/card-store.tsv",
@@ -1673,7 +1690,8 @@
     ],
     "tools/tests/test_shared_units.py": [
       "client",
-      "engine"
+      "engine",
+      "modules"
     ],
     "tools/tests/test_specs.py": [
       "data/card-store.tsv",

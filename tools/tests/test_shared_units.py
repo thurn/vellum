@@ -244,7 +244,11 @@ def test_both_sides_compile_into_one_build_directory_and_keep_their_binaries() -
         for i, word in enumerate(client_build.shared_build())
         if word == "--exclude"
     }
-    assert excluded == set(workspace.side_packages(paths.ENGINE))
+    registries = {"vellum_module_registry_client", "vellum_module_registry_rules"}
+    assert registries <= excluded
+    assert excluded == set(
+        workspace.side_packages(paths.ENGINE)
+    ) | workspace.module_packages(paths.REPO)
 
 
 def test_every_member_package_is_named_as_its_directory() -> None:

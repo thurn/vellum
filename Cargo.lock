@@ -8592,6 +8592,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "vellum_module_registry_client"
+version = "0.1.0"
+dependencies = [
+ "vellum_module_client",
+]
+
+[[package]]
+name = "vellum_module_registry_rules"
+version = "0.1.0"
+dependencies = [
+ "vellum_module",
+]
+
+[[package]]
 name = "vellum_module_testing"
 version = "0.1.0"
 dependencies = [

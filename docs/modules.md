@@ -9,9 +9,10 @@ player turns it on, and how a contribution is checked and landed.
 [`modules/AGENTS.md`](../modules/AGENTS.md) holds the working rules for someone
 writing or reviewing a module. This document holds the reasons.
 
-**Status.** Nothing described here is built. [Version one](#version-one) lists
-what is built first. Sections marked *designed, not built* describe a contract
-that no code has tested yet, and the first module that needs one may change it.
+**Status.** The static module APIs, test fixtures, scaffold and registry
+generator are available. [Version one](#version-one) lists the remaining work,
+including the app wiring and isolated checks. Sections marked *designed, not
+built* describe a contract that the first module to need it may change.
 
 ## Goals
 
@@ -107,15 +108,19 @@ rules in programs that have no window.
 `module.toml` holds what the app needs before it runs any of the module's code:
 
 ```toml
-id = "planechase"            # the directory's name; never changes once released
-title = "title"              # a message in words/, as is every name shown
+id = "sample-mode"           # the directory's name; never changes once released
+title = "title"              # a message in words/
 authors = ["A Contributor"]
-kind = ["add-on"]            # mode, add-on, screen, background
-modes = ["constructed", "commander"]   # for an add-on: the modes it supports
-menu = "game-setup"          # which More page lists it
+kind = ["mode"]              # empty until the rules crate exports MODE
+client = true                # opt in when the client crate exports REGISTRATION
 needs = []                   # must be empty in version one
 platforms = []               # empty means all five
 ```
+
+Supported platform names are `android`, `ios`, `linux`, `macos` and `windows`.
+An empty `kind` adds no mode. The only supported kind is `mode`. Add-ons, screen
+registrations, background registrations and custom menu placement remain
+provisional.
 
 ### The API crates
 
@@ -153,18 +158,29 @@ that would change a core dependency needs [one more step](#what-this-needs).
 
 ### The registry
 
-`just module sync` writes `modules/registry/rules` and
-`modules/registry/client`, whose manifests depend on every module and whose
-source lists them. Cargo needs a dependency spelled out in a manifest, so this
-list can't be made at build time. A check holds it current, as the `card-crates`
-check does for the set crates. The workspace takes its members from
-`modules/*/rules` and `modules/*/client`.
+`just module new <id>` creates an unregistered rules and client scaffold. Use
+`--crate rules` or `--crate client` for one crate. Package names have the form
+`vellum_module_<id>_rules` or `vellum_module_<id>_client`, with hyphens in the
+id written as underscores.
 
-Only the app links the registry. It supplies menu metadata to the client and
-passes the selected mode to the session. The search receives an ordinary game
-position. The command line, `vellum_cli`, links no module because the card
-checks build it. Core tests of shared zones and commanders build their own
-`Format` and use the lists in `docs/sample-decks/`.
+`just module sync` writes `modules/registry/rules` and
+`modules/registry/client`. Each registry lists that role's opted-in
+registrations, ordered by id and guarded by their target conditions. The rules
+crate exports `pub const MODE: vellum_module::Mode` for a mode. The client crate
+exports `pub const REGISTRATION: vellum_module_client::ClientRegistration` for
+table contributions. The generated source checks that each descriptor's id
+matches the manifest. An empty scaffold adds no menu entry.
+
+`just module sync --check` validates the manifests and verifies the generated
+files byte for byte without writing them. The workspace takes its members from
+`modules/*/rules` and `modules/*/client`. Update `Cargo.lock` with Cargo after
+adding a crate or changing its dependencies.
+
+The final app assembly will link the registry, supply menu metadata to the
+client and pass the selected mode to the session. The search receives an
+ordinary game position. The command line, `vellum_cli`, links no module because
+the card checks build it. Core tests of shared zones and commanders build their
+own `Format` and use the lists in `docs/sample-decks/`.
 
 ## Modes
 

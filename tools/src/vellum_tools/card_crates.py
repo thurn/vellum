@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 
 from . import card_files, card_store, paths, set_groups, store_cards
@@ -146,22 +147,34 @@ def registry(manifest: str, crates: list[str]) -> str:
     return manifest
 
 
+def changed_files(
+    expected: Mapping[Path, str], *, exact: bool = False
+) -> dict[Path, str]:
+    """Return the missing or stale generated files, preserving their order."""
+    return {
+        path: text
+        for path, text in expected.items()
+        if not path.is_file()
+        or (
+            path.read_bytes() != text.encode("utf-8")
+            if exact
+            else path.read_text() != text
+        )
+    }
+
+
 def changes(
     root: Path = set_groups.CARDS, manifest: Path = REGISTRY
 ) -> dict[Path, str]:
     """Each file `card crates` would write, with its text, that differs from the tree's."""
     crates = wanted(root=root)
-    out: dict[Path, str] = {}
-    for name in crates:
-        for file, text in files_of(name).items():
-            path = root / name / file
-            if not path.is_file() or path.read_text() != text:
-                out[path] = text
-    text = manifest.read_text()
-    updated = registry(text, crates)
-    if updated != text:
-        out[manifest] = updated
-    return out
+    expected = {
+        root / name / file: text
+        for name in crates
+        for file, text in files_of(name).items()
+    }
+    expected[manifest] = registry(manifest.read_text(), crates)
+    return changed_files(expected)
 
 
 def extra(root: Path = set_groups.CARDS) -> list[Path]:

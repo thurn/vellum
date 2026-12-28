@@ -140,10 +140,13 @@ def side_scope(root: Path, directory: str, exclude: Iterable[str] = ()) -> list[
     manifest = tomllib.loads(path.read_text()) if path.is_file() else {}
     for pattern in manifest.get("workspace", {}).get("members", []):
         for member in sorted(root.glob(pattern)):
-            # A member's package is named as its directory is (`workspace.side_packages`).
-            if (member / "Cargo.toml").is_file() and not member.is_relative_to(
-                root / directory
-            ):
+            cargo = member / "Cargo.toml"
+            if not cargo.is_file() or member.is_relative_to(root / directory):
+                continue
+            if member.is_relative_to(root / "modules"):
+                # Every module has the same role directory names.
+                excluded.append(tomllib.loads(cargo.read_text())["package"]["name"])
+            else:
                 excluded.append(member.name)
     return ["--workspace", *(arg for name in excluded for arg in ("--exclude", name))]
 

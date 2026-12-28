@@ -1,0 +1,254 @@
+"""The contributor CLI and the gate compare the same generated registry bytes."""
+
+from pathlib import Path
+import tomllib
+
+import pytest
+
+from vellum_tools import cli
+from vellum_tools.modules import manifest, sync
+
+
+@pytest.fixture
+def root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    (tmp_path / "Cargo.toml").write_text(
+        "[workspace.dependencies]\n"
+        'vellum_module_client = { path = "client/crates/vellum_module_client" }\n',
+        encoding="utf-8",
+    )
+    for api in manifest.API_PATHS.values():
+        crate = tmp_path / api
+        crate.mkdir(parents=True)
+        (crate / "Cargo.toml").write_text("[package]\n", encoding="utf-8")
+    modules = tmp_path / "modules"
+    modules.mkdir()
+    monkeypatch.setattr(sync, "ROOT", modules)
+    return modules
+
+
+def snapshot(root: Path) -> dict[Path, bytes]:
+    return {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+
+
+def scaffold(root: Path, module_id: str = "sample", crate: str = "both") -> Path:
+    assert cli.main(["module", "new", module_id, "--crate", crate]) == 0
+    return root / module_id
+
+
+def edit(path: Path, old: str, new: str) -> None:
+    source = path.read_text(encoding="utf-8")
+    assert old in source
+    path.write_text(source.replace(old, new), encoding="utf-8")
+
+
+def test_scaffold_sync_and_check_are_byte_for_byte(root: Path) -> None:
+    registry = root / "registry"
+    assert cli.main(["module", "sync", "--check"]) == 1
+    assert not registry.exists()
+
+    directory = scaffold(root, "sample-mode")
+    config = tomllib.loads((directory / "module.toml").read_text(encoding="utf-8"))
+    assert config["id"] == "sample-mode"
+    assert config["kind"] == []
+    assert config["needs"] == []
+    assert (directory / "rules/src/lib.rs").is_file()
+    assert (directory / "client/src/lib.rs").is_file()
+    assert (directory / "words/en-US/module.ftl").is_file()
+
+    original = snapshot(root)
+    assert all(b"sample" not in content for content in snapshot(registry).values())
+    assert cli.main(["module", "sync"]) == 0
+    assert cli.main(["module", "sync", "--check"]) == 0
+    assert snapshot(root) == original
+
+    generated = registry / "rules/src/lib.rs"
+    stale = generated.read_bytes().replace(b"\n", b"\r\n")
+    generated.write_bytes(stale)
+    assert cli.main(["module", "sync", "--check"]) == 1
+    assert generated.read_bytes() == stale
+    assert cli.main(["module", "sync"]) == 0
+    assert snapshot(root) == original
+
+
+def test_registry_order_targets_roles_and_descriptor_ids(root: Path) -> None:
+    # Create the last module first and list its targets in reverse order.
+    last = scaffold(root, "last-mode")
+    edit(last / "module.toml", "kind = []", 'kind = ["mode"]\nclient = true')
+    edit(last / "module.toml", "platforms = []", 'platforms = ["windows", "linux"]')
+    first = scaffold(root, "first", "rules")
+    edit(first / "module.toml", "kind = []", 'kind = ["mode"]')
+    badge = scaffold(root, "badge-only", "client")
+    edit(badge / "module.toml", "kind = []", "kind = []\nclient = true")
+    assert cli.main(["module", "sync"]) == 0
+
+    registry = root / "registry"
+    rules = tomllib.loads((registry / "rules/Cargo.toml").read_text(encoding="utf-8"))
+    assert list(rules["dependencies"]) == ["vellum_module", "module_first"]
+    target = 'cfg(any(target_os = "linux", target_os = "windows"))'
+    assert rules["target"][target]["dependencies"] == {
+        "module_last_mode": {
+            "package": "vellum_module_last_mode_rules",
+            "path": "../../last-mode/rules",
+        }
+    }
+    source = (registry / "rules/src/lib.rs").read_text(encoding="utf-8")
+    modes = source[source.index("pub static MODES") :]
+    assert modes.index("module_first::MODE") < modes.index("module_last_mode::MODE")
+    assert f"#[{target}]\n    module_last_mode::MODE," in modes
+    assert 'b"last-mode"' in source
+    assert "client" not in source
+    assert "badge" not in str(rules)
+
+    client = (registry / "client/src/lib.rs").read_text(encoding="utf-8")
+    assert "module_badge_only::REGISTRATION" in client
+    assert "module_last_mode::REGISTRATION" in client
+    assert "module_first" not in client
+    assert 'b"badge-only"' in client
+    assert cli.main(["module", "sync", "--check"]) == 0
+
+
+@pytest.mark.parametrize(
+    "module_id", ["constructed", "registry", "Sample", "a_b", "a--b", "../x"]
+)
+def test_new_rejects_invalid_and_reserved_ids(root: Path, module_id: str) -> None:
+    assert cli.main(["module", "new", module_id]) == 1
+    assert list(root.iterdir()) == []
+
+
+def test_rejects_duplicate_ids(root: Path) -> None:
+    first = scaffold(root, "alpha")
+    assert cli.main(["module", "new", "alpha"]) == 1
+    other = scaffold(root, "beta")
+    (other / "module.toml").write_bytes((first / "module.toml").read_bytes())
+    with pytest.raises(ValueError, match="duplicate module id 'alpha'"):
+        sync.wanted(root)
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "diagnostic"),
+    [
+        ("needs = []", 'needs = ["other"]', "needs must be empty"),
+        ("kind = []", 'kind = ["add-on"]', "unsupported module kind"),
+        ("kind = []", 'kind = ["mod"]', "unsupported module kind"),
+        ("platforms = []", 'platforms = ["freebsd"]', "unsupported targets freebsd"),
+        ('id = "sample"', 'id = "another"', "must match directory"),
+        ("kind = []", "kind = []\ncore = true", "unknown manifest fields core"),
+    ],
+)
+def test_invalid_module_leaves_registry_untouched(
+    root: Path, old: str, new: str, diagnostic: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    directory = scaffold(root)
+    original = snapshot(root / "registry")
+    edit(directory / "module.toml", old, new)
+    assert cli.main(["module", "sync"]) == 1
+    assert diagnostic in capsys.readouterr().err
+    assert cli.main(["module", "sync", "--check"]) == 1
+    assert snapshot(root / "registry") == original
+
+
+def test_rejects_registration_without_its_crate(root: Path) -> None:
+    client = scaffold(root, "bad-mode", "client")
+    edit(client / "module.toml", "kind = []", 'kind = ["mode"]')
+    with pytest.raises(ValueError, match="mode requires a rules crate"):
+        sync.wanted(root)
+    edit(client / "module.toml", 'kind = ["mode"]', "kind = []")
+    rules = scaffold(root, "bad-client", "rules")
+    edit(rules / "module.toml", "kind = []", "kind = []\nclient = true")
+    with pytest.raises(ValueError, match="client registration requires a client crate"):
+        sync.wanted(root)
+
+
+@pytest.mark.parametrize(
+    ("extra", "diagnostic"),
+    [
+        ('[lib]\npath = "../client/src/lib.rs"\n', "invalid local source path"),
+        (
+            '[[bin]]\nname = "outside"\npath = "../../outside.rs"\n',
+            "invalid local source path",
+        ),
+        ('[lib]\npath = "missing.rs"\n', "invalid local source path"),
+        (
+            "[target.'cfg(target_os = \"linux\")'.dependencies]\n"
+            'renamed = { package = "vellum_module_client", path = "../client", optional = true }\n',
+            "invalid local dependency path",
+        ),
+        (
+            "[build-dependencies]\n"
+            'renamed = { package = "vellum_module", path = "../../../engine/crates/vellum_module" }\n',
+            "invalid local dependency path",
+        ),
+        (
+            "[dev-dependencies]\nvellum_module_client = { workspace = true }\n",
+            "invalid local dependency path",
+        ),
+    ],
+)
+def test_rejects_invalid_crate_paths(root: Path, extra: str, diagnostic: str) -> None:
+    directory = scaffold(root)
+    path = directory / "rules/Cargo.toml"
+    with path.open("a", encoding="utf-8") as cargo:
+        cargo.write(f"\n{extra}")
+    with pytest.raises(ValueError, match=diagnostic):
+        sync.wanted(root)
+
+
+def test_client_can_use_its_workspace_api_and_test_helpers(root: Path) -> None:
+    directory = scaffold(root, crate="client")
+    cargo = directory / "client/Cargo.toml"
+    edit(
+        cargo,
+        'vellum_module_client = { path = "../../../client/crates/vellum_module_client" }',
+        "vellum_module_client.workspace = true",
+    )
+    with cargo.open("a", encoding="utf-8") as file:
+        file.write(
+            "\n[dev-dependencies]\n"
+            'fixture = { package = "vellum_module_client_testing",'
+            ' path = "../../../client/crates/vellum_module_client_testing" }\n'
+        )
+    assert sync.changes(root) == {}
+
+
+def test_rejects_conflicting_package_names(root: Path) -> None:
+    scaffold(root, "first")
+    other = scaffold(root, "second")
+    edit(
+        other / "rules/Cargo.toml",
+        "vellum_module_second_rules",
+        "vellum_module_first_rules",
+    )
+    with pytest.raises(ValueError, match="conflicting package name"):
+        sync.wanted(root)
+
+
+@pytest.mark.parametrize(
+    ("filename", "diagnostic"),
+    [("build.rs", "own build script"), ("AGENTS.md", "module instructions")],
+)
+def test_rejects_module_build_scripts_and_instructions(
+    root: Path, filename: str, diagnostic: str
+) -> None:
+    directory = scaffold(root)
+    (directory / "rules" / filename).touch()
+    with pytest.raises(ValueError, match=diagnostic):
+        sync.wanted(root)
+
+
+def test_rejects_symlinks_before_reading_or_writing_outputs(root: Path) -> None:
+    directory = scaffold(root)
+    generated = root / "registry/rules/src/lib.rs"
+    external = root.parent / "external.rs"
+    external.write_text("outside\n", encoding="utf-8")
+    link = directory / "rules/src/link.rs"
+    try:
+        link.symlink_to(external)
+    except OSError:
+        pytest.skip("creating symlinks requires privileges on this host")
+    with pytest.raises(ValueError, match="symlinks and junctions"):
+        sync.changes(root)
+    link.unlink()
+    generated.unlink()
+    generated.symlink_to(external)
+    assert cli.main(["module", "sync"]) == 1
+    assert external.read_bytes() == b"outside\n"

@@ -66,6 +66,8 @@ members = [
     "client/crates/game_play_tests",
     "client/crates/game_probe_tests",
     "client/crates/client_workspace_hack",
+    "modules/*/rules",
+    "modules/*/client",
 ]
 
 [workspace.package]

@@ -17,35 +17,49 @@ a Cargo command.
 
 from __future__ import annotations
 
+import re
 import tomllib
 from functools import cache
 from pathlib import Path
 
 from . import paths
 
+# Module package names use the id and role instead of the final directory name.
+MODULE_PACKAGE: re.Pattern[str] = re.compile(
+    r"vellum_module_[a-z][a-z0-9_]*_(?:rules|client)"
+)
+
+
+@cache
+def local_packages(root: Path) -> frozenset[str]:
+    lock = tomllib.loads((root / "Cargo.lock").read_text())
+    return frozenset(p["name"] for p in lock["package"] if "source" not in p)
+
+
+def module_packages(root: Path) -> set[str]:
+    return {name for name in local_packages(root) if MODULE_PACKAGE.fullmatch(name)}
+
 
 @cache
 def side_packages(side: Path) -> tuple[str, ...]:
     """The names of the workspace's packages under `side` (`paths.ENGINE` or `paths.CLIENT`).
     The root manifest lists each client member by its path, and `Cargo.lock` lists every member
-    by name (the packages with no `source`), so the engine's are the rest. A member's package is
-    named as its directory is (tools/tests/test_shared_units.py holds each manifest to that,
+    by name (the packages with no `source`), so the engine's are the rest of the core. A core
+    member's package is named as its directory is (tools/tests/test_shared_units.py holds each manifest to that,
     and tools/tests/test_ignite_commands.py holds these names to the directories)."""
     root = side.parent
     members = tomllib.loads((root / "Cargo.toml").read_text())["workspace"]["members"]
     client = {Path(m).name for m in members if m.startswith(f"{paths.CLIENT.name}/")}
     if side == paths.CLIENT:
         return tuple(sorted(client))
-    lock = tomllib.loads((root / "Cargo.lock").read_text())
-    local = {p["name"] for p in lock["package"] if "source" not in p}
-    return tuple(sorted(local - client))
+    return tuple(sorted(local_packages(root) - client - module_packages(root)))
 
 
 def side_scope(side: Path, *, exclude: tuple[str, ...] = ()) -> list[str]:
     """Cargo's arguments that select every package under `side` but `exclude`: the whole
-    workspace less the other side's packages."""
+    workspace less the other side's packages and the modules."""
     other = paths.CLIENT if side == paths.ENGINE else paths.ENGINE
-    left_out = [*side_packages(other), *exclude]
+    left_out = [*side_packages(other), *sorted(module_packages(side.parent)), *exclude]
     return ["--workspace", *(arg for name in left_out for arg in ("--exclude", name))]
 
 
@@ -59,6 +73,5 @@ def build_scope() -> list[str]:
 
 
 def client_scope() -> list[str]:
-    """What the client's builds name: the client's packages of the one workspace, every member
-    but the engine's, which a client command compiles only as dependencies."""
+    """Select client packages. Cargo compiles engine packages they depend on."""
     return side_scope(paths.CLIENT)

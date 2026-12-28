@@ -108,10 +108,14 @@ def test_builds_cover_packed_products_for_enabled_linux_regression_families(
     skips = {"skipped": "too slow in a container"}
     # One workspace with a package on each side: a product's `{packages}` is its `dir`'s.
     (tmp_path / "Cargo.toml").write_text(
-        '[workspace]\nmembers = ["engine/crates/*", "client/crates/*"]\n'
+        '[workspace]\nmembers = ["engine/crates/*", "client/crates/*", "modules/*/rules"]\n'
     )
-    for side, name in (("engine", "rules"), ("client", "kit")):
-        crate = tmp_path / side / "crates" / name
+    for directory, name in (
+        ("engine/crates/rules", "rules"),
+        ("client/crates/kit", "kit"),
+        ("modules/registry/rules", "vellum_module_registry_rules"),
+    ):
+        crate = tmp_path / directory
         crate.mkdir(parents=True)
         (crate / "Cargo.toml").write_text(f'[package]\nname = "{name}"\n')
     got = cloud_builds.builds(declared["product"], declared["family"], skips, tmp_path)
@@ -132,7 +136,15 @@ def test_builds_cover_packed_products_for_enabled_linux_regression_families(
             "rust-tests",
             "engine",
             ["cargo", "nextest", "run", "--no-run", "--locked"]
-            + ["--workspace", "--exclude", "slow_crate", "--exclude", "kit"],
+            + [
+                "--workspace",
+                "--exclude",
+                "slow_crate",
+                "--exclude",
+                "kit",
+                "--exclude",
+                "vellum_module_registry_rules",
+            ],
             ("target", "engine/target"),
         ),
     ]
