@@ -66,6 +66,7 @@ mod left_whole;
 pub(crate) mod listings;
 mod located;
 pub(crate) mod named;
+mod named_groups;
 mod names_alone;
 mod observed;
 mod package_listings;

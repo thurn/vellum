@@ -354,7 +354,8 @@ struct Groups {
 impl Groups {
     /// The groups `requested` names, or `None` when only the whole listing can tell. With
     /// `skip_absent`, a group named in full that the tree does not have is left out: a culprit
-    /// search asks for a card's checks at commits from before the card.
+    /// search asks for a card's checks at commits from before the card, and a misspelled name
+    /// would otherwise list the whole of a costly family.
     fn select(self, requested: &[String], skip_absent: bool) -> Option<Vec<String>> {
         let mut wanted = BTreeSet::new();
         for word in requested {
@@ -437,7 +438,9 @@ impl<'a> Selection<'a> {
             return None;
         }
         let groups: Groups = serde_json::from_slice(&fs::read(result.output).ok()?).ok()?;
-        groups.select(self.requested, options.class == Class::Tip)
+        // A name the tree lacks must not turn into a listing of every group of a costly family.
+        let skip_absent = options.class == Class::Tip || family.list_cpu_seconds.is_some();
+        groups.select(self.requested, skip_absent)
     }
 }
 

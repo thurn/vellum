@@ -91,15 +91,18 @@ impl Verb for TestVerb {
         };
         run.stage(ctx, "finding families", finding);
         let listing = Stopwatch::start(ctx);
-        let (families, scopes) = (&found.families, &found.scopes);
+        let (families, scopes) = (&mut found.families, &mut found.scopes);
+        hints.extend(checks.narrow_costly(ctx, &tree, &words, families, scopes, &mut run));
         let mut prepared = checks.prepare_scoped(ctx, &tree, families, scopes, &options, &mut run);
         let mut unmatched = unmatched_words(&words, &prepared);
         let failed_build = !run.listing_build_failures.is_empty();
         let bare_matched = unmatched.iter().all(|w| family_named(&checks, w).is_some());
-        if let Some(deferred) = found.second_round(bare_matched, failed_build) {
-            let none = BTreeMap::new();
+        if let Some(mut deferred) = found.second_round(bare_matched, failed_build) {
+            let mut groups = BTreeMap::new();
+            let cost = checks.narrow_costly(ctx, &tree, &words, &mut deferred, &mut groups, &mut run);
+            hints.extend(cost);
             prepared
-                .extend(checks.prepare_scoped(ctx, &tree, &deferred, &none, &options, &mut run));
+                .extend(checks.prepare_scoped(ctx, &tree, &deferred, &groups, &options, &mut run));
             unmatched = unmatched_words(&words, &prepared);
         }
         run.stage(ctx, "listing", listing);
