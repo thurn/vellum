@@ -15,13 +15,24 @@ fn questions(scenario: &Scenario) -> Vec<String> {
 
 #[test]
 fn timebug_offers_to_remove_add_or_decline_in_one_choice() {
+    use vellum_cards::props::Prop;
+    use vellum_scenario::prelude::{CounterKind, DecisionKind, Permanent, Pick};
     use vellum_session::protocol::Candidate;
 
-    let (_, scenarios) = vellum_cards::scenarios()
-        .iter()
-        .find(|(card, _)| *card == names::JHOIRAS_TIMEBUG)
-        .expect("Jhoira's Timebug has scenarios");
-    let decision = decisions(scenarios)
+    const SCENARIO: Scenario = Scenario::new("Decline to change a time counter")
+        .battlefield(P0, &[names::JHOIRAS_TIMEBUG])
+        .permanents(
+            P0,
+            &[Permanent::new(Prop::Artifact).counters(CounterKind::Time, 2)],
+        )
+        .actions(&[
+            ME.activates(names::JHOIRAS_TIMEBUG, 0),
+            ME.targets(Prop::Artifact),
+            Resolve,
+            ME.answers(DecisionKind::Mode, Pick::Done),
+            ME.counters(Prop::Artifact, CounterKind::Time, 2),
+        ]);
+    let decision = decisions(&[SCENARIO])
         .into_iter()
         .find(|decision| decision.prompt.is(Purpose::OneOf))
         .expect("the optional instruction chooser");
