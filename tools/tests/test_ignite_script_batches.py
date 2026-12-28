@@ -173,6 +173,66 @@ with open(os.environ["VELLUM_CHECK_RESULTS"], "w") as out:
     assert calls[1:] == [["script-check", "alpha"]]
 
 
+def test_a_replay_supplies_the_listing_until_runtime_data_changes(
+    tmp_path: Path, calls: list[list[str]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A machine that ran a listing's checks can list those cards without playing them again."""
+    # Both verbs print the same plays. Beta's opening panics until the catalogs change.
+    script.binary(tmp_path).write_text("""
+import json, os, sys
+from pathlib import Path
+
+version = Path("../data/catalogs.json").read_text()
+checking = sys.argv[1] == "script-check"
+failed = False
+for card in sys.argv[3:]:
+    for seat in ("yours", "theirs"):
+        name = f"{card}/start/{seat}"
+        panic = name == "beta/start/theirs" and version == "1"
+        print(f"digest {card} / start / {seat} {version}")
+        if panic:
+            print(f"panic {card} / start / {seat} unexpected view")
+        if checking:
+            assert os.environ["VELLUM_CHECK_DIGESTS"] == "1"
+            outcome = "fail" if panic else "pass"
+            with open(os.environ["VELLUM_CHECK_RESULTS"], "a") as out:
+                print(json.dumps({"check": "script:" + name, "outcome": outcome}), file=out)
+            if panic:
+                print(f"FAILED: script:{name}")
+                print("    unexpected view")
+                failed = True
+    print(f"played {card}")
+sys.exit(int(failed))
+""")
+    catalogs: Path = tmp_path / "data/catalogs.json"
+    catalogs.write_text("1")
+    cards = ["alpha", "beta"]
+    listed = script.script_checks(tmp_path, cards)
+    monkeypatch.setenv("VELLUM_CACHE", str(tmp_path / "verifier"))
+    calls.clear()
+    results = tmp_path / "results"
+    alpha = "script:alpha/start/yours"
+    beta = "script:beta/start/theirs"
+    script.run_script([alpha, beta], tmp_path, results)
+    assert script.script_checks(tmp_path, cards) == listed
+    script.run_script([beta], tmp_path, results)
+    failed = {"check": beta, "outcome": "fail", "message": "unexpected view"}
+    assert results_of(results) == [
+        {"check": alpha, "outcome": "pass"},
+        failed,
+        failed,
+    ]
+    assert calls == [["script-check", *cards]]
+
+    catalogs.write_text("2")
+    assert script.script_checks(tmp_path, cards) == [
+        {**row, "digest": "2"} for row in listed
+    ]
+    script.run_script([beta], tmp_path, results)
+    assert results_of(results)[-1] == {"check": beta, "outcome": "pass"}
+    assert calls[1:] == [["specs-check", *cards]]
+
+
 def test_only_changed_recordings_replay(tmp_path: Path, calls: list[list[str]]) -> None:
     script.binary(tmp_path).write_text("""
 import json, os, sys
