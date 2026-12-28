@@ -128,6 +128,14 @@ impl Scope<'_> {
                 {
                     Err(Malformed::TriggeredOn)
                 }
+                // A delayed ability that waits for a step has no event object of its own: the
+                // ability that creates it hands the object over (`Effect::Delay`), and it
+                // reads it as [`Objects::Carried`].
+                Some(trigger)
+                    if trigger.delayed && matches!(trigger.event, crate::TriggerEvent::Step(_)) =>
+                {
+                    Err(Malformed::TriggeredOn)
+                }
                 Some(_) => Ok(()),
                 // "And that land gains indestructible": what would have been destroyed.
                 None if self.ability.replaces_destroyed() => Ok(()),

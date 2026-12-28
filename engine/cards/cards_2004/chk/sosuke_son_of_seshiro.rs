@@ -30,9 +30,32 @@ pub static CARD: CardDef = Printed::SosukeSonOfSeshiro
             Dealing::Combat,
             DealtTo::Permanent(&creature()),
         ))
-        .effect(&delay(2)),
+        .effect(&delay_with(2, Objects::TriggeredOn)),
         Ability::triggered(&Trigger::step(TurnStep::EndOfCombat, Players::EachPlayer).next())
-            .effect(&destroy(that_card())),
+            .effect(&destroy(carried_object())),
     ])
     .wordings(&[Wording::of(1).refers(&[(0, Reference::That(ReferenceNoun::Creature))])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Sosuke destroys the creature a Warrior damaged at end of combat")
+                .interaction(&[Card::ElvishWarrior, Card::CrawWurm])
+                .battlefield(P0, &[Card::SosukeSonOfSeshiro, Card::ElvishWarrior])
+                .battlefield(P1, &[Card::CrawWurm])
+                .actions(&[
+                    ME.attacks_with(Card::ElvishWarrior),
+                    ME.done_attacking(),
+                    THEM.chooses(DecisionKind::Blocker, Card::CrawWurm),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::PostcombatMain,
+                    },
+                    THEM.has(Zone::Graveyard, Card::CrawWurm, 1),
+                ]),
+        ];
+}
