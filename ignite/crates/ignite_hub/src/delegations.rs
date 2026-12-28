@@ -85,15 +85,10 @@ pub struct Delegations {
 struct State {
     jobs: BTreeMap<String, Job>,
     next: u64,
-    /// The delegates each machine last said it serves, by machine name.
-    served: BTreeMap<String, Served>,
+    /// When a machine last asked for each delegate, by the delegate's name.
+    served: BTreeMap<String, Timestamp>,
     /// When the hub first handled a delegated command or a machine's ask.
     listening_since: Option<Timestamp>,
-}
-
-struct Served {
-    names: Vec<String>,
-    at: Timestamp,
 }
 
 /// A fleet machine's daemon, as the hub's last heartbeat from it reported.
@@ -173,18 +168,17 @@ impl Delegations {
             .clone()
     }
 
-    /// Records that `machine` serves the delegates `names`. The
-    /// machines ask every few seconds, so this is what the hub knows of who serves what.
-    pub fn note_ask(&self, names: &[String], machine: &str, now: Timestamp) {
+    /// Records that a machine asked for the delegates `names`. The machines ask every few
+    /// seconds, so this is what the hub knows of which delegates are served.
+    ///
+    /// An ask says nothing about the delegates it leaves out: one daemon asks for its
+    /// delegates and its fleet runs from separate loops, under one machine's token.
+    pub fn note_ask(&self, names: &[String], now: Timestamp) {
         let mut state = lock(&self.state);
         state.listening_since.get_or_insert(now);
-        state.served.insert(
-            machine.to_owned(),
-            Served {
-                names: names.to_vec(),
-                at: now,
-            },
-        );
+        for name in names {
+            state.served.insert(name.clone(), now);
+        }
     }
 
     /// A machine's ask for a command of the delegates `names`: records what it serves and
@@ -213,19 +207,21 @@ impl Delegations {
             })
             .cloned()
             .collect();
-        self.note_ask(&names, machine, now);
+        self.note_ask(&names, now);
         self.take(&names, machine, now)
     }
 
     /// Queues `request` from `session`, which works `ticket`, and returns its id. `daemons` are
-    /// the machines whose daemons the hub has heard from lately: when none serves the delegate,
-    /// the request is refused at once and the refusal names the versions they run.
+    /// the machines whose daemons the hub has heard from lately, and `delegates` the ones the
+    /// hub's `ignite.toml` declares: when no machine serves the delegate, the request is
+    /// refused at once and the refusal says what the hub knows of why.
     pub fn submit(
         &self,
         ticket: &TicketId,
         session: &CloudSessionId,
         request: &DelegationRequest,
         daemons: &[Daemon],
+        delegates: Option<&BTreeMap<String, Delegate>>,
         now: Timestamp,
     ) -> Result<String, Refused> {
         if !is_name(&request.name) {
@@ -266,7 +262,11 @@ impl Delegations {
         state.expire(now);
         let listening_since = *state.listening_since.get_or_insert(now);
         if now.seconds_since(listening_since) >= LISTEN_FOR_S && !state.serves(&request.name, now) {
-            return Err(Refused::Unserved(unserved(&request.name, daemons)));
+            return Err(Refused::Unserved(unserved(
+                &request.name,
+                delegates,
+                daemons,
+            )));
         }
         let pending = state
             .jobs
@@ -430,8 +430,12 @@ impl Delegations {
     }
 }
 
-/// What a session is told when no daemon serves delegate `name`.
-fn unserved(name: &str, daemons: &[Daemon]) -> String {
+/// What a session is told when no machine has asked for delegate `name` lately.
+fn unserved(
+    name: &str,
+    delegates: Option<&BTreeMap<String, Delegate>>,
+    daemons: &[Daemon],
+) -> String {
     let mut running: Vec<String> = Vec::new();
     for daemon in daemons {
         let version = if daemon.version.is_empty() {
@@ -449,12 +453,28 @@ fn unserved(name: &str, daemons: &[Daemon]) -> String {
     } else {
         format!("the daemons run {}", running.join(", "))
     };
+    let delegate = delegates.and_then(|delegates| delegates.get(name));
+    let why = if delegate.is_some() || name == RUN_DELEGATE {
+        let pin = delegate
+            .and_then(|delegate| delegate.machine.as_ref())
+            .map_or_else(String::new, |machine| format!(", pinned to `{machine}`"));
+        format!(
+            "no fleet machine has asked for `{name}` commands in the last {SERVED_FOR_S} \
+             seconds. The hub's ignite.toml declares the delegate{pin}, and {running}. The \
+             machine that runs it may be offline or restarting, or its daemon's loop for these \
+             commands may be stopped. Run the command again in a few minutes. If it is still \
+             refused"
+        )
+    } else {
+        format!(
+            "`{name}` is not a delegate in the hub's ignite.toml, and {running}. A delegate \
+             added on a branch runs only once the release branch has it and the hub and \
+             daemons have updated. Until then"
+        )
+    };
     format!(
-        "no fleet machine's Ignite has the `{name}` delegate yet: {running}, and the delegate \
-         arrives with the daemon update after the release branch moves. This is not a fleet \
-         outage and waiting here will not help. Keep the ticket and work on the parts that do \
-         not need the delegate, or release it without adding `needs:fleet`, saying the \
-         delegate is pending."
+        "{why}, keep the ticket and work on the parts that do not need the delegate, or \
+         release it without adding `needs:fleet`, quoting this refusal."
     )
 }
 
@@ -467,8 +487,8 @@ impl State {
     /// that runs a command of `name` now also serves it.
     fn serves(&self, name: &str, now: Timestamp) -> bool {
         self.served
-            .values()
-            .any(|s| now.seconds_since(s.at) < SERVED_FOR_S && s.names.iter().any(|n| n == name))
+            .get(name)
+            .is_some_and(|at| now.seconds_since(*at) < SERVED_FOR_S)
             || self
                 .jobs
                 .values()

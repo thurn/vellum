@@ -56,7 +56,7 @@ fn a_machine_that_runs_the_delegate_takes_it_and_its_session_reads_the_result_on
         session("cse_bbbbbbbbbbbbbbbbbbbb"),
     );
     let id = hub
-        .submit(&ticket(), &a, &request("video"), &[], at(0.0))
+        .submit(&ticket(), &a, &request("video"), &[], None, at(0.0))
         .unwrap();
     assert_eq!(hub.take(&names(&["other"]), "mac", at(1.0)), None);
     let job = hub.take(&names(&["video"]), "mac", at(1.0)).unwrap();
@@ -94,7 +94,7 @@ fn a_read_waiting_for_a_result_returns_when_it_arrives() {
     let hub = Arc::new(Delegations::default());
     let a = session("cse_aaaaaaaaaaaaaaaaaaaa");
     let id = hub
-        .submit(&ticket(), &a, &request("video"), &[], at(0.0))
+        .submit(&ticket(), &a, &request("video"), &[], None, at(0.0))
         .unwrap();
     hub.take(&names(&["video"]), "mac", at(1.0)).unwrap();
     let sender = {
@@ -120,9 +120,9 @@ fn a_command_nobody_takes_or_finishes_fails_with_the_reason() {
     let hub = Delegations::default();
     let a = session("cse_aaaaaaaaaaaaaaaaaaaa");
     // A machine that serves `video` asked once, then took nothing.
-    hub.note_ask(&names(&["video"]), "mac", at(0.0));
+    hub.note_ask(&names(&["video"]), at(0.0));
     let queued = hub
-        .submit(&ticket(), &a, &request("video"), &[], at(0.0))
+        .submit(&ticket(), &a, &request("video"), &[], None, at(0.0))
         .unwrap();
     let error = result_of(hub.read(&queued, &a, Duration::ZERO, at(QUEUED_FOR_S)))
         .error
@@ -133,7 +133,7 @@ fn a_command_nobody_takes_or_finishes_fails_with_the_reason() {
     );
 
     let running = hub
-        .submit(&ticket(), &a, &request("video"), &[], at(100.0))
+        .submit(&ticket(), &a, &request("video"), &[], None, at(100.0))
         .unwrap();
     hub.take(&names(&["video"]), "mac", at(100.0)).unwrap();
     let late = at(100.0 + RUNNING_FOR_S);
@@ -148,24 +148,24 @@ fn requests_past_a_sessions_limit_or_malformed_are_refused() {
     let hub = Delegations::default();
     let a = session("cse_aaaaaaaaaaaaaaaaaaaa");
     for _ in 0..MAX_PENDING_PER_SESSION {
-        hub.submit(&ticket(), &a, &request("video"), &[], at(0.0))
+        hub.submit(&ticket(), &a, &request("video"), &[], None, at(0.0))
             .unwrap();
     }
     assert!(matches!(
-        hub.submit(&ticket(), &a, &request("video"), &[], at(0.0)),
+        hub.submit(&ticket(), &a, &request("video"), &[], None, at(0.0)),
         Err(Refused::Busy(_))
     ));
     let b = session("cse_bbbbbbbbbbbbbbbbbbbb");
-    hub.submit(&ticket(), &b, &request("video"), &[], at(0.0))
+    hub.submit(&ticket(), &b, &request("video"), &[], None, at(0.0))
         .unwrap();
     assert!(matches!(
-        hub.submit(&ticket(), &b, &request("Video!"), &[], at(0.0)),
+        hub.submit(&ticket(), &b, &request("Video!"), &[], None, at(0.0)),
         Err(Refused::Invalid(_))
     ));
     let mut long = request("video");
     long.args.push("x".repeat(MAX_DELEGATE_ARG_BYTES + 1));
     assert!(matches!(
-        hub.submit(&ticket(), &b, &long, &[], at(0.0)),
+        hub.submit(&ticket(), &b, &long, &[], None, at(0.0)),
         Err(Refused::Invalid(_))
     ));
 }
@@ -196,14 +196,17 @@ fn a_delegate_no_running_daemon_serves_is_refused_at_once_naming_their_versions(
     let a = session("cse_aaaaaaaaaaaaaaaaaaaa");
     let daemons = [daemon("mac", "0be0f08cd"), daemon("mac2", "0be0f08cd")];
     // Two fake daemons: `mac` asks for `video` only, and `mac2` serves nothing.
-    hub.note_ask(&names(&["video"]), "mac", at(0.0));
+    hub.note_ask(&names(&["video"]), at(0.0));
     let later = at(LISTEN_FOR_S + 1.0);
 
-    let refused = hub.submit(&ticket(), &a, &request("efficiency"), &daemons, later);
+    let refused = hub.submit(&ticket(), &a, &request("efficiency"), &daemons, None, later);
     let Err(Refused::Unserved(message)) = refused else {
         panic!("expected a refusal, got {refused:?}");
     };
-    assert!(message.contains("`efficiency` delegate yet"), "{message}");
+    assert!(
+        message.contains("`efficiency` is not a delegate in the hub's ignite.toml"),
+        "{message}"
+    );
     assert!(
         message.contains("0be0f08cd (mac), 0be0f08cd (mac2)"),
         "{message}"
@@ -214,7 +217,7 @@ fn a_delegate_no_running_daemon_serves_is_refused_at_once_naming_their_versions(
     );
 
     let id = hub
-        .submit(&ticket(), &a, &request("video"), &daemons, later)
+        .submit(&ticket(), &a, &request("video"), &daemons, None, later)
         .unwrap();
     assert!(hub.take(&names(&["video"]), "mac", later).is_some());
     assert!(matches!(
@@ -223,12 +226,61 @@ fn a_delegate_no_running_daemon_serves_is_refused_at_once_naming_their_versions(
     ));
 }
 
+/// A daemon whose delegate is declared and that reports to the hub is not waiting for an
+/// update, so the refusal does not say it is.
+#[test]
+fn a_declared_delegate_nobody_asks_for_is_refused_naming_its_machine() {
+    let text = ignite_core::test_files::read_to_string("ignite.toml").unwrap();
+    let config = ignite_core::config::Config::parse("ignite.toml", &text).unwrap();
+    let delegates = &config.pool.cloud.as_ref().unwrap().delegates;
+    let hub = Delegations::default();
+    let a = session("cse_aaaaaaaaaaaaaaaaaaaa");
+    hub.note_ask(&names(&["video"]), at(0.0));
+    let refused = hub.submit(
+        &ticket(),
+        &a,
+        &request("efficiency"),
+        &[daemon("jarvis", "0be0f08cd")],
+        Some(delegates),
+        at(LISTEN_FOR_S + 1.0),
+    );
+    let Err(Refused::Unserved(message)) = refused else {
+        panic!("expected a refusal, got {refused:?}");
+    };
+    assert!(
+        message.contains("declares the delegate, pinned to `jarvis`"),
+        "{message}"
+    );
+    assert!(!message.contains("release branch"), "{message}");
+}
+
+/// A machine that runs fleet runs asks for them apart from its delegates, so that ask must not
+/// make the hub forget the delegates it asked for a moment before.
+#[test]
+fn a_machines_fleet_run_ask_leaves_its_delegates_served() {
+    let hub = Delegations::default();
+    let a = session("cse_aaaaaaaaaaaaaaaaaaaa");
+    let delegates = names(&["efficiency", "video"]);
+    hub.ask(&delegates, None, "m-hub", Some("jarvis"), at(0.0));
+    let later = at(LISTEN_FOR_S + 1.0);
+    hub.ask(&delegates, None, "m-hub", Some("jarvis"), later);
+    hub.ask(
+        &names(&[RUN_DELEGATE]),
+        None,
+        "m-hub",
+        Some("jarvis"),
+        later,
+    );
+    hub.submit(&ticket(), &a, &request("efficiency"), &[], None, later)
+        .unwrap();
+}
+
 #[test]
 fn a_hub_that_just_started_does_not_count_a_delegate_as_unserved() {
     let hub = Delegations::default();
     let a = session("cse_aaaaaaaaaaaaaaaaaaaa");
     // Nobody has asked yet, but the hub has only just started listening.
-    hub.submit(&ticket(), &a, &request("video"), &[], at(0.0))
+    hub.submit(&ticket(), &a, &request("video"), &[], None, at(0.0))
         .unwrap();
 }
 
@@ -236,19 +288,19 @@ fn a_hub_that_just_started_does_not_count_a_delegate_as_unserved() {
 fn a_fleet_run_lives_on_its_progress_and_its_result_is_kept_for_hours() {
     let hub = Delegations::default();
     let a = session("cse_aaaaaaaaaaaaaaaaaaaa");
-    hub.note_ask(&names(&[RUN_DELEGATE]), "mac", at(0.0));
+    hub.note_ask(&names(&[RUN_DELEGATE]), at(0.0));
     assert!(matches!(
-        hub.submit(&ticket(), &a, &fleet_run(3600), &[], at(1.0)),
+        hub.submit(&ticket(), &a, &fleet_run(3600), &[], None, at(1.0)),
         Err(Refused::Invalid(_))
     ));
     let mut unnamed = fleet_run(6 * 3600);
     unnamed.name = "video".to_owned();
     assert!(matches!(
-        hub.submit(&ticket(), &a, &unnamed, &[], at(1.0)),
+        hub.submit(&ticket(), &a, &unnamed, &[], None, at(1.0)),
         Err(Refused::Invalid(_))
     ));
     let id = hub
-        .submit(&ticket(), &a, &fleet_run(6 * 3600), &[], at(1.0))
+        .submit(&ticket(), &a, &fleet_run(6 * 3600), &[], None, at(1.0))
         .expect("a long command is a fleet run, with arguments longer than a delegate's");
     assert!(
         hub.take(&names(&[RUN_DELEGATE]), "mac", at(400.0))
@@ -276,8 +328,15 @@ fn a_fleet_run_lives_on_its_progress_and_its_result_is_kept_for_hours() {
     // A busy machine asks again only when the run ends, so the hub still counts it as serving.
     let second = session("cse_bbbbbbbbbbbbbbbbbbbb");
     assert!(
-        hub.submit(&ticket(), &second, &fleet_run(6 * 3600), &[], at(now + 1.0))
-            .is_ok()
+        hub.submit(
+            &ticket(),
+            &second,
+            &fleet_run(6 * 3600),
+            &[],
+            None,
+            at(now + 1.0)
+        )
+        .is_ok()
     );
     let done = DelegationResult {
         exit: Some(0),
@@ -297,7 +356,7 @@ fn a_fleet_run_whose_machine_goes_silent_fails() {
     let hub = Delegations::default();
     let a = session("cse_aaaaaaaaaaaaaaaaaaaa");
     let id = hub
-        .submit(&ticket(), &a, &fleet_run(6 * 3600), &[], at(0.0))
+        .submit(&ticket(), &a, &fleet_run(6 * 3600), &[], None, at(0.0))
         .unwrap();
     hub.take(&names(&[RUN_DELEGATE]), "mac", at(1.0)).unwrap();
     hub.progress(&id, "mac", "game 1", at(300.0)).unwrap();
@@ -339,7 +398,7 @@ fn the_declared_efficiency_delegate_goes_only_to_the_hub_machine() {
     let later = at(LISTEN_FOR_S + 1.0);
     assert!(
         matches!(
-            hub.submit(&ticket(), &a, &request("efficiency"), &[], later),
+            hub.submit(&ticket(), &a, &request("efficiency"), &[], None, later),
             Err(Refused::Unserved(_))
         ),
         "a machine the delegate is not pinned to does not count as serving it"
@@ -353,7 +412,7 @@ fn the_declared_efficiency_delegate_goes_only_to_the_hub_machine() {
         None
     );
     let id = hub
-        .submit(&ticket(), &a, &request("efficiency"), &[], later)
+        .submit(&ticket(), &a, &request("efficiency"), &[], None, later)
         .unwrap();
     assert_eq!(
         hub.ask(&asked, Some(delegates), "m-other", Some("other"), later),

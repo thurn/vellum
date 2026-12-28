@@ -37,6 +37,8 @@ pub fn is_delegation(path: &str) -> bool {
 pub struct Asker<'a> {
     pub grant: &'a Grant,
     pub daemons: &'a [Daemon],
+    /// The delegates the hub's `ignite.toml` declares.
+    pub delegates: Option<&'a BTreeMap<String, Delegate>>,
 }
 
 /// `POST /cloud/v1/delegations` and `GET /cloud/v1/delegations/<id>?wait=<seconds>`.
@@ -54,8 +56,15 @@ pub fn cloud(
             let Ok(request) = serde_json::from_slice::<DelegationRequest>(body) else {
                 return failure(400, "the body must be a delegation request");
             };
-            let (grant, daemons) = (asker.grant, asker.daemons);
-            match delegations.submit(&grant.ticket, &grant.session, &request, daemons, now) {
+            let grant = asker.grant;
+            match delegations.submit(
+                &grant.ticket,
+                &grant.session,
+                &request,
+                asker.daemons,
+                asker.delegates,
+                now,
+            ) {
                 Ok(id) => Response::json(200, &json!(DelegationQueued { id })),
                 Err(Refused::Invalid(message)) => failure(400, &message),
                 Err(Refused::Busy(message)) => failure(429, &message),
@@ -248,7 +257,7 @@ mod tests {
         assert_eq!(resp.status, 200);
         let later = at(60.0);
         assert!(matches!(
-            delegations.submit(&ticket, &session, &req, &[], later),
+            delegations.submit(&ticket, &session, &req, &[], None, later),
             Err(Refused::Unserved(_))
         ));
 
@@ -263,7 +272,7 @@ mod tests {
         .unwrap();
         assert_eq!(resp.status, 200);
         let id = delegations
-            .submit(&ticket, &session, &req, &[], later)
+            .submit(&ticket, &session, &req, &[], None, later)
             .expect("pinned machine serves the delegate via its registered hostname");
 
         // The other machine still cannot take the queued job.

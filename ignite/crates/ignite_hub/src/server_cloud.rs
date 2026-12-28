@@ -10,12 +10,13 @@
 //! relay's connection cap and [`MAX_EXCHANGE_BODY`] already bound what one costs. A code
 //! has 128 random bits, so guessing one is not a concern.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::io::Read;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, PoisonError};
 
+use ignite_core::config::Delegate;
 use ignite_core::protocol::attachments::MAX_ATTACHMENT_BYTES;
 use ignite_core::protocol::cloud::CloudRouteKind;
 use ignite_core::time::Timestamp;
@@ -114,6 +115,15 @@ fn daemons_then_give_back(
     daemons
 }
 
+/// The delegates the hub's `ignite.toml` declares.
+fn declared_delegates(shared: &Shared) -> Option<&BTreeMap<String, Delegate>> {
+    shared
+        .worker_pool
+        .cloud
+        .as_ref()
+        .map(|cloud| &cloud.delegates)
+}
+
 pub(super) fn respond(
     shared: &Shared,
     http: &mut tiny_http::Request,
@@ -166,6 +176,7 @@ pub(super) fn respond(
         let asker = cloud::cloud_delegation::Asker {
             grant,
             daemons: &daemons,
+            delegates: declared_delegates(shared),
         };
         let response =
             cloud::cloud_delegation::cloud(delegations, &asker, &method, rest, &query, &body, now);
