@@ -14,6 +14,15 @@ was not found and fixed in the same session. Newest first.
   now recorded only for an ability that names them
   (`Ability::names_the_attacked_player`). Guard: the scenario "two attacked
   players that an ability does not name give no order to choose".
+- A creature that `Out of Time` had phased out phased in as `Out of Time` left
+  the battlefield, even while the last ability of `Teferi, Timeless Voyager`
+  said that it couldn't. The untap step asked which permanents can't phase in,
+  and the end of "until this leaves the battlefield" did not. Both now ask
+  `held_out` in `vellum_rules/src/objects/phasing.rs`, and a permanent held so
+  phases in at a later untap step (CR 502.1). Guard: the test
+  `a_permanent_released_while_none_can_phase_in_waits_for_an_untap_step` and a
+  scenario of `The City on the Edge of Forever`. No type tells one way of
+  phasing in from another.
 
 - `Graceful Reprieve`, `Saffi Eriksdotter` and `Adarkar Valkyrie` returned
   nothing when the creature they watched died. A trigger on a creature's death
@@ -12543,6 +12552,7 @@ was not found and fixed in the same session. Newest first.
   before the damage was replaced. `Lasts::before_all` now leaves out marked
   damage that will be healed. Guard: `healed_damage_makes_no_damage_excess`,
   which deals such damage in combat and outside it.
+
 - `Way of the Mind Sculptor` never drew a card for a loyalty ability that
   removed two or more counters. A trigger on an activation keeps the activated
   ability's place on the stack in the field that holds an event's number, so the

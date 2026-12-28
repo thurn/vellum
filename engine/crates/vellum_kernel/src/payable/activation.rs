@@ -143,9 +143,12 @@ pub(super) fn is_life_for_amount(a: &Ability) -> bool {
 }
 
 /// Whether `part` of the cost of `a` is "Put this creature on the bottom of its owner's library",
-/// of a permanent. Nothing else in the cost is chosen, which could take the permanent first.
+/// of a permanent, or "Put this card from your graveyard on the bottom of your library". Nothing
+/// else in the cost is chosen, which could take the permanent or the card first.
 pub(super) fn bottoms_itself(a: &Ability, part: &CostPart) -> bool {
-    *part == CostPart::BOTTOM && a.zones() == ZoneSet::BATTLEFIELD && !a.cost().may_choose()
+    *part == CostPart::BOTTOM
+        && matches!(a.zones(), ZoneSet::BATTLEFIELD | ZoneSet::GRAVEYARD)
+        && !a.cost().may_choose()
 }
 
 /// Whether `part` of the cost of `a` is "Unattach this Equipment", of a permanent on the

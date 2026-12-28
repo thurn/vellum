@@ -58,8 +58,15 @@ impl Ctx {
         format!("return {} to its owner's hand", self.this)
     }
 
-    /// "Put this creature on the bottom of its owner's library".
+    /// "Put this creature on the bottom of its owner's library", or for an ability that works only
+    /// in a graveyard "put this card from your graveyard on the bottom of your library".
     pub(super) fn this_bottomed(&self) -> String {
+        if self
+            .ability
+            .is_some_and(|a| a.zones() == crate::ZoneSet::GRAVEYARD)
+        {
+            return "put this card from your graveyard on the bottom of your library".to_owned();
+        }
         format!("put {} on the bottom of its owner's library", self.this)
     }
 

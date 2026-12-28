@@ -14,7 +14,7 @@
 use vellum_card::{Objects, RuleChange};
 
 use crate::bitboard::Bitboard;
-use crate::continuous::{self, layers};
+use crate::continuous::{self, layers, rule_change};
 use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
@@ -54,7 +54,7 @@ pub(crate) fn instruction<L: Layout>(
 /// [`Effect::PhaseOutUntilThisLeaves`](vellum_card::Effect::PhaseOutUntilThisLeaves):
 /// "[Permanents] phase out until this leaves the battlefield". No untap step phases them in while
 /// they remember the source ([`Memo::PhasedOutUntil`]), and the move that takes the source off the
-/// battlefield does ([`phase_in_released`]). If the source has left already, nothing phases out, as
+/// battlefield does ([`phase_in_released`]), unless they can't phase in then. If the source has left already, nothing phases out, as
 /// nothing is exiled until then either (see CR 610.3b). A source that is itself phased out has
 /// not left (see CR 702.26d). The outcome is the permanents named, all phased out now.
 #[cold]
@@ -87,7 +87,11 @@ pub(crate) fn phase_in_released<L: Layout>(
     sink: &mut Sink<L>,
     waiting: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
-    let phasing_in = s.phasing_in_among(waiting);
+    // One that can't phase in now waits for no permanent any more, so an untap step phases it in
+    // once it can.
+    let held = held_out(s, t, sink)? & waiting;
+    s.forget_phased_out_until(held);
+    let phasing_in = s.phasing_in_among(waiting & !held);
     if phasing_in.is_empty() {
         return Ok(());
     }
@@ -122,16 +126,27 @@ pub(crate) fn cant_phase_in<L: Layout>(
     Ok(Outcome::acted_on(run.state(), named))
 }
 
-/// The phased-out permanents that an effect keeps from phasing in ([`cant_phase_in`]).
-fn held_out<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot> {
+/// The phased-out permanents that an effect keeps from phasing in: those that a resolved one named
+/// ([`cant_phase_in`]), or all of them while a permanent says "Permanents can't phase in." Which
+/// permanents have that ability is read through the layers, so they are brought up to date first.
+fn held_out<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<Bitboard<L::Slot>, Full> {
     let locks = t.rules_of(RuleKind::CantPhaseIn);
     if locks.is_empty() {
-        return Bitboard::EMPTY;
+        return Ok(Bitboard::EMPTY);
     }
-    s.phased_out().filter(|slot| {
+    layers::refresh(s, t, sink)?;
+    let s = &*s;
+    if (rule_change::makers(s, t, RuleKind::CantPhaseIn).next()).is_some() {
+        return Ok(s.phased_out());
+    }
+    Ok(s.phased_out().filter(|slot| {
         let on_it = s.effect_rules_on(s.object_ref(slot));
         !on_it.common(locks).is_empty()
-    })
+    }))
 }
 
 /// The phasing of the untap step, before anything untaps ([CR 502.1]): "First, all phased-in
@@ -170,7 +185,7 @@ fn phase_in_for_active<L: Layout>(
     sink: &mut Sink<L>,
 ) -> Result<(), Full> {
     let active = s.turn().active();
-    let held = held_out(s, t) | s.phased_out_until_any();
+    let held = held_out(s, t, sink)? | s.phased_out_until_any();
     let phasing_in = s.phasing_in_but(active, held);
     if phasing_in.is_empty() {
         return Ok(());

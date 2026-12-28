@@ -358,7 +358,8 @@ fn put_on_bottom<L: Layout>(
     sink: &mut Sink<L>,
     source: ObjectRef<L>,
 ) -> Result<(), Full> {
-    if s.permanent(source).is_none() {
+    // A permanent, or the card of an ability that works in a graveyard.
+    if !s.is_current(source) {
         return Ok(());
     }
     let player = top(s).controller();

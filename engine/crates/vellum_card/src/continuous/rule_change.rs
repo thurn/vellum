@@ -804,7 +804,7 @@ pub enum Governed {
     /// "You can't choose [a permanent the filter accepts] as this spell's target as you cast it."
     /// [Rules](opponent_docs#canttargetwhencasting).
     CantTargetWhenCasting(Filter),
-    /// "It can't phase in for as long as you control this." (see CR 502.1).
+    /// "It can't phase in for as long as you control this.", "Permanents can't phase in." (CR 502.1).
     CantPhaseIn(Objects),
     /// "You have protection from [quality]" ([CR 702.16a]), for a quality [`PlayerRules`] lacks.
     ///

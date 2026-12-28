@@ -1,5 +1,6 @@
 //! The object a trigger's event is about.
 
+use crate::ChosenKind;
 use crate::effect::Objects;
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -40,6 +41,13 @@ pub enum Subject {
 }
 
 impl Subject {
+    /// Whether the filter is only "with the chosen name", which an object in any zone may have. Of
+    /// an activated ability it describes a source and not a permanent
+    /// ([`super::Trigger::activates_ability_of_the_named`]).
+    pub const fn is_the_named(&self) -> bool {
+        matches!(self, Subject::A(Filter::Chosen(ChosenKind::CardName)))
+    }
+
     /// Whether this is "this creature or enchanted creature": the object the ability is on, or the
     /// permanent it is attached to. A creature with bestow says it, which is an Aura instead while
     /// it is bestowed ([CR 702.103b]): "As a spell cast bestowed is put onto the stack, it becomes

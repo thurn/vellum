@@ -434,7 +434,8 @@ macro_rules! with_first_capabilities {
                 /// A mana production event, or the discard of a card with two madness abilities, may need
                 /// a player to choose a replacement effect in the middle of an action, or damage that a
                 /// mana ability deals may need them to choose the cards exiled for its prevention,
-                /// or whether to prevent it ([`vellum_card::Rewrite::MayPreventCounted`]).
+                /// or whether to prevent it ([`vellum_card::Rewrite::MayPreventCounted`]), or a cost
+                /// that mills may meet two replacements whose order matters.
                 ManaReplacementOrder = 101,
                 /// A mana change can affect a tap whose original product is one mana.
                 ManaChangesOne = 102,

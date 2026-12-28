@@ -129,7 +129,8 @@ pub enum Replaced {
     /// An instruction for these players to draw one or more cards, before its individual
     /// draws (see CR 121.2a).
     DrawOfAny(Players),
-    /// One of these players milling one or more cards ([`Replacement::mills_plus`]), "you"
+    /// One of these players milling one or more cards ([`Replacement::mills_plus`],
+    /// [`Replacement::multiplies_milling`]), "you"
     /// being the permanent's controller.
     Mill(Players),
     /// One of these players gaining life ([`Replacement::multiplies_life_gained`],

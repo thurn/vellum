@@ -162,6 +162,19 @@ impl Replacement {
         }
     }
 
+    /// "If [players] would mill one or more cards, they mill [N times] that many cards instead."
+    /// (Bruvac the Grandiloquent). It applies as [`Replacement::mills_plus`] does, and the player
+    /// milling chooses the order of the two ([CR 616.1]): "the affected player chooses one to
+    /// apply".
+    ///
+    /// [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
+    pub const fn multiplies_milling(players: Players, n: u8) -> Replacement {
+        Replacement {
+            replaces: Replaced::Mill(players),
+            rewrite: Rewrite::Multiply(n),
+        }
+    }
+
     /// "If [players] would gain life, they gain [N times] that much life instead." (The Wind
     /// Crystal, Boon Reflection). It applies to each gain, damage dealt by a source with
     /// lifelink among them ([CR 119.10]): "Such abilities are treated as though they are

@@ -8,7 +8,7 @@
 //!
 //! Implements: none. Counts the land plays the turn module compares (see CR 305.2a).
 
-use vellum_card::{Governed, RuleChange};
+use vellum_card::{Ability, Governed, RuleChange};
 use vellum_kernel::effects::{Affects, Payload};
 
 use super::rule_change::{maker_of, object_rules, own_condition_holds};
@@ -16,7 +16,7 @@ use crate::filter;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{RuleKind, Rules, State};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
 /// The number of lands `player` can play this turn (see [CR 305.2a]): "compare the number of
 /// lands the player can play this turn with the number of lands they have already played this
@@ -108,7 +108,7 @@ fn total_extra<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, of_kind: Ru
                 && (!lost || maker_of(s, t, maker, id).is_some())
                 && own_condition_holds(s, t, maker, id)
             {
-                total += added(rule);
+                total += added(rule) * times_made(s, t, maker, rule);
             }
         }
     }
@@ -123,4 +123,21 @@ fn total_extra<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, of_kind: Ru
         }
     }
     total
+}
+
+/// How many abilities of the permanent in `maker`, which makes `rule`, say it. An effect that gave
+/// it the ability twice gave it two, and each adds a land play or a loyalty activation. The rule may
+/// also be one that the permanent prints, as when it became a copy of another card.
+fn times_made<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    maker: L::Slot,
+    rule: &'static RuleChange,
+) -> u32 {
+    if !t.can(Capability::GrantsRule) {
+        return 1;
+    }
+    let says = |(_, a): &(_, &Ability)| a.rule().is_some_and(|said| std::ptr::eq(said, rule));
+    let abilities = s.abilities(t, maker).filter(says).count();
+    u32::try_from(abilities).unwrap_or(u32::MAX).max(1)
 }

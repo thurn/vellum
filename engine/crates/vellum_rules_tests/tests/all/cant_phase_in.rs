@@ -1,15 +1,16 @@
 //! "[Permanent] phases out. It can't phase in for as long as you control this artifact."
 //! (`Governed::CantPhaseIn`): the untap step leaves it phased out ([CR 502.1]): "all phased-out
 //! permanents that the active player controlled when they phased out phase in." Shown with test
-//! cards, since no card with the clause and no other new mechanic exists for a scenario that the
-//! oracles could play.
+//! cards. A static ability may say it of every permanent: "Permanents can't phase in."
 //!
 //! [CR 502.1]: https://yawgatog.com/resources/magic-rules/#R5021
 
-use vellum_card::effect::build::{phase_out, sequence, target};
+use vellum_card::effect::build::{
+    permanents, phase_out, phase_out_until_this_leaves, sequence, target,
+};
 use vellum_card::{
-    Ability, AbilityIx, CardDef, Cost, Duration, Effect, Face, Governed, ObjectAbility, Players,
-    RuleChange, SourceBound, TargetSpec, Types, When,
+    Ability, AbilityIx, CardDef, Cost, Duration, Effect, Face, Filter, Governed, ObjectAbility,
+    Players, RuleChange, SourceBound, TargetSpec, Types, When,
 };
 
 use super::LAND;
@@ -17,7 +18,7 @@ use super::cast::{Game, object_index};
 use crate::facade::bitboard::Bitboard;
 use crate::facade::continuous::layers;
 use crate::facade::ids::{Seat, Slot};
-use crate::facade::replacement::event::Sink;
+use crate::facade::replacement::event::{self, Entry, Reason, Sink};
 use crate::facade::state::{TurnStep, Zone};
 use crate::facade::zone::Place;
 use crate::facade::{CardTable, Choice, DecisionKind, Opt, Profile};
@@ -55,6 +56,22 @@ static BEFORE: CardDef = vellum_card::definition::card(
         .target(&TargetSpec::creature())
         .effect(&sequence(&[LOCK, phase_out(target())]))]),
 );
+/// "Permanents can't phase in."
+static SEALED: CardDef = vellum_card::definition::card(
+    "Test Sealed Door",
+    &artifact(&[Ability::rule_change(&RuleChange {
+        players: Players::You,
+        what: Governed::CantPhaseIn(permanents(Filter::Any)),
+        when: When::Never,
+    })]),
+);
+/// "{T}: Target creature phases out until this artifact leaves the battlefield."
+static UNTIL: CardDef = vellum_card::definition::card(
+    "Test Vault",
+    &artifact(&[Ability::activated(Cost::TAP)
+        .target(&TargetSpec::creature())
+        .effect(&phase_out_until_this_leaves(target()))]),
+);
 static BEAR: CardDef = vellum_card::definition::card(
     "Test Bear",
     &[Face {
@@ -67,11 +84,13 @@ static BEAR: CardDef = vellum_card::definition::card(
 );
 
 fn game() -> Game {
-    static CARDS: CardTable = CardTable::new(&[&LAND, &AFTER, &BEFORE, &BEAR]);
+    static CARDS: CardTable = CardTable::new(&[&LAND, &AFTER, &BEFORE, &SEALED, &UNTIL, &BEAR]);
     let deck = &[
-        (32, LAND.name),
+        (28, LAND.name),
         (2, AFTER.name),
         (2, BEFORE.name),
+        (2, SEALED.name),
+        (2, UNTIL.name),
         (4, BEAR.name),
     ];
     Game::with(&CARDS, deck, Profile::EXACT)
@@ -160,4 +179,58 @@ fn only_what_the_effect_names_waits() {
     assert_eq!(g.s.phasing_in_but(me, Bitboard::single(held)).slots(), both);
     let all_held = Bitboard::single(host) | Bitboard::single(held);
     assert!(g.s.phasing_in_but(me, all_held).is_empty());
+}
+
+/// No permanent phases in, whoever controls it and whatever phased it out, while one says so, and
+/// each does in its controller's next untap step after that.
+#[test]
+fn no_permanent_phases_in_while_a_static_ability_says_so() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let sealed = g.give(me, SEALED.name, Zone::Battlefield);
+    let mine = g.give(me, BEAR.name, Zone::Battlefield);
+    let theirs = g.give(them, BEAR.name, Zone::Battlefield);
+    g.main(me);
+    let both = Bitboard::single(mine) | Bitboard::single(theirs);
+    layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
+    g.s.phase_out(&g.t, g.s.permanents_in(both)).unwrap();
+    to_turn_of(&mut g, them);
+    to_turn_of(&mut g, me);
+    assert_eq!(g.s.phased_out(), both);
+    g.s.move_object(&mut Sink::off(), sealed, Zone::Graveyard, Place::Top)
+        .unwrap();
+    to_turn_of(&mut g, them);
+    assert_eq!(g.s.phased_out(), Bitboard::single(mine));
+    to_turn_of(&mut g, me);
+    assert!(g.s.phased_out().is_empty());
+}
+
+/// A creature phased out until an artifact leaves stays phased out as that artifact leaves, and
+/// then phases in as any other permanent does once it can.
+#[test]
+fn a_permanent_released_while_none_can_phase_in_waits_for_an_untap_step() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let sealed = g.give(me, SEALED.name, Zone::Battlefield);
+    let vault = g.give(me, UNTIL.name, Zone::Battlefield);
+    let bear = g.give(them, BEAR.name, Zone::Battlefield);
+    g.main(me);
+    phase_out_with(&mut g, vault, bear);
+    let (s, t, x) = (&mut g.s, &g.t, &mut g.x);
+    event::move_batch(
+        s,
+        t,
+        &mut x.events,
+        Bitboard::single(vault),
+        Zone::Graveyard,
+        Reason::Effect,
+        Entry::default(),
+    )
+    .unwrap();
+    assert!(g.s.phased_out().contains(bear));
+    g.s.move_object(&mut Sink::off(), sealed, Zone::Graveyard, Place::Top)
+        .unwrap();
+    assert!(g.s.phased_out().contains(bear));
+    to_turn_of(&mut g, them);
+    assert!(g.s.phased_out().is_empty());
 }

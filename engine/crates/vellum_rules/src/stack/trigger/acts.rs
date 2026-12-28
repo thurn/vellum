@@ -129,7 +129,7 @@ pub(crate) fn permanent_acted<L: Layout>(
     player_acted_on(s, t, player, act, Some(permanent))
 }
 
-/// `player` activates a mana ability of `permanent` ([`Act::ActivatesMana`], see [CR 605.3b]): "An
+/// `player` activates a mana ability of `source`, a permanent or a card in a hand or a graveyard ([`Act::ActivatesMana`], see [CR 605.3b]): "An
 /// activated mana ability doesn't go on the stack, so it can't be targeted, countered, or
 /// otherwise responded to." It comes here before the costs are paid, so that a permanent its own
 /// ability sacrifices is still read on the battlefield. Nothing can stop the activation from then
@@ -143,13 +143,10 @@ pub(crate) fn mana_ability_activated<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     player: Seat,
-    permanent: L::Slot,
+    source: L::Slot,
 ) -> Result<(), Full> {
-    // A card in a graveyard may have a mana ability too, and is no permanent.
-    let Some(permanent) = s.permanent_at(permanent) else {
-        return Ok(());
-    };
-    player_acted_on(s, t, player, Act::ActivatesMana, Some(permanent.into()))
+    let source = s.object_ref(source);
+    player_acted_on(s, t, player, Act::ActivatesMana, Some(source))
 }
 
 /// The top of the stack has just been activated, its costs paid: its controller activates an
@@ -266,10 +263,9 @@ pub(super) fn acted<L: Layout>(
         Act::ActivatesLoyalty if acts.has(act) => {
             object.is_some_and(|object| subject.matches(object, words))
         }
-        // The permanent with the mana ability, which has paid no cost yet.
-        Act::ActivatesMana | Act::PaysEcho => {
-            object.is_some_and(|object| subject.matches(object, words))
-        }
+        // The source of the mana ability, which has paid no cost yet.
+        Act::ActivatesMana => object.is_some_and(|object| subject.matches_activated(object, words)),
+        Act::PaysEcho => object.is_some_and(|object| subject.matches(object, words)),
         // The champion's own trigger, about the permanent exiled, which has left.
         Act::Champions => {
             by.is_some_and(|by| subject.source == Some(by.slot) && subject.state.is_current(by))
@@ -360,6 +356,9 @@ fn activation_subject<L: Layout>(
         Subject::A(Filter::Any | Filter::Targets { .. })
     ) {
         return aimed_at_subject(subject, words);
+    }
+    if subject.subject.is_the_named() {
+        return source.is_some_and(|source| subject.matches_named(source));
     }
     // Only an ability that works on the battlefield is a permanent's: a card cycled from a hand
     // may leave a row of last-known information too.

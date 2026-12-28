@@ -4,7 +4,7 @@
 
 use vellum_card::{
     Ability, AbilityKind, Designation, Filter, Governed, Objects, Players, Recipients, Replaced,
-    Rewrite, When,
+    Rewrite, When, Zone,
 };
 
 use super::granted_kind;
@@ -128,7 +128,8 @@ pub fn replaces_own_damage(ability: &Ability) -> bool {
 }
 
 /// Whether `ability` is a static ability that changes a rule for players and says nothing more, as
-/// "You can't lose the game" and "You may look at the top card of your library any time." do. When
+/// "You can't lose the game", "You may look at the top card of your library any time.", "You may
+/// play lands from your graveyard" and "You may play an additional land on each of your turns" do. When
 /// another object grants it to a permanent, the layers read it of that permanent once they have
 /// settled who controls it (`vellum_rules`' `continuous::layers::player_rules`), so "you" is the
 /// permanent's controller (see [CR 109.5]): "The words “you” and “your” on an object refer to the
@@ -140,7 +141,10 @@ pub fn changes_player_rules(ability: &Ability) -> bool {
         && ability.rule().is_some_and(|rule| {
             matches!(
                 rule.what,
-                Governed::Player(_) | Governed::PlayerProtection(_)
+                Governed::Player(_)
+                    | Governed::PlayerProtection(_)
+                    | Governed::ExtraLandPlays(_)
+                    | Governed::PlayLandsFrom(Zone::Graveyard)
             ) && matches!(
                 rule.players,
                 Players::You | Players::EachOpponent | Players::EachPlayer

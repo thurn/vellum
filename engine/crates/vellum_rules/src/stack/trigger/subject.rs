@@ -148,6 +148,47 @@ impl<L: Layout> MatchSubject<'_, L> {
         })
     }
 
+    /// [`MatchSubject::matches`] for the source of a mana ability being activated. Only "a source
+    /// with the chosen name" may be a card in another zone than the battlefield.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn matches_activated(
+        &self,
+        source: ObjectRef<L>,
+        words: impl FnOnce() -> Words,
+    ) -> bool {
+        if self.subject.is_the_named() {
+            return self.matches_named(source);
+        }
+        self.state.permanent(source).is_some() && self.matches(source, words)
+    }
+
+    /// Whether `source`, whose ability was activated, has the name that the trigger's source chose
+    /// ([`vellum_card::Subject::is_the_named`]), whatever zone it is in. A permanent that a cost
+    /// took is read as it last was (see [CR 608.2h]), as it may have been a copy or a token. A card
+    /// that a cost took from another zone has the same name wherever it is now. Nothing passes
+    /// where the trigger's source chose no name.
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    #[cold]
+    #[inline(never)]
+    pub(super) fn matches_named(&self, source: ObjectRef<L>) -> bool {
+        let (s, t) = (self.state, self.table);
+        let Some(name) = (self.source)
+            .and_then(|chooser| s.chosen_of(chooser, ChosenKind::CardName))
+            .and_then(|chosen| chosen.card_name(t))
+        else {
+            return false;
+        };
+        if s.is_current(source) {
+            return s.has_name(t, source.slot, name);
+        }
+        s.last_known(source).map_or_else(
+            || s.has_name(t, source.slot, name),
+            |row| row.copiable.has_name(t, name),
+        )
+    }
+
     /// [`MatchSubject::matches`] for a permanent that explored under the control of `player`, which
     /// may have left before it did ([`explorer_matches`]). "This creature" names a permanent that is
     /// still on the battlefield.

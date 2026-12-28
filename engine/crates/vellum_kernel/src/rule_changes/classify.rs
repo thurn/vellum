@@ -195,9 +195,9 @@ impl RuleKind {
             (Governed::RemoveDamageInCleanup(Objects::This), When::Never) => {
                 for_controller(RuleKind::KeepsDamage)
             }
-            // "It can't phase in for as long as ...": asked of each phased-out permanent at untap.
-            (Governed::CantPhaseIn(Objects::Target(_) | Objects::Those), When::Never) => {
-                for_controller(RuleKind::CantPhaseIn)
+            // "It can't phase in for as long as ...", "Permanents can't phase in.": asked at untap.
+            (Governed::CantPhaseIn(objects), When::Never) => {
+                super::permanents::of_phasing_in(objects).and_then(for_controller)
             }
             // "It can't be regenerated this turn": a resolved effect, asked of each it names.
             (Governed::Regenerate(Objects::This | Objects::Target(_) | Objects::Those), When::Never) => {

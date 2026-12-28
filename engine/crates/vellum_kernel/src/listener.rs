@@ -610,7 +610,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         && kind != EventKind::Cast
         && (filter.reads_amount().is_some()
             // It compares a spell with the name its source chose too.
-            || filter == Filter::Chosen(ChosenKind::CardName)
+            || filter == Filter::Chosen(ChosenKind::CardName) && !trigger.is_of_a_named_source()
             || filter.compares_with_cards() && !namesakes::finds_exiled(trigger, kind, &filter)
             // Only the matcher of declared attackers finds what the source is attached to.
             || trigger.subject.is_this_or_host()

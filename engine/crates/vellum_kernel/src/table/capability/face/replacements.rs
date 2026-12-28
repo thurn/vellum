@@ -108,7 +108,7 @@ pub(super) fn replacement_capabilities(
     if matches!(replacement.rewrite, Rewrite::MayToLibraryTop) {
         found |= ON_TOP;
     }
-    if asks_while_paying(replacement.rewrite) {
+    if asks_while_paying(replacement) {
         found |= Capability::ManaReplacementOrder.bit();
     }
     if matches!(replacement.replaces, Replaced::ThisTransforms) {
@@ -134,17 +134,21 @@ fn asked_of_damage(rewrite: Rewrite) -> Capabilities {
         | Capabilities::when(heals, Capability::HealsPriorDamage)
 }
 
-/// Whether `rewrite` may ask something as a mana ability is activated, whose damage or life gain it
-/// replaces: which cards to exile
-/// or permanents to sacrifice for the damage, or what the cards drawn instead of the life ask.
-fn asks_while_paying(rewrite: Rewrite) -> bool {
-    matches!(
-        rewrite,
-        Rewrite::PreventAndExileFromGraveyard
-            | Rewrite::InsteadSacrificePermanents
-            | Rewrite::ExileGraveyardOrLose
-            | Rewrite::DrawInstead
-    )
+/// Whether `replacement` may ask something as a mana ability is activated, whose damage or life gain
+/// it replaces: which cards to exile
+/// or permanents to sacrifice for the damage, or what the cards drawn instead of the life ask. Or as
+/// a cost mills: whether it applies before an effect that adds to the cards (see CR 616.1).
+fn asks_while_paying(replacement: &Replacement) -> bool {
+    let multiplies_milling = matches!(replacement.replaces, Replaced::Mill(_))
+        && matches!(replacement.rewrite, Rewrite::Multiply(_));
+    multiplies_milling
+        || matches!(
+            replacement.rewrite,
+            Rewrite::PreventAndExileFromGraveyard
+                | Rewrite::InsteadSacrificePermanents
+                | Rewrite::ExileGraveyardOrLose
+                | Rewrite::DrawInstead
+        )
 }
 
 /// What a game needs for [`Rewrite::MayToLibraryTop`]. A permanent sacrificed for a cost asks its
