@@ -82,6 +82,7 @@ pub(super) fn express_world(lane: &Arc<FakeExpress>) -> World {
         tree: PathBuf::from("trees/express"),
         dir: "ignite".to_owned(),
         commands: vec!["cargo test".to_owned()],
+        non_build_commands: Vec::new(),
         families: Vec::new(),
         inert: Vec::new(),
     });

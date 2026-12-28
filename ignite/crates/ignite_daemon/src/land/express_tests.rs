@@ -116,6 +116,7 @@ fn section(lane: &MachineExpress) -> ignite_core::config::Express {
         tree: PathBuf::from("trees/express"),
         dir: lane.dir.clone(),
         commands: lane.commands.clone(),
+        non_build_commands: Vec::new(),
         families: Vec::new(),
         inert: Vec::new(),
     }
@@ -470,6 +471,7 @@ fn the_tree_s_ignite_toml_is_read_for_its_express_section_with_the_daemons_as_fa
         tree: PathBuf::from("t"),
         dir: "a".to_owned(),
         commands: vec!["daemon".to_owned()],
+        non_build_commands: Vec::new(),
         families: Vec::new(),
         inert: Vec::new(),
     };
@@ -575,31 +577,110 @@ fn a_failure_shows_what_the_command_wrote_after_its_log_was_moved_away() {
     let _ = fs::remove_dir_all(root);
 }
 
-#[test]
-fn express_prepares_and_measures_each_command() {
-    use ignite_core::protocol::host::ExpressBuildStage::{self, Passed, Prepare};
-    use ignite_core::traits::{BuildResult, Result};
+#[derive(Default)]
+struct BuildSpace(Mutex<Vec<ignite_core::protocol::host::ExpressBuildStage>>);
 
-    #[derive(Default)]
-    struct BuildSpace(Mutex<Vec<ExpressBuildStage>>);
-
-    impl Builds for BuildSpace {
-        fn ensure(&self, _: &TreeId, _: &str, _: &[String]) -> BuildResult {
-            panic!("express commands run in their own lane")
-        }
-
-        fn express_build(&self, _: &Path, output: &Path, stage: ExpressBuildStage) -> Result<()> {
-            assert_eq!(output, Path::new("tool/target"));
-            self.0.lock().unwrap().push(stage);
-            Ok(())
-        }
+impl Builds for BuildSpace {
+    fn ensure(&self, _: &TreeId, _: &str, _: &[String]) -> ignite_core::traits::BuildResult {
+        panic!("express commands run in their own lane")
     }
 
-    let (root, mut lane, _) = lane("build-space", &["git --version", "git --version"]);
+    fn express_build(
+        &self,
+        _: &Path,
+        output: &Path,
+        stage: ignite_core::protocol::host::ExpressBuildStage,
+    ) -> ignite_core::traits::Result<()> {
+        assert_eq!(output, Path::new("tool/target"));
+        self.0.lock().unwrap().push(stage);
+        Ok(())
+    }
+}
+
+#[test]
+fn replay_prepares_only_the_commands_that_can_change_build_outputs() {
+    use ignite_core::protocol::host::ExpressBuildStage::{Passed, Prepare};
+
+    let commands = [
+        "git --version",
+        "git hash-object lib.txt",
+        "git rev-parse HEAD",
+        "git log -1",
+    ];
+    let (root, mut lane, _) = lane("build-space", &commands);
     let space = Arc::new(BuildSpace::default());
     lane.builds = Some(space.clone());
-    let run = lane.run_in(&lane.repo, &section(&lane), &[]);
+    let mut express = section(&lane);
+    express.non_build_commands = express.commands[..2].to_vec();
+    let git = ignite_git::GitCli {
+        repo: lane.repo.clone(),
+        remote: "origin".to_owned(),
+    };
+
+    let files = own();
+    let first = commit_files(&lane.repo, &["tool/lib.txt"], "the change");
+    let run = lane.run_in(&lane.repo, &express, &files);
     assert!(run.passed(), "{run:?}");
+    assert_eq!(
+        run.ran.iter().map(|(name, _)| name).collect::<Vec<_>>(),
+        commands
+    );
+    let passed = Expressed::new(first, files.clone(), express.clone(), run);
+
+    let moved = commit_files(&lane.repo, &["notes.txt"], "an unrelated landing");
+    assert!(
+        passed
+            .carried(&git, &express, &moved, &files)
+            .unwrap()
+            .unwrap()
+            .carried
+    );
+    assert_eq!(
+        std::mem::take(&mut *space.0.lock().unwrap()),
+        [Prepare, Passed, Prepare, Passed]
+    );
+
+    let mut edited = express.clone();
+    edited.commands[0] = "git status --short".to_owned();
+    assert!(
+        passed
+            .carried(&git, &edited, &moved, &files)
+            .unwrap()
+            .is_none()
+    );
+
+    let moved = commit_files(&lane.repo, &["tool/Cargo.lock"], "new dependencies");
+    assert!(
+        passed
+            .carried(&git, &express, &moved, &files)
+            .unwrap()
+            .is_none()
+    );
+    let run = lane.run_in(&lane.repo, &express, &files);
+    assert!(run.passed(), "{run:?}");
+    assert_eq!(
+        run.ran.iter().map(|(name, _)| name).collect::<Vec<_>>(),
+        commands
+    );
     assert_eq!(*space.0.lock().unwrap(), [Prepare, Passed, Prepare, Passed]);
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn a_failed_non_build_command_reports_its_output_before_admitting_a_build() {
+    let command = "git show no-such-file";
+    let (root, mut lane, _) = lane("non-build-failure", &[command, "git --version"]);
+    let space = Arc::new(BuildSpace::default());
+    lane.builds = Some(space.clone());
+    let mut express = section(&lane);
+    express.non_build_commands = vec![command.to_owned()];
+
+    let run = lane.run_in(&lane.repo, &express, &[]);
+    let (failed, output) = run.failure.unwrap();
+    assert_eq!(failed, command);
+    assert!(output.contains("no-such-file"), "{output}");
+    assert_eq!(run.ran.len(), 1);
+    assert!(space.0.lock().unwrap().is_empty());
+    assert!(!lane.repo.join("tool/target").exists());
     fs::remove_dir_all(root).unwrap();
 }

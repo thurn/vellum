@@ -1,5 +1,10 @@
 [
   {
+    "label": "Express landings prepare and measure Cargo outputs only for Clippy and nextest, cutting build preparations from four to two on each pass that runs the commands.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
+  },
+  {
     "label": "Calibrated instruction counts reuse Legacy or Dandân measurements independently when the executable, workload inputs and measurement environment match.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
@@ -5002,11 +5007,6 @@
     "expect": "down"
   },
   {
-    "label": "Script fixture discovery resolves each named deck and scans each fixed-deck card input once per listing.",
-    "metric": "ignite.cpu-per-work",
-    "expect": "down"
-  },
-  {
     "label": "A landing whose tip moved reuses the test listing of its last pass when the listed packages and their inputs are unchanged, and a test build no longer expires when only another workspace's Cargo files changed.",
     "metric": "ignite.cycle-minutes",
     "expect": "down"
@@ -5014,6 +5014,11 @@
   {
     "label": "Train repairs and adaptations list only the groups containing requested checks and reuse completed passes when another family interrupts a command.",
     "metric": "ignite.cycle-minutes",
+    "expect": "down"
+  },
+  {
+    "label": "Script fixture discovery resolves each named deck and scans each fixed-deck card input once per listing.",
+    "metric": "ignite.cpu-per-work",
     "expect": "down"
   }
 ]

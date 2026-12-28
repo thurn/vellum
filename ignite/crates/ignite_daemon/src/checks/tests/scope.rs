@@ -362,6 +362,7 @@ fn a_change_inside_the_express_paths_lists_no_family_it_does_not_name() {
         tree: "express".into(),
         dir: "ignite".to_owned(),
         commands: vec!["true".to_owned()],
+        non_build_commands: Vec::new(),
         families: Vec::new(),
         inert: Vec::new(),
     });

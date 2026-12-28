@@ -311,29 +311,38 @@ pub(super) struct Expressed {
     head: Commit,
     /// The change's own files on that commit.
     changed: Vec<String>,
+    /// The section read from the candidate that ran the commands.
+    section: ignite_core::config::Express,
     run: ExpressRun,
 }
 
 impl Expressed {
-    pub(super) fn new(head: Commit, changed: Vec<String>, run: ExpressRun) -> Self {
-        Self { head, changed, run }
+    pub(super) fn new(
+        head: Commit,
+        changed: Vec<String>,
+        section: ignite_core::config::Express,
+        run: ExpressRun,
+    ) -> Self {
+        Self {
+            head,
+            changed,
+            section,
+            run,
+        }
     }
 
     /// The run the pass at `head`, whose own files are `changed`, may push on without running
     /// the commands, when the earlier run [`still_holds`] there.
     pub(super) fn carried(
         &self,
-        ctx: &Context,
+        git: &dyn Git,
+        section: &ignite_core::config::Express,
         head: &Commit,
         changed: &[String],
     ) -> ignite_core::traits::Result<Option<ExpressRun>> {
-        if !still_holds(
-            ctx.git.as_ref(),
-            ctx.config.express.as_ref(),
-            (&self.head, &self.changed),
-            head,
-            changed,
-        )? {
+        if section != &self.section
+            || !still_holds(git, section, (&self.head, &self.changed), head, changed)?
+        {
             return Ok(None);
         }
         Ok(Some(ExpressRun {
@@ -359,7 +368,7 @@ impl Expressed {
 /// again, and tip verification's lint family would report one that came out wrong.
 fn still_holds(
     git: &dyn Git,
-    express: Option<&ignite_core::config::Express>,
+    express: &ignite_core::config::Express,
     earlier: (&Commit, &[String]),
     head: &Commit,
     changed: &[String],
@@ -372,12 +381,11 @@ fn still_holds(
     if sorted(earlier.1) != sorted(changed) {
         return Ok(false);
     }
-    let dir = express.map_or("", |express| express.dir.trim_matches('/'));
-    let inert = |file: &str| express.is_some_and(|express| express.is_inert(file));
+    let dir = express.dir.trim_matches('/');
     let moved = git.changed(earlier.0, head)?;
-    Ok(!moved
-        .iter()
-        .any(|file| (changed.contains(file) && !inert(file)) || is_build_input(file, dir)))
+    Ok(!moved.iter().any(|file| {
+        (changed.contains(file) && !express.is_inert(file)) || is_build_input(file, dir)
+    }))
 }
 
 /// The run a landing at `head`, whose own files are `changed`, may push on because the commands
@@ -399,7 +407,7 @@ pub(super) fn reused(
     if earlier.head == *head
         || !still_holds(
             git,
-            Some(express),
+            express,
             (&earlier.head, &earlier.changed),
             head,
             changed,
@@ -590,7 +598,7 @@ impl ExpressLane for MachineExpress {
             run.failure = Some(("checking out the express tree".to_owned(), why));
             return run;
         }
-        self.run_commands(&self.tree, &self.dir, &self.commands, &mut run);
+        self.run_commands(&self.tree, &self.dir, &self.commands, &[], &mut run);
         run
     }
 
@@ -618,7 +626,13 @@ impl ExpressLane for MachineExpress {
         }
         // No lock: each tree has its own target directory, so runs in different trees share
         // nothing, and a lock made every landing and check wait for every other one.
-        self.run_commands(tree, &express.dir, &express.commands, &mut run);
+        self.run_commands(
+            tree,
+            &express.dir,
+            &express.commands,
+            &express.non_build_commands,
+            &mut run,
+        );
         if let (Some(memory), Some(snapshot)) = (&self.memory, &snapshot)
             && run.passed()
         {

@@ -12,13 +12,13 @@ use ignite_os::proc::Processes as _;
 use super::{ExpressRun, HANG_LIMIT, LOOK_EVERY, MachineExpress, Release, steps, tail};
 
 impl MachineExpress {
-    /// Runs the commands in order in `tree`'s commands directory, logging to `express.log` in
-    /// its `target` directory, and records each in `run`; stops at the first failure.
+    /// Runs the commands in order and records each in `run`. Stops at the first failure.
     pub(super) fn run_commands(
         &self,
         tree: &Path,
         dir: &str,
         commands: &[String],
+        non_build_commands: &[String],
         run: &mut ExpressRun,
     ) {
         // A seed swaps the target directory in once no build holds Cargo's lock, which
@@ -28,9 +28,17 @@ impl MachineExpress {
             return;
         }
         let target = Path::new(dir).join("target");
-        for (index, command) in commands.iter().enumerate() {
-            let _step = steps::during(format!("preparing and recording outputs for `{command}`"));
-            if let Some(builds) = &self.builds
+        let dir = tree.join(dir);
+        let build_log = tree.join(&target).join("express.log");
+        // Creating target for a formatting check would occupy a build slot before admission.
+        let check_log = tree.with_added_extension("express-check.log");
+        let mut first_build = true;
+        let mut first_check = true;
+        for command in commands {
+            let _step = steps::during(format!("setting up or recording `{command}`"));
+            let builds_outputs = !non_build_commands.contains(command);
+            let builds = self.builds.as_ref().filter(|_| builds_outputs);
+            if let Some(builds) = builds
                 && let Err(error) = builds.express_build(tree, &target, ExpressBuildStage::Prepare)
             {
                 run.failure = Some((
@@ -39,8 +47,14 @@ impl MachineExpress {
                 ));
                 return;
             }
-            let result = self.run_prepared(tree, dir, command, run, index == 0);
-            if let Some(builds) = &self.builds {
+            let (log, first) = if builds_outputs {
+                (&build_log, &mut first_build)
+            } else {
+                (&check_log, &mut first_check)
+            };
+            let result = self.run_prepared(tree, &dir, command, run, log, *first);
+            *first = false;
+            if let Some(builds) = builds {
                 let stage = if result.is_ok() {
                     ExpressBuildStage::Passed
                 } else {
@@ -60,27 +74,29 @@ impl MachineExpress {
     fn run_prepared(
         &self,
         tree: &Path,
-        dir: &str,
+        dir: &Path,
         command: &str,
         run: &mut ExpressRun,
+        log: &Path,
         first: bool,
     ) -> Result<(), String> {
         let products = crate::build::product_lock(tree).map_err(|error| error.to_string())?;
         products.lock().map_err(|error| error.to_string())?;
         let tree_lock = crate::trees::command_lock(tree).map_err(|error| error.to_string())?;
         tree_lock.lock_shared().map_err(|error| error.to_string())?;
-        let dir = tree.join(dir);
-        let target = dir.join("target");
-        let log = target.join("express.log");
-        fs::create_dir_all(&target)
-            .and_then(|()| {
-                if first {
-                    File::create(&log).map(|_| ())
-                } else {
-                    Ok(())
-                }
-            })
-            .map_err(|error| format!("cannot write {}: {error}", log.display()))?;
+        if let Some(parent) = log.parent() {
+            fs::create_dir_all(parent)
+        } else {
+            Ok(())
+        }
+        .and_then(|()| {
+            if first {
+                File::create(log).map(|_| ())
+            } else {
+                Ok(())
+            }
+        })
+        .map_err(|error| format!("cannot write {}: {error}", log.display()))?;
         let borrowed = self.borrow();
         let cores = self.cores + borrowed.as_ref().map_or(0, |loan| loan.cores);
         run.cores = cores;
@@ -90,7 +106,7 @@ impl MachineExpress {
         });
         let _command = steps::uncovered::express_command(command, cores);
         let began = Instant::now();
-        let result = Self::run_one(command, &dir, &log, cores);
+        let result = Self::run_one(command, dir, log, cores);
         run.ran
             .push((command.to_owned(), began.elapsed().as_secs_f64()));
         result

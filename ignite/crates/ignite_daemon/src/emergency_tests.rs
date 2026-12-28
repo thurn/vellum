@@ -708,6 +708,7 @@ fn an_ignite_only_landing_passes_a_landings_freeze_but_not_a_full_emergency() {
         tree: PathBuf::from("trees/express"),
         dir: "ignite".to_owned(),
         commands: vec!["cargo test".to_owned()],
+        non_build_commands: Vec::new(),
         families: Vec::new(),
         inert: Vec::new(),
     });

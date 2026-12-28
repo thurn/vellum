@@ -434,7 +434,9 @@ impl Landing {
                 // this tree, runs them again only when the commits landed since touch what they
                 // depend on (see `express::Expressed` and `express::reused`).
                 let carried = match &last_expressed {
-                    Some(earlier) => earlier.carried(ctx, &rebased.head, &changed),
+                    Some(earlier) => {
+                        earlier.carried(ctx.git.as_ref(), section, &rebased.head, &changed)
+                    }
                     None => express::reused(
                         *lane,
                         ctx.git.as_ref(),
@@ -618,8 +620,8 @@ impl Landing {
                 continue;
             };
             let (commit, files) = (rebased.head.clone(), changed.clone());
-            if let Some(run) = &expressed {
-                last_expressed = Some(Expressed::new(commit, files, run.clone()));
+            if let (Some(run), Some((_, section))) = (&expressed, express) {
+                last_expressed = Some(Expressed::new(commit, files, section, run.clone()));
             } else {
                 if let Some(families) = self.exact_tip_families(ctx).filter(|_| !resumed) {
                     turns.measure(ctx, &gated, &families);

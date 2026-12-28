@@ -237,7 +237,7 @@ fn status_shows_derived_capacity_and_the_current_fleet_state() {
 }
 
 #[test]
-fn an_express_command_and_the_waits_between_passes_are_recorded_once() {
+fn express_commands_and_the_waits_between_passes_are_recorded_once() {
     use ignite_core::fakes::FakeHub;
 
     let (clock, steps) = registry();
@@ -254,8 +254,12 @@ fn an_express_command_and_the_waits_between_passes_are_recorded_once() {
     step("preparing express outputs");
     clock.advance(3.0);
     {
+        let _command = uncovered::express_command("cargo fmt --check", 4);
+        clock.advance(2.0);
+    }
+    {
         let _command = uncovered::express_command("cargo nextest run", 4);
-        clock.advance(100.0);
+        clock.advance(98.0);
     }
     {
         let _wait = waiting("published products in use in tree-04");
@@ -274,8 +278,20 @@ fn an_express_command_and_the_waits_between_passes_are_recorded_once() {
         clock.advance(10.0);
     }
     cache.record_waits_and_disk(&land.test_snapshot(), "version");
-    let mut spans: Vec<_> = hub
-        .stored_records()
+    let rows = hub.stored_records();
+    let commands: Vec<_> = rows
+        .iter()
+        .filter(|row| row.verb == "express-command")
+        .map(|row| row.waiting_for.as_deref().unwrap())
+        .collect();
+    assert_eq!(
+        commands,
+        [
+            "2 s: running express command `cargo fmt --check` on 4 cores",
+            "98 s: running express command `cargo nextest run` on 4 cores",
+        ]
+    );
+    let mut spans: Vec<_> = rows
         .into_iter()
         .map(|row| {
             let end = row.at.seconds_since(began);
@@ -285,7 +301,8 @@ fn an_express_command_and_the_waits_between_passes_are_recorded_once() {
     spans.sort_by(|a, b| a.0.total_cmp(&b.0));
     for ((start, end, verb, family), (from, to, kind, cause)) in spans.iter().zip([
         (0.0, 3.0, "wait", "land:step"),
-        (3.0, 103.0, "express-command", "land:express-command"),
+        (3.0, 5.0, "express-command", "land:express-command"),
+        (5.0, 103.0, "express-command", "land:express-command"),
         (103.0, 109.0, "wait", "land:outputs-in-use"),
         (109.0, 119.0, "wait", "land:landing-tree"),
         (119.0, 119.5, "wait", "land:outputs-in-use"),
@@ -296,7 +313,7 @@ fn an_express_command_and_the_waits_between_passes_are_recorded_once() {
             (from, to, kind, cause)
         );
     }
-    assert_eq!(spans.len(), 6);
+    assert_eq!(spans.len(), 7);
 }
 
 #[test]

@@ -256,6 +256,7 @@ fn in_verdict_mode_check_refuses_a_change_mixing_ignites_source_with_other_files
         tree: std::path::PathBuf::from("trees/express"),
         dir: "ignite".to_owned(),
         commands: vec!["cargo test".to_owned()],
+        non_build_commands: Vec::new(),
         families: Vec::new(),
         inert: Vec::new(),
     });

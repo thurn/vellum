@@ -215,6 +215,10 @@ pub struct Express {
     /// The commands, each split on whitespace and run without a shell, in order. The landing
     /// passes when every one exits 0.
     pub commands: Vec<String>,
+    /// Commands that leave the managed build outputs untouched. They still run in order
+    /// but do not reserve build space or measure outputs.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub non_build_commands: Vec<String>,
     /// The check families the commands stand in for. `ignite test` of checks only in these
     /// families, and `ignite check`, run the commands on the express cores in the agent's own
     /// tree when the tree changes only `paths`, instead of asking the scheduler for cores.
