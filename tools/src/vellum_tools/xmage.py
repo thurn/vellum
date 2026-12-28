@@ -386,7 +386,7 @@ class Exporter:
         # XMage runs the opening main phase's action and triggers before giving priority.
         if ORDER.index(start) >= ORDER.index("PrecombatMain"):
             self.emit("skipOpeningMainStart();")
-        # XMage would repeat the triggers of the steps of the start turn that Vellum passed.
+        # XMage would repeat the untap and the triggers of the steps Vellum passed.
         if ORDER.index(start) >= ORDER.index("Upkeep"):
             self.emit(f"skipStepTriggersBefore(PhaseStep.{STEPS[start]});")
         self.lines += xmage_commander.first_draw_lines(self.setup)

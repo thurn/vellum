@@ -317,14 +317,20 @@ def test_xmage_skips_opening_main_lore_only_when_the_setup_has_reached_main(
 
 
 @pytest.mark.parametrize(
-    ("step", "skipped"),
-    [("Upkeep", False), ("Draw", True), ("PostcombatMain", True)],
+    ("step", "before"),
+    [
+        ("Untap", None),
+        ("Upkeep", "UPKEEP"),
+        ("Draw", "DRAW"),
+        ("PostcombatMain", "POSTCOMBAT_MAIN"),
+    ],
 )
-def test_xmage_skips_the_triggers_of_steps_before_the_start(
-    step: str, skipped: bool
+def test_xmage_skips_what_the_setup_has_passed_in_the_start_turn(
+    step: str, before: str | None
 ) -> None:
     """XMage plays the start turn from its untap step, so Verdant Force's upkeep token
-    would be made once more than in Vellum."""
+    would be made once more than in Vellum. An upkeep start has passed no such trigger,
+    but the same call still skips the untap, which could ask for an answer."""
     entry = next(
         e for e in json.loads(FIXTURE.read_text()) if e["card"] == "Mana Drain"
     )
@@ -332,7 +338,8 @@ def test_xmage_skips_the_triggers_of_steps_before_the_start(
     export = xmage_java.Export(entry["card"], entry["name"], "earlier_triggers")
     xmage.Exporter(entry, fixture_faces(), export).arrange()
     lines = [line for line in export.body if line.startswith("skipStepTriggersBefore")]
-    assert bool(lines) is skipped
+    expected = [f"skipStepTriggersBefore(PhaseStep.{before});"] if before else []
+    assert lines == expected
 
 
 def test_a_command_after_the_opponents_spell_passes_priority_first() -> None:
