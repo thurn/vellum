@@ -60,7 +60,7 @@ impl Landing {
             .fails_on_staging
             .iter()
             .map(|key| key.check.clone())
-            .filter(|check| recheck.checks.contains(check))
+            .filter(|check| recheck.covers(check))
             // The landing has to pass these itself.
             .filter(|check| !recheck.repairs.contains(check) && !switch_on.contains(check))
             .collect();

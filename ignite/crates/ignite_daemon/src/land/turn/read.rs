@@ -108,8 +108,18 @@ impl Turns {
         &mut self,
         checks: impl Iterator<Item = &'a CheckName>,
     ) {
+        let mut any = false;
         for check in checks {
-            self.owes.took.remove(check);
+            any |= self.owes.took.remove(check).is_some();
+        }
+        if !any {
+            return;
+        }
+        let rest = self.owes.took.values().copied().reduce(f64::max);
+        self.recheck_s = Some(rest.unwrap_or(0.0));
+        if rest.is_none() {
+            self.outlasted = false;
+            self.cut_off = false;
         }
     }
 

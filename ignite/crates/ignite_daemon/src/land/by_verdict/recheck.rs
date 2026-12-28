@@ -15,7 +15,7 @@ use super::super::comparison::{Compared, Question, fails_by_regression};
 use super::super::env::CheckVerdict;
 use super::super::evidence::{self, Passes};
 use super::super::kept_tree::KeptTree;
-use super::super::possibly_fixed::{Doubted, may_have_fixed};
+use super::super::possibly_fixed::Doubted;
 use super::super::publish::is_cloud;
 use super::super::replies::{fleet_only_next, retry_regression_filing};
 use super::super::verification::{FLEET_CHECKS, hold_next, questions};
@@ -64,7 +64,11 @@ impl Landing {
         more: bool,
     ) -> Result<Result<(Vec<CheckVerdict>, CheckRun), String>, Stop> {
         let head = &candidate.head;
-        let skip: HashSet<CheckName> = reused.keys().cloned().collect();
+        let skip: HashSet<CheckName> = reused
+            .keys()
+            .chain(recheck.known.iter())
+            .cloned()
+            .collect();
         let ran = self.verdicts_at(ctx, holder, candidate, head, recheck, &skip, options, turns)?;
         Ok(ran.map(|mut ran| {
             let before_s = *replay_s;
@@ -245,7 +249,13 @@ impl Landing {
         let doubted = turns.doubted.clone();
         let ticket = options.ticket.as_ref();
         let must_pass = [recheck.repairs, switch_on];
-        let open = self.known_on_replay(ctx, candidate, ticket, recheck.checks, &must_pass);
+        let mut known_candidates = recheck.checks.to_vec();
+        for key in &turns.fails_on_staging {
+            if recheck.covers(&key.check) && !known_candidates.contains(&key.check) {
+                known_candidates.push(key.check.clone());
+            }
+        }
+        let open = self.known_on_replay(ctx, candidate, ticket, &known_candidates, &must_pass);
         turns
             .fails_on_staging
             .retain(|key| !open.contains_key(&key.check));
@@ -258,7 +268,7 @@ impl Landing {
         let OnStaging {
             verdicts: first,
             mut regressions,
-            known,
+            mut known,
             mut lines,
         } = match self
             .judge_on_staging(ctx, holder, candidate, recheck, options, switch_on, turns)?
@@ -266,11 +276,16 @@ impl Landing {
             Ok(first) => first,
             Err(ended) => return Ok(ended),
         };
+        for check in open.keys() {
+            if !known.contains(check) {
+                known.push(check.clone());
+            }
+        }
         lines.extend(
             open.iter()
                 .map(|(check, ticket)| already_fails(check, ticket)),
         );
-        turns.forget_times(open.keys().chain(&known));
+        turns.forget_times(known.iter());
         let mut left = recheck.checks.to_vec();
         left.retain(|check| !known.contains(check));
         let reused = turns.valid_verdicts(ctx, &candidate.onto);
@@ -442,8 +457,9 @@ impl Landing {
         };
         let moved = tip != candidate.onto;
         if moved && settled.is_empty() {
-            // An unrelated landing need not cost another replay before the fleet can start.
-            // Ask only about confirmed failures. A superseded report cannot excuse a check.
+            // A cloud landing cannot leave a check out until the fleet verifies it, and the hub
+            // answers superseded reports at any newer tip. Asking now avoids another pass that
+            // rebuilds staging and the replay only to ask the same question.
             if is_cloud(ctx)
                 && !failed.is_empty()
                 && checks
@@ -455,7 +471,6 @@ impl Landing {
                 && failed
                     .iter()
                     .all(|check| confirmed.iter().any(|v| v.check == *check))
-                && !may_have_fixed(ctx, &candidate.onto, &tip, &confirmed, &Doubted::default())
                 && let Some(answers) = verify_superseded(
                     ctx,
                     &candidate.onto,

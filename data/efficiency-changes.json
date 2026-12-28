@@ -4850,5 +4850,10 @@
     "label": "Ungrouped `client-interface` and `client-interface-nightly` listings read `record --manifest` with static card inputs on every stage (`author`, `candidate`, `legacy`, `nightly`, and `nightly --all`) instead of only `gate`, and `[family.client-interface]` drops `list_cores = 4` so single-threaded manifest listing uses 1 core. Release trains run `client-interface list --stage author` (`ignite/crates/ignite_core/src/manifest/shares.rs`), so every train listing after an engine, card or fixture change previously built the full 160 MB recordings pack (240 to 305 s on one core, 500 to 800 s on a 4-core cloud container, about 40 s warm). Measured in `tree-07` on macOS, `record --manifest` took 0.05 s warm (5.11 s cold binary start), `client test --list --variants doubled,japanese,@150` took 1.99 s for 443,064 checks, and `interface_list('author', ...)` took 8.70 s total (0.87 s to emit), matching `gate`'s static card inputs.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A cloud landing whose failing replay check is confirmed to fail on staging asks the fleet for superseded verification on the first pass even when staging moved with edits touching the check's inputs, instead of losing a pass to rebuild staging and the replay again; build-family checks in `fails_on_staging` are now checked against open regressions, judged on staging first, and skipped on the replay when excused; and excusing slow checks recomputes the remaining recheck time. In the 64 minutes after 3:31 PM Pacific on December 27, 2026, five cloud landings spent ~25.8 minutes on redundant second-pass staging and replay builds before waiting for fleet verification. In daemon tests, cloud verification on moving staging drops from 5 check runs and 2 passes to 3 check runs and 1 pass, and build-family staging failures file and land in 2 passes instead of looping.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

@@ -68,6 +68,11 @@ impl Recheck<'_> {
         self.checks.is_empty() && self.families.is_empty()
     }
 
+    /// Whether this recheck runs `check`, either by name or as part of a build family.
+    pub(super) fn covers(&self, check: &CheckName) -> bool {
+        self.checks.contains(check) || self.families.iter().any(|family| family == check.family())
+    }
+
     /// The configured checks, then every check of the families that the replay gave a verdict.
     pub(super) fn judged(&self, replay: &[CheckVerdict]) -> Vec<CheckName> {
         let mut checks = self.checks.to_vec();

@@ -272,8 +272,8 @@ fn a_landing_whose_recheck_takes_four_to_fifteen_minutes_goes_on_until_the_tip_s
 }
 
 /// Only the fleet can answer for the failure in a cloud container, and it does so at any newer
-/// tip. The second pass asks it although the tip has moved again, so the landing is refused with
-/// the request's ticket and never holds the lease.
+/// tip. The first pass asks it directly once staging has moved, without losing a pass to run
+/// staging and the replay again, and never holds the lease.
 #[test]
 fn a_cloud_landing_asks_the_fleet_about_a_failure_on_staging_without_a_turn() {
     let world = moving_slowly("mine", BROKEN.len(), 300.0);
@@ -298,7 +298,9 @@ fn a_cloud_landing_asks_the_fleet_about_a_failure_on_staging_without_a_turn() {
     );
     assert_eq!(world.hub.turns_taken(), 0);
     assert!(holders.lock().unwrap().iter().all(Option::is_none));
-    assert_eq!(comments(&world).len(), 1);
+    assert!(comments(&world).is_empty(), "{:?}", comments(&world));
+    // Gate comparison, first replay, and its baseline comparison — no second pass.
+    assert_eq!(world.gate.checks_runs.lock().unwrap().len(), 3);
     let reports = world.hub.baseline_reports.lock().unwrap();
     assert_eq!(reports.len(), 1);
     assert!(reports[0].superseded);
@@ -310,9 +312,8 @@ fn a_cloud_landing_asks_the_fleet_about_a_failure_on_staging_without_a_turn() {
 #[test]
 fn a_change_that_repairs_the_check_lands_although_the_fleet_has_yet_to_verify_it() {
     let world = moving_slowly("mine", BROKEN.len(), 300.0);
-    stands_still_after(&world, 4);
+    stands_still_after(&world, 3);
     *world.hub.cloud_baselines.lock().unwrap() = Some([verification()].into());
-    world.hub.verifies_superseded.store(true, Ordering::SeqCst);
     // From the second pass's replay on, the change makes the check pass.
     let (gate, runs) = (world.gate.clone(), AtomicU32::new(0));
     let then = world.gate.on_recheck.lock().unwrap().take().unwrap();
@@ -399,4 +400,44 @@ fn an_unrelated_move_during_comparison_needs_no_second_replay_to_ask_the_fleet()
     assert!(reports[0].superseded);
     assert_ne!(reports[0].key.hash, reports[0].candidate_hash);
     assert!(world.git.pushes().is_empty());
+}
+
+/// A failing check from a build family (`recheck.families`) is judged on `staging` first on the
+/// next pass, filed, and skipped on the replay instead of losing passes while `staging` moves.
+#[test]
+fn a_build_family_check_failing_on_staging_is_filed_and_skipped_on_replay() {
+    let mut world = in_verdict_mode(world());
+    world.ctx.config.land.recheck_builds = true;
+    world.gate.builds.lock().unwrap().push("unit");
+    world.hub.hub.insert_ticket(ticket_titled("t.1", "Edit a.txt"));
+    {
+        let mut rules = world.gate.broken_by.lock().unwrap();
+        rules.extend(BROKEN.map(|text| ("unit:both", "b.txt", text)));
+    }
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
+    super::store_verdict(&world, &super::base_of(&world));
+    world.git.land_other(&[("b.txt", BROKEN[0])]);
+    let (hub, git, clock) = (world.hub.clone(), world.git.clone(), world.clock.clone());
+    let count = AtomicU32::new(0);
+    world.gate.during_recheck(move || {
+        let won = hub.other_takes("staging", || {
+            let n = count.fetch_add(1, Ordering::SeqCst) as usize + 1;
+            git.land_other(&[("b.txt", BROKEN[n.min(BROKEN.len() - 1)])]);
+        });
+        if won {
+            clock.advance(120.0);
+        }
+    });
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(
+        reply.text.contains("unit:both already fails on staging"),
+        "{}",
+        reply.text
+    );
+    assert_eq!(world.hub.hub.regressions().len(), 1);
+    assert_eq!(world.git.pushes().len(), 1);
+    assert_eq!(world.hub.turns_taken(), 1);
 }

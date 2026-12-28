@@ -159,3 +159,22 @@ fn only_checks_that_have_to_run_on_the_pushed_commit_are_ended_for_a_moved_tip()
     assert_eq!(turns.rules(true, true), goes_on);
     assert_eq!(turns.rules(false, false).0, Heeds::Nothing);
 }
+
+/// Excusing checks that took longer than a turn recomputes the remaining recheck time so the next
+/// pass can take a turn without raising the 4-minute cap.
+#[test]
+fn excused_checks_say_nothing_about_the_next_recheck() {
+    let check = |name: &str| name.parse::<CheckName>().unwrap();
+    let mut turns = Turns::default();
+    turns.note_recheck(500.0);
+    turns.note_recheck(500.0);
+    turns.over_limit("recheck");
+    turns.owes.took.insert(check("unit:excused"), 500.0);
+    turns.owes.took.insert(check("unit:owed"), 120.0);
+    turns.forget_times([check("unit:excused")].iter());
+    assert_eq!(turns.recheck_limit(), Limit::CutOff);
+    assert_eq!(turns.recheck_s, Some(120.0));
+    turns.forget_times([check("unit:owed")].iter());
+    assert_eq!(turns.recheck_limit(), Limit::Turn);
+    assert_eq!(turns.lost_passes(), 1);
+}
