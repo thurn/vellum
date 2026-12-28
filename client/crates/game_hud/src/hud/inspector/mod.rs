@@ -3,7 +3,7 @@
 use game_table::table::Place;
 use game_table::words::Words;
 use game_table::{faces::FaceList, profiles::Profile};
-use kit_frame::frame::{Anchor, ElementId, Frame, Role, StateBits};
+use kit_frame::frame::{Anchor, ElementId, Frame, FrameBuilder, Role, StateBits};
 use kit_scene::{Context, Feature, StateUpdate};
 use kit_ui::element::{Element, FloatId, floats};
 use kit_ui::input::{FaceId, Rect};
@@ -279,8 +279,7 @@ impl StateUpdate<Inspector> for Draw<'_> {
             return (false, [None, None]);
         }
         if let Some(inspected) = state.shown().filter(|shown| shown.permission_tip.is_some()) {
-            let at = (inspected, &state.controls[..]);
-            let back = permission::show(self.layer, self.profile, at, self.view, self.words);
+            let back = permission::show(self.layer, self.profile, inspected, self.view, self.words);
             return (true, [back, None]);
         }
         if let Some((inspected, mut inputs)) =
@@ -403,6 +402,23 @@ impl Inspector {
         {
             refusal.said = false;
             self.due = true;
+        }
+    }
+
+    /// Resolves the hand preview against the raised card the table just drew.
+    pub fn place_back_face(
+        &self,
+        layer: &mut Layer,
+        frame: &FrameBuilder<'_>,
+        profile: Profile<'_>,
+    ) {
+        if let Some(inspected) = self.shown()
+            && inspected
+                .permission_tip
+                .and_then(permission::PermissionTip::back_face)
+                .is_some()
+        {
+            permission::place_back_face(layer, frame, profile, inspected, &self.controls);
         }
     }
 

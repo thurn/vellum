@@ -101,6 +101,9 @@ impl Client {
         table.write_hud_anchors(&mut builder, visible);
         self.layer
             .follow(|subject| game_hud::hud::anchors::spot_of(&builder, subject));
+        self.features
+            .inspector()
+            .place_back_face(&mut self.layer, &builder, table.profile());
         update_hud_features(
             &mut self.features,
             &mut self.layer,

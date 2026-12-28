@@ -6,7 +6,7 @@ use game_table::profiles::Profile;
 use game_table::words::Words;
 use glam::Vec2;
 use kit_base::tokens::{color, size, space, type_style};
-use kit_frame::frame::{Anchor, ElementId, Role};
+use kit_frame::frame::{Anchor, ElementId, FrameBuilder, NodeRef, Role};
 use kit_ui::element::{Direction, Element, floats, text};
 use kit_ui::input::{FaceId, Rect};
 use kit_ui::layout::{FloatLook, Layer};
@@ -105,12 +105,12 @@ impl PermissionTip {
 }
 
 /// Shows the permission to play the raised card above it, or its back face beside it, and
-/// returns that back face, whose picture the client loads. The back face hides none of
-/// `controls` it can stand clear of, such as the phase stops (`beside`).
+/// returns that back face, whose picture the client loads. The back face is placed after
+/// the table writes the raised card's box.
 pub(super) fn show(
     layer: &mut Layer,
     profile: Profile<'_>,
-    (inspected, controls): (&Inspected, &[Rect]),
+    inspected: &Inspected,
     view: Option<&PlayerView>,
     words: &Words,
 ) -> Option<FaceId> {
@@ -141,38 +141,35 @@ pub(super) fn show(
     };
     tip.layer_depth = kit_ui::element::LayerDepth::Foreground;
     layer.float(floats::INSPECTOR, Some(tip));
-    let anchor = match permission {
-        PermissionTip::TransformsInto(_) => beside(
-            card,
-            inspected.x,
-            layer.float_size(floats::INSPECTOR),
-            controls,
-            profile,
-        ),
-        _ => Anchor::new(
+    if permission.back_face().is_none() {
+        let anchor = Anchor::new(
             card,
             Vec2::new(0.5, 0.0),
             Vec2::new(inward, 1.0),
             -Vec2::Y * space::S,
-        ),
-    };
-    layer.anchor_float(floats::INSPECTOR, anchor, FloatLook::default());
+        );
+        layer.anchor_float(floats::INSPECTOR, anchor, FloatLook::default());
+    }
     permission.back_face()
 }
 
-/// Where the back face, of `size`, stands: beside the card at `x`, standing on its bottom
-/// edge, toward the middle of the window. A control such as a phase stop in the way makes it
-/// stand above that control, or on the other side of the card where it need not rise as far.
-fn beside(
-    card: ElementId,
-    x: f32,
-    size: Option<Vec2>,
-    controls: &[Rect],
+/// Places the back face beside the card using its box in the frame being drawn. The hand
+/// fan can lift, spread or regroup its cards after the inspector reads the previous frame.
+pub(super) fn place_back_face(
+    layer: &mut Layer,
+    frame: &FrameBuilder<'_>,
     profile: Profile<'_>,
-) -> Anchor {
+    inspected: &Inspected,
+    controls: &[Rect],
+) {
+    let card = ElementId(u32::from(inspected.slot.0));
     let window = profile.window().size;
-    let inward = if x < window.width / 2.0 { 1.0 } else { -1.0 };
-    let anchor = |toward: f32, bottom: f32| {
+    let inward = if inspected.x < window.width / 2.0 {
+        1.0
+    } else {
+        -1.0
+    };
+    let anchor = |toward: f32| {
         let edge = f32::midpoint(1.0, toward);
         Anchor::new(
             card,
@@ -180,40 +177,41 @@ fn beside(
             Vec2::new(1.0 - edge, 1.0),
             Vec2::X * toward * space::S,
         )
-        .clamped(Rect {
+    };
+    let clamped = |toward, bottom| {
+        anchor(toward).clamped(Rect {
             x: 0.0,
             y: 0.0,
             width: window.width,
             height: bottom,
         })
     };
-    let Some(size) = size else {
-        return anchor(inward, window.height);
-    };
-    // The panel's span from the card's middle. The card has not risen yet, so the panel is
-    // taken to start a little inside its raised edge and to end a whole face beyond it.
-    let (near, far) = (0.65 * size.x, 2.0 * size.x - space::S); // scene-literals: 0.65 of the face is under half a raised card.
-    let pick = |min_y: f32| {
-        let lowest = |toward: f32| {
-            let (near, far) = (x + toward * near, x + toward * far);
-            let span = (near.min(far), near.max(far));
-            (far >= 0.0 && far <= window.width)
-                .then(|| bottom_over(controls, span, size.y, (min_y, window.height)))
-                .flatten()
+    let mut chosen = clamped(inward, window.height);
+    if let (Some(card), Some(size)) = (
+        frame.anchor_bounds(&NodeRef::Id(card)),
+        layer.float_size(floats::INSPECTOR),
+    ) {
+        let pick = |min_y| {
+            let bottom = card.bottom().min(window.height).max(size.y);
+            let lowest = |toward| {
+                let left = anchor(toward).corner(card, size).x;
+                (left >= 0.0 && left + size.x <= window.width)
+                    .then(|| bottom_over(controls, (left, left + size.x), size.y, (min_y, bottom)))
+                    .flatten()
+            };
+            match (lowest(inward), lowest(-inward)) {
+                (Some(near), Some(far)) if far > near => Some(clamped(-inward, far)),
+                (Some(near), _) => Some(clamped(inward, near)),
+                (None, Some(far)) => Some(clamped(-inward, far)),
+                (None, None) => None,
+            }
         };
-        match (lowest(inward), lowest(-inward)) {
-            (Some(near), Some(far)) if far > near => Some(anchor(-inward, far)),
-            (Some(near), _) => Some(anchor(inward, near)),
-            (None, Some(far)) => Some(anchor(-inward, far)),
-            (None, None) => None,
+        // If a tall heading leaves no space above it, still clear the phase stops and life.
+        if let Some(clear) = pick(0.0).or_else(|| pick(window.height / 2.0)) {
+            chosen = clear;
         }
-    };
-    // Clear every control when either side has room, so the back face also stays off a centered
-    // prompt heading like "Discard a card.". When a tall chooser leaves no room above it on
-    // either side, fall back to clearing the lower-half controls (phase stops and life).
-    pick(0.0)
-        .or_else(|| pick(window.height / 2.0))
-        .unwrap_or_else(|| anchor(inward, window.height))
+    }
+    layer.anchor_float(floats::INSPECTOR, chosen, FloatLook::default());
 }
 
 /// The lowest bottom edge, no lower than `lowest`, at which a panel `height` tall spanning

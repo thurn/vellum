@@ -5,16 +5,16 @@ use app_client::driver::{Page, Recording};
 use app_client::stories;
 use game_probe::story::{Body, Story};
 use glam::Vec2;
-use kit_frame::frame::Role;
+use kit_frame::frame::{Role, StateBits};
 use kit_probe::agent::{Context, reachable::reachable, text_overlap::text_overlap};
 use kit_ui::input::Input as DeviceInput;
 use kit_ui::input::{Button, Insets, Modifiers, Pointer, PointerKind, PointerPhase, Size};
 use vellum_card_records::{TokenMakers, card_records_among, fixture_message};
 use vellum_messages::Msg;
 use vellum_protocol::ipc::FixtureMessage;
-use vellum_protocol::prompt::{ButtonId, ButtonKind, Marked, PromptButton, Purpose};
+use vellum_protocol::prompt::{ButtonId, ButtonKind, Marked, PromptButton, Purpose, ShapeBody};
 use vellum_protocol::protocol::{
-    Candidate, CandidateView, CardType, DecisionView, Kind, Side, Status, ZoneName,
+    Candidate, CandidateView, CardType, DecisionView, Kind, ObjectId, Side, Status, ZoneName,
 };
 use vellum_protocol::script::{Mark, Subject};
 use vellum_protocol::testing;
@@ -182,59 +182,13 @@ fn the_back_face_of_a_hand_card_clears_a_prompt_question() {
                 held_slots.push(object.slot);
             }
         }
-        let mut prompt = testing::prompt(
+        ask_for_discards(
+            &mut update,
+            &held_slots,
             Purpose::Discard,
             "Choose a card from your hand to discard.",
-            vec![PromptButton {
-                id: ButtonId::Confirm,
-                label: Msg::literal("Submit 0"),
-                caption: Msg::literal(""),
-                enabled: false,
-                primary: true,
-                kind: ButtonKind::Other,
-            }],
             testing::one_pick(),
         );
-        prompt.marks = held_slots
-            .iter()
-            .map(|&slot| Marked {
-                on: Subject::Object { slot },
-                mark: Mark::Eligible,
-            })
-            .collect();
-        update.view.status = Status::Deciding {
-            decision: DecisionView {
-                id: DecisionId {
-                    session: vellum_protocol::SessionId(1),
-                    seq: 1,
-                },
-                kind: Kind::Target,
-                candidates: held_slots
-                    .iter()
-                    .map(|&slot| CandidateView {
-                        label: Msg::literal("Tithing Blade"),
-                        option: Candidate::Object { slot },
-                        payments: Vec::new(),
-                        blocks: Vec::new(),
-                        nth: None,
-                        text: None,
-                        targets: Vec::new(),
-                    })
-                    .collect(),
-                resolving: None,
-                prompt: Box::new(prompt),
-                pass_to: None,
-                pass_on: None,
-                source: None,
-                halt: false,
-                cancellable: false,
-                undo: 0,
-                undo_depth: 0,
-                refused: Vec::new(),
-                acting_for: None,
-                shortcuts: Vec::new(),
-            },
-        };
         let size = Size {
             width: 1440.0,
             height: 900.0,
@@ -264,6 +218,190 @@ fn the_back_face_of_a_hand_card_clears_a_prompt_question() {
             );
         }
     }
+}
+
+fn ask_for_discards(
+    update: &mut GameUpdate,
+    held_slots: &[ObjectId],
+    purpose: Purpose,
+    question: &str,
+    body: ShapeBody,
+) {
+    let mut prompt = testing::prompt(
+        purpose,
+        question,
+        vec![PromptButton {
+            id: ButtonId::Confirm,
+            label: Msg::literal("Submit 0"),
+            caption: Msg::literal(""),
+            enabled: false,
+            primary: true,
+            kind: ButtonKind::Other,
+        }],
+        body,
+    );
+    prompt.marks = held_slots
+        .iter()
+        .map(|&slot| Marked {
+            on: Subject::Object { slot },
+            mark: Mark::Eligible,
+        })
+        .collect();
+    update.view.status = Status::Deciding {
+        decision: DecisionView {
+            id: DecisionId {
+                session: vellum_protocol::SessionId(1),
+                seq: 1,
+            },
+            kind: Kind::Target,
+            candidates: held_slots
+                .iter()
+                .map(|&slot| CandidateView {
+                    label: Msg::literal(
+                        update
+                            .view
+                            .objects
+                            .iter()
+                            .find(|object| object.slot == slot)
+                            .and_then(|object| object.name.as_deref())
+                            .expect("a card in the player's hand"),
+                    ),
+                    option: Candidate::Object { slot },
+                    payments: Vec::new(),
+                    blocks: Vec::new(),
+                    nth: None,
+                    text: None,
+                    targets: Vec::new(),
+                })
+                .collect(),
+            resolving: None,
+            prompt: Box::new(prompt),
+            pass_to: None,
+            pass_on: None,
+            source: None,
+            halt: false,
+            cancellable: false,
+            undo: 0,
+            undo_depth: 0,
+            refused: Vec::new(),
+            acting_for: None,
+            shortcuts: Vec::new(),
+        },
+    };
+}
+
+#[test]
+fn the_back_face_during_a_quick_drag_clears_the_discard_question() {
+    let faults = quick_drag_faults(5, Vec2::new(480.0, 600.0));
+    assert!(faults.is_empty(), "{faults:?}");
+}
+
+#[test]
+fn the_back_face_during_a_quick_drag_leaves_phase_stops_reachable() {
+    let faults = quick_drag_faults(8, Vec2::new(720.0, 630.0));
+    assert!(faults.is_empty(), "{faults:?}");
+}
+
+/// A drag can start and end between two draws. The normal story driver draws along the drag
+/// path, so this fixture delivers the whole gesture before drawing its first frame.
+fn quick_drag_faults(transforming_index: usize, drop: Vec2) -> Vec<kit_probe::agent::Fault> {
+    let mut view = table();
+    for index in 2..10 {
+        let name = if index == transforming_index {
+            "Tamiyo, Inquisitive Student"
+        } else {
+            "Island"
+        };
+        let card = view.card(ZoneName::Hand, Side::YOU, name);
+        if index == transforming_index {
+            card.other_face = Some("Tamiyo, Seasoned Scholar".to_owned());
+        }
+    }
+    let mut update = view.update();
+    let hand: Vec<_> = update
+        .view
+        .objects
+        .iter()
+        .filter(|object| object.zone == ZoneName::Hand && object.owner == Side::YOU)
+        .map(|object| object.slot)
+        .collect();
+    ask_for_discards(
+        &mut update,
+        &hand,
+        Purpose::Cleanup,
+        "Discard 3 cards.",
+        ShapeBody::Pick {
+            tray: Vec::new(),
+            least: 3,
+            most: 3,
+            picked: Vec::new(),
+            warned: Vec::new(),
+            blocked: Vec::new(),
+            aim: None,
+        },
+    );
+    let mut messages = vec![FixtureMessage::game_update(&update)];
+    messages.insert(0, fixture_message(&messages, TokenMakers::NONE));
+    let size = Size {
+        width: 1440.0,
+        height: 900.0,
+    };
+    let mut page = Page::new(
+        crate::test_data::data(),
+        Recording(messages).into(),
+        Side::YOU,
+        size,
+    )
+    .expect("the discard fixture opens")
+    .with_font_scale(app_client::settings::FontScale::Percent150);
+    page.still();
+    hover(&mut page, "card \"Tamiyo, Inquisitive Student\"");
+    page.still();
+    let start = page
+        .find("card \"Tamiyo, Inquisitive Student\"")
+        .rect
+        .centre();
+    let client = page.client_mut();
+    let at = 60_000 * MS;
+    client.frame(at);
+    for (phase, position) in [
+        (PointerPhase::Down, start),
+        (PointerPhase::Move, start.lerp(drop, 0.5)),
+        (PointerPhase::Move, drop),
+        (PointerPhase::Up, drop),
+    ] {
+        client.handle(Input::Device(DeviceInput::Pointer(Pointer {
+            id: 0,
+            kind: PointerKind::Mouse,
+            phase,
+            position,
+            button: Button::Primary,
+            wheel: Vec2::ZERO,
+            modifiers: Modifiers::default(),
+        })));
+    }
+    let frame = client.frame(at + 16 * MS);
+    assert!(
+        frame.resolved.iter().any(|item| {
+            item.role == Role::Card
+                && frame.name(item.name) == "Tamiyo, Inquisitive Student"
+                && item.state.has(StateBits::MOVING)
+        }),
+        "the card is still returning to the hand"
+    );
+    for expected in ["Transforms Into", "Discard 3 cards."] {
+        assert!(
+            frame
+                .resolved
+                .iter()
+                .any(|item| { item.role == Role::Text && frame.name(item.name) == expected }),
+            "{expected} should be visible on the release frame"
+        );
+    }
+    let context = context(size);
+    let mut faults = reachable(frame, &context);
+    faults.extend(text_overlap(frame, &context));
+    faults
 }
 
 /// The inspector follows the card the last frame found under the pointer, so the first frame of
