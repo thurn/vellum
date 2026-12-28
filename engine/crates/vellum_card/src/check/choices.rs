@@ -64,6 +64,8 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::FlipUntilLoss
         | ChoiceEffect::FlipCoinForEach { .. }
         | ChoiceEffect::FlipPair { .. }
+        | ChoiceEffect::FlipUntilAllHeads { .. }
+        | ChoiceEffect::DraftExiled { .. }
         | ChoiceEffect::RevealForDestroyed { .. }
         | ChoiceEffect::ChooseByTypeSacrificeRest { .. }
         | ChoiceEffect::DealDividedDamage { .. }

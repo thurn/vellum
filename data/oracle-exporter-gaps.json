@@ -13114,5 +13114,41 @@
     "card": "Plague Boiler",
     "scenario": "Plague Boiler removes its last counter, then can only add one",
     "gap": "Vellum answers a one-of choice between putting and removing a counter that the Forge harness never matches to Forge's AddOrRemoveCounter question."
+  },
+  {
+    "oracle": "forge",
+    "card": "Zur's Weirding",
+    "scenario": "Another player pays 2 life to put the revealed card into the graveyard",
+    "gap": "Forge asks its own AI player whether to pay for Zur's Weirding, through a question the harness does not answer, so Vellum's yes or no is reported as never asked for and Forge plays on."
+  },
+  {
+    "oracle": "forge",
+    "card": "Zur's Weirding",
+    "scenario": "The revealed card is drawn when nobody pays",
+    "gap": "Forge asks its own AI player whether to pay for Zur's Weirding, through a question the harness does not answer, so Vellum's yes or no is reported as never asked for and Forge plays on."
+  },
+  {
+    "oracle": "forge",
+    "card": "Zur's Weirding",
+    "scenario": "Each of two Zur's Weirdings replaces a draw once",
+    "gap": "Forge asks its own AI player whether to pay for Zur's Weirding, through a question the harness does not answer, so Vellum's yes or no is reported as never asked for and Forge plays on."
+  },
+  {
+    "oracle": "forge",
+    "card": "Zur's Weirding",
+    "scenario": "Each card of a draw of two is revealed and offered on its own",
+    "gap": "Forge asks its own AI player whether to pay for Zur's Weirding, through a question the harness does not answer, so Vellum's yes or no is reported as never asked for and Forge plays on."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thieves' Auction",
+    "scenario": "Thieves' Auction has its caster choose first, and the cards enter tapped",
+    "gap": "XMage asks each player of Thieves' Auction for the card through a choice that the script's test player has no answer for, so the run stops."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thieves' Auction",
+    "scenario": "An Aura with nothing to enchant is chosen and stays exiled",
+    "gap": "XMage asks each player of Thieves' Auction for the card through a choice that the script's test player has no answer for, so the run stops."
   }
 ]

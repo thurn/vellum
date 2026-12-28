@@ -827,6 +827,12 @@ impl Ctx {
                 vec![self.stated(player, ("lose", "loses"), |_| "the game".to_owned())]
             }
             Effect::FirstWilling(who, yes, no) => self.first_willing(who, yes, no),
+            Effect::FirstToPay {
+                players,
+                cost,
+                paid,
+                unpaid,
+            } => self.first_to_pay(players, cost, paid, unpaid),
             Effect::TakeDesignation {
                 player,
                 designation,

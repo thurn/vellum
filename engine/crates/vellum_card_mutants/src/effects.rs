@@ -483,6 +483,7 @@ fn children(effect: &'static Effect) -> Vec<&'static Effect> {
             then, otherwise, ..
         } => std::iter::once(then).chain(otherwise).collect(),
         Effect::FirstWilling(_, accept, decline) => vec![accept, decline],
+        Effect::FirstToPay { paid, unpaid, .. } => vec![paid, unpaid],
         Effect::May { effect, .. }
         | Effect::Unless { effect, .. }
         | Effect::UnlessAny { effect, .. }

@@ -5,6 +5,7 @@
 use super::super::Ctx;
 use super::super::filters::Kind;
 use super::super::words::{list, number, types as type_words, with_article};
+use crate::Cost;
 use crate::characteristics::Types;
 use crate::effect::{Amount, Effect, Objects, PickLimit, Players};
 use crate::filter::Filter;
@@ -520,6 +521,31 @@ impl Ctx {
             "each opponent exiles a card from their hand or a permanent they control".to_owned(),
         );
         Some(text)
+    }
+
+    /// An [`Effect::FirstToPay`]: "any other player may pay 2 life. If a player does, [paid].
+    /// Otherwise, [unpaid]".
+    pub(super) fn first_to_pay(
+        &mut self,
+        players: Players,
+        cost: Cost,
+        paid: &'static Effect,
+        unpaid: &'static Effect,
+    ) -> Vec<String> {
+        let who = match players {
+            Players::EachOther(&Players::ThatPlayer) => "any other player".to_owned(),
+            Players::EachOpponent => "any opponent".to_owned(),
+            Players::EachPlayer => "any player".to_owned(),
+            other => self.player(other),
+        };
+        let cost = self.cost_text(&cost).to_lowercase();
+        let paid = self.effect(paid).join(", and ");
+        let unpaid = self.effect(unpaid).join(", and ");
+        vec![
+            format!("{who} may {cost}"),
+            format!("if a player does, {paid}"),
+            format!("otherwise, {unpaid}"),
+        ]
     }
 
     /// An [`Effect::FirstWilling`]: "any opponent may [accept]. If a player does, [rest]. Otherwise, [decline]".

@@ -28,7 +28,7 @@ use super::parts;
 use super::targets::costs as target_costs;
 use super::targets::{Itself, targetable, x as by_x};
 use super::{convoke, waterbend};
-use cast_condition::{CAST_LIMITS, cast_condition_holds, in_time};
+use cast_condition::{CAST_LIMITS, cast_condition_holds, in_time, zone_allowed};
 use vellum_kernel::layout::PaymentCost;
 
 mod activation;
@@ -244,6 +244,9 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     }
     if prohibits_cast(s, t, player, slot, spell, face, min_x, &now.probe) {
         *prohibited = true;
+        return Some(Refusal::Timing { by: None });
+    }
+    if !zone_allowed(s, player, slot, face) {
         return Some(Refusal::Timing { by: None });
     }
     // Share one capability test for the restrictions on the face. A permission

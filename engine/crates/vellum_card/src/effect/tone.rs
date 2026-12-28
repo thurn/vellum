@@ -338,7 +338,12 @@ impl Effect {
                 both_heads: one,
                 both_tails: other,
             })
-            | Effect::FirstWilling(_, one, other) => one
+            | Effect::FirstWilling(_, one, other)
+            | Effect::FirstToPay {
+                paid: one,
+                unpaid: other,
+                ..
+            } => one
                 .tone_acc(target, kind)
                 .merge(other.tone_acc(target, kind)),
             Effect::OneOf(effects)

@@ -14367,5 +14367,24 @@
     "extra": [
       "owner"
     ]
+  },
+  "Haakon, Stromgald Scourge": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"As long as Haakon is on the battlefield\", which is when a permanent's static ability functions.",
+    "missing": [
+      "battlefield",
+      "long"
+    ],
+    "extra": []
+  },
+  "Zur's Weirding": {
+    "reason": "wording",
+    "note": "The drawing player reveals the top card of their library, which every player sees whoever is named as revealing it.",
+    "missing": [],
+    "extra": [
+      "library",
+      "top",
+      "you"
+    ]
   }
 }

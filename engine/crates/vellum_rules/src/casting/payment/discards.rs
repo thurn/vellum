@@ -278,6 +278,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::RingTempts(_)
         | Effect::LoseGame(_)
         | Effect::FirstWilling(..)
+        | Effect::FirstToPay { .. }
         | Effect::ControlPlayer(..)
         | Effect::RestartGame { .. }
         | Effect::CumulativeUpkeep

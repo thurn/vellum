@@ -26,6 +26,7 @@ impl Effect {
             | Effect::ForEachPlayer { .. }
             | Effect::ForLinkedPlayer(_)
             | Effect::FirstWilling(..)
+            | Effect::FirstToPay { .. }
             | Effect::ForEachObject { .. }
             | Effect::ForEachColor(_)
             | Effect::WithSavedCount(..)

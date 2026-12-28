@@ -44,6 +44,25 @@ pub(super) fn cast_condition_holds<L: Layout>(
             && (!face.is_legendary_spell() || may_cast_legendary(s, player)))
 }
 
+/// Whether `player` may cast `face` from where the card in `slot` is ([`Face::cast_only_from`];
+/// see [CR 601.3](https://yawgatog.com/resources/magic-rules/#R6013)): "A player can begin to cast
+/// a spell only if a rule or effect allows that player to cast it and no rule or effect prohibits
+/// that player from casting it." "From your graveyard" is never another player's, and a card in a
+/// shared one has no owner. A card already on the stack was checked where it came from.
+#[inline]
+pub(super) fn zone_allowed<L: Layout>(
+    s: &State<L>,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+) -> bool {
+    face.cast_only_from.is_none_or(|only| {
+        let object = s.object(slot);
+        (object.zone() == only || object.zone() == vellum_card::Zone::Stack)
+            && object.owner().is_none_or(|owner| owner == player)
+    })
+}
+
 /// Whether casting `face` of the card in `slot` with the options `costs` is within the limit a
 /// card puts on its flashback alone ([`Face::flashback_only_if`], see
 /// [CR 601.3](https://yawgatog.com/resources/magic-rules/#R6013)): "A player can begin to cast a

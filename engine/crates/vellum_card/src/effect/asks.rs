@@ -71,6 +71,7 @@ impl Effect {
             }
             // Each player offered the action is asked.
             | Effect::FirstWilling(..)
+            | Effect::FirstToPay { .. }
             // Counters of any kind, or "up to" a number, ask which kind of each.
             | Effect::RemoveCounters { kind: None, .. }
             | Effect::RemoveCounters { up_to: true, .. }
@@ -471,6 +472,7 @@ impl Effect {
             | Effect::ForEachPlayer { .. }
             | Effect::ForLinkedPlayer(_)
             | Effect::FirstWilling(..)
+            | Effect::FirstToPay { .. }
             | Effect::ForEachObject { .. }
             | Effect::ForEachColor(_)
             | Effect::WithSavedCount(..)

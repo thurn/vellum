@@ -672,6 +672,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::RingTempts(_)
         | Effect::LoseGame(_)
         | Effect::FirstWilling(..)
+        | Effect::FirstToPay { .. }
         | Effect::ControlPlayer(..)
         | Effect::RestartGame { .. }
         | Effect::CumulativeUpkeep

@@ -278,6 +278,7 @@ const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::RingTempts(_)
         | Effect::LoseGame(_)
         | Effect::FirstWilling(..)
+        | Effect::FirstToPay { .. }
         | Effect::ControlPlayer(..)
         | Effect::RestartGame { .. }
         | Effect::EndTurn

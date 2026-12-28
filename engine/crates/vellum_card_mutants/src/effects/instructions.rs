@@ -850,6 +850,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         | Effect::ForEachColor(_)
         | Effect::WithSavedCount(..)
         | Effect::FirstWilling(..)
+        | Effect::FirstToPay { .. }
         | Effect::LinkPlayer(_)
         | Effect::ForLinkedPlayer(_)
         | Effect::NoteLifeLost

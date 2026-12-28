@@ -71,6 +71,8 @@ pub struct Face {
     /// Whether [`Face::cast_condition`] limits only casting for the face's printed flashback
     /// cost ([`Face::flashback_only_if`]).
     pub cast_condition_of_flashback: bool,
+    /// The only zone the card may be cast from ([`Face::cast_only_from`]).
+    pub cast_only_from: Option<crate::Zone>,
     /// "If ..., you may cast this spell as though it had flash": while the condition holds for
     /// the player who would cast it, the spell may be cast any time they could cast an instant
     /// ([CR 702.8a](https://yawgatog.com/resources/magic-rules/#R7028a)): "'Flash' means 'You
@@ -231,6 +233,7 @@ impl Face {
                     additional_cost: self.additional_cost,
                     cast_condition: self.cast_condition,
                     cast_condition_of_flashback: self.cast_condition_of_flashback,
+                    cast_only_from: self.cast_only_from,
                     flash_if: self.flash_if,
                     grants: self.grants,
                     excepts: self.excepts,
@@ -767,6 +770,7 @@ impl Face {
         additional_cost: &[],
         cast_condition: None,
         cast_condition_of_flashback: false,
+        cast_only_from: None,
         flash_if: None,
         grants: &[],
         excepts: &[],

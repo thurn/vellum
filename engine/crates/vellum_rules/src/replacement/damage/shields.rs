@@ -836,6 +836,7 @@ fn prevention_filter(effect: &'static Effect, read: FilterOf) -> Option<&'static
         | Effect::RingTempts(_)
         | Effect::LoseGame(_)
         | Effect::FirstWilling(..)
+        | Effect::FirstToPay { .. }
         | Effect::ControlPlayer(..)
         | Effect::RestartGame { .. }
         | Effect::CumulativeUpkeep

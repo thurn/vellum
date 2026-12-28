@@ -21,6 +21,12 @@ const NONBASIC_LAND: Filter = Filter::All(&[
 const ARTIFACT_LAND: Filter =
     Filter::All(&[Filter::Types(Types::ARTIFACT), Filter::Types(Types::LAND)]);
 
+/// The lands of "snow landwalk" (see CR 702.14c).
+const SNOW_LAND: Filter = Filter::All(&[
+    Filter::Types(Types::LAND),
+    Filter::Supertypes(Supertypes::SNOW),
+]);
+
 impl Ctx {
     /// "[Attackers] can't be blocked by Walls.", "... except by creatures with flying.", "...
     /// by more than one creature.", "... except by three or more creatures." and "... by
@@ -80,6 +86,9 @@ impl Ctx {
             }
             if *filter == ARTIFACT_LAND && !group && when.is_empty() {
                 return format!("{attackers} has artifact landwalk");
+            }
+            if *filter == SNOW_LAND && when.is_empty() {
+                return format!("{attackers} has snow landwalk");
             }
             let controlled = self
                 .noun(*filter, Kind::Permanent)

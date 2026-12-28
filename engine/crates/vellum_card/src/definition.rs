@@ -2,6 +2,7 @@
 //! decision names one of a face's abilities.
 
 mod bestow;
+mod cast_zone;
 mod face;
 mod face_down;
 mod flavor_word;
