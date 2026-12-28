@@ -146,8 +146,8 @@ impl RuleKind {
             }
             // Only its controller activates a permanent's abilities (see CR 606.3), so the
             // change is asked of the permanent, and is for "you" or for nobody.
-            (Governed::ActivateLoyaltyAbilities(Objects::This), When::AsInstant) => {
-                for_controller(RuleKind::LoyaltyAsInstant)
+            (Governed::ActivateLoyaltyAbilities(planeswalkers), When::AsInstant) => {
+                super::permanents::of_loyalty_timing(planeswalkers).and_then(for_controller)
             }
             (what, When::Never) if super::bans_loyalty(what) => {
                 for_players(RuleKind::CantActivateLoyalty)
