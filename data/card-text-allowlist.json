@@ -15288,5 +15288,85 @@
       "zomby"
     ],
     "order": "lose 1 -> lose"
+  },
+  "Bloodcurdler": {
+    "reason": "wording",
+    "note": "The renderer says the choice and the exile as two sentences. The player chooses as the ability resolves and then exiles the chosen card or land, which is the same instruction.",
+    "missing": [],
+    "extra": [
+      "among"
+    ]
+  },
+  "Cleansing Meditation": {
+    "reason": "wording",
+    "note": "The renderer writes the threshold case first and the base instruction after \"otherwise\". The condition is checked once as the spell resolves, and each branch does what the card says. The cards returned are those you own among the ones put into a graveyard by the destruction.",
+    "missing": [
+      "destroyed",
+      "instead",
+      "threshold"
+    ],
+    "extra": [
+      "among",
+      "control",
+      "otherwise",
+      "own",
+      "owner",
+      "you"
+    ]
+  },
+  "Epicenter": {
+    "reason": "wording",
+    "note": "The renderer says \"sacrifice all lands\" without naming each player. Every land is sacrificed by its own controller, so each player sacrifices all lands they control.",
+    "missing": [
+      "control"
+    ],
+    "extra": []
+  },
+  "Kamahl's Sledge": {
+    "reason": "wording",
+    "note": "The renderer says the controller's damage as \"also deals\" instead of repeating the creature's. One instruction deals 4 damage to both at once when threshold is met.",
+    "missing": [
+      "4",
+      "instead",
+      "threshold"
+    ],
+    "extra": []
+  },
+  "Kirtar's Wrath": {
+    "reason": "wording",
+    "note": "The renderer writes the threshold case first and the base instruction after \"otherwise\". The condition is checked once as the spell resolves, and each branch does what the card says. Both branches destroy all creatures without regeneration.",
+    "missing": [
+      "destroyed",
+      "instead",
+      "threshold"
+    ],
+    "extra": [
+      "otherwise"
+    ],
+    "order": "destroy, destroy, create -> destroy, create, destroy"
+  },
+  "Wormfang Manta": {
+    "reason": "wording",
+    "note": "The renderer says \"skip your next turn\" and \"take an extra turn\" without \"you\", which the imperative already means.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
+  },
+  "Wormfang Newt": {
+    "reason": "wording",
+    "note": "The renderer says the choice and the exile as two sentences. The player chooses as the ability resolves and then exiles the chosen card or land, which is the same instruction.",
+    "missing": [],
+    "extra": [
+      "among"
+    ]
+  },
+  "Wormfang Turtle": {
+    "reason": "wording",
+    "note": "The renderer says the choice and the exile as two sentences. The player chooses as the ability resolves and then exiles the chosen card or land, which is the same instruction.",
+    "missing": [],
+    "extra": [
+      "among"
+    ]
   }
 }
