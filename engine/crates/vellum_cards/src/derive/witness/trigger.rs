@@ -543,9 +543,8 @@ pub(in crate::derive) fn trigger_contrasts(def: &'static CardDef) -> Vec<Opening
                     let card = props::VANILLA.card;
                     mine.permanents =
                         Vec::leak([mine.permanents, &[Permanent::new(card).manifested()]].concat());
-                    opening
-                        .stimuli
-                        .push(Stimulus::Try(Action::TurnFaceUp { player: P0, card }));
+                    let turn = Action::TurnFaceUp { player: P0, card };
+                    opening.stimuli.push(Stimulus::Try(turn));
                     out.push(opening);
                 }
                 _ => {}
