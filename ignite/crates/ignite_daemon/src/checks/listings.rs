@@ -31,12 +31,14 @@ mod declared;
 mod failures;
 mod foreign;
 pub(super) use failures::tail;
+mod flight;
 mod history;
 mod scoped;
 mod selected;
 mod shared;
 mod sources;
 pub(super) use declared::Declared;
+pub(super) use flight::Flights;
 pub(super) use history::Signals;
 pub(super) use scoped::ScopedListings;
 pub(super) use selected::GatePaths;
@@ -460,8 +462,8 @@ impl Checks {
         own.retain(|_, (held, _)| held != key);
     }
 
-    /// The family's checks: `kept` when there is a kept listing, or else a new listing, to be
-    /// kept under `key` if it may be. `Err` holds the output of the last failed try.
+    /// `Checks::list` for one caller. The family's checks: `kept` when there is a kept
+    /// listing, or else a new listing, to be kept under `key` if it may be. `Err` holds the output of the last failed try.
     ///
     /// With `scope`, a `nextest` family whose `list` says `{packages}` is built and listed for
     /// those packages only, unless building them alone would build the whole workspace anyway
@@ -470,7 +472,7 @@ impl Checks {
     /// workspace's tests recompiled 35 crates, 33 s alone and 77 s beside other builds, to run
     /// one test of one package.
     #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
-    pub(super) fn list(
+    fn list_alone(
         &self,
         ctx: &Context,
         tree: &OpenTree,

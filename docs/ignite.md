@@ -2629,6 +2629,9 @@ The fields:
   declares no `digest_inputs` is never kept, so `list` must read nothing beyond
   the family's inputs, the products it needs and what its checks print as their
   own inputs.
+- A tree that asks for a `jsonl` family's listing while another tree of the same
+  daemon is making it, for the same hash, class and stage, waits and takes its
+  checks, or the failure of its `list` command, instead of running it again.
 - A family with `machine_relative = true` measures this machine, and each
   check's digest names the machine's calibration. Tip verification keeps its
   listing under a hash that also names the commit and the operating system, so
