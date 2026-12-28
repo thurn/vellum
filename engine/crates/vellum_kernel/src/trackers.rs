@@ -34,6 +34,8 @@ use crate::store::{Duration, Ended, Store};
 use crate::table::{Capability, GameTable};
 
 mod as_cast;
+mod counted_once;
+mod countered;
 mod cycles;
 mod history;
 mod kinds;
@@ -46,7 +48,7 @@ pub use as_cast::AskedAsCast;
 pub use kinds::{Count, GameFlag, Tracker, TurnFlag};
 pub(crate) use places::HistoryFilters;
 pub use places::{
-    CAST_FILTER_PLACES, DAMAGER_PLACES, ENTERED_FILTER_PLACES, LARGE_PLACES, MATCHING_PLACES,
+    CAST_FILTER_PLACES, ENTERED_FILTER_PLACES, LARGE_PLACES, MATCHING_PLACES, MET_PLACES,
     MOVE_PLACES, REMOVED_KIND_PLACES, SACRIFICED_FILTER_PLACES, SMALL_PLACES, TALLY_PLACES,
     Tallies,
 };

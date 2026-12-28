@@ -15252,5 +15252,23 @@
       "ability. The ability remains on the stack until it's countered, it ",
       "resolves, or an effect moves it elsewhere.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Deepway Navigator",
+    "scenario": "two Merfolk and a creature that is none are not three",
+    "reason": [
+      "Its definition counts every creature the player declared as an ",
+      "attacker this turn, so a creature that is no Merfolk counts towards ",
+      "the three."
+    ],
+    "code": "forge-gui/res/cardsfolder/d/deepway_navigator.txt#SVar:RaidTest",
+    "cr": [
+      "CR 109.2 (https://yawgatog.com/resources/magic-rules/#R1092): \"If a ",
+      "spell or ability uses a description of an object that includes a card ",
+      "type or subtype, but doesn't refer to a specific zone or include the ",
+      "word 'card,' 'spell,' 'source,' or 'scheme,' it means a permanent of ",
+      "that card type or subtype on the battlefield.\""
+    ]
   }
 ]

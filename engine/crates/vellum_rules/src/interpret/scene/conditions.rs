@@ -652,6 +652,19 @@ impl<L: Layout> Scene<'_, L> {
                 .players(players)
                 .any(|p| self.s.attacked_with_kind_this_combat(self.t, filter, p)),
             Condition::AttackedWithThis(players) => self.attacked_with_this(players),
+            // Counted as the attack was declared (`State::note_attackers_matching`), and noted as
+            // each counter was put (`State::note_countered_kinds`). A player who has left the game
+            // since still did it (see CR 800.4i).
+            Condition::AttackedWithAtLeast(players, filter, least) => {
+                let named = self.players(players);
+                (self.s.with_departed_actors(players, named).in_seat_order())
+                    .any(|p| (self.s).attacked_with_at_least(self.t, filter, least, p))
+            }
+            Condition::PutCounterOnThisTurn(players, filter) => {
+                let named = self.players(players);
+                (self.s.with_departed_actors(players, named).in_seat_order())
+                    .any(|p| self.s.put_counter_on_kind(self.t, filter, p))
+            }
             // Noted as the attack was declared (`State::note_attacked_power`).
             Condition::AttackedWithTotalPower(players, least) => self
                 .players(players)

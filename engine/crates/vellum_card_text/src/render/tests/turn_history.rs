@@ -178,6 +178,50 @@ fn a_kind_of_spell_cast_this_turn_renders_as_an_oracle_clause() {
     );
 }
 
+/// Deepway Navigator's and Lasting Tarfire's conditions, each negated and asked of an opponent.
+#[test]
+fn attacking_with_several_and_putting_a_counter_render_as_oracle_clauses() {
+    static MERFOLK: Filter = Filter::Subtype(Subtype::Merfolk);
+    static CREATURE: Filter = Filter::Types(Types::CREATURE);
+    static ATTACKED: Condition = Condition::AttackedWithAtLeast(Players::You, &MERFOLK, 3);
+    static PUT: Condition = Condition::PutCounterOnThisTurn(Players::You, &CREATURE);
+    static CASES: [(Effect, &str); 6] = [
+        (
+            if_then(ATTACKED, &draw(you(), 1)),
+            "If you attacked with three or more Merfolk this turn, draw a card.",
+        ),
+        (
+            if_then(Condition::Not(&ATTACKED), &draw(you(), 1)),
+            "If you didn't attack with three or more Merfolk this turn, draw a card.",
+        ),
+        (
+            if_then(
+                Condition::AttackedWithAtLeast(Players::EachOpponent, &MERFOLK, 3),
+                &draw(you(), 1),
+            ),
+            "If an opponent attacked with three or more Merfolk this turn, draw a card.",
+        ),
+        (
+            if_then(PUT, &draw(you(), 1)),
+            "If you put a counter on a creature this turn, draw a card.",
+        ),
+        (
+            if_then(Condition::Not(&PUT), &draw(you(), 1)),
+            "If you didn't put a counter on a creature this turn, draw a card.",
+        ),
+        (
+            if_then(
+                Condition::PutCounterOnThisTurn(Players::EachOpponent, &CREATURE),
+                &draw(you(), 1),
+            ),
+            "If an opponent put a counter on a creature this turn, draw a card.",
+        ),
+    ];
+    for (effect, text) in &CASES {
+        assert_eq!(render(effect), *text);
+    }
+}
+
 /// Doc Ock, Sinister Scientist.
 #[test]
 fn another_of_a_subtype_renders_as_an_oracle_clause() {

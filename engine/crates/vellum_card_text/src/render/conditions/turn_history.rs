@@ -6,7 +6,7 @@ use crate::{
 };
 
 use super::super::filters::Kind;
-use super::super::words::{colors as color_names, list, ordinal};
+use super::super::words::{colors as color_names, list, number, ordinal};
 use super::Ctx;
 
 impl Ctx {
@@ -108,6 +108,34 @@ impl Ctx {
             .noun(filter, Kind::Permanent)
             .indefinite(Kind::Permanent);
         format!("{who} {verb} with {creature} this turn")
+    }
+
+    /// "[You|an opponent] attacked with three or more [filter] this turn"
+    /// ([`crate::Condition::AttackedWithAtLeast`]) and "[you|an opponent] put a counter on a
+    /// [filter] this turn" ([`crate::Condition::PutCounterOnThisTurn`]).
+    pub(super) fn done_this_turn(&mut self, condition: Condition, positive: bool) -> String {
+        let (players, did, didnt, what) = match condition {
+            Condition::AttackedWithAtLeast(players, filter, least) => {
+                let creatures = self.noun(*filter, Kind::Permanent).plural(Kind::Permanent);
+                let what = format!("with {} or more {creatures}", number(least));
+                (players, "attacked", "didn't attack", what)
+            }
+            Condition::PutCounterOnThisTurn(players, filter) => {
+                let permanent = self
+                    .noun(*filter, Kind::Permanent)
+                    .indefinite(Kind::Permanent);
+                let what = format!("a counter on {permanent}");
+                (players, "put", "didn't put", what)
+            }
+            _ => unreachable!("the caller passes these two conditions alone"),
+        };
+        let (who, _) = self.has_cast(players, positive);
+        let verb = if positive || who.starts_with("no ") {
+            did
+        } else {
+            didnt
+        };
+        format!("{who} {verb} {what} this turn")
     }
 
     /// "[You|an opponent] attacked with this creature this turn"

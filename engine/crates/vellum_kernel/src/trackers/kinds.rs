@@ -511,6 +511,10 @@ kinds! {
         /// were after replacement effects (`vellum_card`'s `Tally::TokensCreated`).
         /// [`Count::TokensCreated`] counts the times instead, before anything is replaced.
         TokensMade = "tokens they created this turn" => None,
+        /// Which kinds of permanent the player put a counter on this turn, among those the cards of
+        /// the game ask about (`vellum_card`'s `Condition::PutCounterOnThisTurn`): one bit for each
+        /// filter ([`crate::trackers::Tallies::countered_filters`]).
+        CounteredKinds = "kinds of permanent they put a counter on this turn, one bit each" => None,
     }
 }
 

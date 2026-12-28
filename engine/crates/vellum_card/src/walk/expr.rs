@@ -554,6 +554,8 @@ impl Condition {
             }
             Condition::CastSpellThisTurn(players, filter)
             | Condition::AttackedWith(players, filter)
+            | Condition::AttackedWithAtLeast(players, filter, _)
+            | Condition::PutCounterOnThisTurn(players, filter)
             | Condition::AttackedWithThisCombat(players, filter)
             | Condition::DealtCombatDamageBy {
                 players,

@@ -13,8 +13,9 @@ const NEEDS_A_RESOLUTION: Malformed =
     Malformed::NotYet("an entry history filter that needs a resolution");
 
 impl Scope<'_> {
-    /// The checks of [`Condition::EnteredThisTurnUnder`], [`Condition::EnteredLastTurnUnder`] and
-    /// [`Condition::SacrificedThisTurn`].
+    /// The checks of [`Condition::EnteredThisTurnUnder`], [`Condition::EnteredLastTurnUnder`],
+    /// [`Condition::SacrificedThisTurn`], [`Condition::AttackedWithAtLeast`] and
+    /// [`Condition::PutCounterOnThisTurn`].
     pub(super) const fn history(self, players: &Players, filter: &Filter) -> Checked {
         if filter.needs_a_resolution() {
             return Err(NEEDS_A_RESOLUTION);

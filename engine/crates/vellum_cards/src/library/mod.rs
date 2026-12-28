@@ -92,6 +92,7 @@ mod counted_attack_bans;
 pub mod counted_casts_and_face_up_exiles;
 pub mod counted_counter_costs;
 pub mod counted_reductions;
+mod counted_this_turn;
 pub mod counter_clauses;
 pub mod counter_costs;
 mod countered_and_activated;
@@ -460,6 +461,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     bans_and_partial_prevention::BY_CARD,
     barred_attacks::BY_CARD,
     counted_attack_bans::BY_CARD,
+    counted_this_turn::BY_CARD,
     barred_hands::BY_CARD,
     hand_limits_and_untap_emblem::BY_CARD,
     hone_counters::BY_CARD,

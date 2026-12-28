@@ -89,6 +89,8 @@ impl Condition {
                 | Condition::CastSpellOfColor(..)
                 | Condition::CastSpellThisTurn(..)
                 | Condition::AttackedWith(..)
+                | Condition::AttackedWithAtLeast(..)
+                | Condition::PutCounterOnThisTurn(..)
                 | Condition::AttackedWithThisCombat(..)
                 | Condition::AttackedWithTotalPower(..)
                 | Condition::AttackedWithThis(..)
