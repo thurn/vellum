@@ -9,30 +9,33 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::BarbarianBully
-    .abilities(&[Ability::activated(Cost::of_parts(&[CostPart::discard_at_random(1)]))
-        .once_each_turn()
-        .effect(&first_willing(
-            each_player(),
-            &deal_damage_to(Players::ThatPlayer, 4),
-            &modify(this(), &[Modification::ModifyPt(2, 2)], Duration::EndOfTurn),
-        ))])
+    .abilities(&[
+        Ability::activated(Cost::of_parts(&[CostPart::discard_at_random(1)]))
+            .once_each_turn()
+            .effect(&first_willing(
+                each_player(),
+                &deal_damage_to(Players::ThatPlayer, 4),
+                &modify(this(), &[Modification::ModifyPt(2, 2)], Duration::EndOfTurn),
+            )),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "The opponent takes 4 damage, so the Bully gets no bonus",
-    )
-    .battlefield(P0, &[Card::BarbarianBully])
-    .hand(P0, &[Card::Island])
-    .actions(&[
-        ME.activates(Card::BarbarianBully, 0),
-        Resolve,
-        ME.no(),
-        THEM.yes(),
-        ME.life(20),
-        THEM.life(16),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("The opponent takes 4 damage, so the Bully gets no bonus")
+                .battlefield(P0, &[Card::BarbarianBully])
+                .hand(P0, &[Card::Island])
+                .actions(&[
+                    ME.activates(Card::BarbarianBully, 0),
+                    Resolve,
+                    ME.no(),
+                    THEM.yes(),
+                    ME.life(20),
+                    THEM.life(16),
+                ]),
+        ];
 }

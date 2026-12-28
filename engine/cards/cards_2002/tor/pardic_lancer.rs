@@ -9,12 +9,16 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::PardicLancer
-    .abilities(&[Ability::activated(Cost::of_parts(&[CostPart::discard_at_random(1)])).effect(&modify(
-        this(),
-        &[Modification::ModifyPt(1, 0),
-            Modification::AddKeywords(Keywords::FIRST_STRIKE)],
-        Duration::EndOfTurn,
-    ))])
+    .abilities(&[
+        Ability::activated(Cost::of_parts(&[CostPart::discard_at_random(1)])).effect(&modify(
+            this(),
+            &[
+                Modification::ModifyPt(1, 0),
+                Modification::AddKeywords(Keywords::FIRST_STRIKE),
+            ],
+            Duration::EndOfTurn,
+        )),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

@@ -9,11 +9,15 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::DwarvenStrikeForce
-    .abilities(&[Ability::activated(Cost::of_parts(&[CostPart::discard_at_random(1)])).effect(&modify(
-        this(),
-        &[Modification::AddKeywords(Keywords::FIRST_STRIKE.union(Keywords::HASTE))],
-        Duration::EndOfTurn,
-    ))])
+    .abilities(&[
+        Ability::activated(Cost::of_parts(&[CostPart::discard_at_random(1)])).effect(&modify(
+            this(),
+            &[Modification::AddKeywords(
+                Keywords::FIRST_STRIKE.union(Keywords::HASTE),
+            )],
+            Duration::EndOfTurn,
+        )),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

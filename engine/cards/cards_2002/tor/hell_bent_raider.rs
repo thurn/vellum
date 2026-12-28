@@ -11,11 +11,15 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::HellBentRaider
     .keywords(Keywords::FIRST_STRIKE.union(Keywords::HASTE))
-    .abilities(&[Ability::activated(Cost::of_parts(&[CostPart::discard_at_random(1)])).effect(&modify(
-        this(),
-        &[Modification::AddProtection(Protection::Colors(Colors::WHITE))],
-        Duration::EndOfTurn,
-    ))])
+    .abilities(&[
+        Ability::activated(Cost::of_parts(&[CostPart::discard_at_random(1)])).effect(&modify(
+            this(),
+            &[Modification::AddProtection(Protection::Colors(
+                Colors::WHITE,
+            ))],
+            Duration::EndOfTurn,
+        )),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

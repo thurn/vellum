@@ -38,19 +38,22 @@ pub static CARD: CardDef = Printed::BattlefieldScrounger
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "The three cards leave the graveyard together, so Teval makes one Zombie",
-    )
-    .interaction(&[Card::TevalTheBalancedScale])
-    .battlefield(
-        P0,
-        &[Card::BattlefieldScrounger, Card::TevalTheBalancedScale],
-    )
-    .graveyard(P0, &[Card::Forest; 7])
-    .actions(&[
-        ME.activates(Card::BattlefieldScrounger, 0),
-        Resolve,
-        Resolve,
-        ME.controls(Token::ZombieDruidToken.name, 1),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new(
+                "The three cards leave the graveyard together, so Teval makes one Zombie",
+            )
+            .interaction(&[Card::TevalTheBalancedScale])
+            .battlefield(
+                P0,
+                &[Card::BattlefieldScrounger, Card::TevalTheBalancedScale],
+            )
+            .graveyard(P0, &[Card::Forest; 7])
+            .actions(&[
+                ME.activates(Card::BattlefieldScrounger, 0),
+                Resolve,
+                Resolve,
+                ME.controls(Token::ZombieDruidToken.name, 1),
+            ]),
+        ];
 }

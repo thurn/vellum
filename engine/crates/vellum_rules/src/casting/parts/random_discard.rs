@@ -8,8 +8,8 @@ use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{self, Sink};
 use crate::state::State;
-use vellum_kernel::UnsignedNumber;
 use crate::table::GameTable;
+use vellum_kernel::UnsignedNumber;
 use vellum_kernel::reference::Hand;
 
 use super::super::steps::top;

@@ -9,11 +9,11 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::FreneticOgre
-    .abilities(&[Ability::activated(Cost::of(mana("{R}"), &[CostPart::discard_at_random(1)])).effect(&modify(
-        this(),
-        &[Modification::ModifyPt(3, 0)],
-        Duration::EndOfTurn,
-    ))])
+    .abilities(&[
+        Ability::activated(Cost::of(mana("{R}"), &[CostPart::discard_at_random(1)])).effect(
+            &modify(this(), &[Modification::ModifyPt(3, 0)], Duration::EndOfTurn),
+        ),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]
