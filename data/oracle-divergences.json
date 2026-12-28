@@ -14283,5 +14283,27 @@
       "amount and division were determined as the spell or ability was put ",
       "onto the stack rather than at this time; see rule 601.2d.)\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Declaration in Stone",
+    "scenario": [
+      "Declaration in Stone investigates once for a card mutated over a token"
+    ],
+    "reason": [
+      "Forge counts the nontoken creatures among last-known-information ",
+      "copies. The copy of a merged permanent takes the piece type of the ",
+      "token under it and not its merged cards, so Forge reads the creature ",
+      "as a token and investigates nothing."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/card/CardCopyService.java",
+      "#getLKICopy"
+    ],
+    "cr": [
+      "CR 731.2d (https://yawgatog.com/resources/magic-rules/#R7312d): \"If a ",
+      "merged permanent contains a token, the resulting permanent is a token ",
+      "only if the topmost component is a token.\""
+    ]
   }
 ]

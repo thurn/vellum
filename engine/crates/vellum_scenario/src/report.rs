@@ -143,6 +143,11 @@ pub struct Position {
     /// question, or the branches of a "[do this] or [do that]".
     #[serde(skip_serializing_if = "Option::is_none")]
     pub offer: Option<Offer>,
+    /// At a choice of any number of objects ("exile any number of creatures you control"), how
+    /// many are offered. It falls with each pick of one choice, so a number that did not fall
+    /// means the pick before ended its choice and this one is new.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub choice_size: Option<u16>,
     /// The number of mana colors still to choose for the resolving instruction.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mana_choices_remaining: Option<u8>,

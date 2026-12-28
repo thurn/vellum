@@ -3519,7 +3519,7 @@
     "oracle": "xmage",
     "card": "Deep-Cavern Bat",
     "scenario": "Deep-Cavern Bat exiles nothing once it has left the battlefield",
-    "failure": "Player PlayerA must have 0 actions but found 1",
+    "failure": "(Choices of PlayerA) Count are not equal (found [Grizzly Bears]). Make sure you use target.chooseXXX instead player.choose. Also some inner choose dialogs can be set up only in strict mode. expected:<0> but was:<1>",
     "gap": "XMage doesn't ask which card to exile once the Bat has left, since none can be exiled. Vellum still asks, so the exporter queues an answer that XMage never reads. The game ends the same."
   },
   {

@@ -148,6 +148,22 @@ def picks_another(exporter: Exporter) -> bool:
     return False
 
 
+def begins_choice(exporter: Exporter) -> bool:
+    """Whether the pick being answered opens a choice of its own, after one that was finished
+    ("Done") or that ended with its last candidate, as each pass of "Then repeat this process X
+    more times." does."""
+    if exporter.index == 0:
+        return True
+    before = exporter.actions[exporter.index - 1]
+    if before["action"] != "Answer" or before.get("kind") != "ChooseUpTo":
+        return False
+    if cast(Json, before["pick"])["pick"] == "Done":
+        return True
+    offered = exporter.trace[exporter.index].choice_size
+    earlier = exporter.trace[exporter.index - 1].choice_size
+    return offered is not None and earlier is not None and offered >= earlier
+
+
 def emit_choice(
     exporter: Exporter,
     who: str,
@@ -158,13 +174,14 @@ def emit_choice(
 ) -> None:
     """Queues the pick `name`, a Java literal, in `command`'s queue. Where XMage takes several
     permanents to exile as one target (`chooses_to_exile`), its test player reads them joined by
-    "^", so a later pick joins the line of the earlier ones."""
+    "^", so a later pick of the same choice joins the line of the earlier ones."""
     queued = f"addTarget({who}, "
     last = exporter.lines[-1] if exporter.lines else ""
     if (
         purpose == "choose"
         and last.startswith(f'{queued}"')
         and chooses_to_exile(exporter.cards, resolving)
+        and not begins_choice(exporter)
     ):
         exporter.lines.pop()
         earlier = json.loads(last.removeprefix(queued).removesuffix(");"))

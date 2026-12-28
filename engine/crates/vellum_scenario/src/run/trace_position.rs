@@ -270,6 +270,14 @@ impl<L: Layout> Runner<L> {
             },
             mode_costs,
             offer: self.offer(step),
+            choice_size: match step {
+                Step::Decide(d)
+                    if d.kind == DecisionKind::ChooseUpTo && d.prompt.purpose == Purpose::Choose =>
+                {
+                    u16::try_from(d.object_candidates().count()).ok()
+                }
+                _ => None,
+            },
             mode_pawprints,
             modes_gone,
             // A resolving single-color effect of several mana has no distribution counter.
