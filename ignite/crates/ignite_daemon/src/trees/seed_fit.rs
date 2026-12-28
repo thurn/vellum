@@ -84,12 +84,13 @@ impl fmt::Display for NoRoom {
 pub(super) struct Space {
     free: Option<u64>,
     reserve: u64,
+    full_download: u64,
 }
 
-/// The disk may hold every compressed part alongside the extracted files. The feeder deletes
-/// the parts as it reads them, so Cargo can use that same space after extraction.
+/// The disk must hold a window of compressed parts alongside the extracted files. The feeder
+/// deletes the parts as it reads them, so Cargo can use that same space after extraction.
 pub(super) fn download_space(parts: &[(String, u64)], free: Option<u64>) -> Result<Space, NoRoom> {
-    let bytes: u64 = parts.iter().map(|(_, bytes)| *bytes).sum();
+    let bytes = super::stream::download_bytes(parts);
     match free {
         Some(free) if free < bytes => Err(NoRoom {
             reason: format!(
@@ -103,6 +104,7 @@ pub(super) fn download_space(parts: &[(String, u64)], free: Option<u64>) -> Resu
         _ => Ok(Space {
             free,
             reserve: bytes.max(MARGIN),
+            full_download: parts.iter().map(|(_, bytes)| *bytes).sum(),
         }),
     }
 }
@@ -222,6 +224,31 @@ pub(super) fn fit_required(
     required: &[String],
     space: Space,
 ) -> Fit {
+    let full_reserve = space.full_download.max(space.reserve);
+    if full_reserve == space.reserve {
+        return fit_workspaces(sizes, targets, required, space).1;
+    }
+    // Use the space saved by streaming to keep more of the selected workspaces. Requiring
+    // an additional workspace just because the download is smaller can cost the first
+    // workspace a profile it could otherwise keep.
+    let full = Space {
+        reserve: full_reserve,
+        ..space
+    };
+    let (kept, baseline) = fit_workspaces(sizes, targets, required, full);
+    let required = match baseline {
+        Fit::Nothing(_) => required,
+        _ => &required[..kept],
+    };
+    fit_workspaces(sizes, targets, required, space).1
+}
+
+fn fit_workspaces(
+    sizes: &[(String, u64)],
+    targets: &[String],
+    required: &[String],
+    space: Space,
+) -> (usize, Fit) {
     let mut kept = required.len();
     loop {
         let droppable: Vec<String> = sizes
@@ -237,7 +264,7 @@ pub(super) fn fit_required(
             .collect();
         match fit(sizes, &droppable, space) {
             Fit::Nothing(_) if kept > 1 => kept -= 1,
-            result => return result,
+            result => return (kept, result),
         }
     }
 }

@@ -3,14 +3,15 @@
 //! A pack is about 6.7 GB compressed and over 30 GB unpacked. A Codex Cloud container has a
 //! 32 GiB disk, and `ignite start` there once failed with `tar: No space left on device`
 //! because the parts were first joined into one compressed file beside the checkout and only
-//! then unpacked. So the parts are still downloaded in parallel with `curl`, but a thread feeds
-//! each one, in order and once it is complete, into `zstd -d`, and deletes it as soon as it is
-//! fed: no joined file is written.
+//! then unpacked. A thread downloads a bounded window of parts in parallel with `curl`, feeds
+//! them into `zstd -d` in order, and deletes each one before starting its replacement. The
+//! extracted files share the disk with only that window, even on a fast connection.
 //!
 //! The pack's first tar member is its manifest. [`Stream::first_member`] reads it from the
 //! decompressed stream before `tar` starts, so the caller can check it and choose which
 //! folders to leave out before anything is written ([`Stream::extract_rest`]).
 
+use std::collections::VecDeque;
 use std::fs;
 use std::io::{self, Read, Write as _};
 use std::path::{Path, PathBuf};
@@ -27,6 +28,22 @@ const BLOCK: usize = 512;
 /// was told to stop.
 const POLL: Duration = Duration::from_millis(20);
 
+/// The mirror splits large packs into 256 MiB parts. Eight concurrent downloads normally
+/// use at most 2 GiB beside the extracted files.
+const DOWNLOADS: usize = 8;
+
+/// The largest window that can be on disk while a stream feeds its parts in order.
+pub(super) fn download_bytes(parts: &[(String, u64)]) -> u64 {
+    if parts.is_empty() {
+        return 0;
+    }
+    parts
+        .windows(DOWNLOADS.min(parts.len()))
+        .map(|window| window.iter().map(|(_, bytes)| *bytes).sum())
+        .max()
+        .unwrap_or_default()
+}
+
 /// A pack being downloaded into `zstd -d`, whose output is read from [`Stream::out`].
 pub(super) struct Stream {
     feeder: Option<JoinHandle<Result<u64, String>>>,
@@ -36,47 +53,23 @@ pub(super) struct Stream {
 }
 
 impl Stream {
-    /// Starts downloading each of `parts` (object name and size) from `url` into `dir`, all at
-    /// once, and feeding them in order into `zstd -d`.
+    /// Downloads `parts` from `url` into `dir` in parallel and feeds them in order into
+    /// `zstd -d`.
     pub(super) fn start(url: &str, parts: &[(String, u64)], dir: &Path) -> Result<Stream, String> {
-        let downloads: Vec<Download> = parts
-            .iter()
-            .map(|(part, bytes)| {
-                let to = dir.join(part);
-                let child = Command::new("curl")
-                    .args(["-fsS", "--retry", "2", "-o"])
-                    .arg(&to)
-                    .arg(format!("{url}/{part}"))
-                    .stdout(Stdio::null())
-                    .stderr(Stdio::piped())
-                    .spawn();
-                Download {
-                    name: part.clone(),
-                    to,
-                    bytes: *bytes,
-                    child: child.map_err(|e| format!("{part}: curl: {e}")),
-                }
-            })
-            .collect();
-        let mut zstd = match Command::new("zstd")
+        let mut zstd = Command::new("zstd")
             .args(["-d", "-c", "-q"])
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
-        {
-            Ok(zstd) => zstd,
-            Err(error) => {
-                stop_all(downloads);
-                return Err(format!("zstd: {error}"));
-            }
-        };
+            .map_err(|error| format!("starting zstd: {error}"))?;
         let stdin = zstd.stdin.take().ok_or("zstd took no input")?;
         let out = zstd.stdout.take().ok_or("zstd gave no output")?;
         let stop = Arc::new(AtomicBool::new(false));
         let feeder = {
             let stop = Arc::clone(&stop);
-            thread::spawn(move || feed(downloads, stdin, &stop))
+            let (url, parts, dir) = (url.to_owned(), parts.to_vec(), dir.to_owned());
+            thread::spawn(move || feed(&url, &parts, &dir, stdin, &stop))
         };
         Ok(Stream {
             feeder: Some(feeder),
@@ -262,27 +255,61 @@ struct Download {
     child: Result<Child, String>,
 }
 
-/// Feeds each download into `stdin` in order, once it is complete and of the size the index
-/// gives, and deletes it once fed. Returns the bytes fed. On a failure, or when `stop` is set,
-/// it ends the downloads left and closes `stdin`, so `zstd` sees the stream end.
-fn feed(downloads: Vec<Download>, mut stdin: ChildStdin, stop: &AtomicBool) -> Result<u64, String> {
+impl Download {
+    fn start(url: &str, dir: &Path, name: &str, bytes: u64) -> Self {
+        let to = dir.join(name);
+        let child = Command::new("curl")
+            .args(["-fsS", "--retry", "2", "-o"])
+            .arg(&to)
+            .arg(format!("{url}/{name}"))
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .spawn()
+            .map_err(|e| format!("{name}: curl: {e}"));
+        Self {
+            name: name.to_owned(),
+            to,
+            bytes,
+            child,
+        }
+    }
+}
+
+/// Feeds each completed download into `stdin` in order. Only after deleting the part does
+/// it start another download, so the window used to plan disk space bounds the files on disk.
+fn feed(
+    url: &str,
+    parts: &[(String, u64)],
+    dir: &Path,
+    mut stdin: ChildStdin,
+    stop: &AtomicBool,
+) -> Result<u64, String> {
     let mut total = 0;
-    let mut downloads = downloads.into_iter();
-    while let Some(download) = downloads.next() {
+    let mut parts = parts
+        .iter()
+        .map(|(part, bytes)| Download::start(url, dir, part, *bytes));
+    let mut downloads: VecDeque<_> = parts.by_ref().take(DOWNLOADS).collect();
+    while let Some(download) = downloads.pop_front() {
         let result = finish(download, stop).and_then(|to| {
             let fed = fs::File::open(&to)
                 .and_then(|mut part| io::copy(&mut part, &mut stdin))
                 .map_err(|e| format!("feeding {} to zstd: {e}", to.display()));
-            let _ = fs::remove_file(&to);
-            fed
+            let removed =
+                fs::remove_file(&to).map_err(|e| format!("removing {}: {e}", to.display()));
+            fed.and_then(|bytes| removed.map(|()| bytes))
         });
         match result {
             Ok(bytes) => total += bytes,
             Err(error) => {
-                stop_all(downloads.collect());
+                stop_all(downloads);
                 return Err(error);
             }
         }
+        if stop.load(Ordering::Relaxed) {
+            stop_all(downloads);
+            return Err("the unpack was stopped".to_owned());
+        }
+        downloads.extend(parts.by_ref().take(1));
     }
     stdin
         .flush()
@@ -335,7 +362,7 @@ fn finish(download: Download, stop: &AtomicBool) -> Result<PathBuf, String> {
 }
 
 /// Ends every download of `downloads` and deletes what each wrote.
-fn stop_all(downloads: Vec<Download>) {
+fn stop_all(downloads: VecDeque<Download>) {
     for download in downloads {
         if let Ok(mut child) = download.child {
             let _ = child.kill();
