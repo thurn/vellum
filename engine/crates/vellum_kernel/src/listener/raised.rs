@@ -41,6 +41,11 @@ pub(super) const fn for_a_listener(trigger: &Trigger) -> Option<EventKind> {
         Some(EventKind::LifeGained)
     } else if matches!(
         event,
+        TriggerEvent::BecomesTapped | TriggerEvent::BecomesTappedNotAttacking | TriggerEvent::Taps
+    ) {
+        Some(EventKind::Tapped)
+    } else if matches!(
+        event,
         TriggerEvent::PutIntoGraveyard { .. } | TriggerEvent::PutIntoGraveyardFrom(_)
     ) {
         Some(EventKind::PutIntoGraveyard)

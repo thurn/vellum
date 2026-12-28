@@ -101,6 +101,35 @@ fn a_trigger_during_a_point_in_the_turn_says_it_after_the_event() {
     );
 }
 
+/// Wedding Ring's "Whenever an opponent who controls an artifact named Wedding Ring draws a card
+/// during their turn": what the player of the event controls is said of them.
+#[test]
+fn a_trigger_on_a_player_who_controls_something_names_it_with_the_player() {
+    use crate::effect::{Amount, Comparison, Objects};
+    static DRAWS: Trigger = Trigger::draws(Players::EachOpponent);
+    static ARTIFACTS: Objects = Objects::InZoneOf {
+        zone: crate::Zone::Battlefield,
+        players: &Players::ThatPlayer,
+        filter: Filter::Types(Types::ARTIFACT),
+    };
+    static WHILE: Condition = Condition::All(&[
+        Condition::Compare(
+            Amount::Count(&ARTIFACTS),
+            Comparison::AtLeast,
+            Amount::Fixed(1),
+        ),
+        Condition::TurnOf(Players::ThatPlayer),
+    ]);
+    let ability = Ability::triggered(&DRAWS)
+        .triggers_while(&WHILE)
+        .effect(&GAIN);
+    assert_eq!(
+        render_ability(&ability),
+        "Whenever an opponent who controls an artifact draws a card during their turn, you gain \
+         1 life."
+    );
+}
+
 #[test]
 fn cast_conditions_precede_the_spells_instructions() {
     use crate::{Face, definition::card, render::render};

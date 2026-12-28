@@ -1,10 +1,11 @@
 //! When in a turn an ability may be activated or a spell may be cast.
 
 use super::Ctx;
+use super::filters::Kind;
 use super::words::{number, step_name, step_noun};
 use crate::ability::Behavior;
-use crate::effect::{Comparison, Condition, Effect, Objects, Players, TurnPoint};
-use crate::{Ability, Filter, TurnPhase, TurnStep};
+use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players, TurnPoint};
+use crate::{Ability, Filter, TurnPhase, TurnStep, Zone};
 
 /// The casting restriction on this face, for the oracle exporters.
 pub fn render_cast_condition(face: &'static crate::Face, name: &str) -> Option<String> {
@@ -267,8 +268,41 @@ impl Ctx {
                 None => format!("{lead} during an opponent's turn"),
             });
         }
+        if let Some(what) = self.controlled_on_their_turn(condition)
+            && lead.contains("an opponent ")
+        {
+            let who = format!("an opponent who controls {what} ");
+            let lead = lead.replacen("an opponent ", &who, 1);
+            return Some(format!("{lead} during their turn"));
+        }
         self.turn_point(condition)
             .map(|when| format!("{lead} {when}"))
+    }
+
+    /// "An artifact named Wedding Ring", of a condition that the player of the event controls one
+    /// and that it is their turn.
+    fn controlled_on_their_turn(&mut self, condition: Condition) -> Option<String> {
+        let Condition::All(
+            &[
+                Condition::Compare(
+                    Amount::Count(&Objects::InZoneOf {
+                        zone: Zone::Battlefield,
+                        players: &Players::ThatPlayer,
+                        filter,
+                    }),
+                    Comparison::AtLeast,
+                    Amount::Fixed(1),
+                ),
+                Condition::TurnOf(Players::ThatPlayer),
+            ],
+        ) = condition
+        else {
+            return None;
+        };
+        Some(
+            self.noun(filter, Kind::Permanent)
+                .indefinite(Kind::Permanent),
+        )
     }
 
     /// "During your upkeep", "during combat", "before attackers are declared".

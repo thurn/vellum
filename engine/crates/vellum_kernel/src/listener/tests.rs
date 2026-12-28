@@ -123,6 +123,20 @@ fn a_delayed_trigger_with_a_duration_waits_for_its_event_in_the_state() {
         listens_to(&Trigger::YOU_GAIN_LIFE.until(until), B),
         Ok(None)
     );
+    // "Until your next turn, whenever a creature becomes tapped" waits for each tap. "One or more"
+    // are matched together, which the store does not do.
+    let taps = Trigger::becomes_tapped(creature);
+    assert_eq!(listens_to(&taps.until(until), B), Ok(None));
+    assert_eq!(
+        listens_to(&taps.batched().until(until), B),
+        Err(Unmatched::Delayed)
+    );
+    // Nothing compares the permanent tapped with one the ability carries, so that is refused.
+    let carried = Trigger::becomes_tapped(Subject::Carried(Filter::Any));
+    assert_eq!(
+        listens_to(&carried.until(until), B),
+        Err(Unmatched::Subject)
+    );
     // So does "whenever a card is put into an opponent's graveyard from anywhere this turn" for
     // each card. "One or more cards" are matched together, which the store does not do.
     let buried = Trigger::put_into_graveyard_from(ZoneSet::ALL, Subject::A(Filter::Any))
@@ -342,7 +356,8 @@ fn a_delayed_ability_may_wait_for_all_the_damage_a_carried_creature_deals() {
     assert_eq!(listens_to(&any.until(until), B), Err(Unmatched::Delayed));
 }
 
-/// "Whenever a creature attacks you" is about the player attacked. A delayed ability can't ask.
+/// "Whenever a creature attacks you" is about the player attacked. A delayed ability may ask it
+/// too: the delayed-trigger store reads what each attacker attacks.
 #[test]
 fn an_attack_may_name_the_player_attacked() {
     let creature = Subject::A(Filter::Types(Types::CREATURE));
@@ -360,7 +375,7 @@ fn an_attack_may_name_the_player_attacked() {
                 .until(vellum_card::Duration::EndOfTurn),
             B
         ),
-        Err(Unmatched::Whose)
+        Ok(None)
     );
 }
 

@@ -122,6 +122,9 @@ impl Ctx {
     /// of the one a delayed ability carries, whose trigger says "this turn" after its verb.
     pub(super) fn damaged_by(&mut self, other: Filter) -> String {
         if matches!(other, Filter::OneOf(Objects::Carried)) {
+            if self.delays_over_this_spell() {
+                return "this way".to_owned();
+            }
             return "by that creature".to_owned();
         }
         // "Dealt damage by equipped creature this turn".

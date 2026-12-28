@@ -702,6 +702,7 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
         | EventKind::Acted
         | EventKind::DealtDamage
         | EventKind::LifeGained
+        | EventKind::Tapped
             if !matches!(trigger.subject, Subject::This | Subject::AttachedTo)
                 && !raised::counts_each_source(trigger) =>
         {
