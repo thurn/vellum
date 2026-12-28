@@ -395,14 +395,14 @@ def moments(root: Path, cards: Sequence[str]) -> dict[str, str]:
     Each card is kept as soon as it has played, so a listing that failed or was stopped plays
     only its unfinished cards when it is tried again, however they then fall into batches.
     """
-    cache = Plays(root)
+    cache: Plays = Plays(root)
     wanted = list(dict.fromkeys(cards))
     if not wanted:
         full = cache.read([":all"])
         if ":all" in full:
             return full[":all"]
         wanted = every_card(root)
-    groups = cache.read(wanted)
+    groups: dict[str, Any] = cache.read(wanted)
     missing = [card for card in wanted if card not in groups]
     started = time.monotonic()
     for start in range(0, len(missing), LISTING_BATCH):
