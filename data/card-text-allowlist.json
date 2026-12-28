@@ -13925,5 +13925,20 @@
       "among"
     ],
     "extra": []
+  },
+  "Kang, Suspicious Captain": {
+    "reason": "wording",
+    "note": "The ability has the one target either way, which the renderer names where it is goaded instead of in a sentence before. Any player's attack with goaded creatures is the event that both name, once for each declaration.",
+    "diff": [
+      "Kang, Suspicious Captain: whenever ~ enters , [-choose target creature an opponent controls . ~ and that creature are goaded-] for as long as you control ~ {+, ~ and target creature an opponent controls are goaded+} .",
+      "Kang, Suspicious Captain: whenever {+a player attacks with+} one or more goaded creatures [-attack-] , put a +1/+1 counter on target creature you control ."
+    ]
+  },
+  "Merciful Mandate": {
+    "reason": "wording",
+    "note": "The renderer writes \"may have\" before any instruction that names no player. The spell's controller ends the phase, or doesn't, either way.",
+    "diff": [
+      "Merciful Mandate: untap all creatures you control . if it's a combat phase , you may {+have+} end the combat phase ."
+    ]
   }
 }

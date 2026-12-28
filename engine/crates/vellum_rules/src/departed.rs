@@ -148,6 +148,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::AttackingPlayer(_)
         | Filter::ProtectedBy(_)
         | Filter::Unblocked
+        | Filter::Goaded
         | Filter::Renowned
         | Filter::Suspected
         | Filter::Unpaired

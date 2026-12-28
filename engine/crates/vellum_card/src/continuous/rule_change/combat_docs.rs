@@ -164,6 +164,17 @@
 //! names no objects: each effect that started it is about one creature and was made by
 //! one player.
 //!
+//! # `GoadedMatching`
+//!
+//! "[Objects] are goaded": what [`Governed::Goaded`] says, of the creatures named and for as long
+//! as this says it. "You" is the player other than whom they attack ([CR 701.15b]): the controller
+//! of the permanent whose static ability it is, or of the spell or ability that started it. Made
+//! with [`When::AsUsual`]. A static ability says it of its own permanent, of the one that is
+//! attached to, or of a [`Group`], as Koloth, Tribble Hunter's "All Tribbles ... are goaded" does,
+//! and has no condition. An effect says it of the permanents it names, for a duration that
+//! [`crate::Effect::Goad`] doesn't have: Kang, Suspicious Captain's "Kang and that creature are
+//! goaded for as long as you control Kang".
+//!
 //! # `AssignsCombatDamage`
 //!
 //! These creatures assign combat damage as `by` says rather than equal to their power

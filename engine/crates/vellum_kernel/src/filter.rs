@@ -328,6 +328,7 @@ impl Evaluate for Filter {
             | Filter::Warped
             | Filter::Foretold
             | Filter::Suspended
+            | Filter::Goaded
             | Filter::Renowned
             | Filter::Suspected
             | Filter::RingBearer(_)
@@ -653,6 +654,7 @@ fn matches_printed(
         | Filter::Warped
         | Filter::Foretold
         | Filter::Suspended
+        | Filter::Goaded
         | Filter::Renowned
         | Filter::Suspected
         | Filter::Greatest(..)

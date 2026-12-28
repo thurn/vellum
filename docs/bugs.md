@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- `Merciful Mandate`, cast in the beginning of combat step, offered to end the
+  combat phase and then did nothing. The effect asked `combat::in_combat`, which
+  is true only once attackers may have been declared. It now asks which phase
+  the step belongs to, and ends the effects that last until end of combat itself
+  when the turn plan would not. Guard:
+  `ending_the_combat_phase_before_attackers_skips_the_declaration` in
+  `vellum_rules_tests`. No type tells the two meanings of combat apart.
+
 - The kernel layout test saw `Memo::ExileViewers` hash as 97 instead of 96.
   Inserting `AttackedOrBlockedSinceUpkeep` before it shifted the hash number of
   every later variant because the derived hash uses declaration order.

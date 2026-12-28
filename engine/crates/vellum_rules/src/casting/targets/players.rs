@@ -96,6 +96,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::Warped
             | Filter::Foretold
             | Filter::Suspended
+            | Filter::Goaded
             | Filter::Renowned
             | Filter::Suspected
             | Filter::Greatest(..)

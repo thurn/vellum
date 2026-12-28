@@ -641,7 +641,7 @@ fn rule_change_capabilities(effect: &Effect) -> Capabilities {
     found | facts.get()
 }
 
-/// Whether `instruction` adds steps or phases to a turn, ends it or skips a step.
+/// Whether `instruction` adds steps or phases to a turn, ends it or its combat, or skips a step.
 fn changes_turn_structure(instruction: &Effect) -> bool {
     matches!(
         instruction,
@@ -657,7 +657,9 @@ fn changes_turn_structure(instruction: &Effect) -> bool {
             .any(|rule| rule.what.takes_part_of_turn())
         || matches!(
             instruction,
-            Effect::Keyword(vellum_card::KeywordEffect::NextTime(
+            Effect::Keyword(
+                vellum_card::KeywordEffect::EndCombatPhase
+                    | vellum_card::KeywordEffect::NextTime(
                 vellum_card::effect::NextTime::SkipUntapStep(_)
                     | vellum_card::effect::NextTime::SkipDrawStep(_)
                     | vellum_card::effect::NextTime::SkipPhase(..)

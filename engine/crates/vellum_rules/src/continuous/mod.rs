@@ -638,7 +638,7 @@ pub(crate) fn change_mana_instruction<L: Layout>(
 ///
 /// "You may activate ... twice this turn" is for that "you" alone, so the entry keeps the
 /// controller of what started it ([`Continuous::RuleBy`]). So does an effect that one player
-/// ignores.
+/// ignores, and one that goads.
 ///
 /// [CR 611.2a]: https://yawgatog.com/resources/magic-rules/#R6112a
 pub fn change_rule_about<L: Layout>(
@@ -657,6 +657,7 @@ pub fn change_rule_about<L: Layout>(
             ..
         } | Governed::Ignored
             | Governed::CantBeTargetedByOpponents(_)
+            | Governed::GoadedMatching(_)
     ) {
         // A seat's index is below the most players a game seats.
         #[allow(clippy::cast_possible_truncation)]

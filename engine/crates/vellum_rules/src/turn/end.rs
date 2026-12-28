@@ -1,8 +1,8 @@
-//! Ending the turn during resolution, and ending combat.
+//! Ending the turn or the combat phase during resolution, and what ends with combat.
 //!
-//! Implements: CR 725.1
+//! Implements: CR 725.1, CR 725.2
 
-use crate::card::Flow;
+use crate::card::{Flow, Stop};
 use crate::continuous::arrival_timestamps;
 use crate::continuous::layers;
 use crate::decision::Opt;
@@ -16,6 +16,7 @@ use crate::state::{Duration, Pending, State, Zone};
 use crate::table::{Capability, GameTable};
 use crate::zones::piles;
 use crate::{combat, sba};
+use vellum_card::TurnPhase;
 use vellum_kernel::mana_memory::Keeps;
 
 /// The combat phase ends: every creature is removed from combat (see [CR 511.3]): "As soon as
@@ -64,6 +65,58 @@ pub(crate) fn end_the_turn<L: Layout>(
     result
 }
 
+/// Ends the combat phase as part of the current resolution, as [`end_the_turn`] ends the turn: the
+/// waiting triggers go and the stack is exiled, state-based actions are checked, and then the game
+/// goes to the next phase. Whether it did ([CR 725.2g]): "If an effect attempts to end the combat
+/// phase at any time that’s not a combat phase, nothing happens."
+///
+/// [CR 725.2g]: https://yawgatog.com/resources/magic-rules/#R7252g
+#[cold]
+pub(crate) fn end_the_combat_phase<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+) -> Result<bool, Stop> {
+    if TurnPhase::of(game.state.turn().step()) != TurnPhase::Combat {
+        return Ok(false);
+    }
+    game.state.discard_waiting_triggers();
+    exile_stack(game)?;
+    game.sink.enter(|_| Cause::Rules);
+    let result = next_phase(game, resolution);
+    game.sink.leave();
+    result.map(|()| true)
+}
+
+/// Checks state-based actions and leaves combat for the next phase ([CR 725.2d]): "Remove all
+/// creatures and planeswalkers from combat. Effects that last “until end of combat” expire. The
+/// game skips straight to the next phase, usually the postcombat main phase; skip any steps between
+/// this step and that phase." With the end of combat step skipped, nothing triggers at it
+/// ([CR 725.2e]). What triggered meanwhile goes on the stack in the next phase ([CR 725.2f]).
+///
+/// [CR 725.2d]: https://yawgatog.com/resources/magic-rules/#R7252d
+/// [CR 725.2e]: https://yawgatog.com/resources/magic-rules/#R7252e
+/// [CR 725.2f]: https://yawgatog.com/resources/magic-rules/#R7252f
+fn next_phase<L: Layout>(game: &mut Game<'_, L>, resolution: &mut Resolution<'_, L>) -> Flow {
+    state_based_actions(game, resolution)?;
+    if game.state.outcome().is_some() {
+        return Ok(());
+    }
+    game.state.forget_last_known();
+    if !game.state.has_turn_plan() {
+        game.state.plan_from_current_step(game.table)?;
+    }
+    while let Some((step, false)) = game.state.planned_next_step() {
+        game.remove_step(step);
+    }
+    // The step that ends here is the phase's last now, so combat ends with it. A plan ends combat
+    // only once attackers may have been declared, and effects may last until its end before that.
+    if !combat::in_combat(game.state.turn().step()) {
+        combat_ends(game.state, game.table, game.sink)?;
+    }
+    super::end_step(game.state, game.table, game.sink)?;
+    Ok(())
+}
+
 /// [CR 725.1b] says to "Exile every object on the stack, including the object that’s resolving."
 /// The stack zone still holds the resolving spell's object even though the replay
 /// transaction has taken its entry. Abilities have only stack entries, so removing
@@ -101,13 +154,13 @@ fn exile_stack<L: Layout>(game: &mut Game<'_, L>) -> Result<(), Full> {
 }
 
 /// Under [CR 725.1c], "Check state-based actions. No player gets priority, and no triggered
-/// abilities are put onto the stack." When the checks finish, [CR 725.1d] says to
-/// "remove all creatures and planeswalkers from combat" and skip to cleanup. This
-/// skips any end step still ahead and repeats cleanup if it is already in progress.
+/// abilities are put onto the stack." They are checked until none applies or the game is over.
 ///
 /// [CR 725.1c]: https://yawgatog.com/resources/magic-rules/#R7251c
-/// [CR 725.1d]: https://yawgatog.com/resources/magic-rules/#R7251d
-fn cleanup<L: Layout>(game: &mut Game<'_, L>, resolution: &mut Resolution<'_, L>) -> Flow {
+fn state_based_actions<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+) -> Flow {
     loop {
         // A state-based action can return multiple permanents whose timestamp order matters.
         while let Pending::OrderEntered { group } = *game.state.pending() {
@@ -131,7 +184,7 @@ fn cleanup<L: Layout>(game: &mut Game<'_, L>, resolution: &mut Resolution<'_, L>
             piles::pick(game.state, group, card)?;
         }
         if !sba::check(game.state, game.table, game.sink)? {
-            break;
+            return Ok(());
         }
         if game.state.outcome().is_some() {
             return Ok(());
@@ -171,7 +224,18 @@ fn cleanup<L: Layout>(game: &mut Game<'_, L>, resolution: &mut Resolution<'_, L>
             crate::zones::command::answer(game.state, game.table, game.sink, chosen, slot, yes)?;
         }
     }
+}
 
+/// When the checks of [`state_based_actions`] finish, [CR 725.1d] says to
+/// "remove all creatures and planeswalkers from combat" and skip to cleanup. This
+/// skips any end step still ahead and repeats cleanup if it is already in progress.
+///
+/// [CR 725.1d]: https://yawgatog.com/resources/magic-rules/#R7251d
+fn cleanup<L: Layout>(game: &mut Game<'_, L>, resolution: &mut Resolution<'_, L>) -> Flow {
+    state_based_actions(game, resolution)?;
+    if game.state.outcome().is_some() {
+        return Ok(());
+    }
     let s = &mut *game.state;
     s.forget_last_known();
     if combat::in_combat(s.turn().step()) {

@@ -6,6 +6,8 @@
 //!
 //! [CR 604.1]: https://yawgatog.com/resources/magic-rules/#R6041
 
+use vellum_card::{Amount, Comparison, Condition, Filter, Objects, Players};
+
 use crate::card::{Ability, AbilityKind, ObjectAbility};
 use crate::ids::Seat;
 use crate::interpret;
@@ -115,4 +117,27 @@ pub(in crate::continuous) fn in_a_scene<L: Layout>(
     maker_of(s, t, slot, id).is_some_and(|(index, ability)| {
         interpret::static_condition_holds_against(s, t, slot, index, ability, attacked)
     })
+}
+
+/// The one subtype a permanent the defending player controls must have for the creature to attack
+/// them, as "This creature can't attack unless defending player controls an Island." says, or
+/// `None` for a ban with another condition or with none, or one that abilities with different
+/// conditions make.
+pub(super) fn defender_needs(t: &GameTable, id: RuleId) -> Option<vellum_card::SubtypeWord> {
+    if t.rule_conditions_differ(id) {
+        return None;
+    }
+    let Some(Condition::Not(Condition::Compare(
+        Amount::Count(Objects::InZoneOf {
+            zone: vellum_card::Zone::Battlefield,
+            players: Players::DefendingPlayer,
+            filter: Filter::SubtypeWord(word),
+        }),
+        Comparison::AtLeast,
+        Amount::Fixed(1),
+    ))) = t.rule_condition(id)
+    else {
+        return None;
+    };
+    Some(*word)
 }

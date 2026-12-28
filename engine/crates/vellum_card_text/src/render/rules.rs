@@ -681,6 +681,7 @@ impl Ctx {
             | Governed::PlayersCreaturesAttackPermanentIfAble(_)
             | Governed::AttacksOthersIfAble(_)
             | Governed::MustAttackYouOrPlaneswalkers
+            | Governed::GoadedMatching(_)
             | Governed::Goaded
             | Governed::Alone { .. }
             | Governed::UnlessGreaterPower { .. }

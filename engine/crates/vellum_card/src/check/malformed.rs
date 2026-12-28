@@ -125,7 +125,8 @@ pub enum Malformed {
     /// ([CR 605.1a](https://yawgatog.com/resources/magic-rules/#R6051a)). Other effects use
     /// [`Effect::AddManaOfKind`] or ask on resolution with [`Effect::AddManaInAnyCombination`].
     AddMana,
-    /// [`Effect::EndTurn`] in a replacement ability, where no spell or ability is resolving.
+    /// [`Effect::EndTurn`] or [`KeywordEffect::EndCombatPhase`](crate::KeywordEffect::EndCombatPhase)
+    /// in a replacement ability, where no spell or ability is resolving.
     EndTurn,
     /// [`Effect::RestartGame`] or [`Effect::Subgame`] outside a spell or nonmana ability.
     NewGame,

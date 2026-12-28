@@ -40,6 +40,7 @@ mod populate;
 mod random_number;
 mod renown;
 mod reorder_graveyard;
+mod reselect_attack;
 mod saddle;
 mod suspect;
 
@@ -161,6 +162,17 @@ pub(crate) fn keyword<L: Layout>(
         }
         KeywordEffect::RemoveFromCombat(objects) => Ok(remove_from_combat(run, objects)?),
         KeywordEffect::MoveBlocker { blocker } => move_blocker::instruction(run, blocker),
+        KeywordEffect::EndCombatPhase => {
+            let (game, resolving) = run.resolving();
+            if crate::turn::end_the_combat_phase(game, resolving)? {
+                return Err(Stop::EndCombatPhase);
+            }
+            Ok(Outcome::NOTHING)
+        }
+        KeywordEffect::ReselectAttackTarget {
+            attackers,
+            optional,
+        } => reselect_attack::instruction(run, attackers, optional),
         KeywordEffect::MoveAllCounters { from, to } => {
             Ok(crate::zones::counters::moved::all(run, from, to)?)
         }

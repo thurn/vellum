@@ -573,10 +573,12 @@ fn body<L: Layout>(
             let paused = interpret::finish(&mut game, flow)?;
             // See CR 725.1: this process differs "from the normal process for resolving
             // spells and abilities." The turn-ending instruction has handled the stack and
-            // started cleanup. Commit the run without normal resolution's timing or moves.
+            // started cleanup. One that ends combat has begun the next phase (see CR 725.2). Commit the run without normal resolution's timing or moves.
             // See CR 728.1: "A game that is restarted immediately ends."
-            if matches!(flow, Err(Stop::EndTurn | Stop::RestartGame))
-                || game.state.outcome().is_some()
+            if matches!(
+                flow,
+                Err(Stop::EndTurn | Stop::EndCombatPhase | Stop::RestartGame)
+            ) || game.state.outcome().is_some()
             {
                 return Ok(None);
             }

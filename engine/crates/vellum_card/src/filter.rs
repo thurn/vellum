@@ -526,10 +526,9 @@ pub enum Filter {
     },
     /// A modified permanent ([CR 700.9]): "A permanent is modified if it has one or more counters
     /// on it (see rule 122), if it is equipped (see rule 301.5), or if it is enchanted by an Aura
-    /// that is controlled by that permanent's controller (see rule 303.4)." Ambitious Assault's "If
-    /// you control a modified creature" and Kodama of the West Tree's "Modified creatures you
-    /// control". It is [`with_any_counter`], [`Filter::Equipped`] or `Filter::Enchanted { ours:
-    /// true }`. A card in any other zone than the battlefield never passes.
+    /// that is controlled by that permanent's controller (see rule 303.4)." Kodama of the West
+    /// Tree. It is [`with_any_counter`], [`Filter::Equipped`] or `Filter::Enchanted { ours: true }`.
+    /// A card in any other zone than the battlefield never passes.
     ///
     /// [CR 700.9]: https://yawgatog.com/resources/magic-rules/#R7009
     Modified,
@@ -837,6 +836,7 @@ pub enum Filter {
     EnteredSinceYourLastTurnEnded,
     /// Is suspended: a card in exile that has suspend and a time counter on it (see CR 702.62b).
     Suspended,
+    Goaded, // By anyone (see CR 701.15b).
 }
 
 mod builders;

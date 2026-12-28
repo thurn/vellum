@@ -438,11 +438,12 @@ pub enum Governed {
     /// "[Objects] attacks each combat if able": a requirement of each of these creatures.
     /// [Rules](combat_docs#mustattack).
     MustAttack(Objects),
-    /// "[Objects] blocks this turn if able": a requirement that each of these creatures blocks,
-    /// whatever attacker it blocks. [Rules](combat_docs#blocksanyifable).
+    /// "[Objects] blocks this turn if able", whatever it blocks. [Rules](combat_docs#blocksanyifable).
     BlocksAnyIfAble(Objects),
     /// The creature an effect goaded. [Rules](combat_docs#goaded).
     Goaded,
+    /// "[Objects] are goaded", for now. [Rules](combat_docs#goadedmatching).
+    GoadedMatching(Objects),
     /// "[Creatures] can't attack or block alone": a restriction on each of these creatures
     /// as an attacker if `attack`, and as a blocker if `block`. [Rules](combat_docs#alone).
     Alone {

@@ -569,6 +569,7 @@ pub(in crate::derive) fn printed(
         | Filter::Warped
         | Filter::Foretold
         | Filter::Suspended
+        | Filter::Goaded
         | Filter::Renowned
         | Filter::Suspected
         | Filter::RingBearer(_)

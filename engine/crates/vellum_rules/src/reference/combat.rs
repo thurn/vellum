@@ -129,8 +129,7 @@ fn check_attack_decision<L: Layout>(s: &State<L>, t: &GameTable) -> Result<(), V
     Ok(())
 }
 
-/// The requirements to attack a player the creature in `slot`, whose combat rules are `on`,
-/// obeys by attacking: for each
+/// The requirements to attack a player the creature in `slot` obeys by attacking: for each
 /// goader, one to attack and one to attack a player other than that goader (see CR 701.15b,
 /// see CR 701.15c), the same two for each effect that makes them of every creature, and each
 /// to attack some players this turn (see CR 508.1d). Attacking a
@@ -141,12 +140,10 @@ fn goad_requirements<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
-    on: crate::state::Rules,
     attacking: PlayerSet,
     whose: PlayerSet,
 ) -> usize {
-    let goaders = (on.common(t.rules_of(RuleKind::Goaded)).iter().next())
-        .map_or_else(Default::default, |id| s.goaders(s.object_ref(slot), id));
+    let goaders = s.goaders_of(t, slot);
     let barred = combat::attackable::barred(s, t, slot).unattackable();
     let obeyed = (attacking.in_seat_order())
         .filter(|&p| !barred.contains(p))
@@ -262,9 +259,8 @@ fn enumerate_attacks<L: Layout>(
         if parts::owes(s, t, slot) || !prices.choices(s, t, slot).is_some_and(free) {
             return 0;
         }
-        let on = combat_rules_on(s, t, slot);
         creature_requirements(s, t, slot, RuleKind::MustAttack)
-            + goad_requirements(s, t, slot, on, s.defending_players(), s.defending_players())
+            + goad_requirements(s, t, slot, s.defending_players(), s.defending_players())
     };
 
     // Whether the creatures of `mask` can be paid for to attack something, and whether they can with

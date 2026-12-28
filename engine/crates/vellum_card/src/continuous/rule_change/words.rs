@@ -68,7 +68,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         Governed::PlayersCreaturesAttackPermanentIfAble(_) => {
             "whose creatures attack a given permanent if able".to_owned()
         }
-        Governed::Goaded => "with goaded creatures".to_owned(),
+        Governed::Goaded | Governed::GoadedMatching(_) => "with goaded creatures".to_owned(),
         Governed::Alone { .. } => "with creatures that can't attack or block alone".to_owned(),
         Governed::UnlessGreaterPower { .. } => {
             "with creatures that can't attack or block without greater power".to_owned()
@@ -599,6 +599,7 @@ impl RuleChange {
                 | Governed::PlayersCreaturesAttackPermanentIfAble(_)
                 | Governed::AttacksOthersIfAble(_)
                 | Governed::MustAttackYouOrPlaneswalkers
+                | Governed::GoadedMatching(_)
                 | Governed::Goaded
                 | Governed::Alone { .. }
                 | Governed::UnlessGreaterPower { .. }

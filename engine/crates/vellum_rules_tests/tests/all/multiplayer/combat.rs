@@ -35,6 +35,7 @@ mod chooser;
 mod defending;
 mod hosted;
 mod one_attacker;
+mod reselected;
 
 type Slot = <Large as crate::facade::Layout>::Slot;
 
@@ -237,9 +238,14 @@ fn pod(seats: usize) -> Pod {
 /// A game of `seats` seats at `active`'s first precombat main phase, `active` holding
 /// priority.
 fn pod_from(seats: usize, active: Seat) -> Pod {
-    let decks = vec![DECK; seats];
+    pod_with(&CARDS, DECK, seats, active)
+}
+
+/// [`pod_from`] where each seat plays `deck`, made of `cards`.
+fn pod_with(cards: &'static CardTable, deck: &'static Decklist, seats: usize, active: Seat) -> Pod {
+    let decks = vec![deck; seats];
     let sideboards: Vec<&Decklist> = vec![&[]; seats];
-    let t = GameTable::for_seats(Format::CONSTRUCTED, &CARDS, &decks, &sideboards).unwrap();
+    let t = GameTable::for_seats(Format::CONSTRUCTED, cards, &decks, &sideboards).unwrap();
     let mut s = State::<Large>::deal(&t, 5, Profile::EXACT).unwrap();
     s.board().begin_at(1, active, TurnStep::PrecombatMain);
     Pod {

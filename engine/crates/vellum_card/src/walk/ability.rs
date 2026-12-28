@@ -681,6 +681,7 @@ impl crate::RuleChange {
             | Governed::BeBlocked(objects)
             | Governed::BlocksShadow(objects)
             | Governed::AttackDespiteDefender(objects)
+            | Governed::GoadedMatching(objects)
             | Governed::MustAttack(objects)
             | Governed::BlocksAnyIfAble(objects)
             | Governed::AttacksPlayerIfAble(objects)

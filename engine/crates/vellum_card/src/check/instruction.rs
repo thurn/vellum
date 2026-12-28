@@ -54,6 +54,11 @@ impl Scope<'_> {
             Effect::Keyword(crate::KeywordEffect::GainInExile(g)) => self.gained_in_exile(g),
             Effect::Keyword(crate::KeywordEffect::GrantSpellAbility(g)) => self.gained_by_spell(g),
             Effect::Keyword(crate::KeywordEffect::Recover) => super::recover::cost(self.ability),
+            Effect::EndTurn | Effect::Keyword(crate::KeywordEffect::EndCombatPhase)
+                if matches!(self.ability.kind(), AbilityKind::Replacement) =>
+            {
+                Err(Malformed::EndTurn)
+            }
             Effect::Keyword(keyword) => self.check_keyword(keyword),
             Effect::PutOneOfEachTriggeredCounterKind(_) => {
                 super::trigger::triggered_counter_kinds(self.ability)
@@ -274,9 +279,6 @@ impl Scope<'_> {
                 ) =>
             {
                 Err(Malformed::NewGame)
-            }
-            Effect::EndTurn if matches!(self.ability.kind(), AbilityKind::Replacement) => {
-                Err(Malformed::EndTurn)
             }
             Effect::LoseLifeUnlessEach { cost, life, .. } => self.cost_each_time(cost, *life),
             // As that instruction does, it asks each player for one discard or sacrifice.

@@ -487,20 +487,15 @@ fn must_attack_count_at<L: Layout>(
     let own = combat_requirement_count(s, t, slot, must_attack.without(toward_players));
     let mut count = u32::try_from(own).expect("fewer requirements than fit in u32")
         + groups::count(s, t, slot, RuleKind::MustAttack);
-    let goaded = !on.common(t.rules_of(RuleKind::Goaded)).is_empty();
+    let goaders = s.goaders_of(t, slot);
     let others = attacks_others::count(s, t, slot);
-    if goaded
+    if !goaders.is_empty()
         || !toward_players.is_empty()
         || others > 0
         || attacks_player::of_hosts(s, t, slot, None) > 0
         || !t.rules_of(RuleKind::AttacksPermanent).is_empty()
     {
         count += others;
-        let goaders = if goaded {
-            goad::goaders_of(s, t, slot)
-        } else {
-            crate::PlayerSet::default()
-        };
         let toward = |player| {
             attacks_player::obeyed_by(s, t, slot, toward_players, player)
                 + attacks_player::of_hosts(s, t, slot, Some(player))

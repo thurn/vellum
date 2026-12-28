@@ -13,7 +13,7 @@
 //!
 //! Implements: CR 702.11c
 
-use vellum_card::{Amount, Comparison, Condition, Governed, Objects, Players, RuleChange};
+use vellum_card::{Governed, RuleChange};
 use vellum_kernel::query::Copiable;
 
 use crate::card::Face;
@@ -24,7 +24,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::Sink;
-use crate::state::{RuleId, RuleKind, Rules, State};
+use crate::state::{RuleKind, Rules, State};
 use crate::table::{Capability, GameTable};
 
 mod blocking;
@@ -59,8 +59,8 @@ mod zone;
 
 use composed::accepts_composed;
 pub(crate) use conditions::maker_of;
-use conditions::own_condition_holds_against;
 pub(super) use conditions::{any_maker_holds, in_a_scene, own_condition_holds};
+use conditions::{defender_needs, own_condition_holds_against};
 
 pub(crate) use blocking::{can_block_any_number, cant_block};
 pub(crate) use cast_limit::{
@@ -369,6 +369,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::PlayersCreaturesAttackPermanentIfAble(_)
         | Governed::AttacksOthersIfAble(_)
         | Governed::MustAttackYouOrPlaneswalkers
+        | Governed::GoadedMatching(_)
         | Governed::Goaded
         | Governed::Alone { .. }
         | Governed::UnlessGreaterPower { .. }
@@ -490,6 +491,7 @@ pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::Warped
         | Filter::Foretold
         | Filter::Suspended
+        | Filter::Goaded
         | Filter::Renowned
         | Filter::Suspected
         | Filter::Greatest(..)
@@ -704,29 +706,6 @@ fn bans_itself(what: Governed) -> bool {
         Governed::Attack(vellum_card::Objects::AttachedTo)
             | Governed::AttackOrBlock(vellum_card::Objects::AttachedTo)
     )
-}
-
-/// The one subtype a permanent the defending player controls must have for the creature to attack
-/// them, as "This creature can't attack unless defending player controls an Island." says, or
-/// `None` for a ban with another condition or with none, or one that abilities with different
-/// conditions make.
-fn defender_needs(t: &GameTable, id: RuleId) -> Option<vellum_card::SubtypeWord> {
-    if t.rule_conditions_differ(id) {
-        return None;
-    }
-    let Some(Condition::Not(Condition::Compare(
-        Amount::Count(Objects::InZoneOf {
-            zone: vellum_card::Zone::Battlefield,
-            players: Players::DefendingPlayer,
-            filter: Filter::SubtypeWord(word),
-        }),
-        Comparison::AtLeast,
-        Amount::Fixed(1),
-    ))) = t.rule_condition(id)
-    else {
-        return None;
-    };
-    Some(*word)
 }
 
 /// Whether an effect of a resolved spell or ability in force on the creature in `slot` makes one

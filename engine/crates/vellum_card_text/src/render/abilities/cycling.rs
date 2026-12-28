@@ -121,6 +121,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::Suspended
         | Filter::ManaCostHasX
         | Filter::HasPhyrexianMana
+        | Filter::Goaded
         | Filter::Renowned
         | Filter::Suspected
         | Filter::Greatest(..)

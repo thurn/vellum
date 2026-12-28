@@ -307,6 +307,30 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         KeywordEffect::RemoveFromCombat(objects) => {
             status(objects, KeywordEffect::RemoveFromCombat, add);
         }
+        KeywordEffect::EndCombatPhase => add(
+            Kind::SequenceStep,
+            "omit ending the combat phase".to_owned(),
+            Effect::NOTHING,
+        ),
+        KeywordEffect::ReselectAttackTarget {
+            attackers,
+            optional,
+        } => {
+            add(
+                Kind::SequenceStep,
+                "omit reselecting what it attacks".to_owned(),
+                Effect::NOTHING,
+            );
+            let of = |attackers| {
+                Effect::Keyword(leak(KeywordEffect::ReselectAttackTarget {
+                    attackers,
+                    optional,
+                }))
+            };
+            for (name, attackers) in objects_in(attackers, &of) {
+                add(Kind::EffectObjects, name, of(attackers));
+            }
+        }
         KeywordEffect::MoveBlocker { blocker } => {
             add(
                 Kind::EffectObjects,

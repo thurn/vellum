@@ -710,9 +710,8 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::GrantReplicate(spells) => filters_of(spells, G::GrantReplicate),
         G::SpellXAtMost(max) => spells::x_limit_neighbours(max),
         G::CantTargetWhenCasting(refused) => spells::cast_target_neighbours(refused),
-        // Which of the two rules an equip ability is under, and when, has no other meaning.
-        // Another object than the one that says it is a rule no card has.
-        // Goaded: only `Effect::Goad` starts it, and its own neighbours change what it goads.
+        // Which of the two rules an equip ability is under, and when, has no other meaning. No card
+        // says it of another object. Goaded: only `Effect::Goad` starts it, and its neighbours goad others.
         // Counters a player can't get: a mutant of the replacement that starts it changes what
         // they get. Umbra armor: read only of the Aura itself, whose condition has its own.
         G::Equip(_)
@@ -827,6 +826,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::AttackDespiteDefender(_)
         | G::AssignsCombatDamage { .. }
         | G::MustAttack(_)
+        | G::GoadedMatching(_)
         | G::BlocksAnyIfAble(_)
         | G::AttacksOthersIfAble(_)
         | G::AttacksPermanentIfAble(..)

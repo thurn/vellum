@@ -9,7 +9,7 @@
 //!
 //! Implements: none. Classifies combat rule changes described by card definitions.
 
-use vellum_card::{BlockedBy, Governed, Objects, Players, RuleChange, When, Zone};
+use vellum_card::{BlockedBy, Filter, Governed, Node, Objects, Players, RuleChange, When, Zone};
 
 use super::filters::of_a_permanent;
 use super::{RuleKind, Unchecked};
@@ -296,6 +296,16 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         }
         // Of the creature an effect goads, never of a static ability's ([`super::registration::named_by`]).
         Governed::Goaded => for_controller(rule, RuleKind::Goaded),
+        // Of the creatures a filter accepts as attackers are declared, or of those that a static
+        // ability is about or an effect names. A filter that asks which creatures are goaded would
+        // read itself.
+        what @ Governed::GoadedMatching(objects) => match what.group() {
+            Some(group) if !of_a_permanent(group.filter) || asks_who_is_goaded(&group.filter) => {
+                Err(Unchecked::Filter)
+            }
+            None if !goads_these(objects) => Err(Unchecked::Rule),
+            _ => for_controller(rule, RuleKind::Goaded),
+        },
         // Of the creature with the ability, or of the one that the permanent with it is attached to
         // ("Enchanted creature ... can't attack alone."), whoever controls that creature.
         Governed::Alone {
@@ -557,4 +567,25 @@ pub(super) fn of_more_blocks(what: Governed) -> Result<RuleKind, Unchecked> {
         return Err(Unchecked::Rule);
     }
     Ok(RuleKind::BlockAdditional)
+}
+
+/// Whether `objects` are creatures that [`Governed::GoadedMatching`] may be about besides a group:
+/// the permanent with the ability, the one it is attached to, or what an effect names as it
+/// resolves.
+fn goads_these(objects: Objects) -> bool {
+    if let Objects::And(one, other) = objects {
+        goads_these(*one) && goads_these(*other)
+    } else {
+        matches!(
+            objects,
+            Objects::This | Objects::AttachedTo | Objects::Target(_) | Objects::Those
+        )
+    }
+}
+
+/// Whether `filter` asks which creatures are goaded.
+fn asks_who_is_goaded(filter: &Filter) -> bool {
+    let mut asks = false;
+    filter.walk(&mut |node| asks |= matches!(node, Node::Filter(Filter::Goaded)));
+    asks
 }
