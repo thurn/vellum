@@ -89,7 +89,7 @@ impl OwedAdaptation {
         }
         match &self.state {
             OwedState::Open => format!(
-                "Owes {subject} on staging. The train can repair and pass {checks} independently."
+                "Owes {subject} on staging. The train can repair failures independently. It must pass {checks}."
             ),
             OwedState::Carried { receipt, head } => format!(
                 "Carries {subject}, landed on staging as {receipt}, at {head}. It must pass \
