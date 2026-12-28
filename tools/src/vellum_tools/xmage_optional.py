@@ -114,6 +114,20 @@ def optional_pick(exporter: Exporter, card: str) -> tuple[bool, str] | None:
             # "Sacrifice it unless you exile another Goblin you control": XMage asks whether to
             # pay (`SacrificeSourceUnlessPaysEffect`), then takes the permanent as a cost.
             return (True, "setChoice")
+        if (
+            any(
+                i["kind"] == "Dig"
+                and isinstance(take := i.get("take"), dict)
+                and take.get("up_to")
+                and take.get("count") == 1
+                for i in instructions
+            )
+            and xmage_classes.uses(card, "new TargetCardInLibrary(0, 1,")
+            and xmage_classes.uses(card, "player.choose(outcome, cards, target,")
+            and not xmage_classes.uses(card, "chooseUse")
+        ):
+            # The look offers a single optional card choice, with no separate yes or no.
+            return (False, "setChoice")
         previous: Json | None = None
         for choose, move in pairwise(instructions):
             before, previous = previous, choose
@@ -130,6 +144,11 @@ def optional_pick(exporter: Exporter, card: str) -> tuple[bool, str] | None:
                 # "Another permanent card" after a sacrifice (Deadly Brew) is a graveyard's too.
                 if choose.get("objects") in ("InZoneOf Graveyard", "ExceptThoseOf"):
                     # XMage asks for up to one graveyard card in a single choice.
+                    return (False, "setChoice")
+                if xmage_classes.uses(
+                    card, "player.choose(outcome, target,"
+                ) and not xmage_classes.uses(card, "chooseUse"):
+                    # A direct choice of up to one permanent combines the two prompts.
                     return (False, "setChoice")
                 # XMage asks whether to return a permanent. A return it pays as a cost,
                 # as in "sacrifice it unless you return" (CR 118.12), comes from the
@@ -166,6 +185,43 @@ def optional_pick(exporter: Exporter, card: str) -> tuple[bool, str] | None:
             # queue takes the card if Vellum picked it silently after a yes.
             return (False, "setChoice")
     return exporter.cards.may_choose(card)
+
+
+def optional_graveyard_exile(
+    exporter: Exporter, who: str, p: Position, source: str, answer: str
+) -> bool:
+    """XMage may skip the yes or no if there is no eligible card after milling."""
+    if p.purpose != "choose" or not (
+        xmage_classes.uses(source, "player.chooseUse(Outcome.Exile,")
+        and xmage_classes.uses(source, "player.choose(outcome, player.getGraveyard(),")
+    ):
+        return False
+    exporter.emit(f'setOptionalChoice({who}, {exporter.at(p)}, "{answer}");')
+    if answer == "Yes":
+        exporter.may_choose = "setChoice"
+    return True
+
+
+def answer_optional_pick(
+    exporter: Exporter, who: str, p: Position, source: str, answer: str, purpose: object
+) -> bool:
+    """Scripts the prompt that XMage uses for Vellum's optional choice of a card."""
+    # A card with an optional card choice may also have a separate yes-or-no ability.
+    if purpose == "may":
+        return False
+    if optional_graveyard_exile(exporter, who, p, source, answer):
+        return True
+    if (choice := optional_pick(exporter, source)) is None:
+        return False
+    asks, command = choice
+    if asks:
+        exporter.emit(f"setChoice({who}, {'true' if answer == 'Yes' else 'false'});")
+    if answer == "Yes":
+        exporter.may_choose = command
+    elif not asks:
+        skip = "CHOICE_SKIP" if command == "setChoice" else "TARGET_SKIP"
+        exporter.emit(f"{command}({who}, TestPlayer.{skip});")
+    return True
 
 
 def exiles_chosen_graveyard_card(exporter: Exporter, card: str) -> bool:

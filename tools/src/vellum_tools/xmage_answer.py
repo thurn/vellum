@@ -40,6 +40,7 @@ from .xmage_choices import (
     top_or_bottom_answered,
 )
 from .xmage_optional import (
+    answer_optional_pick,
     discard_or_another,
     emit_move_any_counters,
     forced_to_discard_next,
@@ -49,7 +50,6 @@ from .xmage_optional import (
     offered_card,
     optional_answer,
     pays_without_asking,
-    optional_pick,
     pick_hand_put,
     skipped_zones,
     x_answer,
@@ -181,9 +181,13 @@ def queue_answer(
         return
     if xmage_devour.answered(exporter, who, action, p):
         return
+    source = of or (cast(str, p.stack[-1]["name"]) if p.stack else None)
     if action.get("purpose", p.purpose) == "blight" and card is not None:
-        # XMage's BlightCost chooses the creature with `choose`, from the choice queue.
-        exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
+        # The shared BlightCost uses choose, but older card-specific costs can use chooseTarget.
+        command = (
+            "addTarget" if xmage_classes.blight_as_target(source or "") else "setChoice"
+        )
+        exporter.emit(f"{command}({who}, {java_string(p.object_name(card))});")
         return
     if action.get("purpose", p.purpose) in ("replicate", "multikicker", "squad"):
         # XMage's ReplicateAbility, KickerAbility for multikicker and SquadAbility loop
@@ -506,21 +510,10 @@ def queue_answer(
             return
         look_take(exporter, who, p, card, source)
         return
-    elif (
-        kind == "YesNo"
-        # A card with an optional choice may also have a "you may" on another ability, whose
-        # yes or no XMage always asks.
-        and purpose != "may"
-        and (may_choose := optional_pick(exporter, resolving)) is not None
+    elif kind == "YesNo" and answer_optional_pick(
+        exporter, who, p, resolving, what, purpose
     ):
-        asks, command = may_choose
-        if asks:
-            exporter.emit(f"setChoice({who}, {'true' if what == 'Yes' else 'false'});")
-        if what == "Yes":
-            exporter.may_choose = command
-        elif not asks:
-            skip = "CHOICE_SKIP" if command == "setChoice" else "TARGET_SKIP"
-            exporter.emit(f"{command}({who}, TestPlayer.{skip});")
+        return
     elif action.get("purpose", p.purpose) == "exile-cost" and exporter.cards.crafts(
         source or ""
     ):
