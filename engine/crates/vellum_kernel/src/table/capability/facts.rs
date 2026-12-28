@@ -5,7 +5,7 @@
 use vellum_card::{
     Ability, AbilityKind, Amount, CardDef, Condition, CostKeyword, CostPart, CostedAbilities,
     EquipRule, Filter, Governed, Limit, Node, Objects, Players, Replacement, Span, StatValue,
-    Subject, Tally, Trigger, TriggerEvent, Zone, trigger::CastNumber,
+    Subject, Tally, TargetSpec, Trigger, TriggerEvent, Zone, trigger::CastNumber,
 };
 
 mod departed;
@@ -37,7 +37,7 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     let mut found = ability
         .rule()
         .map_or(Capabilities::NONE, facts_read_by_rule);
-    found |= x_facts(ability);
+    found |= x_facts(ability) | damaged_player_target_facts(ability);
     found |= kept_target_facts(ability);
     // "Sacrifice this Aura: Exile enchanted creature" reads what its source was attached to
     // once that has left, and "enchanted creature deals damage equal to its power" reads a
@@ -140,6 +140,15 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
         found |= facts_read_by_node(node, on_stack) | departed_characteristics(node, on_stack);
     });
     found
+}
+
+/// "Target player dealt damage by this" reads the record of the damage each source dealt.
+fn damaged_player_target_facts(ability: &Ability) -> Capabilities {
+    if (ability.targets().iter()).any(TargetSpec::is_player_dealt_damage_by_this) {
+        Capability::DamageToPlayersBySource.bit() | Capability::DealtDamageThisTurn.bit()
+    } else {
+        Capabilities::NONE
+    }
 }
 
 /// What the layers read as they apply `spec` that few games have a card for.

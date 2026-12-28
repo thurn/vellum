@@ -557,7 +557,7 @@ const fn damaged_by_this(replaces: Replaced) -> Checked {
         | Replaced::NextEnter(filter) => (filter, false),
         _ => return Ok(()),
     };
-    if filter.reads_damaged_by()
+    if (filter.reads_damaged_by() || filter.reads_damaged_by_host())
         && (!dies
             || filter.chosen_values() > 0
             || filter.stat_values() > 0

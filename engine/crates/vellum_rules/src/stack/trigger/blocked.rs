@@ -266,3 +266,21 @@ pub(super) fn counters_removed<L: Layout>(
     (wanted == kind && subject.matches(object, words))
         .then(|| TriggerInfo::new(Some(object), subject.controller, amount))
 }
+
+/// Whether the block of `blocker` is one the subject's "blocks" ability triggers on. A batched one,
+/// "whenever one or more creatures block", triggers once for the whole declaration (see CR 603.2c):
+/// on the first blocker in battlefield order that the subject accepts.
+pub(super) fn declares<L: Layout>(
+    subject: &MatchSubject<'_, L>,
+    batched: bool,
+    blocker: ObjectRef<L>,
+    words: &dyn Fn() -> Words,
+) -> bool {
+    let s = subject.state;
+    let accepts = |slot| s.object(slot).is_blocking() && subject.matches(s.object_ref(slot), words);
+    subject.matches(blocker, words)
+        && (!batched
+            || (s.battlefield().iter().copied())
+                .take_while(|&slot| slot != blocker.slot)
+                .all(|slot| !accepts(slot)))
+}

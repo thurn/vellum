@@ -180,6 +180,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::HasLevelUp
         | Filter::HasModular
         | Filter::HasAdventure
+        | Filter::EnchantsCreature
         | Filter::DoubleFaced
         | Filter::Modal
         | Filter::CastFromOwnersHand

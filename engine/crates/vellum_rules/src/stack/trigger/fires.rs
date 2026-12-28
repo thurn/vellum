@@ -205,8 +205,7 @@ pub(super) fn fires<L: Layout>(
             let ClassifiedTrigger::Block = classified else {
                 return Ok(None);
             };
-            subject
-                .matches(blocker, words)
+            blocked::declares(&subject, trigger.batched, blocker, &words)
                 .then(|| info(Some(blocker), you, L::Count::ZERO))
         }
         MatchedEvent::Damage {

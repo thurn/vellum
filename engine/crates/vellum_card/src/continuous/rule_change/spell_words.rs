@@ -110,6 +110,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::HasLevelUp
         | Filter::HasModular
         | Filter::HasAdventure
+        | Filter::EnchantsCreature
         | Filter::DoubleFaced
         | Filter::Transformed
         | Filter::Modal

@@ -76,6 +76,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::HasKicker
         | Filter::HasFreerunning
         | Filter::HasAdventure
+        | Filter::EnchantsCreature
         | Filter::DoubleFaced
         | Filter::ManaCostHasX
         | Filter::HasPhyrexianMana

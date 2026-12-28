@@ -607,6 +607,7 @@ pub(in crate::derive) fn printed(
             .any(|option| matches!(option, CastingOption::Warp { .. })),
         Filter::HasFreerunning => face.prints_keyword(vellum_card::CostKeyword::Freerunning),
         Filter::HasAdventure => face.has_adventure,
+        Filter::EnchantsCreature => face.enchants_creature(),
         Filter::DoubleFaced => {
             !permanent.token
                 && CARDS

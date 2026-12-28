@@ -360,6 +360,7 @@ impl Evaluate for Filter {
             | Filter::HasLevelUp
             | Filter::HasModular
             | Filter::HasAdventure
+            | Filter::EnchantsCreature
             | Filter::DoubleFaced
             | Filter::Modal
             | Filter::CastFromOwnersHand
@@ -589,6 +590,7 @@ fn matches_printed(
         Filter::HasAwaken => front.has_awaken(),
         Filter::HasForetell => on_either(front, back, prints_foretell),
         Filter::HasAdventure => front.has_adventure,
+        Filter::EnchantsCreature => front.enchants_creature(),
         Filter::DoubleFaced => double_faced,
         Filter::Modal => combined::is_modal(front) || back.is_some_and(combined::is_modal),
         Filter::WithToxic => prints_toxic(front) || back.is_some_and(prints_toxic),

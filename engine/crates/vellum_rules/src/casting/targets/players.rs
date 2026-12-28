@@ -39,6 +39,10 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
                 .counted(t, Count::LifeLost, Span::ThisTurn, player)
                 .is_zero(),
             Filter::Whose(players) => filter::is_for(players, player, you),
+            // In combat or not, and once the source has left too (see CR 608.2h).
+            Filter::DealtDamageByThisThisTurn => {
+                source.is_some_and(|source| !s.damage_dealt_to(source, player).is_zero())
+            }
             Filter::Types(_)
             | Filter::Supertypes(_)
             | Filter::Historic
@@ -116,7 +120,6 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::Saddled
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
-            | Filter::DealtDamageByThisThisTurn
             | Filter::HasFlashback
             | Filter::HasFreerunning
             | Filter::HasDisguise
@@ -132,6 +135,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::HasLevelUp
             | Filter::HasModular
             | Filter::HasAdventure
+            | Filter::EnchantsCreature
             | Filter::DoubleFaced
             | Filter::Modal
             | Filter::CastFromOwnersHand

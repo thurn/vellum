@@ -201,6 +201,7 @@ impl Ctx {
                 "that doesn't have an Adventure".to_owned(),
                 "that don't have an Adventure".to_owned(),
             ),
+            Filter::EnchantsCreature => noun.suffix("without enchant creature".to_owned()),
             Filter::HasForetell => noun.suffix("without foretell".to_owned()),
             Filter::Chosen(crate::ChosenKind::Parity) => {
                 noun.suffix("without mana value of the chosen quality".to_owned());

@@ -7,6 +7,7 @@
 mod amounts;
 mod borrowed;
 mod filtering;
+mod host_quality;
 mod land_types;
 mod members;
 mod nonmana;

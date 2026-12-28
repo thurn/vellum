@@ -14240,5 +14240,38 @@
     "extra": [
       "1"
     ]
+  },
+  "Kitsune Mystic // Autumn-Tail, Kitsune Sage": {
+    "reason": "wording",
+    "note": "The new creature is no target, so the renderer says it as a choice on resolution among creatures other than the Aura's host that it could enchant. \"There are two or more Auras attached\" is \"is enchanted by two or more Auras\".",
+    "missing": [
+      "another",
+      "enchanted"
+    ],
+    "extra": [
+      "could",
+      "enchant",
+      "other"
+    ]
+  },
+  "Tide of War": {
+    "reason": "wording",
+    "note": "\"Sacrifice all blocking creatures\" has each one sacrificed by its controller, since only a permanent's controller can sacrifice it.",
+    "missing": [
+      "controller",
+      "sacrificed"
+    ],
+    "extra": [
+      "sacrifice"
+    ],
+    "order": "lose -> sacrifice, lose, sacrifice"
+  },
+  "Pure Intentions": {
+    "reason": "wording",
+    "note": "One ability for each discarded card returns \"that card\" to its owner's hand, which is yours, since only your own cards are returned from your graveyard.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
   }
 }

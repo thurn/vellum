@@ -186,6 +186,7 @@ fn matches_spell<L: Layout>(
         | Filter::ManaCostHasX
         | Filter::HasPhyrexianMana
         | Filter::HasAdventure
+        | Filter::EnchantsCreature
         | Filter::HasFreerunning
         | Filter::HasForetell
         | Filter::HasAwaken

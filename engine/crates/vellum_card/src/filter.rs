@@ -670,6 +670,8 @@ pub enum Filter {
     /// [CR 716.2a]: https://yawgatog.com/resources/magic-rules/#R7162a
     /// [CR 716.3b]: https://yawgatog.com/resources/magic-rules/#R7163b
     HasAdventure,
+    /// An Aura whose enchant ability is "enchant creature": Tallowisp's search.
+    EnchantsCreature,
     /// "Modal", of a spell: the spell ability of the face it was cast as has modes
     /// ([CR 700.2]): "A spell or ability is modal if it has two or more options in a bulleted
     /// list preceded by instructions for a player to choose a number of those options". Spree
@@ -810,13 +812,11 @@ pub enum Filter {
     ///
     /// [CR 205.2b]: https://yawgatog.com/resources/magic-rules/#R2052b
     SharesCardTypeWith(&'static crate::Objects),
-    /// Has a creature type in common with one of these objects, which the resolution names
-    /// (see CR 205.3m), as Holy Frazzle-Cannon says of [`crate::Objects::TriggeredOn`]. One that
-    /// left the battlefield is read as last known (see CR 608.2h). Only a resolution reads it, and
-    /// a cast trigger of cards in your graveyard ([`Filter::shares_type_with_graveyard`]).
+    /// Has a creature type in common with one of these objects (see CR 205.3m), as named by a
+    /// resolution (one that left is read as last known, CR 608.2h), a static ability ("equipped
+    /// creature") or a graveyard cast trigger ([`Filter::shares_type_with_graveyard`]).
     SharesCreatureTypeWithObjects(&'static crate::Objects),
-    /// Has a color in common with one of these objects, which the resolution names (CR 105.2). A
-    /// colorless one shares none. One that left is read as last known (CR 608.2h). Radiance.
+    /// Has a color in common with one of these objects (CR 105.2), named by a resolution or static.
     SharesColorWithObjects(&'static crate::Objects),
     /// Has one of these qualities in common with one of these objects ([`SharedQuality`]).
     SharesOneOf(&'static &'static [SharedQuality], &'static crate::Objects),

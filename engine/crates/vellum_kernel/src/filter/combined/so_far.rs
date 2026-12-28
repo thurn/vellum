@@ -144,6 +144,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::HasModular
         | Filter::WithToxic
         | Filter::HasAdventure
+        | Filter::EnchantsCreature
         | Filter::DoubleFaced
         | Filter::Modal
         | Filter::CastFromOwnersHand

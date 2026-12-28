@@ -599,6 +599,7 @@ impl Ctx {
                 "that has an Adventure".to_owned(),
                 "that have an Adventure".to_owned(),
             ),
+            Filter::EnchantsCreature => noun.suffix("with enchant creature".to_owned()),
             Filter::Modal => noun.adjectives.push("modal".to_owned()),
             Filter::Historic => noun.adjectives.push("historic".to_owned()),
             Filter::CrewedOrSaddledThisThisTurn => noun.suffix(self.mounted_this()),

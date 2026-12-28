@@ -23,6 +23,7 @@ pub(super) const fn says_this_turn(event: TriggerEvent) -> bool {
             | TriggerEvent::GainsLifeFromSpell(_)
             | TriggerEvent::PutIntoGraveyard { .. }
             | TriggerEvent::PutIntoGraveyardFrom(_)
+            | TriggerEvent::DiscardedByOpponent
     )
 }
 
@@ -76,8 +77,12 @@ impl Ctx {
     /// [`TriggerEvent::DiscardedByOpponent`].
     pub(super) fn discards_text(&mut self, trigger: &Trigger, discard: &str) -> String {
         if trigger.event == TriggerEvent::DiscardedByOpponent {
-            return "when a spell or ability an opponent controls causes you to discard this card"
-                .to_owned();
+            let cause = "a spell or ability an opponent controls causes you to discard";
+            return if matches!(trigger.subject, Subject::This) {
+                format!("when {cause} this card")
+            } else {
+                format!("whenever {cause} cards")
+            };
         }
         // "Whenever one or more players discard one or more cards": one event for all of
         // them (CR 603.2c).

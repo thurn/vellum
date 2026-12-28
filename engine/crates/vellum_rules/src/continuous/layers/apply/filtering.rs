@@ -9,6 +9,7 @@ use vellum_kernel::query::{party_among, party_roles};
 use vellum_kernel::static_ability;
 
 use super::Reader;
+use super::host_quality::shares_with_host;
 use crate::filter::{self, Filter};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -57,6 +58,10 @@ pub(super) fn passes<L: Layout>(
         // Every change of the top card makes the layers' results stale.
         Filter::SharesColorWithLibraryTop => s.shares_color_with_library_top(t, d.colors, by.you),
         Filter::Colored => !d.colors.is_empty(),
+        Filter::SharesColorWithObjects(vellum_card::Objects::AttachedTo)
+        | Filter::SharesCreatureTypeWithObjects(vellum_card::Objects::AttachedTo) => {
+            shares_with_host(s, t, filter, d, by)
+        }
         Filter::Multicolored => d.colors.is_multicolored(),
         Filter::ColorCount(n) => d.colors.0.count_ones() == u32::from(n),
         // Noted as the permanent entered, and forgotten as the next turn begins.
@@ -115,6 +120,7 @@ pub(super) fn passes<L: Layout>(
         Filter::HasForetell => s.has_foretell(t, s.battlefield()[i]),
         // Which card a permanent is, or is a copy of, is settled in layer 1.
         Filter::HasAdventure => s.has_adventure(t, s.battlefield()[i]),
+        Filter::EnchantsCreature => s.enchants_creature(t, s.battlefield()[i]),
         Filter::DoubleFaced => s.is_double_faced(t, s.battlefield()[i]),
         // Transforming a permanent makes the layers' results stale.
         Filter::Transformed => s.is_transformed(t, s.battlefield()[i]),
@@ -485,6 +491,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::HasFlashback
         | Filter::HasFreerunning
         | Filter::HasAdventure
+        | Filter::EnchantsCreature
         | Filter::DoubleFaced
         | Filter::Modal
         | Filter::CastFromOwnersHand
@@ -528,6 +535,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         Filter::ColorWords(_)
         | Filter::Colorless
         | Filter::SharesColorWithThis
+        | Filter::SharesColorWithObjects(_)
         | Filter::Colored
         | Filter::Multicolored
         | Filter::ColorCount(_)
@@ -536,7 +544,6 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         // permanent's or the reader.
         Filter::SubtypeWord(_)
         | Filter::SharesCreatureTypeWithObjects(_)
-        | Filter::SharesColorWithObjects(_)
         | Filter::SharesOneOf(..)
         | Filter::Chosen(
             ChosenKind::CreatureType | ChosenKind::PlaneswalkerType | ChosenKind::BasicLandType,
