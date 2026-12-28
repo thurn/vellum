@@ -24,7 +24,7 @@ use super::{Affects, ContinuousEffect, Kinds, Payload, Subject};
 
 mod source_rider;
 
-pub use source_rider::{SourcePlayerRider, SourceRider};
+pub use source_rider::{PlayerRider, ReturnRider, SourcePlayerRider, SourceRider};
 
 /// A prevention shield ([`Payload::Prevent`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -75,6 +75,11 @@ pub enum ShieldFilter<L: Layout = Small> {
     /// choice changes it: "Prevent all damage that would be dealt to another target creature this
     /// turn by sources of the color of your choice."
     OfColor(Colors),
+    /// Damage to the player it is on from every creature on the battlefield that has this creature
+    /// type as it would deal its damage. The source of the ability had chosen the type as the shield
+    /// began ([`crate::chosen::ChosenValue::CreatureType`]), and may have left since: "a creature of
+    /// the chosen type would deal damage to you".
+    OfCreatureType(Option<u8>),
     /// Damage from any source, as [`ShieldFilter::Any`], and what the shield does right after it
     /// prevents some: "If damage is prevented this way, [effect]" (see CR 615.5).
     Then(ShieldRider<L>),
@@ -128,6 +133,7 @@ impl<L: Layout> ShieldFilter<L> {
             | Self::OtherPermanents(_)
             | Self::Sources(_)
             | Self::OfColor(_)
+            | Self::OfCreatureType(_)
             | Self::Then(_) => None,
         }
     }
@@ -144,6 +150,7 @@ impl<L: Layout> ShieldFilter<L> {
             ShieldFilter::Permanents(at) => ShieldFilter::Permanents(at),
             ShieldFilter::Sources(at) => ShieldFilter::Sources(at),
             ShieldFilter::OfColor(color) => ShieldFilter::OfColor(color),
+            ShieldFilter::OfCreatureType(kind) => ShieldFilter::OfCreatureType(kind),
             ShieldFilter::Linked(link) => ShieldFilter::Linked(link.relayout()),
             ShieldFilter::DealsTo(link) => ShieldFilter::DealsTo(link.relayout()),
             ShieldFilter::DealsToPlayer(rider) => ShieldFilter::DealsToPlayer(PlayerRider {
@@ -180,24 +187,6 @@ impl<L: Layout> ShieldFilter<L> {
             }),
         }
     }
-}
-
-/// The original spell and the player who is its second target ([`ShieldFilter::DealsToPlayer`]).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct PlayerRider<L: Layout = Small> {
-    pub spell: ObjectRef<L>,
-    pub player: Seat,
-    pub face: FaceIx,
-    pub ability: AbilityIx,
-}
-
-/// The spell that made a shield and the source of damage chosen for it ([`ShieldFilter::DealsBack`]).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct ReturnRider<L: Layout = Small> {
-    pub spell: ObjectRef<L>,
-    /// The source as it was chosen, or the permanent it became if chosen as a permanent spell
-    /// ([`State::carry_spell_shields`]).
-    pub source: ObjectRef<L>,
 }
 
 /// The original spell and its target. Grouping the two slots together saves the
@@ -661,7 +650,8 @@ impl<L: Layout> State<L> {
                 | ShieldFilter::Linked(_)
                 | ShieldFilter::DealsTo(_)
                 | ShieldFilter::DealsToPlayer(_)
-                | ShieldFilter::OfColor(_) => continue,
+                | ShieldFilter::OfColor(_)
+                | ShieldFilter::OfCreatureType(_) => continue,
             };
             if *source == spell {
                 *source = permanent;
@@ -718,6 +708,7 @@ impl<L: Layout> State<L> {
                             | ShieldFilter::FromObject(_)
                             | ShieldFilter::Sources(_)
                             | ShieldFilter::OfColor(_)
+                            | ShieldFilter::OfCreatureType(_)
                             | ShieldFilter::DealsTo(_)
                             | ShieldFilter::DealsToPlayer(_)
                             | ShieldFilter::DealsBack(_)
@@ -849,6 +840,7 @@ impl<L: Layout> ContinuousEffect<L> {
             | ShieldFilter::OtherPermanents(_)
             | ShieldFilter::Sources(_)
             | ShieldFilter::OfColor(_)
+            | ShieldFilter::OfCreatureType(_)
             | ShieldFilter::Then(_)
             | ShieldFilter::Linked(_)
             | ShieldFilter::DealsTo(_)

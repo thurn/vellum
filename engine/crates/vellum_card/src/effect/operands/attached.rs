@@ -27,36 +27,37 @@ const fn either_target(spec: u8) -> (Players, Objects) {
 }
 
 /// The operands of an [`crate::Effect::ReplaceDamage`]: whom the damage it changes is dealt to, or
-/// what is dealt it instead by a [`Rewrite::RedirectNext`], whose damage is to "you" or to
-/// the permanent with the ability, and the
+/// what is dealt it instead by a [`Rewrite::RedirectNext`] or a [`Rewrite::RedirectNextEvent`],
+/// whose damage is to "you" or the permanent with the ability or dealt by that permanent, and the
 /// filter of its sources. The permanents of the former are the same player's, or of a kind that
 /// asks only what they are, as the definition check requires, so no filter of theirs is listed.
 pub(super) const fn replaced_damage<'a>(
     matching: &'a DamageMatch,
     rewrite: &'a Rewrite,
 ) -> Operands<'a> {
-    let dealt = if let Rewrite::RedirectNext { to, .. } = rewrite {
-        to.operands()
-    } else if let Rewrite::RedirectAllFrom { to } = rewrite {
-        let base = if let Some(Recipients::Permanents(from)) = &matching.to {
-            Operands::of_objects(from)
+    let dealt =
+        if let Rewrite::RedirectNext { to, .. } | Rewrite::RedirectNextEvent { to, .. } = rewrite {
+            to.operands()
+        } else if let Rewrite::RedirectAllFrom { to } = rewrite {
+            let base = if let Some(Recipients::Permanents(from)) = &matching.to {
+                Operands::of_objects(from)
+            } else {
+                Operands::NONE
+            };
+            Operands {
+                to: Some(to),
+                ..base
+            }
+        } else if let Some(
+            Recipients::Players(players)
+            | Recipients::Both(players, _)
+            | Recipients::PlayersWho(players, _),
+        ) = &matching.to
+        {
+            Operands::of_players(players)
         } else {
             Operands::NONE
         };
-        Operands {
-            to: Some(to),
-            ..base
-        }
-    } else if let Some(
-        Recipients::Players(players)
-        | Recipients::Both(players, _)
-        | Recipients::PlayersWho(players, _),
-    ) = &matching.to
-    {
-        Operands::of_players(players)
-    } else {
-        Operands::NONE
-    };
     dealt.filter(Some(&matching.source))
 }
 

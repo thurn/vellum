@@ -1,6 +1,6 @@
 //! Describing the original and new recipients of redirected damage.
 
-use super::{Ctx, DamageMatch, Duration, Filter, Kind, Objects, Recipients, Rewrite};
+use super::{Ctx, DamageMatch, Duration, Filter, Kind, Objects, Players, Recipients, Rewrite};
 
 impl Ctx {
     /// "All damage that would be dealt to you and other permanents you control is dealt to this
@@ -66,6 +66,9 @@ impl Ctx {
                 "all {damage} that would be dealt this turn to {whom} by {source} of your choice is dealt to {instead} instead"
             );
         }
+        if let Rewrite::RedirectNextEvent { to, choose_source } = rewrite {
+            return self.redirected_event(matching, to, choose_source);
+        }
         let Rewrite::RedirectNext {
             amount,
             to,
@@ -101,5 +104,64 @@ impl Ctx {
             self.duration_prefix(duration)
         };
         format!("{prefix}the next {amount} {damage} {clause} is dealt to {instead} instead")
+    }
+
+    /// "The next time a creature of the chosen type would deal damage to you this turn, prevent that
+    /// damage" ([`crate::Prevention::NextTimeFromSources`]).
+    pub(super) fn prevented_next_time_by(
+        &mut self,
+        from: Filter,
+        subject: &str,
+        damage: &str,
+    ) -> String {
+        let by = self.noun(from, Kind::Permanent).indefinite(Kind::Permanent);
+        format!(
+            "the next time {by} would deal {damage} to {subject} this turn, prevent that damage"
+        )
+    }
+
+    /// "The next time a source of your choice would deal damage to you this turn, that damage is dealt
+    /// to this creature instead" ([`Rewrite::RedirectNextEvent`]).
+    fn redirected_event(
+        &mut self,
+        matching: DamageMatch,
+        to: Recipients,
+        choose_source: bool,
+    ) -> String {
+        let damage = super::damage_kind(matching.combat);
+        let instead = self.recipients(to);
+        match matching.to {
+            // "The next time it would deal combat damage this turn, it deals that damage to you".
+            None => {
+                let this = self.objects(Objects::This);
+                format!(
+                    "the next time {this} would deal {damage} this turn, it deals that damage to {instead} instead"
+                )
+            }
+            Some(Recipients::Both(players, objects)) => {
+                let permanent = self.objects(objects);
+                format!(
+                    "the next time {damage} would be dealt to {permanent} and/or {} this turn, that damage is dealt to {instead} instead",
+                    self.player(players)
+                )
+            }
+            Some(whom) => {
+                let whom = self.recipients(whom);
+                let source = (self.noun(matching.source, Kind::Source)).indefinite(Kind::Source);
+                let chosen = if choose_source { " of your choice" } else { "" };
+                format!(
+                    "the next time {source}{chosen} would deal {damage} to {whom} this turn, that damage is dealt to {instead} instead"
+                )
+            }
+        }
+    }
+
+    /// The clause of a static prevention of all damage to players
+    /// ([`crate::Replaced::DamageTo`]): "prevent all damage that would be dealt to you".
+    pub(in crate::render) fn prevented_to(&mut self, players: Players) -> String {
+        format!(
+            "prevent all damage that would be dealt to {}",
+            self.player(players)
+        )
     }
 }

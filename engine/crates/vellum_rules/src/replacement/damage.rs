@@ -16,7 +16,7 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Recipient, ReplacementKind};
 use crate::replacement::protection;
 use crate::stack::delayed_triggers::fire_on_prevention;
-use crate::state::{CounterKind, ObjectRef, RuleKind, State, Subject};
+use crate::state::{CounterKind, ObjectRef, RuleKind, ShieldFilter, ShieldLimit, State, Subject};
 use crate::table::{Capability, GameTable};
 
 use vellum_card::AbilityIx;
@@ -27,6 +27,7 @@ mod may_prevent;
 mod modifiers;
 mod prevented;
 mod redirect_all;
+mod redirect_event;
 mod redirect_next;
 mod remaining;
 mod shields;
@@ -255,6 +256,9 @@ enum Change {
     /// Deals as much of it as is left of the effect to what was chosen as the effect began, and
     /// uses that much up ([`redirect_next`]).
     RedirectNext,
+    /// Deals all of it, and the rest of the damage dealt at the same time, to what was chosen as the
+    /// effect began, and ends the effect ([`redirect_event`]).
+    RedirectNextEvent,
     /// The prevention effect of shield counters ([CR 122.1c]): "If damage would be dealt to
     /// this permanent, prevent that damage and remove a shield counter from it." It removes
     /// one counter however many the permanent has, unless [`Damage::shielded`] says one was
@@ -273,6 +277,9 @@ enum Change {
     /// controller of the permanent with the ability. No prevention, so it replaces damage that
     /// can't be prevented too.
     AsCounters { kind: CounterKind },
+    /// Puts that many counters of this kind on the permanent with the ability instead. As with
+    /// [`Change::AsCounters`], it is no prevention.
+    AsCountersOnThis { kind: CounterKind },
     /// Prevents all of it, and one counter of this kind goes on the permanent with the ability
     /// ([`prevented`]). With `prevents` unset the damage can't be prevented, and only the counter
     /// is put (see CR 615.12).
@@ -412,7 +419,8 @@ fn rewritten<L: Layout>(
 ) -> Result<Damage<L>, Full> {
     while p.amount > L::Count::default() {
         let (s, t, sources) = (game.state(), game.table(), counters.sources());
-        let found = candidates(s, t, &p, sources, applied.as_slice())?;
+        let mut found = candidates(s, t, &p, sources, applied.as_slice())?;
+        counters.keep_choice(s, found.as_mut_slice());
         let Some(c) = modifiers::choose(game, &p, found.as_slice())? else {
             break;
         };
@@ -465,6 +473,13 @@ fn rewritten<L: Layout>(
                 if let (Recipient::Permanent(on), Key::Ability(by, ability)) = (p.to, c.key) {
                     let by = game.state().controller(by);
                     counters.instead(on, (by, ability), kind, p.amount)?;
+                }
+                L::Count::default()
+            }
+            Change::AsCountersOnThis { kind } => {
+                if let Key::Ability(by, ability) = c.key {
+                    let (on, you) = (game.state().object_ref(by), game.state().controller(by));
+                    counters.instead(on, (you, ability), kind, p.amount)?;
                 }
                 L::Count::default()
             }
@@ -527,6 +542,10 @@ fn rewritten<L: Layout>(
                 p.amount
             }
             Change::RedirectNext => redirect_next::apply(game, &mut p, c, counters, &applied)?,
+            Change::RedirectNextEvent => {
+                redirect_event::apply(game, &mut p, c, counters)?;
+                p.amount
+            }
             Change::ShieldCounter { prevents } => {
                 if !p.shielded
                     && let Recipient::Permanent(r) = p.to
@@ -555,7 +574,25 @@ fn prevented_by_shield<L: Layout>(
     let shield = (game.state)
         .shields_for(subject(p.to), p.source, p.combat)
         .find(|shield| shield.at == at);
-    let prevented = game.state.prevent_with(at, p.amount);
+    // "The next time a creature of the chosen type would deal damage" is said of one token of a stack,
+    // and the others of it deal theirs.
+    let sources = counters.sources();
+    let of_one = sources > 1
+        && shield.is_some_and(|shield| {
+            shield.shield.limit == ShieldLimit::NextTime
+                && matches!(
+                    shield.shield.filter,
+                    ShieldFilter::OfCreatureType(_) | ShieldFilter::Sources(_)
+                )
+        });
+    let amount = if of_one {
+        counters.of_stack(sources - 1);
+        <L::Count as vellum_kernel::Number>::try_from_u64(p.amount.to_u64().div_ceil(sources))
+            .ok_or_else(Full::here)?
+    } else {
+        p.amount
+    };
+    let prevented = game.state.prevent_with(at, amount);
     let Some(shield) = shield else {
         return Ok(prevented);
     };

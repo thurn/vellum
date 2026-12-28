@@ -57,6 +57,7 @@ static LAND: CardDef = CardDef {
         &dealt::STURDY,
         &dealt::HUNTER,
         &owing::MERCENARY,
+        &redirected::SHIFTER,
     ],
 };
 

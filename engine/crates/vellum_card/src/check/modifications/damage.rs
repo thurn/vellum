@@ -21,7 +21,8 @@ impl Scope<'_> {
     /// ([`crate::Rewrite::DealtTo`] of [`Objects::Those`]; see CR 614.9), or the next few damage
     /// to you and your permanents, or to this permanent, to one target
     /// ([`crate::Rewrite::RedirectNext`]), or all damage from a chosen source to a target to
-    /// another target or to this permanent ([`crate::Rewrite::RedirectAllFrom`]).
+    /// another target or to this permanent ([`crate::Rewrite::RedirectAllFrom`]), or the
+    /// damage of the next event ([`crate::Rewrite::RedirectNextEvent`]).
     #[expect(
         clippy::wildcard_enum_match_arm,
         reason = "every other rewrite changes something else than how much damage is dealt"
@@ -80,6 +81,9 @@ impl Scope<'_> {
                 ))
             };
         }
+        if let crate::Rewrite::RedirectNextEvent { to, choose_source } = rewrite {
+            return next_event(matching, to, *choose_source, duration);
+        }
         // "The next 2 damage that a source of your choice would deal to you and/or permanents you
         // control this turn is dealt to any target instead", or "The next 1 damage that would be dealt
         // to this creature this turn is dealt to target creature instead."
@@ -116,6 +120,38 @@ impl Scope<'_> {
                 "a lasting change of damage other than more damage",
             )),
         }
+    }
+}
+
+/// "The next time a source of your choice would deal damage to you this turn", "the next time damage
+/// would be dealt to this creature and/or you this turn" or "the next time it would deal combat
+/// damage this turn", dealt to you, this permanent or one target instead.
+const fn next_event(
+    matching: &crate::DamageMatch,
+    to: &Recipients,
+    choose_source: bool,
+    duration: Duration,
+) -> Checked {
+    let about = match (&matching.to, choose_source) {
+        (Some(Recipients::Players(Players::You)), true) => true,
+        (Some(Recipients::Both(Players::You, Objects::This)), false) => {
+            matches!(matching.source, crate::Filter::Any)
+        }
+        (None, false) => matches!(matching.source, crate::Filter::OneOf(Objects::This)),
+        _ => false,
+    };
+    let instead = matches!(
+        to,
+        Recipients::Players(Players::You | Players::Target(_))
+            | Recipients::Permanents(Objects::This | Objects::Target(_))
+            | Recipients::Both(Players::Target(_), Objects::Target(_))
+    );
+    if about && instead && matches!(duration, Duration::EndOfTurn) {
+        Ok(())
+    } else {
+        Err(Malformed::NotYet(
+            "a redirection of the next damage event this turn other than from you, from you and this permanent, or by this permanent, to you, this permanent or a target",
+        ))
     }
 }
 

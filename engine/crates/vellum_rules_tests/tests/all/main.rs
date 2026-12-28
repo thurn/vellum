@@ -363,6 +363,7 @@ mod named_entering;
 mod names_by_each_player;
 mod names_cast_this_turn;
 mod namesakes;
+mod next_damage_event;
 mod next_enter;
 mod next_resolve;
 mod next_time;

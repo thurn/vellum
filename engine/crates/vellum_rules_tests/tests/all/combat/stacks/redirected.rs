@@ -4,7 +4,10 @@
 use vellum_card::effect::build::redirect_next_to_any_target;
 use vellum_card::{ColorChanges, FaceIx, Recipients, TargetSpec};
 use vellum_kernel::UnsignedNumber as _;
-use vellum_kernel::state::{Continuous, DamageEffect, Duration, Subject, ZoneKey};
+use vellum_kernel::state::{
+    Continuous, DamageEffect, Duration, Shield, ShieldFilter, ShieldLimit, ShieldScope, Subject,
+    ZoneKey,
+};
 
 use super::sources::TORCH;
 use super::*;
@@ -17,6 +20,15 @@ static DETOUR: CardDef = vellum_card::definition::card(
         .abilities(&[Ability::spell()
             .target(&TargetSpec::any_target())
             .effect(&redirect_next_to_any_target(3))])],
+);
+/// A 1/1 with changeling, which has the type that no card of the game names too.
+pub(super) static SHIFTER: CardDef = vellum_card::definition::card(
+    "Shifter Token",
+    &[Face::EMPTY
+        .types(Types::CREATURE)
+        .subtypes(vellum_card::Subtypes::every(Types::CREATURE))
+        .keywords(Keywords::CHANGELING)
+        .power_toughness(1, 1)],
 );
 /// "At the beginning of your end step, this deals 2 damage to each creature and the damage can't be
 /// prevented."
@@ -113,4 +125,26 @@ fn unpreventable_damage_to_a_stack_is_redirected_one_token_after_another() {
     let left = g.s.zone(ZoneKey::Of(a, Zone::Battlefield));
     let soldiers = left.filter(|slot| g.s.definition_name(&g.t, slot) == SOLDIER.name);
     assert_eq!(g.s.count_objects(soldiers).to_u64(), 1);
+}
+
+/// "The next time a creature of the chosen type would deal damage to you" is one of the tokens, whose
+/// 1 damage is prevented, and the other four deal theirs.
+#[test]
+fn a_shield_from_creatures_of_a_type_prevents_the_damage_of_one_token() {
+    let mut g = LargeGame::with(&CARDS, CARDS_DECK, 1);
+    let (a, defender) = (g.attacker, g.defender());
+    let stack = g.put_token_stack(a, &SHIFTER, 5);
+    let shield = Shield {
+        limit: ShieldLimit::NextTime,
+        scope: ShieldScope::To,
+        filter: ShieldFilter::OfCreatureType(None),
+    };
+    let card = g.t.index_named(DETOUR.name).unwrap();
+    let effect = Continuous::Prevent(Subject::Player(defender), shield);
+    g.s.start_effect(card, effect, Duration::EndOfTurn).unwrap();
+    g.pass_to_attackers();
+    g.pick(DecisionKind::Attacker, Opt::AttackAll(stack));
+    g.finish_attackers();
+    assert_eq!(g.pass_until_end_of_combat_or_over(), None);
+    assert_eq!(life(&g, defender), 16);
 }

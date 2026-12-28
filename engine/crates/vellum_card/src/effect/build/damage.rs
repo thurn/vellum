@@ -414,6 +414,80 @@ pub const fn redirect_next_from_this(amount: u8, to: Objects) -> Effect {
     }
 }
 
+/// "The next time a source of your choice would deal damage to you this turn, that damage is dealt
+/// to [to] instead" ([`Rewrite::RedirectNextEvent`]), as Beacon of Destiny says. The source is chosen
+/// as the ability resolves ([CR 609.7a]): "The source is chosen when the effect is created."
+///
+/// [CR 609.7a]: https://yawgatog.com/resources/magic-rules/#R6097a
+pub const fn redirect_next_event_from_chosen_source(to: Recipients) -> Effect {
+    redirect_next_event(
+        &DamageMatch {
+            source: Filter::Any,
+            to: Some(Recipients::Players(Players::You)),
+            combat: None,
+        },
+        to,
+        true,
+    )
+}
+
+/// "The next time damage would be dealt to this creature and/or you this turn, that damage is dealt
+/// to any target instead" ([`Rewrite::RedirectNextEvent`]), as Glarecaster says, with
+/// [`crate::TargetSpec::any_target`]. All the damage dealt at that time to either is dealt to the
+/// target, whichever sources deal it.
+pub const fn redirect_next_event_to_any_target() -> Effect {
+    redirect_next_event(
+        &DamageMatch {
+            source: Filter::Any,
+            to: Some(Recipients::Both(Players::You, Objects::This)),
+            combat: None,
+        },
+        Recipients::target(SpecIx::new(0)),
+        false,
+    )
+}
+
+/// "The next time this creature would deal combat damage this turn, it deals that damage to [to]
+/// instead" ([`Rewrite::RedirectNextEvent`]), as Goblin Psychopath says, whatever it would be dealt
+/// to and however it was divided.
+pub const fn redirect_next_combat_damage_by_this(to: Recipients) -> Effect {
+    redirect_next_event(
+        &DamageMatch {
+            source: Filter::OneOf(&Objects::This),
+            to: None,
+            combat: Some(true),
+        },
+        to,
+        false,
+    )
+}
+
+const fn redirect_next_event(
+    matching: &'static DamageMatch,
+    to: Recipients,
+    choose_source: bool,
+) -> Effect {
+    Effect::ReplaceDamage {
+        matching,
+        rewrite: Rewrite::RedirectNextEvent { to, choose_source },
+        duration: Duration::EndOfTurn,
+    }
+}
+
+/// "The next time a creature of the chosen type would deal damage to you this turn, prevent that
+/// damage" ([`Prevention::NextTimeFromSources`]), of the permanents that `sources` accepts as they
+/// would deal damage. No source is chosen: the first to deal damage uses the shield up.
+pub const fn prevent_next_time_from(sources: &'static Filter) -> Effect {
+    Effect::PreventDamage {
+        to: Recipients::Players(Players::You),
+        prevention: Prevention::NextTimeFromSources,
+        from: Some(sources),
+        side: PreventSide::To,
+        combat_only: false,
+        then: None,
+    }
+}
+
 /// "All damage that would be dealt this turn to [from] by a source of your choice is dealt to
 /// [to] instead" ([`Rewrite::RedirectAllFrom`]), as Kor Dirge says. The source is chosen as the
 /// spell or ability resolves and is no target ([CR 609.7a]): "The source is chosen when the effect is

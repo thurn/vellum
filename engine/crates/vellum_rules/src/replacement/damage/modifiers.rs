@@ -86,6 +86,7 @@ pub(super) fn changed<L: Layout>(
                 | Rewrite::PlusAmount(_)
                 | Rewrite::AtLeast(_)
                 | Rewrite::AsCounters(_)
+                | Rewrite::AsCountersOnThis(_)
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndPutCounter(_)
                 | Rewrite::Prevent(_)
@@ -136,6 +137,8 @@ pub(super) fn changed<L: Layout>(
                 Change::AtLeast(n)
             } else if let Rewrite::AsCounters(kind) = rewrite {
                 Change::AsCounters { kind }
+            } else if let Rewrite::AsCountersOnThis(kind) = rewrite {
+                Change::AsCountersOnThis { kind }
             } else if rewrite == Rewrite::PreventHalfRoundedUp {
                 Change::PreventHalf
             } else if rewrite == Rewrite::PreventAll {
@@ -330,7 +333,7 @@ pub(crate) fn accepts_source<L: Layout>(
 /// where it has left and a row says how ([`departed_matches_x`]), and otherwise where it is now.
 /// `x` is what the filter reads as X: the permanent with the ability, for one that asks what is
 /// in a block with it.
-fn accepts_source_x<L: Layout>(
+pub(super) fn accepts_source_x<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     filter: Filter,
@@ -581,7 +584,8 @@ fn shown_by_its_card<L: Layout>(
 /// many counters are put or what is left of a shield, so the player chooses: one who takes the
 /// counters keeps a shield or a shield counter. Where the damage can't be prevented, the shield
 /// counter would be removed for nothing, so the counters come first. Two such abilities are both of the source's
-/// controller, and put the same counters whichever is first.
+/// controller, and put the same counters whichever is first. Two that put them on their own
+/// permanents ([`Change::AsCountersOnThis`]) are both offered.
 ///
 /// An ability that prevents the damage and has players mill that many cards
 /// ([`Change::PreventForMill`]) comes after an effect that prevents all of it, which spares the
@@ -617,6 +621,10 @@ fn shown_by_its_card<L: Layout>(
 /// Two redirections send the damage to different permanents, and the one applied last decides
 /// which is dealt it, so the first two are both offered. A third is offered next with whichever
 /// of them was not chosen.
+#[allow(
+    clippy::too_many_lines,
+    reason = "each kind of effect is found once, in the order they are offered"
+)]
 pub(super) fn choose<L: Layout>(
     game: &mut Game<'_, L>,
     p: &Damage<L>,
@@ -631,6 +639,7 @@ pub(super) fn choose<L: Layout>(
     {
         return linked_order(game, p, found, *first);
     }
+    let others = super::prevented::others_on_this(found);
     let found = || found.iter().flatten().copied();
     let counter = Change::ShieldCounter { prevents: true };
     let [for_counters, other_counters] = followed::wanted(&found());
@@ -647,7 +656,13 @@ pub(super) fn choose<L: Layout>(
         .or_else(|| found().find(|c| c.change == counter))
         .filter(|_| for_counters.is_none());
     let for_draw = found().find(|c| c.change.has_cards_drawn());
-    let as_counters = found().find(|c| matches!(c.change, Change::AsCounters { .. }));
+    let puts_instead = |change| {
+        matches!(
+            change,
+            Change::AsCounters { .. } | Change::AsCountersOnThis { .. }
+        )
+    };
+    let as_counters = found().find(|c| puts_instead(c.change));
     // Taking the counters keeps a shield that the damage would use up.
     let used_up = prevention.is_some_and(|c| {
         c.change == Change::PreventNextTime || (c.change == counter && !p.shielded)
@@ -694,6 +709,7 @@ pub(super) fn choose<L: Layout>(
         shield,
         half,
         as_counters,
+        others.first().copied(),
         for_mill,
         other_mill,
         for_draw,
@@ -725,6 +741,8 @@ pub(super) fn choose<L: Layout>(
     if redirect.is_some() {
         super::redirect_next::distinguish_redirects(&mut kinds, p.to);
     }
+    let more = others.into_iter().skip(1).map(Some);
+    let kinds: Vec<_> = kinds.into_iter().chain(more).collect();
     ask(game, p, &kinds, first)
 }
 

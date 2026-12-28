@@ -140,7 +140,9 @@ impl Effect {
                 TargetTone::Harmful,
             ),
             Effect::ReplaceDamage {
-                rewrite: crate::Rewrite::RedirectNext { to, .. },
+                rewrite:
+                    crate::Rewrite::RedirectNext { to, .. }
+                    | crate::Rewrite::RedirectNextEvent { to, .. },
                 ..
             } => tone_if(is_target_recipient(to, target), TargetTone::Harmful),
             Effect::ReplaceDamage {

@@ -1,13 +1,16 @@
 //! What a prevention shield keeps when it is against one chosen source and its spell also deals
 //! what it prevents to the spell's target ([`super::ShieldFilter::SourceDealsTo`],
-//! [`super::ShieldFilter::SourceDealsToPlayer`]).
+//! [`super::ShieldFilter::SourceDealsToPlayer`]), or deals it to a player
+//! ([`super::ShieldFilter::DealsToPlayer`]) or back to the controller of the source
+//! ([`super::ShieldFilter::DealsBack`]).
 //!
 //! Implements: none. Stores the objects named by the shields of its parent module.
 
 use crate::ids::Seat;
-use crate::layout::Layout;
+use crate::layout::{Layout, Small};
 use crate::object::ObjectRef;
 use crate::relayout::slot;
+use vellum_card::{AbilityIx, FaceIx};
 
 /// `N` object references without padding: in a [`crate::Small`] game each takes 3 bytes and needs
 /// no alignment, where an [`ObjectRef`] takes 4. Three of those leave no room for the tag of
@@ -123,4 +126,22 @@ impl<L: Layout> SourcePlayerRider<L> {
             player: self.player,
         }
     }
+}
+
+/// The original spell and the player who is its second target ([`super::ShieldFilter::DealsToPlayer`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct PlayerRider<L: Layout = Small> {
+    pub spell: ObjectRef<L>,
+    pub player: Seat,
+    pub face: FaceIx,
+    pub ability: AbilityIx,
+}
+
+/// The spell that made a shield and the source of damage chosen for it ([`super::ShieldFilter::DealsBack`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct ReturnRider<L: Layout = Small> {
+    pub spell: ObjectRef<L>,
+    /// The source as it was chosen, or the permanent it became if chosen as a permanent spell
+    /// ([`crate::state::State::carry_spell_shields`]).
+    pub source: ObjectRef<L>,
 }

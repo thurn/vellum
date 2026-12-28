@@ -10,7 +10,7 @@
 //! that many counters from itself and trigger for the number removed
 //! ([`Rewrite::PreventAndRemoveCounters`]), and a shield may carry out an effect that reads the
 //! amount ([`ShieldFilter::Then`]). The counters that an ability puts instead of damage, which it
-//! does not prevent ([`Rewrite::AsCounters`]), are kept and put with these. So are the life, the
+//! does not prevent ([`Rewrite::AsCounters`], [`Rewrite::AsCountersOnThis`]), are kept and put with these. So are the life, the
 //! counters on what would be dealt the damage and the tokens that an ability gives for each 1
 //! damage it prevented ([`Follows`]), and the sacrifices that replace damage
 //! ([`Rewrite::InsteadSacrificePermanents`]).
@@ -50,7 +50,9 @@ use crate::table::GameTable;
 use crate::zones::counters;
 
 mod follow_ups;
+mod one_choice;
 use follow_ups::{follow_up, sacrifices, sources_draw, spread_counters};
+pub(super) use one_choice::others_on_this;
 
 use super::Follows;
 
@@ -173,6 +175,9 @@ pub(crate) struct Prevented<L: Layout> {
     /// Parts of the damage that go to another recipient than the rest of it does, once every
     /// effect applied to them ([`super::redirect_next`]).
     parted: Vec<super::Damage<L>>,
+    /// When the redirections of the next event that applied to this damage began, which end with it
+    /// ([`super::redirect_event`]).
+    used_up: Vec<u16>,
     /// The tokens of the stack that is dealing the damage now, each of which would deal the
     /// amount being replaced, or 1.
     tokens: u64,
@@ -189,19 +194,20 @@ impl<L: Layout> Prevented<L> {
             cards: Default::default(),
             shielded: Bitboard::EMPTY,
             parted: Vec::new(),
+            used_up: Vec::new(),
             tokens: 1,
             together: 1,
             waiting: s.triggers().len(),
         }
     }
 
-    /// An empty list where a permanent now replaces damage or a shield is on something, or none,
-    /// so that a game without either keeps nothing.
+    /// An empty list where a permanent now replaces damage or a shield or a redirection is in force,
+    /// or none, so that a game without any keeps nothing.
     #[inline]
     pub(crate) fn while_replacing(s: &State<L>) -> Option<Self> {
         (s.replacing()
             .is_some_and(|r| r.replaces(ReplacementKind::Damage))
-            || s.has_prevention_shields())
+            || s.has_damage_effects())
         .then(|| Self::new(s))
     }
 
@@ -231,6 +237,14 @@ impl<L: Layout> Prevented<L> {
     /// Notes that the shield counters of `on` prevented some of the damage.
     pub(super) fn shield(&mut self, on: ObjectRef<L>) {
         self.shielded.insert(on.slot);
+    }
+
+    /// Notes that the redirection that began at `timestamp` applied to some of the damage, and so
+    /// ends with it.
+    pub(super) fn used_up(&mut self, timestamp: u16) {
+        if !self.used_up.contains(&timestamp) {
+            self.used_up.push(timestamp);
+        }
     }
 
     /// Keeps `part` of the damage, which goes to a recipient of its own, for it to be dealt at the
@@ -550,7 +564,8 @@ impl<L: Layout> Prevented<L> {
             | ShieldFilter::Linked(_)
             | ShieldFilter::SourceDealsTo(_)
             | ShieldFilter::SourceDealsToPlayer(_)
-            | ShieldFilter::OfColor(_) => return Ok(()),
+            | ShieldFilter::OfColor(_)
+            | ShieldFilter::OfCreatureType(_) => return Ok(()),
         };
         let amount = crate::combat::stacks::scale_damage::<L>(amount, self.tokens);
         if let Some(row) = self
@@ -661,6 +676,9 @@ impl<L: Layout> Prevented<L> {
     #[cold]
     #[inline(never)]
     pub(crate) fn put(self, game: &mut Game<'_, L>) -> Result<(), Full> {
+        for &timestamp in &self.used_up {
+            game.state.end_damage_effect(timestamp);
+        }
         for part in &self.parted {
             crate::combat::damage::deal_replaced(game, part)?;
         }

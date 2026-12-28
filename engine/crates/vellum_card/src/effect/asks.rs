@@ -255,6 +255,9 @@ impl Effect {
                 crate::Rewrite::RedirectNext {
                     choose_source: true,
                     ..
+                } | crate::Rewrite::RedirectNextEvent {
+                    choose_source: true,
+                    ..
                 } | crate::Rewrite::RedirectAllFrom { .. }
             ),
             Effect::Modify { modifications, .. } => Modification::any_asks(modifications),

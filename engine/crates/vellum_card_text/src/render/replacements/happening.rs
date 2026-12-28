@@ -54,6 +54,15 @@ impl Ctx {
                  that much life instead"
                     .to_owned()
             }
+            (Replaced::GainLife(players), Rewrite::GainNoLife) => {
+                let (who, they) = self.who_would(players);
+                let gains = if they == "you" {
+                    "you gain"
+                } else {
+                    "that player gains"
+                };
+                format!("if {who} would gain life, {gains} no life instead")
+            }
             (Replaced::GainLife(players), Rewrite::DrawInstead) => {
                 let (who, they) = self.who_would(players);
                 let draw = if they == "you" { "" } else { "they " };

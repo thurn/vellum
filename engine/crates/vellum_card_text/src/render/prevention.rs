@@ -405,6 +405,9 @@ impl Ctx {
         if prevention == Prevention::AllFromSources {
             return self.prevention_by_all(to, subject, from, damage);
         }
+        if let (Prevention::NextTimeFromSources, Some(from)) = (prevention, from) {
+            return self.prevented_next_time_by(*from, &subject, damage);
+        }
         if prevention == Prevention::AllFromAnySource {
             return self.prevention_from_sources(to, subject, from, damage);
         }
@@ -507,7 +510,9 @@ impl Ctx {
             Prevention::NextTimeThisCombat => {
                 format!("the next time {damage} {event} this combat, prevent that damage")
             }
-            Prevention::NextTime | Prevention::NextTimeDealtBack => {
+            Prevention::NextTime
+            | Prevention::NextTimeDealtBack
+            | Prevention::NextTimeFromSources => {
                 format!("the next time {damage} {event} this turn, prevent that damage")
             }
         }
@@ -515,15 +520,6 @@ impl Ctx {
 }
 
 impl Ctx {
-    /// The clause of a static prevention of all damage to players
-    /// ([`crate::Replaced::DamageTo`]): "prevent all damage that would be dealt to you".
-    pub(super) fn prevented_to(&mut self, players: Players) -> String {
-        format!(
-            "prevent all damage that would be dealt to {}",
-            self.player(players)
-        )
-    }
-
     /// The clause of a static prevention of the damage that `matching` matches
     /// ([`crate::Replaced::Damage`]): "prevent all combat damage that would be dealt to this
     /// creature".

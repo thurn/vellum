@@ -7,9 +7,10 @@ use vellum_card::{
     ColorWords, Filter, Governed, Objects, Players, Prevention, Recipients, Replaced, Replacement,
     Rewrite, Words,
 };
+use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::filter::Evaluate as _;
 
-use super::modifiers::accepts;
+use super::modifiers::{accepts, accepts_source_x};
 use super::{Candidate, Change, Damage, Key, Recipient, accepts_source, affected, body_of};
 use crate::card::Effect;
 use crate::continuous::rule_change;
@@ -82,6 +83,24 @@ pub(super) fn applies<L: Layout>(
         ShieldFilter::OfColor(color) => {
             let of_color = Filter::ColorWords(ColorWords::new(color));
             accepts_source(s, t, of_color, p.source, affected(s, p.to), &Words::NONE)
+        }
+        ShieldFilter::OfCreatureType(kind) => {
+            // A creature that was sacrificed to deal its damage is read as it last was. "A creature"
+            // is a permanent (see CR 109.2), so a creature spell or card is none.
+            let on_battlefield = s.permanent(p.source).is_some()
+                || (s.last_known(p.source))
+                    .is_some_and(vellum_kernel::last_known::LastKnown::was_permanent);
+            let x = ChosenValue::<L>::CreatureType(kind).x();
+            on_battlefield
+                && accepts_source_x(
+                    s,
+                    t,
+                    Filter::CREATURE_OF_THE_CHOSEN_TYPE,
+                    p.source,
+                    affected(s, p.to),
+                    &Words::NONE,
+                    x,
+                )
         }
         ShieldFilter::Permanents(at) => covers_group(s, t, p, shield, at, None),
         ShieldFilter::OtherPermanents(but) => {
@@ -383,6 +402,7 @@ pub(super) fn with_rider<L: Layout>(t: &GameTable, mut shield: ShieldAt<L>) -> S
         | ShieldFilter::OtherPermanents(_)
         | ShieldFilter::Sources(_)
         | ShieldFilter::OfColor(_)
+        | ShieldFilter::OfCreatureType(_)
         | ShieldFilter::Then(_)
         | ShieldFilter::Linked(_)
         | ShieldFilter::DealsTo(_)
@@ -421,6 +441,7 @@ pub(super) fn candidate<L: Layout>(
         | ShieldFilter::FromObject(_)
         | ShieldFilter::Sources(_)
         | ShieldFilter::OfColor(_)
+        | ShieldFilter::OfCreatureType(_)
         | ShieldFilter::Then(_)
         | ShieldFilter::Permanents(_)
         | ShieldFilter::OtherPermanents(_)

@@ -97,6 +97,7 @@ fn gain_events<L: Layout>(
     // life at all (CR 119.7).
     let amount = match crate::replacement::life_gained(game, player, amount, events)? {
         crate::replacement::LifeGain::Gain(amount) => amount,
+        crate::replacement::LifeGain::Nothing => return Ok(()),
         crate::replacement::LifeGain::Lose(amount) => {
             if events <= L::Count::ONE {
                 return lose(game, player, amount);

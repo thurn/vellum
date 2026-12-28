@@ -56,6 +56,7 @@ impl Count {
             | Rewrite::TransformAndSetLifeOrLose(_)
             | Rewrite::DrawInstead
             | Rewrite::LoseThatMuchLife
+            | Rewrite::GainNoLife
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay
             | Rewrite::Sunburst
@@ -84,6 +85,7 @@ impl Count {
             | Rewrite::Madness
             | Rewrite::DealtTo(_)
             | Rewrite::RedirectNext { .. }
+            | Rewrite::RedirectNextEvent { .. }
             | Rewrite::RedirectAllFrom { .. }
             | Rewrite::PreventAll
             | Rewrite::PreventAndAddCounters(_)
@@ -117,6 +119,7 @@ impl Count {
             | Rewrite::EnterAsCopyOf(_)
             | Rewrite::DamageLifeFloor(_)
             | Rewrite::AsCounters(_)
+            | Rewrite::AsCountersOnThis(_)
             | Rewrite::SearchTop(_)
             | Rewrite::MayRevealToLibraryTop
             | Rewrite::EntersUnless { .. }

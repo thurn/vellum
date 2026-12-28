@@ -422,7 +422,8 @@ fn replaced<L: Layout>(
             | Change::One
             | Change::TransformAndSetLife(_)
             | Change::DrawInstead
-            | Change::LoseThatMuchLife => {}
+            | Change::LoseThatMuchLife
+            | Change::GainNoLife => {}
         }
     }
     Ok(())

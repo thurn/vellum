@@ -47,14 +47,8 @@ pub(super) fn instruction<L: Layout>(
     } else {
         None
     };
-    let operands = to.operands();
-    let object = (operands.objects).and_then(|&objects| run.scene().objects(objects).sole());
-    let player =
-        (operands.players).and_then(|&players| run.scene().players(players).in_seat_order().next());
-    let to = match (object, player) {
-        (Some(slot), _) => Subject::Object(run.state().object_ref(slot)),
-        (None, Some(player)) => Subject::Player(player),
-        (None, None) => return Ok(Outcome::NOTHING),
+    let Some(to) = named(run, to) else {
+        return Ok(Outcome::NOTHING);
     };
     let from = if choose_source {
         let source = crate::combat::damage::shields::choose_source(run, &matching.source)?;
@@ -74,6 +68,29 @@ pub(super) fn instruction<L: Layout>(
     }
     continuous::start(game, resolution, Continuous::DamageTo(to, effect), duration)?;
     Ok(Outcome::of(Bitboard::EMPTY, 1)?)
+}
+
+/// The one permanent or player that `to` names now, if there is one.
+pub(super) fn named<L: Layout>(run: &mut Run<'_, '_, L>, to: Recipients) -> Option<Subject<L>> {
+    let operands = to.operands();
+    let object = (operands.objects).and_then(|&objects| run.scene().objects(objects).sole());
+    let player =
+        (operands.players).and_then(|&players| run.scene().players(players).in_seat_order().next());
+    match (object, player) {
+        (Some(slot), _) => Some(Subject::Object(run.state().object_ref(slot))),
+        (None, player) => player.map(Subject::Player),
+    }
+}
+
+/// What the redirection `key` has the damage dealt to.
+pub(super) fn dealt_to<L: Layout>(s: &State<L>, key: Key<L::Slot>) -> Recipient<L> {
+    match key {
+        Key::Redirect(_, slot) => Recipient::Permanent(s.object_ref(slot)),
+        Key::RedirectToPlayer(_, player) => Recipient::Player(player),
+        Key::Protection | Key::ShieldCounter | Key::Shield(_) | Key::Ability(..) => {
+            unreachable!("only a redirection changes the recipient")
+        }
+    }
 }
 
 /// The redirection `at`, which applies to some damage, or none while damage can't be dealt to what
@@ -122,13 +139,7 @@ pub(super) fn apply<L: Layout>(
     counters: &mut Prevented<L>,
     applied: &Applied<L>,
 ) -> Result<L::Count, Full> {
-    let to = match candidate.key {
-        Key::Redirect(_, slot) => Recipient::Permanent(game.state().object_ref(slot)),
-        Key::RedirectToPlayer(_, player) => Recipient::Player(player),
-        Key::Protection | Key::ShieldCounter | Key::Shield(_) | Key::Ability(..) => {
-            unreachable!("only a redirection changes the recipient")
-        }
-    };
+    let to = dealt_to(game.state(), candidate.key);
     let amount = game.state.redirect_with(candidate.at, p.amount);
     if p.to == to {
         return Ok(p.amount);
@@ -165,7 +176,10 @@ pub(super) fn redirections<S: Copy + Eq>(
     let mut redirects = found.filter(|c| {
         matches!(
             c.change,
-            Change::RedirectTo { .. } | Change::RedirectToChosen | Change::RedirectNext
+            Change::RedirectTo { .. }
+                | Change::RedirectToChosen
+                | Change::RedirectNext
+                | Change::RedirectNextEvent
         )
     });
     let redirect = redirects.next();
