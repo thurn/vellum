@@ -17,6 +17,7 @@ use crate::replacement::event::{self, Entry, Reason};
 use crate::resolution::Resolution;
 use crate::state::{State, Zone, ZoneKey};
 use crate::zones;
+use vellum_kernel::UnsignedNumber;
 use vellum_kernel::reference::{CardIn, Hand};
 
 /// Runs `moving`, moves that discard cards or that destroy or sacrifice permanents, with `by` as the player whose resolving spell or
@@ -517,18 +518,47 @@ pub(crate) fn at_random_instruction<L: Layout>(
     players: Players,
     count: Amount,
 ) -> Result<Outcome<L>, Stop> {
-    run.noting_discards(|run| at_random_move_cards(run, players, count))
+    run.noting_discards(|run| {
+        let count = run.scene().value(count)?.max(0);
+        if count == 0 {
+            return Ok(Outcome::NOTHING);
+        }
+        at_random_move_cards(run, players, &[count; Seat::MAX])
+    })
+}
+
+/// "Discard any number of cards at random" (see [CR 701.9b]): each player chooses how many in
+/// turn order, then the random discards happen together.
+///
+/// [CR 701.9b]: https://yawgatog.com/resources/magic-rules/#R7019b
+#[cold]
+#[inline(never)]
+pub(crate) fn any_number_at_random_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+) -> Result<Outcome<L>, Stop> {
+    run.noting_discards(|run| {
+        let mut counts = [0; Seat::MAX];
+        for player in run.in_turn_order(players) {
+            let (game, resolution) = run.resolving();
+            let held = game.state.cards_in(player, Hand).slots().count();
+            if held == 0 {
+                continue;
+            }
+            let numbers = (0..=held).map(|n| L::Count::from(u8::try_from(n).unwrap_or(u8::MAX)));
+            let prompt = Prompt::new(Purpose::ChooseNumber);
+            let number = choices::number(game, resolution, player, numbers, prompt)?;
+            counts[player as usize] = i64::from(number.to_u8_saturating());
+        }
+        at_random_move_cards(run, players, &counts)
+    })
 }
 
 fn at_random_move_cards<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: Players,
-    count: Amount,
+    counts: &[i64; Seat::MAX],
 ) -> Result<Outcome<L>, Stop> {
-    let count = run.scene().value(count)?.max(0);
-    if count == 0 {
-        return Ok(Outcome::NOTHING);
-    }
     let you = run.you();
     let listens = run
         .game()
@@ -545,6 +575,10 @@ fn at_random_move_cards<L: Layout>(
             player,
             you,
         ) {
+            continue;
+        }
+        let count = counts[player as usize];
+        if count == 0 {
             continue;
         }
         let game = run.game();

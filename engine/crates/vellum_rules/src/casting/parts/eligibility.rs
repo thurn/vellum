@@ -369,6 +369,11 @@ pub(in crate::casting) fn x_objects_fit<L: Layout>(
     costs: crate::card::Castings,
     x: u64,
 ) -> bool {
+    if face.additional_cost.contains(&CostPart::DiscardAtRandomX)
+        && !super::random_discard::covers(s, player, slot, x)
+    {
+        return false;
+    }
     let mut taking_x = (face.additional_cost.iter())
         .chain(
             costs
@@ -502,6 +507,7 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
             Measure::Count(_),
         )
         | (CostAction::Reveal, Measure::SharedColor(_) | Measure::ExactlyX) => Purpose::Choose,
+        (CostAction::Bottom, Measure::Count(_)) => Purpose::Choose,
         (
             CostAction::Discard | CostAction::PutOnTop,
             Measure::Count(_) | Measure::ExactlyX | Measure::SameName(_),

@@ -469,6 +469,7 @@ impl Ctx {
             CostPart::RevealHand => "reveal your hand".to_owned(),
             CostPart::DiscardAtRandom(1) => "discard a card at random".to_owned(),
             CostPart::DiscardAtRandom(n) => format!("discard {} cards at random", number(n)),
+            CostPart::DiscardAtRandomX => "discard X cards at random".to_owned(),
             CostPart::Granter(action) => self.granter_part(action),
             CostPart::SpendOnlyOnX(_) => return None,
             // What X is follows the effect (`Ctx::paragraph_here`).
@@ -611,6 +612,11 @@ impl Ctx {
                 " you control"
             };
             return Some(format!("{verb} {things}{yours} to {hand}"));
+        }
+        if action == CostAction::Bottom {
+            return Some(format!(
+                "{verb} {things}{from} on the bottom of your library"
+            ));
         }
         if action == CostAction::PutOnTop {
             return Some(format!("{verb} {things}{from} on top of your library"));

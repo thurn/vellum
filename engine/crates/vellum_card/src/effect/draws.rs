@@ -126,7 +126,7 @@ impl Effect {
             | Effect::Destroy { .. }
             | Effect::Dig { .. }
             | Effect::Discard { .. }
-            | Effect::DiscardAtRandom { .. }
+            | Effect::DiscardAtRandom { .. } | Effect::DiscardAnyNumberAtRandom { .. }
             | Effect::DiscardCards(_)
             | Effect::DiscardUpTo { .. }
             | Effect::DoubleCounters { .. }

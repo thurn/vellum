@@ -28,6 +28,7 @@ impl CostPart {
             | Self::Choose(_)
             | Self::Materials(_)
             | Self::DiscardAtRandom(_)
+            | Self::DiscardAtRandomX
             | Self::SpendOnlyOnX(_)
             | Self::ItsManaCost
             | Self::OpponentGainsLife(_)

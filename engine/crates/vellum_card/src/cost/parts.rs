@@ -139,6 +139,7 @@ impl CostPart {
             | Self::Mill(_)
             | Self::Materials(_)
             | Self::DiscardAtRandom(_)
+            | Self::DiscardAtRandomX
             | Self::SpendOnlyOnX(_)
             | Self::ItsManaCost
             | Self::OpponentGainsLife(_)
@@ -174,6 +175,7 @@ impl CostPart {
             | Self::Choose(_)
             | Self::Behold(_)
             | Self::DiscardAtRandom(_)
+            | Self::DiscardAtRandomX
             | Self::SpendOnlyOnX(_)
             | Self::ItsManaCost
             | Self::OpponentGainsLife(_)
@@ -241,6 +243,7 @@ impl CostPart {
             | Self::Choose(_)
             | Self::Materials(_)
             | Self::DiscardAtRandom(_)
+            | Self::DiscardAtRandomX
             | Self::SpendOnlyOnX(_)
             | Self::ItsManaCost
             | Self::OpponentGainsLife(_)
@@ -382,6 +385,11 @@ impl CostPart {
     pub const fn discard_at_random(n: u8) -> CostPart {
         assert!(n > 0, "a cost of no cards is no part");
         CostPart::DiscardAtRandom(n)
+    }
+
+    /// "Discard X cards at random" ([`CostPart::DiscardAtRandomX`]).
+    pub const fn discard_at_random_x() -> CostPart {
+        CostPart::DiscardAtRandomX
     }
 
     /// Crew's cost (CR 702.122a): "Tap any number of other untapped creatures you control

@@ -61,7 +61,7 @@ pub(super) fn ability_payable<L: Layout>(
         | CostPart::Choose(_)
         | CostPart::DiscardHand
         | CostPart::RevealHand
-        | CostPart::DiscardAtRandom(_)
+        | CostPart::DiscardAtRandom(_) | CostPart::DiscardAtRandomX
         // `granter_payable` says whether it is there.
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
@@ -145,8 +145,10 @@ pub(super) fn player_resources_payable<L: Layout>(
         CostPart::Mill(n) => parts::can_mill(s, player, *n),
         CostPart::OpponentGainsLife(_) => splice::gainers(s, t, player).next().is_some(),
         CostPart::DiscardAtRandom(n) => s.cards_in(player, Hand).slots().count() >= u32::from(*n),
-        // [`least_paid_x`] says whether the player has the life for an amount.
-        CostPart::LifeFor(_)
+        // [`least_paid_x`] says whether the player has the life for an amount. X of a random
+        // discard may be 0.
+        CostPart::DiscardAtRandomX
+        | CostPart::LifeFor(_)
         | CostPart::This(_)
         | CostPart::Chosen(..)
         | CostPart::Loyalty(_)

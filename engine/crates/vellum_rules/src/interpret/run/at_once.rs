@@ -49,6 +49,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::DiscardCards(_)
             | Effect::DiscardUpTo { .. }
             | Effect::DiscardAtRandom { .. }
+            | Effect::DiscardAnyNumberAtRandom { .. }
             | Effect::Mill { .. }
             | Effect::DealDamage { .. }
             | Effect::DealDamageExcess { .. }

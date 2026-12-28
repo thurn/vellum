@@ -22,7 +22,8 @@ impl CostPart {
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
             | CostPart::PaidCardManaCost
-            | CostPart::DiscardAtRandom(_) => {}
+            | CostPart::DiscardAtRandom(_)
+            | CostPart::DiscardAtRandomX => {}
             CostPart::Granter(_) => visit(Node::Objects(&Objects::Granter)),
             CostPart::LifeFor(amount)
             | CostPart::GenericFor(amount)

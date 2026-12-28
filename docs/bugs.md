@@ -76,6 +76,21 @@ was not found and fixed in the same session. Newest first.
   which records the card. Guard: none. A pick does not say whether its
   candidates are hidden from other players, so no type or assertion tells which
   call is wrong.
+- A cost that put several graveyard cards on the bottom of a library moved them
+  one at a time, so "whenever one or more cards leave your graveyard" triggered
+  once for each. It now moves them in one batch. Guard: the scenario on
+  `Battlefield Scrounger` with `Teval, the Balanced Scale`. Nothing stops a new
+  cost arm from looping over single moves.
+
+- A mana ability that discards could eat cards owed to "discard X cards at
+  random", and fewer than X were discarded while X stayed. The mana payment now
+  rechecks the hand after each mana ability. No guard: the random-discard arm in
+  `casting/parts/moving.rs` is reached only by spells, and no card makes the
+  needed mana beside a tax in a scenario.
+
+- A new instruction with a player was listed among the instructions with no
+  operands, so checks that walk a card never saw its player. Guard: none, since
+  the match forces each instruction into some arm but not the right one.
 
 - Three new prompt purposes were added in the middle of `purposes!`, which
   renumbered every later purpose and so changed the hash of each game state with

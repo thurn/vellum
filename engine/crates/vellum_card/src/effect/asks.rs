@@ -122,6 +122,8 @@ impl Effect {
             | Effect::MayPay { .. }
             | Effect::Discard { .. }
             | Effect::DiscardUpTo { .. }
+            // How many is chosen as it resolves.
+            | Effect::DiscardAnyNumberAtRandom { .. }
             | Effect::Scry { .. }
             | Effect::Surveil { .. }
             | Effect::Explore(_)
@@ -545,6 +547,7 @@ impl Effect {
             | Effect::Discard { .. }
             | Effect::DiscardUpTo { .. }
             | Effect::DiscardAtRandom { .. }
+            | Effect::DiscardAnyNumberAtRandom { .. }
             | Effect::Mill { .. }
             | Effect::Manifest(_)
             | Effect::Scry { .. }

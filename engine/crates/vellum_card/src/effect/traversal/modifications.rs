@@ -104,6 +104,7 @@ impl Effect {
             | Effect::DiscardCards(_)
             | Effect::DiscardUpTo { .. }
             | Effect::DiscardAtRandom { .. }
+            | Effect::DiscardAnyNumberAtRandom { .. }
             | Effect::Mill { .. }
             | Effect::Manifest(_)
             | Effect::Scry { .. }

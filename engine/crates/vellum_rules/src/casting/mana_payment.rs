@@ -125,6 +125,7 @@ impl<L: Layout> PermanentCost<L> {
             .additional_cost
             .iter()
             .any(CostPart::moves_x_objects)
+            || self.face.additional_cost.contains(&CostPart::DiscardAtRandomX)
             || self
                 .costs
                 .listed(self.face)

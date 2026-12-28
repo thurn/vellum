@@ -846,6 +846,12 @@ pub enum Effect {
         player: Players,
         count: Amount,
     },
+    /// "Discard any number of cards at random" (see CR 701.9b): [player] chooses how many, from
+    /// none to their hand's size, and that many are picked at random. The outcome is the
+    /// discarded cards, which [`Amount::ThatMany`] counts.
+    DiscardAnyNumberAtRandom {
+        player: Players,
+    },
     /// "[Player] shuffles their library" (see CR 701.24a).
     Shuffle {
         player: Players,

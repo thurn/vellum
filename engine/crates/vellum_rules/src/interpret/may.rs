@@ -569,6 +569,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::DiscardCards(_)
         | Effect::DiscardUpTo { .. }
         | Effect::DiscardAtRandom { .. }
+        | Effect::DiscardAnyNumberAtRandom { .. }
         | Effect::Scry { .. }
         | Effect::Surveil { .. }
         | Effect::Explore(_)

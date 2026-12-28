@@ -92,6 +92,18 @@ impl Ctx {
         vec![format!("{clause} at random")]
     }
 
+    /// "Discard any number of cards at random".
+    pub(in crate::render) fn discard_any_number(&mut self, player: Players) -> Vec<String> {
+        let clause = match player {
+            Players::You => "discard".to_owned(),
+            _ => "that player discards".to_owned(),
+        };
+        self.discarded = Some(true);
+        self.discard_not_yours = true;
+        self.those_named = None;
+        vec![format!("{clause} any number of cards at random")]
+    }
+
     /// "That player discards that card" when the choice named the hand's owner.
     pub(in crate::render) fn discard_named(
         &mut self,

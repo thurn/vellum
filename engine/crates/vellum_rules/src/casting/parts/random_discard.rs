@@ -8,13 +8,27 @@ use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{self, Sink};
 use crate::state::State;
+use vellum_kernel::UnsignedNumber;
 use crate::table::GameTable;
 use vellum_kernel::reference::Hand;
 
 use super::super::steps::top;
 use super::paid::keeps_paid;
+use super::part_at;
+use crate::ids::Seat;
 
-/// Discards the cards the cost of the ability on top of the stack asks for at random, once every
+/// Whether `player`, casting or activating with the object in `slot`, has `n` other cards in
+/// hand to discard at random ([CR 118.3]): "A player can't pay a cost without having the
+/// necessary resources to pay it fully."
+///
+/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+pub(super) fn covers<L: Layout>(s: &State<L>, player: Seat, slot: L::Slot, n: u64) -> bool {
+    let mut hand = s.cards_in(player, Hand).slots();
+    hand.remove(slot);
+    u64::from(hand.count()) >= n
+}
+
+/// Discards the cards the cost of the spell or ability on top of the stack asks for at random, once every
 /// other part of it is paid (see [CR 601.2h]): "First, they pay all costs that don't involve
 /// random elements or moving objects from the library to a public zone, in any order. Then they
 /// pay all remaining costs in any order."
@@ -31,23 +45,31 @@ pub(super) fn pay_last<L: Layout>(
     sink: &mut Sink<L>,
 ) -> Result<(), Full> {
     let entry = top(s);
-    let Some(n) = entry.ability_in(t).and_then(|a| {
-        a.cost().parts().iter().find_map(|part| {
-            if let CostPart::DiscardAtRandom(n) = part {
-                Some(*n)
-            } else {
-                None
-            }
-        })
-    }) else {
+    let asked = (0..u8::MAX)
+        .map_while(|index| part_at(s, t, entry, index))
+        .find_map(|part| match part {
+            CostPart::DiscardAtRandom(n) => Some(u64::from(*n)),
+            CostPart::DiscardAtRandomX => Some(entry.x.to_u64()),
+            _ => None,
+        });
+    let Some(n) = asked.filter(|&n| n > 0) else {
         return Ok(());
     };
     let player = entry.controller();
     let keeps_one = n == 1 && keeps_paid(t, entry, CostAction::Discard, None);
     let mut hand = s.cards_in(player, Hand).slots();
-    crate::chance::track_discard_candidates(s, t, sink, player, hand, i64::from(n));
+    crate::chance::track_discard_candidates(
+        s,
+        t,
+        sink,
+        player,
+        hand,
+        i64::try_from(n).unwrap_or(i64::MAX),
+    );
     let mut ordered = L::Queue::<L::Slot, 128>::default();
-    let picked = usize::from(n).min(hand.count() as usize);
+    let picked = usize::try_from(n)
+        .unwrap_or(usize::MAX)
+        .min(hand.count() as usize);
     for _ in 0..picked {
         let slot = crate::chance::pick_at_random(s, t, sink, hand)?;
         hand.remove(slot);

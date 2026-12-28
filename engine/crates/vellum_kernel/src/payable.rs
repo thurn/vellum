@@ -241,6 +241,15 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
                 ..
             },
         )
+        // "Put three cards from your graveyard on the bottom of your library".
+        | CostPart::Chosen(
+            CostAction::Bottom,
+            Chosen {
+                zone: Zone::Graveyard,
+                measure: Measure::Count(1..),
+                ..
+            },
+        )
         // "Untap two tapped creatures you control" (see CR 701.26b).
         | CostPart::Chosen(
             CostAction::Untap,
@@ -349,8 +358,11 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
             true
         }
         CostPart::OneOf(costs) => alternatives::one_of_supported(costs, context),
-        // "Discard a card at random" as an activation cost (see CR 601.2h): paid last.
-        CostPart::DiscardAtRandom(n) => n > 0 && context == CostContext::Activation,
+        // "Discard a card at random" as an activation cost or a spell's additional cost (see
+        // CR 601.2h): paid last.
+        CostPart::DiscardAtRandom(n) => n > 0,
+        // "Discard X cards at random" is only a spell's additional cost (see CR 107.3a).
+        CostPart::DiscardAtRandomX => context == CostContext::Spell,
         // Only an effect asks for an amount that it works out.
         CostPart::This(_)
         | CostPart::Chosen(..)
@@ -588,7 +600,8 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
         CostPart::Chosen(..)
         | CostPart::Materials(_)
         | CostPart::Choose(_)
-        | CostPart::DiscardAtRandom(_) => Some(None),
+        | CostPart::DiscardAtRandom(_)
+        | CostPart::DiscardAtRandomX => Some(None),
         CostPart::This(_)
         | CostPart::Loyalty(_)
         | CostPart::LoyaltyX

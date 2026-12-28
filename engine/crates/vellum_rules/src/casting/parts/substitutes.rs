@@ -67,6 +67,7 @@ pub(in crate::casting) fn substitute(
         | CostPart::Behold(_)
         | CostPart::Materials(_)
         | CostPart::DiscardAtRandom(_)
+        | CostPart::DiscardAtRandomX
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
         | CostPart::OpponentGainsLife(_)

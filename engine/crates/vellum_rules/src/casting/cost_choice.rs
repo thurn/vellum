@@ -265,6 +265,7 @@ pub(crate) fn parts_payable<L: Layout>(
         | CostPart::Choose(_)
         | CostPart::Materials(_)
         | CostPart::DiscardAtRandom(_)
+        | CostPart::DiscardAtRandomX
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
         | CostPart::PaidCardManaCost

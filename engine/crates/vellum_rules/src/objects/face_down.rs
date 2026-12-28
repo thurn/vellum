@@ -753,6 +753,7 @@ fn other_parts_payable<L: Layout>(
         | CostPart::Choose(_)
         | CostPart::Materials(_)
         | CostPart::DiscardAtRandom(_)
+        | CostPart::DiscardAtRandomX
         | CostPart::Behold(_)
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
@@ -815,6 +816,7 @@ fn pay_other_parts<L: Layout>(
             | CostPart::Choose(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
+            | CostPart::DiscardAtRandomX
             | CostPart::Behold(_)
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost

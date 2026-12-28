@@ -215,6 +215,12 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                 add(Kind::EffectPlayers, name, Effect::PutAnyOnBottom { player });
             }
         }
+        Effect::DiscardAnyNumberAtRandom { player } => {
+            for (name, player) in recipients(player) {
+                let changed = Effect::DiscardAnyNumberAtRandom { player };
+                add(Kind::EffectPlayers, name, changed);
+            }
+        }
         Effect::Shuffle { player } => {
             for (name, player) in recipients(player) {
                 add(Kind::EffectPlayers, name, Effect::Shuffle { player });

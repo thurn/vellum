@@ -16056,5 +16056,42 @@
     "diff": [
       "Unification: I — [-the owner of-] up to one target [-creature-] {+creature's owner+} draws two cards [-, then shuffles that creature-] {+. shuffle it+} into [-their-] {+its owner's+} library ."
     ]
+  },
+  "Rites of Initiation": {
+    "reason": "wording",
+    "note": "\"+1/+0 for each card discarded this way\" is written as \"+X/+0, where X is that many\": both count the cards this spell discarded.",
+    "missing": [
+      "+1/+0",
+      "discarded",
+      "thi"
+    ],
+    "extra": [
+      "+x/+0",
+      "many"
+    ]
+  },
+  "Barbarian Bully": {
+    "reason": "wording",
+    "note": "\"Unless a player has it deal 4 damage\" is written as \"any player may have it deal 4 damage, otherwise it gets +2/+2\": each player in turn order may, and only if none does it get the bonus.",
+    "diff": [
+      "Barbarian Bully: discard a card at random : {+any player may ~ deals 4 damage to that player . otherwise ,+} ~ gets +2/+2 until end of turn [-unless a player has ~ deal 4 damage to them-] . activate only once each turn ."
+    ]
+  },
+  "Anurid Scavenger": {
+    "reason": "wording",
+    "note": "\"Sacrifice unless you put a card on the bottom\" is written as \"you may put it there, and if you don't, sacrifice\". With an empty graveyard the creature is sacrificed without a question.",
+    "missing": [
+      "unless"
+    ],
+    "extra": [
+      "1",
+      "among",
+      "least",
+      "may",
+      "not",
+      "otherwise",
+      "owner"
+    ],
+    "order": "sacrifice -> sacrifice, sacrifice"
   }
 }

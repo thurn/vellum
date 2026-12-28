@@ -367,6 +367,9 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::DiscardUpTo { player, count } => {
                 discard::up_to_instruction(self, player, count)?
             }
+            Effect::DiscardAnyNumberAtRandom { player } => {
+                discard::any_number_at_random_instruction(self, player)?
+            }
             Effect::DiscardAtRandom { player, count } => {
                 discard::at_random_instruction(self, player, count)?
             }

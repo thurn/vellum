@@ -451,6 +451,7 @@ impl Ctx {
             Effect::DiscardCards(cards) => vec![self.discard_named(cards, None)],
             Effect::DiscardUpTo { player, count } => self.discard_up_to(player, count),
             Effect::DiscardAtRandom { player, count } => self.discard_at_random(player, count),
+            Effect::DiscardAnyNumberAtRandom { player } => self.discard_any_number(player),
             Effect::Mill {
                 player,
                 count:
