@@ -293,7 +293,11 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
         // "Exile The Dominion Bracelet", "Tap Fishing Pole", "Sacrifice Deconstruction Hammer" and
         // "Unattach Toralf's Hammer", of an ability that permanent grants.
         | CostPart::Granter(
-            CostAction::Exile | CostAction::Tap | CostAction::Sacrifice | CostAction::Unattach,
+            CostAction::Exile
+            | CostAction::Tap
+            | CostAction::Sacrifice
+            | CostAction::Unattach
+            | CostAction::RemoveCounters(Some(_), Removed::All),
         ) => context != CostContext::Spell,
         // "Choose a creature you control or a warped creature card you own in exile".
         CostPart::Choose(_)

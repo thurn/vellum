@@ -376,6 +376,16 @@ pub(super) fn pay_with_granter<L: Layout>(
     if action == CostAction::Unattach {
         return unattach(s, t, sink, granter);
     }
+    // "Remove all aim counters from Hankyu": the effect reads how many there were, which the entry
+    // keeps as its X. None is a number too (see CR 118.5), as is what has left.
+    if let CostAction::RemoveCounters(Some(kind), Removed::All) = action {
+        if s.permanent(granter).is_none() {
+            return Ok(());
+        }
+        let all = s.counters_of(granter.slot, kind);
+        s.announce_x(all);
+        return counters::remove_from_object(&mut Game::new(s, t, sink), granter, kind, all);
+    }
     let player = top(s).controller();
     let mut game = Game::new(s, t, sink);
     let exiled = Bitboard::single(granter.slot);

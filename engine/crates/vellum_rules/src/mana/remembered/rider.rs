@@ -91,7 +91,7 @@ pub(super) fn ride<L: Layout>(
     }
     match rider {
         // On the spell for as long as it stays on the stack (see CR 106.6).
-        Rider::Rule(rule) => {
+        Rider::Rule(rule) | Rider::RuleFor { rule, .. } => {
             let id = t.rule_id(rule).expect("a rider the game numbered");
             let change = Continuous::Rule(Subject::Object(spell.into()), id);
             s.start_effect(source, change, Duration::Indefinite)?;
@@ -273,6 +273,7 @@ pub(super) fn asks_about(
     face.abilities.iter().find_map(|a| match a.spend()?.rider? {
         Rider::WheneverCast { spells, ability } => Some((spells, ability)),
         Rider::Rule(_)
+        | Rider::RuleFor { .. }
         | Rider::Gains { .. }
         | Rider::Triggers { .. }
         | Rider::EntersWithCounters { .. } => None,

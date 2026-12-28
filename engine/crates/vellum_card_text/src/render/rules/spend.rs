@@ -44,6 +44,7 @@ impl Ctx {
                 counter,
                 amount,
             }) => Some(self.entering_as_spent(spells, counter, amount, made)),
+            Some(Rider::RuleFor { spells, rule }) => Some(self.ruled_as_spent(spells, rule, made)),
             Some(Rider::Rule(_)) | None => None,
         };
         // Mana that pays for anything says only what it does to the spells its rider names.
@@ -102,6 +103,21 @@ impl Ctx {
             "that mana"
         };
         format!("If {mana} is spent on {spell}, {change}{lasts}.")
+    }
+
+    /// "If that mana is spent on an instant or sorcery spell, that spell can't be countered."
+    fn ruled_as_spent(&mut self, spells: Filter, rule: &RuleChange, made: &str) -> String {
+        let spell = self.noun(spells, Kind::Spell).indefinite(Kind::Spell);
+        let mana = if adds_several(made) {
+            "any of that mana"
+        } else {
+            "that mana"
+        };
+        let change = match (rule.what, rule.when) {
+            (Governed::Counter(_), When::Never) => "can't be countered",
+            _ => "is changed",
+        };
+        format!("If {mana} is spent on {spell}, that spell {change}.")
     }
 
     /// "If that mana is spent on a multicolored creature spell, that creature enters with an
@@ -461,7 +477,8 @@ fn also_to_the_spell(rider: Option<Rider>) -> &'static str {
         })) => ", and that spell can't be countered",
         Some(Rider::Rule(_)) => ", and that spell is changed",
         Some(
-            Rider::Gains { .. }
+            Rider::RuleFor { .. }
+            | Rider::Gains { .. }
             | Rider::Triggers { .. }
             | Rider::WheneverCast { .. }
             | Rider::EntersWithCounters { .. },

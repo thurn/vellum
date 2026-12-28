@@ -35,6 +35,7 @@ pub(super) const fn restricted_mana(scope: Scope<'_>, effect: &crate::Effect) ->
         }) => (spells, modifications),
         Some(
             Rider::Rule(_)
+            | Rider::RuleFor { .. }
             | Rider::Triggers { .. }
             | Rider::WheneverCast { .. }
             | Rider::EntersWithCounters { .. },
@@ -674,7 +675,12 @@ impl Scope<'_> {
                 && matches!(
                     (action, zone),
                     (CostAction::Discard, Zone::Hand)
-                        | (CostAction::Sacrifice | CostAction::Tap, Zone::Battlefield)
+                        | (
+                            CostAction::Sacrifice
+                                | CostAction::Tap
+                                | CostAction::RemoveCounter(None),
+                            Zone::Battlefield
+                        )
                 ) =>
             {
                 self.filter(filter)
@@ -725,7 +731,8 @@ impl Scope<'_> {
                         measure: Measure::Count(2..),
                         ..
                     },
-                ),
+                )
+                | CostPart::Chosen(CostAction::RemoveCounter(_), _),
             ] => Err(Malformed::Cost),
             [CostPart::Chosen(..) | CostPart::OneOf(_)] if life > 0 => self.resolution_cost(cost),
             _ => Err(Malformed::Cost),
@@ -778,6 +785,8 @@ impl Scope<'_> {
                         return Err(malformed);
                     }
                 }
+                // No either/or payment takes a counter from a permanent.
+                [CostPart::Chosen(CostAction::RemoveCounter(_), _)] => return Err(Malformed::Cost),
                 [CostPart::Chosen(..)] => {
                     if let Err(malformed) = self.resolution_cost(&alternatives[i]) {
                         return Err(malformed);

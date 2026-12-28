@@ -465,6 +465,11 @@ fn up_to<L: Layout>(
         // enough, the least valuable card that adds a type; then the end, which scores 0, so
         // nothing more is exiled than the cost needs.
         Some(-1 - p.in_hand(slot).max(0))
+    } else if d.prompt.purpose == Purpose::RemoveCountersAmong && d.prompt.count == 1 {
+        // "Unless you remove a counter from a permanent you control": keeping what a no would
+        // take is worth a counter, so any permanent scores above the end, and the least
+        // valuable highest.
+        Some(KEEPING - p.value(slot))
     } else if d.prompt.purpose == Purpose::Replace && zone == Zone::Battlefield {
         // A permanent offered to replace the start of a turn, as Time Vault's untap, costs the
         // whole turn it skips, and its untap waits for the next turn that begins: take the
@@ -475,6 +480,9 @@ fn up_to<L: Layout>(
         Some(p.value(slot))
     }
 }
+
+/// Above the value of any permanent ([`up_to`]).
+const KEEPING: i32 = 1 << 20;
 
 impl Pick<'_, '_> {
     fn choose<L: Layout>(

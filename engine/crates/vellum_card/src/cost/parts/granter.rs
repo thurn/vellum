@@ -1,6 +1,7 @@
 //! The parts of a granted ability's cost that act on the permanent that granted it.
 
-use crate::cost::{CostAction, CostPart};
+use crate::cost::{CostAction, CostPart, Removed};
+use crate::counter::CounterKind;
 
 impl CostPart {
     /// "Exile [the permanent that granted this ability]" ([`CostPart::Granter`]).
@@ -20,6 +21,13 @@ impl CostPart {
     /// [CR 701.21a]: https://yawgatog.com/resources/magic-rules/#R70121a
     pub const fn sacrifice_granter() -> CostPart {
         CostPart::Granter(CostAction::Sacrifice)
+    }
+
+    /// "Remove all [kind] counters from [the permanent that granted this ability]"
+    /// ([`CostPart::Granter`], [`Removed::All`]): Hankyu's. The effect reads how many there were as
+    /// [`crate::Amount::CountersPaid`].
+    pub const fn remove_all_from_granter(kind: CounterKind) -> CostPart {
+        CostPart::Granter(CostAction::RemoveCounters(Some(kind), Removed::All))
     }
 
     /// "Unattach [the Equipment that granted this ability]" ([`CostPart::Granter`],

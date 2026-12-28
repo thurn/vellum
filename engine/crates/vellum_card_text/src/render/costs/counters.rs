@@ -149,6 +149,7 @@ impl Ctx {
         let cost = ability.cost();
         cost.removes_counted()
             .or_else(|| Some((cost.removes_x_among()?, Removed::X)))
+            .or_else(|| Some((cost.removes_all_from_granter()?, Removed::All)))
     }
 
     /// How many counters "from among" permanents says: "Remove one or more +1/+1 counters from

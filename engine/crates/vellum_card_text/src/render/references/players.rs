@@ -153,6 +153,11 @@ impl Ctx {
     /// "Each player with exactly 13 life", or "[players] who [condition]".
     fn players_with(&mut self, players: Players, condition: &crate::Condition) -> String {
         match condition {
+            _ if players == Players::EachPlayer
+                && *condition == crate::phrases::HOLDS_MOST_CARDS =>
+            {
+                "the player who has the most cards in hand".to_owned()
+            }
             crate::Condition::Compare(
                 crate::Amount::Life(Players::You),
                 crate::Comparison::Equal,
