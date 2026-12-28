@@ -4,6 +4,7 @@
 //!
 //! Whenever a player taps a land for mana, if it's not that player's turn, destroy that land.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

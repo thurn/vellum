@@ -5,6 +5,7 @@
 //! Trample
 //! This creature gets +4/+4 as long as there are no cards in your graveyard.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

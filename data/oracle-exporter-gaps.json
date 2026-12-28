@@ -14000,5 +14000,11 @@
     "card": "Blazing Shoal",
     "scenario": "generated 51: cast with options 1 and on to the next upkeep from hand with another red card in hand",
     "gap": "The harness does not announce X or name the card to exile for this alternative cost, so Forge's AI declines to cast the spell."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rites of Spring",
+    "scenario": "generated 22: cast from hand with filter partners",
+    "gap": "XMage asks PlayerA for a choice while Rites of Spring resolves, and the script has queued no answer for it, so XMage stops with a missing choice definition."
   }
 ]

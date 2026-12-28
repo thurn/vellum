@@ -5,6 +5,7 @@
 //! Discard any number of cards. Counter target spell unless its controller pays {3} for each card
 //! discarded this way.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
