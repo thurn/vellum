@@ -10915,13 +10915,13 @@ does not dispatch another worker for the stall. A repair ticket owns it only
 once the hub accepts the repair. While `repair_after_verdicts` holds the repair
 for the generation's verdicts, the ticket's worker cannot move the train, so the
 escalation is filed. Release train 52's held repair hid the escalation due at
-2:00 AM on December 27, 2026, and an operator found the stall at 6:00 AM.
-An open staging adaptation suppresses the alert only while reconciliation
-waits for it, for up to 20 minutes after promotion. Before promotion the train
-can verify and repair its own head. After that wait the next train can inherit
-the adaptation, so a stalled join needs investigation.
-Promotion alone leaves the ticket open. Once the train reconciles, upkeep closes
-its unclaimed alert even if newer receipts are waiting.
+2:00 AM on December 27, 2026, and an operator found the stall at 6:00 AM. An
+open staging adaptation suppresses the alert only while reconciliation waits for
+it, for up to 20 minutes after promotion. Before promotion the train can verify
+and repair its own head. After that wait the next train can inherit the
+adaptation, so a stalled join needs investigation. Promotion alone leaves the
+ticket open. Once the train reconciles, upkeep closes its unclaimed alert even
+if newer receipts are waiting.
 
 A train can also stop with nothing failing. Every platform it waits for has
 passed every check it listed, yet the train never ships, because a listing stays

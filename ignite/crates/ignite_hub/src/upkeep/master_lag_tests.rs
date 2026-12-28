@@ -612,8 +612,11 @@ fn train_with_adaptation(clock: &FakeClock) -> (rusqlite::Connection, String) {
 
     clock.advance(6.0 * 3600.0);
     // The verifier still reports in. An offline verifier would get its own repair ticket.
-    conn.execute("UPDATE machines SET last_seen=?1", [clock.now().to_string()])
-        .unwrap();
+    conn.execute(
+        "UPDATE machines SET last_seen=?1",
+        [clock.now().to_string()],
+    )
+    .unwrap();
     (conn, adaptation)
 }
 
