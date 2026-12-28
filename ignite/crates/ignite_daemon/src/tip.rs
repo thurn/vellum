@@ -598,6 +598,8 @@ pub struct TipVerifier {
     searched: Option<train::Searched>,
     /// Backoff after a zero-run, zero-verdict train round on an unchanged head and repair state.
     train_idle: Option<train::IdleBackoff>,
+    /// The train that a sweep of deferred checks last found waiting, and what it needed.
+    yielded: std::sync::Mutex<Option<ignite_core::tipround::Yielded>>,
     /// The wall time of the current train generation's rounds on this platform.
     train_spent: Option<train::Spent>,
     /// The last `master` at which this verifier ran every deferred check to the end (see
@@ -695,6 +697,7 @@ impl TipVerifier {
             copy_overruns: None,
             searched: None,
             train_idle: None,
+            yielded: std::sync::Mutex::default(),
             train_spent: None,
             swept: None,
             whole: train::WholeListings::default(),

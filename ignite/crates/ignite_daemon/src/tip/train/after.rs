@@ -28,7 +28,10 @@
 //!   the end and the failing one. Nothing here holds, defers or reverts a train, and the next
 //!   train defers the failing check unless the train carries its fix (see `select`).
 //! - A check that failed at `master` in a sweep that a train preempted is filed by the next
-//!   sweep, which reads its failure from the result cache.
+//!   sweep, which reads its failure from the result cache. A sweep that has run its checks also
+//!   asks for a waiting train before it searches for the culprits of its failures.
+//! - A sweep that yields records the train, what the train needed and how many selected checks
+//!   are still owed in its round (see `yields`).
 //! - A `[train] helpers` machine that is not a canonical host sweeps `master`'s portable checks
 //!   (those whose result key names no platform) and those of its own platform, whenever the hub
 //!   has no train batch for it, and stops before its next batch once one is free. It leaves
@@ -58,15 +61,13 @@ use std::thread;
 use std::time::Duration;
 
 use ignite_core::config::Os;
-use ignite_core::ids::{CheckName, Commit};
+use ignite_core::ids::{CheckName, Commit, InputHash};
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::{FoundBy, RegressionReport, ResultKey};
 use ignite_core::time::{Timestamp, next_pacific_boundary};
 use ignite_core::tipround::CulpritSearch;
 use ignite_core::tipround::shared::Reply;
-use ignite_core::tipround::shared::train::{
-    Action, Operation, Phase, Pin, Response, VERDICT_BOUND_HOURS,
-};
+use ignite_core::tipround::shared::train::{Phase, Pin, Response, VERDICT_BOUND_HOURS};
 use ignite_core::traits::{Error, Result};
 
 use super::super::coverage::{Required, Scope};
@@ -77,7 +78,7 @@ use super::super::{
     FamilyFilter, ListingPhase, Narrowed, TipCheck, TipOutcome, TipRun, TipSet, TipVerifier, meter,
     tail,
 };
-use super::{Selected, distinct_keys, remote, require_running, send};
+use super::{Selected, distinct_keys, require_running};
 use crate::server::Context;
 
 /// How old the sweep takes the newest result of a check to be when the hub's records show none:
@@ -173,60 +174,6 @@ impl TipVerifier {
             .or_else(|| self.sweep_target(ctx, master))
     }
 
-    /// A sweep yields first to work that requires this platform, then to portable
-    /// batches even when this canonical host has no platform checks left.
-    /// The next round resumes the lease taken here.
-    pub(in crate::tip) fn train_waiting(&self, ctx: &Context) -> Option<Commit> {
-        self.train_needs(ctx, |_| true)
-            .or_else(|| self.portable_candidate(ctx).map(|selected| selected.commit))
-    }
-
-    /// The head of a train that this canonical platform must cut or verify now, or that waits for
-    /// a recovery operation the hub offers this machine and `recovery` accepts.
-    pub(super) fn train_needs(
-        &self,
-        ctx: &Context,
-        recovery: impl Fn(&Operation) -> bool,
-    ) -> Option<Commit> {
-        let platform = self.canonical_platform(ctx)?;
-        let poll = || -> Result<Option<Commit>> {
-            let repository = &ctx.config.repository;
-            let master = ctx.git.tip(&repository.master)?;
-            let staging = ctx.git.tip(&repository.staging)?;
-            if !ctx.git.is_ancestor(&master, &staging)? {
-                // `staging` lost the shipped `master`: the train must recover first.
-                return Ok(Some(staging));
-            }
-            let history = if master == staging {
-                Vec::new()
-            } else {
-                self.work.candidate_history(ctx, &master, &staging)?
-            };
-            let (reply, response) = send(
-                ctx,
-                Action::Poll {
-                    platform,
-                    master,
-                    staging,
-                    history,
-                    remote: remote(ctx)?,
-                },
-            )?;
-            let Some(record) = &response.status.active else {
-                return Ok(None);
-            };
-            let head = record.pin.head.clone();
-            let wanted = response.recovery.as_ref().is_some_and(&recovery)
-                || record.phase == Phase::Preparing
-                || self.verification_wanted(ctx, &reply, &response, true);
-            Ok(wanted.then_some(head))
-        };
-        poll().unwrap_or_else(|error| {
-            eprintln!("ignite: could not ask the hub whether a train needs this machine: {error}");
-            None
-        })
-    }
-
     /// Whether the hub's answer to a poll asks this platform to verify the train's head, and
     /// nothing holds that verification: neither an exclusion that conflicted at the head nor,
     /// with `respect_idle`, a backoff after a round without progress.
@@ -249,19 +196,6 @@ impl TipVerifier {
         })
     }
 
-    /// The head of a train that needs this platform, asked once a sweep has listed its checks.
-    /// Listing a new `master` can build products for many minutes, and a train generation that began meanwhile waited until the first batch boundary after it.
-    pub(in crate::tip) fn yield_to_train(
-        &self,
-        ctx: &Context,
-        what: &str,
-        at: &Commit,
-    ) -> Option<Commit> {
-        let by = self.train_waiting(ctx)?;
-        eprintln!("ignite: {what} at {at} yielded after listing to the train at {by}");
-        Some(by)
-    }
-
     /// [`TipVerifier::sweep_deferred`], recorded as a round at `master` as every tip round is,
     /// so the time and cores it used are counted.
     pub(in crate::tip) fn metered_sweep(
@@ -272,8 +206,10 @@ impl TipVerifier {
     ) -> Result<TipOutcome> {
         // Drops any wait for a tree left over from before the round.
         self.work.take_tree_wait_s();
+        self.take_yielded();
         let (meter, metered) = meter::Meter::start(ctx, self.clocks.clone());
         let outcome = self.sweep_deferred(&metered, master, tally);
+        self.note_yield(master, tally, &outcome);
         self.save(ctx);
         let budgets = self.work.family_budgets();
         meter.waited_for_tree(self.work.take_tree_wait_s());
@@ -341,9 +277,6 @@ impl TipVerifier {
         }
         require_running()?;
         if let Some(by) = yielded.into_inner().unwrap_or_else(PoisonError::into_inner) {
-            eprintln!(
-                "ignite: the deferred checks at {master} yielded while listing to the train at {by}"
-            );
             return Ok(Err(by));
         }
         let listing = listing?;
@@ -386,7 +319,7 @@ impl TipVerifier {
         sweep_scope(ctx, self, platform, &mut listing);
         listing.checks = distinct_keys(std::mem::take(&mut listing.checks));
         self.record_listing(&listing);
-        if let Some(by) = self.yield_to_train(ctx, "the deferred checks", master) {
+        if let Some(by) = self.train_waiting(ctx) {
             return Ok(TipOutcome::Superseded { by });
         }
         let Required { checks, cached, .. } = scope.required(
@@ -415,7 +348,7 @@ impl TipVerifier {
         }
         tally.cached = count(checks.len() - pending.len());
         self.oldest_verdicts_first(ctx, master, &mut pending);
-        let mut verdicts: HashMap<ResultKey, TipRun> = HashMap::new();
+        let mut verdicts = HashMap::new();
         let mut unrun = 0;
         if !pending.is_empty() {
             eprintln!(
@@ -425,24 +358,16 @@ impl TipVerifier {
             let (ended, runs, elsewhere) =
                 self.run_families(ctx, master, &pending, RunPhase::Deferred)?;
             tally.ran = count(runs.len());
-            unrun = unaccounted(&pending, &runs, &elsewhere);
-            let by_name: HashMap<&CheckName, &TipCheck> =
-                pending.iter().map(|check| (&check.check, *check)).collect();
-            for run in runs {
-                self.own_outputs.extend(run.output.clone());
-                if let Some(check) = by_name.get(&run.check)
-                    && (run.outcome == Outcome::Incomplete
-                        || run
-                            .input_hash
-                            .as_ref()
-                            .is_none_or(|hash| *hash == check.key.hash))
-                {
-                    verdicts.insert(check.key.clone(), run);
-                }
+            if ended.is_some() {
+                tally.budget.get_or_insert_default().unrun =
+                    super::super::split::unrun(pending.iter(), &runs, &elsewhere);
             }
+            unrun = unaccounted(&pending, &runs, &elsewhere);
+            self.own_outputs
+                .extend(runs.iter().filter_map(|run| run.output.clone()));
+            verdicts = keyed(&pending, runs);
             self.note_incomplete(ctx, master, &checks, &verdicts, false);
             if let Some(by) = ended {
-                eprintln!("ignite: the deferred checks at {master} yielded to {by}");
                 return Ok(TipOutcome::Superseded { by });
             }
         }
@@ -456,6 +381,13 @@ impl TipVerifier {
             })
             .chain(failed_before)
             .collect();
+        // The culprit search can hold the machine for many minutes. The next sweep reads these
+        // failures from the result cache and searches for their culprits then.
+        if !failed.is_empty()
+            && let Some(by) = self.train_waiting(ctx)
+        {
+            return Ok(TipOutcome::Superseded { by });
+        }
         let names: Vec<CheckName> = failed.iter().map(|check| check.check.clone()).collect();
         self.file_deferred_failures(ctx, (earlier.as_ref(), master), &failed, &verdicts)?;
         self.mark_swept(master, unrun, listing.partial);
@@ -718,6 +650,21 @@ pub(super) fn runs_on(ctx: &Context, host: &str, family: &str) -> bool {
             .as_ref()
             .is_none_or(|list| list.iter().any(|f| f == family))
     })
+}
+
+/// The run of each check of `pending` by its result key. A verdict for other inputs than the
+/// check was listed with is left out.
+fn keyed(pending: &[&TipCheck], runs: Vec<TipRun>) -> HashMap<ResultKey, TipRun> {
+    let by_name: HashMap<&CheckName, &TipCheck> =
+        pending.iter().map(|check| (&check.check, *check)).collect();
+    runs.into_iter()
+        .filter_map(|run| {
+            let check = by_name.get(&run.check)?;
+            let same = |hash: &InputHash| *hash == check.key.hash;
+            (run.outcome == Outcome::Incomplete || run.input_hash.as_ref().is_none_or(same))
+                .then(|| (check.key.clone(), run))
+        })
+        .collect()
 }
 
 /// How many of `pending` neither ran here (`runs`) nor were left to another machine that holds

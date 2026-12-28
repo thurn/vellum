@@ -48,6 +48,7 @@ mod upload;
 mod watch;
 mod whole;
 mod witnesses;
+mod yields;
 
 pub(super) use after::{TrainPollSchedule, oldest_first};
 pub(super) use early::Searched;

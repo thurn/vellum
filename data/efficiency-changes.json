@@ -5270,5 +5270,10 @@
     "label": "Named oracle checks save each card's scenario dump on its own. A request that shares cards with an earlier one, and the run that follows a listing, generate only the cards not yet saved.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "When a release train needs the machine, a sweep of deferred checks starts no culprit search for its failures. The next sweep files them. In a test, a train cut during the sweep's last batch gets the next round, where the search used to run first.",
+    "metric": "ignite.master-lag-minutes",
+    "expect": "down"
   }
 ]

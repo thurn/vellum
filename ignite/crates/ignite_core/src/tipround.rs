@@ -45,7 +45,7 @@ pub use candidate::{
 mod decisions;
 pub use decisions::{CheckDecision, Decision, ROUND_DECISION_LIMIT, prefix_has_exact_evidence};
 mod budget;
-pub use budget::{RoundBudget, candidate_budget};
+pub use budget::{RoundBudget, TrainNeed, Yielded, candidate_budget};
 pub(crate) mod select;
 pub use select::{Selection, ToRun, allow_held_sweep, nightly_overflow, select};
 mod ends;

@@ -6542,7 +6542,13 @@ generation it has passed.
   runs, it asks the hub whether a train needs its platform: a new cut, a
   generation it has not passed, or a promotion or reconciliation. If one does,
   the sweep stops there, a running batch at its next check, and the tip loop
-  starts the train's round at once. The next sweep at the same `master` runs
+  starts the train's round at once. A sweep that has run its checks asks once
+  more before it searches for the culprits of its failures. The round's record
+  and log line name the train, what it needed (a cut, this platform's verdicts,
+  a recovery or portable checks) and how many selected checks are still owed. On
+  December 28, 2026 a worker stopped train 55's sweep by hand within about a
+  minute of the nomination that resumed the train, and no round record said
+  whether or why a sweep had yielded. The next sweep at the same `master` runs
   only the checks still without a verdict. A verifier that swept a `master` to
   the end does not sweep it again until `master` moves.
 - A sweep keeps one landing tree until it ends. When the replay of a landing

@@ -7,6 +7,42 @@ use serde::{Deserialize, Serialize};
 use crate::config::Os;
 use crate::ids::Commit;
 
+/// What a release train needed of a machine when its sweep of deferred checks at `master` stopped
+/// early.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TrainNeed {
+    /// `staging` no longer contains the shipped `master`.
+    Diverged,
+    /// The hub offers the machine a recovery, such as a culprit search or a revert.
+    Recovery,
+    /// A new train's ref must be created at its cut.
+    Cut,
+    /// The machine's platform has not passed the train's head.
+    Verification,
+    /// The train has portable batches that the machine can run.
+    PortableBatch,
+}
+
+impl TrainNeed {
+    pub fn words(self) -> &'static str {
+        match self {
+            Self::Diverged => "`staging` lost the shipped `master` and must recover first",
+            Self::Recovery => "the train needs a recovery from this machine",
+            Self::Cut => "a new train must be cut",
+            Self::Verification => "the train needs this platform's verdicts",
+            Self::PortableBatch => "the train has portable checks for this machine",
+        }
+    }
+}
+
+/// The train that ended a sweep of deferred checks, and why.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Yielded {
+    pub to: Commit,
+    pub why: TrainNeed,
+}
+
 /// How a round split its checks by the tip budget. Costs are in billions of instructions, from
 /// each check's recorded median cost.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -71,6 +107,10 @@ pub struct RoundBudget {
     /// The newer `staging` tip that ended the round before it ran every check it set out to.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ended_by: Option<Commit>,
+    /// The train that a sweep of deferred checks at `master` yielded to. The checks in
+    /// [`RoundBudget::unrun`] stay owed to the next sweep. Such a round has no budget split.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub yielded: Option<Yielded>,
     /// Checks past the budget that a failed round ran before it reported: the rest of a family
     /// whose failure the culprit search pinned on one landing, among the checks whose inputs that
     /// landing changed. Their failures are reported in the same round with the same culprit.
@@ -142,6 +182,13 @@ impl RoundBudget {
     /// The split in one line, as the round's log line and `ignite status` show it.
     pub fn summary(&self) -> String {
         use crate::budget::billions_text as b;
+        if let Some(Yielded { to, why }) = &self.yielded {
+            let owed: u32 = self.unrun.values().sum();
+            return format!(
+                "yielded to the train at {to}, because {}; {owed} selected checks still owed",
+                why.words()
+            );
+        }
         let master = self.master_s.map_or_else(
             || "master did not move".to_owned(),
             |s| format!("master moved after {:.1} minutes", s / 60.0),

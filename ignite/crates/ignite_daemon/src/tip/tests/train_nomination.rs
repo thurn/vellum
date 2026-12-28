@@ -23,20 +23,27 @@ impl Fleet {
     }
 
     fn nominate(&self, pin: &Pin, receipt: &str, owner: &str) -> ignite_core::traits::Result<()> {
-        train::send(
-            &self.linux,
-            Action::Remedy {
-                pin: pin.clone(),
-                remedy: Remedy::Nominate {
-                    source: commit(CUT),
-                    receipt: commit(receipt),
-                    owner: ticket(owner),
-                },
-                reason: "the later landing rewrote the failing function".into(),
-            },
-        )
-        .map(|_| ())
+        nominate(&self.linux, pin, receipt, owner)
     }
+}
+
+/// Asks the hub, from the machine of `ctx`, to nominate `receipt` as the fix of CUT.
+pub(super) fn nominate(
+    ctx: &Context,
+    pin: &Pin,
+    receipt: &str,
+    owner: &str,
+) -> ignite_core::traits::Result<()> {
+    let action = Action::Remedy {
+        pin: pin.clone(),
+        remedy: Remedy::Nominate {
+            source: commit(CUT),
+            receipt: commit(receipt),
+            owner: ticket(owner),
+        },
+        reason: "the later landing rewrote the failing function".into(),
+    };
+    train::send(ctx, action).map(|_| ())
 }
 
 #[test]

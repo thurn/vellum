@@ -33,12 +33,25 @@ fn report(check: &str, tip: &str, found_by: FoundBy) -> RegressionReport {
 /// A finished round at `tip` that left `unrun` checks of the `unit` family unrun, ended by
 /// `ended_by` when one is named.
 fn round(conn: &Connection, clock: &FakeClock, tip: &str, unrun: u32, ended_by: Option<&str>) {
+    let ended_by = ended_by.map(|c| Commit::new(c).unwrap());
+    let budget = RoundBudget {
+        ended_by,
+        ..RoundBudget::default()
+    };
+    round_with(conn, clock, tip, unrun, budget);
+}
+
+fn round_with(
+    conn: &Connection,
+    clock: &FakeClock,
+    tip: &str,
+    unrun: u32,
+    mut budget: RoundBudget,
+) {
     tips::seen(conn, tip, clock.now()).unwrap();
-    let mut budget = RoundBudget::default();
     if unrun > 0 {
         budget.unrun.insert("unit".to_owned(), unrun);
     }
-    budget.ended_by = ended_by.map(|c| Commit::new(c).unwrap());
     let round = TipRound {
         commit: Commit::new(tip).unwrap(),
         machine: MachineId::new("m-1").unwrap(),
@@ -369,6 +382,27 @@ fn a_round_a_newer_tip_ended_skipped_the_check() {
         reason.contains("left work for after `master` moved"),
         "{reason}"
     );
+}
+
+/// A sweep of deferred checks that a train ended says so, not that a newer tip ended it.
+#[test]
+fn a_sweep_that_yielded_to_a_train_skipped_the_check() {
+    let mut conn = hub::open_in_memory().unwrap();
+    let clock = start();
+    let budget = RoundBudget {
+        yielded: Some(ignite_core::tipround::Yielded {
+            to: Commit::new("ef01").unwrap(),
+            why: ignite_core::tipround::TrainNeed::Verification,
+        }),
+        ..RoundBudget::default()
+    };
+    round_with(&conn, &clock, "abcd", 36, budget);
+    let landing = report("unit:a", "abcd", FoundBy::Landing);
+    let (_, miss) = file(&mut conn, &clock, &landing);
+    let (kind, reason) = miss.unwrap();
+    assert_eq!(kind, Kind::Skipped.as_str());
+    let why = "yielded to the train at ef01, because the train needs this platform's verdicts";
+    assert!(reason.contains(why), "{reason}");
 }
 
 /// An empty family total supplies no additional evidence about the failed check.

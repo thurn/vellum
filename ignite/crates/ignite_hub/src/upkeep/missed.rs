@@ -156,17 +156,19 @@ fn explain(
         .rev()
         .find_map(|round| left(&round.budget).map(|n| (round, n)))
     {
-        let why = round
-            .budget
-            .as_ref()
-            .and_then(|budget| budget.ended_by.as_ref())
-            .map_or_else(
-                || {
-                    "The round stopped at a failure, left work for after `master` moved, or, with family shares on, left the checks past the family's share of the candidate budget to the nightly stage, which no tip round runs."
-                        .to_owned()
-                },
-                |newer| format!("The newer tip {} ended the round.", short(newer.as_str())),
-            );
+        let ended = round.budget.as_ref();
+        let why = if let Some(yielded) = ended.and_then(|budget| budget.yielded.as_ref()) {
+            format!(
+                "The sweep of deferred checks yielded to the train at {}, because {}.",
+                short(yielded.to.as_str()),
+                yielded.why.words()
+            )
+        } else if let Some(newer) = ended.and_then(|budget| budget.ended_by.as_ref()) {
+            format!("The newer tip {} ended the round.", short(newer.as_str()))
+        } else {
+            "The round stopped at a failure, left work for after `master` moved, or, with family shares on, left the checks past the family's share of the candidate budget to the nightly stage, which no tip round runs."
+                .to_owned()
+        };
         return Some(Miss {
             kind: Kind::Skipped,
             reason: format!(

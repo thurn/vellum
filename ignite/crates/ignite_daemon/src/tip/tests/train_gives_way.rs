@@ -3,7 +3,8 @@
 //! On December 23 the second generation of train 34 waited 30 minutes for its first round. The
 //! only machine that verifies trains was undoing the culprit on `staging` too, and listed every
 //! check there first, while idle work ran beside it.
-use super::deferred::{promoting, round, ship};
+use super::deferred::{promoting, ran_at, round, ship};
+use super::nomination::{FIX, nominate};
 use super::propagation::queued;
 use super::undo::UNDO;
 use super::*;
@@ -14,6 +15,7 @@ use crate::steps::{Activity, Kind, Steps, Work};
 use ignite_core::protocol::client::{Reply, Request};
 use ignite_core::tipround::native::{Coverage, Schedule};
 use ignite_core::tipround::shared::train::BranchDisposition as Branch;
+use ignite_core::tipround::{TrainNeed, Yielded};
 use ignite_core::traits::Clock as _;
 use std::sync::mpsc;
 use std::time::Duration;
@@ -188,6 +190,97 @@ fn a_sweep_that_builds_or_lists_gives_way_to_a_train_within_two_minutes() {
             .seconds_since(needed.lock().unwrap().unwrap());
         assert!(waited <= 120., "the train waited {waited} s");
     }
+}
+
+/// On December 28, 2026 an exclusion that conflicted held train 55, so its verifier swept the
+/// deferred checks at `master`. The nomination that resumed the train has to end that sweep at
+/// its next batch, and the checks it did not reach have to run in a later sweep.
+#[test]
+fn a_nomination_during_a_sweep_gives_the_next_batch_to_the_train() {
+    let mut fleet = Fleet::new();
+    fleet.linux.config.train.sweep_deferred = true;
+    let record = fleet.conflicted();
+    let master = fleet.world.master();
+    let zeta = |text: &str| {
+        let mut check = check(text, 'c');
+        check.check = name(&format!("zeta:{text}"));
+        check.key.check = check.check.clone();
+        check.family = "zeta".into();
+        check
+    };
+    let (swept, owed) = (check("first", 'b'), zeta("owed"));
+    let work = &fleet.world.work;
+    work.set_checks(&master, vec![swept.clone(), owed.clone()]);
+    let original = check("a", 'd');
+    work.set_checks(&commit(FIX), vec![original.clone()]);
+    let (ctx, pin) = (fleet.linux.clone(), record.pin.clone());
+    work.before_batches.lock().unwrap().insert(
+        "zeta".into(),
+        Arc::new(move || nominate(&ctx, &pin, FIX, "TK.1").unwrap()),
+    );
+    let mut verifier = fleet.local();
+    let before = work.runs().len();
+
+    let outcome = round(&fleet, &mut verifier);
+
+    assert_eq!(outcome, TipOutcome::Superseded { by: commit(FIX) });
+    assert_eq!(
+        ran_at(&fleet, master.as_str(), before),
+        std::slice::from_ref(&swept.check)
+    );
+    let budget = fleet.world.hub.tip_rounds().pop().unwrap().budget.unwrap();
+    let why = TrainNeed::Verification;
+    let to = commit(FIX);
+    assert_eq!(budget.yielded, Some(Yielded { to, why }));
+    assert_eq!(budget.unrun, BTreeMap::from([("zeta".to_owned(), 1)]));
+    let summary = budget.summary();
+    assert!(
+        summary.contains("1 selected checks still owed"),
+        "{summary}"
+    );
+    work.before_batches.lock().unwrap().clear();
+    let next = verifier.next_candidate(&fleet.linux).unwrap().unwrap();
+    assert_eq!(next.verified_pin(), Some(&record.pin));
+
+    // The train's round comes next. Once this platform has passed the head, the sweep resumes
+    // and runs only the check it still owed.
+    let resumed = work.runs().len();
+    assert_eq!(round(&fleet, &mut verifier), TipOutcome::TrainChecked);
+    assert_eq!(ran_at(&fleet, FIX, resumed), [original.check]);
+    assert!(ran_at(&fleet, master.as_str(), resumed).is_empty());
+    let outcome = round(&fleet, &mut verifier);
+    let failed = vec![];
+    assert_eq!(outcome, TipOutcome::Swept { ran: 1, failed });
+    assert_eq!(ran_at(&fleet, master.as_str(), resumed), [owed.check]);
+    let last = fleet.world.hub.tip_rounds().pop().unwrap();
+    assert!(last.budget.is_none(), "{last:?}");
+}
+
+/// A sweep whose last batch failed searches the landings for the culprit, which can take many
+/// minutes. A train that needs the machine by then goes first, and the next sweep files the
+/// failure from its stored result.
+#[test]
+fn a_sweep_yields_before_it_searches_for_a_culprit() {
+    let (fleet, expensive, _) = promoting();
+    let mut verifier = fleet.local();
+    ship(&fleet, &mut verifier);
+    fleet.land(LATER, false);
+    fleet.history(CUT, LATER, &[LATER]);
+    let work = &fleet.world.work;
+    work.set_checks(&commit(CUT), vec![expensive.clone()]);
+    work.set_outcome(&commit(CUT), &expensive.check, Outcome::Fail);
+    let clock = fleet.world.clock.clone();
+    let cut_a_train = Arc::new(move || clock.advance(6. * 3600.));
+    work.on_run.lock().unwrap().insert(commit(CUT), cut_a_train);
+
+    let outcome = round(&fleet, &mut verifier);
+
+    assert!(matches!(outcome, TipOutcome::Superseded { .. }));
+    assert!(fleet.world.hub.regressions().is_empty());
+    let budget = fleet.world.hub.tip_rounds().pop().unwrap().budget.unwrap();
+    assert_eq!(budget.yielded.unwrap().why, TrainNeed::Cut);
+    let next = verifier.next_candidate(&fleet.linux).unwrap().unwrap();
+    assert!(next.pin.is_some(), "{next:?}");
 }
 
 /// Idle work that would run one command after another until something stops it.
