@@ -121,6 +121,10 @@ impl Ctx {
             }
             Tally::Descended => format!("the number of times {who} descended {when}"),
             Tally::Crimes => format!("the number of crimes {who} committed {when}"),
+            Tally::SpellsCastManaValue => {
+                let cast = has_done(you, span, "cast", "cast");
+                format!("the total mana value of spells {who}{cast} {when}")
+            }
             Tally::DilemmasFaced => {
                 let faced = has_done(you, span, "faced", "faced");
                 format!("the number of dilemmas {who}{faced} {when}")

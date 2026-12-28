@@ -188,6 +188,7 @@ mod graveyard_triggers;
 pub mod group_bans;
 mod hand_limits_and_untap_emblem;
 mod haunt;
+mod hone_counters;
 pub mod instructions;
 pub(crate) mod interactions;
 mod investigations;
@@ -338,6 +339,7 @@ pub mod speed;
 pub mod spell_control;
 pub mod spell_exchanges;
 mod spell_grants;
+mod spell_mana_values;
 pub mod standing_conditions;
 mod standing_counts;
 mod standing_reads;
@@ -454,6 +456,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     counted_attack_bans::BY_CARD,
     barred_hands::BY_CARD,
     hand_limits_and_untap_emblem::BY_CARD,
+    hone_counters::BY_CARD,
     base_power::BY_CARD,
     read_as_it_applies::BY_CARD,
     revealed_copies::BY_CARD,
@@ -749,6 +752,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     single_targets::BY_CARD,
     small_triggers::BY_CARD,
     spell_grants::BY_CARD,
+    spell_mana_values::BY_CARD,
     standing_rules::BY_CARD,
     statics_reads::BY_CARD,
     station::BY_CARD,

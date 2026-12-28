@@ -57,7 +57,7 @@ impl Ctx {
     }
 
     /// [`Amount::OTHER_SPELLS_CAST`], with what is added to it first: "2 plus the number of
-    /// other spells you've cast this turn".
+    /// other spells you've cast this turn". Also [`Amount::OTHER_SPELLS_CAST_MANA_VALUE`].
     pub(in crate::render) fn other_spells(amount: Amount) -> Option<String> {
         const SAID: &str = "the number of other spells you've cast this turn";
         match amount {
@@ -65,6 +65,9 @@ impl Ctx {
                 Some(format!("{n} plus {SAID}"))
             }
             other if other == Amount::OTHER_SPELLS_CAST => Some(SAID.to_owned()),
+            other if other == Amount::OTHER_SPELLS_CAST_MANA_VALUE => {
+                Some("the total mana value of other spells you've cast this turn".to_owned())
+            }
             _ => None,
         }
     }

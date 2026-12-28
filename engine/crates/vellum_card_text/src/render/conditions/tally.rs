@@ -415,6 +415,10 @@ impl Ctx {
             }
             Tally::Crimes => format!("{who} committed {many} crimes {when}"),
             Tally::DilemmasFaced => format!("{who} faced {many} dilemmas {when}"),
+            Tally::SpellsCastManaValue => format!(
+                "the total mana value of spells {who}{} {when} is {life}",
+                has_done(you, span, "cast", "cast")
+            ),
             Tally::ManaSpentOnSpells => format!("{who} spent {life} mana to cast spells {when}"),
             Tally::PermanentsSacrificed => format!("{who} sacrificed {many} permanents {when}"),
             Tally::CardsLeftGraveyard => {
@@ -592,6 +596,10 @@ fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
         }
         Tally::Crimes => format!("{who} committed a crime {when}"),
         Tally::DilemmasFaced => format!("{who} faced a dilemma {when}"),
+        Tally::SpellsCastManaValue => format!(
+            "{who}{} a spell with mana value 1 or greater {when}",
+            has_done(you, span, "cast", "cast")
+        ),
         Tally::PermanentsLeft => {
             let whose = whose(who, you);
             format!("a permanent left the battlefield under {whose} control {when}")
@@ -736,6 +744,7 @@ const fn base_verb(tally: Tally) -> Option<&'static str> {
         Tally::Descended => "descend",
         Tally::Crimes => "commit a crime",
         Tally::DilemmasFaced => "face a dilemma",
+        Tally::SpellsCastManaValue => "cast a spell with mana value 1 or greater",
         Tally::ManaSpentOnSpells => "spend mana to cast spells",
         Tally::PermanentsSacrificed => "sacrifice a permanent",
         Tally::PlayedFromElsewhere => "play a land or cast a spell from anywhere other than a hand",

@@ -566,7 +566,9 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
                 | Tally::SpellsCastFromHand
                 | Tally::InstantsAndSorceriesCast
                 | Tally::SpellsCastMatching(_)
-                | Tally::DilemmasFaced => Some(Tally::SpellsCast),
+                | Tally::DilemmasFaced
+                // How many there were, whatever their mana values.
+                | Tally::SpellsCastManaValue => Some(Tally::SpellsCast),
                 // A permanent of another kind.
                 Tally::SacrificedMatching(_) => Some(Tally::PermanentsSacrificed),
                 // A permanent card that arrived in the graveyard, and one that left it.

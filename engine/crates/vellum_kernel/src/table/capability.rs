@@ -820,4 +820,8 @@ with_first_capabilities! {
     /// A face, token or ability can give a permanent space sculptor (see CR 702.158a), so the
     /// state-based actions assign creatures to sectors.
     Sectors = 337,
+    /// A card puts hone counters on permanents ([`vellum_card::CounterKind::Hone`]), so layer 7c
+    /// adds the power that the ones on each Equipment give the creature it is attached to (see
+    /// CR 122.1j).
+    HoneCounters = 338,
 }

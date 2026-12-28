@@ -7,6 +7,7 @@
 mod amounts;
 mod borrowed;
 mod filtering;
+mod hone;
 mod host_quality;
 mod land_types;
 mod members;
@@ -799,7 +800,7 @@ fn modify<L: Layout>(
 ///
 /// [CR 613.4c]: https://yawgatog.com/resources/magic-rules/#R6134c
 #[inline]
-pub(super) fn counters<L: Layout>(s: &mut Rederive<'_, L>) -> Result<(), Full> {
+pub(super) fn counters<L: Layout>(s: &mut Rederive<'_, L>, t: &GameTable) -> Result<(), Full> {
     use vellum_kernel::Number as _;
     for i in 0..s.battlefield().len() {
         let c = s.object(s.battlefield()[i]).counters();
@@ -812,7 +813,11 @@ pub(super) fn counters<L: Layout>(s: &mut Rederive<'_, L>) -> Result<(), Full> {
         d.power = adjust(d.power).ok_or(Full::here())?;
         d.toughness = adjust(d.toughness).ok_or(Full::here())?;
     }
-    other_counters(s)
+    other_counters(s)?;
+    if t.can(Capability::HoneCounters) {
+        hone::apply(s, t)?;
+    }
+    Ok(())
 }
 
 /// The same for the counters of other sizes, such as +1/+2 (see [CR 122.1a]): "A +X/+Y counter on

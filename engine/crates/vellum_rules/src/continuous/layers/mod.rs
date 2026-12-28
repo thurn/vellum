@@ -342,7 +342,8 @@ fn apply_layers<L: Layout>(
     let mut rule_makers = Bitboard::EMPTY;
     let mut rules_for_all = Rules::NONE;
     let mut face_down = Bitboard::EMPTY;
-    let mut has_pt_counters = s.other_pt_counters().next().is_some();
+    let mut has_pt_counters =
+        s.other_pt_counters().next().is_some() || t.can(Capability::HoneCounters);
     let can_merge_permanents = t.can(Capability::Merges);
     // The rows of the table of grants are written again as the changes that grant apply.
     s.clear_grants();
@@ -460,7 +461,7 @@ fn apply_layers<L: Layout>(
         } else {
             apply_in_order(s, t, to_7c, &mut begun, trials, trace)
         };
-        let counters_res = apply::counters(s);
+        let counters_res = apply::counters(s, t);
         trace.record(s, Stage::Counters);
         let second = apply_in_order(s, t, after, &mut begun, trials, trace);
         listed = listed.and(first).and(counters_res).and(second);
@@ -487,7 +488,7 @@ fn apply_layers<L: Layout>(
             s.keep_base_powers();
         }
         if has_pt_counters {
-            listed = listed.and(apply::counters(s));
+            listed = listed.and(apply::counters(s, t));
             trace.record(s, Stage::Counters);
         }
     }

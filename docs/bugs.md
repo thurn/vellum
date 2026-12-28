@@ -53,6 +53,14 @@ was not found and fixed in the same session. Newest first.
   The end step scenario for `The Guardian of Forever` checks both the card in
   the graveyard and its return to the battlefield.
 
+- Hone counters did nothing: `Dwalin, Weaponmaster` put one on each Equipment,
+  and the equipped creatures' power stayed the same. The card was landed from a
+  generated draft whose text matched, but no rule gave the counters their effect
+  (CR 122.1j), and no scenario looked at the creature's power. Layer 7c now adds
+  it (`layers/apply/hone.rs`). Guard: the scenarios in
+  `vellum_cards/src/library/hone_counters.rs`. No type says that a kind of
+  counter whose meaning is in the rules has code that carries it out.
+
 - `Ouphe Vandals` left the artifact on the battlefield when its ability couldn't
   be countered (`Spider-Punk`). The card destroyed `Objects::CounteredSources`,
   which names only the sources of abilities that were countered, so the separate

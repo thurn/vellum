@@ -123,6 +123,11 @@ pub(super) fn count_spell<L: Layout>(
     {
         s.count(t, Count::InstantsAndSorceriesCast, controller)?;
     }
+    if (t.tally_place(Count::SpellsCastManaValue, vellum_card::Span::ThisTurn)).is_some() {
+        let value = i64::try_from(s.mana_value(t, object.slot)).ok();
+        let value = value.and_then(L::Count::try_from_i64).ok_or(Full::here())?;
+        s.count_by(t, Count::SpellsCastManaValue, controller, value)?;
+    }
     // A static ability may read a count of the turn, and what follows reads permanents.
     layers::refresh(s, t, sink)?;
     if t.can(Capability::HeldAsCast) {
