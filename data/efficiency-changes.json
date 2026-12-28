@@ -5350,5 +5350,10 @@
     "label": "`client-validation:corpus` keeps each card's moment names under a hash of the `record` program, so a later run of the same program plays no card again, and it plays a newly listed line's card first so a wrong name fails without playing the corpus.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Skipping splice costs and rare mana abilities where no card has them, testing filter groups' types and controllers without a call, and copying funds and scores less reduced the champion benchmark on the cloud verifier from 839,177,655 to 816,452,191 instructions.",
+    "metric": "ignite.gate-instructions",
+    "expect": "down"
   }
 ]

@@ -12,7 +12,10 @@ pub(crate) struct ScoreList {
 }
 
 /// How many scores a [`ScoreList`] keeps on the stack.
-const ON_STACK: usize = 256;
+///
+/// Each list is filled with `None` as it is made. Decisions average fewer than four candidates, so
+/// with room for 256 the filling was 0.4% of the champion benchmark's instructions.
+const ON_STACK: usize = 64;
 
 impl ScoreList {
     pub(super) fn new() -> ScoreList {

@@ -788,6 +788,7 @@ impl CastingOption {
     /// Whether it is paid rather than the mana cost
     /// ([CR 118.9](https://yawgatog.com/resources/magic-rules/#R1189)) instead of on top of
     /// it.
+    #[inline]
     pub fn is_alternative(self) -> bool {
         matches!(
             self,

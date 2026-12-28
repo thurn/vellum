@@ -57,7 +57,17 @@ pub(super) fn group<L: Layout, const ALL: bool>(
     words: &Words,
     wide: u64,
 ) -> bool {
-    let passes = |f: &Filter| f.matches_wide(s, t, slot, you, words, wide);
+    // Nearly every group names a type or a controller, which are tested here without the call.
+    let passes = |f: &Filter| {
+        if let Filter::Types(types) = *f {
+            super::types_of(s, t, slot).intersects(types)
+        } else if let Filter::Whose(players) = f {
+            let x = u32::try_from(wide).unwrap_or(u32::MAX);
+            super::controlled_by(s, slot, players, you, x)
+        } else {
+            f.matches_wide(s, t, slot, you, words, wide)
+        }
+    };
     if ALL {
         filters.iter().all(passes)
     } else {

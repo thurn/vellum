@@ -85,6 +85,10 @@ fn hand_funds<L: Layout>(
 /// when a spell needs the rich payability check and the payment cannot use restricted mana.
 pub(crate) type CastingSources<L> = OnceCell<Option<Box<Sources<L>>>>;
 
+/// What a player can pay with, found by the first check that needs it. It keeps the whole answer
+/// of [`Funds::of`], because turning that into an `Option` copies the funds once more.
+pub(crate) type FundsCell<L> = OnceCell<Result<Funds<L>, Full>>;
+
 /// Everything a player could pay mana with now, found once for the many payability checks of
 /// one decision: their pool and untapped sources, as units. What a source makes doesn't
 /// depend on which others a check excludes, so [`Funds::pays`] answers as [`payable`] does,

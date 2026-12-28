@@ -13,7 +13,7 @@ use crate::state::State;
 use crate::table::GameTable;
 
 use super::limits::used_up;
-use super::pool::Funds;
+use super::pool::{Funds, FundsCell};
 use super::price::pays;
 use super::priority::mana_price;
 use super::raised::kept_from_price;
@@ -30,7 +30,7 @@ pub(super) fn can_activate<L: Layout>(
     player: Seat,
     slot: L::Slot,
     (ability, a): (ObjectAbility, &Ability),
-    funds: &std::cell::OnceCell<Option<Funds<L>>>,
+    funds: &FundsCell<L>,
 ) -> bool {
     if !sorcery_timing(s, player)
         || !allowed(s, t, slot, a, player, || s.ability_words(t, slot, ability))
@@ -40,6 +40,6 @@ pub(super) fn can_activate<L: Layout>(
     }
     let price = mana_price(s, t, player, slot, ability, a, 0, Begins::Now);
     let exclude = kept_from_price(s, t, player, slot, ability, a);
-    (funds.get_or_init(|| Funds::of(s, t, player).ok()).as_ref())
-        .is_some_and(|f| pays(s, t, f, player, price, exclude, (slot, ability, a)))
+    (funds.get_or_init(|| Funds::of(s, t, player)).as_ref())
+        .is_ok_and(|f| pays(s, t, f, player, price, exclude, (slot, ability, a)))
 }

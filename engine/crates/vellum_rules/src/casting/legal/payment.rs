@@ -33,7 +33,7 @@ impl<L: Layout> Situation<L> {
         terms: CastTerms,
     ) -> Self {
         Situation {
-            funds: std::cell::OnceCell::from(Some(Funds::unspent(s, player))),
+            funds: std::cell::OnceCell::from(Ok(Funds::unspent(s, player))),
             restricted: std::cell::OnceCell::from(Some(Default::default())),
             ..Self::offered(player, terms)
         }

@@ -92,17 +92,37 @@ pub(crate) fn has_spliced<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot)
 
 /// The parts of the splice costs of the cards spliced onto the spell in `slot` that are not
 /// mana. None for a card not being cast, and in a game with no card with splice.
+///
+/// The iterator holds only a place in the list, and finds each part from the start. Every check of
+/// a spell's other costs reads it, nearly always in a game with no card with splice, where the
+/// state of the nested iterators cost more to build than the spell's own parts did to read.
+#[inline]
 fn spliced_parts<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
 ) -> impl Iterator<Item = &'static CostPart> {
-    (t.can(Capability::Splice)
-        .then(|| spliced(s, slot))
-        .into_iter())
-    .flatten()
-    .filter_map(|card| text_of::<L>(t, card))
-    .flat_map(|(_, cost)| cost.parts())
+    let mut places = if t.can(Capability::Splice) {
+        0..usize::MAX
+    } else {
+        0..0
+    };
+    std::iter::from_fn(move || places.next().and_then(|n| spliced_part(s, t, slot, n)))
+}
+
+/// The part `n`th of [`spliced_parts`], counting from 0.
+#[cold]
+#[inline(never)]
+fn spliced_part<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    n: usize,
+) -> Option<&'static CostPart> {
+    spliced(s, slot)
+        .filter_map(|card| text_of::<L>(t, card))
+        .flat_map(|(_, cost)| cost.parts())
+        .nth(n)
 }
 
 /// The parts that are not mana of the total cost of casting `face`, the spell in `slot`, with

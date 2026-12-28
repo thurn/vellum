@@ -156,6 +156,37 @@ fn needs_layers<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
     s.reaches_elsewhere() || t.can(Capability::OtherZoneCharacteristics)
 }
 
+/// The types that [`Filter::Types`] tests.
+#[inline]
+fn types_of<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Types {
+    match derived_of(s, slot) {
+        Some(d) => d.types,
+        None if needs_layers(s, t) => s.elsewhere(t, slot).types,
+        None => s.definition(slot).face(t).types,
+    }
+}
+
+/// Whether the object in `slot` passes [`Filter::Whose`] for `players`. See CR 108.4a: a card that
+/// is no permanent or spell has no controller, and "its owner" is used instead, which is what the
+/// query answers ([`State::controller`]). A card in a shared library or graveyard has no owner and
+/// is each player's, as for [`Filter::Owned`]. A permanent is in neither, so it is not asked.
+#[inline]
+fn controlled_by<L: Layout>(
+    s: &State<L>,
+    slot: L::Slot,
+    players: &Players,
+    you: Seat,
+    x: u32,
+) -> bool {
+    match derived_of(s, slot) {
+        Some(d) => is_for_x(players, d.controller, you, x),
+        None => {
+            is_for_x(players, s.object(slot).base_controller, you, x)
+                || (s.zones.mask == 0 && owned_by_all(s, slot, players, you, x))
+        }
+    }
+}
+
 impl Evaluate for Filter {
     #[inline]
     fn matches_x<L: Layout>(
@@ -185,12 +216,7 @@ impl Evaluate for Filter {
         let o = s.object(slot);
         match *self {
             Filter::Any => true,
-            Filter::Types(types) => match derived_of(s, slot) {
-                Some(d) => d.types,
-                None if needs_layers(s, t) => s.elsewhere(t, slot).types,
-                None => s.definition(slot).face(t).types,
-            }
-            .intersects(types),
+            Filter::Types(types) => types_of(s, t, slot).intersects(types),
             Filter::Supertypes(supertypes) => match derived_of(s, slot) {
                 Some(d) => d.supertypes,
                 None if needs_layers(s, t) => s.elsewhere(t, slot).supertypes,
@@ -227,17 +253,7 @@ impl Evaluate for Filter {
             Filter::Multicolored => s.colors(t, slot).is_multicolored(),
             // See CR 105.2a, see CR 105.2b: exact count of colors.
             Filter::ColorCount(n) => s.colors(t, slot).0.count_ones() == u32::from(n),
-            // See CR 108.4a: a card that is no permanent or spell has no controller, and "its
-            // owner" is used instead, which is what the query answers ([`State::controller`]).
-            // A card in a shared library or graveyard has no owner and is each player's, as
-            // for `Owned`. A permanent is in neither, so it is not asked.
-            Filter::Whose(players) => match derived_of(s, slot) {
-                Some(d) => is_for_x(players, d.controller, you, x),
-                None => {
-                    is_for_x(players, o.base_controller, you, x)
-                        || (s.zones.mask == 0 && owned_by_all(s, slot, players, you, x))
-                }
-            },
+            Filter::Whose(players) => controlled_by(s, slot, players, you, x),
             // A card in a shared library or graveyard is each player's (the shared-deck
             // format: "Anything referring to 'your' graveyard or library is referencing the
             // shared zone").
