@@ -12655,5 +12655,59 @@
     "card": "Sadistic Augermage",
     "scenario": "generated 2: attack on the battlefield",
     "gap": "XMage stops at \"Missing CHOICE def\": the script does not answer the choice of which card each player puts on top of their library when it dies in combat."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Gruul Turf",
+    "scenario": "generated 7: cast Wetland Sambar paying beside Island",
+    "gap": "XMage's test player chooses its own mana payment, which taps different sources from the ones Vellum's scripted payment taps, and the exporter names no sources."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Orzhov Basilica",
+    "scenario": "generated 7: cast Wetland Sambar paying beside Island",
+    "gap": "XMage's test player chooses its own mana payment, which taps different sources from the ones Vellum's scripted payment taps, and the exporter names no sources."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Blood Funnel",
+    "scenario": "generated 10: cast a sorcery on the battlefield with filter partners",
+    "gap": "The exporter's answer to the optional sacrifice does not match XMage's prompt, so the choice is left unused."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tin Street Hooligan",
+    "scenario": "generated 10: cast from hand with regeneration shields",
+    "gap": "XMage stops with the script's later steps unrun (\"must have 0 actions but found 91\"); the cause on XMage's side was not determined. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Ratcatcher",
+    "scenario": "generated 54: search with 2 distinct matching cards in library on the battlefield",
+    "gap": "Forge's search offers only Typhoid Rats where the script picks Muck Rats; the cause was not determined. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Rolling Spoil",
+    "scenario": "generated 41: cast from hand with regeneration shields",
+    "gap": "Forge's AI chooses which lands pay the generic mana, and may spend {B}, which Vellum's scripted payment did not."
+  },
+  {
+    "oracle": "forge",
+    "card": "Seed Spark",
+    "scenario": "generated 10: cast from hand with regeneration shields",
+    "gap": "Forge's AI chooses its own mana payment, which taps different sources from the ones Vellum's scripted payment taps."
+  },
+  {
+    "oracle": "forge",
+    "card": "Seed Spark",
+    "scenario": "generated 40: cast from hand with exclusive partners",
+    "gap": "Forge's harness does not play the scripted cast of Seed Spark; the cause was not determined."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Seed Spark",
+    "scenario": "generated 11: cast from hand with regeneration shields",
+    "gap": "XMage's test player chooses its own mana payment and spends no {G}, which Vellum's scripted payment spent, so it creates no Saprolings."
   }
 ]
