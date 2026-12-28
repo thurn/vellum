@@ -25,6 +25,7 @@ from typing import Any
 
 import pytest
 
+from vellum_tools.test_modules import is_test_module
 from vellum_tools.ignite import client_validation, python, rules
 from vellum_tools.ignite.cygnus_parity import cygnus_inventory, evidence_gaps
 
@@ -439,9 +440,10 @@ def client_packages() -> dict[str, Any]:
     return {p["name"]: p for p in json.loads(meta)["packages"] if not p["source"]}
 
 
-def read_by(path: str, inputs: list[str]) -> bool:
+def read_by(path: str, inputs: list[str], *, skips_test_modules: bool = False) -> bool:
     """Whether a check with `inputs` hashes `path`, resolving each `crate-lib:` pattern to
     the package and its runtime dependencies, without their tests, benches and examples.
+    Products that set `skips_test_modules` also leave unit test modules out of that expansion.
     """
     globs = [p for p in inputs if not p.startswith("crate-lib:")]
     if any(pattern(glob).fullmatch(path) for glob in globs):
@@ -457,7 +459,12 @@ def read_by(path: str, inputs: list[str]) -> bool:
         directory = Path(packages[name]["manifest_path"]).parent.relative_to(REPO)
         if Path(path).is_relative_to(directory):
             below = Path(path).relative_to(directory).parts
-            if below[0] not in ("tests", "benches", "examples"):
+            unit_test = (
+                skips_test_modules
+                and below[:1] == ("src",)
+                and is_test_module("/".join(below[1:]))
+            )
+            if below[0] not in ("tests", "benches", "examples") and not unit_test:
                 return True
         stack.extend(
             d["name"]

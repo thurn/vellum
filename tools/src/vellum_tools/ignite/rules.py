@@ -63,6 +63,7 @@ from .. import (
     scenario_fixtures,
     scenario_guards,
     scryfall,
+    test_modules,
     thread_starts,
     two_player,
 )
@@ -539,6 +540,12 @@ CHECKS: tuple[Check, ...] = (
         "source",
         lambda root: scenario_guards.check(root),
         ("engine/cards/**", module("scenario_guards")),
+    ),
+    whole(
+        "test-modules",
+        "source",
+        test_modules.check,
+        ("engine/crates/**", module("test_modules"), module("card_names_lex")),
     ),
     whole(
         "two-player",

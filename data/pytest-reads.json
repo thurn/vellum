@@ -549,6 +549,7 @@
       "data/catalogs.json",
       "engine/cards",
       "engine/crates",
+      "ignite/checks/rest.toml",
       "ignite/checks/rust.toml"
     ],
     "tools/tests/test_ignite_script.py": [

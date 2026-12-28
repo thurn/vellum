@@ -16,6 +16,8 @@ from vellum_tools.ignite import card_scenarios, clippy_iteration, rust
 from vellum_tools.ignite import card_text as card_text_checks
 from vellum_tools.render_diff import Diff
 
+from .test_ignite_inputs import read_by
+
 FORBIDDEN: list[str] = str(
     "tokens lanes step_runner selection rust_fit python_fit runlog runstore verdicts budget "
     "hang flaky bisect slow_ci sweep nightly warm caches incidents deadline clock check_value "
@@ -302,6 +304,33 @@ def test_card_text_list_digests_isolate_unrelated_card_edits(
     assert "crate-lib:vellum_cards" in manifest["product"]["engine-scenario"]["inputs"]
     assert manifest["product"]["engine-scenario"]["grows"] is True
     assert manifest["product"]["engine-cli"]["grows"] is True
+
+
+def test_scenario_product_inputs_skip_only_test_modules() -> None:
+    checks = paths.REPO / "ignite" / "checks"
+    product = tomllib.loads((checks / "rust.toml").read_text())["product"]
+    for name in ("engine-scenario", "engine-cli"):
+        build = product[name]
+        skips = build["skips_test_modules"]
+        assert skips is True
+        inputs = build["inputs"]
+        test_file = "engine/crates/vellum_kernel/src/payable/tests.rs"
+        assert read_by(test_file, inputs)
+        assert not read_by(test_file, inputs, skips_test_modules=skips)
+        for path in (
+            "engine/cards/cards_1993/lea/lightning_bolt.rs",
+            "engine/crates/vellum_cards/src/registry.rs",
+            "engine/crates/vellum_card/src/lib.rs",
+            "Cargo.toml",
+            "engine/crates/vellum_card/Cargo.toml",
+        ):
+            assert read_by(path, inputs, skips_test_modules=skips), (name, path)
+
+
+def test_ignite_platform_test_product_keeps_unit_test_modules() -> None:
+    manifest = paths.REPO / "ignite" / "checks" / "rest.toml"
+    build = tomllib.loads(manifest.read_text())["product"]["ignite-platform-tests"]
+    assert "skips_test_modules" not in build
 
 
 def test_report_appends_to_the_results_file(
