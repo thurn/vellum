@@ -14,6 +14,7 @@ from vellum_tools.casting_facts import (
     without_graveyard_way,
     KEYED,
     GRAVEYARD_KEYWORDS,
+    NAMED_BY_THE_CAST,
     OPTION_KEYWORDS,
     REPEATED_KEYWORDS,
     UNBUILT_KEYWORDS,
@@ -80,5 +81,10 @@ def test_granted_harmonize_is_told_from_the_other_granted_casts() -> None:
 
 def test_every_keyword_fact_names_a_keyword_the_dump_writes() -> None:
     assert len(set(OPTION_KEYWORDS)) == len(OPTION_KEYWORDS)
-    for facts in (GRAVEYARD_KEYWORDS, REPEATED_KEYWORDS, UNBUILT_KEYWORDS):
+    for facts in (
+        GRAVEYARD_KEYWORDS,
+        NAMED_BY_THE_CAST,
+        REPEATED_KEYWORDS,
+        UNBUILT_KEYWORDS,
+    ):
         assert facts <= set(OPTION_KEYWORDS)

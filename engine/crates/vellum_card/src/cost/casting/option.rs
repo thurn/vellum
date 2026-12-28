@@ -303,7 +303,7 @@ pub enum CastingOption {
     /// [CR 702.168a]: https://yawgatog.com/resources/magic-rules/#R702168a
     Disguise(Cost),
     /// A way to cast the spell that a keyword of the [`CostKeyword`] table names: spectacle,
-    /// surge, web-slinging, sneak, jump-start, mayhem or freerunning. `cost` is its mana cost,
+    /// surge, web-slinging, sneak, jump-start, mayhem, freerunning, prowl or beam me up. `cost` is its mana cost,
     /// [`ManaCost::NONE`] for jump-start, which pays the face's own mana cost; the table says
     /// the rest.
     Keyed {
@@ -815,7 +815,7 @@ impl CastingOption {
     /// Whether it is a way printed on a face to cast the card from a graveyard: escape (see
     /// CR 702.138a), flashback (see CR 702.34a), disturb (see CR 702.146a), retrace (see
     /// CR 702.81a), aftermath (see CR 702.127a) or a keyed way whose zone is the graveyard,
-    /// jump-start (see CR 702.133a) or mayhem (see CR 702.187b), harmonize (see CR 702.180a),
+    /// jump-start (see CR 702.133a) or mayhem (see CR 702.187b), beam me up (see CR 702.196a), harmonize (see CR 702.180a),
     /// or a way no keyword names ([`CastingOption::FromGraveyard`],
     /// [`CastingOption::FromGraveyardAlt`], [`CastingOption::FromGraveyardAltExiled`]). Only a
     /// card in its caster's graveyard may be cast for one, and only for one.

@@ -40,6 +40,7 @@ fn cast_name(kind: CastingName) -> Option<Msg> {
         CastingName::Mayhem => Msg::prompt_way_mayhem(),
         CastingName::Freerunning => Msg::prompt_way_freerunning(),
         CastingName::Prowl => Msg::prompt_way_prowl(),
+        CastingName::BeamMeUp => Msg::prompt_way_beam_me_up(),
         CastingName::Harmonize => Msg::prompt_way_harmonize(),
         CastingName::Cleave => Msg::prompt_way_cleave(),
         CastingName::Conspire => Msg::prompt_way_conspire(),

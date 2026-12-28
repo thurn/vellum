@@ -457,6 +457,7 @@ fn option_words(option: CastingOption) -> &'static str {
                 vellum_engine::card::CostKeyword::Mayhem => " with mayhem",
                 vellum_engine::card::CostKeyword::Freerunning => " for freerunning",
                 vellum_engine::card::CostKeyword::Prowl => " for prowl",
+                vellum_engine::card::CostKeyword::BeamMeUp => " with beam me up",
             }
         }
     }

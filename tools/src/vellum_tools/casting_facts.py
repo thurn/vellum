@@ -98,6 +98,7 @@ OPTION_KEYWORDS: tuple[str, ...] = (
     "Mayhem",
     "Freerunning",
     "Prowl",
+    "BeamMeUp",
     # `OptionKind::Rewritten` is named by its `RewritingKeyword`: overload above, cleave here.
     "Cleave",
     "Squad",
@@ -105,6 +106,8 @@ OPTION_KEYWORDS: tuple[str, ...] = (
     "Harmonize",
     "Conspire",
     "Evidence",
+    "Additional",
+    "AdditionalForFlash",
     # An ability of the card no keyword names (`CastingOption::FromGraveyard`).
     "FromGraveyard",
     "FromExile",
@@ -120,6 +123,7 @@ GRAVEYARD_KEYWORDS: frozenset[str] = frozenset(
         "Aftermath",
         "JumpStart",
         "Mayhem",
+        "BeamMeUp",
         "Harmonize",
         "FromGraveyard",
     }
@@ -186,3 +190,45 @@ def cards_taken(dig: Json) -> int | None:
         down = str(take.get("to")).startswith("BattlefieldFaceDown")
         return cast(int, take["count"]) if down and not take.get("up_to") else None
     return take if isinstance(take, int) and take > 0 else None
+
+
+# The options for which XMage asks nothing: its cast command names the spell ability that pays
+# them, or the option adds no optional cost.
+NAMED_BY_THE_CAST: frozenset[str] = frozenset(
+    {
+        "Escape",
+        "Overload",
+        "Awaken",
+        "Emerge",
+        "Mutate",
+        "Fuse",
+        "Prototype",
+        "Morph",
+        "Megamorph",
+        "Disguise",
+        "Warp",
+        # The aftermath half is cast by its name from the graveyard, and nothing is asked.
+        "Aftermath",
+        # These, as overload, are spell abilities that XMage's cast command selects.
+        "Cleave",
+        "Spectacle",
+        "Surge",
+        "WebSlinging",
+        "Sneak",
+        "JumpStart",
+        "Mayhem",
+        "Retrace",
+        # XMage casts it with the card's regular spell ability and adds the discard.
+        "FromGraveyard",
+        # A printed permission to cast from exile adds no optional cost.
+        "FromExile",
+        # Harmonize is the card's own ability, activated by its cost (`xmage_exile`).
+        "Harmonize",
+        # Beam me up is the card's own ability too.
+        "BeamMeUp",
+        # A cost that buys flash is a second spell ability in XMage
+        # (`PayMoreToCastAsThoughtItHadFlashAbility`), and the only one that can be cast
+        # when Vellum pays the cost, so nothing is asked.
+        "AdditionalForFlash",
+    }
+)

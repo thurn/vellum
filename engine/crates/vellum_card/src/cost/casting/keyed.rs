@@ -62,6 +62,14 @@ pub enum CostKeyword {
     /// control and had any of this spell’s creature types.”" Latchkey Faerie and Morsel Theft have
     /// it. It changes no timing.
     Prowl,
+    /// Beam me up ([CR 702.196a](https://yawgatog.com/resources/magic-rules/#R702196a)): "“Beam me
+    /// up [cost]” means “You may cast this card from your graveyard if the resulting spell is an
+    /// instant or sorcery spell by paying [cost] and returning a creature you control to its
+    /// owner’s hand rather than paying its mana cost” and “If the beam me up cost was paid, exile
+    /// this card instead of putting it anywhere else any time it would leave the stack.”" Open
+    /// Communications and Energize have it. The creature may be tapped, and the card keeps its own
+    /// timing.
+    BeamMeUp,
 }
 
 /// When a keyword's cost may be paid besides when its spell could be cast anyway.
@@ -114,12 +122,18 @@ static SNEAK_PARTS: [CostPart; 1] = [CostPart::return_to_hand(Filter::All(&[
     Filter::Whose(&Players::You),
 ]))];
 
+/// Beam me up's return: "returning a creature you control to its owner's hand".
+static BEAM_ME_UP_PARTS: [CostPart; 1] = [CostPart::return_to_hand(Filter::All(&[
+    Filter::Types(Types::CREATURE),
+    Filter::Whose(&Players::You),
+]))];
+
 /// Jump-start's additional cost: "discarding a card".
 static JUMP_START_PARTS: [CostPart; 1] = [CostPart::discard(Filter::Any)];
 
 impl CostKeyword {
     /// Every keyword, in the order of the list.
-    pub const ALL: [CostKeyword; 8] = [
+    pub const ALL: [CostKeyword; 9] = [
         CostKeyword::Spectacle,
         CostKeyword::Surge,
         CostKeyword::WebSlinging,
@@ -128,6 +142,7 @@ impl CostKeyword {
         CostKeyword::Mayhem,
         CostKeyword::Freerunning,
         CostKeyword::Prowl,
+        CostKeyword::BeamMeUp,
     ];
 
     /// The condition under which the keyword's cost may be paid, read for the caster as the
@@ -142,14 +157,18 @@ impl CostKeyword {
             CostKeyword::Mayhem => Some(&Condition::DISCARDED_THIS_TURN),
             CostKeyword::Freerunning => Some(&DEALT_DAMAGE_WITH_ASSASSIN),
             CostKeyword::Prowl => Some(&Condition::DealtCombatDamageWithTypeOfThis),
-            CostKeyword::WebSlinging | CostKeyword::Sneak | CostKeyword::JumpStart => None,
+            CostKeyword::WebSlinging
+            | CostKeyword::Sneak
+            | CostKeyword::JumpStart
+            | CostKeyword::BeamMeUp => None,
         }
     }
 
-    /// The zone its card is cast from: the graveyard for jump-start and mayhem, else the hand.
+    /// The zone its card is cast from: the graveyard for jump-start, mayhem and beam me up,
+    /// else the hand.
     pub const fn zone(self) -> Zone {
         match self {
-            CostKeyword::JumpStart | CostKeyword::Mayhem => Zone::Graveyard,
+            CostKeyword::JumpStart | CostKeyword::Mayhem | CostKeyword::BeamMeUp => Zone::Graveyard,
             CostKeyword::Spectacle
             | CostKeyword::Surge
             | CostKeyword::WebSlinging
@@ -165,6 +184,7 @@ impl CostKeyword {
             CostKeyword::WebSlinging => &WEB_SLINGING_PARTS,
             CostKeyword::Sneak => &SNEAK_PARTS,
             CostKeyword::JumpStart => &JUMP_START_PARTS,
+            CostKeyword::BeamMeUp => &BEAM_ME_UP_PARTS,
             CostKeyword::Spectacle
             | CostKeyword::Surge
             | CostKeyword::Mayhem
@@ -179,9 +199,16 @@ impl CostKeyword {
         !matches!(self, CostKeyword::JumpStart)
     }
 
-    /// Whether a spell cast with it is exiled whenever it would leave the stack: jump-start's.
+    /// Whether a spell cast with it is exiled whenever it would leave the stack: jump-start's
+    /// and beam me up's.
     pub const fn exiles_on_leave(self) -> bool {
-        matches!(self, CostKeyword::JumpStart)
+        matches!(self, CostKeyword::JumpStart | CostKeyword::BeamMeUp)
+    }
+
+    /// Whether it casts its card only "if the resulting spell is an instant or sorcery spell":
+    /// jump-start's and beam me up's.
+    pub const fn casts_only_instants_and_sorceries(self) -> bool {
+        matches!(self, CostKeyword::JumpStart | CostKeyword::BeamMeUp)
     }
 
     /// When else it may be cast: sneak's declare blockers step.
@@ -194,7 +221,8 @@ impl CostKeyword {
             | CostKeyword::JumpStart
             | CostKeyword::Mayhem
             | CostKeyword::Freerunning
-            | CostKeyword::Prowl => None,
+            | CostKeyword::Prowl
+            | CostKeyword::BeamMeUp => None,
         }
     }
 
@@ -202,14 +230,14 @@ impl CostKeyword {
     /// Reveler), "if this spell's surge cost was paid" (Crush of Tentacles), "if it was cast
     /// using web-slinging", "if its sneak cost was paid" (Turncoat Kunoichi) and "if this
     /// spell's mayhem cost was paid" (Sandman's Quicksand). Nothing asks
-    /// whether jump-start was used.
+    /// whether jump-start or beam me up was used.
     pub const fn kind(self) -> Option<CastingKind> {
         match self {
             CostKeyword::Spectacle => Some(CastingKind::Spectacle),
             CostKeyword::Surge => Some(CastingKind::Surge),
             CostKeyword::WebSlinging => Some(CastingKind::WebSlinging),
             CostKeyword::Sneak => Some(CastingKind::Sneak),
-            CostKeyword::JumpStart => None,
+            CostKeyword::JumpStart | CostKeyword::BeamMeUp => None,
             CostKeyword::Mayhem => Some(CastingKind::Mayhem),
             CostKeyword::Freerunning => Some(CastingKind::Freerunning),
             CostKeyword::Prowl => Some(CastingKind::Prowl),
@@ -261,6 +289,11 @@ impl CostKeyword {
                 "You may cast this for its prowl cost if you dealt combat damage to a player \
                  this turn with {types}.",
             ),
+            CostKeyword::BeamMeUp => (
+                "Beam me up",
+                "You may cast this card from your graveyard for {cost} if you also return a \
+                 creature you control to its owner's hand. Then exile this spell.",
+            ),
         }
     }
 }
@@ -286,6 +319,12 @@ impl CastingOption {
     /// [`CostKeyword::Freerunning`] and that return.
     pub const fn keyed_parts(keyword: CostKeyword, parts: &'static [CostPart]) -> CastingOption {
         CastingOption::KeyedParts { keyword, parts }
+    }
+
+    /// "Beam me up [cost]" ([`CostKeyword::BeamMeUp`]), as a card file writes it: "Beam me up
+    /// {2}{U}" is `CastingOption::beam_me_up(mana("{2}{U}"))`.
+    pub const fn beam_me_up(cost: ManaCost) -> CastingOption {
+        CastingOption::keyed(CostKeyword::BeamMeUp, cost)
     }
 
     /// The keyword of the [`CostKeyword`] table that names this way to cast, whether its cost is

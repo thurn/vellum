@@ -19,6 +19,7 @@ from . import xmage_guards
 from .casting_facts import (
     GIVEN_COST,
     GIVEN_COST_FROM,
+    NAMED_BY_THE_CAST,
     REPEATED_KEYWORDS,
     UNLISTED_WAY,
 )
@@ -704,40 +705,7 @@ def cast_answers(
     for option in cards.casting(card, face):
         keyword = cast(str, option["keyword"])
         # Repeated costs are asked as a count, not as a yes or no.
-        if keyword in REPEATED_KEYWORDS or keyword in (
-            "Escape",
-            "Overload",
-            "Awaken",
-            "Emerge",
-            "Mutate",
-            "Fuse",
-            "Prototype",
-            "Morph",
-            "Megamorph",
-            "Disguise",
-            "Warp",
-            # The aftermath half is cast by its name from the graveyard, and nothing is asked.
-            "Aftermath",
-            # These, as overload, are spell abilities that XMage's cast command selects.
-            "Cleave",
-            "Spectacle",
-            "Surge",
-            "WebSlinging",
-            "Sneak",
-            "JumpStart",
-            "Mayhem",
-            "Retrace",
-            # XMage casts it with the card's regular spell ability and adds the discard.
-            "FromGraveyard",
-            # A printed permission to cast from exile adds no optional cost.
-            "FromExile",
-            # Harmonize is the card's own ability, activated by its cost (`xmage_exile`).
-            "Harmonize",
-            # A cost that buys flash is a second spell ability in XMage
-            # (`PayMoreToCastAsThoughtItHadFlashAbility`), and the only one that can be cast
-            # when Vellum pays the cost, so nothing is asked.
-            "AdditionalForFlash",
-        ):
+        if keyword in REPEATED_KEYWORDS or keyword in NAMED_BY_THE_CAST:
             answers.append(("", None))
         elif not option["alternative"]:
             answers.append(("Yes", "No"))

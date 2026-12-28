@@ -1,7 +1,7 @@
 //! The ways to cast a spell that a keyword of `vellum_card`'s `CostKeyword` table names: when
 //! each may be offered, read from the table's condition, zone and window.
 //!
-//! Implements: CR 702.76a, CR 702.117a, CR 702.133a, CR 702.137a, CR 702.173a, CR 702.187b, CR 702.188a, CR 702.190a
+//! Implements: CR 702.76a, CR 702.117a, CR 702.133a, CR 702.137a, CR 702.173a, CR 702.187b, CR 702.188a, CR 702.190a, CR 702.196a
 //!
 //! [CR 702.137a](https://yawgatog.com/resources/magic-rules/#R702137a): "“Spectacle [cost]”
 //! means “You may pay [cost] rather than pay this spell’s mana cost if an opponent lost life
@@ -49,6 +49,13 @@
 //! rather than paying this spell’s mana cost.”" Its window is [`window_open`]; its casts are
 //! offered apart from the ordinary ones (`costs::window_sets`), and the return is a part of
 //! its cost.
+//!
+//! [CR 702.196a](https://yawgatog.com/resources/magic-rules/#R702196a): "“Beam me up [cost]”
+//! means “You may cast this card from your graveyard if the resulting spell is an instant or
+//! sorcery spell by paying [cost] and returning a creature you control to its owner’s hand
+//! rather than paying its mana cost” and “If the beam me up cost was paid, exile this card
+//! instead of putting it anywhere else any time it would leave the stack.”" The return is a part
+//! of the option's cost, as web-slinging's is, and the exile is started as jump-start's is.
 
 use crate::card::{CostKeyword, Face};
 use crate::continuous::rule_change;
@@ -69,10 +76,11 @@ pub(super) fn offered<const GRAVEYARD: bool>(
     meets_condition: &dyn Fn(&crate::card::Condition) -> bool,
 ) -> bool {
     let zone_holds = match keyword.zone() {
-        // Jump-start: "if the resulting spell is an instant or sorcery spell". Mayhem casts
-        // a card of any type.
+        // Jump-start and beam me up: "if the resulting spell is an instant or sorcery spell".
+        // Mayhem casts a card of any type.
         Zone::Graveyard => {
-            GRAVEYARD && (keyword != CostKeyword::JumpStart || face.is_instant_or_sorcery())
+            GRAVEYARD
+                && (!keyword.casts_only_instants_and_sorceries() || face.is_instant_or_sorcery())
         }
         Zone::Library
         | Zone::Hand

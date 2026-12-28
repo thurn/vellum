@@ -115,6 +115,8 @@ hud-inspector-paid-freerunning = freerunning
 # Composed: as `hud-inspector-paid-kicker`.
 hud-inspector-paid-prowl = prowl
 # Composed: as `hud-inspector-paid-kicker`.
+hud-inspector-paid-beam-me-up = beam me up
+# Composed: as `hud-inspector-paid-kicker`.
 hud-inspector-paid-cleave = cleave
 # Composed: as `hud-inspector-paid-kicker`.
 hud-inspector-paid-squad = squad

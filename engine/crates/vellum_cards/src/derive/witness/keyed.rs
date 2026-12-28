@@ -23,6 +23,19 @@ const TAPPED_CREATURE: Witness = Witness {
     prelude: &[],
 };
 
+/// Beam me up with an untapped creature of player 0's to return to hand (CR 702.196a): with
+/// none, the card is not cast from the graveyard.
+const CREATURE_TO_RETURN: Witness = Witness {
+    words: "with a creature to return",
+    mine: &[Permanent::new(props::VANILLA.card)],
+    theirs: &[],
+    hand: &[],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[],
+};
+
 /// Jump-start with a card in player 0's hand to discard (CR 702.133a): with none, the card is
 /// not cast from the graveyard.
 const CARD_TO_DISCARD: Witness = Witness {
@@ -175,8 +188,8 @@ fn conspire_witnesses(def: &CardDef) -> Vec<&'static Witness> {
 
 /// The witnesses of `def`'s keyed ways: after Lightning Bolt to the opponent for spectacle
 /// (an opponent lost life) and surge (a spell was cast this turn), a tapped creature for
-/// web-slinging, a card to discard for jump-start, a discarded hand for
-/// mayhem, a creature to tap for harmonize, squad's
+/// web-slinging, a creature to return for beam me up, a card to discard for jump-start, a
+/// discarded hand for mayhem, a creature to tap for harmonize, squad's
 /// mana and conspire's creatures.
 pub(super) fn keyed_witnesses(def: &CardDef) -> Vec<&'static Witness> {
     let mut found: Vec<&'static Witness> = conspire_witnesses(def);
@@ -218,6 +231,7 @@ pub(super) fn keyed_witnesses(def: &CardDef) -> Vec<&'static Witness> {
         let witness = match keyword {
             CostKeyword::Spectacle | CostKeyword::Surge => &DAMAGED_OPPONENT,
             CostKeyword::WebSlinging => &TAPPED_CREATURE,
+            CostKeyword::BeamMeUp => &CREATURE_TO_RETURN,
             CostKeyword::JumpStart => &CARD_TO_DISCARD,
             CostKeyword::Mayhem => &HAND_DISCARDED,
             // Sneak is cast in its caster's declare blockers step, and freerunning and prowl after

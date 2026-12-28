@@ -16,7 +16,7 @@ use crate::render::render_casting_option;
 /// Temper, Tenacious Underdog, Elder Deep-Fiend, Crabomination, Nyxborn
 /// Courser, Beloved Beggar, Raven's Crime, Torch the Tower, Make Disappear, Capsize, Tooth
 /// and Nail, Everflowing Chalice and Spring // Mind.
-static LINES: [(Types, CastingOption, &str); 25] = [
+static LINES: [(Types, CastingOption, &str); 26] = [
     (
         Types::INSTANT,
         CastingOption::Madness(mana("{R}")),
@@ -118,6 +118,12 @@ static LINES: [(Types, CastingOption, &str); 25] = [
         CastingOption::keyed(CostKeyword::JumpStart, crate::mana::ManaCost::NONE),
         "Jump-start (You may cast this card from your graveyard by discarding a card in \
          addition to paying its other costs. Then exile this card.)",
+    ),
+    (
+        Types::SORCERY,
+        CastingOption::beam_me_up(mana("{2}{U}")),
+        "Beam me up {2}{U} (You may cast this card from your graveyard for {2}{U} if you also \
+         return a creature you control to its owner's hand. Then exile this spell.)",
     ),
     (
         Types::CREATURE,

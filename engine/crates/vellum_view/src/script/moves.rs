@@ -513,12 +513,12 @@ impl Builder<'_> {
             _ if resolves_into_library(from, to, why) => false,
             // A resolving spell can leave a card in exile for a later cast, as rebound
             // does. Show both players where the card went before the next choice.
-            // A flashback or jump-start cost instead exiles the spent spell.
+            // A flashback, jump-start or beam me up cost instead exiles the spent spell.
             ZoneName::Stack if to == ZoneName::Exile && why == Why::Resolve => {
                 self.table.stack.iter().any(|entry| {
                     matches!(&entry.item, StackItem::Spell { slot, paid, .. }
                     if *slot == object.slot && paid.iter().any(|cost| {
-                        matches!(cost, PaidCost::Flashback | PaidCost::JumpStart)
+                        matches!(cost, PaidCost::Flashback | PaidCost::JumpStart | PaidCost::BeamMeUp)
                     }))
                 })
             }
