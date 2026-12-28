@@ -5,7 +5,7 @@
 use super::Spelled;
 use crate::card::{Face, Words};
 use crate::filter::Filter;
-use vellum_card::{CostKeyword, Players, Stat, StatValue, Subtype};
+use vellum_card::{CostKeyword, Players, Stat, StatValue, Subtype, Zone};
 
 /// [`super::accepts`], for a filter made of others: out of line, as it calls itself. `words` are the
 /// text changes on what says the filter.
@@ -31,7 +31,10 @@ pub(super) fn accepts_composed(
     match filter {
         // The zone a spell is cast from is no characteristic of it: `spell_cost` reads it
         // beside the rest of the filter ([`Filter::for_each_cast_zone`]).
-        Filter::Any | Filter::InZone(_) | Filter::Owned(Players::EachPlayer) => true,
+        Filter::Any
+        | Filter::InZone(_)
+        | Filter::Not(&Filter::InZone(Zone::Hand))
+        | Filter::Owned(Players::EachPlayer) => true,
         Filter::Types(asked) => types.intersects(asked),
         // X is the card types to share one of (see CR 205.2b).
         Filter::SharesCardTypeWith(_) => u64::from(types.0) & x != 0,

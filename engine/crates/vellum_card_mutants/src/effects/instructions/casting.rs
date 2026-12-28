@@ -516,10 +516,19 @@ pub(super) fn may_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Effec
             offer(card, priced, free_below, face, within_x),
         );
     }
+    if terms.exiled_if.is_some() {
+        let exiled_if = None;
+        add(
+            Kind::FreeCast,
+            "any spell exiled instead".to_owned(),
+            offer(card, CastTerms { exiled_if, ..terms }, free_below, face, within_x),
+        );
+    }
     if terms.exiled_instead {
-        let exiled_instead = false;
+        let (exiled_instead, exiled_if) = (false, None);
         let stays = CastTerms {
             exiled_instead,
+            exiled_if,
             ..terms
         };
         add(

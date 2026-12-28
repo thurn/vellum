@@ -2,7 +2,7 @@
 //!
 //! Implements: none. The parent module declares casting during a resolution.
 
-use vellum_card::{CastFace, CastTerms};
+use vellum_card::{CastFace, CastTerms, FaceIx};
 use vellum_kernel::reference::Spell;
 
 use crate::bitboard::Bitboard;
@@ -13,6 +13,7 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::resolution::Resolution;
 use crate::state::{Continuous, CostChange, Duration, SpendAs, State};
+use crate::table::GameTable;
 
 use super::{begin_stated, offer_spell};
 
@@ -33,7 +34,9 @@ impl<L: Layout> Offered<L> {
     pub(in crate::casting) fn begin_on_spell(
         &self,
         s: &mut State<L>,
+        t: &GameTable,
         spell: Spell<L>,
+        face: FaceIx,
     ) -> Result<(), Full> {
         // "By paying {1} rather than paying its mana cost", which adds to the total as an increase
         // does (see CR 601.2f), as a permission's does ([`super::begin_on_spell`]).
@@ -41,7 +44,12 @@ impl<L: Layout> Offered<L> {
             let cost = Continuous::Cost(spell, CostChange::Increase(cost.generic));
             s.start_effect(self.source, cost, Duration::Indefinite)?;
         }
-        let replacement = crate::casting::terms::replacement(&self.terms);
+        let mut terms = self.terms;
+        // "If an instant or sorcery spell cast this way ...": of the face cast.
+        if let Some(kind) = terms.exiled_if {
+            terms.exiled_instead = super::kind::casts_kind(s, t, spell.slot(), face, *kind);
+        }
+        let replacement = crate::casting::terms::replacement(&terms);
         begin_stated(s, spell, self.source, SpendAs::of(self.terms), replacement)
     }
 }

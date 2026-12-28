@@ -201,6 +201,11 @@ pub struct CastTerms {
     /// the spell ([CR 614.1a](https://yawgatog.com/resources/magic-rules/#R6141a)): "Effects that
     /// use the word 'instead' are replacement effects."
     pub exiled_instead: bool,
+    /// "If an instant or sorcery spell cast this way would be put into your graveyard, exile it
+    /// instead": `exiled_instead` for the spells this accepts alone, read of the face cast. Another
+    /// spell cast on these terms goes where it would. Made with
+    /// [`CastTerms::exiled_instead_if`]. Bilbo, Thief in the Night.
+    pub exiled_if: Option<&'static Filter>,
     /// "If that spell would be put into a graveyard, put it on the bottom of its owner's library
     /// instead": another replacement effect on the spell (see CR 614.1a), never with
     /// `exiled_instead`. Kylox's Voltstrider.
@@ -316,6 +321,7 @@ impl CastTerms {
         lands_tapped: false,
         permanents_tapped: false,
         exiled_instead: false,
+        exiled_if: None,
         bottomed_instead: false,
         played: false,
         later_turns: false,
@@ -501,6 +507,17 @@ impl CastTerms {
     pub const fn exiled_instead(self) -> CastTerms {
         CastTerms {
             exiled_instead: true,
+            ..self
+        }
+    }
+
+    /// These terms, with "if a [`kind`] spell cast this way would be put into your graveyard,
+    /// exile it instead".
+    #[must_use]
+    pub const fn exiled_instead_if(self, kind: &'static Filter) -> CastTerms {
+        CastTerms {
+            exiled_instead: true,
+            exiled_if: Some(kind),
             ..self
         }
     }

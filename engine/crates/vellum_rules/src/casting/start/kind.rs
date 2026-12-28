@@ -69,6 +69,22 @@ pub(super) fn retain_kind<L: Layout>(
     });
 }
 
+/// Whether the spell of the face at `index` of the card in `slot` passes `kind`, for a term that
+/// says something of one kind of spell alone ([`vellum_card::CastTerms::exiled_if`]).
+#[cold]
+#[inline(never)]
+#[allow(clippy::disallowed_methods, reason = "reads the face being cast")]
+pub(super) fn casts_kind<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    index: FaceIx,
+    kind: Filter,
+) -> bool {
+    s.card_def(t, slot)
+        .is_some_and(|def| is_kind(s, t, slot, (index, def.face(index)), kind, 0))
+}
+
 /// Whether the spell that `face` of the card in `slot`, at `index`, would be passes `kind`.
 #[allow(
     clippy::wildcard_enum_match_arm,

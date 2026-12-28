@@ -300,6 +300,11 @@ pub(super) const fn cast_terms(terms: &CastTerms) -> Checked {
         return Err(Malformed::Permitted);
     }
     // Only an offer made as an effect resolves reads it ([`offered_terms`]).
+    if terms.exiled_if.is_some() {
+        return Err(Malformed::NotYet(
+            "a lasting permission that exiles one kind of spell alone",
+        ));
+    }
     if terms.counters_for_mana_value.is_some() {
         return Err(Malformed::CastInstead);
     }
@@ -374,6 +379,7 @@ pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
         any_mana: _,
         mandatory: _,
         exiled_instead,
+        exiled_if,
         bottomed_instead,
         colorless_any_color,
         any_color,
@@ -415,6 +421,7 @@ pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
         || (exiled_instead && bottomed_instead)
         || !matches!(status, PermitStatus::None)
         || matches!(spell, Some(kind) if !of_a_face(kind) || kind.stat_values() > 1)
+        || matches!(exiled_if, Some(kind) if !exiled_instead || !of_a_face(kind) || kind.stat_values() > 0)
     {
         return Err(Malformed::OfferTerms);
     }
