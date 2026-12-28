@@ -3289,6 +3289,11 @@ recordings do not show them.
   its controller is asked to pay the echo cost with the existing pay-or-not
   prompt, and declining sacrifices the permanent. No recording shows an echo
   payment.
+- **Paying energy before choosing a counter.** When paying energy lets the
+  player choose a kind of counter, the energy streak reaches the resolving
+  ability and the badge shows the remaining energy before the Choose One prompt
+  opens. Only the paying player sees the options. Declining or having too little
+  energy skips the choice.
 - **Paying from a large counter balance.** Above 128 counters, the counter
   payment stepper also offers five-counter steps. The single steps can reach
   every amount up to the balance.

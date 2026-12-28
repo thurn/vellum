@@ -147,9 +147,18 @@ pub(super) fn candidate_dock(
 /// Crew and similar instructions stand between the creature rows, as they do during crew in
 /// Arena (`RwKoGGUmw2k` at 23:07.5). Mana payment titles stay with Auto Pay in the dock.
 pub(super) fn payment(prompt: &PromptView, asks: &str, input: &HudIn) -> Option<Element> {
-    let heading = (!prompt.is(Purpose::Mana))
-        .then_some(input.profile.data().hud.heading)
-        .flatten()?;
+    if asks.is_empty() || prompt.is(Purpose::Mana) {
+        return None;
+    }
+    let heading = input.profile.data().hud.heading?;
+    // The energy question is centred between the creature rows (Ho50lkx10Zc 14:48.0).
+    // Only the stepper sits under the spell. There is no payment panel to clear.
+    if prompt.is(Purpose::PayAnyCounters) {
+        return Some(line(asks, prompt, input, heading, None));
+    }
+    if !matches!(prompt.body, ShapeBody::Pay { .. }) {
+        return None;
+    }
     let (window, layout) = (input.window, input.profile.layout());
     let camera = layout.fit(window);
     let right = layout

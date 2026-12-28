@@ -146,9 +146,7 @@ fn action_dock(
 ) -> Element {
     let inline = inline_confirm(prompt);
     let question = matches!(prompt.body, ShapeBody::YesNo { .. });
-    let payment_heading = (!asks.is_empty() && matches!(prompt.body, ShapeBody::Pay { .. }))
-        .then(|| super::heading::payment(prompt, asks, input))
-        .flatten();
+    let payment_heading = super::heading::payment(prompt, asks, input);
     let fitted_dock = question || prompt.is(Purpose::Discard);
     let title = (!asks.is_empty() && payment_heading.is_none()).then(|| {
         let title_length = input.words.format(&prompt.title).chars().count();
