@@ -131,6 +131,7 @@ pub(in crate::render) fn without_you(filter: Filter) -> Option<Filter> {
         | Filter::CastFrom(_)
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
+        | Filter::CrewedThisThisTurn
         | Filter::DealtDamageByThisThisTurn
         | Filter::Modified
         | Filter::Equipped

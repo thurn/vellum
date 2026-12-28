@@ -49,6 +49,7 @@ fn says_where(filter: Filter) -> bool {
                 | Filter::RingBearer(_)
                 | Filter::CrewedByThisThisTurn
                 | Filter::CrewedOrSaddledThisThisTurn
+                | Filter::CrewedThisThisTurn
                 | Filter::Targets { .. }
         )
     }

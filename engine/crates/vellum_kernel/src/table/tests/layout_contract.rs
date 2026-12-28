@@ -300,6 +300,7 @@ fn numbers() {
         (Memo::NotedMana(1), 121),
         (Memo::Sector(vellum_card::Sector::Alpha), 122),
         (Memo::DealtCombatDamage, 123),
+        (Memo::Crewed(link), 124),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

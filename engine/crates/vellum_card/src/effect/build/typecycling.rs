@@ -148,6 +148,7 @@ pub(crate) const fn is_typecycling_type(filter: Filter) -> bool {
         | Filter::CastFrom(_)
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
+        | Filter::CrewedThisThisTurn
         | Filter::DealtDamageByThisThisTurn
         | Filter::Modified
         | Filter::Equipped

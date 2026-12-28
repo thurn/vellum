@@ -613,6 +613,7 @@ impl Ctx {
             Filter::Modal => noun.adjectives.push("modal".to_owned()),
             Filter::Historic => noun.adjectives.push("historic".to_owned()),
             Filter::CrewedOrSaddledThisThisTurn => noun.suffix(self.mounted_this()),
+            Filter::CrewedThisThisTurn => noun.suffix("that crewed it this turn".to_owned()),
             Filter::CrewedByThisThisTurn => {
                 noun.suffix(format!("crewed by {} this turn", self.this_word()));
             }

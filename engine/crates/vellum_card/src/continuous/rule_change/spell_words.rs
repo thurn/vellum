@@ -122,6 +122,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::CastFrom(_)
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
+        | Filter::CrewedThisThisTurn
         | Filter::DealtDamageByThisThisTurn
         | Filter::Modified
         | Filter::Equipped

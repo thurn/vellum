@@ -306,6 +306,7 @@ pub(super) fn combined<L: Layout>(
         Filter::SharesCreatureTypeWithThis => shares_creature_type(s, t, slot, x),
         // X is the ability's source as `super::object_as_x` writes it.
         Filter::CrewedOrSaddledThisThisTurn => s.mounted(slot, x),
+        Filter::CrewedThisThisTurn => s.crewed(slot, x),
         // Only a resolution names another object, and its interpreter reads that itself.
         Filter::InCombatWith(side, Objects::This) => {
             s.in_combat_with_x(s.object_ref(slot), side, x)

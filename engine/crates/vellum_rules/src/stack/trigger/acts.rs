@@ -490,6 +490,12 @@ fn remember_mount<L: Layout>(s: &mut State<L>, t: &GameTable, by: L::Slot) -> Re
     if t.can(Capability::ReadsMountedBy) && !s.linked(LinkKind::Mounted, mount).contains(by) {
         s.remember(by, Memo::linked(LinkKind::Mounted, mount))?;
     }
+    if t.can(Capability::ReadsCrewOfThis)
+        && act == Act::Crews
+        && !s.linked(LinkKind::CrewOf, mount).contains(by)
+    {
+        s.remember(by, Memo::linked(LinkKind::CrewOf, mount))?;
+    }
     if t.can(Capability::ReadsCrewerKinds) && act == Act::Crews && s.is_current(mount) {
         let kinds = s.crewer_kinds_of(t, player, by)?;
         s.remember_crewer_kinds(mount.slot, kinds)?;

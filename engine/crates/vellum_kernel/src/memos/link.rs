@@ -10,7 +10,7 @@
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::ids::SlotId;
-use crate::layout::{Layout, Number as _, Queue};
+use crate::layout::{Layout, Queue};
 use crate::object::ObjectRef;
 use crate::relayout::slot;
 use crate::table::{Capability, GameTable};
@@ -138,6 +138,8 @@ pub enum LinkKind {
     Buried,
     /// A creature was tapped to crew or saddle the source this turn ([`Memo::Mounted`]).
     Mounted,
+    /// A creature was tapped to crew the source this turn ([`Memo::Crewed`]).
+    CrewOf,
     /// A permanent the source dealt damage to this turn ([`Memo::DamagedBy`]).
     Damaged,
     /// A resolving spell whose every target is the source ([`Memo::SoleTarget`]).
@@ -153,7 +155,7 @@ pub enum LinkKind {
 impl LinkKind {
     /// The bit of the memo's kind.
     #[inline]
-    fn kinds(self) -> u32 {
+    pub(super) fn kinds(self) -> u32 {
         match self {
             LinkKind::ExiledWith
             | LinkKind::LastChosen
@@ -165,6 +167,7 @@ impl LinkKind {
             LinkKind::Convoked
             | LinkKind::Crewed
             | LinkKind::Mounted
+            | LinkKind::CrewOf
             | LinkKind::Damaged
             | LinkKind::SoleTarget
             | LinkKind::WasAttachedTo
@@ -310,6 +313,7 @@ impl<L: Layout> Memo<L> {
             | Memo::BuriedWith(link)
             | Memo::ExiledFaceDownWith(link)
             | Memo::Mounted(link)
+            | Memo::Crewed(link)
             | Memo::DamagedBy(link)
             | Memo::ReturnSource(link)
             | Memo::SoleTarget(link)
@@ -338,6 +342,7 @@ impl<L: Layout> Memo<L> {
             LinkKind::Buried => Memo::BuriedWith(link),
             LinkKind::ExiledFaceDown => Memo::ExiledFaceDownWith(link),
             LinkKind::Mounted => Memo::Mounted(link),
+            LinkKind::CrewOf => Memo::Crewed(link),
             LinkKind::Damaged => Memo::DamagedBy(link),
             LinkKind::SoleTarget => Memo::SoleTarget(link),
             LinkKind::LastChosen => Memo::LastChosenBy(link),
@@ -414,64 +419,6 @@ impl<L: Layout> crate::state::State<L> {
                 spell.slot,
                 Memo::linked(LinkKind::SoleTarget, object),
             )
-    }
-
-    /// Whether the creature in `slot` crewed or saddled this turn the object `x` stands for
-    /// ([`crate::filter::object_as_x`]). With no such creature in the game, one AND.
-    pub(crate) fn mounted(&self, slot: L::Slot, x: u32) -> bool {
-        Link::of_x(x).is_some_and(|mount| {
-            (self.memos).has(LinkKind::Mounted.kinds(), slot, Memo::Mounted(mount))
-        })
-    }
-
-    /// How many creatures crewed the Vehicle in `slot` this turn ([`Memo::CrewedBy`]), wherever
-    /// they are now. With no such memo in the game, one AND.
-    pub fn crewers(&self, slot: L::Slot) -> u8 {
-        let crews = (self.memos.of(LinkKind::Crewed.kinds()).iter())
-            .filter(|e| e.slot == slot && matches!(e.memo, Memo::CrewedBy(_)));
-        u8::try_from(crews.count()).unwrap_or(u8::MAX)
-    }
-
-    /// The kinds of creature that crewed the Vehicle in `slot` this turn
-    /// ([`Memo::CrewedByKinds`]). With no such memo in the game, one AND.
-    pub fn crewer_kinds(&self, slot: L::Slot) -> L::Count {
-        (self.memos)
-            .find(LinkKind::Crewed.kinds(), slot, |memo| {
-                if let Memo::CrewedByKinds(kinds) = memo {
-                    Some(kinds)
-                } else {
-                    None
-                }
-            })
-            .unwrap_or_default()
-    }
-
-    /// Adds `kinds`, those of a creature just tapped to crew the Vehicle in `slot`, to the ones
-    /// it remembers ([`Memo::CrewedByKinds`]). A creature of no kind leaves nothing.
-    ///
-    /// # Errors
-    ///
-    /// If the memo store has no room.
-    #[cold]
-    #[inline(never)]
-    pub fn remember_crewer_kinds(
-        &mut self,
-        slot: L::Slot,
-        kinds: L::Count,
-    ) -> Result<(), crate::fixed::Full> {
-        if kinds.is_zero() {
-            return Ok(());
-        }
-        for e in self.memos.entries.as_mut_slice() {
-            if e.slot == slot
-                && let Memo::CrewedByKinds(before) = &mut e.memo
-            {
-                *before = L::Count::try_from_i64(before.to_i64() | kinds.to_i64())
-                    .ok_or(crate::fixed::Full::here())?;
-                return Ok(());
-            }
-        }
-        self.remember(slot, Memo::CrewedByKinds(kinds))
     }
 
     /// Has the permanent in `slot` remember that it was attached to `host`, which is about to

@@ -165,6 +165,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::CastFrom(_)
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
+        | Filter::CrewedThisThisTurn
         | Filter::DealtDamageByThisThisTurn
         | Filter::Modified
         | Filter::Equipped

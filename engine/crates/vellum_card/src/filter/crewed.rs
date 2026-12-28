@@ -27,14 +27,14 @@ impl Filter {
     }
 
     /// Whether it asks which creatures crewed or saddled the ability's source
-    /// ([`Filter::CrewedOrSaddledThisThisTurn`]).
+    /// ([`Filter::CrewedOrSaddledThisThisTurn`], [`Filter::CrewedThisThisTurn`]).
     #[expect(
         clippy::wildcard_enum_match_arm,
         reason = "every other filter asks nothing about who crewed or saddled"
     )]
     pub const fn reads_mounted_by(&self) -> bool {
         match self {
-            Filter::CrewedOrSaddledThisThisTurn => true,
+            Filter::CrewedOrSaddledThisThisTurn | Filter::CrewedThisThisTurn => true,
             Filter::Not(filter) => filter.reads_mounted_by(),
             Filter::All(filters) | Filter::AnyOf(filters) => {
                 let mut i = 0;

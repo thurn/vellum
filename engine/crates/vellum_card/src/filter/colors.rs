@@ -122,6 +122,7 @@ impl Filter {
             | Filter::Saddled
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
+            | Filter::CrewedThisThisTurn
             | Filter::DealtDamageByThisThisTurn
             | Filter::Targets { .. }
             | Filter::HasFlashback

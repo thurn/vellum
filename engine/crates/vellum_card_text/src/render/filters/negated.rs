@@ -342,6 +342,7 @@ impl Ctx {
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
+            | Filter::CrewedThisThisTurn
             | Filter::DealtDamageByThisThisTurn
             | Filter::Modified
             | Filter::Equipped

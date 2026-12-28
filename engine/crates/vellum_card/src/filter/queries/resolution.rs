@@ -128,6 +128,7 @@ impl Filter {
             // Its reader passes the source of the resolving ability, or of the one that targets.
             // No reader outside a resolution asks what is attached to a player.
             Filter::CrewedOrSaddledThisThisTurn
+            | Filter::CrewedThisThisTurn
             | Filter::EnchantableByAll(_)
             | Filter::CouldEnchant(_)
             | Filter::AttachedToPlayer(_) => true,

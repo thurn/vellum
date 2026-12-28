@@ -746,6 +746,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
+        | Filter::CrewedThisThisTurn
         | Filter::DealtDamageByThisThisTurn
         | Filter::EnchantedByAnother
         | Filter::SharesCreatureTypeWithThis

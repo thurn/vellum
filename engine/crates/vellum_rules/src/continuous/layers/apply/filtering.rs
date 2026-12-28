@@ -239,6 +239,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
+        | Filter::CrewedThisThisTurn
         | Filter::DealtDamageByThisThisTurn
         | Filter::EnchantedByAnother
         | Filter::SharesCreatureTypeWithThis
@@ -289,10 +290,8 @@ pub(super) fn passes<L: Layout>(
 /// Whether the permanent at battlefield position `i` is one of `types` that no other permanent of
 /// those types has a greater mana value than ([`Filter::Greatest`]), by the card types the layers
 /// have given so far. Mana value is of the mana cost, a copiable value that no layer after the
-/// first changes, and an X in it is 0 on the battlefield (see [CR 202.3e]). Out of line:
+/// first changes, and an X in it is 0 on the battlefield (see CR 202.3e). Out of line:
 /// only a game with such a card comes here.
-///
-/// [CR 202.3e]: https://yawgatog.com/resources/magic-rules/#R2023e
 #[cold]
 #[inline(never)]
 fn has_greatest_mana_value<L: Layout>(
@@ -462,6 +461,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
+        | Filter::CrewedThisThisTurn
         | Filter::DealtDamageByThisThisTurn
         | Filter::EnchantedByAnother
         | Filter::SharesCreatureTypeWithThis

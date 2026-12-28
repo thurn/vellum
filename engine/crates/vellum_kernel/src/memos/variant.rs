@@ -65,6 +65,7 @@ impl<L: Layout> Memo<L> {
             | Memo::BuriedWith(_)
             | Memo::ExiledFaceDownWith(_)
             | Memo::Mounted(_)
+            | Memo::Crewed(_)
             | Memo::DamagedBy(_)
             | Memo::SoleTarget(_)
             | Memo::EmblemOf(_)
@@ -216,6 +217,7 @@ impl<L: Layout> Memo<L> {
             | (Memo::Convoked(a), Memo::Convoked(b))
             | (Memo::CrewedBy(a), Memo::CrewedBy(b))
             | (Memo::Mounted(a), Memo::Mounted(b))
+            | (Memo::Crewed(a), Memo::Crewed(b))
             | (Memo::DamagedBy(a), Memo::DamagedBy(b))
             | (Memo::WasBlocking(a), Memo::WasBlocking(b))
             | (Memo::BlockedEarlierBy(a), Memo::BlockedEarlierBy(b))
@@ -336,6 +338,7 @@ impl<L: Layout> Memo<L> {
             Memo::BuriedWith(link) => Memo::BuriedWith(link.relayout()),
             Memo::ExiledFaceDownWith(link) => Memo::ExiledFaceDownWith(link.relayout()),
             Memo::Mounted(link) => Memo::Mounted(link.relayout()),
+            Memo::Crewed(link) => Memo::Crewed(link.relayout()),
             Memo::Modes(picks) => Memo::Modes(picks),
             Memo::ColorsSpent(colors) => Memo::ColorsSpent(colors),
             Memo::ManaSpent(total) => Memo::ManaSpent(number(total)),
@@ -462,6 +465,7 @@ impl<L: Layout> Memo<L> {
             | Memo::CrewedBy(_)
             | Memo::CrewedByKinds(_)
             | Memo::Mounted(_)
+            | Memo::Crewed(_)
             | Memo::DamagedBy(_)
             | Memo::WasBlocking(_)
             | Memo::BlockedEarlierBy(_)

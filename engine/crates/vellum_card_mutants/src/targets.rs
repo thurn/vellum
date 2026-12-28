@@ -43,8 +43,7 @@ pub(super) fn targets() -> &'static [TargetSpec] {
     TARGETS.get()
 }
 
-/// Where a filter is evaluated, so [`Filter::Any`] narrows only where a legal object can
-/// distinguish it.
+/// Where a filter is evaluated, so [`Filter::Any`] narrows only where a legal object can tell.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Scope {
     Battlefield,
@@ -224,8 +223,7 @@ fn loosened(spec: &TargetSpec) -> [Option<(&'static str, TargetSpec)>; 15] {
     ]
 }
 
-/// Change one target of an ability or mode. Check the rebuilt definition before
-/// counting a neighbour for any part of a compound filter.
+/// Changes one target of an ability or mode, counting only neighbours whose definition is valid.
 pub(super) fn target_neighbours(
     targets: &'static [TargetSpec],
     at: &str,
@@ -608,6 +606,7 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
+        | Filter::CrewedThisThisTurn
         | Filter::Greatest(..)
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)

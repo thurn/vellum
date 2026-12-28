@@ -841,4 +841,8 @@ with_first_capabilities! {
     /// ([`vellum_card::Filter::HasDealtCombatDamage`]), so its source remembers it
     /// ([`crate::Memo::DealtCombatDamage`]).
     ReadsDealtCombatDamage = 343,
+    /// A card asks which creatures crewed its source this turn, and not which saddled it
+    /// ([`vellum_card::Filter::CrewedThisThisTurn`]), so each creature tapped for a crew cost
+    /// remembers the Vehicle ([`crate::Memo::Crewed`]).
+    ReadsCrewOfThis = 344,
 }

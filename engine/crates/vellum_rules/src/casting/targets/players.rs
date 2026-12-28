@@ -128,6 +128,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::Saddled
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
+            | Filter::CrewedThisThisTurn
             | Filter::HasFlashback
             | Filter::HasFreerunning
             | Filter::HasDisguise

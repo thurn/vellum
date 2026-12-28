@@ -655,6 +655,12 @@ pub enum Memo<L: Layout = Small> {
     /// read it. [`ObjectMarks`] has no bit left for it. Written only in a game with
     /// [`crate::Capability::ReadsDealtCombatDamage`].
     DealtCombatDamage,
+    /// This creature was tapped this turn to pay the crew cost of the Vehicle the link names (see
+    /// [CR 702.122b]), and not a saddle cost, which [`Memo::Mounted`] counts too. Written only in a
+    /// game with a card that reads it ([`crate::Capability::ReadsCrewOfThis`]), and removed at cleanup.
+    ///
+    /// [CR 702.122b]: https://yawgatog.com/resources/magic-rules/#R702122b
+    Crewed(Link<L>),
 }
 
 impl<L: Layout> Memo<L> {
@@ -748,6 +754,7 @@ impl<L: Layout> Memo<L> {
             | Memo::CrewedBy(_)
             | Memo::CrewedByKinds(_)
             | Memo::Mounted(_)
+            | Memo::Crewed(_)
             | Memo::DamagedBy(_)
             | Memo::SoleTarget(_)
             | Memo::EmblemOf(_)

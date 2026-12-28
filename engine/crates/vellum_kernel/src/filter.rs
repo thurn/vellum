@@ -367,6 +367,7 @@ impl Evaluate for Filter {
             | Filter::Historic
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
+            | Filter::CrewedThisThisTurn
             | Filter::InCombatWith(..)
             | Filter::BlockedThisTurn
             | Filter::PutIntoGraveyardThisCombat
@@ -680,6 +681,7 @@ fn matches_printed(
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
+        | Filter::CrewedThisThisTurn
         | Filter::DealtDamageByThisThisTurn
         | Filter::Modified
         | Filter::Equipped

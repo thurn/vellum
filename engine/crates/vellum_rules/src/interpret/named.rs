@@ -369,10 +369,12 @@ impl<L: Layout> Scene<'_, L> {
                 .is_some_and(|host| self.players(*players).contains(host)),
             Filter::InCombatWith(side, objects) => self.is_in_combat_with(side, *objects, slot),
             // "It" is the ability's source, even one that has left (see CR 113.7a).
-            Filter::CrewedOrSaddledThisThisTurn => self.subject.of.source.is_some_and(|mount| {
-                let x = crate::filter::object_as_x(mount);
-                filter.matches_x(self.s, self.t, slot, self.you(), words, x)
-            }),
+            Filter::CrewedOrSaddledThisThisTurn | Filter::CrewedThisThisTurn => {
+                self.subject.of.source.is_some_and(|mount| {
+                    let x = crate::filter::object_as_x(mount);
+                    filter.matches_x(self.s, self.t, slot, self.you(), words, x)
+                })
+            }
             Filter::Chosen(ChosenKind::CardName) => self.has_the_chosen_name(slot),
             // Another value is compared as X ([`ChosenValue::x`]): the one this resolution
             // chose, else the one its source chose as it entered.

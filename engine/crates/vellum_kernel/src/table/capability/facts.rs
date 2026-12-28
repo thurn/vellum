@@ -476,6 +476,12 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Filter(Filter::CrewedOrSaddledThisThisTurn) => {
             Capability::ReadsMountedBy.bit() | Capability::ManaValueAmount.bit()
         }
+        // The readers that pass the source look for the capability of either filter.
+        Node::Filter(Filter::CrewedThisThisTurn) => {
+            Capability::ReadsCrewOfThis.bit()
+                | Capability::ReadsMountedBy.bit()
+                | Capability::ManaValueAmount.bit()
+        }
         Node::Filter(Filter::PutIntoGraveyardThisTurn { .. }) => {
             Capability::ReadsGraveyardArrivals.bit()
         }

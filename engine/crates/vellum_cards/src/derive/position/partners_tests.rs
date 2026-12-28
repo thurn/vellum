@@ -172,6 +172,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
+        | Filter::CrewedThisThisTurn
         | Filter::DealtDamageByThisThisTurn
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasFlashback
