@@ -69,6 +69,20 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"\bif ~ is a card you own ?, you may return ~ to its owner's hand\b",
         "you may return ~ from your graveyard to your hand",
     ),
+    # "Enchanted creature and other creatures that share a creature type with it" is one set:
+    # the enchanted creature, and each creature that shares a type with it. The renderer says it
+    # as a choice from among the two. Only the whole phrase is matched.
+    (
+        r"\benchanted creature and other creatures that share a creature type with it\b",
+        "permanent among enchanted creature or permanent that shares a creature type with "
+        "enchanted creature",
+    ),
+    # An Aura that returns from your graveyard attached to the creature that entered: the
+    # renderer says the creature as a permanent among it, and leaves out the zone.
+    (
+        r"\breturn ~ from your graveyard to the battlefield attached to that creature\b",
+        "return ~ to the battlefield attached to a permanent among it",
+    ),
     # "If it's a snow card, you may reveal it and put it into your hand", said of the one card
     # looked at, is a choice of that card only if it fits, which the renderer words as choosing
     # one from among it. The card is yours, so your hand is its owner's.
