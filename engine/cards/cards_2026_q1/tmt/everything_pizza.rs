@@ -52,36 +52,37 @@ pub mod scenarios {
 
     const PIZZA: &str = Card::EverythingPizza;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Everything Pizza makes both opponents discard and splits its targets",
-    )
-    .seats(3)
-    .battlefield(
-        P0,
+    pub const SCENARIOS: &[Scenario] =
         &[
-            PIZZA,
-            Prop::Vanilla,
-            Card::Plains,
-            Card::Island,
-            Card::Swamp,
-            Card::Mountain,
-            Card::Forest,
-            Card::Forest,
-            Card::Forest,
-        ],
-    )
-    .hand(P1, &[Card::Island])
-    .library(P2, &[Card::Island])
-    .actions(&[
-        ME.activates(PIZZA, 1),
-        ME.targets_player(Player(P2)),
-        ME.targets_player(Player(P1)),
-        ME.target_count(1),
-        Resolve,
-        Player(P1).life(17),
-        Player(P2).life(23),
-        Player(P1).has(Zone::Graveyard, Card::Island, 1),
-        Player(P2).has(Zone::Graveyard, Card::Island, 1),
-        ME.pt(Prop::Vanilla, 5, 4),
-    ])];
+            Scenario::new("Everything Pizza makes both opponents discard and splits its targets")
+                .seats(3)
+                .battlefield(
+                    P0,
+                    &[
+                        PIZZA,
+                        Prop::Vanilla,
+                        Card::Plains,
+                        Card::Island,
+                        Card::Swamp,
+                        Card::Mountain,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                    ],
+                )
+                .hand(P1, &[Card::Island])
+                .library(P2, &[Card::Island])
+                .actions(&[
+                    ME.activates(PIZZA, 1),
+                    ME.targets_player(Player(P2)),
+                    ME.targets_player(Player(P1)),
+                    ME.target_count(1),
+                    Resolve,
+                    Player(P1).life(17),
+                    Player(P2).life(23),
+                    Player(P1).has(Zone::Graveyard, Card::Island, 1),
+                    Player(P2).has(Zone::Graveyard, Card::Island, 1),
+                    ME.pt(Prop::Vanilla, 5, 4),
+                ]),
+        ];
 }

@@ -16,7 +16,11 @@ const THEIR_ARTIFACTS: Objects = permanents(Filter::All(&[
 
 pub static CARD: CardDef = Printed::BroadcastTakeover
     .abilities(&[Ability::spell().effect(&sequence(&[
-        modify(THEIR_ARTIFACTS, &[Modification::Control], Duration::EndOfTurn),
+        modify(
+            THEIR_ARTIFACTS,
+            &[Modification::Control],
+            Duration::EndOfTurn,
+        ),
         Effect::Untap(those()),
         modify(
             those(),
