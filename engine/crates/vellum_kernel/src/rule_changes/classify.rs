@@ -620,7 +620,7 @@ impl RuleKind {
                 for_controller(RuleKind::SpendAnyTypeToCast)
             }
             (Governed::SpendAsAnyColorForAnything, When::AsUsual) => {
-                for_controller(RuleKind::SpendAsAnyColorForAnything)
+                for_players(RuleKind::SpendAsAnyColorForAnything)
             }
             (Governed::SpendAsAnyColorToCast(spells), When::AsUsual) => {
                 if !of_a_spells_characteristics(spells) {

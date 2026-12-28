@@ -282,7 +282,8 @@ pub(super) const fn while_exiled(trigger: &crate::Trigger) -> bool {
 /// Whether `objects`, [`Objects::Carried`] or [`Objects::CarriedYouControl`], are what the trigger
 /// of `ability` leaves it: what a delayed ability was made to carry, the attackers of "whenever
 /// you attack", the creatures of "whenever one or more ... deal combat damage" or of "whenever ...
-/// blocks or becomes blocked by one or more creatures", the Aura or
+/// blocks or becomes blocked by one or more creatures", the creature that "blocks or becomes blocked
+/// by a creature", the Aura or
 /// Equipment that became attached, the permanents that a spell cast targets, every permanent of "whenever one
 /// or more ... enter", or every card of "whenever one or more ... are put into exile".
 pub(super) const fn carried(ability: &Ability, objects: &Objects) -> Checked {
@@ -306,7 +307,10 @@ pub(super) const fn carried(ability: &Ability, objects: &Objects) -> Checked {
         // The creatures that dealt the damage, not only those still yours.
         || ((matches!(
             trigger.event,
-            TriggerEvent::CombatDamageBatchOrBattle | TriggerEvent::BlocksOrBecomesBlockedOnce
+            TriggerEvent::CombatDamageBatchOrBattle
+                | TriggerEvent::BlocksOrBecomesBlockedOnce
+                // The creature that blocked or was blocked, beside the one on the other side.
+                | TriggerEvent::BlocksOrBecomesBlocked { .. }
         ) || trigger.is_batched_entry() || trigger.is_batched_exile())
             && matches!(objects, Objects::Carried))
     {

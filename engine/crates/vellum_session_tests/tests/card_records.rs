@@ -112,6 +112,30 @@ fn the_card_back_is_the_one_cards_in_the_store_have() {
 }
 
 /// The art of a token with no name is a Copy token's.
+/// The store has no printing of Summoning Station's Pincher, so its entry has the characteristics
+/// that the Station gives it, over the Station's own picture.
+#[test]
+fn a_token_with_no_printing_is_drawn_with_its_makers_picture() {
+    let request = CardRecordsRequest {
+        names: vec!["Pincher Token".to_owned(), "Wirefly".to_owned()],
+    };
+    let found = card_records(&request, &CARDS);
+    let pincher = &found.tokens["Pincher Token"];
+    let face = &pincher.faces[0];
+    assert_eq!(face.type_line, "Token Creature — Pincher");
+    assert_eq!(
+        (face.power.as_deref(), face.toughness.as_deref()),
+        (Some("2"), Some("2"))
+    );
+    assert_eq!((face.colors.len(), &face.oracle_text), (0, &None));
+    let station = STORE.card(names::SUMMONING_STATION).unwrap();
+    assert!(face.images.large.contains(&station.scryfall_id));
+    assert_eq!(pincher.artist, station.artist);
+    let wirefly = &found.tokens["Wirefly"].faces[0];
+    assert_eq!(wirefly.type_line, "Token Artifact Creature — Insect");
+    assert_eq!(wirefly.oracle_text.as_deref(), Some("Flying"));
+}
+
 #[test]
 fn the_nameless_token_is_a_copy_token_in_the_store() {
     let copies = STORE.tokens("Copy");

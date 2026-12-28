@@ -120,7 +120,7 @@ impl Scope<'_> {
             {
                 return Err(malformed);
             }
-            if targets[i].other_than_that
+            if (targets[i].other_than_that || targets[i].shares_card_type_with_that)
                 && let Err(malformed) = self.objects(&Objects::TriggeredOn)
             {
                 return Err(malformed);
@@ -733,12 +733,13 @@ const fn mana_cost(ability: &crate::Ability) -> Checked {
     }
 }
 
-/// Whether `cost` has a [`CostPart::Mill`]. [`Cost::mills`] is not for a `const fn`.
+/// Whether `cost` has a [`CostPart::Mill`] or a [`CostPart::ExileTop`]. [`Cost::mills`] is not for
+/// a `const fn`.
 const fn mills(cost: &Cost) -> bool {
     let parts = cost.parts();
     let mut i = 0;
     while i < parts.len() {
-        if let CostPart::Mill(_) = parts[i] {
+        if let CostPart::Mill(_) | CostPart::ExileTop(_) = parts[i] {
             return true;
         }
         i += 1;

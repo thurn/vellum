@@ -319,26 +319,10 @@ impl Ctx {
                 })]
             }
             KeywordEffect::NextTime(NextTime::KeepTapped(player, types)) => {
-                let kinds: Vec<String> = super::words::types(types)
-                    .iter()
-                    .map(|kind| super::words::plural(kind))
-                    .collect();
-                let who = self.player(player);
-                let control = if player == Players::You {
-                    "control"
-                } else {
-                    "controls"
-                };
-                let whose = match player {
-                    Players::You => "your",
-                    // "Creatures that player controls don't untap during the player's next".
-                    Players::ClashOpponent => "the player's",
-                    _ => "that player's",
-                };
-                vec![format!(
-                    "{} {who} {control} don't untap during {whose} next untap step",
-                    kinds.join(" and ")
-                )]
+                vec![self.keeps_tapped(player, types)]
+            }
+            KeywordEffect::NextTime(NextTime::KeepAllTapped(player, types)) => {
+                vec![self.keeps_all_tapped(player, types)]
             }
             KeywordEffect::NextTime(NextTime::TapAndSkipUntapOf { objects, player }) => {
                 let tap = self.tap(objects);

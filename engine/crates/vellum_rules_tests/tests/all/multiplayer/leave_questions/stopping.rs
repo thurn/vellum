@@ -37,7 +37,7 @@ fn a_payment_goes_on_only_while_its_ability_still_waits() {
                 ability: TriggeredAbility::own(AbilityIx::new(1)),
                 controller: controller.into(),
             };
-            (g.s.delay_trigger_carrying_player(of, Seat::P1, 0, None)).unwrap();
+            (g.s.delay_trigger_carrying_player(of, None, Seat::P1, 0, None)).unwrap();
         }
         g.s.board().set_priority(Seat::P1);
         // P1 pays for the second ability, which is P2's.

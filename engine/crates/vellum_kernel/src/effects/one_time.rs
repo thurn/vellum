@@ -34,6 +34,9 @@ pub enum OneTime {
     /// The affected player's permanents of these types stay tapped through their next untap
     /// step.
     KeepTapped(Types),
+    /// Every permanent of these types stays tapped through the affected player's next untap step,
+    /// whoever controls it.
+    KeepAllTapped(Types),
     /// The affected permanent adapts as though it had no +1/+1 counters.
     AdaptAsBare,
     /// The affected permanent stays tapped through this player's next untap step.
@@ -95,6 +98,29 @@ impl<L: Layout> State<L> {
     /// one AND.
     #[inline]
     pub fn kept_tapped(&self, player: Seat) -> Types {
+        self.kept_tapped_by(player, |what| match what {
+            OneTime::KeepTapped(types) | OneTime::KeepAllTapped(types) => types,
+            OneTime::Skip(_) | OneTime::AdaptAsBare | OneTime::SkipUntapOf(_) => Types::NONE,
+        })
+    }
+
+    /// The card types of the permanents that effects keep tapped through `player`'s next untap
+    /// step whoever controls them (see CR 502.3), those of [`State::kept_tapped`] that reach the
+    /// permanents of other players. With no such effect in the game, one AND.
+    #[inline]
+    pub fn all_kept_tapped(&self, player: Seat) -> Types {
+        self.kept_tapped_by(player, |what| match what {
+            OneTime::KeepAllTapped(types) => types,
+            OneTime::KeepTapped(_)
+            | OneTime::Skip(_)
+            | OneTime::AdaptAsBare
+            | OneTime::SkipUntapOf(_) => Types::NONE,
+        })
+    }
+
+    /// Every card type that `types` gives for an effect on `player`.
+    #[inline]
+    fn kept_tapped_by(&self, player: Seat, types: fn(OneTime) -> Types) -> Types {
         if self.effects.kinds.0 & Kinds::ONE_TIME == 0 {
             return Types::NONE;
         }
@@ -102,8 +128,8 @@ impl<L: Layout> State<L> {
         (self.effects.entries.iter())
             .filter(|e| e.affected == affected)
             .fold(Types::NONE, |all, e| {
-                if let Payload::OneTime(OneTime::KeepTapped(types)) = e.payload {
-                    all.union(types)
+                if let Payload::OneTime(what) = e.payload {
+                    all.union(types(what))
                 } else {
                     all
                 }
@@ -140,7 +166,10 @@ impl<L: Layout> State<L> {
         let done = self.effects.end(|e| {
             e.payload != named
                 && (e.affected != affected
-                    || !matches!(e.payload, Payload::OneTime(OneTime::KeepTapped(_))))
+                    || !matches!(
+                        e.payload,
+                        Payload::OneTime(OneTime::KeepTapped(_) | OneTime::KeepAllTapped(_))
+                    ))
         });
         self.settle_ended(done);
     }

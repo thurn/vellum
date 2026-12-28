@@ -236,7 +236,7 @@ impl Ctx {
             }
         } else if let Some(of) = spec.attached_to_target {
             format!("{named} attached to that {}", self.host_noun(of))
-        } else if spec.shares_card_type_with.is_some() {
+        } else if spec.shares_card_type_with.is_some() || spec.shares_card_type_with_that {
             format!("{named} that shares a card type with it")
         } else if let Some((Stat::ManaValue, _)) = spec.at_most_target {
             format!("{named} with equal or lesser mana value")

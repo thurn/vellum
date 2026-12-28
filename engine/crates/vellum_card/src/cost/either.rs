@@ -25,6 +25,7 @@ impl CostPart {
             | Self::PayCountersFor(..)
             | Self::PayCountersX(_)
             | Self::Mill(_)
+            | Self::ExileTop(_)
             | Self::Choose(_)
             | Self::Materials(_)
             | Self::DiscardAtRandom(_)

@@ -137,6 +137,7 @@ impl CostPart {
             | Self::PayCountersFor(..)
             | Self::PayCountersX(_)
             | Self::Mill(_)
+            | Self::ExileTop(_)
             | Self::Materials(_)
             | Self::DiscardAtRandom(_)
             | Self::DiscardAtRandomX
@@ -172,6 +173,7 @@ impl CostPart {
             | Self::PayCountersFor(..)
             | Self::PayCountersX(_)
             | Self::Mill(_)
+            | Self::ExileTop(_)
             | Self::Choose(_)
             | Self::Behold(_)
             | Self::DiscardAtRandom(_)
@@ -240,6 +242,7 @@ impl CostPart {
             | Self::PayCountersFor(..)
             | Self::PayCountersX(_)
             | Self::Mill(_)
+            | Self::ExileTop(_)
             | Self::Choose(_)
             | Self::Materials(_)
             | Self::DiscardAtRandom(_)

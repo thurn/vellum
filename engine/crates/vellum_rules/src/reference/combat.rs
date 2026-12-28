@@ -503,12 +503,13 @@ fn combat_payment<L: Layout>(
     exclude: Bitboard<L::Slot>,
 ) -> Option<bool> {
     let any = s.battlefield().iter().any(|&slot| {
-        s.controller(slot) == player
-            && s.abilities(t, slot).any(|(_, a)| {
-                a.rule().is_some_and(|rule| {
-                    matches!(rule.what, vellum_card::Governed::SpendAsAnyColorForAnything)
-                })
+        let controller = s.controller(slot);
+        s.abilities(t, slot).any(|(_, a)| {
+            a.rule().is_some_and(|rule| {
+                matches!(rule.what, vellum_card::Governed::SpendAsAnyColorForAnything)
+                    && crate::filter::is_for(&rule.players, player, controller)
             })
+        })
     });
     let mut known = true;
     let paid = crate::casting::color_for_life::payable_so(s, t, player, total, 0, |left, life| {

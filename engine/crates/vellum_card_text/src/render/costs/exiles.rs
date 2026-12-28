@@ -4,6 +4,15 @@
 
 use super::{Chosen, CostAction, CostPart, Ctx, Kind, Measure, Zone, number};
 
+/// "Exile the top ten cards of your library" ([`CostPart::ExileTop`]).
+pub(super) fn top(n: u8) -> String {
+    if n == 1 {
+        "exile the top card of your library".to_owned()
+    } else {
+        format!("exile the top {} cards of your library", number(n))
+    }
+}
+
 impl Ctx {
     /// "Exile this Vehicle and four other artifact creatures and/or Vehicles you control": the
     /// permanent and several others leave the battlefield, which the text says with one verb.

@@ -299,6 +299,10 @@ pub enum Objects {
     /// one that has left the battlefield is none of them. Orvar, the All-Form.
     ///
     /// [CR 603.4]: https://yawgatog.com/resources/magic-rules/#R6034
+    ///
+    /// In a "whenever [subject] blocks or becomes blocked by a [filter] creature" ability, the
+    /// subject, beside the other creature ([`Objects::TriggeredOn`]): "destroy both creatures".
+    /// Dead-Iron Sledge.
     Carried,
     /// The carried objects the delayed triggered ability's controller still controls.
     CarriedYouControl,

@@ -536,6 +536,7 @@ impl Ctx {
                 ability,
                 carrying: None,
                 object: Some(Objects::Those),
+                player: None,
             },
         ] = effects
         else {

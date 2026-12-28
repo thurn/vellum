@@ -1,7 +1,8 @@
 //! Whether every operand an instruction names can be read where the instruction is.
 
 use super::{Checked, Scope, both};
-use crate::effect::{Operands, Recipients};
+use crate::effect::{Amount, Objects, Operands, Players, Recipients};
+use crate::ids::Zone;
 
 impl Scope<'_> {
     pub(in crate::check) const fn operands(self, operands: Operands) -> Checked {
@@ -67,4 +68,19 @@ impl Scope<'_> {
             ),
         )
     }
+}
+
+/// Whether a delayed ability can carry `player` ([`crate::effect::build::delay_with_player`]). The
+/// card and the player take the two places of the ability's information, so one card of a graveyard
+/// is all it carries beside a player.
+pub(super) const fn beside_player(
+    player: Option<Players>,
+    object: Option<Objects>,
+    carrying: Option<Amount>,
+) -> bool {
+    player.is_none()
+        || matches!(
+            (object, carrying),
+            (Some(Objects::TriggeredOnIn(Zone::Graveyard)), None)
+        )
 }

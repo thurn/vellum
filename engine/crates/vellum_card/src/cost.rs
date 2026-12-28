@@ -181,6 +181,17 @@ pub enum CostPart {
     /// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
     /// [CR 605.1a]: https://yawgatog.com/resources/magic-rules/#R6051a
     Mill(u8),
+    /// "Exile the top N cards of your library" as a cost, N at least 1. It can't be paid with fewer
+    /// cards in the library ([CR 118.3]): "A player can't pay a cost without having the necessary
+    /// resources to pay it fully." It moves cards from the library to a public zone, so it is paid
+    /// after the other parts ([CR 601.2h]), and an ability with it is never a mana ability
+    /// ([CR 605.1a]), as with [`CostPart::Mill`]. Arc-Slogger's "Exile the top ten cards of your
+    /// library".
+    ///
+    /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+    /// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
+    /// [CR 605.1a]: https://yawgatog.com/resources/magic-rules/#R6051a
+    ExileTop(u8),
     /// Craft's materials ([CR 702.167a]): "Exile [materials] from among permanents you control
     /// and/or cards in your graveyard". The objects are chosen from both zones together
     /// ([`Chosen::materials`]), and each one exiled is linked to the object the cost is on, as
@@ -358,6 +369,7 @@ impl Cost {
                 | CostPart::PayCountersX(_)
                 | CostPart::OneOf(_)
                 | CostPart::Mill(_)
+                | CostPart::ExileTop(_)
                 | CostPart::DiscardAtRandom(_)
                 | CostPart::DiscardAtRandomX
                 | CostPart::SpendOnlyOnX(_)
@@ -522,6 +534,22 @@ impl Cost {
         })
     }
 
+    /// How many cards it exiles from the top of its payer's library ([`CostPart::ExileTop`]), if
+    /// it exiles any.
+    #[inline]
+    pub fn exiles_top(&self) -> Option<u8> {
+        if !self.pays_player_resources_or_chooses() {
+            return None;
+        }
+        self.parts.iter().find_map(|part| {
+            if let CostPart::ExileTop(n) = part {
+                Some(*n)
+            } else {
+                None
+            }
+        })
+    }
+
     /// Whether it is a loyalty ability's cost
     /// ([CR 606.1](https://yawgatog.com/resources/magic-rules/#R6061)).
     #[inline]
@@ -646,6 +674,7 @@ impl Cost {
                 | CostPart::DiscardHand
                 | CostPart::RevealHand
                 | CostPart::Mill(_)
+                | CostPart::ExileTop(_)
                 | CostPart::LifeFor(_)
                 | CostPart::LifeX
                 | CostPart::GenericFor(_)
@@ -732,6 +761,7 @@ impl Cost {
             | CostPart::DiscardHand
             | CostPart::RevealHand
             | CostPart::Mill(_)
+            | CostPart::ExileTop(_)
             | CostPart::Choose(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
@@ -775,6 +805,7 @@ impl Cost {
             | CostPart::DiscardHand
             | CostPart::RevealHand
             | CostPart::Mill(_)
+            | CostPart::ExileTop(_)
             | CostPart::Choose(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
@@ -812,6 +843,7 @@ impl Cost {
             | CostPart::PayCountersFor(..)
             | CostPart::PayCountersX(_)
             | CostPart::Mill(_)
+            | CostPart::ExileTop(_)
             | CostPart::DiscardHand
             | CostPart::RevealHand
             | CostPart::DiscardAtRandom(_)

@@ -824,9 +824,13 @@ impl Effect {
                 }
             },
             Effect::Delay {
-                carrying, object, ..
+                carrying,
+                object,
+                player,
+                ..
             } => Operands {
                 amount: carrying.as_ref(),
+                players: player.as_ref(),
                 ..match object {
                     Some(object) => Operands::of_objects(object),
                     None => Operands::NONE,

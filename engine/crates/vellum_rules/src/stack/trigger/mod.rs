@@ -563,6 +563,8 @@ fn holds_carrying<L: Layout>(
             spell_targets::carry(s, a, pending)?;
         } else if trigger.event == TriggerEvent::BlocksOrBecomesBlockedOnce {
             blocked::carry_opposing(s, t, trigger, pending, e, words)?;
+        } else if let TriggerEvent::BlocksOrBecomesBlocked { .. } = trigger.event {
+            blocked::carry_subject(s, a, pending, e)?;
         }
     }
     Ok(holds)

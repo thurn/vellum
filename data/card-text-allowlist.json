@@ -16142,5 +16142,21 @@
       "owner"
     ],
     "order": "sacrifice -> sacrifice, sacrifice"
+  },
+  "Endless Whispers": {
+    "reason": "wording",
+    "note": "The renderer says \"is put into a graveyard from the battlefield\", which is what \"dies\" means, since the granted ability may be on any permanent.",
+    "missing": [
+      "die"
+    ],
+    "extra": []
+  },
+  "Helm of Kaldra": {
+    "reason": "wording",
+    "note": "The renderer says \"permanent named\" for each name; the filters still require Equipment that you control.",
+    "missing": [],
+    "extra": [
+      "permanent"
+    ]
   }
 }

@@ -63,6 +63,7 @@ pub(in crate::casting) fn substitute(
         | CostPart::DiscardHand
         | CostPart::RevealHand
         | CostPart::Mill(_)
+        | CostPart::ExileTop(_)
         | CostPart::Choose(_)
         | CostPart::Behold(_)
         | CostPart::Materials(_)

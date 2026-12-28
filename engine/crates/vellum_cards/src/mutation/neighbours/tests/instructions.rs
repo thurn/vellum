@@ -11,7 +11,7 @@ fn unearth_can_schedule_the_same_exile_without_carrying_the_creature() {
             Effect::ReturnToBattlefield(Objects::This),
             Effect::Modify { objects: Objects::Those, .. },
             Effect::ExiledInstead { objects: Objects::Those, .. },
-            Effect::Delay { ability, carrying: None, object: None },
+            Effect::Delay { ability, carrying: None, object: None, player: None },
         ]) if ability.index() == 1)
     });
     let missing = unmutated(card("Dregscape Zombie"));

@@ -30,6 +30,8 @@ use crate::table::{Capability, GameTable};
 
 pub(crate) mod per_counter;
 pub(crate) mod returned;
+mod with_player;
+pub(crate) use with_player::with_player;
 
 /// The delayed ability and its source as the spell or ability that creates it resolves
 /// (see CR 603.7d and CR 603.7e).
@@ -224,7 +226,7 @@ pub(crate) fn instruction<L: Layout>(
         }
     }
     if let Some(player) = to_player {
-        (game.state).delay_trigger_carrying_player(of, player, amount, turn)?;
+        (game.state).delay_trigger_carrying_player(of, None, player, amount, turn)?;
         return Ok(run.outcome());
     }
     game.state

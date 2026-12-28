@@ -17,6 +17,7 @@ impl CostPart {
             | CostPart::PayCounters(..)
             | CostPart::PayCountersX(_)
             | CostPart::Mill(_)
+            | CostPart::ExileTop(_)
             | CostPart::DiscardHand
             | CostPart::RevealHand
             | CostPart::SpendOnlyOnX(_)

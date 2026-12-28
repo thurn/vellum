@@ -30,6 +30,7 @@ use crate::table::{
     is_hand_mana, is_life_price, is_tap_for_mana, is_tap_with_mana_price, is_untap_with_mana_price,
     removed_counter,
 };
+use alternatives::beside_counters_among;
 use cast_parts::{evidence_of_targets, optional_waterbend, turns_up_by_reveal, x_objects};
 use modes::check_modes;
 use outlets::is_outlet_mana;
@@ -194,6 +195,7 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
         )
         | CostPart::LoyaltyX
         | CostPart::Mill(_)
+        | CostPart::ExileTop(_)
         | CostPart::PayCountersX(_)
         | CostPart::DiscardHand
         | CostPart::RevealHand
@@ -378,30 +380,6 @@ fn one_choice(parts: &[CostPart]) -> Result<(), Unpayable> {
         Some(part) => Err(Unpayable::Part(*part)),
         None => Ok(()),
     }
-}
-
-/// The second of `parts` that takes objects or counters, where one of them takes counters from
-/// among permanents ([`CostPart::removes_counters_among`]): such a part is paid alone.
-fn beside_counters_among<'a>(
-    parts: impl Iterator<Item = &'a CostPart> + Clone,
-) -> Option<&'a CostPart> {
-    if !parts.clone().any(CostPart::removes_counters_among) {
-        return None;
-    }
-    parts
-        .filter(|part| {
-            matches!(
-                part,
-                CostPart::Chosen(..)
-                    | CostPart::OneOf(_)
-                    | CostPart::This(
-                        CostAction::RemoveCounter(_)
-                            | CostAction::RemoveCounters(..)
-                            | CostAction::PutCounters(..)
-                    )
-            )
-        })
-        .nth(1)
 }
 
 /// Whether `a` is a mana ability that a module of its own pays: one activated only as an instant,
@@ -609,6 +587,7 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
         | CostPart::PayCountersX(_)
         | CostPart::OneOf(_)
         | CostPart::Mill(_)
+        | CostPart::ExileTop(_)
         | CostPart::DiscardHand
         | CostPart::RevealHand
         | CostPart::SpendOnlyOnX(_)

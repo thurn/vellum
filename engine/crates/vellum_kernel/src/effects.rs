@@ -206,9 +206,9 @@ pub enum Continuous<L: Layout = Small> {
     EntryChoice(Permanent<L>, Copiable<L>),
     /// The player skips their next such step or phase ([`State::skip_next`]).
     SkipNext(Seat, Skip),
-    /// Permanents of these types the player controls during their next untap step stay tapped
-    /// (see CR 502.3). The effect names the player because control can change before the step.
-    KeepTapped(Seat, vellum_card::Types),
+    /// Permanents of these types stay tapped through the player's next untap step (see CR 502.3):
+    /// those the player controls as it comes, or with `true` those of every player.
+    KeepTapped(Seat, vellum_card::Types, bool),
     /// The permanent next adapts as though it had no +1/+1 counters ([`State::adapts_as_bare`]).
     NextAdaptAsBare(Permanent<L>),
     /// The permanent stays tapped through the player's next untap step (see CR 502.3).

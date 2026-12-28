@@ -39,8 +39,8 @@ mod restricted_x;
 mod x_range;
 pub use activations::{activation_costs_nothing, activation_mana};
 pub(super) use activations::{
-    activation_mana_at, lock_activation_changes, lock_aimed_reduction, lock_reduction,
-    with_aimed_increase,
+    activation_mana_at, activation_mana_choosing, lock_activation_changes, lock_aimed_reduction,
+    lock_reduction, with_aimed_increase,
 };
 pub use exiled::cost_from_exile;
 pub(super) use foretell::foretold_sets;

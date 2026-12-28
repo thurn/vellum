@@ -28,12 +28,13 @@ pub(super) fn instruction<L: Layout>(
         NextTime::SkipDrawStep(players) => skip(run, players, Skip::Step(TurnStep::Draw)),
         NextTime::SkipPhase(players, phase) => skip(run, players, Skip::Phase(phase)),
         NextTime::SkipTurn(players) => skip(run, players, Skip::Turn),
-        NextTime::KeepTapped(players, types) => {
+        NextTime::KeepTapped(players, types) | NextTime::KeepAllTapped(players, types) => {
             let named = run.scene().players(players);
             let (game, resolution) = run.resolving();
             let mut count = 0;
             for player in game.state.players_in_turn_order(named) {
-                let keep = Continuous::KeepTapped(player, types);
+                let everyones = matches!(next, NextTime::KeepAllTapped(..));
+                let keep = Continuous::KeepTapped(player, types, everyones);
                 start(game, resolution, keep, Duration::Indefinite)?;
                 count += 1;
             }

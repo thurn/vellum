@@ -187,6 +187,9 @@ fn domain_of_kind<L: Layout>(
     {
         within.remove(slot);
     }
+    if spec.shares_card_type_with_that {
+        within = restricted::sharing_type_with_that(s, t, within, itself.triggered_on);
+    }
     TargetSet {
         objects: within,
         players,

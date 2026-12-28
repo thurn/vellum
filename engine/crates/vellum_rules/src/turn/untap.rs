@@ -64,7 +64,12 @@ pub(super) fn untap_permanents<L: Layout>(
     let others = if t.rules_of(RuleKind::UntapsInOthersStep).is_empty() {
         Bitboard::EMPTY
     } else {
-        untapping_with_the_active_player(s, t)
+        let others = untapping_with_the_active_player(s, t);
+        if t.can(Capability::SkipsUntap) {
+            others & !kept_of_any_player(s)
+        } else {
+            others
+        }
     };
     // What "whenever you untap one or more permanents during your untap step" is asked about.
     let tapped = (t.listens_anywhere().hears(EventKind::UntappedInStep)).then(|| tapped(s));
@@ -374,6 +379,23 @@ pub(super) fn kept_untaps<L: Layout>(s: &State<L>) -> Bitboard<L::Slot> {
             && (named.contains(slot) || s.derived(slot).types.intersects(types))
         {
             kept.insert(slot);
+        }
+    }
+    kept
+}
+
+/// The permanents that "creatures don't untap during target player's next untap step" keeps tapped
+/// in this one, whoever controls them ([`State::all_kept_tapped`], see CR 502.3).
+#[cold]
+#[inline(never)]
+fn kept_of_any_player<L: Layout>(s: &State<L>) -> Bitboard<L::Slot> {
+    let types = s.all_kept_tapped(s.turn().active());
+    let mut kept = Bitboard::EMPTY;
+    if !types.is_empty() {
+        for &slot in s.battlefield() {
+            if s.derived(slot).types.intersects(types) {
+                kept.insert(slot);
+            }
         }
     }
     kept

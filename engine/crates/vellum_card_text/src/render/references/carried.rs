@@ -10,6 +10,18 @@ use crate::trigger::{Subject, TriggerEvent};
 use crate::{Reference, ReferenceNoun};
 
 impl Ctx {
+    /// What the text calls `one` and `other` together, where it lists neither: "both creatures", the
+    /// one that blocked or was blocked and the one on the other side, or a creature "and each other
+    /// creature that shares a color with it".
+    pub(super) fn pair_by_name(&mut self, one: Objects, other: Objects) -> Option<String> {
+        let of_a_block = (self.trigger)
+            .is_some_and(|t| matches!(t.event, TriggerEvent::BlocksOrBecomesBlocked { .. }));
+        if of_a_block && matches!((one, other), (Objects::Carried, Objects::TriggeredOn)) {
+            return Some("both creatures".to_owned());
+        }
+        self.and_each_other_sharing_a_color(one, other)
+    }
+
     /// "That artifact or creature": what the triggering spell targets
     /// ([`Objects::TriggeringSpellTarget`]), named by the types the trigger asks of it.
     pub(super) fn spell_target(&mut self) -> String {

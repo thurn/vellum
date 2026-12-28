@@ -50,7 +50,8 @@ pub(super) fn least_symbols<L: Layout, const TARGETS: bool>(
             let n = (0..=most).find(|&n| {
                 let life = 2 * (u16::from(n) + u16::from(phyrexian));
                 let left = left.paying_life_of(color, n);
-                n + phyrexian > 0 && activation_pays(s, t, now, slot, ability, a, left, x, life)
+                n + phyrexian > 0
+                    && activation_pays(s, t, now, slot, ability, a, left, x, life, None)
             })?;
             Some(n.saturating_add(phyrexian))
         })

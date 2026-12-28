@@ -491,6 +491,7 @@ impl<L: Layout> Payment<'_, L> {
                 | CostPart::DiscardHand
                 | CostPart::RevealHand
                 | CostPart::Mill(_)
+                | CostPart::ExileTop(_)
                 | CostPart::Materials(_)
                 | CostPart::Behold(_)
                 | CostPart::SpendOnlyOnX(_)

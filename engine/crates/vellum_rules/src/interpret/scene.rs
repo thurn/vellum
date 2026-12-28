@@ -146,7 +146,7 @@ impl<L: Layout> Scene<'_, L> {
 
     /// The ability's source if it is still the object it was (see CR 400.7): a source that
     /// has changed zones since is a new object, which "this" no longer names.
-    pub(super) fn source(&self) -> Option<ObjectRef<L>> {
+    pub(crate) fn source(&self) -> Option<ObjectRef<L>> {
         let source = self.subject.of.source?;
         self.s.current(source).map(Current::reference)
     }

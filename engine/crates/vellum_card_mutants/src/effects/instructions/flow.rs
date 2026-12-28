@@ -13,12 +13,14 @@ pub(super) fn delay(
     ability: AbilityIx,
     carrying: Option<Amount>,
     object: Option<Objects>,
+    player: Option<Players>,
     add: &mut impl FnMut(Kind, String, Effect),
 ) {
     let delay = |carrying, object| Effect::Delay {
         ability,
         carrying,
         object,
+        player,
     };
     for (name, amount) in carrying.map_or_default(amounts) {
         add(Kind::Amount, name, delay(Some(amount), object));

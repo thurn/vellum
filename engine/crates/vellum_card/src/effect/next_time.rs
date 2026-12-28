@@ -58,4 +58,10 @@ pub enum NextTime {
     ///
     /// [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
     KeepTapped(Players, Types),
+    /// "[Permanents of these types] don't untap during [player]'s next untap step" (see
+    /// [CR 502.3]), whoever controls them: one of another player that would untap in that step, as
+    /// Seedborn Muse says, stays tapped too. Otherwise as [`NextTime::KeepTapped`]. Blinding Beam.
+    ///
+    /// [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
+    KeepAllTapped(Players, Types),
 }

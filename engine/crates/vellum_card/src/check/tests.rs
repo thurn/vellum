@@ -526,6 +526,7 @@ fn the_operands_of_every_entry_are_checked() {
             ability: crate::index::AbilityIx::new(1),
             carrying: Some(Amount::ManaValue(target())),
             object: None,
+            player: None,
         }),
         Ability::triggered(&Trigger::main_phase(you()).next()).effect(&draw(you(), 1)),
     ];

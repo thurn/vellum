@@ -70,7 +70,8 @@ impl ChosenRemoval {
             Self::Counters(..) | Self::Untap(..) => false,
             Self::OneOf(costs, _) => costs.iter().flat_map(Cost::parts).all(|part| {
                 matches!(part, CostPart::Chosen(action, chosen)
-                    if *action != CostAction::Tap && counts(chosen))
+                    if !matches!(action, CostAction::Tap | CostAction::RemoveCounter(_))
+                        && counts(chosen))
             }),
         }
     }
@@ -181,10 +182,8 @@ impl<L: Layout> ActivationPayment<L> {
             ability,
             s.entry_words(entry),
         )
-        .with_lent_any_color(lent_any_color);
-        if let Some((ChosenRemoval::OneOf(_, chosen), _)) = &mut payment.removal {
-            *chosen = choice;
-        }
+        .with_lent_any_color(lent_any_color)
+        .choosing(choice);
         payment.cards_first = !parts::mana_before_parts(s, t);
         payment.owes = owed::after_mana(s, t, entry);
         let paying = Paying::entry(s, t, entry, false);
@@ -275,6 +274,15 @@ impl<L: Layout> ActivationPayment<L> {
     /// This payment for an ability lent with [`vellum_card::Lends::ActivatedAnyColor`].
     pub(super) const fn with_lent_any_color(mut self, lent_any_color: bool) -> Self {
         self.lent_any_color = lent_any_color;
+        self
+    }
+
+    /// This payment with the alternative at `choice` of the ability's choice of costs, or with none
+    /// chosen yet.
+    pub(super) const fn choosing(mut self, choice: Option<u8>) -> Self {
+        if let Some((ChosenRemoval::OneOf(_, chosen), _)) = &mut self.removal {
+            *chosen = choice;
+        }
         self
     }
 

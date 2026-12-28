@@ -223,6 +223,7 @@ impl Ability {
                     ability,
                     carrying: None,
                     object: Some(Objects::Those),
+                    player: None,
                 },
             ],
         )) = self.body()

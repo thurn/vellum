@@ -44,6 +44,18 @@ impl TargetSpec {
         }
     }
 
+    /// "[That player] chooses target [permanent] another player controls": the player the triggered
+    /// ability carries chooses the target, among the permanents of their opponents matching this
+    /// spec's filter, as [`TargetSpec::creature_chosen_by_that_player`] says of creatures.
+    /// Confusion in the Ranks.
+    #[must_use]
+    pub const fn others_chosen_by_that_player(self) -> TargetSpec {
+        TargetSpec {
+            chosen_by_carried: Some(CarriedChoice::OpponentsControl),
+            ..self
+        }
+    }
+
     /// "[That player] chooses target [permanent] they control": the player the triggered ability
     /// carries chooses the target, among the permanents they control matching this spec's filter
     /// ([CR 115.1]). The controller of the ability stays its controller, so hexproof and

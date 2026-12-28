@@ -650,8 +650,8 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             };
             objects_of(permanents, untap, &mut add);
         }
-        Effect::Delay { ability, carrying, object } => {
-            flow::delay(ability, carrying, object, &mut add);
+        Effect::Delay { ability, carrying, object, player } => {
+            flow::delay(ability, carrying, object, player, &mut add);
         }
         Effect::WinGame(player) => {
             for (name, player) in recipients(player) {
