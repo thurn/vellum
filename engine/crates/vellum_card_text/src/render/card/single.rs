@@ -41,10 +41,34 @@ pub fn render_granted_ability(
     if ability.zones() == ZoneSet::EXILE {
         // Only a card has an ability that works in exile alone.
         "this card".clone_into(&mut ctx.this);
+    } else if backup_grants(def.face(face), ability) {
+        crate::render::THIS_CREATURE.clone_into(&mut ctx.this);
     }
     ctx.words = *words;
     ctx.recorded = def.face(face).wording_of(ability);
     ctx.paragraph(ability)
+}
+
+/// Backup grants the printed ability to a creature, so its references to "this creature"
+/// still read that way on the recipient ([CR 702.165a]): "If that's another creature, it
+/// also gains the non-backup abilities of this creature printed below this one until end of
+/// turn." Only the grants listed by the backup ability have that guarantee.
+///
+/// [CR 702.165a]: https://yawgatog.com/resources/magic-rules/#R702165a
+fn backup_grants(face: &crate::Face, ability: &Ability) -> bool {
+    face.abilities
+        .iter()
+        .filter_map(Ability::as_backup)
+        .any(|(_, grants)| {
+            grants.iter().any(|grant| {
+                let crate::Modification::Grant(ix) = grant else {
+                    return false;
+                };
+                face.grants
+                    .get(ix.index())
+                    .is_some_and(|listed| std::ptr::eq(listed, ability))
+            })
+        })
 }
 
 /// One ability of a face of `def` as its rules text, the way [`render_face`] writes it.

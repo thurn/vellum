@@ -25,6 +25,7 @@ mod ante;
 mod asks;
 mod auto_pay;
 mod auto_settings;
+mod backup;
 mod behold;
 mod cancel;
 mod candidates;

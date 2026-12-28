@@ -285,6 +285,8 @@ pub(super) fn stack_item_cast<L: Layout>(
         && let Some(label) = vellum_card_text::mobilize_trigger_label(face, index)
     {
         Some(label)
+    } else if let Some(label) = backup_label(e, ability) {
+        Some(label)
     } else if let Some(label) = vellum_card_text::outlast_label(ability) {
         Some(label)
     } else if chapter.is_some() || ability.room_of().is_some() || is_reflexive(ability) {
@@ -358,6 +360,33 @@ pub(super) fn stack_item_cast<L: Layout>(
         x: named_x(e, ability),
         count: e.batch.count(),
     }
+}
+
+/// Arena adds "(Double strike)" below "Backup 1" when the target is announced
+/// (`UrGalw_f35w` 59:59.83–1:00:00.17). Only another creature gains the keywords
+/// ([CR 702.165a](https://yawgatog.com/resources/magic-rules/#R702165a)): "If that's another
+/// creature, it also gains the non-backup abilities of this creature printed below this one
+/// until end of turn." Compare the objects including their incarnations.
+fn backup_label<L: Layout>(
+    entry: &StackEntry<L>,
+    ability: &vellum_card::Ability,
+) -> Option<String> {
+    let (count, grants) = ability.as_backup()?;
+    let target = entry.targets.as_slice().first()?.as_object()?;
+    if entry.source() == Some(target) {
+        return None;
+    }
+    let mut keywords = vellum_card::Keywords::NONE;
+    for grant in grants {
+        if let vellum_card::Modification::AddKeywords(added) = grant {
+            keywords = keywords.union(*added);
+        }
+    }
+    if keywords.is_empty() {
+        return None;
+    }
+    let names = vellum_card_text::render_keywords(keywords).join(", ");
+    Some(format!("Backup {count}\n({names})"))
 }
 
 /// The title and words of speed's inherent ability on the stack. No card prints it, so they are

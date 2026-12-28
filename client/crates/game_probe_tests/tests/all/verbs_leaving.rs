@@ -665,3 +665,85 @@ fn a_card_from_exile_comes_out_beside_a_phones_graveyard() {
         );
     }
 }
+
+/// The replay tree names the same source before and after targeting. Only the layer
+/// actually drawn distinguishes the confirmed plate from the one that first emerged.
+#[test]
+fn backup_changes_its_plate_when_the_target_is_announced_before_resolution() {
+    use game_probe::story::placeholder_records;
+    use game_table::faces::{FaceList, Faces};
+    use kit_frame::frame::Material;
+    use kit_ui::input::FaceSize;
+    use vellum_protocol::protocol::TargetRef;
+    use vellum_protocol::script::Fact;
+    use vellum_protocol::testing::timing;
+
+    let name = "Guardian Scalelord";
+    let mut builder = ViewBuilder::new();
+    let source = builder.card(ZoneName::Battlefield, Side::YOU, name).slot;
+    let target = builder
+        .card(ZoneName::Battlefield, Side::YOU, "Grizzly Bears")
+        .slot;
+    builder.script(ScriptBuilder::reset().build());
+    let start = builder.update();
+    let mut resolved = start.clone();
+    let mut item = ability(Some(source), true);
+    let StackItem::Ability { name: title, .. } = &mut item else {
+        unreachable!()
+    };
+    name.clone_into(title);
+    let mut script = ScriptBuilder::default();
+    script.beat([Act::Emerge {
+        id: ABILITY,
+        item: item.clone(),
+        at: None,
+    }]);
+    let rules = "Backup 1\n(Flying)";
+    let StackItem::Ability { text, targets, .. } = &mut item else {
+        unreachable!()
+    };
+    *text = Some(rules.to_owned());
+    targets.push(TargetRef::Object { slot: target });
+    let subject = Subject::Ability { id: ABILITY };
+    script.beat([Act::Set {
+        fact: Fact::Item { subject, item },
+    }]);
+    script.beat([Act::Vanish {
+        subject,
+        from: ZoneName::Stack,
+        why: Why::Resolve,
+        object: None,
+        at: None,
+    }]);
+    resolved.view.script = Some(script.build());
+
+    let records = placeholder_records(std::slice::from_ref(&start.view));
+    let mut list = FaceList::from_records(&records);
+    list.sync_view(&resolved.view, &game_table::words::english());
+    let asking = list.plate(name, None, true, 0).unwrap();
+    let confirmed = list
+        .ability_face(name, None, true, 0, (Some(rules), None))
+        .unwrap();
+    assert_eq!(
+        list.get(confirmed).unwrap().plate.as_ref().unwrap().rules,
+        rules
+    );
+    let mut show = show();
+    *show.faces_mut() = Faces::new(list);
+    show.faces_mut().arrived(asking, FaceSize::Board, 41);
+    show.faces_mut().arrived(confirmed, FaceSize::Board, 42);
+    show.push(Box::new(start), Vec::new());
+    show.push(Box::new(resolved), vec![timing(200.0); 3]);
+    let mut scratch = empty_frame();
+    frame(&mut show, &mut scratch, 0);
+    for (ms, layer) in [(150, 41), (250, 42)] {
+        let drawn = frame(&mut show, &mut scratch, ms * MS);
+        assert!(
+            drawn
+                .draws
+                .iter()
+                .any(|d| d.material == Material::Card as u8 && d.layer == layer),
+            "Expected layer {layer} at {ms} ms"
+        );
+    }
+}

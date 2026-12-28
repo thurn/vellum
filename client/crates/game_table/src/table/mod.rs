@@ -73,7 +73,7 @@ pub use region_fit::{
     RowProjection, RowZoom, ScreenProjection,
 };
 pub use rows::{Beneath, Groups, NameIds, RowChange, SameName, grouped, reposed};
-pub use scene::{ABILITY_IDS, Motion, RecordAt, Table, Turn};
+pub use scene::{ABILITY_IDS, Motion, RecordAt, Table, Turn, TurnKey};
 pub use scene::{Objects, PileCount, ZoneChange, ability_track};
 pub use scry_glow::PileSymbol;
 pub use shown::{Moves, Relaid};

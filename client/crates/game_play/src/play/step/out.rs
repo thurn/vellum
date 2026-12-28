@@ -1,7 +1,7 @@
 //! What a verb writes for one step (`StepOut`), and what the verbs of a script have written so
 //! far (`Written`).
 
-use vellum_protocol::protocol::{PlayerDesignation, Side, StackItem, Why, ZoneName};
+use vellum_protocol::protocol::{PlayerDesignation, Side, Why, ZoneName};
 use vellum_protocol::script::{Act, Fact, Subject, Turn as TurnStep, Verb};
 
 use crate::hud::counts::{Count, CountChange};
@@ -10,7 +10,7 @@ use crate::notice::NoticeRun;
 use crate::play::{DesignationChange, SpeedChange, TurnChange};
 use crate::verbs::vanish::lifts;
 use crate::verbs::{self, Interval};
-use game_table::table::{PileCount, Place, RecordAt, Turn, ZoneChange};
+use game_table::table::{PileCount, Place, RecordAt, Turn, TurnKey, ZoneChange};
 use kit_base::pose::{Pose, Segment};
 
 /// What the verbs of a script have written so far, beside the segments `Motion` adds to its
@@ -99,7 +99,7 @@ impl StepOut<'_> {
     pub fn turn(&mut self, subject: Subject, at: u64) {
         if let Subject::Object { slot } = subject {
             self.written.turns.push(Turn {
-                slot: usize::from(slot.0),
+                key: TurnKey::Card(usize::from(slot.0)),
                 at,
                 step: self.number,
                 record: Some(RecordAt::After),
@@ -184,7 +184,7 @@ impl StepOut<'_> {
                 if turn.step != self.number {
                     break;
                 }
-                if turn.slot == slot {
+                if turn.key == TurnKey::Card(slot) {
                     turn.record = record;
                     turn.place = place;
                     updated = true;
@@ -192,7 +192,7 @@ impl StepOut<'_> {
             }
             if !updated {
                 self.written.turns.push(Turn {
-                    slot,
+                    key: TurnKey::Card(slot),
                     at: self.own.from + self.own.duration() / 2,
                     step: self.number,
                     record,
@@ -211,7 +211,7 @@ impl StepOut<'_> {
                 _ => self.own.from,
             };
             self.written.turns.push(Turn {
-                slot,
+                key: TurnKey::Card(slot),
                 at,
                 step: self.number,
                 record,
@@ -226,7 +226,7 @@ impl StepOut<'_> {
             for object in cards {
                 let slot = usize::from(object.slot.0);
                 self.written.turns.push(Turn {
-                    slot,
+                    key: TurnKey::Card(slot),
                     at: self.own.from,
                     step: self.number,
                     record,
@@ -235,23 +235,24 @@ impl StepOut<'_> {
             }
             return;
         }
-        if let Act::Set {
-            fact:
-                Fact::Item {
-                    item: StackItem::Spell { slot, .. },
-                    ..
-                },
-        } = act
-        {
-            let slot = usize::from(slot.0);
-            self.written.turns.push(Turn {
-                slot,
-                at: self.own.from,
-                step: self.number,
-                record,
-                place: None,
-            });
-        }
+        let key = match act {
+            Act::Emerge { id, .. } => TurnKey::Ability(*id),
+            Act::Set {
+                fact: Fact::Item { subject, .. },
+            } => match subject {
+                Subject::Object { slot } => TurnKey::Card(usize::from(slot.0)),
+                Subject::Ability { id } => TurnKey::Ability(*id),
+                Subject::Player { .. } => return,
+            },
+            _ => return,
+        };
+        self.written.turns.push(Turn {
+            key,
+            at: self.own.from,
+            step: self.number,
+            record,
+            place: None,
+        });
     }
 
     /// A banner or pill is shown.

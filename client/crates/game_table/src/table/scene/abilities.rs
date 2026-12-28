@@ -5,9 +5,9 @@ use crate::table::labels::ABILITY_ROLE;
 use vellum_protocol::card_records::PrintingIx;
 use vellum_protocol::prompt::Purpose;
 use vellum_protocol::protocol::{ObjectView, PlayerView, StackItem, Status, ZoneName};
-use vellum_protocol::script::{Act, Subject};
+use vellum_protocol::script::Subject;
 
-use super::{Motion, Place, SceneObject, Table, ability_track};
+use super::{Motion, Place, SceneObject, Table, TurnKey, ability_track};
 use crate::faces::Faces;
 use crate::table::look::{Dress, Look};
 use crate::table::scroll::Saga;
@@ -162,7 +162,7 @@ impl Table {
     /// A triggered ability that goes on the stack and resolves within one script, such as an
     /// enters trigger that resolves at once, is on neither the stack of the view before the
     /// script nor that of the view it leads to. Its track still moves it, so it takes its item
-    /// from the script's own `emerge` step and its place on its controller's side of the stack.
+    /// from the latest step that showed it and its place on its controller's side of the stack.
     fn ability_at<'v>(
         &self,
         id: u32,
@@ -171,13 +171,12 @@ impl Table {
         builder: &mut FrameBuilder,
     ) -> Option<(SceneObject, (&'v PlayerView, &'v StackItem), bool)> {
         let resting = self.objects.ability(id);
+        let item = self.ability_item(id, view, motion)?;
         let Some((motion, track)) = ability_moving(id, motion) else {
-            return resting
-                .and_then(|object| Some((object, (view, item_of(view, &object)?), false)));
+            return Some((resting?, item, false));
         };
         builder.segment();
         let pose = track.pose_at(motion.t);
-        let item = self.ability_item(id, view, Some(motion))?;
         let object = if let Some(object) = motion.finals.ability(id).or(resting) {
             object
         } else {
@@ -219,15 +218,19 @@ impl Table {
         view: &'v PlayerView,
         motion: Option<Motion<'v>>,
     ) -> Option<(&'v PlayerView, &'v StackItem)> {
-        let resting = self.objects.ability(id);
-        let Some((motion, _)) = ability_moving(id, motion) else {
-            return Some((view, item_of(view, &resting?)?));
-        };
-        match (motion.finals.ability(id), resting) {
-            (Some(object), _) => Some((motion.view, item_of(motion.view, &object)?)),
-            (None, Some(object)) => Some((view, item_of(view, &object)?)),
-            (None, None) => Some((motion.view, emerging_item(motion.view, id)?)),
+        if let Some(motion) = motion
+            && let Some(item) = motion.stepped_item(TurnKey::Ability(id))
+        {
+            return Some((motion.view, item));
         }
+        if let Some(object) = self.objects.ability(id) {
+            return Some((view, item_of(view, &object)?));
+        }
+        let motion = motion?;
+        Some((
+            motion.view,
+            item_of(motion.view, &motion.finals.ability(id)?)?,
+        ))
     }
 
     /// Writes the resolved element and the draw record of the ability numbered `id`: `object`,
@@ -347,20 +350,4 @@ fn ability_moving(id: u32, motion: Option<Motion<'_>>) -> Option<(Motion<'_>, &T
     let motion = motion?;
     let track = ability_track(motion.ability_tracks, id)?;
     (!track.segments().is_empty()).then_some((motion, track))
-}
-
-/// The item that the `emerge` step of `view`'s script puts on the stack as the ability numbered
-/// `id`.
-fn emerging_item(view: &PlayerView, id: u32) -> Option<&StackItem> {
-    view.script
-        .as_ref()?
-        .beats
-        .iter()
-        .flatten()
-        .find_map(|step| match &step.act {
-            Act::Emerge {
-                id: emerged, item, ..
-            } if *emerged == id => Some(item),
-            _ => None,
-        })
 }

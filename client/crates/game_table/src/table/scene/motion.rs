@@ -24,8 +24,7 @@ pub struct Motion<'a> {
     /// The objects and resting places in the view the script leads to.
     pub finals: &'a Objects,
     pub view: &'a PlayerView,
-    /// When cards show the record the script leads to, where a step says (`Turn`), sorted by
-    /// slot and then time.
+    /// When cards and abilities change records, sorted by key and then time.
     pub turns: &'a [Turn],
     /// Pile counts applied as steps change where cards are drawn.
     pub pile_counts: &'a [PileCount],
@@ -64,12 +63,19 @@ pub enum RecordAt {
     After,
 }
 
-/// From `at` on the script's clock, the card in `slot` shows `record` (keeping its previous
+/// A card and a stack ability can have the same number but change at different times.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum TurnKey {
+    Card(usize),
+    Ability(u32),
+}
+
+/// From `at` on the script's clock, the card or ability shows `record` (keeping its previous
 /// record when `record` is `None`) and rests at `place` (keeping its previous place when
-/// `place` is `None`). Sorted by `(slot, at, step)`.
+/// `place` is `None`). Sorted by `(key, at, step)`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Turn {
-    pub slot: usize,
+    pub key: TurnKey,
     pub at: u64,
     pub step: usize,
     pub record: Option<RecordAt>,
@@ -77,8 +83,8 @@ pub struct Turn {
 }
 
 impl Turn {
-    pub fn order(&self) -> (usize, u64, usize) {
-        (self.slot, self.at, self.step)
+    pub fn order(&self) -> (TurnKey, u64, usize) {
+        (self.key, self.at, self.step)
     }
 }
 
@@ -98,18 +104,18 @@ impl PileCount {
 }
 
 impl<'a> Motion<'a> {
-    /// The turns this script has applied to `slot` by its time, in chronological order.
-    fn turns_for(&self, slot: usize) -> &[Turn] {
-        let first = self.turns.partition_point(|turn| turn.slot < slot);
+    /// The turns this script has applied to `key` by its time, in chronological order.
+    fn turns_for(&self, key: TurnKey) -> &[Turn] {
+        let first = self.turns.partition_point(|turn| turn.key < key);
         let end = self
             .turns
-            .partition_point(|turn| (turn.slot, turn.at) <= (slot, self.t));
+            .partition_point(|turn| (turn.key, turn.at) <= (key, self.t));
         &self.turns[first.min(end)..end]
     }
 
     /// The latest resting place this script has applied to `slot` by its time.
     pub(super) fn place_at(&self, slot: usize) -> Option<Place> {
-        self.turns_for(slot)
+        self.turns_for(TurnKey::Card(slot))
             .iter()
             .rev()
             .find_map(|turn| turn.place)
@@ -153,15 +159,16 @@ impl<'a> Motion<'a> {
     /// The `ObjectView` currently shown for `slot` at this script time, if a step has set one.
     #[must_use]
     pub fn record_at(&self, slot: usize) -> Option<&'a ObjectView> {
-        self.turns_for(slot)
+        self.turns_for(TurnKey::Card(slot))
             .iter()
             .rev()
             .find_map(|turn| turn.record.and_then(|record| self.record_for(slot, record)))
     }
 
-    /// The spell in `slot` as this script's steps have put it on the stack by its time.
-    fn stepped_spell(&self, slot: usize) -> Option<&StackItem> {
-        self.turns_for(slot).iter().rev().find_map(|turn| {
+    /// The last version of a spell or ability the script has shown by this time. Its
+    /// announcement can change its text even when it resolves before the next view.
+    pub(super) fn stepped_item(&self, key: TurnKey) -> Option<&'a StackItem> {
+        self.turns_for(key).iter().rev().find_map(|turn| {
             let RecordAt::Step { beat, index } = turn.record? else {
                 return None;
             };
@@ -173,16 +180,14 @@ impl<'a> Motion<'a> {
                 .get(usize::from(beat))?
                 .get(usize::from(index))?
                 .act;
-            let (Act::Fly {
-                item: Some(item), ..
+            match act {
+                Act::Fly { item, .. } => item.as_ref(),
+                Act::Emerge { item, .. }
+                | Act::Set {
+                    fact: Fact::Item { item, .. },
+                } => Some(item),
+                _ => None,
             }
-            | Act::Set {
-                fact: Fact::Item { item, .. },
-            }) = act
-            else {
-                return None;
-            };
-            is_spell(item, slot).then_some(item)
         })
     }
 
@@ -350,7 +355,7 @@ impl OnStack {
     pub(super) fn of(slot: usize, view: &PlayerView, motion: Option<Motion<'_>>) -> Self {
         let stepped = motion
             .as_ref()
-            .and_then(|motion| motion.stepped_spell(slot));
+            .and_then(|motion| motion.stepped_item(TurnKey::Card(slot)));
         let views = [motion.map(|motion| motion.view), Some(view)];
         let mut views = views.into_iter().flatten();
         let item = stepped.or_else(|| {

@@ -219,19 +219,21 @@ fn has_modes(printed: &str) -> bool {
     (printed.lines()).any(|line| line.starts_with("• ") || line.starts_with("+ "))
 }
 
-/// The stack items the table can draw, including an ability that emerges and
-/// resolves within one script. The feed needs its source record even when the
-/// ability never appears on a resting stack. An item may occur twice.
+/// The table can show an ability with new text after its targets are announced, even
+/// when it resolves in that same script. Include both faces. An item may occur twice.
 pub fn stack_items(view: &PlayerView) -> impl Iterator<Item = &StackItem> {
-    let emerging = view
+    let scripted = view
         .script
         .iter()
         .flat_map(|script| script.beats.iter().flatten())
         .filter_map(|step| match &step.act {
-            Act::Emerge { item, .. } => Some(item),
+            Act::Emerge { item, .. }
+            | Act::Set {
+                fact: Fact::Item { item, .. },
+            } => Some(item),
             _ => None,
         });
-    view.stack_with_resolving().chain(emerging)
+    view.stack_with_resolving().chain(scripted)
 }
 
 /// The ability plate that a chooser shows for `option` of `prompt`, where the options are what one

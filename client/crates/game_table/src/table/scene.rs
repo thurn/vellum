@@ -41,7 +41,7 @@ mod scroll;
 
 pub(super) use face::face_of;
 use motion::OnStack;
-pub use motion::{Motion, RecordAt, Turn};
+pub use motion::{Motion, RecordAt, Turn, TurnKey};
 pub use motion::{PileCount, ZoneChange};
 
 /// One game object's presence on the table.

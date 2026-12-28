@@ -1,7 +1,7 @@
 //! Moves cards and abilities that follow a step's layout change (`Motion::follow`), and keeps
 //! each follower's resting `Place` current when a step moves it between containers.
 
-use game_table::table::{Place, Table, Turn};
+use game_table::table::{Place, Table, Turn, TurnKey};
 use kit_base::pose::Pose;
 use vellum_protocol::protocol::ZoneName;
 
@@ -180,7 +180,7 @@ impl Motion<'_> {
             return;
         };
         self.written.turns.push(Turn {
-            slot,
+            key: TurnKey::Card(slot),
             at,
             step,
             record: None,
