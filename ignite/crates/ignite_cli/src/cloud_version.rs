@@ -1,13 +1,13 @@
 //! Running the release branch's `ignite` when this one is older (see
 //! `ignite_daemon::cloud_version`), before a cloud session's `ignite start` and before each of its
-//! landings. `ignite start` does it before the one-time code is traded, so the newer executable can
-//! still trade it. A landing does it because the session may have started hours earlier, and a fix
-//! to how landings work helps only a landing that runs it. The whole history is fetched first when
-//! the container's clone is shallow.
+//! landings. `ignite start` saves the session before updating, so a worker can give the ticket
+//! back if the update's fetch is refused. A landing refreshes again because the session may have
+//! started hours earlier. A shallow clone fetches its history before fetching the release ref.
 
 use std::path::Path;
 
 use ignite_core::protocol::client::{Exit, Reply};
+use ignite_daemon::cloud_save::refused_fetch_reply;
 use ignite_daemon::cloud_version::{self, Version};
 use ignite_daemon::update::{ExecutableStore, Home};
 
@@ -21,7 +21,8 @@ const UPDATED_TO: &str = "IGNITE_CLOUD_UPDATED_TO";
 /// its own output. Its notes go to standard error, so `--json` output stays one object. `None` when
 /// this executable is current, is itself that newer one, or its version is unknown, and when
 /// the newer one cannot be built, which is noted on standard error and leaves this one to run.
-pub fn run_newest(cwd: &Path) -> Option<Reply> {
+/// A refused fetch stops the command before a build or another fetch.
+pub fn run_newest(cwd: &Path, verb: &str) -> Option<Reply> {
     let own = std::env::current_exe().ok()?;
     let version = ExecutableStore::version_of(&own);
     if let (Some(version), Ok(updated)) = (&version, std::env::var(UPDATED_TO))
@@ -35,12 +36,24 @@ pub fn run_newest(cwd: &Path) -> Option<Reply> {
     match cloud_version::unshallow(&repo, remote) {
         Ok(true) => eprintln!("step     fetched the whole history: the clone was shallow"),
         Ok(false) => {}
+        Err(error) if error.access_refused() => {
+            return Some(refused_fetch_reply(
+                &error,
+                &format!("fetching checkout history before ignite {verb}"),
+            ));
+        }
         Err(error) => eprintln!(
             "note     the shallow clone was not deepened, so leasing a tree with saved work \
              may fail: {error}"
         ),
     }
     if let Err(error) = cloud_version::fetch_release(&repo, remote, release) {
+        if error.access_refused() {
+            return Some(refused_fetch_reply(
+                &error,
+                &format!("fetching {release} before ignite {verb}"),
+            ));
+        }
         eprintln!(
             "note     {release} was not fetched, so this compares with an older copy: {error}"
         );

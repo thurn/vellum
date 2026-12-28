@@ -538,7 +538,7 @@ pub struct Shared {
     /// What named tests listed of single packages (see `package_listings`).
     recent_packages: package_listings::RecentPackages,
     /// The `ignite.toml` current on `staging`, read once for a cloud machine.
-    cloud_config: OnceLock<Option<ignite_core::config::Config>>,
+    cloud_config: OnceLock<ignite_core::traits::Result<Option<ignite_core::config::Config>>>,
 }
 
 impl std::ops::Deref for Checks {

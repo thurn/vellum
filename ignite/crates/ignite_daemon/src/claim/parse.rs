@@ -8,6 +8,19 @@ use ignite_core::protocol::hub::{ReleaseCause, ReleaseHold};
 use ignite_core::traits::Error;
 
 use super::{NEEDS_PERSON, Target};
+use crate::server::Context;
+
+pub(super) fn checkout_failure(ctx: &Context, error: &Error, what: &str, stage: &str) -> Reply {
+    if error.access_refused()
+        && ctx
+            .machine
+            .as_str()
+            .starts_with(ignite_core::config::CLOUD_MACHINE_PREFIX)
+    {
+        return crate::cloud_save::refused_fetch_reply(error, stage);
+    }
+    failure(error, what)
+}
 
 /// The reply for a failure behind one of the traits, with the exit code its kind calls for.
 pub(super) fn failure(error: &Error, what: &str) -> Reply {

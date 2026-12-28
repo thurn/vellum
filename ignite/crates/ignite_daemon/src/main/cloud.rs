@@ -478,7 +478,8 @@ fn read(mut options: DaemonOptions, session: &CloudSessionFile) -> Result<(Base,
     // A container's one checkout may sit on an older saved commit whose `ignite.toml` predates
     // newer `[pool.cloud]` skips, `refuse_paths` or ceilings, so overlay the cloud table from
     // the last-fetched `staging` without making a network call here.
-    if let Some(tip) = crate::manifests::cloud_tip_config(git.as_ref(), &config.repository, false)
+    if let Ok(Some(tip)) =
+        crate::manifests::cloud_tip_config(git.as_ref(), &config.repository, false)
         && tip.pool.cloud.is_some()
     {
         config.pool.cloud = tip.pool.cloud;

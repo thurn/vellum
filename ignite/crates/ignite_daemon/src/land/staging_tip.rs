@@ -21,18 +21,20 @@ impl Landing {
                     Stage::BeforeChecks => "before this pass ran any check",
                     Stage::BeforePush => "after the checks, before the push",
                 };
+                let next = if super::publish::is_cloud(ctx) {
+                    crate::cloud_save::REFUSED_FETCH_NEXT
+                } else {
+                    "do not retry until an operator restores this account's access; keep \
+                     the patch (git format-patch) if this checkout will not outlive you"
+                };
                 let lines = [
                     line("at", format!("reading {staging} {when}")),
                     line(
                         "kept",
-                        "nothing was pushed, the landing holds no lease, and your commits stay \
-                         on the ticket's branch",
+                        "this attempt pushed nothing, the landing holds no lease, and your \
+                         commits stay on the ticket's branch",
                     ),
-                    line(
-                        "next",
-                        "do not retry until an operator restores this account's access; keep \
-                         the patch (git format-patch) if this checkout will not outlive you",
-                    ),
+                    line("next", next),
                 ];
                 reply.text = format!("{}\n{}", reply.text, render(&lines));
             }

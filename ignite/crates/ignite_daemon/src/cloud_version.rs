@@ -191,11 +191,13 @@ fn git(repo: &Path, args: &[&str]) -> Result<String> {
     if out.status.success() {
         Ok(String::from_utf8_lossy(&out.stdout).into_owned())
     } else {
-        Err(Error::Invalid(format!(
-            "git {}: {}",
-            args.join(" "),
-            String::from_utf8_lossy(&out.stderr).trim()
-        )))
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        let message = format!("git {}: {}", args.join(" "), stderr.trim());
+        if args.first() == Some(&"fetch") {
+            Err(Error::remote_fetch(&stderr, message))
+        } else {
+            Err(Error::Invalid(message))
+        }
     }
 }
 

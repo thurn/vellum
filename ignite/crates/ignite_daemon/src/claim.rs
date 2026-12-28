@@ -66,7 +66,7 @@ use crate::server::{Context, Verb};
 pub use base::staging_tip;
 pub use watch::ClaimHook;
 
-use parse::{failure, parse_start};
+use parse::{checkout_failure, failure, parse_start};
 
 /// The `--needs` value that sets a ticket aside for a person, which requires a note.
 pub const NEEDS_PERSON: &str = "person";
@@ -471,7 +471,14 @@ impl Claims {
         };
         let base = match base::choose(ctx, detail.as_ref()) {
             Ok(base) => base,
-            Err(error) => return failure(&error, "cannot read the tip"),
+            Err(error) => {
+                return checkout_failure(
+                    ctx,
+                    &error,
+                    "cannot read the tip",
+                    "reading the checkout base",
+                );
+            }
         };
         let tip = base.commit.clone();
         // Speculative builds can make a diagnosis wait for the resources it is investigating.
@@ -491,7 +498,14 @@ impl Claims {
         let leased = match self.trees.lease(&lease_id, &session, &tip, choice, req) {
             Ok(Lease::Leased(leased)) => leased,
             Ok(Lease::Waiting(handle)) => return brief::waiting_for_tree(handle),
-            Err(error) => return failure(&error, "cannot lease a tree"),
+            Err(error) => {
+                return checkout_failure(
+                    ctx,
+                    &error,
+                    "cannot lease a tree",
+                    "reading saved work for checkout",
+                );
+            }
         };
         let claim = ClaimRequest {
             target,

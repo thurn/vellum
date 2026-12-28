@@ -18,9 +18,11 @@ use ignite_core::ids::TreeId;
 use ignite_core::inputs::{self, ChangedPaths};
 use ignite_core::manifest::Kind;
 use ignite_core::protocol::client::{Exit, Reply, Request};
+use ignite_core::traits::Result;
 
 use super::verbs::worktree_changes;
 use super::{CheckSettings, Checks, OpenTree};
+use crate::cloud_save::refused_fetch_reply;
 use crate::server::{Context, Verb};
 
 impl Checks {
@@ -58,12 +60,14 @@ impl Checks {
 impl Checks {
     /// The `ignite.toml` current on `repository.staging`, cached for this
     /// runner so a cloud command fetches it at most once.
-    pub(super) fn cloud_config(&self, ctx: &Context) -> Option<&Config> {
+    pub(super) fn cloud_config(&self, ctx: &Context) -> Result<Option<&Config>> {
         self.cloud_config
             .get_or_init(|| {
                 crate::manifests::cloud_tip_config(ctx.git.as_ref(), &ctx.config.repository, true)
             })
             .as_ref()
+            .map(Option::as_ref)
+            .map_err(Clone::clone)
     }
 
     /// Sets `settings.families` and `settings.tip_families` for `tree`.
@@ -94,6 +98,8 @@ impl Checks {
         if settings.hostname.starts_with(CLOUD_MACHINE_PREFIX) {
             let machine = self
                 .cloud_config(ctx)
+                .ok()
+                .flatten()
                 .and_then(|config| config.cloud_machine(&settings.hostname, &settings.manifest))
                 .or_else(|| {
                     ctx.config
@@ -123,32 +129,33 @@ impl Checks {
     /// The files the change in `tree` touches that a pattern of `[pool.cloud] refuse_paths`
     /// matches. Empty without a `[pool.cloud]`, and when git cannot compare the tree with
     /// staging: the gate then fails on its own, since it cannot scope the change either.
-    pub fn refused_changes(&self, ctx: &Context, tree: &TreeId) -> Vec<String> {
+    /// A refused account stops the command before the gate attempts another fetch.
+    pub fn refused_changes(&self, ctx: &Context, tree: &TreeId) -> Result<Vec<String>> {
         let cloud = self
-            .cloud_config(ctx)
+            .cloud_config(ctx)?
             .and_then(|config| config.pool.cloud.as_ref())
             .or(ctx.config.pool.cloud.as_ref());
         let Some(cloud) = cloud else {
-            return Vec::new();
+            return Ok(Vec::new());
         };
         if cloud.refuse_paths.is_empty() {
-            return Vec::new();
+            return Ok(Vec::new());
         }
         let Some(path) = self.trees.path(tree) else {
-            return Vec::new();
+            return Ok(Vec::new());
         };
         let base = ignite_core::refname::tracking_ref(
             &ctx.config.repository.remote,
             &ctx.config.repository.staging,
         );
         let Ok(changes) = self.trees.changes(&path, &base) else {
-            return Vec::new();
+            return Ok(Vec::new());
         };
-        cloud
+        Ok(cloud
             .refused(&changes.paths)
             .into_iter()
             .map(str::to_owned)
-            .collect()
+            .collect())
     }
 }
 
@@ -175,7 +182,16 @@ impl RefusedPathsVerb {
 
     fn refusal(&self, ctx: &Context) -> Option<Reply> {
         let tree = ctx.tree.as_ref()?;
-        let refused = self.checks.refused_changes(ctx, tree);
+        let refused = match self.checks.refused_changes(ctx, tree) {
+            Ok(refused) => refused,
+            Err(error) => {
+                let staging = &ctx.config.repository.staging;
+                return Some(refused_fetch_reply(
+                    &error,
+                    &format!("reading {staging} for cloud policy before checks"),
+                ));
+            }
+        };
         if refused.is_empty() {
             return None;
         }

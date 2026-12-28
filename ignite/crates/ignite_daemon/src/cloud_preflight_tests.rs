@@ -742,7 +742,8 @@ inputs = ["core/**"]
         &held,
         &LiveManifest::new(test_manifest()),
         FakePacks::fitting().as_ref(),
-    );
+    )
+    .unwrap();
     assert!(verdict.passed(), "{}", verdict.render());
     assert!(
         verdict

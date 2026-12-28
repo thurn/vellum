@@ -19,10 +19,25 @@ use std::sync::Arc;
 
 use ignite_core::ids::{Commit, TreeId};
 use ignite_core::protocol::client::{Exit, Reply, Request};
+use ignite_core::traits::Error;
 
 use crate::cloud_hub::{BundleFailure, CloudHub};
-use crate::server::{Context, Verb};
+use crate::server::{Context, Verb, error_reply};
 use crate::trees::Trees;
+
+pub(crate) const REFUSED_FETCH_NEXT: &str = "run ignite release -m \"<note describing the failed fetch>\" to hand off through the hub. \
+     A worker needs working remote access to resume";
+
+/// Reports an account refusal before a cloud command can proceed. Release can save work
+/// through the hub without fetching from the refused remote.
+pub fn refused_fetch_reply(error: &Error, stage: &str) -> Reply {
+    let mut reply = error_reply(error);
+    reply.text = format!(
+        "{}\nat       {stage}\nnext     {REFUSED_FETCH_NEXT}",
+        reply.text
+    );
+    reply
+}
 
 /// Sends a cloud session's committed work to the hub.
 pub struct CloudSaver {

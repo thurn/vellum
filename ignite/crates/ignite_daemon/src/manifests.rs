@@ -171,14 +171,21 @@ pub fn machine_table(
 ///
 /// With `fetch`, each candidate branch is fetched from the remote first and falls back to its
 /// last-fetched tracking ref when the remote cannot be reached; without `fetch`, only the
-/// last-fetched tracking ref is read.
-pub fn cloud_tip_config(git: &dyn Git, repository: &Repository, fetch: bool) -> Option<Config> {
-    let tip = |branch: &str| {
-        if fetch {
-            git.tip(branch).or_else(|_| git.known_tip(branch)).ok()
-        } else {
-            git.known_tip(branch).ok()
+/// last-fetched tracking ref is read. An account refusal is returned before using a cached ref.
+pub fn cloud_tip_config(
+    git: &dyn Git,
+    repository: &Repository,
+    fetch: bool,
+) -> ignite_core::traits::Result<Option<Config>> {
+    let branch = &repository.staging;
+    let tip = if fetch {
+        match git.tip(branch) {
+            Ok(tip) => Some(tip),
+            Err(error) if error.access_refused() => return Err(error),
+            Err(_) => git.known_tip(branch).ok(),
         }
+    } else {
+        git.known_tip(branch).ok()
     };
     let read = |commit: Commit| {
         let text = git.read_file(&commit, "ignite.toml").ok()??;
@@ -186,7 +193,7 @@ pub fn cloud_tip_config(git: &dyn Git, repository: &Repository, fetch: bool) -> 
             .ok()
             .map(|(config, _)| config)
     };
-    tip(&repository.staging).and_then(read)
+    Ok(tip.and_then(read))
 }
 
 /// Parses `text` as `ignite.toml`, accepting unknown keys as a running daemon does.
@@ -283,6 +290,8 @@ fn dispatch_config(repo: &Path, commit: &Commit) -> Result<Config, String> {
 
 fn reviewed_policy(ctx: &crate::server::Context) -> Option<Config> {
     cloud_tip_config(ctx.git.as_ref(), &ctx.config.repository, false)
+        .ok()
+        .flatten()
 }
 
 fn candidate_policy(ctx: &crate::server::Context) -> Option<Config> {

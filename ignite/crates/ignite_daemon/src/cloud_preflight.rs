@@ -224,19 +224,20 @@ impl PackBackend for TreesPackBackend {
 }
 
 /// Runs the full cloud preflight for a claimed ticket and leased tree.
-pub fn run(
+pub(crate) fn run(
     ctx: &Context,
     held: &HeldInfo,
     fallback_manifest: &LiveManifest,
     packs: &dyn PackBackend,
-) -> Verdict {
+) -> ignite_core::traits::Result<Verdict> {
+    let policy = resolve_cloud_config(ctx)?;
     // Prose paths count only under a top directory the tree tracks, as in dispatch.
     let scope = held.detail.as_ref().map(|ticket| {
         let tracked = ignite_git::tracked::files(&held.path).unwrap_or_default();
         TicketScope::of(ticket, &tracked)
     });
     let (gate, manifest, gate_families, required_paths) =
-        check_gate(ctx, held, scope.as_ref(), fallback_manifest);
+        check_gate(ctx, held, scope.as_ref(), fallback_manifest, policy);
     // The listing runs against the leased tree's sources, which may be a saved branch from
     // before `staging`, so it uses the tree's own declaration of each family.
     let tree_manifest = in_tree(&held.path, &ctx.config.repository.checks)
@@ -253,11 +254,11 @@ pub fn run(
     let fast_ok = gate.ok && runtime.ok;
     let room = cold_build_room(&manifest, &gate_families);
     let pack = check_pack(ctx, &held.tree, &required_paths, room, fast_ok, packs);
-    Verdict {
+    Ok(Verdict {
         pack,
         gate,
         runtime,
-    }
+    })
 }
 
 /// Resolves the post-rebase `[pool.cloud]` config and check manifest, computes the gate family
@@ -267,8 +268,8 @@ fn check_gate(
     held: &HeldInfo,
     scope: Option<&TicketScope>,
     fallback_manifest: &LiveManifest,
+    (source, cloud): (&str, Option<CloudPool>),
 ) -> (CheckVerdict, Manifest, Vec<String>, Vec<String>) {
-    let (source, cloud) = resolve_cloud_config(ctx);
     let manifest = post_rebase_manifest(ctx, &held.path, fallback_manifest);
     let Some(cloud) = cloud else {
         let msg = "ignite.toml has no [pool.cloud]".to_owned();
@@ -322,14 +323,16 @@ fn check_gate(
 
 /// Picks `[pool.cloud]` from `cloud_tip_config` (staging) or `ctx.config`, and labels which
 /// source it came from.
-fn resolve_cloud_config(ctx: &Context) -> (&'static str, Option<CloudPool>) {
+fn resolve_cloud_config(
+    ctx: &Context,
+) -> ignite_core::traits::Result<(&'static str, Option<CloudPool>)> {
     let repo = &ctx.config.repository;
-    if let Some(tip) = cloud_tip_config(ctx.git.as_ref(), repo, true)
+    if let Some(tip) = cloud_tip_config(ctx.git.as_ref(), repo, true)?
         && let Some(cloud) = tip.pool.cloud
     {
-        return ("staging", Some(cloud));
+        return Ok(("staging", Some(cloud)));
     }
-    ("checkout", ctx.config.pool.cloud.clone())
+    Ok(("checkout", ctx.config.pool.cloud.clone()))
 }
 
 /// Reads the check manifests as they stand on `staging` (post-rebase), falling back to the
@@ -727,7 +730,16 @@ impl Verb for CloudStartVerb {
             return reply;
         };
 
-        let verdict = run(ctx, &held, &self.manifest, self.packs.as_ref());
+        let verdict = match run(ctx, &held, &self.manifest, self.packs.as_ref()) {
+            Ok(verdict) => verdict,
+            Err(error) => {
+                let staging = &ctx.config.repository.staging;
+                return crate::cloud_save::refused_fetch_reply(
+                    &error,
+                    &format!("reading {staging} for cloud checkout preflight"),
+                );
+            }
+        };
         if verdict.passed() {
             if !reply.text.is_empty() && !reply.text.ends_with('\n') {
                 reply.text.push('\n');

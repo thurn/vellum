@@ -86,6 +86,15 @@ pub fn source_fault(text: &str) -> Option<&'static str> {
 }
 
 impl Error {
+    /// A failed Git fetch, with a marker when the remote refused this account.
+    pub fn remote_fetch(stderr: &str, message: String) -> Self {
+        if is_access_refusal(stderr) {
+            Self::Unreachable(format!("{ACCESS_REFUSED}: {message}"))
+        } else {
+            Self::Unreachable(message)
+        }
+    }
+
     /// Whether this is a remote that refused the account (see [`ACCESS_REFUSED`]).
     pub fn access_refused(&self) -> bool {
         matches!(self, Error::Unreachable(message) if message.starts_with(ACCESS_REFUSED))

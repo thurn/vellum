@@ -25,7 +25,7 @@ pub(crate) struct Seen {
     pub body: String,
 }
 
-type Answer = Box<dyn Fn(&str, &str, &str) -> (u16, String) + Send + Sync>;
+type Answer = Box<dyn Fn(&str, &str, &[u8]) -> (u16, String) + Send + Sync>;
 
 /// A hub on a local port that answers every request with `answer(method, url, body)` and
 /// remembers what it was sent.
@@ -39,6 +39,14 @@ pub(crate) struct FakeHttpHub {
 impl FakeHttpHub {
     pub fn start(
         answer: impl Fn(&str, &str, &str) -> (u16, String) + Send + Sync + 'static,
+    ) -> Self {
+        Self::start_bytes(move |method, url, body| {
+            answer(method, url, std::str::from_utf8(body).unwrap())
+        })
+    }
+
+    pub fn start_bytes(
+        answer: impl Fn(&str, &str, &[u8]) -> (u16, String) + Send + Sync + 'static,
     ) -> Self {
         let answer: Answer = Box::new(answer);
         let server = Arc::new(tiny_http::Server::http("127.0.0.1:0").unwrap());
@@ -55,9 +63,9 @@ impl FakeHttpHub {
                             .find(|h| h.field.equiv(name))
                             .map(|h| h.value.to_string())
                     };
-                    let mut body = String::new();
+                    let mut body = Vec::new();
                     let (authorization, actor) = (header("Authorization"), header("X-Actor"));
-                    request.as_reader().read_to_string(&mut body).unwrap();
+                    request.as_reader().read_to_end(&mut body).unwrap();
                     let method = request.method().to_string();
                     let url = request.url().to_owned();
                     let (status, reply) = answer(&method, &url, &body);
@@ -66,7 +74,7 @@ impl FakeHttpHub {
                         url,
                         authorization,
                         actor,
-                        body,
+                        body: String::from_utf8_lossy(&body).into_owned(),
                     });
                     let response = tiny_http::Response::from_string(reply).with_status_code(status);
                     let _ = request.respond(response);

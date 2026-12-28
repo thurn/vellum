@@ -61,6 +61,19 @@ pub(crate) fn git(dir: &Path, args: &[&str]) -> String {
     String::from_utf8(out.stdout).unwrap()
 }
 
+/// Makes remote reads fail with a fixed diagnostic and records each transport invocation.
+pub(crate) fn refuse_remote(repo: &Path, said: &str) {
+    let ssh =
+        format!("sh -c 'echo attempt >> .git/refused-remote; echo \"{said}\" >&2; exit 128' --");
+    for (key, value) in [
+        ("remote.origin.url", "ssh://host.invalid/repo"),
+        ("core.sshCommand", ssh.as_str()),
+        ("ssh.variant", "simple"),
+    ] {
+        git(repo, &["config", key, value]);
+    }
+}
+
 fn configure(dir: &Path) {
     git(dir, &["config", "user.name", "Test"]);
     git(dir, &["config", "user.email", "test@example.com"]);
@@ -245,7 +258,18 @@ impl Fixture {
 
     /// Leases a tree that must be free right away.
     pub(crate) fn lease(&self, ticket: &str, compiles: bool) -> TreeLease {
-        match self.trees.lease(self.request(ticket, compiles)).unwrap() {
+        self.lease_ready(self.request(ticket, compiles))
+    }
+
+    pub(crate) fn lease_at(&self, ticket: &str, tip: Commit, at: Commit) -> TreeLease {
+        let mut request = self.request(ticket, false);
+        request.tip = tip;
+        request.at = at;
+        self.lease_ready(request)
+    }
+
+    fn lease_ready(&self, request: LeaseRequest) -> TreeLease {
+        match self.trees.lease(request).unwrap() {
             Lease::Ready(lease) => lease,
             Lease::Waiting(waiter) => panic!("expected a free tree: {}", waiter.reason()),
         }

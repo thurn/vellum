@@ -16,6 +16,7 @@ use crate::claim::HeldInfo;
 use crate::claim::fakes::{World, ticket};
 use crate::cloud_preflight::{PackBackend, run};
 use crate::manifests::LiveManifest;
+use crate::trees::tests::{Fixture, refuse_remote};
 use crate::trees::{PackOutcome, PackProbe};
 
 /// The config has no `[hub.mirror]`, so preflight never asks for a pack.
@@ -138,7 +139,7 @@ fn a_family_whose_files_the_ticket_does_not_name_is_not_probed() {
     let (world, launcher, dir) = hanging_meter();
     let held = held(&dir, "Edit `app/screen.rs` and `core/lib.rs`.");
 
-    let verdict = run(&world.ctx, &held, &manifest(), &NoPacks);
+    let verdict = run(&world.ctx, &held, &manifest(), &NoPacks).unwrap();
 
     assert!(verdict.passed(), "{}", verdict.render());
     assert!(
@@ -154,11 +155,34 @@ fn a_family_whose_files_the_ticket_does_not_name_is_not_probed() {
 }
 
 #[test]
+fn a_refused_checkout_fetch_stops_before_a_runtime_probe() {
+    let (mut world, launcher, dir) = hanging_meter();
+    let held = held(&dir, "Fix `tools/meter.py`.");
+    let checkout = Fixture::checkout_only(1);
+    world.ctx.git = Arc::new(ignite_git::GitCli {
+        repo: checkout.repo.clone(),
+        remote: "origin".to_owned(),
+    });
+    world.ctx.config.repository.staging = "main".to_owned();
+    refuse_remote(&checkout.repo, "Permission denied (publickey).");
+
+    let error = run(&world.ctx, &held, &manifest(), &NoPacks).unwrap_err();
+
+    assert!(error.access_refused(), "{error}");
+    assert!(launcher.runs().is_empty());
+    assert_eq!(
+        fs::read_to_string(checkout.repo.join(".git/refused-remote")).unwrap(),
+        "attempt\n"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn a_ticket_naming_the_familys_files_still_fails_on_a_hung_probe() {
     let (world, launcher, dir) = hanging_meter();
     let held = held(&dir, "Fix `tools/meter.py`.");
 
-    let verdict = run(&world.ctx, &held, &manifest(), &NoPacks);
+    let verdict = run(&world.ctx, &held, &manifest(), &NoPacks).unwrap();
 
     assert!(!verdict.passed(), "{}", verdict.render());
     assert_eq!(verdict.runtime.problems, ["meter: runtime probe hung"]);
@@ -174,7 +198,7 @@ fn a_ticket_that_requires_the_family_still_probes_it() {
         detail.labels.push("check:meter".to_owned());
     }
 
-    let verdict = run(&world.ctx, &held, &manifest(), &NoPacks);
+    let verdict = run(&world.ctx, &held, &manifest(), &NoPacks).unwrap();
 
     assert!(!verdict.passed(), "{}", verdict.render());
     assert_eq!(launcher.runs().len(), 1);

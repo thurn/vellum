@@ -7,7 +7,7 @@ use std::process::Stdio;
 
 use ignite_core::ids::Commit;
 use ignite_core::refname;
-use ignite_core::traits::{ACCESS_REFUSED, Error, Result, is_access_refusal};
+use ignite_core::traits::{Error, Result};
 
 use crate::cmd;
 
@@ -82,7 +82,7 @@ pub fn remote_tip(repo: &Path, remote: &str, branch: &str) -> Result<Commit> {
             std::thread::sleep(LOCK_PAUSE * attempt);
             continue;
         }
-        return Err(unreachable(&stderr, message));
+        return Err(Error::remote_fetch(&stderr, message));
     }
     cached_tip(repo, remote, branch)
 }
@@ -104,16 +104,7 @@ pub fn fetch_commit(repo: &Path, remote: &str, commit: &Commit) -> Result<()> {
         Ok(())
     } else {
         let stderr = String::from_utf8_lossy(&out.stderr);
-        Err(unreachable(&stderr, cmd::failure(&fetch, &out)))
-    }
-}
-
-/// A failed fetch's error, marked when the remote refused the account.
-fn unreachable(stderr: &str, message: String) -> Error {
-    if is_access_refusal(stderr) {
-        Error::Unreachable(format!("{ACCESS_REFUSED}: {message}"))
-    } else {
-        Error::Unreachable(message)
+        Err(Error::remote_fetch(&stderr, cmd::failure(&fetch, &out)))
     }
 }
 

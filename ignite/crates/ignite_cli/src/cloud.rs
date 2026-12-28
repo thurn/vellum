@@ -60,7 +60,7 @@ pub fn start(ticket: &str, code: &str, listener: &str, cwd: PathBuf) -> Reply {
         Ok(traded) => traded,
         Err(reply) => return reply,
     };
-    if let Some(reply) = crate::cloud_version::run_newest(&cwd) {
+    if let Some(reply) = crate::cloud_version::run_newest(&cwd, "start") {
         return reply;
     }
     claim_with(&dir, &traded, ticket, |id| {
@@ -223,7 +223,7 @@ pub fn send(
     let joined = cloud_landing::to_join(&home);
     // The session may have started hours ago, so each landing starts on the current `ignite`.
     if joined.is_none()
-        && let Some(reply) = crate::cloud_version::run_newest(&request.cwd)
+        && let Some(reply) = crate::cloud_version::run_newest(&request.cwd, "land")
     {
         return reply;
     }
