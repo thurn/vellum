@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import subprocess
 import threading
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager, nullcontext
 from pathlib import Path
 
@@ -13,6 +13,17 @@ import pytest
 
 from vellum_tools import oracle_exports, oracle_runner, oracles
 from vellum_tools.ignite import oracle, oracle_seeds
+
+
+def fake_named_dump(
+    monkeypatch: pytest.MonkeyPatch, entries: Sequence[Mapping[str, object]]
+) -> None:
+    """The scenarios a run of regression checks dumps."""
+    monkeypatch.setattr(
+        oracle.oracle_listing,
+        "named_dump",
+        lambda *_: [json.dumps(entry).encode() for entry in entries],
+    )
 
 
 @pytest.mark.parametrize(
@@ -41,7 +52,7 @@ def test_run_checks_respects_the_core_grant(
     monkeypatch.delenv("IGNITE_CORES_FILE", raising=False)
     monkeypatch.setenv("IGNITE_CORES", str(cores))
     scenario: dict[str, object] = {"card": "Ponder", "name": "draws", "status": "pass"}
-    monkeypatch.setattr(oracle, "dump", lambda *args: [scenario])
+    fake_named_dump(monkeypatch, [scenario])
     monkeypatch.setattr(
         oracle_exports.Exports,
         "prepare",
@@ -104,7 +115,7 @@ def test_a_rerun_of_an_unchanged_scenario_fails_on_a_changed_oracle_result(
     monkeypatch.delenv("IGNITE_CORES_FILE", raising=False)
     monkeypatch.setenv("IGNITE_CORES", "1")
     scenario: dict[str, object] = {"card": "Ponder", "name": "draws"}
-    monkeypatch.setattr(oracle, "dump", lambda *args: [scenario])
+    fake_named_dump(monkeypatch, [scenario])
     monkeypatch.setattr(
         oracle_exports.Exports,
         "prepare",
@@ -163,7 +174,7 @@ def test_forge_selection_does_not_recompile_an_unchanged_xmage_scenario(
     monkeypatch.setattr(oracle_runner.xmage_java, "BASE", base)
     first = {"card": "Ponder", "name": "first"}
     shared: dict[str, object] = {"card": "Ponder", "name": "second"}
-    monkeypatch.setattr(oracle, "dump", lambda *_: [first, shared])
+    fake_named_dump(monkeypatch, [first, shared])
     compiled: set[str] = set()
     played: list[str] = []
 
@@ -229,14 +240,9 @@ def test_listing_warms_compatible_paired_batches(
     entries = [first, second]
     monkeypatch.setattr(oracle, "binary", lambda _: manifest)
     monkeypatch.setattr(
-        oracle, "dump_lines", lambda *_: [json.dumps(e).encode() for e in entries]
-    )
-    monkeypatch.setattr(
         oracle,
-        "dump",
-        lambda _repo, _generated, _seed, names: [
-            e for e in entries if oracle_exports.label(e) in names
-        ],
+        "dump_lines",
+        lambda *_: [f"{json.dumps(e)}\n".encode() for e in entries],
     )
     stub_exports(monkeypatch)
     monkeypatch.setattr(oracle, "xmage_cards", set)
