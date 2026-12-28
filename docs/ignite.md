@@ -9827,31 +9827,30 @@ the hub. The mirror's share is not in the machine's journal.
 the one-time code at `POST /cloud/v1/exchange` and saves the two tokens it gets
 where only the container's user can read them. Before the trade, the container's
 setup may report its steps with the same code (`POST /cloud/v1/setup`), which
-does not spend it. A cloud worker is trusted as much
-as a fleet worker, so the work token finds tickets of any epic by their text
-(`GET /cloud/v1/search`, at most 20 results), lists tickets with the fleet's
-filters (`GET /cloud/v1/tickets`), reads any ticket
-(`GET /cloud/v1/tickets/{id}`), the ticket graph (`GET /cloud/v1/graph`) and
-what a plan check needs of any epic (`GET /cloud/v1/plan?epic=<id>`), reads and
-uploads attachments (`/cloud/v1/attachments` and
-`GET /cloud/v1/attachments/{name}`, each for the ticket `?ticket=<id>` names, or
-the session's own), comments on any ticket (`POST /cloud/v1/comments`), tells
-any ticket's holder (`POST /cloud/v1/tells`), files and changes tickets
-(`POST /cloud/v1/tickets`), and moves or retires a failing check's regression
-(`POST /cloud/v1/regressions/move` and `/retire`). Each of these runs the
-private API's own handling with the writer taken from the token: the machine
-`cloud-<session>` and the session as the actor. It never reads a machine token
-or `X-Actor`. The work token also sends the session's own ticket's saved work as
-a git bundle (`PUT /cloud/v1/bundle`). The hub's machine pushes the bundle,
-because the container's GitHub proxy accepts only branches. A leaked work token
-is limited by its lifetime, by redaction and by the listener's limits: a
-landing, release or close of the ticket revokes it, it ends 24 hours after it
-was minted at the latest, the hub redacts anything shaped like a token from
-digests, transcripts and what a session writes on a ticket, and the listener has
-body limits and a request rate per token. The report token posts only to the
-three reporting routes below, and expires 2 hours after the work token ends. A
-route refuses a token of the other scope, and the listener answers 404 to every
-other path.
+does not spend it. A cloud worker is trusted as much as a fleet worker, so the
+work token finds tickets of any epic by their text (`GET /cloud/v1/search`, at
+most 20 results), lists tickets with the fleet's filters
+(`GET /cloud/v1/tickets`), reads any ticket (`GET /cloud/v1/tickets/{id}`), the
+ticket graph (`GET /cloud/v1/graph`) and what a plan check needs of any epic
+(`GET /cloud/v1/plan?epic=<id>`), reads and uploads attachments
+(`/cloud/v1/attachments` and `GET /cloud/v1/attachments/{name}`, each for the
+ticket `?ticket=<id>` names, or the session's own), comments on any ticket
+(`POST /cloud/v1/comments`), tells any ticket's holder (`POST /cloud/v1/tells`),
+files and changes tickets (`POST /cloud/v1/tickets`), and moves or retires a
+failing check's regression (`POST /cloud/v1/regressions/move` and `/retire`).
+Each of these runs the private API's own handling with the writer taken from the
+token: the machine `cloud-<session>` and the session as the actor. It never
+reads a machine token or `X-Actor`. The work token also sends the session's own
+ticket's saved work as a git bundle (`PUT /cloud/v1/bundle`). The hub's machine
+pushes the bundle, because the container's GitHub proxy accepts only branches. A
+leaked work token is limited by its lifetime, by redaction and by the listener's
+limits: a landing, release or close of the ticket revokes it, it ends 24 hours
+after it was minted at the latest, the hub redacts anything shaped like a token
+from digests, transcripts and what a session writes on a ticket, and the
+listener has body limits and a request rate per token. The report token posts
+only to the three reporting routes below, and expires 2 hours after the work
+token ends. A route refuses a token of the other scope, and the listener answers
+404 to every other path.
 
 **When a session updates its `ignite`.** The container's `ignite` can be days
 old when a session starts and hours old when it lands. `ignite start` (before it
