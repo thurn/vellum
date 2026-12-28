@@ -13,8 +13,8 @@ use vellum_scenario::{Action, Assertion, P0, P1, Permanent};
 
 use crate::derive::play::Stimulus;
 use crate::derive::position::{Place, TURN};
-use crate::derive::recipe::{Opening, matches, plain_cards, source_name};
-use crate::{CARDS, names, props};
+use crate::derive::recipe::{Opening, plain_match, source_name};
+use crate::{names, props};
 
 pub(super) fn openings(def: &'static CardDef, out: &mut Vec<Opening>) {
     static_condition_openings(def, out);
@@ -227,14 +227,7 @@ fn battlefield_count_condition_openings(
         }
         return;
     }
-    let partner = plain_cards()
-        .chain(crate::derive::partner_cards().iter().map(|c| c.name))
-        .filter(|&name| name != def.name)
-        .find(|&name| {
-            CARDS
-                .get(name)
-                .is_some_and(|card| matches(filter, card, P0, Zone::Battlefield))
-        });
+    let partner = plain_match(def, filter, P0, Zone::Battlefield, |_| true);
     let Some(partner) = partner else {
         return;
     };

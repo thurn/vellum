@@ -2,7 +2,7 @@
 //! the creatures its controller controls, or a casting option that sacrifices one.
 
 use crate::derive::play::{Stimulus, direct_action};
-use crate::derive::recipe::{Opening, Recipe, counted, matches, open_recipe, plain_cards};
+use crate::derive::recipe::{Opening, Recipe, counted, matches, open_recipe, plain_match};
 use crate::{CARDS, derive::Place, names, props};
 use vellum_card::{Condition, Keywords, LayerSpec, Modification, Node, Subject, TriggerEvent};
 use vellum_engine::Zone;
@@ -392,14 +392,7 @@ fn has_whose_you(filter: Filter) -> bool {
 }
 
 fn matching_card(def: &CardDef, filter: Filter, zone: Zone) -> Option<&'static str> {
-    plain_cards()
-        .chain(crate::derive::partner_cards().iter().map(|card| card.name))
-        .filter(|&name| name != def.name)
-        .find(|&name| {
-            CARDS
-                .get(name)
-                .is_some_and(|card| matches(filter, card, P0, zone))
-        })
+    plain_match(def, filter, P0, zone, |_| true)
 }
 
 /// Late openings for static `LayerSpec` abilities: both sides of a counted condition (battlefield

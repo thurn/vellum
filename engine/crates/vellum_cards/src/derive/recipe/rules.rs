@@ -25,7 +25,7 @@ use vellum_card::{
 use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{Action, Assertion, P0, P1, Permanent};
 
-use super::opening::{cast_partner, matches, source_name};
+use super::opening::{cast_partner, matches, matching_partners, source_name};
 use super::{Opening, Recipe, open_recipe, rule_and_layer_recipes};
 use crate::derive::play::Stimulus;
 use crate::derive::position::{Place, partners};
@@ -223,15 +223,9 @@ fn unblockable_attacker(
     {
         return Some(def.name);
     }
-    plain_cards()
-        .chain(crate::derive::partner_cards().iter().map(|card| card.name))
-        .filter(|&name| name != def.name)
-        .find(|&name| {
-            CARDS.get(name).is_some_and(|card| {
-                card.front().types.contains(Types::CREATURE)
-                    && matches(spec.filter, card, P0, Zone::Battlefield)
-            })
-        })
+    plain_match(def, spec.filter, P0, Zone::Battlefield, |card| {
+        card.front().types.contains(Types::CREATURE)
+    })
 }
 
 /// Attack into two distinct untapped fliers (`Geist of the Moors` on P1's usual board plus
@@ -670,15 +664,9 @@ fn hand_size_openings(def: &'static CardDef, place: Place, target: i32) -> Vec<O
 fn blocked_by_openings(def: &'static CardDef, place: Place, by: BlockedBy) -> Option<Opening> {
     match by {
         BlockedBy::Matching(filter) | BlockedBy::OnlyMatching(filter) => {
-            let blocker = plain_cards()
-                .chain(crate::derive::partner_cards().iter().map(|c| c.name))
-                .filter(|&name| name != def.name)
-                .find(|&name| {
-                    CARDS.get(name).is_some_and(|card| {
-                        card.front().types.contains(Types::CREATURE)
-                            && matches(*filter, card, P1, Zone::Battlefield)
-                    })
-                })?;
+            let blocker = plain_match(def, *filter, P1, Zone::Battlefield, |card| {
+                card.front().types.contains(Types::CREATURE)
+            })?;
             let mut opening = open_recipe(def, place, Recipe::Attack(P0))?;
             opening.permanent(P1, blocker);
             opening.admit(def, blocker);
@@ -740,6 +728,23 @@ pub(in crate::derive) fn plain_cards() -> impl Iterator<Item = &'static str> {
     props::ALL.iter().map(|prop| prop.card).chain(named)
 }
 
+/// The first of [`plain_cards`], and then of the partner cards, that `filter` accepts as `owner`'s
+/// in `zone` and `fits` does, but not `def` itself.
+pub(in crate::derive) fn plain_match(
+    def: &CardDef,
+    filter: Filter,
+    owner: Seat,
+    zone: Zone,
+    fits: impl Fn(&CardDef) -> bool,
+) -> Option<&'static str> {
+    plain_cards()
+        .filter(|&name| name != def.name)
+        .filter_map(|name| CARDS.get(name))
+        .find(|card| fits(card) && matches(filter, card, owner, zone))
+        .or_else(|| matching_partners(def, filter, owner, zone).find(|card| fits(card)))
+        .map(|card| card.name)
+}
+
 /// The recipes of `ability`, a rule that applies only under `condition`, from a position where
 /// the permanents the condition counts number one past its threshold the other way: player 0's
 /// own trimmed down, or a plain matching permanent added for them.
@@ -764,14 +769,7 @@ fn condition_openings(
             })
             .count()
     };
-    let addition = plain_cards()
-        .chain(crate::derive::partner_cards().iter().map(|card| card.name))
-        .filter(|&name| name != def.name)
-        .find(|&name| {
-            CARDS
-                .get(name)
-                .is_some_and(|card| matches(filter, card, P0, Zone::Battlefield))
-        });
+    let addition = plain_match(def, filter, P0, Zone::Battlefield, |_| true);
     let mut out = Vec::new();
     for recipe in recipes {
         let Some(mut opening) = open_recipe(def, place, recipe) else {

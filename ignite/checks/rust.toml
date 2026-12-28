@@ -427,9 +427,12 @@ inputs = [
 # test` of one runs `list_names`, which reads only the names of the card files and takes about a
 # second. A check it lists hashes every card file, so no check keeps a pass that the change could
 # alter. `list` still runs for a change to card files alone, for a deleted card file and in tip
-# verification. The generator finds the partner cards it needs with searches kept from card to card
-# (engine/crates/vellum_cards/src/derive/searches.rs): a new search over every card for each card
-# makes the listing grow with the square of their number.
+# verification. The generator finds the partner cards it needs with what is kept from card to card:
+# the cards' answers to each part of a filter, as bits
+# (engine/crates/vellum_cards/src/derive/candidates.rs), and whole searches (searches.rs beside
+# it). A new search over every card for each card makes the listing grow with the square of their
+# number. The bits took it from 27 CPU-seconds to 12 with 26,900 cards on a cloud container
+# (2026-12-28).
 [family.card-scenarios]
 # A product defect it catches is a rules or tooling bug, which weighs ten times a layout defect when
 # a release train ranks checks by value within `[train] verify_minutes`.

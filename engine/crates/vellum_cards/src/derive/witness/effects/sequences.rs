@@ -13,6 +13,7 @@ use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, Pick};
 
 use super::has_effect;
+use crate::derive::candidates::Candidates;
 use crate::derive::play::{Stimulus, direct_action};
 use crate::derive::position::{Place, TURN};
 use crate::derive::recipe::{Opening, cast_partner, matches};
@@ -49,8 +50,32 @@ fn is_safe_permanent(card: &CardDef) -> bool {
     true
 }
 
+/// The partner cards with one face that [`is_safe_permanent`] accepts.
+pub(super) fn safe_permanents() -> &'static Candidates {
+    static SAFE: std::sync::OnceLock<Candidates> = std::sync::OnceLock::new();
+    SAFE.get_or_init(|| {
+        let cards = crate::derive::partner_cards().iter().copied();
+        Candidates::new(
+            cards
+                .filter(|card| card.faces.len() == 1 && is_safe_permanent(card))
+                .collect(),
+        )
+    })
+}
+
+/// A permanent other than `def` that `pred` accepts and that changes little in a position.
 pub(super) fn find_safe_permanent(
     def: &CardDef,
+    pred: impl Fn(&CardDef) -> bool,
+) -> Option<&'static str> {
+    find_safe_among(def, safe_permanents().cards().iter().copied(), pred)
+}
+
+/// [`find_safe_permanent`] that reads only `cards` after its preferred ones: those of
+/// [`safe_permanents`] that `pred` could accept.
+pub(super) fn find_safe_among(
+    def: &CardDef,
+    mut cards: impl Iterator<Item = &'static CardDef>,
     pred: impl Fn(&CardDef) -> bool,
 ) -> Option<&'static str> {
     let preferred = [
@@ -70,10 +95,8 @@ pub(super) fn find_safe_permanent(
             return Some(card.name);
         }
     }
-    crate::derive::partner_cards()
-        .iter()
-        .copied()
-        .find(|c| c.name != def.name && c.faces.len() == 1 && is_safe_permanent(c) && pred(c))
+    cards
+        .find(|c| c.name != def.name && pred(c))
         .map(|c| c.name)
 }
 

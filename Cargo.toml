@@ -493,9 +493,9 @@ debug = 0
 codegen-units = 1
 # The scenario generator, the rules library's scenarios and the checks that play them. Two codegen
 # units, because `vellum_cards` and the binaries wait for it: 36 s on the clock instead of 54 for
-# one, and 53 CPU-seconds instead of 52 (2026-12-25). At opt-level 0 it took a quarter of the time
-# to compile, but `vellum_scenario sources` took 279 instead of 215. Without line tables it is
-# another 9% less. A failed check names its file and line in the panic message, and only the
+# one, and 53 CPU-seconds instead of 52 (2026-12-25). At opt-level 0 a build after an
+# edit here took 30 CPU-seconds instead of 62, but each `vellum_scenario sources` took 64 instead
+# of 16 (2026-12-28). Without line tables compiling takes another 9% less. A failed check names its file and line in the panic message, and only the
 # frames of a backtrace lose theirs.
 [profile.test.package.vellum_card_checks]
 debug = 0

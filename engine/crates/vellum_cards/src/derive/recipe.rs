@@ -60,7 +60,7 @@ pub(super) use permanents::{
 use permits::casting_permission;
 use replacement::replacement;
 pub(in crate::derive) use replacement::{exiled_instead_openings, extra_replacement_openings};
-pub(in crate::derive) use rules::{add_lands_for, cost_partner, counted, plain_cards};
+pub(in crate::derive) use rules::{add_lands_for, cost_partner, counted, plain_cards, plain_match};
 pub(super) use rules::{extra_rule_openings, rule_openings};
 pub(super) use spells::{casting_option_and_free_cast_openings, exact_alternative_openings};
 pub(super) use stack::{

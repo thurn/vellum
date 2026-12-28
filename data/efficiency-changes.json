@@ -5380,5 +5380,10 @@
     "label": "The `cifix` skill no longer tells the worker on a regression ticket to reproduce the failure at the culprit commit as well as at the staging tip. Ignite searches for the culprit itself, and each older commit compiles `engine-scenario` again: in the week to December 28, 2026, one repair ran 11 such builds, 29 minutes in all.",
     "metric": "repeated-command agent-hours a week for build engine-scenario in tier:none",
     "expect": "down"
+  },
+  {
+    "label": "Listing the `card-scenarios` checks uses 55% less CPU: `vellum_scenario sources` took 12.2 CPU-seconds instead of 27.4 with 26,900 cards, in three alternating pairs of runs in one cloud container, and printed the same bytes. The scenario generator asks each part of a filter, such as \"is a creature\", of each partner card once and keeps the answers as bits, and a search combines the bits of 64 cards at a time. Each new filter used to read the pool from its first card.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

@@ -16,6 +16,7 @@ use vellum_scenario::{Action, P0, P1, Permanent, Pick};
 use vellum_scenario_types::ME;
 
 use super::Witness;
+use crate::derive::candidates;
 use crate::derive::play::Stimulus;
 use crate::derive::position::{Place, TURN, partners};
 use crate::derive::recipe::{Opening, source_name};
@@ -336,16 +337,11 @@ fn stat_search_filter(ability: &Ability) -> Option<Filter> {
 }
 
 fn stat_search_partner(def: &CardDef, filter: Filter) -> Option<&'static str> {
-    crate::derive::partner_cards()
-        .iter()
-        .copied()
-        .find(|c| {
-            c.name != def.name
-                && partners::matches(filter, P0, &|part| {
-                    partners::printed(part, Permanent::new(c.name), c.front(), Zone::Library)
-                }) == Some(true)
-        })
-        .map(|c| c.name)
+    let cards = candidates::partners();
+    cards
+        .accepted(partners::ask(cards, filter, P0, Zone::Library, false))
+        .map(|card| card.name)
+        .find(|&name| name != def.name)
 }
 
 /// Put two cards matching a non-subtype `Effect::Search` filter (such as "a creature card

@@ -4,9 +4,39 @@ use vellum_card::{CardDef, Filter, Seat, Types};
 use vellum_engine::Zone;
 use vellum_engine::card::AbilityKind;
 
-use super::matches;
-use crate::derive::searches::Searches;
+use super::{matches, players};
+use crate::derive::candidates::{self, Candidates, Question, Reading};
 use crate::{CARDS, props};
+
+/// What [`matches`] answers, of the cards of `pool`.
+fn ask(pool: &Candidates, filter: Filter, owner: Seat, zone: Zone) -> Question {
+    let alike = |part| match part {
+        Filter::Whose(whose) | Filter::Owned(whose) => Some(Some(players(*whose).contains(&owner))),
+        _ => None,
+    };
+    let reading = Reading {
+        zone,
+        tapped: false,
+        alike: &alike,
+        unknown_is_no: true,
+    };
+    pool.ask(filter, reading)
+}
+
+/// The partner cards other than `def` that [`matches`] accepts.
+pub(in crate::derive::recipe) fn matching_partners(
+    def: &CardDef,
+    filter: Filter,
+    owner: Seat,
+    zone: Zone,
+) -> impl Iterator<Item = &'static CardDef> {
+    let cards = candidates::partners();
+    let question = ask(cards, filter, owner, zone);
+    let name = def.name;
+    cards
+        .accepted(question)
+        .filter(move |card| card.name != name)
+}
 
 /// Whether casting `card` asks for no target, so a script can cast it in any position.
 pub(in crate::derive) fn needs_no_target(card: &CardDef) -> bool {
@@ -23,30 +53,22 @@ pub(in crate::derive) fn unaimed_partner(
     player: Seat,
     filter: Filter,
 ) -> Option<&'static str> {
-    static SEARCHES: Searches<(Filter, Seat), &'static str> = Searches::new();
     let first = cast_partner(def, player, filter, Zone::Stack)?;
     if CARDS.get(first).is_some_and(needs_no_target) {
         return Some(first);
     }
-    let untargeted = SEARCHES.first(
-        (filter, player),
-        crate::derive::partner_cards(),
-        |card| {
-            let face = card.front();
-            (!face.types.contains(Types::LAND)
-                && face.has_mana_cost
-                && face.cost.mana_value() <= 5
-                && face.cost.x == 0
-                && face.cast_condition.is_none()
-                && face.additional_cost.is_empty()
-                && !face.is_legendary_spell()
-                && needs_no_target(card)
-                && matches(filter, card, player, Zone::Stack))
-            .then_some(card.name)
-        },
-        |&name| name != def.name,
-    );
-    untargeted.or(Some(first))
+    let untargeted = matching_partners(def, filter, player, Zone::Stack).find(|card| {
+        let face = card.front();
+        !face.types.contains(Types::LAND)
+            && face.has_mana_cost
+            && face.cost.mana_value() <= 5
+            && face.cost.x == 0
+            && face.cast_condition.is_none()
+            && face.additional_cost.is_empty()
+            && !face.is_legendary_spell()
+            && needs_no_target(card)
+    });
+    untargeted.map(|card| card.name).or(Some(first))
 }
 
 pub(in crate::derive) fn cast_partner(
@@ -90,16 +112,47 @@ pub(in crate::derive) fn cast_partner(
         .into_iter()
         .filter_map(|prop| CARDS.get(prop.card))
         .find(|prop| prop.name != def.name && fits(prop))
-        .map(|partner| partner.name)
         .or_else(|| {
-            static SEARCHES: Searches<(Filter, Seat, Zone, bool), &'static str> = Searches::new();
-            [true, false].into_iter().find_map(|plain| {
-                SEARCHES.first(
-                    (filter, player, zone, plain),
-                    crate::derive::partner_cards(),
-                    |card| (fits(&card) && (!plain || simple(&card))).then_some(card.name),
-                    |&name| name != def.name,
-                )
-            })
+            let partners = || matching_partners(def, filter, player, zone).filter(fits);
+            partners().find(simple).or_else(|| partners().next())
         })
+        .map(|partner| partner.name)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The partners a filter finds are those that [`matches`] accepts, which counts a part that
+    /// a printing cannot answer as a "no", so that its opposite is a "yes".
+    #[test]
+    fn matching_partners_are_those_that_match() {
+        let def = CARDS.get(props::VANILLA.card).unwrap();
+        let unknown = Filter::OneOf(&vellum_card::Objects::This);
+        let yours = Filter::Whose(&vellum_card::Players::You);
+        let parts = [
+            unknown,
+            Filter::Not(&const { Filter::OneOf(&vellum_card::Objects::This) }),
+            yours,
+            Filter::InZone(Zone::Stack),
+            Filter::Types(Types::ENCHANTMENT),
+        ];
+        for part in parts {
+            for filter in [
+                part,
+                Filter::All(Vec::leak(vec![Filter::Types(Types::CREATURE), part])),
+                Filter::AnyOf(Vec::leak(vec![Filter::Types(Types::LAND), part])),
+            ] {
+                for (owner, zone) in [(Seat::P0, Zone::Stack), (Seat::P1, Zone::Battlefield)] {
+                    let found = matching_partners(def, filter, owner, zone);
+                    let read = (crate::derive::partner_cards().iter())
+                        .filter(|card| card.name != def.name && matches(filter, card, owner, zone));
+                    assert!(
+                        found.map(|card| card.name).eq(read.map(|card| card.name)),
+                        "{filter:?} in {zone:?}"
+                    );
+                }
+            }
+        }
+    }
 }
