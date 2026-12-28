@@ -1,12 +1,11 @@
-//! Rule changes whose text something has changed ([CR 612.1]): the words of each thing that makes
+//! Rule changes whose text something has changed (see [CR 612.1]): the words of each thing that makes
 //! one.
 //!
 //! A rule change in force for a player is known by its number, which two permanents that say the
 //! same share. While a text change is in force, "red spells you cast" may say another color on one
 //! of them than on the other, so a reader of the filter asks each maker in turn.
 //!
-//! Implements: none. Finds the text changes that the filter of a rule change is read through
-//! (see CR 612.1).
+//! Implements: none. Finds the words that a rule change's filter is read through.
 //!
 //! [CR 612.1]: https://yawgatog.com/resources/magic-rules/#R6121
 
