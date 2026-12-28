@@ -5,14 +5,17 @@ from __future__ import annotations
 import fnmatch
 import hashlib
 import json
+import os
 import subprocess
+import tempfile
 import tomllib
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
-from ..client import pack
+from ..client import pack, paths
+from ..system import write_atomic_text
 from . import Listed, listed, stage_history
 from .client_profile_digests import PROFILE_FILES, window_key
 from .rust import asked
@@ -124,17 +127,16 @@ def select(
     root: Path,
     split: Split,
     cards: dict[str, list[str]],
-    sample: frozenset[str] = frozenset(),
-) -> Iterable[tuple[str, bool]]:
+) -> Iterable[tuple[str, bool, bool]]:
     if stage in {"legacy", "author", "nightly"}:
-        return ((name, False) for name in names)
+        return ((name, False, False) for name in names)
     if stage not in {"candidate", "gate"}:
         raise ValueError(f"Unexpected interface stage {stage}")
     history: stage_history.History = stage_history.read()
     if stage == "candidate" and not history.known:
         # No proof that other sizes are clean. A narrower result cannot stand in
         # for the failures that a disconnected worker might have missed.
-        return ((name, True) for name in names)
+        return ((name, True, False) for name in names)
     edited: set[bytes] = (
         windows(root, "edited", history.paths)
         if stage == "candidate" and history.paths
@@ -142,18 +144,21 @@ def select(
     )
     chosen: set[bytes] = windows(root, stage, history.paths)
     recent: set[tuple[str, str]] = set()
-    for check in history.failed | history.required:
-        family, _, name = check.partition(":")
-        if family in {"client-interface", "client-interface-nightly"}:
-            recording, _, window = split(name)[0].rsplit("/", 2)
-            recent.add((recording, window))
+    if stage == "candidate":
+        for check in history.failed | history.required:
+            family, _, name = check.partition(":")
+            if family in {"client-interface", "client-interface-nightly"}:
+                recording, _, window = split(name)[0].rsplit("/", 2)
+                recent.add((recording, window))
     changed: frozenset[str] = history.paths if stage == "gate" else frozenset()
-    # Ignite decides whether the change edits the rules' code, and then runs the sample. A gate
-    # whose changed paths are unknown lists it too, since a check that is not listed cannot run.
-    if stage != "gate" or (
-        history.supplied_paths and not edits_rules(root, history.paths)
-    ):
-        sample = frozenset()
+    # A gate with unknown changed paths also lists the sample. Otherwise only a
+    # change to the rules needs to scan every recording for its two plain windows.
+    sample: frozenset[str] = (
+        rule_sample(names, split)
+        if stage == "gate"
+        and (not history.supplied_paths or edits_rules(root, history.paths))
+        else frozenset()
+    )
     crates: set[str] = {
         p.split("/")[2]
         for p in changed
@@ -191,7 +196,9 @@ def select(
     # share cannot rotate one out and leave the candidate with fewer sizes than it selected.
     # A required variant that does not fit blocks the candidate. The gate keeps its
     # ordinary, rotatable selection.
-    return ((name, stage == "candidate") for name in names if include(name))
+    return (
+        (name, stage == "candidate", name in sample) for name in names if include(name)
+    )
 
 
 # The scheduled nightly sweep lists one seventh of the matrix, chosen by the listed commit's
@@ -294,6 +301,86 @@ def replay_manifest(binary: Path) -> str:
     rows = [row for row in declared if not pack.generated_name(row.partition("\t")[0])]
     rows.extend(row for row in verified if pack.generated_name(row.partition("\t")[0]))
     return "\n".join(sorted(rows))
+
+
+def _inventory_key(
+    root: Path, recorder: Path, inspector: Path, variants: Iterable[str]
+) -> str:
+    """Hash the programs and checkout files that produce the unfiltered test names."""
+    # The recorder reads the fixtures, corpus and conventions. The inspector also
+    # reads client tuning and discovers stories in directories with a Cargo manifest.
+    patterns = (
+        "data/client/corpus.txt",
+        "data/client/*.json",
+        "data/client/conventions/*.json",
+        "data/client/effects/*.json",
+        "data/client/profiles/*.json",
+        "client/crates/*/Cargo.toml",
+        "client/crates/*/**/*.story",
+        "tools/src/vellum_tools/client/pack.py",
+        "tools/src/vellum_tools/ignite/client.py",
+        "tools/src/vellum_tools/ignite/interface_matrix.py",
+    )
+    digest = hashlib.sha256(json.dumps([1, list(variants)]).encode())
+    inputs = {
+        file.relative_to(root).as_posix(): file
+        for pattern in patterns
+        for file in root.glob(pattern)
+    }
+    for name, file in [
+        ("record", recorder),
+        ("client", inspector),
+        *sorted(inputs.items()),
+    ]:
+        with file.open("rb") as opened:
+            digest.update(json.dumps([name, file.is_symlink()]).encode())
+            digest.update(hashlib.file_digest(opened, "sha256").digest())
+    return digest.hexdigest()
+
+
+def manifest_names(
+    root: Path,
+    recorder: Path,
+    inspector: Path,
+    variants: Iterable[str],
+    list_names: Callable[[], list[str]],
+) -> list[str]:
+    """Reuse names across stages and retries. The current stage still selects and keys checks."""
+    key = ""
+    kept: Path | None = None
+    if (
+        os.environ.get("IGNITE_PROGRAMS")
+        and not {"VELLUM_CLIENT_DATA", pack.PACK_ENV} & os.environ.keys()
+    ):
+        try:
+            key = _inventory_key(root, recorder, inspector, variants)
+            checkout = hashlib.sha256(os.fsencode(root)).hexdigest()[:16]
+            kept = paths.cache() / f"ignite-interface-names-{checkout}.json"
+            previous = json.loads(kept.read_text(encoding="utf-8"))
+            if isinstance(previous, dict) and previous.get("key") == key:
+                names = previous.get("names")
+                if (
+                    isinstance(names, list)
+                    and names
+                    and all(isinstance(name, str) for name in names)
+                ):
+                    return names
+        except (OSError, ValueError):
+            pass
+
+    manifest = replay_manifest(recorder)
+    with tempfile.TemporaryDirectory(prefix="vellum-manifest-") as tmp:
+        file = Path(tmp) / "manifest.tsv"
+        file.write_text(manifest, encoding="utf-8")
+        with pack.using_manifest(file):
+            names = list_names()
+    if kept is not None:
+        try:
+            if _inventory_key(root, recorder, inspector, variants) == key:
+                write_atomic_text(kept, json.dumps({"key": key, "names": names}))
+        except OSError:
+            pass
+    return names
 
 
 def uses_manifest(args: list[str]) -> bool:

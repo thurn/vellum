@@ -5065,5 +5065,10 @@
     "label": "Ignite waits for readers of a shared build's outputs before reserving disk space, avoiding a second admission and cleanup pass.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "Client interface listings reuse the unfiltered names when the native programs and checkout inputs match. A repeated pass skips the declared and verified recording manifests and the inspector's test listing while still selecting checks from current history.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

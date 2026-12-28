@@ -8,7 +8,6 @@ import re
 import shutil
 import subprocess
 import sys
-import tempfile
 import tomllib
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -220,18 +219,22 @@ def load_test_faults(root: Path | None = None) -> dict[str, object]:
 
 
 def interface_list(
-    stage: str = "legacy", family: str = INTERFACE_FAMILY, groups: Sequence[str] = ()
+    stage: str = "legacy",
+    family: str = INTERFACE_FAMILY,
+    groups: Sequence[str] = (),
+    *,
+    inventory: list[str] | None = None,
 ) -> list[Listed]:
     """List each scene, or each one in `groups`, with its card inputs and a digest of its
     allowance and layout."""
     from .client_profile_digests import ProfileDigests
-    from .interface_matrix import Replay, rule_sample, select, static_cards_by_recording
+    from .interface_matrix import Replay, select, static_cards_by_recording
 
     faults = load_test_faults()
     profiles = ProfileDigests(paths.REPO / "data/client/profiles")
     rows: list[Listed] = []
-    names = test_names(*groups)
-    if os.environ.get(pack.MANIFEST_ENV) and not groups:
+    names = test_names(*groups) if inventory is None else inventory
+    if not groups and (inventory is not None or os.environ.get(pack.MANIFEST_ENV)):
         all_cards = card_names()
         cards = static_cards_by_recording(
             {recording_of(name) for name in names},
@@ -240,9 +243,8 @@ def interface_list(
         )
     else:
         cards = cards_by_recording(*groups)
-    sample = rule_sample(names, split_variant) if stage == "gate" else frozenset()
-    chosen = select(names, stage, paths.REPO, split_variant, cards, sample)
-    for name, required in chosen:
+    chosen = select(names, stage, paths.REPO, split_variant, cards)
+    for name, required, sampled in chosen:
         recording, _, window = split_variant(name)[0].rsplit("/", 2)
         rows.append(
             Replay(
@@ -250,7 +252,7 @@ def interface_list(
                 cards.get(recording, []),
                 digest=profiles.digest(window, faults.get(f"client:{name}")),
                 candidate_required=required,
-                rule_sample=name in sample,
+                rule_sample=sampled,
             )
         )
     return rows
@@ -714,7 +716,7 @@ def dispatch(args: list[str]) -> int:
         selection: tuple[str, ...] = ()
         if interface:
             from .interface_matrix import (
-                replay_manifest,
+                manifest_names,
                 requested_groups,
                 requested_recordings,
                 uses_manifest,
@@ -722,15 +724,17 @@ def dispatch(args: list[str]) -> int:
 
             if uses_manifest(args):
                 try:
-                    manifest_text = replay_manifest(exe(DEBUG / "record"))
+                    names = manifest_names(
+                        paths.REPO,
+                        exe(DEBUG / "record"),
+                        exe(DEBUG / "client"),
+                        INTERFACE_VARIANTS,
+                        test_names,
+                    )
                 except (OSError, subprocess.CalledProcessError) as error:
                     print(f"Cannot list recordings: {error}", file=sys.stderr)
                     return 1
-                with tempfile.TemporaryDirectory(prefix="vellum-manifest-") as tmp:
-                    manifest_file = Path(tmp) / "manifest.tsv"
-                    manifest_file.write_text(manifest_text, encoding="utf-8")
-                    with pack.using_manifest(manifest_file):
-                        return command(args)
+                return command(args, inventory=names)
             if runs_recordings:
                 recs = requested_recordings(args, recording_of)
                 if recs == ():
@@ -752,7 +756,7 @@ def dispatch(args: list[str]) -> int:
     return command(args)
 
 
-def command(args: list[str]) -> int:
+def command(args: list[str], *, inventory: list[str] | None = None) -> int:
     match args:
         case ["client-interface", "groups"]:
             from .interface_matrix import interface_groups
@@ -799,12 +803,17 @@ def command(args: list[str]) -> int:
             from .interface_matrix import requested_groups
 
             groups = requested_groups(args) if verb == "list" else ()
-            if stage == "legacy" and family == INTERFACE_FAMILY and not groups:
+            if (
+                stage == "legacy"
+                and family == INTERFACE_FAMILY
+                and not groups
+                and inventory is None
+            ):
                 return command([family, verb, *names])
             if verb == "list":
                 from .interface_matrix import commit_day, daily_slice, emit
 
-                rows = interface_list(stage, family, groups)
+                rows = interface_list(stage, family, groups, inventory=inventory)
                 if family == NIGHTLY_INTERFACE and names != ["--all"]:
                     rows = daily_slice(rows, commit_day(paths.REPO), recording_of)
                 emit(rows)

@@ -1507,6 +1507,9 @@ list_groups = [
 # full 160 MB pack, which took 240 to 305 s on one core (500 to 800 s on a 4-core cloud
 # container) after an engine, card or fixture change. The run builds only the requested
 # recordings up to MOST_RECORDINGS.
+# When their programs and checkout inputs match, subsequent passes and stages reuse
+# the unfiltered names. Each listing applies the current history, card inputs and
+# fault allowances.
 # The listing comes from what a built program does, which comments cannot change, so a change
 # that edits only comments keeps the listing and builds nothing to list.
 listing_ignores_comments = true
