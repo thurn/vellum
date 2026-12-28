@@ -24,7 +24,7 @@ mod permission;
 mod place;
 mod station;
 mod view;
-use place::{place_inspector_corner, uncovered_corner};
+use place::{finger_areas, place_inspector_corner, uncovered_corner};
 pub use view::*;
 
 /// The inspector’s last layout and any card the player pinned.
@@ -221,23 +221,45 @@ fn clear_of_buttons(
     area: Rect,
     buttons: &[Rect],
     corner: glam::Vec2,
+    finger: Option<(glam::Vec2, f32)>,
 ) -> glam::Vec2 {
-    let (place, mut narrowed) = (inputs.place, false);
+    let original = inputs.place;
+    let mut fallback = None;
+    let mut below = None;
+    let areas = finger.map(|(at, side)| finger_areas(area, at, side));
     while let Some(size) = layer.float_size(floats::INSPECTOR) {
-        if let Some(clear) = uncovered_corner(corner, size, area, buttons) {
-            return clear;
+        if let Some((preferred, lower)) = areas {
+            let fit = |region| uncovered_corner(corner, size, region, buttons);
+            if let Some(clear) = preferred.into_iter().find_map(fit) {
+                return clear;
+            }
+            // A finger extends down the screen. Keep the widest fit below it
+            // only if no readable width fits above or to either side.
+            if below.is_none()
+                && let Some(clear) = fit(lower)
+            {
+                below = Some((inputs.place, clear));
+            }
+        }
+        if fallback.is_none()
+            && let Some(clear) = uncovered_corner(corner, size, area, buttons)
+        {
+            if areas.is_none() {
+                return clear;
+            }
+            fallback = Some((inputs.place, clear));
         }
         if !inputs.narrow() {
             break;
         }
-        narrowed = true;
         layer.float(floats::INSPECTOR, Some(view::inspector(inputs)));
     }
-    if narrowed {
+    let (place, clear) = below.or(fallback).unwrap_or((original, corner));
+    if inputs.place != place {
         inputs.place = place;
         layer.float(floats::INSPECTOR, Some(view::inspector(inputs)));
     }
-    corner
+    clear
 }
 
 /// Uses the last frame's hovered card to update the inspector's float when needed.
@@ -250,6 +272,8 @@ pub struct Draw<'a> {
     pub prompt: Option<&'a PromptView>,
     pub decision: Option<DecisionId>,
     pub hovered: Option<ObjectId>,
+    /// The contact point while a long press keeps the card open.
+    pub finger: Option<glam::Vec2>,
     pub protected_player: Option<Side>,
     pub until: Option<u64>,
     pub words: &'a Words,
@@ -302,6 +326,12 @@ impl StateUpdate<Inspector> for Draw<'_> {
             let window = self.profile.window();
             let safe_bottom = window.size.height - window.safe_area.bottom;
             area.height = area.height.min(safe_bottom - area.y);
+            if self.finger.is_some() {
+                area = window.safe_rect();
+            }
+            let finger = self
+                .finger
+                .map(|at| (at, self.profile.data().checks.target_points));
             let other = inputs.other_face();
             self.layer
                 .float(floats::INSPECTOR, Some(view::inspector(&inputs)));
@@ -339,7 +369,14 @@ impl StateUpdate<Inspector> for Draw<'_> {
                 &state.controls,
                 self.profile.data().checks.target_points,
             );
-            let corner = clear_of_buttons(self.layer, &mut inputs, area, &state.buttons, corner);
+            let corner = clear_of_buttons(
+                self.layer,
+                &mut inputs,
+                area,
+                &state.buttons,
+                corner,
+                finger,
+            );
             // A focused hand card rises after this frame. The inspector's chosen screen
             // position must not follow the card over the log toggle as the hand animates.
             self.layer.set_float_look(

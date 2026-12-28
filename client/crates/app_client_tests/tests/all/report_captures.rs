@@ -43,6 +43,38 @@ fn captured(name: &str) -> Page {
     page
 }
 
+/// The interface checks know where controls are, but a finger held on a card is
+/// not a control. Replay both touches in the frame log and two other rows.
+#[test]
+fn a_held_preview_clears_the_finger_and_disappears_on_release() {
+    let mut page = captured("held-card-preview");
+    let seer = page.find("card #51").rect.centre();
+    let cavern = page.find("card #305").rect.centre();
+    for (name, x, y) in [
+        ("Wastescape Battlemage", 195.67, 332.33),
+        ("Wastescape Battlemage", 206.33, 339.33),
+        ("Thought-Knot Seer", seer.x, seer.y),
+        ("Cavern of Souls", cavern.x, cavern.y),
+    ] {
+        page.run(&format!("touch down {x},{y}\nstep 250ms"));
+        let panel = page.find(&format!("region \"{name}, inspected\"")).rect;
+        assert!(
+            panel.bottom() <= y - 20.0
+                || panel.y >= y + 20.0
+                || panel.right() <= x - 20.0
+                || panel.x >= x + 20.0,
+            "{name} at {x},{y} is obscured in {panel:?}"
+        );
+        assert!(
+            panel.width >= 160.0 && panel.x >= 0.0 && panel.right() <= 393.0,
+            "{panel:?}"
+        );
+        assert!(panel.y >= 59.0 && panel.bottom() <= 818.0, "{panel:?}");
+        page.run(&format!("touch up {x},{y}\nstep 32ms"));
+        assert_eq!(inspected(page.frame()), None);
+    }
+}
+
 #[test]
 fn the_game_menu_footer_shows_the_host_version_and_commit() {
     let mut page = captured("game-menu-build-version");

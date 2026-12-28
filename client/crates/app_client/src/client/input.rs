@@ -81,9 +81,8 @@ pub(super) struct Routes {
     action: Option<Action>,
     /// The row the keys scroll: the last one pressed, until another press or screen.
     pub row_focus: Option<Scroller>,
-    /// Whether the finger down shows the card it rests on enlarged (`advance_gesture`), until
-    /// it lifts or starts to drag the card.
-    zoomed: bool,
+    /// Where the finger landed for a long press, until it lifts or starts a drag.
+    pub(super) zoomed_at: Option<Vec2>,
     /// The protected orb whose details a resting finger is reading.
     pub(super) held_protection: Option<Side>,
     /// The tray grid whose slider the screen was last built with, and where it was scrolled to
@@ -293,11 +292,11 @@ impl Client {
         if pointer.kind == PointerKind::Touch && dragging {
             self.routes.held_protection = None;
         }
-        if self.routes.zoomed
+        if self.routes.zoomed_at.is_some()
             && pointer.kind == PointerKind::Touch
             && (routed.cancelled || ends_gesture(&pointer) || dragging)
         {
-            self.routes.zoomed = false;
+            self.routes.zoomed_at = None;
             self.features
                 .inspect(&game_hud::hud::inspector::Message::Pin(None));
         }
@@ -376,7 +375,7 @@ impl Client {
                     .inspect(&game_hud::hud::inspector::Message::Pin(Some(ObjectId(
                         slot,
                     ))));
-                self.routes.zoomed = true;
+                self.routes.zoomed_at = Some(at);
             }
             self.routes.router.suppress_press();
             false

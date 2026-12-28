@@ -173,6 +173,35 @@ fn avoid_controls_horizontally(
     corner
 }
 
+/// The parts of the safe area above and beside a resting finger, then the
+/// space below it. A contact can straddle a safe edge.
+pub(super) fn finger_areas(area: Rect, at: Vec2, target: f32) -> ([Rect; 3], Rect) {
+    let radius = target / 2.0 + space::S;
+    let left = (at.x - radius).clamp(area.x, area.right());
+    let right = (at.x + radius).clamp(area.x, area.right());
+    let top = (at.y - radius).clamp(area.y, area.bottom());
+    let bottom = (at.y + radius).clamp(area.y, area.bottom());
+    let above = Rect {
+        height: top - area.y,
+        ..area
+    };
+    let before = Rect {
+        width: left - area.x,
+        ..area
+    };
+    let after = Rect {
+        x: right,
+        width: area.right() - right,
+        ..area
+    };
+    let below = Rect {
+        y: bottom,
+        height: area.bottom() - bottom,
+        ..area
+    };
+    ([above, before, after], below)
+}
+
 /// The corner nearest `corner` at which a box of `size` inside `area` hides the middle of none
 /// of `buttons`, where a press on each lands. The inspector lets a press through, so a button
 /// under it looks gone but still acts. `None` when the box fits nowhere so.
@@ -189,12 +218,13 @@ pub(super) fn uncovered_corner(
             .map(centre)
             .all(|c| c.x < at.x || c.x > at.x + size.x || c.y < at.y || c.y > at.y + size.y)
     };
-    if free(corner) {
-        return Some(corner);
-    }
     let last = Vec2::new(area.right(), area.bottom()) - size;
     if last.x < area.x || last.y < area.y {
         return None;
+    }
+    let corner = clamp_to_area(corner, Some(size), area);
+    if free(corner) {
+        return Some(corner);
     }
     // The nearest free corner keeps one coordinate, or ends just beside a button's middle.
     let beside = |from: f32, low: f32, high: f32, side: f32, middle: fn(Vec2) -> f32| {
