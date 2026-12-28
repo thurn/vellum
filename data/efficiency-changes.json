@@ -5080,5 +5080,10 @@
     "label": "Client interface listings reuse the unfiltered names when the native programs and checkout inputs match. A repeated pass skips the declared and verified recording manifests and the inspector's test listing while still selecting checks from current history.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A cloud landing by verdict no longer compares a build check with staging again, or reports it to the hub again, once the check has passed on its replay and its inputs are unchanged. The repeated answer used to end the landing's turn: in a replay against a moving staging the landing gave up after 20 passes and 10 turns, and it now lands in pass 4 with 2 turns.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

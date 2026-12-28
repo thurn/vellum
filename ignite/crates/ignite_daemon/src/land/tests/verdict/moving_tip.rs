@@ -532,3 +532,92 @@ fn a_clean_probe_supplies_the_next_candidate_and_keeps_the_replays_pass() {
     );
     assert!(repo.replays.iter().all(|(source, _)| *source == head));
 }
+
+/// A cloud landing whose build family fails on its first replay and on `staging`, and passes with
+/// the change from the second replay on, although `staging` still fails it. Every later pass loses
+/// its push to one of `landed`, files another machine then lands. The hub shares comparisons.
+fn passes_from_the_second_replay(landed: &[&'static str]) -> World {
+    let mut world = in_verdict_mode(world());
+    world.ctx.machine = "cloud-cse_test".parse().unwrap();
+    world.ctx.config.land.recheck_builds = true;
+    *world.hub.comparison_db.lock().unwrap() = Some(ignite_store::hub::open_in_memory().unwrap());
+    world.gate.builds.lock().unwrap().push("unit");
+    let ticket = ticket_titled("t.1", "Edit a.txt");
+    world.hub.hub.insert_ticket(ticket);
+    let broken = BROKEN.map(|text| ("unit:both", "b.txt", text));
+    world.gate.broken_by.lock().unwrap().extend(broken);
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
+    super::store_verdict(&world, &super::base_of(&world));
+    world.git.land_other(&[("b.txt", BROKEN[0])]);
+    *world.hub.cloud_baselines.lock().unwrap() = Some((0..40).map(|_| verification()).collect());
+    let (git, gate) = (world.git.clone(), world.gate.clone());
+    let count = AtomicU32::new(0);
+    world
+        .gate
+        .during_recheck(move || match count.fetch_add(1, Ordering::SeqCst) {
+            1 => git.land_other(&[("b.txt", BROKEN[1])]),
+            // The first pass's two runs, and the second's on `staging`.
+            3 => gate.broken_by.lock().unwrap().clear(),
+            _ => {}
+        });
+    let moves = landed.iter().map(|path| vec![(*path, "theirs")]);
+    let mut before = world.git.landed_before_push.lock().unwrap();
+    before.extend(moves);
+    drop(before);
+    world
+}
+
+/// The pass on the replay answers the check in every later pass, until a commit changes one of its
+/// inputs. It then runs again on `staging` and on the replay.
+#[test]
+fn a_check_that_passed_on_the_replay_is_not_compared_again_until_its_inputs_change() {
+    for (landed, runs, reports) in [
+        (vec!["c.txt", "c.txt", "c.txt"], 4, 1),
+        (vec!["c.txt", "c.txt", "b.txt", "c.txt"], 6, 1),
+    ] {
+        let world = passes_from_the_second_replay(&landed);
+
+        let reply = world.land_as("tree-01", "local_a");
+
+        assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+        assert_eq!(reply.json.unwrap()["passes"], 2 + landed.len());
+        let ran = world.gate.checks_runs.lock().unwrap().clone();
+        // A pass still lists the family, because a landed commit may have added a check to it.
+        let ran = ran.iter().filter(|(_, checks)| !checks.is_empty()).count();
+        let reported = world.hub.baseline_reports.lock().unwrap().len();
+        assert_eq!((ran, reported), (runs, reports), "{landed:?}");
+        // Only the last push went through, onto the newest of the other landings.
+        assert!(world.git.landed_before_push.lock().unwrap().is_empty());
+        assert_eq!(world.git.pushes().len(), 1);
+        let repo = world.git.repo.lock().unwrap();
+        let [.., newest, pushed] = &repo.history[..] else {
+            panic!("nothing landed")
+        };
+        assert_eq!(repo.pushes[0].1, *pushed);
+        assert_eq!(repo.parent[pushed], *newest);
+    }
+}
+
+/// Another machine lands an unrelated file whenever checks run and the lease is free, so a pass
+/// lands only in a turn that lasts until its push. Each turn used to end when the hub answered
+/// again for the failure on `staging`, and this landing gave up after 20 passes and 10 turns.
+#[test]
+fn a_turn_is_kept_when_the_replay_already_passed_what_fails_on_staging() {
+    let world = passes_from_the_second_replay(&[]);
+    let then = world.gate.on_recheck.lock().unwrap().take().unwrap();
+    let (hub, git, count) = (world.hub.clone(), world.git.clone(), AtomicU32::new(0));
+    world.gate.during_recheck(move || {
+        then();
+        if count.fetch_add(1, Ordering::SeqCst) >= 3 {
+            hub.other_takes("staging", || git.land_other(&[("c.txt", "theirs")]));
+        }
+    });
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(reply.json.unwrap()["passes"], 4);
+    assert_eq!(world.hub.turns_taken(), 2);
+    assert_eq!(world.hub.baseline_reports.lock().unwrap().len(), 1);
+    assert_eq!(world.git.pushes().len(), 1);
+}

@@ -1,7 +1,7 @@
 //! The checks that a pass of a landing by verdict runs on the `staging` commit before its replay,
 //! because an earlier pass found them failing there and lost the tip before it could file them.
 
-use ignite_core::ids::CheckName;
+use ignite_core::ids::{CheckName, Commit};
 use ignite_core::protocol::Outcome;
 
 use super::super::base::verify_superseded;
@@ -56,18 +56,11 @@ impl Landing {
         switch_on: &[CheckName],
         turns: &mut Turns,
     ) -> Result<Result<OnStaging, Checked>, Stop> {
-        let checks: Vec<CheckName> = turns
-            .fails_on_staging
-            .iter()
-            .map(|key| key.check.clone())
-            .filter(|check| recheck.covers(check))
-            // The landing has to pass these itself.
-            .filter(|check| !recheck.repairs.contains(check) && !switch_on.contains(check))
-            .collect();
+        let onto = &candidate.onto;
+        let checks = unanswered(ctx, onto, recheck, switch_on, turns);
         if checks.is_empty() {
             return Ok(Ok(OnStaging::default()));
         }
-        let onto = &candidate.onto;
         steps::step(format!(
             "running {} at staging {} first, where an earlier pass found them failing",
             names(&checks),
@@ -160,6 +153,35 @@ impl Landing {
             lines,
         }))
     }
+}
+
+/// The checks of `recheck` that an earlier pass found failing on `staging` and that still need an
+/// answer from there.
+///
+/// A check that has since passed on a replay is left out while `staging` has changed none of its
+/// inputs, because that pass answers it and what it does on `staging` decides nothing. Each later
+/// pass used to compare it and report it to the hub again. In a cloud container the answer also
+/// ended the landing's turn, so another landing could move the tip before the push each time.
+fn unanswered(
+    ctx: &Context,
+    onto: &Commit,
+    recheck: &Recheck<'_>,
+    switch_on: &[CheckName],
+    turns: &mut Turns,
+) -> Vec<CheckName> {
+    let mut checks: Vec<CheckName> = turns
+        .fails_on_staging
+        .iter()
+        .map(|key| key.check.clone())
+        .filter(|check| recheck.covers(check))
+        // The landing has to pass these itself.
+        .filter(|check| !recheck.repairs.contains(check) && !switch_on.contains(check))
+        .collect();
+    if !checks.is_empty() {
+        let passed = turns.valid_verdicts(ctx, onto);
+        checks.retain(|check| !passed.contains_key(check));
+    }
+    checks
 }
 
 fn names(checks: &[CheckName]) -> String {

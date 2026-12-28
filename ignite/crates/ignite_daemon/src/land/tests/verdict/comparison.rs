@@ -3,7 +3,7 @@
 
 use std::path::Path;
 use std::sync::Arc;
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicU32, Ordering};
 
 use ignite_core::config::Os;
 use ignite_core::ids::Commit;
@@ -565,5 +565,40 @@ fn a_failure_on_the_replay_is_compared_unless_the_check_passed_after_the_gates_b
         assert_eq!(runs(&world), if newer { 1 } else { 2 }, "{}", reply.text);
         let said = reply.text.contains("which was not built again");
         assert_eq!(said, newer, "{}", reply.text);
+    }
+}
+
+/// `staging` moves while the first pass compares a build family's failure there. The next pass uses
+/// that comparison when none of the check's inputs changed, and otherwise runs the check again.
+#[test]
+fn a_comparison_answers_the_landings_next_pass_until_an_input_changes() {
+    for (landed, on_staging) in [("c.txt", 1), ("b.txt", 2)] {
+        let mut world = broken_b();
+        *world.hub.comparison_db.lock().unwrap() =
+            Some(ignite_store::hub::open_in_memory().unwrap());
+        world.ctx.config.land.recheck_builds = true;
+        world.gate.builds.lock().unwrap().push("unit");
+        let still = ("unit:both", "b.txt", "still broken");
+        world.gate.broken_by.lock().unwrap().push(still);
+        world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
+        super::store_verdict(&world, &super::base_of(&world));
+        world.git.land_other(&[("b.txt", "broken")]);
+        let (git, count) = (world.git.clone(), AtomicU32::new(0));
+        world.gate.during_recheck(move || {
+            if count.fetch_add(1, Ordering::SeqCst) == 1 {
+                git.land_other(&[(landed, "still broken")]);
+            }
+        });
+
+        let reply = world.land_as("tree-01", "local_a");
+
+        assert_eq!(reply.exit, Exit::Success, "{landed}: {}", reply.text);
+        assert_eq!(reply.json.unwrap()["passes"], 2, "{landed}");
+        let ran = world.gate.checks_runs.lock().unwrap();
+        let ran = ran.iter().filter(|(_, checks)| !checks.is_empty()).count();
+        // The first pass's replay is the other run.
+        assert_eq!(ran, 1 + on_staging, "{landed}");
+        assert_eq!(world.hub.hub.regressions().len(), 1, "{landed}");
+        assert_eq!(world.git.pushes().len(), 1);
     }
 }
