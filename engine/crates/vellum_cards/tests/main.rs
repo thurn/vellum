@@ -17,6 +17,7 @@ mod exile_counters;
 mod fixtures {
     pub mod formats;
 }
+mod graveyard_targets;
 mod illegal_player;
 mod inspection;
 mod keyword_costs;

@@ -664,9 +664,9 @@ pub(crate) fn may_keep<L: Layout>(
         .all(|(_, target)| owner(target).is_none_or(|earlier| earlier == own))
 }
 
-/// "That opponent controls": the permanents of `objects` an opponent of `you` controls, as a
-/// "for each opponent" spec may choose and as it is checked again on resolution (see
-/// CR 608.2b).
+/// "For each opponent": the permanents of `objects` an opponent of `you` controls and the
+/// cards in those players' graveyards, as checked again on resolution (see CR 608.2b).
+/// The shared graveyard belongs to both players (see [`State::holds`]).
 #[cold]
 #[inline(never)]
 pub(super) fn opponents<L: Layout>(
@@ -674,7 +674,15 @@ pub(super) fn opponents<L: Layout>(
     objects: Bitboard<L::Slot>,
     you: Seat,
 ) -> Bitboard<L::Slot> {
-    objects.filter(|slot| filter::is_for(&Players::EachOpponent, s.controller(slot), you))
+    objects.filter(|slot| match s.controller_or_owner(slot) {
+        Some(player) => filter::is_for(&Players::EachOpponent, player, you),
+        None => {
+            s.object(slot).zone() == Zone::Graveyard
+                && s.opponents_of(you)
+                    .in_seat_order()
+                    .any(|opponent| s.holds(opponent, slot))
+        }
+    })
 }
 
 /// How many of `objects` `owner` owns.
@@ -685,7 +693,8 @@ fn owned_by<L: Layout>(s: &State<L>, objects: Bitboard<L::Slot>, owner: Option<S
 }
 
 /// The most targets a restricted spec can choose from `set`: one for each opponent who
-/// controls a candidate, or for "from a single graveyard" the most one graveyard holds.
+/// controls a candidate or has one in their graveyard, or for "from a single graveyard"
+/// the most one graveyard holds.
 #[cold]
 #[inline(never)]
 pub(in crate::casting) fn most<L: Layout>(
@@ -705,6 +714,10 @@ pub(in crate::casting) fn most<L: Layout>(
             .map(|slot| owned_by(s, set.objects, s.object(slot).owner()))
             .max();
         return most.unwrap_or(0).into();
+    }
+    // A shared-deck game has one opponent, and the candidates already belong to that opponent.
+    if spec.per == PerPlayer::Opponent && s.shares_zones() {
+        return u64::from(!set.objects.is_empty());
     }
     let mut controllers = PlayerSet::NOBODY;
     for slot in set.objects.sorted(|slot| slot) {

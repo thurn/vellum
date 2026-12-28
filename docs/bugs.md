@@ -17,6 +17,15 @@ was not found and fixed in the same session. Newest first.
   [`b8eb514397`](https://github.com/thurn/vellum/search?q=%22reflect+damage+to+every+token+in+the+original+stack%22&type=commits)
   before rebasing.
 
+- In a shared-deck game, Sepulchral Primordial could panic while choosing
+  targets. The target search read a controller from a card in the shared
+  graveyard, where cards have no owner or controller. The search now counts
+  the shared graveyard as the opponent's graveyard and offers at most one
+  target for that opponent. Guard: the Sepulchral Primordial regression in
+  `vellum_cards/tests/graveyard_targets.rs` chooses between two cards and puts
+  the chosen one onto the battlefield. The controller query still checks for
+  ownerless cards in debug builds.
+
 - While writing `Turtles Forever`, a player with `Panglacial Wurm` was offered
   the cast after finding a card, and its costs could mill that card, which still
   counted as found. The new search offered casts before every pick. It now
