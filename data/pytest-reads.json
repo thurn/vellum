@@ -343,7 +343,8 @@
       "rust-toolchain.toml"
     ],
     "tools/tests/test_client_trend.py": [
-      "data/client/budgets.json"
+      "data/client/budgets.json",
+      "tools/src/vellum_tools/cache_prune.py"
     ],
     "tools/tests/test_cloud_pack.py": [
       "Cargo.lock",
