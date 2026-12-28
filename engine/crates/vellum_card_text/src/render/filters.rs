@@ -237,8 +237,11 @@ pub fn render_target_subject(
     words: &crate::Words,
     source: Option<&crate::Face>,
 ) -> Option<String> {
-    render_optional_target_subject(spec, words, source)
-        .map(|noun| super::words::with_article(&noun))
+    let noun = subject(spec, words, source)?;
+    if spec.other {
+        return Some(format!("another {noun}"));
+    }
+    Some(super::words::with_article(&noun))
 }
 
 /// The same without its article, for a prompt's "up to one player".
@@ -247,6 +250,14 @@ pub fn render_optional_target_subject(
     words: &crate::Words,
     source: Option<&crate::Face>,
 ) -> Option<String> {
+    let mut noun = subject(spec, words, source)?;
+    if spec.other {
+        noun.insert_str(0, "other ");
+    }
+    Some(noun)
+}
+
+fn subject(spec: TargetSpec, words: &crate::Words, source: Option<&crate::Face>) -> Option<String> {
     let mut ctx = Ctx {
         words: *words,
         ..Ctx::bare(crate::AbilityKind::Spell)
