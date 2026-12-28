@@ -2001,7 +2001,8 @@ platforms = "any"
 needs = ["python-env", "client-headless"]
 list_needs = ["python-env"]
 # Both `record` and `client corpus --signatures` spread work across `IGNITE_CORES_FILE`
-# (`runner::spread`), so a multi-crate batch scales as cores free up.
+# (`runner::spread`), so a multi-crate batch scales as cores free up. The adapter reads card
+# inventory for those crates only and reuses completed signature comparisons of the same packs.
 grows = true
 # Listing reads the crate directories, and names the scenario generator as an input of every
 # crate's check.

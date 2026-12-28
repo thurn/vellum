@@ -390,9 +390,14 @@ class Cards:
     drafted: set[str]
 
 
-def cards_by_crate() -> Cards:
+def cards_by_crate(crates: set[str] | None = None) -> Cards:
     found = Cards({}, {}, set())
-    for name, path in card_files.implemented().items():
+    implemented = (
+        card_files.implemented()
+        if crates is None
+        else card_files.implemented(crates=crates)
+    )
+    for name, path in implemented.items():
         crate = path.parent.parent.name
         if not provisional.outside_corpus(path):
             found.audited.setdefault(crate, []).append(name)
@@ -644,6 +649,27 @@ def _attribute_batch(
     return [(crate, Sweep(missing[crate], faults[crate], 0)) for crate in batch]
 
 
+def _coverage_signatures(inspector: Path, selected: Path, signatures: Path) -> Sweep:
+    # The baseline name covers the inspector and measurement inputs as well as the inventory.
+    # Hash the actual selected pack so a new recording or different selection gets checked.
+    digest = hashlib.sha256(os.fsencode(signatures.name) + b"\0")
+    with selected.open("rb") as handle:
+        hashlib.file_digest(handle, lambda: digest)
+    cached = client_paths.cache() / f"corpus-coverage-v1-{digest.hexdigest()}.json"
+    cached.parent.mkdir(parents=True, exist_ok=True)
+    with system.file_lock(cached.with_suffix(".lock")):
+        try:
+            return Sweep(**json.loads(cached.read_text(encoding="utf-8")))
+        except (OSError, ValueError, TypeError):
+            pass
+        done = inspect(
+            inspector, selected, "--against", str(signatures), "--signatures"
+        )
+        result = Sweep(**json.loads(output(done, (0, 1))))
+        _save(cached, json.dumps(asdict(result)))
+        return result
+
+
 def coverage(
     crates_to_check: Iterable[str], inspector: Path, recorder: Path
 ) -> Iterable[tuple[str, Sweep]]:
@@ -653,14 +679,15 @@ def coverage(
     interface replay, so interface faults stay in the daily sweep. It records only audited
     cards: the corpus never names a draft's recording. Multiple crates are recorded and checked
     together in batches (bounded by `_MAX_CARDS_CMDLINE`) so `record` and `client --signatures`
-    spread work across all granted cores and load the baseline snapshot once per batch.
+    spread work across all granted cores. Retries reuse a completed comparison of the same
+    selected pack and baseline snapshot.
     """
     crate_list = list(crates_to_check)
     if not crate_list:
         return
     with tempfile.TemporaryDirectory(prefix="client-corpus-") as temp:
         signatures = baseline(inspector, recorder, Path(temp), keep_local=True)
-        cards = cards_by_crate().audited
+        cards = cards_by_crate(set(crate_list)).audited
         for batch in _coverage_batches(crate_list, cards):
             batch_cards = sorted(
                 name for crate in batch for name in cards.get(crate, ())
@@ -669,11 +696,10 @@ def coverage(
                 for crate in batch:
                     yield crate, Sweep([], [], 0)
                 continue
-            selected = pack.record(recorder, "--cards", *batch_cards)
-            done = inspect(
-                inspector, selected, "--against", str(signatures), "--signatures"
-            )
-            combined = Sweep(**json.loads(output(done, (0, 1))))
+            with pack.pinned(
+                lambda: pack.record(recorder, "--cards", *batch_cards)
+            ) as selected:
+                combined = _coverage_signatures(inspector, selected, signatures)
             yield from _attribute_batch(batch, cards, combined)
 
 

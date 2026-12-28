@@ -397,15 +397,17 @@ def test_the_landing_gate_records_only_audited_cards(
     for name, path in files.items():
         words = {"Unseen Bear": "ui", "Draft Bear": "unread 0123456789ab, proof"}
         path.write_text(f"// Provisional ({words.get(name, 'proof')}): x\n")
-    monkeypatch.setattr(corpus.card_files, "implemented", lambda: files)
+    monkeypatch.setattr(corpus.card_files, "implemented", lambda **_: files)
     monkeypatch.setattr(
         corpus, "baseline", lambda *_, **__: tmp_path / "signatures.bin"
     )
     recorded: list[tuple[str, ...]] = []
+    selected = tmp_path / "pack"
+    selected.touch()
 
     def record(_: Path, *selection: str) -> Path:
         recorded.append(selection)
-        return tmp_path / "pack"
+        return selected
 
     monkeypatch.setattr(corpus.pack, "record", record)
     body = {"missing": [], "faults": [], "tests": 0}

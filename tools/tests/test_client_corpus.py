@@ -5,7 +5,7 @@ import json
 import os
 import subprocess
 from collections.abc import Iterable, Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 
 import pytest
@@ -558,7 +558,30 @@ def test_coverage_checks_only_the_touched_crates_and_skips_the_replay(
         )
 
     monkeypatch.setattr(corpus.client_paths, "cache", lambda: tmp_path)
-    monkeypatch.setattr(corpus.card_files, "implemented", lambda: {})
+    for crate, card in (("cards_a", "spell"), ("cards_b", "other")):
+        path = tmp_path / crate / "set" / f"{card}.rs"
+        path.parent.mkdir(parents=True)
+        path.write_text("", encoding="utf-8")
+    name_reads: list[str] = []
+    header_reads: list[str] = []
+
+    def name_of(path: Path, _store: object) -> str:
+        name_reads.append(path.stem)
+        return path.stem.title()
+
+    def outside_corpus(path: Path) -> bool:
+        header_reads.append(path.stem)
+        return False
+
+    implemented = corpus.card_files.implemented
+    monkeypatch.setattr(
+        corpus.card_files, "implemented", lambda **scope: implemented(tmp_path, **scope)
+    )
+    monkeypatch.setattr(
+        corpus.card_files.card_store, "Store", lambda _path: nullcontext()
+    )
+    monkeypatch.setattr(corpus.card_files, "name_of", name_of)
+    monkeypatch.setattr(corpus.provisional, "outside_corpus", outside_corpus)
     monkeypatch.setattr(corpus, "inspect", inspect)
     monkeypatch.setattr(
         pack,
@@ -576,10 +599,13 @@ def test_coverage_checks_only_the_touched_crates_and_skips_the_replay(
     # The check asks for signatures only, and a crate nobody touched is never recorded.
     assert calls[-1][-1] == "--signatures"
     assert len(calls) == 2
+    # The old gate looked up both cards in the store and opened both headers.
+    assert name_reads == header_reads == ["spell"]
 
 
-def test_coverage_reports_each_crate_again_after_generator_edit(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("change", ["generator", "corpus"])
+def test_coverage_reports_each_crate_again_after_shared_input_edit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, change: str
 ) -> None:
     results = tmp_path / "results.jsonl"
     monkeypatch.setenv("IGNITE_RESULTS", str(results))
@@ -587,7 +613,7 @@ def test_coverage_reports_each_crate_again_after_generator_edit(
     cards = {"cards_a": ["Alpha"], "cards_b": ["Beta"], "cards_c": ["Gamma"]}
     monkeypatch.setattr(corpus, "crates", lambda: list(cards))
     monkeypatch.setattr(
-        corpus, "cards_by_crate", lambda: corpus.Cards(cards, {}, set())
+        corpus, "cards_by_crate", lambda _crates: corpus.Cards(cards, {}, set())
     )
     generator = Path("engine/crates/vellum_cards/src/derive/cast.rs")
     checks = [
@@ -604,11 +630,17 @@ def test_coverage_reports_each_crate_again_after_generator_edit(
         selected_cards = selection[1:] if selection else ("baseline",)
         tag = "-".join(selected_cards)
         path = tmp_path / f"{tag}-{generation}.bin"
-        entries: list[tuple[str, int, str | None]] = []
-        for name in selected_cards:
-            entries.append((f"{name.lower()}/cast", 0, "[]"))
-            if name == "Beta" and generation == 2:
-                entries.append(("beta/generated-2-respond", 0, "[1]"))
+        entries: list[tuple[str, int, str | None]]
+        if selection:
+            entries = [(f"{name.lower()}/cast", 0, "[]") for name in selected_cards]
+            has_extra = "Beta" in selected_cards and (
+                change == "corpus" or generation == 2
+            )
+        else:
+            entries = [("opening", 0, "[]")]
+            has_extra = change == "corpus" and generation == 1
+        if has_extra:
+            entries.append(("beta/generated-2-respond", 0, "[1]"))
         path.write_bytes(encode(entries))
         return path
 
@@ -618,11 +650,13 @@ def test_coverage_reports_each_crate_again_after_generator_edit(
         entries = pack.read(selected.read_bytes())
         if operation == "--snapshot":
             snapshots.append(selected.name)
-            Path(baseline).write_text(entries[0].messages())
+            Path(baseline).write_text(
+                json.dumps([entry.messages() for entry in entries])
+            )
             return subprocess.CompletedProcess[str]([], 0, "", "")
         assert (operation, *args) == ("--against", "--signatures")
-        covered = Path(baseline).read_text()
-        missing = [entry.name for entry in entries if entry.messages() != covered]
+        covered = json.loads(Path(baseline).read_text())
+        missing = [entry.name for entry in entries if entry.messages() not in covered]
         return subprocess.CompletedProcess[str](
             [],
             int(bool(missing)),
@@ -663,7 +697,7 @@ def test_coverage_batches_multiple_crates_and_attributes_missing_and_faults(
         "cards_d": ["Delta Charm"],
     }
     monkeypatch.setattr(
-        corpus, "cards_by_crate", lambda: corpus.Cards(cards, {}, set())
+        corpus, "cards_by_crate", lambda _crates: corpus.Cards(cards, {}, set())
     )
     baseline_pack: Path = tmp_path / "baseline.bin"
     baseline_pack.write_bytes(encode([("opening", 0, "[]")]))
@@ -711,6 +745,14 @@ def test_coverage_batches_multiple_crates_and_attributes_missing_and_faults(
     assert [entry["outcome"] for entry in reported] == ["fail", "pass", "pass", "fail"]
     assert "alpha-bolt/cast seat 0: decode error" in reported[0]["message"]
     assert "delta-charm/cast" in reported[3]["message"]
+
+    assert client_corpus.coverage_main(["run", *checks], tmp_path) == 1
+    # Two identical runs used to measure the selected signatures twice, even with a warm
+    # baseline snapshot. The second run reuses the first comparison and reports every crate.
+    assert inspect_calls == [("--snapshot",), ("--against", "--signatures")]
+    assert [
+        json.loads(line) for line in results.read_text().splitlines()
+    ] == reported * 2
 
 
 def test_coverage_batches_splits_when_cmdline_exceeds_limit() -> None:
