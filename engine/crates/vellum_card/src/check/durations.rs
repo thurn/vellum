@@ -136,6 +136,8 @@ impl Scope<'_> {
     )]
     pub(super) const fn followed(self, effect: &Effect) -> Checked {
         match lasting(effect) {
+            // Only the copy replacements take it: the rules end only a copy effect.
+            Some(Duration::UntilTurnedFaceDown) => Err(Malformed::Copy),
             Some(Duration::WhileAffectedHas(_)) if !matches!(effect, Effect::Modify { .. }) => {
                 Err(Malformed::WhileAffectedHas)
             }

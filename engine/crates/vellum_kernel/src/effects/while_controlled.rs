@@ -380,6 +380,7 @@ impl<L: Layout> State<L> {
                             | Duration::ControllersNextTurn
                             | Duration::WhileStaticApplies
                             | Duration::WhileMatches
+                            | Duration::UntilTurnedFaceDown
                             | Duration::WhileHolderAttached => false,
                         }
                 })

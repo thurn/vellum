@@ -363,6 +363,14 @@ impl<L: Layout> State<L> {
         }
     }
 
+    /// Whether a copy effect on the object in `slot` lasts until it is turned face down
+    /// ([`Duration::UntilTurnedFaceDown`]).
+    #[must_use]
+    pub fn copies_until_turned_face_down(&self, slot: L::Slot) -> bool {
+        (self.effects.latest_copy(slot))
+            .is_some_and(|e| e.duration == Duration::UntilTurnedFaceDown)
+    }
+
     /// The face a copy effect on the object in `slot` puts up as it is turned face up, if one
     /// applies to it: the copied one, which may not be a front face.
     #[cold]

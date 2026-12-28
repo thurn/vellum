@@ -412,9 +412,13 @@ impl Scope<'_> {
                 i += 1;
             }
         }
-        // The engine ends a copy effect a permanent entered with at cleanup.
+        // The engine ends a copy effect a permanent entered with at cleanup, or as the
+        // permanent is turned face down.
         if !matches!(zone, Zone::Battlefield | Zone::Graveyard)
-            || !matches!(duration, Duration::Indefinite | Duration::EndOfTurn)
+            || !matches!(
+                duration,
+                Duration::Indefinite | Duration::EndOfTurn | Duration::UntilTurnedFaceDown
+            )
         {
             return Err(Malformed::Copy);
         }
@@ -456,6 +460,18 @@ impl Scope<'_> {
     const fn as_turned_up(self, rewrite: Rewrite) -> Checked {
         if let Rewrite::EntersAsForm(forms) = rewrite {
             return self.forms(forms);
+        }
+        if let Rewrite::EnterAsCopy {
+            zone: Zone::Battlefield,
+            tapped: false,
+            except,
+            when_you_do: None,
+            duration,
+            type_counters: &[],
+            ..
+        } = rewrite
+        {
+            return self.enters_as_copy(except, Zone::Battlefield, duration);
         }
         if matches!(
             rewrite,

@@ -283,7 +283,7 @@ pub enum Affects<L: Layout = Small> {
 impl<L: Layout> Affects<L> {
     /// The object `r` names.
     #[inline]
-    fn object(r: ObjectRef<L>) -> Affects<L> {
+    pub(crate) fn object(r: ObjectRef<L>) -> Affects<L> {
         Affects::Object {
             slot: r.slot,
             incarnation: r.incarnation,

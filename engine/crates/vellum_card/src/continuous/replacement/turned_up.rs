@@ -2,7 +2,10 @@
 
 use super::{Replaced, Replacement, Rewrite};
 use crate::Amount;
+use crate::continuous::Duration;
 use crate::counter::CounterKind;
+use crate::filter::Filter;
+use crate::ids::Zone;
 use crate::index::ExceptIx;
 
 impl Replacement {
@@ -44,6 +47,35 @@ impl Replacement {
         Replacement {
             replaces: Replaced::ThisTurnedFaceUp,
             rewrite: Rewrite::EntersWithCounters(kind, n),
+        }
+    }
+
+    /// "As this creature is turned face up, you may choose another creature on the battlefield.
+    /// If you do, until this creature is turned face down, it becomes a copy of that creature,
+    /// except [the exception at `except`]." It becomes the copy while it is being turned face up
+    /// ([CR 708.11]), so it is the copy's "as this is turned face up" abilities that then apply.
+    /// The creature is chosen, not targeted, and never the permanent itself.
+    ///
+    /// "As this creature enters or is turned face up, ..." (Vesuvan Shapeshifter) is
+    /// [`Replacement::become_copy_as_enters`] for [`Duration::UntilTurnedFaceDown`] and then
+    /// this one, with the same filter and exception, [`crate::Ability::in_paragraph_before`].
+    ///
+    /// [CR 708.11]: https://yawgatog.com/resources/magic-rules/#R70811
+    pub const fn turned_face_up_as_copy(
+        of: &'static Filter,
+        except: Option<ExceptIx>,
+    ) -> Replacement {
+        Replacement {
+            replaces: Replaced::ThisTurnedFaceUp,
+            rewrite: Rewrite::EnterAsCopy {
+                of,
+                zone: Zone::Battlefield,
+                tapped: false,
+                except,
+                when_you_do: None,
+                duration: Duration::UntilTurnedFaceDown,
+                type_counters: &[],
+            },
         }
     }
 }

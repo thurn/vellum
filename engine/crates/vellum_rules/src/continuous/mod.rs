@@ -516,6 +516,7 @@ fn on_spells<L: Layout>(
 pub(crate) fn lasting(duration: vellum_card::Duration, you: Seat) -> Duration {
     match duration {
         vellum_card::Duration::EndOfTurn => Duration::EndOfTurn,
+        vellum_card::Duration::UntilTurnedFaceDown => Duration::UntilTurnedFaceDown,
         vellum_card::Duration::UntilYourNextTurn => Duration::until_your_next_turn(you),
         vellum_card::Duration::UntilYourNextEndStep => Duration::until_your_next_end_step(you),
         vellum_card::Duration::UntilNextEndStep => Duration::UntilNextEndStep,

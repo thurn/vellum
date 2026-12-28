@@ -107,6 +107,7 @@ fn as_one(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> 
         .or_else(|| ctx.enters_tapped_with_counters(before, ability))
         .or_else(|| ctx.enters_or_turned_up_with_counters(before, ability))
         .or_else(|| ctx.enters_or_turned_up_as_form(before, ability))
+        .or_else(|| ctx.enters_or_turned_up_as_copy(before, ability))
         .or_else(|| ctx.two_counters_under_one_condition(before, ability))
         .or_else(|| ctx.prevented_to_and_by(before, ability))
         .or_else(|| ctx.others_enter_by_mana_value(before, ability))

@@ -229,7 +229,8 @@ pub(super) fn modify_neighbours(
         | Duration::WhileAffectedMatches(_)
         | Duration::WhileAttachedToIt(_)
         | Duration::UntilAnotherExiledWithThis
-        | Duration::UntilThisCardCastFromExile => &[Duration::Indefinite],
+        | Duration::UntilThisCardCastFromExile
+        | Duration::UntilTurnedFaceDown => &[Duration::Indefinite],
         // Lasting the turn shows in the end step.
         Duration::UntilNextEndStep => &[Duration::EndOfTurn, Duration::Indefinite],
         Duration::UntilYourNextTurn

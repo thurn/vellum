@@ -113,6 +113,7 @@ impl Ctx {
     pub(super) fn duration_prefix(&self, duration: Duration) -> String {
         match duration {
             Duration::EndOfTurn => "until end of turn, ".to_owned(),
+            Duration::UntilTurnedFaceDown => "until it is turned face down, ".to_owned(),
             Duration::UntilYourNextTurn => "until your next turn, ".to_owned(),
             Duration::UntilYourNextEndStep => "until your next end step, ".to_owned(),
             Duration::UntilNextEndStep => "until the next end step, ".to_owned(),
@@ -563,6 +564,7 @@ impl Ctx {
                 " until your next end step".to_owned(),
             ),
             Duration::UntilYourNextTurn
+            | Duration::UntilTurnedFaceDown
             | Duration::UntilYourNextEndStep
             | Duration::UntilNextEndStep
             | Duration::DuringTheirNextTurn => {

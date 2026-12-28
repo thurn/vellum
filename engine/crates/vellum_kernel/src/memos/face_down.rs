@@ -4,11 +4,14 @@
 
 use super::{Kinds, Layout, Memo, State};
 use crate::bitboard::Bitboard;
+use crate::effects::Affects;
 use crate::fixed::Full;
 use crate::ids::Seat;
+use crate::object::ObjectRef;
 use crate::player_set::PlayerSet;
 use crate::reference::Permanent;
 use crate::state::Zone;
+use crate::store::Duration;
 use vellum_card::FaceIx;
 
 impl<L: Layout> State<L> {
@@ -104,6 +107,9 @@ impl<L: Layout> State<L> {
     ///
     /// It gets a new timestamp (see [CR 613.7f]): "A permanent receives a new timestamp each time
     /// it turns face up or face down." Every player saw which card it is and keeps knowing it.
+    /// A copy effect that lasts until it is turned face down ends
+    /// ([`Duration::UntilTurnedFaceDown`]).
+    ///
     /// How it was face down before, if it was, no longer matters (see [CR 701.40a]): "That
     /// permanent is a manifested permanent for as long as it remains face down."
     ///
@@ -131,7 +137,12 @@ impl<L: Layout> State<L> {
                     Memo::Morphed | Memo::Manifested | Memo::TurnsUpWhenUsed | Memo::TurnedFaceDown
                 ))
         });
-        self.settle_ended(done);
+        // "Until this creature is turned face down" (see CR 611.2a).
+        let on = Affects::object(ObjectRef::from(permanent));
+        let copies = self
+            .effects
+            .end(|e| !(e.duration == Duration::UntilTurnedFaceDown && e.affected == on));
+        self.settle_ended(done.and(copies));
         self.remember(slot, Memo::TurnedFaceDown)
     }
 }
