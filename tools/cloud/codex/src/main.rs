@@ -185,9 +185,14 @@ fn turn_status(summary: Option<&TurnSummary>) -> Result<Value, Box<dyn Error>> {
     let mut turn = match summary.status {
         TurnStatus::Completed => json!({"state": "completed"}),
         TurnStatus::InProgress => json!({"state": "running"}),
-        TurnStatus::Interrupted => json!({"state": "failed", "reason": "turn interrupted"}),
-        // The service's free-form errors can contain user input, including the launch code.
-        TurnStatus::Failed => json!({"state": "failed", "reason": "turn failed in Codex Cloud"}),
+        TurnStatus::Interrupted => json!({
+            "state": "failed",
+            "reason": turn_failure_reason(summary, "turn interrupted"),
+        }),
+        TurnStatus::Failed => json!({
+            "state": "failed",
+            "reason": turn_failure_reason(summary, "turn failed in Codex Cloud"),
+        }),
         TurnStatus::Unknown(_) => return Err("Codex returned an unknown turn state".into()),
     };
     turn["id"] = json!(summary.id);
@@ -195,6 +200,48 @@ fn turn_status(summary: Option<&TurnSummary>) -> Result<Value, Box<dyn Error>> {
     turn["completed_at_s"] = json!(summary.completed_at);
     turn["duration_ms"] = json!(summary.duration_ms);
     Ok(turn)
+}
+
+/// Service errors may echo user input or credentials. Report only a fixed diagnostic.
+fn turn_failure_reason(summary: &TurnSummary, fallback: &str) -> String {
+    let Some(error) = &summary.error else {
+        return fallback.to_owned();
+    };
+    let details = [
+        error.message.as_str(),
+        error.additional_details.as_deref().unwrap_or_default(),
+    ]
+    .map(str::to_ascii_lowercase);
+    let diagnoses: &[(&[&str], &str)] = &[
+        (&["rate limit", "rate_limit_exceeded"], "rate limit reached"),
+        (
+            &[
+                "context length",
+                "context window exceeded",
+                "context_length_exceeded",
+            ],
+            "context limit exceeded",
+        ),
+        (&["out of memory", "oomkilled"], "worker ran out of memory"),
+        (&["deadline exceeded", "timed out"], "turn timed out"),
+        (
+            &[
+                "environment failed to start",
+                "could not start the environment",
+            ],
+            "worker environment failed to start",
+        ),
+    ];
+    let cause = diagnoses.iter().find_map(|(phrases, cause)| {
+        details
+            .iter()
+            .any(|detail| phrases.iter().any(|phrase| detail.contains(*phrase)))
+            .then_some(cause)
+    });
+    cause.map_or_else(
+        || fallback.to_owned(),
+        |cause| format!("{fallback} ({cause})"),
+    )
 }
 
 /// Native history is available even before the worker claims and can report to Ignite.
@@ -501,7 +548,7 @@ mod tests {
     }
 
     #[test]
-    fn a_failed_turn_reports_timing_without_provider_error_details() {
+    fn a_failed_turn_reports_timing_and_only_recognized_provider_diagnostics() {
         let summary = TurnSummary {
             id: "turn-1".to_owned(),
             status: TurnStatus::Failed,
@@ -510,7 +557,9 @@ mod tests {
             duration_ms: Some(2_000),
             error: Some(TurnFailure {
                 message: "could not start using igcc_deadbeef".to_owned(),
-                additional_details: None,
+                additional_details: Some(
+                    "rate_limit_exceeded for igcw_1234 and arbitrary-secret".to_owned(),
+                ),
             }),
         };
         let status = turn_status(Some(&summary)).unwrap();
@@ -519,6 +568,19 @@ mod tests {
         assert_eq!(status["started_at_s"], 123);
         assert_eq!(status["completed_at_s"], 125);
         assert_eq!(status["duration_ms"], 2_000);
+        assert_eq!(
+            status["reason"],
+            "turn failed in Codex Cloud (rate limit reached)"
+        );
+        let output = status.to_string();
+        for secret in ["igcc_", "igcw_", "arbitrary-secret"] {
+            assert!(!output.contains(secret));
+        }
+
+        let mut unknown = summary;
+        unknown.error.as_mut().unwrap().additional_details = None;
+        let status = turn_status(Some(&unknown)).unwrap();
+        assert_eq!(status["reason"], "turn failed in Codex Cloud");
         assert!(!status.to_string().contains("igcc_"));
     }
 
