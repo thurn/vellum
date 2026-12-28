@@ -208,12 +208,6 @@ fn waiting_for(holds: &Holds) -> Vec<String> {
             copy.source, copy.owner
         ));
     }
-    for owed in &holds.adaptations {
-        lines.push(format!(
-            "Adaptation {} of train {}'s repair {}, which an earlier train still owes.",
-            owed.ticket, owed.train.0, owed.source
-        ));
-    }
     if holds.revert {
         lines.push("A revert on `staging`, which is still pending.".into());
     }

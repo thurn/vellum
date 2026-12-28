@@ -6973,25 +6973,22 @@ open. One whose landing is in the cut is settled, and nothing is owed. The train
 owes each of the others, and its record names the repair, the ticket and the
 checks that the repair fixed. `master` already has that repair, so:
 
-- The train is not promoted while it owes an adaptation, even if every check has
-  passed.
-- The checks that the repair fixed are required on the train. No verifier defers
-  them, also after the train's deadline, and upkeep never switches one off for
-  the train.
-- While the adaptation is open, a failure of one of those checks gets no repair
-  ticket, because the adaptation is its repair. No landing of the cut is
-  searched for or reverted for it.
-- The ticket still counts as work that holds `master` back.
+- The checks that the repair fixed are required on every train that lacks it.
+  Verifiers cannot defer them after the deadline. Upkeep cannot switch them off
+  to release the train or blame a landing in the cut for a missing repair.
+- If a check fails, upkeep files a repair against the pinned train head. An
+  earlier staging receipt can supply the fix before that work starts. A later
+  receipt cannot move the head under the repair.
+- A train can promote once its own checks and the other promotion requirements
+  pass. An open staging ticket stays responsible for integrating the original
+  repair. A train repair limited to those inherited failures does not start a
+  second staging copy. A repair of unrelated failures still propagates.
 
-Once the adaptation lands on `staging`, a canonical verifier replays its commits
-onto the train and pushes them, as a repair does. That starts a new generation,
-which has to pass everything the train requires. The change came from `staging`,
-so nothing is copied back there. If the replay changes nothing, the train
-already has the change and keeps its verdicts. If the replay conflicts, it is
-not tried again on that train. A failure of the owed checks then gets an
-ordinary repair ticket, whose text names the landing and the conflicting files,
-and the train ships once those checks pass on it. If the ticket is closed
-without a landing, nominate the landing that replaced it.
+A successful staging replay starts another generation if it changes the head.
+A conflicting replay leaves the train to repair the failed checks directly.
+Only an actual staging receipt settles the earlier obligation. Until then,
+later cuts inherit the same checks. If the ticket is closed without a landing,
+nominate the landing that replaced it.
 
 Trains cannot be turned off while a repair that shipped is still missing from
 `staging`, because the promotion that follows would remove it from `master`.

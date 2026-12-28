@@ -151,9 +151,14 @@ pub fn wide_refusal(
     }
     let policy = candidate_round::policy(conn)?;
     for check in fixes {
-        if policy
-            .as_ref()
-            .is_some_and(|p| must_keep(p, check.as_str()))
+        // Upkeep cannot switch off a check inherited from a previous train.
+        if record
+            .owed
+            .iter()
+            .any(|owed| owed.checks.iter().any(|key| &key.check == check))
+            || policy
+                .as_ref()
+                .is_some_and(|p| must_keep(p, check.as_str()))
             || !product_catches(conn, check.as_str())?.is_empty()
         {
             return Ok(None);

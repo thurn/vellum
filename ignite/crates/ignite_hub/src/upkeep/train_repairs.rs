@@ -175,15 +175,7 @@ pub(super) fn pass(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> 
             if switched_off.contains(&result.check) {
                 continue;
             }
-            // An earlier train's repair fixed this check, and its staging adaptation is on its
-            // way to this train. A second repair here would do the same work.
-            if train
-                .owed
-                .iter()
-                .any(|owed| owed.is_open() && owed.covers(&result))
-            {
-                continue;
-            }
+            // A missing repair belongs to this snapshot even while integration is catching up.
             let sighting = Sighting {
                 pin: train.pin.clone(),
                 platform: snapshot.platform,

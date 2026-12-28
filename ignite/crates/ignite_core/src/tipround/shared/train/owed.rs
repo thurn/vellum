@@ -3,9 +3,8 @@
 //!
 //! A repair that does not apply to `staging` gets an adaptation ticket. The next train used to
 //! wait for that ticket before it was cut, and train 33 waited 226 minutes on December 23, 2026.
-//! Now the next train is cut without the adaptation and records it here. The train cannot be
-//! promoted until the adaptation has landed on `staging` and is on the train too, because
-//! `master` would otherwise lose the repair.
+//! A later train inherits the checks until the adaptation lands. It repairs failures on its
+//! own head and may ship once verification succeeds.
 
 use serde::{Deserialize, Serialize};
 
@@ -90,8 +89,7 @@ impl OwedAdaptation {
         }
         match &self.state {
             OwedState::Open => format!(
-                "Owes {subject}. It cannot be promoted until the adaptation lands on staging and \
-                 is applied to the train. It must pass {checks}."
+                "Owes {subject} on staging. The train can repair and pass {checks} independently."
             ),
             OwedState::Carried { receipt, head } => format!(
                 "Carries {subject}, landed on staging as {receipt}, at {head}. It must pass \

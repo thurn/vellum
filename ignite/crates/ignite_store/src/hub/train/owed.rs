@@ -8,17 +8,11 @@
 //! The next cut copies each such row into its record ([`at_cut`]), unless the adaptation landed
 //! in time to be in the cut. While that train owes an adaptation:
 //!
-//! - It is not promoted, so `master` never loses a repair that it already has.
-//! - The checks that the repair fixed are obligations on every platform that lists them, and
-//!   the verifier forces them as it forces the train's own earlier failures.
-//! - Their failures get neither a repair ticket, because the adaptation is that repair, nor a
-//!   culprit search, because no landing of the cut caused them.
-//!
-//! Once the adaptation lands on `staging`, a canonical verifier replays its commits onto the
-//! train ([`begin`]), and the hub journals them as a repair. If they conflict there
-//! ([`conflicted`]), upkeep files an ordinary repair ticket for the owed checks, and the train
-//! ships once those pass: the adaptation itself is on `staging`, so the cut after it has it.
-//! The disposition is settled when `master` moves to the train.
+//! - The checks fixed by the earlier repair remain mandatory on every train that lacks it.
+//! - A failure gets a repair on the pinned head. A staging receipt arriving before that work
+//!   starts can supply the fix. Once assigned, the train repair proceeds independently.
+//! - Only a real staging receipt settles the earlier disposition. Otherwise the next cut
+//!   inherits it again, even when this train passes and ships.
 
 use std::collections::{BTreeSet, HashSet};
 
@@ -240,7 +234,17 @@ pub(crate) fn next(conn: &Connection, record: &Record) -> Result<Option<Landed>>
     {
         return Ok(None);
     }
+    // A late staging receipt must not move the head under a train repair or reapply its fix.
+    let owners = super::repairs::owners(conn, record.pin.train)?;
     for owed in record.owed.iter().filter(|owed| owed.is_open()) {
+        if owners.iter().any(|(_, repair)| {
+            repair
+                .evidence
+                .iter()
+                .any(|seen| seen.result.as_ref().is_some_and(|key| owed.covers(key)))
+        }) {
+            continue;
+        }
         if let Some(receipt) = delivered(conn, &disposition(conn, owed)?)?
             && let Some(ticket) = tickets::load(conn, owed.ticket.as_str())?
         {
@@ -390,10 +394,9 @@ pub(super) fn applied(tx: &Transaction<'_>, train: &mut Record, entry: &Effect) 
 /// `master` moved to `train`, so the repairs it owed are there again.
 pub(super) fn shipped(tx: &Transaction<'_>, train: &Record) -> Result<()> {
     for owed in &train.owed {
-        let receipt = owed
-            .receipt()
-            .ok_or_else(|| reject("the train still owes an adaptation"))?;
-        settle(tx, disposition(tx, owed)?, receipt.clone())?;
+        if let Some(receipt) = owed.receipt() {
+            settle(tx, disposition(tx, owed)?, receipt.clone())?;
+        }
     }
     Ok(())
 }

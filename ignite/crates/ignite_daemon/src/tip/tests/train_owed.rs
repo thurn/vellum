@@ -108,17 +108,26 @@ fn verify(fleet: &Fleet, head: &str) {
 }
 
 #[test]
-fn a_train_completes_without_an_open_adaptation_and_the_next_one_waits_for_it() {
+fn a_verified_train_ships_while_the_staging_adaptation_remains_open() {
     let (fleet, owner) = owing();
-    // Every check passes, and the train still cannot ship without the repair.
     verify(&fleet, LATER);
-    assert_eq!(fleet.active().phase, Phase::Verifying);
-    let promote = Action::Claim {
-        pin: fleet.active().pin,
-        operation: Operation::Promote,
-    };
-    assert!(train::send(&fleet.linux, promote).is_err());
+    assert_eq!(fleet.active().phase, Phase::Promoting);
+    assert_eq!(fleet.recover(), TipOutcome::Verified);
+    assert_eq!(fleet.world.master(), commit(LATER));
+    assert_eq!(fleet.shipped_repair(), Branch::Adaptation(owner.clone()));
+    assert_eq!(fleet.recover(), TipOutcome::Recovered);
+    let third = "ffff011";
+    fleet.land(third, false);
+    fleet.history(LATER, third, &[third]);
+    fleet.world.clock.advance(6. * 3600.);
+    assert_eq!(fleet.poll().unwrap().commit, commit(third));
+    assert_eq!(fleet.active().owed[0].ticket, owner);
+    assert_eq!(fleet.active().owed[0].checks[0].check, name("unit:a"));
+}
 
+#[test]
+fn an_early_staging_landing_can_still_supply_the_repair() {
+    let (fleet, owner) = owing();
     fleet.adapt(&owner, &[JOIN, LATER]);
     fleet.replays_as(Rebase::Clean {
         onto: commit(LATER),
@@ -245,10 +254,9 @@ fn a_hub_restart_keeps_what_is_owed() {
     assert_eq!(shipped[0].staging, Branch::Adaptation(owner));
 }
 
-/// Without the repair the owed check fails on the train. The adaptation is its repair, so no
-/// verifier searches the cut for a landing to blame, and upkeep files no second repair.
+/// A failure needs a repair on the cut. No landing of this cut caused the failure.
 #[test]
-fn a_failure_of_an_owed_check_waits_for_the_adaptation() {
+fn an_inherited_failure_gets_a_direct_repair_even_while_staging_is_busy() {
     let (fleet, _) = owing();
     let head = commit(LATER);
     fleet.world.work.set_checks(&head, vec![check("a", 'f')]);
@@ -266,11 +274,19 @@ fn a_failure_of_an_owed_check_waits_for_the_adaptation() {
         .unwrap()
         .pass(&mut db, fleet.world.clock.now())
         .unwrap();
-    assert!(
-        journal::repairs::owners(&db, TrainId(2))
-            .unwrap()
-            .is_empty()
-    );
+    let repairs = journal::repairs::owners(&db, TrainId(2)).unwrap();
+    assert!(repairs.iter().any(|(_, repair)| {
+        repair.cause == journal::repairs::Cause::Unattributed
+            && repair.evidence.iter().any(|seen| {
+                seen.result
+                    .as_ref()
+                    .is_some_and(|key| key.check == name("unit:a"))
+            })
+    }));
+    drop(db);
+    let owner = fleet.active().owed[0].ticket.clone();
+    fleet.adapt(&owner, &[JOIN, LATER]);
+    assert!(fleet.poll().and_then(|s| s.recovery).is_none());
 }
 
 /// The train then needs a repair written for it, and ships once the owed check passes there.
@@ -322,7 +338,6 @@ fn an_adaptation_that_conflicts_with_the_train_is_tried_once() {
 #[test]
 fn an_adaptation_already_on_the_train_changes_nothing_there() {
     let (fleet, owner) = owing();
-    verify(&fleet, LATER);
     fleet.adapt(&owner, &[JOIN, LATER]);
     fleet.replays_as(Rebase::Clean {
         onto: commit(LATER),
@@ -331,7 +346,7 @@ fn an_adaptation_already_on_the_train_changes_nothing_there() {
     });
     assert_eq!(fleet.recover(), TipOutcome::Recovered);
     assert_eq!(fleet.active().pin.head, commit(LATER));
-    // The verdicts at this head were waiting only for the adaptation.
+    verify(&fleet, LATER);
     assert_eq!(fleet.active().phase, Phase::Promoting);
 }
 

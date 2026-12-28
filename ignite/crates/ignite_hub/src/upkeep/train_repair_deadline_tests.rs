@@ -4,7 +4,9 @@ use super::*;
 fn a_repair_that_would_invalidate_most_cached_verdicts_is_refused_past_the_deadline() {
     use ignite_core::protocol::hub::TrainRepairTarget;
     use ignite_core::tipround::shared::Policy;
-    use ignite_core::tipround::shared::train::{Append, Settings};
+    use ignite_core::tipround::shared::train::{
+        Append, OwedAdaptation, OwedState, Settings, TrainId,
+    };
 
     let clock = start();
     let conn = open_in_memory().unwrap();
@@ -48,7 +50,8 @@ fn a_repair_that_would_invalidate_most_cached_verdicts_is_refused_past_the_deadl
         clock.now(),
     )
     .1;
-    let fixes = vec![keys.remove(3).check];
+    let inherited = keys.remove(3);
+    let fixes = vec![inherited.check.clone()];
     let request = |families: &[&str]| Append {
         reference: "refs/builds/cut".into(),
         target: TrainRepairTarget {
@@ -85,6 +88,16 @@ fn a_repair_that_would_invalidate_most_cached_verdicts_is_refused_past_the_deadl
     ] {
         assert!(refused.contains(text), "{text}: {refused}");
     }
+
+    let mut owing = train.clone();
+    owing.owed.push(OwedAdaptation {
+        train: TrainId(0),
+        source: train.pin.head.clone(),
+        ticket: "T2".parse().unwrap(),
+        checks: vec![inherited],
+        state: OwedState::Open,
+    });
+    train::deadline::refuse_wide_repair(&conn, &owing, &request(&["ui"]), &fixes, past).unwrap();
 
     // Each of these failures must stay on even with no product catch.
     for name in ["guarded:x", "unit:important", "compile:x"] {

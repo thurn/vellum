@@ -452,11 +452,6 @@ fn apply_phase(
             "a staging repair still needs a verdict or an adaptation owner",
         ));
     }
-    if phase == Phase::Promoting && train.owes() {
-        return Err(reject(
-            "the train owes the staging adaptation of an earlier train's repair",
-        ));
-    }
     transition(tx, train, phase, now)
 }
 

@@ -4985,5 +4985,10 @@
     "label": "Inlining type checks for free casts and reusing layer results for mana sources reduced the champion benchmark on Jarvis from 784,823,336 to 776,031,248 instructions.",
     "metric": "ignite.gate-instructions",
     "expect": "down"
+  },
+  {
+    "label": "A release train repairs inherited failures on its pinned head so it can promote without waiting for a second landing on staging.",
+    "metric": "ignite.cycle-minutes",
+    "expect": "down"
   }
 ]

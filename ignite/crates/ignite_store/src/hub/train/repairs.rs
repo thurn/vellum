@@ -380,7 +380,7 @@ pub(crate) fn keep_refusal(
 pub(super) fn enqueue(tx: &Transaction<'_>, pin: &Pin, request: &Append) -> Result<()> {
     // A later attempt can reuse the ticket. Snapshot the failures this
     // repair addressed before the owner changes on another generation.
-    let evidence = owned(tx, &request.ticket)?
+    let evidence: Vec<_> = owned(tx, &request.ticket)?
         .into_iter()
         .flat_map(|(_, repair)| repair.evidence)
         .filter(|s| s.pin == request.target.pin)
@@ -388,11 +388,27 @@ pub(super) fn enqueue(tx: &Transaction<'_>, pin: &Pin, request: &Append) -> Resu
         .filter(|s| !s.no_verdict)
         .filter_map(|s| s.result)
         .collect();
+    // A repair solely for inherited checks already has an integration owner. A mixed
+    // repair must still propagate so the unrelated changes reach the integration branch.
+    let record = super::current(tx, &request.target.pin)?;
+    let staging = if !evidence.is_empty()
+        && evidence.iter().all(|key| {
+            record
+                .owed
+                .iter()
+                .any(|owed| owed.is_open() && owed.covers(key))
+        }) {
+        BranchDisposition::IntentionalDifference(
+            "The train repaired inherited checks directly. The original staging adaptation remains responsible for integration.".into(),
+        )
+    } else {
+        BranchDisposition::Pending
+    };
     let decision = Disposition {
         pin: pin.clone(),
         source: pin.head.clone(),
         train: BranchDisposition::Applied(pin.head.clone()),
-        staging: BranchDisposition::Pending,
+        staging,
         owner: request.ticket.clone(),
         evidence,
         verified_replacement: None,
