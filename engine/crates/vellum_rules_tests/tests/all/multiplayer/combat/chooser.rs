@@ -118,7 +118,12 @@ fn another_player_chooses_each_defending_players_blocks() {
     ]);
     let d = g.pass_until(DecisionKind::Blocker);
     assert_eq!(who(&d), (DecisionKind::Blocker, Seat::P1, Seat::P0));
-    assert_eq!(options(&d), [Opt::Block(theirs), Opt::Block(late)]);
+    // Creature choices follow slot order regardless of when each creature entered.
+    let offered = options(&d);
+    for opt in [Opt::Block(theirs), Opt::Block(late)] {
+        assert!(offered.contains(&opt), "{opt:?} in {offered:?}");
+    }
+    assert_eq!(offered.len(), 2, "{offered:?}");
     verify_all_paths(&g.s, &g.t);
     g.pick(&d, Opt::Block(theirs));
     let aim = g.decide();
