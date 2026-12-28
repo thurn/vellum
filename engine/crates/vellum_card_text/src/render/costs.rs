@@ -665,6 +665,7 @@ impl Ctx {
             | Measure::EachOf(_)
             | Measure::UpTo(_)
             | Measure::All
+            | Measure::HalfUp
             | Measure::ExactlyX
             // Only evidence of a spell's targets has it, whose words are above.
             | Measure::TargetsManaValue => String::new(),

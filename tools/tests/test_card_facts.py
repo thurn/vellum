@@ -258,6 +258,19 @@ def test_a_grant_can_be_replayed_when_a_land_type_change_removes_printed_mana() 
     )
 
 
+def test_a_grant_of_three_mana_is_named_in_the_words_its_granter_quotes() -> None:
+    grant = mana(0, "White", "Blue", "Black", "Red", "Green", amount=3)
+    text = "{T}: Add three mana of any one color"
+    granter = {"faces": [{"name": "Granter", "abilities": [], "grants": [grant]}]}
+    cards = Cards(
+        {"Gadget": card(mana(0, "Blue")), "Granter": granter},
+        {"Gadget": "({T}: Add {U}.)", "Granter": f'Lands you control have "{text}."'},
+    )
+    made: Json = {"source": "Gadget", "color": "White", "restricted": False}
+    assert cards.made_text("Gadget", {**made, "amount": 3}) == text
+    assert cards.made_text("Gadget", made) is None
+
+
 def test_select_the_sacrifice_ability_even_when_both_can_make_white() -> None:
     tap = mana(0, "White")
     spend = mana(1, "White", "Blue", "Black", "Red", "Green", parts=[TAP, SACRIFICE])

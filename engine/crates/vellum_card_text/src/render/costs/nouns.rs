@@ -42,6 +42,7 @@ impl Ctx {
                 if chosen.other { "other " } else { "" },
                 noun.plural(kind)
             ),
+            Measure::HalfUp => format!("half the {} you control, rounded up", noun.plural(kind)),
             Measure::AtLeast(0) => format!(
                 "any number of {}{}",
                 if chosen.other { "other " } else { "" },

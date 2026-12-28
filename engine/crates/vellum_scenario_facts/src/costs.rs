@@ -64,6 +64,9 @@ pub struct PartFacts {
     /// "Tap X untapped artifacts you control": as many as the announced X.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub exactly_x: bool,
+    /// "Sacrifice half the lands you control, rounded up": half of those there are.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub half_up: bool,
     /// "Exile one or more other artifacts you control with total mana value X": chosen objects
     /// whose mana values come to the announced X.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
@@ -200,6 +203,7 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
                 // The generated scenarios stock no graveyard for mana symbols: the card's own do.
                 Measure::ForMana | Measure::All | Measure::ManaSymbols(..) => {}
                 Measure::ExactlyX => out.exactly_x = true,
+                Measure::HalfUp => out.half_up = true,
                 Measure::TotalManaValueX => out.total_mana_value_x = true,
             }
             out

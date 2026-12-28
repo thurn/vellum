@@ -126,6 +126,7 @@ pub(super) fn pay_with_object<L: Layout>(
         | Measure::SharedCreatureType(_)
         | Measure::UpTo(_)
         | Measure::ExactlyX
+        | Measure::HalfUp
         | Measure::EachOf(_) => {
             // CR 601.2h: "The player pays the total cost." The cards stay where they are
             // until the last is chosen, then move at once ([`pay_with_all`]).

@@ -2210,6 +2210,23 @@ public final class VellumForgeHarness {
                 payment.getCostParts().replaceAll(part -> part instanceof CostForage ? new ScriptedForage(picks)
                         : part instanceof CostSacrifice sac && !sac.payCostFromSource()
                         ? new ScriptedSacrifice(sac, picks) : part);
+                // "Sacrifice half the lands you control, rounded up": a static ability of a
+                // permanent card adds the cost as it is paid, and the AI would choose the lands.
+                // Pay the same cost as the spell's own instead, with the script's choice
+                // (`withoutPrintedCost`).
+                if (payment.getCostParts().stream().noneMatch(part ->
+                        part instanceof ScriptedSacrifice || part instanceof ScriptedForage)) {
+                    for (var raised : ability.getHostCard().getStaticAbilities()) {
+                        if (!raisesOwnSacrifice(raised)) {
+                            continue;
+                        }
+                        for (CostPart part : new Cost(raised.getParam("Cost"), false).getCostParts()) {
+                            if (part instanceof CostSacrifice sac) {
+                                payment.getCostParts().add(new ScriptedSacrifice(sac, picks, true));
+                            }
+                        }
+                    }
+                }
                 sacrificePayment = picks;
             }
             if (hasExile) {
@@ -2333,16 +2350,27 @@ public final class VellumForgeHarness {
             return ability;
         }
 
+        /** Whether `raised` adds one sacrifice to the cost of its own card, whatever the cast. */
+        static boolean raisesOwnSacrifice(forge.game.staticability.StaticAbility raised) {
+            return raised.checkMode(forge.game.staticability.StaticAbilityMode.RaiseCost)
+                    && "Card.Self".equals(raised.getParam("ValidCard"))
+                    && !raised.hasParam("Amount")
+                    && raised.getParamOrDefault("Cost", "").startsWith("Sac<");
+        }
+
         /**
-         * Takes away the static ability that adds "behold an Elf and exile it" or "blight X" to the
-         * cost of `spell`, whose own cost says it by now (`withCostPayments`,
+         * Takes away the static ability that adds "behold an Elf and exile it", "blight X" or a
+         * sacrifice to the cost of `spell`, whose own cost says it by now (`withCostPayments`,
          * `withAdditionalCostChoice`). The card on the stack is a
          * new object with the ability its script lists, so this waits until Forge has moved it.
          */
         static void withoutPrintedCost(SpellAbility spell) {
+            boolean sacrifices = spell.getPayCosts().getCostParts().stream()
+                    .anyMatch(part -> part instanceof ScriptedSacrifice sac && sac.raised);
             for (var raised : spell.getHostCard().getStaticAbilities()) {
                 String cost = raised.getParamOrDefault("Cost", "");
-                if (cost.startsWith("BeholdExile<") || cost.startsWith("Blight<")) {
+                if (cost.startsWith("BeholdExile<") || cost.startsWith("Blight<")
+                        || sacrifices && raisesOwnSacrifice(raised)) {
                     raised.putParam("Cost", "0");
                 }
             }
@@ -2350,7 +2378,8 @@ public final class VellumForgeHarness {
 
         static boolean paysPrintedCostAsScripted(SpellAbility spell) {
             return spell.getPayCosts() != null && spell.getPayCosts().getCostParts().stream()
-                    .anyMatch(part -> part instanceof ScriptedBeholdExile || part instanceof ScriptedBlight);
+                    .anyMatch(part -> part instanceof ScriptedBeholdExile || part instanceof ScriptedBlight
+                            || part instanceof ScriptedSacrifice sac && sac.raised);
         }
 
         /** The object an additional cost beholds and exiles, which Vellum's player picked. */
@@ -2597,9 +2626,17 @@ public final class VellumForgeHarness {
         private final class ScriptedSacrifice extends CostSacrifice {
             private final ArrayDeque<JsonObject> picks;
 
+            /** A static ability of the card adds this cost in Forge (`withCostPayments`). */
+            private final boolean raised;
+
             ScriptedSacrifice(CostSacrifice cost, ArrayDeque<JsonObject> picks) {
+                this(cost, picks, false);
+            }
+
+            ScriptedSacrifice(CostSacrifice cost, ArrayDeque<JsonObject> picks, boolean raised) {
                 super(cost.getAmount(), cost.getType(), cost.getTypeDescription());
                 this.picks = picks;
+                this.raised = raised;
             }
 
             /**

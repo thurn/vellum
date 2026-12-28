@@ -362,6 +362,15 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
                 ..
             },
         )
+        // "Sacrifice half the lands you control, rounded up".
+        | CostPart::Chosen(
+            CostAction::Sacrifice,
+            Chosen {
+                zone: Zone::Battlefield,
+                measure: Measure::HalfUp,
+                ..
+            },
+        )
         // "As an additional cost to cast this spell, reveal a colorless creature card from your
         // hand" (see CR 701.20a).
         | CostPart::Chosen(

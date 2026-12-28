@@ -352,6 +352,7 @@ pub(in crate::casting) fn decision<L: Layout>(
         | Measure::SharedColor(_)
         | Measure::SharedCreatureType(_)
         | Measure::ExactlyX
+        | Measure::HalfUp
         | Measure::UpTo(_)
         | Measure::EachOf(_) => (
             DecisionKind::ChooseObject,

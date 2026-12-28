@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable, Sequence
 from typing import cast
 
+from .mana_symbols import NUMBER_WORDS
 from .oracle_errors import Unsupported
 
 Json = dict[str, object]
@@ -38,3 +39,20 @@ def lender(
     if len(found) != 1:
         raise Unsupported(f"an ability lent to {card} by one of several")
     return found[0]
+
+
+def one_color_text(
+    amount: int,
+    paragraphs: Callable[[str], list[str]],
+    source: str,
+    lending: Iterable[str],
+) -> str | None:
+    """Start of a tap for `amount` mana of any one color, two or more, where `source` prints it
+    or one of the cards `lending` it quotes it, as Tectonic Split does: 'Lands you control have
+    "{T}: Add three mana of any one color."'"""
+    if not 1 < amount < len(NUMBER_WORDS):
+        return None
+    text = f"{{T}}: Add {NUMBER_WORDS[amount]} mana of any one color"
+    printed = any(p.startswith(text) for p in paragraphs(source))
+    quoted = any(f'"{text}' in p for card in lending for p in paragraphs(card))
+    return text if printed or quoted else None

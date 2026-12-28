@@ -18,7 +18,6 @@ from .casting_facts import FREE as FREE
 from .casting_facts import FACE_DOWN_WARD, cards_taken, casting_bit, casting_options
 from .xmage_rule_text import EFFECT_WORDS as EFFECT_WORDS, rule_text
 from .mana_symbols import (
-    NUMBER_WORDS,
     STATION_SYMBOL,
     before_short_name,
     life_tap_text,
@@ -35,7 +34,7 @@ from .mana_symbols import (
     tap_text,
     variable_tap_text,
 )
-from .lent_facts import lender
+from .lent_facts import lender, one_color_text
 from .oracle_errors import Unsupported as Unsupported
 from .payment_trace import CAST_CHOICES as CAST_CHOICES
 from .payment_trace import payment_position as payment_position
@@ -453,10 +452,9 @@ class Cards:
             if len(colors) == len(SYMBOLS) - 1:
                 if amount == 1:
                     return "{T}: Add one mana of any color"
-                if 1 < amount < len(NUMBER_WORDS):
-                    text = f"{{T}}: Add {NUMBER_WORDS[amount]} mana of any one color"
-                    if any(p.startswith(text) for p in self.paragraphs(source)):
-                        return text
+                lending = [card for card, gs in self.grants if a in gs]
+                if text := one_color_text(amount, self.paragraphs, source, lending):
+                    return text
             if amount == 1 and split_color_tap(self.paragraphs(source), colors):
                 return "{T}: Add " + SYMBOLS[color]
         return life_tap_text(granted, made)
