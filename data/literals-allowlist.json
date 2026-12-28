@@ -78,7 +78,7 @@
       "reason": "text that is data: names or recorded views passed through as final text"
     },
     "engine/crates/vellum_view/src/prompt/wording/said.rs": {
-      "count": 2,
+      "count": 1,
       "reason": "text that is data: names or recorded views passed through as final text"
     },
     "engine/crates/vellum_view/src/protocol/candidates.rs": {
