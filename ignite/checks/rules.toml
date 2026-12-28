@@ -48,7 +48,8 @@ stage = "gate"
 # shares must total at most the 12-minute gate budget, so this family and `phase-drafts-borrowed`,
 # whose check it once ran, split 0.25 minutes. A landing that needs either family runs it whatever
 # its share.
-cpu_minutes = 0.1
+# Share the source budget with the module checks.
+cpu_minutes = 0.05
 kind = "regression"
 # Reported when one landing's gate spends past it, and never refuses the landing. In the 7 days
 # to 2026-12-09, the hub's records of this family's commands in each landing had a median of 14 s
@@ -82,6 +83,7 @@ inputs = [
 # file already, so a card landing builds nothing more. A change to the vocabulary is not among
 # them, and `phase-drafts-daily` finds a draft that it alters.
 [family.phase-drafts-borrowed]
+gate_skip_under = ["modules"]
 stage = "gate"
 # The rest of the 0.25 minutes it splits with `source`. A run measured 0.21.
 cpu_minutes = 0.15
@@ -198,12 +200,14 @@ inputs = [
 # the Markdown files each landing changes. Repository-wide format verification could hold back
 # unrelated landings when a rebase left an unformatted list in the bug log.
 [family.markdown]
+gate_skip_under = ["modules"]
 stage = "gate"
 cpu_minutes = 0.075
 kind = "regression"
 adapter = "jsonl"
 platforms = "any"
 always = true
+always_when = ["**/*.md", "data/**", "tools/**", "ignite/checks/rules.toml"]
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.rules list markdown"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.rules run markdown {checks}"
 inputs = [
@@ -214,12 +218,14 @@ inputs = [
 
 # The justfile's format, and the two generated files held to their data.
 [family.repository]
+gate_skip_under = ["modules"]
 stage = "gate"
 cpu_minutes = 0.05
 kind = "regression"
 adapter = "jsonl"
 platforms = "any"
 always = true
+always_when = ["justfile", "data/**", "tools/**", "ignite/checks/rules.toml", "docs/**"]
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.rules list repository"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.rules run repository {checks}"
 inputs = [

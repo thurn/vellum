@@ -1213,3 +1213,131 @@ def test_clippy_rechecks_for_embedded_data_only_the_packages_that_compile_it_in(
         ("vellum_session/src/migrate.rs", "data/save-breaks.json"),
     ):
         assert text in (crates / file).read_text()
+
+
+def test_module_commands_follow_locked_inputs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from vellum_tools.ignite import modules
+    from vellum_tools.modules import commands, graph, manifest, sync
+
+    root = tmp_path
+    (root / "Cargo.toml").write_text("[workspace]\n")
+    directory: Path = root / "modules"
+    directory.mkdir()
+    api = root / "engine/crates/vellum_module"
+    api.mkdir(parents=True)
+    (api / "Cargo.toml").write_text('[package]\nname = "vellum_module"\n')
+    (directory / "clippy.toml").write_text("")
+    for name in ("commander", "outside"):
+        sync.scaffold(directory, name, ("rules",))
+    items = manifest.discover(directory)
+    inside = "vellum_module_commander_rules"
+    outside = "vellum_module_outside_rules"
+    packages = {
+        inside: ["api", "testing"],
+        outside: ["api"],
+        "api": ["vellum_card_build"],
+        "testing": [],
+        "vellum_card_build": [],
+    }
+    lockfile = root / "Cargo.lock"
+    lockfile.write_text(
+        "".join(
+            f'[[package]]\nname = "{name}"\nversion = "1"\ndependencies = {json.dumps(deps)}\n'
+            for name, deps in packages.items()
+        )
+    )
+    lock = graph.lock_packages(manifest.table(lockfile))
+    old = graph.lock_packages(
+        tomllib.loads(
+            lockfile.read_text().replace(
+                'name = "testing"\nversion = "1"', 'name = "testing"\nversion = "0"'
+            )
+        )
+    )
+    calls: list[list[str]] = []
+
+    def spy(
+        args: list[str], cwd: Path, env: dict[str, str]
+    ) -> subprocess.CompletedProcess[str]:
+        calls.append(args)
+        module_id = args[-1].split("_")[2]
+        artifact = cwd / f"modules/{module_id}/rules/Cargo.toml"
+        output = "test result: ok. 1 passed;"
+        if args[1] == "clippy":
+            assert env["CLIPPY_CONF_DIR"] == str(directory)
+            output = (
+                json.dumps(
+                    {"reason": "compiler-artifact", "manifest_path": str(artifact)}
+                )
+                + '\n{"reason":"build-finished","success":true}'
+            )
+        return subprocess.CompletedProcess(args, 0, output, "")
+
+    check: Callable[..., None] = commands.check
+
+    def record(root: Path, module_id: str, *, role_only: str, run_tests: bool) -> None:
+        check(root, module_id, spy, role_only=role_only, run_tests=run_tests)
+
+    monkeypatch.setattr(commands, "check", record)
+    source = "modules/outside/rules/src/lib.rs"
+    api = "engine/crates/api/src/lib.rs"
+    core = "engine/crates/testing/tests/case.rs"
+    for changed, lint, tests in [
+        ({source}, [outside], [outside]),
+        ({source, "modules/registry/rules/Cargo.toml"}, [outside], [outside]),
+        ({api}, [inside, outside], [inside]),
+        ({source, api}, [inside, outside], [inside, outside]),
+        ({core}, [inside], [inside]),
+        ({"Cargo.lock"}, [inside], [inside]),
+        ({"data/set-groups.json"}, [inside, outside], [inside]),
+        ({"engine/crates/unrelated/src/lib.rs"}, [], []),
+        (None, [inside, outside], [inside, outside]),
+    ]:
+        calls.clear()
+        selected = modules.select(
+            root, items, changed, lock, old if changed == {"Cargo.lock"} else None
+        )
+        assert [entry.package for entry in selected] == lint
+        for entry in selected:
+            assert modules.run(root, entry.check).outcome == "pass"
+        assert [cmd[-1] for cmd in calls if cmd[1] == "clippy"] == lint
+        assert [cmd[-1] for cmd in calls if cmd[1] == "test"] == tests
+        assert all(cmd[-4:-1] == ["--locked", "--all-features", "-p"] for cmd in calls)
+    with pytest.raises(modules.Incomplete, match="base Cargo.lock"):
+        modules.select(root, items, {"Cargo.lock"}, lock)
+    with pytest.raises(ValueError, match="expected one local package"):
+        modules.select(root, items, {source}, {})
+
+
+def test_core_commands_exclude_module_roots(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from vellum_tools.ignite import client_build
+
+    modules = {
+        "vellum_module_demo_rules",
+        "vellum_module_demo_client",
+        "vellum_module_registry_client",
+        "vellum_module_registry_rules",
+    }
+    packages: set[str] = modules | {"engine_core", "client_core", "vellum_desktop"}
+    (tmp_path / "Cargo.lock").write_text(
+        "".join(f'[[package]]\nname = "{name}"\n' for name in sorted(packages))
+    )
+    (tmp_path / "Cargo.toml").write_text(
+        '[workspace]\nmembers = ["client/crates/client_core", "client/crates/vellum_desktop", "modules/*/rules", "modules/*/client"]\n'
+    )
+    monkeypatch.setattr(paths, "ENGINE", tmp_path / "engine")
+    monkeypatch.setattr(client_build.paths, "WORKSPACE", tmp_path / "client")
+
+    def roots(command: list[str]) -> set[str]:
+        assert "--workspace" in command
+        return packages - {
+            command[i + 1] for i, arg in enumerate(command) if arg == "--exclude"
+        }
+
+    assert roots(rust.engine_scope()) == {"engine_core"}
+    assert roots(client_build.shared_build()) == {"client_core", "vellum_desktop"}
+    assert not modules.intersection(client_build.HEADLESS_BUILD)

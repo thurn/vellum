@@ -50,6 +50,11 @@
     "expect": "down"
   },
   {
+    "label": "Module edits skip pytest discovery and run Clippy and tests for the edited module. Core edits lint affected roles and leave untouched outside modules’ tests to tip verification.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
+  },
+  {
     "label": "After a passing express run, edits confined to inert files in the same working tree rerun formatting and reuse the Clippy and nextest results until the original pass expires.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"

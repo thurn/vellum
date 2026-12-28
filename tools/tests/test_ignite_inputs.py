@@ -1003,8 +1003,8 @@ def test_source_gate_lists_and_checks_only_the_changed_module_files(
         entry["check"]: entry["inputs"] for entry in rules.listing("source", root)
     }
     assert "source:scenario-guards" not in listing
-    # Module determinism checks the Cargo dependency graph across the workspace.
-    assert {"modules/**", "Cargo.lock"} <= set(listing["source:module-determinism"])
+    # The module family applies the rules lint configuration to selected crates.
+    assert "source:module-determinism" not in listing
 
     checks = rules.find("source", ["conflict-markers", "scenario-fixtures"])
     for check in checks:
@@ -1063,3 +1063,62 @@ def test_source_deletions_and_tip_keep_full_discovery(
     assert {entry["check"] for entry in rules.listing("source", root)} == expected
     (markers,) = rules.find("source", ["conflict-markers"])
     assert rules.result(markers, root)["at"] == f"{OTHER_SOURCE}:1"
+
+
+def test_module_gate_discovery(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from vellum_tools.ignite import modules
+    from vellum_tools.modules import sync
+
+    declarations = {
+        name: family
+        for path in (REPO / "ignite/checks").glob("*.toml")
+        for name, family in tomllib.loads(path.read_text()).get("family", {}).items()
+    }
+    assert declarations["pytest"]["gate_skip_under"] == ["modules"]
+    assert declarations["module"]["gate_inputs_run_on_replay"]
+    assert "{stage}" in declarations["module"]["list"]
+    root = tmp_path / "checkout"
+    directory = root / "modules"
+    directory.mkdir(parents=True)
+    api = root / "engine/crates/vellum_module"
+    api.mkdir(parents=True)
+    (api / "Cargo.toml").write_text('[package]\nname = "vellum_module"\n')
+    (root / "Cargo.toml").write_text('[workspace]\nmembers = ["modules/*/rules"]\n')
+    (root / "Cargo.lock").write_text(
+        "".join(
+            f'[[package]]\nname = "vellum_module_{name}_rules"\nversion = "1"\n'
+            for name in ("demo", "other")
+        )
+    )
+    for name in ("demo", "other"):
+        sync.scaffold(directory, name, ("rules",))
+    git = modules.git
+    git(root, "init", "-q")
+    git(root, "add", ".")
+    git(
+        root,
+        "-c",
+        "user.name=Test",
+        "-c",
+        "user.email=test@example.invalid",
+        "commit",
+        "-qm",
+        "test: base",
+    )
+    monkeypatch.setenv("IGNITE_BASE", git(root, "rev-parse", "HEAD").strip())
+    (directory / "demo/rules/src/lib.rs").write_text("// edited\n")
+    assert [c.check for c in modules.listing(root, "gate")] == [
+        "module:boundary",
+        "module:demo:rules:test",
+    ]
+    assert [c.check for c in modules.listing(root, "candidate")] == [
+        "module:boundary",
+        "module:demo:rules:test",
+        "module:other:rules:test",
+    ]
+    (directory / "registry/rules/src/lib.rs").write_text("// stale\n")
+    with pytest.raises(ValueError, match="stale generated registry"):
+        modules.listing(root, "gate")
+    monkeypatch.delenv("IGNITE_BASE")
+    with pytest.raises(modules.Incomplete, match="IGNITE_BASE"):
+        modules.listing(root, "gate")

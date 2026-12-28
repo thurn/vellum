@@ -942,6 +942,7 @@ inputs = [
 # declared by its listing. The shared inputs cover the adapter and its imports.
 # Includes locked Cargo dependency resolution without a client build, including on Linux.
 [family.client-source]
+gate_skip_under = ["modules"]
 stage = "gate"
 cpu_minutes = 0.1
 kind = "regression"
@@ -951,6 +952,7 @@ needs = ["python-env"]
 always = true
 # The Python environment and locked Cargo metadata need no compiled client product.
 early = true
+always_when = ["client/**", "engine/**", "tools/**", "data/**", "Cargo.*", ".cargo/**", "ignite/**", "rust-toolchain.toml"]
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-source list"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-source run {checks}"
 inputs = [
@@ -1004,6 +1006,7 @@ inputs = [
 # the Macs, and no regression ever filed against it was specific to one system, so one pass
 # anywhere is enough. Before, it ran once per system and tied tip verification to cygnus.
 [family.client-validation]
+gate_skip_under = ["modules"]
 stage = "gate"
 cpu_minutes = 0.35
 # Listing the two check names does not open the inspector or recorder.
@@ -1102,6 +1105,7 @@ inputs = [
 # Once a day, check every name and seat in the generated pack against the verified
 # manifest and fail on recording errors. The landing check only discovers moments.
 [family.client-recording-pack]
+gate_skip_under = ["modules"]
 stage = "nightly"
 legacy_stage = "after-master"
 native_tier = "scheduled"
