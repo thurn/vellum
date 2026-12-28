@@ -69,6 +69,7 @@ impl<L: Layout> Policy<'_, L> {
                     // Or it puts a counter for each damage a shield left, which a multiplier or
                     // an addition before it would make more.
                     | Rewrite::AsCounters(_)
+                    | Rewrite::AsCountersOnThis(_)
                     // Or it leaves half of what is there, so a multiplier after it has less to
                     // multiply, or exiles cards as one that mills does.
                     | Rewrite::PreventHalfRoundedUp
@@ -127,6 +128,7 @@ impl<L: Layout> Policy<'_, L> {
                     | Rewrite::OneThenChangeRule
                     | Rewrite::AtLeast(_)
                     | Rewrite::AsCounters(_)
+                    | Rewrite::AsCountersOnThis(_)
                     | Rewrite::PreventAllBut(_)
                     | Rewrite::PreventAndMill(_)
                     | Rewrite::PreventAndMillTimes { .. }

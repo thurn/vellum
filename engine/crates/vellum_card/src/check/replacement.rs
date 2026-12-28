@@ -48,6 +48,7 @@ impl Scope<'_> {
                 | Rewrite::TransformAndSetLifeOrLose(_)
                 | Rewrite::DrawInstead
                 | Rewrite::LoseThatMuchLife
+                | Rewrite::GainNoLife
                 | Rewrite::EntersPrepared
                 | Rewrite::BecomesDay
                 | Rewrite::Sunburst
@@ -207,6 +208,7 @@ impl Scope<'_> {
                 | Rewrite::ScryFirst(_)
                 | Rewrite::DealtTo(_)
                 | Rewrite::RedirectNext { .. }
+                | Rewrite::RedirectNextEvent { .. }
                 | Rewrite::RedirectAllFrom { .. }
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndRemoveOneCounter(_)
@@ -238,6 +240,7 @@ impl Scope<'_> {
                 | Rewrite::DamageLifeFloor(_)
                 | Rewrite::Minus(_)
                 | Rewrite::AsCounters(_)
+                | Rewrite::AsCountersOnThis(_)
                 | Rewrite::SearchTop(_)
                 | Rewrite::MayRevealToLibraryTop
                 | Rewrite::EnterAsCopyWithCounters {

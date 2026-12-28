@@ -235,6 +235,20 @@ impl Replacement {
         }
     }
 
+    /// "If damage would be dealt to you, put that many [kind] counters on this enchantment instead"
+    /// ([`Rewrite::AsCountersOnThis`]), of the damage `matching` accepts. Damage dealt at the same
+    /// time puts its counters at once. No damage is dealt, and it is no prevention effect, so it
+    /// applies to damage that can't be prevented too. (Force Bubble)
+    pub const fn damage_as_counters_on_this(
+        matching: &'static DamageMatch,
+        kind: CounterKind,
+    ) -> Replacement {
+        Replacement {
+            replaces: Replaced::Damage(matching),
+            rewrite: Rewrite::AsCountersOnThis(kind),
+        }
+    }
+
     /// "If [a source] would deal damage to [a recipient], prevent that damage and [players] each
     /// mill that many cards" ([`Rewrite::PreventAndMill`]), of the damage `matching` accepts, as
     /// The Mindskinner says of a source you control and an opponent.

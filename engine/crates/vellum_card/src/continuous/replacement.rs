@@ -383,6 +383,8 @@ pub enum Rewrite {
     TransformAndSetLifeOrLose(u8),
     /// Replace that gain with the same amount of life loss for its recipient.
     LoseThatMuchLife,
+    /// The player gains no life instead ([`Replacement::gains_no_life`]).
+    GainNoLife,
     /// Replace that gain with drawing as many cards ([`Replacement::draws_instead_of_gaining`]).
     DrawInstead,
     /// Exile this source first, then set the affected player's life total to the given amount.
@@ -546,6 +548,16 @@ pub enum Rewrite {
         to: Recipients,
         choose_source: bool,
     },
+    /// Deals all the damage of the next event to `to` instead ([CR 614.9]), however much it is, of a
+    /// resolved [`crate::Effect::ReplaceDamage`] that lasts this turn: "The next time damage would be
+    /// dealt to this creature and/or you this turn, that damage is dealt to any target instead."
+    /// Damage that several sources deal at the same time is one event, and all of it is dealt to
+    /// `to`. With `choose_source` the controller chooses the source as the effect begins, among
+    /// those [`DamageMatch::source`] accepts. The same source deals the damage. While damage can't
+    /// be dealt to `to`, nothing happens and the effect waits. Glarecaster, Beacon of Destiny.
+    ///
+    /// [CR 614.9]: https://yawgatog.com/resources/magic-rules/#R6149
+    RedirectNextEvent { to: Recipients, choose_source: bool },
     /// Deals all of the damage to `to` instead ([CR 614.9]), of a resolved
     /// [`crate::Effect::ReplaceDamage`] that lasts this turn. The controller chooses the
     /// source as the effect begins. The same source deals the damage. Once `to` has left or is
@@ -708,6 +720,9 @@ pub enum Rewrite {
     Minus(u8),
     /// Puts that many of these counters on it instead ([`Replacement::damage_as_counters`]).
     AsCounters(CounterKind),
+    /// Puts that many of these counters on the permanent with the ability instead
+    /// ([`Replacement::damage_as_counters_on_this`]).
+    AsCountersOnThis(CounterKind),
     /// Searches the top N cards of the library instead ([`Replacement::searches_top`]).
     SearchTop(u8),
     /// This permanent enters with one counter for each of `count` distinct kinds chosen from

@@ -19,6 +19,8 @@ pub(in crate::replacement) enum Change {
     /// Replaces a life gain event with losing that much life instead
     /// ([`Rewrite::LoseThatMuchLife`]).
     LoseThatMuchLife,
+    /// Replaces a life gain event with nothing ([`Rewrite::GainNoLife`]).
+    GainNoLife,
     /// Replaces a life gain event with drawing that many cards instead ([`Rewrite::DrawInstead`]).
     DrawInstead,
     /// Multiplies by N the counts of the tokens with one of these types
@@ -64,6 +66,7 @@ impl Change {
             Change::TransformAndSetLife(_)
             | Change::DrawInstead
             | Change::LoseThatMuchLife
+            | Change::GainNoLife
             | Change::PlusToken(_)
             | Change::PlusEach(_)
             | Change::Replace(..)
@@ -82,6 +85,7 @@ impl Change {
             Rewrite::Multiply(n) => Some(Change::Multiply(n)),
             Rewrite::Plus(n) => Some(Change::Plus(n)),
             Rewrite::LoseThatMuchLife => Some(Change::LoseThatMuchLife),
+            Rewrite::GainNoLife => Some(Change::GainNoLife),
             Rewrite::DrawInstead => Some(Change::DrawInstead),
             Rewrite::HalveRoundedDown => Some(Change::Halve),
             Rewrite::Minus(n) => Some(Change::Minus(n)),
@@ -152,6 +156,7 @@ impl Change {
             | Rewrite::RevealAndShuffleIntoLibrary
             | Rewrite::DealtTo(_)
             | Rewrite::RedirectNext { .. }
+            | Rewrite::RedirectNextEvent { .. }
             | Rewrite::RedirectAllFrom { .. }
             | Rewrite::PreventAll
             | Rewrite::PreventAndAddCounters(_)
@@ -185,6 +190,7 @@ impl Change {
             | Rewrite::EnterAsCopyOf(_)
             | Rewrite::DamageLifeFloor(_)
             | Rewrite::AsCounters(_)
+            | Rewrite::AsCountersOnThis(_)
             | Rewrite::SearchTop(_)
             | Rewrite::MayRevealToLibraryTop
             | Rewrite::EntersUnless { .. }

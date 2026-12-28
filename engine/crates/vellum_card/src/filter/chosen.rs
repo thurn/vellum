@@ -5,6 +5,23 @@ use crate::ChosenKind;
 use crate::effect::Players;
 
 impl Filter {
+    /// "A creature of the chosen type", the type that the source of the ability chose.
+    pub const CREATURE_OF_THE_CHOSEN_TYPE: Filter = Filter::All(&[
+        Filter::Types(crate::Types::CREATURE),
+        Filter::Chosen(ChosenKind::CreatureType),
+    ]);
+
+    /// Whether it is [`Filter::CREATURE_OF_THE_CHOSEN_TYPE`].
+    pub const fn is_creature_of_the_chosen_type(&self) -> bool {
+        matches!(
+            self,
+            Filter::All([
+                Filter::Types(crate::Types::CREATURE),
+                Filter::Chosen(ChosenKind::CreatureType),
+            ])
+        )
+    }
+
     /// Whether this reads a value its source chose ([`Filter::Chosen`]) or the chosen player
     /// (`Filter::Whose(&Players::Chosen)`, `Filter::Owned(&Players::Chosen)`), itself or
     /// through a filter it is made of: its reader passes the chosen value as X.

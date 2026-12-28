@@ -100,6 +100,10 @@ pub(super) const fn rider(scope: super::Scope<'_>, effect: &Effect) -> Checked {
             ..
         } => all_from_sources(effect),
         Effect::PreventDamage {
+            prevention: Prevention::NextTimeFromSources,
+            ..
+        } => next_time_from(effect),
+        Effect::PreventDamage {
             to:
                 Recipients::Permanents(Objects::InZoneOf { filter, .. })
                 | Recipients::Both(_, Objects::InZoneOf { filter, .. }),
@@ -295,6 +299,27 @@ const fn all_from_sources(effect: &Effect) -> Checked {
         _ => Err(Malformed::NotYet(
             "`Prevention::AllFromSources` or `Prevention::AllFromAnySource` without a `from`, or for anything but damage to you and the permanents of a filter, or to everything from sources of given characteristics",
         )),
+    }
+}
+
+/// [`Prevention::NextTimeFromSources`] shields you from permanents of given characteristics, or from
+/// creatures of the type the source of the ability chose, which the shield keeps.
+const fn next_time_from(effect: &Effect) -> Checked {
+    if let Effect::PreventDamage {
+        to: Recipients::Players(Players::You),
+        from: Some(from),
+        side: PreventSide::To,
+        combat_only: false,
+        then: None,
+        ..
+    } = effect
+        && (from.is_creature_of_the_chosen_type() || names_only_a_type(from))
+    {
+        Ok(())
+    } else {
+        Err(Malformed::NotYet(
+            "`Prevention::NextTimeFromSources` except of damage to you by permanents of a type or creatures of the chosen type",
+        ))
     }
 }
 

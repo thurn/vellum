@@ -427,6 +427,7 @@ fn kinds(
                 rewrite @ (Rewrite::Multiply(2..)
                 | Rewrite::Plus(1..)
                 | Rewrite::LoseThatMuchLife
+                | Rewrite::GainNoLife
                 | Rewrite::DrawInstead),
             ) => {
                 reads_players(players)?;
@@ -509,6 +510,7 @@ fn kinds(
                 | Rewrite::PreventAndGainLife
                 | Rewrite::PreventAndCreateTokens(_)
                 | Rewrite::PreventAndPutCounter(_)
+                | Rewrite::AsCountersOnThis(_)
                 | Rewrite::DealtTo(Objects::AttachedTo | Objects::This),
             ) => {
                 damage_match(matching)?;
@@ -734,6 +736,7 @@ fn kinds(
                 | Rewrite::TransformAndSetLifeOrLose(_)
                 | Rewrite::DrawInstead
                 | Rewrite::LoseThatMuchLife
+                | Rewrite::GainNoLife
                 | Rewrite::EntersPrepared
                 | Rewrite::BecomesDay
                 | Rewrite::Sunburst
@@ -787,6 +790,7 @@ fn kinds(
                 | Rewrite::Madness
                 | Rewrite::DealtTo(_)
                 | Rewrite::RedirectNext { .. }
+                | Rewrite::RedirectNextEvent { .. }
                 | Rewrite::RedirectAllFrom { .. }
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndAddCounters(_)
@@ -822,6 +826,7 @@ fn kinds(
                 | Rewrite::DamageLifeFloor(_)
                 | Rewrite::Minus(_)
                 | Rewrite::AsCounters(_)
+                | Rewrite::AsCountersOnThis(_)
                 | Rewrite::SearchTop(_)
                 | Rewrite::MayRevealToLibraryTop
                 | Rewrite::EntersUnless { .. }

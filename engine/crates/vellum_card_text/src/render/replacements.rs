@@ -56,6 +56,7 @@ impl Ctx {
                 | Rewrite::Multiply(_)
                 | Rewrite::DrawInstead
                 | Rewrite::LoseThatMuchLife
+                | Rewrite::GainNoLife
                 | Rewrite::WinFlips
                 | Rewrite::ExtraDieIgnoreLowest,
             )
@@ -442,6 +443,9 @@ impl Ctx {
             (Replaced::Damage(matching), Rewrite::AsCounters(kind)) => {
                 vec![self.damage_as_counters(*matching, kind)]
             }
+            (Replaced::Damage(matching), Rewrite::AsCountersOnThis(kind)) => {
+                vec![self.damage_as_counters_on_this(*matching, kind)]
+            }
             (Replaced::DamageTo(players), Rewrite::PreventAll) => {
                 vec![self.prevented_to(players)]
             }
@@ -618,6 +622,7 @@ impl Ctx {
                 | Rewrite::TransformAndSetLifeOrLose(_)
                 | Rewrite::DrawInstead
                 | Rewrite::LoseThatMuchLife
+                | Rewrite::GainNoLife
                 | Rewrite::OneThenChangeRule
                 | Rewrite::Dredge(_)
                 | Rewrite::Multiply(_)
@@ -639,6 +644,7 @@ impl Ctx {
                 | Rewrite::Madness
                 | Rewrite::DealtTo(_)
                 | Rewrite::RedirectNext { .. }
+                | Rewrite::RedirectNextEvent { .. }
                 | Rewrite::RedirectAllFrom { .. }
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndAddCounters(_)
@@ -675,6 +681,7 @@ impl Ctx {
                 | Rewrite::DamageLifeFloor(_)
                 | Rewrite::Minus(_)
                 | Rewrite::AsCounters(_)
+                | Rewrite::AsCountersOnThis(_)
                 | Rewrite::SearchTop(_)
                 | Rewrite::MayRevealToLibraryTop
                 | Rewrite::RevealAndPutOnBottom

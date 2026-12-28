@@ -106,6 +106,7 @@ pub(super) fn preventing(
         | Prevention::AllFromSources
         | Prevention::AllFromAnySource
         | Prevention::AllFromOthersToYouAndYours
+        | Prevention::NextTimeFromSources
         | Prevention::NextTimeThisCombat => Vec::new(),
         // For this turn only is the near miss.
         Prevention::All => vec![("the next time".to_owned(), Prevention::NextTime)],

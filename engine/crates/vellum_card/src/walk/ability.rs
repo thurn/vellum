@@ -334,7 +334,8 @@ impl Ability {
                 | Rewrite::PreventAndAddCounters(kind)
                 | Rewrite::PreventAndAddCountersToDamaged(kind)
                 | Rewrite::PreventAndPutCounter(kind)
-                | Rewrite::AsCounters(kind) => {
+                | Rewrite::AsCounters(kind)
+                | Rewrite::AsCountersOnThis(kind) => {
                     visit(Node::PlacedCounter(*kind));
                 }
                 Rewrite::Sunburst => {
@@ -388,6 +389,7 @@ impl Ability {
                 | Rewrite::TransformAndSetLifeOrLose(_)
                 | Rewrite::DrawInstead
                 | Rewrite::LoseThatMuchLife
+                | Rewrite::GainNoLife
                 | Rewrite::EntersPrepared
                 | Rewrite::EntersUnderChosenOpponent
                 | Rewrite::EntersUnder(_)
@@ -396,6 +398,7 @@ impl Ability {
                 | Rewrite::Madness
                 | Rewrite::DealtTo(_)
                 | Rewrite::RedirectNext { .. }
+                | Rewrite::RedirectNextEvent { .. }
                 | Rewrite::RedirectAllFrom { .. }
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndBothDrawHalf

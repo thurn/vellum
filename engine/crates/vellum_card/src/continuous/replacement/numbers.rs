@@ -201,6 +201,18 @@ impl Replacement {
         }
     }
 
+    /// "If [players] would gain life, that player gains no life instead." (Sulfuric Vortex). It is a
+    /// replacement effect ([CR 614.1a]), unlike a rule that a player can't gain life (see CR 119.7),
+    /// so the player gaining the life may apply another replacement of the gain first (see CR 616.1).
+    ///
+    /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+    pub const fn gains_no_life(players: Players) -> Replacement {
+        Replacement {
+            replaces: Replaced::GainLife(players),
+            rewrite: Rewrite::GainNoLife,
+        }
+    }
+
     /// "If [players] would gain life, draw that many cards instead." (Nefarious Lich). Each life gain
     /// event is replaced by one instruction to draw ([CR 614.6]): "If an event is replaced, it never
     /// happens." Where something has the player gain life instead of one of those draws, this does not

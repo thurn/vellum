@@ -21,6 +21,25 @@ was not found and fixed in the same session. Newest first.
   as the one of the permanents an effect applies to. Guard:
   `a_forest_lends_its_mana_ability_while_it_has_a_counter` in
   `vellum_rules_tests`. No type ties a filter to the inputs it reads.
+- `Circle of Solace` prevented the damage of a whole stack of identical attacking
+  tokens instead of one token's. A shield that prevents the next damage took all
+  the damage it was offered, and the damage of a stack is offered in one amount.
+  Such a shield with no chosen source now takes one token's share and the rest is
+  dealt. Guard:
+- `Circle of Solace` prevented the damage of a whole stack of identical
+  attacking tokens instead of one token's. A shield that prevents the next
+  damage took all the damage it was offered, and the damage of a stack is
+  offered in one amount. Such a shield with no chosen source now takes one
+  token's share and the rest is dealt. Guard:
+  `a_shield_from_creatures_of_a_type_prevents_the_damage_of_one_token`. No type
+  says that an amount of damage belongs to several sources.
+
+- A player with three `Force Bubble`s was offered only two of them as the one to
+  take the counters. The choice between damage replacements held a fixed number
+  of places for each kind of effect. Every ability that puts the counters on its
+  own permanent is now offered. Guard:
+  `one_of_three_enchantments_takes_all_the_damage`. A new kind of replacement
+  whose copies differ needs a test with three copies.
 
 - Casting a copy of a card made Null Profusion draw and could make Search the
   City trigger. The play trigger treated every spell as a card. Play triggers

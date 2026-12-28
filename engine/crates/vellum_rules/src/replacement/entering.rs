@@ -412,6 +412,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::RevealAndShuffleIntoLibrary
             | Rewrite::DealtTo(_)
             | Rewrite::RedirectNext { .. }
+            | Rewrite::RedirectNextEvent { .. }
             | Rewrite::RedirectAllFrom { .. }
             | Rewrite::PreventAll
             | Rewrite::PreventAndAddCounters(_)
@@ -449,6 +450,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::DamageLifeFloor(_)
             | Rewrite::Minus(_)
             | Rewrite::AsCounters(_)
+            | Rewrite::AsCountersOnThis(_)
             | Rewrite::SearchTop(_)
             | Rewrite::MayRevealToLibraryTop
             | Rewrite::PlusAmount(_)
@@ -458,6 +460,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::TransformAndSetLifeOrLose(_)
             | Rewrite::DrawInstead
             | Rewrite::LoseThatMuchLife
+            | Rewrite::GainNoLife
             | Rewrite::OneThenChangeRule
             // What other permanents enter with: [`others`] reads it.
             | Rewrite::EntersWithCountersAs(..)

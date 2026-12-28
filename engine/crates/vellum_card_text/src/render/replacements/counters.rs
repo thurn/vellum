@@ -366,6 +366,33 @@ impl Ctx {
         )
     }
 
+    /// "If damage would be dealt to you, put that many depletion counters on this enchantment
+    /// instead" ([`crate::Rewrite::AsCountersOnThis`]).
+    pub(super) fn damage_as_counters_on_this(
+        &mut self,
+        matching: DamageMatch,
+        kind: CounterKind,
+    ) -> String {
+        let damage = super::super::prevention::damage_kind(matching.combat);
+        let to = matching.to.map_or_else(
+            || "a permanent or player".to_owned(),
+            |to| self.one_recipient(to),
+        );
+        let event = if matching.source == Filter::Any {
+            format!("{damage} would be dealt to {to}")
+        } else {
+            let source = self
+                .noun(matching.source, Kind::Source)
+                .indefinite(Kind::Source);
+            format!("{source} would deal {damage} to {to}")
+        };
+        let this = self.this_word();
+        format!(
+            "if {event}, put that many {} counters on {this} instead",
+            kind.name()
+        )
+    }
+
     /// "If a creature would deal combat damage to this creature, prevent that damage and put a
     /// +1/+1 counter on this creature" ([`crate::Rewrite::PreventAndPutCounter`]).
     pub(super) fn prevented_matching_for_a_counter(

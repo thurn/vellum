@@ -328,6 +328,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::TransformAndSetLifeOrLose(_)
             | Rewrite::DrawInstead
             | Rewrite::LoseThatMuchLife
+            | Rewrite::GainNoLife
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay
             | Rewrite::Sunburst
@@ -365,6 +366,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::RevealAndShuffleIntoLibrary
             | Rewrite::DealtTo(_)
             | Rewrite::RedirectNext { .. }
+            | Rewrite::RedirectNextEvent { .. }
             | Rewrite::RedirectAllFrom { .. }
             | Rewrite::PreventAll
             | Rewrite::PreventAndAddCounters(_)
@@ -402,6 +404,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::DamageLifeFloor(_)
             | Rewrite::Minus(_)
             | Rewrite::AsCounters(_)
+            | Rewrite::AsCountersOnThis(_)
             | Rewrite::SearchTop(_)
             | Rewrite::MayRevealToLibraryTop
             | Rewrite::PlusAmount(_)

@@ -147,7 +147,10 @@ pub(crate) fn prevent_instruction<L: Layout>(
                 ))
             }
             Some(object) => ShieldFilter::Source(ChosenSource::new(object, written)),
-            None if from_all => each_source(run, from, to, written)?,
+            None if from_all => match each_source(run, from, to, written)? {
+                Some(filter) => filter,
+                None => return Ok(Outcome::NOTHING),
+            },
             None => kept(run, rider, then, to, limit),
         },
     };
@@ -322,18 +325,29 @@ fn shield_objects<L: Layout>(
 /// What a shield asks of every source of damage, with no source chosen: the filter `from`, read
 /// where it is `written` as damage would be dealt, or the color that its controller chooses now for
 /// "sources of the color of your choice" (see CR 608.2d). An instruction before this one may have
-/// chosen the color. The shield keeps the color itself, as the resolution that chose it ends.
+/// chosen the color. The shield keeps the color itself, as the resolution that chose it ends, and the
+/// creature type that the source of the ability chose. None where it chose none.
 fn each_source<L: Layout>(
     run: &mut Run<'_, '_, L>,
     from: Option<&'static Filter>,
     to: Recipients,
     written: FilterAt,
-) -> Result<ShieldFilter<L>, Stop> {
+) -> Result<Option<ShieldFilter<L>>, Stop> {
+    // "A creature of the chosen type": the type that the source of the ability chose, which may have
+    // left (see CR 608.2h). With no type chosen, the shield is about no creature.
+    if from.is_some_and(Filter::is_creature_of_the_chosen_type) {
+        let source = run.resolution().entry.object();
+        let chosen = source.and_then(|source| run.state().chosen_by(source));
+        return Ok(match chosen {
+            Some(ChosenValue::CreatureType(kind)) => Some(ShieldFilter::OfCreatureType(kind)),
+            _ => None,
+        });
+    }
     if from != Some(&Filter::Chosen(ChosenKind::Color)) {
-        return Ok(ShieldFilter::Sources(written));
+        return Ok(Some(ShieldFilter::Sources(written)));
     }
     if let Some(ChosenValue::Color(color)) = run.chosen_value() {
-        return Ok(ShieldFilter::OfColor(color));
+        return Ok(Some(ShieldFilter::OfColor(color)));
     }
     let (_, permanents) = parts(run, to)?;
     let about = permanents.map_or(Bitboard::EMPTY, |objects| run.permanents(objects).slots());
@@ -344,7 +358,7 @@ fn each_source<L: Layout>(
     let ChosenValue::Color(color) = value else {
         unreachable!("a color is chosen as a color")
     };
-    Ok(ShieldFilter::OfColor(color))
+    Ok(Some(ShieldFilter::OfColor(color)))
 }
 
 /// How long a shield of `prevention` that `controller` makes lasts, on a permanent and on a
@@ -363,6 +377,7 @@ fn durations(prevention: Prevention, controller: Seat) -> (Duration, Duration) {
         | Prevention::AllFromOthersToYouAndYours
         | Prevention::NextTime
         | Prevention::NextTimeDealtBack
+        | Prevention::NextTimeFromSources
         | Prevention::Next(_)
         | Prevention::NextAmount(_) => (Duration::EndOfTurn, Duration::EndOfTurn),
     }
@@ -574,9 +589,10 @@ fn limit_of<L: Layout>(
         | Prevention::AllFromAnySource
         | Prevention::AllFromOthersToYouAndYours
         | Prevention::AllUntilYourNextTurn => ShieldLimit::All,
-        Prevention::NextTime | Prevention::NextTimeDealtBack | Prevention::NextTimeThisCombat => {
-            ShieldLimit::NextTime
-        }
+        Prevention::NextTime
+        | Prevention::NextTimeDealtBack
+        | Prevention::NextTimeFromSources
+        | Prevention::NextTimeThisCombat => ShieldLimit::NextTime,
         Prevention::Next(n) => ShieldLimit::Next(n.into()),
         Prevention::NextAmount(amount) => ShieldLimit::Next(run.scene().amount(*amount)?),
     })

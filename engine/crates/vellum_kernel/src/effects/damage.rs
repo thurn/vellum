@@ -3,7 +3,9 @@
 //! entry on the player it is about, or, for one that deals damage to a chosen permanent or
 //! player instead, on what is dealt it, so that it ends as the permanent leaves. One that
 //! deals only the next few damage instead ([`vellum_card::Rewrite::RedirectNext`]) keeps how
-//! much is left of it and ends once nothing is ([`State::redirect_with`]).
+//! much is left of it and ends once nothing is ([`State::redirect_with`]). One that deals the damage of
+//! the next event instead ([`vellum_card::Rewrite::RedirectNextEvent`]) ends once the damage has been
+//! dealt ([`State::end_damage_effect`]).
 //!
 //! [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
 //!
@@ -228,6 +230,17 @@ impl<L: Layout> State<L> {
                 effect,
             })
         })
+    }
+
+    /// Ends the damage replacement that began at `timestamp` ([`DamageEffectAt::timestamp`]), if it is
+    /// still in force.
+    pub fn end_damage_effect(&mut self, timestamp: u16) {
+        let mut entries = self.effects.entries.as_slice().iter();
+        let at = entries
+            .position(|e| e.timestamp == timestamp && matches!(e.payload, Payload::Damage(_)));
+        if let Some(at) = at {
+            self.end_entry(at);
+        }
     }
 
     /// Uses the redirection of the next damage at `at` ([`DamageEffectAt::at`]) for `amount`

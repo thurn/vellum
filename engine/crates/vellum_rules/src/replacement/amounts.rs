@@ -69,6 +69,9 @@ pub(crate) enum LifeGain<L: Layout> {
     /// instead. The ability is recorded as applied while they are drawn, as a gain that replaces one
     /// of those draws is a modified event (see CR 614.5).
     Draw(L::Life, AppliedBefore<L>),
+    /// A replacement effect ([`Rewrite::GainNoLife`]) had the player gain no life instead, so there is
+    /// no life gain event (see CR 119.10).
+    Nothing,
 }
 
 /// The life `player` gains where something would have them gain `amount`, as `events` separate
@@ -119,6 +122,14 @@ fn gained<L: Layout>(
     loop {
         let done = (applied.as_slice(), game.sink.applied.as_slice());
         let found = gain_changes(game.state(), game.table, player, done)?;
+        // Whatever changes how much life is gained first, none is. Only an effect that has something
+        // else happen gives the player a choice.
+        let changes = || found.iter().flatten().map(|found| found.change);
+        if changes().any(|change| change == Change::GainNoLife)
+            && !changes().any(|c| matches!(c, Change::LoseThatMuchLife | Change::DrawInstead))
+        {
+            return Ok(LifeGain::Nothing);
+        }
         let Some(next) =
             tokens::choose(game.state, game.table, game.sink, player, found.as_slice())?
         else {
@@ -127,6 +138,9 @@ fn gained<L: Layout>(
                 .ok_or_else(Full::here);
         };
         applied.push(Some(next.from))?;
+        if next.change == Change::GainNoLife {
+            return Ok(LifeGain::Nothing);
+        }
         if next.change == Change::LoseThatMuchLife {
             return L::Life::try_from_i64(life)
                 .map(LifeGain::Lose)
@@ -158,7 +172,8 @@ fn gained<L: Layout>(
             | Change::CreateInstead(..)
             | Change::TransformAndSetLife(_)
             | Change::DrawInstead
-            | Change::LoseThatMuchLife => Some(life),
+            | Change::LoseThatMuchLife
+            | Change::GainNoLife => Some(life),
         }
         .ok_or_else(Full::here)?;
     }
@@ -186,7 +201,7 @@ pub(crate) fn life_to_gain<L: Layout>(
     let (mut more, mut times) = (0_i64, 1_i64);
     for found in gain_changes(s, t, player, (&[], &[]))?.iter().flatten() {
         match found.change {
-            Change::LoseThatMuchLife | Change::DrawInstead => return Ok(0),
+            Change::LoseThatMuchLife | Change::DrawInstead | Change::GainNoLife => return Ok(0),
             Change::Multiply(n) | Change::MultiplyOf(n, _) => {
                 times = times.checked_mul(n.into()).ok_or_else(Full::here)?;
             }

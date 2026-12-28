@@ -299,6 +299,7 @@ pub(super) fn counter_rewrites(
             change_kind(kind, &Rewrite::PreventAndAddCountersToDamaged);
         }
         Rewrite::AsCounters(kind) => change_kind(kind, &Rewrite::AsCounters),
+        Rewrite::AsCountersOnThis(kind) => change_kind(kind, &Rewrite::AsCountersOnThis),
         Rewrite::PreventAndRemoveOneCounter(kind) => {
             change_kind(kind, &Rewrite::PreventAndRemoveOneCounter);
         }
@@ -559,7 +560,9 @@ pub(super) fn other_rewrites(
         }
         // The game goes on where the graveyard holds too few.
         Rewrite::ExileGraveyardOrLose => ("losing nothing", Rewrite::PreventAndExileFromGraveyard),
-        Rewrite::DrawInstead => ("losing that much life", Rewrite::LoseThatMuchLife),
+        Rewrite::GainNoLife | Rewrite::DrawInstead => {
+            ("losing that much life", Rewrite::LoseThatMuchLife)
+        }
         Rewrite::PreventAndGainLife => ("gaining nothing", Rewrite::PreventAll),
         Rewrite::PreventAndCreateTokens(_) => ("creating nothing", Rewrite::PreventAll),
         Rewrite::ExileAndTakeTurn => ("no extra turn", Rewrite::ToZone(Zone::Exile)),
