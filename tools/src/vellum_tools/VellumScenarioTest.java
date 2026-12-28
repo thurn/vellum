@@ -164,6 +164,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
 
     private static final String PASS = "vellum:pass";
     private static final String RESOLVE = "vellum:resolve";
+    private static final String LEAVE_STACK = "leave the stack to XMage";
     private static final String STACK = "vellum:stack:";
     private static final String OPTIONAL = "vellum:optional:";
     /** A discard of the named card, or of another where a random discard already took it. */
@@ -1869,6 +1870,20 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
     @Override
     protected TestPlayer createNewPlayer(String playerName, RangeOfInfluence rangeOfInfluence) {
         return new VellumTestPlayer(new TestComputerPlayer(playerName, rangeOfInfluence), namesSet);
+    }
+
+    /** Lets XMage finish resolving the stack after the last scripted action. */
+    protected void leaveStackUnscripted(int turn, PhaseStep step, TestPlayer player) {
+        runCode(LEAVE_STACK, turn, step, player, (info, who, game) -> setStrictChooseMode(false));
+    }
+
+    @Override
+    public void assertActionsMustBeEmpty(TestPlayer player) {
+        if (currentGame.hasEnded()) {
+            // Paying the last life can end the game before priority returns for this callback.
+            player.getActions().removeIf(action -> LEAVE_STACK.equals(action.getActionName()));
+        }
+        super.assertActionsMustBeEmpty(player);
     }
 
     /** `player` passes priority at its first priority in this turn and step. */

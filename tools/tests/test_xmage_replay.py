@@ -2,12 +2,21 @@
 Vellum's."""
 
 from dataclasses import replace
+from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
 
 import pytest
 
-from vellum_tools import xmage_classes, xmage_exile, xmage_recorded_mana, xmage_take
+from vellum_tools import (
+    oracle_exports,
+    oracles,
+    paths,
+    xmage_classes,
+    xmage_exile,
+    xmage_recorded_mana,
+    xmage_take,
+)
 from vellum_tools.card_facts import Cards, Unsupported
 from vellum_tools.mana_symbols import (
     cost_text,
@@ -42,6 +51,7 @@ from vellum_tools.xmage_trace import ObjectPayment, Position, resolved_above
 from vellum_tools.xmage_trample import trample_amount
 
 Json = dict[str, object]
+MACHINE_CACHE = paths.cache_root()
 
 TAP: Json = {"action": "Tap", "of": "This"}
 ATTACH: Json = {"kind": "Attach", "objects": "This"}
@@ -214,7 +224,7 @@ def test_a_stack_left_at_the_end_is_xmages_to_resolve() -> None:
         at=lambda p: "1, PhaseStep.X",
     )
     leave_stack_unscripted(cast(Exporter, fake))
-    assert "setStrictChooseMode(false)" in lines[0]
+    assert lines == ["leaveStackUnscripted(1, PhaseStep.X, playerA);"]
 
 
 def test_a_question_left_open_at_the_end_is_xmages_to_answer() -> None:
@@ -235,6 +245,59 @@ def test_a_question_left_open_at_the_end_is_xmages_to_answer() -> None:
         )
         leave_stack_unscripted(cast(Exporter, fake))
         assert "setStrictChooseMode(false)" in lines[place]
+
+
+def test_xmage_setup_and_game_end_preserve_scripted_actions(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("VELLUM_CACHE", str(MACHINE_CACHE))
+    if not oracles.built(oracles.XMAGE):
+        pytest.skip("XMage is not built")
+    try:
+        oracles.java_home()
+    except oracles.StepFailed as error:
+        pytest.skip(str(error))
+
+    opening_untap = Export(
+        "Godless Shrine",
+        "the setup untap leaves the life payment answer queued",
+        "s01_opening_untap",
+        [
+            "skipStepTriggersBefore(PhaseStep.PRECOMBAT_MAIN);",
+            'addCard(Zone.BATTLEFIELD, playerA, "Icatian Store", 1, false);',
+            'untapAtStart(playerA, playerA, PhaseStep.PRECOMBAT_MAIN, "Icatian Store");',
+            'addCard(Zone.HAND, playerA, "Godless Shrine");',
+            "setStrictChooseMode(true);",
+            'playLand(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Godless Shrine\\tHAND");',
+            "setChoice(playerA, true);",
+            "setStopAt(1, PhaseStep.BEGIN_COMBAT);",
+            "execute();",
+            "assertLife(playerA, 18);",
+        ],
+    )
+    last_life = Export(
+        "Marrow Bats",
+        "paying the last life ends the game before the stack can resolve",
+        "s01_last_life",
+        [
+            'addCard(Zone.BATTLEFIELD, playerA, "Marrow Bats", 1, false);',
+            'runCode("start at eight life", 1, PhaseStep.PRECOMBAT_MAIN, playerA, '
+            "(info, player, game) -> player.setLife(8, game, null));",
+            "setStrictChooseMode(true);",
+            'activateAbility(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Marrow Bats\\tPay 4 life: Regenerate");',
+            'activateAbility(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Marrow Bats\\tPay 4 life: Regenerate");',
+            "leaveStackUnscripted(1, PhaseStep.PRECOMBAT_MAIN, playerA);",
+            "setStopAt(1, PhaseStep.BEGIN_COMBAT);",
+            "execute();",
+            "assertWonTheGame(playerB);",
+        ],
+    )
+    with oracles.locked():
+        result = oracles.check_xmage(
+            oracle_exports.Exports([opening_untap, last_life], [], []),
+            tmp_path / "xmage.log",
+        )
+    assert result["pass"] == 2, result["scenarios"]
 
 
 def test_a_bounce_lands_return_comes_from_the_target_queue(
