@@ -258,6 +258,9 @@ struct State {
     queued: usize,
     /// How many builds have been put in flight, so a measurement can tell another build started.
     started: u64,
+    /// How many builds have succeeded in each tree, so a request that waits for outputs can tell
+    /// when to look again at what was made.
+    succeeded: HashMap<TreeId, u64>,
     /// The admitted builds' claims on the tree volume (see `growth`).
     reservations: BTreeMap<growth::FlightKey, growth::Reservation>,
     /// Builds in flight that wait for room, which cannot free any for another build.

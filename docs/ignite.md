@@ -1615,7 +1615,10 @@ Rules for trees:
   apart from its `--bin`, unchanged inputs, and the same ticket, class and
   session. Two builds that share a directory of compiled crates still take turns
   while they compile, because Cargo locks it. Most `build-outputs` time is this:
-  the second build reuses what the first one compiled.
+  the second build reuses what the first one compiled. A request that waits
+  looks at what was made each time a build in the tree succeeds. If its own
+  product is complete, it is answered at once, even when a build of another
+  product already has the directories.
 - A wrapper around Cargo can declare `reuse_packages = true` if it uses
   `{packages}`, reads `crate-closure`, uses Cargo's default features and keeps
   each package's outputs when it builds another package. The Clippy build checks

@@ -186,8 +186,10 @@ impl BuildManager {
         let mut state = lock(&self.state);
         let mut waiting: Option<Waiting> = None;
         let mut queued = None;
-        // Whether another build of these outputs has ended since the last look at what it made.
+        // Whether it waited for outputs since it last found them free.
         let mut waited = false;
+        let builds_made = |state: &State| state.succeeded.get(&plan.request.tree).copied();
+        let mut looked_at = builds_made(&state);
         loop {
             if let Some(known) = state.known_result(plan, retry_failure) {
                 return known;
@@ -214,6 +216,29 @@ impl BuildManager {
             }
             let guessing = activity.as_deref().is_some_and(is_prebuild);
             let blocker = state.output_blocker(plan, guessing, retry_failure);
+            // The build it waited for may have made this product's binaries too. Asking now saves
+            // taking the outputs, which also waits for the commands reading them. It also saves
+            // waiting for the build of another product that took the outputs next.
+            let made = builds_made(&state);
+            if waited && (blocker.is_none() || made != looked_at) && !cancelled() {
+                let free = blocker.is_none();
+                looked_at = made;
+                waited = !free;
+                drop(state);
+                match self.left_after_wait(plan) {
+                    Left::Nothing => return BuildResult::Current,
+                    // While another build has the outputs, an edit can still change which
+                    // packages are missing.
+                    Left::Part(narrow) if free => {
+                        // Leave the queue first, so no union takes up the wider selection.
+                        drop((queued, waiting));
+                        return self.build(&narrow, retry_failure);
+                    }
+                    Left::Part(_) | Left::All => {}
+                }
+                state = lock(&self.state);
+                continue;
+            }
             // Foreground builds still take priority over speculative work.
             if !guessing {
                 state.stop_guess(plan, blocker.map(|busy| busy.0));
@@ -224,23 +249,7 @@ impl BuildManager {
                 return self.stopped_waiting(plan, blocker.as_deref());
             }
             let Some(((request, _), flight)) = blocker else {
-                if !std::mem::take(&mut waited) {
-                    break;
-                }
-                // The build it waited for may have made this product's binaries too. Asking now
-                // saves taking the outputs, which also waits for the commands reading them.
-                drop(state);
-                match self.left_after_wait(plan) {
-                    Left::Nothing => return BuildResult::Current,
-                    Left::Part(narrow) => {
-                        // Leave the queue first, so no union takes up the wider selection.
-                        drop((queued, waiting));
-                        return self.build(&narrow, retry_failure);
-                    }
-                    Left::All => {}
-                }
-                state = lock(&self.state);
-                continue;
+                break;
             };
             waited = true;
             record_output_wait(&mut waiting, flight, request, &plan.request);

@@ -195,3 +195,70 @@ fn a_build_that_stood_aside_still_runs_after_an_incompatible_writer() {
         }
     }
 }
+
+/// A landing's `platform` waited for `test-targets`, which made its test programs too. The build
+/// of another product then took the shared directory first, and `platform` waited for all of it
+/// although nothing was left to compile.
+#[test]
+fn a_finished_build_answers_its_waiter_while_another_product_builds() {
+    for case in ["covered", "profile", "input", "interrupted"] {
+        let release = if case == "profile" { "--release " } else { "" };
+        let command = format!("cargo test --no-run {release}-p b --lib");
+        let f = named_packages(&format!("answers-{case}"), &command);
+        let steps = Steps::new(Arc::new(FakeClock::new(Timestamp::EPOCH)));
+        let land = steps.begin(Kind::Verb("land".to_owned()), Work::default());
+        let whole = {
+            let manager = Arc::clone(&f.manager);
+            thread::spawn(move || manager.ensure(&tree(), "test-targets", &[]))
+        };
+        f.launcher.wait_for(|s| s.active == 1);
+        match case {
+            "input" => f.git.set_object("b", oid('2')),
+            "interrupted" => f.launcher.with(|s| s.failing = Some((None, false))),
+            _ => {}
+        }
+        let platform = {
+            let (manager, land) = (Arc::clone(&f.manager), Arc::clone(&land));
+            thread::spawn(move || {
+                let _entered = land.enter();
+                manager.ensure(&tree(), "platform", &[])
+            })
+        };
+        until_waiting(&f.manager, (0, 1));
+        // Any waiter can wake first when a build ends. Reserve the outputs for the other product
+        // before that, so that it always goes next.
+        let plan = f.manager.plan(&tree(), "tests", &[]).unwrap();
+        let flight = Arc::new(Flight::new(plan.product.outputs.clone(), None, None));
+        let key = (plan.request.clone(), plan.hash.clone());
+        let mut state = lock(&f.manager.state);
+        state.flights.insert(key, Arc::clone(&flight));
+        drop(state);
+        let next =
+            crate::build::flight::FlightGuard::new(&f.manager, plan.request, plan.hash, flight);
+        f.launcher.release_one();
+        whole.join().unwrap();
+        f.launcher.with(|s| s.failing = None);
+        if case == "covered" {
+            // The other product still has the outputs. A waiter that needs them never returns.
+            assert_eq!(platform.join().unwrap(), BuildResult::Current);
+            assert_eq!(f.launcher.builds().len(), 1);
+            continue;
+        }
+        // The wait names the other product once the request has looked at what was made.
+        while !land
+            .waits()
+            .iter()
+            .any(|wait| wait.contains("the build of tests in tree-01"))
+        {
+            thread::yield_now();
+        }
+        assert!(!platform.is_finished(), "{case}");
+        assert_eq!(f.launcher.builds().len(), 1, "{case}");
+        drop(next);
+        f.launcher.release_one();
+        let result = platform.join().unwrap();
+        assert!(matches!(result, BuildResult::Built { .. }), "{case}");
+        assert_eq!(f.launcher.builds().len(), 2, "{case}");
+        assert_eq!(f.launcher.with(|s| s.max_active), 1, "{case}");
+    }
+}

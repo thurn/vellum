@@ -79,3 +79,29 @@ fn overlapping_focused_requests_build_only_test_targets() {
         (vec![a, names(&["-p", "a", "-p", "b", "--tests"])], 2)
     );
 }
+
+/// A request for `a` waited for the build of `a` and `b`, and then also for the build of another
+/// product that took the outputs next.
+#[test]
+fn a_covered_package_request_does_not_wait_for_the_next_products_build() {
+    let f = with_two_packages(fixture("overlap-covered", true));
+    let ask = |packages: &[&str]| {
+        let (manager, packages) = (Arc::clone(&f.manager), names(packages));
+        thread::spawn(move || manager.ensure(&tree(), "tests", &packages))
+    };
+    let both = ask(&["a", "b"]);
+    f.launcher.wait_for(|s| s.active == 1);
+    let covered = ask(&["a"]);
+    until_waiting(&f.manager, (0, 1));
+    let plan = f.manager.plan(&tree(), "lint", &[]).unwrap();
+    let flight = Arc::new(Flight::new(plan.product.outputs.clone(), None, None));
+    let key = (plan.request.clone(), plan.hash.clone());
+    let mut state = lock(&f.manager.state);
+    state.flights.insert(key, Arc::clone(&flight));
+    drop(state);
+    let _next = crate::build::flight::FlightGuard::new(&f.manager, plan.request, plan.hash, flight);
+    f.launcher.release_one();
+    assert!(matches!(both.join().unwrap(), BuildResult::Built { .. }));
+    assert_eq!(covered.join().unwrap(), BuildResult::Current);
+    assert_eq!(f.launcher.builds().len(), 1);
+}

@@ -410,6 +410,10 @@ impl<'a> FlightGuard<'a> {
             state.room_epoch = state.room_epoch.wrapping_add(1);
         }
         if built {
+            *state
+                .succeeded
+                .entry(self.request.tree.clone())
+                .or_default() += 1;
             for ((request, _), other) in &state.flights {
                 if request.tree == self.request.tree
                     && other.stands_aside()
