@@ -5,6 +5,7 @@
 //! Discard a card at random. If you do, Kindle the Carnage deals damage equal to that card's mana
 //! value to each creature. You may repeat this process any number of times.
 // End of the generated card header.
+// Provisional (oracle-gap, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
