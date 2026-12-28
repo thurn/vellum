@@ -235,6 +235,15 @@
       "otherwise"
     ]
   },
+  "Secret Invasion": {
+    "reason": "wording",
+    "note": "\"For as long as ~ remains on the battlefield\" is the same duration as \"until ~ leaves the battlefield\".",
+    "missing": [],
+    "extra": [
+      "long",
+      "remain"
+    ]
+  },
   "Swift Reconfiguration": {
     "reason": "wording",
     "note": "The Aura's one Oracle sentence is three static abilities in the definition (set types to artifact, add Vehicle, grant crew 5), each rendered as its own sentence.",
