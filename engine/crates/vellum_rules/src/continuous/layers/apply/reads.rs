@@ -168,6 +168,10 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             ref most if static_ability::most_in_an_opponents_hand(most) => {
                 Characteristics::CONTROLLER
             }
+            // Whose opponents' graveyards those are.
+            ref graveyards if static_ability::graveyards_with(graveyards).is_some() => {
+                Characteristics::CONTROLLER
+            }
             Amount::ManaSymbols { ref objects, .. }
                 if static_ability::graveyard_cards(objects).is_some() =>
             {

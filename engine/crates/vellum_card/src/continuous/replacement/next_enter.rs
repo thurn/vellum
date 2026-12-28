@@ -138,7 +138,10 @@ impl Replacement {
     /// ("for each Angel you already control": Giada, Font of Hope), which counts the permanent
     /// with the ability and not the one entering, or an [`Amount::ManaSpentFrom`] of
     /// [`Objects::Those`], the permanent entering: "for each mana from a Treasure spent to cast
-    /// them" (Kalain, Reclusive Painter). The card table refuses any other.
+    /// them" (Kalain, Reclusive Painter), or the [`Amount::Power`] or [`Amount::Toughness`] of
+    /// [`Objects::This`], read as the other permanent enters: "a number of additional +1/+1
+    /// counters on it equal to [this creature]'s toughness" (Arwen, Weaver of Hope). The card table
+    /// refuses any other.
     ///
     /// [CR 614.12]: https://yawgatog.com/resources/magic-rules/#R61412
     pub const fn others_enter_with_counters(

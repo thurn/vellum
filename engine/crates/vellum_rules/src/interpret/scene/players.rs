@@ -2,8 +2,9 @@
 //!
 //! Implements: CR 109.5
 
-use vellum_card::{NumberRank, Objects, Players, Span, SpecIx, TriggerEvent};
+use vellum_card::{Amount, Condition, NumberRank, Objects, Players, Span, SpecIx, TriggerEvent};
 use vellum_kernel::chosen::ChosenValue;
+use vellum_kernel::static_ability::graveyards_with;
 use vellum_kernel::trackers::Count;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
@@ -430,6 +431,24 @@ impl<L: Layout> Scene<'_, L> {
         } else {
             self.subject.info.player()
         }
+    }
+
+    /// The players an [`Amount::PlayersWho`] asks its condition of. Those who have left are asked
+    /// only for what they did (see CR 800.4i), and a graveyard that every player shares is one
+    /// graveyard: "each graveyard with seven or more cards in it".
+    pub(super) fn counted_players(&self, players: Players, amount: &Amount) -> PlayerSet {
+        let named = self.players(players);
+        let Amount::PlayersWho(_, condition) = amount else {
+            return named;
+        };
+        if matches!(condition, Condition::Compare(Amount::Tally(..), ..)) {
+            return self.s.with_departed_actors(players, named);
+        }
+        if players == Players::EachPlayer && graveyards_with(amount).is_some() {
+            let owners = self.s.zone_owners(Zone::Graveyard);
+            return named.filter(|player| owners.contains(player));
+        }
+        named
     }
 
     /// Every player in the game whose life total is the one that `extreme` picks among all of them:

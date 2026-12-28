@@ -384,7 +384,8 @@ impl Scope<'_> {
                     self.amount(amount)
                 }
                 // "For each mana from a Treasure spent to cast them", "for each mana from an
-                // artifact source spent to cast it": of the permanent entering.
+                // artifact source spent to cast it": of the permanent entering. "Equal to this
+                // creature's toughness": of the permanent that says it.
                 Rewrite::EntersWithCounters(
                     _,
                     Amount::ManaSpentFrom {
@@ -394,7 +395,9 @@ impl Scope<'_> {
                     | Amount::ManaSpentFromType {
                         objects: Objects::Those,
                         ..
-                    },
+                    }
+                    | Amount::Power(Objects::This)
+                    | Amount::Toughness(Objects::This),
                 ) if matches!(
                     replacement.replaces,
                     Replaced::Enters {

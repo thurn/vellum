@@ -226,7 +226,9 @@ pub enum Amount {
     /// each opponent who lost life this turn
     /// ([`crate::Condition::LostLifeThisTurn`] of [`Players::You`]). Tymna the Weaver reads
     /// the same count with another condition: "the number of opponents that were dealt combat
-    /// damage this turn".
+    /// damage this turn". Of every player, with a condition on the number of cards in "your"
+    /// graveyard, it is "each graveyard with seven or more cards in it": a graveyard that the
+    /// players share counts once.
     PlayersWho(Players, &'static crate::Condition),
     /// "Your devotion to [color]" ([CR 700.5]): "A player's devotion to [color] is equal to the
     /// number of mana symbols of that color among the mana costs of permanents that player

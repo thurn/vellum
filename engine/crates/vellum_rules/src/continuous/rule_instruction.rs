@@ -107,9 +107,9 @@ fn started<L: Layout>(
             }
             about.insert(permanent.slot());
             if let Governed::BlockedBy { by, .. } = rule.what
-                && by.names_a_chosen_color()
+                && by.remembers_a_choice()
             {
-                chosen::unblockable_by_chosen_color(run, rule, permanent, duration)?;
+                chosen::unblockable_by_choice(run, rule, permanent, duration)?;
                 continue;
             }
             if matches!(rule.what, Governed::AttacksPlayerIfAble(_))

@@ -11,7 +11,7 @@ use crate::CastTerms;
 use crate::characteristics::Types;
 use crate::effect::{
     Amount, Choose, Comparison, Condition, Effect, LibraryOrder, LibraryRest, Objects, Players,
-    PutTo, Taken,
+    PutTo, Revealed, Taken,
 };
 use crate::filter::Filter;
 
@@ -203,6 +203,44 @@ impl Ctx {
             format!("that card into {} hand", c.possessive(player))
         });
         vec![looks, put, format!("otherwise, {hand}")]
+    }
+
+    /// The clauses of a reveal-until, `reveal` the first, that says where the card found goes apart
+    /// from the rest: one offered as a cast ([`PutTo::CastFreeOrBottom`]), or one that its own
+    /// characteristics sort ([`PutTo::BattlefieldIfElseHand`]): "If its mana value is less than or
+    /// equal to the number of lands you control, put it onto the battlefield. Otherwise, put it
+    /// into your hand."
+    pub(super) fn found_apart(
+        &mut self,
+        reveal: &str,
+        player: Players,
+        then: Revealed,
+    ) -> Option<Vec<String>> {
+        let library = self.possessive(player);
+        let rest = dig_rest_place(then.rest, &library);
+        if then.found == PutTo::CastFreeOrBottom {
+            return Some(vec![
+                reveal.to_owned(),
+                "you may cast that card without paying its mana cost".to_owned(),
+                format!("put all revealed cards not cast this way {rest}"),
+            ]);
+        }
+        let kind = Kind::Card(None);
+        let noun = self.noun(*then.sorting()?, kind);
+        let which = match noun.singular(kind).strip_prefix("card with mana value ") {
+            Some(value) => format!("its mana value is {value}"),
+            None => format!("it's {}", noun.indefinite(kind)),
+        };
+        let mut put = |place: &str| self.clause(player, ("put", "puts"), |_| place.to_owned());
+        let enters = put("it onto the battlefield");
+        let hand = put(&format!("it into {library} hand"));
+        let others = put(&format!("the rest {rest}"));
+        Some(vec![
+            reveal.to_owned(),
+            format!("if {which}, {enters}"),
+            format!("otherwise, {hand}"),
+            others,
+        ])
     }
 
     /// "Put X cards from among them into your hand and the rest into your graveyard"

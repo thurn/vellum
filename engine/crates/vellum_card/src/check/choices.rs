@@ -146,6 +146,10 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
                 Players::EachPlayer | Players::EachOpponent | Players::EachOther(_)
             ) {
                 Err(Malformed::ExilePlayer)
+            } else if capped.then.sorting().is_some() {
+                Err(Malformed::NotYet(
+                    "PutTo::BattlefieldIfElseHand of a reveal that stops at a number of cards",
+                ))
             } else {
                 Ok(())
             }

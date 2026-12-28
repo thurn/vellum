@@ -15360,5 +15360,55 @@
       "activated or triggered, an ability exists on the stack independently ",
       "of its source.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Eagles Are Coming!",
+    "scenario": [
+      "cast in an opponent's turn, it makes the token in your own next upkeep"
+    ],
+    "reason": [
+      "The token's constructor adds the Bird subtype and leaves out Soldier, ",
+      "so XMage makes a 4/4 white Bird where the card says Bird Soldier."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/game/permanent/token/BirdSoldier44Token.java",
+      "#BirdSoldier44Token"
+    ],
+    "cr": [
+      "CR 111.3 (https://yawgatog.com/resources/magic-rules/#R1113): \"The ",
+      "spell or ability that creates a token may define the values of any ",
+      "number of characteristics for the token. This becomes the token's ",
+      "'text.' The characteristic values defined this way are functionally ",
+      "equivalent to the characteristic values that are printed on a card; ",
+      "for example, they define the token's copiable values. A token doesn't ",
+      "have any characteristics not defined by the spell or ability that ",
+      "created it.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Eagles Are Coming!",
+    "scenario": [
+      "generated 4: cast with options 1 from hand with filter partners"
+    ],
+    "reason": [
+      "The token's constructor adds the Bird subtype and leaves out Soldier, ",
+      "so XMage makes a 4/4 white Bird where the card says Bird Soldier."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/game/permanent/token/BirdSoldier44Token.java",
+      "#BirdSoldier44Token"
+    ],
+    "cr": [
+      "CR 111.3 (https://yawgatog.com/resources/magic-rules/#R1113): \"The ",
+      "spell or ability that creates a token may define the values of any ",
+      "number of characteristics for the token. This becomes the token's ",
+      "'text.' The characteristic values defined this way are functionally ",
+      "equivalent to the characteristic values that are printed on a card; ",
+      "for example, they define the token's copiable values. A token doesn't ",
+      "have any characteristics not defined by the spell or ability that ",
+      "created it.\""
+    ]
   }
 ]

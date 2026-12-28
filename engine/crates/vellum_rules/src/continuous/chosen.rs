@@ -52,24 +52,27 @@ pub(super) fn settled<L: Layout>(
     }
 }
 
-/// Starts "it can't be blocked by creatures of that color this turn" on `permanent`, of the
-/// color this resolution chose before it. The entry keeps that color as its number
-/// ([`Continuous::RuleBy`]), so nothing chosen later alters it, and one creature may have two of
-/// them with different colors. With no color chosen it changes nothing.
+/// Starts "it can't be blocked by creatures of that color this turn" or "by creatures that player
+/// controls" on `permanent`, of the color or the player this resolution chose before it. The entry
+/// keeps the color, or the player's seat, as its number ([`Continuous::RuleBy`]), so nothing chosen
+/// later alters it, and one creature may have two of them with different choices. With nothing
+/// chosen it changes nothing.
 #[cold]
 #[inline(never)]
-pub(super) fn unblockable_by_chosen_color<L: Layout>(
+pub(super) fn unblockable_by_choice<L: Layout>(
     run: &mut Run<'_, '_, L>,
     rule: &'static RuleChange,
     permanent: Permanent<L>,
     duration: Duration,
 ) -> Result<(), Full> {
-    let Some(ChosenValue::Color(color)) = run.chosen_value() else {
-        return Ok(());
+    let by = match run.chosen_value() {
+        Some(ChosenValue::Color(color)) => u32::from(color.0),
+        Some(ChosenValue::Player(player)) => u32::from(player.get()),
+        _ => return Ok(()),
     };
     let (game, resolution) = run.resolving();
     let id = (game.table.rule_id(rule)).expect("a rule change its ability names");
     let subject = Subject::Object(permanent.into());
-    let change = Continuous::RuleBy(subject, id, color.0.into());
+    let change = Continuous::RuleBy(subject, id, by);
     super::start(game, resolution, change, duration)
 }

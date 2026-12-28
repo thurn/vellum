@@ -17,8 +17,8 @@ use super::mentions::{
     mentions_library_top, mentions_tapped,
 };
 use super::{
-    GraveyardScope, HandScope, exiled_you_own, graveyard_cards, most_in_an_opponents_hand,
-    reads_counters, state_condition,
+    GraveyardScope, HandScope, exiled_you_own, graveyard_cards, graveyards_with,
+    most_in_an_opponents_hand, reads_counters, state_condition,
 };
 use linked::linked_inputs;
 use player_rules::player_rule_condition;
@@ -665,6 +665,7 @@ fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::Half { of: amount, .. }
         | Amount::Fraction { of: amount, .. } => reads_graveyards(amount),
         Amount::Sum(a, b) => reads_graveyards(a) || reads_graveyards(b),
+        Amount::PlayersWho(..) => graveyards_with(amount).is_some(),
         Amount::Fixed(_)
         | Amount::X
         | Amount::ThatMany
@@ -708,7 +709,6 @@ fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::Most(..)
         | Amount::Fewest(..)
         | Amount::PlayersWithMore(..)
-        | Amount::PlayersWho(..)
         | Amount::Devotion { .. }
         | Amount::If { .. }
         | Amount::Speed(_)

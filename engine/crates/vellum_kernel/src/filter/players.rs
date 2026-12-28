@@ -194,9 +194,9 @@ pub fn is_an_opponent(player: Seat, you: Seat) -> bool {
 }
 
 /// How many instructions of `def` have a player choose one of the players with the lowest life total
-/// ([`Effect::ChooseValue`]). The instruction finds those players itself, and no other reader of a
+/// or with the most life ([`Effect::ChooseValue`]). The instruction finds those players itself, and no other reader of a
 /// filter compares life totals.
-pub(super) fn least_life_choices(def: &CardDef) -> usize {
+pub(super) fn extreme_life_choices(def: &CardDef) -> usize {
     let found = std::cell::Cell::new(0);
     let abilities = (def.faces.iter()).flat_map(|face| face.abilities.iter().chain(face.grants));
     for ability in abilities {
@@ -204,7 +204,7 @@ pub(super) fn least_life_choices(def: &CardDef) -> usize {
             effect.any(&|instruction| {
                 if let Effect::ChooseValue {
                     kind: ChosenKind::Player,
-                    among: Some(Filter::Whose(Players::LeastLife)),
+                    among: Some(Filter::Whose(Players::LeastLife | Players::MostLife)),
                     ..
                 } = instruction
                 {

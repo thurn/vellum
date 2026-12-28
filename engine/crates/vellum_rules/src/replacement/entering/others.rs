@@ -137,6 +137,8 @@ fn others_entering<L: Layout>(
                     | Amount::Distinct(vellum_card::Quality::CreatureType, _)
                     | Amount::PlayersWithMore(..)
                     | Amount::PlayersWho(..)
+                    | Amount::Power(Objects::This)
+                    | Amount::Toughness(Objects::This)
                     | Amount::ManaSpentFrom {
                         objects: Objects::Those,
                         ..

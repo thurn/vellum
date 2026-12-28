@@ -299,6 +299,11 @@ pub(super) fn defined<L: Layout>(
         ref most if static_ability::most_in_an_opponents_hand(most) => {
             s.most_cards_in_an_opponents_hand(Some(by.you), None)
         }
+        // "For each graveyard with seven or more cards in it". Cards entering and leaving
+        // graveyards mark the results stale.
+        ref graveyards if let Some(counted) = static_ability::graveyards_with(graveyards) => {
+            s.graveyards_counted(t, counted, Some(by.you), &by.words)
+        }
         Amount::Count(objects) if let Some(scope) = HandScope::of(objects) => {
             if scope == HandScope::AttachedController {
                 s.cards_in_hand_scope(HandScope::Controller, hosts_controller(s, by), None)

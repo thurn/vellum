@@ -75,6 +75,14 @@ pub enum PutTo {
     /// filter; declining, a non-matching card, or an illegal entry (such as an Aura with no legal
     /// recipient) puts it into its owner's hand. An empty library does nothing. Matter Reshaper.
     MayEnterMatchingElseHand(&'static Filter),
+    /// "If its mana value is less than or equal to the number of lands you control, put it onto the
+    /// battlefield. Otherwise, put it into your hand." The card enters if it matches the filter,
+    /// with nothing asked, and a card that doesn't goes to its owner's hand. The filter is read of
+    /// the card where it was revealed, for the ability's controller, once the revealing is done
+    /// ([CR 608.2c](https://yawgatog.com/resources/magic-rules/#R6082c)): "The controller of the
+    /// spell or ability follows its instructions in the order written." Only the card found by an
+    /// [`crate::Effect::RevealUntil`] has it. Part in Friendship.
+    BattlefieldIfElseHand(&'static Filter),
     /// "Put all nonland cards chosen this way onto the battlefield, then put all land cards
     /// chosen this way onto the battlefield tapped": two moves in that order
     /// ([CR 608.2c](https://yawgatog.com/resources/magic-rules/#R6082c)): "The controller of the
@@ -217,6 +225,26 @@ impl Revealed {
             found,
             rest,
             matches: 1,
+        }
+    }
+
+    /// The filter that says where the card found goes, if one does
+    /// ([`PutTo::BattlefieldIfElseHand`]).
+    #[must_use]
+    pub const fn sorting(&self) -> Option<&'static Filter> {
+        if let PutTo::BattlefieldIfElseHand(filter) = self.found {
+            Some(filter)
+        } else {
+            None
+        }
+    }
+
+    /// [`Revealed::sorting`] of what an [`crate::Effect::RevealUntil`] does with its cards, if it
+    /// moves them.
+    pub(crate) const fn sorts(then: Option<&Revealed>) -> Option<&'static Filter> {
+        match then {
+            Some(then) => then.sorting(),
+            None => None,
         }
     }
 

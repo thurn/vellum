@@ -1,7 +1,7 @@
 use vellum_card::definition::Shape;
 use vellum_card::{
-    Ability, Amount, CardDef, Colors, CounterKind, Face, Filter, LayerSpec, Modification, Objects,
-    Players, Quality, Types, Words, Zone,
+    Ability, Amount, CardDef, Colors, Comparison, Condition, CounterKind, Face, Filter, LayerSpec,
+    Modification, Objects, Players, Quality, Types, Words, Zone,
 };
 
 use crate::format::Format;
@@ -83,6 +83,16 @@ fn every_amount_the_table_admits_is_read_off_the_battlefield() {
     static PERMANENTS: Objects = all(Zone::Battlefield);
     static LIBRARIES: Objects = all(Zone::Library);
     static GRAVEYARDS: Objects = all(Zone::Graveyard);
+    static YOUR_GRAVEYARD: Objects = Objects::InZoneOf {
+        zone: Zone::Graveyard,
+        players: &Players::You,
+        filter: Filter::Any,
+    };
+    static SEVEN_IN_GRAVEYARD: Condition = Condition::Compare(
+        Amount::Count(&YOUR_GRAVEYARD),
+        Comparison::AtLeast,
+        Amount::Fixed(7),
+    );
     static EVERY_GRAVEYARD: Objects = Objects::InZoneOf {
         zone: Zone::Graveyard,
         players: &Players::EachPlayer,
@@ -108,6 +118,11 @@ fn every_amount_the_table_admits_is_read_off_the_battlefield() {
         (Amount::Count(&CHOSEN_HAND), Some(0)),
         (Amount::Most(Players::EachOpponent, &CARDS), Some(7)),
         (Amount::Most(Players::EachPlayer, &CARDS), None),
+        // "The number of graveyards with ...", which only a change by an amount reads.
+        (
+            Amount::PlayersWho(Players::EachPlayer, &SEVEN_IN_GRAVEYARD),
+            None,
+        ),
         (Amount::Times(2, &CARDS), Some(14)),
         (Amount::Plus(1, &CARDS), Some(8)),
         (Amount::Sum(&CARDS, &CARDS), Some(14)),

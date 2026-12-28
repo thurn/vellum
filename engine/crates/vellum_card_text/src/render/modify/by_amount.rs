@@ -142,6 +142,19 @@ impl Ctx {
             };
             return format!("+{scale}/+{raised} for each of {whose} colors");
         }
+        // "+2/+0 for each graveyard with seven or more cards in it".
+        if let Amount::PlayersWho(players, condition) = counted
+            && let Some(raised) = if toughness == power {
+                Some(scale)
+            } else if let Amount::Fixed(0) = toughness {
+                Some(0)
+            } else {
+                None
+            }
+        {
+            let (one, _) = self.players_who(players, *condition);
+            return format!("+{scale}/+{raised} for each {one}");
+        }
         // "+1/+0 for each creature in your party".
         if let (Amount::Party(players), Amount::Fixed(0)) = (power, toughness) {
             let whose = self.possessive(players);

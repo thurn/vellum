@@ -137,6 +137,11 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             attackers: Objects::All { .. } | Objects::Other(_),
             by: BlockedBy::ExactlyOneIfAble,
         } => Err(Unchecked::Rule),
+        // Only an effect on one creature remembers the player chosen.
+        Governed::BlockedBy {
+            attackers: Objects::All { .. } | Objects::Other(_),
+            by,
+        } if by.names_a_chosen_player() => Err(Unchecked::Rule),
         Governed::BlockedBy { by, .. } => {
             if by
                 .filter()

@@ -114,6 +114,7 @@ fn note_revealed<L: Layout>(
 /// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
 #[cold]
 #[inline(never)]
+#[allow(clippy::too_many_lines, reason = "one arm for each place a card found goes")]
 pub(crate) fn until_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     player: Players,
@@ -179,9 +180,28 @@ pub(crate) fn until_instruction<L: Layout>(
             wanted -= 1;
         }
     }
+    let entering = match then.and_then(Revealed::sorting) {
+        Some(filter) => entering_if(run, matched, *filter)?,
+        None => Bitboard::EMPTY,
+    };
+    let (game, resolving) = run.resolving();
     if let Some(&Revealed { found, rest, .. }) = then {
         let mut others = shown & !matched;
         match found {
+            PutTo::BattlefieldIfElseHand(_) => {
+                library::put_to(
+                    game,
+                    revealer,
+                    entering,
+                    PutTo::Battlefield { tapped: false },
+                )?;
+                library::put_to(
+                    game,
+                    revealer,
+                    matched & !entering,
+                    PutTo::Hand { reveal: false },
+                )?;
+            }
             PutTo::BattlefieldUnderYours { tapped } => {
                 zones::put_onto_battlefield_under(game, you, matched, tapped)?;
             }
@@ -228,6 +248,21 @@ pub(crate) fn until_instruction<L: Layout>(
         }
     }
     Ok(outcome)
+}
+
+/// Which of the cards a reveal-until found enter the battlefield, as "if its mana value is less
+/// than or equal to the number of lands you control, put it onto the battlefield" says
+/// ([`PutTo::BattlefieldIfElseHand`]).
+#[cold]
+#[inline(never)]
+fn entering_if<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    matched: Bitboard<L::Slot>,
+    filter: Filter,
+) -> Result<Bitboard<L::Slot>, Full> {
+    let (game, _) = run.resolving();
+    layers::refresh(game.state, game.table, game.sink)?;
+    Ok(run.scene().passing(matched, filter))
 }
 
 /// "Put that card onto the battlefield tapped and attacking" of the cards a reveal-until found,

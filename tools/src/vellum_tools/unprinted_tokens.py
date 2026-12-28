@@ -16,9 +16,18 @@ class _UnprintedToken(TypedDict):
     record: Json
 
 
+class _ColorCorrection(TypedDict):
+    """The colors of a token by its Oracle ID, with its name for a person who reads the file."""
+
+    name: str
+    stale: list[str]
+    current: list[str]
+
+
 class _TokenData(TypedDict):
     unprinted: list[_UnprintedToken]
     type_lines: dict[str, list[str]]
+    colors: dict[str, _ColorCorrection]
 
 
 @cache
@@ -39,3 +48,11 @@ def unprinted_by_maker() -> dict[str, list[Json]]:
 def type_line_correction(name: str) -> list[str] | None:
     """The stale and corrected type lines for a printed token, if recorded."""
     return _load()["type_lines"].get(name)
+
+
+def token_colors(oracle_id: str, colors: list[str]) -> list[str]:
+    """The colors of a printed token, corrected while Scryfall still gives the stale ones."""
+    correction = _load()["colors"].get(oracle_id)
+    if correction is not None and sorted(colors) == sorted(correction["stale"]):
+        return correction["current"]
+    return colors

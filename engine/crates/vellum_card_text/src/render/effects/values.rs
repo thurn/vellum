@@ -52,6 +52,10 @@ impl Ctx {
                 format!("a creature type other than {}", word.printed().name())
             }
             // "Choose a nonland card name", as Cabal Therapy says.
+            // "Choose a player with the most life or tied for most life".
+            (ChosenKind::Player, Some(&Filter::Whose(&Players::MostLife))) => {
+                "a player with the most life or tied for most life".to_owned()
+            }
             (_, Some(among)) => {
                 let kind = crate::render::filters::Kind::Card(None);
                 format!("{} name", self.noun(*among, kind).indefinite(kind))

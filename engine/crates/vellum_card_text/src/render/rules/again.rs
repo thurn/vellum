@@ -104,6 +104,7 @@ impl Ctx {
                     .indefinite(Kind::Permanent);
                 format!("{} or {attached} attached to it", self.this)
             }
+            TriggerSources::Host => self.objects(crate::effect::Objects::AttachedTo),
             TriggerSources::ThisOrYourEmblem => format!("{} or an emblem you own", self.this),
             TriggerSources::Object(objects) => self.objects(objects),
             TriggerSources::DungeonRoomsYouOwn => {

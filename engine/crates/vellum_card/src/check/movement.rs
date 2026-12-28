@@ -559,6 +559,7 @@ pub(super) const fn misplaced_destination(effect: &Effect) -> bool {
             PutTo::BattlefieldOrHand { .. }
                 | PutTo::BattlefieldOrHandIf { .. }
                 | PutTo::MayEnterMatchingElseHand(_)
+                | PutTo::BattlefieldIfElseHand(_)
                 | PutTo::BattlefieldFaceDown(_)
                 | PutTo::BattlefieldMayTransform
                 | PutTo::BattlefieldLandsTapped
@@ -591,6 +592,17 @@ pub(super) const fn misplaced_destination(effect: &Effect) -> bool {
     } = effect
     {
         only_a_look(*first) || only_a_look(*rest)
+    } else if let Effect::RevealUntil {
+        then:
+            Some(Revealed {
+                found: PutTo::BattlefieldIfElseHand(_),
+                ..
+            }),
+        ..
+    } = effect
+    {
+        // The only instruction whose walk reads the filter that sorts the card found.
+        false
     } else if let Effect::RevealUntil {
         then: Some(Revealed { found, .. }),
         ..

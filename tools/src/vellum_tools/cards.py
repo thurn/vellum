@@ -58,7 +58,7 @@ from . import (
     set_groups,
 )
 from .deck_printings import DeckPrinting, deck_printings
-from .unprinted_tokens import type_line_correction, unprinted_by_maker
+from .unprinted_tokens import token_colors, type_line_correction, unprinted_by_maker
 
 # Scryfall's card back images: /<size>/<id[0]>/<id[1]>/<card_back_id>.jpg.
 DATA: Path = paths.REPO / "data"
@@ -587,8 +587,12 @@ def store_record(
     """A card's or token's record; a card's names its `first` printing's set and date."""
     faces = store_faces(card, token)
     name = display_name(card)
+    color_identity = card.get("color_identity", [])
     if token and len(faces) == 1:
         name = str(faces[0]["name"])
+        of = oracle_id(card)
+        faces[0]["colors"] = token_colors(of, cast(list[str], faces[0]["colors"]))
+        color_identity = token_colors(of, cast(list[str], color_identity))
     record: Json = {
         "name": name,
         "oracle_id": oracle_id(card),
@@ -607,7 +611,7 @@ def store_record(
     if "card_back_id" in card:
         record["card_back_id"] = card["card_back_id"]
     record["keywords"] = card.get("keywords", [])
-    record["color_identity"] = card.get("color_identity", [])
+    record["color_identity"] = color_identity
     if tokens:
         record["tokens"] = tokens
     if (meld := meld_links(card)) is not None:

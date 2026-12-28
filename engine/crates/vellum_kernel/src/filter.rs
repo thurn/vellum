@@ -730,7 +730,7 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
     let mut bound_casting_player = false;
     let mut that_player = 0;
     let mut enchanted = 0;
-    let mut least_life = 0;
+    let mut extreme_life = 0;
     let mut active_opponent = 0;
     def.filters(&mut |filter| {
         // The walk visits this comparison before its amount. The supported count
@@ -759,8 +759,8 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
             that_player += 1;
         } else if *filter == Filter::ACTIVE_OPPONENT {
             active_opponent += 1;
-        } else if let Filter::Whose(Players::LeastLife) = filter {
-            least_life += 1;
+        } else if let Filter::Whose(Players::LeastLife | Players::MostLife) = filter {
+            extreme_life += 1;
         } else if let Filter::Whose(players) | Filter::Owned(players) = filter {
             read &= std::mem::take(&mut bound_casting_player)
                 || reads(players)
@@ -780,7 +780,7 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
         || that_player == that_player_in_targets(def) + that_player_among_milled(def))
         && (enchanted == 0 || enchanted == players::enchanted_in_statics(def))
         && (active_opponent == 0 || active_opponent == players::active_opponent_targets(def))
-        && (least_life == 0 || least_life == players::least_life_choices(def))
+        && (extreme_life == 0 || extreme_life == players::extreme_life_choices(def))
 }
 
 /// How many sets of `def` are "a card that player milled this way" ([`Objects::Milled`] owned by

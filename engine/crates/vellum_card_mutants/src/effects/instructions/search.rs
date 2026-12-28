@@ -491,6 +491,29 @@ fn reveal_until(
             },
         );
     }
+    if let Some(&then) = then
+        && let Some(sorting) = then.sorting()
+    {
+        let with = |found| Effect::RevealUntil {
+            player,
+            filter,
+            then: Some(leak(vellum_card::Revealed { found, ..then })),
+        };
+        let sorted = |f: Filter| with(PutTo::BattlefieldIfElseHand(leak(f)));
+        for (name, changed) in filters_matching(*sorting, Scope::Card, &|f| accepted(sorted(f))) {
+            add(
+                Kind::Destination,
+                format!("enters if {name}"),
+                sorted(changed),
+            );
+        }
+        let hand = PutTo::Hand { reveal: false };
+        add(
+            Kind::Destination,
+            "always into the hand".to_owned(),
+            with(hand),
+        );
+    }
     for (name, player) in recipients(player) {
         add(
             Kind::EffectPlayers,

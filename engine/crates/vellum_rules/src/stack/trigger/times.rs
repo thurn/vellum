@@ -386,6 +386,8 @@ fn said_to_trigger_again<L: Layout>(
                     || (s.object(source).attached_to() == Some(maker)
                         && filter.matches(s, t, source, you, &s.words_of(maker)))
             }
+            // "Equipped creature", whoever controls it (see CR 301.5a).
+            (TriggerSources::Host, Some(source)) => s.object(maker).attached_to() == Some(source),
             (TriggerSources::ThisOrYourEmblem, Some(source)) => source == maker,
             // The owner of the dungeon controls its rooms' abilities (see CR 309.4c).
             (TriggerSources::DungeonRoomsYouOwn, _) => {
@@ -397,7 +399,12 @@ fn said_to_trigger_again<L: Layout>(
             }
             // Started by an effect on the permanent it names, and counted below.
             (TriggerSources::Object(_), _)
-            | (TriggerSources::Permanents(_) | TriggerSources::ThisOrAttached(_), None) => false,
+            | (
+                TriggerSources::Permanents(_)
+                | TriggerSources::ThisOrAttached(_)
+                | TriggerSources::Host,
+                None,
+            ) => false,
         };
         if of_these && caused.is(s, t, cause, maker, you) {
             // Two Equipment may each give the one creature this ability.

@@ -266,5 +266,14 @@
       "Token Legendary Artifact",
       "Token Legendary Artifact — Book"
     ]
+  },
+  "colors": {
+    "9e44ccd6-134d-483f-a98c-222012e30af5": {
+      "name": "Bird Soldier Token",
+      "stale": [],
+      "current": [
+        "W"
+      ]
+    }
   }
 }

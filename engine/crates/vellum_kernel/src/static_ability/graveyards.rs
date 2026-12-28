@@ -3,7 +3,9 @@
 //!
 //! Implements: none. Classifies the object sets supported by the layer evaluator.
 
-use vellum_card::{Amount, Filter, Modification, Objects, Players, Stat, Zone};
+use vellum_card::{
+    Amount, Comparison, Condition, Filter, Modification, Objects, Players, Stat, Zone,
+};
 
 /// The graveyards a static ability can count cards or card types in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -159,6 +161,44 @@ pub fn greatest_graveyard_power(amount: &Amount) -> Option<(GraveyardScope, Filt
     } else {
         None
     }
+}
+
+/// The graveyards counted by how many cards of a kind are in each: "for each graveyard with seven
+/// or more cards in it" ([`graveyards_with`]).
+#[derive(Clone, Copy, Debug)]
+pub struct CountedGraveyards {
+    /// Whose graveyards are counted.
+    pub scope: GraveyardScope,
+    /// Which cards in each graveyard are compared with `size`.
+    pub filter: Filter,
+    pub comparison: Comparison,
+    pub size: u8,
+}
+
+/// The graveyards that `amount` counts, if it is [`Amount::PlayersWho`] of the number of cards in
+/// each player's graveyard and the layers can find those cards ([`graveyard_cards`]).
+pub fn graveyards_with(amount: &Amount) -> Option<CountedGraveyards> {
+    let Amount::PlayersWho(
+        players @ (Players::EachPlayer | Players::EachOpponent),
+        Condition::Compare(Amount::Count(cards), comparison, Amount::Fixed(size)),
+    ) = amount
+    else {
+        return None;
+    };
+    let Some((GraveyardScope::Controller, filter)) = graveyard_cards(cards) else {
+        return None;
+    };
+    let scope = if *players == Players::EachPlayer {
+        GraveyardScope::All
+    } else {
+        GraveyardScope::Opponents
+    };
+    Some(CountedGraveyards {
+        scope,
+        filter,
+        comparison: *comparison,
+        size: *size,
+    })
 }
 
 /// Whether `amount`, which `modification` reads, is reckoned from the greatest power among cards in

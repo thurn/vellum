@@ -651,6 +651,33 @@ def test_original_dual_lands_share_the_me4_default_printing() -> None:
     assert sets == {name: "me4" for name in duals}
 
 
+def test_a_token_s_colors_follow_its_maker_s_oracle_text() -> None:
+    def token(oracle_id: str, colors: list[str]) -> cards.Json:
+        return cards.store_record(
+            {
+                "name": "Bird Soldier",
+                "layout": "token",
+                "type_line": "Token Creature — Bird Soldier",
+                "oracle_id": oracle_id,
+                "id": "",
+                "set": "thob",
+                "collector_number": "1",
+                "colors": colors,
+                "color_identity": colors,
+            },
+            token=True,
+        )
+
+    def colors(record: cards.Json) -> tuple[object, object]:
+        return first_face(record)["colors"], record["color_identity"]
+
+    eagle = "9e44ccd6-134d-483f-a98c-222012e30af5"
+    assert colors(token(eagle, [])) == (["W"], ["W"])
+    # Scryfall's own correction, whatever it is, stands.
+    assert colors(token(eagle, ["U"])) == (["U"], ["U"])
+    assert colors(token("another token", [])) == ([], [])
+
+
 def test_a_token_s_type_line_follows_its_maker_s_oracle_text() -> None:
     def line(name: str, type_line: str) -> object:
         card: cards.Json = {

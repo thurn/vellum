@@ -651,8 +651,11 @@ impl Effect {
                 ..Operands::of_objects(objects)
             },
             Effect::Discover { player, value, .. } => Operands::of_players(player).amount(value),
-            Effect::Keep(KeepEffect::UpTo { player, filter, .. })
-            | Effect::RevealUntil { player, filter, .. } => {
+            Effect::RevealUntil { player, filter, then } => Operands {
+                also: super::Revealed::sorts(*then),
+                ..Operands::of_players(player).filter(Some(filter))
+            },
+            Effect::Keep(KeepEffect::UpTo { player, filter, .. }) => {
                 Operands::of_players(player).filter(Some(filter))
             }
             Effect::ExileUntil {

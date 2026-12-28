@@ -101,6 +101,13 @@ pub enum TriggerSources {
     /// This permanent's, and those of the permanents attached to it that the filter accepts,
     /// whoever controls them: "a triggered ability of Cloud or an Equipment attached to it".
     ThisOrAttached(&'static Filter),
+    /// Those of the permanent this one is attached to, whoever controls it: "If a triggered ability
+    /// of equipped creature triggers, that ability triggers an additional time." ([CR 301.5a]):
+    /// "The creature an Equipment is attached to is called the 'equipped creature.'" Attached to
+    /// nothing, it names no abilities. Wizard's Staff.
+    ///
+    /// [CR 301.5a]: https://yawgatog.com/resources/magic-rules/#R3015a
+    Host,
     /// This permanent's, and those of the emblems its controller owns: "a triggered ability of
     /// this creature or an emblem you own" ([CR 114.2]): "The emblem is both owned and
     /// controlled by that player."
@@ -130,7 +137,9 @@ impl TriggerSources {
     pub(crate) const fn takes(&self, cause: TriggerCause, wider: bool) -> bool {
         match self {
             TriggerSources::Permanents(_) => true,
-            TriggerSources::ThisOrAttached(_) | TriggerSources::ThisOrYourEmblem => !wider,
+            TriggerSources::ThisOrAttached(_)
+            | TriggerSources::Host
+            | TriggerSources::ThisOrYourEmblem => !wider,
             TriggerSources::DungeonRoomsYouOwn | TriggerSources::Object(_) => {
                 !wider && matches!(cause, TriggerCause::Any)
             }
@@ -143,7 +152,8 @@ impl TriggerSources {
         match self {
             TriggerSources::Permanents(filter) => Some(filter),
             TriggerSources::ThisOrAttached(filter) => Some(filter),
-            TriggerSources::ThisOrYourEmblem
+            TriggerSources::Host
+            | TriggerSources::ThisOrYourEmblem
             | TriggerSources::DungeonRoomsYouOwn
             | TriggerSources::Object(_) => None,
         }

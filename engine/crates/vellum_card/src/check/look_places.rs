@@ -18,6 +18,7 @@ pub(super) const fn misplaced_take(take: &Taken) -> bool {
                 to: PutTo::BattlefieldLandsTapped
                     | PutTo::BattlefieldUnderYours { .. }
                     | PutTo::BattlefieldAttacking
+                    | PutTo::BattlefieldIfElseHand(_)
                     | PutTo::CastFreeOrBottom,
                 ..
             }) | Taken::ChooseLooked(Choose {
@@ -31,9 +32,12 @@ pub(super) const fn misplaced_take(take: &Taken) -> bool {
 }
 
 /// Whether `to` is a place that only a [`Taken::Choose`] has ([`PutTo::RevealOnTop`]) or that no
-/// look has ([`PutTo::BattlefieldAttacking`]).
+/// look has ([`PutTo::BattlefieldAttacking`], [`PutTo::BattlefieldIfElseHand`]).
 const fn on_top_or_attacking(to: PutTo) -> bool {
-    matches!(to, PutTo::RevealOnTop | PutTo::BattlefieldAttacking)
+    matches!(
+        to,
+        PutTo::RevealOnTop | PutTo::BattlefieldAttacking | PutTo::BattlefieldIfElseHand(_)
+    )
 }
 
 const fn reveals_on_top_or_attacks_outside_choose(take: &Taken) -> bool {

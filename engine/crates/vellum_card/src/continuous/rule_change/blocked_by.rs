@@ -88,6 +88,20 @@ impl BlockedBy {
         )
     }
 
+    /// Whether this is "can't be blocked by creatures that player controls", of a player chosen in
+    /// the resolution that says it ([`BlockedBy::Matching`]). The Black Gate.
+    pub const fn names_a_chosen_player(self) -> bool {
+        matches!(
+            self,
+            BlockedBy::Matching(Filter::Whose(crate::Players::Chosen))
+        )
+    }
+
+    /// Whether the effect that says this remembers what its resolution chose: a color or a player.
+    pub const fn remembers_a_choice(self) -> bool {
+        self.names_a_chosen_color() || self.names_a_chosen_player()
+    }
+
     /// Whether this restriction is about each blocker on its own rather than about how many
     /// block: [`BlockedBy::Matching`], [`BlockedBy::OnlyMatching`],
     /// [`BlockedBy::GreaterPower`], [`BlockedBy::LesserPower`], [`BlockedBy::SourceLesserPower`]

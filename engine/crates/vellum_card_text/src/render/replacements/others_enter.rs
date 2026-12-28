@@ -223,6 +223,15 @@ impl Ctx {
                 "each other {what} enters with an additional {name} counter on it for each {each}"
             );
         }
+        // "Each other creature you control enters with a number of additional +1/+1 counters on it
+        // equal to Arwen's toughness."
+        if let Amount::Power(_) | Amount::Toughness(_) = n {
+            let amount = self.amount(n);
+            return format!(
+                "each other {what} enters with a number of additional {name} counters on it equal \
+                 to {amount}"
+            );
+        }
         let counters = if let Amount::Fixed(k) = n {
             additional(k, kind)
         } else {

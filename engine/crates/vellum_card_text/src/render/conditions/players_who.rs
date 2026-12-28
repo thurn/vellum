@@ -4,6 +4,8 @@ use crate::effect::{Amount, Comparison, Condition, Objects, Players};
 use crate::{Filter, Zone};
 
 use super::Ctx;
+use crate::render::filters::Kind;
+use crate::render::words::number;
 
 impl Ctx {
     /// Game Over's "a player's life total is less than or equal to half their starting life
@@ -68,11 +70,45 @@ impl Ctx {
         )
     }
 
+    /// "Graveyard with seven or more cards in it": every player's graveyard that holds some number
+    /// of cards, one and many.
+    fn graveyards_with(
+        &mut self,
+        players: Players,
+        condition: Condition,
+    ) -> Option<(String, String)> {
+        let Condition::Compare(
+            Amount::Count(&Objects::InZoneOf {
+                zone: Zone::Graveyard,
+                players: Players::You,
+                filter,
+            }),
+            Comparison::AtLeast,
+            Amount::Fixed(size),
+        ) = condition
+        else {
+            return None;
+        };
+        if players != Players::EachPlayer {
+            return None;
+        }
+        let kind = Kind::Card(None);
+        let cards = self.noun(filter, kind).plural(kind);
+        let size = number(size);
+        Some((
+            format!("graveyard with {size} or more {cards} in it"),
+            format!("graveyards with {size} or more {cards} in them"),
+        ))
+    }
+
     pub(in crate::render) fn players_who(
         &mut self,
         players: Players,
         condition: Condition,
     ) -> (String, String) {
+        if let Some(graveyards) = self.graveyards_with(players, condition) {
+            return graveyards;
+        }
         let (one, many) = match players {
             Players::EachOpponent => ("opponent".to_owned(), "opponents".to_owned()),
             Players::EachOther(Players::You) => {

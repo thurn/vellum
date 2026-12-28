@@ -7,10 +7,10 @@ impl Scope<'_> {
     /// "Except by one or more creatures" and "by more than no creatures" say nothing and "can't
     /// be blocked" ([`crate::Governed::BeBlocked`]): the blocker count reads neither.
     pub(super) const fn blocked_by(self, by: BlockedBy) -> Checked {
-        // The rules read the color from the effect that began with it.
-        if by.names_a_chosen_color() && matches!(self.ability.kind(), crate::AbilityKind::Static) {
+        // The rules read the color or the player from the effect that began with it.
+        if by.remembers_a_choice() && matches!(self.ability.kind(), crate::AbilityKind::Static) {
             return Err(Malformed::NotYet(
-                "a static \"can't be blocked by creatures of the chosen color\"",
+                "a static \"can't be blocked by creatures of the chosen color\" or \"the chosen player controls\"",
             ));
         }
         // The power is that of the permanent with the ability, which an effect does not remember.

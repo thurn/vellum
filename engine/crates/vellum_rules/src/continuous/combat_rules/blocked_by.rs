@@ -80,8 +80,16 @@ fn refused_in_force<L: Layout>(
                 .any(|partner| partner == s.object_ref(blocker)),
             BlockedBy::Matching(_) if by.names_a_chosen_color() => {
                 // The color is the one each effect on the attacker began with.
-                let chosen = s.object_rule_numbers(s.object_ref(attacker), of_kind);
-                (chosen.into_iter()).any(|color| u32::from(s.colors(t, blocker).0) & color != 0)
+                let of_this = Rules::NONE.with(id);
+                (s.object_rule_numbers(s.object_ref(attacker), of_this))
+                    .any(|color| u32::from(s.colors(t, blocker).0) & color != 0)
+            }
+            BlockedBy::Matching(_) if by.names_a_chosen_player() => {
+                // The player is the one each effect on the attacker began with, whose creatures
+                // are read as blockers are declared (see CR 509.1b).
+                let controller = u32::from(s.controller(blocker).get());
+                (s.object_rule_numbers(s.object_ref(attacker), Rules::NONE.with(id)))
+                    .any(|player| player == controller)
             }
             // "Creatures with power less than the number of Islands you control": the number
             // is counted as blockers are declared, with the rule's "you" (see CR 509.1b).

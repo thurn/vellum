@@ -17736,5 +17736,24 @@
     "extra": [
       "many"
     ]
+  },
+  "The Black Gate": {
+    "reason": "wording",
+    "note": "The player chosen by the sentence before is \"that player\" on the card and \"the chosen player\" in the rendered text.",
+    "missing": [],
+    "extra": [
+      "chosen"
+    ]
+  },
+  "The Eagles Are Coming!": {
+    "reason": "wording",
+    "note": "The rendered text returns the target creatures where the card first chooses them, and says \"that many\" tokens for the creatures returned to your hand. The targets, the kicked count and the number of tokens are the same.",
+    "missing": [
+      "chosen",
+      "returned"
+    ],
+    "extra": [
+      "many"
+    ]
   }
 }

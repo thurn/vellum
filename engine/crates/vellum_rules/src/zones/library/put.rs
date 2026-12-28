@@ -105,8 +105,10 @@ pub(crate) fn put_to<L: Layout>(
             }
             Ok(())
         }
-        // Only a look offers the battlefield first ([`battlefield_or_hand`]).
-        PutTo::BattlefieldOrHand { .. }
+        // Only a look offers the battlefield first ([`battlefield_or_hand`]), and only a
+        // reveal-until sorts the card it found, which it moves itself.
+        PutTo::BattlefieldIfElseHand(_)
+        | PutTo::BattlefieldOrHand { .. }
         | PutTo::BattlefieldOrHandIf { .. }
         | PutTo::MayEnterMatchingElseHand(_) => {
             zones::move_all_by(game, player, cards, Zone::Hand, Reason::Effect)
@@ -138,7 +140,8 @@ pub(crate) const fn place_of(to: PutTo) -> prompt::Place {
         PutTo::Hand { .. }
         | PutTo::BattlefieldOrHand { .. }
         | PutTo::BattlefieldOrHandIf { .. }
-        | PutTo::MayEnterMatchingElseHand(_) => prompt::Place::Hand,
+        | PutTo::MayEnterMatchingElseHand(_)
+        | PutTo::BattlefieldIfElseHand(_) => prompt::Place::Hand,
         PutTo::Battlefield { .. }
         | PutTo::BattlefieldMayTransform
         | PutTo::BattlefieldLandsTapped

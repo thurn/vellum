@@ -652,6 +652,14 @@ pub(super) fn triggers_again(
             );
         }
         TriggerSources::DungeonRoomsYouOwn | TriggerSources::Object(_) => {}
+        // The permanent it is attached to, and those attached to it instead.
+        TriggerSources::Host => {
+            add(
+                "this and attached".to_owned(),
+                TriggerSources::ThisOrAttached(&ANY),
+                cause,
+            );
+        }
         TriggerSources::ThisOrYourEmblem => {
             add(
                 "attached".to_owned(),

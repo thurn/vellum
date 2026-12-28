@@ -53,8 +53,9 @@ pub(crate) use emblems::{
 };
 use graveyards::reads_own_power;
 pub use graveyards::{
-    GraveyardScope, HandScope, exiled_owned, exiled_you_own, graveyard_cards,
-    greatest_graveyard_power, most_in_an_opponents_hand, owned_quality, reads_printed,
+    CountedGraveyards, GraveyardScope, HandScope, exiled_owned, exiled_you_own, graveyard_cards,
+    graveyards_with, greatest_graveyard_power, most_in_an_opponents_hand, owned_quality,
+    reads_printed,
 };
 pub use inputs::Inputs;
 pub use namesakes::{
@@ -295,8 +296,8 @@ pub fn read_amounts(spec: &LayerSpec) -> Result<(), Unapplied> {
 /// characteristic-defining ability works in every zone (see [CR 604.3]), so its amount is also read
 /// where the card is no permanent (`crate::query::defined_power`). The counters on the permanent
 /// itself or on its host, its own mana value, what a host is, its controller's speed and unspent
-/// mana, the dungeons its controller has completed and the counters that players have are read only
-/// by the layers. The test `every_amount_the_table_admits_is_read_off_the_battlefield` holds the
+/// mana, the dungeons its controller has completed, the counters that players have and the number of
+/// graveyards of some size are read only by the layers. The test `every_amount_the_table_admits_is_read_off_the_battlefield` holds the
 /// two lists together.
 ///
 /// [CR 604.3]: https://yawgatog.com/resources/magic-rules/#R6043
@@ -315,6 +316,7 @@ fn read_off_the_battlefield(amount: &Amount) -> bool {
                     | Amount::CompletedDungeonsDistinct(_)
                     | Amount::CommanderCasts(_)
                     | Amount::PlayerCounters(..)
+                    | Amount::PlayersWho(..)
             )
         ) && !matches!(node, vellum_card::Node::Filter(filter) if attached_to_a(*filter).is_some());
     });
@@ -516,6 +518,8 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         // reads them ([`Inputs::HAND`]).
         Amount::Count(objects) if HandScope::of(objects).is_some() => Ok(()),
         ref most if most_in_an_opponents_hand(most) => Ok(()),
+        // "For each graveyard with seven or more cards in it", stale as a count of cards there is.
+        ref graveyards if graveyards_with(graveyards).is_some() => Ok(()),
         // The cards you own in exile: a move into or out of exile marks the results stale while
         // a permanent counts them ([`Inputs::EXILE`]).
         Amount::Count(objects)
