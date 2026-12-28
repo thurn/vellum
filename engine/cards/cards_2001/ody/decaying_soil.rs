@@ -27,7 +27,9 @@ pub static CARD: CardDef = Printed::DecayingSoil
             choose(
                 you(),
                 cards_in(Zone::Graveyard, &you(), Filter::Any),
-                Prompt::new(Purpose::Choose).most(1).places(Place::Exile, Place::None),
+                Prompt::new(Purpose::Choose)
+                    .most(1)
+                    .places(Place::Exile, Place::None),
             ),
             exile(those()),
         ])),
