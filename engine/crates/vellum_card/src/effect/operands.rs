@@ -577,6 +577,7 @@ impl Effect {
                 | ChoiceEffect::SacrificeInChosenOrder { .. }
                 | ChoiceEffect::ExileOneOfOwn { .. }
                 | ChoiceEffect::GuessChosenManaValue { .. }
+                | ChoiceEffect::OneOfBy { .. }
                 | ChoiceEffect::SeparatePermanentsRandom { .. }
                 | ChoiceEffect::EachPlayerChoosesCreatureType { .. }),
             ) => chosen::held(c),

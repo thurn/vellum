@@ -253,6 +253,16 @@
 //! [`Objects::AttachedTo`], as Oppressive Rays says, or with [`Objects::This`] for "unless you
 //! pay [cost]", as Qal Sisma Behemoth says.
 //!
+//! # `CombatCostOnBy`
+//!
+//! [`CombatCostOn`](super::Governed::CombatCostOn) of an amount of generic mana that is counted:
+//! "This creature can't attack or block unless you pay {1} for each +1/+1 counter on it." The
+//! amount is read as attackers or blockers are declared, for the permanent with the ability and
+//! its controller ([CR 508.1h]: "If any of the chosen creatures require paying costs to attack,
+//! ... the active player determines the total cost to attack."). While it is 0 there is nothing
+//! to pay, and a requirement to attack or block holds. Only a static ability says it. Myr
+//! Prototype.
+//!
 //! # `ChooseBlocks`
 //!
 //! "You choose how those creatures block": the named player makes every choice of a declaration of

@@ -198,6 +198,9 @@ impl Ctx {
                     super::super::words::with_article(&host)
                 )
             }
+            PermanentRule::CantBeEquipped => {
+                format!("{} can't be equipped", self.objects(permanents))
+            }
             PermanentRule::CantGetCounters(kind) => format!(
                 "{} can't have {} counters put on them",
                 self.group(permanents),

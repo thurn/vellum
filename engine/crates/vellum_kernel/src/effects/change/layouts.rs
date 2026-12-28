@@ -2,10 +2,11 @@
 //!
 //! Implements: none. Carries the changes of resolved effects from one layout to another.
 
-use super::LayerChange;
+use super::{LayerChange, LentOne};
 use crate::fit::{Misfit, fits_number};
 use crate::ids::SlotId as _;
 use crate::layout::{Layout, Number};
+use crate::object::ObjectRef;
 use crate::relayout::number;
 
 impl<L: Layout> LayerChange<L> {
@@ -26,12 +27,20 @@ impl<L: Layout> LayerChange<L> {
             }
             // The object may have left the game since, so the check of the game's objects does
             // not cover its slot.
-            LayerChange::LendCard { of, .. } => match of.to::<M::Slot>() {
-                Some(_) => Ok(()),
-                None => Err(Misfit::PoolTooSmall {
-                    slots: M::Slot::COUNT - M::Slot::POOL,
-                }),
-            },
+            LayerChange::LendCard { of, one, .. } => {
+                let granter = one.and_then(|one| one.granter).map(|granter| granter.slot);
+                if [Some(of), granter]
+                    .into_iter()
+                    .flatten()
+                    .all(|slot| slot.to::<M::Slot>().is_some())
+                {
+                    Ok(())
+                } else {
+                    Err(Misfit::PoolTooSmall {
+                        slots: M::Slot::COUNT - M::Slot::POOL,
+                    })
+                }
+            }
             LayerChange::Control(_)
             | LayerChange::AddTypes(_)
             | LayerChange::AddSupertypes(_)
@@ -153,10 +162,23 @@ impl<L: Layout> LayerChange<L> {
                 ability,
                 part,
             },
-            LayerChange::LendCard { card, of, which } => LayerChange::LendCard {
+            LayerChange::LendCard {
+                card,
+                of,
+                which,
+                one,
+            } => LayerChange::LendCard {
                 card: crate::relayout::card(card),
                 of: crate::relayout::slot(of),
                 which,
+                one: one.map(|one| LentOne {
+                    face: one.face,
+                    ability: one.ability,
+                    granter: one.granter.map(|granter| ObjectRef {
+                        slot: crate::relayout::slot(granter.slot),
+                        incarnation: granter.incarnation,
+                    }),
+                }),
             },
         }
     }

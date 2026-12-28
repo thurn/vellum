@@ -179,6 +179,13 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::RevealHandAndTopChooseBottom { player } => {
             hand_reveal::hand_and_top_choose_bottom(run, player)
         }
+        ChoiceEffect::OneOfBy { player, effects } => {
+            // A player who has left the game chooses nothing (see CR 800.4a).
+            if let Some(chooser) = run.one(player) {
+                crate::interpret::one_of::instruction(run, chooser, effects)?;
+            }
+            Ok(run.registers.outcome)
+        }
         ChoiceEffect::BalanceToFewest => balance::balance_to_fewest(run),
     }
 }

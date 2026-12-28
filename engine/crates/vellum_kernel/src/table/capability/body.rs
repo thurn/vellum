@@ -651,10 +651,10 @@ fn changes_turn_structure(instruction: &Effect) -> bool {
             | Effect::AdditionalPhases { .. }
             | Effect::PhasesAfterSecondMain(_)
     ) || matches!(instruction, Effect::ChangeRule { rule, .. }
-            if matches!(rule.what, vellum_card::Governed::TakeStep(_)))
+            if rule.what.takes_part_of_turn())
         // "Skip the untap step of that turn", of the extra turn the instruction gives.
         || (instruction.shared_rules().iter())
-            .any(|rule| matches!(rule.what, vellum_card::Governed::TakeStep(_)))
+            .any(|rule| rule.what.takes_part_of_turn())
         || matches!(
             instruction,
             Effect::Keyword(vellum_card::KeywordEffect::NextTime(

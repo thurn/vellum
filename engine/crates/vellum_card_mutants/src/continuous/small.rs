@@ -194,6 +194,14 @@ pub(super) fn skipped_steps(step: vellum_card::TurnStep) -> Neighbours<Governed>
     .collect()
 }
 
+pub(super) fn skipped_phases(phase: vellum_card::TurnPhase) -> Neighbours<Governed> {
+    [vellum_card::TurnPhase::Main, vellum_card::TurnPhase::Combat]
+        .into_iter()
+        .filter(|&other| other != phase)
+        .map(|other| (format!("skip {other:?}"), Governed::TakePhase(other)))
+        .collect()
+}
+
 pub(super) fn maximum_hand_size(size: vellum_card::HandSize) -> Neighbours<Governed> {
     match size {
         vellum_card::HandSize::Plus(n) => crate::costs::signed(n)
@@ -669,6 +677,8 @@ pub(super) fn permanent_rules(what: Governed) -> Neighbours<Governed> {
                 (name, Governed::OfPermanents { permanents, rule })
             })
             .collect(),
+        // The creature without the ability is a mutant of its own.
+        PermanentRule::CantBeEquipped => Vec::new(),
         PermanentRule::ActivateAsThoughHasty
         | PermanentRule::ActivateLoyaltyTwice
         | PermanentRule::LethalDamageByPower

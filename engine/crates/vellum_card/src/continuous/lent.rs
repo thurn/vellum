@@ -88,9 +88,22 @@ pub enum LentFrom {
     ///
     /// [CR 611.2a]: https://yawgatog.com/resources/magic-rules/#R6112a
     Carried,
+    /// The permanent this ability targeted: "This creature gains all activated abilities of target
+    /// creature until end of turn." The effect settles, as it begins, on the activated abilities
+    /// that permanent has then, those other effects gave it among them and those it lost not
+    /// ([CR 608.2h]), so they stay when it leaves or changes ([CR 611.2a]). Each such effect gives
+    /// abilities of its own, with their own activation limits. Only a resolving
+    /// [`crate::Effect::Modify`] takes from it. Quicksilver Elemental.
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    /// [CR 611.2a]: https://yawgatog.com/resources/magic-rules/#R6112a
+    Target(crate::SpecIx),
 }
 
 impl LentFrom {
+    /// "Target creature", of an ability's first target ([`Self::Target`]).
+    pub const TARGET: Self = LentFrom::Target(crate::SpecIx::new(0));
+
     /// The keywords a spell can record of the creature cards its delve exiles
     /// ([`Self::DelvePayment`]): the eleven Soulflayer names, with every "hexproof from
     /// [quality]" (see CR 702.11e).

@@ -119,12 +119,14 @@ impl Effect {
 }
 
 impl Ability {
-    /// The instructions its controller chooses one of as it resolves ([`Effect::OneOf`]), if
-    /// it has such a choice. The definition check allows an ability one.
+    /// The instructions a player chooses one of as it resolves ([`Effect::OneOf`],
+    /// [`ChoiceEffect::OneOfBy`](super::ChoiceEffect::OneOfBy)), if it has such a choice. The definition check allows an ability one.
     pub fn one_of(&self) -> Option<&'static [Effect]> {
         let found = std::cell::Cell::new(None);
         let is_choice = |effect: &Effect| {
-            if let Effect::OneOf(effects) = *effect {
+            if let Effect::OneOf(effects)
+            | Effect::Choice(super::ChoiceEffect::OneOfBy { effects, .. }) = *effect
+            {
                 found.set(Some(effects));
             }
             found.get().is_some()

@@ -42,6 +42,10 @@ impl Ctx {
         // block is counted for each attacker. A quality of the blockers is said of them together,
         // "Creatures you control can't be blocked ...", with no "all".
         let counted = matches!(by, BlockedBy::AtLeast(_) | BlockedBy::AtMost(_));
+        // "Each creature you control can't be blocked as long as defending player controls an
+        // artifact land.": each may attack another player. A group has no landwalk.
+        let group = matches!(attackers, Objects::All { .. });
+        let counted = counted || matches!(by, BlockedBy::DefendingPlayerControls(_));
         let attackers = if let Objects::All { zone, filter } = attackers {
             if counted {
                 format!("each {}", self.every_object(zone, filter, false))
@@ -71,10 +75,10 @@ impl Ctx {
         // "Equipped creature has nonbasic landwalk." Said of another quality, or for a turn,
         // the restriction is spelled out.
         if let BlockedBy::DefendingPlayerControls(filter) = by {
-            if *filter == NONBASIC_LAND && when.is_empty() {
+            if *filter == NONBASIC_LAND && !group && when.is_empty() {
                 return format!("{attackers} has nonbasic landwalk");
             }
-            if *filter == ARTIFACT_LAND && when.is_empty() {
+            if *filter == ARTIFACT_LAND && !group && when.is_empty() {
                 return format!("{attackers} has artifact landwalk");
             }
             let controlled = self

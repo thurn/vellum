@@ -6,6 +6,8 @@
 //! Implements: none. Carries out what the cards that grant abilities say.
 
 use vellum_card::effect::CardGrant;
+use vellum_card::{Lent, LentFrom, Modification, Objects};
+use vellum_kernel::reference::Permanents;
 
 use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
@@ -40,7 +42,73 @@ pub(super) fn card_loan<L: Layout>(
         card: run.state().card_cast(spell)?,
         of: spell.slot,
         which: lent.which,
+        one: None,
     })
+}
+
+/// Whether `modification` lends what a target has, which [`start_target_loans`] starts.
+pub(super) const fn is_target_loan(modification: &Modification) -> bool {
+    matches!(
+        modification,
+        Modification::Lend(Lent {
+            from: LentFrom::Target(_),
+            ..
+        })
+    )
+}
+
+/// "This creature gains all activated abilities of target creature until end of turn"
+/// ([`vellum_card::LentFrom::Target`]): an effect on each of `permanents` for each activated
+/// ability the target has as this begins (see CR 608.2h), so nothing the target does afterwards
+/// changes them. An ability that names the card it is printed on means the permanent that has it
+/// (see [CR 201.5]): "Text that refers to the object it’s on by name means just that particular
+/// object". Nothing starts for a modification of another kind.
+///
+/// [CR 201.5]: https://yawgatog.com/resources/magic-rules/#R2015
+#[cold]
+#[inline(never)]
+pub(super) fn start_target_loans<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    permanents: Permanents<L>,
+    modifications: &[Modification],
+    duration: Duration,
+) -> Result<(), Full> {
+    for &modification in modifications {
+        let Modification::Lend(&Lent {
+            from: LentFrom::Target(spec),
+            which,
+        }) = modification
+        else {
+            continue;
+        };
+        let mut target = run.permanents(Objects::Target(spec));
+        let Some(of) = run.state().next_permanent(&mut target) else {
+            continue;
+        };
+        let of = of.slot();
+        let game = run.game();
+        let (abilities, land_mana) = game.state.activated_now(game.table, of);
+        let mut changes: Vec<_> = (abilities.into_iter())
+            .map(|(card, one)| LayerChange::LendCard {
+                card,
+                of,
+                which,
+                one: Some(one),
+            })
+            .collect();
+        if !land_mana.is_empty() {
+            changes.push(LayerChange::AddKeywords(land_mana));
+        }
+        let mut left = permanents;
+        while let Some(permanent) = run.state().next_permanent(&mut left) {
+            for &change in &changes {
+                let (game, resolution) = run.resolving();
+                let given = Continuous::Layer(permanent, change);
+                super::start(game, resolution, given, duration)?;
+            }
+        }
+    }
+    Ok(())
 }
 
 /// [`vellum_card::Effect::GrantCardAbility`]: "[cards] gain [ability] until end of turn", an entry

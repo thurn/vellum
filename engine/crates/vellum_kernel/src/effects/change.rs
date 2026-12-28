@@ -16,6 +16,7 @@ use crate::chosen::ChosenValue;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Number, Small};
+use crate::object::ObjectRef;
 use crate::protection::Protections;
 use crate::table::GameTable;
 
@@ -206,6 +207,10 @@ pub enum LayerChange<L: Layout = Small> {
         card: L::Card,
         of: L::Slot,
         which: vellum_card::Lends,
+        /// The one ability lent, on the face that prints it, or `None` for those of the front
+        /// face. An effect that lends what a target has ([`vellum_card::LentFrom::Target`])
+        /// makes a change for each ability, with the target as `of`.
+        one: Option<LentOne<L>>,
     },
     /// Layer 6: "loses protection from [colors]" ([`Modification::LoseProtectionFrom`]), the colors
     /// settled: every other protection stays. A permanent whose protection from colors
@@ -221,6 +226,17 @@ pub enum LayerChange<L: Layout = Small> {
         you: Seat,
         chosen: ChosenValue<L>,
     },
+}
+
+/// The one ability that a [`LayerChange::LendCard`] lends.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct LentOne<L: Layout = Small> {
+    /// The face that prints it.
+    pub face: vellum_card::FaceIx,
+    pub ability: vellum_card::FaceAbility,
+    /// The permanent whose static ability gave it to the target, which its cost and its effect may
+    /// name ([`vellum_card::Objects::Granter`]).
+    pub granter: Option<ObjectRef<L>>,
 }
 
 /// The outcome of resolving a [`Modification`] into a [`LayerChange`].

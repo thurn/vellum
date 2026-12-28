@@ -215,7 +215,8 @@ fn governs_a_cast_of(t: &GameTable, rules: Rules, face: &Face) -> bool {
         .any(|id| accepts(spells_of(t.rule(id)), face, 0))
 }
 
-/// Whether the active player skips the given step under a rule in force
+/// Whether the active player skips a step ([`Governed::TakeStep`]), or any phase of a kind
+/// ([`Governed::TakePhase`]), under a rule in force that `is_it` accepts
 /// (see [CR 500.11]): "To skip a step, phase, or turn is to proceed past it as though
 /// it didn’t exist."
 ///
@@ -227,21 +228,19 @@ fn governs_a_cast_of(t: &GameTable, rules: Rules, face: &Face) -> bool {
 ///
 /// [CR 500.11]: https://yawgatog.com/resources/magic-rules/#R50011
 /// [CR 511.3]: https://yawgatog.com/resources/magic-rules/#R5113
-pub(crate) fn skips_step<L: Layout>(
+pub(crate) fn skips<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    step: crate::state::TurnStep,
+    is_it: &dyn Fn(Governed) -> bool,
 ) -> Result<bool, Full> {
     let of_kind = t.rules_of(RuleKind::SkipStep);
     if of_kind.is_empty() {
         return Ok(false);
     }
     layers::refresh(s, t, sink)?;
-    Ok(s.rules_for(s.turn().active())
-        .common(of_kind)
-        .iter()
-        .any(|id| matches!(t.rule(id).what, Governed::TakeStep(at) if at == step)))
+    let active = s.rules_for(s.turn().active()).common(of_kind);
+    Ok(active.iter().any(|id| is_it(t.rule(id).what)))
 }
 
 /// The spells a rule change that governs casting is about.
@@ -340,6 +339,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::PreventDamage { .. }
         | Governed::PreventDamageBy { .. }
         | Governed::TakeStep(_)
+        | Governed::TakePhase(_)
         | Governed::Player(_)
         | Governed::PlayerProtection(_)
         | Governed::LoyaltyCosts(_)
@@ -348,6 +348,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::SpendAsAnyColor(_)
         | Governed::SpendAnyTypeToCast(_)
         | Governed::SpendAnyTypeToActivate(_)
+        | Governed::SpendColorAsAnyColor(..)
         | Governed::Equip(_)
         | Governed::SpendAsAnyColorToCast(_)
         | Governed::SpendAsAnyColorForAnything
@@ -383,6 +384,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::AttackCostPart { .. }
         | Governed::BlockCost(_)
         | Governed::CombatCostOn(_, _)
+        | Governed::CombatCostOnBy(..)
         | Governed::ChooseBlocks(_)
         | Governed::MaximumHandSize(_)
         | Governed::ExtraLandPlays(_)

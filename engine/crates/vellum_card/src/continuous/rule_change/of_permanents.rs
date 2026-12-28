@@ -86,6 +86,16 @@ pub enum PermanentRule {
     /// [CR 701.3b]: https://yawgatog.com/resources/magic-rules/#R7013b
     /// [CR 704.5n]: https://yawgatog.com/resources/magic-rules/#R7045n
     AttachedOnlyTo(&'static Filter),
+    /// "This creature can't be equipped.": no Equipment can be attached to it ([CR 301.5]), so an
+    /// effect that would attach one does nothing ([CR 701.3b]), and one that is attached as the
+    /// creature gains this becomes unattached ([CR 704.5n]). It limits no target, so equip may
+    /// still target it, as Goblin Brawler's ruling says: "the Equipment will fail to move onto
+    /// it." Only a static ability of the creature says it, of itself. Goblin Brawler.
+    ///
+    /// [CR 301.5]: https://yawgatog.com/resources/magic-rules/#R3015
+    /// [CR 701.3b]: https://yawgatog.com/resources/magic-rules/#R7013b
+    /// [CR 704.5n]: https://yawgatog.com/resources/magic-rules/#R7045n
+    CantBeEquipped,
 }
 
 impl PermanentRule {
@@ -99,7 +109,8 @@ impl PermanentRule {
             | PermanentRule::ActivateLoyaltyTwice
             | PermanentRule::LethalDamageByPower
             | PermanentRule::BoastTwice
-            | PermanentRule::AttachedOnlyTo(_) => false,
+            | PermanentRule::AttachedOnlyTo(_)
+            | PermanentRule::CantBeEquipped => false,
         }
     }
 
@@ -132,6 +143,7 @@ impl PermanentRule {
             PermanentRule::AttachedOnlyTo(_) => {
                 "with Equipment that can be attached only to some creatures".to_owned()
             }
+            PermanentRule::CantBeEquipped => "with creatures that can't be equipped".to_owned(),
         }
     }
 }

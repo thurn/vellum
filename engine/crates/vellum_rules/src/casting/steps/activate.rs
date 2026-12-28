@@ -9,8 +9,8 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Number as _};
 use crate::replacement::event::Sink;
 use crate::state::{
-    AbilityController, AbilityRef, AttackTarget, CastKind, CastStep, Casting, GrantSource,
-    ObjectRef, StackEntry, StackItem, State, Tracker, Zone,
+    AbilityController, AbilityRef, AttackTarget, CastKind, CastStep, Casting, ObjectRef,
+    StackEntry, StackItem, State, Tracker, Zone,
 };
 use crate::table::{Capability, GameTable};
 use vellum_kernel::memos::ObjectMarks;
@@ -162,19 +162,7 @@ pub(in crate::casting) fn granter<L: Layout>(
     if !t.can(Capability::ReadsGranter) || !a.names_granter() {
         return None;
     }
-    let row = match ability {
-        ObjectAbility::Granted(k) => s.granted_row(slot, k)?.1,
-        // One that another effect gave the permanent that lends it.
-        ObjectAbility::Lent(..) => s.lent_grant(t, ability)?,
-        // An effect that gives a card an ability names no permanent as its granter.
-        ObjectAbility::Own(_) | ObjectAbility::Merged(..) | ObjectAbility::CardGrant(_) => {
-            return None;
-        }
-    };
-    match row.source {
-        GrantSource::Permanent(granter) => Some(s.object_ref(granter)),
-        GrantSource::Effect(_) | GrantSource::Counter => None,
-    }
+    s.granter_of(t, slot, ability)
 }
 
 /// The controller of the ability `a` that `player` activates, with the defending player of the

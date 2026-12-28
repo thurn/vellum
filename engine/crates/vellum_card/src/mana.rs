@@ -389,7 +389,7 @@ impl<N: std::hash::Hash, S: SymbolCount> std::hash::Hash for ManaCost<N, S> {
 }
 
 /// A kind of mana: the five colors and colorless.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(u8)]
 pub enum ManaColor {
     White,

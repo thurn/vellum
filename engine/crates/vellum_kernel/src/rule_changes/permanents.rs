@@ -76,6 +76,8 @@ pub(super) fn of_permanents(
                 Err(Unchecked::Filter)
             }
         }
+        // Asked of the creature, as an Equipment is attached to it and while one is.
+        (PermanentRule::CantBeEquipped, Objects::This) => Ok(RuleKind::CantBeEquipped),
         // Asked of the planeswalker itself.
         (PermanentRule::AttackedByAtMost(_), Objects::This) => Ok(RuleKind::AttackersLimited),
         (PermanentRule::ActivateLoyaltyTwice, Objects::This) => Ok(RuleKind::ActivatesLoyaltyTwice),
@@ -135,6 +137,7 @@ pub(super) fn of_permanents(
             | PermanentRule::LethalDamageByPower
             | PermanentRule::BoastTwice
             | PermanentRule::AttachedOnlyTo(_)
+            | PermanentRule::CantBeEquipped
             | PermanentRule::CantGetCounters(_)
             | PermanentRule::CantGetAnyCounters,
             _,

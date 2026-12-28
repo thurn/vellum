@@ -137,6 +137,17 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 add(Kind::EffectPlayers, "you".to_owned(), Effect::Choice(changed));
             }
         }
+        // The ability's controller chooses instead, or nobody does.
+        ChoiceEffect::OneOfBy { player, effects } => {
+            if player != Players::You {
+                let changed = ChoiceEffect::OneOfBy {
+                    player: Players::You,
+                    effects,
+                };
+                add(Kind::EffectPlayers, "you".to_owned(), Effect::Choice(changed));
+            }
+            add(Kind::Keyword, "no choice".to_owned(), effects[0]);
+        }
         ChoiceEffect::MayRevealAnyNumberFromHand { filter } => {
             if filter != Filter::Any {
                 let changed = ChoiceEffect::MayRevealAnyNumberFromHand {

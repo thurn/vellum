@@ -119,6 +119,11 @@ impl Governed {
         None
     }
 
+    /// Whether it is about taking a step or a phase of a turn, which a rule change may skip.
+    pub const fn takes_part_of_turn(&self) -> bool {
+        matches!(self, Governed::TakeStep(_) | Governed::TakePhase(_))
+    }
+
     /// Whether it is about the attack, or the being blocked, of the creature with the static
     /// ability, so that the ability's condition may ask about the player that creature attacks
     /// ([`crate::Players::DefendingPlayer`], [CR 508.5]).
@@ -192,6 +197,8 @@ impl Governed {
             }
             | Governed::AttackOrBlock(objects)
             | Governed::CombatCostOn(objects, _)
+            | Governed::CombatCostOnBy(objects, _)
+            | Governed::SpendColorAsAnyColor(_, objects)
             | Governed::AttackYouOrYourPlaneswalkers(objects)
             | Governed::AttackYou(objects)
             | Governed::AttackItsOwner(objects)
@@ -231,6 +238,7 @@ impl Governed {
             | Governed::PlayFromZone { .. }
             | Governed::EnterFromZone { .. }
             | Governed::TakeStep(_)
+            | Governed::TakePhase(_)
             | Governed::ActivateAbilities { .. }
             | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)
             | Governed::CounterAny

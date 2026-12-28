@@ -6,7 +6,7 @@ mod counter;
 
 use vellum_card::{
     AbilitySources, AddedGrant, Assigns, CostPart, EquipRule, Governed, Group, Objects, Players,
-    RuleChange, SpellCost, TriggerSources, TurnStep, When, Zone,
+    RuleChange, SpellCost, TriggerSources, When, Zone,
 };
 
 use super::{
@@ -607,15 +607,17 @@ impl RuleKind {
                 | Governed::AttackCostPart { .. }
                 | Governed::BlockCost(_)
                 | Governed::CombatCostOn(_, _)
+                | Governed::CombatCostOnBy(..)
                 | Governed::ChooseBlocks(_),
                 _,
             ) => of_combat(rule),
+            (Governed::TakeStep(_) | Governed::TakePhase(_), When::Never) => {
+                super::skipping::of_skip(rule, supported_players)
+            }
             (
-                Governed::TakeStep(TurnStep::Untap | TurnStep::Upkeep | TurnStep::Draw),
-                When::Never,
-            ) => for_players(RuleKind::SkipStep),
-            (
-                Governed::SpendAsAnyColor(_) | Governed::SpendAnyTypeToActivate(Objects::This),
+                Governed::SpendAsAnyColor(_)
+                | Governed::SpendAnyTypeToActivate(Objects::This)
+                | Governed::SpendColorAsAnyColor(_, Objects::This),
                 When::AsUsual,
             ) => for_controller(RuleKind::SpendAsAnyColor),
             (Governed::Equip(EquipRule::Timing), When::AsInstant) => {
@@ -785,6 +787,7 @@ impl RuleKind {
                 | Governed::PreventDamage { .. }
                 | Governed::PreventDamageBy { .. }
                 | Governed::TakeStep(_)
+                | Governed::TakePhase(_)
                 | Governed::MaximumHandSize(_)
                 | Governed::UnlockCosts(_)
                 | Governed::MorphCost(_)
@@ -824,6 +827,7 @@ impl RuleKind {
                 | Governed::SpendAsAnyColor(_)
                 | Governed::SpendAnyTypeToCast(_)
                 | Governed::SpendAnyTypeToActivate(_)
+                | Governed::SpendColorAsAnyColor(..)
                 | Governed::Equip(_)
                 | Governed::SpendAsAnyColorToCast(_)
                 | Governed::SpendAsAnyColorForAnything

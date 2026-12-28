@@ -211,7 +211,9 @@ fn least_allowed<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Optio
 /// Whether the abilities of the Equipment in `equipment` let it be attached to the permanent in
 /// `host` ([`PermanentRule::AttachedOnlyTo`], see CR 701.3b): each that says what it can be attached
 /// to accepts that permanent. An Equipment that has lost the ability may be attached to any
-/// creature. One test in a game with no such card.
+/// creature. Nor may one be attached to a creature that "can't be equipped"
+/// ([`PermanentRule::CantBeEquipped`]) while it has that ability. Two tests in a game with no such
+/// card.
 #[inline]
 pub(crate) fn may_be_attached_to<L: Layout>(
     s: &State<L>,
@@ -219,7 +221,9 @@ pub(crate) fn may_be_attached_to<L: Layout>(
     equipment: L::Slot,
     host: L::Slot,
 ) -> bool {
-    t.rules_of(RuleKind::AttachesOnlyTo).is_empty() || accepts_host(s, t, equipment, host)
+    (t.rules_of(RuleKind::AttachesOnlyTo).is_empty() || accepts_host(s, t, equipment, host))
+        && (t.rules_of(RuleKind::CantBeEquipped).is_empty()
+            || !super::says_of_itself(s, t, host, t.rules_of(RuleKind::CantBeEquipped)))
 }
 
 #[cold]

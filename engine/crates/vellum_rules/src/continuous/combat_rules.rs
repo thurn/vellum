@@ -17,6 +17,7 @@ use super::rule_change::{
 };
 
 mod blocked_by;
+mod counted_cost;
 mod named_player;
 pub(crate) mod phyrexian;
 mod reach;
@@ -571,17 +572,17 @@ fn combat_cost_on_creature<L: Layout>(
 ) -> Result<ManaCost, Full> {
     let mut total = ManaCost::NONE;
     for id in kind.iter() {
-        let Governed::CombatCostOn(about, cost) = t.rule(id).what else {
-            unreachable!("a rule change of the kind that makes a creature's combat cost mana");
-        };
-        if about == Objects::This {
+        let what = t.rule(id).what;
+        let cost_by = |maker| counted_cost::on_a_creature(s, t, maker, what);
+        if what.about() == Some(Objects::This) {
+            let cost = cost_by(slot)?;
             let abilities = combat_requirement_count(s, t, slot, Rules::NONE.with(id));
             let abilities = u64::try_from(abilities).map_err(|_| Full::here())?;
             total = add_checked(total, times::<u8>(cost, abilities)?)?;
             continue;
         }
         for maker in attached_makers(s, t, slot, id) {
-            total = add_checked(total, times::<u8>(cost, s.multiplicity(maker))?)?;
+            total = add_checked(total, times::<u8>(cost_by(maker)?, s.multiplicity(maker))?)?;
         }
     }
     Ok(total)
@@ -624,8 +625,7 @@ fn attack_cost_of_makers<L: Layout>(
         } else if let Governed::AttackCostWithPlaneswalkers(cost) = what {
             cost
         } else if let Governed::AttackCostWithPlaneswalkersBy(&amount) = what {
-            let n = crate::interpret::amount_for_chosen(s, t, maker, controller, amount, None)?;
-            times::<u8>(ManaCost::generic(1), n.into())?
+            counted_cost::generic_of(s, t, maker, amount)?
         } else if let Governed::AttackCost(cost) = what
             && !planeswalkers
         {

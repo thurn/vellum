@@ -671,8 +671,7 @@ fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Rec
             Governed::Block(Objects::AttachedTo)
             | Governed::Attack(Objects::AttachedTo)
             | Governed::AttackOrBlock(Objects::AttachedTo) => {
-                recipes.push(Recipe::EnchantThenAttack(P0));
-                recipes.push(Recipe::EnchantThenAttack(P1));
+                recipes.extend([Recipe::EnchantThenAttack(P0), Recipe::EnchantThenAttack(P1)]);
             }
             // Blocking rules need an attacker. A rule allowing multiple blocks is
             // checked after the first block, even with no other attacker to block.
@@ -689,9 +688,10 @@ fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Rec
                 recipes.push(Recipe::AttackWithout(filter));
             }
             // A ban on both is seen when its creature's controller attacks and when it blocks.
-            Governed::AttackOrBlock(_) | Governed::CombatCostOn(Objects::This, _) => {
-                recipes.push(Recipe::Attack(P0));
-                recipes.push(Recipe::Attack(P1));
+            Governed::AttackOrBlock(_)
+            | Governed::CombatCostOn(Objects::This, _)
+            | Governed::CombatCostOnBy(Objects::This, _) => {
+                recipes.extend([Recipe::Attack(P0), Recipe::Attack(P1)]);
             }
             Governed::Attack(_)
             | Governed::BlockedBy { .. }

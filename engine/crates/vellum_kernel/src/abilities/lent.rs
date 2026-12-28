@@ -11,7 +11,7 @@ use vellum_card::{
 };
 
 use crate::bitboard::Bitboard;
-use crate::effects::LayerChange;
+use crate::effects::{LayerChange, LentOne};
 use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -50,7 +50,7 @@ pub(crate) fn lent_spec<L: Layout>(t: &GameTable, row: GrantRow<L>) -> Option<&'
 
 /// Whether a lending effect gives `ability`, one of a donor's: only a mana ability where the row
 /// lends no other (`only_mana`, [`GrantRow::lends_only_mana`]).
-fn gives(which: Lends, only_mana: bool, ability: &Ability) -> bool {
+pub(super) fn gives(which: Lends, only_mana: bool, ability: &Ability) -> bool {
     if only_mana && ability.kind() != AbilityKind::Mana {
         return false;
     }
@@ -136,6 +136,9 @@ pub(super) struct Loan<'a, L: Layout> {
     /// Which of the resolved effects that lend this card to these permanents it is, from 1
     /// ([`CardLoan::nth`]), or 0 for a loan of a static ability.
     pub(super) nth: usize,
+    /// The permanent a resolved effect remembers as what gave its target the ability
+    /// ([`LentOne::granter`]).
+    pub(super) granter: Option<ObjectRef<L>>,
 }
 
 /// What a resolved effect lends ([`LayerChange::LendCard`]).
@@ -144,6 +147,7 @@ pub(crate) struct CardLoan<L: Layout> {
     card: L::Card,
     of: L::Slot,
     which: Lends,
+    one: Option<LentOne<L>>,
     /// Which of the effects that lend the same card to the same permanent it is, from 1 in the
     /// order they began. Each gives abilities of its own, with their own activation limits.
     nth: usize,
@@ -161,19 +165,23 @@ impl<L: Layout> State<L> {
             return None;
         };
         let (_, on, change) = self.layer_effects().nth(index.into())?;
-        let LayerChange::LendCard { card, of, which } = change else {
+        let LayerChange::LendCard {
+            card,
+            of,
+            which,
+            one,
+        } = change
+        else {
             return None;
         };
         let earlier = (self.layer_effects().take(index.into()))
-            .filter(|&(_, earlier, change)| {
-                earlier == on
-                    && matches!(change, LayerChange::LendCard { card: c, of: o, .. } if (c, o) == (card, of))
-            })
+            .filter(|&(_, permanents, earlier)| permanents == on && earlier == change)
             .count();
         Some(CardLoan {
             card,
             of,
             which,
+            one,
             nth: earlier + 1,
         })
     }
@@ -238,25 +246,6 @@ impl<L: Layout> State<L> {
             Some((donor, Some(ability))) => self.ability_words(t, donor, ability),
             Some((_, None)) | None => Words::NONE,
         }
-    }
-
-    /// The permanent that granted the donor of a lent ability that ability, if one did.
-    #[cold]
-    #[inline(never)]
-    pub fn lent_grant(
-        &self,
-        t: &GameTable,
-        ability: ObjectAbility,
-    ) -> Option<crate::object::GrantRow<L>> {
-        let ObjectAbility::Lent(row, k) = ability else {
-            return None;
-        };
-        let (donor, Some(ObjectAbility::Granted(k))) =
-            self.read_lent(t, usize::from(row), k, |loan| (loan.donor, loan.has))?
-        else {
-            return None;
-        };
-        self.granted_row(donor, k).map(|(_, row)| row)
     }
 
     /// How often `ability`, which its card prints as `a`, can be activated: as `a` says, or only
@@ -368,20 +357,31 @@ impl<L: Layout> State<L> {
             let Some(loan) = self.card_loan(row) else {
                 return Ok(ControlFlow::Continue(()));
             };
-            let stopped = walk_face::<L, _>(
-                t,
-                (loan.card, FaceIx::FRONT),
-                (loan.which, only_mana),
-                &mut |lent| {
-                    visit(Loan {
-                        donor: loan.of,
-                        has: None,
-                        through,
-                        lent,
-                        nth: loan.nth,
-                    })
-                },
-            );
+            let mut lend = |lent| {
+                visit(Loan {
+                    donor: loan.of,
+                    has: None,
+                    through,
+                    lent,
+                    nth: loan.nth,
+                    granter: loan.one.and_then(|one| one.granter),
+                })
+            };
+            if let Some(LentOne {
+                face,
+                ability: index,
+                ..
+            }) = loan.one
+            {
+                let ability = t.def(loan.card).face(face).ability(index);
+                return Ok(if gives(loan.which, only_mana, ability) {
+                    lend((loan.card, face, index, ability))
+                } else {
+                    ControlFlow::Continue(())
+                });
+            }
+            let lends = (loan.which, only_mana);
+            let stopped = walk_face::<L, _>(t, (loan.card, FaceIx::FRONT), lends, &mut lend);
             return Ok(stopped.map_or(ControlFlow::Continue(()), ControlFlow::Break));
         };
         let donors = self.donors(t, lender, from);
@@ -393,6 +393,7 @@ impl<L: Layout> State<L> {
                     through,
                     lent,
                     nth: 0,
+                    granter: None,
                 })
             })?;
             return Ok(stopped.map_or(ControlFlow::Continue(()), ControlFlow::Break));
@@ -411,6 +412,7 @@ impl<L: Layout> State<L> {
                         through,
                         lent,
                         nth: 0,
+                        granter: None,
                     })
                     .is_break()
                 {
@@ -459,7 +461,7 @@ impl<L: Layout> State<L> {
 
     /// The card, face and place that print `a`, the ability `ability` that the permanent in `donor`
     /// has other than by a loan.
-    fn printed_identity(
+    pub(super) fn printed_identity(
         &self,
         t: &GameTable,
         donor: L::Slot,
@@ -714,6 +716,7 @@ impl<L: Layout> State<L> {
             LentFrom::Carried => {
                 unreachable!("the definition check refuses a carried card in a static ability")
             }
+            LentFrom::Target(_) => unreachable!("a static ability has no target"),
         }
     }
 

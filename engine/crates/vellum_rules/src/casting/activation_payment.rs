@@ -326,8 +326,8 @@ impl<L: Layout> ActivationPayment<L> {
             return rule_change::spends_for_anything(s, t, self.player);
         }
         let spends = rule_change::spends_to_activate(s, t, self.player, self.source.slot);
-        if self.lent_any_color && spends == SpendsToActivate::AsPrinted {
-            SpendsToActivate::AnyColor
+        if self.lent_any_color {
+            spends.max(SpendsToActivate::AnyColor)
         } else {
             spends
         }
@@ -342,6 +342,7 @@ impl<L: Layout> ActivationPayment<L> {
         let mut symbols = [L::Mana::ZERO; 6];
         match self.spends(s, t) {
             SpendsToActivate::AsPrinted => return Ok(cost),
+            SpendsToActivate::FromColor(color) => return Ok(cost.with_color_as_any(color)),
             SpendsToActivate::AnyColor => symbols[5] = cost.symbols[5],
             SpendsToActivate::AnyType => {}
         }

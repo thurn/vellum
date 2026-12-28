@@ -1,15 +1,17 @@
-//! [`vellum_card::Effect::OneOf`]: "[do this] or [do that]", of which the controller chooses one
-//! as the spell or ability resolves.
+//! [`vellum_card::Effect::OneOf`]: "[do this] or [do that]", of which the controller, or the
+//! player that [`vellum_card::ChoiceEffect::OneOfBy`] names, chooses one as the spell or ability
+//! resolves.
 //!
 //! Implements: none. The choice module asks the question.
 
 use vellum_card::{Effect, Prompt, Purpose};
 
 use crate::card::Flow;
+use crate::ids::Seat;
 use crate::interpret::{Run, choices};
 use crate::layout::Layout;
 
-/// Has the controller choose one of `effects` and carries it out (see [CR 608.2d]): "The player
+/// Has `chooser` choose one of `effects` and carries it out (see [CR 608.2d]): "The player
 /// can’t choose an option that’s illegal or impossible". Only the possible ones are offered, by
 /// their places among those written, and nothing happens where none is. The outcome is that of
 /// the instruction carried out.
@@ -19,7 +21,11 @@ use crate::layout::Layout;
 /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
 #[cold]
 #[inline(never)]
-pub(super) fn instruction<L: Layout>(run: &mut Run<'_, '_, L>, effects: &'static [Effect]) -> Flow {
+pub(super) fn instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    chooser: Seat,
+    effects: &'static [Effect],
+) -> Flow {
     let mut offered: Vec<u8> = Vec::with_capacity(effects.len());
     for (place, effect) in (0..).zip(effects) {
         if possible(run, effect)? {
@@ -29,10 +35,9 @@ pub(super) fn instruction<L: Layout>(run: &mut Run<'_, '_, L>, effects: &'static
     if offered.is_empty() {
         return run.carry_out_or_nothing(None);
     }
-    let you = run.you();
     let (game, resolution) = run.resolving();
     let prompt = Prompt::new(Purpose::OneOf);
-    let place = choices::number_among(game, resolution, you, offered, prompt)?;
+    let place = choices::number_among(game, resolution, chooser, offered, prompt)?;
     run.carry_out(&effects[usize::from(place)])
 }
 

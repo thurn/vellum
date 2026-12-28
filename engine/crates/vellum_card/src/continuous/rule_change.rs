@@ -27,6 +27,7 @@ pub mod keyword_docs;
 pub mod land_docs;
 pub mod life_docs;
 pub mod loyalty_docs;
+pub mod mana_docs;
 mod named;
 mod of_permanents;
 pub mod opponent_docs;
@@ -82,6 +83,8 @@ pub enum Governed {
     CastNamed(Named),
     /// Taking a named step. With [`When::Never`], each affected player skips that step.
     TakeStep(crate::TurnStep),
+    /// Taking any phase of this kind: with [`When::Never`], each affected player skips them all.
+    TakePhase(crate::TurnPhase),
     /// Activating the loyalty abilities of these permanents.
     ActivateLoyaltyAbilities(Objects),
     /// Blocking with these creatures, as "This creature can't block." says.
@@ -382,32 +385,22 @@ pub enum Governed {
     /// See [CR 613.11](https://yawgatog.com/resources/magic-rules/#R61311):
     /// "All other such effects are applied in timestamp order."
     MaximumHandSize(HandSize),
-    /// Spending mana as though it were mana of any color to activate abilities of the
-    /// permanents a filter accepts, as "You may spend mana as though it were mana of any color
-    /// to activate abilities of creatures you control." says. Made with [`When::AsUsual`]:
-    /// colored and hybrid symbols in those activation costs may be paid with mana of any type,
-    /// while `{C}` symbols still require colorless mana (see CR 107.4c).
+    /// "You may spend mana as though it were mana of any color to activate abilities of
+    /// [permanents]" ([rules](mana_docs#spendasanycolor)).
     SpendAsAnyColor(Filter),
     /// "Mana of any type can be spent to activate [objects'] abilities.": as
     /// [`Governed::SpendAsAnyColor`], for `{C}` symbols too (see CR 609.4b). Of the permanent
     /// with the ability ([`Objects::This`]). Sharkey, Tyrant of the Shire.
     SpendAnyTypeToActivate(Objects),
+    /// "You may spend blue mana as though it were mana of any color to pay the activation costs of
+    /// [objects'] abilities" ([rules](mana_docs#spendcolorasanycolor)).
+    SpendColorAsAnyColor(crate::ManaColor, Objects),
     /// When equip abilities can be activated, or what the first one costs ([`EquipRule`]).
     Equip(EquipRule),
-    /// "You can spend mana of any type to cast creature spells.": each symbol of what a spell the
-    /// filter accepts costs, `{C}` too, may be paid with mana of any type, from whatever zone and
-    /// for whatever cost it is cast ([CR 609.4b]): "this affects only how the player may pay a
-    /// cost. It doesn't change that cost, and it doesn't change what mana was actually spent to
-    /// pay that cost. The same is true for effects that say “mana of any type can be spent.”"
-    /// Made with [`When::AsUsual`] for "you". Vizier of the Menagerie.
-    ///
-    /// [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
+    /// "You can spend mana of any type to cast creature spells" ([rules](mana_docs#spendanytypetocast)).
     SpendAnyTypeToCast(Filter),
-    /// "You may spend mana as though it were mana of any color to cast Case spells.": each colored
-    /// and hybrid symbol of what a spell the filter accepts costs may be paid with mana of any
-    /// type, while `{C}` symbols still require colorless mana (see CR 107.4c). It is
-    /// [`Governed::SpendAnyTypeToCast`] otherwise: whatever zone and cost the spell is cast from
-    /// and for. Made with [`When::AsUsual`] for "you". Case File Auditor.
+    /// "You may spend mana as though it were mana of any color to cast Case spells"
+    /// ([rules](mana_docs#spendasanycolortocast)).
     SpendAsAnyColorToCast(Filter),
     /// "You may spend mana as though it were mana of any color." Made with [`When::AsUsual`]
     /// for "you". Like [`Governed::SpendAsAnyColorToCast`], but for every cost (see CR 609.4b).
@@ -491,6 +484,8 @@ pub enum Governed {
     BlockCost(ManaCost),
     /// "[Objects] can't attack or block unless its controller pays [cost]". [Rules](combat_docs#combatcoston).
     CombatCostOn(Objects, ManaCost),
+    /// [`Governed::CombatCostOn`] of that much generic mana. [Rules](combat_docs#combatcostonby).
+    CombatCostOnBy(Objects, &'static Amount),
     /// "You choose how those creatures block". [Rules](combat_docs#chooseblocks).
     ChooseBlocks(Players),
     /// "You may play [n] additional lands on each of your turns".
@@ -764,6 +759,8 @@ pub enum Governed {
     },
     /// "You may play cards exiled with this Class, and you may spend mana as though it were mana of
     /// any color to cast those spells" ([CR 609.4b], so `{C}` still asks for its own mana).
+    ///
+    /// [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
     PlayExiledWithThis,
     /// "You may look at cards exiled with this creature." [Rules](exile_docs#lookatexiledwiththis).
     LookAtExiledWithThis,
