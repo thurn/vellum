@@ -364,6 +364,23 @@ fn a_train_journal_says_why_each_generation_began() {
 }
 
 #[test]
+fn a_train_journal_shows_how_long_each_step_of_the_join_took() {
+    let conn = seeded();
+    conn.execute(
+        "INSERT INTO train_join_steps(train,generation,step,at)
+         VALUES (1,1,'\"gate\"',?1), (1,1,'\"push\"',?2)",
+        [at(100.).to_string(), at(220.).to_string()],
+    )
+    .unwrap();
+    let body = page(&conn, "/trains/1");
+    let journal = body.split("Journal").nth(1).unwrap();
+    let gate = journal.split("running the staging gate").nth(1).unwrap();
+    assert!(gate.contains("· 2"), "{gate}");
+    let push = journal.split("pushing to staging").nth(1).unwrap();
+    assert!(push.contains("not finished"), "{push}");
+}
+
+#[test]
 fn the_trains_pages_name_the_adaptation_a_train_owes() {
     use ignite_core::tipround::shared::train::{OwedAdaptation, OwedState, TrainId};
 

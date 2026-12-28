@@ -565,7 +565,7 @@ impl TipVerifier {
             let Ok(Some(target)) = this.test_undo(ctx, &base, &[check], &undone) else {
                 return retain();
             };
-            if !matches!(this.work.staging_gate(ctx, &target), Ok(Some(_))) {
+            if !matches!(this.work.staging_gate(ctx, &target, &|| ()), Ok(Some(_))) {
                 return retain();
             }
             let holder = format!("{}:train-revert:{}", ctx.machine, record.pin.train.0);

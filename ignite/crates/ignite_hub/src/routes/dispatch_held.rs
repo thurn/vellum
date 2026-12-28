@@ -30,8 +30,8 @@ use crate::upkeep::{incidents, justiciar, regressions};
 pub const FAILING: [&str; 2] = ["open", ignite_store::hub::tips::REOPENED];
 
 // A finished tip or sealed train no longer gives its repairs precedence. The staging adaptation
-// of a repair holds up its own train's join at first. If that train completes without it, the
-// next train cannot be promoted until it has landed.
+// of a repair keeps its precedence after its own train completes, because every later train
+// inherits the repair's checks until it has landed.
 const HOLDS_TIP: &str = "EXISTS (
     SELECT 1 FROM json_each(t.metadata, '$.' || ?1) blocked
     JOIN tips ON tips.commit_sha = blocked.value

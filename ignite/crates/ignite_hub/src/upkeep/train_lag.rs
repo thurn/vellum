@@ -107,11 +107,11 @@ fn owned(conn: &Connection, record: &Record, now: Timestamp) -> Result<bool> {
             return Ok(true);
         }
     }
-    train::waiting_for_adaptation(conn, record, now)
+    Ok(false)
 }
 
-/// File the six-hour escalation unless a freeze, an accepted repair or the wait for a
-/// staging adaptation during reconciliation already accounts for the delay.
+/// File the six-hour escalation unless a freeze or an accepted repair already accounts for the
+/// delay. An open staging adaptation holds neither verification nor the join, so it does not.
 ///
 /// This alert was right when it fired on release train 3 (December 16). Train 3's repair
 /// ticket had been closed, and every macOS round left 12,527 `XMage` oracle checks without a

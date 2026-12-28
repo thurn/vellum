@@ -349,7 +349,13 @@ impl TipWork for FakeWork {
             .collect())
     }
 
-    fn staging_gate(&self, _ctx: &Context, commit: &Commit) -> Result<Option<Vec<CheckName>>> {
+    fn staging_gate(
+        &self,
+        _ctx: &Context,
+        commit: &Commit,
+        leased: &dyn Fn(),
+    ) -> Result<Option<Vec<CheckName>>> {
+        leased();
         self.gated.lock().unwrap().push(commit.clone());
         // Unlocked before it runs, so an event can say what happens during the next gate.
         let race = self.during_gate.lock().unwrap().take();
@@ -379,7 +385,7 @@ impl TipWork for FakeWork {
             .map(|c| c.check)
             .collect();
         self.copy_judged.lock().unwrap().push(judged);
-        let gated = self.staging_gate(ctx, commit)?;
+        let gated = self.staging_gate(ctx, commit, &|| ())?;
         if gated.is_some() {
             earlier.note_passed(commit, changed, crate::checks::GateRun::default());
         }

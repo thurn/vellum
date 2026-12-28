@@ -13,8 +13,8 @@ use ignite_core::protocol::client::{Exit, Reply};
 use ignite_core::shutdown::local_text;
 use ignite_core::time::{Timestamp, pacific_offset_minutes};
 use ignite_core::tipround::shared::train::{
-    Action, Effect, EvidenceCount, Operation, Phase, Remedy, RemedyEntry, Request, Response,
-    VERSION,
+    Action, Effect, EvidenceCount, JoinStepEntry, Operation, Phase, Remedy, RemedyEntry, Request,
+    Response, VERSION,
 };
 use ignite_core::tipround::shared::{self, Command};
 
@@ -191,7 +191,8 @@ fn answer(value: serde_json::Value, text: String) -> Reply {
 }
 
 /// `ignite fleet`'s train block, then the rest of the record, each platform's evidence counts
-/// and the journal of Git effects, operator remedies and new generations, oldest first.
+/// and the journal of Git effects, operator remedies, new generations and join steps, oldest
+/// first.
 pub fn render(shown: &Response) -> String {
     let mut text = String::new();
     let Some(report) = &shown.report else {
@@ -239,6 +240,12 @@ pub fn render(shown: &Response) -> String {
                 format!("Generation {}: {}.", entry.pin.generation, entry.cause),
             )
         }))
+        .chain(
+            shown
+                .join_steps
+                .iter()
+                .map(|entry| (entry.at, step_line(entry))),
+        )
         .collect();
     journal.sort_by_key(|(at, _)| *at);
     if !journal.is_empty() {
@@ -297,6 +304,17 @@ fn effect_line(effect: &Effect) -> String {
         (None, None) => line.push_str(" Not yet observed."),
     }
     line
+}
+
+fn step_line(entry: &JoinStepEntry) -> String {
+    let took = entry.ended_at.map_or_else(
+        || "Not finished.".to_owned(),
+        |end| {
+            let seconds = end.seconds_since(entry.at).max(0.0);
+            format!("Took {:.1} min.", seconds / 60.0)
+        },
+    );
+    format!("Join with staging: {}. {took}", entry.step)
 }
 
 fn remedy_line(entry: &RemedyEntry) -> String {

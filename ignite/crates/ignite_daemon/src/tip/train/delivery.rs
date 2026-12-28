@@ -12,7 +12,8 @@ use ignite_core::ids::Commit;
 use ignite_core::protocol::hub::{TipState, TipVerified};
 use ignite_core::protocol::promotion::VerifiedPrefix;
 use ignite_core::tipround::shared::train::{
-    Action, BranchDisposition, Lease, Mutation, Operation, Phase, Record, Response, sealed,
+    Action, BranchDisposition, JoinStep, Lease, Mutation, Operation, Phase, Record, Response,
+    sealed,
 };
 use ignite_core::traits::{Error, Push, Result};
 
@@ -29,6 +30,14 @@ const JOIN_WAIT_S: f64 = 20.0 * 60.0;
 
 /// The merge to push, or why `staging` cannot be joined.
 type Prepared = std::result::Result<Commit, String>;
+
+/// Tells the hub that the join began `step`. A hub that cannot record it must not end the join.
+fn begin_step(ctx: &Context, claim: &Claim, step: JoinStep) {
+    let sent = claim.with_lease(ctx, |lease| send(ctx, Action::JoinStep { lease, step }));
+    if let Err(error) = sent {
+        eprintln!("ignite: cannot record the join step \"{step}\": {error}");
+    }
+}
 
 const fn waiting() -> TipOutcome {
     TipOutcome::Waiting {
@@ -212,7 +221,7 @@ impl TipVerifier {
             what: "the gate of the join of staging with the shipped release",
             unwanted: |_| claim.is_lost().then_some(((), "the train moved")),
         };
-        let gate = |base: &Commit| self.prepare_join(ctx, record, base, response);
+        let gate = |base: &Commit| self.prepare_join(ctx, claim, record, base, response);
         let Ok(ahead) = turn.ahead(gate)? else {
             return Ok(waiting());
         };
@@ -220,8 +229,10 @@ impl TipVerifier {
             Ok(format!("{}:reconcile:{}", ctx.machine, lease.serial))
         })?;
         let payload = serde_json::json!({"machine":ctx.machine, "commit":shipped,"class":"train"});
+        begin_step(ctx, claim, JoinStep::Lease);
         match turn.take(ahead, &holder, &payload, JOIN_WAIT_S, gate)? {
             Ok(Turn { held, base, gated }) => {
+                begin_step(ctx, claim, JoinStep::Push);
                 self.push_join(ctx, claim, record, &held, base, gated)
             }
             Err(NoTurn::OutOfTime | NoTurn::Unwanted(())) => Ok(waiting()),
@@ -280,6 +291,7 @@ impl TipVerifier {
     fn prepare_join(
         &self,
         ctx: &Context,
+        claim: &Claim,
         record: &Record,
         base: &Commit,
         response: &Response,
@@ -302,8 +314,7 @@ impl TipVerifier {
                     }
                 }
                 BranchDisposition::Retained | BranchDisposition::IntentionalDifference(_) => {}
-                // The hub offers the join while an adaptation is open only once it has waited
-                // long enough. The next train owes what `staging` still lacks.
+                // The adaptation is still open. The next train owes what `staging` still lacks.
                 BranchDisposition::Adaptation(ticket) => {
                     owed.push(format!("- {ticket} adapts {}", decision.source));
                 }
@@ -317,6 +328,7 @@ impl TipVerifier {
         if ctx.git.is_ancestor(shipped, base)? {
             return Ok(Ok(base.clone()));
         }
+        begin_step(ctx, claim, JoinStep::Tree);
         let mut message = "chore: reconcile the shipped release with staging".to_owned();
         if !owed.is_empty() {
             message.push_str(
@@ -332,7 +344,7 @@ impl TipVerifier {
         };
         if !self
             .work
-            .staging_gate(ctx, &merge)?
+            .staging_gate(ctx, &merge, &|| begin_step(ctx, claim, JoinStep::Gate))?
             .is_some_and(|displaced| displaced.is_empty())
         {
             return Ok(Err(format!(

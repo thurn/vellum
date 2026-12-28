@@ -5310,5 +5310,10 @@
     "label": "A retried express run of an Ignite change reuses each formatting check whose inputs, settings and tool version are unchanged, instead of running it again.",
     "metric": "ignite.cycle-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A release train's join with staging no longer waits 20 minutes for an open staging adaptation, so the next train can be cut at once. The joins of trains 54 and 56 took 22 minutes each, 20 of them in that wait. The hub also records when each step of a join began.",
+    "metric": "ignite.master-lag-minutes",
+    "expect": "down"
   }
 ]

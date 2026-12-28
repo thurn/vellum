@@ -27,6 +27,7 @@ pub mod generations;
 pub(crate) mod held_budget;
 pub(super) mod history;
 pub mod holds;
+pub mod join_steps;
 mod journal;
 pub mod nomination;
 pub(crate) mod owed;
@@ -47,7 +48,6 @@ pub mod switch_offs;
 pub mod timeline;
 pub mod upload;
 pub use journal::{Completion, Intent, effect, entries, intent, observe, unfinished};
-pub use owed::waiting_for_adaptation;
 pub use progress::{
     Failures, Relisted, dispositions, earlier_failures, earlier_obligations, evidence,
     evidence_with_deferred, exclusions, failures, relist_evidence, save_disposition, save_evidence,

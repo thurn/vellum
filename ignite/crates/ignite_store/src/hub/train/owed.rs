@@ -2,8 +2,9 @@
 //!
 //! The join of `staging` with the shipped `master` used to wait for every adaptation, and no
 //! train is cut before the join. Trains 29 to 33 waited 11 to 226 minutes there in December 2026.
-//! The hub now joins 20 minutes after the promotion and leaves the repair's disposition as it
-//! is: `staging` still awaits the adaptation, so the row outlives the train and a restart.
+//! Trains 37 to 56 waited at most 20 minutes, and 11 of the 13 with an open adaptation waited
+//! that long for nothing. The hub now joins at once and leaves the repair's disposition as it is:
+//! `staging` still awaits the adaptation, so the row outlives the train and a restart.
 //!
 //! The next cut copies each such row into its record ([`at_cut`]), unless the adaptation landed
 //! in time to be in the cut. While that train owes an adaptation:
@@ -23,12 +24,12 @@ use ignite_core::protocol::hub::TrainRepairTarget;
 use ignite_core::protocol::tickets::{LandedWork, Status, Ticket};
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{
-    ADAPTATION_KEY, ADAPTATION_WAIT_SECONDS, Append,
+    ADAPTATION_KEY, Append,
     BranchDisposition::{Adaptation, Applied},
     Disposition, Effect, Evidence, LandingGroup, Lease, Mutation, Operation, OwedAdaptation,
     OwedState, Phase, Record, Response,
 };
-use rusqlite::{Connection, OptionalExtension, Transaction, params};
+use rusqlite::{Connection, Transaction, params};
 
 use super::{authorize, groups, json, list, propagation, reject, restoration, save, sql_id};
 use crate::Result;
@@ -80,58 +81,12 @@ fn delivered(conn: &Connection, d: &Disposition) -> Result<Option<Commit>> {
     }
 }
 
-/// Whether the join may go ahead without `owner`: the ticket is open, and `record` was promoted
-/// long enough ago. A ticket closed without a landing still holds the join until someone
-/// nominates the landing that replaced it.
-pub(super) fn carries(
-    conn: &Connection,
-    record: &Record,
-    owner: &TicketId,
-    now: Timestamp,
-) -> Result<bool> {
-    if record.phase != Phase::Reconciling
-        || tickets::load(conn, owner.as_str())?.is_none_or(|t| t.status == Status::Closed)
-    {
-        return Ok(false);
-    }
-    Ok(promotion_time(conn, record)?
-        .is_some_and(|at| now.seconds_since(at) >= ADAPTATION_WAIT_SECONDS))
-}
-
-/// An open staging adaptation holds reconciliation only until the next train can inherit it.
-/// Before promotion the verifier can proceed independently. After recording a join the hub
-/// only needs to confirm its push.
-pub fn waiting_for_adaptation(conn: &Connection, record: &Record, now: Timestamp) -> Result<bool> {
-    if record.phase != Phase::Reconciling
-        || super::unfinished(conn, record.pin.train)?.is_some()
-        || promotion_time(conn, record)?
-            .is_none_or(|at| now.seconds_since(at) >= ADAPTATION_WAIT_SECONDS)
-    {
-        return Ok(false);
-    }
-    for decision in super::dispositions(conn, record.pin.train)? {
-        if let Adaptation(owner) = decision.staging
-            && tickets::load(conn, owner.as_str())?.is_some_and(|t| t.status != Status::Closed)
-        {
-            return Ok(true);
-        }
-    }
-    Ok(false)
-}
-
-fn promotion_time(conn: &Connection, record: &Record) -> Result<Option<Timestamp>> {
-    let promoted: Option<String> = conn
-        .query_row(
-            "SELECT json_extract(effect_json,'$.finalized_at') FROM train_effects
-             WHERE train=?1 AND operation=?2 ORDER BY generation DESC LIMIT 1",
-            params![sql_id(record.pin.train.0)?, json(&Operation::Promote)?],
-            |row| row.get(0),
-        )
-        .optional()?
-        .flatten();
-    promoted
-        .map(|at| super::parse("train promotion", &at))
-        .transpose()
+/// Whether the join of `record`'s train goes ahead without `owner`, because the ticket is open.
+/// A ticket closed without a landing still holds the join until someone nominates the landing
+/// that replaced it.
+pub(super) fn carries(conn: &Connection, record: &Record, owner: &TicketId) -> Result<bool> {
+    Ok(record.phase == Phase::Reconciling
+        && tickets::load(conn, owner.as_str())?.is_some_and(|t| t.status != Status::Closed))
 }
 
 /// What a train cut with `members` owes. An adaptation among them is already in the cut, so its

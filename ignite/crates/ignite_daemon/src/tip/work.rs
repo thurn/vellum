@@ -463,7 +463,12 @@ impl TipWork for CheckTipWork {
         listing.map(Some)
     }
 
-    fn staging_gate(&self, ctx: &Context, commit: &Commit) -> Result<Option<Vec<CheckName>>> {
+    fn staging_gate(
+        &self,
+        ctx: &Context,
+        commit: &Commit,
+        leased: &dyn Fn(),
+    ) -> Result<Option<Vec<CheckName>>> {
         let mut options = options(false, true);
         options.stage = RunStage::Gate;
         // Landings wait for this gate, so it may take the last free tree at once. On December 23
@@ -472,6 +477,7 @@ impl TipWork for CheckTipWork {
         let tree = self
             .wait_for_lease_after(ctx, &holder, commit, &[], RESERVE_WAIT_S)?
             .tree;
+        leased();
         let gated = self.checks.gate(ctx, &tree, &options);
         self.round_tree
             .give_back(self.trees.as_ref(), &tree, commit)?;

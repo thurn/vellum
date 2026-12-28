@@ -217,7 +217,7 @@ fn a_join_with_the_lease_gets_the_tree_of_the_next_landing_and_both_land() {
         begun
             .lock()
             .unwrap()
-            .push(thread::spawn(move || work.staging_gate(&ctx, &tip)));
+            .push(thread::spawn(move || work.staging_gate(&ctx, &tip, &|| ())));
         while !trees.replay_waits() {
             thread::yield_now();
         }

@@ -688,6 +688,7 @@ fn a_train_effect_keeps_its_identity_across_claims_and_restart() {
             evidence_parts: vec![],
             refused: vec![],
             generations: vec![],
+            join_steps: vec![],
             portable: None,
         })),
         ..shared::Reply::default()

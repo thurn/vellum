@@ -1,7 +1,7 @@
 //! Applies to a train the staging adaptation it owes for an earlier train's repair.
 //!
-//! A train completes 20 minutes after its promotion even if the adaptation of one of its repairs
-//! is still open, and the next train then owes that adaptation. The hub offers the adaptation's
+//! A train completes after its promotion even if the adaptation of one of its repairs is still
+//! open, and the next train then owes that adaptation. The hub offers the adaptation's
 //! landing here as a repair once it is on `staging`. Nothing is gated before the push: the push
 //! starts a new generation, and its verdicts decide whether the train ships. A patch that
 //! conflicts with the train is reported once, and the hub files a repair ticket for it.

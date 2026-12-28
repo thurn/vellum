@@ -15,7 +15,15 @@ const LATER: &str = "cccc006";
 pub(super) fn interrupted() -> (Fleet, Action) {
     let fleet = Fleet::new();
     fleet.broken(&commit(CUT));
+    let observation = repair(&fleet);
+    (fleet, observation)
+}
+
+/// Pushes the repair [`FIX`] onto the failed train's head. Returns the report of that push,
+/// which is not sent yet.
+pub(super) fn repair(fleet: &Fleet) -> Action {
     let pin = fleet.active().pin;
+    let head = pin.head.clone();
     let (ticket, target) = {
         let mut db = fleet.db.lock().unwrap();
         ignite_hub::upkeep::Upkeep::new(None)
@@ -55,18 +63,12 @@ pub(super) fn interrupted() -> (Fleet, Action) {
     let (_, grant) = train::send(&fleet.linux, Action::Append(Box::new(repair))).unwrap();
     assert!(grant.push_authorized);
     fleet.world.git.set_tip(REF, commit(FIX));
-    fleet
-        .world
-        .git
-        .set_changed(&commit(CUT), &commit(FIX), &["src/a"]);
-    (
-        fleet,
-        Action::Observed {
-            lease: grant.lease.unwrap(),
-            effect: grant.effect.unwrap().intent.id(),
-            remote: Some(commit(FIX)),
-        },
-    )
+    fleet.world.git.set_changed(&head, &commit(FIX), &["src/a"]);
+    Action::Observed {
+        lease: grant.lease.unwrap(),
+        effect: grant.effect.unwrap().intent.id(),
+        remote: Some(commit(FIX)),
+    }
 }
 
 pub(super) fn queued() -> Fleet {

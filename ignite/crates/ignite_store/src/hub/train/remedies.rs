@@ -137,6 +137,7 @@ pub fn show(
         response.evidence_counts = progress::evidence_counts(conn, &last.record.pin)?;
         (response.journal, response.remedies) = journal::entries(conn, last.record.pin.train)?;
         response.generations = super::generations::entries(conn, &last.record.pin)?;
+        response.join_steps = super::join_steps::entries(conn, &last.record)?;
     }
     Ok(())
 }

@@ -1,5 +1,5 @@
-//! A train's join with staging waits 20 minutes for the staging adaptation of a repair it
-//! shipped. After that the next train is cut without the adaptation, and owes it.
+//! A train's join with staging does not wait for the staging adaptation of a repair it shipped.
+//! The next train may be cut without the adaptation, and then owes it.
 
 use super::*;
 use ignite_core::tipround::shared::train::{
@@ -71,7 +71,6 @@ impl Fleet {
 /// The first train has joined staging without the adaptation `owner`, and nothing landed since.
 fn joined() -> (Fleet, TicketId) {
     let (fleet, owner) = delivery::awaiting_adaptation();
-    fleet.world.clock.advance(2. * 60.);
     assert_eq!(fleet.recover(), TipOutcome::Recovered);
     fleet.complete();
     assert_eq!(fleet.world.git.tip("staging").unwrap(), commit(JOIN));

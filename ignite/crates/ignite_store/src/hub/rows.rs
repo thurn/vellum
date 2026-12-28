@@ -56,6 +56,8 @@ crate::tables! {
     }
     /// One generation a train started after its cut, and why (see `train::generations`).
     TrainGeneration = "train_generations" { train: i64, generation: i64, at: String, cause: String, }
+    /// One step of a train's join with `staging` (see `train::join_steps`).
+    TrainJoinStep = "train_join_steps" { seq: i64, train: i64, generation: i64, step: String, at: String, }
     /// One check switched off at the end of a train's repair window (see `train::switch_offs`).
     TrainSwitchOff = "train_switch_offs" {
         seq: i64, train: i64, generation: i64, entry_json: String,

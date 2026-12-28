@@ -371,7 +371,14 @@ pub trait TipWork: Send + Sync {
     ) -> Vec<TipRun> {
         self.run(ctx, target.commit, checks, rerun, pre_move)
     }
-    fn staging_gate(&self, _ctx: &Context, _commit: &Commit) -> Result<Option<Vec<CheckName>>> {
+    /// Gates `commit` in a landing tree. Calls `leased` when it has the tree, so that a caller can
+    /// tell the wait for one from the gate.
+    fn staging_gate(
+        &self,
+        _ctx: &Context,
+        _commit: &Commit,
+        _leased: &dyn Fn(),
+    ) -> Result<Option<Vec<CheckName>>> {
         Ok(None)
     }
     /// Runs the gate that [`TipWork::staging_gate`] runs for one of several gates of the same
@@ -384,7 +391,7 @@ pub trait TipWork: Send + Sync {
         _changed: &[String],
         _earlier: &mut CopyGates,
     ) -> Result<Option<Vec<CheckName>>> {
-        self.staging_gate(ctx, commit)
+        self.staging_gate(ctx, commit, &|| ())
     }
     /// Starts a round at `commit`: the first landing tree its work leases there stays leased
     /// to the round until [`TipWork::end_round`], and later work at `commit` runs in it.

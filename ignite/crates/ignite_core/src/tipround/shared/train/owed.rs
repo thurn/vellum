@@ -12,9 +12,6 @@ use super::{BranchDisposition, Disposition, Phase, Record, TrainId};
 use crate::ids::{Commit, TicketId};
 use crate::protocol::hub::ResultKey;
 
-/// How long after a train's promotion its join with `staging` waits for open adaptations.
-pub const ADAPTATION_WAIT_SECONDS: f64 = 20.0 * 60.0;
-
 /// One adaptation that was still open when the train was cut.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct OwedAdaptation {

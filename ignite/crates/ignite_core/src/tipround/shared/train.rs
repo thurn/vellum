@@ -11,13 +11,15 @@ use crate::protocol::hub::ResultKey;
 use crate::time::Timestamp;
 
 mod budget;
+mod join;
 mod owed;
 pub mod partial;
 pub mod portable;
 mod report;
 pub mod upload;
 pub use budget::Budget;
-pub use owed::{ADAPTATION_WAIT_SECONDS, OwedAdaptation, OwedState};
+pub use join::{JoinStep, JoinStepEntry};
+pub use owed::{OwedAdaptation, OwedState};
 pub use report::{
     BranchDecision, FamilyVerdictAge, HubLag, MissingEvidence, PlatformProgress, Report,
     VERDICT_BOUND_HOURS, VerdictAges,
@@ -607,6 +609,12 @@ pub enum Action {
         staging: Commit,
         reason: String,
     },
+    /// A verifier began a step of the join. A diagnostic only: an older hub rejects this unknown
+    /// variant, and the join goes on.
+    JoinStep {
+        lease: Lease,
+        step: JoinStep,
+    },
     Intent(Mutation),
     Observed {
         lease: Lease,
@@ -757,6 +765,9 @@ pub struct Response {
     /// cause, oldest first.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub generations: Vec<GenerationEntry>,
+    /// For [`Action::Show`]: the steps of the latest train's join with `staging`, oldest first.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub join_steps: Vec<JoinStepEntry>,
     /// For the portable actions: the lease granted and the batches still open.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub portable: Option<portable::Reply>,

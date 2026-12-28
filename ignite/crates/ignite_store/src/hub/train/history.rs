@@ -50,7 +50,7 @@ fn names(conn: &Connection, owner: &TicketId, source: &Commit, train: TrainId) -
     }))
 }
 
-pub(crate) fn changes(conn: &Connection, record: &Record, now: Timestamp) -> Result<Vec<Commit>> {
+pub(crate) fn changes(conn: &Connection, record: &Record) -> Result<Vec<Commit>> {
     let id = record.pin.train;
     let entries: Vec<Effect> = list(
         conn,
@@ -101,7 +101,7 @@ pub(crate) fn changes(conn: &Connection, record: &Record, now: Timestamp) -> Res
                     Adaptation(owner)
                         if record.phase == Phase::Promoting
                             || super::unfinished(conn, id)?.is_some()
-                            || super::owed::carries(conn, record, owner, now)? =>
+                            || super::owed::carries(conn, record, owner)? =>
                     {
                         names(conn, owner, target, id)?
                     }
@@ -154,8 +154,8 @@ pub(crate) fn changes(conn: &Connection, record: &Record, now: Timestamp) -> Res
 
 /// A staging adaptation can land after shipment. Closing its ticket alone
 /// does not establish delivery. Require its receipt in the integration range. An adaptation
-/// still open 20 minutes after the promotion no longer holds the join, and its disposition stays
-/// unsettled for the next train (see `owed`).
+/// that is still open does not hold the join, and its disposition stays unsettled for the next
+/// train (see `owed`).
 pub(crate) fn adaptations_ready(
     tx: &Transaction<'_>,
     record: &Record,
@@ -171,15 +171,17 @@ pub(crate) fn adaptations_ready(
         let Adaptation(owner) = &d.staging else {
             continue;
         };
-        if super::owed::carries(tx, record, owner, now)? {
+        if super::owed::carries(tx, record, owner)? {
             continue;
         }
-        let Some(ticket) = tickets::load(tx, owner.as_str())? else {
-            return Ok(false);
+        let receipt = match tickets::load(tx, owner.as_str())? {
+            Some(ticket) => super::owed::receipt(tx, &d, &ticket)?,
+            None => None,
         };
-        let Some(receipt) =
-            super::owed::receipt(tx, &d, &ticket)?.filter(|sha| history.contains(sha))
-        else {
+        let Some(receipt) = receipt.filter(|sha| history.contains(sha)) else {
+            if record.phase == Phase::Reconciling {
+                super::join_steps::held(tx, record, now)?;
+            }
             return Ok(false);
         };
         d.staging = Applied(receipt);
@@ -200,7 +202,7 @@ pub(crate) fn begin(
     {
         return Err(reject("a manual stop prevents publication"));
     }
-    changes(tx, record, now)?;
+    changes(tx, record)?;
     if mutation.operation == Operation::Reconcile {
         return propagation::staging_intent(tx, mutation, &[], now, response);
     }

@@ -10,7 +10,7 @@ use rusqlite::{Connection, OptionalExtension};
 
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{
-    BranchDisposition, Effect, Operation, Phase, Pin, RemedyEntry, RoundOutcome, TrainId,
+    BranchDisposition, Effect, Operation, Phase, Pin, Record, RemedyEntry, RoundOutcome, TrainId,
 };
 use ignite_store::hub::train::repairs::Cause;
 use ignite_store::hub::train::{self, timeline};
@@ -468,6 +468,24 @@ fn generations(conn: &Connection, pin: &Pin) -> Result<Vec<(Timestamp, String)>,
         .collect())
 }
 
+/// Each step of the train's join with staging, with how long it took.
+fn join_steps(conn: &Connection, record: &Record) -> Result<Vec<(Timestamp, String)>, ReadError> {
+    Ok(train::join_steps::entries(conn, record)?
+        .into_iter()
+        .map(|entry| {
+            let took = entry.ended_at.map_or_else(
+                || "not finished".to_owned(),
+                |end| duration(end.seconds_since(entry.at)),
+            );
+            let took = c::muted(&esc(&format!("· {took}")));
+            (
+                entry.at,
+                format!("Join with staging: {} {took}", entry.step),
+            )
+        })
+        .collect())
+}
+
 /// One journal line for each check switched off for the train, by upkeep or by hand.
 fn switch_offs(
     conn: &Connection,
@@ -583,6 +601,7 @@ fn journal(
         ));
     }
     entries.extend(generations(conn, &summary.record.pin)?);
+    entries.extend(join_steps(conn, &summary.record)?);
     entries.extend(switch_offs(conn, summary.record.pin.train)?);
     for (ticket, repair) in train::repairs::owners(conn, summary.record.pin.train)? {
         let filed: Option<String> = conn

@@ -2,7 +2,8 @@
 //! resumed by a different canonical host with no previous local state.
 
 use super::*;
-use ignite_core::tipround::shared::train::BranchDisposition;
+use ignite_core::tipround::shared::train::{BranchDisposition, JoinStep, JoinStepEntry, TrainId};
+use ignite_core::traits::Clock as _;
 
 const BASE: &str = "aaaa000";
 const FIX: &str = "eeee004";
@@ -334,36 +335,132 @@ fn a_join_waits_ahead_of_the_landings_queued_for_the_staging_lease() {
     assert_eq!(fleet.world.git.tip("staging").unwrap(), commit(JOIN));
 }
 
-/// A train that shipped its repair [`FIX`] 19 minutes ago, while the ticket that adapts the
-/// repair to staging is still open. The staging join is not offered yet.
+/// A train that has shipped its repair [`FIX`], while the ticket that adapts the repair to
+/// staging is still open. Staging is not joined yet.
 pub(super) fn awaiting_adaptation() -> (Fleet, TicketId) {
     let fleet = propagation::queued();
-    propagation::replay(&fleet, CUT, COPY);
-    *fleet.world.work.gate_fails.lock().unwrap() = true;
-    assert_eq!(fleet.copy(), TipOutcome::Recovered);
-    let BranchDisposition::Adaptation(owner) = fleet.decisions().remove(0).staging else {
-        panic!()
-    };
-    *fleet.world.work.gate_fails.lock().unwrap() = false;
     fleet.history(BASE, FIX, &[CUT, "dddd003", FIX]);
-    fleet.seal();
-    assert_eq!(fleet.recover(), TipOutcome::Verified);
-    fleet.merge(CUT, JOIN);
-    fleet.history(FIX, CUT, &[]);
-    fleet.world.clock.advance(19. * 60.);
-    assert!(
-        fleet
-            .local()
-            .next_candidate(&fleet.linux)
-            .unwrap()
-            .is_none()
-    );
-    assert_eq!(fleet.active().phase, Phase::Reconciling);
+    let owner = fleet.ship_without_adaptation();
     (fleet, owner)
 }
 
+impl Fleet {
+    /// Ships the repair [`FIX`] after its staging copy failed the gate. Returns the ticket that
+    /// adapts it.
+    fn ship_without_adaptation(&self) -> TicketId {
+        propagation::replay(self, CUT, COPY);
+        *self.world.work.gate_fails.lock().unwrap() = true;
+        assert_eq!(self.copy(), TipOutcome::Recovered);
+        let repair = self
+            .decisions()
+            .into_iter()
+            .find(|d| d.source == commit(FIX));
+        let BranchDisposition::Adaptation(owner) = repair.unwrap().staging else {
+            panic!()
+        };
+        *self.world.work.gate_fails.lock().unwrap() = false;
+        self.seal();
+        assert_eq!(self.recover(), TipOutcome::Verified);
+        self.merge(CUT, JOIN);
+        self.history(FIX, CUT, &[]);
+        assert_eq!(self.active().phase, Phase::Reconciling);
+        owner
+    }
+
+    fn join_steps(&self) -> Vec<JoinStepEntry> {
+        let db = self.db.lock().unwrap();
+        let record = journal::record(&db, TrainId(1)).unwrap().unwrap();
+        journal::join_steps::entries(&db, &record).unwrap()
+    }
+}
+
+/// Trains 54 and 56 (December 28, 2026) each removed a landing and shipped a repair whose
+/// staging adaptation was open. Their joins waited 20 minutes for it, and no train could be cut.
 #[test]
-fn an_adaptation_that_lands_within_20_minutes_is_part_of_the_join() {
+fn a_join_with_a_removed_landing_and_an_open_adaptation_starts_at_once_and_records_its_steps() {
+    const UNDO: &str = "eeee009";
+    const GATE: f64 = 90.;
+    let fleet = Fleet::new();
+    fleet.broken(&commit(CUT));
+    fleet.clean(UNDO);
+    assert_eq!(fleet.recover(), TipOutcome::Recovered);
+    assert_eq!(fleet.undo_on_staging(), TipOutcome::Recovered);
+    assert_eq!(
+        fleet.decisions()[0].train,
+        BranchDisposition::Removed(commit(UNDO))
+    );
+    let failing = check("b", 'b');
+    let head = commit(UNDO);
+    fleet.world.work.set_checks(&head, vec![failing.clone()]);
+    fleet
+        .world
+        .work
+        .set_outcome(&head, &failing.check, Outcome::Fail);
+    assert!(matches!(fleet.recover(), TipOutcome::Failed { .. }));
+    let observation = propagation::repair(&fleet);
+    train::send(&fleet.linux, observation).unwrap();
+    fleet.history(BASE, FIX, &[CUT, UNDO, "dddd003", FIX]);
+    let owner = fleet.ship_without_adaptation();
+    let shipped = fleet.world.clock.now();
+    let clock = fleet.world.clock.clone();
+    *fleet.world.work.during_gate.lock().unwrap() = Some(Box::new(move || clock.advance(GATE)));
+
+    assert_eq!(fleet.recover(), TipOutcome::Recovered);
+    fleet.complete();
+    assert_eq!(fleet.world.git.tip("staging").unwrap(), commit(JOIN));
+    // The next train still owes the adaptation, and the removed landing stays excluded.
+    let decisions = {
+        let db = fleet.db.lock().unwrap();
+        journal::dispositions(&db, TrainId(1)).unwrap()
+    };
+    assert!(
+        decisions
+            .iter()
+            .any(|d| d.staging == BranchDisposition::Adaptation(owner.clone()))
+    );
+    let steps = fleet.join_steps();
+    assert_eq!(
+        steps
+            .iter()
+            .map(|s| (s.step, s.ended_at.unwrap().seconds_since(s.at)))
+            .collect::<Vec<_>>(),
+        [
+            (JoinStep::Tree, 0.),
+            (JoinStep::Gate, GATE),
+            (JoinStep::Lease, 0.),
+            (JoinStep::Push, 0.),
+        ]
+    );
+    assert_eq!(steps[0].at, shipped);
+    let took = steps[3].ended_at.unwrap().seconds_since(shipped);
+    assert!(took < 5. * 60., "{took}");
+}
+
+/// The hub polls many times while a closed adaptation has no landing, and records the wait once.
+#[test]
+fn a_join_held_by_a_closed_adaptation_says_so() {
+    let (fleet, owner) = awaiting_adaptation();
+    fleet
+        .db
+        .lock()
+        .unwrap()
+        .execute(
+            "UPDATE tickets SET status='closed' WHERE id=?1",
+            [owner.as_str()],
+        )
+        .unwrap();
+    for _ in 0..3 {
+        let offered = fleet.local().next_candidate(&fleet.linux).unwrap();
+        assert!(offered.is_none());
+    }
+    let [step] = fleet.join_steps()[..] else {
+        panic!()
+    };
+    assert_eq!((step.step, step.ended_at), (JoinStep::Adaptation, None));
+}
+
+#[test]
+fn an_adaptation_that_lands_before_the_join_is_part_of_it() {
     let (fleet, owner) = awaiting_adaptation();
     fleet
         .db

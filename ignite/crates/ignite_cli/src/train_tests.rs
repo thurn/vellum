@@ -1,3 +1,5 @@
+use ignite_core::tipround::shared::train::JoinStep;
+
 use super::*;
 use ignite_core::protocol::hub::ResultKey;
 use ignite_core::tipround::shared::train::{
@@ -126,6 +128,18 @@ fn show_prints_the_record_the_evidence_counts_and_the_journal() {
             at: at("2026-12-16T00:15:00.000Z"),
         },
     ];
+    shown.join_steps = vec![
+        JoinStepEntry {
+            step: JoinStep::Gate,
+            at: at("2026-12-16T00:20:00.000Z"),
+            ended_at: Some(at("2026-12-16T00:21:30.000Z")),
+        },
+        JoinStepEntry {
+            step: JoinStep::Lease,
+            at: at("2026-12-16T00:21:30.000Z"),
+            ended_at: None,
+        },
+    ];
     let cut = "b".repeat(40);
     let head = "c".repeat(40);
     let master = "a".repeat(40);
@@ -142,6 +156,8 @@ Journal:
   Tue Dec 15 2:01 PM Pacific Cut (generation 1) by m-a: nothing to {cut}. Finished Tue Dec 15 2:02 PM Pacific.
   Tue Dec 15 3:30 PM Pacific Recut (generation 1) by m-b: evidence from a broken release
   Tue Dec 15 4:15 PM Pacific Relist linux (generation 2) by m-b: listing changed
+  Tue Dec 15 4:20 PM Pacific Join with staging: running the staging gate. Took 1.5 min.
+  Tue Dec 15 4:21 PM Pacific Join with staging: waiting for the staging lease. Not finished.
 "
     );
     assert_eq!(render(&shown), expected);

@@ -667,8 +667,6 @@ fn promote(conn: &mut rusqlite::Connection, clock: &FakeClock) {
 
 #[test]
 fn an_open_staging_adaptation_cannot_hide_stalled_verification_or_a_late_join() {
-    use ignite_core::tipround::shared::train::ADAPTATION_WAIT_SECONDS;
-
     let clock = start();
     let (mut conn, _) = train_with_adaptation(&clock);
     let upkeep = super::Upkeep::new(None).unwrap();
@@ -685,36 +683,5 @@ fn an_open_staging_adaptation_cannot_hide_stalled_verification_or_a_late_join() 
     assert!(!parked(&conn));
 
     promote(&mut conn, &clock);
-    clock.advance(ADAPTATION_WAIT_SECONDS - 1.0);
-    assert!(parked(&conn));
-    clock.advance(1.0);
     assert!(!parked(&conn));
-}
-
-#[test]
-fn an_open_adaptation_holds_the_alert_during_reconciliation_until_closed() {
-    let clock = start();
-    let (mut conn, adaptation) = train_with_adaptation(&clock);
-    promote(&mut conn, &clock);
-    let upkeep = super::Upkeep::new(None).unwrap();
-    assert!(
-        upkeep
-            .incident_pass(&mut conn, clock.now())
-            .unwrap()
-            .is_empty()
-    );
-
-    conn.execute(
-        "UPDATE tickets SET status = 'closed' WHERE id = ?1",
-        params![adaptation],
-    )
-    .unwrap();
-
-    let filed = upkeep.incident_pass(&mut conn, clock.now()).unwrap();
-    assert_eq!(filed.len(), 1);
-    let escalation = tickets::load(&conn, &filed[0].ticket).unwrap().unwrap();
-    assert_eq!(
-        escalation.title,
-        "Release train 1 has been active for six hours"
-    );
 }

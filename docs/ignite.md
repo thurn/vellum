@@ -6897,11 +6897,11 @@ holds no lease, and ends when the train needs the machine. Otherwise the
 conflict becomes a durable P0 adaptation ticket, which names the checks that do
 not pass on `staging`, and shipment does not wait for it. Until 2026-12-24 every
 conflict became a ticket, and train 35's was closed with nothing changed because
-`staging` had another fix of the same tests. The train's join with `staging`
-waits for it for 20 minutes, and after that the next train owes it (see
+`staging` had another fix of the same tests. The train's join with `staging` does
+not wait for it either, and the next train owes it (see
 [Adaptations that the next train owes](#adaptations-that-the-next-train-owes)).
-So the ticket has allocation 1000, counts as work that holds `master` back until
-then, and may use the build slot reserved for such work. The machine that holds
+So the ticket has allocation 1000, counts as work that holds `master` back, and
+may use the build slot reserved for such work. The machine that holds
 the author's transcript is only a preference in its metadata, with no `machine:`
 label (see
 [Work that holds master back goes to the fastest machine](#work-that-holds-master-back-goes-to-the-fastest-machine)).
@@ -7080,11 +7080,17 @@ same way, but `staging` moving does not end its gate (see step 3 above, under
 what happens after a repair lands). Before this, landings moved `staging` during
 each gate of train 32's join on December 23, 2026. A conflict gets a P0 owner
 and does not undo the shipment. No published branch is rewritten. A pending
-adaptation holds the join for 20 minutes after the promotion, and then passes to
-the next train (see below). The ledger credits delivery from the exclusions
+adaptation does not hold the join, and passes to the next train (see below). The ledger credits delivery from the exclusions
 recorded with the observed promotion. A deferred change keeps its original
 receipt and earns credit once, when its verified replacement reaches `master`. A
 reconciliation merge is never counted as product work.
+
+The hub records when each step of the join began, in `train_join_steps`: merging
+and waiting for a build tree, the gate, the wait for the `staging` lease, and
+the push. It also records when it holds the join itself, because an adaptation
+ticket was closed and its landing is not in the history of `staging`.
+`ignite train show` and the train's page print each step in the journal with how
+long it took.
 
 ### Adaptations that the next train owes
 
@@ -7092,8 +7098,11 @@ No train is cut while another is reconciling. Until 2026-12-24 a train stayed
 there until the adaptation of each of its repairs had landed on `staging`, which
 took a median of 44 minutes and, for train 33, 226 minutes.
 
-When 20 minutes have passed since the promotion and only open adaptation tickets
-hold the join, the hub now offers the join without them. The join keeps
+The hub now offers the join at once when only open adaptation tickets are left.
+Until December 28, 2026 it first waited 20 minutes for them. Of the 13 trains
+from 37 to 56 that had one open, 11 waited all that time for nothing, and no
+train could be cut meanwhile. An adaptation that lands soon after the next cut
+still reaches that train, as described below. The join keeps
 `staging`'s own side of every file, and its commit message names each ticket and
 the repair it adapts. The train completes, and the next cut follows the ordinary
 rules. An adaptation ticket that was closed without a landing still holds the
@@ -7192,8 +7201,9 @@ which is true while later trains still apply it.
 `master`, start, escalation, repair window and broken build), each platform's
 evidence for the current generation (listing complete or not, and how many
 checks are required, passed, failed, without a verdict and deferred), and the
-journal: every Git effect of the train, every operator remedy below and every
-new generation with its cause, oldest first, with who asked and why. Under the
+journal: every Git effect of the train, every operator remedy below, every new
+generation with its cause and every step of the join with `staging`, oldest
+first, with who asked and why. Under the
 first block it names each adaptation the train owes, with its ticket, the repair
 and the checks, or each one that a complete train left to the next.
 
@@ -11089,9 +11099,8 @@ once the hub accepts the repair. While `repair_after_verdicts` holds the repair
 for the generation's verdicts, the ticket's worker cannot move the train, so the
 escalation is filed. Release train 52's held repair hid the escalation due at
 2:00 AM on December 27, 2026, and an operator found the stall at 6:00 AM. An
-open staging adaptation suppresses the alert only while reconciliation waits for
-it, for up to 20 minutes after promotion. Before promotion the train can verify
-and repair its own head. After that wait the next train can inherit the
+open staging adaptation does not suppress the alert. Before promotion the train
+can verify and repair its own head, and after it the next train can inherit the
 adaptation, so a stalled join needs investigation. Promotion alone leaves the
 ticket open. Once the train reconciles, upkeep closes its unclaimed alert even
 if newer receipts are waiting.

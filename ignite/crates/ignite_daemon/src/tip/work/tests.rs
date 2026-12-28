@@ -296,7 +296,7 @@ fn a_stopped_gate_no_longer_waits_for_a_tree() {
     let gated = std::thread::scope(|scope| {
         let gate = scope.spawn(|| {
             let _entered = activity.enter();
-            work.staging_gate(&ctx, &tip)
+            work.staging_gate(&ctx, &tip, &|| ())
         });
         while !work.trees.replay_waits() {
             std::thread::yield_now();

@@ -552,7 +552,7 @@ fn a_canonical_host_sweeps_master_while_a_promoted_train_awaits_reconciliation()
     let active = fleet.active();
     assert_eq!(active.phase, Phase::Reconciling);
 
-    // Record a pending staging adaptation so reconciliation waits on a worker (`recovery = None`).
+    // An adaptation ticket that was closed without a landing holds the join (`recovery = None`).
     let adaptation = TicketId::new("ADAPT").unwrap();
     let disposition = Disposition {
         pin: active.pin.clone(),
@@ -568,7 +568,7 @@ fn a_canonical_host_sweeps_master_while_a_promoted_train_awaits_reconciliation()
         db.execute(
             "INSERT INTO tickets(id, title, body, acceptance, design, notes, status, type,
                priority, version, created_at, updated_at, created_by)
-             VALUES (?1, 'Adapt staging', '', '', '', '', 'open', 'task', 1, 1, ?2, ?2, 'ignite')",
+             VALUES (?1, 'Adapt staging', '', '', '', '', 'closed', 'task', 1, 1, ?2, ?2, 'ignite')",
             rusqlite::params![adaptation.as_str(), NOW.to_string()],
         )
         .unwrap();

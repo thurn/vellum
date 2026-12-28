@@ -194,6 +194,7 @@ fn writer(
         | Action::Defer { mutation, .. } => Some(&mutation.lease),
         Action::BrokenBuild { lease, .. }
         | Action::JoinBlocked { lease, .. }
+        | Action::JoinStep { lease, .. }
         | Action::ExclusionBlocked { lease, .. }
         | Action::ForwardFailed { lease, .. }
         | Action::AdoptConflict { lease, .. }
@@ -315,6 +316,7 @@ fn drain(tx: &Transaction<'_>, active: Option<&Record>, action: &Action) -> Resu
         }
         Action::Observed { .. }
         | Action::JoinBlocked { .. }
+        | Action::JoinStep { .. }
         | Action::Renew(_)
         | Action::Forward { .. }
         | Action::ForwardFailed { .. }
@@ -368,6 +370,7 @@ fn response_for(policy: &Policy) -> Response {
         evidence_parts: Vec::new(),
         refused: Vec::new(),
         generations: Vec::new(),
+        join_steps: Vec::new(),
         portable: None,
     }
 }
@@ -813,6 +816,7 @@ fn execute(
         } => {
             train::history::blocked(tx, lease, staging, reason, now)?;
         }
+        Action::JoinStep { lease, step } => train::join_steps::begin(tx, lease, *step, now)?,
         Action::ForwardFailed {
             lease,
             base,
@@ -900,7 +904,7 @@ fn grant_claim(
             response.policy_hash = Some(train::policy_hash::current(tx, &state.status.policy)?);
             response.verifiers = state.status.policy.train_verifiers().into_keys().collect();
         }
-        response.train_commits = train::history::changes(tx, record, now)?;
+        response.train_commits = train::history::changes(tx, record)?;
         response.effect = response.effect.take().filter(|e| e.finalized_at.is_none());
     }
     if matches!(operation, Operation::Propagate(_)) {

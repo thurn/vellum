@@ -795,6 +795,11 @@ pub const MIGRATIONS: &[Migration] = &[
         sql: "ALTER TABLE machines ADD COLUMN toolchains TEXT;",
         code: None,
     },
+    Migration {
+        version: 140,
+        sql: include_str!("train_join_steps.sql"),
+        code: None,
+    },
 ];
 
 mod opening;

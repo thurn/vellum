@@ -100,7 +100,7 @@ pub(crate) fn poll(
         return Ok(());
     }
     // A journal gap cannot be explained by the absence of a disposition.
-    match history::changes(tx, record, now) {
+    match history::changes(tx, record) {
         Err(crate::StoreError::Rejected(reason)) => {
             return block(format!(
                 "Recover the staging decisions for train {} at {} before retiring it. {reason}",
