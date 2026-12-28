@@ -308,6 +308,9 @@ pub trait LandGate: Send + Sync {
         options: &RunOptions,
         reads: Option<&ReadPaths>,
     ) -> CheckRun;
+    /// Lets the passes of `ticket`'s landing that run outside the gate, such as a replay, use
+    /// what `history` has read, for as long as the landing holds it.
+    fn share_history(&self, _ticket: &TicketId, _history: &Arc<GateHistory>) {}
     /// Records that the landing of `options.session` was refused because the results of
     /// `checks` at the tip could not be found or run, so that the daemon can stop starting
     /// tickets into that failure (see `dispatchd_shared`).

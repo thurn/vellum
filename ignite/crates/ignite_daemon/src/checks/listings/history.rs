@@ -31,6 +31,9 @@ pub(in crate::checks) struct Signals {
     files: Mutex<BTreeMap<String, Option<File>>>,
     regressions: OnceLock<BTreeSet<CheckName>>,
     pub(in crate::checks) history: Option<Arc<crate::checks::GateHistory>>,
+    /// The records of the landing this tree is a pass of, when it is not a gate. It shares
+    /// only the discovery signals: no verdict of an earlier pass stands in this tree.
+    pub(in crate::checks) discovery: Option<Arc<crate::checks::GateHistory>>,
 }
 
 impl Signals {
@@ -41,6 +44,7 @@ impl Signals {
             files: Mutex::default(),
             regressions: OnceLock::new(),
             history: None,
+            discovery: None,
         }
     }
 
@@ -79,7 +83,7 @@ impl Signals {
         name: &str,
         base: &InputHash,
     ) -> Option<File> {
-        let response = match &self.history {
+        let response = match self.history.as_ref().or(self.discovery.as_ref()) {
             Some(history) => history.stage_history(checks.history.as_ref(), name, base),
             None => checks.history.stage_history(name),
         };

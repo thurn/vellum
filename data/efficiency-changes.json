@@ -5140,5 +5140,10 @@
     "label": "An express run prepares and measures its build outputs once, not once for Clippy and again for nextest. A repair sequence that fails formatting, then Clippy, then a test, then passes makes 3 preparation calls instead of 5.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "The replay passes of one landing reuse the discovery signals it has read for the same family inputs. A test of repeated passes asks the hub for them once and lists the family once, where each pass asked again and listed again when the record had changed.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

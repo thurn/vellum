@@ -330,6 +330,8 @@ impl TreeSource for FakeTrees {
 #[derive(Default)]
 struct FakeHistory {
     signals: Arc<Mutex<Option<ignite_core::score::shares::StageHistory>>>,
+    /// How often the discovery signals were asked for.
+    stage_reads: Arc<std::sync::atomic::AtomicUsize>,
     replies: BTreeMap<String, CheckStatsReply>,
     fixes: BTreeMap<String, Vec<ignite_core::protocol::hub::CheckFix>>,
     fail_stats: BTreeSet<String>,
@@ -347,6 +349,8 @@ impl CheckHistory for FakeHistory {
     }
 
     fn stage_history(&self, _family: &str) -> Option<ignite_core::score::shares::StageHistory> {
+        self.stage_reads
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         self.signals.lock().unwrap().clone()
     }
 

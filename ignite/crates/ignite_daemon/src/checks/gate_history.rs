@@ -1,18 +1,19 @@
 //! What one gate has read of the hub's check records, and how long it may still spend reading
 //! them. The records only rank the checks, so a gate that cannot read one scores without it.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError, Weak};
 use std::time::Duration;
 
-use ignite_core::ids::InputHash;
+use ignite_core::ids::{InputHash, TicketId};
 use ignite_core::protocol::hub::{CheckFix, CheckStatsReply};
 use ignite_core::score::shares::StageHistory;
 use ignite_core::score::{self, ProductCatch};
 use ignite_core::time::Timestamp;
 use ignite_core::traits::{Clock, Result};
 
+use super::{Checks, OpenTree};
 use super::sources::{CheckHistory, read_in_parallel};
 
 mod tests_passed;
@@ -148,6 +149,28 @@ impl StatsKey {
             family: family.to_owned(),
             areas: normalized_areas.to_vec(),
         }
+    }
+}
+
+/// The records of each landing under way, by its ticket, for the passes that run outside the
+/// gate. An entry holds only while its landing holds the records.
+#[derive(Default)]
+pub(in crate::checks) struct Landings(Mutex<HashMap<TicketId, Weak<GateHistory>>>);
+
+impl Checks {
+    pub(crate) fn share_landing_history(&self, ticket: &TicketId, history: &Arc<GateHistory>) {
+        let mut landings = self.landings.0.lock().unwrap_or_else(PoisonError::into_inner);
+        landings.retain(|_, held| held.strong_count() > 0);
+        landings.insert(ticket.clone(), Arc::downgrade(history));
+    }
+
+    /// Has `tree` list its families with the discovery signals that the landing of `ticket`
+    /// already read. A replay once read them afresh on every pass, and a record that had
+    /// gained another landing's result changed the listing hash, so the replay listed the
+    /// family again.
+    pub(crate) fn reuse_discovery(&self, ticket: Option<&TicketId>, tree: &mut OpenTree) {
+        let landings = self.landings.0.lock().unwrap_or_else(PoisonError::into_inner);
+        tree.signals.discovery = ticket.and_then(|ticket| landings.get(ticket)?.upgrade());
     }
 }
 

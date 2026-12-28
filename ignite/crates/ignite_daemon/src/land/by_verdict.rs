@@ -275,6 +275,7 @@ impl Landing {
         let mut excused = Excused::new();
         let doubted = Doubted::default();
         let gate_history = std::sync::Arc::new(crate::checks::GateHistory::default());
+        self.gate.share_history(&ticket, &gate_history);
         let mut protection = self.protection(ctx, &ticket);
         let mut left_to_replay;
         let mut gate_cause = String::new();

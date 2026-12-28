@@ -297,6 +297,7 @@ impl Landing {
         let mut excused = crate::checks::Excused::new();
         let doubted = possibly_fixed::Doubted::default();
         let gate_history = std::sync::Arc::new(crate::checks::GateHistory::default());
+        self.gate.share_history(&ticket, &gate_history);
         let mut timeline = Timeline::start(
             ctx,
             self.gate.as_ref(),

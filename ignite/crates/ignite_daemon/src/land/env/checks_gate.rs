@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use ignite_core::config::Os;
-use ignite_core::ids::{CheckName, Commit, Handle};
+use ignite_core::ids::{CheckName, Commit, Handle, TicketId};
 use ignite_core::protocol::hub::{CheckFix, IncompleteReason, RunStage, Verdict, VerdictKey};
 use ignite_core::time::Timestamp;
 use ignite_core::traits::Result;
@@ -117,7 +117,7 @@ impl ChecksGate {
         let started = Stopwatch::start(ctx);
         // Only the families rechecked on this pass need Cargo metadata. The tree still
         // supplies its current manifests and inputs, including when staging has moved.
-        let (runner, open) =
+        let (runner, mut open) =
             match self
                 .checks
                 .open_scoped(ctx, &tree.tree, RunStage::TipBefore, Some(&requested))
@@ -134,6 +134,8 @@ impl ChecksGate {
                         .collect();
                 }
             };
+        self.checks
+            .reuse_discovery(options.ticket.as_ref(), &mut open);
         // A family the tree's manifests do not declare for this machine is left out, as
         // `run_family` leaves it.
         let whole: Vec<&str> = whole
@@ -241,6 +243,10 @@ impl ChecksGate {
 impl LandGate for ChecksGate {
     fn compiler(&self, path: &Path) -> Result<Option<String>> {
         self.checks.compiler_of(path)
+    }
+
+    fn share_history(&self, ticket: &TicketId, history: &Arc<GateHistory>) {
+        self.checks.share_landing_history(ticket, history);
     }
 
     fn gate_history(
