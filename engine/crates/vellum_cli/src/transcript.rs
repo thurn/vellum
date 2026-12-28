@@ -396,7 +396,8 @@ fn option_words(option: CastingOption) -> &'static str {
         CastingOption::ReducingSacrifice { .. } | CastingOption::OptionalSacrificeMany { .. } => {
             " with sacrifices"
         }
-        CastingOption::ReducingExileFromHand { .. } => " exiling cards",
+        CastingOption::ReducingExileFromHand { .. }
+        | CastingOption::ReducingExileFromGraveyard { .. } => " exiling cards",
         CastingOption::ReducingTap { .. } => " tapping creatures",
         CastingOption::Impending { .. } => " for impending",
         CastingOption::Awaken { .. } => " for awaken",

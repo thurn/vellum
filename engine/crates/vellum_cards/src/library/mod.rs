@@ -22,6 +22,7 @@ pub mod attached_bans;
 mod attached_combat_rules;
 mod attack_history;
 mod attack_parts_and_all_blockers;
+mod attack_permissions;
 mod attacked_players;
 pub mod attackers_count;
 pub mod attacking;
@@ -601,6 +602,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     nth_cast::BY_CARD,
     first_time::BY_CARD,
     forage::BY_CARD,
+    attack_permissions::BY_CARD,
     casting_permits::BY_CARD,
     graveyard_mana::BY_CARD,
     graveyard_triggers::BY_CARD,

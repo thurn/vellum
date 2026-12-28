@@ -3,6 +3,7 @@
 from typing import cast
 
 from .card_facts import Cards, Json
+from .casting_facts import EXILES_FROM_GRAVEYARD
 
 
 def taps_any_number(cards: Cards, card: str, face: int = 0) -> bool:
@@ -32,4 +33,14 @@ def taps_as_cost(cards: Cards, card: str, face: int = 0) -> bool:
     return 0 <= face < len(faces) and any(
         part.get("action") == "Tap"
         for part in cast(list[Json], faces[face].get("additional_cost", []))
+    )
+
+
+def exiles_any_number_from_graveyard(cards: Cards, card: str) -> bool:
+    """Whether the front face's caster may exile as many cards from their graveyard as they like for
+    a lower cost (`CastingOption::ReducingExileFromGraveyard`)."""
+    faces = cards.faces.get(card, [])
+    return bool(faces) and any(
+        option.get("keyword") == EXILES_FROM_GRAVEYARD
+        for option in cast(list[Json], faces[0].get("casting", []))
     )

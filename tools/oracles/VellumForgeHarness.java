@@ -1956,7 +1956,12 @@ public final class VellumForgeHarness {
                 }
             }
             prepare(player, chosen, divided);
-            if (step.has("exile-cost")) {
+            // "You may exile any number of creature cards from your graveyard" exiles X of them, which
+            // `withCostPayments` reads from the number of picks.
+            boolean exilesX = !escape && chosen.getPayCosts().getCostParts().stream()
+                    .anyMatch(part -> part instanceof CostExile exile && "X".equals(exile.getAmount())
+                            && exile.getFrom().equals(List.of(ZoneType.Graveyard)));
+            if (step.has("exile-cost") && !exilesX) {
                 ZoneType from = escape ? ZoneType.Graveyard : ZoneType.Hand;
                 ArrayDeque<JsonObject> picks = new ArrayDeque<>();
                 step.getAsJsonArray("exile-cost").forEach(pick -> picks.add(pick.getAsJsonObject()));

@@ -540,7 +540,7 @@ fn keep_marked_sources<L: Layout>(
             && s.crewer_kinds(slot) == L::Count::ZERO
             && s.combat_damaged(slot).is_empty()
             && !declared
-            && s.players_attacked(slot).is_empty()
+            && !s.attacked_this_turn(slot)
             && !(tapped && s.object(slot).is_tapped())
             && !s.marks(slot).intersects(
                 vellum_kernel::memos::ObjectMarks::SADDLED

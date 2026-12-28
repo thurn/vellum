@@ -89,6 +89,7 @@ impl Condition {
                 | Condition::AttackedWith(..)
                 | Condition::AttackedWithThisCombat(..)
                 | Condition::AttackedWithTotalPower(..)
+                | Condition::AttackedWithThis(..)
                 | Condition::DealtCombatDamageBy { .. }
                 | Condition::DealtCombatDamageWith { .. }
                 | Condition::DealtCombatDamageWithTypeOfThis

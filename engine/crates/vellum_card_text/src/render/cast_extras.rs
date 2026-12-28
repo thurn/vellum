@@ -1,6 +1,8 @@
 //! What the terms of a cast permission add beside the offer itself.
 
-use crate::effect::{Amount, CastTerms, Objects, Players};
+use super::Ctx;
+use crate::Duration;
+use crate::effect::{Amount, CastTerms, Condition, Objects, Players};
 
 /// How many spells a permission allows, where neither [`Ctx::one_from_among_them`] nor
 /// [`Ctx::so_many_of_them`] says it. No card
@@ -42,4 +44,38 @@ pub(super) fn cheaper_copy(
             format!("that copy costs {{{less}}} less to cast"),
         ]
     })
+}
+
+impl Ctx {
+    /// "During any turn you attacked with a commander, you may play that card", of a permission that
+    /// asks for something done that turn. It lasts as long as the card stays exiled, which the text
+    /// leaves to be read.
+    pub(super) fn permit_during_turn(
+        &mut self,
+        player: Players,
+        cards: Objects,
+        terms: CastTerms,
+    ) -> Option<Vec<String>> {
+        let Some(
+            &condition @ (Condition::PutCounterThisTurn(..)
+            | Condition::AttackedWith(..)
+            | Condition::AttackedWithThis(_)),
+        ) = terms.only_if
+        else {
+            return None;
+        };
+        let condition = self.condition(condition);
+        let turn = condition.strip_suffix(" this turn").unwrap_or(&condition);
+        let plain = CastTerms {
+            only_if: None,
+            worded_this_turn: true,
+            ..terms
+        };
+        let mut clauses = self.permit_cast(player, cards, Duration::EndOfTurn, plain);
+        clauses[0] = format!(
+            "during any turn {turn}, {}",
+            clauses[0].replacen(" this turn", "", 1)
+        );
+        Some(clauses)
+    }
 }

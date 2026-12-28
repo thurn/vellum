@@ -124,6 +124,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::AsCast(_)
         | Condition::AttackedWithThisCombat(..)
         | Condition::AttackedWithTotalPower(..)
+        | Condition::AttackedWithThis(..)
         | Condition::DealtCombatDamageBy { .. }
         | Condition::DealtCombatDamageWith { .. }
         | Condition::DealtCombatDamageWithTypeOfThis

@@ -91,6 +91,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::AttackedWith(..)
         | Condition::AttackedWithThisCombat(..)
         | Condition::AttackedWithTotalPower(..)
+        | Condition::AttackedWithThis(..)
         | Condition::DealtCombatDamageBy { .. }
         | Condition::DealtCombatDamageWith { .. }
         | Condition::DealtCombatDamageWithTypeOfThis

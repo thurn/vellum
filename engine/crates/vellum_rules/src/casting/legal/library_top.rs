@@ -1,13 +1,18 @@
 //! Casts from the top of a library that a rule change lets a player make
 //! ([`Governed::CastFromLibraryTop`]), for the card's own costs or for life, or once each turn
-//! ([`Governed::CastFromLibraryTopOnceEachTurn`]). Those that ask for a cost paid with objects beside
+//! ([`Governed::CastFromLibraryTopOnceEachTurn`]), or with haste
+//! ([`Governed::CastFromLibraryTopWithHaste`]). Those that ask for a cost paid with objects beside
 //! the card's own costs ([`Governed::CastFromLibraryTopWithParts`]) are ways of their own
 //! ([`super::ways::added`]).
 //!
 //! Implements: none. Reads the rule changes that permit a cast (see CR 601.3).
 
-use vellum_card::{Castings, ChosenKind, Filter, Governed, Stat, StatValue, Types, Words};
+use vellum_card::{
+    Castings, ChosenKind, Filter, Governed, Keywords, Modification, Stat, StatValue, Types, Words,
+};
 use vellum_kernel::Number as _;
+use vellum_kernel::effects::Resolved;
+use vellum_kernel::reference::Spell;
 
 use crate::bitboard::Bitboard;
 use crate::card::{Face, FaceIx};
@@ -17,7 +22,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::interpret;
 use crate::layout::Layout;
-use crate::state::{RuleId, RuleKind, State, Zone};
+use crate::state::{Duration, LayerChange, RuleId, RuleKind, State, Zone};
 use crate::table::{Capability, GameTable};
 
 use super::super::costs::{From, option_sets};
@@ -290,6 +295,8 @@ fn permission(t: &GameTable, id: RuleId) -> Option<(Filter, bool, bool)> {
         Some((spells, pay_life, false))
     } else if let Governed::CastFromLibraryTopOnceEachTurn { spells } = what {
         Some((spells, false, true))
+    } else if let Governed::CastFromLibraryTopWithHaste(spells) = what {
+        Some((spells, false, false))
     } else if let Governed::CastFromLibraryTopWithParts { .. } = what {
         None
     } else {
@@ -329,7 +336,9 @@ fn rules<'a, L: Layout>(
 /// moves, because paying may change the spell's power or remove the permanent that permits the
 /// cast (see [CR 601.3]): "A player can begin to cast a spell only if a rule or effect allows that
 /// player to cast it". A permission that lets the player cast it from there any number of times is
-/// used before one for each turn.
+/// used before one for each turn, and among those one that gives the spell haste
+/// ([`Governed::CastFromLibraryTopWithHaste`]), whose permanent's card is returned
+/// ([`begin_with_haste`]).
 ///
 /// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
 #[cold]
@@ -344,15 +353,16 @@ pub(in crate::casting) fn use_library_permission<L: Layout>(
     player: Seat,
     slot: L::Slot,
     face: FaceIx,
-) -> Result<(), Full> {
+) -> Result<Option<L::Card>, Full> {
     if super::their_library::permission(s, t, player, slot).is_some() {
         // An effect that lets them play it from there any number of times is used before these.
-        return Ok(());
+        return Ok(None);
     }
     let face = s.copiable(slot).turned(t, face).face(t);
     let last = if face.cost.x > 0 { u8::MAX } else { 0 };
     let in_force = rule_change::permissions(s, t, player, RuleKind::CastFromLibraryTop);
     let mut unused = None;
+    let mut unlimited = false;
     for id in in_force.iter() {
         let Some((spells, pay_life, once)) = permission(t, id) else {
             continue;
@@ -371,7 +381,13 @@ pub(in crate::casting) fn use_library_permission<L: Layout>(
         if !once {
             // An effect may have started it, with no permanent that makes it.
             if accepted(all_linked_types(s, t, player, id, spells, true)) {
-                return Ok(());
+                if matches!(t.rule(id).what, Governed::CastFromLibraryTopWithHaste(_)) {
+                    // With no permanent that makes it, the card being cast stands for the effect.
+                    let maker = rule_change::library_makers(s, t, player, id).next();
+                    let source = maker.unwrap_or(slot);
+                    return Ok(Some(s.definition(source).record(t).0));
+                }
+                unlimited = true;
             }
         } else if unused.is_some() {
             // Every one permits the cast, and the first is used.
@@ -389,8 +405,37 @@ pub(in crate::casting) fn use_library_permission<L: Layout>(
                 .map(|(made, _)| made);
         }
     }
-    if let Some((maker, ability)) = unused {
+    if let Some((maker, ability)) = unused
+        && !unlimited
+    {
         s.mark_ability_used(maker, ability)?;
+    }
+    Ok(None)
+}
+
+/// "If you cast a creature spell this way, it gains haste until end of turn.", of `spell`, just put
+/// onto the stack under the permission of a permanent that is the card `source`
+/// ([`use_library_permission`]). The permanent it becomes has haste (see [CR 400.7a]): "Effects from
+/// spells, activated abilities, and triggered abilities that change the characteristics or
+/// controller of a permanent spell on the stack continue to apply to the permanent that spell
+/// becomes."
+///
+/// [CR 400.7a]: https://yawgatog.com/resources/magic-rules/#R4007a
+#[inline]
+pub(in crate::casting) fn begin_with_haste<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    source: Option<L::Card>,
+    spell: Spell<L>,
+) -> Result<(), Full> {
+    let Some(source) = source else {
+        return Ok(());
+    };
+    let haste = Modification::AddKeywords(Keywords::HASTE);
+    let change = LayerChange::resolve(haste, t, player, &Words::NONE, &|_| None)?;
+    if let Resolved::Apply(change) = change {
+        s.start_layer_on_spell(source, spell, change, Duration::EndOfTurn)?;
     }
     Ok(())
 }

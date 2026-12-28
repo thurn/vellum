@@ -292,7 +292,7 @@ pub(super) fn casting_options(
                 | CastingOption::Megamorph(_)
                 | CastingOption::Disguise(_) | CastingOption::DisguiseReduced { .. } => Msg::prompt_candidate_face_down(),
                 CastingOption::Fuse | CastingOption::Replicate { .. }
-                | CastingOption::ReducingSacrifice { .. } | CastingOption::OptionalSacrificeMany { .. } | CastingOption::ReducingExileFromHand { .. } | CastingOption::ReducingTap { .. }
+                | CastingOption::ReducingSacrifice { .. } | CastingOption::OptionalSacrificeMany { .. } | CastingOption::ReducingExileFromHand { .. } | CastingOption::ReducingExileFromGraveyard { .. } | CastingOption::ReducingTap { .. }
                 // No label until each mechanism is built and its words are chosen.
                 | CastingOption::Madness(_)
                 | CastingOption::Foretell(_)

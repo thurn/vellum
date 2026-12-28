@@ -75,6 +75,13 @@ pub(super) fn casting_line(
             let exiled = format!("exile any number of {}", ctx.cards_in_your_hand(filter));
             (true, reducing_line(&exiled, less, "card exiled"))
         }
+        CastingOption::ReducingExileFromGraveyard { filter, less } => {
+            let exiled = format!(
+                "exile any number of {}",
+                ctx.cards_in_your_graveyard(filter)
+            );
+            (true, reducing_line(&exiled, less, "card exiled"))
+        }
         CastingOption::ReducingTap { filter, less } => {
             let tapped = format!("tap any number of {}", ctx.untapped_you_control(filter));
             let each = format!("{} tapped", given_up(filter));
@@ -446,7 +453,11 @@ pub fn render_given_up(
         words: *words,
         ..Ctx::bare(crate::ability::AbilityKind::Spell)
     };
-    if matches!(given.action, vellum_card::CostAction::Exile) {
+    if matches!(given.action, vellum_card::CostAction::Exile)
+        && given.zone == vellum_card::Zone::Graveyard
+    {
+        Some(ctx.cards_in_your_graveyard(given.filter))
+    } else if matches!(given.action, vellum_card::CostAction::Exile) {
         Some(ctx.cards_in_your_hand(given.filter))
     } else if matches!(given.action, vellum_card::CostAction::Tap) {
         Some(ctx.untapped_you_control(given.filter))
@@ -459,6 +470,11 @@ impl Ctx {
     fn cards_in_your_hand(&mut self, filter: Filter) -> String {
         let cards = self.noun(filter, Kind::Card(None)).plural(Kind::Card(None));
         format!("{cards} from your hand")
+    }
+
+    fn cards_in_your_graveyard(&mut self, filter: Filter) -> String {
+        let cards = self.noun(filter, Kind::Card(None)).plural(Kind::Card(None));
+        format!("{cards} from your graveyard")
     }
 
     fn untapped_you_control(&mut self, filter: Filter) -> String {

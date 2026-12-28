@@ -236,7 +236,7 @@ fn pays_together<const GRAVEYARD: bool, const FORETOLD: bool, const WINDOW: bool
                 | CastingOption::Miracle(_)
                 | CastingOption::Madness(_)
                 | CastingOption::Replicate { .. }
-                | CastingOption::ReducingSacrifice { .. } | CastingOption::OptionalSacrificeMany { .. } | CastingOption::ReducingExileFromHand { .. } | CastingOption::ReducingTap { .. }
+                | CastingOption::ReducingSacrifice { .. } | CastingOption::OptionalSacrificeMany { .. } | CastingOption::ReducingExileFromHand { .. } | CastingOption::ReducingExileFromGraveyard { .. } | CastingOption::ReducingTap { .. }
                 | CastingOption::Multikicker(_)
                 | CastingOption::Squad(_) => {
                     return false;

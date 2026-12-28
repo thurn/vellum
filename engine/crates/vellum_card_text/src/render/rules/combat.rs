@@ -331,6 +331,7 @@ impl Ctx {
             | Governed::CastFromLibraryTop { .. }
             | Governed::CastFromLibraryTopOnceEachTurn { .. }
             | Governed::CastFromLibraryTopWithParts { .. }
+            | Governed::CastFromLibraryTopWithHaste(_)
             | Governed::PlotFromLibraryTop
             | Governed::PlayOtherGraveyardsAsYours
             | Governed::PlayFromHandOf { .. }

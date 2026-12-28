@@ -161,8 +161,39 @@ static PYRE: CardDef = card(
         .abilities(&[Ability::spell().effect(&gain_life(you(), 1))])],
 );
 
+/// {6}{U} creature that costs {2} less for each creature card exiled from its caster's graveyard, and
+/// deals with the cards exiled with it as it dies.
+static TOMB: CardDef = card(
+    "Test Tomb",
+    &[Face::EMPTY
+        .cost(mana("{6}{U}"))
+        .types(Types::CREATURE)
+        .power_toughness(4, 4)
+        .abilities(
+            &[Ability::triggered(&Trigger::DIES).effect(&return_to_hand(exiled_with_this()))],
+        )
+        .casting(&[CastingOption::ReducingExileFromGraveyard {
+            filter: creature(),
+            less: 2,
+        }])],
+);
+
+/// Once during each of your turns, you may cast a creature spell from your graveyard by exiling three
+/// other cards from your graveyard in addition to paying its other costs.
+static WARDEN: CardDef = card(
+    "Test Warden",
+    &[Face::EMPTY.types(Types::ENCHANTMENT).abilities(&[
+        Ability::cast_from_graveyard_each_turn_paying(&EachTurnCast {
+            spells: creature(),
+            parts: &[CostPart::exile_other(3, Zone::Graveyard, Filter::Any)],
+            exiled_instead: false,
+        }),
+    ])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &ISLAND, &DRAKE, &ADEPT, &GUIDE, &TIDE, &BANISH, &RALLY, &CHORUS, &GOLEM, &HYMN, &BLAZE, &PYRE,
+    &TOMB, &WARDEN,
 ]);
 
 const DECK: &Decklist = &[
@@ -178,6 +209,8 @@ const DECK: &Decklist = &[
     (2, "Test Hymn"),
     (2, "Test Blaze"),
     (2, "Test Pyre"),
+    (2, "Test Tomb"),
+    (1, "Test Warden"),
 ];
 
 /// A game with `permanents` on the battlefield and `cards` and `spell` in hand. It returns the
@@ -410,4 +443,66 @@ fn any_number_may_be_tapped_beside_a_sacrifice() {
     g.pick(Opt::Object(golem));
     assert_eq!(in_zone(&g, &[drake], Zone::Graveyard), 1);
     assert!(g.s.object(golem).is_tapped());
+}
+
+/// A game with a Warden, `islands` Islands, and a Tomb, `drakes` Drakes and `lands` Islands in the
+/// graveyard. It returns the slots of the Drakes, of the lands and of the Tomb.
+fn buried(islands: usize, drakes: usize, lands: usize) -> (Game, Vec<Slot>, Vec<Slot>, Slot) {
+    let (mut g, _, tomb) = with(&[(islands, &ISLAND), (1, &WARDEN)], &[], &TOMB);
+    g.s.board()
+        .place(tomb, Zone::Graveyard)
+        .expect("room in the graveyard");
+    let drakes = (0..drakes)
+        .map(|_| g.give(g.me, DRAKE.name, Zone::Graveyard))
+        .collect();
+    let lands = (0..lands)
+        .map(|_| g.give(g.me, ISLAND.name, Zone::Graveyard))
+        .collect();
+    (g, drakes, lands, tomb)
+}
+
+fn from_the_graveyard(slot: Slot) -> Opt {
+    Opt::Cast {
+        slot,
+        face: FaceIx::FRONT,
+        costs: Castings::NONE.with_added_way(0),
+    }
+}
+
+#[test]
+fn cards_another_cost_needs_take_nothing_off() {
+    let offered = |islands, drakes, lands| {
+        let (mut g, _, _, tomb) = buried(islands, drakes, lands);
+        index_of(&g.current(), from_the_graveyard(tomb)).is_some()
+    };
+    assert!(
+        !offered(7, 2, 0),
+        "two other cards are too few for the Warden"
+    );
+    assert!(offered(7, 3, 0));
+    assert!(!offered(6, 3, 0), "all three Drakes pay the Warden's cost");
+    assert!(
+        offered(5, 1, 3),
+        "the lands pay it, and the Drake takes {{2}} off"
+    );
+    assert!(!offered(4, 2, 2), "one of the Drakes pays it");
+}
+
+#[test]
+fn only_what_the_spell_itself_exiled_is_exiled_with_it() {
+    let (mut g, drakes, lands, tomb) = buried(5, 1, 3);
+    g.pick(from_the_graveyard(tomb));
+    for &land in &lands {
+        if index_of(&g.current(), Opt::Object(land)).is_some() {
+            g.pick(Opt::Object(land));
+        }
+    }
+    assert_eq!(in_zone(&g, &drakes, Zone::Exile), 1);
+    assert_eq!(in_zone(&g, &lands, Zone::Exile), 3);
+    g.pass_both();
+    assert_eq!(g.s.object(tomb).zone(), Zone::Battlefield);
+    let tomb = g.s.object_ref(tomb);
+    let with_it = g.s.exiled_with(&g.t, tomb);
+    assert!(with_it.contains(drakes[0]));
+    assert!(lands.iter().all(|&land| !with_it.contains(land)));
 }

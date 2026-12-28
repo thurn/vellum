@@ -144,14 +144,15 @@ pub(crate) fn begin_cast<L: Layout>(
     // the card there, so what it asks is noted before the card moves (see CR 601.2a).
     let for_life =
         resolving.is_none() && super::life_for_mana::chosen(s, t, player, slot, face, costs);
-    if from == Zone::Library
+    let from_top = from == Zone::Library
         && resolving.is_none()
         && permission.is_none()
         && !for_life
-        && costs.added_way().is_none()
-    {
-        super::legal::use_library_permission(s, t, player, slot, face)?;
-    }
+        && costs.added_way().is_none();
+    let hastened_by = from_top
+        .then(|| super::legal::use_library_permission(s, t, player, slot, face))
+        .transpose()?
+        .flatten();
     if from == Zone::Exile
         && costs.is_free()
         && resolving.is_none()
@@ -245,6 +246,7 @@ pub(crate) fn begin_cast<L: Layout>(
     if let Some(counters) = counters {
         exiled::begin_with_counters(s, spell, card, counters)?;
     }
+    super::legal::begin_with_haste(s, t, player, hastened_by, spell)?;
     let uses_later = graveyard::begin(
         s,
         t,

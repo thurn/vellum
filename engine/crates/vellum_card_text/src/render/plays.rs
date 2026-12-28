@@ -388,14 +388,28 @@ impl Ctx {
         }
     }
 
+    /// A permission to cast from the top of a library that says more than which spells: once each
+    /// turn, with haste, or for another cost.
+    pub(super) fn cast_from_library_top_with_more(
+        &mut self,
+        players: Players,
+        what: Governed,
+    ) -> String {
+        if let Governed::CastFromLibraryTopOnceEachTurn { spells } = what {
+            self.cast_from_library_top_once_each_turn(players, spells)
+        } else if let Governed::CastFromLibraryTopWithHaste(spells) = what {
+            self.cast_from_library_top_with_haste(players, spells)
+        } else if let Governed::CastFromLibraryTopWithParts { spells, parts } = what {
+            self.cast_from_library_top_with_parts(players, spells, parts)
+        } else {
+            unreachable!("a permission to cast from the top of a library that says more")
+        }
+    }
+
     /// "Once each turn, you may cast a creature spell with power 2 or less from the top of your
     /// library" ([`Governed::CastFromLibraryTopOnceEachTurn`]), or "you may cast a spell from the
     /// top of your library if it shares a card type with a card exiled with this creature".
-    pub(super) fn cast_from_library_top_once_each_turn(
-        &mut self,
-        players: Players,
-        spells: Filter,
-    ) -> String {
+    fn cast_from_library_top_once_each_turn(&mut self, players: Players, spells: Filter) -> String {
         let who = self.player(players);
         let whose = self.possessive(players);
         if let Filter::SharesCardTypeWith(objects) = spells {
@@ -409,9 +423,18 @@ impl Ctx {
         format!("once each turn, {who} may cast {spell} from the top of {whose} library")
     }
 
+    /// "You may cast creature spells with power 4 or greater from the top of your library. If you cast
+    /// a creature spell this way, it gains haste until end of turn"
+    /// ([`Governed::CastFromLibraryTopWithHaste`]).
+    fn cast_from_library_top_with_haste(&mut self, players: Players, spells: Filter) -> String {
+        let text = self.cast_from_library_top(players, spells, false);
+        let who = self.player(players);
+        format!("{text}. If {who} cast a creature spell this way, it gains haste until end of turn")
+    }
+
     /// "You may cast spells from the top of your library by removing a counter from a creature you
     /// control in addition to paying their other costs" ([`Governed::CastFromLibraryTopWithParts`]).
-    pub(super) fn cast_from_library_top_with_parts(
+    fn cast_from_library_top_with_parts(
         &mut self,
         players: Players,
         spells: Filter,

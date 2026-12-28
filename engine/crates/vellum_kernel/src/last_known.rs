@@ -110,6 +110,12 @@ impl<L: Layout> LastKnown<L> {
         self.combat_history.players()
     }
 
+    /// Whether it had been declared as an attacker in the turn it left, in a game with a card that
+    /// asks.
+    pub fn attacked_this_turn(&self) -> bool {
+        self.combat_history.attacked()
+    }
+
     /// Whether it attacked or blocked in the combat in which it left.
     pub fn declared_this_combat(&self) -> bool {
         self.combat_history.declared()
@@ -467,7 +473,7 @@ impl<L: Layout> State<L> {
             damage_taken: self.damage_taken(slot),
             standing: self.standing(slot),
             combat_damaged: self.combat_damaged(slot),
-            combat_history: crate::player_set::CombatHistory::new(self.players_attacked(slot)),
+            combat_history: self.combat_history(slot),
             modes_chosen: 0,
             chosen: choice::KnownChoices::of(self.all_chosen(slot)),
 

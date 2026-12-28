@@ -43,7 +43,8 @@
 //! permanents are chosen one at a time as the intention to pay is announced (see CR 601.2b),
 //! each remembered on itself, each reduces the generic mana of the total cost (see CR 601.2f),
 //! and all are sacrificed at once as the cost is paid (see CR 601.2h). Cards exiled from hand
-//! ([`CastingOption::ReducingExileFromHand`]) and creatures tapped
+//! ([`CastingOption::ReducingExileFromHand`]) or from the graveyard
+//! ([`CastingOption::ReducingExileFromGraveyard`]) and creatures tapped
 //! ([`CastingOption::ReducingTap`]) take the same steps, and `any_number` says which objects
 //! qualify. X is announced before them, so the choice of X counts what they could take off.
 //!
@@ -70,7 +71,7 @@ use crate::state::{
 use crate::table::{Capability, GameTable, OutletCost, outlet_part};
 use vellum_kernel::memos::Link;
 
-use super::any_number::{Gives, gives_of};
+use super::any_number::{Gives, gives_of, offered_from_graveyard};
 use super::costs::{Payability, total_cost, total_cost_raised};
 use super::outlets::simulate;
 use super::parts;
@@ -232,7 +233,7 @@ pub(super) fn cheapest_first<L: Layout>(
 
 /// Whether the spell can be paid for by giving up `free`, which takes no mana away, and then
 /// as many of `spendable` as it takes, one after another.
-fn completes<L: Layout>(
+pub(super) fn completes<L: Layout>(
     free: Bitboard<L::Slot>,
     spendable: &[L::Slot],
     mut payable: impl FnMut(Bitboard<L::Slot>) -> Result<bool, Full>,
@@ -336,6 +337,9 @@ fn offered<L: Layout>(
     left: Bitboard<L::Slot>,
 ) -> Result<Bitboard<L::Slot>, Full> {
     let payable = |set| payable_giving(s, t, c, top(s), gives, set, 0);
+    if gives.what.zone == Zone::Graveyard {
+        return offered_from_graveyard(s, t, c, gives, chosen, left, &payable);
+    }
     if payable(chosen | left)? {
         return Ok(left);
     }
@@ -427,7 +431,8 @@ pub(super) fn giving_refusal<L: Layout>(
     gives: Gives,
     tries: impl Fn(Less, Bitboard<L::Slot>) -> Option<Refusal<L>>,
 ) -> Option<Refusal<L>> {
-    let all = gives.candidates(s, t, player, slot);
+    // The parts of the cost are checked apart, so where they can't be paid the refusal is theirs.
+    let all = (gives.most(s, t, player, slot)).unwrap_or(Bitboard::EMPTY);
     let with = |chosen: Bitboard<L::Slot>| {
         tries(
             Less::generic(u64::from(gives.what.less).saturating_mul(s.count_objects(chosen))),
@@ -626,7 +631,9 @@ pub(super) fn pays<L: Layout>(
     };
     let spell = spell.slot;
     if let Some(gives) = gives_of(s, t, entry) {
-        let all = gives.candidates(s, t, c.player, spell);
+        let Some(all) = gives.most(s, t, c.player, spell) else {
+            return Ok(false);
+        };
         let spend = gives.spendable(s, t, c.player, all);
         let order = gives.cheapest_first(s, t, spend);
         return completes::<L>(all & !spend, &order, |set| {
@@ -812,6 +819,10 @@ pub(super) fn pay<L: Layout>(
         }
         let (action, chosen) = (gives.what.action, gives.what.taking(1));
         parts::pay_with_all(s, t, sink, action, &chosen, c.player, set)?;
+        // "A card exiled with" the permanent that the spell becomes (see CR 607.2q).
+        if matches!(action, CostAction::Exile) {
+            super::delve::link_exiled(s, t, sink, set)?;
+        }
         // Tapped creatures stay where they are, and so would their memos of the spell.
         if matches!(action, CostAction::Tap) {
             s.forget_reduced(spell);

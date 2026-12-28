@@ -421,19 +421,15 @@ pub enum CastingOption {
     ReducingSacrifice { filter: crate::Filter, less: u8 },
     /// "As an additional cost to cast this spell, you may sacrifice one or more [filter]. When you
     /// do, copy this spell for each creature sacrificed this way": the choice of
-    /// [`CastingOption::ReducingSacrifice`] with no reduction ([CR 118.8b]). The face lists
+    /// [`CastingOption::ReducingSacrifice`] with no reduction (see CR 118.8b). The face lists
     /// [`Ability::replicate`](crate::Ability::replicate) for the copies, since the number
     /// sacrificed is kept as the times a replicate cost is paid are. Plumb the Forbidden.
-    ///
-    /// [CR 118.8b]: https://yawgatog.com/resources/magic-rules/#R1188b
     OptionalSacrificeMany { filter: crate::Filter },
-    /// "As an additional cost to cast this spell, you may exile any number of [filter] cards from
-    /// your hand. This spell costs {less} less to cast for each card exiled this way."
-    /// [`CastingOption::ReducingSacrifice`] with cards exiled for permanents sacrificed. The
-    /// spell itself is on the stack by then
-    /// ([CR 601.2a](https://yawgatog.com/resources/magic-rules/#R6012a)), so it is never one of
-    /// them.
+    /// "You may exile any number of [filter] cards from your hand": [`CastingOption::ReducingSacrifice`]
+    /// with cards exiled. The spell is on the stack by then (see CR 601.2a), so it is never one of them.
     ReducingExileFromHand { filter: crate::Filter, less: u8 },
+    /// The same from the graveyard, linked as [`crate::Objects::ExiledWithThis`]: Gorex, the Tombshell.
+    ReducingExileFromGraveyard { filter: crate::Filter, less: u8 },
     /// "As an additional cost to cast this spell, you may tap any number of untapped [filter]
     /// you control. This spell costs {less} less to cast for each creature tapped this way."
     /// [`CastingOption::ReducingSacrifice`] with creatures tapped for permanents sacrificed. One
@@ -519,6 +515,7 @@ impl CastingOption {
             | CastingOption::ReducingSacrifice { .. }
             | CastingOption::OptionalSacrificeMany { .. }
             | CastingOption::ReducingExileFromHand { .. }
+            | CastingOption::ReducingExileFromGraveyard { .. }
             | CastingOption::ReducingTap { .. }
             | CastingOption::Impending { .. }
             | CastingOption::Awaken { .. }
@@ -593,6 +590,7 @@ impl CastingOption {
             | CastingOption::ReducingSacrifice { .. }
             | CastingOption::OptionalSacrificeMany { .. }
             | CastingOption::ReducingExileFromHand { .. }
+            | CastingOption::ReducingExileFromGraveyard { .. }
             | CastingOption::ReducingTap { .. }
             | CastingOption::Impending { .. }
             | CastingOption::Awaken { .. }
@@ -710,6 +708,7 @@ impl CastingOption {
             | CastingOption::ReducingSacrifice { .. }
             | CastingOption::OptionalSacrificeMany { .. }
             | CastingOption::ReducingExileFromHand { .. }
+            | CastingOption::ReducingExileFromGraveyard { .. }
             | CastingOption::ReducingTap { .. }
             | CastingOption::AdditionalForFlash { .. }
             | CastingOption::Aftermath => {
@@ -735,6 +734,7 @@ impl CastingOption {
             | CastingOption::ReducingSacrifice { .. }
             | CastingOption::OptionalSacrificeMany { .. }
             | CastingOption::ReducingExileFromHand { .. }
+            | CastingOption::ReducingExileFromGraveyard { .. }
             | CastingOption::ReducingTap { .. }
             | CastingOption::Kicker { .. }
             | CastingOption::Offspring(_)

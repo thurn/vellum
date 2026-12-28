@@ -531,6 +531,7 @@ impl Condition {
             | Condition::CompletedDungeon(players)
             | Condition::CompletedDungeonNamed(players, _)
             | Condition::AttackedWithTotalPower(players, _)
+            | Condition::AttackedWithThis(players)
             | Condition::CastSpellOfColor(players, _) => players.walk(visit),
             Condition::AttackedPlayerThisTurn {
                 attacker: first,

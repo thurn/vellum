@@ -191,8 +191,7 @@ impl RuleKind {
                 | Governed::UntapOnlyChosenType(_),
                 _,
             ) => untap::of(rule),
-            // "Damage isn't removed from this creature during cleanup steps": asked of the
-            // permanent itself, whoever's turn it is.
+            // "Damage isn't removed from this creature during cleanup steps": of the permanent itself.
             (Governed::RemoveDamageInCleanup(Objects::This), When::Never) => {
                 for_controller(RuleKind::KeepsDamage)
             }
@@ -673,7 +672,8 @@ impl RuleKind {
                 for_players(RuleKind::CastFromLibraryTop)
             }
             (
-                Governed::CastFromLibraryTopOnceEachTurn { spells },
+                Governed::CastFromLibraryTopOnceEachTurn { spells }
+                | Governed::CastFromLibraryTopWithHaste(spells),
                 When::AsUsual,
             ) => {
                 if !of_library_casts(spells) {
@@ -812,6 +812,7 @@ impl RuleKind {
                 | Governed::CastFromLibraryTop { .. }
                 | Governed::CastFromLibraryTopOnceEachTurn { .. }
                 | Governed::CastFromLibraryTopWithParts { .. }
+                | Governed::CastFromLibraryTopWithHaste(_)
                 | Governed::PlotFromLibraryTop
                 | Governed::PlayOpponentLibraryTop { .. }
                 | Governed::PlayOtherGraveyardsAsYours

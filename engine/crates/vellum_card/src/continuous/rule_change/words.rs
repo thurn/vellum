@@ -220,6 +220,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::CastFromLibraryTop { .. }
         | Governed::CastFromLibraryTopOnceEachTurn { .. }
         | Governed::CastFromLibraryTopWithParts { .. }
+        | Governed::CastFromLibraryTopWithHaste(_)
         | Governed::PlotFromLibraryTop
         | Governed::PlayFromHandOf { .. }
         | Governed::PlayOtherGraveyardsAsYours
@@ -695,6 +696,7 @@ impl RuleChange {
             (
                 Governed::CastFromLibraryTopOnceEachTurn { .. }
                 | Governed::CastFromLibraryTopWithParts { .. }
+                | Governed::CastFromLibraryTopWithHaste(_)
                 | Governed::PlotFromLibraryTop
                 | Governed::PlayFromHandOf { .. }
                 | Governed::PlayOpponentLibraryTop { .. },

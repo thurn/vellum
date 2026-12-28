@@ -262,6 +262,7 @@ pub(super) fn tap_cost_what<L: Layout>(
         Measure::AtLeast(_) | Measure::ExactlyX => {
             let tapped = vellum_card::AnyNumber {
                 action: CostAction::Tap,
+                zone: chosen.zone,
                 filter: chosen.filter,
                 less: 0,
             };

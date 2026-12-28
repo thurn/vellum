@@ -155,9 +155,10 @@ impl<L: Layout> Memo<L> {
     /// of a spell cast face down that turns face up as it is used, a spell on the stack too.
     /// A spell cast for its sneak cost remembers what the creature it returned was attacking,
     /// as a card in hand does for ninjutsu. A card in exile remembers that an effect gave it
-    /// suspend. A spell remembers the creature type its caster chose for its targets. A card in
-    /// hand remembers the spell its owner will exile it for
-    /// ([`vellum_card::CastingOption::ReducingExileFromHand`]).
+    /// suspend, and the attacks of the creature it was exiled with. A spell remembers the creature
+    /// type its caster chose for its targets. A card in hand or in a graveyard remembers the spell
+    /// its owner will exile it for ([`vellum_card::CastingOption::ReducingExileFromHand`],
+    /// [`vellum_card::CastingOption::ReducingExileFromGraveyard`]).
     #[inline]
     pub(super) fn held_in(self, zone: Zone) -> bool {
         zone == self.zone()
@@ -181,7 +182,8 @@ impl<L: Layout> Memo<L> {
                     | Memo::CostAttackedPlayer(_)
                     | Memo::CostAttackedPlaneswalker(_)
             ) && zone == Zone::Stack)
-            || (zone == Zone::Hand && matches!(self, Memo::ReducedWith(_)))
+            || (matches!(zone, Zone::Hand | Zone::Graveyard)
+                && matches!(self, Memo::ReducedWith(_)))
             || (zone == Zone::Exile
                 && matches!(self, Memo::Marks(marks)
                     if ObjectMarks::SUSPEND
@@ -189,7 +191,7 @@ impl<L: Layout> Memo<L> {
                         .union(ObjectMarks::RETURNS_TO_GRAVEYARD)
                         .union(ObjectMarks::RETURNING)
                         .contains(marks)))
-            || (matches!(self, Memo::LorePutBy(_)) && zone == Zone::Exile)
+            || (matches!(self, Memo::LorePutBy(_) | Memo::Attacks(..)) && zone == Zone::Exile)
             // A card in exile holds an effect until it is cast, and the spell while it is being cast.
             || (matches!(self, Memo::Holds(_)) && matches!(zone, Zone::Exile | Zone::Stack))
             // A card discarded is wherever the discard put it.

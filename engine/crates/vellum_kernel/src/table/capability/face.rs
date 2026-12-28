@@ -785,6 +785,10 @@ fn casting_capabilities(face: &Face) -> Capabilities {
                 | CastingOption::OptionalSacrificeMany { .. }
                 | CastingOption::ReducingExileFromHand { .. }
                 | CastingOption::ReducingTap { .. } => Capability::UsesPermanentToCast.bit(),
+                // The cards exiled are linked to the spell, for "a card exiled with" its permanent.
+                CastingOption::ReducingExileFromGraveyard { .. } => {
+                    Capability::UsesPermanentToCast.bit() | Capability::PaysWithObjects.bit()
+                }
                 // Madness's exile trigger, blitz's end-step sacrifice and casualty's and
                 // conspire's copy are abilities the paid option supplies. The opponent promised a gift is
                 // remembered as the spell becomes cast, and by the permanent it becomes.

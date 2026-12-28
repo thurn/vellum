@@ -7696,14 +7696,10 @@
     "reason": "wording",
     "note": "The intervening condition compares the two hand sizes, the defending player's top card is exiled, and the permission lasts while it stays exiled and applies on a turn you attacked with a Rogue.",
     "missing": [
-      "during",
       "more"
     ],
     "extra": [
-      "exiled",
       "greater",
-      "long",
-      "remain",
       "your"
     ]
   },

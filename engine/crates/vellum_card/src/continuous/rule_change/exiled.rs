@@ -174,6 +174,8 @@ pub(super) fn from_library_words(what: Governed) -> String {
         format!("{} once each turn", library_top_words(spells, false))
     } else if let Governed::CastFromLibraryTopWithParts { spells, .. } = what {
         format!("{} for another cost", library_top_words(spells, false))
+    } else if let Governed::CastFromLibraryTopWithHaste(spells) = what {
+        format!("{} with haste", library_top_words(spells, false))
     } else if let Governed::PlotFromLibraryTop = what {
         "able to plot nonland cards from the top of their library".to_owned()
     } else if let Governed::PlayFromHandOf { .. } = what {

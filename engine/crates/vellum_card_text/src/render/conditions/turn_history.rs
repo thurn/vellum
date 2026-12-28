@@ -110,9 +110,22 @@ impl Ctx {
         format!("{who} {verb} with {creature} this turn")
     }
 
+    /// "[You|an opponent] attacked with this creature this turn"
+    /// ([`crate::Condition::AttackedWithThis`]).
+    pub(super) fn attacked_with_this(&mut self, players: Players, positive: bool) -> String {
+        let (who, _) = self.has_cast(players, positive);
+        let verb = if positive || who.starts_with("no ") {
+            "attacked"
+        } else {
+            "didn't attack"
+        };
+        let this = self.objects(crate::Objects::This);
+        format!("{who} {verb} with {this} this turn")
+    }
+
     /// "[You|an opponent] attacked with creatures with total power [n] or greater this combat"
     /// ([`crate::Condition::AttackedWithTotalPower`]).
-    pub(super) fn attacked_with_total_power(
+    pub(super) fn attacked_with_power(
         &mut self,
         players: Players,
         least: u8,

@@ -96,6 +96,7 @@ fn x_range_with_costs(
                 | CastingOption::ReducingSacrifice { .. }
                 | CastingOption::OptionalSacrificeMany { .. }
                 | CastingOption::ReducingExileFromHand { .. }
+                | CastingOption::ReducingExileFromGraveyard { .. }
                 | CastingOption::ReducingTap { .. }
                 | CastingOption::Impending { .. }
                 | CastingOption::Awaken { .. }

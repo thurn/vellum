@@ -73,6 +73,7 @@ impl Condition {
             | Condition::AttackedWith(players, _)
             | Condition::AttackedWithThisCombat(players, _)
             | Condition::AttackedWithTotalPower(players, _)
+            | Condition::AttackedWithThis(players)
             | Condition::DealtCombatDamageBy { players, .. }
             | Condition::DealtCombatDamageWith { players, .. }
             | Condition::EnteredThisTurnUnder { players, .. }

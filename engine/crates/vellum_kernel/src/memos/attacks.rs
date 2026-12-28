@@ -5,9 +5,13 @@
 
 use super::{Kinds, Memo};
 use crate::PlayerSet;
+use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::ids::Seat;
+use crate::last_known::LastKnown;
 use crate::layout::{Layout, Number as _, Queue as _};
+use crate::object::ObjectRef;
+use crate::player_set::CombatHistory;
 use crate::state::State;
 
 impl<L: Layout> State<L> {
@@ -30,6 +34,59 @@ impl<L: Layout> State<L> {
             }
         }
         self.remember(slot, Memo::Attacks(PlayerSet::NOBODY, L::Count::ONE))
+    }
+
+    /// Has each card in exile exiled with the permanent in `slot` count the attack that
+    /// [`State::count_attack`] just counted: the card may be played because of it after the
+    /// permanent has left ([`vellum_card::Condition::AttackedWithThis`]).
+    ///
+    /// # Errors
+    ///
+    /// The number or the memo store is full.
+    #[cold]
+    #[inline(never)]
+    pub fn count_attack_for_exiled(&mut self, slot: L::Slot) -> Result<(), Full> {
+        for card in self.exiled_by_abilities_of(self.object_ref(slot)).iter() {
+            self.count_attack(card)?;
+        }
+        Ok(())
+    }
+
+    /// Has each card in exile of `cards`, just exiled with `source`, remember that `source` has
+    /// attacked this turn, if it has: as `source` remembers it, or as it did when it left
+    /// ([`crate::last_known::LastKnown`]).
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn learn_attacks(
+        &mut self,
+        cards: Bitboard<L::Slot>,
+        source: ObjectRef<L>,
+    ) -> Result<(), Full> {
+        let attacked = if self.is_current(source) {
+            self.attacked_this_turn(source.slot)
+        } else {
+            (self.last_known(source)).is_some_and(LastKnown::attacked_this_turn)
+        };
+        if attacked {
+            for card in cards.iter() {
+                if !self.attacked_this_turn(card) {
+                    self.count_attack(card)?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Whether the permanent in `slot`, or the permanent that the card in `slot` was exiled with, was
+    /// declared as an attacker this turn, in a game with a card that asks. The active player
+    /// declared it: no other player attacks (see CR 508.1).
+    #[inline]
+    pub fn attacked_this_turn(&self, slot: L::Slot) -> bool {
+        self.attacks(slot).is_some()
     }
 
     /// Has the permanent in `slot`, whose attack was counted ([`State::count_attack`]), remember
@@ -57,6 +114,13 @@ impl<L: Layout> State<L> {
                 None
             }
         })
+    }
+
+    /// What a last-known row keeps of the attacks of the permanent in `slot` this turn.
+    #[inline]
+    pub(crate) fn combat_history(&self, slot: L::Slot) -> CombatHistory {
+        self.attacks(slot)
+            .map_or_default(|(players, _)| CombatHistory::attacking(players))
     }
 
     /// How many times the permanent in `slot` was declared as an attacker this turn

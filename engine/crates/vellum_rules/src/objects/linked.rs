@@ -64,6 +64,9 @@ fn link_exiled<L: Layout>(
     if game.table.can(Capability::LorePutBy) {
         game.state.learn_lore_put(exiled, source)?;
     }
+    if game.table.can(Capability::ExiledRemembersAttacks) {
+        game.state.learn_attacks(exiled, source)?;
+    }
     link(game, exiled, source, LinkKind::ExiledWith)
 }
 
