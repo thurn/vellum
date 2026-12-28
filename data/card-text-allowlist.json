@@ -16498,5 +16498,36 @@
     "diff": [
       "Ensign Pavel Chekov: strange new worlds — whenever [-Ensign Chekov-] {+~+} enters , each opponent exiles the top [-X cards of their library , where X is-] the number of differently named lands you control {+cards of their library+} . for each opponent , choose a land card that player owns exiled this way . you may play the chosen cards for as long as they remain exiled ."
     ]
+  },
+  "Assimilate the Wounded": {
+    "reason": "wording",
+    "note": "The target is in an opponent's graveyard and \"for each opponent\" makes that opponent \"that player\"; the renderer names the graveyard both ways.",
+    "diff": [
+      "Assimilate the Wounded: for each opponent , assimilate up to one target creature card from [-that player's-] {+an opponent's+} graveyard that was put there from the battlefield this turn {+from that player's graveyard+} ."
+    ]
+  },
+  "Assimilation Assessor": {
+    "reason": "wording",
+    "note": "Choosing a creature card exiled with it and assimilating it is what assimilating a creature card exiled with it does.",
+    "diff": [
+      "Assimilation Assessor: whenever ~ attacks , [-assimilate-] {+choose+} a creature card exiled with {+~ . assimilate+} it ."
+    ]
+  },
+  "Gift of Perfection": {
+    "reason": "wording",
+    "note": "Each opponent reveals one creature card, and the choice is from among those. The assimilated card has left its library, so the cards each player revealed that are put on the bottom are the other ones.",
+    "diff": [
+      "Gift of Perfection: each opponent reveals cards from the top of their library until they reveal a creature card . [-assimilate one of-] {+choose a creature card from among+} the [-creature cards revealed this way . then each opponent puts the other cards-] {+card+} they revealed [-this way-] {+. assimilate it . put the card they revealed+} on the bottom of their [-library-] {+owners' libraries+} in a random order ."
+    ]
+  },
+  "The Borg Queen": {
+    "reason": "wording",
+    "note": "\"It\" is the creature card exiled, and what is then put on the bottom of its owner's library is every other card exiled this way, since the assimilated card has left exile.",
+    "missing": [
+      "rest"
+    ],
+    "extra": [
+      "owner"
+    ]
   }
 }
