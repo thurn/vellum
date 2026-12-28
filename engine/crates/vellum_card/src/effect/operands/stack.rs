@@ -30,7 +30,8 @@ pub(super) const fn on_stack(instruction: &StackEffect) -> Operands<'_> {
         | StackEffect::PlotAsResolves(spells)
         | StackEffect::ExileAndReturnAtEndStep(spells)
         | StackEffect::CopyForEachPermanentOrPlayer(spells)
-        | StackEffect::DoubleX(spells) => Operands::of_objects(spells),
+        | StackEffect::DoubleX(spells)
+        | StackEffect::CounterToLibraryEnd(spells) => Operands::of_objects(spells),
         StackEffect::CounterThenMayCopy { spell, condition } => Operands {
             condition: Some(condition),
             ..Operands::of_objects(spell)

@@ -258,6 +258,8 @@ impl Effect {
             | Effect::ReturnToBattlefield(objects)
             | Effect::Transform(objects)
             | Effect::Flip(objects)
+            | Effect::BecomeBlocked(objects)
+            | Effect::ReturnFlipped(objects)
             | Effect::TurnFaceUp(objects)
             | Effect::TurnFaceDown(objects)
             | Effect::Doors { rooms: objects, .. }
@@ -274,7 +276,8 @@ impl Effect {
             | Effect::DistributeCounters { objects, .. }
             | Effect::AddCountersUpTo { objects, .. }
             | Effect::DoubleCounters { objects, .. }
-            | Effect::DealDamageToThemselves(objects) => Operands::of_objects(objects),
+            | Effect::DealDamageToThemselves(objects)
+            | Effect::DealDamageByEach(objects, ..) => Operands::of_objects(objects),
             // A duration can name an attachment too, or a filter ("as long as it is enchanted").
             Effect::Modify {
                 objects, duration, ..

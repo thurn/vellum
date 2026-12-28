@@ -47,6 +47,7 @@ impl Effect {
             | Effect::Goad(objects)
             | Effect::Counter(objects)
             | Effect::OnStack(super::StackEffect::CounterThenMayCopy { spell: objects, .. })
+            | Effect::OnStack(super::StackEffect::CounterToLibraryEnd(objects))
             | Effect::CounterInto {
                 spells: objects, ..
             } => tone_if(is_target_obj(objects, target), TargetTone::Harmful),
@@ -76,6 +77,7 @@ impl Effect {
                 | crate::ChoiceEffect::ReturnOneOf { among: objects, .. },
             )
             | Effect::ReturnTransformed { cards: objects, .. }
+            | Effect::ReturnFlipped(objects)
             | Effect::Untap(objects)
             | Effect::Regenerate(objects)
             | Effect::Explore(objects)
@@ -412,6 +414,7 @@ impl Effect {
             | Effect::Fight(..)
             | Effect::MutualDamage { .. }
             | Effect::DealDamageToThemselves(_)
+            | Effect::DealDamageByEach { .. }
             | Effect::Unattach(_)
             | Effect::ReattachAura { .. }
             | Effect::ExiledInstead { .. }
@@ -474,6 +477,7 @@ impl Effect {
             | Effect::Meld(_)
             | Effect::MeldAttacking(_)
             | Effect::Flip(_)
+            | Effect::BecomeBlocked(_)
             | Effect::TurnFaceUp(_)
             | Effect::TurnFaceDown(_)
             | Effect::Doors { .. }

@@ -44,8 +44,7 @@ pub enum Effect {
     },
     /// Cumulative upkeep's effect, with its ability's cost ([`crate::Ability::cumulative_upkeep`]).
     CumulativeUpkeep,
-    /// Offers an optional action to `players` in turn order (CR 101.4); runs `accept` once with
-    /// [`Players::ThatPlayer`] for the first who agrees, else `decline` once.
+    /// `accept` for the first of `players` to agree, as [`Players::ThatPlayer`], else `decline`.
     FirstWilling(Players, &'static Effect, &'static Effect),
     /// Each of `players` in turn is asked to pay `cost` (life alone) until one does: then `paid`,
     /// else `unpaid`. `paid` starts with the move of the cards the question is about.
@@ -105,22 +104,30 @@ pub enum Effect {
     },
     /// "Secretly choose Human, Merfolk, or Goblin" and "for each player, up to one ...".
     Choice(super::ChoiceEffect),
-    /// One of `[objects]`, chosen uniformly at random, for the next instruction to act on as
-    /// [`Objects::Those`]: "a creature card at random from your graveyard" (see CR 609.3).
+    /// One of `[objects]` at random, then [`Objects::Those`] (see CR 609.3).
     ChooseAtRandom(Objects),
     /// [`super::build::choose_random_up_to`].
-    ChooseRandomUpTo { among: Objects, count: Amount },
+    ChooseRandomUpTo {
+        among: Objects,
+        count: Amount,
+    },
     /// Makes [`Objects`] the source's "last chosen card" ([`crate::LentFrom::LastChosen`]).
     ChooseFor(Objects),
     /// "[Player] looks at [cards]", cards of a hidden zone ([`super::build::look_at`]).
-    LookAt { player: Players, cards: Objects },
+    LookAt {
+        player: Players,
+        cards: Objects,
+    },
     /// "Counter [spell]" ([CR 701.6a](https://yawgatog.com/resources/magic-rules/#R7016a)): "To
     /// counter a spell or ability means to cancel it, removing it from the stack. It doesn't
     /// resolve and none of its effects occur. A countered spell is put into its owner's graveyard."
     Counter(Objects),
     /// "Counter [spell]. If that spell is countered this way, [put it into a zone] instead" (see
     /// CR 608.2c): exile or the top of its owner's library ([`crate::Malformed::Countered`]).
-    CounterInto { spells: Objects, zone: Zone },
+    CounterInto {
+        spells: Objects,
+        zone: Zone,
+    },
     /// "Copy [spells][ [count] times][, except ...]" (`build::copy_spell_except`). `controller` puts
     /// the copies on the stack: you, or demonstrate's opponent (`build::copy_spell_for`).
     CopySpell {
@@ -212,6 +219,8 @@ pub enum Effect {
     MeldAttacking(Filter),
     /// Changes a permanent's status to flipped (CR 710.4).
     Flip(Objects),
+    BecomeBlocked(Objects),
+    ReturnFlipped(Objects),
     /// "Turn [permanents] face up", or cards in exile, with nothing paid ([`super::build::turn_face_up`]).
     TurnFaceUp(Objects),
     /// "Turn [permanents] face down" ([`super::build::turn_face_down`]).
@@ -246,14 +255,25 @@ pub enum Effect {
         position: LibraryPosition,
     },
     /// "[Player] puts [count] cards from their hand on top of their library" (CR 609.3, 401.4).
-    PutBack { player: Players, count: Amount },
+    PutBack {
+        player: Players,
+        count: Amount,
+    },
     /// The player chooses any number of hand cards and their order on the library bottom (see
     /// [CR 401.4](https://yawgatog.com/resources/magic-rules/#R4014)). The outcome is the cards.
-    PutAnyOnBottom { player: Players },
+    PutAnyOnBottom {
+        player: Players,
+    },
     /// "[Player] shuffles [cards] into their library" (CR 400.3, CR 701.24a, CR 701.24d).
-    ShuffleInto { player: Players, cards: Objects },
+    ShuffleInto {
+        player: Players,
+        cards: Objects,
+    },
     /// Shuffle the sets into their owners' libraries together and remember each owner's count.
-    ShuffleTogether { players: Players, cards: Objects },
+    ShuffleTogether {
+        players: Players,
+        cards: Objects,
+    },
     /// "[Player] looks at the top [look] cards of their library", takes what [`Taken`] says, puts
     /// `top` of them (with `top_optional`, up to `top`) back on top and the rest where
     /// [`LibraryRest`] names (see CR 401.2). `library` is another player's, if it is given.
@@ -294,16 +314,31 @@ pub enum Effect {
         either: bool,
     },
     /// "[Player] draws [count] cards", one at a time (CR 121.1, CR 121.2).
-    Draw { player: Players, count: Amount },
+    Draw {
+        player: Players,
+        count: Amount,
+    },
     /// "[Player] discards [count] cards" (see CR 701.9b). Several players all choose before any card
     /// moves (see CR 101.4). Each of a group is "that player" in its count ([`Players::is_each`]).
-    Discard { player: Players, count: Amount },
+    Discard {
+        player: Players,
+        count: Amount,
+    },
     /// "[Player] mills [count] cards", from the top of their library (see CR 701.17a).
-    Mill { player: Players, count: Amount },
+    Mill {
+        player: Players,
+        count: Amount,
+    },
     /// "[Player] scries [count]" (CR 701.22a).
-    Scry { player: Players, count: Amount },
+    Scry {
+        player: Players,
+        count: Amount,
+    },
     /// "[Player] surveils [count]" (CR 701.25a).
-    Surveil { player: Players, count: Amount },
+    Surveil {
+        player: Players,
+        count: Amount,
+    },
     /// "[Permanents] explore" (see CR 701.44a).
     Explore(Objects),
     /// "[Player] manifests dread" (CR 701.62a).
@@ -321,17 +356,29 @@ pub enum Effect {
     Assimilate(Objects),
     /// "Earthbend [count]" of the land `target` (see CR 701.66a): a 0/0 haste creature with
     /// `count` +1/+1 counters that [`crate::EARTHBEND_RETURN`] returns when it dies or is exiled.
-    Earthbend { target: Objects, count: Amount },
+    Earthbend {
+        target: Objects,
+        count: Amount,
+    },
     /// "[Player] flips a coin" and calls it (CR 705.2). [`Condition::WonFlip`] reads the flip.
     FlipCoin(Players),
     /// Play a subgame; [`Players::SubgameNonwinners`] names nonwinners (see CR 730.1a).
     Subgame,
     /// The spell or ability's source deals this much to each recipient (see CR 120.2b).
-    DealDamage { to: Recipients, amount: Amount },
+    DealDamage {
+        to: Recipients,
+        amount: Amount,
+    },
     /// Deal lethal damage to a permanent and the rest to its controller simultaneously (see CR 120.4a).
-    DealDamageExcess { to: Recipients, amount: Amount },
+    DealDamageExcess {
+        to: Recipients,
+        amount: Amount,
+    },
     /// Only this damage can't be prevented (see CR 615.12).
-    DealDamageUnpreventable { to: Recipients, amount: Amount },
+    DealDamageUnpreventable {
+        to: Recipients,
+        amount: Amount,
+    },
     /// Each source deals damage simultaneously, using its power for [`Amount::Power`] (see CR 120.2b).
     DealDamageFrom {
         from: Objects,
@@ -340,6 +387,7 @@ pub enum Effect {
     },
     /// "Each [permanent] deals damage to itself equal to its power" (`build::damage_to_themselves`).
     DealDamageToThemselves(Objects),
+    DealDamageByEach(Objects, super::OwnRecipient, u8),
     /// [`Effect::DealDamageFrom`] with excess dealt to the recipient's controller (see CR 120.4a).
     DealDamageFromExcess {
         from: Objects,
@@ -352,7 +400,10 @@ pub enum Effect {
         parts: &'static [(Recipients, Amount)],
     },
     /// To `player` or a planeswalker they control, chosen on resolution (see CR 120.3).
-    DealDamageToPlayerOrPlaneswalker { player: Players, amount: Amount },
+    DealDamageToPlayerOrPlaneswalker {
+        player: Players,
+        amount: Amount,
+    },
     /// Deal `primary` to target player or planeswalker and `others` to their creatures at once (`build::damage_target_and_creatures`; see CR 120.4, CR 608.2b).
     DamageTargetAndCreatures {
         index: SpecIx,
@@ -369,7 +420,10 @@ pub enum Effect {
         then: Option<AbilityIx>,
     },
     /// "[Player] gains [amount] life". Its rules are on the docs of `build::gain_life`.
-    GainLife { player: Players, amount: Amount },
+    GainLife {
+        player: Players,
+        amount: Amount,
+    },
     /// Note the player's life total for the source (see CR 607.2).
     NoteLifeTotal(Players),
     /// Record the chosen player on the source for later linked-player abilities (CR 607.2).
@@ -381,7 +435,10 @@ pub enum Effect {
     /// Controller gains life equal to the life loss noted on the source.
     GainLinkedLife,
     /// "[Player] loses [amount] life" (CR 119.3).
-    LoseLife { player: Players, amount: Amount },
+    LoseLife {
+        player: Players,
+        amount: Amount,
+    },
     /// "For each [times], each [player] loses [life] life unless that player [pays `cost`]".
     LoseLifeUnlessEach {
         players: Players,
@@ -390,7 +447,10 @@ pub enum Effect {
         cost: Cost,
     },
     /// "[Player]'s life total becomes [amount]". Its rules are on the docs of `build::set_life`.
-    SetLife { player: Players, to: Amount },
+    SetLife {
+        player: Players,
+        to: Amount,
+    },
     /// [Create tokens](super::build::create_tokens_arriving).
     CreateTokens {
         player: Players,
@@ -501,17 +561,29 @@ pub enum Effect {
         to: Objects,
     },
     /// "Put [from]'s counters on [to]" ([`super::build::put_counters_of`]).
-    PutCountersOf { from: Objects, to: Objects },
+    PutCountersOf {
+        from: Objects,
+        to: Objects,
+    },
     /// [`super::build::move_one_of_each_missing_counter`].
-    MoveOneOfEachMissingCounter { from: Objects, to: Objects },
+    MoveOneOfEachMissingCounter {
+        from: Objects,
+        to: Objects,
+    },
     /// "Move one or more counters from [from] onto [to]" ([`super::build::move_some_counters`]).
-    MoveSomeCounters { from: Objects, to: Objects },
+    MoveSomeCounters {
+        from: Objects,
+        to: Objects,
+    },
     /// Put one counter of each kind the event put ([`super::build::put_one_of_each_triggered_kind`]).
     PutOneOfEachTriggeredCounterKind(Objects),
     /// Put +1/+1 counters on a source that isn't monstrous and make it monstrous (CR 701.37a).
     Monstrosity(Amount),
     /// "[Player] adds [mana]" (see CR 106.3): of a set of several kinds, the player chooses one.
-    AddMana { player: Players, mana: ManaSet },
+    AddMana {
+        player: Players,
+        mana: ManaSet,
+    },
     /// "[Player] adds [amount] mana of [kind]", by a spell or an ability that is no mana ability,
     /// as "add an amount of {C} equal to that spell's mana value" (see CR 106.4). No one chooses
     /// the kind. `spent_only` is what the mana may be spent on, if it is restricted (see CR 106.6).
@@ -524,7 +596,9 @@ pub enum Effect {
     /// "[Player] adds [the mana ability's product]": the effect of a mana ability whose product is
     /// more than one fixed amount of one kind or one color ([`crate::Ability::mana_of`]), as "Add
     /// {B} for each Swamp you control." (see CR 106.3). [`crate::Ability::product`] has the terms.
-    AddProduct { player: Players },
+    AddProduct {
+        player: Players,
+    },
     /// "[Objects] gain your choice of [keyword] or [keyword] [duration]": [`super::ByChoice`].
     ModifyByChoice(super::ByChoice),
     /// "[Objects] get, gain or become [modifications] [duration]" (see `build::modify`).
@@ -542,15 +616,26 @@ pub enum Effect {
     /// "Exchange control of [first] and [second]". See `build::exchange_control`.
     ExchangeControl(Objects, Objects),
     /// "Exchange life totals with [player]". Its rules are on the docs of `build::exchange_life`.
-    ExchangeLife { with: Players },
+    ExchangeLife {
+        with: Players,
+    },
     /// "Exchange [player]'s life total with [object]'s power" (`build::exchange_life_and_power`).
-    ExchangeLifeAndPower { player: Players, object: Objects },
+    ExchangeLifeAndPower {
+        player: Players,
+        object: Objects,
+    },
     /// "Exchange [player]'s life total with [object]'s toughness", as above.
-    ExchangeLifeAndToughness { player: Players, object: Objects },
+    ExchangeLifeAndToughness {
+        player: Players,
+        object: Objects,
+    },
     /// Have the two players named by `Players` exchange life totals (see CR 701.12c).
     ExchangeLifeBetween(Players),
     /// "Attach [objects] to [host]" (see CR 701.3a), as equip does ([`crate::Ability::equip`]).
-    Attach { objects: Objects, to: Objects },
+    Attach {
+        objects: Objects,
+        to: Objects,
+    },
     /// "Attach this to [a planeswalker] as though it were a creature" (see CR 702.6e).
     EquipPlaneswalker(Objects),
     /// "[Rule change] [duration]": a resolving spell or ability changes a rule of the game for
@@ -647,8 +732,7 @@ pub enum Effect {
         ability: AbilityIx,
         player: Option<Players>,
     },
-    /// "When [condition], [effect]", said in the middle of an effect: a reflexive triggered
-    /// ability, which reads `object` as [`Objects::Carried`]. See `build::reflexive`.
+    /// A reflexive "when [condition], [effect]", with `object` as [`Objects::Carried`].
     Reflexive {
         condition: Option<Condition>,
         ability: AbilityIx,
@@ -666,9 +750,13 @@ pub enum Effect {
         designation: crate::PlayerDesignation,
     },
     /// "[Player] ventures into Undercity", the initiative's.
-    VentureIntoUndercity { player: Players },
+    VentureIntoUndercity {
+        player: Players,
+    },
     /// The player ventures into the dungeon (CR 701.49a–c).
-    Venture { player: Players },
+    Venture {
+        player: Players,
+    },
     /// "[Player] wins the game" (see CR 104.2b).
     WinGame(Players),
     /// "[Player] loses the game" (see CR 104.3e).
@@ -696,15 +784,25 @@ pub enum Effect {
     /// turn go on the stack in cleanup, where priority is followed by another cleanup step.
     EndTurn,
     /// Restarts the game with the linked cards that pass the filter kept (CR 728.4, CR 728.5).
-    RestartGame { filter: Filter },
+    RestartGame {
+        filter: Filter,
+    },
     /// "Reveal a [filter] card you own from outside the game" into your hand (see CR 400.11b).
-    Wish { filter: Filter },
+    Wish {
+        filter: Filter,
+    },
     /// Makes the selected permanents prepared or unprepared (see CR 723.3a–b).
-    SetPrepared { objects: Objects, prepared: bool },
+    SetPrepared {
+        objects: Objects,
+        prepared: bool,
+    },
     /// The owners of the named cards discard them if still in their hands (see CR 701.9a).
     DiscardCards(Objects),
     /// "[Player] may discard up to [count] cards" (see CR 701.9b); `Fixed(u8::MAX)` is any number.
-    DiscardUpTo { player: Players, count: Amount },
+    DiscardUpTo {
+        player: Players,
+        count: Amount,
+    },
     /// "[Player] gets [count] [kind] counters", including "you get {E}".
     AddPlayerCounters {
         player: Players,
@@ -713,9 +811,14 @@ pub enum Effect {
     },
     /// "[Player] may pay any amount of [kind]", from 0 to all they have (see CR 107.1c). The next
     /// reads the number paid as [`Amount::ThatMany`]. Paying more than 0 sets [`Condition::Did`].
-    MayPayAnyCounters { player: Players, kind: CounterKind },
+    MayPayAnyCounters {
+        player: Players,
+        kind: CounterKind,
+    },
     /// "[Player] may pay any amount of life" ([`super::build::may_pay_any_life`]).
-    MayPayAnyLife { player: Players },
+    MayPayAnyLife {
+        player: Players,
+    },
     /// "[Player] may pay [cost] up to [most] times" ([`super::build::may_pay_up_to`]).
     MayPayUpTo {
         player: Players,
@@ -723,9 +826,15 @@ pub enum Effect {
         most: u8,
     },
     /// "[Player] may pay [cost] any number of times" ([`super::build::may_pay_any_times`]).
-    MayPayAnyTimes { player: Players, cost: Cost },
+    MayPayAnyTimes {
+        player: Players,
+        cost: Cost,
+    },
     /// "[Player] may pay [cost]" as it resolves ([`super::build::may_pay`]).
-    MayPay { player: Players, cost: Cost },
+    MayPay {
+        player: Players,
+        cost: Cost,
+    },
     /// "You may pay {X}. ... X can't be greater than [max]" ([`super::build::may_pay_x_at_most`]).
     MayPayBoundedX {
         player: Players,
@@ -733,9 +842,14 @@ pub enum Effect {
         max: &'static Amount,
     },
     /// "[Player] discards [count] cards at random" (see CR 701.9b).
-    DiscardAtRandom { player: Players, count: Amount },
+    DiscardAtRandom {
+        player: Players,
+        count: Amount,
+    },
     /// "[Player] shuffles their library" (see CR 701.24a).
-    Shuffle { player: Players },
+    Shuffle {
+        player: Players,
+    },
     /// "[Player] adds [amount] mana in any combination of [colors]" (see CR 608.2d).
     AddManaInAnyCombination {
         player: Players,
@@ -815,11 +929,16 @@ pub enum Effect {
     /// "Unattach [objects]" (see CR 701.3d): each becomes attached to nothing. Lion Sash.
     Unattach(Objects),
     /// "Attach [aura] to another permanent it can enchant" (see CR 701.3a). Aura Graft.
-    ReattachAura { aura: Objects },
+    ReattachAura {
+        aura: Objects,
+    },
     /// "It becomes night", "it becomes day" (see CR 732.2). The Celestus and Brimstone Vandal.
     ItBecomes(super::TimeOfDay),
     /// "[Player's] speed increases by [n]", or with a negative `by` is reduced (see CR 702.179).
-    ChangeSpeed { player: Players, by: i8 },
+    ChangeSpeed {
+        player: Players,
+        by: i8,
+    },
     /// "The Ring tempts [players]" (see CR 701.54a): Enraged Huorn and Call of the Ring.
     RingTempts(Players),
     /// "Roll a d[sides]." and its results table, one ability (see CR 706): [`super::dice`].
@@ -854,7 +973,10 @@ pub enum Effect {
     /// Two zones' cards change places ([`super::ExchangeZones`]).
     ExchangeZones(super::ExchangeZones),
     /// Exile the objects instead of dying or leaving, for the duration in [`Departure`].
-    ExiledInstead { objects: Objects, of: Departure },
+    ExiledInstead {
+        objects: Objects,
+        of: Departure,
+    },
     /// Flip the source onto the battlefield and apply an effect to what it touches.
     Throw(&'static super::Throw),
 }

@@ -44,6 +44,7 @@ impl Those {
             Effect::Counter(_)
                 | Effect::CounterInto { .. }
                 | Effect::OnStack(crate::StackEffect::CounterThenMayCopy { .. })
+                | Effect::OnStack(crate::StackEffect::CounterToLibraryEnd(_))
                 | Effect::Destroy { .. }
                 | Effect::Keyword(crate::KeywordEffect::DestroyThenDamageByPower { .. })
                 | Effect::Exile(_)

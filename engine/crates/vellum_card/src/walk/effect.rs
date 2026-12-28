@@ -117,10 +117,12 @@ impl Effect {
                 | Effect::ReturnToBattlefield(_)
                 | Effect::ReturnTransformed { .. }
                 | Effect::ReturnTransformedAttached(_)
+                | Effect::ReturnFlipped(_)
                 | Effect::Transform(_)
                 | Effect::Meld(_)
                 | Effect::MeldAttacking(_)
                 | Effect::Flip(_)
+                | Effect::BecomeBlocked(_)
                 | Effect::TurnFaceUp(_)
                 | Effect::TurnFaceDown(_)
                 | Effect::Doors { .. }
@@ -234,6 +236,7 @@ impl Effect {
                 | Effect::Fight(..)
                 | Effect::MutualDamage { .. }
                 | Effect::DealDamageToThemselves(_)
+                | Effect::DealDamageByEach { .. }
                 | Effect::Attach { .. }
                 | Effect::EquipPlaneswalker(_)
                 | Effect::ReplaceDamage { .. }
@@ -389,7 +392,7 @@ impl Effect {
             | Effect::Regenerate(_)
             | Effect::PutOntoBattlefield(_)
             | Effect::PutOntoAttached { .. }
-            | Effect::ReturnTransformedAttached(_)
+            | Effect::ReturnTransformedAttached(_) | Effect::ReturnFlipped(_)
             | Effect::Tap(_)
             | Effect::Untap(_)
             | Effect::SkipNextUntap(_)
@@ -410,7 +413,7 @@ impl Effect {
             | Effect::ReturnToBattlefield(_)
             | Effect::Transform(_)
             | Effect::Meld(_) | Effect::MeldAttacking(_)
-            | Effect::Flip(_)
+            | Effect::Flip(_) | Effect::BecomeBlocked(_)
             | Effect::TurnFaceUp(_)
             | Effect::TurnFaceDown(_)
             | Effect::Doors { .. }
@@ -489,7 +492,7 @@ impl Effect {
             | Effect::DamageTargetAndCreatures { .. }
             | Effect::DealDamageToPlayerOrPlaneswalker { .. }
             | Effect::DealDamageFromExcess { .. } | Effect::DealDamageFrom { .. }
-            | Effect::Fight(..) | Effect::MutualDamage { .. } | Effect::DealDamageToThemselves(_)
+            | Effect::Fight(..) | Effect::MutualDamage { .. } | Effect::DealDamageToThemselves(_) | Effect::DealDamageByEach { .. }
             | Effect::Attach { .. }
             | Effect::EquipPlaneswalker(_)
             | Effect::ChangeRule { .. }

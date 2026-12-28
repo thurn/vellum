@@ -197,7 +197,7 @@ impl Effect {
             | Effect::Assimilate(_)
             | Effect::PutOntoAttached { .. }
             | Effect::ReturnTransformed { .. }
-            | Effect::ReturnTransformedAttached(_)
+            | Effect::ReturnTransformedAttached(_) | Effect::ReturnFlipped(_)
             | Effect::Meld(_)
             | Effect::MeldAttacking(_)
             | Effect::CreateCopies { .. }
@@ -263,7 +263,7 @@ impl Effect {
             | Effect::ReturnToHand(_)
             | Effect::PutIntoGraveyard(_)
             | Effect::Transform(_)
-            | Effect::Flip(_)
+            | Effect::Flip(_) | Effect::BecomeBlocked(_)
             | Effect::TurnFaceUp(_)
             | Effect::TurnFaceDown(_)
             | Effect::Doors { .. }
@@ -369,7 +369,7 @@ impl Effect {
             | Effect::DealDamageSplit { .. }
             | Effect::DamageTargetAndCreatures { .. }
             | Effect::DealDamageToPlayerOrPlaneswalker { .. }
-            | Effect::DealDamageFromExcess { .. } | Effect::DealDamageFrom { .. } | Effect::Fight(..) | Effect::MutualDamage { .. } | Effect::DealDamageToThemselves(_)
+            | Effect::DealDamageFromExcess { .. } | Effect::DealDamageFrom { .. } | Effect::Fight(..) | Effect::MutualDamage { .. } | Effect::DealDamageToThemselves(_) | Effect::DealDamageByEach { .. }
             | Effect::Attach { .. }
             | Effect::EquipPlaneswalker(_)
             | Effect::ChangeRule { .. }

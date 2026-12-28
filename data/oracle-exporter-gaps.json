@@ -13889,5 +13889,11 @@
     "scenario": "generated 2: cast from hand",
     "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerB",
     "gap": "XMage asks each opponent for any number of cards in hand, which may be none, and the exporter queues no answer for the opponent. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Hinder",
+    "scenario": "generated 5: respond to Leonin Scimitar spell from hand",
+    "gap": "Forge's counter effect asks for the top or the bottom through its DestinationChoice question, which the harness does not answer from Vellum's top-or-bottom choice."
   }
 ]

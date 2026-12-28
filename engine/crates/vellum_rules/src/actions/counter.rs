@@ -2,22 +2,23 @@
 //!
 //! Implements: CR 701.6
 
-use vellum_card::{Ability, Act, Filter, Objects, Replacement, Span, Types, Words};
+use vellum_card::{Ability, Act, Filter, Objects, Replacement, Span, Types, Words, prompt};
 
 use crate::bitboard::Bitboard;
-use crate::card::Stop;
+use crate::card::{Prompt, Purpose, Stop};
 use crate::casting;
 use crate::continuous::rule_change;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
-use crate::interpret::{Outcome, Run};
-use crate::layout::Layout;
-use crate::replacement::event::{EventKind, Reason, ReplacementKind};
+use crate::interpret::{Outcome, Run, choices};
+use crate::layout::{Layout, Queue as _};
+use crate::replacement::event::{Event, EventKind, Reason, ReplacementKind};
 use crate::state::{Count, ObjectRef, StackEntry, State, Zone};
 use crate::table::GameTable;
+use crate::zone::Place;
 use vellum_kernel::filter::Evaluate as _;
-use vellum_kernel::reference::Spell;
+use vellum_kernel::reference::{Library, Spell};
 use vellum_kernel::stacks::TriggerBatch as _;
 
 /// Counters a spell ([CR 701.6a](https://yawgatog.com/resources/magic-rules/#R7016a)):
@@ -266,6 +267,43 @@ pub(crate) fn into_instruction<L: Layout>(
     }
     run.keep_countered_sources(sources);
     Ok(Outcome::acted_on(run.state(), countered))
+}
+
+/// [`StackEffect::CounterToLibraryEnd`](vellum_card::StackEffect): "Counter [spell]. If that
+/// spell is countered this way, put that card on your choice of the top or bottom of its owner's
+/// library instead" (see [CR 608.2c]). The card goes to the top, and is then put on the bottom
+/// if you say so: the library is hidden, and nobody acts in between. A copy of a spell leaves no
+/// card to ask about (see CR 707.10a). The outcome is the spells countered.
+///
+/// [CR 608.2c]: https://yawgatog.com/resources/magic-rules/#R6082c
+#[cold]
+#[inline(never)]
+pub(crate) fn to_library_end_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+) -> Result<Outcome<L>, Stop> {
+    let outcome = into_instruction(run, objects, Zone::Library)?;
+    let you = run.you();
+    let countered = outcome.objects;
+    for &slot in run.in_game_order(countered)?.iter() {
+        let (game, resolution) = run.resolving();
+        let card = game.state.object_ref(slot);
+        if game.state.card_in(card, Library).is_none() {
+            continue;
+        }
+        let owner = game.state.object(slot).owner().unwrap_or(you);
+        let ask =
+            Prompt::new(Purpose::TopOrBottom).places(prompt::Place::Top, prompt::Place::Bottom);
+        let top = choices::yes_no(game, resolution, you, ask, Bitboard::single(slot))?;
+        if !top && let Some(card) = game.state.card_in(card, Library) {
+            game.state.reorder_library(card, Place::Bottom)?;
+        }
+        game.sink.note(Event::TopOrBottom {
+            player: owner,
+            from_top: top.then_some(1),
+        });
+    }
+    Ok(outcome)
 }
 
 /// [`StackEffect::ExileOtherSpellsAndCounterAbilities`]: every spell but the resolving one is

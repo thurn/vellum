@@ -114,7 +114,8 @@ pub(super) const fn copies_the_trigger(copy: crate::StackEffect) -> Result<(), s
         | crate::StackEffect::CopyForEachPermanentOrPlayer(_)
         | crate::StackEffect::DoubleX(_)
         | crate::StackEffect::CounterOpponentsUnlessPaid(_)
-        | crate::StackEffect::CounterThenMayCopy { .. } => false,
+        | crate::StackEffect::CounterThenMayCopy { .. }
+        | crate::StackEffect::CounterToLibraryEnd(_) => false,
     };
     if ok {
         Ok(())

@@ -718,6 +718,19 @@ impl<L: Layout> State<L> {
         Ok(())
     }
 
+    /// Makes an attacking creature blocked though no creature blocks it, as an effect may (see
+    /// [CR 509.1h]).
+    ///
+    /// [CR 509.1h]: https://yawgatog.com/resources/magic-rules/#R5091h
+    #[inline]
+    pub fn become_blocked(&mut self, attacker: Permanent<L>) {
+        if let CombatRole::Attacking { blocked, .. } = &mut self.object_mut(attacker.slot()).combat
+        {
+            *blocked = true;
+            self.blocks_changed();
+        }
+    }
+
     /// Makes a blocked attacking creature unblocked (see [CR 509.1h]).
     ///
     /// [CR 509.1h]: https://yawgatog.com/resources/magic-rules/#R5091h

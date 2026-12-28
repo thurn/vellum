@@ -30,6 +30,7 @@ impl Effect {
             }
             Effect::Counter(objects)
             | Effect::OnStack(super::StackEffect::CounterThenMayCopy { spell: objects, .. })
+            | Effect::OnStack(super::StackEffect::CounterToLibraryEnd(objects))
             | Effect::CounterInto {
                 spells: objects, ..
             } => matches!(how, Takes::Counter) && is_target(objects, target),
@@ -129,6 +130,7 @@ impl Effect {
             | Effect::Fight(..)
             | Effect::MutualDamage { .. }
             | Effect::DealDamageToThemselves(_)
+            | Effect::DealDamageByEach { .. }
             | Effect::Regenerate(_)
             | Effect::Tap(_)
             | Effect::Untap(_)
@@ -245,10 +247,12 @@ impl Effect {
             | Effect::PutOntoAttached { .. }
             | Effect::ReturnTransformed { .. }
             | Effect::ReturnTransformedAttached(_)
+            | Effect::ReturnFlipped(_)
             | Effect::Transform(_)
             | Effect::Meld(_)
             | Effect::MeldAttacking(_)
             | Effect::Flip(_)
+            | Effect::BecomeBlocked(_)
             | Effect::TurnFaceUp(_)
             | Effect::TurnFaceDown(_)
             | Effect::Doors { .. }

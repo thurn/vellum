@@ -16,6 +16,12 @@ pub const fn flip(objects: Objects) -> Effect {
     Effect::Flip(objects)
 }
 
+/// [`Effect::ReturnFlipped`]: "return [cards] to the battlefield flipped", under their owners'
+/// control. A card that isn't a flip card returns unflipped.
+pub const fn return_flipped(cards: Objects) -> Effect {
+    Effect::ReturnFlipped(cards)
+}
+
 /// [`Effect::TurnFaceUp`]: "turn [objects] face up", with nothing paid, as Hauntwoods Shrieker
 /// says. Only a face-down permanent that a card represents is turned up, and one represented by
 /// an instant or sorcery card is revealed and stays face down ([CR 701.40g]): "If a manifested

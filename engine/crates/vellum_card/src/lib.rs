@@ -106,9 +106,9 @@ pub use effect::{
     Defenders, Departure, DieResult, DividedTotal, DoorChange, Drawers, Effect, ExileMatch,
     FaceDownWay, Found, GraveyardKeyword, KeptManaInColors, KeywordEffect, LibraryOrder,
     LibraryPosition, LibraryRest, ManaInColorsOf, Manifest, NextSpellFlash, NextTime, Objects,
-    OneColorTerms, PermitStatus, PickLimit, Players, PreventSide, Prevention, PutOnto, Quality,
-    Recipients, Regeneration, Roll, SizedTokens, Span, StackEffect, Stop, Taken, Tally,
-    TargetChange, Throw, TimeOfDay, TransformedAttached, TurnDeed, TurnPoint, TwoColorMana,
+    OneColorTerms, OwnRecipient, PermitStatus, PickLimit, Players, PreventSide, Prevention,
+    PutOnto, Quality, Recipients, Regeneration, Roll, SizedTokens, Span, StackEffect, Stop, Taken,
+    Tally, TargetChange, Throw, TimeOfDay, TransformedAttached, TurnDeed, TurnPoint, TwoColorMana,
     UpkeepAction, UpkeepLimit, ZoneMoves,
 };
 pub use effect::{ByType, CastBudget, Choose, ChooseTotal, PutTo, Revealed, fraction};
@@ -149,6 +149,7 @@ pub mod prelude {
     pub use crate::CastSubstitute;
     pub use crate::CostKeyword;
     pub use crate::FaceDownWay;
+    pub use crate::OwnRecipient;
     pub use crate::PermanentRule;
     pub use crate::PlayersEffect;
     pub use crate::SourceBound;

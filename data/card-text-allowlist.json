@@ -15522,5 +15522,26 @@
       "not",
       "you"
     ]
+  },
+  "Curtain of Light": {
+    "reason": "wording",
+    "note": "The renderer says \"unblocked creature\" for \"unblocked attacking creature\"; only an attacking creature can be unblocked.",
+    "missing": [
+      "attacking"
+    ],
+    "extra": []
+  },
+  "Murmurs from Beyond": {
+    "reason": "wording",
+    "note": "The opponent chooses one of the three revealed cards, which goes to your graveyard; the cards still revealed go to your hand.",
+    "missing": [
+      "1",
+      "rest"
+    ],
+    "extra": [
+      "owner",
+      "revealed",
+      "you"
+    ]
   }
 }

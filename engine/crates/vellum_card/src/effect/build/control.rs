@@ -193,3 +193,8 @@ pub const fn modify_by_choice(
         duration,
     })
 }
+
+/// [`Effect::BecomeBlocked`]: "[creatures] becomes blocked", though no creature blocks it.
+pub const fn become_blocked(attackers: Objects) -> Effect {
+    Effect::BecomeBlocked(attackers)
+}

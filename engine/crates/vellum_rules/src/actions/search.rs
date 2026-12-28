@@ -4,6 +4,7 @@
 
 mod described;
 
+use vellum_card::SpecIx;
 use vellum_card::{Act, Amount, CastTerms, Found, Objects, Players, PutTo, Stat, prompt};
 
 use crate::actions::{reveal, shuffle};
@@ -90,7 +91,9 @@ fn library_picks<L: Layout>(
     // CR 701.23f: "If searching a zone is replaced with searching a portion of that zone, any
     // other instructions that refer to searching the zone still apply."
     let portion = crate::replacement::library_searched(game, player, owner)?;
-    let min = if filter == Filter::Any { n } else { 0 };
+    // Different names are a quality, so fewer may be found (see CR 701.23b).
+    let any_cards = filter == Filter::Any && purpose != Purpose::SearchDifferentNames;
+    let min = if any_cards { n } else { 0 };
     let prompt = Prompt::new(purpose).most(u16::try_from(n).unwrap_or(u16::MAX));
     // The prompt names what the search finds, as the card says it.
     let found = resolution.described_by(filter, |resolution| {
@@ -505,10 +508,21 @@ pub(crate) fn instruction<L: Layout>(
                 }
             }
             Found::DifferentNamesOpponentSplit { to_graveyard } => {
-                opponent_split(run, player, cards, to_graveyard, prompt::Place::Battlefield)?;
+                two::opponent_split(run, player, cards, to_graveyard, prompt::Place::Battlefield)?;
             }
             Found::DifferentNamesOpponentSplitRestToHand { to_graveyard } => {
-                opponent_split(run, player, cards, to_graveyard, prompt::Place::Hand)?;
+                two::opponent_split(run, player, cards, to_graveyard, prompt::Place::Hand)?;
+            }
+            Found::DifferentNamesTargetSplitRestToHand { to_graveyard } => {
+                let chooser = Players::Target(SpecIx::new(0));
+                two::split_by(
+                    run,
+                    player,
+                    cards,
+                    to_graveyard,
+                    prompt::Place::Hand,
+                    chooser,
+                )?;
             }
             Found::DifferentNamesOpponentSplitToHand => {
                 two::opponent_splits(run, player, cards)?;
@@ -697,51 +711,6 @@ fn opponent_shuffles<L: Layout>(
             let card = run.state().object_ref(slot);
             zones::move_to_by(run.game(), player, card, Zone::Hand, Reason::Effect)?;
         }
-    }
-    Ok(())
-}
-
-/// The revealed cards remain in the library until the opponent finishes choosing
-/// (see CR 608.2c): "The controller of the spell or ability follows its instructions
-/// in the order written." With too few cards, do as much as possible (see CR 609.3).
-#[cold]
-fn opponent_split<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    player: Seat,
-    cards: Bitboard<L::Slot>,
-    count: u8,
-    rest: prompt::Place,
-) -> Result<(), Stop> {
-    for &slot in run.in_game_order(cards)?.iter() {
-        reveal::reveal(run.game(), player, slot);
-    }
-    let chosen = if cards.count() <= u32::from(count) {
-        cards
-    } else if let Some(chooser) = choices::choose_opponent(run, player, Players::EachOpponent)? {
-        let (game, resolution) = run.resolving();
-        let prompt = Prompt::new(Purpose::Choose)
-            .most(u16::from(count))
-            .places(prompt::Place::Graveyard, rest);
-        choices::pick_up_to(
-            game,
-            resolution,
-            chooser,
-            cards,
-            count.into(),
-            count.into(),
-            prompt,
-        )?
-    } else {
-        Bitboard::EMPTY
-    };
-    zones::move_all_by(run.game(), player, chosen, Zone::Graveyard, Reason::Effect)?;
-    if rest == prompt::Place::Hand {
-        for &slot in run.in_game_order(cards & !chosen)?.iter() {
-            let card = run.state().object_ref(slot);
-            zones::move_to_by(run.game(), player, card, Zone::Hand, Reason::Effect)?;
-        }
-    } else {
-        zones::put_onto_battlefield_tapped(run.game(), player, cards & !chosen)?;
     }
     Ok(())
 }

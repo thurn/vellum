@@ -549,9 +549,11 @@ pub(super) fn instruction<L: Layout>(
         | Effect::PutOntoAttached { .. }
         | Effect::ReturnTransformed { .. }
         | Effect::ReturnTransformedAttached(_)
+        | Effect::ReturnFlipped(_)
         | Effect::Meld(_)
         | Effect::MeldAttacking(_)
         | Effect::Flip(_)
+        | Effect::BecomeBlocked(_)
         | Effect::PutIntoLibrary { .. }
         | Effect::PutBack { .. }
         | Effect::PutAnyOnBottom { .. }
@@ -584,6 +586,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::DealDamageFromExcess { .. }
         | Effect::DealDamageFrom { .. }
         | Effect::DealDamageToThemselves(_)
+        | Effect::DealDamageByEach { .. }
         | Effect::MutualDamage { .. }
         | Effect::DealDamage { .. }
         | Effect::DealDamageExcess { .. }
