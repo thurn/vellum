@@ -16529,5 +16529,101 @@
     "extra": [
       "owner"
     ]
+  },
+  "Captain Jonathan Archer": {
+    "reason": "wording",
+    "note": "The renderer writes the card's shortened name as a self-reference.",
+    "missing": [
+      "archer",
+      "captain"
+    ],
+    "extra": []
+  },
+  "Captain Kathryn Janeway": {
+    "reason": "wording",
+    "note": "Janeway is one of the creatures you control, so \"Janeway or another creature you control\" is every creature you control, and \"that creature\" is \"it\".",
+    "missing": [
+      "another",
+      "captain",
+      "janeway"
+    ],
+    "extra": []
+  },
+  "Dathon, His Heart Open": {
+    "reason": "wording",
+    "note": "The renderer names the cast spell as a Saga card and words adding another counter of a chosen kind as giving it one.",
+    "diff": [
+      "Dathon, His Heart Open: whenever you cast an enchantment spell , draw a card . if [-it's-] {+that spell is+} a Saga [-spell-] {+card+} , ~ deals 2 damage to each opponent .",
+      "Dathon, His Heart Open: {2} : choose a counter on target enchantment you control . [-put-] {+give it+} another counter of that kind [-on it-] . activate only as a sorcery ."
+    ]
+  },
+  "Dominion Infiltration": {
+    "reason": "wording",
+    "note": "The renderer leaves out the sentence that chooses the X targets, which the definition targets among your opponents' creatures, and then describes the same token copies, haste and exile.",
+    "diff": [
+      "Dominion Infiltration: [-choose X target creatures your opponents control .-] create a token that's a copy of [-that creature-] {+the card+} , except it has changeling for each of them . [-those tokens gain-] {+it gains+} haste . exile [-those tokens-] {+them+} at the beginning of the next end step ."
+    ]
+  },
+  "Gowron, Eager for Battle": {
+    "reason": "wording",
+    "note": "\"If the sacrificed creature was a Klingon\" asks about the creature you sacrificed to activate, as \"If you sacrificed a Klingon this way\" does.",
+    "diff": [
+      "Gowron, Eager for Battle: sacrifice another creature : ~ gains trample until end of turn . if [-you-] {+the+} sacrificed {+creature was+} a Klingon [-this way-] , you draw a card and lose 1 life ."
+    ]
+  },
+  "Gwyndala, the Progeny": {
+    "reason": "wording",
+    "note": "All Equipment tokens becoming copies is each of them becoming one.",
+    "diff": [
+      "Gwyndala, the Progeny: {2} : [-each-] {+all+} Equipment [-token-] {+tokens+} you control [-becomes-] {+become+} a copy of target Equipment you control until end of turn ."
+    ]
+  },
+  "Highly Illogical": {
+    "reason": "wording",
+    "note": "The renderer describes a separate target for each casting choice, mana value 2 or less unkicked and any spell kicked, and only the chosen one is countered.",
+    "missing": [],
+    "extra": [
+      "chosen",
+      "permanent"
+    ]
+  },
+  "Peace in Our Time": {
+    "reason": "wording",
+    "note": "Only the player whose turn it is can attack during it, so creatures can't attack this turn says that they can't, and the counter goes on this enchantment under your control.",
+    "missing": [
+      "you"
+    ],
+    "extra": [
+      "creature"
+    ]
+  },
+  "Support Mission": {
+    "reason": "wording",
+    "note": "The renderer states the two counter amounts as an if and otherwise, which puts two instead of one with five or more quest counters.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ]
+  },
+  "The Inner Light": {
+    "reason": "wording",
+    "note": "\"That creature\" is the chosen one, you draw either way, and the two sentences of chapter III happen in the same order.",
+    "diff": [
+      "The Inner Light: II — choose target creature . whenever [-it-] {+that creature+} deals combat damage to a player this turn , [-you-] draw that many cards .",
+      "The Inner Light: III — you gain life equal to the greatest power among creatures you control [-.-] {+and+} create a Treasure token ."
+    ]
+  },
+  "Vengeance Mission": {
+    "reason": "wording",
+    "note": "The renderer states the two life amounts as an if and otherwise, so the targeted opponent loses 2 instead of 1 with seven or more quest counters.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ],
+    "order": "lose 1, lose 2 -> lose 2, lose 1"
   }
 }

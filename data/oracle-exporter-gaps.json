@@ -319,6 +319,12 @@
   },
   {
     "oracle": "forge",
+    "card": "The Wrath of Khan",
+    "scenario": "generated 28: reach chapter 2 on the battlefield",
+    "gap": "Forge's game ends before it asks the question the script answers, the card chosen to exile for chapter II, so the script's answer has no decision to meet. XMage plays the same scenario."
+  },
+  {
+    "oracle": "forge",
     "card": "Yosei, the Morning Star",
     "scenario": "a copy moves to a player with a permanent for each target",
     "gap": "Forge asks for each new permanent of the copy, where Vellum asks nothing because the two Islands are alike, so the script never moves the permanents and no Island is tapped."
