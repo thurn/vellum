@@ -221,8 +221,7 @@ impl CliDaemon {
 
     /// Records and starts the next turn with its prompt and every undelivered message.
     pub(super) fn start_next(&self, row: &CliSlot, runs: &[String]) -> Result<()> {
-        if let Some(hold) = self.held(&row.app) {
-            self.kept_waiting(row, &hold);
+        if self.held(&row.app).is_some() {
             return Ok(());
         }
         if self.retire_if_claim_lost(row)? {

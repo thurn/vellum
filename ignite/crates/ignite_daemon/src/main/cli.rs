@@ -222,6 +222,7 @@ impl CliMode {
     /// Starts the `ignite-cli`, `ignite-cli-health` and `ignite-cli-dispatch` loops.
     pub fn spawn(&self, parts: &Parts, handles: Arc<crate::handles::Handles>) {
         let daemon = self.daemon.clone();
+        self.health.register_worker_handles(handles.clone());
         parts.start_loop(clid::LOOP, CLI_STALLS_AFTER, move |ticker| {
             handles.register_cli_loop(thread::current());
             loop {

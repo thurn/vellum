@@ -4,6 +4,7 @@
 pub mod activity;
 pub mod build_growth;
 pub mod builds;
+pub mod cli_hold_history;
 pub mod cli_probes;
 pub mod cli_slots;
 pub mod cli_verb_results;
@@ -248,6 +249,11 @@ pub const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 41,
         sql: crate::listing_frames::SCHEMA,
+        code: None,
+    },
+    Migration {
+        version: 42,
+        sql: include_str!("schema_42.sql"),
         code: None,
     },
 ];

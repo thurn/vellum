@@ -10,17 +10,18 @@
 //! [`PASS_KEEPS_S`] old. Probes run without waiting for cores, and the apps the fleet lets take
 //! work are probed first.
 
+use std::sync::Arc;
 use std::time::UNIX_EPOCH;
 
-use ignite_core::cli::{CliApp, HoldReason, TurnEnd, TurnEvents, TurnSpec};
+use ignite_core::cli::{CliApp, HoldReason, SlotState, TurnEnd, TurnEvents, TurnSpec};
 use ignite_core::protocol::Class;
 use ignite_core::time::Timestamp;
 use ignite_core::traits::{CommandSpec, Result};
-use ignite_store::local::cli_probes;
 use ignite_store::local::rows::CliProbe;
+use ignite_store::local::{cli_hold_history, cli_probes, cli_slots};
 
 use super::{
-    Health, PROBE_HANG_S, PROBE_PROMPT, Probe, hold_cause, hold_row, probe_model,
+    Health, PROBE_HANG_S, PROBE_PROMPT, Probe, hold_cause, hold_row, parked_by_hold, probe_model,
     reports_plan_usage, store_error,
 };
 use crate::doctor::{Host as _, NativeHost};
@@ -62,6 +63,52 @@ pub(super) struct ProbeTurn {
 }
 
 impl Health {
+    /// Uses the same worker-loop wakeup as command completion when a hold ends.
+    pub(crate) fn register_worker_handles(&self, handles: Arc<crate::handles::Handles>) {
+        let _ = self.worker_handles.set(handles);
+    }
+
+    /// Ends `app`'s hold and queues the slots it parked. Each goes to `backing_off` with its
+    /// resume time at `now`, keeping its park reason so the next turn checks its claim.
+    /// A slot whose last turn printed nothing gets that turn's prompt again. A slot with no
+    /// prompt waiting is told its last turn failed. Returns how many slots were queued.
+    pub fn end_hold(&self, app: &str, now: Timestamp) -> Result<u32> {
+        self.probed().insert(app.to_owned());
+        let (ended, resumed) = self
+            .pool
+            .with_database(|conn| -> ignite_store::Result<(bool, u32)> {
+                let tx = conn.transaction()?;
+                cli_hold_history::archive(&tx, app, now)?;
+                let ended = cli_slots::end_hold(&tx, app)?;
+                let mut resumed = 0;
+                for mut slot in cli_slots::list(&tx)? {
+                    if slot.app != app
+                        || slot.state != SlotState::Parked.as_str()
+                        || !parked_by_hold(slot.park_reason.as_deref())
+                    {
+                        continue;
+                    }
+                    if slot.next_prompt.is_none() {
+                        slot.next_prompt = Some(resume_prompt(&tx, &slot)?);
+                    }
+                    SlotState::BackingOff.as_str().clone_into(&mut slot.state);
+                    slot.resume_at = Some(now.to_string());
+                    slot.since = Some(now.to_string());
+                    cli_slots::put(&tx, &slot)?;
+                    resumed += 1;
+                }
+                tx.commit()?;
+                Ok((ended, resumed))
+            })
+            .map_err(|e| store_error(&e))?;
+        if (ended || resumed > 0)
+            && let Some(handles) = self.worker_handles.get()
+        {
+            handles.wake_cli_loop();
+        }
+        Ok(resumed)
+    }
+
     /// The identity of `name`'s CLI program now.
     fn identity(&self, ctx: &Context, name: &str) -> Option<String> {
         let program = ctx.config.cli_program(name)?;
@@ -264,7 +311,7 @@ impl Health {
             Probe::Passed => match self
                 .clear_reported(ctx, name)
                 .and_then(|()| self.remember_pass(ctx, name, now))
-                .and_then(|()| self.end_hold(name, now))
+                .and_then(|()| self.end_hold(name, ctx.clock.now()))
             {
                 Ok(resumed) if resumed > 0 => {
                     eprintln!("ignite: a {name} probe passed; {resumed} parked slots queued");
@@ -284,4 +331,24 @@ impl Health {
             }
         }
     }
+}
+
+/// The prompt a slot parked by a hold resumes with when none waits: its last turn's prompt
+/// again if that turn printed nothing the transcript kept (the slot has no transcript), else a
+/// note that its last turn failed.
+fn resume_prompt(
+    conn: &rusqlite::Connection,
+    slot: &ignite_store::local::rows::CliSlot,
+) -> ignite_store::Result<String> {
+    if slot.transcript.is_none()
+        && let Some(session) = &slot.session
+        && let Some(last) = cli_slots::turns(conn, session)?.pop()
+    {
+        return Ok(last.prompt);
+    }
+    Ok(
+        "Your last turn failed for a reason outside your session (the CLI could not reach its \
+        service), and it works again now. Run `ignite status` and continue."
+            .to_owned(),
+    )
 }

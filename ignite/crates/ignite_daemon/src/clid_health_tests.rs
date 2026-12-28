@@ -549,7 +549,7 @@ fn a_codex_plan_limit_blocks_only_codex_until_a_probe_passes() {
         index: 1,
         session: None,
         ticket: None,
-        state: SlotState::Running,
+        state: ignite_core::cli::SlotState::Running,
         turn: 1,
         transcript: None,
         model: None,

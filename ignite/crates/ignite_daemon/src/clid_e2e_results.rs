@@ -342,24 +342,43 @@ fn cli_e2e_a_landing_that_ends_during_a_brief_hold_resumes_its_worker_and_record
     // The first probe runs half a minute into the hold and ends it.
     rig.health.tick(&rig.ctx, &[("claude", &Claude)]);
     assert!(rig.daemon.held("claude").is_none());
+    let hold_ended = rig.clock.now();
+
+    // The next round may start after a daemon restart. The elapsed time after the
+    // probe cleared the hold belongs to the worker loop.
+    rig.restart();
+    Arc::get_mut(&mut rig.daemon).unwrap().machine =
+        Some(ignite_core::ids::MachineId::new("m-1").unwrap());
+    rig.clock.advance(4.0);
     rig.daemon.step().unwrap();
     rig.wait_started(3);
-    assert!(
-        rig.prompt(3).contains("conflict in lib.rs"),
-        "{}",
-        rig.prompt(3)
+    assert_eq!(
+        rig.prompt(3),
+        format!(
+            "`ignite land {handle}` finished (exit 3).\nCommand output:\n    conflict in lib.rs"
+        )
     );
+    rig.daemon.step().unwrap();
+    assert_eq!(rig.invocations(), 3);
 
     crate::outbox::flush(&lock(&database), rig.hub.as_ref()).unwrap();
     let records = rig.hub.stored_records();
     let waits: Vec<_> = records.iter().filter(|r| r.verb == "wait").collect();
-    assert_eq!(waits.len(), 1, "{waits:?}");
-    assert_eq!(waits[0].family.as_deref(), Some("land:worker-resume"));
-    assert_eq!(waits[0].ticket, Some(TicketId::new(TICKET).unwrap()));
-    assert_eq!(waits[0].at, rig.clock.now());
+    assert_eq!(waits.len(), 2, "{waits:?}");
+    for wait in &waits {
+        assert_eq!(wait.family.as_deref(), Some("land:worker-resume"));
+        assert_eq!(wait.ticket, Some(TicketId::new(TICKET).unwrap()));
+    }
+    assert_eq!(waits[0].at, hold_ended);
     assert_eq!(waits[0].wall_s, 16.0);
     assert_eq!(
         waits[0].waiting_for.as_deref(),
         Some("16 s: the claude CLI hold (api_error): status 503")
+    );
+    assert_eq!(waits[1].at, rig.clock.now());
+    assert_eq!(waits[1].wall_s, 4.0);
+    assert_eq!(
+        waits[1].waiting_for.as_deref(),
+        Some("4 s: the CLI worker loop")
     );
 }

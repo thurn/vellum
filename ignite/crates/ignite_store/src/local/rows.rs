@@ -403,6 +403,15 @@ crate::tables! {
         probe_message: Option<String>,
     }
 
+    /// An ended provider hold, used to account for a worker's wait to resume.
+    CliHoldInterval = "cli_hold_history" {
+        app: String,
+        ended_at: String,
+        since: String,
+        reason: String,
+        message: String,
+    }
+
     /// The last probe turn that passed for an app (see `cli_probes`).
     CliProbe = "cli_probes" {
         app: String,

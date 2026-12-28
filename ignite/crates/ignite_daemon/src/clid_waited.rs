@@ -1,28 +1,26 @@
 //! How long a finished command waits for its worker to hear of it.
 //!
-//! A worker ends its turn while its landing runs, and the loop starts the worker's next turn once
-//! the landing has finished. No turn starts while the provider is on a CLI hold, so the result
-//! of a landing that finishes during one waits for the hold to end. Nothing recorded that: on
-//! December 27, 2026 three landings of two hours had gaps of 8 to 13 minutes between their
-//! records, which read as stalls of the landing's own steps. Each such wait is now a record like
-//! those of [`crate::steps::waited`]: verb `wait`, family `<verb>:worker-resume`. The interval
-//! starts when the worker has ended its turn and the last blocking command has finished.
+//! Time before the worker ends its turn or while another command still blocks the next turn
+//! belongs to that work. Once the result is ready, archived provider holds account for the
+//! time when a turn could not start. The rest is time in the worker loop.
 
-use ignite_core::cli::{Hold, Slot, SlotState};
+use ignite_core::cli::{Slot, SlotState};
 use ignite_core::ids::{SessionId, TreeId};
 use ignite_core::protocol::Class;
 use ignite_core::protocol::hub::Record;
 use ignite_core::time::Timestamp;
 use ignite_core::traits::Result;
 use ignite_store::local::rows::CliSlot;
-use ignite_store::local::{cli_slots as store, handles};
+use ignite_store::local::{cli_hold_history, cli_slots as store, handles};
+use rusqlite::Connection;
 
-use super::{CliDaemon, lock, messages, slot_of};
+use super::{CliDaemon, messages, slot_of};
 use crate::steps::uncovered::SHORTEST_S;
 use crate::steps::waited::continuation_seconds;
 
 /// The cause of the wait in its record's family.
 const CAUSE: &str = "worker-resume";
+const WORKER_LOOP: &str = "the CLI worker loop";
 
 impl CliDaemon {
     /// Starts the next turn as soon as its results are available. A completed handle may
@@ -75,20 +73,6 @@ impl CliDaemon {
         self
     }
 
-    /// Notes that `hold` keeps the worker in `row` from its next turn.
-    pub(super) fn kept_waiting(&self, row: &CliSlot, hold: &Hold) {
-        let slot = slot_of(row);
-        if let (SlotState::WaitingVerb, Some(session)) = (slot.state, slot.session) {
-            let why = format!(
-                "the {} CLI hold ({}): {}",
-                hold.app,
-                hold.reason.as_str(),
-                hold.message
-            );
-            lock(&self.kept_by).insert(session, why);
-        }
-    }
-
     /// Records the wait for a ready continuation. An urgent message can start a turn while
     /// commands still run, so that turn does not have an interval of waiting for their results.
     pub(super) fn record_resume(&self, row: &CliSlot, now: Timestamp, runs: &[String]) {
@@ -96,7 +80,6 @@ impl CliDaemon {
         let Some(session) = slot.session else {
             return;
         };
-        let kept_by = lock(&self.kept_by).remove(&session);
         let (SlotState::WaitingVerb, Some(handle), Some(machine)) =
             (slot.state, &row.wait_handle, &self.machine)
         else {
@@ -131,30 +114,76 @@ impl CliDaemon {
             .command(&session)
             .filter(|command| !command.running)
             .map_or(finished, |command| command.since.max(finished));
-        let wall_s = continuation_seconds(last_finished, slot.since, now);
-        if wall_s < SHORTEST_S {
+        if continuation_seconds(last_finished, slot.since, now) < SHORTEST_S {
             return;
         }
+        let ready = slot
+            .since
+            .map_or(last_finished, |ended| ended.max(last_finished));
         let class = if command.verb == "land" {
             Class::Land
         } else {
             Class::Agent
         };
-        let why = kept_by.as_deref().unwrap_or("the worker's next turn");
         let record = Record {
             ticket: slot.ticket,
             session: Some(session.clone()),
             tree: command.tree.and_then(|tree| TreeId::new(tree).ok()),
             family: Some(format!("{}:{CAUSE}", command.verb)),
-            wall_s,
-            waiting_for: Some(format!("{wall_s:.0} s: {why}")),
             ..Record::timing(machine.clone(), class, now, self.version.clone())
         };
         let queued = self
             .pool
-            .with_database(|conn| crate::outbox::push_record(conn, &record, now));
+            .with_database(|conn| queue_resume_waits(conn, &row.app, ready, record));
         if let Err(error) = queued {
             eprintln!("ignite: the wait of {session} for its next turn not recorded: {error}");
         }
     }
+}
+
+/// Queues one record per hold or interval when the worker could resume.
+fn queue_resume_waits(
+    conn: &mut Connection,
+    app: &str,
+    ready: Timestamp,
+    mut record: Record,
+) -> Result<()> {
+    let now = record.at;
+    let tx = conn
+        .transaction()
+        .map_err(|error| super::store_error(&error.into()))?;
+    let holds = cli_hold_history::overlapping(&tx, app, ready, now)
+        .map_err(|error| super::store_error(&error))?;
+    let mut queue = |from: Timestamp, to: Timestamp, why: &str| {
+        let wall_s = to.seconds_since(from);
+        if wall_s < SHORTEST_S {
+            return Ok(());
+        }
+        record.at = to;
+        record.wall_s = wall_s;
+        record.waiting_for = Some(format!("{wall_s:.0} s: {why}"));
+        crate::outbox::push_record(&tx, &record, now)
+    };
+
+    let mut from = ready;
+    for hold in holds {
+        let (Ok(since), Ok(ended)) = (
+            Timestamp::parse(&hold.since),
+            Timestamp::parse(&hold.ended_at),
+        ) else {
+            continue;
+        };
+        let since = since.max(from);
+        let ended = ended.min(now);
+        if ended <= since {
+            continue;
+        }
+        queue(from, since, WORKER_LOOP)?;
+        let why = format!("the {} CLI hold ({}): {}", app, hold.reason, hold.message);
+        queue(since, ended, &why)?;
+        from = ended;
+    }
+    queue(from, now, WORKER_LOOP)?;
+    tx.commit()
+        .map_err(|error| super::store_error(&error.into()))
 }

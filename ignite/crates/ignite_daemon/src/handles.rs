@@ -168,9 +168,16 @@ impl Handles {
         }
     }
 
-    /// Wakes the worker loop for CLI results as soon as they are available.
+    /// Registers the worker loop to receive wakeups.
     pub(crate) fn register_cli_loop(&self, thread: std::thread::Thread) {
         let _ = self.cli_loop.set(thread);
+    }
+
+    /// Wakes the worker loop when a result is ready or a provider hold ends.
+    pub(crate) fn wake_cli_loop(&self) {
+        if let Some(thread) = self.cli_loop.get() {
+            thread.unpark();
+        }
     }
 
     /// Handles kept in the daemon's local database. A handle the database lists as running
@@ -456,8 +463,8 @@ impl Handles {
         self.prune(&mut state);
         drop(state);
         self.changed.notify_all();
-        if wake_cli && let Some(thread) = self.cli_loop.get() {
-            thread.unpark();
+        if wake_cli {
+            self.wake_cli_loop();
         }
     }
 

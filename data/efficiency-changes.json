@@ -5,6 +5,11 @@
     "expect": "down"
   },
   {
+    "label": "Ignite wakes its worker loop when a provider hold ends so ready command results can resume workers immediately.",
+    "metric": "ignite.cycle-minutes",
+    "expect": "down"
+  },
+  {
     "label": "Express landings prepare and measure Cargo outputs only for Clippy and nextest, cutting build preparations from four to two on each pass that runs the commands.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
@@ -5022,12 +5027,12 @@
     "expect": "down"
   },
   {
-    "label": "Script fixture discovery resolves each named deck and scans each fixed-deck card input once per listing.",
+    "label": "Focused Rust test builds, listings and runs select Cargo test targets without compiling examples that have no tests. A Cargo replay of two overlapping requests compiled 6 units instead of 10 and ran the same five tests. Repeating the second request after editing a shared dependency compiled 5 units instead of 8 and ran all three requested tests.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
   },
   {
-    "label": "Focused Rust test builds, listings and runs select Cargo test targets without compiling examples that have no tests. A Cargo replay of two overlapping requests compiled 6 units instead of 10 and ran the same five tests. Repeating the second request after editing a shared dependency compiled 5 units instead of 8 and ran all three requested tests.",
+    "label": "Script fixture discovery resolves each named deck and scans each fixed-deck card input once per listing.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
   }

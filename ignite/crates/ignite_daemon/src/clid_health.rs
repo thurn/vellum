@@ -26,9 +26,9 @@
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
-use ignite_core::cli::{CliApp, Hold, HoldReason, ProbeFailure, SlotState, TurnEnd, UsageSample};
+use ignite_core::cli::{CliApp, Hold, HoldReason, ProbeFailure, TurnEnd, UsageSample};
 use ignite_core::config::Config;
 use ignite_core::plan_usage::parse_resets_at;
 use ignite_core::protocol::hub::{JusticiarCleared, JusticiarRecovery, JusticiarReport};
@@ -303,6 +303,7 @@ pub struct Health {
     /// Each reported hold that a probe ended and whose end the hub has not yet taken, as its
     /// app and its report's evidence (see [`Health::send_cleared`]).
     cleared: Mutex<BTreeSet<(String, String)>>,
+    worker_handles: OnceLock<Arc<crate::handles::Handles>>,
 }
 
 impl Health {
@@ -316,6 +317,7 @@ impl Health {
             probe_launcher: None,
             probed: Mutex::new(BTreeSet::new()),
             cleared: Mutex::new(BTreeSet::new()),
+            worker_handles: OnceLock::new(),
         }
     }
 
@@ -414,37 +416,6 @@ impl Health {
             );
         }
         Ok(new)
-    }
-
-    /// Ends `app`'s hold and queues the slots it parked. Each goes to `backing_off` with its
-    /// resume time at `now`, keeping its park reason so the next turn checks its claim.
-    /// A slot whose last turn printed nothing gets that turn's prompt again. A slot with no
-    /// prompt waiting is told its last turn failed. Returns how many slots were queued.
-    pub fn end_hold(&self, app: &str, now: Timestamp) -> Result<u32> {
-        self.probed().insert(app.to_owned());
-        self.pool
-            .with_database(|conn| -> ignite_store::Result<u32> {
-                cli_slots::end_hold(conn, app)?;
-                let mut resumed = 0;
-                for mut slot in cli_slots::list(conn)? {
-                    if slot.app != app
-                        || slot.state != SlotState::Parked.as_str()
-                        || !parked_by_hold(slot.park_reason.as_deref())
-                    {
-                        continue;
-                    }
-                    if slot.next_prompt.is_none() {
-                        slot.next_prompt = Some(resume_prompt(conn, &slot)?);
-                    }
-                    SlotState::BackingOff.as_str().clone_into(&mut slot.state);
-                    slot.resume_at = Some(now.to_string());
-                    slot.since = Some(now.to_string());
-                    cli_slots::put(conn, &slot)?;
-                    resumed += 1;
-                }
-                Ok(resumed)
-            })
-            .map_err(|e| store_error(&e))
     }
 
     /// One round for the apps in CLI mode, `apps`. First each app that has passed no probe
@@ -807,26 +778,6 @@ fn sign_in_steps(dialect: &str, program: &str, host: &str) -> String {
 /// ", with CLI <version>" when the version is known.
 fn version_note(version: Option<&str>) -> String {
     version.map_or_else(String::new, |v| format!(", with CLI {v}"))
-}
-
-/// The prompt a slot parked by a hold resumes with when none waits: its last turn's prompt
-/// again if that turn printed nothing the transcript kept (the slot has no transcript), else a
-/// note that its last turn failed.
-fn resume_prompt(
-    conn: &rusqlite::Connection,
-    slot: &ignite_store::local::rows::CliSlot,
-) -> ignite_store::Result<String> {
-    if slot.transcript.is_none()
-        && let Some(session) = &slot.session
-        && let Some(last) = cli_slots::turns(conn, session)?.pop()
-    {
-        return Ok(last.prompt);
-    }
-    Ok(
-        "Your last turn failed for a reason outside your session (the CLI could not reach its \
-        service), and it works again now. Run `ignite status` and continue."
-            .to_owned(),
-    )
 }
 
 #[cfg(test)]

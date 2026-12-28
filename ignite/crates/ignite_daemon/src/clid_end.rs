@@ -308,11 +308,16 @@ impl CliDaemon {
                 self.start_next(&next, &[])?;
             }
             Action::WaitForVerb { handle, prompt } => {
-                self.close(row, turn, end, exit, SlotState::WaitingVerb, |r| {
+                let next = self.close(row, turn, end, exit, SlotState::WaitingVerb, |r| {
                     counters(r);
                     r.next_prompt = Some(prompt.clone());
                     r.wait_handle = handle.as_ref().map(ToString::to_string);
                 })?;
+                // The command may have finished since the decision read the live verbs.
+                let slot = slot_of(&next);
+                if let Some(session) = &slot.session {
+                    self.follow_waiting(&next, &slot, session)?;
+                }
             }
             Action::BackOff { at, prompt } => {
                 self.close(row, turn, end, exit, SlotState::BackingOff, |r| {

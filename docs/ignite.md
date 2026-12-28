@@ -2232,11 +2232,12 @@ Rules for cores:
   part of a step. A verb process tells the daemon at once when a wait starts and
   when it ends, so a short wait is recorded as short.
 
-- A CLI worker ready to resume for at least one second has a wait record with
-  family `<verb>:worker-resume`, such as `land:worker-resume`. The wait starts
-  once the previous turn and all its blocking commands have finished. The next
-  turn ends the wait, and `waiting_for` names an observed CLI hold when present.
-  Command completion wakes the worker loop so it can check readiness
+- A CLI worker waiting to resume records provider holds and time in the worker
+  loop as separate intervals under `<verb>:worker-resume`, such as
+  `land:worker-resume`. An interval of at least one second produces a record.
+  The wait starts once the previous turn and all its blocking commands have
+  finished, and ends when Ignite records the next turn. Command completion and
+  the end of a hold both wake the worker loop so it can check readiness
   immediately.
 
 - A finished landing can leave a repair for the worker. The next landing on the

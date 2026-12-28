@@ -140,3 +140,53 @@ fn a_refused_resume_is_followed_by_one_fresh_start() {
         [TurnEnd::Clean, TurnEnd::Hold { .. }]
     ));
 }
+
+#[test]
+fn a_result_ready_when_the_turn_starts_waiting_is_delivered_in_the_same_round() {
+    use ignite_core::protocol::client::Exit;
+    use ignite_store::local::{handles, rows};
+
+    let rig = Rig::new();
+    rig.push(clean("waiting for land"));
+    rig.keep_running(2);
+    let session = rig.begin();
+    let now = rig.clock.now().to_string();
+    let handle = ignite_core::ids::Handle::new("L-19").unwrap();
+    rig.pool
+        .with_database(|conn| {
+            handles::upsert(
+                conn,
+                &rows::Handle {
+                    id: handle.to_string(),
+                    verb: "land".to_owned(),
+                    session: Some(session.to_string()),
+                    tree: None,
+                    state: "done".to_owned(),
+                    exit: Some(Exit::CheckFailed.code().into()),
+                    reply: Some(
+                        serde_json::to_string(&Reply::text(Exit::CheckFailed, "gate failed"))
+                            .unwrap(),
+                    ),
+                    started_at: now.clone(),
+                    finished_at: Some(now),
+                    pid: None,
+                    executable: None,
+                    protocol: None,
+                },
+            )
+        })
+        .unwrap();
+
+    // The decision saw the command running. The result is durable by the time the slot waits.
+    rig.then(Action::WaitForVerb {
+        handle: Some(handle.clone()),
+        prompt: String::new(),
+    });
+    rig.daemon.step().unwrap();
+    assert_eq!(
+        rig.turns.prompts()[1],
+        format!("`ignite land {handle}` finished (exit 2).\nCommand output:\n    gate failed")
+    );
+    rig.daemon.step().unwrap();
+    assert_eq!(rig.turns.starts().len(), 2);
+}
