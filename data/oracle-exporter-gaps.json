@@ -13882,5 +13882,12 @@
     "card": "Q, Stacking the Deck",
     "scenario": "the exiled card is copied for its mana cost and keeps the ability",
     "gap": "Forge's AI, which plays the harness's side, turns down every triggered ability whose first instruction is to shuffle (ShuffleAi.doTriggerNoCost), so the enters ability never goes on the stack and the harness stops with 'Resolve with an empty stack at step 2'."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tempting Wurm",
+    "scenario": "generated 2: cast from hand",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerB",
+    "gap": "XMage asks each opponent for any number of cards in hand, which may be none, and the exporter queues no answer for the opponent. Forge plays the scenario."
   }
 ]

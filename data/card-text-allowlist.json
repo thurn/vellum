@@ -15490,5 +15490,37 @@
     "diff": [
       "Q, Stacking the Deck: whenever ~ enters , shuffle [-your library , then-] {+.+} exile cards from the top of your library until you exile a nonland card . [-that nonland card-] {+it+} gains \" exile a card from your hand : create a copy of ~ . you may cast the copy . activate only if ~ is exiled and only during your turn . \""
     ]
+  },
+  "Riptide Shapeshifter": {
+    "reason": "wording",
+    "note": "'Put the rest back into your library' with the shuffle the engine does is 'shuffle the rest into your library'; 'the chosen type' is 'that type'.",
+    "missing": [
+      "shuffle"
+    ],
+    "extra": [
+      "back"
+    ],
+    "order": "sacrifice, reveal, reveal, shuffle -> sacrifice, reveal, reveal"
+  },
+  "Skirk Drill Sergeant": {
+    "reason": "wording",
+    "note": "The revealed card is from your own library, so putting it onto the battlefield under your control is what the Oracle text does.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "control"
+    ]
+  },
+  "Vexing Beetle": {
+    "reason": "wording",
+    "note": "In a free-for-all game every other player is an opponent, so 'there are no creatures you don't control' is 'no opponent controls a creature'.",
+    "missing": [
+      "opponent"
+    ],
+    "extra": [
+      "not",
+      "you"
+    ]
   }
 }
