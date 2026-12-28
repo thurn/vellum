@@ -35,11 +35,12 @@ impl Uses {
     }
 }
 
-/// Whether `a` is a mana ability whose cost takes chosen objects to pay it: read off its cost,
-/// as the engine's own test of an outlet is not used here. Reveal-mana abilities
+/// Whether `a` is a mana ability whose cost takes chosen objects to pay it, or whose controller
+/// chooses who gets its mana, which may be the payer: read off its cost and its instructions, as the engine's own test of an outlet is not used here. Reveal-mana abilities
 /// (`reveal_mana`) are planned by the payment solver, not treated as outlets.
 pub(in crate::reference) fn is_outlet(a: &Ability) -> bool {
     a.kind() == AbilityKind::Mana
         && reveal_mana(a).is_none()
-        && (a.cost().parts().iter()).any(|part| matches!(part, CostPart::Chosen(..)))
+        && (a.is_for_chosen_player()
+            || (a.cost().parts().iter()).any(|part| matches!(part, CostPart::Chosen(..))))
 }

@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Reads costs for the reference in the parent module.
 
-use vellum_card::{Amount, Kinds, Objects, Term};
+use vellum_card::{Amount, Filter, Kinds, Measure, Objects, Term};
 
 use crate::card::{Ability, Chosen, CostAction, CostPart, ManaCost};
 use crate::ids::Seat;
@@ -54,7 +54,7 @@ pub(super) fn outlet_cost<L: Layout>(
                 (CostAction::Sacrifice | CostAction::Tap, Zone::Battlefield)
                     | (CostAction::Discard | CostAction::Exile, Zone::Hand)
             )
-            && let crate::card::Measure::Count(n) = c.measure
+            && let Measure::Count(n) = c.measure
             && (n == 1 || action == CostAction::Tap)
             && chosen.is_none()
         {
@@ -63,7 +63,15 @@ pub(super) fn outlet_cost<L: Layout>(
             return None;
         }
     }
-    let (action, chosen) = chosen?;
+    // An outlet whose controller chooses only who gets its mana takes no object.
+    let no_object = Chosen {
+        zone: Zone::Battlefield,
+        filter: Filter::Any,
+        other: true,
+        measure: Measure::Count(0),
+    };
+    let (action, chosen) =
+        chosen.or((a.is_for_chosen_player()).then_some((CostAction::Tap, no_object)))?;
     let by_value = matches!(
         a.product(),
         [Term {

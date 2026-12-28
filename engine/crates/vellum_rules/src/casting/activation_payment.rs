@@ -722,7 +722,7 @@ impl<L: Layout> ActivationPayment<L> {
             let paying = self.paying(s, t);
             let all = mana::outlets_for(s, t, self.player, self.exclude, paying);
             for ways in outlets::by_ability(&all) {
-                if !outlets::takes(s, t, ways, Bitboard::EMPTY, cost, &keeps)?.is_empty() {
+                if outlets::takes_any(s, t, ways, cost, &keeps)? {
                     out.push(outlets::activation(ways))?;
                 }
             }

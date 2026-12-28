@@ -71,6 +71,10 @@ pub(super) fn activate_resolving<L: Layout>(
     };
     let mut first = FirstColors::NONE;
     let made = loop {
+        if o.printed.is_for_chosen_player() {
+            let (s, sink) = (&*game.state, &mut *game.sink);
+            break super::payees::choose(s, t, sink, player, &o, paid, remaining, keeps)?;
+        }
         let colors = colors(game.state, t, &o, paid, first, remaining, keeps)?;
         let color = if greedy || colors.is_power_of_two() {
             ManaColor::ALL[colors.trailing_zeros() as usize]

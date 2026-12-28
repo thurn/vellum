@@ -1,6 +1,6 @@
 //! Outlet mana abilities activated at priority (see [CR 605.3b]): mana abilities whose cost
 //! sacrifices or taps chosen permanents on the battlefield, exiles chosen cards of a graveyard
-//! or a hand, or discards one. A mana cost has been paid by the time an activation begins here
+//! or a hand, or discards one, or whose mana goes to a chosen player ([`for_chosen`]). A mana cost has been paid by the time an activation begins here
 //! ([`super::price`]).
 //!
 //! Implements: none. Offers and carries out outlet activations of CR 605.3.
@@ -276,7 +276,7 @@ fn pick_outlet<L: Layout>(
 }
 
 /// Completes the choice of objects for an outlet: activates at once when the ability produces
-/// one kind of mana, or asks [`Pending::Outlet`] for a color. `first` holds those chosen before it.
+/// one kind of mana, or mana whose player chooses its kind as it is added, or asks [`Pending::Outlet`] for a color. `first` holds those chosen before it.
 #[allow(clippy::too_many_arguments)]
 fn choose_colors<L: Layout>(
     s: &mut State<L>,
@@ -289,7 +289,7 @@ fn choose_colors<L: Layout>(
     first: FirstColors,
 ) -> Result<(), Full> {
     let kinds = kinds(printed);
-    if kinds.is_power_of_two() {
+    if kinds.is_power_of_two() || printed.is_for_chosen_player() {
         let made = Made::one(ManaColor::ALL[lowest_kind(kinds)]);
         return activate_outlet(s, t, sink, permanent, ability, printed, paid, made, None);
     }
@@ -334,6 +334,10 @@ fn colors_chosen(a: &Ability) -> usize {
 pub(crate) struct Made {
     first: FirstColors,
     color: ManaColor,
+    /// The player who adds it, chosen already with the color they chose, for an ability that has
+    /// its controller choose one ([`Ability::is_for_chosen_player`]). `None` where they are asked
+    /// for as the ability resolves, and for any other ability.
+    to: Option<Seat>,
 }
 
 impl Made {
@@ -341,13 +345,21 @@ impl Made {
         Self {
             first: FirstColors::NONE,
             color,
+            to: None,
         }
+    }
+
+    /// The same mana, added by `player`, whom the controller of the ability chose.
+    pub(crate) fn given_to(self, player: Seat) -> Self {
+        let to = Some(player);
+        Self { to, ..self }
     }
 
     /// The mana of the outlet `a` with `color` chosen after `first`, or `None` while another color
     /// is still to choose.
     pub(crate) fn chosen(a: &Ability, first: FirstColors, color: ManaColor) -> Option<Self> {
-        (first.count() + 1 == colors_chosen(a)).then_some(Self { first, color })
+        let to = None;
+        (first.count() + 1 == colors_chosen(a)).then_some(Self { first, color, to })
     }
 
     /// Each mana that the outlet `a` may add with `color` chosen after `first`: one for each set of
@@ -613,7 +625,8 @@ fn activate_outlet<L: Layout>(
     done
 }
 
-/// The way to pay the cost of `printed` that `taken` pays: the one that takes objects of their zone.
+/// The way to pay the cost of `printed` that `taken` pays: the one that takes objects of their
+/// zone, or the only one of a cost that takes none.
 fn way_paid<L: Layout>(
     s: &State<L>,
     printed: &Ability,
@@ -621,7 +634,7 @@ fn way_paid<L: Layout>(
 ) -> (CostAction, Chosen) {
     let zone = (taken.min(|slot| slot)).map(|one| s.object(one).zone());
     outlet_part(printed)
-        .and_then(|cost| (cost.ways()).find(|(_, chosen)| Some(chosen.zone) == zone))
+        .and_then(|cost| (cost.ways()).find(|(_, way)| zone.is_none_or(|zone| zone == way.zone)))
         .expect("an outlet mana ability and what pays it")
 }
 
@@ -755,7 +768,7 @@ fn activate_outlet_whole<L: Layout>(
     };
     let color = made.color;
     if printed.is_for_chosen_player() {
-        let (activation, made) = (activation(), (color, amount));
+        let (activation, made) = (activation(), (made, amount));
         return for_chosen::add(
             s, t, sink, activation, printed, words, made, changed, watched,
         );

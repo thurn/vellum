@@ -50,7 +50,7 @@ pub(crate) use mana_payment::OpenPlans;
 pub(crate) mod modal;
 mod omen;
 mod option_triggers;
-mod outlets;
+pub(crate) mod outlets;
 pub(crate) mod owed;
 pub(crate) mod own_mana_cost;
 pub(crate) mod parts;

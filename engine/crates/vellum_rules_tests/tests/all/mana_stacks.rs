@@ -125,7 +125,13 @@ static DECK: &Decklist = &[
 ];
 
 /// Puts a stack of `count` tokens of `def` onto the battlefield under `owner`'s control.
-fn token_stack(t: &GameTable, s: &mut State<Large>, owner: Seat, def: &CardDef, count: u64) {
+pub(super) fn token_stack(
+    t: &GameTable,
+    s: &mut State<Large>,
+    owner: Seat,
+    def: &CardDef,
+    count: u64,
+) {
     let card = t.index_of::<LargeCardIx>(def).unwrap();
     let slot = LargeSlot::pool()
         .find(|&slot| s.object(slot).zone() == Zone::Nowhere)

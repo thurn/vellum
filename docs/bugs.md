@@ -6,6 +6,22 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- `Spectral Searchlight` and `Valleymaker` could not be activated while a cost
+  was being paid, so a spell that only their mana could pay for was not offered.
+  Their controller chooses who gets the mana, which no payment may decide, and
+  they were left out of payments to keep it from deciding. The payer now
+  activates them as they do any other mana ability with a choice, and is asked
+  even where nothing else can pay. Guard: the payment reference now counts such
+  abilities, so it disagrees with a payment that leaves one out.
+
+- `Goblin Flectomancer` changed no target of a spell with two targets where two
+  identical tokens were the only new targets. The large game layout keeps
+  identical tokens as one object, and the search for a complete change counted
+  it once. It now parts one token from the rest before it looks for the next
+  target, as the choice itself does. Guard:
+  `two_targets_can_move_onto_two_tokens_of_one_stack` in `vellum_rules_tests`.
+  No type stops this class: an object does not say that it stands for several.
+
 - A choice of one land for each basic land type offered one of two identical
   dual lands twice over, so the other could not be chosen and only one was
   destroyed. A pick collapses identical permanents into one answer without
@@ -15,6 +31,7 @@ was not found and fixed in the same session. Newest first.
   `an_identical_twin_can_be_chosen_for_the_second_land_type` in
   `vellum_rules_tests`. Nothing stops the next instruction that picks twice from
   the same permanents, because `pick` cannot tell that the picks are related.
+
 - With `Master Warcraft` cast by another player, its caster was offered the
   picks that put the chosen creatures in attacking bands, and the active player,
   who declares the attack and so its bands (CR 702.22c), was never asked. The
@@ -69,6 +86,7 @@ was not found and fixed in the same session. Newest first.
   `every_reference_to_what_a_cost_took_is_counted` in
   `vellum_cards/tests/paid_targets.rs` compares its answer with a walk of every
   written ability, and the scenario of `Sanguine Praetor` plays the case.
+
 - A mana ability whose cost is {T} alone and that is activated only as an
   instant was still tapped by the payment solver, which would have tapped
   Spectral Searchlight by itself and skipped its choice of a player. The

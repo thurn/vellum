@@ -101,7 +101,8 @@ impl Ability {
     /// [`choose_value`](crate::effect::build::choose_value) of a player by
     /// [`you`](crate::effect::build::you), then [`Effect::AddManaOfKind`] of the same mana for
     /// [`Players::Chosen`]. A const fn cannot make a reference to a sequence it builds from an
-    /// argument, so the card writes both. No payment activates it. Valleymaker.
+    /// argument, so the card writes both. No payment activates it unless its player says so.
+    /// Valleymaker.
     ///
     /// # Panics
     ///
@@ -135,10 +136,13 @@ impl Ability {
 
     /// "[Cost]: Choose a player. That player adds one mana of any color they choose.", as
     /// Spectral Searchlight does. It is a mana ability ([CR 605.1a]), so it doesn't use the
-    /// stack. No payment activates it: it is activated at priority alone, as an instant-only
-    /// mana ability is. `cost` is {T}, which takes no choice.
+    /// stack. No payment activates it unless its player says so ([CR 605.3a]): "A player may
+    /// activate an activated mana ability whenever they have priority, whenever they are casting
+    /// a spell or activating an ability that requires a mana payment, or whenever a rule or
+    /// effect asks for a mana payment". `cost` is {T}, which takes no choice.
     ///
     /// [CR 605.1a]: https://yawgatog.com/resources/magic-rules/#R6051a
+    /// [CR 605.3a]: https://yawgatog.com/resources/magic-rules/#R6053a
     pub const fn mana_of_any_color_for_chosen_player(cost: Cost) -> Ability {
         static BODY: Effect = Effect::Sequence(&[
             Effect::ChooseValue {
@@ -154,7 +158,6 @@ impl Ability {
         ]);
         Ability {
             body: Behavior::Data(&BODY),
-            timing: super::Timing::AsInstant,
             ..Ability::mana(cost, ManaSet::any_color(1))
         }
     }

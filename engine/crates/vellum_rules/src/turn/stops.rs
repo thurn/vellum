@@ -8,6 +8,7 @@ use vellum_kernel::{StepPosition, StepTarget};
 
 use crate::bitboard::Bitboard;
 use crate::card::{Measure, Part, Purpose};
+use crate::casting::outlets::asks_to_give;
 use crate::combat;
 use crate::decision::{Candidates, Decision, DecisionKind};
 use crate::ids::Seat;
@@ -64,6 +65,8 @@ pub(crate) fn asks_payment<L: Layout>(s: &State<L>, player: crate::ids::Seat) ->
 /// they still choose how many ([`any_number_alike`]).
 /// So is the only number of multikicker payments of a spell that must be kicked to be paid for,
 /// so that a human sees the cost they add before it is paid.
+/// So is a payment that only a mana ability whose controller chooses who gets its mana can pay
+/// ([`asks_to_give`]), whoever plays.
 /// A human also sees the first choice of a range when only one mode is legal.
 /// The chooser shows why the other modes are unavailable (see [CR 700.2a]):
 /// "If one of the modes would be illegal (due to an inability to choose legal
@@ -74,6 +77,9 @@ pub(crate) fn asks_payment<L: Layout>(s: &State<L>, player: crate::ids::Seat) ->
 /// A triggered ability's lone target stays silent, as nothing can take it back
 /// (see [CR 603.3d](https://yawgatog.com/resources/magic-rules/#R6033d)).
 pub(crate) fn asks_lone<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>) -> bool {
+    if asks_to_give(s, t, d) {
+        return true;
+    }
     let profile = s.profile();
     // No seat of a game between agents asks for any of these.
     if (profile.taps_mana)
