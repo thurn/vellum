@@ -22,7 +22,11 @@ pub static CARD: CardDef = Printed::RallyTheRighteous
         .target(&TargetSpec::creature())
         .effect(&sequence(&[
             Effect::Untap(RADIANCE),
-            modify(those(), &[Modification::ModifyPt(2, 0)], Duration::EndOfTurn),
+            modify(
+                those(),
+                &[Modification::ModifyPt(2, 0)],
+                Duration::EndOfTurn,
+            ),
         ]))])
     .flavor_words(&[FlavorWord::new(0, "Radiance")])
     .card();
