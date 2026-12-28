@@ -5210,5 +5210,10 @@
     "label": "A landing in one landing tree, or a tip round, runs the `vellum_scenario` or `vellum_cli` that another tree on the machine built from the same inputs. In a test of two gate passes with a build of the base between them, the second pass in another tree makes no build instead of one.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "Landing trees that ask for the same listing while it is being made wait for it instead of running the list command again.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

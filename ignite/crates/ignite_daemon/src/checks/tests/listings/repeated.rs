@@ -72,3 +72,65 @@ fn repeated_passes_of_a_landing_read_the_discovery_signals_and_listing_once() {
     drop(landing);
     assert_eq!(pass().0, 4);
 }
+
+/// Runs `unit:a` in two trees at once: the second asks while the first's listing is held, and
+/// waits for it. Returns both runs.
+fn two_trees_at_once(world: &World) -> (CheckRun, CheckRun) {
+    let gate = Arc::new(Gate::default());
+    *world.launcher.held_list.lock().unwrap() = Some(("--legacy".to_owned(), gate.clone()));
+    let run = |tree: &str| {
+        let tree = TreeId::new(tree).unwrap();
+        world
+            .checks
+            .run(&world.ctx, &tree, &[name("unit:a")], &options(false))
+    };
+    std::thread::scope(|scope| {
+        let first = scope.spawn(|| run("tree-01"));
+        while world.launcher.commands("lister").is_empty() && !first.is_finished() {
+            std::thread::yield_now();
+        }
+        let second = scope.spawn(|| run("tree-02"));
+        while world.checks.listing_flights.waiting.load(Ordering::SeqCst) == 0
+            && !second.is_finished()
+        {
+            std::thread::yield_now();
+        }
+        gate.open();
+        (first.join().unwrap(), second.join().unwrap())
+    })
+}
+
+/// Two landings that asked for one listing before either had it each ran the `list` command.
+#[test]
+fn trees_that_ask_for_one_listing_at_once_share_its_enumeration() {
+    let world = world(STAGED, &["src/a.py"], FakeHistory::default());
+    *world.launcher.listing.lock().unwrap() = r#"{"check":"unit:a"}"#.into();
+
+    let (first, second) = two_trees_at_once(&world);
+
+    assert!(first.passed(), "{first:?}");
+    assert!(second.passed(), "{second:?}");
+    assert_eq!(first.authoritative_listings, second.authoritative_listings);
+    assert_eq!(world.launcher.commands("lister").len(), 1);
+
+    // A changed input is another listing.
+    *world.launcher.held_list.lock().unwrap() = None;
+    world
+        .git
+        .set_object("src", Oid::new("b".repeat(40)).unwrap());
+    assert!(run(&world, &["unit:a"]).passed());
+    assert_eq!(world.launcher.commands("lister").len(), 2);
+}
+
+#[test]
+fn a_failed_shared_listing_reaches_both_callers() {
+    let world = world(STAGED, &["src/a.py"], FakeHistory::default());
+    *world.launcher.list_exit.lock().unwrap() = 1;
+
+    let (first, second) = two_trees_at_once(&world);
+
+    assert!(!first.passed(), "{first:?}");
+    assert!(!second.passed(), "{second:?}");
+    // The first caller's tries, and none of the second's own.
+    assert_eq!(world.launcher.commands("lister").len(), TRIES as usize);
+}
