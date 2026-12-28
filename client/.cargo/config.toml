@@ -9,7 +9,10 @@
 # `CARGO_BUILD_BUILD_DIR` to the same directory, so that it keeps its own units and its own lock.
 [build]
 target-dir = "target"
-build-dir = "../target"
+# Match the exact path the CLI passes in CARGO_BUILD_BUILD_DIR. Cargo records OUT_DIR in
+# the card build scripts' manifest watches. Switching between engine/../target, client/../target
+# and target changes those watches and recompiles every set even after a one-card edit.
+build-dir = "{workspace-root}/target"
 
 # Builds from this directory carry a fixed commit stamp unless the caller sets `VELLUM_COMMIT`
 # (the release build, the swap check's two builds and the package check do). Without it,

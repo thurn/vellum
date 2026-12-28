@@ -10,4 +10,7 @@
 # lock.
 [build]
 target-dir = "target"
-build-dir = "../target"
+# Match the exact path the CLI passes in CARGO_BUILD_BUILD_DIR. Cargo records OUT_DIR in
+# the card build scripts' manifest watches. Switching between engine/../target, client/../target
+# and target changes those watches and recompiles every set even after a one-card edit.
+build-dir = "{workspace-root}/target"

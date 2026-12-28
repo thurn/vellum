@@ -1,10 +1,12 @@
 """The CLI and scenario products use the same workspace build as the Rust tests."""
 
+import json
 import re
 import shlex
 import subprocess
 import sys
 import tomllib
+from pathlib import Path
 
 import pytest
 
@@ -63,6 +65,29 @@ def cli_commands() -> dict[str, list[str]]:
         "build.COMMAND": build.COMMAND,
         "just review": shlex.split(review_build),
     }
+
+
+def test_card_build_scripts_see_one_output_path_across_callers(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Cargo fingerprints the spelling of OUT_DIR in each set's manifest watch.
+    Resolving `..` before comparing would hide a rebuild of every set when switching
+    from a CLI build to the scenario product or the client.
+    """
+    monkeypatch.delenv("CARGO_BUILD_BUILD_DIR", raising=False)
+    monkeypatch.delenv("CARGO_TARGET_DIR", raising=False)
+    for side in (paths.ENGINE, paths.CLIENT):
+        metadata = json.loads(
+            subprocess.check_output(
+                ["cargo", "metadata", "--locked", "--no-deps", "--format-version=1"],
+                cwd=side,
+            )
+        )
+        assert Path(metadata["build_directory"]) == paths.BUILD_DIR
+        assert Path(metadata["target_directory"]) == side / "target"
+    # Windows keeps binaries that can be running during a test build in a separate tree.
+    if paths.RUN_TARGET == paths.ENGINE / "target":
+        assert Path(paths.run_target_vars()["CARGO_BUILD_BUILD_DIR"]) == paths.BUILD_DIR
 
 
 def test_the_cli_builds_over_the_tests_steps_packages_in_its_profile() -> None:

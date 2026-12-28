@@ -4915,5 +4915,10 @@
     "label": "A landing replay reads Cargo metadata only for families it still has to check, and publishing a passing verdict skips the Cargo graph. In the replay regression a carried check opens no graph, down from one opening, and a subsequent input change still produces a new verdict. Two stage-aware families read current regressions once per replay instead of twice, and the next replay sees changed requirements. Express commands have their own elapsed records, and output waits retain their actual intervals.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Switching from a CLI build to the engine or client used to recompile every set because Cargo saw different paths to the same manifest in each build script's watches. Both configurations now use `{workspace-root}/target`, matching the CLI. In paired warm `engine-scenario` builds after touching one file in `cards_2023_h1`, the build compiled 3 units instead of 46 (1 set instead of 44) and took 8.99 CPU-seconds instead of 168.56. All 24,685 rows of `vellum_scenario sources` matched byte for byte.",
+    "metric": "ignite.gate-build-seconds",
+    "expect": "down"
   }
 ]

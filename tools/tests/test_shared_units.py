@@ -109,20 +109,7 @@ def test_the_client_tests_build_compiles_the_shared_builds_libraries_alike() -> 
     )
 
 
-def build_dir(side: Path) -> Path:
-    """The build directory that `side`'s `.cargo/config.toml` names, as Cargo resolves it:
-    relative to `side`, the directory that holds `.cargo`."""
-    config = tomllib.loads((side / ".cargo" / "config.toml").read_text())
-    return (side / config["build"]["build-dir"]).resolve()
-
-
-def test_both_sides_compile_into_one_build_directory_and_keep_their_binaries() -> None:
-    # The units are shared only if both sides' builds write them to one directory, and the tools
-    # and checks find each side's binaries in its own `target`.
-    assert build_dir(paths.ENGINE) == build_dir(CLIENT_DIR) == paths.BUILD_DIR.resolve()
-    for side in (paths.ENGINE, CLIENT_DIR):
-        config = tomllib.loads((side / ".cargo" / "config.toml").read_text())
-        assert config["build"]["target-dir"] == "target", side
+def test_each_side_builds_only_its_own_packages() -> None:
     # Each side's builds select its own packages, so neither compiles the other's crates.
     assert not set(workspace.side_packages(paths.ENGINE)) & set(
         workspace.side_packages(CLIENT_DIR)

@@ -228,9 +228,12 @@
       "tools/src/vellum_tools/ignite/interface_matrix.py"
     ],
     "tools/tests/test_cli_build.py": [
+      ".cargo/config.toml",
       "Cargo.lock",
       "Cargo.toml",
+      "client/.cargo/config.toml",
       "client/crates",
+      "engine/.cargo/config.toml",
       "engine/cards",
       "ignite/checks/rust.toml",
       "justfile",
@@ -466,8 +469,6 @@
     "tools/tests/test_ignite_commands.py": [
       "Cargo.lock",
       "Cargo.toml",
-      "client/.cargo/config.toml",
-      "engine/.cargo/config.toml",
       "engine/crates",
       "ignite.toml",
       "ignite/checks",
