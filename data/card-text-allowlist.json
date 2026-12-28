@@ -17216,5 +17216,53 @@
       "owner",
       "player"
     ]
+  },
+  "Bilbo, Fellow Conspirator": {
+    "reason": "wording",
+    "note": "Creating those Food tokens plus one additional Treasure token for them is the same as creating a Food and a Treasure for each, since the replacement adds that many Treasures.",
+    "missing": [],
+    "extra": [
+      "1",
+      "additional",
+      "least",
+      "plu"
+    ],
+    "order": "create, food, create, food, treasure -> create, food, create, treasure"
+  },
+  "Cantankerous Keepers": {
+    "reason": "wording",
+    "note": "The milled Elf cards go to their owner's hand, which is your hand because you milled them from your own library, and all of them are returned either way.",
+    "missing": [
+      "your"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Silvan Reveler": {
+    "reason": "wording",
+    "note": "Only a discarded land card that is in your graveyard moves to the battlefield tapped, and you own and control it either way.",
+    "missing": [
+      "graveyard",
+      "you",
+      "your"
+    ],
+    "extra": [
+      "among",
+      "control",
+      "owner"
+    ],
+    "order": "draw, discard, discard -> draw, discard"
+  },
+  "Thranduil, the Elvenking": {
+    "reason": "wording",
+    "note": "The Elf cards you own in all graveyards are the Elf cards in your graveyard, because a card goes only to its owner's graveyard.",
+    "missing": [
+      "your"
+    ],
+    "extra": [
+      "own",
+      "you"
+    ]
   }
 }
