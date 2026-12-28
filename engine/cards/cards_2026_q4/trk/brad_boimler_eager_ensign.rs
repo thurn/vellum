@@ -11,8 +11,7 @@
 
 use crate::prelude::*;
 
-static EXTRA: Replacement =
-    Replacement::counters_put(&yours(), None, false, Rewrite::Plus(1));
+static EXTRA: Replacement = Replacement::counters_put(&yours(), None, false, Rewrite::Plus(1));
 
 pub static CARD: CardDef = Printed::BradBoimlerEagerEnsign
     .keywords(Keywords::LIFELINK)

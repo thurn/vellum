@@ -9,11 +9,13 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::DeannaTroiPsychicCounsel
-    .abilities(&[Ability::replacing(&Replacement::others_enter_with_counters(
-        &Filter::All(&[creature(), yours()]),
-        CounterKind::PlusOne,
-        &Amount::Fixed(1),
-    ))])
+    .abilities(&[Ability::replacing(
+        &Replacement::others_enter_with_counters(
+            &Filter::All(&[creature(), yours()]),
+            CounterKind::PlusOne,
+            &Amount::Fixed(1),
+        ),
+    )])
     .card();
 
 #[cfg(feature = "scenarios")]

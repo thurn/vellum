@@ -11,7 +11,9 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::DominionInfiltration
-    .excepts(&[CopyException(&[CopyChange::AddKeywords(Keywords::CHANGELING)])])
+    .excepts(&[CopyException(&[CopyChange::AddKeywords(
+        Keywords::CHANGELING,
+    )])])
     .abilities(&[
         Ability::spell()
             .target(&TargetSpec::exactly_x(
@@ -42,31 +44,32 @@ pub mod scenarios {
     const DOMINION: &str = Card::DominionInfiltration;
     const BEAR: &str = Prop::Vanilla;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("The copies of two creatures are exiled at the next end step")
-            .battlefield(
-                P0,
-                &[
-                    Card::Mountain,
-                    Card::Mountain,
-                    Card::Mountain,
-                    Card::Mountain,
-                    Card::Mountain,
-                ],
-            )
-            .battlefield(P1, &[BEAR, BEAR])
-            .hand(P0, &[DOMINION])
-            .actions(&[
-                ME.casts(DOMINION),
-                ME.x(2),
-                Resolve,
-                ME.controls(BEAR, 2),
-                ME.passes(),
-                ME.done_attacking(),
-                advance_to(1, TurnStep::End),
-                Resolve,
-                ME.controls(BEAR, 0),
-                THEM.controls(BEAR, 2),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("The copies of two creatures are exiled at the next end step")
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                    ],
+                )
+                .battlefield(P1, &[BEAR, BEAR])
+                .hand(P0, &[DOMINION])
+                .actions(&[
+                    ME.casts(DOMINION),
+                    ME.x(2),
+                    Resolve,
+                    ME.controls(BEAR, 2),
+                    ME.passes(),
+                    ME.done_attacking(),
+                    advance_to(1, TurnStep::End),
+                    Resolve,
+                    ME.controls(BEAR, 0),
+                    THEM.controls(BEAR, 2),
+                ]),
+        ];
 }

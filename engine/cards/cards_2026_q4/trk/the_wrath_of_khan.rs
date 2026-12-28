@@ -45,7 +45,11 @@ pub static CARD: CardDef = Printed::TheWrathOfKhan
             &Trigger::step(TurnStep::BeginningOfCombat, Players::EachPlayer).next_this_turn(),
         )
         .effect(&sequence(&[
-            modify(carried_object(), &[Modification::Control], Duration::EndOfTurn),
+            modify(
+                carried_object(),
+                &[Modification::Control],
+                Duration::EndOfTurn,
+            ),
             Effect::Untap(carried_object()),
             modify(
                 carried_object(),

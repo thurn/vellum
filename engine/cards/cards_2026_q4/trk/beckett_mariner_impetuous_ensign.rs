@@ -13,20 +13,22 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::BeckettMarinerImpetuousEnsign
     .keywords(Keywords::FIRST_STRIKE)
-    .abilities(&[Ability::triggered(&Trigger::BECOMES_TAPPED).effect(&sequence(&[
-        add_counters(this(), CounterKind::Promotion, 1),
-        if_then(
-            Condition::Compare(
-                Amount::Counters(Objects::This, CounterKind::Promotion),
-                Comparison::AtLeast,
-                Amount::Fixed(3),
+    .abilities(&[
+        Ability::triggered(&Trigger::BECOMES_TAPPED).effect(&sequence(&[
+            add_counters(this(), CounterKind::Promotion, 1),
+            if_then(
+                Condition::Compare(
+                    Amount::Counters(Objects::This, CounterKind::Promotion),
+                    Comparison::AtLeast,
+                    Amount::Fixed(3),
+                ),
+                &sequence(&[
+                    remove_all_counters_of_kind_from_this(CounterKind::Promotion),
+                    deal_damage_to(each_opponent(), 2),
+                ]),
             ),
-            &sequence(&[
-                remove_all_counters_of_kind_from_this(CounterKind::Promotion),
-                deal_damage_to(each_opponent(), 2),
-            ]),
-        ),
-    ]))])
+        ])),
+    ])
     .flavor_words(&[FlavorWord::new(0, "Reckless Behavior")])
     .card();
 

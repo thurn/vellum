@@ -41,33 +41,34 @@ pub mod scenarios {
     const DATHON: &str = Card::DathonHisHeartOpen;
     const SAGA: &str = Card::TheInnerLight;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("A Saga spell draws a card and Dathon damages each opponent")
-            .interaction(&[SAGA])
-            .battlefield(
-                P0,
-                &[
-                    DATHON,
-                    Card::Forest,
-                    Card::Plains,
-                    Card::Plains,
-                    Card::Plains,
-                    Card::Plains,
-                    Card::Plains,
-                    Card::Plains,
-                ],
-            )
-            .hand(P0, &[SAGA])
-            .library(P0, &[Card::Plains, Card::Plains])
-            .actions(&[
-                ME.casts(SAGA),
-                Resolve,
-                THEM.life(18),
-                ME.has_cards(Zone::Hand, 1),
-                Resolve,
-                ME.activates(DATHON, 1),
-                Resolve,
-                ME.counters(SAGA, CounterKind::Lore, 2),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("A Saga spell draws a card and Dathon damages each opponent")
+                .interaction(&[SAGA])
+                .battlefield(
+                    P0,
+                    &[
+                        DATHON,
+                        Card::Forest,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                    ],
+                )
+                .hand(P0, &[SAGA])
+                .library(P0, &[Card::Plains, Card::Plains])
+                .actions(&[
+                    ME.casts(SAGA),
+                    Resolve,
+                    THEM.life(18),
+                    ME.has_cards(Zone::Hand, 1),
+                    Resolve,
+                    ME.activates(DATHON, 1),
+                    Resolve,
+                    ME.counters(SAGA, CounterKind::Lore, 2),
+                ]),
+        ];
 }

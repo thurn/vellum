@@ -48,18 +48,19 @@ pub mod scenarios {
     // Changeling makes it every creature type, so it is a Klingon.
     const KLINGON: &str = Card::UniversalAutomaton;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Sacrificing a Klingon draws a card and costs 1 life")
-            .interaction(&[KLINGON])
-            .battlefield(P0, &[GOWRON, KLINGON])
-            .library(P0, &[Card::Swamp, Card::Swamp])
-            .actions(&[
-                ME.activates(GOWRON, 1),
-                Resolve,
-                Resolve,
-                ME.counters(GOWRON, CounterKind::PlusOne, 1),
-                ME.has_cards(Zone::Hand, 1),
-                ME.life(19),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Sacrificing a Klingon draws a card and costs 1 life")
+                .interaction(&[KLINGON])
+                .battlefield(P0, &[GOWRON, KLINGON])
+                .library(P0, &[Card::Swamp, Card::Swamp])
+                .actions(&[
+                    ME.activates(GOWRON, 1),
+                    Resolve,
+                    Resolve,
+                    ME.counters(GOWRON, CounterKind::PlusOne, 1),
+                    ME.has_cards(Zone::Hand, 1),
+                    ME.life(19),
+                ]),
+        ];
 }

@@ -53,27 +53,34 @@ pub mod scenarios {
     const GWYNDALA: &str = Card::GwyndalaTheProgeny;
     const EQUIPMENT: &str = Prop::Equipment;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("The Heirloom becomes a copy of another Equipment until the turn ends")
-            .battlefield(
-                P0,
-                &[Card::Island, Card::Island, Card::Island, Card::Island, EQUIPMENT],
-            )
-            .hand(P0, &[GWYNDALA])
-            .library(P0, &[Card::Island, Card::Island])
-            .library(P1, &[Card::Island, Card::Island])
-            .actions(&[
-                ME.casts(GWYNDALA),
-                Resolve,
-                Resolve,
-                ME.controls("Neuroflux Heirloom", 1),
-                ME.activates(GWYNDALA, 1),
-                ME.targets(EQUIPMENT),
-                Resolve,
-                ME.controls(EQUIPMENT, 2),
-                advance_to(2, TurnStep::Upkeep),
-                ME.controls(EQUIPMENT, 1),
-                ME.controls("Neuroflux Heirloom", 1),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("The Heirloom becomes a copy of another Equipment until the turn ends")
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        EQUIPMENT,
+                    ],
+                )
+                .hand(P0, &[GWYNDALA])
+                .library(P0, &[Card::Island, Card::Island])
+                .library(P1, &[Card::Island, Card::Island])
+                .actions(&[
+                    ME.casts(GWYNDALA),
+                    Resolve,
+                    Resolve,
+                    ME.controls("Neuroflux Heirloom", 1),
+                    ME.activates(GWYNDALA, 1),
+                    ME.targets(EQUIPMENT),
+                    Resolve,
+                    ME.controls(EQUIPMENT, 2),
+                    advance_to(2, TurnStep::Upkeep),
+                    ME.controls(EQUIPMENT, 1),
+                    ME.controls("Neuroflux Heirloom", 1),
+                ]),
+        ];
 }

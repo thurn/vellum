@@ -15,8 +15,7 @@ const ANY_DIES: Trigger = Trigger::of(
 );
 
 pub static CARD: CardDef = Printed::VengeanceMission
-    .abilities(&[
-        Ability::triggered(&ANY_DIES)
+    .abilities(&[Ability::triggered(&ANY_DIES)
         .target(&TargetSpec::opponent())
         .effect(&sequence(&[
             add_counters(this(), CounterKind::Quest, 1),
@@ -29,8 +28,7 @@ pub static CARD: CardDef = Printed::VengeanceMission
                 &lose_life(target_player(), 2),
                 &lose_life(target_player(), 1),
             ),
-        ])),
-    ])
+        ]))])
     .card();
 
 #[cfg(feature = "scenarios")]

@@ -32,8 +32,7 @@ pub static CARD: CardDef = Printed::TheNakedTime
         )),
         Ability::chapter(2).effect(&grant_trigger(3)),
         Ability::chapter(3).effect(&sacrifice_chosen(you(), Filter::Types(Types::LAND), 1)),
-        Ability::triggered(&YOUR_CREATURE_THIS_TURN)
-        .effect(&sequence(&[
+        Ability::triggered(&YOUR_CREATURE_THIS_TURN).effect(&sequence(&[
             add_counters(Objects::TriggeredOn, CounterKind::PlusOne, 1),
             modify(
                 Objects::TriggeredOn,

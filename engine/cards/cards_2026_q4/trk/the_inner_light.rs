@@ -23,10 +23,7 @@ pub static CARD: CardDef = Printed::TheInnerLight
                 Filter::All(&[
                     Filter::Types(Types::CREATURE),
                     Filter::Whose(&Players::You),
-                    Filter::AnyOf(&[
-                        Filter::Colors(Colors::GREEN),
-                        Filter::Colors(Colors::WHITE),
-                    ]),
+                    Filter::AnyOf(&[Filter::Colors(Colors::GREEN), Filter::Colors(Colors::WHITE)]),
                 ]),
             ))
             .effect(&return_to_battlefield(target())),
@@ -65,21 +62,22 @@ pub mod scenarios {
     const SAGA: &str = Card::TheInnerLight;
     const BEAR: &str = Prop::Vanilla;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("The chosen creature's combat damage draws that many cards")
-            .permanents(P0, &[Permanent::new(SAGA).counters(CounterKind::Lore, 1)])
-            .battlefield(P0, &[BEAR])
-            .library(P0, &[Card::Plains; 6])
-            .library(P1, &[Card::Plains; 6])
-            .actions(&[
-                ME.done_attacking(),
-                advance_to(3, TurnStep::PrecombatMain),
-                Resolve,
-                ME.passes(),
-                ME.attacks_with(BEAR),
-                advance_to(3, TurnStep::PostcombatMain),
-                THEM.life(18),
-                ME.has_cards(Zone::Hand, 3),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("The chosen creature's combat damage draws that many cards")
+                .permanents(P0, &[Permanent::new(SAGA).counters(CounterKind::Lore, 1)])
+                .battlefield(P0, &[BEAR])
+                .library(P0, &[Card::Plains; 6])
+                .library(P1, &[Card::Plains; 6])
+                .actions(&[
+                    ME.done_attacking(),
+                    advance_to(3, TurnStep::PrecombatMain),
+                    Resolve,
+                    ME.passes(),
+                    ME.attacks_with(BEAR),
+                    advance_to(3, TurnStep::PostcombatMain),
+                    THEM.life(18),
+                    ME.has_cards(Zone::Hand, 3),
+                ]),
+        ];
 }
