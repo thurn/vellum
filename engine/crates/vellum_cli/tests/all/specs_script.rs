@@ -110,6 +110,23 @@ fn a_response_waits_for_the_targeted_enters_trigger_to_resolve() {
     }
 }
 
+/// Balustrade Spy's trigger can resolve before either script gets priority. The response must
+/// still wait for that trigger, not for Narcomoeba's, which it puts on the stack.
+#[test]
+fn a_response_to_a_second_trigger_does_not_wait_for_it_to_resolve() {
+    let spec = chosen(&TEST, &["Narcomoeba".to_owned()]).unwrap()[0];
+    let name = "exiled-from-the-graveyard-before-its-ability-resolves-stays-exiled";
+    let moment = spec.moments().iter().find(|m| m.name == name);
+    let moment = moment.unwrap_or_else(|| panic!("no {name}: {:?}", spec.dropped()));
+    for view in View::ALL {
+        let text = text(&TEST, moment, view).unwrap();
+        let line = |needle: &str| text.lines().position(|l| l.contains(needle));
+        let trigger = line("(Narcomoeba, triggered)").expect(&text);
+        let response = line("(Tormod's Crypt, activated)").expect(&text);
+        assert!(trigger < response, "{text}");
+    }
+}
+
 /// The land token disappears in exile. Both seats still see the delayed trigger resolve.
 #[test]
 fn an_earthbent_token_leaves_a_return_trigger() {

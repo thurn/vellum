@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use std::fmt::Write as _;
 use vellum_engine::card::Purpose;
-use vellum_engine::state::{StackEntry, StackItem};
+use vellum_engine::state::{Pending, StackEntry, StackItem};
 use vellum_engine::{
     Choice, Decision, DecisionKind, GameTable, Layout, Observation, Seat, TurnStep,
 };
@@ -37,8 +37,9 @@ pub struct Progress {
     /// the place of the action they are for, how many are left, and what the next one waits
     /// to see leave the stack.
     pub resolving: Option<(usize, usize, Option<Top>)>,
-    /// The spell to wait for through its casting choices, until the script resolves it.
-    pub last_cast: Option<String>,
+    /// The spell last cast, or the triggered ability that last chose targets as it went on the
+    /// stack: what the next `Resolve` waits for.
+    pub last_cast: Option<Top>,
 }
 
 /// What a scenario's `Resolve` waits to see leave the stack. Slots and entries are kept as
@@ -49,6 +50,9 @@ pub enum Top {
     /// player who could only pass, so no script may see that spell on the stack before it
     /// resolves: it is waited for by name, not by sight.
     Spell(String),
+    /// The ability that chose its targets at this height, by its source. As with a spell, no
+    /// script may see it on the stack before it resolves.
+    Ability(usize, String),
     /// The entry on top of the stack, at its height, as the scripts first saw it.
     Entry(usize, String),
 }
@@ -203,8 +207,8 @@ impl Scripted {
     fn take(&mut self) {
         let taken = self.script.pop_front();
         let mut progress = lock(&self.progress);
-        // A target chosen after a Resolve can belong to an enters trigger. The spell has
-        // already resolved, so the next Resolve must wait for the trigger on the stack.
+        // An answer after a Resolve is no choice of casting the spell, which has resolved, so
+        // the next Resolve does not wait for that spell.
         if let Some((_, Action::Answer { .. }, gate)) = taken
             && gate.resolves > 0
         {
@@ -316,12 +320,16 @@ impl Scripted {
                     if !matches!(action, Action::Answer { .. }) {
                         lock(&self.progress).last_cast = match d.candidates.option(c) {
                             Some(vellum_engine::Opt::Cast { slot, .. }) => {
-                                Some(format!("{slot:?}"))
+                                Some(Top::Spell(format!("{slot:?}")))
                             }
                             _ => None,
                         };
                     }
+                    let resolved = self.script.front().is_some_and(|(.., g)| g.resolves > 0);
                     self.take();
+                    if resolved && matches!(s.pending(), Pending::Casting(_)) {
+                        lock(&self.progress).last_cast = targeting_ability(s.stack());
+                    }
                     return c;
                 }
                 lock(&self.progress).missed = Some(format!(
@@ -374,11 +382,17 @@ fn all_resolves<'a>(actions: impl Iterator<Item = &'a Action>) -> Vec<usize> {
     out
 }
 
+/// The ability on top of `stack`, which is choosing its targets.
+fn targeting_ability<L: Layout>(stack: &[StackEntry<L>]) -> Option<Top> {
+    let source = stack.last()?.source()?;
+    Some(Top::Ability(stack.len(), format!("{source:?}")))
+}
+
 /// Notes, at a priority with `stack` on the stack, what has resolved toward the next
-/// action's `Resolve`s. The first waits for the spell the action before cast, if it cast one,
-/// and otherwise for the entry on top when the scripts first look; each later one waits for
-/// the entry on top once the one before has gone. One that finds the stack empty has nothing
-/// to wait for.
+/// action's `Resolve`s. The first waits for the spell the action before cast, or the ability it
+/// chose targets for ([`Progress::last_cast`]), and otherwise for the entry on top when the
+/// scripts first look; each later one waits for the entry on top once the one before has gone.
+/// One that finds the stack empty has nothing to wait for.
 fn watch_resolutions<L: Layout>(progress: &mut Progress, stack: &[StackEntry<L>]) {
     let at = progress.taken;
     if progress
@@ -387,7 +401,7 @@ fn watch_resolutions<L: Layout>(progress: &mut Progress, stack: &[StackEntry<L>]
         .is_none_or(|&(place, ..)| place != at)
     {
         let left = progress.resolves.get(at).copied().unwrap_or(0);
-        let first = progress.last_cast.clone().map(Top::Spell);
+        let first = progress.last_cast.clone();
         progress.resolving = Some((at, left, first));
     }
     let Some((_, left, top)) = progress.resolving.as_mut() else {
@@ -405,6 +419,10 @@ fn watch_resolutions<L: Layout>(progress: &mut Progress, stack: &[StackEntry<L>]
             Some(Top::Spell(slot)) => !stack.iter().any(|e| {
                 matches!(&e.item, StackItem::Spell { object, .. } if format!("{:?}", object.slot) == *slot)
             }),
+            Some(Top::Ability(height, source)) => stack
+                .get(*height - 1)
+                .and_then(StackEntry::source)
+                .is_none_or(|of| format!("{of:?}") != *source),
             Some(Top::Entry(height, entry)) => stack
                 .get(*height - 1)
                 .is_none_or(|e| format!("{e:?}") != *entry),
