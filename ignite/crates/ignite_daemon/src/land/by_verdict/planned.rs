@@ -5,8 +5,8 @@ use ignite_core::traits::Rebase;
 
 use super::super::both_sides::Sides;
 use super::super::env::CheckVerdict;
-use super::super::watch::Replay;
 use super::super::replies::{conflict, nothing_to_land, stopped};
+use super::super::watch::Replay;
 use super::{Rebased, Stop, short};
 use crate::server::{Context, error_reply};
 use crate::steps;
@@ -124,7 +124,8 @@ pub(super) fn replay_candidate(
 ) -> Result<Rebased, Stop> {
     let staging = &ctx.config.repository.staging;
     steps::step(format!("rebasing onto {staging} {} in git", short(tip)));
-    let replay = source.onto(ctx, tip)
+    let replay = source
+        .onto(ctx, tip)
         .map_err(|error| Box::new(error_reply(&error)))?;
     if steps::stop_requested() {
         return Err(stopped());

@@ -380,7 +380,9 @@ impl Landing {
                     &|| self.frozen_mid_gate(ctx, held, &session, &ticket, &|| false),
                     || {
                         steps::step(format!("running the gate in {}", held.tree));
-                        if let Some(refused) = self.recheck_first(ctx, &tree, &at.head, &options, &excused) {
+                        if let Some(refused) =
+                            self.recheck_first(ctx, &tree, &at.head, &options, &excused)
+                        {
                             return Ok(refused);
                         }
                         self.gate_pass(ctx, &pass, &mut excused, Some(&seed))

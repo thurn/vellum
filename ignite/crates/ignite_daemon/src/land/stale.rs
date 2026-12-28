@@ -318,7 +318,9 @@ impl ReadPaths {
             ctx.git.tip(staging)
         } else {
             ctx.git.known_tip(staging)
-        }.ok().filter(|now| now != onto)?;
+        }
+        .ok()
+        .filter(|now| now != onto)?;
         if let Ok(Rebase::Conflict { files }) = source.onto(ctx, &tip) {
             self.stop(staging, tip, false, Some(files));
             return None;
@@ -370,7 +372,8 @@ impl ReadPaths {
                 "changed what it reads"
             };
             activity.set_step(&format!(
-                "ending the recheck: {staging} {} {why}", super::short(&tip)
+                "ending the recheck: {staging} {} {why}",
+                super::short(&tip)
             ));
         }
         let _ = self.stopped.set(Stale {

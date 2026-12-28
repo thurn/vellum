@@ -31,8 +31,8 @@
 //! (see [`super::frozen`]). Before, such a gate ran to the end and was refused at the push.
 
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, PoisonError};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::Duration;
 
@@ -113,7 +113,9 @@ impl Replay {
         // Only probes for this landing serialize. A failed probe leaves the push path
         // free to try again.
         let mut last = self.last.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some((seen, result)) = &*last && seen == tip {
+        if let Some((seen, result)) = &*last
+            && seen == tip
+        {
             return Ok(result.clone());
         }
         let result = ctx.git.replay(&self.repo, &self.head, tip)?;

@@ -454,9 +454,14 @@ fn a_conflict_outside_the_listed_inputs_starts_no_command_or_second_pass() {
     let world = incomplete_at_base(&[("b.txt", "fixed")]);
     world.git.repo.lock().unwrap().overlaps_conflict = true;
     let (git, hub) = (world.git.clone(), world.hub.clone());
-    world.gate.on_replay_listing.lock().unwrap().push_back(Box::new(move || {
-        assert!(hub.other_takes("staging", || git.land_other(&[("d.txt", "theirs")])));
-    }));
+    world
+        .gate
+        .on_replay_listing
+        .lock()
+        .unwrap()
+        .push_back(Box::new(move || {
+            assert!(hub.other_takes("staging", || git.land_other(&[("d.txt", "theirs")])));
+        }));
 
     let reply = world.land_as("tree-01", "local_a");
 
@@ -500,9 +505,14 @@ fn a_clean_probe_supplies_the_next_candidate_and_keeps_the_replays_pass() {
     world.git.repo.lock().unwrap().overlaps_conflict = true;
     let head = super::checked_out(&world);
     let (git, hub) = (world.git.clone(), world.hub.clone());
-    world.gate.on_replay_listing.lock().unwrap().push_back(Box::new(move || {
-        assert!(hub.other_takes("staging", || git.land_other(&[("b.txt", "fixed again")])));
-    }));
+    world
+        .gate
+        .on_replay_listing
+        .lock()
+        .unwrap()
+        .push_back(Box::new(move || {
+            assert!(hub.other_takes("staging", || git.land_other(&[("b.txt", "fixed again")])));
+        }));
 
     let reply = world.land_as("tree-01", "local_a");
 
@@ -513,6 +523,12 @@ fn a_clean_probe_supplies_the_next_candidate_and_keeps_the_replays_pass() {
     assert_eq!(runs[0].1, ["unit:both"]);
     let repo = world.git.repo.lock().unwrap();
     let pushed_on = &repo.parent[&repo.pushes[0].1];
-    assert_eq!(repo.replays.iter().filter(|(_, tip)| tip == pushed_on).count(), 1);
+    assert_eq!(
+        repo.replays
+            .iter()
+            .filter(|(_, tip)| tip == pushed_on)
+            .count(),
+        1
+    );
     assert!(repo.replays.iter().all(|(source, _)| *source == head));
 }

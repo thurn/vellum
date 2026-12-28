@@ -118,9 +118,7 @@ impl Landing {
                             only_listed: false,
                             verdicts: Vec::new(),
                         }),
-                        None => {
-                            self.run_in(ctx, &tree, onto, recheck, skip, options, watch)
-                        }
+                        None => self.run_in(ctx, &tree, onto, recheck, skip, options, watch),
                     };
                     let tree = KeptTree::new(self.trees.clone(), tree, at);
                     Some((found, tree))
