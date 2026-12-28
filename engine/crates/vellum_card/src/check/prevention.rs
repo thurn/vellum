@@ -452,6 +452,13 @@ const fn deals_on(scope: super::Scope<'_>, rider: &crate::Ability, effect: &Effe
             side: PreventSide::To,
             ..
         } if first.index() == 0
+            && !matches!(
+                effect,
+                Effect::PreventDamage {
+                    prevention: Prevention::NextAmount(Amount::Divided { .. }),
+                    ..
+                }
+            )
     );
     if shields_the_first && deals_to_target(rider, 1) && two_targets(ability) {
         Ok(())

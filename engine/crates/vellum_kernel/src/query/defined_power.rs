@@ -75,6 +75,12 @@ impl<L: Layout> State<L> {
         defined: &dyn Fn(&Amount, Option<Seat>, &Words) -> usize,
         record: &mut dyn FnMut(vellum_card::Layer, L::Pt, L::Pt),
     ) -> (L::Pt, L::Pt) {
+        // See CR 613.1f and see CR 208.2a: if a card in a graveyard loses all abilities, its
+        // characteristic-defining P/T ability doesn't apply in layer 7a and any * is 0.
+        if self.lost_abilities_in_graveyard(t, slot) {
+            let (power, toughness) = self.copiable_pt(t, slot);
+            return (L::Pt::from(power), L::Pt::from(toughness));
+        }
         // see CR 108.4a: "If anything asks for the controller of a card that doesn't have one
         // (because it's not a permanent or spell), use its owner instead." A card in a shared
         // library or graveyard has no owner, so any count that depends on "you" is zero.

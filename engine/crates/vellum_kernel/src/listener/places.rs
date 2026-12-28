@@ -50,6 +50,7 @@ pub fn found_where_it_works(ability: &Ability) -> bool {
                 || (ability.zones() == ZoneSet::STACK
                     && (ability.forbids_spending_mana()
                         || ability.spends_only_mana_from().is_some()
+                        || ability.spends_only_mana_from_basic_lands()
                         || ability.is_split_second()
                         || ability.rule().is_some_and(|rule| {
                             matches!(

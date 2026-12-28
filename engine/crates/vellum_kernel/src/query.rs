@@ -24,6 +24,7 @@ mod base_power;
 pub(crate) mod defined_power;
 pub use defined_power::{ExiledCards, PtStat, basic_land_types_among, reads_opponents_life};
 mod exiled_cards;
+mod graveyard_abilities;
 mod graveyard_colors;
 mod names;
 mod party;
@@ -461,6 +462,9 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     fn keeps_all(&self, slot: L::Slot) -> bool {
+        if self.reaches_elsewhere() && self.object(slot).zone() == Zone::Graveyard {
+            return false;
+        }
         self.battlefield_position(slot).is_none_or(|i| {
             debug_assert!(!self.flags.derived_dirty, "derived read while dirty");
             { self.derived[i].lost }.is_empty()

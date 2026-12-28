@@ -6,8 +6,8 @@ use vellum_card::effect::build::{exile_linked, target};
 use vellum_card::{
     Ability, Amount, CardDef, Castings, Comparison, Condition, Cost, CostPart, CounterKind, Effect,
     Face, FaceIx, Filter, Governed, Keywords, LayerSpec, ManaColor, ManaSet, Modification, Objects,
-    PlayerRules, Players, Recipients, RuleChange, TargetKind, TargetSpec, Trigger, Types, When,
-    card, mana,
+    PlayerRules, Players, Recipients, RuleChange, Supertypes, TargetKind, TargetSpec, Trigger,
+    Types, When, card, mana,
 };
 
 use super::LAND;
@@ -165,6 +165,23 @@ static MANA_LAND: CardDef = card(
         .abilities(&[Ability::tap_for_mana(ManaSet::one(ManaColor::Green))])],
 );
 
+static BASIC_LAND_ONLY_SPELL: CardDef = card(
+    "Test Basic Land Only Spell",
+    &[Face::EMPTY
+        .types(Types::CREATURE)
+        .cost(mana("{2}"))
+        .power_toughness(5, 5)
+        .abilities(&[Ability::spend_only_mana_from_basic_lands()])],
+);
+
+static BASIC_MANA_LAND: CardDef = card(
+    "Test Basic Mana Land",
+    &[Face::EMPTY
+        .supertypes(Supertypes::BASIC)
+        .types(Types::LAND)
+        .abilities(&[Ability::tap_for_mana(ManaSet::one(ManaColor::Green))])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &NO_POISON,
@@ -180,6 +197,8 @@ static CARDS: CardTable = CardTable::new(&[
     &MANA_ELF,
     &SAC_MANA_CREATURE,
     &MANA_LAND,
+    &BASIC_LAND_ONLY_SPELL,
+    &BASIC_MANA_LAND,
 ]);
 
 const DECK: &Decklist = &[
@@ -194,6 +213,8 @@ const DECK: &Decklist = &[
     (4, "Test Vehicle"),
     (4, "Test Ingester"),
     (4, "Test Creature Only Spell"),
+    (4, "Test Basic Land Only Spell"),
+    (4, "Test Basic Mana Land"),
     (4, "Test Mana Elf"),
     (4, "Test Sac Mana Creature"),
     (4, "Test Mana Land"),
@@ -449,4 +470,52 @@ fn creature_mana_is_spent_first_and_only_once() {
     g.pass_both();
     assert_eq!(g.s.object(first).zone(), Zone::Battlefield);
     assert!(index_of(&g.current(), cast(second)).is_none());
+}
+
+/// "Spend only mana produced by basic lands to cast this spell" (CR 106.6, 205.4a).
+#[test]
+fn spend_only_mana_from_basic_lands_requires_basic_land_mana() {
+    let cast_opt = |spell: Slot| Opt::Cast {
+        slot: spell,
+        face: FaceIx::FRONT,
+        costs: Castings::NONE,
+    };
+    let can_cast = |g: &mut Game, spell: Slot| {
+        let d = g.decide();
+        index_of(&d, cast_opt(spell)).is_some()
+    };
+
+    // Nonbasic lands cannot cast it.
+    let mut g_nonbasic = Game::with(&CARDS, DECK, Profile::EXACT);
+    g_nonbasic.give(g_nonbasic.me, MANA_LAND.name, Zone::Battlefield);
+    g_nonbasic.give(g_nonbasic.me, MANA_LAND.name, Zone::Battlefield);
+    let spell = g_nonbasic.give(g_nonbasic.me, BASIC_LAND_ONLY_SPELL.name, Zone::Hand);
+    assert!(!can_cast(&mut g_nonbasic, spell));
+
+    // One basic land + one nonbasic land cannot cast {2}.
+    let mut g_mixed = Game::with(&CARDS, DECK, Profile::EXACT);
+    g_mixed.give(g_mixed.me, BASIC_MANA_LAND.name, Zone::Battlefield);
+    g_mixed.give(g_mixed.me, MANA_LAND.name, Zone::Battlefield);
+    let spell = g_mixed.give(g_mixed.me, BASIC_LAND_ONLY_SPELL.name, Zone::Hand);
+    assert!(!can_cast(&mut g_mixed, spell));
+
+    // Mana creatures cannot cast it.
+    let mut g_creatures = Game::with(&CARDS, DECK, Profile::EXACT);
+    g_creatures.give(g_creatures.me, MANA_ELF.name, Zone::Battlefield);
+    g_creatures.give(g_creatures.me, MANA_ELF.name, Zone::Battlefield);
+    let spell = g_creatures.give(g_creatures.me, BASIC_LAND_ONLY_SPELL.name, Zone::Hand);
+    assert!(!can_cast(&mut g_creatures, spell));
+
+    // Two basic lands can cast it.
+    let mut g_basic = Game::with(&CARDS, DECK, Profile::EXACT);
+    g_basic.give(g_basic.me, BASIC_MANA_LAND.name, Zone::Battlefield);
+    g_basic.give(g_basic.me, BASIC_MANA_LAND.name, Zone::Battlefield);
+    let spell = g_basic.give(g_basic.me, BASIC_LAND_ONLY_SPELL.name, Zone::Hand);
+    assert!(can_cast(&mut g_basic, spell));
+    g_basic.pick(cast_opt(spell));
+    while g_basic.current().kind != DecisionKind::Priority {
+        g_basic.choose(Choice(0));
+    }
+    g_basic.pass_both();
+    assert_eq!(g_basic.s.object(spell).zone(), Zone::Battlefield);
 }

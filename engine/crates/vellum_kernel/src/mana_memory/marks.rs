@@ -69,6 +69,7 @@ pub fn maker<L: Layout>(marks: u8, source: ObjectRef<L>) -> Option<ObjectRef<L>>
 pub enum ManaMark {
     Subtype(Subtype),
     Types(Types),
+    BasicLand,
     Snow,
     SnowOfSpellsColor,
 }
@@ -164,6 +165,9 @@ impl ManaMarks {
         for ability in abilities {
             if let Some(types) = ability.spends_only_mana_from() {
                 marks.place(ManaMark::Types(types));
+            }
+            if ability.spends_only_mana_from_basic_lands() {
+                marks.place(ManaMark::BasicLand);
             }
             if ability.cost().mana.snow() > 0 || spends_snow_as_any_color(ability) {
                 marks.place(ManaMark::Snow);

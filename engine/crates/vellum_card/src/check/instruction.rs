@@ -173,6 +173,37 @@ impl Scope<'_> {
                 }
                 self.divided_target(*spec, *total, false)
             }
+            Effect::PreventDamage {
+                to,
+                prevention: crate::Prevention::NextAmount(Amount::Divided { spec, total }),
+                from,
+                side,
+                then,
+                ..
+            } => {
+                if from.is_some() || !matches!(side, crate::PreventSide::To) || then.is_some() {
+                    return Err(Malformed::Target);
+                }
+                let allow_players = match to {
+                    Recipients::Both(Players::Target(a), Objects::Target(b))
+                        if a.index() == spec.index() && b.index() == spec.index() =>
+                    {
+                        true
+                    }
+                    Recipients::Permanents(Objects::Target(a)) if a.index() == spec.index() => {
+                        false
+                    }
+                    Recipients::Players(_)
+                    | Recipients::Permanents(_)
+                    | Recipients::Both(..)
+                    | Recipients::AttackedBy(_)
+                    | Recipients::PlayersWho(..)
+                    | Recipients::TargetAndCreatures(_) => {
+                        return Err(Malformed::Target);
+                    }
+                };
+                self.divided_target(*spec, *total, allow_players)
+            }
             _ if let Some(no) = super::attacked_by::refused(effect, self.ability) => Err(no),
             Effect::PreventDamage {
                 to,
@@ -719,6 +750,9 @@ impl Scope<'_> {
                 ..
             } | Effect::AddCounters {
                 count: Amount::Divided { .. },
+                ..
+            } | Effect::PreventDamage {
+                prevention: crate::Prevention::NextAmount(Amount::Divided { .. }),
                 ..
             }
         ) {

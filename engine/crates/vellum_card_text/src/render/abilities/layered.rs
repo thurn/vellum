@@ -77,7 +77,9 @@ impl Ctx {
             && let Some(zone) = crate::render::filters::zone_of(filter)
             && matches!(
                 layer.modifications,
-                [Modification::GrantRetrace | Modification::GrantDredge(_)]
+                [Modification::GrantRetrace
+                    | Modification::GrantDredge(_)
+                    | Modification::LoseAllAbilities]
             )
         {
             // A retrace or dredge grant says its cards in the plural, as Six's "nonland
@@ -85,7 +87,13 @@ impl Ctx {
             // "Instant and sorcery cards in your graveyard have retrace" and The Necrobloom's "Land
             // cards in your graveyard have dredge 2" do.
             let card = Kind::Card(Some(zone));
-            (self.noun(filter, card).every(card, true), true)
+            let cards = self.noun(filter, card).every(card, true);
+            let cards = if zone == Zone::Graveyard && !cards.contains("graveyard") {
+                format!("{cards} in graveyards")
+            } else {
+                cards
+            };
+            (cards, true)
         } else if let Some(one) = nth_spell_you_cast(layer) {
             (one, false)
         } else if let Objects::Everywhere(filter) = layer.affected

@@ -142,6 +142,22 @@ pub const fn prevent_next_damage_to_any_target(n: u8) -> Effect {
     }
 }
 
+/// [`Effect::PreventDamage`] of the next `amount` damage that would be dealt this turn to any
+/// number of targets, divided as you choose ([CR 615.1], [CR 601.2d]).
+///
+/// [CR 615.1]: https://yawgatog.com/resources/magic-rules/#R6151
+/// [CR 601.2d]: https://yawgatog.com/resources/magic-rules/#R6012d
+pub const fn prevent_next_damage_divided(amount: &'static Amount) -> Effect {
+    Effect::PreventDamage {
+        to: Recipients::target(SpecIx::new(0)),
+        prevention: Prevention::NextAmount(amount),
+        from: None,
+        side: PreventSide::To,
+        combat_only: false,
+        then: None,
+    }
+}
+
 /// [`Effect::PreventDamage`] of the next `n` damage that would be dealt to `to` this turn:
 /// "prevent the next [n] damage that would be dealt to [recipients] this turn".
 pub const fn prevent_next_damage(to: Recipients, n: u8) -> Effect {

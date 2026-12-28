@@ -1,6 +1,5 @@
 //! The data that only one kind of ability has ([`OfKind`]).
 
-use crate::Types;
 #[cfg(doc)]
 use crate::ability::Ability;
 use crate::continuous::{LayerSpec, ManaChange, Replacement};
@@ -9,6 +8,7 @@ use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::mana::ManaRestriction;
 use crate::trigger::Trigger;
+use crate::{Supertypes, Types};
 
 /// What only one kind of ability has ([`Ability`]'s `of_kind`).
 #[derive(Clone, Copy, Debug)]
@@ -36,9 +36,10 @@ pub(in crate::ability) enum OfKind {
     Escape,
     /// Static abilities: mana cannot be spent on this spell's total cost.
     CantSpendMana,
-    /// Static abilities: only mana that permanents of these card types produced may be spent to
-    /// cast this spell ([`Ability::spend_only_mana_from`]).
-    SpendOnlyManaFrom(Types),
+    /// Static abilities: only mana that permanents of these card types (and supertypes, if any)
+    /// produced may be spent to cast this spell ([`Ability::spend_only_mana_from`],
+    /// [`Ability::spend_only_mana_from_basic_lands`]).
+    SpendOnlyManaFrom(Types, Supertypes),
     /// Static abilities: permission to cast this card from the named zone.
     CastSelfFrom(Zone),
     /// Static abilities of a land card: "you may play this card from [zone]"

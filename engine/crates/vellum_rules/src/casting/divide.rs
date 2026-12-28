@@ -67,6 +67,13 @@ fn divided_by(effect: &Effect, local: SpecIx) -> Option<(Purpose, DividedTotal)>
             && ix == local
         {
             Some((Purpose::DistributeCounters, total))
+        } else if let Effect::PreventDamage {
+            prevention: vellum_card::Prevention::NextAmount(&Amount::Divided { spec: ix, total }),
+            ..
+        } = *instruction
+            && ix == local
+        {
+            Some((Purpose::DivideDamage, total))
         } else {
             None
         };

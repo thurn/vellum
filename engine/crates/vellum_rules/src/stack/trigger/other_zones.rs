@@ -431,7 +431,10 @@ pub(super) fn match_away<L: Layout>(
         for controller in away_controllers(s, slot).in_seat_order() {
             let controller = controller.into();
             for l in t.away_listeners(card, face, k) {
-                if l.zones.contains(zone) && s.has_ability(slot, l.ability) {
+                if l.zones.contains(zone)
+                    && s.has_ability(slot, l.ability)
+                    && !s.lost_abilities_in_graveyard(t, slot)
+                {
                     let ability = TriggeredAbility::own(l.ability);
                     let of = AbilityRef {
                         source,
@@ -569,6 +572,7 @@ pub(super) fn look_back_away<L: Layout>(
                         if !l.trigger.batched
                             && l.zones.contains(zone)
                             && s.has_ability(slot, l.ability)
+                            && !s.lost_abilities_in_graveyard(t, slot)
                         {
                             let ability = TriggeredAbility::own(l.ability);
                             let of = AbilityRef {

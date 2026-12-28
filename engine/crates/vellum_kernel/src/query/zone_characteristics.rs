@@ -516,13 +516,22 @@ impl<L: Layout> State<L> {
         granted: impl Fn(Modification) -> bool,
     ) -> Option<Reach<L>> {
         let mut so_far = None;
-        (self.elsewhere.iter().copied())
-            .find(|&reach| self.reach_grants(t, slot, reach, &granted, &mut so_far))
+        let removes = |m| matches!(m, Modification::LoseAllAbilities);
+        let mut found = None;
+        // Apply layer 6 ability grants and removals in timestamp order (see CR 613.1f).
+        for &reach in self.elsewhere.iter() {
+            if self.reach_grants(t, slot, reach, &granted, &mut so_far) {
+                found = Some(reach);
+            } else if self.reach_grants(t, slot, reach, &removes, &mut so_far) {
+                found = None;
+            }
+        }
+        found
     }
 
     /// Whether the effect `reach` names grants the card in `slot` the ability `granted` accepts now
     /// ([`State::granted_from`]). `so_far` keeps the card's characteristics between the effects.
-    fn reach_grants(
+    pub(super) fn reach_grants(
         &self,
         t: &GameTable,
         slot: L::Slot,
@@ -570,10 +579,20 @@ impl<L: Layout> State<L> {
             self.object(slot).zone(),
             Zone::Graveyard | Zone::Hand | Zone::Stack
         );
+        let after = if given && self.reaches_elsewhere() {
+            self.last_graveyard_ability_loss(t, slot)
+                .map(|(idx, _)| idx)
+        } else {
+            None
+        };
         let mut so_far = None;
-        (self.elsewhere.iter().copied())
-            .filter(move |&reach| given && self.reach_grants(t, slot, reach, &granted, &mut so_far))
-            .map(move |reach| {
+        (self.elsewhere.iter().copied().enumerate())
+            .filter(move |&(idx, reach)| {
+                given
+                    && after.is_none_or(|cut| idx > cut)
+                    && self.reach_grants(t, slot, reach, &granted, &mut so_far)
+            })
+            .map(move |(_, reach)| {
                 let part = self.reach_spec(t, reach).modifications[usize::from(reach.part)];
                 let Modification::GrantToCards(grant) = part else {
                     unreachable!("the part that gives cards an ability");
@@ -713,11 +732,11 @@ fn apply(t: &GameTable, so_far: &mut SoFar, change: LayerChange) {
         // See CR 613.1f: "Layer 6: Ability-adding effects, keyword counters, ability-removing
         // effects, and effects that say an object can’t have an ability are applied."
         LayerChange::AddKeywords(keys) => so_far.keywords = so_far.keywords.union(keys),
+        LayerChange::LoseAllAbilities => so_far.keywords = vellum_card::Keywords::NONE,
         LayerChange::Control(_)
         | LayerChange::SetLandTypes(_)
         | LayerChange::AddEveryBasicLandType
         | LayerChange::Grant(..)
-        | LayerChange::LoseAllAbilities
         | LayerChange::LoseNonManaAbilities
         | LayerChange::LoseLandTypes
         | LayerChange::LoseAbility(_)
@@ -776,5 +795,6 @@ pub fn reaches<L: Layout>(change: LayerChange<L>) -> bool {
             | LayerChange::GrantFlashback
             | LayerChange::GrantToCards
             | LayerChange::AddEveryCreatureType
+            | LayerChange::LoseAllAbilities
     )
 }

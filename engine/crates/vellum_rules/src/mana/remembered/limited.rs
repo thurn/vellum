@@ -41,8 +41,12 @@ fn only_marks(t: &GameTable, face: &Face, costs: Castings) -> u8 {
     let from_abilities = (face.abilities.iter())
         .filter_map(vellum_card::Ability::spends_only_mana_from)
         .filter_map(|types| t.mana_mark(ManaMark::Types(types)));
+    let from_basic_lands = (face.abilities.iter())
+        .filter(|ability| ability.spends_only_mana_from_basic_lands())
+        .filter_map(|_| t.mana_mark(ManaMark::BasicLand));
     from_options
         .chain(from_abilities)
+        .chain(from_basic_lands)
         .fold(0, |marks, mark| marks | 1 << mark)
 }
 

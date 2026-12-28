@@ -93,13 +93,27 @@ static ARCHIVIST: CardDef = card(
         ])],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &DIGGER, &WITNESS, &CAT, &ARCHIVIST]);
+/// "Cards in graveyards lose all abilities."
+static JAILER: CardDef = card(
+    "Test Graveyard Jailer",
+    &[Face::EMPTY
+        .types(Types::CREATURE)
+        .power_toughness(2, 1)
+        .abilities(&[Ability::static_ability(&LayerSpec {
+            affected: Objects::Everywhere(Filter::InZone(Zone::Graveyard)),
+            condition: None,
+            modifications: &[Modification::LoseAllAbilities],
+        })])],
+);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &DIGGER, &WITNESS, &CAT, &ARCHIVIST, &JAILER]);
 const DECK: &Decklist = &[
     (30, "Test Land"),
     (2, "Test Digger"),
     (2, "Test Witness"),
     (2, "Test Cat"),
     (2, "Test Archivist"),
+    (2, "Test Graveyard Jailer"),
 ];
 
 /// A game in the starting player's precombat main phase, with a land for them to pay with.
@@ -404,4 +418,26 @@ fn a_card_has_embalm_or_eternalize_in_every_zone() {
             );
         }
     }
+}
+
+/// "Cards in graveyards lose all abilities" stops unearth while on the battlefield, and restores
+/// it once the permanent leaves (CR 613.1f).
+#[test]
+fn graveyard_ability_loss_stops_unearth_and_restores_when_gone() {
+    let mut g = game();
+    let jailer = g.give(g.them, JAILER.name, Zone::Battlefield);
+    let digger = g.give(g.me, DIGGER.name, Zone::Graveyard);
+    continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
+    assert!(!offers_activation(&mut g, digger));
+
+    // Once the jailer leaves the battlefield, unearth is available again.
+    g.s.move_object(
+        &mut event::Sink::off(),
+        jailer,
+        Zone::Graveyard,
+        crate::facade::zone::Place::Top,
+    )
+    .unwrap();
+    continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
+    assert!(offers_activation(&mut g, digger));
 }

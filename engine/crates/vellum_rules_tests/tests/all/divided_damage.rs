@@ -1,6 +1,6 @@
 //! Announced noncombat damage shares survive changes to the legality of targets.
 
-use vellum_card::effect::build::{deal_divided, sequence};
+use vellum_card::effect::build::{deal_divided, prevent_next_damage_divided, sequence};
 use vellum_card::phrases::when_enters;
 use vellum_card::{
     Ability, Amount, CardDef, Effect, Face, Filter, Modal, Mode, ModeCount, Objects, Players,
@@ -131,6 +131,18 @@ static TEN_POINTS_AND_LIFE: CardDef = card(
         ..INSTANT
     },
 );
+static PREVENT_FIVE_DIVIDED: CardDef = card(
+    "Test Prevent Five Divided",
+    &Face {
+        abilities: &[Ability::spell()
+            .target(&TargetSpec::any_target().range(0, 5))
+            .effect(&prevent_next_damage_divided(&Amount::Divided {
+                spec: SpecIx::new(0),
+                total: vellum_card::DividedTotal::Fixed(5),
+            }))],
+        ..INSTANT
+    },
+);
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &SOURCE,
@@ -143,6 +155,7 @@ static CARDS: CardTable = CardTable::new(&[
     &COPY,
     &TEN_POINTS,
     &TEN_POINTS_AND_LIFE,
+    &PREVENT_FIVE_DIVIDED,
 ]);
 const DECK: &Decklist = &[
     (21, "Test Land"),
@@ -156,6 +169,7 @@ const DECK: &Decklist = &[
     (1, COPY.name),
     (1, TEN_POINTS.name),
     (1, TEN_POINTS_AND_LIFE.name),
+    (1, PREVENT_FIVE_DIVIDED.name),
 ];
 
 const fn card(name: &'static str, face: &'static Face) -> CardDef {
@@ -465,4 +479,36 @@ fn divided_damage_resolves_after_the_ninth_target_widens_the_game() {
         });
         assert_eq!(targets.map(|slot| wide.object(slot).damage()), expected);
     }
+}
+
+/// Divided damage prevention creates per-target shields for each announced share (CR 615.1,
+/// 601.2d).
+#[test]
+fn divided_prevention_creates_per_target_shields() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let first = g.give(g.me, FIRST.name, Zone::Battlefield);
+    let second = g.give(g.me, SECOND.name, Zone::Battlefield);
+    let spell = g.give(g.me, PREVENT_FIVE_DIVIDED.name, Zone::Hand);
+
+    g.pick(cast(spell));
+    assert_eq!(g.decide().kind, DecisionKind::TargetCount);
+    g.pick(Opt::Number(2));
+    g.pick(Opt::Object(first));
+    g.pick(Opt::Object(second));
+    // Divide 5 as 3 for `first` and remainder 2 for `second`.
+    let divide = g.decide();
+    assert_eq!(divide.prompt.purpose, Purpose::DivideDamage);
+    g.pick(Opt::Number(3));
+    g.pass_both();
+    assert!(g.s.stack().is_empty());
+
+    // Deal 4 damage to each: 3 prevented on `first` (takes 1), 2 prevented on `second` (takes 2).
+    let src = g.s.object_ref(first);
+    let r1 = crate::facade::replacement::event::Recipient::Permanent(g.s.object_ref(first));
+    let r2 = crate::facade::replacement::event::Recipient::Permanent(g.s.object_ref(second));
+    let mut deal = crate::facade::game::Game::new(&mut g.s, &g.t, &mut g.x.events);
+    let _ = crate::facade::combat::damage::deal(&mut deal, src, r1, 4, false).unwrap();
+    let _ = crate::facade::combat::damage::deal(&mut deal, src, r2, 4, false).unwrap();
+    assert_eq!(g.s.object(first).damage(), 1);
+    assert_eq!(g.s.object(second).damage(), 2);
 }

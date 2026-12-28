@@ -97,7 +97,10 @@ fn match_states_out_of_line<L: Layout>(s: &mut State<L>, t: &GameTable) -> Resul
             let source = Some(s.object_ref(slot));
             for controller in away_controllers(s, slot).in_seat_order() {
                 for l in t.away_listeners(card, face, kind) {
-                    if l.zones.contains(zone) && s.has_ability(slot, l.ability) {
+                    if l.zones.contains(zone)
+                        && s.has_ability(slot, l.ability)
+                        && !s.lost_abilities_in_graveyard(t, slot)
+                    {
                         let ability = TriggeredAbility::own(l.ability);
                         let of = AbilityRef {
                             source,

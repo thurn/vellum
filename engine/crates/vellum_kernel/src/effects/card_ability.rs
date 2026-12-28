@@ -44,8 +44,22 @@ impl<L: Layout> State<L> {
         t: &'s GameTable,
         slot: L::Slot,
     ) -> impl Iterator<Item = GrantRef<L>> + 's {
-        self.resolved_card_grants(slot)
-            .chain(self.static_card_grants(t, slot))
+        let cut = if self.reaches_elsewhere() {
+            self.last_graveyard_ability_loss(t, slot).map(|(_, ts)| ts)
+        } else {
+            None
+        };
+        let resolved = (self.effects.of(Kinds::CARD_ABILITY).iter()).filter_map(move |e| {
+            let of = e.affected.as_object()?;
+            let Payload::CardAbility(grant) = e.payload else {
+                return None;
+            };
+            (of.slot == slot && cut.is_none_or(|ts| e.timestamp > ts)).then_some(GrantRef {
+                card: e.source,
+                grant,
+            })
+        });
+        resolved.chain(self.static_card_grants(t, slot))
     }
 
     /// The `k`th ability effects give the card in `slot`

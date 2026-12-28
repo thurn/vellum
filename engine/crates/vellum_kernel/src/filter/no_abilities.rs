@@ -93,10 +93,11 @@ impl<L: Layout> State<L> {
     /// Whether the card in `slot`, outside the battlefield, has no ability besides the keywords
     /// of [`Keywords`]: none its text prints, and none an effect gives it.
     fn card_has_no_other_abilities(&self, t: &GameTable, slot: L::Slot) -> bool {
+        let lost = self.lost_abilities_in_graveyard(t, slot);
         self.abilities(t, slot).next().is_none()
             && self.card_grant(t, slot, 0).is_none()
-            && self.intrinsic_mana(t, slot) == 0
-            && !prints_casting_ability(self.definition(slot).face(t))
+            && (lost || self.intrinsic_mana(t, slot) == 0)
+            && (lost || !prints_casting_ability(self.definition(slot).face(t)))
             && !self.is_given_warp(t, slot)
             && !self.is_given_madness(t, slot)
             && !self.gains_casting(t, slot)
@@ -125,12 +126,13 @@ impl<L: Layout> State<L> {
         slot: L::Slot,
         so_far: &SoFar,
     ) -> bool {
+        let lost = self.lost_abilities_in_graveyard(t, slot);
         so_far.keywords.is_empty()
             && self.abilities(t, slot).next().is_none()
             && self.card_grant(t, slot, 0).is_none()
-            && {
+            && (lost || {
                 let face = self.definition(slot).face(t);
                 !prints_casting_ability(face) && self.definition(slot).facts(t).land_mana == 0
-            }
+            })
     }
 }

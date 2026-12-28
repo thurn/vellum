@@ -1,8 +1,8 @@
 //! The restriction a spell puts on which mana may be spent to cast it.
 
-use crate::Types;
 use crate::ability::{Ability, AbilityKind};
 use crate::ids::ZoneSet;
+use crate::{Supertypes, Types};
 
 use super::OfKind;
 
@@ -16,7 +16,21 @@ impl Ability {
     /// [CR 106.3]: https://yawgatog.com/resources/magic-rules/#R1063
     pub const fn spend_only_mana_from(types: Types) -> Ability {
         Ability {
-            of_kind: OfKind::SpendOnlyManaFrom(types),
+            of_kind: OfKind::SpendOnlyManaFrom(types, Supertypes::NONE),
+            zones: ZoneSet::STACK,
+            ..Ability::of(AbilityKind::Static)
+        }
+    }
+
+    /// "Spend only mana produced by basic lands to cast this spell": by permanents with the
+    /// supertype "basic" and the card type "land" as each was when it made the mana ([CR 106.3],
+    /// [CR 205.4a]). The ability functions on the stack (see CR 113.6e). Imperiosaur.
+    ///
+    /// [CR 106.3]: https://yawgatog.com/resources/magic-rules/#R1063
+    /// [CR 205.4a]: https://yawgatog.com/resources/magic-rules/#R2054a
+    pub const fn spend_only_mana_from_basic_lands() -> Ability {
+        Ability {
+            of_kind: OfKind::SpendOnlyManaFrom(Types::LAND, Supertypes::BASIC),
             zones: ZoneSet::STACK,
             ..Ability::of(AbilityKind::Static)
         }
@@ -26,10 +40,20 @@ impl Ability {
     /// ([`Ability::spend_only_mana_from`]), if it limits its mana.
     #[inline]
     pub const fn spends_only_mana_from(&self) -> Option<Types> {
-        if let OfKind::SpendOnlyManaFrom(types) = self.of_kind {
+        if let OfKind::SpendOnlyManaFrom(types, Supertypes::NONE) = self.of_kind {
             Some(types)
         } else {
             None
         }
+    }
+
+    /// Whether only mana produced by basic lands may be spent to cast this spell
+    /// ([`Ability::spend_only_mana_from_basic_lands`]).
+    #[inline]
+    pub const fn spends_only_mana_from_basic_lands(&self) -> bool {
+        matches!(
+            self.of_kind,
+            OfKind::SpendOnlyManaFrom(Types::LAND, Supertypes::BASIC)
+        )
     }
 }

@@ -73,6 +73,9 @@ pub(crate) fn prevent_instruction<L: Layout>(
     if let Prevention::AllFrom(source) = prevention {
         return from_to_shield(run, source, to);
     }
+    if let Prevention::NextAmount(&vellum_card::Amount::Divided { spec, total }) = prevention {
+        return divided_shields(run, spec, total, side, combat_only);
+    }
     if let Some(outcome) = all_but_one(run, to, side, combat_only)? {
         return Ok(outcome);
     }
@@ -188,6 +191,77 @@ pub(crate) fn prevent_instruction<L: Layout>(
         duration,
         side == PreventSide::By && chosen.is_none(),
     )
+}
+
+/// Creates one per-target prevention shield for each legal target's announced share (see
+/// [CR 615.1], see [CR 601.2d], see [CR 608.2b]): "Illegal targets, if any, won't be affected by
+/// parts of a resolving spell's effect for which they're illegal." The share assigned to an
+/// illegal target is lost.
+///
+/// [CR 615.1]: https://yawgatog.com/resources/magic-rules/#R6151
+/// [CR 601.2d]: https://yawgatog.com/resources/magic-rules/#R6012d
+/// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+#[cold]
+#[inline(never)]
+fn divided_shields<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    spec: vellum_card::SpecIx,
+    total: vellum_card::DividedTotal,
+    side: PreventSide,
+    combat_only: bool,
+) -> Result<Outcome<L>, Stop> {
+    let mut remaining = match total {
+        vellum_card::DividedTotal::Fixed(n) => L::Count::from(n),
+        vellum_card::DividedTotal::X => run.resolution().entry.x,
+        vellum_card::DividedTotal::Of(_) => {
+            let resolution = run.resolution();
+            crate::casting::announced_total(&resolution.entry, &resolution.damage_shares, spec)
+        }
+    };
+    let allocated = {
+        let resolution = run.resolution();
+        let legal = &run.scene().registers.legal;
+        let mut allocated: L::Queue<_, { crate::state::TARGETS }> = Default::default();
+        let mut targets = crate::state::placed(resolution.entry.targets.as_slice())
+            .filter(|&(_, target)| target.spec() == spec)
+            .peekable();
+        while let Some((place, target)) = targets.next() {
+            let announced = resolution.damage_shares.get(place);
+            let share = if targets.peek().is_none() {
+                remaining
+            } else {
+                announced.max(L::Count::ONE)
+            };
+            remaining -= share;
+            if legal.contains(place) && share > L::Count::default() {
+                allocated.push_bounded((target, share));
+            }
+        }
+        allocated
+    };
+    let mut shielded = Bitboard::EMPTY;
+    for &(target, share) in allocated.as_slice() {
+        let shield = Shield {
+            limit: ShieldLimit::Next(share),
+            scope: ShieldScope::new(side, combat_only),
+            filter: ShieldFilter::Any,
+        };
+        let subject = if let Some(player) = target.as_player() {
+            Subject::Player(player)
+        } else {
+            let object = target.as_object().expect("a permanent target");
+            shielded.insert(object.slot);
+            Subject::Object(object)
+        };
+        let (game, resolution) = run.resolving();
+        continuous::start(
+            game,
+            resolution,
+            Continuous::Prevent(subject, shield),
+            Duration::EndOfTurn,
+        )?;
+    }
+    Ok(Outcome::acted_on(run.state(), shielded))
 }
 
 /// What a shield with no source chosen keeps: the `rider` it carries out itself, what its spell or

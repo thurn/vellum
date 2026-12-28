@@ -168,6 +168,9 @@ pub(super) fn own_permission<L: Layout>(
     slot: L::Slot,
     face: FaceIx,
 ) -> Option<&'static vellum_card::Ability> {
+    if s.lost_abilities_in_graveyard(t, slot) {
+        return None;
+    }
     let face = s.copiable(slot).turned(t, face).face(t);
     face.abilities.iter().find(|ability| {
         ability.self_play_zone() == Some(Zone::Graveyard)

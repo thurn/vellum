@@ -386,6 +386,10 @@ impl Ctx {
         if prevention == Prevention::AllFromOthersToYouAndYours {
             return "prevent all damage that would be dealt to you and permanents you control this turn by sources you don't control".to_owned();
         }
+        if let Prevention::NextAmount(&crate::effect::Amount::Divided { spec, total }) = prevention
+        {
+            return self.divided_prevention(spec, total, combat_only);
+        }
         let subject = self.shielded(to, prevention);
         let damage = if combat_only {
             "combat damage"

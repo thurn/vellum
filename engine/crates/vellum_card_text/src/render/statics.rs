@@ -290,6 +290,11 @@ impl Ctx {
                 None,
                 format!("spend only mana produced by {sources} to cast this spell"),
             )
+        } else if ability.spends_only_mana_from_basic_lands() {
+            (
+                None,
+                "spend only mana produced by basic lands to cast this spell".to_owned(),
+            )
         } else if ability.self_play_zone() == Some(Zone::Graveyard)
             && ability.condition() == Some(&Condition::DISCARDED_THIS_TURN)
         {

@@ -636,7 +636,13 @@ fn members<L: Layout>(
         (None, Target::Position(i)) => Some(Bitboard::single(s.battlefield()[position::<L>(i)])),
         (None, Target::Set(set)) => Some(s.locked_in(set)),
         (None, Target::Emblem { player, .. }) => Some(emblems::members(s, t, a, player)),
-        (None, Target::Graveyard { you, slot }) => Some(graveyards::members(s, t, a, you, slot)),
+        (None, Target::Graveyard { you, slot }) => {
+            if s.lost_abilities_in_graveyard(t, slot) {
+                None
+            } else {
+                Some(graveyards::members(s, t, a, you, slot))
+            }
+        }
         (Some((from, true)), target) => {
             if !has_so_far(s, from, a) {
                 return None;

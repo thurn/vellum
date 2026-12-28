@@ -47,6 +47,7 @@ const fn reaches_every_zone(modifications: &[Modification]) -> bool {
                 | Modification::GrantToCards(_)
                 | Modification::AddEveryCreatureType
                 | Modification::GrantOthers
+                | Modification::LoseAllAbilities
         ) || matches!(
             modifications[i],
             Modification::AddKeywords(keys) if (keys.0 & !ELSEWHERE_KEYWORDS.0) == 0
@@ -98,13 +99,43 @@ const fn asks_turn(condition: &Condition) -> bool {
 
 /// Whether the check admits `layer`, an effect on objects in every zone: its changes are ones
 /// such an effect may make, and its condition, if any, asks only whose turn it is of an effect
-/// that grants a way to cast from a graveyard or an ability to activate there.
+/// that grants a way to cast from a graveyard or an ability to activate there. Ability removal
+/// on objects in every zone is admitted only when filtered to graveyards (see CR 613.1f).
 pub(super) const fn admits_everywhere(layer: &LayerSpec) -> bool {
     reaches_every_zone(layer.modifications)
+        && (!removes_abilities(layer.modifications)
+            || matches!(layer.affected, crate::Objects::Everywhere(filter) if in_graveyard(&filter)))
         && match &layer.condition {
             None => true,
             Some(condition) => grants_graveyard_casts(layer.modifications) && asks_turn(condition),
         }
+}
+
+/// Whether any of `modifications` removes abilities.
+const fn removes_abilities(modifications: &[Modification]) -> bool {
+    let mut i = 0;
+    while i < modifications.len() {
+        if matches!(modifications[i], Modification::LoseAllAbilities) {
+            return true;
+        }
+        i += 1;
+    }
+    false
+}
+
+/// Whether `filter` is, or is a list that has, [`Filter::InZone`] of a graveyard.
+const fn in_graveyard(filter: &Filter) -> bool {
+    if let Filter::All(all) = filter {
+        let mut i = 0;
+        while i < all.len() {
+            if in_graveyard(&all[i]) {
+                return true;
+            }
+            i += 1;
+        }
+        return false;
+    }
+    matches!(filter, Filter::InZone(Zone::Graveyard))
 }
 
 impl Scope<'_> {

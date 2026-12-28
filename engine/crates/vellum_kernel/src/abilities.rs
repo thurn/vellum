@@ -59,6 +59,9 @@ impl<L: Layout> State<L> {
     /// [CR 709.4c]: https://yawgatog.com/resources/magic-rules/#R7094c
     #[inline]
     pub fn abilities<'s>(&'s self, t: &'s GameTable, slot: L::Slot) -> Abilities<'s, L> {
+        if self.lost_abilities_in_graveyard(t, slot) {
+            return self.ability_iter(t, slot, &[], DONE, false);
+        }
         let face = self.definition(slot).face(t).abilities;
         // The out-of-line part looks up a split card's other half off the stack (see CR 709.4c)
         // or the other faces of a merged permanent.
@@ -131,7 +134,9 @@ impl<L: Layout> State<L> {
     #[inline]
     pub fn has(&self, t: &GameTable, slot: L::Slot, ability: ObjectAbility) -> bool {
         match ability {
-            ObjectAbility::Own(index) => self.has_ability(slot, index),
+            ObjectAbility::Own(index) => {
+                !self.lost_abilities_in_graveyard(t, slot) && self.has_ability(slot, index)
+            }
             ObjectAbility::Granted(k) => self.granted_row(slot, k).is_some(),
             ObjectAbility::Merged(place, _) => self.has_merged(t, slot, place, ability),
             ObjectAbility::Lent(row, _) => self.has_lent_row(slot, row),

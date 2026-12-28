@@ -36,4 +36,31 @@ impl Ctx {
         }
         self.noun(from, Kind::Source).plural(Kind::Source)
     }
+
+    /// "prevent the next N damage that would be dealt this turn to any number of targets, divided
+    /// as you choose".
+    pub(super) fn divided_prevention(
+        &mut self,
+        spec: crate::SpecIx,
+        total: crate::effect::DividedTotal,
+        combat_only: bool,
+    ) -> String {
+        let damage = if combat_only {
+            "combat damage"
+        } else {
+            "damage"
+        };
+        let amount = match total {
+            crate::effect::DividedTotal::Fixed(n) => format!("{n}"),
+            crate::effect::DividedTotal::X => "X".to_owned(),
+            crate::effect::DividedTotal::Of(of) => {
+                self.announce_x(*of);
+                "X".to_owned()
+            }
+        };
+        let recipients = self.divided_recipients(spec, total);
+        format!(
+            "prevent the next {amount} {damage} that would be dealt this turn to {recipients}, divided as you choose"
+        )
+    }
 }

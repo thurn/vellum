@@ -89,6 +89,15 @@ fn permanent_marks<L: Layout>(s: &State<L>, t: &GameTable, source: ObjectRef<L>)
                 (ManaMark::Types(types), false) => {
                     row.is_some_and(|row| row.derived.types.intersects(types))
                 }
+                // See CR 205.4a: basic is a supertype; a basic land has both Basic and Land.
+                (ManaMark::BasicLand, true) => {
+                    s.supertypes(t, source.slot).intersects(Supertypes::BASIC)
+                        && s.types(t, source.slot).intersects(vellum_card::Types::LAND)
+                }
+                (ManaMark::BasicLand, false) => row.is_some_and(|row| {
+                    row.derived.supertypes.intersects(Supertypes::BASIC)
+                        && row.derived.types.intersects(vellum_card::Types::LAND)
+                }),
                 // See CR 205.4g: "Any permanent with the supertype “snow” is a snow permanent."
                 (ManaMark::Snow, true) => s.supertypes(t, source.slot).intersects(Supertypes::SNOW),
                 (ManaMark::Snow, false) => {

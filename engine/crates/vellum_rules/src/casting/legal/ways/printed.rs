@@ -24,6 +24,9 @@ pub(super) fn printed_graveyard_ways<L: Layout>(
     t: &GameTable,
     slot: L::Slot,
 ) -> (bool, bool) {
+    if s.lost_abilities_in_graveyard(t, slot) {
+        return (false, false);
+    }
     let Some(def) = s.card_def(t, slot) else {
         return (false, false);
     };
@@ -93,7 +96,7 @@ pub(in crate::casting) fn use_self_graveyard_permission<L: Layout>(
     slot: L::Slot,
     face: FaceIx,
 ) -> bool {
-    if !t.can(Capability::GraveyardCasts) {
+    if !t.can(Capability::GraveyardCasts) || s.lost_abilities_in_graveyard(t, slot) {
         return false;
     }
     let face = s.copiable(slot).turned(t, face).face(t);
@@ -173,7 +176,7 @@ pub fn only_aftermath_from_graveyard<L: Layout>(
     player: Seat,
     slot: L::Slot,
 ) -> bool {
-    if !t.can(Capability::GraveyardCasts) {
+    if !t.can(Capability::GraveyardCasts) || s.lost_abilities_in_graveyard(t, slot) {
         return false;
     }
     let Some(def) = s.card_def(t, slot) else {
