@@ -2,6 +2,8 @@
 
 The 60 lines between are slack, so that a few lines do not force a split that conflicts with
 every other ticket editing the file: do not split a file someone else is editing in passing.
+A file that was refused is split so that it ends under 700 lines, not trimmed to the limit,
+because the next landing that adds a line to a trimmed file is refused again.
 `--due` prints the files of 801 to 860 lines, to be split together at a quiet time.
 
 A file over 860 lines is on `data/file-length-allowlist.json` with its length, the burn-down
@@ -20,6 +22,7 @@ from . import paths
 
 LIMIT = 800  # The length a file should have.
 REFUSED = 860  # A file longer than this fails unless it is listed.
+ROOM = 700  # A file split because it was refused should end up shorter than this.
 ALLOWLIST: Path = paths.REPO / "data" / "file-length-allowlist.json"
 
 SCOPE = (
@@ -71,9 +74,9 @@ def problems(over: dict[str, int], allowed: dict[str, int]) -> list[str]:
             if count > REFUSED:
                 found.append(
                     f"{path}: {count} lines, over {REFUSED} and not on the allowlist: "
-                    f"split it. Write files under {LIMIT} lines; a landing is refused "
-                    f"above {REFUSED}. Do not split a file someone else is editing in "
-                    "passing"
+                    f"move a part of it to another file and leave this one under {ROOM} "
+                    f"lines. Do not trim it to {REFUSED}: other landings add lines to the "
+                    "same file, and the next rebase would refuse yours again"
                 )
         elif count > allowed[path]:
             found.append(

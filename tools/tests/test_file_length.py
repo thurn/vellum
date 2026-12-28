@@ -54,6 +54,11 @@ def test_a_file_a_little_over_the_limit_passes_and_is_due(tmp_path: Path) -> Non
     write(tmp_path, "tools/src/refused.py", 861)
     [refused] = file_length.check(tmp_path, allowlist)
     assert "refused.py: 861 lines" in refused
+    # The author is told to leave room, since a file trimmed to the limit is refused again
+    # when a rebase brings in the lines of another landing.
+    assert "move a part of it to another file" in refused
+    assert f"under {file_length.ROOM} lines" in refused
+    assert "Do not trim it" in refused
     assert len(file_length.due(tmp_path)) == 2
     # A listed file may not grow, even below the refused length.
     (tmp_path / "tools/src/refused.py").unlink()

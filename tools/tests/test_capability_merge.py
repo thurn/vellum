@@ -201,6 +201,20 @@ def test_a_variant_removed_or_changed_on_both_sides_conflicts(
     assert_conflicts(repo)
 
 
+@pytest.mark.parametrize("theirs", [LAST, REWORDED])
+def test_a_variant_moved_to_another_file_stays_out_unless_the_change_edits_it(
+    repo: Repo, theirs: str
+) -> None:
+    repo.branches(
+        source(FIRST, variant("Landed", 2)),
+        source(FIRST, theirs, variant("Added", 2)),
+    )
+    if theirs == LAST:
+        assert_merges(repo, source(FIRST, variant("Landed", 2), variant("Added", 3)))
+    else:
+        assert_conflicts(repo)
+
+
 def test_different_edits_outside_the_enum_conflict(repo: Repo) -> None:
     repo.branches(
         source(FIRST, LAST, variant("Landed", 2), tail="fn one() {}\n"),

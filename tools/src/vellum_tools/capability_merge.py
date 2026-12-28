@@ -2,7 +2,7 @@
 
 `Capability` is an enum in which each variant states its number and a new one takes the number
 after the highest. The file holds the end of the enum's list, as the body of the macro call that
-`capability/kinds.rs` starts it with, and new variants go there. Two changes in flight that each add a capability therefore add different
+`capability/more_kinds.rs` and `capability/kinds.rs` start it with, and new variants go there. Two changes in flight that each add a capability therefore add different
 lines at the same place, with the same number, and git's text merge conflicts although the two
 have nothing to do with each other. On 2026-12-23 (UTC) 28 of the 86 landings that ended in a
 rebase conflict on three machines had this file among the conflicting ones, more than any other.
@@ -11,7 +11,9 @@ The driver starts from git's text merge and changes only two things:
 
 - When the text merge conflicts, the enum holds ours' variants and then the ones only theirs
   added. A variant of the base version that only one side edited, such as its comment, takes
-  that side's lines. One that a side removed, or that both edited differently, is a conflict.
+  that side's lines. One that ours no longer has, because its lines moved to another file, stays
+  out when theirs leaves it alone. One that theirs removes, that only ours removes and theirs
+  edits, or that both edited differently, is a conflict.
   Everything outside the enum is still merged by git as text.
 - A variant that theirs added with a number that another variant has takes the number after the
   highest one.
@@ -118,20 +120,22 @@ def merge_enum(base: str, ours: str, theirs: str) -> str:
     for name, was in old.items():
         if name not in other:
             raise Conflict(f"the change being applied removes `{name}`")
-        if name not in mine:
-            raise Conflict(f"`{name}` was removed")
         if number(other[name]) != number(was):
             raise Conflict(f"the change being applied renumbers `{name}`")
         edit = unnumbered(other[name])
         if edit == unnumbered(was):
             continue
+        if name not in mine:
+            raise Conflict(f"`{name}` was removed or moved, and is edited here")
         if unnumbered(mine[name]) not in (unnumbered(was), edit):
             raise Conflict(f"both sides edit `{name}`")
         mine[name] = numbered(other[name], number(mine[name]))
     for name in mine.keys() & other.keys() - old.keys():
         if unnumbered(mine[name]) != unnumbered(other[name]):
             raise Conflict(f"both sides add a different `{name}`")
-    added = [text for name, text in other.items() if name not in mine]
+    added = [
+        text for name, text in other.items() if name not in mine and name not in old
+    ]
     return "".join([*mine.values(), *added])
 
 
