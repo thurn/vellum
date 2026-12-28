@@ -13,16 +13,18 @@ use vellum_card::KeptManaInColors;
 
 pub static CARD: CardDef = Printed::QonosQuartermaster
     .keywords(Keywords::MENACE)
-    .abilities(&[
-        Ability::triggered(&Trigger::ATTACKS).effect(&Effect::AddManaKeptInColors(
-            KeptManaInColors {
-                player: Players::You,
-                amount: Amount::Fixed(1),
-                colors: Colors::ALL,
-                until: Duration::EndOfTurn,
-            },
-        )),
-    ])
+    .abilities(
+        &[
+            Ability::triggered(&Trigger::ATTACKS).effect(&Effect::Mana(ManaGain::KeptInColors(
+                KeptManaInColors {
+                    player: Players::You,
+                    amount: Amount::Fixed(1),
+                    colors: Colors::ALL,
+                    until: Duration::EndOfTurn,
+                },
+            ))),
+        ],
+    )
     .card();
 
 #[cfg(feature = "scenarios")]

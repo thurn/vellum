@@ -1,5 +1,6 @@
 //! An ability of a face: its interface as data, and what it does.
 
+use crate::ManaGain;
 use crate::continuous::{LayerSpec, ManaChange, Replacement, RuleChange};
 use crate::cost::{Cost, CostPart};
 use crate::effect::{Condition, Effect, Players};
@@ -145,13 +146,13 @@ static ADD_MANA: [[Effect; 64]; MOST_MANA as usize] = {
     while amount < MOST_MANA {
         let mut colors = 0;
         while colors < 64 {
-            table[amount as usize][colors as usize] = Effect::AddMana {
+            table[amount as usize][colors as usize] = Effect::Mana(ManaGain::Choice {
                 player: Players::You,
                 mana: ManaSet {
                     colors,
                     amount: amount + 1,
                 },
-            };
+            });
             colors += 1;
         }
         amount += 1;
@@ -192,9 +193,9 @@ const MOST_TERMS: usize = 6;
 
 /// "Add [terms]", for the controller of a mana ability ([`Ability::mana_of`]), whose terms
 /// the ability holds.
-static ADD_PRODUCT: Effect = Effect::AddProduct {
+static ADD_PRODUCT: Effect = Effect::Mana(ManaGain::Product {
     player: Players::You,
-};
+});
 
 /// What an ability takes or makes, which no ability does both of: a spell's, activated or
 /// triggered ability's targets, or what a mana ability produces. A mana ability has no
@@ -364,7 +365,7 @@ impl Ability {
     /// cannot say it ([CR 106.3]): "A spell or ability that produces mana instructs a player
     /// to add that mana." "{1}, {T}: Add {W}{U}." is two terms of one mana, and "{2}, {T}: Add
     /// {B} for each Swamp you control." one term whose amount counts. Its effect is to add
-    /// the terms ([`Effect::AddProduct`]). A product one [`ManaSet`] says is
+    /// the terms ([`crate::ManaGain::Product`]). A product one [`ManaSet`] says is
     /// [`Ability::mana`]'s, so that each product has one form.
     ///
     /// [CR 106.3]: https://yawgatog.com/resources/magic-rules/#R1063

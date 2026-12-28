@@ -20,12 +20,12 @@ pub static CARD: CardDef = Printed::TundraFumarole
                 to: Recipients::Permanents(target()),
                 amount: Amount::Fixed(4),
             },
-            Effect::AddManaKept {
+            Effect::Mana(ManaGain::Kept {
                 player: Players::You,
                 color: ManaColor::Colorless,
                 amount: Amount::SnowManaSpent,
                 until: Duration::EndOfTurn,
-            },
+            }),
         ]))])
     .card();
 

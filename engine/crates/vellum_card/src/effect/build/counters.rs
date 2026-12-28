@@ -1,5 +1,6 @@
 //! Builders for counters on objects and mana in a player's pool.
 
+use crate::ManaGain;
 use crate::counter::CounterKind;
 use crate::effect::{
     Amount, ColorChooser, DividedTotal, Effect, Objects, OneColorTerms, Players, Recipients,
@@ -305,22 +306,22 @@ pub const fn remove_a_player_counter(player: Players) -> Effect {
     }
 }
 
-/// [`Effect::AddMana`]: "[player] adds [mana]".
+/// [`crate::ManaGain::Choice`]: "[player] adds [mana]".
 pub const fn add_mana(player: Players, mana: ManaSet) -> Effect {
-    Effect::AddMana { player, mana }
+    Effect::Mana(ManaGain::Choice { player, mana })
 }
 
-/// [`Effect::AddManaOfKind`]: "[player] adds [amount] mana of [kind]".
+/// [`crate::ManaGain::OfKind`]: "[player] adds [amount] mana of [kind]".
 pub const fn add_mana_of_kind(player: Players, kind: ManaColor, amount: Amount) -> Effect {
-    Effect::AddManaOfKind {
+    Effect::Mana(ManaGain::OfKind {
         player,
         kind,
         amount,
         spent_only: None,
-    }
+    })
 }
 
-/// [`Effect::AddManaOfKind`] with a restriction: "[player] adds [amount] mana of [kind]. Spend
+/// [`crate::ManaGain::OfKind`] with a restriction: "[player] adds [amount] mana of [kind]. Spend
 /// this mana only to [what `spent_only` names]", as Smoky Lounge says (see CR 106.6).
 pub const fn add_restricted_mana_of_kind(
     player: Players,
@@ -328,15 +329,15 @@ pub const fn add_restricted_mana_of_kind(
     amount: Amount,
     spent_only: &'static crate::ManaRestriction,
 ) -> Effect {
-    Effect::AddManaOfKind {
+    Effect::Mana(ManaGain::OfKind {
         player,
         kind,
         amount,
         spent_only: Some(spent_only),
-    }
+    })
 }
 
-/// [`Effect::AddManaKeptRestricted`]: "[player] adds [amount] mana of [color]. This mana can't be
+/// [`crate::ManaGain::KeptRestricted`]: "[player] adds [amount] mana of [color]. This mana can't be
 /// spent to [what `spent_only` rules out]. Until end of turn, you don't lose this mana as steps
 /// and phases end", as Karn, Legacy Reforged says ([CR 106.6]): "Some spells or abilities that
 /// produce mana restrict how that mana can be spent". `until` is [`crate::Duration::EndOfTurn`],
@@ -350,53 +351,53 @@ pub const fn add_mana_kept_restricted(
     until: crate::Duration,
     spent_only: &'static crate::ManaRestriction,
 ) -> Effect {
-    Effect::AddManaKeptRestricted {
+    Effect::Mana(ManaGain::KeptRestricted {
         player,
         color,
         amount,
         until,
         spent_only,
-    }
+    })
 }
 
-/// [`Effect::AddManaInAnyCombination`]: "[player] adds [amount] mana in any combination of colors".
+/// [`crate::ManaGain::InAnyCombination`]: "[player] adds [amount] mana in any combination of colors".
 pub const fn add_mana_in_any_combination(player: Players, amount: Amount) -> Effect {
-    Effect::AddManaInAnyCombination {
+    Effect::Mana(ManaGain::InAnyCombination {
         player,
         amount,
         colors: crate::Colors(0b1_1111),
-    }
+    })
 }
 
-/// [`Effect::AddRestrictedManaInAnyCombination`]: "[player] adds [amount] mana in any
+/// [`crate::ManaGain::RestrictedCombination`]: "[player] adds [amount] mana in any
 /// combination of colors. Spend this mana only to [...]" (Sarkhan, Fireblood).
 pub const fn add_restricted_mana_in_any_combination(
     player: Players,
     amount: Amount,
     restriction: &'static crate::ManaRestriction,
 ) -> Effect {
-    Effect::AddRestrictedManaInAnyCombination {
+    Effect::Mana(ManaGain::RestrictedCombination {
         player,
         amount,
         restriction,
-    }
+    })
 }
 
-/// [`Effect::AddManaInAnyCombinationOf`]: "[player] adds [count] mana in any combination of
+/// [`crate::ManaGain::InAnyCombinationOf`]: "[player] adds [count] mana in any combination of
 /// [objects]'s colors".
 pub const fn add_mana_in_any_combination_of(
     player: Players,
     colors_of: Objects,
     count: Amount,
 ) -> Effect {
-    Effect::AddManaInAnyCombinationOf(crate::ManaInColorsOf {
+    Effect::Mana(ManaGain::InAnyCombinationOf(crate::ManaInColorsOf {
         player,
         colors_of,
         count,
-    })
+    }))
 }
 
-/// [`Effect::AddManaKeptInColors`]: "[player] adds [amount] mana in any combination of [colors].
+/// [`crate::ManaGain::KeptInColors`]: "[player] adds [amount] mana in any combination of [colors].
 /// Until end of turn, you don't lose this mana as steps and phases end." `until` is the end of the
 /// turn or of combat.
 pub const fn add_kept_mana_in_colors(
@@ -405,24 +406,24 @@ pub const fn add_kept_mana_in_colors(
     colors: crate::Colors,
     until: crate::Duration,
 ) -> Effect {
-    Effect::AddManaKeptInColors(crate::KeptManaInColors {
+    Effect::Mana(ManaGain::KeptInColors(crate::KeptManaInColors {
         player,
         amount,
         colors,
         until,
-    })
+    }))
 }
 
-/// [`Effect::AddManaOfOneColor`]: "[player] adds [amount] mana of any one color".
+/// [`crate::ManaGain::OfOneColor`]: "[player] adds [amount] mana of any one color".
 pub const fn add_mana_of_one_color(player: Players, amount: Amount) -> Effect {
-    Effect::AddManaOfOneColor {
+    Effect::Mana(ManaGain::OfOneColor {
         player,
         amount,
         terms: OneColorTerms::PLAIN,
-    }
+    })
 }
 
-/// [`Effect::AddManaOfOneColor`] that is kept as steps and phases end: "[player] adds [amount]
+/// [`crate::ManaGain::OfOneColor`] that is kept as steps and phases end: "[player] adds [amount]
 /// mana of any one color. Until end of turn, you don't lose this mana as steps and phases end."
 /// (Branch of Vitu-Ghazi). `until` is the end of the turn or of combat.
 pub const fn add_kept_mana_of_one_color(
@@ -430,34 +431,34 @@ pub const fn add_kept_mana_of_one_color(
     amount: Amount,
     until: crate::Duration,
 ) -> Effect {
-    Effect::AddManaOfOneColor {
+    Effect::Mana(ManaGain::OfOneColor {
         player,
         amount,
         terms: OneColorTerms {
             kept: Some(until),
             ..OneColorTerms::PLAIN
         },
-    }
+    })
 }
 
-/// [`Effect::AddManaOfOneColor`] with a restriction on what it pays for: "[player] adds [amount]
+/// [`crate::ManaGain::OfOneColor`] with a restriction on what it pays for: "[player] adds [amount]
 /// mana of any one color. Spend this mana only to [...]" (Boommobile).
 pub const fn add_restricted_mana_of_one_color(
     player: Players,
     amount: Amount,
     spent_only: &'static crate::ManaRestriction,
 ) -> Effect {
-    Effect::AddManaOfOneColor {
+    Effect::Mana(ManaGain::OfOneColor {
         player,
         amount,
         terms: OneColorTerms {
             spent_only: Some(spent_only),
             ..OneColorTerms::PLAIN
         },
-    }
+    })
 }
 
-/// [`Effect::AddManaOfOneColor`] among some colors, with a restriction on what it pays for: "add
+/// [`crate::ManaGain::OfOneColor`] among some colors, with a restriction on what it pays for: "add
 /// {U}, {R}, or {W}. Spend this mana only to [...]" (Narset of the Ancient Way).
 pub const fn add_restricted_mana_of_one_of(
     player: Players,
@@ -465,24 +466,24 @@ pub const fn add_restricted_mana_of_one_of(
     amount: Amount,
     spent_only: &'static crate::ManaRestriction,
 ) -> Effect {
-    Effect::AddManaOfOneColor {
+    Effect::Mana(ManaGain::OfOneColor {
         player,
         amount,
         terms: OneColorTerms::PLAIN.among(colors).spent_only_on(spent_only),
-    }
+    })
 }
 
-/// [`Effect::AddManaOfOneColor`] whose color you choose: "Choose a color. [player] adds [amount]
+/// [`crate::ManaGain::OfOneColor`] whose color you choose: "Choose a color. [player] adds [amount]
 /// mana of the chosen color" (Radiant Lotus).
 pub const fn choose_color_and_add_mana(player: Players, amount: Amount) -> Effect {
-    Effect::AddManaOfOneColor {
+    Effect::Mana(ManaGain::OfOneColor {
         player,
         amount,
         terms: OneColorTerms {
             chooser: ColorChooser::You,
             ..OneColorTerms::PLAIN
         },
-    }
+    })
 }
 
 /// [`Effect::AddPlayerCounters`]: "[player] gets [count] [kind] counters".

@@ -17,7 +17,7 @@
   "effect:GainControl": "Modification::Control",
   "effect:GainLife": "Effect::GainLife",
   "effect:LoseLife": "Effect::LoseLife",
-  "effect:Mana": "Effect::AddMana",
+  "effect:Mana": "Effect::Mana",
   "effect:ManifestDread": "Effect::ManifestDread",
   "effect:Meld": "Effect::Meld",
   "effect:Mill": "Effect::Mill",

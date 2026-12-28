@@ -1,5 +1,6 @@
 //! The facts about a position that a scenario's own assertions may leave out.
 
+use vellum_card::ManaGain;
 use vellum_card::{Ability, Behavior, CostPart, Effect, Players};
 use vellum_engine::card::{AbilityKind, ObjectAbility, Subtypes, Types};
 use vellum_engine::chance::Chance;
@@ -732,10 +733,10 @@ fn makes_one_mana_for_a_tap(a: &Ability) -> bool {
     let cost = a.cost();
     let one = matches!(
         a.body(),
-        Behavior::Data(&Effect::AddMana {
+        Behavior::Data(&Effect::Mana(ManaGain::Choice {
             player: Players::You,
             mana,
-        }) if mana.amount == 1
+        })) if mana.amount == 1
     );
     one && cost.mana.is_zero() && cost.parts() == [CostPart::TAP]
 }

@@ -14,11 +14,11 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::RealmScorcherHellkite
     .keywords(Keywords::FLYING.union(Keywords::HASTE))
     .abilities(&[
-        when_enters(&Effect::AddManaInAnyCombination {
+        when_enters(&Effect::Mana(ManaGain::InAnyCombination {
             player: you(),
             amount: Amount::Fixed(4),
             colors: Colors::ALL,
-        })
+        }))
         .only_if(&Condition::Paid(CastingKind::Bargain)),
         Ability::activated(Cost::mana(mana("{1}{R}")))
             .target(&TargetSpec::any_target())

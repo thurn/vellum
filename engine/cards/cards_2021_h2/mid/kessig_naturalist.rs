@@ -20,12 +20,12 @@
 use crate::prelude::*;
 
 const fn kept(color: ManaColor) -> Effect {
-    Effect::AddManaKept {
+    Effect::Mana(ManaGain::Kept {
         player: Players::You,
         color,
         amount: Amount::Fixed(1),
         until: Duration::EndOfTurn,
-    }
+    })
 }
 
 const RED_OR_GREEN: Effect = one_of(&[kept(ManaColor::Red), kept(ManaColor::Green)]);

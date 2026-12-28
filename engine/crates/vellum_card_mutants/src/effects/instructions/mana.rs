@@ -1,5 +1,6 @@
 //! Neighbours of instructions and mana abilities that add mana.
 
+use vellum_card::ManaGain;
 use vellum_card::words::Words;
 use vellum_card::{
     Ability, ActionSet, AlsoPays, Amount, BasicLandTypes, Behavior, ColorChooser, Colors, Effect,
@@ -18,8 +19,8 @@ use super::{Kind, player_count};
 /// Change the recipient or the amount, keeping the kind of mana and any spending deadline.
 pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Effect)) {
     match *effect {
-        Effect::AddManaTwoColors(mana) => {
-            let with = |changed| Effect::AddManaTwoColors(leak(changed));
+        Effect::Mana(ManaGain::TwoColors(mana)) => {
+            let with = |changed| Effect::Mana(ManaGain::TwoColors(leak(changed)));
             let more = TwoColorMana {
                 second: mana.second + 1,
                 ..*mana
@@ -33,47 +34,51 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
                 add(Kind::ManaProduct, "unrestricted".to_owned(), with(free));
             }
         }
-        Effect::AddManaOfKind {
+        Effect::Mana(ManaGain::OfKind {
             player,
             kind,
             amount,
             spent_only,
-        } => player_count(
+        }) => player_count(
             player,
             amount,
-            |player, amount| Effect::AddManaOfKind {
-                player,
-                kind,
-                amount,
-                spent_only,
+            |player, amount| {
+                Effect::Mana(ManaGain::OfKind {
+                    player,
+                    kind,
+                    amount,
+                    spent_only,
+                })
             },
             add,
         ),
-        Effect::AddManaKept {
+        Effect::Mana(ManaGain::Kept {
             player,
             color,
             amount,
             until,
-        } => {
+        }) => {
             player_count(
                 player,
                 amount,
-                |player, amount| Effect::AddManaKept {
-                    player,
-                    color,
-                    amount,
-                    until,
+                |player, amount| {
+                    Effect::Mana(ManaGain::Kept {
+                        player,
+                        color,
+                        amount,
+                        until,
+                    })
                 },
                 add,
             );
             // Mana kept until end of turn, lost as combat ends instead.
             if until == vellum_card::Duration::EndOfTurn {
-                let mutant = Effect::AddManaKept {
+                let mutant = Effect::Mana(ManaGain::Kept {
                     player,
                     color,
                     amount,
                     until: vellum_card::Duration::EndOfCombat,
-                };
+                });
                 add(
                     Kind::ModifyDuration,
                     "until end of combat".to_owned(),
@@ -81,40 +86,42 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
                 );
             }
         }
-        Effect::AddManaKeptRestricted { .. } => kept_restricted(effect, add),
-        Effect::AddManaOfOneColor {
+        Effect::Mana(ManaGain::KeptRestricted { .. }) => kept_restricted(effect, add),
+        Effect::Mana(ManaGain::OfOneColor {
             player,
             amount,
             terms,
-        } => one_color(player, amount, terms, add),
-        Effect::AddManaInAnyCombination {
+        }) => one_color(player, amount, terms, add),
+        Effect::Mana(ManaGain::InAnyCombination {
             player,
             amount,
             colors,
-        } => {
+        }) => {
             player_count(
                 player,
                 amount,
-                |player, amount| Effect::AddManaInAnyCombination {
-                    player,
-                    amount,
-                    colors,
+                |player, amount| {
+                    Effect::Mana(ManaGain::InAnyCombination {
+                        player,
+                        amount,
+                        colors,
+                    })
                 },
                 add,
             );
             let all = Colors(0b1_1111);
             if colors != all {
-                let changed = Effect::AddManaInAnyCombination {
+                let changed = Effect::Mana(ManaGain::InAnyCombination {
                     player,
                     amount,
                     colors: all,
-                };
+                });
                 add(Kind::ManaProduct, "of any color".to_owned(), changed);
             }
         }
-        Effect::AddManaInAnyCombinationOf(mana) => in_colors_of(mana, add),
-        Effect::AddManaKeptInColors(mana) => kept_in_colors(mana, add),
-        Effect::AddRestrictedManaInAnyCombination { .. } => restricted_combination(effect, add),
+        Effect::Mana(ManaGain::InAnyCombinationOf(mana)) => in_colors_of(mana, add),
+        Effect::Mana(ManaGain::KeptInColors(mana)) => kept_in_colors(mana, add),
+        Effect::Mana(ManaGain::RestrictedCombination { .. }) => restricted_combination(effect, add),
         _ => unreachable!("only instructions that add an amount of mana"),
     }
 }
@@ -122,29 +129,31 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
 /// Neighbours of restricted mana in any combination of colors: another player or number, and
 /// mana spent on anything.
 fn restricted_combination(effect: &Effect, add: &mut impl FnMut(Kind, String, Effect)) {
-    let &Effect::AddRestrictedManaInAnyCombination {
+    let &Effect::Mana(ManaGain::RestrictedCombination {
         player,
         amount,
         restriction,
-    } = effect
+    }) = effect
     else {
         unreachable!("only restricted mana in any combination of colors");
     };
     player_count(
         player,
         amount,
-        |player, amount| Effect::AddRestrictedManaInAnyCombination {
-            player,
-            amount,
-            restriction,
+        |player, amount| {
+            Effect::Mana(ManaGain::RestrictedCombination {
+                player,
+                amount,
+                restriction,
+            })
         },
         add,
     );
-    let free = Effect::AddManaInAnyCombination {
+    let free = Effect::Mana(ManaGain::InAnyCombination {
         player,
         amount,
         colors: Colors(0b1_1111),
-    };
+    });
     add(Kind::ManaProduct, "spent on anything".to_owned(), free);
 }
 
@@ -154,26 +163,26 @@ fn in_colors_of(mana: vellum_card::ManaInColorsOf, add: &mut impl FnMut(Kind, St
         mana.player,
         mana.count,
         |player, count| {
-            Effect::AddManaInAnyCombinationOf(vellum_card::ManaInColorsOf {
+            Effect::Mana(ManaGain::InAnyCombinationOf(vellum_card::ManaInColorsOf {
                 player,
                 count,
                 ..mana
-            })
+            }))
         },
         add,
     );
-    let any = Effect::AddManaInAnyCombination {
+    let any = Effect::Mana(ManaGain::InAnyCombination {
         player: mana.player,
         amount: mana.count,
         colors: Colors(0b1_1111),
-    };
+    });
     add(Kind::ManaProduct, "of any color".to_owned(), any);
 }
 
 /// Neighbours of kept mana in any combination of some colors: another player or number, any color,
 /// mana that is lost as combat ends, and mana that is not kept at all.
 fn kept_in_colors(mana: vellum_card::KeptManaInColors, add: &mut impl FnMut(Kind, String, Effect)) {
-    let with = |changed| Effect::AddManaKeptInColors(changed);
+    let with = |changed| Effect::Mana(ManaGain::KeptInColors(changed));
     player_count(
         mana.player,
         mana.amount,
@@ -201,11 +210,11 @@ fn kept_in_colors(mana: vellum_card::KeptManaInColors, add: &mut impl FnMut(Kind
         let name = "until end of combat".to_owned();
         add(Kind::ModifyDuration, name, with(shorter));
     }
-    let lost = Effect::AddManaInAnyCombination {
+    let lost = Effect::Mana(ManaGain::InAnyCombination {
         player: mana.player,
         amount: mana.amount,
         colors: mana.colors,
-    };
+    });
     let name = "lost as the step ends".to_owned();
     add(Kind::ModifyDuration, name, lost);
 }
@@ -213,22 +222,24 @@ fn kept_in_colors(mana: vellum_card::KeptManaInColors, add: &mut impl FnMut(Kind
 /// Neighbours of restricted mana that is kept: who adds it and how much, what it may be spent on,
 /// and mana that is only restricted or only kept.
 fn kept_restricted(effect: &Effect, add: &mut impl FnMut(Kind, String, Effect)) {
-    let Effect::AddManaKeptRestricted {
+    let Effect::Mana(ManaGain::KeptRestricted {
         player,
         color,
         amount,
         until,
         spent_only,
-    } = *effect
+    }) = *effect
     else {
         return;
     };
-    let build = |player, amount, spent_only| Effect::AddManaKeptRestricted {
-        player,
-        color,
-        amount,
-        until,
-        spent_only,
+    let build = |player, amount, spent_only| {
+        Effect::Mana(ManaGain::KeptRestricted {
+            player,
+            color,
+            amount,
+            until,
+            spent_only,
+        })
     };
     player_count(
         player,
@@ -240,19 +251,19 @@ fn kept_restricted(effect: &Effect, add: &mut impl FnMut(Kind, String, Effect)) 
     for (name, next) in restrictions(spent_only, &accepts) {
         add(Kind::ManaProduct, name, build(player, amount, next));
     }
-    let freely = Effect::AddManaKept {
+    let freely = Effect::Mana(ManaGain::Kept {
         player,
         color,
         amount,
         until,
-    };
+    });
     add(Kind::ManaProduct, "spent on anything".to_owned(), freely);
-    let lost = Effect::AddManaOfKind {
+    let lost = Effect::Mana(ManaGain::OfKind {
         player,
         kind: color,
         amount,
         spent_only: Some(spent_only),
-    };
+    });
     add(
         Kind::ModifyDuration,
         "lost as the step ends".to_owned(),
@@ -268,10 +279,12 @@ fn one_color(
     terms: OneColorTerms,
     add: &mut impl FnMut(Kind, String, Effect),
 ) {
-    let build = |player, amount, terms| Effect::AddManaOfOneColor {
-        player,
-        amount,
-        terms,
+    let build = |player, amount, terms| {
+        Effect::Mana(ManaGain::OfOneColor {
+            player,
+            amount,
+            terms,
+        })
     };
     player_count(
         player,
@@ -346,11 +359,10 @@ pub(in super::super::super) fn ability_products(
     // constructors (`Ability::mana`, `Ability::mana_of`, `Ability::mana_then`) allow no other
     // recipient. Record exact single-occurrence coverage for that player node.
     if let Behavior::Data(
-        Effect::AddMana { player, .. }
-        | Effect::AddProduct { player }
+        Effect::Mana(ManaGain::Choice { player, .. } | ManaGain::Product { player })
         | Effect::Sequence(
             [
-                Effect::AddMana { player, .. } | Effect::AddProduct { player },
+                Effect::Mana(ManaGain::Choice { player, .. } | ManaGain::Product { player }),
                 ..,
             ],
         ),

@@ -64,8 +64,8 @@ def draft(card: str, field: str = "abilities") -> str:
         (
             "shizuko, caller of autumn",
             "triggers",
-            "Effect::AddManaKept { player: that_player(), color: ManaColor::Green, "
-            "amount: Amount::Fixed(3), until: Duration::EndOfTurn }",
+            "Effect::Mana(ManaGain::Kept { player: that_player(), color: ManaColor::Green, "
+            "amount: Amount::Fixed(3), until: Duration::EndOfTurn })",
         ),
         (
             "magus of the vineyard",

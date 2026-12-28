@@ -15,14 +15,14 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::MuerraTrashTactician
     .abilities(&[
         Ability::triggered(&Trigger::step(TurnStep::PrecombatMain, Players::You)).effect(
-            &Effect::AddManaInAnyCombination {
+            &Effect::Mana(ManaGain::InAnyCombination {
                 player: you(),
                 amount: Amount::Count(&permanents(Filter::All(&[
                     Filter::Subtype(Subtype::Raccoon),
                     yours(),
                 ]))),
                 colors: Colors::RED.union(Colors::GREEN),
-            },
+            }),
         ),
         Ability::triggered(&Trigger::expends(Players::You, 4)).effect(&gain_life(you(), 3)),
         Ability::triggered(&Trigger::expends(Players::You, 8)).effect(&sequence(&[

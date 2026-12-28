@@ -120,10 +120,10 @@ pub enum Malformed {
     /// replacement naming a copy exception its face does not list ([`Face::excepts`]), or an
     /// exception giving an ability the face does not list in [`Face::grants`].
     Copy,
-    /// [`Effect::AddMana`] or [`Effect::AddProduct`] outside a mana ability, whose activator
+    /// [`crate::ManaGain::Choice`] or [`crate::ManaGain::Product`] outside a mana ability, whose activator
     /// chooses the kind
     /// ([CR 605.1a](https://yawgatog.com/resources/magic-rules/#R6051a)). Other effects use
-    /// [`Effect::AddManaOfKind`] or ask on resolution with [`Effect::AddManaInAnyCombination`].
+    /// [`crate::ManaGain::OfKind`] or ask on resolution with [`crate::ManaGain::InAnyCombination`].
     AddMana,
     /// [`Effect::EndTurn`] or [`KeywordEffect::EndCombatPhase`](crate::KeywordEffect::EndCombatPhase)
     /// in a replacement ability, where no spell or ability is resolving.
@@ -241,8 +241,8 @@ pub enum Malformed {
     /// [`Effect::ModifyByChoice`](crate::Effect::ModifyByChoice) with fewer than two choices,
     /// or one that does not give exactly one keyword.
     KeywordChoice,
-    /// [`Effect::AddManaInAnyCombination`](crate::Effect::AddManaInAnyCombination) of fewer
-    /// than two colors: one color is [`Effect::AddManaOfKind`](crate::Effect::AddManaOfKind).
+    /// [`crate::ManaGain::InAnyCombination`](crate::ManaGain::InAnyCombination) of fewer
+    /// than two colors: one color is [`crate::ManaGain::OfKind`](crate::ManaGain::OfKind).
     ManaCombination,
     /// Mana that pays for the abilities of sources of a chosen type
     /// ([`crate::AlsoPays::AbilitiesOfSources`]) whose filter reads the choice anywhere but as a
@@ -483,10 +483,10 @@ pub enum Malformed {
     /// [`Effect::Modify`], [`Effect::ChangeRule`] and [`Effect::PermitCast`]; or [`crate::Duration::EndOfCombat`] on
     /// [`Effect::PermitCast`].
     WhileSource,
-    /// An [`Effect::AddManaKept`], [`Effect::AddManaKeptInColors`] or
+    /// An [`crate::ManaGain::Kept`], [`crate::ManaGain::KeptInColors`] or
     /// [`crate::OneColorTerms::kept`] whose mana would last until
     /// anything but the end of the turn or of combat, or that is also restricted, or an
-    /// [`Effect::AddManaKeptRestricted`] whose mana would last until anything but the end of the
+    /// [`crate::ManaGain::KeptRestricted`] whose mana would last until anything but the end of the
     /// turn.
     KeptMana,
     /// A face lists [`Ability::suspend`] without [`crate::SUSPEND_UPKEEP`] and

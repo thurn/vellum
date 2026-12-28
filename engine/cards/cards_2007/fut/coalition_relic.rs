@@ -18,11 +18,11 @@ pub static CARD: CardDef = Printed::CoalitionRelic
         Ability::triggered(&Trigger::first_step(TurnStep::PrecombatMain, Players::You)).effect(
             &sequence(&[
                 remove_all_counters_of_kind_from_this(CounterKind::Charge),
-                Effect::AddManaInAnyCombination {
+                Effect::Mana(ManaGain::InAnyCombination {
                     player: you(),
                     amount: Amount::ThatMany,
                     colors: Colors::ALL,
-                },
+                }),
             ]),
         ),
     ])

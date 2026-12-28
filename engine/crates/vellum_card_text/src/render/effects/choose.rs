@@ -9,37 +9,12 @@ use crate::Cost;
 use crate::characteristics::Types;
 use crate::effect::{Amount, Effect, Objects, PickLimit, Players};
 use crate::filter::Filter;
+use vellum_card::KeepEffect;
 
 /// What an effect whose controller makes every player's keep choices says.
 pub(in crate::render) const YOU_CHOOSE: &str = "you choose the permanents for each player";
 
 impl Ctx {
-    /// A keep bounded by total power or by number.
-    #[allow(
-        clippy::wildcard_enum_match_arm,
-        reason = "the caller's arm names the three instructions"
-    )]
-    pub(super) fn keep_bounded(&mut self, keep: &Effect) -> String {
-        match *keep {
-            Effect::KeepByPowerSacrificeRest {
-                players,
-                among,
-                limit,
-            } => self.keep_by_power(players, among, limit),
-            Effect::KeepUpToSacrificeRest {
-                player,
-                filter,
-                count,
-            } => self.keep_number(player, filter, &format!("up to {}", number(count))),
-            Effect::KeepAndSacrificeRest {
-                players,
-                among,
-                count,
-            } => self.keep_number(players, among, &number(count)),
-            _ => unreachable!("only the bounded keeps come here"),
-        }
-    }
-
     fn keep_by_power(&mut self, players: Players, among: Filter, limit: u8) -> String {
         self.clause(players, ("choose", "chooses"), |ctx| {
             let pool = ctx.noun(among, Kind::Permanent).plural(Kind::Permanent);
@@ -86,13 +61,30 @@ impl Ctx {
     }
 
     /// "Each player chooses ..., then sacrifices the rest", or "..., destroy the rest".
-    #[allow(
-        clippy::wildcard_enum_match_arm,
-        reason = "the caller's arm names the two instructions"
-    )]
-    pub(super) fn keep_by_type_rest(&mut self, keep: &Effect) -> Vec<String> {
-        let (chosen_by_you, clauses) = match *keep {
-            Effect::KeepByTypeSacrificeRest {
+    pub(super) fn keep(&mut self, keep: KeepEffect) -> Vec<String> {
+        let (chosen_by_you, clauses) = match keep {
+            KeepEffect::ByPower {
+                players,
+                among,
+                limit,
+            } => {
+                return vec![self.keep_by_power(players, among, limit)];
+            }
+            KeepEffect::UpTo {
+                player,
+                filter,
+                count,
+            } => {
+                return vec![self.keep_number(player, filter, &format!("up to {}", number(count)))];
+            }
+            KeepEffect::Exactly {
+                players,
+                among,
+                count,
+            } => {
+                return vec![self.keep_number(players, among, &number(count))];
+            }
+            KeepEffect::ByType {
                 players,
                 among,
                 types,
@@ -107,7 +99,7 @@ impl Ctx {
                 let clause = format!("{choose}, then {sacrifice} the rest");
                 (chosen_by_you, vec![clause])
             }
-            Effect::KeepByTypeDestroyRest {
+            KeepEffect::DestroyRestByType {
                 players,
                 among,
                 types,
@@ -116,7 +108,6 @@ impl Ctx {
                 let choose = self.keep_by_type(players, among, types);
                 (chosen_by_you, vec![choose, "destroy the rest".to_owned()])
             }
-            _ => unreachable!("only the keeps by type come here"),
         };
         let mut clauses = clauses;
         if chosen_by_you {

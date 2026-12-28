@@ -3,6 +3,7 @@
 //!
 //! Implements: none. Dispatches each effect instruction to its module.
 
+use vellum_card::ManaGain;
 use vellum_card::{Amount, Arrival, Effect, Objects};
 use vellum_kernel::memos::AbilityKey;
 
@@ -91,11 +92,11 @@ impl<L: Layout> Run<'_, '_, L> {
                     crate::coverage::hit(effect);
                     let outcome = sacrifice::optional_one(self, chooser, filter, other)?;
                     self.optional_taken(outcome)?
-                } else if let Effect::AddManaOfOneColor {
+                } else if let Effect::Mana(ManaGain::OfOneColor {
                     player: recipient,
                     amount,
                     terms,
-                } = *effect
+                }) = *effect
                     && let Some(chooser) = self.one(player)
                     && self.in_turn_order(recipient).eq([chooser])
                 {
@@ -258,11 +259,7 @@ impl<L: Layout> Run<'_, '_, L> {
                 distinct_types,
                 other,
             } => sacrifice::chosen_instruction(self, player, filter, count, distinct_types, other)?,
-            keep @ (Effect::KeepByPowerSacrificeRest { .. }
-            | Effect::KeepUpToSacrificeRest { .. }
-            | Effect::KeepAndSacrificeRest { .. }
-            | Effect::KeepByTypeSacrificeRest { .. }
-            | Effect::KeepByTypeDestroyRest { .. }) => sacrifice::keep(self, keep)?,
+            keep @ Effect::Keep(_) => sacrifice::keep(self, keep)?,
             Effect::ReturnToHand(objects) => zones::return_to_hand_instruction(self, objects)?,
             Effect::PutIntoGraveyard(objects) => {
                 zones::put_into_graveyard_instruction(self, objects)?
@@ -558,40 +555,45 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::MarkAbilityUsed => self.mark_ability_used()?,
             Effect::ItBecomes(time) => crate::turn::day_night::instruction(self, time)?,
             Effect::ChangeSpeed { player, by } => crate::game::speed::instruction(self, player, by),
-            Effect::AddMana { player, mana } => mana::add_instruction(self, player, mana)?,
-            Effect::AddProduct { player } => mana::add_product_instruction(self, player)?,
-            Effect::AddManaOfKind {
+            Effect::Mana(ManaGain::Choice { player, mana }) => {
+                mana::add_instruction(self, player, mana)?
+            }
+            Effect::Mana(ManaGain::Product { player }) => {
+                mana::add_product_instruction(self, player)?
+            }
+            Effect::Mana(ManaGain::OfKind {
                 player,
                 kind,
                 amount,
                 spent_only,
-            } => mana::add_of_kind_instruction(self, player, kind, amount, spent_only)?,
-            Effect::AddManaOfOneColor {
+            }) => mana::add_of_kind_instruction(self, player, kind, amount, spent_only)?,
+            Effect::Mana(ManaGain::OfOneColor {
                 player,
                 amount,
                 terms,
-            } => mana::add_of_one_color_instruction(self, player, amount, terms, false)?,
-            Effect::AddManaTwoColors(mana) => mana::add_two_colors_instruction(self, *mana)?,
-            Effect::AddManaKept {
+            }) => mana::add_of_one_color_instruction(self, player, amount, terms, false)?,
+            Effect::Mana(ManaGain::TwoColors(mana)) => {
+                mana::add_two_colors_instruction(self, *mana)?
+            }
+            Effect::Mana(ManaGain::Kept {
                 player,
                 color,
                 amount,
                 until,
-            } => mana::add_kept_instruction(self, player, color, amount, until)?,
+            }) => mana::add_kept_instruction(self, player, color, amount, until)?,
             // The definition check holds it to the end of the turn.
-            Effect::AddManaKeptRestricted {
+            Effect::Mana(ManaGain::KeptRestricted {
                 player,
                 color,
                 amount,
                 until: _,
                 spent_only,
-            } => mana::add_kept_restricted_instruction(self, player, color, amount, spent_only)?,
-            Effect::AddManaInAnyCombination { .. }
-            | Effect::AddRestrictedManaInAnyCombination { .. } => {
-                mana::add_combination_instruction(self, *effect)?
-            }
-            Effect::AddManaInAnyCombinationOf(mana) => mana::add_in_colors_of(self, mana)?,
-            Effect::AddManaKeptInColors(mana) => mana::add_kept_in_colors(self, mana)?,
+            }) => mana::add_kept_restricted_instruction(self, player, color, amount, spent_only)?,
+            Effect::Mana(
+                ManaGain::InAnyCombination { .. } | ManaGain::RestrictedCombination { .. },
+            ) => mana::add_combination_instruction(self, *effect)?,
+            Effect::Mana(ManaGain::InAnyCombinationOf(mana)) => mana::add_in_colors_of(self, mana)?,
+            Effect::Mana(ManaGain::KeptInColors(mana)) => mana::add_kept_in_colors(self, mana)?,
             Effect::Modify {
                 objects,
                 modifications,

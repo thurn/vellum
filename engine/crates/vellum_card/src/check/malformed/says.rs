@@ -122,7 +122,7 @@ impl Malformed {
                 "a copy names a `CopyException` past the face's `.excepts(...)`, or a `CopyChange::Has(ix)` names an ability past its `.grants(...)`: add the exception or the ability to the face, or fix the index. A form of `Replacement::enters_as_form` is an exception of a power and toughness, then a subtype if it gains one, then keywords if it has any, and there are two or more forms"
             }
             Malformed::AddMana => {
-                "`Effect::AddMana` and `Effect::AddProduct` let the activator choose the kind, which only a mana ability (`Ability::mana`, `Ability::mana_of`) can do: use `Effect::AddManaOfKind` for a fixed kind or `Effect::AddManaOfOneColor` or `Effect::AddManaInAnyCombination` to ask on resolution"
+                "`ManaGain::Choice` and `ManaGain::Product` let the activator choose the kind, which only a mana ability (`Ability::mana`, `Ability::mana_of`) can do: use `ManaGain::OfKind` for a fixed kind or `ManaGain::OfOneColor` or `ManaGain::InAnyCombination` to ask on resolution"
             }
             Malformed::NewGame => {
                 "`Effect::RestartGame` and `Effect::Subgame` belong in a spell or an activated or triggered ability: move them out of the replacement or mana ability"
@@ -271,7 +271,7 @@ impl Malformed {
                 "a filter on the sources of the abilities that mana pays for may read `Filter::Chosen` only as a direct part of a `Filter::All`"
             }
             Malformed::ManaCombination => {
-                "`Effect::AddManaInAnyCombination` needs two or more colors: use `Effect::AddManaOfKind` for one"
+                "`ManaGain::InAnyCombination` needs two or more colors: use `ManaGain::OfKind` for one"
             }
             Malformed::ZoneOf => {
                 "`Objects::InZoneOf` takes only `Zone::Battlefield`, `Zone::Library`, `Zone::Hand` or `Zone::Graveyard`: for exile or the stack, use `Objects::All`"
@@ -373,7 +373,7 @@ impl Malformed {
                 "`Duration::WhileSource` (\"for as long as [this permanent] ...\") works only with `Effect::Modify`, `Effect::ChangeRule` and `Effect::PermitCast` in a triggered or activated ability of a permanent, and `Effect::PermitCast` doesn't take `Duration::EndOfCombat`"
             }
             Malformed::KeptMana => {
-                "mana kept by `Effect::AddManaKept`, `Effect::AddManaKeptInColors` or `OneColorTerms::kept` lasts until `Duration::EndOfTurn` or `Duration::EndOfCombat`, and has no restriction; mana kept by `Effect::AddManaKeptRestricted` lasts until `Duration::EndOfTurn`"
+                "mana kept by `ManaGain::Kept`, `ManaGain::KeptInColors` or `OneColorTerms::kept` lasts until `Duration::EndOfTurn` or `Duration::EndOfCombat`, and has no restriction; mana kept by `ManaGain::KeptRestricted` lasts until `Duration::EndOfTurn`"
             }
             Malformed::Suspend => {
                 "`Ability::suspend(n, cost)` is followed by `SUSPEND_UPKEEP` and `SUSPEND_CAST`, in that order, and neither appears without it"

@@ -14,12 +14,12 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::ColossalPlow
     .abilities(&[
         whenever_attacks(&sequence(&[
-            Effect::AddManaKept {
+            Effect::Mana(ManaGain::Kept {
                 player: Players::You,
                 color: ManaColor::White,
                 amount: Amount::Fixed(3),
                 until: Duration::EndOfTurn,
-            },
+            }),
             gain_life(you(), 3),
         ])),
         Ability::crew(6),

@@ -13,12 +13,12 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::BrazenCollector
     .keywords(Keywords::FIRST_STRIKE)
     .abilities(&[
-        Ability::triggered(&Trigger::ATTACKS).effect(&Effect::AddManaKept {
+        Ability::triggered(&Trigger::ATTACKS).effect(&Effect::Mana(ManaGain::Kept {
             player: Players::You,
             color: ManaColor::Red,
             amount: Amount::Fixed(1),
             until: Duration::EndOfTurn,
-        }),
+        })),
     ])
     .card();
 

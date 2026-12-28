@@ -12,11 +12,11 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::CullingRitual
     .abilities(&[Ability::spell().effect(&sequence(&[
         destroy(permanents(Filter::All(&[nonland(), mana_value_at_most(2)]))),
-        Effect::AddManaInAnyCombination {
+        Effect::Mana(ManaGain::InAnyCombination {
             player: you(),
             amount: Amount::DestroyedThisWay,
             colors: Colors::BLACK.union(Colors::GREEN),
-        },
+        }),
     ]))])
     .card();
 

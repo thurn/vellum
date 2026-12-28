@@ -38,7 +38,7 @@ pub static CARD: CardDef = Printed::CodieVociferousCodex
                 Term::one(ManaColor::Red),
                 Term::one(ManaColor::Green),
             ],
-            &sequence(&[Effect::AddProduct { player: you() }, delay(2)]),
+            &sequence(&[Effect::Mana(ManaGain::Product { player: you() }), delay(2)]),
         ),
         Ability::triggered(&Trigger::casts(Players::You, Filter::Any).next_this_turn()).effect(
             &sequence(&[

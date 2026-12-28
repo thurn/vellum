@@ -31,11 +31,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::PhaseOutUntilThisLeaves(_)
             | Effect::ExileLinked(_)
             | Effect::Sacrifice(_)
-            | Effect::KeepByPowerSacrificeRest { .. }
-            | Effect::KeepUpToSacrificeRest { .. }
-            | Effect::KeepAndSacrificeRest { .. }
-            | Effect::KeepByTypeSacrificeRest { .. }
-            | Effect::KeepByTypeDestroyRest { .. }
+            | Effect::Keep(_)
             | Effect::ReturnToHand(_)
             | Effect::PutIntoGraveyard(_)
             | Effect::ReturnToBattlefield(_)
@@ -103,17 +99,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::MarkAbilityUsed
             | Effect::ItBecomes(_)
             | Effect::ChangeSpeed { .. }
-            | Effect::AddMana { .. }
-            | Effect::AddManaOfKind { .. }
-            | Effect::AddManaKept { .. }
-            | Effect::AddManaKeptRestricted { .. }
-            | Effect::AddManaInAnyCombination { .. }
-            | Effect::AddRestrictedManaInAnyCombination { .. }
-            | Effect::AddManaInAnyCombinationOf(_)
-            | Effect::AddManaKeptInColors(_)
-            | Effect::AddManaOfOneColor { .. }
-            | Effect::AddManaTwoColors(_)
-            | Effect::AddProduct { .. }
+            | Effect::Mana(_)
             | Effect::Untap(_)
             | Effect::UntapUpTo { .. }
             | Effect::WinGame(_)

@@ -30,11 +30,11 @@ pub static CARD: CardDef = Printed::DomriAnarchOfBolas
             modifications: &[Modification::ModifyPt(1, 0)],
         }),
         Ability::activated(Cost::loyalty(1)).effect(&sequence(&[
-            Effect::AddManaInAnyCombination {
+            Effect::Mana(ManaGain::InAnyCombination {
                 player: you(),
                 amount: Amount::Fixed(1),
                 colors: Colors::RED.union(Colors::GREEN),
-            },
+            }),
             change_rule(&CREATURE_SPELLS_UNCOUNTERABLE, Duration::EndOfTurn),
         ])),
         Ability::activated(Cost::loyalty(-2))

@@ -1,6 +1,6 @@
 //! Triggered mana additions (`Added::AnyColor`) and non-mana "is tapped for mana" triggers
 //! (`TriggerEvent::TappedForMana`, CR 106.12a, CR 605.1b, CR 605.5a), and mana in a combination of
-//! colors that an attack adds and its player keeps (`Effect::AddManaKeptInColors`).
+//! colors that an attack adds and its player keeps (`ManaGain::KeptInColors`).
 
 use vellum_engine::card::{Colors, ManaColor};
 use vellum_engine::state::Zone;
@@ -78,7 +78,7 @@ pub const TAPPED_FOR_MANA: &[Scenario] = &[
 ];
 
 /// "Add that much mana in any combination of {R} and/or {G}. Until end of turn, you don't lose this
-/// mana as steps and phases end" ([`vellum_card::Effect::AddManaKeptInColors`]): one mana for each
+/// mana as steps and phases end" ([`vellum_card::ManaGain::KeptInColors`]): one mana for each
 /// creature declared, chosen one at a time as the ability resolves (see CR 608.2d), and kept until
 /// the turn ends.
 pub const KEPT_IN_COLORS: &[Scenario] = &[

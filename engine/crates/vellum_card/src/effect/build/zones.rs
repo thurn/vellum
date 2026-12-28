@@ -2,6 +2,7 @@
 //! mill and otherwise look through a library.
 
 use crate::ChooseTotal;
+use crate::KeepEffect;
 use crate::characteristics::Types;
 use crate::continuous::{Duration, Replacement};
 use crate::effect::{
@@ -190,19 +191,19 @@ pub const fn exile_linked(cards: Objects) -> Effect {
     Effect::ExileLinked(cards)
 }
 
-/// [`Effect::KeepByTypeSacrificeRest`]: each player keeps one permanent per category from
+/// [`crate::KeepEffect::ByType`]: each player keeps one permanent per category from
 /// among those accepted by the filter, then sacrifices the rest of the filtered permanents.
 pub const fn keep_by_type_sacrifice_rest(
     players: Players,
     among: Filter,
     types: &'static [Types],
 ) -> Effect {
-    Effect::KeepByTypeSacrificeRest {
+    Effect::Keep(KeepEffect::ByType {
         players,
         among,
         types,
         chosen_by_you: false,
-    }
+    })
 }
 
 /// [`keep_by_type_sacrifice_rest`], but "you choose the permanents for each player instead":
@@ -213,38 +214,38 @@ pub const fn keep_by_type_chosen_by_you_sacrifice_rest(
     among: Filter,
     types: &'static [Types],
 ) -> Effect {
-    Effect::KeepByTypeSacrificeRest {
+    Effect::Keep(KeepEffect::ByType {
         players,
         among,
         types,
         chosen_by_you: true,
-    }
+    })
 }
 
-/// [`Effect::KeepByTypeDestroyRest`]: "[player] chooses a [type] they control. Destroy the
+/// [`crate::KeepEffect::DestroyRestByType`]: "[player] chooses a [type] they control. Destroy the
 /// rest." Divine Reckoning.
 pub const fn keep_by_type_destroy_rest(
     players: Players,
     among: Filter,
     types: &'static [Types],
 ) -> Effect {
-    Effect::KeepByTypeDestroyRest {
+    Effect::Keep(KeepEffect::DestroyRestByType {
         players,
         among,
         types,
         chosen_by_you: false,
-    }
+    })
 }
 
-/// [`Effect::KeepUpToSacrificeRest`]: "[player] chooses up to [count] [permanents] they
+/// [`crate::KeepEffect::UpTo`]: "[player] chooses up to [count] [permanents] they
 /// control, then sacrifices the rest". Nothing is targeted, and a player may keep fewer than
 /// `count`, or none.
 pub const fn keep_up_to_sacrifice_rest(player: Players, filter: Filter, count: u8) -> Effect {
-    Effect::KeepUpToSacrificeRest {
+    Effect::Keep(KeepEffect::UpTo {
         player,
         filter,
         count,
-    }
+    })
 }
 
 /// [`ChoiceEffect::ChooseByTypeSacrificeRest`](crate::ChoiceEffect::ChooseByTypeSacrificeRest): the controller of the effect chooses, for each of

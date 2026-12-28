@@ -1,6 +1,7 @@
 //! [`Effect::asks`]: whether carrying out an effect may ask a player to choose.
 
 use super::{Effect, LibraryPosition, Objects};
+use crate::ManaGain;
 use crate::continuous::{Governed, Modification, Protection};
 use crate::filter::Filter;
 
@@ -24,7 +25,7 @@ impl Effect {
     /// spell or ability offers any choices other than choices already made as part of
     /// casting the spell, activating the ability, or otherwise putting the spell or ability
     /// on the stack, the player announces these while applying the effect." The kind of mana
-    /// a mana ability adds is chosen as it is activated, so [`Effect::AddMana`] asks nothing.
+    /// a mana ability adds is chosen as it is activated, so [`crate::ManaGain::Choice`] asks nothing.
     #[allow(clippy::too_many_lines)] // One exhaustive match, a line per instruction.
     pub const fn asks(&self) -> bool {
         match *self {
@@ -139,21 +140,13 @@ impl Effect {
             | Effect::ReattachAura { .. }
             | Effect::Choose { .. }
             | Effect::ChooseCards { .. }
-            | Effect::KeepByPowerSacrificeRest { .. } | Effect::KeepUpToSacrificeRest { .. }
-            | Effect::KeepAndSacrificeRest { .. }
-            | Effect::KeepByTypeSacrificeRest { .. }
-            | Effect::KeepByTypeDestroyRest { .. }
+            | Effect::Keep(_)
             // The player or one of their planeswalkers is chosen as it resolves.
             | Effect::DealDamageToPlayerOrPlaneswalker { .. }
             | Effect::SacrificeChosen { .. }
             | Effect::ChooseValue { .. }
             | Effect::Choice(_)
-            | Effect::AddManaInAnyCombination { .. }
-            | Effect::AddRestrictedManaInAnyCombination { .. }
-            | Effect::AddManaInAnyCombinationOf(_)
-            | Effect::AddManaKeptInColors(_)
-            | Effect::AddManaOfOneColor { .. }
-            | Effect::AddManaTwoColors(_)
+            | Effect::Mana(ManaGain::InAnyCombination { .. } | ManaGain::RestrictedCombination { .. } | ManaGain::InAnyCombinationOf(_) | ManaGain::KeptInColors(_) | ManaGain::OfOneColor { .. } | ManaGain::TwoColors(_))
             // Which room to move into, where the room the marker is on leads to two.
             | Effect::VentureIntoUndercity { .. }
             | Effect::Venture { .. }
@@ -353,11 +346,7 @@ impl Effect {
             | Effect::Adapt(_)
             | Effect::MarkAbilityUsed
             | Effect::ItBecomes(_)
-            | Effect::AddMana { .. }
-            | Effect::AddManaOfKind { .. }
-            | Effect::AddManaKept { .. }
-            | Effect::AddManaKeptRestricted { .. }
-            | Effect::AddProduct { .. }
+            | Effect::Mana(ManaGain::Choice { .. } | ManaGain::OfKind { .. } | ManaGain::Kept { .. } | ManaGain::KeptRestricted { .. } | ManaGain::Product { .. })
             | Effect::NoteLifeTotal(_)
             | Effect::LinkPlayer(_)
             | Effect::NoteLifeLost
@@ -457,11 +446,7 @@ impl Effect {
             // With none to choose among, the instructions after it still run, as Doomsday's
             // loss of life does.
             Effect::ChooseCards { .. }
-            | Effect::KeepByPowerSacrificeRest { .. }
-            | Effect::KeepUpToSacrificeRest { .. }
-            | Effect::KeepAndSacrificeRest { .. }
-            | Effect::KeepByTypeSacrificeRest { .. }
-            | Effect::KeepByTypeDestroyRest { .. }
+            | Effect::Keep(_)
             | Effect::SacrificeChosen { .. }
             | Effect::Sequence(_)
             | Effect::RollDie(crate::Roll { .. })
@@ -610,17 +595,7 @@ impl Effect {
             | Effect::MarkAbilityUsed
             | Effect::ItBecomes(_)
             | Effect::Proliferate
-            | Effect::AddMana { .. }
-            | Effect::AddManaOfKind { .. }
-            | Effect::AddManaKept { .. }
-            | Effect::AddManaKeptRestricted { .. }
-            | Effect::AddManaInAnyCombination { .. }
-            | Effect::AddRestrictedManaInAnyCombination { .. }
-            | Effect::AddManaInAnyCombinationOf(_)
-            | Effect::AddManaKeptInColors(_)
-            | Effect::AddManaOfOneColor { .. }
-            | Effect::AddManaTwoColors(_)
-            | Effect::AddProduct { .. }
+            | Effect::Mana(_)
             | Effect::Modify { .. }
             | Effect::ModifyByChoice(_)
             | Effect::ChangeText { .. }

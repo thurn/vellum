@@ -12,12 +12,12 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::ShizukoCallerOfAutumn
     .abilities(&[
         Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::EachPlayer)).effect(
-            &Effect::AddManaKept {
+            &Effect::Mana(ManaGain::Kept {
                 player: that_player(),
                 color: ManaColor::Green,
                 amount: Amount::Fixed(3),
                 until: Duration::EndOfTurn,
-            },
+            }),
         ),
     ])
     .card();

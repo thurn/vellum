@@ -3,9 +3,9 @@
 //! Implements: none. Finds the mechanics a game's effects can use.
 
 use core::cell::Cell;
-
 use vellum_card::{
-    Behavior, CostPart, Effect, Governed, ManaRestriction, Objects, Recipients, Rider, RuleChange,
+    Behavior, CostPart, Effect, Governed, ManaGain, ManaRestriction, Objects, Recipients, Rider,
+    RuleChange,
 };
 
 use super::keywords::keyword_grants;
@@ -178,8 +178,8 @@ pub(super) fn body_capabilities(body: Behavior) -> Capabilities {
 fn keeps_mana(instruction: &Effect) -> bool {
     matches!(
         instruction,
-        Effect::AddManaKept { .. } | Effect::AddManaKeptInColors(_)
-    ) || matches!(instruction, Effect::AddManaOfOneColor { terms, .. } if terms.kept.is_some())
+        Effect::Mana(ManaGain::Kept { .. } | ManaGain::KeptInColors(_))
+    ) || matches!(instruction, Effect::Mana(ManaGain::OfOneColor { terms, .. }) if terms.kept.is_some())
 }
 
 /// What mana under `restriction` needs: the pool's entries that remember it, and where a spell
@@ -474,7 +474,7 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
             walked.set(walked.get() | Capability::RemembersMana.bit());
         } else if let Some(restriction) = instruction.restricted_mana() {
             // "Spend this mana only to activate abilities", of the mana an instruction adds,
-            // kept as steps and phases end (`Effect::AddManaKeptRestricted`) or not.
+            // kept as steps and phases end (`ManaGain::KeptRestricted`) or not.
             walked.set(walked.get() | restriction_capabilities(restriction));
         } else if let Effect::AdditionalPhases { only: Some(_), .. } = instruction {
             // The added phase's restriction ends as that combat phase does.

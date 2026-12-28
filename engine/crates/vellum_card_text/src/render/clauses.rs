@@ -15,6 +15,7 @@ use crate::effect::{Condition, Effect, Objects, Players, PutTo, Regeneration, Ta
 use crate::filter::Filter;
 use crate::{Duration, Modification};
 use conditionals::{exact_power_of_changed, power_within_colors, trails, trails_payment};
+use vellum_card::ManaGain;
 
 mod any_number;
 mod before_return;
@@ -371,7 +372,7 @@ impl Ctx {
             // "~ deals 5 damage to target creature. Add {U}{R}{W}. ..."
             let mana = remaining
                 .iter()
-                .take_while(|effect| matches!(effect, Effect::AddManaOfKind { .. }))
+                .take_while(|effect| matches!(effect, Effect::Mana(ManaGain::OfKind { .. })))
                 .count();
             if let Some(clause) = self.add_each_kind(&remaining[..mana]) {
                 let (added, rest) = remaining.split_at(mana);

@@ -1,6 +1,7 @@
 //! What a finished walk hands back as a run.
 
 use std::cell::Cell;
+use vellum_card::ManaGain;
 
 use vellum_card::{Amount, CardDef, Effect};
 use vellum_engine::{Layout, Outcome, REMEMBERED_MANA, StallReason};
@@ -30,15 +31,17 @@ fn overfills_the_pool(def: &CardDef) -> bool {
             let added = Cell::new(0_usize);
             for effect in ability.data_effects() {
                 effect.any(&|effect| {
-                    if let Effect::AddManaOfKind {
-                        amount: Amount::Fixed(n),
-                        spent_only: Some(_),
-                        ..
-                    }
-                    | Effect::AddRestrictedManaInAnyCombination {
-                        amount: Amount::Fixed(n),
-                        ..
-                    } = effect
+                    if let Effect::Mana(
+                        ManaGain::OfKind {
+                            amount: Amount::Fixed(n),
+                            spent_only: Some(_),
+                            ..
+                        }
+                        | ManaGain::RestrictedCombination {
+                            amount: Amount::Fixed(n),
+                            ..
+                        },
+                    ) = effect
                     {
                         added.set(added.get() + usize::from(*n));
                     }

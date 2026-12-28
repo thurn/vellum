@@ -5,7 +5,7 @@
 use crate::Other as _;
 use vellum_engine::card::{
     Ability, Amount, CardDef, CardShape, CastTerms, Cost, CostPart, Duration, Effect, Face,
-    ObjectAbility, Objects, Players, Prompt, Purpose, Types,
+    KeepEffect, ObjectAbility, Objects, Players, Prompt, Purpose, Types,
 };
 use vellum_engine::event::Sink;
 use vellum_engine::filter::Filter;
@@ -201,12 +201,12 @@ static KEEP_ONE: CardDef = CardDef {
         .cost(vellum_engine::card::ManaCost::NONE)
         .types(Types::ARTIFACT)
         .abilities(&[
-            Ability::activated(Cost::NONE).effect(&Effect::KeepByTypeSacrificeRest {
+            Ability::activated(Cost::NONE).effect(&Effect::Keep(KeepEffect::ByType {
                 players: Players::EachOpponent,
                 among: Filter::Any,
                 types: &[Types::CREATURE],
                 chosen_by_you: true,
-            }),
+            })),
         ])],
 };
 static GIANT: CardDef = CardDef {

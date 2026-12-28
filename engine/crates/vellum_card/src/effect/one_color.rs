@@ -4,12 +4,13 @@
 //! Who chooses the color of mana "of any one color" that an effect adds, and what that mana may
 //! be spent on ([`OneColorTerms`]).
 
+use crate::ManaGain;
 use crate::characteristics::Colors;
 use crate::continuous::Duration;
 use crate::effect::{Amount, Objects, Players};
 use crate::mana::ManaRestriction;
 
-/// The terms of [`crate::Effect::AddManaOfOneColor`] beside its players and its amount.
+/// The terms of [`crate::ManaGain::OfOneColor`] beside its players and its amount.
 #[derive(Clone, Copy, Debug)]
 pub struct OneColorTerms {
     pub chooser: ColorChooser,
@@ -32,7 +33,7 @@ pub struct OneColorTerms {
 }
 
 /// "Add [first] mana of any one color and [second] mana of any other color"
-/// ([`crate::Effect::AddManaTwoColors`]): two colors, never the same one, chosen as the effect
+/// ([`crate::ManaGain::TwoColors`]): two colors, never the same one, chosen as the effect
 /// is applied (see CR 608.2d). Open the Omenpaths.
 #[derive(Clone, Copy, Debug)]
 pub struct TwoColorMana {
@@ -60,15 +61,17 @@ impl crate::Effect {
     /// What the mana this instruction itself adds may be spent on, if it is restricted
     /// ([`OneColorTerms::spent_only`]).
     pub const fn restricted_mana(&self) -> Option<&'static ManaRestriction> {
-        if let crate::Effect::AddManaOfOneColor { terms, .. } = self {
+        if let crate::Effect::Mana(ManaGain::OfOneColor { terms, .. }) = self {
             terms.spent_only
-        } else if let crate::Effect::AddManaTwoColors(mana) = self {
+        } else if let crate::Effect::Mana(ManaGain::TwoColors(mana)) = self {
             mana.spent_only
-        } else if let crate::Effect::AddManaOfKind { spent_only, .. } = self {
+        } else if let crate::Effect::Mana(ManaGain::OfKind { spent_only, .. }) = self {
             *spent_only
-        } else if let crate::Effect::AddManaKeptRestricted { spent_only, .. } = self {
+        } else if let crate::Effect::Mana(ManaGain::KeptRestricted { spent_only, .. }) = self {
             Some(spent_only)
-        } else if let crate::Effect::AddRestrictedManaInAnyCombination { restriction, .. } = self {
+        } else if let crate::Effect::Mana(ManaGain::RestrictedCombination { restriction, .. }) =
+            self
+        {
             Some(restriction)
         } else {
             None
@@ -125,7 +128,7 @@ impl OneColorTerms {
 }
 
 /// "[Player] adds [count] mana in any combination of its colors"
-/// ([`crate::Effect::AddManaInAnyCombinationOf`]): the player chooses the color of each mana as
+/// ([`crate::ManaGain::InAnyCombinationOf`]): the player chooses the color of each mana as
 /// the effect is applied (see CR 608.2d), among the colors that `colors_of` has, or had as an
 /// earlier instruction moved it. An object with no color adds no mana ([CR 106.5]): "If an ability
 /// would produce one or more mana of an undefined type, it produces no mana instead." Omnath,
@@ -140,7 +143,7 @@ pub struct ManaInColorsOf {
 }
 
 /// "[Player] adds [amount] mana in any combination of [colors]. Until [end of turn or of combat],
-/// you don't lose this mana as steps and phases end" ([`crate::Effect::AddManaKeptInColors`]): the
+/// you don't lose this mana as steps and phases end" ([`crate::ManaGain::KeptInColors`]): the
 /// player chooses the color of each mana as the effect is applied (see CR 608.2d), and only that
 /// mana outlasts the steps and phases. Other mana in the pool, even of the same color, still goes
 /// ([CR 106.4]): "Each player's mana pool empties at the end of each step and phase". Grand Warlord

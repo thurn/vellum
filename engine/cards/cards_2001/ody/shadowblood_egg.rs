@@ -12,7 +12,10 @@ pub static CARD: CardDef = Printed::ShadowbloodEgg
     .abilities(&[Ability::mana_of_then(
         Cost::of(mana("{2}"), &[CostPart::TAP, CostPart::SACRIFICE]),
         &[Term::one(ManaColor::Black), Term::one(ManaColor::Red)],
-        &sequence(&[Effect::AddProduct { player: you() }, draw(you(), 1)]),
+        &sequence(&[
+            Effect::Mana(ManaGain::Product { player: you() }),
+            draw(you(), 1),
+        ]),
     )])
     .card();
 

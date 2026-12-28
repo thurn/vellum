@@ -1,6 +1,7 @@
 //! Neighbours of an ability's interface, and reinserting its changed effect.
 
 use std::rc::Rc;
+use vellum_card::ManaGain;
 
 use vellum_card::{
     Ability, AbilityKind, Amount, Behavior, CardDef, Comparison, Condition, Cost, Designation,
@@ -392,9 +393,9 @@ pub(super) fn mana_ability(
 ) -> Ability {
     // A product no `ManaSet` says keeps its terms: its neighbours change the cost alone.
     let mut changed = if ability.produces() == ManaSet::NONE && !rest.is_empty() {
-        let mut steps = vec![Effect::AddProduct {
+        let mut steps = vec![Effect::Mana(ManaGain::Product {
             player: vellum_card::Players::You,
-        }];
+        })];
         steps.extend_from_slice(rest);
         let body = leak(Effect::Sequence(leak_slice(steps)));
         Ability::mana_of_then(cost, ability.product(), body)
@@ -405,10 +406,10 @@ pub(super) fn mana_ability(
     } else if rest.is_empty() {
         Ability::mana(cost, product)
     } else {
-        let mut steps = vec![Effect::AddMana {
+        let mut steps = vec![Effect::Mana(ManaGain::Choice {
             player: vellum_card::Players::You,
             mana: product,
-        }];
+        })];
         steps.extend_from_slice(rest);
         Ability::mana_then(cost, leak(Effect::Sequence(leak_slice(steps))))
     };
@@ -428,7 +429,7 @@ pub(super) fn with_effect(ability: &Ability, effect: Effect) -> Ability {
         return ability.effect(leak(effect));
     }
     match effect {
-        Effect::Sequence([Effect::AddMana { mana, .. }, rest @ ..]) => {
+        Effect::Sequence([Effect::Mana(ManaGain::Choice { mana, .. }), rest @ ..]) => {
             mana_ability(ability, *ability.cost(), *mana, rest)
         }
         _ => *ability,

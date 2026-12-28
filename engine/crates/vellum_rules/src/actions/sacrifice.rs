@@ -2,6 +2,7 @@
 //!
 //! Implements: CR 701.21
 
+use vellum_card::KeepEffect;
 use vellum_card::{
     Amount, ChosenKind, DistinctTypes, Effect, Filter, Objects, Players, Prompt, Purpose,
     Regeneration, Seat, Types,
@@ -554,51 +555,51 @@ fn choose_by_type<L: Layout>(
 )]
 pub(crate) fn keep<L: Layout>(run: &mut Run<'_, '_, L>, keep: Effect) -> Result<Outcome<L>, Stop> {
     match keep {
-        Effect::KeepByPowerSacrificeRest {
+        Effect::Keep(KeepEffect::ByPower {
             players,
             among,
             limit,
-        } => keep_from(
+        }) => keep_from(
             run,
             players,
             (among, among),
             (&[], false),
             Some(KeepLimit::Power(limit)),
         ),
-        Effect::KeepUpToSacrificeRest {
+        Effect::Keep(KeepEffect::UpTo {
             player,
             filter,
             count,
-        } => keep_from(
+        }) => keep_from(
             run,
             player,
             (filter, filter),
             (&[], false),
             Some(KeepLimit::Count(count)),
         ),
-        Effect::KeepAndSacrificeRest {
+        Effect::Keep(KeepEffect::Exactly {
             players,
             among,
             count,
-        } => keep_from(
+        }) => keep_from(
             run,
             players,
             (among, among),
             (&[], false),
             Some(KeepLimit::Exactly(u32::from(count))),
         ),
-        Effect::KeepByTypeSacrificeRest {
+        Effect::Keep(KeepEffect::ByType {
             players,
             among,
             types,
             chosen_by_you,
-        } => keep_from(run, players, (among, among), (types, chosen_by_you), None),
-        Effect::KeepByTypeDestroyRest {
+        }) => keep_from(run, players, (among, among), (types, chosen_by_you), None),
+        Effect::Keep(KeepEffect::DestroyRestByType {
             players,
             among,
             types,
             chosen_by_you,
-        } => keep_or_else(
+        }) => keep_or_else(
             run,
             players,
             (among, among),

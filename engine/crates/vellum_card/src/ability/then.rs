@@ -3,6 +3,7 @@
 
 use super::{Ability, AbilityKind, Behavior};
 use crate::ChosenKind;
+use crate::ManaGain;
 use crate::cost::Cost;
 use crate::effect::{Amount, Effect, OneColorTerms, Players};
 use crate::mana::{Kinds, ManaSet, Term};
@@ -31,10 +32,10 @@ impl Ability {
             panic!("a mana ability that does more is a sequence");
         };
         let [
-            Effect::AddMana {
+            Effect::Mana(ManaGain::Choice {
                 player: Players::You,
                 mana,
-            },
+            }),
             rest @ ..,
         ] = effects
         else {
@@ -54,7 +55,7 @@ impl Ability {
     /// {W}{U}{B}{R}{G}. When you next cast a spell this turn, ...". `terms` is as
     /// [`Ability::mana_of`] takes it, each a fixed number of one kind of mana, so that nothing is
     /// asked between the mana and the instructions after it. `body` is a
-    /// [`sequence`](crate::effect::build::sequence) that starts with [`Effect::AddProduct`] for
+    /// [`sequence`](crate::effect::build::sequence) that starts with [`crate::ManaGain::Product`] for
     /// [`you`](crate::effect::build::you). Codie, Vociferous Codex.
     ///
     /// # Panics
@@ -67,9 +68,9 @@ impl Ability {
     ) -> Ability {
         let Effect::Sequence(
             [
-                Effect::AddProduct {
+                Effect::Mana(ManaGain::Product {
                     player: Players::You,
-                },
+                }),
                 _,
                 ..,
             ],
@@ -99,7 +100,7 @@ impl Ability {
     ///
     /// `produces` is the mana, of one kind, and `effect` the whole of what the ability does:
     /// [`choose_value`](crate::effect::build::choose_value) of a player by
-    /// [`you`](crate::effect::build::you), then [`Effect::AddManaOfKind`] of the same mana for
+    /// [`you`](crate::effect::build::you), then [`crate::ManaGain::OfKind`] of the same mana for
     /// [`Players::Chosen`]. A const fn cannot make a reference to a sequence it builds from an
     /// argument, so the card writes both. No payment activates it unless its player says so.
     /// Valleymaker.
@@ -123,7 +124,8 @@ impl Ability {
             ability.is_for_chosen_player(),
             "it chooses a player, who then adds a fixed amount of one kind of mana"
         );
-        let Effect::Sequence([_, Effect::AddManaOfKind { kind, amount, .. }]) = effect else {
+        let Effect::Sequence([_, Effect::Mana(ManaGain::OfKind { kind, amount, .. })]) = effect
+        else {
             panic!("it chooses a player, who then adds the mana");
         };
         assert!(
@@ -150,11 +152,11 @@ impl Ability {
                 kind: ChosenKind::Player,
                 among: None,
             },
-            Effect::AddManaOfOneColor {
+            Effect::Mana(ManaGain::OfOneColor {
                 player: Players::Chosen,
                 amount: Amount::Fixed(1),
                 terms: OneColorTerms::PLAIN,
-            },
+            }),
         ]);
         Ability {
             body: Behavior::Data(&BODY),
@@ -176,16 +178,18 @@ impl Ability {
                         kind: ChosenKind::Player,
                         among: None,
                     },
-                    Effect::AddManaOfKind {
-                        player: Players::Chosen,
-                        amount: Amount::Fixed(_),
-                        spent_only: None,
-                        ..
-                    } | Effect::AddManaOfOneColor {
-                        player: Players::Chosen,
-                        amount: Amount::Fixed(_),
-                        ..
-                    },
+                    Effect::Mana(
+                        ManaGain::OfKind {
+                            player: Players::Chosen,
+                            amount: Amount::Fixed(_),
+                            spent_only: None,
+                            ..
+                        } | ManaGain::OfOneColor {
+                            player: Players::Chosen,
+                            amount: Amount::Fixed(_),
+                            ..
+                        }
+                    ),
                 ]))
             )
     }
@@ -200,7 +204,7 @@ impl Ability {
         match self.body {
             Behavior::Data(Effect::Sequence(
                 [
-                    Effect::AddMana { .. } | Effect::AddProduct { .. },
+                    Effect::Mana(ManaGain::Choice { .. } | ManaGain::Product { .. }),
                     rest @ ..,
                 ],
             )) => rest,

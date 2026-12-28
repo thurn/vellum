@@ -9,7 +9,7 @@
 
 use vellum_engine::card::{
     Ability, AbilityKind, Behavior, CastingOption, Castings, CostAction, CostPart, Effect, Face,
-    FaceIx, Keywords, ManaCost, ObjectAbility, TargetKind, Timing, Types,
+    FaceIx, Keywords, ManaCost, ManaGain, ObjectAbility, TargetKind, Timing, Types,
 };
 use vellum_engine::{Layout, Opt, TurnStep, Zone, ZoneKey};
 
@@ -220,17 +220,17 @@ impl<L: Layout> Policy<'_, L> {
 /// The bitmask of [`vellum_engine::card::ManaColor`]s that `a` can produce.
 fn produced_colors(a: &Ability) -> u8 {
     match a.body() {
-        Behavior::Data(Effect::AddMana { mana, .. }) => mana.colors,
-        Behavior::Data(Effect::AddManaOfKind { kind, .. }) => 1 << kind.index(),
-        Behavior::Data(
-            Effect::AddManaKept { color, .. } | Effect::AddManaKeptRestricted { color, .. },
-        ) => 1 << color.index(),
-        Behavior::Data(Effect::AddManaInAnyCombination { colors, .. }) => colors.0,
-        Behavior::Data(Effect::AddManaOfOneColor { terms, .. }) => terms.colors.0,
-        Behavior::Data(Effect::AddManaKeptInColors(mana)) => mana.colors.0,
-        Behavior::Data(
-            Effect::AddManaInAnyCombinationOf(_) | Effect::AddRestrictedManaInAnyCombination { .. },
-        ) => 0b1_1111,
+        Behavior::Data(Effect::Mana(ManaGain::Choice { mana, .. })) => mana.colors,
+        Behavior::Data(Effect::Mana(ManaGain::OfKind { kind, .. })) => 1 << kind.index(),
+        Behavior::Data(Effect::Mana(
+            ManaGain::Kept { color, .. } | ManaGain::KeptRestricted { color, .. },
+        )) => 1 << color.index(),
+        Behavior::Data(Effect::Mana(ManaGain::InAnyCombination { colors, .. })) => colors.0,
+        Behavior::Data(Effect::Mana(ManaGain::OfOneColor { terms, .. })) => terms.colors.0,
+        Behavior::Data(Effect::Mana(ManaGain::KeptInColors(mana))) => mana.colors.0,
+        Behavior::Data(Effect::Mana(
+            ManaGain::InAnyCombinationOf(_) | ManaGain::RestrictedCombination { .. },
+        )) => 0b1_1111,
         _ => 0b11_1111,
     }
 }

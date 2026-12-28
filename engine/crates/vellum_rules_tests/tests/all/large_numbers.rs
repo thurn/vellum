@@ -1,5 +1,6 @@
 //! Tests for `State<Large>` 64-bit counters, large draw/mill short-circuiting, and outcomes.
 
+use vellum_card::ManaGain;
 use vellum_card::prelude::{
     Ability, Amount, CardDef, Cost, CounterKind, Effect, Face, Filter, ManaChange, ManaColor,
     ManaCost, ManaSet, Objects, Players, Replacement, Term, Types, Zone, card,
@@ -124,12 +125,12 @@ static BIG_MANA_RITUAL: CardDef = card(
     &[Face::EMPTY
         .cost(vellum_card::ManaCost::NONE)
         .types(Types::SORCERY)
-        .abilities(&[Ability::spell().effect(&Effect::AddManaOfKind {
+        .abilities(&[Ability::spell().effect(&Effect::Mana(ManaGain::OfKind {
             player: Players::You,
             kind: ManaColor::Green,
             amount: COUNTER_MANA_AMOUNT,
             spent_only: None,
-        })])],
+        }))])],
 );
 
 static X_AMOUNT: Amount = Amount::X;
@@ -383,7 +384,7 @@ fn large_mana_production_with_multiplier_emits_single_event_in_o1() {
     );
     assert_eq!(mana_events(&x), vec![(ManaColor::Green, 3_000_000)]);
 
-    // Also verify `Effect::AddManaOfKind` adds 1,000,000 in a single Event::Mana.
+    // Also verify `ManaGain::OfKind` adds 1,000,000 in a single Event::Mana.
     x = Scratch::<Large>::recording();
     let Step::Decide(d) = next(&mut large, &g.t, &mut x, &mut Replay) else {
         panic!("expected priority decision");

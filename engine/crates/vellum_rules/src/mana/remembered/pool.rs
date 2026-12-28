@@ -2,6 +2,7 @@
 //!
 //! Implements: none. The module above declares the rules of restricted mana.
 
+use vellum_card::ManaGain;
 use vellum_card::{Behavior, Effect, Players};
 use vellum_kernel::mana_memory::RememberedMana;
 use vellum_kernel::mana_memory::marks::maker;
@@ -34,12 +35,12 @@ pub(in crate::mana) fn add_amount<L: Layout>(
         matches!(
             ability.body(),
             Behavior::Data(
-                &Effect::AddMana {
+                &Effect::Mana(ManaGain::Choice {
                     player: Players::You,
                     ..
-                } | &Effect::AddProduct {
+                }) | &Effect::Mana(ManaGain::Product {
                     player: Players::You,
-                }
+                })
             )
         ),
         "a restricted mana ability only adds mana"

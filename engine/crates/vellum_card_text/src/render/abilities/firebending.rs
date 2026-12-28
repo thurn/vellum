@@ -4,6 +4,7 @@ use super::{Ability, Amount, Behavior, Ctx, Effect};
 use crate::effect::Players;
 use crate::render::words::symbol;
 use crate::words::Words;
+use vellum_card::ManaGain;
 
 /// Firebending as its plate on the stack reads it, "Firebending 2", with no reminder text; `None`
 /// for any other ability.
@@ -32,7 +33,8 @@ impl Ctx {
         if !ability.is_firebending() {
             return None;
         }
-        let Behavior::Data(&Effect::AddManaKept { color, amount, .. }) = ability.body() else {
+        let Behavior::Data(&Effect::Mana(ManaGain::Kept { color, amount, .. })) = ability.body()
+        else {
             return None;
         };
         let (keyword, mana) = if let Amount::Fixed(n) = amount {
@@ -65,12 +67,12 @@ impl Ctx {
         let mut mana = String::new();
         let mut kept = None;
         for effect in effects {
-            let &Effect::AddManaKept {
+            let &Effect::Mana(ManaGain::Kept {
                 player: Players::You,
                 color,
                 amount: Amount::Fixed(n),
                 until,
-            } = effect
+            }) = effect
             else {
                 return None;
             };

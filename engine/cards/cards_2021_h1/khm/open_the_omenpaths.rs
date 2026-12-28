@@ -14,7 +14,7 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::OpenTheOmenpaths
     .abilities(&[Ability::modal(&Modal::choose_one(&[
         Mode::new(
-            &Effect::AddManaTwoColors(&TwoColorMana {
+            &Effect::Mana(ManaGain::TwoColors(&TwoColorMana {
                 player: Players::You,
                 first: 2,
                 second: 2,
@@ -24,7 +24,7 @@ pub static CARD: CardDef = Printed::OpenTheOmenpaths
                     also: AlsoPays::Nothing,
                     rider: None,
                 }),
-            }),
+            })),
             &[],
         ),
         Mode::new(

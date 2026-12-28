@@ -1,6 +1,7 @@
 //! Openings for how many objects an effect takes or makes, and which player it reads: one more
 //! object than the effect takes, and a different number for each player where it counts.
 
+use vellum_card::ManaGain;
 use vellum_card::{
     Ability, AbilityKind, Amount, CardDef, Comparison, Condition, CostAction, CostPart,
     CounterKind, Effect, FaceIx, Filter, KeywordEffect, ManaColor, ManaCost, Node, Objects,
@@ -514,11 +515,11 @@ fn spend_mana_from_an_attack(def: &'static CardDef, ability: &Ability) -> Option
         .trigger()
         .is_some_and(|t| t.event == TriggerEvent::Attacks && matches!(t.subject, Subject::This));
     let count = find(ability, |e| match *e {
-        Effect::AddManaOfKind {
+        Effect::Mana(ManaGain::OfKind {
             kind: ManaColor::Red,
             amount: Amount::Fixed(count @ 1..=4),
             ..
-        } => Some(usize::from(count)),
+        }) => Some(usize::from(count)),
         _ => None,
     })?;
     if !attacks || def.name == bolt {

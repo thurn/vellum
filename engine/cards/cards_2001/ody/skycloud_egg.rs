@@ -12,7 +12,10 @@ pub static CARD: CardDef = Printed::SkycloudEgg
     .abilities(&[Ability::mana_of_then(
         Cost::of(mana("{2}"), &[CostPart::TAP, CostPart::SACRIFICE]),
         &[Term::one(ManaColor::White), Term::one(ManaColor::Blue)],
-        &sequence(&[Effect::AddProduct { player: you() }, draw(you(), 1)]),
+        &sequence(&[
+            Effect::Mana(ManaGain::Product { player: you() }),
+            draw(you(), 1),
+        ]),
     )])
     .card();
 
