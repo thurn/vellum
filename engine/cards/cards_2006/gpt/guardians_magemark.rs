@@ -10,7 +10,8 @@
 
 use crate::prelude::*;
 
-const ENCHANTED_FILTER: Filter = Filter::All(&[creature(), yours(), Filter::Enchanted { ours: false }]);
+const ENCHANTED_FILTER: Filter =
+    Filter::All(&[creature(), yours(), Filter::Enchanted { ours: false }]);
 const ENCHANTED: Objects = permanents(ENCHANTED_FILTER);
 
 pub static CARD: CardDef = Printed::GuardiansMagemark

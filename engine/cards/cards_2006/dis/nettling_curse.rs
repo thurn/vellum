@@ -39,41 +39,44 @@ pub mod scenarios {
 
     const CURSE: &str = Card::NettlingCurse;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Nettling Curse's creature must still attack after the Aura is destroyed",
-    )
-    .interaction(&[Card::Disenchant])
-    .hand(P0, &[CURSE, Card::Disenchant])
-    .battlefield(
-        P0,
+    pub const SCENARIOS: &[Scenario] =
         &[
-            Card::Swamp,
-            Card::Swamp,
-            Card::Swamp,
-            Card::Mountain,
-            Card::Mountain,
-            Card::Plains,
-            Card::Plains,
-            Card::Mountain,
-            Card::Mountain,
-            Card::Plains,
-        ],
-    )
-    .battlefield(P1, &[Prop::GreenCreature, Prop::Flier])
-    .actions(&[
-        ME.casts(CURSE),
-        ME.targets(Prop::GreenCreature),
-        Resolve,
-        advance_to(2, TurnStep::BeginningOfCombat),
-        THEM.passes(),
-        ME.activates(CURSE, 2),
-        Resolve,
-        THEM.passes(),
-        ME.casts(Card::Disenchant),
-        Resolve,
-        THEM.passes(),
-        // The flier or the green creature, with no way to declare no attackers.
-        THEM.deciding(DecisionKind::Attacker, 2),
-        THEM.attacks_with(Prop::GreenCreature),
-    ])];
+            Scenario::new(
+                "Nettling Curse's creature must still attack after the Aura is destroyed",
+            )
+            .interaction(&[Card::Disenchant])
+            .hand(P0, &[CURSE, Card::Disenchant])
+            .battlefield(
+                P0,
+                &[
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Plains,
+                ],
+            )
+            .battlefield(P1, &[Prop::GreenCreature, Prop::Flier])
+            .actions(&[
+                ME.casts(CURSE),
+                ME.targets(Prop::GreenCreature),
+                Resolve,
+                advance_to(2, TurnStep::BeginningOfCombat),
+                THEM.passes(),
+                ME.activates(CURSE, 2),
+                Resolve,
+                THEM.passes(),
+                ME.casts(Card::Disenchant),
+                Resolve,
+                THEM.passes(),
+                // The flier or the green creature, with no way to declare no attackers.
+                THEM.deciding(DecisionKind::Attacker, 2),
+                THEM.attacks_with(Prop::GreenCreature),
+            ]),
+        ];
 }

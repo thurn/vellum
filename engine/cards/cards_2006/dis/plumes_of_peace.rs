@@ -19,7 +19,11 @@ pub static CARD: CardDef = Printed::PlumesOfPeace
             what: Governed::UntapInUntapStep(Objects::AttachedTo),
             when: When::Never,
         }),
-        Ability::forecast(mana("{W}{U}"), &TargetSpec::creature(), &Effect::Tap(target())),
+        Ability::forecast(
+            mana("{W}{U}"),
+            &TargetSpec::creature(),
+            &Effect::Tap(target()),
+        ),
     ])
     .card();
 
