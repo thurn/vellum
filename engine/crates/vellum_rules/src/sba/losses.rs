@@ -314,7 +314,7 @@ fn replace<L: Layout>(
         // a single event." A creature dying now cannot trigger on the life gain.
         let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
         let (mut dying, tokens, _) = super::doomed(s, t);
-        let mut extra = super::read_additional_actions(s, t, &mut dying);
+        let mut extra = super::read_additional_actions(s, t, &mut dying)?;
         if t.can(Capability::Battles) {
             crate::combat::battles::state_actions(s, t, &mut dying)?;
         }

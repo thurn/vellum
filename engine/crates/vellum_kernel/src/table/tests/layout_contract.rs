@@ -305,6 +305,7 @@ fn numbers() {
             Memo::RecentAttacks(Seat::P0, crate::memos::RecentAttacks::on(Seat::P1)),
             125,
         ),
+        (Memo::WorldRank([1, 0]), 126),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

@@ -187,6 +187,8 @@ impl Capability {
         if face.types.contains(vellum_card::Types::BATTLE) {
             found |= Capability::Battles.bit();
         }
+        let world = face.supertypes.contains(vellum_card::Supertypes::WORLD);
+        found |= Capabilities::when(world, Capability::WorldRule);
         if face
             .abilities
             .iter()

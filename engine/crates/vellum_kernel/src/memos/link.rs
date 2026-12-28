@@ -229,6 +229,7 @@ impl<L: Layout> Memo<L> {
             | Memo::CombatBand(_)
             | Memo::Solved
             | Memo::Sector(_)
+            | Memo::WorldRank(_)
             | Memo::Monstrous
             | Memo::AttackedBattle
             | Memo::DealtCombatDamage

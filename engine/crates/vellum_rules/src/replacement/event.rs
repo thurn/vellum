@@ -776,8 +776,8 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     if t.can(Capability::Preparation) && !arrived.is_empty() {
         prepare_arrivals(s, t, sink, moves.as_slice())?;
     }
-    if t.can(Capability::Sectors) && !arrived.is_empty() {
-        crate::sba::sectors::before_arrivals(s, t, arrived.as_slice());
+    if t.can_either(Capability::Sectors, Capability::WorldRule) && !arrived.is_empty() {
+        crate::sba::world::note_arrivals(s, t, sink, arrived.as_slice())?;
     }
     // A battle's protector is chosen as it enters (see CR 310.9a).
     if t.can(Capability::Battles) && !arrived.is_empty() {

@@ -134,6 +134,7 @@ impl<L: Layout> State<L> {
                 | Memo::LoyaltyExtra(_)
                 | Memo::Solved
                 | Memo::Sector(_)
+                | Memo::WorldRank(_)
                 | Memo::Monstrous
                 | Memo::AttackedBattle
                 | Memo::DealtCombatDamage

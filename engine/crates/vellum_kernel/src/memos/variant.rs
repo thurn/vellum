@@ -91,6 +91,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Cast
             | Memo::Solved
             | Memo::Sector(_)
+            | Memo::WorldRank(_)
             | Memo::Monstrous
             | Memo::AttackedBattle
             | Memo::DealtCombatDamage
@@ -309,6 +310,7 @@ impl<L: Layout> Memo<L> {
             Memo::ClassLevel(level) => Memo::ClassLevel(level),
             Memo::Solved => Memo::Solved,
             Memo::Sector(sector) => Memo::Sector(sector),
+            Memo::WorldRank(rank) => Memo::WorldRank(rank),
             Memo::Monstrous => Memo::Monstrous,
             Memo::AttackedBattle => Memo::AttackedBattle,
             Memo::DealtCombatDamage => Memo::DealtCombatDamage,
@@ -466,6 +468,7 @@ impl<L: Layout> Memo<L> {
             | Memo::CombatBand(_)
             | Memo::Solved
             | Memo::Sector(_)
+            | Memo::WorldRank(_)
             | Memo::Monstrous
             | Memo::AttackedBattle
             | Memo::DealtCombatDamage

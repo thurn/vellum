@@ -446,6 +446,21 @@ macro_rules! with_first_capabilities {
                 /// An activated ability can require sacrificing or returning a chosen permanent after mana
                 /// payment.
                 ActivationSacrifice = 103,
+                /// State triggers, Ascend, storied, static control changes, completed dungeons, effects that end
+                /// on a change of control, day and night, or a player's first speed must be checked before
+                /// the usual state-based actions.
+                BeforeStateActions = 104,
+                /// Gaining life may be prevented by a player rule, tracked for a condition or matched by the
+                /// spell that caused it.
+                LifeGainRules = 105,
+                /// An effect or ability can stop a permanent from untapping in its controller's next
+                /// untap step (`vellum_card`'s `Effect::SkipNextUntap`), so the untap step reads the
+                /// permanents' marks ([`crate::memos::ObjectMarks::SKIPS_NEXT_UNTAP`]).
+                SkipsUntap = 106,
+                /// A card can put a shield or finality counter on a permanent, so damage to and
+                /// destruction of a permanent read its shield counters, and a permanent going to a
+                /// graveyard from the battlefield reads its finality counters.
+                CounterReplacements = 107,
                 $($later)*
             }
             numbers below Capabilities::BITS;

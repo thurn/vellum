@@ -31,8 +31,8 @@ impl Kinds {
     pub(super) const MORPHED: u32 = 1 << 17;
     pub(super) const CLASS_LEVEL: u32 = 1 << 18;
     /// Shared by [`Memo::Solved`], [`Memo::Monstrous`] and [`Memo::Sector`], three designations,
-    /// [`Memo::Marks`], a permanent's statuses, [`Memo::AttackedBattle`] and
-    /// [`Memo::DealtCombatDamage`].
+    /// [`Memo::Marks`], a permanent's statuses, [`Memo::AttackedBattle`],
+    /// [`Memo::DealtCombatDamage`] and [`Memo::WorldRank`].
     pub(super) const SOLVED: u32 = 1 << 19;
     /// Shared by [`Memo::CombatBand`] and [`Memo::RecentAttacks`].
     pub(super) const COMBAT_BAND: u32 = 1 << 20;

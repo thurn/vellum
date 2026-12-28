@@ -21,6 +21,17 @@ was not found and fixed in the same session. Newest first.
   `departed_values`. No type tells an optional instruction that can do nothing
   from one that can.
 
+- Two world enchantments, such as `Concordant Crossroads` and `Gravity Sphere`,
+  stayed on the battlefield together. The state-based actions had no world rule
+  (CR 704.5k), and nothing said so when the cards were written, because each
+  works by itself. The check now leaves only the newest. An object's timestamp
+  can't say which that is: permanents that enter together get different
+  timestamps, and a moved Aura gets a new one. So each world permanent remembers
+  its place in the order in which they got the supertype. Guard:
+  `rust:vellum_rules_tests::world_rule` and the scenario on
+  `Concordant Crossroads`, which the oracles play too. No check finds a rule
+  that a printed supertype needs and the engine lacks.
+
 - A target limited by "the number of counters among permanents you control"
   (`Dimension X Pizzasaur`) counted a stack of identical tokens once, so the
   limit was too low. The target reader summed one total per slot without the

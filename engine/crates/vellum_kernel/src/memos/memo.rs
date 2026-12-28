@@ -665,6 +665,11 @@ pub enum Memo<L: Layout = Small> {
     /// neither. It outlasts the turn, and a permanent has one for each player under whose control
     /// it attacked. Written only in a game with [`crate::Capability::RemembersCombats`].
     RecentAttacks(Seat, super::RecentAttacks),
+    /// The permanent has the supertype world, and got it after those with a lower number and at
+    /// the same time as those with the same one ([`State::rank_worlds`]). Written only in a game
+    /// with [`crate::Capability::WorldRule`], and ended once it has lost the supertype. A `u16` as
+    /// bytes, so that an entry keeps its size.
+    WorldRank([u8; 2]),
 }
 
 impl<L: Layout> Memo<L> {
@@ -718,6 +723,7 @@ impl<L: Layout> Memo<L> {
             | Memo::DealtCombatDamage
             | Memo::Marks(_)
             | Memo::Sector(_)
+            | Memo::WorldRank(_)
             | Memo::RingBearer(_) => Kinds::SOLVED,
             Memo::CombatBand(_) | Memo::RecentAttacks(..) => Kinds::COMBAT_BAND,
             Memo::Prepared(_) => Kinds::PREPARED,

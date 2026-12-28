@@ -139,7 +139,8 @@ impl<L: Layout> Memo<L> {
             | Memo::GrantedReplicateCost(..)
             | Memo::GrantedReplicateLife(_)
             | Memo::Sector(_)
-            | Memo::RecentAttacks(..) => false,
+            | Memo::RecentAttacks(..)
+            | Memo::WorldRank(_) => false,
         }
     }
 }

@@ -28,13 +28,16 @@ pub(crate) fn may_ask<L: Layout>(
     moves(s, t, sink)
 }
 
-/// [`may_ask`] in a game with such a card. Deathtouch damage and finished Sagas are read only by
-/// the check itself, so in a game with either it is taken to have something to move.
+/// [`may_ask`] in a game with such a card. Deathtouch damage, finished Sagas and the world rule are
+/// read only by the check itself, so in a game with any of them it is taken to have something to move.
 #[cold]
 #[inline(never)]
 fn moves<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) -> Result<bool, Full> {
-    const READ_LATER: Capabilities =
-        Capabilities::any_of([Capability::Deathtouch, Capability::Saga]);
+    const READ_LATER: Capabilities = Capabilities::any_of([
+        Capability::Deathtouch,
+        Capability::Saga,
+        Capability::WorldRule,
+    ]);
     layers::refresh(s, t, sink)?;
     if !(s.replacing()).is_some_and(|r| r.replaces(ReplacementKind::MoveChoice)) {
         return Ok(false);

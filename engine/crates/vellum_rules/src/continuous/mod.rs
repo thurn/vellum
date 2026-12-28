@@ -826,6 +826,9 @@ pub(crate) fn become_copy_instruction<L: Layout>(
     let game = run.game();
     layers::refresh(game.state, game.table, game.sink)?;
     crate::game::designations::check_permanents(game.state, game.table, game.sink)?;
+    if game.table.can(Capability::WorldRule) {
+        crate::sba::world::note(game.state, game.table, game.sink)?;
+    }
     Ok(Outcome::acted_on(run.state(), became))
 }
 

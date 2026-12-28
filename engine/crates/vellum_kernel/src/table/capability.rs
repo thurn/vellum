@@ -27,21 +27,6 @@ mod turn_facts;
 pub use set::Capabilities;
 pub(in crate::table) use turn_facts::counted_casts;
 with_first_capabilities! {
-    /// State triggers, Ascend, storied, static control changes, completed dungeons, effects that end
-    /// on a change of control, day and night, or a player's first speed must be checked before
-    /// the usual state-based actions.
-    BeforeStateActions = 104,
-    /// Gaining life may be prevented by a player rule, tracked for a condition or matched by the
-    /// spell that caused it.
-    LifeGainRules = 105,
-    /// An effect or ability can stop a permanent from untapping in its controller's next
-    /// untap step (`vellum_card`'s `Effect::SkipNextUntap`), so the untap step reads the
-    /// permanents' marks ([`crate::memos::ObjectMarks::SKIPS_NEXT_UNTAP`]).
-    SkipsUntap = 106,
-    /// A card can put a shield or finality counter on a permanent, so damage to and
-    /// destruction of a permanent read its shield counters, and a permanent going to a
-    /// graveyard from the battlefield reads its finality counters.
-    CounterReplacements = 107,
     /// A face has or grants infect, wither or toxic, so dealing damage reads those of its
     /// source: damage from a source with infect or wither puts -1/-1 counters on a creature,
     /// damage from one with infect gives a player poison counters, and combat damage from one
@@ -857,4 +842,7 @@ with_first_capabilities! {
     RemembersCombats = 346,
     /// A card gives spells sunburst ([`crate::GameTable::remembers_colors_spent`]).
     GrantsSunburst = 347,
+    /// A face has the supertype world, so the state-based actions carry out the world rule (see
+    /// CR 704.5k) and permanents remember who got the supertype first ([`crate::Memo::WorldRank`]).
+    WorldRule = 348,
 }

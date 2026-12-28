@@ -10,6 +10,7 @@ pub(crate) mod moves;
 pub(crate) mod replaced;
 mod roles;
 pub(crate) mod sectors;
+pub(crate) mod world;
 mod zero_loyalty;
 
 use vellum_kernel::Attachment;
@@ -78,10 +79,11 @@ fn check_with<L: Layout>(
                 Capability::AttachmentStateChecks,
                 Capability::Saga,
                 Capability::Deathtouch,
+                Capability::WorldRule,
             ])
         },
     ) {
-        read_additional_actions(s, t, &mut graveyard)
+        read_additional_actions(s, t, &mut graveyard)?
     } else {
         Extra::default()
     };
@@ -558,8 +560,8 @@ fn check_deathtouch<L: Layout>(s: &mut State<L>, graveyard: &mut Bitboard<L::Slo
     s.clear_deathtouch_damage(survivors);
 }
 
-/// Finds deathtouch destructions, illegal attachments, superseded Roles and completed Sagas
-/// when the game may have them.
+/// Finds deathtouch destructions, superseded world permanents and Roles, illegal attachments and
+/// completed Sagas when the game may have them.
 ///
 /// CR 704.5s: "... that Saga’s controller sacrifices it." The conditions are read before
 /// the game performs any of these actions.
@@ -569,9 +571,12 @@ fn read_additional_actions<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     graveyard: &mut Bitboard<L::Slot>,
-) -> Extra<L> {
+) -> Result<Extra<L>, Full> {
     if t.can(Capability::Deathtouch) {
         check_deathtouch(s, graveyard);
+    }
+    if t.can(Capability::WorldRule) {
+        world::superseded(s, graveyard)?;
     }
     let loose = if t.can(Capability::AttachmentStateChecks) {
         roles::superseded(s, t, graveyard);
@@ -584,7 +589,7 @@ fn read_additional_actions<L: Layout>(
     } else {
         Bitboard::EMPTY
     };
-    Extra { loose, sacrifices }
+    Ok(Extra { loose, sacrifices })
 }
 
 /// Why each player loses the game, if they do.

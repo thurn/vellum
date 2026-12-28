@@ -67,6 +67,7 @@ mod secret;
 mod sector;
 mod spell;
 mod variant;
+mod world;
 
 pub use chosen::chosen_color;
 pub use combats::RecentAttacks;
