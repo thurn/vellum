@@ -277,6 +277,10 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
             count: Some(n),
             ..PartFacts::default()
         },
+        CostPart::DiscardAtRandomX => PartFacts {
+            action: "DiscardAtRandomX".to_owned(),
+            ..PartFacts::default()
+        },
         // Its mana is the card's own mana cost, which the oracles work out themselves.
         CostPart::ItsManaCost => PartFacts {
             action: "ItsManaCost".to_owned(),

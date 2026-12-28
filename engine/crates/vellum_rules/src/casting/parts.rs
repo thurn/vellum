@@ -364,11 +364,14 @@ fn spell_parts_payable<L: Layout>(
             // The total mana already includes this amount (see CR 601.2f).
             | CostPart::ManaForOthersInGraveyard(_)
             // The total mana says it for the X announced later ([`super::costs`]).
-            | CostPart::SpendOnlyOnX(_) => true,
+            | CostPart::SpendOnlyOnX(_)
+            // X may be 0; the X offered later stops at the hand ([`x_objects_fit`]).
+            | CostPart::DiscardAtRandomX => true,
             CostPart::PayCounters(kind, _) => counter_parts_fit(s, t, player, *kind, || {
                 splice::cost_parts(s, t, slot, face, costs)
             }),
             CostPart::Choose(objects) => choose::payable(s, t, player, slot, objects),
+            CostPart::DiscardAtRandom(n) => random_discard::covers(s, player, slot, (*n).into()),
             CostPart::OpponentGainsLife(_) => splice::gainers(s, t, player).next().is_some(),
             // Some alternative's parts can be paid: its mana is the total cost's
             // ([`super::cost_choice::spell_refusal`]).
@@ -385,7 +388,6 @@ fn spell_parts_payable<L: Layout>(
             | CostPart::RevealHand
             | CostPart::Mill(_)
             | CostPart::Materials(_)
-            | CostPart::DiscardAtRandom(_)
             | CostPart::ItsManaCost
             | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)
@@ -726,6 +728,7 @@ pub(super) fn pay<L: Layout>(
             // ([`super::own_mana_cost`]).
             CostPart::Mill(_)
             | CostPart::DiscardAtRandom(_)
+            | CostPart::DiscardAtRandomX
             | CostPart::ItsManaCost
             | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)

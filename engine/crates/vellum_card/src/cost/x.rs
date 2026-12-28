@@ -132,6 +132,18 @@ impl Cost {
         self.mana.x > 0
     }
 
+    /// Whether it has its player discard X cards at random ([`CostPart::DiscardAtRandomX`]).
+    pub const fn discards_x_at_random(&self) -> bool {
+        let mut i = 0;
+        while i < self.parts.len() {
+            if matches!(self.parts[i], CostPart::DiscardAtRandomX) {
+                return true;
+            }
+            i += 1;
+        }
+        false
+    }
+
     /// Whether a part is "Pay X life" ([`CostPart::LifeX`]).
     #[inline]
     pub const fn pays_x_life(&self) -> bool {

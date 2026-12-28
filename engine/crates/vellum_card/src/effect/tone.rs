@@ -247,6 +247,7 @@ impl Effect {
             | Effect::Discard { player, .. }
             | Effect::DiscardUpTo { player, .. }
             | Effect::DiscardAtRandom { player, .. }
+            | Effect::DiscardAnyNumberAtRandom { player }
             | Effect::LoseLifeUnlessEach {
                 players: player, ..
             }

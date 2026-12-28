@@ -106,6 +106,7 @@ pub(in crate::render) fn paid(cost: Cost) -> String {
             | CostPart::Choose(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
+            | CostPart::DiscardAtRandomX
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
             | CostPart::OpponentGainsLife(_)

@@ -152,6 +152,7 @@ pub(in crate::casting) fn x_payable<L: Layout>(
     x: u64,
 ) -> Result<bool, Full> {
     let takes_x = face.additional_cost.iter().any(CostPart::moves_x_objects)
+        || face.additional_cost.contains(&CostPart::DiscardAtRandomX)
         || costs
             .paid(face, t.keyed_grants())
             .any(|option| option.parts().iter().any(CostPart::moves_x_objects));
@@ -402,6 +403,10 @@ impl<L: Layout> Payment<'_, L> {
         Ok(false)
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one arm for each kind of cost or move"
+    )]
     fn remaining_fit(
         &self,
         s: &State<L>,
@@ -444,6 +449,18 @@ impl<L: Layout> Payment<'_, L> {
                     return Ok(false);
                 }
                 // It takes no object, so it shares none with another part.
+                CostPart::DiscardAtRandom(n) => {
+                    if !super::random_discard::covers(s, self.player, self.spell, (*n).into()) {
+                        return Ok(false);
+                    }
+                }
+                // A mana ability may have discarded a card since X was offered.
+                CostPart::DiscardAtRandomX => {
+                    let x = self.x.into();
+                    if !super::random_discard::covers(s, self.player, self.spell, x) {
+                        return Ok(false);
+                    }
+                }
                 CostPart::OpponentGainsLife(_) => {
                     if splice::gainers(s, self.t, self.player).next().is_none() {
                         return Ok(false);
@@ -475,7 +492,6 @@ impl<L: Layout> Payment<'_, L> {
                 | CostPart::RevealHand
                 | CostPart::Mill(_)
                 | CostPart::Materials(_)
-                | CostPart::DiscardAtRandom(_)
                 | CostPart::Behold(_)
                 | CostPart::SpendOnlyOnX(_)
                 | CostPart::ItsManaCost
@@ -648,6 +664,10 @@ fn discard_together<L: Layout>(
 }
 
 /// Does the part's action to all the objects chosen for it, at once.
+#[allow(
+    clippy::too_many_lines,
+    reason = "one arm for each kind of cost or move"
+)]
 pub(crate) fn pay_with_all<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -699,6 +719,26 @@ pub(crate) fn pay_with_all<L: Layout>(
             crate::zones::move_all(&mut game, objects, Zone::Hand, Reason::Effect)
         }
         (CostAction::Discard, Zone::Hand) => discard_together(&mut game, player, objects),
+        // "Put three cards from your graveyard on the bottom of your library".
+        (CostAction::Bottom, Zone::Graveyard) => {
+            let cards = game.state().cards_in(player, Graveyard).intersect(objects);
+            assert_eq!(cards.slots(), objects, "every pick is a graveyard card");
+            // One move, so "one or more cards leave your graveyard" sees it once.
+            let entry = crate::replacement::event::Entry::default();
+            let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
+            let (to, place) = (Zone::Library, crate::zone::Place::Bottom);
+            crate::replacement::event::move_batch_to_by(
+                s,
+                t,
+                sink,
+                player,
+                objects,
+                to,
+                place,
+                Reason::Effect,
+                entry,
+            )
+        }
         (CostAction::PutOnTop, Zone::Hand) => {
             let Some(slot) = objects.sole() else {
                 return Ok(());

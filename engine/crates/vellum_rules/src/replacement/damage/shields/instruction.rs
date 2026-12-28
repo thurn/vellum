@@ -135,6 +135,7 @@ pub(super) fn prevention_filter(
         | Effect::DiscardCards(_)
         | Effect::DiscardUpTo { .. }
         | Effect::DiscardAtRandom { .. }
+        | Effect::DiscardAnyNumberAtRandom { .. }
         | Effect::Mill { .. }
         | Effect::Scry { .. }
         | Effect::Surveil { .. }

@@ -14,6 +14,10 @@ use vellum_card::{ChoiceEffect, Effect};
 /// one event (`event::move_batch`). See [CR 121.2](https://yawgatog.com/resources/magic-rules/#R1212):
 /// "Cards may only be drawn one at a time." A recording sink or a tap or excess trigger reads this.
 #[cold]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one exhaustive match over the instructions"
+)]
 pub(super) fn at_once(effect: &Effect) -> bool {
     if let Effect::Bring(bring) = effect {
         return bring.acts_at_once();
@@ -49,6 +53,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::DiscardCards(_)
             | Effect::DiscardUpTo { .. }
             | Effect::DiscardAtRandom { .. }
+            | Effect::DiscardAnyNumberAtRandom { .. }
             | Effect::Mill { .. }
             | Effect::DealDamage { .. }
             | Effect::DealDamageExcess { .. }

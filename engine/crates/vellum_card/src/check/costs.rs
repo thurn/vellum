@@ -491,6 +491,7 @@ pub(super) const fn generic_x(mana: ManaCost, parts: &[CostPart]) -> Checked {
             | CostPart::Mill(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
+            | CostPart::DiscardAtRandomX
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
             | CostPart::OpponentGainsLife(_)
@@ -821,6 +822,7 @@ impl Scope<'_> {
             || self.ability.cost().removes_x().is_some()
             || self.ability.cost().exactly_x().is_some()
             || crate::Cost::of_parts(self.face.additional_cost).pays_x_life()
+            || crate::Cost::of_parts(self.face.additional_cost).discards_x_at_random()
             || self.ability.takes_x_from_cost()
     }
 }

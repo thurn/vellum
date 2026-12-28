@@ -195,12 +195,19 @@ pub enum CostPart {
     /// random ([CR 701.9b]): "Some effects, however, require a random discard or allow another
     /// player to choose which card is discarded." A hand with fewer cards can't pay it
     /// ([CR 118.3]): "A player can't pay a cost without having the necessary resources to pay
-    /// it fully." Only ward takes it ([`crate::Ability::ward`]): Alpharael, Stonechosen's
-    /// "Ward—Discard a card at random."
+    /// it fully." A spell's additional cost, an activated ability's cost and ward
+    /// ([`crate::Ability::ward`]) take it. It is paid after every other part.
     ///
     /// [CR 701.9b]: https://yawgatog.com/resources/magic-rules/#R7019b
     /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
     DiscardAtRandom(u8),
+    /// "As an additional cost to cast this spell, discard X cards at random": X is announced
+    /// ([CR 107.3a]), no more than the other cards in the caster's hand, and that many are
+    /// picked at random as [`Self::DiscardAtRandom`] picks them. Only a spell's additional
+    /// cost takes it.
+    ///
+    /// [CR 107.3a]: https://yawgatog.com/resources/magic-rules/#R1073a
+    DiscardAtRandomX,
     /// Done to the permanent whose static ability grants this ability, in an ability an
     /// Equipment gives the equipped creature: "Exile The Dominion Bracelet", "Tap Fishing
     /// Pole", "Sacrifice Deconstruction Hammer". The name refers only to that object ([CR 201.5a]): "the name refers only to the
@@ -352,6 +359,7 @@ impl Cost {
                 | CostPart::OneOf(_)
                 | CostPart::Mill(_)
                 | CostPart::DiscardAtRandom(_)
+                | CostPart::DiscardAtRandomX
                 | CostPart::SpendOnlyOnX(_)
                 | CostPart::ItsManaCost
                 | CostPart::OpponentGainsLife(_)
@@ -643,6 +651,7 @@ impl Cost {
                 | CostPart::GenericFor(_)
                 | CostPart::ManaForOthersInGraveyard(_)
                 | CostPart::DiscardAtRandom(_)
+                | CostPart::DiscardAtRandomX
                 | CostPart::SpendOnlyOnX(_)
                 | CostPart::ItsManaCost
                 | CostPart::OpponentGainsLife(_)
@@ -726,6 +735,7 @@ impl Cost {
             | CostPart::Choose(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
+            | CostPart::DiscardAtRandomX
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
             | CostPart::OpponentGainsLife(_)
@@ -768,6 +778,7 @@ impl Cost {
             | CostPart::Choose(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
+            | CostPart::DiscardAtRandomX
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
             | CostPart::OpponentGainsLife(_)
@@ -804,6 +815,7 @@ impl Cost {
             | CostPart::DiscardHand
             | CostPart::RevealHand
             | CostPart::DiscardAtRandom(_)
+            | CostPart::DiscardAtRandomX
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
             | CostPart::OpponentGainsLife(_)

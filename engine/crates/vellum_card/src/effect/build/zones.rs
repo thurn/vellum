@@ -680,6 +680,11 @@ pub const fn discard_up_to(player: Players, count: u8) -> Effect {
     }
 }
 
+/// [`Effect::DiscardAnyNumberAtRandom`]: "[player] discards any number of cards at random".
+pub const fn discard_any_number_at_random(player: Players) -> Effect {
+    Effect::DiscardAnyNumberAtRandom { player }
+}
+
 /// [`Effect::DiscardAtRandom`]: "[player] discards [count] cards at random".
 pub const fn discard_at_random(player: Players, count: Amount) -> Effect {
     Effect::DiscardAtRandom { player, count }

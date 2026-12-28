@@ -157,7 +157,8 @@ impl Ctx {
         let player = match previous? {
             Effect::SacrificeChosen { player, .. }
             | Effect::Discard { player, .. }
-            | Effect::DiscardAtRandom { player, .. } => *player,
+            | Effect::DiscardAtRandom { player, .. }
+            | Effect::DiscardAnyNumberAtRandom { player } => *player,
             Effect::DiscardCards(Objects::Those) => self.hand_discarder?,
             _ => return None,
         };

@@ -299,6 +299,7 @@ pub(super) fn delve_most<L: Layout>(
             | CostPart::Choose(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
+            | CostPart::DiscardAtRandomX
             | CostPart::Behold(_)
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost

@@ -390,7 +390,10 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
         (
             // "Draw four cards, then discard three cards at random."
             Effect::Draw { .. },
-            Effect::Discard { .. } | Effect::PutBack { .. } | Effect::DiscardAtRandom { .. }
+            Effect::Discard { .. }
+                | Effect::PutBack { .. }
+                | Effect::DiscardAtRandom { .. }
+                | Effect::DiscardAnyNumberAtRandom { .. }
         ) | (
             // "Return up to one target instant card and up to one target sorcery card from your
             // graveyard to your hand, then discard a card."
@@ -426,6 +429,7 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
             // "Target player scries X, then draws a card".
             Effect::Discard { .. }
                 | Effect::DiscardAtRandom { .. }
+                | Effect::DiscardAnyNumberAtRandom { .. }
                 | Effect::ShuffleInto { .. }
                 | Effect::ShuffleTogether { .. }
                 | Effect::PutAnyOnBottom { .. }

@@ -56,6 +56,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::Discard { player, .. }
         | Effect::DiscardUpTo { player, .. }
         | Effect::DiscardAtRandom { player, .. }
+        | Effect::DiscardAnyNumberAtRandom { player }
         | Effect::Mill { player, .. }
         | Effect::Scry { player, .. }
         | Effect::Surveil { player, .. }

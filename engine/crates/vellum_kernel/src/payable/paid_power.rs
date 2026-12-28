@@ -70,7 +70,8 @@ pub(super) fn keeps(face: &Face, a: &Ability) -> bool {
     );
     let announces_x = face.cost.x > 0
         || face.casting.iter().any(|option| option.cost().x > 0)
-        || (face.additional_cost.iter()).any(|part| matches!(part, CostPart::LifeX));
+        || (face.additional_cost.iter())
+            .any(|part| matches!(part, CostPart::LifeX | CostPart::DiscardAtRandomX));
     let mut others = false;
     a.walk(&mut |node| {
         others |= matches!(
@@ -107,7 +108,8 @@ pub(super) fn keeps_how_many(face: &Face, a: &Ability) -> bool {
     }
     let announces_x = face.cost.x > 0
         || face.casting.iter().any(|option| option.cost().x > 0)
-        || (face.additional_cost.iter()).any(|part| matches!(part, CostPart::LifeX));
+        || (face.additional_cost.iter())
+            .any(|part| matches!(part, CostPart::LifeX | CostPart::DiscardAtRandomX));
     let mut reads_x = false;
     a.walk(&mut |node| {
         reads_x |= matches!(

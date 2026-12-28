@@ -150,6 +150,7 @@ pub(super) fn pay_with_player<L: Layout>(
         | CostPart::Mill(_)
         | CostPart::Materials(_)
         | CostPart::DiscardAtRandom(_)
+        | CostPart::DiscardAtRandomX
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
         | CostPart::PaidCardManaCost

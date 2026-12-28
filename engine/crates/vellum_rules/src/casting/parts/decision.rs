@@ -270,6 +270,8 @@ pub(in crate::casting) fn decision<L: Layout>(
     };
     let prompt = if action == CostAction::PutOnTop {
         Prompt::new(purpose).places(crate::card::Place::Top, crate::card::Place::None)
+    } else if action == CostAction::Bottom {
+        Prompt::new(purpose).places(crate::card::Place::Bottom, crate::card::Place::None)
     } else {
         Prompt::new(purpose)
     };

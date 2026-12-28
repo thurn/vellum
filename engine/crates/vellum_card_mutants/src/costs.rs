@@ -236,6 +236,9 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
             .collect(),
         CostPart::Life(n) => number(n, CostPart::Life),
         CostPart::OpponentGainsLife(n) => number(n, CostPart::OpponentGainsLife),
+        CostPart::DiscardAtRandomX => {
+            vec![("1 card".to_owned(), CostPart::DiscardAtRandom(1))]
+        }
         CostPart::LifeX => vec![("1 life".to_owned(), CostPart::Life(1))],
         CostPart::LifeFor(&amount) => for_amount(amount, CostPart::LifeFor),
         CostPart::GenericMana(&amount) => for_amount(amount, CostPart::GenericMana),

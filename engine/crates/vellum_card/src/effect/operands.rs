@@ -161,6 +161,7 @@ impl Effect {
             | Effect::Repeat { player, .. }
             | Effect::PutAnyOnBottom { player }
             | Effect::Shuffle { player }
+            | Effect::DiscardAnyNumberAtRandom { player }
             | Effect::ChangeSpeed { player, .. }
             | Effect::AddMana { player, .. }
             | Effect::AddProduct { player, .. }

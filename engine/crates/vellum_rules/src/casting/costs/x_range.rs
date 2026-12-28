@@ -198,8 +198,10 @@ fn chooses_number(face: &Face) -> bool {
 #[inline(never)]
 fn additional_x(face: &Face) -> bool {
     face.additional_cost.iter().any(|part| {
-        matches!(part, crate::card::CostPart::LifeX)
-            || part.moves_x_objects()
+        matches!(
+            part,
+            crate::card::CostPart::LifeX | crate::card::CostPart::DiscardAtRandomX
+        ) || part.moves_x_objects()
             || part.spell_waterbend().is_some_and(|cost| cost.mana.x > 0)
     })
 }
