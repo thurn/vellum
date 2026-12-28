@@ -62,6 +62,7 @@ mod exact_total;
 pub use exact_total::exact_total_being_paid;
 pub(super) use exact_total::{reaches as reaches_total, totals as exact_totals};
 pub(in crate::casting) mod graveyard;
+pub(in crate::casting) mod half_up;
 pub(in crate::casting) mod kept;
 pub(crate) use loyalty::loyalty_removed;
 use loyalty::{change_loyalty, loyalty_added_to_top};
@@ -629,8 +630,8 @@ pub(super) fn pay<L: Layout>(
                 Measure::TargetsManaValue => {
                     unreachable!("read as evidence of the X the spell keeps")
                 }
-                // X was announced as the ability was activated; 0 takes nothing.
-                Measure::ExactlyX => {
+                // X was announced or a half counted before the mana was paid; 0 takes nothing.
+                Measure::ExactlyX | Measure::HalfUp => {
                     let n = step_count(top(s).x.to_u64())?;
                     if n > 0 {
                         ask_for_objects(s, c, index, n);

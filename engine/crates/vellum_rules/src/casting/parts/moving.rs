@@ -123,7 +123,7 @@ pub(super) fn collect_parts<L: Layout>(
 }
 
 /// Whether the parts can be paid together, with `x` announced for one that takes X cards or
-/// permanents or puts X counters on one ([`CostPart::bounds_x`]). Before X is announced it is 0, the least it can be.
+/// permanents or puts X counters on one ([`CostPart::bounds_x`], [`CostPart::moves_kept_x`]). Before X is announced it is 0, the least it can be.
 pub(super) fn payable<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -134,6 +134,7 @@ pub(super) fn payable<L: Layout>(
     x: u8,
 ) -> Result<bool, Full> {
     let parts = collect_parts(s, spell, ordered_parts(s, t, spell, face, costs))?;
+    let x = x.max(super::half_up::owed(s, t, player, spell, face, costs)?);
     let payment = Payment {
         t,
         player,
@@ -144,7 +145,7 @@ pub(super) fn payable<L: Layout>(
 }
 
 /// Whether the parts of casting `face` can be paid together with `x` as the X that one of them
-/// takes cards or permanents for, or puts counters for ([`CostPart::bounds_x`]), if one does. A permission to
+/// takes cards or permanents for, or puts counters for ([`CostPart::bounds_x`], [`CostPart::moves_kept_x`]), if one does. A permission to
 /// cast the spell may ask for a counter from a creature, say, which is then not there to be
 /// sacrificed too.
 pub(in crate::casting) fn x_payable<L: Layout>(
@@ -156,10 +157,10 @@ pub(in crate::casting) fn x_payable<L: Layout>(
     costs: Castings,
     x: u64,
 ) -> Result<bool, Full> {
-    let takes_x = face.additional_cost.iter().any(CostPart::bounds_x)
+    let takes_x = (face.additional_cost.iter()).any(|part| part.bounds_x() || part.moves_kept_x())
         || costs
             .paid(face, t.keyed_grants())
-            .any(|option| option.parts().iter().any(CostPart::moves_x_objects));
+            .any(|option| option.parts().iter().any(CostPart::moves_kept_x));
     if !takes_x {
         return Ok(true);
     }
@@ -303,7 +304,7 @@ pub(super) struct Payment<'a, L: Layout> {
     pub(super) player: Seat,
     pub(super) spell: L::Slot,
     /// The X announced, which a part may take cards or permanents for
-    /// ([`CostPart::moves_x_objects`]).
+    /// ([`CostPart::moves_kept_x`]).
     pub(super) x: u8,
 }
 
@@ -331,7 +332,7 @@ impl<L: Layout> Payment<'_, L> {
             // "Any number" is paid with the fewest it takes, none, and "all" leaves no choice.
             let n = if chosen.measure == Measure::All {
                 0
-            } else if part.moves_x_objects() {
+            } else if part.moves_kept_x() {
                 self.x
             } else if let Measure::Count(n) | Measure::AtLeast(n) = chosen.measure {
                 n
@@ -364,7 +365,7 @@ impl<L: Layout> Payment<'_, L> {
         // X may be most of a wide board, which has too many sets to try each. Where no later part
         // can take what this one moves, counting says whether each part has its own objects.
         if let CostPart::Chosen(_, chosen) = part
-            && part.moves_x_objects()
+            && part.moves_kept_x()
             && !tail.iter().any(|part| takes_moved_cards(part.0))
         {
             let left = (chosen.zone, u32::from(picks.left), able);
@@ -441,7 +442,7 @@ impl<L: Layout> Payment<'_, L> {
                         n
                     } else if chosen.measure == Measure::All {
                         0
-                    } else if part.moves_x_objects() {
+                    } else if part.moves_kept_x() {
                         self.x
                     } else {
                         unreachable!("a spell's chosen costs are counted or take X objects");

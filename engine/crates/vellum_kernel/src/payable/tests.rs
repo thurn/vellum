@@ -5,6 +5,7 @@ use vellum_card::{
 
 use super::*;
 mod bottomed;
+mod half_up;
 mod tap_x;
 use crate::format::Format;
 use crate::table::{CardTable, GameTable, TableError};

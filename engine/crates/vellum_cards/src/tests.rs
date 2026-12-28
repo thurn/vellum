@@ -30,6 +30,7 @@ mod facts;
 pub(crate) mod fixtures;
 mod free_division;
 mod granted_costs;
+mod half_up;
 mod illegal_attacker;
 mod knowledge;
 mod library_lists;

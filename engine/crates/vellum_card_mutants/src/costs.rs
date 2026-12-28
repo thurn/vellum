@@ -459,6 +459,14 @@ fn chosen_changes(action: CostAction, chosen: vellum_card::Chosen) -> Neighbours
         };
         out.push((name.to_owned(), CostPart::Chosen(action, any)));
     }
+    if chosen.measure == Measure::HalfUp {
+        out.extend(
+            [("all", Measure::All), ("one", Measure::Count(1))].map(|(name, measure)| {
+                let other = vellum_card::Chosen { measure, ..chosen };
+                (name.to_owned(), CostPart::Chosen(action, other))
+            }),
+        );
+    }
     // As many, with no word of their colors.
     if let Measure::SharedColor(n) = chosen.measure {
         let measure = Measure::Count(n);
@@ -485,6 +493,8 @@ fn chosen_changes(action: CostAction, chosen: vellum_card::Chosen) -> Neighbours
         | Measure::ForMana
         | Measure::UpTo(_)
         | Measure::All
+        // All of them, and one, instead: above.
+        | Measure::HalfUp
         | Measure::ExactlyX
         // One of each kind changes its kinds ([`one_of_each`]).
         | Measure::EachOf(_)

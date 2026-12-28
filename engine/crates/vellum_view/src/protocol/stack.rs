@@ -198,10 +198,15 @@ fn named_x<L: Layout>(e: &StackEntry<L>, ability: &vellum_engine::card::Ability)
 }
 
 /// The X of the spell `e`. One that reads the total mana value of the X cards its cost discarded
-/// keeps that total in its place once it is cast, and one that counts what its cost took keeps the
-/// number there. Neither is an X the card names.
+/// keeps that total in its place once it is cast, one that counts what its cost took keeps the
+/// number there, and one that sacrifices half of its caster's permanents keeps that half. None of
+/// them is an X the card names.
 fn spell_x<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &StackEntry<L>) -> u64 {
     let shown = obs.shown();
+    let face = t.def(e.card()).face(e.face());
+    if (face.additional_cost.iter()).any(|part| part.halved().is_some()) {
+        return 0;
+    }
     let being_cast = matches!(shown.pending(), Pending::Casting(_))
         && (shown.stack().last()).is_some_and(|top| top.spell() == e.spell());
     if being_cast {

@@ -144,6 +144,18 @@ pub enum Measure {
     ///
     /// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
     All,
+    /// Half of the matching permanents the payer controls, rounded up, as Tectonic Split's
+    /// "sacrifice half the lands you control, rounded up" ([CR 107.1a]): "If a spell or ability
+    /// could generate a fractional number, the spell or ability will tell you whether to round up
+    /// or down." They are counted once, as the total cost is determined ([CR 601.2f]): "Then the
+    /// resulting total cost becomes “locked in.”" So a land that a mana ability sacrifices
+    /// afterwards counts toward the half and can't pay it, and with no land none is sacrificed. A
+    /// permanent that can't be sacrificed counts too. The spell keeps the number as its X. Only a
+    /// spell's sacrifice has it ([`CostPart::sacrifice_half_up`]).
+    ///
+    /// [CR 107.1a]: https://yawgatog.com/resources/magic-rules/#R1071a
+    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+    HalfUp,
 }
 
 impl Measure {
@@ -212,6 +224,41 @@ impl CostPart {
                 measure: Measure::All,
             },
         )
+    }
+
+    /// "Sacrifice half the [filter]s you control, rounded up" ([`Measure::HalfUp`]), as an
+    /// additional cost to cast a spell. The caster chooses which, and they are sacrificed together.
+    /// Tectonic Split.
+    pub const fn sacrifice_half_up(filter: Filter) -> CostPart {
+        CostPart::Chosen(
+            CostAction::Sacrifice,
+            Chosen {
+                zone: Zone::Battlefield,
+                filter,
+                other: false,
+                measure: Measure::HalfUp,
+            },
+        )
+    }
+
+    /// The objects that "half, rounded up" counts, if it is a part measured so
+    /// ([`Measure::HalfUp`]).
+    #[inline]
+    pub const fn halved(&self) -> Option<&Chosen> {
+        if let CostPart::Chosen(_, chosen) = self
+            && matches!(chosen.measure, Measure::HalfUp)
+        {
+            Some(chosen)
+        } else {
+            None
+        }
+    }
+
+    /// Whether it takes as many objects as the X that its spell keeps on the stack: an X its caster
+    /// announced ([`CostPart::moves_x_objects`]) or a half counted for them ([`Measure::HalfUp`]).
+    #[inline]
+    pub const fn moves_kept_x(&self) -> bool {
+        self.moves_x_objects() || self.halved().is_some()
     }
 
     /// "Tap any number of untapped [filter]s you control", none if the player likes, tapped

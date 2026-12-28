@@ -45,8 +45,8 @@ pub(super) struct PermanentCost<L: Layout> {
     /// The alternative of the face's choice of costs that is paid, once chosen.
     chosen: Option<&'static Cost>,
     /// The cards in hand or permanents a mana ability must leave for "discard X cards" or
-    /// "sacrifice X creatures" (see CR 601.2h), or the counters that "blight X" puts on a
-    /// creature it must leave.
+    /// "sacrifice X creatures", or for the half of its caster's permanents that a spell takes
+    /// (see CR 601.2h), or the counters that "blight X" puts on a creature it must leave.
     x_objects: u64,
 }
 
@@ -75,7 +75,7 @@ impl<L: Layout> PermanentCost<L> {
             face,
             costs,
             chosen,
-            x_objects: 0,
+            x_objects: parts::half_up::counted(s, t, player, slot, face, costs).unwrap_or(0),
         })
     }
 
@@ -126,7 +126,15 @@ impl<L: Layout> PermanentCost<L> {
                 .costs
                 .listed(self.face)
                 .any(|option| option.parts().iter().any(CostPart::moves_x_objects));
-        let x_objects = if takes_x { entry.x.to_u64() } else { 0 };
+        // A half is what the spell keeps of it once its cost is locked in, which is never less than
+        // the half of what a mana ability has left since. Before that the entry keeps none.
+        let x_objects = if takes_x {
+            entry.x.to_u64()
+        } else if self.x_objects > 0 {
+            self.x_objects.max(entry.x.to_u64())
+        } else {
+            0
+        };
         Self { x_objects, ..*self }
     }
 

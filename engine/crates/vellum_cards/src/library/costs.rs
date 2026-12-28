@@ -15,6 +15,7 @@ mod evidence_kinds;
 mod evidence_rules;
 mod evidence_strive;
 mod exact_total;
+mod half_up;
 mod less_for_each;
 mod mana_spent;
 mod taken;
@@ -27,6 +28,7 @@ pub use evidence_kinds::{EXAMINED, INCINERATED, MONITORED, REDUCED, RISEN, WARD}
 pub use evidence_rules::{EXILED_WITH, FOR_MANA, INSTEAD, NAMED, OF_TARGETS};
 pub use evidence_strive::{EVIDENCE, STRIVE};
 pub use exact_total::EXILE_TOTAL_X;
+pub use half_up::HALF_UP;
 pub use mana_spent::{
     ABILITY_MANA, EXILE_GRANTER, RANDOM_DISCARD, SPENT_ON_COUNTERED, SPENT_TARGET, TAP_X,
 };
@@ -632,6 +634,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (less_for_each::ELUGE, less_for_each::FIRST_SPELL),
     (names::THRILL_OF_POSSIBILITY, DISCARD_TO_CAST),
     (names::VILLAGE_RITES, SACRIFICE_TO_CAST),
+    (names::TECTONIC_SPLIT, HALF_UP),
     (names::TITHING_BLADE, CRAFT),
     (names::OTAWARA_SOARING_CITY, CHANNEL_REDUCTION),
     (names::QUIRION_RANGER, ONCE_EACH_TURN),

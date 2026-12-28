@@ -30,11 +30,13 @@ pub(super) fn turns_up_by_reveal(option: &vellum_card::CastingOption, part: &Cos
 }
 
 /// Whether a part of `face` that takes the announced X of its caster's cards or
-/// permanents ([`CostPart::moves_x_objects`]) is the sole non-mana part paid for the spell:
+/// permanents ([`CostPart::moves_x_objects`]), or half of a kind of them, whose number the spell
+/// keeps as its X ([`Measure::HalfUp`]), is the sole non-mana part paid for the spell:
 /// either the whole additional cost with no option parts beside it, or the sole part of one
 /// casting option when `face` has no additional cost. X is bounded by the objects that could
 /// pay that part alone, so no other part may take some of them. A part that puts X counters on one
-/// permanent ([`CostPart::puts_x_counters`]) is in the additional cost, not in an option or a splice cost, for which no X would be announced.
+/// permanent ([`CostPart::puts_x_counters`]) is in the additional cost, not in an option or a splice cost, for which no X would be announced. Beside a half, nothing else
+/// may announce an X.
 pub(super) fn x_objects(face: &vellum_card::Face) -> Result<(), Unpayable> {
     let elsewhere = (face.casting.iter().map(|option| option.parts())).chain(
         (face.abilities.iter())
@@ -44,7 +46,15 @@ pub(super) fn x_objects(face: &vellum_card::Face) -> Result<(), Unpayable> {
     if let Some(part) = elsewhere.flatten().find(|part| part.puts_x_counters()) {
         return Err(Unpayable::Part(*part));
     }
-    let moves_x = |part: &&CostPart| part.moves_x_objects();
+    let moves_x = |part: &&CostPart| part.moves_kept_x();
+    let announced = face.cost.x > 0 || face.casting.iter().any(|option| option.cost().x > 0);
+    if announced
+        && let Some(half) = (face.additional_cost.iter())
+            .chain(face.casting.iter().flat_map(|option| option.parts()))
+            .find(|part| part.halved().is_some())
+    {
+        return Err(Unpayable::Part(*half));
+    }
     for option in face.casting {
         if let Some(part) = option.parts().iter().find(moves_x)
             && (option.parts().len() > 1 || !face.additional_cost.is_empty())

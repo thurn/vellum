@@ -5,6 +5,7 @@
 use super::super::Ctx;
 use super::super::filters::Kind;
 use super::subject_of;
+use crate::CastingKind;
 use crate::Purpose;
 use crate::TriggerEvent;
 use crate::continuous::{Duration, Governed, RuleChange, When};
@@ -25,6 +26,10 @@ pub(super) fn unless(condition: Condition, then: &Effect) -> Option<&'static Con
     // "Discard a card unless a permanent entered the battlefield face down under your control
     // this turn or you turned a permanent face up this turn."
     if matches!(inner, Condition::FaceDownPlay(_)) {
+        return Some(inner);
+    }
+    // "Discard a card unless this creature's additional cost was paid."
+    if discards_unless_paid(inner, then) {
         return Some(inner);
     }
     match (inner, then) {
@@ -49,6 +54,11 @@ pub(super) fn unless(condition: Condition, then: &Effect) -> Option<&'static Con
         ) => Some(inner),
         _ => None,
     }
+}
+
+/// Whether `then` is a discard that a paid additional cost with no keyword's name prevents.
+fn discards_unless_paid(inner: &Condition, then: &Effect) -> bool {
+    *inner == Condition::Paid(CastingKind::Additional) && matches!(then, Effect::Discard { .. })
 }
 
 impl Ctx {
@@ -194,8 +204,11 @@ impl Ctx {
         then: &Effect,
         previous: Option<&Effect>,
     ) -> Option<Vec<String>> {
-        let mut after_draw = false;
+        let draws_first =
+            matches!(previous, Some(Effect::Draw { .. })) && matches!(then, Effect::Discard { .. });
+        let after_draw;
         let inner = if let Some(inner) = unless(condition, then) {
+            after_draw = draws_first && discards_unless_paid(inner, then);
             inner
         } else {
             let Condition::Not(inner) = condition else {
@@ -207,8 +220,7 @@ impl Ctx {
             if !negated.starts_with("it's not true that ") {
                 return None;
             }
-            after_draw = matches!(previous, Some(Effect::Draw { .. }))
-                && matches!(then, Effect::Discard { .. });
+            after_draw = draws_first;
             inner
         };
         let unless = self.condition(*inner);

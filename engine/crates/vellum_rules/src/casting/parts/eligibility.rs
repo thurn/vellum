@@ -412,6 +412,10 @@ pub(in crate::casting) fn payable_through<L: Layout>(
         Measure::TotalManaValueX => {
             !candidates_through(s, t, player, itself, action, chosen, words).is_empty()
         }
+        Measure::HalfUp => {
+            let able = candidates_through(s, t, player, itself, action, chosen, words);
+            s.count_objects(able) >= super::half_up::of(s, t, player, itself, chosen, words)
+        }
         // Up to some number is paid with none, as harmonize's tap, and X may be 0. Evidence of a
         // spell's targets is 0 until they are chosen, and then read as evidence X.
         Measure::ExactlyX
@@ -603,7 +607,8 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
             | Measure::DifferentNames(_)
             | Measure::SameName(_)
             | Measure::EachOf(_)
-            | Measure::All,
+            | Measure::All
+            | Measure::HalfUp,
         ) => Purpose::Sacrifice,
         (
             CostAction::Tap,

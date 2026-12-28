@@ -73,6 +73,7 @@ impl Total {
             | Measure::EachOf(_)
             | Measure::UpTo(_)
             | Measure::All
+            | Measure::HalfUp
             | Measure::ExactlyX
             | Measure::TotalManaValueX
             | Measure::TargetsManaValue => None,

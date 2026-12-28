@@ -619,6 +619,9 @@ pub(super) fn pay_total<L: Layout>(
     {
         return Ok(());
     }
+    if t.can(Capability::UsesPermanentToCast) {
+        parts::half_up::lock_in(s, t)?;
+    }
     if c.kind == CastKind::Activation {
         return if parts::mana_before_parts(s, t) {
             parts::pay_substitutes(s, t, sink, c)
