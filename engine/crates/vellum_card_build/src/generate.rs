@@ -171,11 +171,16 @@ impl<'a> Printed<'a> {
             self.shapes.push((camel(&front.name)?, shape));
         }
         for (name, source) in faces(record, self.subtypes)? {
-            let spelled = constant(&name)?;
-            if self.faces.iter().any(|(c, _, _)| *c == spelled) {
+            let (spelled, camel) = (constant(&name)?, camel(&name)?);
+            // Several cards may print one face alike, as cards that prepare the same spell do, and
+            // share its constant. Faces that differ would need a constant each.
+            if let Some((_, _, other)) = self.faces.iter().find(|(c, _, _)| *c == spelled) {
+                if *other == source {
+                    continue;
+                }
                 return Err(format!("two faces of this crate give Printed::{spelled}"));
             }
-            self.faces.push((spelled, camel(&name)?, source));
+            self.faces.push((spelled, camel, source));
         }
         self.links.extend(record.tokens.iter().cloned());
         Ok(())

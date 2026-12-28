@@ -476,16 +476,30 @@ pub fn faces(record: &Record, subtypes: &Subtypes) -> Result<Vec<(String, String
         .map(|(i, face)| {
             // A flip card's "color and mana cost don't change if the permanent is flipped"
             // (CR 710.1c, https://yawgatog.com/resources/magic-rules/#R7101c).
-            let flipped;
+            let changed;
             let face = if i == 1 && record.layout == "flip" {
                 let front = &record.faces[0];
-                flipped = Face {
+                changed = Face {
                     mana_cost: front.mana_cost.clone(),
                     colors: front.colors.clone(),
                     color_indicator: front.color_indicator.clone(),
                     ..face.clone()
                 };
-                &flipped
+                &changed
+            } else if i == 1 && record.layout == "prepare" {
+                // The store gives a prepare spell the colors of its creature. "An object is the
+                // color or colors of the mana symbols in its mana cost" (CR 202.2,
+                // https://yawgatog.com/resources/magic-rules/#R2022).
+                changed = Face {
+                    colors: (COLORS.iter().map(|&(letter, _)| letter))
+                        .filter(|&letter| {
+                            face.mana_cost.as_ref().is_some_and(|c| c.contains(letter))
+                        })
+                        .map(str::to_owned)
+                        .collect(),
+                    ..face.clone()
+                };
+                &changed
             } else {
                 face
             };
