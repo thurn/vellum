@@ -828,10 +828,16 @@ class Exporter:
         xmage_assert.leave_stack_unscripted(self)
         turn, step = self.last
         later = [s for s in EVERY_TURN if ORDER.index(s) > step]
-        if ORDER[step] == "EndOfCombat":
-            # XMage pauses after playing the stop step. Entering the second main phase
-            # would trigger survival and other abilities outside this scenario.
-            self.emit(f"setStopAt({turn}, PhaseStep.END_COMBAT);")
+        if ORDER[step] == "EndOfCombat" or (
+            ORDER[step] != "Untap"
+            and later
+            and xmage_guards.targeted_trigger_at(
+                self, later[0], include_snapshot=True, include_copy_triggers=True
+            )
+        ):
+            # XMage pauses after playing the stop step. A trigger in the next step
+            # could ask for a target itself or copy a creature with an enters trigger.
+            self.emit(f"setStopAt({turn}, PhaseStep.{STEPS[ORDER[step]]});")
         elif later:
             xmage_guards.refuse_targeted_step_trigger(self, later[0])
             xmage_guards.refuse_cleanup_discard(self, later[0])

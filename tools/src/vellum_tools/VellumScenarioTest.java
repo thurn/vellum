@@ -281,6 +281,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         private static final Pattern GENERIC_PAYMENT = Pattern.compile("Pay \\{([0-9]+)\\}\\?");
         private static final Pattern CREW_POWER = Pattern.compile("selected power (-?[0-9]+) of ([0-9]+)");
         private String castCost;
+        private boolean skipOpeningUntap;
         // The colors left to pay the cost of the mana ability being tapped.
         private final List<String> spending = new ArrayList<>();
         private PaymentReplay payment;
@@ -306,6 +307,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             super(player);
             this.computer = player.computer;
             this.namesSet = player.namesSet;
+            this.skipOpeningUntap = player.skipOpeningUntap;
         }
 
         @Override
@@ -1385,6 +1387,13 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         }
 
         @Override
+        public void untap(Game game) {
+            if (!skipOpeningUntap || game.getTurnNum() != 1) {
+                super.untap(game);
+            }
+        }
+
+        @Override
         public void beginTurn(Game game) {
             // XMage cheats setup cards onto the battlefield before the first beginTurn.
             // Vellum starts with those permanents already there, so their entry chapters never trigger.
@@ -1993,6 +2002,9 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
      * upkeep token would happen a second time.
      */
     protected void skipStepTriggersBefore(PhaseStep start) {
+        // Setup already reflects the untap. An untap restriction can ask for a creature
+        // even if all the setup creatures are untapped, consuming a target for a later spell.
+        ((VellumTestPlayer) playerA).skipOpeningUntap = true;
         currentGame.getState().addAbility(
                 new SimpleStaticAbility(Zone.ALL, new EarlierStepTriggers(start)), null);
     }

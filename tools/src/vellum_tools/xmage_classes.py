@@ -91,6 +91,11 @@ def takes_up_to_one(card: str) -> bool:
     return uses(card, "new TargetCard(0, 1") and not uses(card, "chooseUse")
 
 
+def blight_as_target(card: str) -> bool:
+    """Whether the card's own counter cost takes the creature from the target queue."""
+    return uses(card, ".chooseTarget(Outcome.UnboostCreature,")
+
+
 def sacrifices_up_to_one(card: str) -> bool:
     """Whether XMage's class for `card` says "you may sacrifice a permanent" with a choice of up
     to one permanent and no yes or no before it, as Tiger-Tribe Hunter's does."""

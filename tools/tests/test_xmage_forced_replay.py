@@ -1,0 +1,136 @@
+"""Checks for XMage replay prompts at forced choices and step boundaries."""
+
+import pytest
+
+from vellum_tools import xmage_classes
+from vellum_tools.card_facts import Cards
+from vellum_tools.xmage import Exporter
+from vellum_tools.xmage_java import ORDER, Export, Faces
+from vellum_tools.xmage_optional import optional_graveyard_exile
+from vellum_tools.xmage_trace import Position
+
+Json = dict[str, object]
+
+
+def replay_writer(name: str, abilities: list[Json]) -> Exporter:
+    cards = Cards(
+        {name: {"faces": [{"name": name, "abilities": abilities}]}}, {name: ""}
+    )
+    entry: Json = {
+        "setup": {
+            "turn": 3,
+            "active": 0,
+            "step": "PrecombatMain",
+            "players": [{"battlefield": [{"card": name}]}, {"battlefield": []}],
+        },
+        "actions": [],
+        "cards": {},
+    }
+    writer = Exporter(
+        entry, Faces({}, {}, {}, {}, cards.oracle), Export(name, "replay", "replay")
+    )
+    writer.cards = cards
+    return writer
+
+
+@pytest.mark.parametrize(
+    ("source", "purpose", "card", "call"),
+    [
+        (
+            "Cavalier of Thorns",
+            "arrange",
+            "Island",
+            "RevealLibraryPickControllerEffect",
+        ),
+        (
+            "Scarscale Ritual",
+            "blight",
+            "North Pole Patrol",
+            ".chooseTarget(Outcome.UnboostCreature,",
+        ),
+    ],
+)
+def test_a_forced_pick_xmage_requests_as_a_target_uses_the_target_queue(
+    monkeypatch: pytest.MonkeyPatch, source: str, purpose: str, card: str, call: str
+) -> None:
+    monkeypatch.setattr(
+        xmage_classes, "uses", lambda name, code: name == source and code == call
+    )
+    monkeypatch.setattr(xmage_classes, "reveal_pick_optional", lambda _: False)
+    writer = replay_writer(source, [])
+    position = Position(
+        3,
+        "PrecombatMain",
+        0,
+        "Priority",
+        "priority",
+        [{"name": source}],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [1, 1],
+    )
+    writer.trace = [position]
+    writer.forced(
+        {
+            "turn": 3,
+            "step": "PrecombatMain",
+            "player": 0,
+            "kind": "ChooseObject",
+            "purpose": purpose,
+            "pick": {"pick": "Card", "card": card},
+        },
+        position,
+    )
+    assert writer.lines == [f'addTarget(playerA, "{card}");']
+
+
+def test_a_replay_stops_before_combat_when_the_next_step_copies_a_creature() -> None:
+    writer = replay_writer(
+        "Helm of the Host",
+        [
+            {
+                "kind": "Triggered",
+                "trigger": "Step",
+                "trigger_step": "BeginningOfCombat",
+                "instructions": [{"kind": "CreateCopies", "objects": "AttachedTo"}],
+            }
+        ],
+    )
+    writer.last = (1, ORDER.index("PrecombatMain"))
+    writer.stop()
+    assert writer.lines == ["setStopAt(1, PhaseStep.PRECOMBAT_MAIN);", "execute();"]
+
+
+def test_a_declined_graveyard_exile_is_optional_when_xmage_may_skip_the_prompt(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source = "Tymaret Calls the Dead"
+    calls = {
+        "player.chooseUse(Outcome.Exile,",
+        "player.choose(outcome, player.getGraveyard(),",
+    }
+    monkeypatch.setattr(
+        xmage_classes, "uses", lambda name, code: name == source and code in calls
+    )
+    writer = replay_writer(source, [])
+    position = Position(
+        3,
+        "PrecombatMain",
+        0,
+        "YesNo",
+        "choose",
+        [{"name": source}],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [0, 0],
+    )
+    assert optional_graveyard_exile(writer, "playerA", position, source, "No")
+    assert writer.lines == [
+        'setOptionalChoice(playerA, 1, PhaseStep.PRECOMBAT_MAIN, "No");'
+    ]

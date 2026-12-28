@@ -18,7 +18,7 @@ from vellum_tools.mana_symbols import (
 from vellum_tools.xmage import Exporter
 from vellum_tools.xmage_assert import leave_stack_unscripted
 from vellum_tools.xmage_automatic import AutomaticTake
-from vellum_tools.xmage_optional import pays_without_asking
+from vellum_tools.xmage_optional import optional_pick, pays_without_asking
 from vellum_tools.xmage_guards import refuse_card_bugs, refuse_copied_changeling
 from vellum_tools.xmage_take import (
     automatic_take,
@@ -774,3 +774,37 @@ def test_a_replay_ending_in_combat_stops_before_survival_triggers() -> None:
     writer.last = (1, ORDER.index("EndOfCombat"))
     writer.stop()
     assert writer.lines == ["setStopAt(1, PhaseStep.END_COMBAT);", "execute();"]
+
+
+@pytest.mark.parametrize(
+    ("instructions", "implementation", "name"),
+    [
+        (
+            [{"kind": "Dig", "take": {"count": 1, "up_to": True}}],
+            {"new TargetCardInLibrary(0, 1,", "player.choose(outcome, cards, target,"},
+            "Nahiri's Warcrafting",
+        ),
+        (
+            [
+                {"kind": "Choose", "optional": True, "objects": "Other"},
+                {"kind": "ReturnToHand", "objects": "Those"},
+            ],
+            {"player.choose(outcome, target,"},
+            "Ambrosia Whiteheart",
+        ),
+    ],
+)
+def test_optional_card_picks_use_one_choice_without_a_boolean(
+    monkeypatch: pytest.MonkeyPatch,
+    instructions: list[Json],
+    implementation: set[str],
+    name: str,
+) -> None:
+    monkeypatch.setattr(
+        xmage_classes,
+        "uses",
+        lambda card, call: card == name and call in implementation,
+    )
+    cards = facts(name, "", [{"instructions": instructions}])
+    writer = cast(Exporter, SimpleNamespace(cards=cards))
+    assert optional_pick(writer, name) == (False, "setChoice")

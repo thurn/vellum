@@ -151,6 +151,9 @@ def forced(exporter: Exporter, answer: Json, p: Position) -> None:
     if kind == "ChooseUpTo" and hiding:
         exporter.answer(answer, p, hiding[0])
         return
+    if answer.get("purpose") == "blight" and xmage_classes.blight_as_target(top or ""):
+        exporter.answer(answer, p, top)
+        return
     if answer.get("purpose") == "choose":
         source = top or resolved_last(exporter)
         if source is not None and chooses_creature(source):
@@ -210,6 +213,14 @@ def forced(exporter: Exporter, answer: Json, p: Position) -> None:
         return
     if kind in FORCED_CHOICES and "card" in pick:
         who = exporter.player(answer["player"])
+        if answer.get("purpose") == "arrange" and (
+            (source := resolved_last(exporter)) is not None
+            and xmage_classes.uses(source, "RevealLibraryPickControllerEffect")
+            and not xmage_classes.reveal_pick_optional(source)
+        ):
+            # XMage asks for the revealed card even when Vellum could pick it silently.
+            exporter.emit(f"addTarget({who}, {java_string(cast(str, pick['card']))});")
+            return
         if answer.get("purpose") == "discard":
             # The final discard can leave a madness trigger on the stack. The preceding
             # discard still shows the ability asking for the cards.

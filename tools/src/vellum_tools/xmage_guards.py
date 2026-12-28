@@ -313,10 +313,15 @@ def asks_as_it_triggers(ability: Json) -> bool:
 
 
 def targeted_trigger_at(
-    exporter: Exporter, step: str, *, include_snapshot: bool = False
+    exporter: Exporter,
+    step: str,
+    *,
+    include_snapshot: bool = False,
+    include_copy_triggers: bool = False,
 ) -> str | None:
     """The name of a permanent with a targeted or modal trigger at the beginning of
     `step`: a step trigger of that step, or a main phase trigger when it is a main phase.
+    When stopping a replay, also check for copy effects that could bring in a new trigger.
     """
     main = step in ("PrecombatMain", "PostcombatMain")
     permanents = [
@@ -333,7 +338,15 @@ def targeted_trigger_at(
                 permanents.append((cast(str, permanent["name"]), 0))
     for name, face in permanents:
         for a in exporter.cards.abilities(name, face):
-            if a["kind"] != "Triggered" or not asks_as_it_triggers(a):
+            if a["kind"] != "Triggered":
+                continue
+            if not asks_as_it_triggers(a) and not (
+                include_copy_triggers
+                and any(
+                    i["kind"] == "CreateCopies"
+                    for i in cast(list[Json], a.get("instructions", []))
+                )
+            ):
                 continue
             if (a.get("trigger") == "Step" and a.get("trigger_step") == step) or (
                 a.get("trigger") == "MainPhase" and main
