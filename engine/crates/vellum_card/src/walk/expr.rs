@@ -441,7 +441,9 @@ impl Amount {
                     filter.walk(visit);
                 }
             }
-            Amount::Difference(from, less) | Amount::Sum(from, less) => {
+            Amount::Difference(from, less)
+            | Amount::AbsoluteDifference(from, less)
+            | Amount::Sum(from, less) => {
                 from.walk(visit);
                 less.walk(visit);
             }

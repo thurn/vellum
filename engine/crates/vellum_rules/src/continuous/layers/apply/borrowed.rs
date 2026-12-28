@@ -82,6 +82,14 @@ pub(super) fn borrow_keywords<L: Layout>(
     })
 }
 
+/// "Hexproof from each of its colors" ([`Modification::HexproofFromOwnColors`]) of the permanent in
+/// `slot`, by the colors layer 5 left it, which nothing in layer 6 changes (see CR 613.1e).
+pub(super) fn own_hexproof<L: Layout>(s: &Rederive<'_, L>, slot: L::Slot) -> Keywords {
+    let at =
+        (s.battlefield_position(slot)).expect("a layer changes a permanent on the battlefield");
+    Keywords::hexproof_from(s.rows()[at].colors)
+}
+
 /// Those of the keywords `asked` for that cards with the keywords `had` lend.
 pub(in crate::continuous) fn asked_of(asked: Keywords, had: Keywords) -> Keywords {
     let matched = Keywords(had.0 & asked.0);

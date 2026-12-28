@@ -3,6 +3,7 @@
 use super::super::words::{a_types, plural_types};
 use crate::characteristics::Types;
 use crate::continuous::Modification;
+use crate::target::TargetSpec;
 
 /// What a part that gains something with no value of its own gains: "gains escape", "gains
 /// retrace", or "gain all creature types" as Mirror Entity says.
@@ -45,4 +46,25 @@ pub(super) fn add_card_types(set: Types, plural: bool) -> String {
         return format!("{verb} {types}");
     }
     format!("{verb} {types} in addition to {possessive} other types")
+}
+
+/// "Hexproof from the chosen color", or "hexproof from each of its colors"
+/// ([`Modification::HexproofFromOwnColors`]).
+pub(in crate::render) fn hexproof_from_color(modification: Modification) -> &'static str {
+    if let Modification::HexproofFromOwnColors = modification {
+        "hexproof from each of its colors"
+    } else {
+        "hexproof from the chosen color"
+    }
+}
+
+/// Whether the X that says how many targets `spec` may have is also what they get: "up to X target
+/// creatures you control get +X/+X", which is said of them together.
+pub(super) fn by_the_targets_x(spec: Option<&TargetSpec>, modifications: &[Modification]) -> bool {
+    let most = spec.and_then(|spec| spec.up_to_amount);
+    most.is_some()
+        && modifications.iter().all(|m| {
+            matches!(m, Modification::ModifyPtBy { power, toughness, .. }
+                if Some(*power) == most && Some(*toughness) == most)
+        })
 }

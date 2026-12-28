@@ -144,7 +144,9 @@ impl Filter {
     }
 
     /// Whether this compares a power with a number ([`crate::Stat::Power`]), itself or through a
-    /// filter it is made of, as "creature spells you cast with power 4 or greater" does.
+    /// filter it is made of, as "creature spells you cast with power 4 or greater" does, or the
+    /// toughness with the power, as "creature spell you cast with toughness greater than its
+    /// power" does.
     pub fn asks_power(&self) -> bool {
         if let Filter::Not(filter) = self {
             filter.asks_power()
@@ -156,6 +158,26 @@ impl Filter {
                 Filter::Stat {
                     stat: crate::Stat::Power,
                     value: crate::StatValue::Number(_),
+                    ..
+                } | Filter::Stat {
+                    stat: crate::Stat::Toughness,
+                    value: crate::StatValue::OwnPower,
+                    ..
+                }
+            )
+        }
+    }
+
+    /// Whether this compares each object with its own power, itself or as a part of a conjunction:
+    /// "with toughness greater than its power".
+    pub fn compares_with_own_power(&self) -> bool {
+        if let Filter::All(filters) = self {
+            filters.iter().any(Filter::compares_with_own_power)
+        } else {
+            matches!(
+                self,
+                Filter::Stat {
+                    value: crate::StatValue::OwnPower,
                     ..
                 }
             )

@@ -278,6 +278,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::Fraction { .. }
         | Amount::Sum(..)
         | Amount::Difference(..)
+        | Amount::AbsoluteDifference(..)
         | Amount::Power(_)
         | Amount::Toughness(_)
         | Amount::Devoured(_)

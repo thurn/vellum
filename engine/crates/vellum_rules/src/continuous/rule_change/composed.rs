@@ -28,6 +28,8 @@ pub(super) fn accepts_composed(
                     && face.keywords.contains(vellum_card::Keywords::CHANGELING))
         }
     };
+    let power =
+        || (spelled.and_then(|c| c.power)).unwrap_or_else(|| face.power.map_or(0, i64::from));
     match filter {
         // The zone a spell is cast from is no characteristic of it: `spell_cost` reads it
         // beside the rest of the filter ([`Filter::for_each_cast_zone`]).
@@ -67,10 +69,17 @@ pub(super) fn accepts_composed(
             stat: Stat::Power,
             cmp,
             value: StatValue::Number(n),
+        } => cmp.holds_wide(power(), i64::from(n)),
+        // "Each creature spell you cast with toughness greater than its power": both of them on
+        // the stack ([`Spelled::toughness`]).
+        Filter::Stat {
+            stat: Stat::Toughness,
+            cmp,
+            value: StatValue::OwnPower,
         } => {
-            let power =
-                (spelled.and_then(|c| c.power)).unwrap_or_else(|| face.power.map_or(0, i64::from));
-            cmp.holds_wide(power, i64::from(n))
+            let toughness = (spelled.and_then(|c| c.toughness))
+                .unwrap_or_else(|| face.toughness.map_or(0, i64::from));
+            cmp.holds_wide(toughness, power())
         }
         // See CR 107.3: the printed mana cost says {X}, whatever value X was given.
         Filter::ManaCostHasX => face.has_mana_cost && face.cost.x > 0,

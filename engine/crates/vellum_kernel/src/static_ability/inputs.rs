@@ -387,6 +387,7 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::AsCast(_)
             | Amount::CrewersThisTurn
             | Amount::Difference(..)
+            | Amount::AbsoluteDifference(..)
             | Amount::Greatest(..)
             | Amount::Least(..)
             | Amount::Distinct(..)
@@ -457,7 +458,9 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::Half { of: amount, .. }
         | Amount::Fraction { of: amount, .. }
         | Amount::Most(_, amount) => reads_life(amount),
-        Amount::Sum(a, b) | Amount::Difference(a, b) => reads_life(a) || reads_life(b),
+        Amount::Sum(a, b) | Amount::Difference(a, b) | Amount::AbsoluteDifference(a, b) => {
+            reads_life(a) || reads_life(b)
+        }
         Amount::Fixed(_)
         | Amount::X
         | Amount::ThatMany
@@ -634,6 +637,7 @@ fn reads_hand(amount: &Amount) -> bool {
         | Amount::AsCast(_)
         | Amount::CrewersThisTurn
         | Amount::Difference(..)
+        | Amount::AbsoluteDifference(..)
         | Amount::ColorsSpent
         | Amount::ColorsSpentOf(_)
         | Amount::ActivationColorsSpent
@@ -743,6 +747,7 @@ fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::AsCast(_)
         | Amount::CrewersThisTurn
         | Amount::Difference(..)
+        | Amount::AbsoluteDifference(..)
         | Amount::ColorsSpent
         | Amount::ColorsSpentOf(_)
         | Amount::ActivationColorsSpent

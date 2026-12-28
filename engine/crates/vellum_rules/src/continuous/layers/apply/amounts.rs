@@ -469,6 +469,7 @@ pub(super) fn defined<L: Layout>(
         | Amount::AsCast(_)
         | Amount::CrewersThisTurn
         | Amount::Difference(..)
+        | Amount::AbsoluteDifference(..)
         | Amount::ColorsSpent
         | Amount::ColorsSpentOf(_)
         | Amount::ActivationColorsSpent

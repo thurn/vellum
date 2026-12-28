@@ -361,6 +361,9 @@ fn read<L: Layout>(
         Modification::BorrowKeywords { keywords, from } => {
             LayerChange::AddKeywords(borrow_keywords(s, t, keywords, *from, by))
         }
+        Modification::HexproofFromOwnColors => {
+            LayerChange::AddKeywords(borrowed::own_hexproof(s, amounts::read_member(member)))
+        }
         Modification::BorrowProtection(_) | Modification::CopyCreatureTypesFrom(_) => {
             unreachable!("`borrowed` applies what an ability takes from cards in exile")
         }

@@ -403,6 +403,10 @@ impl<L: Layout> Scene<'_, L> {
             Amount::Difference(from, less) => {
                 (self.value(*from)?.saturating_sub(self.value(*less)?)).max(0)
             }
+            // See CR 107.1b: a comparison uses a negative power as it is.
+            Amount::AbsoluteDifference(a, b) => (self.value(*a)?.checked_sub(self.value(*b)?))
+                .and_then(i64::checked_abs)
+                .ok_or(Full::here())?,
             // [CR 107.1a](https://yawgatog.com/resources/magic-rules/#R1071a): "If a spell
             // or ability could generate a fractional number, the spell or ability will tell
             // you whether to round up or down."

@@ -5,7 +5,7 @@ use super::super::conditions::kind_of;
 use super::super::filters::Kind;
 use super::super::words::{keywords as keyword_names, list};
 use crate::characteristics::{Keywords, Subtype};
-use crate::effect::{Objects, Players, Quality};
+use crate::effect::{Amount, Objects, Players, Quality};
 use crate::filter::{Filter, Stat};
 use crate::ids::Zone;
 
@@ -23,6 +23,27 @@ impl Ctx {
     pub(super) fn least(&mut self, stat: Stat, objects: Objects) -> String {
         let stat = stat.name();
         format!("the least {stat} among {}", self.counted_objects(objects))
+    }
+
+    /// "The difference between its power and toughness", or between any two amounts
+    /// ([`crate::Amount::AbsoluteDifference`]).
+    pub(super) fn difference_between(&mut self, a: Amount, b: Amount) -> String {
+        if let (Amount::Power(of), Amount::Toughness(same)) = (a, b)
+            && of == same
+        {
+            return format!("the difference between {} and toughness", self.amount(a));
+        }
+        if let (Amount::Greatest(stat, Objects::Those), Amount::Least(same, Objects::Those)) =
+            (a, b)
+            && stat == same
+        {
+            return format!(
+                "the difference between the chosen creatures' {}s",
+                stat.name()
+            );
+        }
+        let (a, b) = (self.amount(a), self.amount(b));
+        format!("the difference between {a} and {b}")
     }
 
     /// "It has the least power or is tied for least power among creatures on the battlefield": its

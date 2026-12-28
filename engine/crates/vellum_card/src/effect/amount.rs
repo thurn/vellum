@@ -125,6 +125,14 @@ pub enum Amount {
     /// [CR 107.1b](https://yawgatog.com/resources/magic-rules/#R1071b): "If a calculation that
     /// would determine the result of an effect yields a negative number, zero is used instead".
     Difference(&'static Amount, &'static Amount),
+    /// "The difference between [amount] and [amount]": how far apart the two are, whichever is
+    /// greater, as Doran, Besieged by Time's ruling says: "subtract the smaller of those two
+    /// numbers from the larger one." A number below zero counts as it is ([CR 107.1b]: "If a
+    /// calculation or comparison needs to use a negative value, it does so."), so a -1/3 creature's
+    /// power and toughness differ by 4.
+    ///
+    /// [CR 107.1b]: https://yawgatog.com/resources/magic-rules/#R1071b
+    AbsoluteDifference(&'static Amount, &'static Amount),
     /// "[amount] plus [amount]", or "for each [object] and each [object]": the two numbers
     /// added, each found on its own as the instruction is reached ([CR 608.2h]), so an object
     /// both count is counted twice. An Equipment creature adds 2 to Slash of Light's "the number

@@ -193,6 +193,33 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             );
             out
         }
+        Amount::AbsoluteDifference(a, b) => {
+            // The difference of the greatest and the least of a stat is never negative, so its
+            // order says nothing.
+            let ordered = matches!((a, b), (Amount::Greatest(..), Amount::Least(..)));
+            let mut out = vec![("only the first".to_owned(), *a)];
+            if !ordered {
+                out.extend([
+                    (
+                        "the first less the second".to_owned(),
+                        Amount::Difference(a, b),
+                    ),
+                    (
+                        "the second less the first".to_owned(),
+                        Amount::Difference(b, a),
+                    ),
+                ]);
+            }
+            out.extend(
+                (amounts(*a).into_iter())
+                    .map(|(name, a)| (name, Amount::AbsoluteDifference(leak(a), b))),
+            );
+            out.extend(
+                (amounts(*b).into_iter())
+                    .map(|(name, b)| (name, Amount::AbsoluteDifference(a, leak(b)))),
+            );
+            out
+        }
         Amount::Half { of, round_up } => {
             let mut out = vec![(
                 if round_up { "round down" } else { "round up" }.to_owned(),

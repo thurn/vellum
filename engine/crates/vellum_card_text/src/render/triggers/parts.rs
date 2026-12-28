@@ -60,6 +60,24 @@ impl Ctx {
         Some(format!("whenever {who} {verbs} life"))
     }
 
+    /// "Whenever a creature you control attacks or blocks": the two events of one subject.
+    pub(in crate::render) fn whenever_attacks_or_blocks(
+        &mut self,
+        trigger: &Trigger,
+    ) -> Option<String> {
+        let mut events = trigger.events();
+        let (first, second) = (events.next()?, events.next()?);
+        if first.event != TriggerEvent::Attacks
+            || second.event != (TriggerEvent::Blocks { what: None })
+            || events.next().is_some()
+        {
+            return None;
+        }
+        let (attacks, blocks) = (self.trigger_text(first), self.trigger_text(second));
+        (attacks.strip_suffix(" attacks")? == blocks.strip_suffix(" blocks")?)
+            .then(|| format!("{attacks} or blocks"))
+    }
+
     /// "Whenever one or more opponents each lose exactly 1 life"
     /// ([`TriggerEvent::LosesExactLife`]).
     pub(super) fn loses_exact_life_text(&mut self, trigger: &Trigger, n: u8) -> String {

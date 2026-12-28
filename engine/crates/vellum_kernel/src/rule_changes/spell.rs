@@ -275,14 +275,15 @@ fn of_kicked_and_characteristics(filter: Filter) -> bool {
     }
 }
 
-/// Whether a filter compares a spell's power with a number ([`is_of_power`]) in a conjunction, and
-/// otherwise asks only for what the spell is by its own characteristics. None of them is its mana
+/// Whether a filter compares a spell's power with a number ([`is_of_power`]) or its toughness with
+/// its power ([`is_against_own_power`]) in a conjunction, and otherwise asks only for what the spell is by its own characteristics. None of them is its mana
 /// value, so no X changes the answer: the card table refuses a power defined by the card's own mana
 /// value.
 fn of_power_and_characteristics(filter: Filter) -> bool {
     if let Filter::All(filters) = filter {
-        filters.iter().any(is_of_power)
-            && (filters.iter()).all(|f| is_of_power(f) || of_a_spell_whatever_x(*f))
+        let of_power = |f: &Filter| is_of_power(f) || is_against_own_power(f);
+        filters.iter().any(of_power)
+            && (filters.iter()).all(|f| of_power(f) || of_a_spell_whatever_x(*f))
     } else {
         false
     }
@@ -300,6 +301,18 @@ pub(super) fn of_a_spell_on_the_stack(filter: Filter) -> bool {
     } else {
         accepts(filter)
     }
+}
+
+/// Whether a filter is "with toughness greater than its power", or another comparison of the two.
+const fn is_against_own_power(filter: &Filter) -> bool {
+    matches!(
+        filter,
+        Filter::Stat {
+            stat: Stat::Toughness,
+            value: StatValue::OwnPower,
+            ..
+        }
+    )
 }
 
 /// Whether a filter is "with power N or greater", or another comparison of power with a number.

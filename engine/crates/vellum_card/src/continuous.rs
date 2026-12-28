@@ -9,6 +9,7 @@ use crate::words::{ColorWords, LandTypeWords, SubtypeWord, Words};
 mod ability_cost;
 mod affected;
 mod amounts;
+mod asks;
 mod duration;
 mod lent;
 mod mana_change;
@@ -338,6 +339,13 @@ pub enum Modification {
     ///
     /// [CR 702.11d]: https://yawgatog.com/resources/magic-rules/#R70211d
     HexproofFromChosenColor,
+    /// Layer 6: "has hexproof from each of its colors" ([CR 702.11d]), of each permanent the
+    /// ability affects, by the colors layer 5 left it. A colorless one gets none ([CR 105.2c]):
+    /// "A colorless object has no color." Only a static ability says it. Tam, Mindful First-Year.
+    ///
+    /// [CR 105.2c]: https://yawgatog.com/resources/magic-rules/#R1052c
+    /// [CR 702.11d]: https://yawgatog.com/resources/magic-rules/#R70211d
+    HexproofFromOwnColors,
     /// Layer 6: "has escape. The escape cost is equal to the card's mana cost plus exile
     /// three other cards from your graveyard." ([CR 702.138a]): "Escape represents a static
     /// ability that functions while the card with escape is in a player's graveyard." Of a
@@ -638,6 +646,7 @@ impl Modification {
             | Modification::AddProtection(_)
             | Modification::GrantEscape
             | Modification::HexproofFromChosenColor
+            | Modification::HexproofFromOwnColors
             | Modification::GrantRetrace
             | Modification::GrantJumpStart
             | Modification::GrantBeamMeUp { .. }
@@ -666,6 +675,7 @@ impl Modification {
         match *self {
             Modification::AddKeywords(_)
             | Modification::HexproofFromChosenColor
+            | Modification::HexproofFromOwnColors
             | Modification::MultiplyPt { .. } => true,
             // An amount is never less than zero (CR 107.1b), so the sign of power decides, as
             // it does for most "+X/-X" pump spells.
@@ -725,29 +735,6 @@ impl Modification {
             | Modification::ReadColorWordsAsChosen
             | Modification::Lend(_) => false,
         }
-    }
-
-    /// Whether one of `modifications` can ask a player to choose as its effect begins
-    /// ([`Protection::ChosenColor`], [`Protection::ColorlessOrChosenColor`],
-    /// [`Modification::Chosen`]), when a resolving spell or ability says it. The same words of a
-    /// static ability read what its permanent chose as it entered.
-    pub const fn any_asks(modifications: &[Modification]) -> bool {
-        let mut i = 0;
-        while i < modifications.len() {
-            if let Modification::AddProtection(
-                Protection::ChosenColor
-                | Protection::ColorlessOrChosenColor
-                | Protection::ArtifactOrChosenColor
-                | Protection::From(crate::Filter::Chosen(ChosenKind::CardType)),
-            )
-            | Modification::HexproofFromChosenColor
-            | Modification::Chosen { .. } = modifications[i]
-            {
-                return true;
-            }
-            i += 1;
-        }
-        false
     }
 }
 

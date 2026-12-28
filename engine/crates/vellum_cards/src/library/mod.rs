@@ -266,6 +266,7 @@ mod once_names_and_searches;
 pub mod one_event;
 pub mod one_object;
 pub mod opponent_rules;
+pub mod own_colors_and_differences;
 pub mod own_costs;
 mod own_subtypes;
 pub mod owned_deaths;
@@ -720,6 +721,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     toxic::BY_CARD,
     keywords_that_give_keywords::BY_CARD,
     one_object::BY_CARD,
+    own_colors_and_differences::BY_CARD,
     own_costs::BY_CARD,
     owned_deaths::BY_CARD,
     owners_emblems_and_relics::BY_CARD,

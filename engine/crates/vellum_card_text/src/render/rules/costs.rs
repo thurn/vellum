@@ -122,6 +122,14 @@ impl Ctx {
             let spell = noun.singular(Kind::Spell);
             return format!("each {spell} costs {{{n}}} less to cast if it has mutate");
         }
+        // "Each creature spell you cast with toughness greater than its power costs {1} less to
+        // cast": each is compared with its own power.
+        if let SpellCost::Less(n) = change
+            && spells.compares_with_own_power()
+        {
+            let spell = noun.singular(Kind::Spell);
+            return format!("each {spell} costs {{{n}}} less to cast");
+        }
         let plural = self.kinds_of_spells(&spells, &noun.every(Kind::Spell, true));
         match change {
             SpellCost::More(n) => {
@@ -731,6 +739,7 @@ impl Ctx {
             | Amount::Times(..)
             | Amount::Plus(..)
             | Amount::Difference(..)
+            | Amount::AbsoluteDifference(..)
             | Amount::Sum(..)
             | Amount::DividedBy { .. }
             | Amount::Half { .. }

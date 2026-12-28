@@ -14,6 +14,7 @@ use crate::trigger::{Dealing, DealtTo, TriggerEvent};
 
 mod changed;
 pub(in crate::render) mod choose;
+mod chosen_exactly;
 mod control;
 mod damage_from;
 mod may;
@@ -66,6 +67,7 @@ impl Ctx {
                 .counter_permanent_to_cast(condition, then, otherwise)
                 .or_else(|| self.destroyed_if_it_is(condition, then, otherwise))
                 .or_else(|| self.paid_tokens_arrive(condition, then, otherwise))
+                .or_else(|| self.exactly_chosen(condition, then, otherwise))
                 .unwrap_or_else(|| self.conditional(condition, then, otherwise, None)),
             Effect::May { player, effect } => self.may(player, effect),
             Effect::Unless { .. } | Effect::UnlessAny { .. } => self.unless_form(effect),

@@ -253,6 +253,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::AsCast(_)
             | Amount::CrewersThisTurn
             | Amount::Difference(..)
+            | Amount::AbsoluteDifference(..)
             | Amount::ColorsSpent
             | Amount::ColorsSpentOf(_)
             | Amount::ActivationColorsSpent
@@ -357,6 +358,10 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | vellum_card::LentFrom::Target(_)
             | vellum_card::LentFrom::DelvePayment => Characteristics::NONE,
         };
+    }
+    if let vellum_card::Modification::HexproofFromOwnColors = spec.modifications[usize::from(part)]
+    {
+        return Characteristics::COLORS;
     }
     // The cards exiled with the permanent, which no layer changes.
     if let vellum_card::Modification::CopyCreatureTypesFrom(_) =

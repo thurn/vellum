@@ -14,28 +14,34 @@ use crate::static_ability::{
 use crate::table::{Capability, GameTable};
 
 impl<L: Layout> State<L> {
-    /// The power of the spell that `player` casts, or would cast, from the card in `slot` with
+    /// The power and toughness of the spell that `player` casts, or would cast, from the card in `slot` with
     /// `face`. The spell is on the stack as its cost is determined (see
     /// [CR 601.2a]): "a player first moves that card (or that copy of a card) from where it is to
     /// the stack." So a characteristic-defining ability of a card that is still in a hand, a
     /// graveyard or exile is read as if the card had left: Sylvan Yeti in a hand of five cards would
-    /// be a spell with power 4. No announced X matters: the card table refuses a power defined by the
+    /// be a spell with power 4. No announced X matters: the card table refuses either defined by the
     /// card's own mana value. A game with no such ability reads the face.
     ///
     /// [CR 601.2a]: https://yawgatog.com/resources/magic-rules/#R6012a
     #[cold]
     #[inline(never)]
-    pub fn spell_power(&self, t: &GameTable, player: Seat, slot: L::Slot, face: FaceIx) -> i64 {
+    pub fn spell_power_toughness(
+        &self,
+        t: &GameTable,
+        player: Seat,
+        slot: L::Slot,
+        face: FaceIx,
+    ) -> (i64, i64) {
         let values = self.copiable(slot).turned(t, face);
         if !t.can(Capability::DefinesPt) {
-            return i64::from(values.power(t));
+            return (values.power(t).into(), values.toughness(t).into());
         }
         let read = |amount: &Amount, you, words: &Words| {
             self.defined_of_spell(t, slot, amount, you, words)
         };
-        self.pt_of_values(t, values, (slot, Some(player)), &read, &mut |_, _, _| {})
-            .0
-            .to_i64()
+        let (power, toughness) =
+            self.pt_of_values(t, values, (slot, Some(player)), &read, &mut |_, _, _| {});
+        (power.to_i64(), toughness.to_i64())
     }
 
     /// [`State::defined`] of a card as a spell: no count includes the card itself where it still

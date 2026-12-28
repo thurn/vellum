@@ -324,6 +324,7 @@ impl Scope<'_> {
     }
 
     /// The parts of a resolving effect: at least one, each checked.
+    #[allow(clippy::too_many_lines, reason = "one arm per modification")]
     pub(super) const fn resolved_modifications(
         self,
         objects: &Objects,
@@ -357,6 +358,9 @@ impl Scope<'_> {
                 }
                 Modification::GrantOthers => Err(Malformed::GrantOthers),
                 Modification::CopyEntryChoice => Err(Malformed::EntryChoice),
+                Modification::HexproofFromOwnColors => Err(Malformed::NotYet(
+                    "a resolving effect that gives hexproof from each permanent's own colors",
+                )),
                 Modification::ReadColorWordsAsChosen => Err(Malformed::ColorWordsAsChosen),
                 // "Double" and "triple" of the power, the toughness or both.
                 Modification::MultiplyPt {
@@ -622,6 +626,7 @@ impl Scope<'_> {
             | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType
             | Modification::GrantFlashback { .. }
+            | Modification::HexproofFromOwnColors
             | Modification::AddEveryCreatureType => Ok(()),
             Modification::CopyCreatureTypesFrom(of) => loans::creature_types(of),
             Modification::GrantToCards(grant) => {

@@ -195,6 +195,7 @@ impl Ctx {
             | Amount::Fraction { .. }
             | Amount::Plus(..)
             | Amount::Difference(..)
+            | Amount::AbsoluteDifference(..)
             | Amount::Sum(..)
             | Amount::Greatest(..)
             | Amount::Least(..)
@@ -274,6 +275,7 @@ impl Ctx {
     }
 
     /// "Add four mana of any one color" or "Add two mana in any combination of colors".
+    #[allow(clippy::too_many_lines, reason = "one arm per amount")]
     pub(super) fn add_mana_with_color_choice(
         &mut self,
         player: Players,
@@ -305,6 +307,7 @@ impl Ctx {
             | Amount::Fraction { .. }
             | Amount::Plus(..)
             | Amount::Difference(..)
+            | Amount::AbsoluteDifference(..)
             | Amount::Sum(..)
             | Amount::Greatest(..)
             | Amount::Least(..)
@@ -438,6 +441,7 @@ impl Ctx {
                         | Amount::Times(..)
                         | Amount::Plus(..)
                         | Amount::Difference(..)
+                        | Amount::AbsoluteDifference(..)
                         | Amount::Sum(..)
                         | Amount::DividedBy { .. }
                         | Amount::Half { .. }
