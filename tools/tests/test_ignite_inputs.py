@@ -773,9 +773,7 @@ def test_the_boundary_build_leaves_out_the_cards_but_no_code_that_reads_a_view()
     own = [f"target.{t}" for t, table in cargo["target"].items() if "musl" not in t]
     for table in ("build", *own):
         assert f"{table}.rustflags=['--cfg=lint_only']" in command, table
-    manifest = tomllib.loads(
-        (REPO / "client/crates/app_client/Cargo.toml").read_text()
-    )
+    manifest = tomllib.loads((REPO / "client/crates/app_client/Cargo.toml").read_text())
     left_out = manifest["target"]["cfg(not(lint_only))"]["build-dependencies"]
     wanted = {
         f"{name}/{feature}"
