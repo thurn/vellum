@@ -26,7 +26,6 @@ impl MachineExpress {
         dir: &str,
         commands: &[String],
         non_build_commands: &[String],
-        formatting: Vec::new(),
         reuse_builds: bool,
         formatting: Option<&Formatting<'_>>,
         run: &mut ExpressRun,

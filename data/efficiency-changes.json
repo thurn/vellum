@@ -5295,5 +5295,10 @@
     "label": "`just clippy` checks every target of the package that it can, although another does not compile, so one run lists independent failures together. A warning in a workspace dependency no longer starts a second, cold `cargo clippy` build.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A retried express run of an Ignite change reuses each formatting check whose inputs, settings and tool version are unchanged, instead of running it again.",
+    "metric": "ignite.cycle-minutes",
+    "expect": "down"
   }
 ]
