@@ -153,8 +153,12 @@ impl Checks {
             }
             // The listing found a fault, which may have ended the lint checks.
             (lints, Err(mut failed)) if lints.is_ok() || raised(&lints_left) => {
-                if let Err(mut ended) = lints {
-                    lint_run = std::mem::take(&mut ended.run);
+                match lints {
+                    Ok(lints) => failed.finished.extend(lints.finished),
+                    Err(mut ended) => {
+                        failed.finished.append(&mut ended.finished);
+                        lint_run = std::mem::take(&mut ended.run);
+                    }
                 }
                 run.absorb(verdicts(lint_run));
                 failed.run.stages.clear();

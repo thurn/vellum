@@ -1,14 +1,14 @@
 //! Targeted held-check verification for [`CacheGate`] in landing tests.
 
 use std::collections::{BTreeSet, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use ignite_core::ids::{CheckName, Oid};
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::ResultKey;
 
-use super::{CacheGate, key};
-use crate::checks::{Carried, CheckRun, RunOptions};
+use super::{CacheGate, key, store};
+use crate::checks::{Carried, CheckRun, Failure, RunOptions};
 use crate::land::env::GateTree;
 use crate::land::stale::{ActiveReads, ReadPaths};
 use crate::server::Context;
@@ -54,6 +54,55 @@ impl CacheGate {
             return &[];
         }
         checks
+    }
+
+    /// Records the result produced by the fake gate for one listed check.
+    pub(super) fn record_check_outcome(
+        &self,
+        ctx: &Context,
+        path: &Path,
+        key: &ResultKey,
+        run: &mut CheckRun,
+    ) {
+        if self.unbuildable(ctx, path, key.check.as_str()) {
+            let product = key.check.family().to_owned();
+            run.build_failures
+                .push((product, PathBuf::from("build.log")));
+            run.failures.push(Failure {
+                check: key.check.clone(),
+                outcome: Outcome::Incomplete,
+                at: None,
+                message: None,
+                output: None,
+                reason: Some(ignite_core::protocol::hub::IncompleteReason::BuildFailed),
+            });
+            run.outcomes.push((key.check.clone(), Outcome::Incomplete));
+        } else if self.incomplete(ctx, path, key.check.as_str()) {
+            run.failures.push(Failure {
+                check: key.check.clone(),
+                outcome: Outcome::Incomplete,
+                at: None,
+                message: Some(format!("{} has no calibration digest", key.check)),
+                output: None,
+                reason: None,
+            });
+            run.outcomes.push((key.check.clone(), Outcome::Incomplete));
+        } else if self.fails(ctx, path, key.check.as_str()) {
+            run.failures.push(Failure {
+                check: key.check.clone(),
+                outcome: Outcome::Fail,
+                at: Some(format!("{}/src/a.rs:3", path.display())),
+                message: Some("left: 1 right: 2".to_owned()),
+                output: None,
+                reason: None,
+            });
+            run.outcomes.push((key.check.clone(), Outcome::Fail));
+            run.failed_keys.push(key.clone());
+        } else {
+            store(ctx, key, Outcome::Pass);
+            run.outcomes.push((key.check.clone(), Outcome::Pass));
+            run.passed_keys.push(key.clone());
+        }
     }
 
     /// Records incomplete family listings and authoritative listings for `judged` in `run`.

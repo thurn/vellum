@@ -246,6 +246,16 @@ impl Passed {
         }))
     }
 
+    /// A failed gate supplies no verdict on its base. Reuse its completed families only
+    /// when neither their inputs nor the part of the patch they judge changed.
+    pub(super) fn unchanged(&self, changed_inputs: Vec<String>) -> Carried {
+        Carried {
+            families: self.gated.scoped.clone(),
+            repatched: Some(changed_inputs),
+            ..Carried::default()
+        }
+    }
+
     /// Adds what a later pass found out about the checks of `keys`, which this gate left out (see
     /// `super::set_aside`). The next gate judges the family of one in `settled.again` again.
     pub(super) fn settle(&mut self, keys: &[ResultKey], settled: &Settled) {

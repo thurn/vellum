@@ -5195,5 +5195,10 @@
     "label": "A landing that compares a failing check in one tree reuses the headless client programs that another tree built from the same inputs, even after that tree built something else. Two comparisons with equal inputs in two trees build the programs once instead of twice.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A landing retry after a build failure skips completed check families with unchanged inputs, including families that finished before the build started.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

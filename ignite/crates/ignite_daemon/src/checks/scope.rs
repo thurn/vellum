@@ -451,6 +451,14 @@ impl Checks {
             return false;
         }
         let index = ChangedPaths::new(paths);
+        if !family.touched_gate_inputs(paths).is_empty()
+            || self
+                .command_files(ctx, name)
+                .iter()
+                .any(|file| index.any_matches(file))
+        {
+            return true;
+        }
         let listing = self.latest_listing(name);
         if listing.is_none() && family.adapter != Adapter::Nextest && family.check_inputs.is_empty()
         {

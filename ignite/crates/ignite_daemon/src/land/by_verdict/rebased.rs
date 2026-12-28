@@ -38,7 +38,9 @@
 //!   the hub could not say so to a daemon that predates the list, which would land the change
 //!   without running them.
 //! - A gate that failed, or that ended early because `staging` moved to a conflict. The families
-//!   it finished are carried over as [`Landing::reworked`] says.
+//!   it finished are carried over as [`Landing::reworked`] says. After a build failure, the
+//!   retry can use completed families at the same base. It checks their inputs across both
+//!   heads because there may have been no replay to check the combination.
 //!
 //! On 2026-12-23 landings spent 1,469 minutes building three products, 952 of them for a ticket
 //! that had built the same product before. One ticket ran its whole gate twice on one commit,
@@ -84,6 +86,9 @@ struct Kept {
     verdict: Verdict,
     /// The gate passed, apart from the checks in `left`.
     passed: bool,
+    /// A build failed before the gate could finish.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    build_failed: bool,
     /// The checks it left to the replay (see [`Landing::leave_to_replay`]).
     left: Vec<CheckName>,
 }
@@ -151,6 +156,8 @@ impl Landing {
         left: Vec<CheckName>,
         since: Option<Commit>,
     ) {
+        let build_failed =
+            !gated.run.build_failures.is_empty() || !gated.run.listing_build_failures.is_empty();
         let partial = (!passed).then(|| without_failed_families(gated.clone(), &left));
         let gated = partial.as_ref().unwrap_or(gated);
         if gated.scoped.is_empty() {
@@ -176,6 +183,7 @@ impl Landing {
             kept: Some(Kept {
                 verdict,
                 passed,
+                build_failed,
                 left,
             }),
         };
@@ -265,10 +273,9 @@ impl Landing {
         })
     }
 
-    /// The version of the change that `ticket`'s noted gate judged, when the branch has since
-    /// been rebased onto `at.onto`, with what the gate of `at.head` carries over from it. The
-    /// family of a check that gate left to its replay is judged again, since no replay may have
-    /// run it.
+    /// The version of the change that `ticket`'s noted gate judged, with what the gate
+    /// of `at.head` carries over from it. A family left to the replay is judged again, since
+    /// no replay may have run it.
     pub(super) fn reworked(
         &self,
         ctx: &Context,
@@ -279,8 +286,7 @@ impl Landing {
     ) -> Option<Reworked> {
         let (noted, verdict) = self.noted(ctx, ticket, tree, at)?;
         let before = (&verdict.key.base, &verdict.head);
-        let repatched = ctx.git.repatched(tree, before, (&at.onto, &at.head)).ok()?;
-        let moved = ctx.git.changed(before.0, &at.onto).ok()?;
+        let build_failed = noted.kept.as_ref().is_some_and(|kept| kept.build_failed);
         let since = noted.oldest_base().clone();
         let left = noted.kept.map_or_default(|kept| kept.left);
         let mut families = verdict.families;
@@ -292,20 +298,37 @@ impl Landing {
             displaced_catches: verdict.displaced_catches,
             ..GateRun::default()
         };
-        Some(Reworked {
-            passed: Passed::new(verdict.head, changed.to_vec(), gated),
-            carried: Carried {
+        let (passed, carried) = if build_failed {
+            let mut inputs = ctx.git.changed(before.1, &at.head).ok()?;
+            if before.0 != &at.onto {
+                inputs.extend(ctx.git.repatched(tree, before, (&at.onto, &at.head)).ok()?);
+                inputs.sort();
+                inputs.dedup();
+            }
+            let passed = Passed::partial(verdict.head, changed.to_vec(), gated);
+            let carried = passed.unchanged(inputs);
+            (passed, carried)
+        } else {
+            let repatched = ctx.git.repatched(tree, before, (&at.onto, &at.head)).ok()?;
+            let moved = ctx.git.changed(before.0, &at.onto).ok()?;
+            let passed = Passed::new(verdict.head, changed.to_vec(), gated);
+            let carried = Carried {
                 families,
                 moved,
-                rejudged: None,
                 repatched: Some(repatched),
-            },
+                ..Carried::default()
+            };
+            (passed, carried)
+        };
+        Some(Reworked {
+            passed,
+            carried,
             since,
         })
     }
 
-    /// The gate noted for `ticket` on a base other than `at.onto`, while it is fresh and no
-    /// family of it was judged on a base older than `max_base_age_hours`.
+    /// The fresh gate noted for `ticket`, if its oldest base still meets the age limit.
+    /// A build failure also allows reuse of completed families at the same base.
     fn noted(
         &self,
         ctx: &Context,
@@ -314,7 +337,10 @@ impl Landing {
         at: &Rebased,
     ) -> Option<(Noted, Verdict)> {
         let noted = read(&self.note_path(ticket))?;
-        if noted.key.base == at.onto || noted.key.settings != verdict_settings(&ctx.config) {
+        let build_failed = noted.kept.as_ref().is_some_and(|kept| kept.build_failed);
+        if (noted.key.base == at.onto && !build_failed)
+            || noted.key.settings != verdict_settings(&ctx.config)
+        {
             return None;
         }
         let verdict = match &noted.kept {

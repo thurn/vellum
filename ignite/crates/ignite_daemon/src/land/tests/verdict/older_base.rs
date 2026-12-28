@@ -180,6 +180,82 @@ fn a_check_left_to_a_replay_that_never_runs_is_judged_by_the_gate_on_the_tip() {
     assert_eq!(regressions[0].check.as_str(), "unit:both");
 }
 
+/// A failed build sends the gate to the tip. The finished lint still reads the same files,
+/// while formatting reads a landed edit and a family that could not list has no result.
+#[test]
+fn a_build_retry_judges_only_families_without_an_unchanged_pass() {
+    let world = in_verdict_mode(world_with_checks(vec![
+        ("lint:style", vec!["a.txt"]),
+        ("format:workspace", vec!["a.txt", "c.txt"]),
+        ("build:unit", vec!["a.txt", "b.txt"]),
+        ("other:unlisted", vec!["d.txt"]),
+    ]));
+    world
+        .gate
+        .unbuildable_with
+        .lock()
+        .unwrap()
+        .push(("build:unit", vec![("b.txt", "broken")]));
+    world
+        .gate
+        .incomplete_family_by
+        .lock()
+        .unwrap()
+        .push(("other", "d.txt", "unready"));
+    world
+        .git
+        .land_other(&[("b.txt", "broken"), ("d.txt", "unready")]);
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
+    world
+        .git
+        .land_other(&[("b.txt", "fixed"), ("c.txt", "new"), ("d.txt", "ready")]);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(
+        judged(&world),
+        vec![
+            vec!["lint", "format", "build", "other"],
+            vec!["format", "build", "other"]
+        ]
+    );
+    assert_eq!(world.git.pushes().len(), 1);
+}
+
+/// When a build fails at the tip, the worker can fix it without moving the base.
+#[test]
+fn a_repaired_build_reuses_the_unchanged_family_at_the_same_base() {
+    let world = in_verdict_mode(world_with_checks(vec![
+        ("lint:style", vec!["a.txt"]),
+        ("build:unit", vec!["b.txt"]),
+    ]));
+    world
+        .gate
+        .unbuildable_with
+        .lock()
+        .unwrap()
+        .push(("build:unit", vec![("b.txt", "broken")]));
+    world.hold(
+        "tree-01",
+        "t.1",
+        "local_a",
+        &[("a.txt", "mine"), ("b.txt", "broken")],
+    );
+    let refused = world.land_as("tree-01", "local_a");
+    assert_eq!(refused.exit, Exit::CheckFailed, "{}", refused.text);
+
+    world.git.commit_on(
+        std::path::Path::new("/ignite-test-trees/tree-01"),
+        &[("b.txt", "fixed")],
+    );
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(judged(&world), vec![vec!["lint", "build"], vec!["build"]]);
+    assert_eq!(world.git.pushes().len(), 1);
+}
+
 /// A gate left a check to the replay, which then found no landing tree. The next landing of the
 /// same change runs no gate, so it lists and builds nothing for the families that passed, and
 /// runs only that check, on its replay.

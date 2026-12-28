@@ -15,7 +15,9 @@ impl GateRun {
     pub(crate) fn has_incomplete(&self) -> bool {
         let run = &self.run;
         !run.passed()
-            && (!run.incomplete_families.is_empty()
+            && (!run.build_failures.is_empty()
+                || !run.listing_build_failures.is_empty()
+                || !run.incomplete_families.is_empty()
                 || run
                     .outcomes
                     .iter()

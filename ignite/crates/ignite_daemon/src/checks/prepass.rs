@@ -21,6 +21,7 @@ use ignite_core::manifest::{Family, InputPattern, Product};
 use ignite_core::protocol::hub::CachedResult;
 
 use super::execute::Stop;
+use super::gate::carried;
 use super::gate::{Excused, GateRun, gate_budget, planned_families, required_families};
 use super::landing_view::landing_view;
 use super::plan;
@@ -61,6 +62,8 @@ pub(super) struct FastDone {
     pub(super) prepared: Vec<Prepared>,
     pub(super) hits: Vec<Option<CachedResult>>,
     pub(super) done: BTreeSet<CheckName>,
+    /// Families whose every planned check passed before the next listing starts.
+    pub(super) finished: BTreeSet<String>,
     pub(super) running_s: f64,
 }
 
@@ -71,6 +74,7 @@ impl FastDone {
             prepared,
             hits,
             done: BTreeSet::new(),
+            finished: BTreeSet::new(),
             running_s: 0.0,
         }
     }
@@ -80,6 +84,7 @@ impl FastDone {
         self.prepared.extend(other.prepared);
         self.hits.extend(other.hits);
         self.done.extend(other.done);
+        self.finished.extend(other.finished);
         self.running_s += other.running_s;
         self
     }
@@ -181,7 +186,10 @@ impl Checks {
         tree.begin_named();
         match self.list_beside_lints(ctx, tree, &rest, options, cold, shared, run) {
             Ok(rest) => fast_done.and(rest).ready(),
-            Err(failed) => PreparedGate::Failed(failed),
+            Err(mut failed) => {
+                failed.finished.extend(fast_done.finished);
+                PreparedGate::Failed(failed)
+            }
         }
     }
 
@@ -307,7 +315,11 @@ impl Checks {
             )?;
         }
         if !later.is_empty() {
-            listed = listed.and(list(&later, rest, run)?);
+            let later = list(&later, rest, run).map_err(|mut failed| {
+                failed.finished.append(&mut listed.finished);
+                failed
+            })?;
+            listed = listed.and(later);
         }
         self.run_listed_fast(ctx, tree, options, shared, listed, &[], rest, stop, run)
     }
@@ -345,6 +357,7 @@ impl Checks {
         fast_plan.known_failing.extend(fails_at_base);
         let mut fast_families =
             planned_families(listed.prepared.clone(), listed.hits.clone(), &fast_plan);
+        let planned = carried::planned(&fast_families, &listed.done);
         let mut postponed = 0;
         for (_, items) in &mut fast_families {
             items.retain(|(keyed, _)| {
@@ -365,6 +378,7 @@ impl Checks {
         self.run_to_the_end(ctx, tree, fast_families, options, stop, run);
         listed.running_s += pre_running.seconds(ctx);
         run.stage(ctx, "running", pre_running);
+        listed.finished = carried::finished(&planned, &run.outcomes);
         if !run.passed() {
             run.skipped += postponed;
             run.unlisted
@@ -379,6 +393,7 @@ impl Checks {
                 scoped: shared.scoped.to_vec(),
                 carried: shared.carried.to_vec(),
                 known_failing: fast_plan.known_failing,
+                finished: listed.finished,
                 ..GateRun::default()
             }));
         }

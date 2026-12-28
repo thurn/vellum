@@ -180,6 +180,30 @@ fn a_lint_failure_ends_the_listing_build_and_names_every_lint_failure() {
     }
 }
 
+/// The compiled lint fails after the style pre-pass. Only the style checks finished
+/// successfully, so a retry can skip them without skipping the build or the cancelled listing.
+#[test]
+fn a_build_failure_keeps_the_completed_prepass_families() {
+    let manifest = manifest(true) + &family("style", "", "");
+    let mut world = world(&manifest, &["src/a.py"], FakeHistory::default());
+    *world.launcher.listing.lock().unwrap() = LISTING.to_owned() + "{\"check\":\"style:a\"}\n";
+    world.ctx.builds = TwoBuilds::new(How::UntilLeft, How::Fails, true);
+    world.ctx.config.gate.zero_extra_builds = true;
+    world.ctx.config.gate.stream_fail_fast = true;
+    world.git.set_tree_id(&world.dir, "tree-1");
+    world
+        .launcher
+        .script("types:b", &[Some("fail"), Some("fail")]);
+
+    let gated = world.checks.gate(&world.ctx, &tree(), &landing());
+
+    assert!(!gated.run.passed(), "{gated:?}");
+    assert!(gated.has_incomplete(), "{gated:?}");
+    assert_eq!(gated.run.build_failures[0].0, "compiled");
+    assert_eq!(gated.finished, BTreeSet::from(["style".to_owned()]));
+    assert_eq!(gated.run.unlisted, ["unit"]);
+}
+
 /// A fault that the listing finds still refuses the landing without waiting for a lint's build.
 #[test]
 fn a_listing_fault_ends_the_lint_checks() {

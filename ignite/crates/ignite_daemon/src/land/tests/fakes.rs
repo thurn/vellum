@@ -673,41 +673,6 @@ impl LandGate for CacheGate {
 
 impl CacheGate {
     /// Evaluates one check in `path` and records its outcome (and failure, if any) in `run`.
-    fn record_check_outcome(
-        &self,
-        ctx: &Context,
-        path: &Path,
-        key: &ResultKey,
-        run: &mut CheckRun,
-    ) {
-        if self.incomplete(ctx, path, key.check.as_str()) {
-            run.failures.push(Failure {
-                check: key.check.clone(),
-                outcome: Outcome::Incomplete,
-                at: None,
-                message: Some(format!("{} has no calibration digest", key.check)),
-                output: None,
-                reason: None,
-            });
-            run.outcomes.push((key.check.clone(), Outcome::Incomplete));
-        } else if self.fails(ctx, path, key.check.as_str()) {
-            run.failures.push(Failure {
-                check: key.check.clone(),
-                outcome: Outcome::Fail,
-                at: Some(format!("{}/src/a.rs:3", path.display())),
-                message: Some("left: 1 right: 2".to_owned()),
-                output: None,
-                reason: None,
-            });
-            run.outcomes.push((key.check.clone(), Outcome::Fail));
-            run.failed_keys.push(key.clone());
-        } else {
-            store(ctx, key, Outcome::Pass);
-            run.outcomes.push((key.check.clone(), Outcome::Pass));
-            run.passed_keys.push(key.clone());
-        }
-    }
-
     /// Whether `name` fails in the gate's run in the tree at `path`: it is in `failing`, or
     /// [`CacheGate::broken`].
     fn fails(&self, ctx: &Context, path: &Path, name: &str) -> bool {

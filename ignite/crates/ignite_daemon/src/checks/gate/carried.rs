@@ -83,7 +83,7 @@ impl Carried {
 }
 
 /// Every check a gate planned: those of `families`, and those its pre-pass ran already.
-pub(super) fn planned(
+pub(in crate::checks) fn planned(
     families: &[(String, Vec<Item>)],
     fast_done: &BTreeSet<CheckName>,
 ) -> Vec<CheckName> {
@@ -96,7 +96,7 @@ pub(super) fn planned(
 
 /// The families of `planned` whose every check passed in `outcomes` (see
 /// [`super::GateRun::finished`]). A family that holds a check with no outcome was cut short.
-pub(super) fn finished(
+pub(in crate::checks) fn finished(
     planned: &[CheckName],
     outcomes: &[(CheckName, Outcome)],
 ) -> BTreeSet<String> {
