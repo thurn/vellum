@@ -265,7 +265,12 @@ pub(in crate::casting) fn decision<L: Layout>(
     } else {
         purpose(action, chosen)
     };
-    let (prompt, left) = (Prompt::new(purpose), step(c).left);
+    let prompt = if action == CostAction::PutOnTop {
+        Prompt::new(purpose).places(crate::card::Place::Top, crate::card::Place::None)
+    } else {
+        Prompt::new(purpose)
+    };
+    let left = step(c).left;
     let (kind, candidates, prompt) = match chosen.measure {
         // Delve's cards, picked one at a time up to the generic mana left, with an end once
         // mana can pay the rest: Arena's chooser of graveyard cards, "Submit 2".
@@ -400,6 +405,7 @@ pub(super) fn pay_with<L: Layout>(
         | CostAction::Unattach
         | CostAction::Process
         | CostAction::Bottom
+        | CostAction::PutOnTop
         | CostAction::ReturnToHand => {
             unreachable!("the card table refuses a cost the engine cannot pay")
         }

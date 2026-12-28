@@ -123,7 +123,9 @@ impl RuleKind {
                 Governed::GrantEmerge { spells: cards }
                 | Governed::GrantMadness(cards)
                 | Governed::GrantRebound(cards)
-                | Governed::GrantConspire(cards),
+                | Governed::GrantConspire(cards)
+                | Governed::PayMoreForCounters { spells: cards, .. }
+                | Governed::GrantReplicate(cards),
                 When::AsUsual,
             ) => {
                 if !of_a_spells_characteristics(cards) {
@@ -762,6 +764,8 @@ impl RuleKind {
                 | Governed::GrantMadness(_)
                 | Governed::GrantRebound(_)
                 | Governed::GrantConspire(_)
+                | Governed::PayMoreForCounters { .. }
+                | Governed::GrantReplicate(_)
                 | Governed::Player(_)
                 | Governed::PlayerProtection(_)
                 | Governed::LoyaltyCosts(_)

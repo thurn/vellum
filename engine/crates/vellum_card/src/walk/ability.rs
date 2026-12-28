@@ -609,6 +609,8 @@ impl crate::RuleChange {
             | Governed::GrantMadness(filter)
             | Governed::GrantRebound(filter)
             | Governed::GrantConspire(filter)
+            | Governed::PayMoreForCounters { spells: filter, .. }
+            | Governed::GrantReplicate(filter)
             | Governed::GrantEmerge { spells: filter } => {
                 filter.walk(visit);
             }

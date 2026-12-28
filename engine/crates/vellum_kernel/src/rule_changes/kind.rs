@@ -125,6 +125,12 @@ pub enum RuleKind {
     /// The spells some players cast have conspire ([`vellum_card::Governed::GrantConspire`]), read
     /// as a cast is offered and as the spell becomes cast (see CR 702.78a).
     GrantConspire,
+    /// As an additional cost to cast matching spells, players may pay any amount of mana for
+    /// additional counters on the entering permanent ([`vellum_card::Governed::PayMoreForCounters`]).
+    PayMoreForCounters,
+    /// The spells some players cast have replicate equal to their mana cost
+    /// ([`vellum_card::Governed::GrantReplicate`], see CR 702.56a).
+    GrantReplicate,
     /// A change to some players themselves ([`vellum_card::PlayerRules`]): their life totals
     /// can't change (see [CR 119.8]), or they have protection from everything (see [CR 702.16j]). Each
     /// rule asked about reads which changes it makes.

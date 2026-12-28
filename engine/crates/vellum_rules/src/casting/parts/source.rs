@@ -69,6 +69,7 @@ pub(super) fn removes<L: Layout>(s: &State<L>, t: &GameTable, action: CostAction
         | CostAction::Choose
         | CostAction::Exert
         | CostAction::Process
+        | CostAction::PutOnTop
         | CostAction::Unattach => false,
     }
 }
@@ -97,7 +98,8 @@ pub(in crate::casting) fn pay_removing_source<L: Layout>(
             pay_with_source(s, t, sink, action)?;
         }
     }
-    super::mill::pay_last(s, t, sink)
+    super::mill::pay_last(s, t, sink)?;
+    super::random_discard::pay_last(s, t, sink)
 }
 
 /// Keeps the last-known information of the permanent whose ability is being activated, which
@@ -288,9 +290,17 @@ pub(super) fn pay_with_source<L: Layout>(
             let by = counters::Putter::other(top(s).controller());
             counters::add(&mut Game::new(s, t, sink), permanent, kind, n.into(), by)
         }
-        // Only the Equipment that granted an ability is unattached ([`pay_with_granter`]), and only
-        // chosen cards in exile are processed.
-        CostAction::Choose | CostAction::Unattach | CostAction::Process => {
+        // "Unattach this Equipment" (see CR 701.3d): it stays on the battlefield unattached.
+        CostAction::Unattach => {
+            if let Some(permanent) = s.permanent(source) {
+                crate::stack::trigger::unattaching(s, t, permanent.slot())?;
+                crate::actions::attach::unattach(s, permanent);
+                crate::continuous::layers::refresh(s, t, sink)?;
+            }
+            Ok(())
+        }
+        // Only chosen cards in exile are processed, and only chosen hand cards are put on top.
+        CostAction::Choose | CostAction::PutOnTop | CostAction::Process => {
             unreachable!("the card table refuses a cost the engine cannot pay")
         }
     }

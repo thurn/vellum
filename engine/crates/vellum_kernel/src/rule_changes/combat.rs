@@ -432,6 +432,8 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::GrantMadness(_)
         | Governed::GrantRebound(_)
         | Governed::GrantConspire(_)
+        | Governed::PayMoreForCounters { .. }
+        | Governed::GrantReplicate(_)
         | Governed::Player(_)
         | Governed::PlayerProtection(_)
         | Governed::LoyaltyCosts(_)

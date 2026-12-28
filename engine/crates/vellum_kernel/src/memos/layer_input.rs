@@ -127,7 +127,9 @@ impl<L: Layout> Memo<L> {
             | Memo::AmountAsCast(..)
             | Memo::SpellTakenFrom(_)
             | Memo::ExiledBy(_)
-            | Memo::PhyrexianLife(_) => false,
+            | Memo::PhyrexianLife(_)
+            | Memo::PaidCounters(..)
+            | Memo::GrantedReplicate(_) => false,
         }
     }
 }

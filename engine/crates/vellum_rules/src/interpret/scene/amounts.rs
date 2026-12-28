@@ -500,6 +500,7 @@ impl<L: Layout> Scene<'_, L> {
             Amount::Power(Objects::Sacrificed)
             | Amount::Toughness(Objects::Sacrificed)
             | Amount::ManaValue(Objects::Sacrificed)
+            | Amount::ColorsOf(Objects::Sacrificed)
             | Amount::Counters(Objects::Sacrificed, _)
             | Amount::AllCounters(Objects::Sacrificed) => self.sacrificed_number(amount),
             // See CR 702.184c: a creature may station with its toughness instead.

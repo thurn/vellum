@@ -124,6 +124,7 @@ mod copies_for_others;
 mod copies_of_this;
 mod copy_changeling;
 mod copy_durations;
+mod cost_clauses;
 mod cost_slots;
 mod costly_mana;
 mod countdowns;

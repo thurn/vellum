@@ -66,16 +66,18 @@ pub(super) const fn restricted_mana(scope: Scope<'_>, effect: &crate::Effect) ->
     Ok(())
 }
 
-/// Whether `filter` asks of what a cost took only its card types, supertypes, subtypes and
-/// whether it was modified or suspected, which are read from its last-known information once it
-/// has left ([`Objects::Paid`]): "if the sacrificed permanent was a Vehicle", "if the
-/// sacrificed creature was legendary" (see CR 608.2h).
+/// Whether `filter` asks of what a cost took only its card types, supertypes, subtypes, colors,
+/// whether it was multicolored, and whether it was modified or suspected, which are read from its
+/// last-known information once it has left ([`Objects::Paid`]): "if the sacrificed permanent was a
+/// Vehicle", "if the sacrificed creature was legendary" (see CR 608.2h).
 pub(super) const fn paid_kind(filter: &Filter) -> Checked {
     if matches!(
         filter,
         Filter::Types(_)
             | Filter::Supertypes(_)
             | Filter::SubtypeWord(_)
+            | Filter::ColorWords(_)
+            | Filter::Multicolored
             | Filter::Modified
             | Filter::Suspected
     ) {
@@ -86,7 +88,7 @@ pub(super) const fn paid_kind(filter: &Filter) -> Checked {
     }
     let (Filter::All(filters) | Filter::AnyOf(filters)) = filter else {
         return Err(Malformed::NotYet(
-            "a condition on what a cost took other than its card types, supertypes, subtypes and whether it was modified or suspected",
+            "a condition on what a cost took other than its card types, supertypes, subtypes, colors, whether it was multicolored, and whether it was modified or suspected",
         ));
     };
     let mut i = 0;
@@ -568,11 +570,13 @@ pub(super) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bool {
     } else if let Some(rule) = rule
         && let crate::Governed::GrantMadness(_)
         | crate::Governed::GrantRebound(_)
-        | crate::Governed::GrantConspire(_) = rule.what
+        | crate::Governed::GrantConspire(_)
+        | crate::Governed::PayMoreForCounters { .. }
+        | crate::Governed::GrantReplicate(_) = rule.what
     {
         // "Each card you own": its owner discards it, and is the one who may cast it. "Spells you
         // control": the player who cast the spell is the one who casts it again. "Spell you cast":
-        // its caster pays for conspire.
+        // its caster pays for conspire or replicate, or extra mana for counters.
         matches!(rule.when, crate::When::AsUsual) && matches!(rule.players, crate::Players::You)
     } else if let Some(rule) = rule
         && let crate::Governed::CastFreeOnceEachTurn { from, .. } = rule.what

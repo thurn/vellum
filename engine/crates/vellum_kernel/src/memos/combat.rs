@@ -323,6 +323,8 @@ impl<L: Layout> State<L> {
                 | Memo::SpellTakenFrom(_)
                 | Memo::ExiledBy(_)
                 | Memo::PhyrexianLife(_)
+                | Memo::PaidCounters(..)
+                | Memo::GrantedReplicate(_)
                 | Memo::FirstCast(..)
                 | Memo::FirstEntry(..)
                 | Memo::FirstEntryLastTurn(..)

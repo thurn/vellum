@@ -182,6 +182,15 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
         | CostPart::Mill(_)
         | CostPart::PayCountersX(_)
         | CostPart::DiscardHand
+        // "Put a card from your hand on top of your library" as an activation cost.
+        | CostPart::Chosen(
+            CostAction::PutOnTop,
+            Chosen {
+                zone: Zone::Hand,
+                measure: Measure::Count(1),
+                ..
+            },
+        )
         // "Exile one or more creature cards from your graveyard", as many as the player likes.
         | CostPart::Chosen(
             CostAction::Exile,
@@ -325,16 +334,16 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
             true
         }
         CostPart::OneOf(costs) => alternatives::one_of_supported(costs, context),
-        // Only ward takes a discard at random, which its own effect pays, and only an effect asks
-        // for an amount that it works out.
+        // "Discard a card at random" as an activation cost (see CR 601.2h): paid last.
+        CostPart::DiscardAtRandom(n) => n > 0 && context == CostContext::Activation,
+        // Only an effect asks for an amount that it works out.
         CostPart::This(_)
         | CostPart::Chosen(..)
         | CostPart::LifeFor(_)
         | CostPart::GenericFor(_)
         | CostPart::PayCountersFor(..)
         | CostPart::Materials(_)
-        | CostPart::Granter(_)
-        | CostPart::DiscardAtRandom(_) => false,
+        | CostPart::Granter(_) => false,
     }
 }
 
@@ -453,6 +462,7 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
             || exiles_itself(part)
             || acts_on_its_permanent(part)
             || activation::bottoms_itself(a, part)
+            || activation::unattaches_itself(a, part)
             || paid_by_effect(part)
             || (a.is_echo() && matches!(part, CostPart::GenericFor(_))))
     }) {
@@ -558,7 +568,11 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
                 ..
             },
         ) => Some(Some((action, matches!(measure, Measure::AtLeast(_))))),
-        CostPart::Chosen(..) | CostPart::Materials(_) | CostPart::Choose(_) => Some(None),
+        CostPart::DiscardAtRandom(1) => Some(Some((CostAction::Discard, false))),
+        CostPart::Chosen(..)
+        | CostPart::Materials(_)
+        | CostPart::Choose(_)
+        | CostPart::DiscardAtRandom(_) => Some(None),
         CostPart::This(_)
         | CostPart::Loyalty(_)
         | CostPart::LoyaltyX
@@ -573,7 +587,6 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
         | CostPart::OneOf(_)
         | CostPart::Mill(_)
         | CostPart::DiscardHand
-        | CostPart::DiscardAtRandom(_)
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
         | CostPart::PaidCardManaCost

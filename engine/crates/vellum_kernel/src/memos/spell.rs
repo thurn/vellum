@@ -246,6 +246,101 @@ impl<L: Layout> State<L> {
         Ok(())
     }
 
+    /// Adds `count` paid counters of `counter` to the spell in `slot`
+    /// ([`Memo::PaidCounters`]), accumulating across multiple payments of the same kind.
+    #[cold]
+    #[inline(never)]
+    pub fn add_paid_counters(
+        &mut self,
+        slot: L::Slot,
+        counter: vellum_card::CounterKind,
+        count: L::Count,
+    ) -> Result<(), Full> {
+        if count.is_zero() {
+            return Ok(());
+        }
+        for e in self.memos.entries.as_mut_slice() {
+            if e.slot == slot
+                && let Memo::PaidCounters(kind, had) = e.memo
+                && kind == counter
+            {
+                let total = had
+                    .to_u64()
+                    .checked_add(count.to_u64())
+                    .and_then(L::Count::try_from_u64)
+                    .ok_or_else(Full::here)?;
+                e.memo = Memo::PaidCounters(kind, total);
+                return Ok(());
+            }
+        }
+        self.remember(slot, Memo::PaidCounters(counter, count))
+    }
+
+    /// The total extra mana paid for counters on the spell in `slot` ([`Memo::PaidCounters`]).
+    #[inline]
+    pub fn paid_counters_total(&self, slot: L::Slot) -> u64 {
+        if self.memos.kinds.0 & Kinds::MANA_SPENT == 0 {
+            return 0;
+        }
+        let mut total = 0u64;
+        for e in self.memos.entries.as_slice() {
+            if e.slot == slot
+                && let Memo::PaidCounters(_, count) = e.memo
+            {
+                total = total.saturating_add(count.to_u64());
+            }
+        }
+        total
+    }
+
+    /// Every `(counter, count)` paid as an additional cost for the spell in `slot`.
+    pub fn paid_counters(
+        &self,
+        slot: L::Slot,
+    ) -> impl Iterator<Item = (vellum_card::CounterKind, L::Count)> + '_ {
+        let slice = if self.memos.kinds.0 & Kinds::MANA_SPENT == 0 {
+            &[]
+        } else {
+            self.memos.entries.as_slice()
+        };
+        slice.iter().filter_map(move |e| match e.memo {
+            Memo::PaidCounters(counter, count) if e.slot == slot => Some((counter, count)),
+            _ => None,
+        })
+    }
+
+    /// The total number of times granted replicate was paid on the spell in `slot`
+    /// ([`Memo::GrantedReplicate`]).
+    #[inline]
+    pub fn granted_replicate_total(&self, slot: L::Slot) -> u64 {
+        if self.memos.kinds.0 & Kinds::MANA_SPENT == 0 {
+            return 0;
+        }
+        let mut total = 0u64;
+        for e in self.memos.entries.as_slice() {
+            if e.slot == slot
+                && let Memo::GrantedReplicate(count) = e.memo
+            {
+                total = total.saturating_add(count.to_u64());
+            }
+        }
+        total
+    }
+
+    /// Each separate granted replicate payment count on the spell in `slot`
+    /// ([`Memo::GrantedReplicate`]).
+    pub fn granted_replicates(&self, slot: L::Slot) -> impl Iterator<Item = L::Count> + '_ {
+        let slice = if self.memos.kinds.0 & Kinds::MANA_SPENT == 0 {
+            &[]
+        } else {
+            self.memos.entries.as_slice()
+        };
+        slice.iter().filter_map(move |e| match e.memo {
+            Memo::GrantedReplicate(count) if e.slot == slot => Some(count),
+            _ => None,
+        })
+    }
+
     /// The total amount of mana spent to cast the spell in `slot`, or the spell that became
     /// the permanent in `slot` ([`Memo::ManaSpent`]); 0 for a copy (see CR 707.10) or a spell
     /// cast without spending mana. With no spell or permanent remembering mana spent, one AND.

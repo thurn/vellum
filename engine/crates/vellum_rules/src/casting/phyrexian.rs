@@ -45,6 +45,11 @@ pub(super) fn after_x<L: Layout>(
 ) -> CastStep<L> {
     if t.can_either(Capability::Phyrexian, Capability::Replicate) {
         extra_payment(s, t, entry, free)
+    } else if !t
+        .rules_of(crate::state::RuleKind::PayMoreForCounters)
+        .is_empty()
+    {
+        super::pay_more_for_counters::after_granted_replicate(s, t, entry)
     } else {
         super::modal::first(s, t, entry)
     }

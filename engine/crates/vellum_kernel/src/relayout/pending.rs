@@ -229,6 +229,19 @@ impl<L: Layout> Relayout for Pending<L> {
                     CastStep::ColorForLife => CastStep::ColorForLife,
                     CastStep::LifeForLess { color } => CastStep::LifeForLess { color },
                     CastStep::Replicate { most } => CastStep::Replicate { most: number(most) },
+                    CastStep::PayMoreForCounters {
+                        most,
+                        counter,
+                        left,
+                    } => CastStep::PayMoreForCounters {
+                        most: number(most),
+                        counter,
+                        left,
+                    },
+                    CastStep::GrantedReplicate { most, left } => CastStep::GrantedReplicate {
+                        most: number(most),
+                        left,
+                    },
                     CastStep::Modes(picks) => CastStep::Modes(picks),
                     CastStep::TargetCount => CastStep::TargetCount,
                     CastStep::Divide {

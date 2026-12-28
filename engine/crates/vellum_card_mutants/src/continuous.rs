@@ -702,6 +702,10 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::GrantMadness(cards) => filters_of(cards, G::GrantMadness),
         G::GrantRebound(spells) => filters_of(spells, G::GrantRebound),
         G::GrantConspire(spells) => filters_of(spells, G::GrantConspire),
+        G::PayMoreForCounters { spells, counter } => {
+            filters_of(spells, |spells| G::PayMoreForCounters { spells, counter })
+        }
+        G::GrantReplicate(spells) => filters_of(spells, G::GrantReplicate),
         G::SpellXAtMost(max) => spells::x_limit_neighbours(max),
         G::CantTargetWhenCasting(refused) => spells::cast_target_neighbours(refused),
         // Which of the two rules an equip ability is under, and when, has no other meaning.
@@ -841,7 +845,7 @@ fn objects_of(objects: Objects, build: impl Fn(Objects) -> Governed) -> Neighbou
         .collect()
 }
 
-fn filters_of(filter: Filter, build: fn(Filter) -> Governed) -> Neighbours<Governed> {
+fn filters_of(filter: Filter, build: impl Fn(Filter) -> Governed) -> Neighbours<Governed> {
     filters(filter)
         .into_iter()
         .map(|(name, f)| (name, build(f)))

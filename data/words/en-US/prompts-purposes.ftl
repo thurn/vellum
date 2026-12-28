@@ -50,6 +50,11 @@ prompt-repeat =
     .yes = Repeat
     .no = Stop
 
+# Composed: putting a card from hand on top of the library as a cost, using the discard-as-cost
+# prompt with its own words.
+prompt-put-on-top =
+    .title = Put a card on top of your library
+
 # Composed: a fateseal is not in the recordings but as an opponent's (pE4XSNi-nZc 34:55.0). Its
 # answers are a scry's piles.
 prompt-fateseal =
@@ -262,6 +267,12 @@ prompt-phyrexian-cost =
 prompt-replicate =
     .title = Choose options.
     .confirm = Replicate { $count }
+
+# Composed: modelled on replicate's prompt above, for additional mana paid for counters on an
+# entering permanent.
+prompt-pay-more-for-counters =
+    .title = Choose options.
+    .confirm = Pay { $count }
 
 # Composed: modelled on replicate's prompt above, because no recording shows a multikicker
 # spell cast.

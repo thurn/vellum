@@ -538,7 +538,7 @@ fn paid_what<L: Layout>(
         }
         // Retrace's "Discard a land card." (Arena, `IEXcjBn3BXk 32:07.5`) names its cards
         // as an exile cost does.
-        (Purpose::Discard, CostAction::Discard)
+        (Purpose::Discard, CostAction::Discard | CostAction::PutOnTop)
         | (Purpose::ExileCost | Purpose::ExileOtherCost, CostAction::Exile) => {
             Some(render_card_filter(chosen.filter, words))
         }

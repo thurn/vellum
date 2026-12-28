@@ -360,6 +360,10 @@ pub(super) fn settle_optional_payment<L: Layout>(
     match c.step {
         CastStep::Phyrexian => phyrexian::settle(s, t, c),
         CastStep::Replicate { .. } => replicate::settle(s, t, c),
+        CastStep::PayMoreForCounters { counter, left, .. } => {
+            super::pay_more_for_counters::settle(s, t, c, counter, left)
+        }
+        CastStep::GrantedReplicate { left, .. } => super::given_replicate::settle(s, t, c, left),
         CastStep::X
         | CastStep::ColorForLife
         | CastStep::LifeForLess { .. }
@@ -431,6 +435,8 @@ pub(super) fn advance<L: Layout>(
             | CastStep::ColorForLife
             | CastStep::LifeForLess { .. }
             | CastStep::Replicate { .. }
+            | CastStep::PayMoreForCounters { .. }
+            | CastStep::GrantedReplicate { .. }
             | CastStep::Modes(_)
             | CastStep::Divide { .. }
             | CastStep::Plan

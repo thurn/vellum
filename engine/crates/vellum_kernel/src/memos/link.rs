@@ -279,6 +279,8 @@ impl<L: Layout> Memo<L> {
             | Memo::SpellTakenFrom(_)
             | Memo::ExiledBy(_)
             | Memo::PhyrexianLife(_)
+            | Memo::PaidCounters(..)
+            | Memo::GrantedReplicate(_)
             | Memo::Prepared(_)
             | Memo::PartOf(_) => None,
             Memo::ExiledWith(link)

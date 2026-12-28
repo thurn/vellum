@@ -26,7 +26,9 @@ impl<L: Layout> Memo<L> {
             | Memo::Kicked(x)
             | Memo::Devoured(x)
             | Memo::DevouredMatching(x)
-            | Memo::Mutated(x) => !x.is_zero(),
+            | Memo::Mutated(x)
+            | Memo::PaidCounters(_, x)
+            | Memo::GrantedReplicate(x) => !x.is_zero(),
             Memo::ClassLevel(level) => level > 1,
             Memo::HeldAsCast(held) => held != 0,
             Memo::PhyrexianLife(symbols) => symbols != 0,
@@ -169,6 +171,7 @@ impl<L: Layout> Memo<L> {
                     | Memo::HeldAsCast(_)
                     | Memo::EnteredFrom(_)
                     | Memo::Kicked(_)
+                    | Memo::PaidCounters(..)
                     | Memo::GiftTo(_)
                     | Memo::Chosen(ChosenValue::CreatureType(_))
                     | Memo::CostAttackedPlayer(_)
@@ -210,6 +213,7 @@ impl<L: Layout> Memo<L> {
             | (Memo::ChosenAsEntered(a), Memo::ChosenAsEntered(b))
             | (Memo::WasAttachedTo(a), Memo::WasAttachedTo(b)) => a == b,
             (Memo::ColorSpent(a, _), Memo::ColorSpent(b, _)) => a == b,
+            (Memo::PaidCounters(a, _), Memo::PaidCounters(b, _)) => a == b,
             (Memo::LorePutBy(a), Memo::LorePutBy(b))
             | (Memo::TargetedBy(a), Memo::TargetedBy(b)) => a == b,
             (Memo::Resolutions(a, _), Memo::Resolutions(b, _))
@@ -228,7 +232,9 @@ impl<L: Layout> Memo<L> {
             | (Memo::AbilityTriggered { .. }, Memo::AbilityTriggered { .. })
             | (Memo::SpellTakenFrom(_), Memo::SpellTakenFrom(_))
             // A permanent has one memo for each extra loyalty activation.
-            | (Memo::LoyaltyExtra(_), Memo::LoyaltyExtra(_)) => false,
+            | (Memo::LoyaltyExtra(_), Memo::LoyaltyExtra(_))
+            // Each granted replicate instance triggers separately (see CR 702.56b).
+            | (Memo::GrantedReplicate(_), Memo::GrantedReplicate(_)) => false,
             // A source may hold several effects, one memo for each timestamp.
             (Memo::Holds(a), Memo::Holds(b)) => a == b,
             // An object may have had several modes chosen, one memo for each.
@@ -365,6 +371,8 @@ impl<L: Layout> Memo<L> {
             Memo::ExiledBy(player) => Memo::ExiledBy(player),
             Memo::CrewedByKinds(kinds) => Memo::CrewedByKinds(number(kinds)),
             Memo::PhyrexianLife(symbols) => Memo::PhyrexianLife(symbols),
+            Memo::PaidCounters(counter, count) => Memo::PaidCounters(counter, number(count)),
+            Memo::GrantedReplicate(count) => Memo::GrantedReplicate(number(count)),
             Memo::EnteredFrom(zone) => Memo::EnteredFrom(zone),
             Memo::SecretChoice { number, by } => Memo::SecretChoice { number, by },
             Memo::FaceUnderCopy(face) => Memo::FaceUnderCopy(face),
@@ -375,6 +383,131 @@ impl<L: Layout> Memo<L> {
                 card: crate::relayout::card(card),
                 ability,
             },
+        }
+    }
+
+    /// The zone of an object that remembers it: a permanent remembers its spell, a card in
+    /// exile what exiled it.
+    #[inline]
+    #[allow(clippy::too_many_lines, reason = "one exhaustive match over the memos")]
+    pub(super) fn zone(self) -> Zone {
+        match self {
+            Memo::Paid(_)
+            | Memo::X(_)
+            | Memo::Chosen(_)
+            | Memo::SecretChoice { .. }
+            | Memo::FaceUnderCopy(_)
+            | Memo::NotedLife(_)
+            | Memo::NotedType(_)
+            | Memo::LinkedPlayer(_)
+            | Memo::Really(_)
+            | Memo::PutOntoBattlefieldWith(_)
+            | Memo::CreatedBy(_)
+            | Memo::PhasedOutUnder(_)
+            | Memo::PhasedOutUntil(_)
+            | Memo::ControlledBy(_)
+            | Memo::FaceDownUnder(_)
+            | Memo::Morphed
+            | Memo::TurnsUpWhenUsed
+            | Memo::DamageTaken(_)
+            | Memo::Damaged
+            | Memo::NoncombatDamaged
+            | Memo::CombatDamagedCreature
+            | Memo::Resolutions(..)
+            | Memo::AbilityUsedThisTurn(_)
+            | Memo::AbilityTriggered { .. }
+            | Memo::CastFromGraveyard(_)
+            | Memo::Cast
+            | Memo::ClassLevel(_)
+            | Memo::CombatBand(_)
+            | Memo::Solved
+            | Memo::Monstrous
+            | Memo::AttackedBattle
+            | Memo::Marks(_)
+            | Memo::Prepared(_)
+            | Memo::Convoked(_)
+            | Memo::ChosenAsEntered(_)
+            | Memo::WasAttachedTo(_)
+            | Memo::CrewedBy(_)
+            | Memo::CrewedByKinds(_)
+            | Memo::Mounted(_)
+            | Memo::DamagedBy(_)
+            | Memo::WasBlocking(_)
+            | Memo::BlockedEarlierBy(_)
+            | Memo::WasBlockedBy(_)
+            | Memo::ManaSpent(_)
+            | Memo::ColorSpent(_, _)
+            | Memo::ManaSpentFrom(_, _)
+            | Memo::ConvokedBy(_)
+            | Memo::DelvedKeywords(_)
+            | Memo::DelvedHexproof(_)
+            | Memo::PairedWith(_)
+            | Memo::PairedUnder(_)
+            | Memo::RingBearer(_)
+            | Memo::Protector(_)
+            | Memo::Manifested
+            | Memo::TurnedFaceDown
+            | Memo::CastFrom(_)
+            | Memo::HeldAsCast(_)
+            | Memo::EnteredFrom(_)
+            | Memo::Kicked(_)
+            | Memo::Devoured(_)
+            | Memo::DevouredMatching(_)
+            | Memo::Mutated(_)
+            | Memo::GiftTo(_)
+            | Memo::AbilityUsedOnce(_)
+            | Memo::ModeChosen { .. }
+            | Memo::ModeChosenThisTurn { .. }
+            | Memo::ReducedWith(_)
+            | Memo::Holds(_)
+            | Memo::LorePutBy(_)
+            | Memo::TargetedBy(_)
+            | Memo::LoyaltyExtra(_)
+            | Memo::Doors(_)
+            | Memo::TributePaid
+            | Memo::FirstCast(..)
+            | Memo::CombatDamaged(_)
+            | Memo::AttackedOrBlockedSinceUpkeep(_)
+            | Memo::Attacks(..)
+            | Memo::BlockedThisTurn
+            | Memo::CameUnderControlThisTurn
+            | Memo::DeclaredThisCombat
+            | Memo::Met(..)
+            | Memo::EnteredSinceTurnOf(_)
+            | Memo::FirstEntry(..)
+            | Memo::FirstEntryLastTurn(..)
+            | Memo::PaidCounters(..) => Zone::Battlefield,
+            Memo::ExiledWith(_)
+            | Memo::ExiledBy(_)
+            | Memo::LastChosenBy(_)
+            | Memo::ExiledFor(_)
+            | Memo::EncodedOn(_)
+            | Memo::Haunts(_)
+            | Memo::ExiledUntil(_)
+            | Memo::ExiledFromPileOf(_)
+            | Memo::ExileViewers(_)
+            | Memo::ExiledFaceDownWith(_)
+            | Memo::CraftMaterial => Zone::Exile,
+            Memo::PartOf(_) => Zone::Merged,
+            Memo::EmblemOf(_) => Zone::Command,
+            Memo::DiscardedOn { .. }
+            | Memo::BuriedWith(_)
+            | Memo::PutIntoGraveyardThisCombat
+            | Memo::PutIntoGraveyardThisTurn(_) => Zone::Graveyard,
+            Memo::Modes(_)
+            | Memo::ColorsSpent(_)
+            | Memo::Spliced(_)
+            | Memo::CastRank(..)
+            | Memo::CastOrdinal(..)
+            | Memo::AmountAsCast(..)
+            | Memo::SpellTakenFrom(_)
+            | Memo::SoleTarget(_)
+            | Memo::ReturnSource(_)
+            | Memo::PhyrexianLife(_)
+            | Memo::GrantedReplicate(_) => Zone::Stack,
+            Memo::Drawn | Memo::CostAttackedPlayer(_) | Memo::CostAttackedPlaneswalker(_) => {
+                Zone::Hand
+            }
         }
     }
 }

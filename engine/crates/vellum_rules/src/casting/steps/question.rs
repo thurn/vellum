@@ -79,6 +79,12 @@ pub(crate) fn decision<L: Layout>(
         CastStep::ColorForLife => super::super::color_for_life::decision(s, t, c)?,
         CastStep::LifeForLess { color } => super::super::life_for_less::decision(s, t, c, color)?,
         CastStep::Replicate { most } => replicate::decision(s, t, c, most)?,
+        CastStep::PayMoreForCounters { most, .. } => {
+            super::super::pay_more_for_counters::decision(c, most)?
+        }
+        CastStep::GrantedReplicate { most, .. } => {
+            super::super::given_replicate::decision(s, t, c, most)?
+        }
         CastStep::Splice => super::super::splice::decision(s, t, c)?,
         CastStep::GraveyardType => super::super::graveyard::decision(s, t, c)?,
         CastStep::TargetType => super::super::targets::chosen_type::decision(s, t, c)?,
@@ -221,8 +227,13 @@ pub(crate) fn perform<L: Layout>(
             c = c.with_phyrexian_life(num("Phyrexian life"));
             c.step = replicate::after_phyrexian(s, t, top(s));
             super::super::costs::lock_reduction(s, t, &mut c)?;
-            if matches!(c.step, CastStep::Replicate { .. }) {
-                replicate::settle(s, t, &mut c)?;
+            if matches!(
+                c.step,
+                CastStep::Replicate { .. }
+                    | CastStep::PayMoreForCounters { .. }
+                    | CastStep::GrantedReplicate { .. }
+            ) {
+                settle_optional_payment(s, t, &mut c)?;
             }
         }
         CastStep::ColorForLife => {
@@ -242,7 +253,20 @@ pub(crate) fn perform<L: Layout>(
                 unreachable!("a replicate count");
             };
             c.replicates = count;
-            c.step = super::super::modal::first(s, t, top(s));
+            c.step = super::super::given_replicate::after_printed(s, t, top(s));
+            settle_optional_payment(s, t, &mut c)?;
+        }
+        CastStep::PayMoreForCounters { counter, left, .. } => {
+            let Some(Opt::Number(count)) = option else {
+                unreachable!("a paid counter count");
+            };
+            super::super::pay_more_for_counters::answer(s, t, &mut c, count, counter, left)?;
+        }
+        CastStep::GrantedReplicate { left, .. } => {
+            let Some(Opt::Number(count)) = option else {
+                unreachable!("a granted replicate count");
+            };
+            super::super::given_replicate::answer(s, t, &mut c, count, left)?;
         }
         CastStep::GraveyardType => {
             super::super::graveyard::choose(s, num("a card type"))?;

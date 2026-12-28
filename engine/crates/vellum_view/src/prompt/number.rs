@@ -98,7 +98,11 @@ impl Number {
             cancel: ((phyrexian
                 || matches!(
                     purpose,
-                    Purpose::X | Purpose::Replicate | Purpose::Multikicker | Purpose::Squad
+                    Purpose::X
+                        | Purpose::Replicate
+                        | Purpose::PayMoreForCounters
+                        | Purpose::Multikicker
+                        | Purpose::Squad
                 ))
                 && decision.cancellable)
                 .then(|| decision.prompt.words.cancel.clone()),
@@ -221,6 +225,9 @@ impl Number {
             id: ButtonId::Confirm,
             label: match self.purpose {
                 Purpose::Replicate if value.n != 0 => Msg::prompt_replicate_confirm(count),
+                Purpose::PayMoreForCounters if value.n != 0 => {
+                    Msg::prompt_pay_more_for_counters_confirm(count)
+                }
                 Purpose::Multikicker if value.n != 0 => Msg::prompt_multikicker_confirm(count),
                 Purpose::Squad if value.n != 0 => Msg::prompt_squad_confirm(count),
                 Purpose::PayAnyCounters => Msg::prompt_pay_any_counters_confirm(
@@ -240,6 +247,7 @@ impl Number {
                 Purpose::CombatDamage | Purpose::ChooseNumber => Msg::literal(value.n.to_string()),
                 Purpose::PhyrexianCost
                 | Purpose::Replicate
+                | Purpose::PayMoreForCounters
                 | Purpose::Multikicker
                 | Purpose::Squad
                 | Purpose::PayAnyCounters

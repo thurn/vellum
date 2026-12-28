@@ -748,6 +748,8 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::GrantMadness(_)
         | Governed::GrantRebound(_)
         | Governed::GrantConspire(_)
+        | Governed::PayMoreForCounters { .. }
+        | Governed::GrantReplicate(_)
         | Governed::Player(_)
         | Governed::PlayerProtection(_)
         | Governed::LoyaltyCosts(_)

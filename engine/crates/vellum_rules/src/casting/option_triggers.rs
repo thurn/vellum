@@ -51,6 +51,7 @@ pub(super) fn trigger_on_cast<L: Layout>(
     else {
         return Ok(());
     };
+    super::given_replicate::trigger_on_cast(s, t, object, controller, card, face)?;
     if costs.is_empty() {
         return Ok(());
     }

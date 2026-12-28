@@ -207,6 +207,7 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
         return Some(reason);
     }
     if (a.cost().untaps() && !can_untap(s, t, slot))
+        || (a.cost().does(CostAction::Unattach) && s.object(slot).attachment().is_none())
         || (a.cost().does(CostAction::Sacrifice)
             && rule_change::cant_sacrifice_to_pay(s, t, player, slot))
         || (t.can(Capability::SecretChoices) && nothing_to_reveal(s, player, slot, a))

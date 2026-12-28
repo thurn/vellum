@@ -266,6 +266,7 @@ impl ChosenKind {
             | Purpose::SacrificeOrDiscard
             | Purpose::PhyrexianCost
             | Purpose::Replicate
+            | Purpose::PayMoreForCounters
             | Purpose::Multikicker
             | Purpose::Squad
             | Purpose::Amplify

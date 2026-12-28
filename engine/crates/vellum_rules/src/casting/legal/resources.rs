@@ -13,6 +13,7 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::State;
 use crate::table::GameTable;
+use vellum_kernel::reference::Hand;
 
 use super::super::parts;
 use super::super::x_options::counters_cover_x;
@@ -139,6 +140,7 @@ pub(super) fn player_resources_payable<L: Layout>(
             counters_cover_x(s, t, player, parts, *kind, least_x.into())
         }
         CostPart::Mill(n) => parts::can_mill(s, player, *n),
+        CostPart::DiscardAtRandom(n) => s.cards_in(player, Hand).slots().count() >= u32::from(*n),
         // [`least_paid_x`] says whether the player has the life for an amount.
         CostPart::LifeFor(_)
         | CostPart::This(_)
@@ -149,7 +151,6 @@ pub(super) fn player_resources_payable<L: Layout>(
         | CostPart::DiscardHand
         | CostPart::Choose(_)
         | CostPart::Materials(_)
-        | CostPart::DiscardAtRandom(_)
         | CostPart::Behold(_)
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost

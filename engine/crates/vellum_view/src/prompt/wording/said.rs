@@ -379,6 +379,9 @@ impl Holes<'_> {
                 self.source
                     .map_or_else(Msg::prompt_attach_unnamed, Msg::prompt_attach_title),
             ),
+            Purpose::Discard if matches!(to, Place::Top) => {
+                Said::picks(Msg::prompt_put_on_top_title())
+            }
             Purpose::Discard if count != 0 => {
                 Said::picks(Msg::prompt_discard_up_to_title(most)).declining()
             }

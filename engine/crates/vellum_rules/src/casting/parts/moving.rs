@@ -679,6 +679,13 @@ pub(crate) fn pay_with_all<L: Layout>(
             }
             Ok(())
         }
+        (CostAction::PutOnTop, Zone::Hand) => {
+            let Some(slot) = objects.sole() else {
+                return Ok(());
+            };
+            let object = game.state().object_ref(slot);
+            crate::zones::library::put_into(&mut game, player, object, crate::zone::Place::Top)
+        }
         // "Exile a creature you control" (see CR 118.1): the permanents its payer chose.
         (CostAction::Exile, Zone::Battlefield) => {
             crate::zones::move_all_by(&mut game, player, objects, Zone::Exile, Reason::Exile)

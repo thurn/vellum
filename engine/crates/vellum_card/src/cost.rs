@@ -466,6 +466,7 @@ impl Cost {
             | CostAction::Unattach
             | CostAction::Process
             | CostAction::Bottom
+            | CostAction::PutOnTop
             | CostAction::ReturnToHand => {
                 self.kinds & kinds::THIS != 0
                     && self
@@ -605,6 +606,7 @@ impl Cost {
                     | CostAction::Exert
                     | CostAction::Unattach
                     | CostAction::Bottom
+                    | CostAction::PutOnTop
                     | CostAction::Process => false,
                 },
                 CostPart::Materials(_) => true,

@@ -138,6 +138,12 @@ pub(super) fn bottoms_itself(a: &Ability, part: &CostPart) -> bool {
     *part == CostPart::BOTTOM && a.zones() == ZoneSet::BATTLEFIELD && !a.cost().may_choose()
 }
 
+/// Whether `part` of the cost of `a` is "Unattach this Equipment", of a permanent on the
+/// battlefield (see CR 701.3d).
+pub(super) fn unattaches_itself(a: &Ability, part: &CostPart) -> bool {
+    *part == CostPart::This(CostAction::Unattach) && a.zones() == ZoneSet::BATTLEFIELD
+}
+
 /// "Tap two untapped creatures you control that share a creature type".
 pub(super) const fn taps_a_pair(part: &CostPart) -> bool {
     matches!(

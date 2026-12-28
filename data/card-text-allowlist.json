@@ -1076,7 +1076,7 @@
   },
   "Emrakul, the World Anew": {
     "reason": "wording",
-    "note": "The renderer writes the madness cost as its six {C} symbols, where the card counts them in words: \"Madness—Pay six {C}.\"",
+    "note": "The renderer writes the madness cost as its six {C} symbols, where the card counts them in words: \"Madness\u2014Pay six {C}.\"",
     "missing": [
       "6",
       "pay"
@@ -1994,7 +1994,7 @@
       "Rona, Tolarian Obliterator: whenever a source deals damage to ~ , {+exile a card at random from+} that source's [-controller exiles a card from their-] {+controller's+} hand [-at random-] . if it's a land card , you may [-put-] {+return+} it [-onto-] {+to+} the battlefield under your control . otherwise , you may cast that card without paying its mana cost ."
     ]
   },
-  "Éomer of the Riddermark": {
+  "\u00c9omer of the Riddermark": {
     "reason": "wording",
     "note": "A creature you control with power at least the greatest power among all creatures is one with the greatest power on the battlefield.",
     "missing": [
@@ -2004,7 +2004,7 @@
       "least"
     ]
   },
-  "Éowyn, Lady of Rohan": {
+  "\u00c9owyn, Lady of Rohan": {
     "reason": "wording",
     "note": "The renderer states the equipped case first; an equipped target gains both keywords and any other target gains the one chosen.",
     "missing": [
@@ -2100,7 +2100,7 @@
       "you"
     ]
   },
-  "Grishnákh, Brash Instigator": {
+  "Grishn\u00e1kh, Brash Instigator": {
     "reason": "wording",
     "note": "\"That card's power\" is the power of the one object the reflexive ability carries, which is the amassed Army.",
     "missing": [
@@ -2495,7 +2495,7 @@
     ],
     "extra": []
   },
-  "Uglúk of the White Hand": {
+  "Ugl\u00fak of the White Hand": {
     "reason": "wording",
     "note": "The dead creature is read as it last existed, so \"is\" tests what it was.",
     "missing": [
@@ -2562,7 +2562,7 @@
       "otherwise"
     ]
   },
-  "Andúril, Flame of the West": {
+  "And\u00faril, Flame of the West": {
     "reason": "wording",
     "note": "The renderer names the two Spirit tokens again where the card says \"two of those tokens\", and puts \"instead\" last; a legendary equipped creature still gets one set of two attacking tokens in place of the other.",
     "missing": [],
@@ -2598,7 +2598,7 @@
     "extra": [],
     "order": "create, food -> create, food, create, food"
   },
-  "Palantír of Orthanc": {
+  "Palant\u00edr of Orthanc": {
     "reason": "wording",
     "note": "The renderer drops \"have you\" from the choice; the definition has the target opponent decide whether you draw.",
     "missing": [
@@ -2916,7 +2916,7 @@
     "reason": "wording",
     "note": "The renderer says \"pay {2} or pay {B}\" for the choice of equip costs.",
     "diff": [
-      "Transmogrant's Crown: equip {+— pay+} {2} or {+pay+} {B} {+.+}"
+      "Transmogrant's Crown: equip {+\u2014 pay+} {2} or {+pay+} {B} {+.+}"
     ]
   },
   "Urza, Powerstone Prodigy": {
@@ -5099,7 +5099,7 @@
     "reason": "wording",
     "note": "\"All\" and \"each\" name the same set of objects, which one instruction changes at once.",
     "diff": [
-      "Austere Command: choose two — • Destroy all artifacts . • Destroy all enchantments . • Destroy [-all creatures-] {+each creature+} with mana value 3 or less . • Destroy all creatures with mana value 4 or greater ."
+      "Austere Command: choose two \u2014 \u2022 Destroy all artifacts . \u2022 Destroy all enchantments . \u2022 Destroy [-all creatures-] {+each creature+} with mana value 3 or less . \u2022 Destroy all creatures with mana value 4 or greater ."
     ]
   },
   "Compass Gnome": {
@@ -5162,7 +5162,7 @@
     "reason": "wording",
     "note": "\"They gain haste\" and \"they each gain haste\" give every target haste.",
     "diff": [
-      "Harness by Force: strive — ~ costs {2} {R} more to cast for each target beyond the first . gain control of any number of target creatures until end of turn . untap those creatures . they {+each+} gain haste until end of turn ."
+      "Harness by Force: strive \u2014 ~ costs {2} {R} more to cast for each target beyond the first . gain control of any number of target creatures until end of turn . untap those creatures . they {+each+} gain haste until end of turn ."
     ]
   },
   "Maestros Charm": {
@@ -5210,7 +5210,7 @@
     "reason": "wording",
     "note": "\"All\" and \"each\" name the same set of objects, which one instruction changes at once.",
     "diff": [
-      "Ruinous Rampage: choose one — • ~ deals 3 damage to each opponent . • Exile [-all artifacts-] {+each artifact+} with mana value 3 or less ."
+      "Ruinous Rampage: choose one \u2014 \u2022 ~ deals 3 damage to each opponent . \u2022 Exile [-all artifacts-] {+each artifact+} with mana value 3 or less ."
     ]
   },
   "Scampering Surveyor": {
@@ -9987,7 +9987,7 @@
     "reason": "wording",
     "note": "\"That permanent is an enchantment\" and \"It's an enchantment\" both speak of the one permanent the ability just put onto the battlefield.",
     "diff": [
-      "Arbiter of the Ideal: inspired — whenever ~ becomes untapped , reveal the top card of your library . if it's an artifact , creature , or land card , you may put it onto the battlefield with a manifestation counter on it . [-that permanent is-] {+it's+} an enchantment in addition to its other types ."
+      "Arbiter of the Ideal: inspired \u2014 whenever ~ becomes untapped , reveal the top card of your library . if it's an artifact , creature , or land card , you may put it onto the battlefield with a manifestation counter on it . [-that permanent is-] {+it's+} an enchantment in addition to its other types ."
     ]
   },
   "Silumgar Assassin": {
@@ -13159,6 +13159,35 @@
     ],
     "extra": [
       "difference"
+    ]
+  },
+  "Sunforger": {
+    "reason": "wording",
+    "note": "Searching a library for a card with a quality may fail to find, so casting the found card is optional either way.",
+    "missing": [],
+    "extra": [
+      "may",
+      "you"
+    ]
+  },
+  "Bound // Determined": {
+    "reason": "wording",
+    "note": "Choosing up to that many cards from your graveyard and returning them to their owners' hands matches returning up to X cards to your hand, and Determined has left the stack once its rule change applies.",
+    "missing": [
+      "other",
+      "was"
+    ],
+    "extra": [
+      "among",
+      "owner",
+      "sacrificed"
+    ]
+  },
+  "Stormscale Anarch": {
+    "reason": "wording",
+    "note": "Dealing 4 damage if the discarded card was multicolored and 2 damage otherwise is the same as dealing 2 damage or 4 damage instead.",
+    "diff": [
+      "Stormscale Anarch: {2} {R} , Discard a card at random : [-~ deals 2 damage to any target .-] if the discarded card was multicolored , ~ deals 4 damage [-instead-] {+to any target+} . {+otherwise , ~ deals 2 damage to it .+}"
     ]
   }
 }

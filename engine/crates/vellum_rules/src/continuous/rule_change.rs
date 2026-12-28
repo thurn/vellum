@@ -317,6 +317,8 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::GrantMadness(_)
         | Governed::GrantRebound(_)
         | Governed::GrantConspire(_)
+        | Governed::PayMoreForCounters { .. }
+        | Governed::GrantReplicate(_)
         | Governed::CounterAny
         | Governed::DrawDuringDrawStepOf(_)
         | Governed::TargetGraveyardCards

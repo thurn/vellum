@@ -74,6 +74,17 @@ pub enum CastStep<L: Layout = Small> {
     /// Choosing how many times to pay a spell's replicate cost as an additional cost
     /// (see CR 702.56a and see CR 601.2b), in a game whose cards have replicate.
     Replicate { most: L::Count },
+    /// Choosing how much extra mana to pay as an additional cost for additional counters on the
+    /// entering permanent ([`vellum_card::Governed::PayMoreForCounters`]), with `left` remaining
+    /// instances after this one.
+    PayMoreForCounters {
+        most: L::Count,
+        counter: vellum_card::CounterKind,
+        left: u8,
+    },
+    /// Choosing how many times to pay a granted replicate cost
+    /// ([`vellum_card::Governed::GrantReplicate`]), with `left` remaining instances after this one.
+    GrantedReplicate { most: L::Count, left: u8 },
     /// Revealing the cards with splice to splice onto the spell (see CR 702.47a and see
     /// CR 601.2b), in a game whose cards have splice.
     Splice,
