@@ -366,7 +366,8 @@ fn phyrexian_setup(
         (2, PHYREXIAN_DRAW.name),
         (2, PHYREXIAN_ARTIFACT.name),
         (6, names::SWAMP),
-        (10, names::PLAINS),
+        (9, names::PLAINS),
+        (1, names::DJINN_ILLUMINATUS),
     ][..];
     let t = GameTable::new(Format::CONSTRUCTED, &WITH_PHYREXIAN, [deck, deck]).unwrap();
     let mut s: State = State::new(&t, 0, Profile::SMART).unwrap();
@@ -426,11 +427,11 @@ fn rollout_policy_holds_phyrexian_cast_at_low_life() {
     }
 }
 
-/// At 20 life with no mana source, the rollout policy casts the Phyrexian spell and pays 2 life.
-#[test]
-fn rollout_policy_casts_phyrexian_and_pays_life_at_twenty() {
+/// The life left once the rollout policy has cast the Phyrexian spell and answered every question
+/// of its cost, at 20 life with no mana source, with the permanent `beside` on the battlefield.
+fn life_left_by_phyrexian_cast(beside: Option<&'static str>) -> i64 {
     use vellum_engine::{Number as _, Seat};
-    let (t, mut s) = phyrexian_setup(20, 0, Some(PHYREXIAN_DRAW.name), None);
+    let (t, mut s) = phyrexian_setup(20, 0, Some(PHYREXIAN_DRAW.name), beside);
     let policy = RolloutPolicy::new(&t);
     let mut x = Scratch::new();
     let Step::Decide(d) = next(&mut s, &t, &mut x, &mut Replay) else {
@@ -449,7 +450,21 @@ fn rollout_policy_casts_phyrexian_and_pays_life_at_twenty() {
         let c = policy.choose(&t, obs, &d);
         apply(&mut s, &t, &mut x, &mut Replay, c);
     }
-    assert_eq!(s.player(Seat::P0).life().to_i64(), 18);
+    s.player(Seat::P0).life().to_i64()
+}
+
+/// At 20 life with no mana source, the rollout policy casts the Phyrexian spell and pays 2 life.
+#[test]
+fn rollout_policy_casts_phyrexian_and_pays_life_at_twenty() {
+    assert_eq!(life_left_by_phyrexian_cast(None), 18);
+}
+
+/// With Djinn Illuminatus, 2 life pays for each replicate of the Phyrexian spell, and the rollout
+/// policy stops while its life is above five rather than paying all of it.
+#[test]
+fn rollout_policy_keeps_life_when_it_replicates_with_life() {
+    let left = life_left_by_phyrexian_cast(Some(names::DJINN_ILLUMINATUS));
+    assert!((6..18).contains(&left), "{left} life left");
 }
 
 /// With the mana available, the rollout policy casts the Phyrexian spell and pays no life,
