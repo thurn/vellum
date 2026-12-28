@@ -644,11 +644,12 @@ impl Scope<'_> {
             [] => Ok(()),
             // The amount is read as the instruction's operand is ([`Effect::operands`]). "Unless
             // they pay X life" may be 0 (see CR 119.4b). "Unless you remove two oil counters
-            // from it". "Unless you discard two cards".
+            // from it". "Unless you discard two cards" or "discards their hand".
             [
                 CostPart::GenericFor(_)
                 | CostPart::PayCountersFor(..)
                 | CostPart::LifeFor(_)
+                | CostPart::DiscardHand
                 | CostPart::This(CostAction::RemoveCounters(Some(_), Removed::Exactly(1..)))
                 | CostPart::Chosen(
                     CostAction::Discard,
@@ -680,8 +681,6 @@ impl Scope<'_> {
             {
                 self.filter(filter)
             }
-            // "Unless its controller discards their hand".
-            [CostPart::DiscardHand] if no_mana(cost) => Ok(()),
             // "Unless they sacrifice a nonland permanent or discard a card".
             [CostPart::OneOf(alternatives)] if no_mana(cost) => self.either_cost(alternatives),
             // "Unless you waterbend {2}".

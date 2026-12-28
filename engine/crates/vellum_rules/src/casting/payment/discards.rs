@@ -82,9 +82,10 @@ pub(super) fn unless_hand<L: Layout>(
     {
         return Ok(false);
     }
-    let about = match *effect {
-        Effect::Counter(spell) => run.scene().objects(spell),
-        _ => Bitboard::EMPTY,
+    let about = if let Effect::Counter(spell) = *effect {
+        run.scene().objects(spell)
+    } else {
+        Bitboard::EMPTY
     };
     let prompt = Prompt::new(Purpose::MayPay)
         .count(u16::try_from(hand.count()).map_err(|_| Full::here())?)
