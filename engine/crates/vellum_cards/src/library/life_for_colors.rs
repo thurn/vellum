@@ -15,6 +15,9 @@ use vellum_scenario_types::{ME, Resolve, THEM, stack};
 
 use crate::names;
 
+mod paid_for_mana;
+use paid_for_mana::{BLOOMSAGE, CHANNEL, PAYMENTS, PREPARED_SPELL, PREPARING};
+
 const KRRIK: &str = names::KRRIK_SON_OF_YAWGMOTH;
 const SWAMP: &str = names::SWAMP;
 const RATS: &str = names::CRYPT_RATS;
@@ -355,4 +358,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (KRRIK, WHOSE),
     (KRRIK, RESTRICTED_X),
     (KRRIK, STRIVE),
+    (CHANNEL, PAYMENTS),
+    (BLOOMSAGE, PREPARED_SPELL),
+    (BLOOMSAGE, PREPARING),
 ];

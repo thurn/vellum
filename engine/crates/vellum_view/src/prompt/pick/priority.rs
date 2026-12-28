@@ -30,9 +30,9 @@ pub struct Priority {
     pass: Option<u16>,
     /// The candidate that puts the revealed companion into hand.
     companion: Option<u16>,
-    /// The candidates that pay to stop a delayed triggered ability, each a button that says so. The
-    /// ability is no card on the table to click.
-    cancels: Vec<PromptButton>,
+    /// The candidates that pay to stop a delayed triggered ability, or that pay life for mana, each
+    /// a button that says so. What lets the player pay is no card on the table to click.
+    payments: Vec<PromptButton>,
     /// Whether the turn is the viewer's.
     yours: bool,
     /// Whether the turn after this one is the viewer's.
@@ -134,18 +134,20 @@ impl Priority {
         let mut cards: Vec<Used> = Vec::new();
         let mut pass = None;
         let mut companion = None;
-        let mut cancels = Vec::new();
+        let mut payments = Vec::new();
         for (i, candidate) in decision.candidates.iter().enumerate() {
             let i = u16::try_from(i).expect("at most 64 candidates");
             match candidate.option {
                 Candidate::Pass => pass = Some(i),
                 Candidate::Companion => companion = Some(i),
-                Candidate::CancelDelayed { .. } => cancels.push(labelled(
-                    ButtonId::Option { index: i },
-                    candidate.label.clone(),
-                    true,
-                    false,
-                )),
+                Candidate::CancelDelayed { .. } | Candidate::PayLifeForMana { .. } => {
+                    payments.push(labelled(
+                        ButtonId::Option { index: i },
+                        candidate.label.clone(),
+                        true,
+                        false,
+                    ));
+                }
                 _ => {}
             }
             let Some((slot, plays)) = used(&candidate.option) else {
@@ -205,7 +207,7 @@ impl Priority {
             cards,
             pass,
             companion,
-            cancels,
+            payments,
             yours: table.view.turn.active == Side::YOU,
             // A view that does not say has turns that alternate.
             next_yours: table
@@ -249,7 +251,7 @@ impl Priority {
         };
         let on = (decision.pass_on.as_ref())
             .map(|to| labelled(ButtonId::PassOn, words(leads(to)).1, true, false));
-        self.buttons = (self.cancels.iter().cloned())
+        self.buttons = (self.payments.iter().cloned())
             .chain(std::iter::once(pass))
             .chain(on)
             .collect();
@@ -328,7 +330,7 @@ impl Priority {
             Click::Button {
                 button: ButtonId::Option { index },
             } if self.companion == Some(index)
-                || (self.cancels.iter()).any(|b| b.id == ButtonId::Option { index }) =>
+                || (self.payments.iter()).any(|b| b.id == ButtonId::Option { index }) =>
             {
                 answers(index)
             }

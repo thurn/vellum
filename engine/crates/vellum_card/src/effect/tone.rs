@@ -661,6 +661,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::KeyedCost { .. }
         | Governed::GrantPayment { .. }
         | Governed::LifeForMana(_)
+        | Governed::PayLifeForMana { .. }
         | Governed::LifeForLess { .. }
         | Governed::PayLifeToCastOrActivate
         | Governed::ForbidManaLifeAndNonlandSacrifice

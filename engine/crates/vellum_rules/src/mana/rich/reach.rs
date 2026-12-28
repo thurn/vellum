@@ -76,6 +76,12 @@ pub(in crate::mana) fn out_of_reach<L: Layout>(
             return false;
         }
     }
+    if t.can(Capability::LifeOrUnlimitedMana) && super::super::paid_life::possible(t) {
+        most = most.saturating_add(super::super::paid_life::most_made(s, t, player, paying));
+        if most >= need {
+            return false;
+        }
+    }
     // Where the sources do not fit the layout (`Full`) there is nothing to check the bound
     // against: a `Small` game whose sources outgrow it widens to `Large`, which checks it.
     debug_assert!(

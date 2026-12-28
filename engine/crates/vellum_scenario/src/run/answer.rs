@@ -221,6 +221,7 @@ fn takes<L: Layout>(t: &GameTable, s: &State<L>, action: &Action, o: Opt<L>) -> 
         Action::Unlock { card, door, .. } => matches!(o, Opt::Unlock { slot, door: d }
             if name(slot) == card && s.copiable(slot).turned(t, d.face()).name(t) == door),
         Action::Companion { .. } => matches!(o, Opt::Companion),
+        Action::PayLifeForMana { life, color, .. } => o == Opt::PayLifeForMana { life, color },
         Action::PlotTop { card, .. } => {
             matches!(o, Opt::PlotTop(slot) if name(slot) == card)
         }
@@ -249,6 +250,9 @@ pub(super) fn taking(action: &Action) -> String {
         Action::Unlock { card, door, .. } => format!("unlocking {door} of {card}"),
         Action::PlotTop { card, .. } => format!("plotting {card} from the library"),
         Action::CancelDelayed { card, .. } => format!("paying to stop {card}"),
+        Action::PayLifeForMana { life, color, .. } => {
+            format!("paying {life} life for {color:?} mana")
+        }
         Action::Companion { .. } => "putting the companion into hand".to_owned(),
         action => format!("{action:?}"),
     }

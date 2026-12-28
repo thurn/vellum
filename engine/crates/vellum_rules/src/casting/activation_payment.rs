@@ -740,10 +740,9 @@ impl<L: Layout> ActivationPayment<L> {
         let candidates =
             mana::manual_candidates(s, t, self.player, ManaCost::NONE, self.paying(s, t), fodder)?;
         for &option in candidates.iter() {
-            let Some(slot) = option.slot() else {
-                continue;
-            };
-            if self.exclude.contains(slot) {
+            if matches!(option, mana::ManualOption::Pool(_))
+                || (option.slot()).is_some_and(|slot| self.exclude.contains(slot))
+            {
                 continue;
             }
             let after = simulate(s, t, |after, sink| {

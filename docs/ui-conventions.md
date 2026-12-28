@@ -3330,6 +3330,13 @@ recordings do not show them.
 - **Paying from a large counter balance.** Above 128 counters, the counter
   payment stepper also offers five-counter steps. The single steps can reach
   every amount up to the balance.
+- **Paying life for mana.** While an effect lets a player pay life for mana
+  (Channel, of Yavimaya Bloomsage), a "Pay 1 life" button stands over the pass
+  button at each of their priorities, and beside Auto Pay while they pay a cost.
+  Each press takes the life and adds the mana at once, with nothing on the
+  stack. In a payment the lands stay the default, Cancel gives the life back,
+  and the button goes away once the mana in the pool pays the cost. No other
+  player sees the button.
 - **Paying to stop a delayed ability.** While a player may pay to stop a delayed
   triggered ability from triggering (Quenchable Fire), a button over the pass
   button at each of their priorities says the cost and the card, as "Pay {U}:

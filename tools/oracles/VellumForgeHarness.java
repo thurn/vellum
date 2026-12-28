@@ -2815,8 +2815,11 @@ public final class VellumForgeHarness {
          * Selects a mana ability activated at priority (CR 605.3b), as Lion's Eye Diamond's.
          */
         SpellAbility manaAbility(Player player, JsonObject step) {
-            String name = step.get("card").getAsString();
             String selector = step.get("ability").getAsString();
+            if (step.has("from_effect")) {
+                return effectManaAbility(player, selector);
+            }
+            String name = step.get("card").getAsString();
             Card card = find(player, name, ZoneType.Battlefield);
             List<String> seen = new ArrayList<>();
             for (SpellAbility sa : card.getManaAbilities()) {
@@ -2828,6 +2831,24 @@ public final class VellumForgeHarness {
                 return sa;
             }
             throw new StepFailed("Forge offers no mana ability of " + name + " matching " + selector + "; it offers " + seen);
+        }
+
+        /**
+         * The mana ability of an effect that lets `player` pay life for mana (CR 117.1d), which Forge
+         * keeps on a card in the command zone.
+         */
+        SpellAbility effectManaAbility(Player player, String selector) {
+            List<String> seen = new ArrayList<>();
+            for (Card effect : player.getCardsIn(ZoneType.Command)) {
+                for (SpellAbility sa : effect.getManaAbilities()) {
+                    seen.add(sa.toString());
+                    if (sa.toString().contains(selector)) {
+                        sa.setActivatingPlayer(player);
+                        return sa;
+                    }
+                }
+            }
+            throw new StepFailed("Forge offers no effect's mana ability matching " + selector + "; it offers " + seen);
         }
 
         /** The activated abilities other than mana abilities that `card` offers `player` now. */

@@ -71,6 +71,7 @@ from .card_facts import (
 from .forge_abilities import (
     ability_selector as ability_selector,
     activate_step,
+    pay_life_step,
     plot_selector,
 )
 from .distribution import add_shares, replays_share
@@ -329,6 +330,8 @@ def step(action: JsonObject, cards: Cards, purpose: object = None) -> JsonObject
             "card": action["card"],
             "ability": f"Unlock {action['door']}",
         }
+    if kind == "PayLifeForMana":
+        return pay_life_step(action)
     if kind == "PlotTop":
         # Forge offers the plot ability an effect gives the top card of a library, whose cost
         # is the card's mana cost, as it offers a printed one.

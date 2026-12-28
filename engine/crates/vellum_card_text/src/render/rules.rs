@@ -664,6 +664,7 @@ impl Ctx {
                 return self.granted_payment(spells, rule.players, &who, keyword);
             }
             Governed::LifeForMana(_)
+            | Governed::PayLifeForMana { .. }
             | Governed::LifeForLess { .. }
             | Governed::PayLifeToCastOrActivate
             | Governed::ForbidManaLifeAndNonlandSacrifice

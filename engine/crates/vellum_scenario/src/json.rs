@@ -320,6 +320,13 @@ pub(crate) enum ActionDef {
         player: Seat,
         card: &'static str,
     },
+    PayLifeForMana {
+        #[serde(serialize_with = "seat")]
+        player: Seat,
+        life: u8,
+        #[serde(serialize_with = "variant")]
+        color: ManaColor,
+    },
     Resolve,
     Concede {
         #[serde(serialize_with = "seat")]

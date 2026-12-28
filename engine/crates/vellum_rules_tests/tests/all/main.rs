@@ -429,6 +429,7 @@ mod own_costs;
 mod owned_in_exile;
 mod paid;
 mod paid_entry;
+mod paid_life_mana;
 mod paid_targets;
 mod party;
 mod pay_life_in_turns;

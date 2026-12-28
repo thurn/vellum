@@ -1,6 +1,8 @@
 //! The actions and decision answers a scenario scripts.
 
-use vellum_card::{AbilityIx, Castings, DecisionKind, FaceIx, ObjectAbility, Seat, TurnStep};
+use vellum_card::{
+    AbilityIx, Castings, DecisionKind, FaceIx, ManaColor, ObjectAbility, Seat, TurnStep,
+};
 
 use crate::Assertion;
 
@@ -47,6 +49,13 @@ pub enum Action {
     /// triggering, at a priority decision, a special action (CR 116.2c). Its payment's questions
     /// follow as decisions.
     CancelDelayed { player: Seat, card: &'static str },
+    /// `player` pays `life` life for one mana of `color` at a priority decision, as an effect lets
+    /// them do whenever they could activate a mana ability (CR 117.1d).
+    PayLifeForMana {
+        player: Seat,
+        life: u8,
+        color: ManaColor,
+    },
     /// Players pass priority until the top of the stack resolves, or until the next decision
     /// is not a priority decision (a question its resolution asks). The game then stops at
     /// the active player's next priority, even where passing is all they can do.

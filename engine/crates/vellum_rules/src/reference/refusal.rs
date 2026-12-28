@@ -72,6 +72,7 @@ fn priority_slot<L: Layout>(opt: Opt<L>) -> Option<L::Slot> {
         | Opt::Ability(_)
         | Opt::Object(_)
         | Opt::CancelDelayed(_)
+        | Opt::PayLifeForMana { .. }
         | Opt::Companion => None,
     }
 }
@@ -110,6 +111,7 @@ fn attack_slot<L: Layout>(opt: Opt<L>) -> Option<L::Slot> {
         | Opt::Ability(_)
         | Opt::Object(_)
         | Opt::CancelDelayed(_)
+        | Opt::PayLifeForMana { .. }
         | Opt::Companion => None,
     }
 }

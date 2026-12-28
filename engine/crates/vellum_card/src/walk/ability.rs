@@ -799,6 +799,7 @@ impl crate::RuleChange {
             | Governed::BeAttackedWithPlaneswalkers
             | Governed::PlayerBeAttacked
             | Governed::LifeForMana(_)
+            | Governed::PayLifeForMana { .. }
             | Governed::PayLifeToCastOrActivate
             | Governed::ForbidManaLifeAndNonlandSacrifice
             | Governed::ForbidLifeAndCreatureSacrifice

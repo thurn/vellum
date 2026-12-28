@@ -28,8 +28,8 @@ use blocked_by::blocked_by_neighbours;
 use combat::combat_neighbours;
 use counter_events::counter_replacement_events;
 use keyed::{
-    evidence_instead_neighbours, free_once_neighbours, grant_warp_neighbours,
-    granted_emerge_neighbours, granted_payment_neighbours, keyed_cost_neighbours, life_neighbours,
+    evidence_neighbours, free_once_neighbours, grant_warp_neighbours, granted_emerge_neighbours,
+    granted_payment_neighbours, keyed_cost_neighbours, life_neighbours,
 };
 use modifications::modifications_of;
 use other_event::other_event;
@@ -684,11 +684,10 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::GraveyardKeyed { .. } => keyed::graveyard_keyed_neighbours(what),
         G::GrantWarp { cards, cost } => grant_warp_neighbours(cards, cost),
         G::CastFreeOnceEachTurn { spells, from } => free_once_neighbours(spells, from),
-        G::CollectEvidenceInstead { spells, evidence } => {
-            evidence_instead_neighbours(spells, evidence)
-        }
+        G::CollectEvidenceInstead { spells, evidence } => evidence_neighbours(spells, evidence),
         G::GrantPayment { spells, keyword } => granted_payment_neighbours(spells, keyword),
         G::LifeForMana(_)
+        | G::PayLifeForMana { .. }
         | G::LifeForLess { .. }
         | G::PayLifeFromLibrary
         | G::PayLifeToCastOrActivate

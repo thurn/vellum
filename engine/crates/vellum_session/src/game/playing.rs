@@ -586,16 +586,21 @@ pub(super) fn only_nonland_mana<L: Layout>(s: &State<L>, d: &Decision<L>) -> boo
 /// `Opt::Activate` that sacrifices a source for mana (`SacrificeAlternative`), listed after the
 /// `Opt::Mana` of the same source.
 pub(super) fn without_floating<L: Layout>(mut d: Decision<L>) -> Decision<L> {
+    // Life paid for mana comes last beside the plans of a payment, which pay it where they must.
+    if let (DecisionKind::PaymentPlan, Candidates::Options(list)) = (d.kind, &mut d.candidates) {
+        list.retain(|o| !matches!(o, Opt::PayLifeForMana { .. }));
+    }
     let floats = d.kind == DecisionKind::Priority || d.prompt.purpose == Purpose::Waterbend;
     if let (true, Candidates::Options(list)) = (floats, &mut d.candidates) {
         let kept = list
             .iter()
-            .take_while(|o| !matches!(o, Opt::Mana { .. }))
+            .take_while(|o| !matches!(o, Opt::Mana { .. } | Opt::PayLifeForMana { .. }))
             .count();
         debug_assert!(
-            list.as_slice()[kept..]
-                .iter()
-                .all(|o| matches!(o, Opt::Mana { .. } | Opt::Activate { .. })),
+            list.as_slice()[kept..].iter().all(|o| matches!(
+                o,
+                Opt::Mana { .. } | Opt::Activate { .. } | Opt::PayLifeForMana { .. }
+            )),
             "mana activations come last"
         );
         let mut index = 0;

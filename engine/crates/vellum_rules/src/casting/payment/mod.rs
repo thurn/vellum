@@ -203,7 +203,7 @@ fn pay_owing<L: Layout>(
         return Ok([L::Mana::ZERO; mana::KINDS]);
     }
     let (none, mana) = (Bitboard::EMPTY, Prompt::new(Purpose::Mana));
-    if super::outlets::offered(game.state, game.table, player) {
+    if super::outlets::beside_plans(game.state, game.table, player) {
         return super::outlets::pay_resolving(
             game,
             resolution,

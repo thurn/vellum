@@ -2,11 +2,16 @@
 //!
 //! Implements: none. Reads the costs of mana abilities independently of the engine's solver.
 
+use crate::card::ManaCost;
 use crate::card::{AbilityKind, CostAction, CostPart};
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{CounterKind, State};
+use crate::mana::Paying;
+use crate::state::{CounterKind, RuleKind, State};
 use crate::table::GameTable;
+
+use super::super::UNITS;
+use super::Activation;
 
 /// The symbols, not generic, of the prices of `player`'s mana abilities.
 pub(super) fn price_symbols<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> u64 {
@@ -68,4 +73,34 @@ pub(super) fn deals_damage<L: Layout>(s: &State<L>, t: &GameTable, player: Seat)
                 || yours && a.kind() == AbilityKind::Mana && !a.after_mana().is_empty()
         })
     })
+}
+
+/// The life that an effect lets `player` pay for mana ([`vellum_card::Governed::PayLifeForMana`]),
+/// each payment as an ability of a permanent of its own, as many as they have the life for. None
+/// where a mana ability takes life that this search does not count, or where a payment may exile
+/// cards instead of taking life. Mana with no source pays for nothing that asks for one.
+pub(super) fn paid_for_mana<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    paying: Paying<L>,
+) -> Option<Vec<Vec<Activation>>> {
+    let mut paid = Vec::new();
+    if t.rules_of(RuleKind::PayLifeForMana).is_empty() || paying.refuses_sources() {
+        return Some(paid);
+    }
+    for (life, color) in crate::mana::life_offers(s, t, player) {
+        if deals_damage(s, t, player) || !t.rules_of(RuleKind::PayLife).is_empty() {
+            return None;
+        }
+        let have = crate::mana::life_for_mana(s, t, player, paying);
+        let times = usize::try_from(have / u64::from(life)).ok()?;
+        if times > UNITS {
+            return None;
+        }
+        let mut activation = Activation::of(ManaCost::NONE, &[(1 << color.index(), 1, false)]);
+        activation.life = life;
+        paid.extend(std::iter::repeat_n(vec![activation], times));
+    }
+    Some(paid)
 }

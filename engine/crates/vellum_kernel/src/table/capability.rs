@@ -256,7 +256,7 @@ with_first_capabilities! {
     ReadsKeptObjects = 204,
     /// A card has a mana ability that takes life ([`crate::table::mana_life`]) or energy
     /// ([`crate::table::mana_energy`]), or that may be activated any number of times
-    /// ([`crate::table::is_unlimited`]), so the mana solver counts what its sources take and how often a payment has a use for one.
+    /// ([`crate::table::is_unlimited`]), or a rule that lets a player pay life for mana, so the mana solver counts what its sources take and how often a payment has a use for one.
     LifeOrUnlimitedMana = 159,
     /// A card asks how much combat damage a player was dealt this turn, by what, or with what
     /// a player dealt some, so combat damage is noted as it is dealt (`Count::CombatDamageTaken`,

@@ -1,7 +1,7 @@
 //! [`super::RuleChange::words`]'s phrases for the kinds of rule a card may change.
 
 use super::blocked_by::blocked_by_words;
-use super::player_words::player_words;
+use super::player_words::{life_words, player_words};
 use super::shared::payment_keyword;
 use super::spell_cost::cost_words;
 use super::spell_words::{alternative_cost_words, spells};
@@ -169,6 +169,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::KeyedCost { .. }
         | Governed::GrantPayment { .. }
         | Governed::LifeForMana(_)
+        | Governed::PayLifeForMana { .. }
         | Governed::LifeForLess { .. }
         | Governed::PayLifeToCastOrActivate
         | Governed::ForbidManaLifeAndNonlandSacrifice
@@ -538,21 +539,12 @@ impl RuleChange {
                 let keyword = payment_keyword(keyword);
                 format!("casting {} with {keyword}", spells(filter))
             }
-            (Governed::LifeForMana(color), _) => {
-                format!("paying 2 life for each {color:?} mana symbol in a cost")
-            }
             (
-                Governed::LifeForLess {
-                    spells: filter,
-                    color,
-                },
+                what @ (Governed::LifeForMana(_)
+                | Governed::PayLifeForMana { .. }
+                | Governed::LifeForLess { .. }),
                 _,
-            ) => {
-                format!(
-                    "paying 2 life to cast {} for less {color:?} mana",
-                    spells(filter)
-                )
-            }
+            ) => life_words(what),
             (Governed::ForbidManaLifeAndNonlandSacrifice, _) => {
                 "paying life or sacrificing nonland permanents to cast spells or activate abilities"
                     .to_owned()

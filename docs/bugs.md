@@ -138,6 +138,12 @@ was not found and fixed in the same session. Newest first.
   offered. Guard: the test
   `one_token_of_a_stack_attacks_where_its_own_cost_and_the_tax_can_be_paid`. No
   type tells a stack from one of its tokens in a declaration.
+- While `Channel` of `Yavimaya Bloomsage` was being written, review found a
+  payment by hand that could not be finished. With four {G} floating and a cost
+  of {3}{C}, "Pay 1 life" was no longer offered once the {G} had paid the
+  generic mana, because one more mana was floating than the cost still asked
+  for, and that {G} can't pay {C}. Only floating mana of the color that the life
+  makes now counts. Guard: the test `life_pays_what_other_floating_mana_cannot`.
 
 - While `Seifer, Balamb Rival` was being written, review found that attacking
   two players with `Bitter Work` would have asked for the order of two identical

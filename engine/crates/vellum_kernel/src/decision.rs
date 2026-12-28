@@ -585,6 +585,12 @@ pub enum Opt<L: Layout = Small> {
     /// Pay to stop the delayed triggered ability at this place in [`State::delayed`] from
     /// triggering, a special action (see CR 116.2c).
     CancelDelayed(L::Index),
+    /// Pay `life` life for one mana of `color`, as an effect lets the player do whenever they could
+    /// activate a mana ability ([`vellum_card::Governed::PayLifeForMana`]).
+    PayLifeForMana {
+        life: u8,
+        color: ManaColor,
+    },
 }
 
 const _: () = assert!(size_of::<Opt<Small>>() == 4);
@@ -652,6 +658,7 @@ impl<L: Layout> Opt<L> {
             | Opt::Player(_)
             | Opt::AttackPlayer(_)
             | Opt::CancelDelayed(_)
+            | Opt::PayLifeForMana { .. }
             | Opt::Companion => None,
         }
     }

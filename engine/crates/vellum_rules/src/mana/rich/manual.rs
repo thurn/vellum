@@ -3,7 +3,7 @@
 //! Implements: none. Supports `mana::manual::manual_options` and `manual_pay` in rich mana games.
 
 use vellum_card::mana::SymbolCount;
-use vellum_kernel::Number as _;
+use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::bitboard::Bitboard;
 use crate::card::{ManaColor, ManaCost, ObjectAbility};
@@ -44,12 +44,22 @@ pub(in crate::mana) fn manual_extra_options<
     for (ei, extra) in sources.extras.iter().enumerate() {
         // Mana that already pays the rest is only exchanged for other mana to no end.
         if filtered
-            && super::unlimited::exchanges(extra)
+            && (super::unlimited::exchanges(extra) || extra.is_paid_life())
             && super::super::amounts_pay(pool, remaining)
         {
             continue;
         }
-        let slot = extra.members.min(|s| s).expect("an extra has a member");
+        // Nor is life paid for more of its mana than the cost and the prices of the others could take.
+        // Floating mana of another kind may pay for none of what is left.
+        if filtered
+            && extra.is_paid_life()
+            && (extra.activations.iter()).all(|act| {
+                pool[act.paid_color().index()].to_u64()
+                    >= super::unlimited::counts(&sources.extras, remaining)[ei].into()
+            })
+        {
+            continue;
+        }
         let mut extra_used: Taps<L> = Table::filled(0);
         extra_used[ei] = 1;
         // Each option is activated now, so none is offered for the price of a later one.
@@ -73,12 +83,20 @@ pub(in crate::mana) fn manual_extra_options<
             if !ok {
                 continue;
             }
-            let option = if let Some(ability) = act.ability {
-                ManualOption::Activate { slot, ability }
+            let option = if extra.is_paid_life() {
+                ManualOption::PayLife {
+                    life: u8::try_from(act.toll.life).expect("a rule's life fits in a byte"),
+                    color: act.paid_color(),
+                }
+            } else if let Some(ability) = act.ability {
+                ManualOption::Activate {
+                    slot: member(extra),
+                    ability,
+                }
             } else {
                 let kind = act.intrinsic.trailing_zeros() as usize;
                 ManualOption::Mana {
-                    slot,
+                    slot: member(extra),
                     color: ManaColor::ALL[kind],
                 }
             };
@@ -88,6 +106,11 @@ pub(in crate::mana) fn manual_extra_options<
         }
     }
     Ok(())
+}
+
+/// The permanent or card that an option of `extra` names.
+fn member<L: Layout>(extra: &super::Extra<L>) -> L::Slot {
+    extra.members.min(|s| s).expect("an extra has a member")
 }
 
 /// Whether `remaining` can be paid once `act` was activated: from `pool`, the restricted mana

@@ -13,7 +13,7 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::objects::room;
 use crate::profile::{self, Stops};
-use crate::replacement::event::{Cause, Sink, StackIx};
+use crate::replacement::event::Cause;
 #[cfg(debug_assertions)]
 use crate::scratch::assert_sound;
 pub use crate::scratch::{Counts, Scratch};
@@ -43,7 +43,7 @@ use questions::perform_machine;
 pub use questions::refusal;
 pub(crate) use questions::{controlled, playable_lands, priority_decision};
 use questions::{lists_unpriced, unchecked_decision};
-use special_actions::only_idle;
+use special_actions::{act, only_idle};
 
 /// `player` concedes, ending the game, unless it is over already
 /// (see [CR 104.3a](https://yawgatog.com/resources/magic-rules/#R1043a)): "A player can concede the
@@ -504,55 +504,6 @@ fn stall_if_full<L: Layout>(done: Result<(), Full>, s: &mut State<L>, x: &mut Sc
     }
 }
 
-/// Opens the scope of `player`'s own action, which answering the open decision with `option`
-/// is: until the caller closes it, the events come from that player, but for those of the
-/// mana abilities' effects, which open scopes of their own.
-///
-/// A player's own action is taking a special action
-/// (see [CR 116.1](https://yawgatog.com/resources/magic-rules/#R1161): "Special actions are
-/// actions a player may take when they have priority that don't use the stack."), activating
-/// a mana ability, or any step of casting a spell, activating an ability
-/// (see [CR 602.2b](https://yawgatog.com/resources/magic-rules/#R6022b): "The remainder of the
-/// process for activating an ability is identical to the process for casting a spell listed
-/// in rules 601.2b-i.") or putting a triggered ability on the stack
-/// (see [CR 603.3b](https://yawgatog.com/resources/magic-rules/#R6033b): "each player, in APNAP
-/// order, puts each triggered ability they control ... on the stack in any order they
-/// choose"), which names that spell or ability: the top of the stack once it is there, the
-/// place above the top as it is put there.
-///
-/// Every other answer is the game's and opens no scope: passing priority resolves the top of
-/// the stack or ends the step, declaring attackers and blockers and dealing combat damage are
-/// turn-based actions
-/// (see [CR 703.1](https://yawgatog.com/resources/magic-rules/#R7031): "Turn-based actions are
-/// game actions that happen automatically when certain steps or phases begin, or when each
-/// step and phase ends."), as is the cleanup step's discard, the legend rule is a
-/// state-based action, and the mulligans are the game's procedure for starting (see CR 103).
-///
-/// No resolution is under way while a decision is carried out as a player's action, so a
-/// place on the stack is the state's index there ([`StackIx`]).
-#[inline]
-fn act<L: Layout>(s: &State<L>, sink: &mut Sink<L>, player: Seat, option: Option<Opt<L>>) {
-    sink.enter(|_| {
-        // List index of the top stack entry; saturating at 0 is only used when the stack is empty.
-        let top = StackIx::at(s.stack().len().saturating_sub(1));
-        let next = StackIx::at(s.stack().len());
-        let entry = match (s.pending(), option) {
-            (Pending::Casting(_), _) => Some(top),
-            (_, Some(Opt::Cast { .. } | Opt::Activate { .. } | Opt::Trigger(_))) => Some(next),
-            _ => None,
-        };
-        // An opponent who chooses a target does not cast the spell: what follows is its caster's.
-        let player = if let Pending::Casting(c) = s.pending()
-            && matches!(c.step, crate::state::CastStep::OpponentTarget(_))
-        {
-            c.player
-        } else {
-            player
-        };
-        Cause::Player { player, entry }
-    });
-}
-
 /// Takes a priority action: passing, or an action of the player's own ([`act`]). Inlined into
 /// both callers, as the engine loop's silent passes take it on every step of a rollout.
 #[expect(
@@ -577,6 +528,7 @@ fn perform_priority<L: Layout>(
         | Opt::Unlock { .. }
         | Opt::PlotTop(_)
         | Opt::CancelDelayed(_)
+        | Opt::PayLifeForMana { .. }
         | Opt::Companion
         | Opt::Mana { .. } => {
             // An action other than passing: no loop through it is one of mandatory actions
@@ -647,6 +599,9 @@ fn take_action<L: Layout>(
         Opt::Unlock { slot, door } => room::begin(s, t, &mut x.events, player, slot, door),
         Opt::Companion => crate::game::companion::begin(s, t, &mut x.events, player),
         Opt::CancelDelayed(at) => cancel_delayed::begin(s, t, &mut x.events, player, at),
+        Opt::PayLifeForMana { life, color } => {
+            mana::pay_life_at_priority(s, t, &mut x.events, player, life, color)
+        }
         Opt::PlotTop(slot) => crate::game::plot_top::begin(s, t, &mut x.events, player, slot),
         Opt::Mana { slot, color } => {
             if let Some(permanent) = s.permanent_at(slot) {
@@ -778,6 +733,7 @@ fn perform_unpaused<L: Layout>(
             | Opt::PlotTop(_)
             | Opt::Lock { .. }
             | Opt::CancelDelayed(_)
+            | Opt::PayLifeForMana { .. }
             | Opt::Companion => unreachable!("a trigger-order decision offers only triggers"),
         },
         DecisionKind::Attacker | DecisionKind::AttackTarget => combat::attack(s, t, sink, option()),

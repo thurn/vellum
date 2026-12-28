@@ -323,6 +323,9 @@ pub enum Governed {
     ///
     /// [CR 107.4f]: https://yawgatog.com/resources/magic-rules/#R1074f
     LifeForMana(ManaColor),
+    /// "Any time you could activate a mana ability, you may pay 1 life. If you do, add {C}."
+    /// [Rules](life_docs#paylifeformana).
+    PayLifeForMana { life: u8, color: ManaColor },
     /// "As an additional cost to cast blue permanent spells, you may pay 2 life. Those spells cost
     /// {U} less to cast if you paid life this way." [Rules](life_docs#lifeforless).
     LifeForLess { spells: Filter, color: ManaColor },

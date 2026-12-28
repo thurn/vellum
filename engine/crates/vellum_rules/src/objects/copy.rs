@@ -679,6 +679,7 @@ pub(crate) fn choose_target<L: Layout>(
         | Opt::PlotTop(_)
         | Opt::Lock { .. }
         | Opt::CancelDelayed(_)
+        | Opt::PayLifeForMana { .. }
         | Opt::Companion => target,
     })
 }

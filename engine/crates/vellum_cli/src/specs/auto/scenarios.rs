@@ -24,6 +24,7 @@ pub(super) fn decides(action: &Action) -> bool {
             | Action::Unlock { .. }
             | Action::PlotTop { .. }
             | Action::CancelDelayed { .. }
+            | Action::PayLifeForMana { .. }
             | Action::Companion { .. }
             | Action::Answer { .. }
     )

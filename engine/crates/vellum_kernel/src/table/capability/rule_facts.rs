@@ -268,6 +268,10 @@ fn ability_cost_facts(rule: &RuleChange) -> Capabilities {
             | Capability::PricedMana.bit()
             | Capability::LifeOrUnlimitedMana.bit();
     }
+    // Life paid for mana is planned as a mana ability that takes only life is.
+    if matches!(rule.what, Governed::PayLifeForMana { .. }) {
+        found |= Capability::PricedMana.bit() | Capability::LifeOrUnlimitedMana.bit();
+    }
     found
 }
 

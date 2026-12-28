@@ -110,7 +110,7 @@ pub(super) fn grant_warp_neighbours(cards: Filter, cost: ManaCost) -> Neighbours
 }
 
 /// Other spells cast by collecting evidence, and one more or less of it, never none.
-pub(super) fn evidence_instead_neighbours(spells: Filter, evidence: u8) -> Neighbours<Governed> {
+pub(super) fn evidence_neighbours(spells: Filter, evidence: u8) -> Neighbours<Governed> {
     let mut out: Neighbours<Governed> = filters(spells)
         .into_iter()
         .map(|(name, spells)| (name, G::CollectEvidenceInstead { spells, evidence }))
@@ -160,6 +160,14 @@ pub(super) fn life_neighbours(what: Governed) -> Neighbours<Governed> {
         (others(color))
             .map(|(name, other)| (name, G::LifeForMana(other)))
             .collect()
+    } else if let G::PayLifeForMana { life, color } = what {
+        let more = life.saturating_add(1);
+        std::iter::once((
+            format!("{more} life"),
+            G::PayLifeForMana { life: more, color },
+        ))
+        .chain((others(color)).map(|(name, color)| (name, G::PayLifeForMana { life, color })))
+        .collect()
     } else if let G::LifeForLess { spells, color } = what {
         let spells_of = filters(spells)
             .into_iter()

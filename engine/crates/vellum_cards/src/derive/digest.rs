@@ -317,6 +317,16 @@ impl Hasher {
                 self.seat(player);
                 self.str(card);
             }
+            Action::PayLifeForMana {
+                player,
+                life,
+                color,
+            } => {
+                self.u8(13);
+                self.seat(player);
+                self.u8(life);
+                self.u8(color.index() as u8);
+            }
             Action::Resolve => self.u8(7),
             Action::Concede { player } => {
                 self.u8(8);

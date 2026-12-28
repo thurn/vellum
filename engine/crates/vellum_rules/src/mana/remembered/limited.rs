@@ -71,7 +71,7 @@ impl<L: Layout> Paying<L> {
 
     /// Whether only some of the player's mana may pay for any of it ([`Paying::refused_sources`]).
     #[inline]
-    pub(in crate::mana) fn refuses_sources(&self) -> bool {
+    pub(crate) fn refuses_sources(&self) -> bool {
         self.only != 0
     }
 

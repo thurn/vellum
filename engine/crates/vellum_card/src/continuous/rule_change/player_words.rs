@@ -1,6 +1,7 @@
 //! [`super::RuleChange::words`]'s phrases for the changes a rule makes to players themselves.
 
-use super::PlayerRules;
+use super::spell_words::spells;
+use super::{Governed, PlayerRules};
 use crate::mana::ManaColor;
 
 /// [`RuleChange::words`] of the rules that apply to the player directly.
@@ -94,5 +95,25 @@ pub(super) fn player_words(changes: PlayerRules) -> String {
         "with no change to themselves".to_owned()
     } else {
         format!("with {}", crate::naming::list(&rules, "and"))
+    }
+}
+
+/// [`super::RuleChange::words`] of the rules that let a player pay life for mana.
+pub(super) fn life_words(what: Governed) -> String {
+    if let Governed::PayLifeForMana { life, color } = what {
+        format!("paying {life} life for {color:?} mana")
+    } else if let Governed::LifeForLess {
+        spells: filter,
+        color,
+    } = what
+    {
+        format!(
+            "paying 2 life to cast {} for less {color:?} mana",
+            spells(filter)
+        )
+    } else if let Governed::LifeForMana(color) = what {
+        format!("paying 2 life for each {color:?} mana symbol in a cost")
+    } else {
+        unreachable!("a rule that lets a player pay life for mana")
     }
 }

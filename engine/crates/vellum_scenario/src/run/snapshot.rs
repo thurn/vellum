@@ -449,6 +449,16 @@ impl<L: Layout> Runner<L> {
             .and_then(|action| mana_activation(&self.t, &self.s, &action))
     }
 
+    /// Whether `step`, found for the action before, is a priority that would offer the payment of
+    /// life for mana that comes next to a player who makes mana at priority.
+    pub(super) fn hides_life_for_mana(&self, step: &Step<L>) -> bool {
+        let Some(action @ Action::PayLifeForMana { .. }) = self.upcoming else {
+            return false;
+        };
+        matches!(step, Step::Decide(d) if d.kind == DecisionKind::Priority
+            && answer(&self.t, &self.s, d, &action).is_none())
+    }
+
     /// Notes, from the events recorded since the last call, each permanent that made mana
     /// ([`Runner::made_mana`]) and whether a copy was tapped ([`Runner::copy_tapped`]).
     pub(super) fn note_mana_sources(&mut self) {
@@ -761,6 +771,9 @@ fn distinct(names: &[&'static str]) -> Vec<&'static str> {
 /// with that mana in the pool, where the oracles compare its color and amount. It reads each
 /// object's face, not its layer results, which may be stale before the next decision.
 pub fn mana_activation<L: Layout>(t: &GameTable, s: &State<L>, action: &Action) -> Option<Seat> {
+    if let Action::PayLifeForMana { player, .. } = *action {
+        return Some(player);
+    }
     let Action::Activate {
         player,
         card,

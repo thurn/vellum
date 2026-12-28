@@ -453,7 +453,9 @@ impl<L: Layout> Runner<L> {
     /// the reference implementations, which fails here except under
     /// [`without_engine_checks`].
     fn position(&mut self) -> Result<Step<L>, String> {
-        if let Some(step) = &self.position {
+        if let Some(step) = &self.position
+            && !self.hides_life_for_mana(step)
+        {
             return Ok(step.clone());
         }
         let breakpoint = match self.upcoming {
@@ -642,6 +644,7 @@ impl<L: Layout> Runner<L> {
             | Action::Unlock { player, .. }
             | Action::PlotTop { player, .. }
             | Action::CancelDelayed { player, .. }
+            | Action::PayLifeForMana { player, .. }
             | Action::Companion { player }) => {
                 let what = taking(&action);
                 self.priority_option(player, &what, &action)?;
@@ -735,7 +738,7 @@ impl<L: Layout> Runner<L> {
         let c = answer(&self.t, &self.s, &d, action)
             .ok_or_else(|| format!("{what} is not offered: {}", self.describe(&d)))?;
         let activates_mana = match d.candidates.option(c) {
-            Some(Opt::Mana { .. }) => true,
+            Some(Opt::Mana { .. } | Opt::PayLifeForMana { .. }) => true,
             Some(Opt::Activate { slot, ability }) => self
                 .s
                 .abilities(&self.t, slot)

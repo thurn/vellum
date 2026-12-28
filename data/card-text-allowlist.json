@@ -17827,5 +17827,12 @@
       "long",
       "true"
     ]
+  },
+  "Yavimaya Bloomsage // Channel": {
+    "reason": "wording",
+    "note": "The condition is read after the counter is put on, in the order of the instructions, which Oracle says with \"Then\".",
+    "diff": [
+      "Yavimaya Bloomsage: at the beginning of your end step , put a +1/+1 counter on target creature you control . [-then-] if that creature has power 7 or greater , ~ becomes prepared ."
+    ]
   }
 }

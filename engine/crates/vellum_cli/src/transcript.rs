@@ -383,6 +383,7 @@ fn option<L: Layout>(t: &GameTable, s: &State<L>, o: Opt<L>) -> String {
         Opt::PlotTop(slot) => format!("plot {} from their library", named(slot)),
         Opt::Lock { slot, door } => format!("lock the {door:?} door of {}", named(slot)),
         Opt::CancelDelayed(at) => format!("pay to stop {}", s.delayed_card(t, at)),
+        Opt::PayLifeForMana { life, color } => format!("pay {life} life for {}", color.index()),
         Opt::Companion => "put their companion into their hand".to_owned(),
     }
 }

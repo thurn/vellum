@@ -661,7 +661,7 @@ pub(super) fn pay_mana<L: Layout>(
             Ok(())
         }
         payment @ (Payment::Manual | Payment::KeepMostPayable | Payment::Greedy) => {
-            if super::outlets::offered(s, t, c.player) {
+            if super::outlets::beside_plans(s, t, c.player) {
                 return super::outlets::pay_mana(s, t, sink, c, cost, payment);
             }
             let mut matched = cost;
