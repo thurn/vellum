@@ -17522,5 +17522,41 @@
       "battle",
       "planeswalker"
     ]
+  },
+  "Groundchuck & Dirtbag": {
+    "reason": "wording",
+    "note": "A triggered mana ability that adds {G} adds it in addition to the mana the land produced, so \"an additional {G}\" adds the same mana.",
+    "missing": [],
+    "extra": [
+      "additional"
+    ]
+  },
+  "High Score": {
+    "reason": "wording",
+    "note": "The renderer says a creature has power greater than or equal to the greatest power among creatures. Only a creature tied for the greatest power meets that, and creatures are on the battlefield.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "least"
+    ]
+  },
+  "Raphael, Ninja Destroyer": {
+    "reason": "wording",
+    "note": "\"An amount of {R} equal to that many\" is the damage dealt in red mana, which is what \"that much {R}\" adds.",
+    "missing": [
+      "much"
+    ],
+    "extra": [
+      "amount"
+    ]
+  },
+  "Rat King, Verminister": {
+    "reason": "wording",
+    "note": "The target card and every other card of that name in your graveyard return tapped. Those cards are all yours, so returning them under their owners' control changes nothing, and the target is returned once.",
+    "missing": [
+      "other"
+    ],
+    "extra": []
   }
 }

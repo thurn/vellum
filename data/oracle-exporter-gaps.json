@@ -14557,5 +14557,11 @@
     "card": "Raph & Leo, Sibling Rivals",
     "scenario": "generated 26: attack a player with less life beside a smaller creature on the battlefield",
     "gap": "The scenario starts in the beginning of combat step. Forge counts a turn's combats as each one begins (PhaseHandler.nCombatsThisTurn), and the harness sets that step without beginning it, so Forge takes this combat for none, not the first, and the ability does not trigger. Forge plays the scenarios that reach combat from the main phase."
+  },
+  {
+    "oracle": "forge",
+    "card": "Wingnut, Bat on the Belfry",
+    "scenario": "generated 33: cast a matching spell on the battlefield and on to the next upkeep",
+    "gap": "After the answer to which keyword Wingnut gains, the generated script resolves once more, and Forge, which finished the ability as it took the answer, has an empty stack."
   }
 ]
