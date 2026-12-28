@@ -5340,5 +5340,10 @@
     "label": "A card-text allowlist entry that its card no longer needs passes the check and says that it can go, where it used to fail it and hold up landings until someone dropped it. `just set check --mark` and `just card prune-text` remove such entries.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "An edit to one entry of the card-text allowlist reruns that card's Oracle text check and the allowlist check, not all of about 17,000. A fleet verdict on a card stays usable until its landing, so fewer landings and replays build the scenario program again.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

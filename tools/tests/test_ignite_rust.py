@@ -324,9 +324,10 @@ def test_card_text_list_digests_isolate_unrelated_card_edits(
         assert searched == [cards.parent]
     assert "card-text:other/lea/other" in {item.check for item in rust.card_text_list()}
     assert first["card-text:c/m20/alpha"].inputs == ["engine/cards/c/m20/alpha.rs"]
-    assert first["card-text:c/m20/alpha"].digest == card_text_checks.CARD_TEXT_DIGEST
+    assert first["card-text:c/m20/beta"].digest == card_text_checks.CARD_TEXT_DIGEST
     assert first[card_text_checks.ALLOWLIST_CHECK].inputs == [
-        "engine/cards/c/m20/alpha.rs"
+        "data/card-text-allowlist.json",
+        "engine/cards/c/m20/alpha.rs",
     ]
     assert first[card_text_checks.ALLOWLIST_CHECK].digest is not None
 
@@ -340,7 +341,9 @@ def test_card_text_list_digests_isolate_unrelated_card_edits(
 
     alpha.unlink()
     third = {item.check: item for item in rust.card_text_list()}
-    assert third[card_text_checks.ALLOWLIST_CHECK].inputs == []
+    assert third[card_text_checks.ALLOWLIST_CHECK].inputs == [
+        "data/card-text-allowlist.json"
+    ]
     assert (
         third[card_text_checks.ALLOWLIST_CHECK].digest
         != first[card_text_checks.ALLOWLIST_CHECK].digest
@@ -350,7 +353,10 @@ def test_card_text_list_digests_isolate_unrelated_card_edits(
         (Path(__file__).resolve().parents[2] / "ignite/checks/rust.toml").read_text()
     )
     family = manifest["family"]["card-text"]
-    assert family["digest_inputs"] == ["engine/cards/*/*/*.rs"]
+    assert family["digest_inputs"] == [
+        "engine/cards/*/*/*.rs",
+        "data/card-text-allowlist.json",
+    ]
     assert family["list_groups"][-2:] == ["card-text", "groups"]
     assert "tools/src/vellum_tools/render_phrases.py" in family["inputs"]
     assert "crate-lib:vellum_cards" in manifest["product"]["engine-scenario"]["inputs"]

@@ -355,15 +355,16 @@ run = "uv run --quiet --project tools python -m vellum_tools.ignite.rust card-te
 # Excluding card files from `engine-scenario`'s inherited `crate-lib:vellum_cards` keeps an
 # unrelated card edit or landing from invalidating every `card-text` check and forcing
 # `engine-scenario` to rebuild on rechecks. Each per-card check lists its own file and carries
-# a digest; `card-text:allowlist` lists and hashes only the files of allowlisted cards.
-digest_inputs = ["engine/cards/*/*/*.rs"]
+# a digest of its own allowlist entry, so the allowlist is a digest input: an edit to one entry
+# reruns that card's check and not all of them. `card-text:allowlist` lists and hashes the whole
+# allowlist and the files of allowlisted cards.
+digest_inputs = ["engine/cards/*/*/*.rs", "data/card-text-allowlist.json"]
 inputs = [
   "crate-lib:vellum_scenario",
   "Cargo.toml",
   "data/card-store.tsv",
   "data/catalogs.json",
   "data/set-groups.json",
-  "data/card-text-allowlist.json",
   "tools/src/vellum_tools/card_text.py",
   "tools/src/vellum_tools/card_words.py",
   "tools/src/vellum_tools/render_diff.py",

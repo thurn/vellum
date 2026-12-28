@@ -2,6 +2,7 @@
 
 import json
 import subprocess
+import tomllib
 from collections.abc import Callable
 from pathlib import Path
 from unittest.mock import patch
@@ -157,6 +158,64 @@ def test_card_text_narrow_and_full_runs_agree(
     monkeypatch.setattr(card_text_checks, "RENDER_ALL_LIMIT", 100)
     assert rust.card_text_run([beta])[0].message == "Beta did not render"
     assert commands == [(["render", "--json", "--written"], ["Beta"])]
+
+
+def test_an_allowlist_entry_reruns_only_its_card_and_the_allowlist_check(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cards = tmp_path / "engine/cards/c/m20"
+    cards.mkdir(parents=True)
+    lines: list[bytes] = []
+    for stem, name in (
+        ("alpha", "Alpha"),
+        ("beta", "Beta"),
+        ("gamma", "Gamma // Delta"),
+    ):
+        (cards / f"{stem}.rs").write_text("", encoding="utf-8")
+        record: card_store.Json = {"name": name, "first_set": "m20"}
+        lines.append(card_store.line("card", name, record))
+    store = tmp_path / "card-store.tsv"
+    card_store.write(store, lines)
+    allowlist: Path = tmp_path / "data/card-text-allowlist.json"
+    allowlist.parent.mkdir()
+    monkeypatch.setattr(paths, "REPO", tmp_path)
+    monkeypatch.setattr(card_files, "CARDS", tmp_path / "engine/cards")
+    monkeypatch.setattr(card_store, "STORE", store)
+    monkeypatch.setattr(card_text, "ALLOWLIST", allowlist)
+    family = tomllib.loads(
+        (Path(__file__).parents[2] / "ignite/checks/rust.toml").read_text("utf-8")
+    )["family"]["card-text"]
+    # A digest input is hashed only into the checks that list it or whose digest reads it.
+    assert "data/card-text-allowlist.json" in family["digest_inputs"]
+    assert "data/card-text-allowlist.json" not in family["inputs"]
+
+    def keys(entries: card_store.Json) -> dict[str, tuple[str | None, list[bytes]]]:
+        """What varies in each check's input hash: its digest and its own files."""
+        allowlist.write_text(json.dumps(entries), encoding="utf-8")
+        return {
+            c.check: (c.digest, [(tmp_path / i).read_bytes() for i in c.inputs])
+            for c in card_text_checks.list_checks()
+        }
+
+    def changed(before: card_store.Json, after: card_store.Json) -> set[str]:
+        old, new = keys(before), keys(after)
+        return {check for check in old if old[check] != new[check]}
+
+    pin = {"reason": "wording", "note": "n", "diff": []}
+    edited = {**pin, "note": "m"}
+    alpha, gamma = "card-text:c/m20/alpha", "card-text:c/m20/gamma"
+    allow = card_text_checks.ALLOWLIST_CHECK
+    both: card_store.Json = {"Alpha": pin, "Gamma // Delta": pin}
+
+    assert changed(both, {**both, "Alpha": edited}) == {alpha, allow}
+    assert changed(both, {**both, "Gamma // Delta": edited}) == {gamma, allow}
+    assert changed({"Alpha": pin}, both) == {gamma, allow}
+    assert changed(both, {"Alpha": pin}) == {gamma, allow}
+    # A listing of one crate gives each card the digest the full listing does.
+    full = keys(both)
+    assert {c.check: c.digest for c in card_text_checks.list_checks(["c"])} == {
+        check: digest for check, (digest, _) in full.items() if check != allow
+    }
 
 
 def test_drafts_and_cards_no_oracle_confirmed_need_their_exact_text(

@@ -462,7 +462,8 @@
       "tools/src/vellum_tools/ignite/client.py"
     ],
     "tools/tests/test_ignite_card_text.py": [
-      "data/catalogs.json"
+      "data/catalogs.json",
+      "ignite/checks/rust.toml"
     ],
     "tools/tests/test_ignite_client.py": [
       "Cargo.lock",

@@ -254,32 +254,40 @@ def load(path: Path) -> Json:
 ALLOWLIST_DIGEST_VERSION = "card-text-allowlist-v1"
 
 
-def allowlist_inputs(card_paths: Sequence[Path], repo: Path = paths.REPO) -> list[str]:
-    """Sorted repository-relative paths of card files named in `data/card-text-allowlist.json`."""
+def allowlist_entries(
+    card_paths: Sequence[Path], repo: Path = paths.REPO
+) -> dict[str, Json]:
+    """The entries of `data/card-text-allowlist.json` that name each card file, keyed by the
+    file's repository-relative path. A file that no entry names is not a key."""
     allowlist = load(ALLOWLIST)
     if not allowlist:
-        return []
-    wanted: set[tuple[str, str]] = set()
+        return {}
+    wanted: dict[tuple[str, str], Json] = {}
     with card_store.Store(card_store.STORE) as store:
-        for name in allowlist:
+        for name, entry in allowlist.items():
             record = store.card(name)
             if not record:
                 continue
             first_set = set_groups.set_module(str(record["first_set"]))
-            wanted.add((first_set, set_groups.card_module(name)))
-            if " // " in name:
-                wanted.add(
-                    (first_set, set_groups.card_module(name.split(" // ", 1)[0]))
-                )
-    return sorted(
-        path.relative_to(repo).as_posix()
+            # A split or double-faced card's file may be named for its front face.
+            for face in {name, name.split(" // ", 1)[0]}:
+                key = (first_set, set_groups.card_module(face))
+                wanted.setdefault(key, {})[name] = entry
+    return {
+        path.relative_to(repo).as_posix(): wanted[key]
         for path in card_paths
-        if (path.parent.name, path.stem) in wanted
-    )
+        if (key := (path.parent.name, path.stem)) in wanted
+    }
+
+
+def allowlist_inputs(named: Iterable[str]) -> list[str]:
+    """The inputs of `card-text:allowlist`: the allowlist itself, then the card files that
+    `allowlist_entries` found it names."""
+    return ["data/card-text-allowlist.json", *sorted(named)]
 
 
 def allowlist_digest(matched: Sequence[str]) -> str:
-    """Digest of `card-text:allowlist` over its matched card files."""
+    """Digest of `card-text:allowlist` over its inputs' names."""
     payload = json.dumps([ALLOWLIST_DIGEST_VERSION, list(matched)]).encode()
     return hashlib.sha256(payload).hexdigest()
 

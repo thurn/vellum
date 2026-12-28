@@ -24,6 +24,15 @@ def card_check(path: Path) -> str:
 CARD_TEXT_DIGEST = "card-text-v1"
 
 
+def card_digest(entry: object) -> str:
+    """A card check's digest: it stands for the card's allowlist entry, or its absence, so an
+    edit to one entry reruns only that card's check."""
+    if entry is None:
+        return CARD_TEXT_DIGEST
+    payload = json.dumps([CARD_TEXT_DIGEST, entry], sort_keys=True).encode()
+    return hashlib.sha256(payload).hexdigest()
+
+
 def groups() -> dict[str, list[str]]:
     """Crate names are the first component of per-card checks."""
     return {
@@ -41,16 +50,15 @@ def list_checks(selected: list[str] | None = None) -> list[Listed]:
             for crate in sorted(set(selected) & set(groups()["groups"]))
             for p in sorted((card_files.CARDS / crate).glob("*/*.rs"))
         ]
-    checks = [
-        Listed(
-            card_check(p),
-            [p.relative_to(paths.REPO).as_posix()],
-            digest=CARD_TEXT_DIGEST,
+    entries = card_text.allowlist_entries(files, paths.REPO)
+    checks: list[Listed] = []
+    for p in files:
+        path = p.relative_to(paths.REPO).as_posix()
+        checks.append(
+            Listed(card_check(p), [path], digest=card_digest(entries.get(path)))
         )
-        for p in files
-    ]
     if selected is None:
-        allow = card_text.allowlist_inputs(files, paths.REPO)
+        allow = card_text.allowlist_inputs(entries)
         checks.append(
             Listed(ALLOWLIST_CHECK, allow, digest=card_text.allowlist_digest(allow))
         )
