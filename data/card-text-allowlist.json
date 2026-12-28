@@ -16204,5 +16204,73 @@
       "your"
     ],
     "extra": []
+  },
+  "Ambassador K'Ehleyr": {
+    "reason": "wording",
+    "note": "Every player reveals and then draws, and one +1/+1 counter is put for each nonland card revealed. The count is taken before the draw moves the revealed cards, which changes nothing a player can act on; \"Parley\" is an ability word.",
+    "diff": [
+      "Ambassador K'Ehleyr: [-parley —-] at the beginning of combat on your turn , [-each player reveals-] {+reveal+} the top card of [-their-] {+each player's+} library [-, then draws-] {+. put+} a [-card .-] {++1/+1 counter+} for each nonland card revealed this way [-, put a +1/+1 counter-] on ~ . {+each player draws a card .+}"
+    ]
+  },
+  "Borg Incursion": {
+    "reason": "wording",
+    "note": "\"Then\" is only the order of the two instructions, which the two sentences keep.",
+    "diff": [
+      "Borg Incursion: create two 1/1 colorless Borg artifact creature tokens [-, then-] {+.+} artifact creatures you control gain protection from the color of your choice until end of turn ."
+    ]
+  },
+  "Ensign Harry Kim, Operations": {
+    "reason": "wording",
+    "note": "\"That creature's power is greater than this one's\" is the same test as \"it has greater power than Ensign Kim\".",
+    "diff": [
+      "Ensign Harry Kim, Operations: whenever another creature you control enters , if [-it has-] {+that creature's power is+} greater {+than ~'s+} power [-than Ensign Kim-] , put a +1/+1 counter on [-Ensign Kim-] {+~+} ."
+    ]
+  },
+  "Extraction Integrant": {
+    "reason": "wording",
+    "note": "\"Whenever this creature becomes blocked by a creature\" and \"whenever a creature blocks this creature\" both trigger once for each blocker and name the blocker.",
+    "diff": [
+      "Extraction Integrant: artifact creatures you control have menace and \" whenever {+~ becomes blocked by+} a creature [-blocks ~-] , that creature gets -1/-1 until end of turn . \""
+    ]
+  },
+  "Guinan, Ancient Advisor": {
+    "reason": "wording",
+    "note": "\"That many is at least 2\" counts the +1/+1 counters the instruction before put, which is \"if you put two or more +1/+1 counters on creatures this way\".",
+    "missing": [
+      "+1/+1"
+    ],
+    "extra": [
+      "many"
+    ]
+  },
+  "Julian Bashir, Frontier Doctor": {
+    "reason": "wording",
+    "note": "\"Seek out\" is a flavor word with no rules meaning.",
+    "diff": [
+      "Julian Bashir, Frontier Doctor: [-seek out —-] whenever you draw your second card each turn , put a +1/+1 counter on ~ ."
+    ]
+  },
+  "Lieutenant Hikaru Sulu": {
+    "reason": "wording",
+    "note": "\"Lieutenant Sulu\" is the card's short name for itself.",
+    "missing": [
+      "lieutenant",
+      "sulu"
+    ],
+    "extra": []
+  },
+  "Seven of Nine, Tertiary Adjunct": {
+    "reason": "wording",
+    "note": "\"That Is Irrelevant\" is a flavor word with no rules meaning.",
+    "diff": [
+      "Seven of Nine, Tertiary Adjunct: [-that Is Irrelevant —-] {T} : draw a card , then discard a card . when you discard a nonland card this way , put two charge counters on up to one target artifact ."
+    ]
+  },
+  "T'Pring, Never Parted": {
+    "reason": "wording",
+    "note": "The creatures fight only while both targets are still creatures, and each has its own delayed trigger, set as they fight, so either death draws one card even when the fight dealt no damage.",
+    "diff": [
+      "T'Pring, Never Parted: [-kal-if-fee — when-] {+whenever+} ~ enters {+, if that creature is a creature and that creature is a creature+} , choose another target creature you control [-and-] {+. when that creature dies this turn , draw a card . choose+} target creature an opponent controls . [-you may have the chosen creatures fight each other . whenever a-] {+when that+} creature [-that fought this way-] dies this turn , [-you-] draw a card . {+it fights that creature .+}"
+    ]
   }
 }
