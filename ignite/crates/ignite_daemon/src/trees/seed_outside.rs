@@ -16,7 +16,7 @@ use ignite_core::ids::{Commit, TreeId};
 use serde::{Deserialize, Serialize};
 
 use super::super::Trees;
-use super::fit::{Fit, NoRoom, Shortfall, fit, fit_required, parts_fit, split};
+use super::fit::{Fit, NoRoom, Shortfall, Space, download_space, fit, fit_required, split};
 use super::lookup::{ANCESTORS, find, recent};
 use super::stream::{Stream, twice};
 use super::{
@@ -48,7 +48,7 @@ pub(super) fn plan_fit(
     manifest: &Manifest,
     targets: &[String],
     required: &[String],
-    free: Option<u64>,
+    space: Space,
 ) -> Result<FitPlan, NoRoom> {
     let deferred = deferred(manifest);
     let deferred_dirs: HashSet<&str> = deferred.iter().map(|e| e.dir.as_str()).collect();
@@ -60,7 +60,7 @@ pub(super) fn plan_fit(
     // target directories whose workspace `required` names. Active `outside` folders (whose names
     // have no `/`, so `is_required` would mistake them for a root workspace target) and any pack
     // folder not listed in `targets` stay droppable.
-    let shortfall = match fit_required(&active_sizes, targets, required, free) {
+    let shortfall = match fit_required(&active_sizes, targets, required, space) {
         Fit::All => None,
         Fit::Without(shortfall) => Some(shortfall),
         Fit::Nothing(short) => return Err(short),
@@ -203,6 +203,10 @@ fn unpack_outside_in(
     family: &str,
     staging: &Path,
 ) -> Result<Outcome, String> {
+    let space = match download_space(&found.parts, (pack.free)(staging)) {
+        Ok(space) => space,
+        Err(short) => return Ok(Outcome::NoRoom(short)),
+    };
     let mut stream = Stream::start(pack.url, &found.parts, staging)?;
     let manifest = match read_manifest(&stream.first_member(MANIFEST)?, found, pack.rustc)? {
         Ok(manifest) => manifest,
@@ -237,7 +241,7 @@ fn unpack_outside_in(
         .collect();
     // Check that the requested outside folder(s) fit in free space before writing anything.
     // Nothing is droppable here because we are extracting only what this family asked for.
-    if let Fit::Nothing(short) = fit(&wanted_sizes, &[], (pack.free)(staging)) {
+    if let Fit::Nothing(short) = fit(&wanted_sizes, &[], space) {
         return Ok(Outcome::NoRoom(short));
     }
     // Exclude every folder in the pack except the requested outside folder(s).
@@ -447,16 +451,17 @@ fn probe_found(pack: &Pack, found: &Found) -> Result<PackProbe, String> {
     let stage = staging(checkout);
     clear(&stage)?;
     let result = twice(&stage, || {
-        if let Err(short) = parts_fit(&found.parts, (pack.free)(&stage)) {
-            return Ok(PackProbe::NoRoom(short));
-        }
+        let space = match download_space(&found.parts, (pack.free)(&stage)) {
+            Ok(space) => space,
+            Err(short) => return Ok(PackProbe::NoRoom(short)),
+        };
         let mut stream = Stream::start(pack.url, &found.parts, &stage)?;
         let manifest = match read_manifest(&stream.first_member(MANIFEST)?, found, pack.rustc)? {
             Ok(manifest) => manifest,
             Err(reason) => return Ok(PackProbe::Unusable(reason)),
         };
         let targets = outermost(pack.dirs);
-        match plan_fit(&manifest, &targets, pack.required, (pack.free)(&stage)) {
+        match plan_fit(&manifest, &targets, pack.required, space) {
             Ok(planned) => Ok(PackProbe::Fits {
                 commit: found.commit.clone(),
                 behind: found.behind,

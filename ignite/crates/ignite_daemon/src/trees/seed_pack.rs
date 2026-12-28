@@ -399,16 +399,16 @@ fn download(
     wanted: Option<&str>,
     new: &Path,
 ) -> Result<Result<Downloaded, Outcome>, String> {
-    if let Err(short) = fit::parts_fit(&found.parts, (pack.free)(staging)) {
-        return Ok(Err(Outcome::NoRoom(short)));
-    }
+    let space = match fit::download_space(&found.parts, (pack.free)(staging)) {
+        Ok(space) => space,
+        Err(short) => return Ok(Err(Outcome::NoRoom(short))),
+    };
     let mut stream = Stream::start(pack.url, &found.parts, staging)?;
     let manifest = match read_manifest(&stream.first_member(MANIFEST)?, found, pack.rustc)? {
         Ok(manifest) => manifest,
         Err(reason) => return Ok(Err(Outcome::Skipped(reason))),
     };
-    let free = (pack.free)(staging);
-    let plan = match outside::plan_fit(&manifest, targets, pack.required, free) {
+    let plan = match outside::plan_fit(&manifest, targets, pack.required, space) {
         Ok(plan) => plan,
         Err(short) => return Ok(Err(Outcome::NoRoom(short))),
     };

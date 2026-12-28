@@ -7,6 +7,12 @@ const DIRS: [&str; 2] = ["target", "engine/target"];
 /// Tenths of a gigabyte, which with the 4 GB margin add up to 41.8 GB.
 const SIZES: [(&str, u64); 2] = [("target", 320), ("engine/target", 58)];
 
+const PARTS: [(&str, u64); 3] = [
+    ("target/release", 216),
+    ("engine/target/release", 2),
+    ("engine/target/clippy", 52),
+];
+
 /// A pack whose release binary is a hard link to the unit it was linked from, as Cargo leaves it
 /// when two folders share a build directory. `parts` are the manifest's, in tenths of a gigabyte.
 fn oversized(name: &str, parts: &[(&str, u64)]) -> Fixture {
@@ -58,6 +64,10 @@ fn oversized(name: &str, parts: &[(&str, u64)]) -> Fixture {
 }
 
 fn unpack_with_15_gb(f: &Fixture) -> Outcome {
+    unpack_with_free(f, &|_| Some(15 * GB))
+}
+
+fn unpack_with_free(f: &Fixture, free: &dyn Fn(&Path) -> Option<u64>) -> Outcome {
     unpack(&Pack {
         url: &format!("file://{}", f.mirror.display()),
         checkout: &f.clone,
@@ -67,7 +77,7 @@ fn unpack_with_15_gb(f: &Fixture) -> Outcome {
         home: &f.home,
         built: None,
         required: &REQUIRED.map(str::to_owned),
-        free: &|_| Some(15 * GB),
+        free,
         fallback: None,
     })
     .unwrap()
@@ -87,14 +97,7 @@ fn an_oversized_pack_without_parts_reports_the_free_space_and_changes_nothing() 
 
 #[test]
 fn an_oversized_pack_leaves_out_the_parts_that_few_checks_use() {
-    let f = oversized(
-        "oversized-parts",
-        &[
-            ("target/release", 216),
-            ("engine/target/release", 2),
-            ("engine/target/clippy", 52),
-        ],
-    );
+    let f = oversized("oversized-parts", &PARTS);
     let outcome = unpack_with_15_gb(&f);
     let Outcome::Unpacked {
         dirs, shortfall, ..
@@ -118,4 +121,28 @@ fn an_oversized_pack_leaves_out_the_parts_that_few_checks_use() {
     ] {
         assert!(!f.clone.join(left).exists(), "{left}");
     }
+}
+
+#[test]
+fn the_download_in_progress_does_not_cost_the_checkout_its_clippy_units() {
+    let f = oversized("streamed-parts", &PARTS);
+    // Without release, 16 GB of outputs fit alongside a 4 GB download on a disk
+    // with 22 GB free. A reading during the download sees only 18 GB free.
+    let before = std::cell::Cell::new(true);
+    let outcome = unpack_with_free(&f, &|_| {
+        Some(if before.replace(false) { 22 } else { 18 } * GB)
+    });
+    let Outcome::Unpacked {
+        shortfall: Some(short),
+        ..
+    } = outcome
+    else {
+        panic!("not unpacked: {outcome:?}");
+    };
+    assert_eq!(
+        fs::read(f.clone.join("engine/target/clippy/debug/kept.rmeta")).unwrap(),
+        b"meta"
+    );
+    assert!(!f.clone.join("target/release").exists());
+    assert_eq!(short.free, 22 * GB);
 }

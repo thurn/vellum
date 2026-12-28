@@ -2,9 +2,9 @@
 //!
 //! A pack holds every Cargo target directory a cloud worker might use, over 30 GB unpacked, and
 //! a Codex Cloud container's disk is 32 GiB. The manifest gives each folder's unpacked size
-//! (`sizes`), so before extracting, the unpack compares their total, plus [`MARGIN`] for
-//! Cargo's own writes, with the free space on the staging volume. When it does not fit, target
-//! directories are left out of the extraction, largest first, until it does. A target directory
+//! (`sizes`), so before extracting, the unpack compares their total, plus room for
+//! the download or Cargo's own writes, with the free space on the staging volume. If the pack
+//! does not fit, target directories are left out, largest first, until it does. A target directory
 //! left out stays as the checkout had it, and Cargo builds into it on demand.
 //!
 //! A target directory whose workspace the configured paths name is left out only after every
@@ -31,9 +31,9 @@ pub(super) const MARGIN: u64 = 4_000_000_000;
 pub struct Shortfall {
     /// The folders left out, relative to the pack's root, with their unpacked bytes.
     pub left_out: Vec<(String, u64)>,
-    /// Free bytes on the staging volume before the extraction.
+    /// Free bytes on the staging volume before the download.
     pub free: u64,
-    /// Bytes the whole pack needed: every folder's unpacked size plus [`MARGIN`].
+    /// Bytes the whole pack needed: every folder's unpacked size plus the reserved space.
     pub needed: u64,
 }
 
@@ -76,11 +76,19 @@ impl fmt::Display for NoRoom {
     }
 }
 
-/// Whether the compressed `parts` of a pack (object name and bytes) can be downloaded with
-/// `free` bytes free. They are downloaded side by side, so for a moment the disk may hold them
-/// all. Without this check, a download onto a nearly full disk fails partway and looks like a
-/// pack that was cut short.
-pub(super) fn parts_fit(parts: &[(String, u64)], free: Option<u64>) -> Result<(), NoRoom> {
+/// Disk space for one attempt. Measure before starting any downloads. By the time the
+/// manifest arrives, an unpredictable number of compressed parts may already be on disk.
+/// Counting those files against the space for Cargo made identical checkouts omit different
+/// folders, including the Clippy cache.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Space {
+    free: Option<u64>,
+    reserve: u64,
+}
+
+/// The disk may hold every compressed part alongside the extracted files. The feeder deletes
+/// the parts as it reads them, so Cargo can use that same space after extraction.
+pub(super) fn download_space(parts: &[(String, u64)], free: Option<u64>) -> Result<Space, NoRoom> {
     let bytes: u64 = parts.iter().map(|(_, bytes)| *bytes).sum();
     match free {
         Some(free) if free < bytes => Err(NoRoom {
@@ -92,7 +100,10 @@ pub(super) fn parts_fit(parts: &[(String, u64)], free: Option<u64>) -> Result<()
             missing: bytes - free,
             free,
         }),
-        _ => Ok(()),
+        _ => Ok(Space {
+            free,
+            reserve: bytes.max(MARGIN),
+        }),
     }
 }
 
@@ -135,10 +146,10 @@ fn goes_with(dir: &str, other: &str) -> bool {
 }
 
 /// Which of the pack's folders to leave out. `sizes` are the manifest's (folder and unpacked
-/// bytes), `droppable` the folders that may be left out when the disk is short, and `free` the
-/// staging volume's free bytes, `None` when unknown.
-pub(super) fn fit(sizes: &[(String, u64)], droppable: &[String], free: Option<u64>) -> Fit {
-    let Some(free) = free else {
+/// bytes), `droppable` the folders that may be left out when the disk is short, and `space` the
+/// room available before downloading the pack.
+pub(super) fn fit(sizes: &[(String, u64)], droppable: &[String], space: Space) -> Fit {
+    let Some(free) = space.free else {
         return Fit::All;
     };
     if sizes.is_empty() {
@@ -148,7 +159,7 @@ pub(super) fn fit(sizes: &[(String, u64)], droppable: &[String], free: Option<u6
         .iter()
         .map(|(_, bytes)| *bytes)
         .sum::<u64>()
-        .saturating_add(MARGIN);
+        .saturating_add(space.reserve);
     if needed <= free {
         return Fit::All;
     }
@@ -186,7 +197,7 @@ pub(super) fn fit(sizes: &[(String, u64)], droppable: &[String], free: Option<u6
             gb(left),
             gb(free),
             gb(needed),
-            gb(MARGIN)
+            gb(space.reserve)
         );
         return Fit::Nothing(NoRoom {
             reason,
@@ -209,7 +220,7 @@ pub(super) fn fit_required(
     sizes: &[(String, u64)],
     targets: &[String],
     required: &[String],
-    free: Option<u64>,
+    space: Space,
 ) -> Fit {
     let mut kept = required.len();
     loop {
@@ -224,7 +235,7 @@ pub(super) fn fit_required(
             })
             .map(|(dir, _)| dir.clone())
             .collect();
-        match fit(sizes, &droppable, free) {
+        match fit(sizes, &droppable, space) {
             Fit::Nothing(_) if kept > 1 => kept -= 1,
             result => return result,
         }
@@ -258,28 +269,40 @@ mod tests {
             .collect()
     }
 
+    fn space(gb: u64) -> Space {
+        download_space(&[], Some(gb * 1_000_000_000)).unwrap()
+    }
+
+    #[test]
+    fn the_download_and_cargo_share_the_larger_reservation() {
+        let files = sizes(&[("target", 18)]);
+        let parts = sizes(&[("part-00", 3), ("part-01", 3)]);
+        let available = |gb: u64| download_space(&parts, Some(gb * 1_000_000_000)).unwrap();
+        assert_eq!(fit(&files, &[], available(24)), Fit::All);
+        let Fit::Nothing(short) = fit(&files, &[], available(23)) else {
+            panic!("the files and the download need 24 GB");
+        };
+        assert_eq!(short.missing, 1_000_000_000);
+    }
+
     #[test]
     fn a_disk_short_for_every_required_target_keeps_the_first_listed_workspace() {
         let sizes = sizes(&[("engine/target", 10), ("client/target", 10), ("gate", 2)]);
         let targets = ["engine/target/debug".to_owned(), "client/target".to_owned()];
         let required = ["engine/crates/**".to_owned(), "client/crates/**".to_owned()];
         // Both targets need 24 GB with the margin; the engine's alone, 14 GB.
-        let Fit::Without(shortfall) =
-            fit_required(&sizes, &targets, &required, Some(15_000_000_000))
-        else {
+        let Fit::Without(shortfall) = fit_required(&sizes, &targets, &required, space(15)) else {
             panic!("expected the engine's target to fit");
         };
         let left: Vec<&str> = shortfall.left_out.iter().map(|(d, _)| d.as_str()).collect();
         assert_eq!(left, ["client/target", "gate"]);
         // With room for both, the client's target is not given up for the gate.
-        let Fit::Without(shortfall) =
-            fit_required(&sizes, &targets, &required, Some(24_000_000_000))
-        else {
+        let Fit::Without(shortfall) = fit_required(&sizes, &targets, &required, space(24)) else {
             panic!("expected both targets to fit");
         };
         assert_eq!(shortfall.left_out, [("gate".to_owned(), 2_000_000_000)]);
         assert!(matches!(
-            fit_required(&sizes, &targets, &required, Some(13_000_000_000)),
+            fit_required(&sizes, &targets, &required, space(13)),
             Fit::Nothing(_)
         ));
     }
@@ -308,9 +331,7 @@ mod tests {
         let targets = ["target".to_owned(), "engine/target".to_owned()];
         let required = ["engine/crates/**".to_owned()];
         // 27 GB with the margin; the units and their binaries go together, and are enough.
-        let Fit::Without(shortfall) =
-            fit_required(&folders, &targets, &required, Some(21_000_000_000))
-        else {
+        let Fit::Without(shortfall) = fit_required(&folders, &targets, &required, space(21)) else {
             panic!("expected the rest to fit");
         };
         assert_eq!(
@@ -319,11 +340,11 @@ mod tests {
         );
         // The debug units and binaries, 11 GB, fit a container with 15 GB free.
         assert!(matches!(
-            fit_required(&folders, &targets, &required, Some(15_000_000_000)),
+            fit_required(&folders, &targets, &required, space(15)),
             Fit::Without(_)
         ));
         assert!(matches!(
-            fit_required(&folders, &targets, &required, Some(14_000_000_000)),
+            fit_required(&folders, &targets, &required, space(14)),
             Fit::Nothing(_)
         ));
     }

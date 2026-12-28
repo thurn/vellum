@@ -367,35 +367,26 @@ impl Fixture {
 #[test]
 fn parts_stream_into_the_extraction_without_a_joined_file() {
     let f = Fixture::new("stream", true, RUSTC);
-    let staged = std::cell::RefCell::new(Vec::new());
-    // Free space is asked for once the manifest is read and the parts are still being fed.
-    let outcome = f
-        .unpack_with_free(None, &|staging| {
-            for entry in fs::read_dir(staging).unwrap() {
-                staged
-                    .borrow_mut()
-                    .push(entry.unwrap().file_name().to_string_lossy().into_owned());
-            }
-            None
-        })
+    let url = format!("file://{}", f.mirror.display());
+    let found = lookup::find(&url, &f.clone, &f.packed, None, &fetch)
+        .unwrap()
         .unwrap();
-    let Outcome::Unpacked {
-        dirs, shortfall, ..
-    } = outcome
-    else {
-        panic!("not unpacked: {outcome:?}");
-    };
-    assert_eq!(dirs, DIRS.map(str::to_owned).to_vec());
-    assert_eq!(shortfall, None);
-    let staged = staged.into_inner();
-    assert!(
-        staged.iter().all(|name| name.contains(".part-")),
-        "the staging folder held more than parts: {staged:?}"
-    );
-    assert!(f.clone.join("ignite/target/debug/ignite").is_file());
-    assert!(f.clone.join("engine/target/debug/libkept.rlib").is_file());
-    assert!(f.home.join("targets/gate/.owner").is_file());
-    assert!(!staging(&f.clone).exists());
+    let stage = staging(&f.clone);
+    clear(&stage).unwrap();
+    let mut stream = Stream::start(&url, &found.parts, &stage).unwrap();
+    stream.first_member(MANIFEST).unwrap();
+    // Inspect the download directly. The free-space check runs before the stream starts.
+    for entry in fs::read_dir(&stage).unwrap() {
+        let name = entry.unwrap().file_name();
+        assert!(name.to_string_lossy().contains(".part-"), "{name:?}");
+    }
+    let new = stage.join("new");
+    fs::create_dir(&new).unwrap();
+    stream.extract_rest(&new, &[]).unwrap();
+    assert!(new.join("ignite/target/debug/ignite").is_file());
+    assert!(new.join("engine/target/debug/libkept.rlib").is_file());
+    assert!(new.join("gate/.owner").is_file());
+    assert_eq!(fs::read_dir(&stage).unwrap().count(), 1);
 }
 
 #[test]
