@@ -23,6 +23,8 @@
 //! The listing that `ignite test` makes for a name lacks the other packages' tests, so it never
 //! replaces the newest listing. What it found of each package is remembered for its tree, with
 //! the package's hash (see [`recent`]), so the next name lists only what that does not answer.
+//! A tree without a whole-family inventory can also reuse the scoped listing from an earlier
+//! focused command that selected the same Cargo packages.
 
 mod recent;
 

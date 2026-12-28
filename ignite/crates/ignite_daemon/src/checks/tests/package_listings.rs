@@ -7,6 +7,7 @@
 use super::*;
 use crate::checks::package_listings::Reuse;
 
+mod focused_tests;
 mod moved_tip;
 
 #[test]
