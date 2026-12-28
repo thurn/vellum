@@ -152,7 +152,7 @@ impl<L: Layout> BlockEnv<L> {
             while most <= MAX_CREATURES_PER_SIDE {
                 total = add_checked(total, per).ok()?;
                 let nothing = crate::bitboard::Bitboard::EMPTY;
-                if !super::combat_payment(s, t, defender, total, nothing)? {
+                if !super::combat_payment(s, t, defender, total, ManaCost::NONE, nothing)? {
                     break;
                 }
                 most += 1;
@@ -163,10 +163,17 @@ impl<L: Layout> BlockEnv<L> {
         let mut blockers = Vec::new();
         let mut total_defending_creatures = 0usize;
         let multiple = rule_change::multiple_blocks_possible(t);
+        // Each token of a stack of like ones is a creature of its own, and can block beside the
+        // others: as many are listed as the enumeration could tell apart.
+        let copies = |slot| {
+            usize::try_from(s.multiplicity(slot)).map_or(MAX_CREATURES_PER_SIDE + 1, |n| {
+                n.min(MAX_CREATURES_PER_SIDE + 1)
+            })
+        };
         for (slot, d) in s.permanents_with_derived() {
             let o = s.object(slot);
             if defending.contains(d.controller) && d.types.contains(Types::CREATURE) {
-                total_defending_creatures += 1;
+                total_defending_creatures += copies(slot);
             }
             let already_blocking = o.is_blocking();
             if !defending.contains(d.controller)
@@ -233,19 +240,23 @@ impl<L: Layout> BlockEnv<L> {
                     options.push(mask);
                 }
             }
-            blockers.push(RefBlocker {
-                slot,
-                already_blocking,
-                alone,
-                needs_greater,
-                power,
-                pairs,
-                any,
-                cost,
-                options,
-            });
+            for _ in 0..copies(slot) {
+                blockers.push(RefBlocker {
+                    slot,
+                    already_blocking,
+                    alone,
+                    needs_greater,
+                    power,
+                    pairs: pairs.clone(),
+                    any,
+                    cost,
+                    options: options.clone(),
+                });
+            }
         }
-        if total_defending_creatures > MAX_CREATURES_PER_SIDE {
+        if total_defending_creatures > MAX_CREATURES_PER_SIDE
+            || blockers.len() > MAX_CREATURES_PER_SIDE
+        {
             return None;
         }
         let payable = if blockers.iter().any(|b| !b.cost.is_zero()) {
@@ -265,6 +276,7 @@ impl<L: Layout> BlockEnv<L> {
                         t,
                         defender,
                         total,
+                        ManaCost::NONE,
                         crate::bitboard::Bitboard::EMPTY,
                     )?;
                 masks.push(ok);

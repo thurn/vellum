@@ -15,7 +15,7 @@ use crate::game::{Game, life};
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{EventKind, Reason, Sink};
-use crate::state::{PayingObjects, StackEntry, StackItem, State, Zone};
+use crate::state::{PayingObjects, Pending, StackEntry, StackItem, State, Zone};
 use crate::table::{Capability, GameTable};
 use vellum_card::Act;
 
@@ -720,7 +720,12 @@ pub(crate) fn pay_with_all<L: Layout>(
             crate::actions::sacrifice::sacrifice_all(&mut game, permanents)
         }
         (CostAction::ReturnToHand | CostAction::BeamUp { .. }, Zone::Battlefield) => {
-            if t.can_either(Capability::Ninjutsu, Capability::SneakWindow) {
+            // Only the cost of casting or activating has a spell or ability to remember it
+            // for: an effect that offers the same payment as it resolves, and a cost of
+            // attacking or of turning face up, put nothing onto the battlefield attacking.
+            if t.can_either(Capability::Ninjutsu, Capability::SneakWindow)
+                && matches!(game.state.pending(), Pending::Casting(_))
+            {
                 remember_attacked(game.state, t, objects)?;
             }
             // See CR 400.3: "it goes to its owner's corresponding zone."

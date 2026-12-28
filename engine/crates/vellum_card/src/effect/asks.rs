@@ -30,6 +30,9 @@ impl Effect {
     pub const fn asks(&self) -> bool {
         match *self {
             Effect::Keyword(keyword) => keyword.asks(),
+            // What replaces the draw is carried out as this ability's own instructions, as
+            // Words of Wind has each player return a permanent in place of a draw.
+            Effect::ReplaceNextDraw { instead, .. } => instead.asks(),
             Effect::Bring(super::Bring::ExileUntilLeaves { .. }) => false,
             // "You gain protection from the color of your choice".
             Effect::ChangeRule { rule, .. } => matches!(
@@ -367,7 +370,6 @@ impl Effect {
             | Effect::DealDamageExcess { .. }
             | Effect::DealDamageUnpreventable { .. }
             | Effect::ReplaceUntil { .. }
-            | Effect::ReplaceNextDraw { .. }
             | Effect::ChangeMana { .. }
             | Effect::Delay { .. }
             | Effect::GrantTrigger { .. }

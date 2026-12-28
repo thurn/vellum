@@ -37,5 +37,22 @@ pub static CARD: CardDef = Printed::SlabHammer
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const HAMMER: &str = Card::SlabHammer;
+    const BEARS: &str = Card::GrizzlyBears;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // The land is returned as the trigger resolves, so no spell or ability is being cast
+        // to remember what it attacked, in a game where ninjutsu could ask for that.
+        Scenario::new("a land returned as it attacks gives +2/+2 in a game with ninjutsu")
+            .interaction(&[Card::NinjaOfTheDeepHours])
+            .battlefield(P0, &[HAMMER, BEARS, Card::Plains, Card::Island])
+            .actions(&[
+                ME.activates(HAMMER, 1),
+                stack(0),
+                ME.attacks_with(BEARS),
+                ME.picks(Card::Island),
+                ME.pt(BEARS, 4, 4),
+                ME.has(Zone::Hand, Card::Island, 1),
+            ]),
+    ];
 }

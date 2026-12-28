@@ -12840,3 +12840,31 @@ was not found and fixed in the same session. Newest first.
   "one or more dice" triggered on every die's event. `Event::DieRolled` now says
   which die leads its roll. Guard: a scenario on `Clown Car` with
   `Brazen Dwarf`.
+- A game panicked when a forecast ability was activated from a hand, because the
+  record that an ability had been used this turn was only allowed on a
+  permanent. It may now sit on an object in any zone. Guard: the scenario
+  "forecast taps a creature once each upkeep" of `Piercing Rays`.
+
+- In a game with ninjutsu, `Slab Hammer`'s trigger panicked when its land was
+  returned: the payment looked for a spell being cast, to remember what the
+  returned permanent was attacking. Only the cost of casting or activating does
+  that now. Guard: the scenario "a land returned as it attacks gives +2/+2 in a
+  game with ninjutsu".
+
+- A game panicked with "a body asked a question without declaring that it
+  pauses" when a draw replaced by `Words of Waste` or `Words of Wind` had a
+  player choose. `Effect::ReplaceNextDraw` now asks whenever what replaces the
+  draw does. Guard: the debug assertion, which the fuzzers reach; no type ties
+  an instruction that carries other instructions to what they ask.
+
+- A state-based destruction in a game with umbra armor read a permanent's
+  abilities while the continuous effects were out of date, after an earlier
+  permanent of the same event was saved. The layers are refreshed before each
+  permanent. Guard: the debug assertion on reads of stale layers, which the
+  fuzzers reach.
+
+- Fuzz games reported that the engine disagreed with its enumerating references
+  where the references were wrong. The attack reference paid `Norn's Annex`'s
+  {W/P} with mana only, and the block and convoke references counted a stack of
+  like tokens as one creature. Both are fixed; the references are themselves the
+  guard, and the fuzzers compare them on every decision.
