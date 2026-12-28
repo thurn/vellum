@@ -81,6 +81,13 @@ impl Ctx {
                     "{blockers} can block creatures with shadow as though they didn't have shadow"
                 )
             }
+            Governed::BlockDespiteLandwalk(objects) => {
+                let blockers = self.objects(objects);
+                format!(
+                    "{blockers} can block creatures with landwalk abilities as though they didn't \
+                     have those abilities"
+                )
+            }
             Governed::AttackDespiteDefender(objects) => self.attack_despite_defender(objects, ""),
             Governed::MustAttack(objects) => self.attacks_if_able(objects, "each combat"),
             Governed::BlocksAnyIfAble(objects) => self.blocks_any_if_able(objects, "each combat"),
@@ -96,6 +103,7 @@ impl Ctx {
             }
             Governed::AttacksOthersIfAble(objects) => self.attacks_others(objects, who),
             Governed::MustAttackYouOrPlaneswalkers => requirements::must_attack_you(who),
+            Governed::AllAttackIfAnyDoes => requirements::all_attack_if_any_does().to_owned(),
             // Only "goad [objects]" starts it, which says it so ([`Self::goad`]).
             Governed::Goaded => "goaded creatures attack each combat if able and attack a player \
                                  other than the goading player if able"
@@ -209,6 +217,7 @@ impl Ctx {
                 }
             }
             Governed::ChooseBlocks(chooser) => self.chooses_blocks(chooser),
+            Governed::ChooseAttackers(chooser) => self.chooses_which(chooser, "attack"),
             Governed::SpellCap { .. }
             | Governed::CastSpells(_)
             | Governed::CastNamed(_)

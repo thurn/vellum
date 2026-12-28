@@ -63,6 +63,12 @@ pub(super) fn neighbours(bring: Bring, add: &mut impl FnMut(Kind, String, Effect
                 );
             }
         }
+        // Not in combat at all.
+        Bring::PutBlocking { put, .. } => add(
+            Kind::EffectObjects,
+            "not blocking".to_owned(),
+            Effect::PutOntoBattlefield(put),
+        ),
         Bring::SearchZonesOrOutside { .. }
         | Bring::WishOrExile { .. }
         | Bring::ExileUntilCastOne { .. }

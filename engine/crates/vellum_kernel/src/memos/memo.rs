@@ -547,8 +547,7 @@ pub enum Memo<L: Layout = Small> {
     ///
     /// [CR 406.3]: https://yawgatog.com/resources/magic-rules/#R4063
     ExileViewers(PlayerSet),
-    /// This attacker was blocked by the linked permanent this combat. Unlike the last known
-    /// block, this survives removal from combat and ends with the combat.
+    /// The linked permanent blocked this attacker this combat, though it may have left it since.
     BlockedEarlierBy(Link<L>),
     /// The card was exiled face down in the same event as the card the link names, itself for the
     /// first of them (see CR 406.4). Kept while it stays in exile, only in a game with a card that
@@ -620,6 +619,8 @@ pub enum Memo<L: Layout = Small> {
     PaidCounters(vellum_card::CounterKind, L::Count),
     /// Times a granted replicate cost was paid for one instance on the spell.
     GrantedReplicate(L::Count),
+    /// This creature and the linked one were in a block with each other this turn.
+    InBlockThisTurnWith(Link<L>),
 }
 
 impl<L: Layout> Memo<L> {
@@ -714,6 +715,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ReturnSource(_)
             | Memo::WasBlocking(_)
             | Memo::BlockedEarlierBy(_)
+            | Memo::InBlockThisTurnWith(_)
             | Memo::WasBlockedBy(_)
             | Memo::ChosenAsEntered(_)
             | Memo::WasAttachedTo(_)

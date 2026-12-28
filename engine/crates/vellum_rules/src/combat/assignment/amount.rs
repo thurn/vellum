@@ -11,6 +11,7 @@ use super::{assigner, assigns_now, freely};
 use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose};
 use crate::continuous::combat_rules::any_rule_in_force;
+use crate::continuous::rule_change::groups;
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
@@ -69,8 +70,9 @@ fn power<L: Layout>(s: &State<L>, slot: L::Slot) -> L::Count {
 }
 
 /// Whether a game's combat damage steps may ask whether a blocked creature assigns its damage
-/// as though it weren't blocked ([`Assigns::AsThoughUnblocked`]), or divided freely
-/// ([`Assigns::DividedAmongDefendingAndCreatures`]): only a game with a card that
+/// as though it weren't blocked ([`Assigns::AsThoughUnblocked`]) or divided freely
+/// ([`Assigns::DividedAmongDefendingAndCreatures`]), or have one assign it as though it weren't
+/// blocked without being asked ([`Assigns::AlwaysAsThoughUnblocked`]): only a game with a card that
 /// says it, whose damage steps then run where they may pause for the answer.
 #[inline]
 pub(crate) fn may_ask(t: &GameTable) -> bool {
@@ -85,7 +87,18 @@ fn is_as_though_unblocked(what: Governed) -> bool {
     matches!(
         what,
         Governed::AssignsCombatDamage {
-            by: Assigns::AsThoughUnblocked,
+            by: Assigns::AsThoughUnblocked | Assigns::AlwaysAsThoughUnblocked,
+            ..
+        }
+    )
+}
+
+/// [`is_as_though_unblocked`] of a choice made before damage, as a spell resolved.
+fn is_always_as_though_unblocked(what: Governed) -> bool {
+    matches!(
+        what,
+        Governed::AssignsCombatDamage {
+            by: Assigns::AlwaysAsThoughUnblocked,
             ..
         }
     )
@@ -97,7 +110,8 @@ fn is_as_though_unblocked(what: Governed) -> bool {
 /// goes to the blockers or all of it to what it attacks (see CR 510.1b), never some to each,
 /// and where a creature with banding blocks it, the defending player decides ([`assigner`],
 /// see CR 702.22j). The yes answers come back as an assignment of the creature to itself, which
-/// the division of damage then skips and [`unblocked_by_choice`] reads.
+/// the division of damage then skips and [`unblocked_by_choice`] reads. So does a creature that an
+/// effect already chosen for has do it, of which nobody is asked.
 #[cold]
 #[inline(never)]
 pub(super) fn ask<L: Layout>(
@@ -108,13 +122,22 @@ pub(super) fn ask<L: Layout>(
     let mut chosen: L::Queue<LethalAssignment<L>, 32> = Default::default();
     let of_kind = t.rules_of(RuleKind::AssignsCombatDamage);
     for &slot in s.battlefield() {
-        if !s.object(slot).is_blocked()
-            || !assigns_now(s, slot)
-            || assigned(s, t, slot).is_zero()
-            || !any_rule_in_force(s, t, slot, of_kind, &mut |id, _, _| {
-                is_as_though_unblocked(t.rule(id).what)
-            })
-        {
+        if !s.object(slot).is_blocked() || !assigns_now(s, slot) || assigned(s, t, slot).is_zero() {
+            continue;
+        }
+        let mut asks = false;
+        let always = any_rule_in_force(s, t, slot, of_kind, &mut |id, _, _| {
+            asks |= is_as_though_unblocked(t.rule(id).what);
+            is_always_as_though_unblocked(t.rule(id).what)
+        }) || groups::includes(s, t, slot, RuleKind::AssignsCombatDamage);
+        if always {
+            chosen.push(LethalAssignment {
+                source: slot,
+                target: slot,
+            })?;
+            continue;
+        }
+        if !asks {
             continue;
         }
         let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();

@@ -89,8 +89,8 @@ pub(in super::super) fn amount<L: Layout>(
         // The seat of the player whose library or hand it is, which `casting::legal::their_library`
         // and `casting::legal::their_hand` read.
         return Ok(run.one(opponent).map(|player| u32::from(player.get()) + 1));
-    } else if let Governed::ChooseBlocks(chooser) = rule.what {
-        // The seat of the player who chooses, which `combat::chooser` reads.
+    } else if let Governed::ChooseBlocks(chooser) | Governed::ChooseAttackers(chooser) = rule.what {
+        // The seat of the player who chooses, which `combat::defenders` reads.
         return Ok(run.one(chooser).map(|player| u32::from(player.get()) + 1));
     } else if let Governed::PlayerProtection(from) = rule.what {
         // The colors, as a set, which `replacement::protection` reads.

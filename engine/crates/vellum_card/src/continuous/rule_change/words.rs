@@ -47,6 +47,9 @@ pub(super) fn combat_words(what: Governed) -> String {
         Governed::BlocksShadow(_) => {
             "with creatures that can block creatures with shadow".to_owned()
         }
+        Governed::BlockDespiteLandwalk(_) => {
+            "with creatures that can block creatures with landwalk".to_owned()
+        }
         Governed::AttackDespiteDefender(_) => {
             "with creatures that can attack as though they didn't have defender".to_owned()
         }
@@ -58,6 +61,9 @@ pub(super) fn combat_words(what: Governed) -> String {
         }
         Governed::MustAttackYouOrPlaneswalkers => {
             "who must attack a player or their planeswalkers each combat if able".to_owned()
+        }
+        Governed::AllAttackIfAnyDoes => {
+            "whose creatures all attack if able once one attacks".to_owned()
         }
         Governed::AttacksPlayerIfAble(_) => {
             "with creatures that attack a player this turn if able".to_owned()
@@ -108,6 +114,7 @@ pub(super) fn combat_words(what: Governed) -> String {
             "with {objects:?} attacking or blocking only if their controller pays {amount:?} mana"
         ),
         Governed::ChooseBlocks(_) => "whose blocks another player chooses".to_owned(),
+        Governed::ChooseAttackers(_) => "whose attackers another player chooses".to_owned(),
         Governed::CastSpells(_)
         | Governed::SpellCap { .. }
         | Governed::CastNamed(_)
@@ -591,6 +598,7 @@ impl RuleChange {
                 | Governed::BlocksIfAble { .. }
                 | Governed::ReachAgainst(..)
                 | Governed::BlocksShadow(_)
+                | Governed::BlockDespiteLandwalk(_)
                 | Governed::AttackDespiteDefender(_)
                 | Governed::AssignsCombatDamage { .. }
                 | Governed::MustAttack(_)
@@ -600,6 +608,7 @@ impl RuleChange {
                 | Governed::PlayersCreaturesAttackPermanentIfAble(_)
                 | Governed::AttacksOthersIfAble(_)
                 | Governed::MustAttackYouOrPlaneswalkers
+                | Governed::AllAttackIfAnyDoes
                 | Governed::Goaded
                 | Governed::Alone { .. }
                 | Governed::UnlessGreaterPower { .. }
@@ -612,7 +621,8 @@ impl RuleChange {
                 | Governed::BlockCost(_)
                 | Governed::CombatCostOn(_, _)
                 | Governed::CombatCostOnBy(..)
-                | Governed::ChooseBlocks(_)),
+                | Governed::ChooseBlocks(_)
+                | Governed::ChooseAttackers(_)),
                 _,
             ) => combat_words(what),
             (Governed::TakePhase(phase), _) => format!("skipping their {phase:?} phases"),

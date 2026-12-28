@@ -686,6 +686,7 @@ impl crate::RuleChange {
             | Governed::MustBeBlocked(objects)
             | Governed::BeBlocked(objects)
             | Governed::BlocksShadow(objects)
+            | Governed::BlockDespiteLandwalk(objects)
             | Governed::AttackDespiteDefender(objects)
             | Governed::MustAttack(objects)
             | Governed::BlocksAnyIfAble(objects)
@@ -715,7 +716,9 @@ impl crate::RuleChange {
                 objects.walk(visit);
                 players.walk(visit);
             }
-            Governed::DrawDuringDrawStepOf(players) | Governed::ChooseBlocks(players) => {
+            Governed::DrawDuringDrawStepOf(players)
+            | Governed::ChooseBlocks(players)
+            | Governed::ChooseAttackers(players) => {
                 players.walk(visit);
             }
             Governed::BlockedBy { attackers, by } => {
@@ -832,6 +835,7 @@ impl crate::RuleChange {
             | Governed::GetAnyCounters
             | Governed::VentureCap(_)
             | Governed::MustAttackYouOrPlaneswalkers
+            | Governed::AllAttackIfAnyDoes
             | Governed::MoreSpellsThisTurn(_)
             | Governed::AttackCost(_)
             | Governed::AttackCostWithPlaneswalkers(_)

@@ -245,7 +245,8 @@ fn decision_of<L: Layout>(
             };
             Ok(choosing_page(s, t, slot, page, asked)?.0)
         }
-        Pending::DeclareAttackers { attacker } => combat::attack_decision(s, t, attacker),
+        Pending::DeclareAttackers { attacker, .. } => combat::attack_decision(s, t, attacker),
+        Pending::AgreeToAttack => combat::attack_agreement::decision(s, t),
         Pending::PayingToAttack { remaining } => {
             combat::attack_cost::decision(s, t, sink, remaining)
         }
@@ -580,6 +581,13 @@ pub(super) fn perform_machine<L: Layout>(
             let paid = combat::block_cost::pay(s, t, &mut x.events, remaining, done, option);
             x.events.leave();
             paid
+        }
+        Pending::AgreeToAttack => {
+            let yes = d.candidates.option(c) == Some(Opt::Yes);
+            act(s, &mut x.events, d.player, None);
+            let done = combat::attack_agreement::answer(s, t, &mut x.events, yes);
+            x.events.leave();
+            done
         }
         Pending::AgreeToBlock { done } => {
             let yes = d.candidates.option(c) == Some(Opt::Yes);

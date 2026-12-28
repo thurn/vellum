@@ -11,8 +11,6 @@ use crate::combat;
 use crate::continuous::layers;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
-use crate::replacement::event::{Event, EventKind};
-use crate::stack::trigger;
 use crate::table::Capability;
 
 /// [`vellum_card::KeywordEffect::MoveBlocker`]: removes `blocker` from combat, makes any
@@ -66,22 +64,11 @@ pub(super) fn instruction<L: Layout>(
             (s.permanent_at(blocker_slot), s.permanent_at(chosen))
             && s.object(chosen).is_attacking()
         {
-            let first_for_attacker = !s.object(chosen).is_blocked();
-            s.declare_blocker(blocker);
-            s.block(blocker, attacker)?;
-            if t.can(Capability::ReadsEarlierBlocks) {
-                s.remember_block_pair(blocker, attacker)?;
-            }
-            layers::refresh(s, t, game.sink)?;
-            if t.listens_anywhere().hears(EventKind::Blocked) {
-                let event = Event::Blocked {
-                    attacker: s.object_ref(chosen),
-                    blocker: s.object_ref(blocker_slot),
-                    first_for_attacker,
-                    first_for_blocker: false,
-                    declared: false,
-                };
-                trigger::match_event(s, t, &event)?;
+            combat::block_undeclared(s, t, game.sink, blocker, attacker)?;
+            if t.can(Capability::ReadsBlocksThisTurn) {
+                for attacker in s.object(blocker_slot).blocked_attackers().iter() {
+                    s.remember_block_this_turn(blocker_slot, attacker)?;
+                }
             }
         }
     }

@@ -442,11 +442,19 @@ impl Scope<'_> {
                 Malformed::NotYet("a card returned attached to one of several hosts"),
             ),
             Effect::PutOntoAttached { put, .. }
-                if super::movement::attaches_each(put, self.ability) =>
+                if super::attach::attaches_each(put, self.ability) =>
             {
                 self.instruction(&Effect::PutOntoBattlefield(put))
             }
             Effect::PutOntoAttached { .. } => Err(Malformed::PutOntoAttached),
+            Effect::Bring(crate::Bring::PutBlocking { put, .. }) => {
+                if put.attacking.is_some() || put.attacking_if.is_some() {
+                    return Err(Malformed::NotYet(
+                        "a card put onto the battlefield both attacking and blocking",
+                    ));
+                }
+                self.instruction(&Effect::PutOntoBattlefield(put))
+            }
             Effect::Dig { .. } => super::movement::dig(effect),
             Effect::DealDamageFromExcess { .. }
             | Effect::DealDamageExcess { .. }

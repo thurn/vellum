@@ -8,10 +8,17 @@ use super::Neighbours;
 /// damage" and "may assign its combat damage as though it weren't blocked": each other way
 /// the card table accepts of these creatures.
 pub(super) fn assigns_neighbours(creatures: Objects, by: Assigns) -> Neighbours<Governed> {
+    // Whether damage is assigned as though unblocked is asked as it is assigned or as a spell
+    // resolves: the card table takes only the first of a static ability and the second of a spell.
+    let unblocked = if by == Assigns::AlwaysAsThoughUnblocked {
+        by
+    } else {
+        Assigns::AsThoughUnblocked
+    };
     [
         Assigns::Toughness,
         Assigns::Nothing,
-        Assigns::AsThoughUnblocked,
+        unblocked,
         Assigns::DividedAmongDefendingAndCreatures,
     ]
     .into_iter()

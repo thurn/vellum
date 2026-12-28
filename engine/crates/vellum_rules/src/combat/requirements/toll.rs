@@ -1,0 +1,87 @@
+//! "If a creature an opponent controls attacks, all creatures that opponent controls attack if able."
+//! ([`vellum_card::Governed::AllAttackIfAnyDoes`]): a requirement on every creature of the attacking
+//! player that asks nothing of a declaration with no attacker (see [CR 508.1d]): "The active player
+//! checks each creature they control to see whether it's affected by any requirements (effects that
+//! say a creature attacks if able, or that it attacks if some condition is met)."
+//!
+//! So a declaration of some attackers counts one more requirement for each creature in it and each
+//! such permanent, and must obey the most that any declaration of attackers can. Declaring no
+//! attacker stays legal while the other requirements ask nothing ([`allows_no_attack`]). A creature
+//! that owes a cost wherever it may attack is never required to
+//! ([`super::must_attack_count_at`]).
+//!
+//! In a game with no card that says it, [`count`] is one test.
+//!
+//! [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
+//!
+//! Implements: none. Counts the requirements of the declaration of attackers (CR 508.1).
+
+use super::hosts::Hosts;
+use super::solitary::Solitary;
+use super::{AttackBoard, AttackPick};
+use crate::combat::attack_cost::AttackCosts;
+use crate::continuous::rule_change::makers;
+use crate::fixed::Full;
+use crate::ids::SlotId;
+use crate::layout::Layout;
+use crate::state::{RuleKind, State};
+use crate::table::GameTable;
+use vellum_kernel::filter::is_for;
+
+/// How many permanents say so of the active player's creatures now, each a requirement of its own on
+/// each of them.
+#[inline]
+pub(super) fn count<L: Layout>(s: &State<L>, t: &GameTable) -> u32 {
+    if t.rules_of(RuleKind::AllAttackIfAnyDoes).is_empty() {
+        0
+    } else {
+        count_in_force(s, t)
+    }
+}
+
+/// [`count`] in a game with a card that says it.
+#[cold]
+#[inline(never)]
+fn count_in_force<L: Layout>(s: &State<L>, t: &GameTable) -> u32 {
+    let active = s.turn().active();
+    makers(s, t, RuleKind::AllAttackIfAnyDoes)
+        .map(|(_, id, you)| u32::from(is_for(&t.rule(id).players, active, you)))
+        .sum()
+}
+
+/// Whether declaring no attacker is legal though attacking would obey requirements: `toll` of them
+/// on each creature ([`count`]) count only once some creature attacks, and no declaration obeys any
+/// other. `board` has no attacker declared.
+#[cold]
+#[inline(never)]
+pub(super) fn allows_no_attack<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    toll: u32,
+    board: &AttackBoard<L::Slot>,
+    hosts: &Hosts,
+    solitary: &Solitary<L::Slot>,
+    costs: Option<&AttackCosts<L>>,
+) -> Result<bool, Full> {
+    let others = (hosts.less(toll))
+        .best(&board.less(toll), s, t, None, costs)?
+        .max(solitary.less(toll).best(s, t, None, costs)?);
+    Ok(others.unwrap_or(0) == 0)
+}
+
+impl<S: SlotId> AttackBoard<S> {
+    /// The same with `toll` fewer requirements on each creature still to declare. One with none has
+    /// none of these: it owes a cost.
+    pub(super) fn less(&self, toll: u32) -> AttackBoard<S> {
+        let eligible = (self.eligible.iter())
+            .map(|&pick| AttackPick {
+                required: pick.required.saturating_sub(toll),
+                ..pick
+            })
+            .collect();
+        AttackBoard {
+            eligible,
+            ..self.clone()
+        }
+    }
+}

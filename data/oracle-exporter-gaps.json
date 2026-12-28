@@ -12934,5 +12934,11 @@
     "card": "Tomorrow, Azami's Familiar",
     "scenario": "generated 2: draw outside the draw step on the battlefield",
     "gap": "XMage asks which of the looked-at cards to take through a target choice, and the script queues no answer, so XMage stops with a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Master Warcraft",
+    "scenario": "Master Warcraft's caster chooses the opponent's attackers",
+    "gap": "XMage asks Master Warcraft's caster for the attacking creatures as targets. The exporter writes Vellum's choice as an attack that the creatures' controller declares, so XMage finds no target."
   }
 ]

@@ -6469,9 +6469,13 @@ public final class VellumForgeHarness {
             return ImmutablePair.of(top, new CardCollection(removed));
         }
 
+        /**
+         * Declares the attack of `attacker`, who may be another player than the one who chooses
+         * their creatures. The script holds that choice as the attacking player's answer.
+         */
         @Override
         public void declareAttackers(Player attacker, Combat combat) {
-            JsonObject pick = run.take(player, Set.of("Attacker"), "declare attackers");
+            JsonObject pick = run.take(attacker, Set.of("Attacker"), "declare attackers");
             if (pick == null) {
                 // No attack unless the script says so, or a requirement forces it: Vellum makes the
                 // only legal declaration without asking, so the script has no answer for it
@@ -6485,7 +6489,7 @@ public final class VellumForgeHarness {
                 // with more, each attacker's target is one of the script's answers.
                 List<Player> opponents = new ArrayList<>(attacker.getOpponents());
                 GameEntity defender = opponents.size() == 1 ? opponents.get(0) : null;
-                JsonObject target = run.takeFollowing(player, Set.of("AttackTarget"));
+                JsonObject target = run.takeFollowing(attacker, Set.of("AttackTarget"));
                 if (target != null) {
                     switch (target.get("pick").getAsString()) {
                         case "Player" -> defender = run.game.getRegisteredPlayers().get(target.get("player").getAsInt());
@@ -6515,12 +6519,12 @@ public final class VellumForgeHarness {
                     throw new StepFailed("no attack target for " + name + " among " + opponents.size() + " opponents");
                 }
                 GameEntity attacked = defender;
-                Card card = run.controlled(player, name).stream()
+                Card card = run.controlled(attacker, name).stream()
                         .filter(candidate -> !combat.isAttacking(candidate) && CombatUtil.canAttack(candidate, attacked))
                         .findFirst()
                         .orElseThrow(() -> new StepFailed("Forge does not offer " + name + " to attack " + attacked));
                 combat.addAttacker(card, attacked);
-                pick = run.takeFollowing(player, Set.of("Attacker"));
+                pick = run.takeFollowing(attacker, Set.of("Attacker"));
             }
         }
 

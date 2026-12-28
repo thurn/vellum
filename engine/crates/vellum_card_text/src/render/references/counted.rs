@@ -98,6 +98,12 @@ impl Ctx {
         format!("creatures that were blocked by {who} this combat")
     }
 
+    /// "All creatures that blocked or were blocked by it this turn".
+    pub(super) fn in_block_this_turn(&mut self, of: Objects) -> String {
+        let who = self.objects(of);
+        format!("all creatures that blocked or were blocked by {who} this turn")
+    }
+
     /// "The number of Auras you controlled that were attached to it."
     pub(super) fn number_attached(&mut self, filter: Filter) -> String {
         let what = self.was_attached(filter, true);
@@ -255,6 +261,7 @@ impl Ctx {
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
             | Objects::BlockedEarlierBy(_)
+            | Objects::BlockedOrWasBlockedByThisTurn(_)
             | Objects::ExceptThoseOf(..)
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked

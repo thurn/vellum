@@ -57,6 +57,34 @@ pub(in crate::combat) fn may_join<L: Layout>(
         || !(is_solitary(s, t, slot) || declared.any(|other| is_solitary(s, t, other)))
 }
 
+/// Whether `slot` cannot attack alone ([CR 508.1c]).
+///
+/// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
+#[cold]
+#[inline(never)]
+pub(in crate::combat) fn cant_attack_alone<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> bool {
+    let rules = combat_rules_on(s, t, slot).common(t.rules_of(RuleKind::Alone));
+    rules
+        .iter()
+        .any(|id| matches!(t.rule(id).what, Governed::Alone { attack: true, .. }))
+}
+
+/// Whether `slot` cannot block alone ([CR 509.1b]).
+///
+/// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
+#[cold]
+#[inline(never)]
+pub(super) fn cant_block_alone<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    let rules = combat_rules_on(s, t, slot).common(t.rules_of(RuleKind::Alone));
+    rules
+        .iter()
+        .any(|id| matches!(t.rule(id).what, Governed::Alone { block: true, .. }))
+}
+
 /// The declarations of one creature that can only attack alone.
 pub(super) struct Solitary<S: SlotId>(Option<(AttackBoard<S>, Hosts)>);
 
@@ -93,6 +121,11 @@ impl<S: SlotId> Solitary<S> {
     /// The creatures that can attack so, but those that owe a cost wherever they may attack.
     pub(super) fn eligible(&self) -> &[AttackPick<S>] {
         self.0.as_ref().map_or(&[], |(board, _)| &board.eligible)
+    }
+
+    /// The same with `toll` fewer requirements on each creature ([`AttackBoard::less`]).
+    pub(super) fn less(&self, toll: u32) -> Solitary<S> {
+        Solitary((self.0.as_ref()).map(|(board, hosts)| (board.less(toll), hosts.less(toll))))
     }
 
     /// The most requirements that such a declaration obeys, or the one with `pick` attacking.

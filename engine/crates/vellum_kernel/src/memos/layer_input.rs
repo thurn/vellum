@@ -69,6 +69,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ReturnSource(_)
             | Memo::WasBlocking(_)
             | Memo::BlockedEarlierBy(_)
+            | Memo::InBlockThisTurnWith(_)
             | Memo::WasBlockedBy(_)
             | Memo::Modes(_)
             | Memo::ColorsSpent(_)

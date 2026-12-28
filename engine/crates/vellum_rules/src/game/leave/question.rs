@@ -84,6 +84,7 @@ impl<L: Layout> Before<L> {
             | Pending::LegendRule { .. }
             | Pending::EnterPayingLife { .. }
             | Pending::DeclareAttackers { .. }
+            | Pending::AgreeToAttack
             | Pending::CombatDamage { .. }
             | Pending::Resolving(_)
             | Pending::StepActions(_)
@@ -205,7 +206,8 @@ pub(super) fn settle<L: Layout>(
             Ok(())
         }
         Pending::CommandZone { chosen } => zones::command::settle(s, t, sink, chosen),
-        Pending::DeclareAttackers { attacker } => combat::settle_attack(s, t, attacker),
+        Pending::DeclareAttackers { attacker, .. } => combat::settle_attack(s, t, attacker),
+        Pending::AgreeToAttack => combat::settle_attack_agreement(s, t, sink),
         Pending::Exert { attacker } | Pending::Enlist { attacker, .. } => {
             combat::settle_choice(s, t, sink, attacker)
         }

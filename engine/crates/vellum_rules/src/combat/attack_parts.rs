@@ -21,6 +21,7 @@
 use vellum_card::{Chosen, CostAction, Governed, Measure};
 
 use super::attack_cost::attacking;
+use super::defenders::attack_cost_most;
 use crate::bitboard::Bitboard;
 use crate::card::Prompt;
 use crate::casting::parts;
@@ -71,7 +72,10 @@ pub(super) fn cant_pay<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) ->
 fn payable_with<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     let mut attackers = attacking(s);
     attackers.insert(slot);
-    payable(s, &owed(s, t, attackers))
+    let owed = owed(s, t, attackers);
+    let most = attack_cost_most(s);
+    // No more than the active player has not refused to pay for this attack.
+    (most == u8::MAX || owed.len() <= usize::from(most)) && payable(s, &owed)
 }
 
 /// The permanents the creatures of `attackers` owe, in battlefield order of the attackers.
@@ -136,6 +140,15 @@ fn matched(
     (0..rows)
         .all(|row| augment(row, fits, &mut given, &mut vec![false; columns]))
         .then_some(given)
+}
+
+/// How many permanents `attackers` owe together.
+pub(super) fn count_owed<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    attackers: Bitboard<L::Slot>,
+) -> usize {
+    owed(s, t, attackers).len()
 }
 
 /// Whether different permanents can pay each of `owed` (see [CR 118.3]): "A player can't pay a cost

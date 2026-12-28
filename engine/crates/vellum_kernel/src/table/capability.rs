@@ -743,4 +743,8 @@ with_first_capabilities! {
     /// A card has or grants an ability that may put its permanent on top of its owner's library
     /// rather than into a graveyard ([`vellum_card::Rewrite::MayToLibraryTop`]).
     MayDieOntoLibrary = 311,
+    /// A card names the creatures that were in a block with a creature this turn
+    /// ([`vellum_card::Objects::BlockedOrWasBlockedByThisTurn`]), so both creatures of each block
+    /// remember the other until the turn ends ([`crate::Memo::InBlockThisTurnWith`]).
+    ReadsBlocksThisTurn = 312,
 }

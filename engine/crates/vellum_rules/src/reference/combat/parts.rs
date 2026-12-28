@@ -36,6 +36,12 @@ fn costs<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Vec<Bitboard<
     owed
 }
 
+/// How many permanents the creatures of `chosen` owe together.
+pub(super) fn owed<L: Layout>(s: &State<L>, t: &GameTable, chosen: &[L::Slot]) -> u32 {
+    let owed = chosen.iter().flat_map(|&slot| costs(s, t, slot)).count();
+    u32::try_from(owed).unwrap_or(u32::MAX)
+}
+
 /// Whether what the creatures of `chosen` owe can be paid, each permanent once.
 pub(super) fn payable<L: Layout>(s: &State<L>, t: &GameTable, chosen: &[L::Slot]) -> bool {
     let owed: Vec<_> = (chosen.iter())

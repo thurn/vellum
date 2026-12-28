@@ -456,9 +456,9 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             Capability::SameName.bit() | Capability::ReadsDefendingPlayer.bit()
         }
         Node::Objects(Objects::Convoked) => Capability::ReadsConvokers.bit(),
-        Node::Objects(Objects::BlockedEarlierBy(_)) => {
-            Capability::ReadsEarlierBlocks.bit() | Capability::BlockDeclarationRules.bit()
-        }
+        Node::Objects(
+            objects @ (Objects::BlockedEarlierBy(_) | Objects::BlockedOrWasBlockedByThisTurn(_)),
+        ) => super::turn_facts::blocks_read(objects),
         Node::Objects(Objects::WasAttachedToThis(_)) => Capability::ReadsFormerAttachments.bit(),
         Node::Objects(Objects::RevealedBy(_) | Objects::RevealedAsNamed) => {
             Capability::ReadsRevealed.bit()

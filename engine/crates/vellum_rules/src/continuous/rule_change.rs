@@ -362,6 +362,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::BeBlocked(_)
         | Governed::ReachAgainst(..)
         | Governed::BlocksShadow(_)
+        | Governed::BlockDespiteLandwalk(_)
         | Governed::AttackDespiteDefender(_)
         | Governed::MustAttack(_)
         | Governed::BlocksAnyIfAble(_)
@@ -370,6 +371,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::PlayersCreaturesAttackPermanentIfAble(_)
         | Governed::AttacksOthersIfAble(_)
         | Governed::MustAttackYouOrPlaneswalkers
+        | Governed::AllAttackIfAnyDoes
         | Governed::Goaded
         | Governed::Alone { .. }
         | Governed::UnlessGreaterPower { .. }
@@ -387,6 +389,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::CombatCostOn(_, _)
         | Governed::CombatCostOnBy(..)
         | Governed::ChooseBlocks(_)
+        | Governed::ChooseAttackers(_)
         | Governed::MaximumHandSize(_)
         | Governed::ExtraLandPlays(_)
         | Governed::PlayLandsNamed(_)
@@ -799,8 +802,7 @@ pub(super) fn object_rules<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot
 }
 
 /// The rule changes the abilities granted to the permanent in `slot` make, such as a granted
-/// "This creature attacks each combat if able." ([`object_rules`]). Out of line: only a game
-/// with a card that grants a rule change comes here.
+/// "This creature attacks each combat if able." ([`object_rules`]). Out of line: few games do.
 #[cold]
 #[inline(never)]
 fn granted_rules<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Rules {
@@ -813,8 +815,7 @@ fn granted_rules<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Rules
 }
 
 /// The rule changes the static abilities of the cards under the merged permanent in `slot`
-/// make, if it is one and has their abilities ([`object_rules`]). Out of line: only a game with
-/// a card that merges comes here.
+/// make, if it has their abilities ([`object_rules`]). Out of line: only for cards that merge.
 #[cold]
 #[inline(never)]
 pub(super) fn merged_rules<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Rules {

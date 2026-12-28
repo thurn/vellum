@@ -18,6 +18,7 @@ use super::rule_change::{
 
 mod blocked_by;
 mod counted_cost;
+mod landwalk;
 mod named_player;
 pub(crate) mod phyrexian;
 mod reach;
@@ -30,6 +31,7 @@ use crate::state::{AttackTarget, RuleId, RuleKind, Rules, State};
 use crate::table::{Capability, GameTable};
 pub use blocked_by::blocker_bounds;
 pub(crate) use blocked_by::{one_blocker_requirements, refuses_blocker};
+pub(crate) use landwalk::blocks_despite_landwalk;
 pub(crate) use named_player::must_attack_named_player;
 pub(crate) use reach::reaches;
 pub use shadow::blocks_shadow;

@@ -203,6 +203,10 @@ pub enum Objects {
     WasAttachedToThis(&'static Filter),
     /// The creatures these blockers blocked this combat, even if the block has ended.
     BlockedEarlierBy(&'static Objects),
+    /// The creatures on the battlefield that these creatures blocked, or that blocked them, at any
+    /// time this turn, also in an earlier combat and once the block or these creatures are gone:
+    /// "all creatures that blocked or were blocked by it this turn". Gaze of the Gorgon.
+    BlockedOrWasBlockedByThisTurn(&'static Objects),
     /// Objects in the set except those the preceding instruction acted on.
     ///
     /// In an amount of a static ability, "those" is each permanent the ability affects: "gets +X/+0,
@@ -379,6 +383,7 @@ impl Objects {
             | Objects::AttachedToOf(objects)
             | Objects::ExceptThose(objects)
             | Objects::BlockedEarlierBy(objects)
+            | Objects::BlockedOrWasBlockedByThisTurn(objects)
             | Objects::ExceptThoseOf(objects, _)
             | Objects::Matching(objects, _) => objects.names_paid(),
             Objects::And(one, other) => one.names_paid() || other.names_paid(),
@@ -786,6 +791,7 @@ impl Objects {
             | Objects::DiscardedBy(_)
             | Objects::ExceptThose(_)
             | Objects::BlockedEarlierBy(_)
+            | Objects::BlockedOrWasBlockedByThisTurn(_)
             | Objects::ExceptThoseOf(..) => true,
             Objects::Matching(objects, filter) => {
                 objects.needs_a_resolution() || filter.needs_a_resolution()

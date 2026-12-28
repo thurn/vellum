@@ -10,7 +10,7 @@ use crate::filter::{Evaluate, Filter};
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::Sink;
-use crate::state::{Memo, Pending, State};
+use crate::state::{Memo, State};
 use crate::table::GameTable;
 use vellum_kernel::reference::Permanent;
 
@@ -156,7 +156,7 @@ pub(super) fn attack<L: Layout>(
         s.choose_attacked(attacker, target);
         None
     };
-    s.ask(Pending::DeclareAttackers { attacker: aiming });
+    super::defenders::ask_attackers(s, aiming);
     Ok(())
 }
 

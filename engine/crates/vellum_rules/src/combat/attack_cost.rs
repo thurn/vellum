@@ -402,6 +402,7 @@ fn keep_payable_of_several<L: Layout>(
     }
     let Pending::DeclareAttackers {
         attacker: Some(chosen),
+        ..
     } = *s.pending()
     else {
         return Ok(());
@@ -555,7 +556,7 @@ pub(super) fn target_of<L: Layout>(s: &State<L>, opt: Opt<L>) -> AttackTarget<L>
 /// [CR 508.1h]: https://yawgatog.com/resources/magic-rules/#R5081h
 #[cold]
 #[inline(never)]
-fn total<L: Layout>(
+pub(super) fn total<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     attackers: Bitboard<L::Slot>,

@@ -50,13 +50,13 @@ pub(crate) fn settle_attack<L: Layout>(
     {
         s.choose_attacked(permanent, AttackTarget::Player(player));
     }
-    s.ask(Pending::DeclareAttackers { attacker });
+    defenders::ask_attackers(s, attacker);
     if attack_decision(s, t, attacker)?.is_empty() {
         // The attackers declared so far can't be part of a legal declaration any more, so it
         // starts over (see CR 508.1).
         withdraw(s, attacking(s));
         if can_declare_attackers(s, t) {
-            s.ask(Pending::DeclareAttackers { attacker: None });
+            defenders::ask_attackers(s, None);
         } else {
             s.settle_question();
         }
@@ -71,7 +71,7 @@ pub(crate) fn settle_attack<L: Layout>(
 fn may_still_attack<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Result<bool, Full> {
     let mut before = s.clone();
     withdraw(&mut before, Bitboard::single(slot));
-    before.ask(Pending::DeclareAttackers { attacker: None });
+    defenders::ask_attackers(&mut before, None);
     let offered = attack_decision(&before, t, None)?;
     // One creature stands for those like it.
     let stands = |other| other == slot || interchangeable(&before, other, slot);
@@ -151,7 +151,7 @@ pub(crate) fn withdraw_blocks<L: Layout>(s: &mut State<L>, player: Seat) {
     }
 }
 
-fn withdraw<L: Layout>(s: &mut State<L>, creatures: Bitboard<L::Slot>) {
+pub(super) fn withdraw<L: Layout>(s: &mut State<L>, creatures: Bitboard<L::Slot>) {
     let mut creatures = s.permanents_in(creatures);
     while let Some(creature) = s.next_permanent(&mut creatures) {
         s.remove_from_combat(creature);
@@ -215,6 +215,38 @@ pub(crate) fn settle_payment<L: Layout>(
         super::attack_parts::settle(s, t, sink)?;
     } else if crate::engine::decision(s, t, sink)?.is_empty() {
         withdraw(s, attacking(s));
+        s.settle_question();
+    }
+    Ok(())
+}
+
+/// Goes on with the question whether the active player pays for the attack another player chose for
+/// them. An active player who left attacks with nothing. With the player who chose gone, or the
+/// attack no longer legal or payable, the declaration is made again (see CR 508.1), and what the
+/// attackers left cost is asked as it is now.
+pub(crate) fn settle_attack_agreement<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<(), Full> {
+    let active = s.turn().active();
+    s.settle_question();
+    if !s.players().contains(active) {
+        return Ok(());
+    }
+    s.ask(Pending::DeclareAttackers {
+        attacker: None,
+        most: u8::MAX,
+    });
+    let stands = !attacking(s).is_empty()
+        && defenders::attack_chooser(s, t) != active
+        && (attack_decision(s, t, None)?.candidates.options()).any(|option| option == Opt::Done);
+    if stands {
+        return super::finish::finish_attack(s, t, sink);
+    }
+    withdraw(s, attacking(s));
+    layers::refresh(s, t, sink)?;
+    if !can_declare_attackers(s, t) {
         s.settle_question();
     }
     Ok(())

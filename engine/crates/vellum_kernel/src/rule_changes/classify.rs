@@ -239,8 +239,7 @@ impl RuleKind {
             (Governed::BeAttacked(Objects::This), When::Never) => {
                 for_controller(RuleKind::CantBeAttacked)
             }
-            // "They can't attack you or planeswalkers you control this turn": of the player a
-            // resolving effect protects, whoever attacks.
+            // "They can't attack you or planeswalkers you control": of the player protected.
             (Governed::BeAttackedWithPlaneswalkers | Governed::PlayerBeAttacked, When::Never) => {
                 for_controller(RuleKind::PlayerCantBeAttacked)
             }
@@ -586,6 +585,7 @@ impl RuleKind {
                 | Governed::BlocksIfAble { .. }
                 | Governed::ReachAgainst(..)
                 | Governed::BlocksShadow(_)
+                | Governed::BlockDespiteLandwalk(_)
                 | Governed::AttackDespiteDefender(_)
                 | Governed::AssignsCombatDamage { .. }
                 | Governed::MustAttack(_)
@@ -595,6 +595,7 @@ impl RuleKind {
                 | Governed::PlayersCreaturesAttackPermanentIfAble(_)
                 | Governed::AttacksOthersIfAble(_)
                 | Governed::MustAttackYouOrPlaneswalkers
+                | Governed::AllAttackIfAnyDoes
                 | Governed::Goaded
                 | Governed::Alone { .. }
                 | Governed::UnlessGreaterPower { .. }
@@ -607,7 +608,8 @@ impl RuleKind {
                 | Governed::BlockCost(_)
                 | Governed::CombatCostOn(_, _)
                 | Governed::CombatCostOnBy(..)
-                | Governed::ChooseBlocks(_),
+                | Governed::ChooseBlocks(_)
+                | Governed::ChooseAttackers(_),
                 _,
             ) => of_combat(rule),
             (Governed::TakeStep(_) | Governed::TakePhase(_), When::Never) => {

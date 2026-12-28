@@ -678,6 +678,7 @@ impl Ctx {
             | Governed::BlocksIfAble { .. }
             | Governed::ReachAgainst(..)
             | Governed::BlocksShadow(_)
+            | Governed::BlockDespiteLandwalk(_)
             | Governed::AttackDespiteDefender(_)
             | Governed::AssignsCombatDamage { .. }
             | Governed::MustAttack(_)
@@ -687,6 +688,7 @@ impl Ctx {
             | Governed::PlayersCreaturesAttackPermanentIfAble(_)
             | Governed::AttacksOthersIfAble(_)
             | Governed::MustAttackYouOrPlaneswalkers
+            | Governed::AllAttackIfAnyDoes
             | Governed::Goaded
             | Governed::Alone { .. }
             | Governed::UnlessGreaterPower { .. }
@@ -699,7 +701,8 @@ impl Ctx {
             | Governed::BlockCost(_)
             | Governed::CombatCostOn(_, _)
             | Governed::CombatCostOnBy(..)
-            | Governed::ChooseBlocks(_) => return self.combat_rule(rule.what, &who),
+            | Governed::ChooseBlocks(_)
+            | Governed::ChooseAttackers(_) => return self.combat_rule(rule.what, &who),
         };
         match (rule.when, rule.what) {
             (When::Never, _) => format!("{who} can't {what}"),

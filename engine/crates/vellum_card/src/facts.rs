@@ -748,6 +748,7 @@ fn objects_read(objects: &Objects) -> Quantities {
     | Objects::Other(objects)
     | Objects::ExceptThose(objects)
     | Objects::BlockedEarlierBy(objects)
+    | Objects::BlockedOrWasBlockedByThisTurn(objects)
     | Objects::ExceptThoseOf(objects, _) = objects
     {
         return objects_read(objects);

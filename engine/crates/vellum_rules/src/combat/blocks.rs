@@ -104,6 +104,9 @@ fn block_declaration_rules<L: Layout>(
     if t.can(Capability::ReadsEarlierBlocks) {
         s.remember_block_pairs()?;
     }
+    if t.can(Capability::ReadsBlocksThisTurn) {
+        s.remember_blocks_this_turn()?;
+    }
     if t.can(Capability::ReadsBlockedThisTurn)
         || t.can(Capability::CombatDeclarations)
         || t.can(Capability::AttackedOrBlockedSinceUpkeep)

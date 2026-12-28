@@ -35,7 +35,10 @@ impl Effect {
                 rule.what,
                 Governed::PlayerProtection(Protection::ChosenColor)
             ),
-            Effect::Bring(super::Bring::ReturnCountedByType { put, .. }) => {
+            Effect::Bring(
+                super::Bring::ReturnCountedByType { put, .. }
+                | super::Bring::PutBlocking { put, .. },
+            ) => {
                 Effect::PutOntoBattlefield(put).asks()
             }
             // Whether to cast the card found is asked, and the order of a rest that goes to the

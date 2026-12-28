@@ -25,6 +25,11 @@ pub enum Assigns {
     /// assigned, then it won't be able to deal combat damage and you won't be able to use its
     /// ability."
     DividedAmongDefendingAndCreatures,
+    /// [`Assigns::AsThoughUnblocked`] with no choice left: each blocked attacker among these
+    /// assigns all of its combat damage to what it attacks. A resolving effect whose one choice was
+    /// made as it resolved starts it: "You may have creatures you control assign their combat
+    /// damage this turn as though they weren't blocked." Predatory Focus.
+    AlwaysAsThoughUnblocked,
 }
 
 impl Assigns {
@@ -40,6 +45,9 @@ impl Assigns {
             }
             Assigns::DividedAmongDefendingAndCreatures => {
                 "with creatures that may divide combat damage among defending player and creatures"
+            }
+            Assigns::AlwaysAsThoughUnblocked => {
+                "with creatures that assign combat damage as though unblocked"
             }
         }
     }

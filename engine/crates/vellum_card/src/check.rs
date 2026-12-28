@@ -28,6 +28,7 @@ use crate::target::TargetKind;
 
 mod anchors;
 mod ante;
+mod attach;
 mod attack_costs;
 mod blocked_by;
 mod casting;

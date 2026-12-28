@@ -71,13 +71,57 @@ impl<L: Layout> State<L> {
         self.memos.remembering(Kinds::CONVOKED, memo)
     }
 
-    /// [`State::blocked_earlier_by`] of every object the delayed ability with `info` carries,
-    /// including one that is no longer that object (see CR 608.2h).
+    /// Has every two creatures now in a block with each other remember it for the turn
+    /// ([`Memo::InBlockThisTurnWith`]), once the declaration is complete and banding has spread it.
     #[cold]
     #[inline(never)]
-    pub fn blocked_earlier_by_carried(
+    pub fn remember_blocks_this_turn(&mut self) -> Result<(), Full> {
+        for i in 0..self.battlefield.len() {
+            let blocker = self.battlefield.as_slice()[i];
+            for attacker in self.object(blocker).blocked_attackers().iter() {
+                self.remember_block_this_turn(blocker, attacker)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Has the creatures in `blocker` and `attacker` remember for the turn that they were in a block
+    /// with each other. A pair that was already in one this turn adds nothing.
+    #[cold]
+    pub fn remember_block_this_turn(
+        &mut self,
+        blocker: L::Slot,
+        attacker: L::Slot,
+    ) -> Result<(), Full> {
+        for (slot, other) in [(blocker, attacker), (attacker, blocker)] {
+            let memo = Memo::InBlockThisTurnWith(Link::to(self.object_ref(other)));
+            if !self.memos.has(Kinds::CONVOKED, slot, memo) {
+                self.remember(slot, memo)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// The creatures still on the battlefield that blocked `creature` or that it blocked this turn,
+    /// in any combat. `creature` may have left since: the link names it as it was then (see
+    /// CR 608.2h: "the effect uses the object's last known information").
+    #[cold]
+    pub fn in_block_this_turn_with(
+        &self,
+        creature: ObjectRef<L>,
+    ) -> crate::bitboard::Bitboard<L::Slot> {
+        let memo = Memo::InBlockThisTurnWith(Link::to(creature));
+        self.memos.remembering(Kinds::CONVOKED, memo)
+    }
+
+    /// What `of_one` gives of every object the delayed ability with `info` carries, including one
+    /// that is no longer that object (see CR 608.2h).
+    #[cold]
+    #[inline(never)]
+    pub fn of_each_carried(
         &self,
         info: TriggerInfo<L>,
+        of_one: &dyn Fn(ObjectRef<L>) -> crate::bitboard::Bitboard<L::Slot>,
     ) -> crate::bitboard::Bitboard<L::Slot> {
         let grouped = info.carries_group();
         let group = self
@@ -88,8 +132,8 @@ impl<L: Layout> State<L> {
         let alone = info.object.filter(|_| !grouped);
         group
             .chain(alone)
-            .fold(crate::bitboard::Bitboard::EMPTY, |attackers, blocker| {
-                attackers | self.blocked_earlier_by(blocker)
+            .fold(crate::bitboard::Bitboard::EMPTY, |all, object| {
+                all | of_one(object)
             })
     }
 

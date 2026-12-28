@@ -31,7 +31,7 @@ pub(super) fn check_refusals<L: Layout>(s: &State<L>, t: &GameTable) -> Result<(
         if trigger::next_to_stack(s, t).is_none() {
             return check_priority_refusals(s, t);
         }
-    } else if let Pending::DeclareAttackers { attacker: None } = *s.pending() {
+    } else if let Pending::DeclareAttackers { attacker: None, .. } = *s.pending() {
         return check_attack_refusals(s, t);
     }
     Ok(())

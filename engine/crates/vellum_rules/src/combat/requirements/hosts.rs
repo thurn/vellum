@@ -282,6 +282,18 @@ impl Hosts {
         Ok(best)
     }
 
+    /// The same with `toll` fewer requirements on each creature, wherever it attacks
+    /// ([`AttackBoard::less`]).
+    pub(super) fn less(&self, toll: u32) -> Hosts {
+        let mut hosts = self.without(None);
+        for creature in &mut hosts.creatures {
+            for own in creature.toward.iter_mut().flatten() {
+                *own = own.saturating_sub(toll);
+            }
+        }
+        hosts
+    }
+
     /// The same without the creature at `at` in [`AttackBoard::eligible`].
     fn without(&self, at: Option<usize>) -> Hosts {
         let creatures = (self.creatures.iter())

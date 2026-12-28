@@ -9,12 +9,13 @@
 //! Implements: CR 702.13b, CR 702.14c, CR 702.31b, CR 702.36b, CR 702.118b
 
 use crate::card::{Colors, Keywords, Types};
+use crate::continuous::combat_rules::blocks_despite_landwalk;
 use crate::layout::Layout;
 use crate::state::{AttackTarget, State};
 use crate::table::GameTable;
 
 /// Whether the attacker's keywords in `evasion` forbid `blocker` to block it: its landwalk
-/// (see [`landwalks`]), fear, intimidate, skulk or horsemanship, read from the layer results
+/// (see [`landwalks`]) unless it can block as though the attacker had none, fear, intimidate, skulk or horsemanship, read from the layer results
 /// as blockers are declared (see CR 509.1b). Most attackers have none of these, and
 /// [`super::can_block`] tests that with one AND before it calls this, which it does for each
 /// blocker and attacker, so the tests are out of line.
@@ -44,7 +45,10 @@ pub(super) fn evaded<L: Layout>(
     attacker: L::Slot,
     blocker: L::Slot,
 ) -> bool {
-    if evasion.intersects(Keywords::ANY_LANDWALK) && landwalks(s, t, evasion, target) {
+    if evasion.intersects(Keywords::ANY_LANDWALK)
+        && !blocks_despite_landwalk(s, t, blocker)
+        && landwalks(s, t, evasion, target)
+    {
         return true;
     }
     let (a, b) = (s.derived(attacker), s.derived(blocker));

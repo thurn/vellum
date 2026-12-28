@@ -523,6 +523,7 @@ impl<L: Layout> State<L> {
             | Pending::DeclareAttackers { .. }
             | Pending::DeclareBlockers { .. }
             | Pending::AgreeToBlock { .. }
+            | Pending::AgreeToAttack
             | Pending::TurningFaceUp { .. }
             | Pending::OrderEntered { .. }
             | Pending::EnterChoosing { .. }

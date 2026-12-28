@@ -29,12 +29,14 @@ use vellum_card::FaceIx;
 use vellum_kernel::Number as _;
 use vellum_kernel::format::Format;
 
+mod attack_chooser;
 mod attacked_permanent;
 mod barred;
 mod chooser;
 mod defending;
 mod hosted;
 mod one_attacker;
+mod toll;
 
 type Slot = <Large as crate::facade::Layout>::Slot;
 
@@ -189,6 +191,10 @@ static CARDS: CardTable = CardTable::new(&[
     &hosted::ENEMY,
     &one_attacker::TROVE,
     &one_attacker::NARROWS,
+    &attack_chooser::WARLORD,
+    &attack_chooser::PAYER,
+    &attack_chooser::RELIC,
+    &toll::CURFEW,
 ]);
 
 const DECK: &Decklist = &[
@@ -223,6 +229,21 @@ const DECK: &Decklist = &[
     (2, "Test Lure"),
 ];
 
+/// What the games of [`attack_chooser`] and [`toll`] hold.
+const CHOSEN_DECK: &Decklist = &[
+    (20, "Test Land"),
+    (4, "Test Bear"),
+    (2, "Test Raider"),
+    (2, "Test Warden"),
+    (2, "Test Trove"),
+    (1, "Test Narrows"),
+    (1, "Test Toll"),
+    (1, "Test Warlord"),
+    (1, "Test Payer"),
+    (1, "Test Relic"),
+    (2, "Test Curfew"),
+];
+
 struct Pod {
     t: GameTable,
     s: State<Large>,
@@ -237,7 +258,12 @@ fn pod(seats: usize) -> Pod {
 /// A game of `seats` seats at `active`'s first precombat main phase, `active` holding
 /// priority.
 fn pod_from(seats: usize, active: Seat) -> Pod {
-    let decks = vec![DECK; seats];
+    pod_with(DECK, seats, active)
+}
+
+/// [`pod_from`] with a deck of `deck` for each seat.
+fn pod_with(deck: &'static Decklist, seats: usize, active: Seat) -> Pod {
+    let decks = vec![deck; seats];
     let sideboards: Vec<&Decklist> = vec![&[]; seats];
     let t = GameTable::for_seats(Format::CONSTRUCTED, &CARDS, &decks, &sideboards).unwrap();
     let mut s = State::<Large>::deal(&t, 5, Profile::EXACT).unwrap();

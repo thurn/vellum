@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Names the capabilities that readers of the turn's history need.
 
-use vellum_card::{Amount, CardDef, Condition, Filter, Node, Span, Tally};
+use vellum_card::{Amount, CardDef, Condition, Filter, Node, Objects, Span, Tally};
 
 use super::{Capabilities, Capability};
 use crate::trackers::{Count, TurnFlag};
@@ -64,6 +64,17 @@ pub(super) fn object_history(filter: &Filter) -> Capabilities {
     } else {
         Capabilities::NONE
     }
+}
+
+/// What naming `objects`, creatures by the blocks they were in, needs a game to keep: the blocks of
+/// the combat in progress, or those of the turn.
+pub(super) fn blocks_read(objects: &Objects) -> Capabilities {
+    let kept = if let Objects::BlockedOrWasBlockedByThisTurn(_) = objects {
+        Capability::ReadsBlocksThisTurn
+    } else {
+        Capability::ReadsEarlierBlocks
+    };
+    kept.bit() | Capability::BlockDeclarationRules.bit()
 }
 
 /// What reading `tally` of `span` needs a game to keep, besides its place

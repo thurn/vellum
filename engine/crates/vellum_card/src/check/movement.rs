@@ -345,6 +345,7 @@ impl Moved {
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
             | Objects::BlockedEarlierBy(_)
+            | Objects::BlockedOrWasBlockedByThisTurn(_)
             | Objects::ExceptThoseOf(..)
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
@@ -397,6 +398,7 @@ impl Moved {
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
             | Objects::BlockedEarlierBy(_)
+            | Objects::BlockedOrWasBlockedByThisTurn(_)
             | Objects::ExceptThoseOf(..)
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
@@ -495,6 +497,7 @@ impl super::Scope<'_> {
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
             | Objects::BlockedEarlierBy(_)
+            | Objects::BlockedOrWasBlockedByThisTurn(_)
             | Objects::ExceptThoseOf(..)
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
@@ -832,29 +835,4 @@ pub(super) const fn misrestricted(targets: &[TargetSpec], i: usize) -> bool {
                 && matches!(targets[owner].kind, TargetKind::Player)
                 && targets[owner].count == 1
                 && !targets[owner].optional))
-}
-
-/// Whether [`Effect::PutOntoAttached`] can attach `put` (never attacking).
-pub(super) const fn attaches_each(put: &PutOnto, ability: &crate::Ability) -> bool {
-    let t = ability.targets();
-    let ok = if let Objects::Target(s) = put.objects {
-        s.index() >= t.len() || !t[s.index()].several()
-    } else {
-        matches!(
-            put.objects,
-            Objects::This
-                | Objects::ThisIn(_)
-                | Objects::TriggeredOn
-                | Objects::TriggeredOnIn(_)
-                | Objects::TriggeringSpellTarget
-                | Objects::Each
-                | Objects::Those
-                | Objects::LastOfThose
-                | Objects::LookedAt
-                | Objects::CarriedPart(_)
-                | Objects::InZoneOf { .. }
-                | Objects::CardsIn { .. }
-        )
-    };
-    ok && put.attacking.is_none() && put.attacking_if.is_none()
 }

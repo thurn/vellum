@@ -159,6 +159,12 @@ pub const fn exile_until_leaves(objects: Objects, anchor: Objects) -> Effect {
     Effect::Bring(Bring::ExileUntilLeaves { objects, anchor })
 }
 
+/// [`Bring::PutBlocking`]: `put` ([`Effect::PutOntoBattlefield`]) "blocking" the creature `attacker`
+/// names.
+pub const fn put_onto_blocking(put: &'static PutOnto, attacker: Objects) -> Effect {
+    Effect::Bring(Bring::PutBlocking { put, attacker })
+}
+
 /// [`Effect::ExileLinked`]: "exile [cards]", to be found among "the cards exiled with this"
 /// ([`Objects::ExiledWithThis`]). The object has another ability that refers to them, and the two
 /// are linked ([CR 607.2a](https://yawgatog.com/resources/magic-rules/#R6072a)): "The second ability

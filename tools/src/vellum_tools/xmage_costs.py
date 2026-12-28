@@ -174,16 +174,22 @@ def unasked_soulshift(exporter: Exporter, resolving: str, answer: str) -> bool:
 def puts_hand_card_by_choice(cards: Cards, source: str | None) -> bool:
     """Whether XMage's class for `source`, a card or one of its faces, uses
     `PutCardFromHandOntoBattlefieldEffect`, which reads the hand card from the choice queue
-    (`setChoice`) rather than the target queue (`addTarget`, as `ShowAndTellEffect` does).
+    (`setChoice`) rather than the target queue (`addTarget`, as `ShowAndTellEffect` does), or
+    has the player choose the card in the same way itself.
     """
     if source is None:
         return False
     # XMage has one class for a card, named by its front face.
     whole = [c for c in cards.shapes if source in {f["name"] for f in cards.faces[c]}]
     card = whole[0] if whole else source
-    return xmage_classes.uses(
-        card, "PutCardFromHandOntoBattlefieldEffect"
-    ) or xmage_classes.uses(card, "target.choose(outcome, controller.getId()")
+    return any(
+        xmage_classes.uses(card, code)
+        for code in (
+            "PutCardFromHandOntoBattlefieldEffect",
+            "target.choose(outcome, controller.getId()",
+            "player.choose(Outcome.PutCardInPlay, target, source, game)",
+        )
+    )
 
 
 def puts_hand_card_without_asking(exporter: Exporter, source: str | None) -> bool:

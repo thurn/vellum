@@ -11841,3 +11841,11 @@ was not found and fixed in the same session. Newest first.
   `one_token_of_a_stack_is_sacrificed` in
   `vellum_rules_tests/tests/all/reducing_costs/offering.rs`, for emerge and
   offering.
+
+- A creature put onto the battlefield blocking one member of an attacking band,
+  as `Flash Foliage`'s Saproling is, blocked that member alone, and the rest of
+  the band dealt its combat damage to the player (CR 702.22h). Only a declared
+  block spread to the band. A creature moved to block another attacker had the
+  same fault. Both now go through `combat::block_undeclared`, which spreads the
+  block. Guard: the scenario "a token created blocking one member blocks the
+  whole band" of `Benalish Hero`.

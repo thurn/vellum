@@ -10,6 +10,7 @@
 
 mod amounts;
 mod attacked;
+mod blocks;
 pub(crate) use amounts::{known_mana_value, returned_mana_value};
 mod carried;
 mod conditions;
@@ -562,31 +563,10 @@ impl<L: Layout> Scene<'_, L> {
                 linked::convoked(s, self.t, s0, self.you())
             }),
             Objects::BlockedEarlierBy(&blockers) => {
-                // Target and carried identities name a blocker even after it has left.
-                // CR 608.2h: "the effect uses the object's last known information".
-                let mut attackers = Bitboard::EMPTY;
-                if let Objects::Target(spec) = blockers {
-                    for (_, target) in self.targets(spec) {
-                        if let Some(blocker) = target.as_object() {
-                            attackers |= s.blocked_earlier_by(blocker);
-                        }
-                    }
-                } else if blockers == Objects::This {
-                    // CR 608.2h: a blocker that has died is named as it last existed.
-                    if let Some(source) = self.subject.of.source {
-                        attackers = s.blocked_earlier_by(source);
-                    }
-                } else if blockers == Objects::Carried {
-                    attackers = s.blocked_earlier_by_carried(self.subject.info);
-                } else {
-                    attackers = self.objects(blockers).fold(attackers, |set, blocker| {
-                        set | s.blocked_earlier_by(s.object_ref(blocker))
-                    });
-                }
-                self.passing(
-                    attackers & s.permanents().slots(),
-                    Filter::Types(Types::CREATURE),
-                )
+                self.met_in_blocks(blockers, &|blocker| s.blocked_earlier_by(blocker))
+            }
+            Objects::BlockedOrWasBlockedByThisTurn(&named) => {
+                self.met_in_blocks(named, &|creature| s.in_block_this_turn_with(creature))
             }
             Objects::WasAttachedToThis(&filter) => {
                 let named = (self.subject.of.source)

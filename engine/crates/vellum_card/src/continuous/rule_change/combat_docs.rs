@@ -126,6 +126,17 @@
 //! without it, and for these every attacker counts as one without it, as the cards' rulings say.
 //! Made with [`When::AsUsual`] for "you" by a static ability. Aetherflame Wall, Aether Web.
 //!
+//! # `BlockDespiteLandwalk`
+//!
+//! "Enchanted creature ... can block creatures with landwalk abilities as though they didn't have
+//! those abilities.": these creatures can be declared as blockers of an attacker with any landwalk
+//! ability, whichever lands the defending player controls (see CR 702.14c). A landwalk ability
+//! usually names a land type, "but it can also be the card type land plus any combination of land
+//! types, card types, and/or supertypes" ([CR 702.14a]), so nonbasic, artifact and snow landwalk
+//! are among them. The attacker keeps the ability for everything else
+//! ([CR 609.4]), and whatever else limits its blockers still does. Made with [`When::AsUsual`]
+//! for "you" by a static ability. Street Savvy.
+//!
 //! # `AttackDespiteDefender`
 //!
 //! The creatures `Objects` names can attack as though they didn't have defender (see
@@ -274,6 +285,17 @@
 //! nothing of the creatures: "Creatures your opponents control block this turn if able" is
 //! [`Governed::BlocksAnyIfAble`] of a [`Group`] beside it. Brutal Hordechief.
 //!
+//! # `ChooseAttackers`
+//!
+//! "You choose which creatures attack this turn": the named player chooses which creatures are
+//! declared as attackers in place of each player the rule applies to ([CR 508.1a]): "The active
+//! player chooses which creatures that they control, if any, will attack." The rest of the
+//! declaration is still the active player's: what each of those creatures attacks, any optional
+//! cost of attacking, and any cost to attack, which they may refuse to pay. Every restriction and
+//! requirement holds for the declaration as it would for one of their own. Of two such effects,
+//! the one that began last chooses. Only a resolving effect starts it, for "you", made with
+//! [`When::AsUsual`]. Master Warcraft.
+//!
 //! # `AttacksPlayerIfAble`
 //!
 //! "[Objects] attacks [player] this turn if able": a requirement of each of these creatures
@@ -321,6 +343,16 @@
 //! A creature that could attack you only by paying need not. Two permanents that say it make two
 //! requirements, which the same creature obeys. Made with [`When::AsUsual`] for each opponent, as
 //! a static ability of a permanent. Trove of Temptation.
+//!
+//! # `AllAttackIfAnyDoes`
+//!
+//! "If a creature an opponent controls attacks, all creatures that opponent controls attack if
+//! able.": a requirement of each creature of a player it applies to, which asks nothing until one
+//! of that player's creatures is declared as an attacker ([CR 508.1d]): "effects that say a
+//! creature attacks if able, or that it attacks if some condition is met". So declaring no attacker
+//! obeys it, unless another requirement makes some creature attack. A creature that can't attack,
+//! or only by paying, need not. Two permanents that say it make two requirements of each creature.
+//! Made with [`When::AsUsual`] for each opponent, as a static ability of a permanent. War's Toll.
 //!
 //! # `BeBlocked`
 //!
@@ -381,6 +413,7 @@
 //!
 //! [CR 111.2]: https://yawgatog.com/resources/magic-rules/#R1112
 //! [CR 506.5]: https://yawgatog.com/resources/magic-rules/#R5065
+//! [CR 508.1a]: https://yawgatog.com/resources/magic-rules/#R5081a
 //! [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
 //! [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
 //! [CR 508.1h]: https://yawgatog.com/resources/magic-rules/#R5081h
@@ -392,6 +425,7 @@
 //! [CR 609.4]: https://yawgatog.com/resources/magic-rules/#R6094
 //! [CR 509.1d]: https://yawgatog.com/resources/magic-rules/#R5091d
 //! [CR 701.15b]: https://yawgatog.com/resources/magic-rules/#R70115b
+//! [CR 702.14a]: https://yawgatog.com/resources/magic-rules/#R70214a
 //! [CR 702.39a]: https://yawgatog.com/resources/magic-rules/#R70239a
 //! [CR 702.3b]: https://yawgatog.com/resources/magic-rules/#R7023b
 //!
@@ -407,6 +441,18 @@
 //!
 //! [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
 //! [CR 611.2c]: https://yawgatog.com/resources/magic-rules/#R6112c
+//!
+//! # `StationsWith`
+//!
+//! These creatures station permanents using their toughness rather than their power, as
+//! [`Assigns::Toughness`](super::Assigns::Toughness) says ([CR 702.184c]): "Static abilities may
+//! modify the result of a station ability by causing it to use a characteristic other than the
+//! tapped creature's power to determine the number of counters placed on the permanent with the
+//! station ability." Read for the creature a station cost tapped as the ability resolves, from last
+//! known information if it has left. It does not change which creatures may be tapped. Made with
+//! [`When::AsUsual`], for "you", of the creatures a filter accepts. Tapestry Warden.
+//!
+//! [CR 702.184c]: https://yawgatog.com/resources/magic-rules/#R702184c
 
 // The names that the sections link to.
 #[cfg(doc)]

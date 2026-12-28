@@ -218,6 +218,7 @@ fn described_filter(among: Objects, purpose: Purpose) -> Filter {
         | Objects::LibraryBottom { .. }
         | Objects::ExceptThose(_)
         | Objects::BlockedEarlierBy(_)
+        | Objects::BlockedOrWasBlockedByThisTurn(_)
         | Objects::ExceptThoseOf(..)
         | Objects::PutOntoBattlefieldWithThis
         | Objects::Convoked

@@ -94,10 +94,12 @@ impl RolloutPolicy {
                             .intersects(Types::INSTANT.union(Types::SORCERY))
                     }),
                     Purpose::Miracle => miracle_castable(t, obs, d),
-                    // Blocks another player chose for ours help that player, so none is paid for.
+                    // What another player chose for our creatures helps that player, so none of
+                    // it is paid for.
                     Purpose::MayPay => !matches!(
                         obs.shown().pending(),
                         vellum_engine::state::Pending::AgreeToBlock { .. }
+                            | vellum_engine::state::Pending::AgreeToAttack
                     ),
                     Purpose::Exert => exert_worth(t, obs, d),
                     Purpose::EntryCounter | Purpose::Riot => {

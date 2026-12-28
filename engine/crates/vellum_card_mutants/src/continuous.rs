@@ -214,17 +214,15 @@ pub(super) fn modify_neighbours(
             ));
         }
     }
-    // Only a temporary effect has a duration whose neighbours a scenario can tell apart without
-    // a turn structure of its own: end-of-turn lasts longer into the next turn, and combat- or
-    // source-bound durations last longer under the next duration.
+    // Only a temporary effect has neighbours a scenario can tell apart without its own turn
+    // structure: end-of-turn, combat- and source-bound durations last longer under the next one.
     let others: &[Duration] = match duration {
         Duration::EndOfTurn => &[Duration::UntilYourNextTurn, Duration::Indefinite],
         // Ending a turn sooner shows in that turn, and ending as it begins in its main phase.
         Duration::EndOfYourNextTurn => &[Duration::EndOfTurn, Duration::UntilYourNextTurn],
         // "Until end of combat" lasting the turn shows in the second main phase.
         Duration::EndOfCombat | Duration::ControllersNextCombat => &[Duration::EndOfTurn],
-        // Lasting for good shows once what the duration follows is gone: the source, a counter, an
-        // attachment, or the card until which it lasts.
+        // Lasting for good shows once what the duration follows (a source, counter or card) is gone.
         Duration::WhileSource(_)
         | Duration::WhileAffectedHas(_)
         | Duration::WhileAffectedTapped
@@ -712,11 +710,10 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::GrantReplicate(spells) => filters_of(spells, G::GrantReplicate),
         G::SpellXAtMost(max) => spells::x_limit_neighbours(max),
         G::CantTargetWhenCasting(refused) => spells::cast_target_neighbours(refused),
-        // Which of the two rules an equip ability is under, and when, has no other meaning.
-        // Another object than the one that says it is a rule no card has.
+        // An equip ability's rule has no other meaning, and no card says it of another object.
         // Goaded: only `Effect::Goad` starts it, and its own neighbours change what it goads.
-        // Counters a player can't get: a mutant of the replacement that starts it changes what
-        // they get. Umbra armor: read only of the Aura itself, whose condition has its own.
+        // Counters a player can't get: a mutant of the replacement starting it changes the count.
+        // Umbra armor: read only of the Aura itself, whose condition has its own.
         G::Equip(_)
         | G::SpendAnyTypeToActivate(_)
         | G::SpendColorAsAnyColor(..)
@@ -737,6 +734,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::CantCauseSacrifice
         | G::IgnoreOpponentHexproof
         | G::MustAttackYouOrPlaneswalkers
+        | G::AllAttackIfAnyDoes
         | G::BeAttackedWithPlaneswalkers
         | G::LookAtExiledWithThis => Vec::new(),
         G::PreventDamageBy {
@@ -827,6 +825,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::BlocksIfAble { .. }
         | G::ReachAgainst(..)
         | G::BlocksShadow(_)
+        | G::BlockDespiteLandwalk(_)
         | G::AttackDespiteDefender(_)
         | G::AssignsCombatDamage { .. }
         | G::MustAttack(_)
@@ -844,6 +843,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::BlockCost(_)
         | G::CombatCostOn(_, _)
         | G::CombatCostOnBy(..)
-        | G::ChooseBlocks(_)) => combat_neighbours(what, is_static),
+        | G::ChooseBlocks(_)
+        | G::ChooseAttackers(_)) => combat_neighbours(what, is_static),
     }
 }

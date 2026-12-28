@@ -281,7 +281,10 @@ impl Effect {
         match self {
             Effect::PutOntoBattlefield(put)
             | Effect::PutOntoAttached { put, .. }
-            | Effect::Bring(crate::Bring::ReturnCountedByType { put, .. }) => put.counters,
+            | Effect::Bring(
+                crate::Bring::ReturnCountedByType { put, .. }
+                | crate::Bring::PutBlocking { put, .. },
+            ) => put.counters,
             Effect::CreateTokens { arrival, .. } => arrival.counters,
             Effect::CreateCopies { arrival, .. }
             | Effect::Bring(crate::Bring::SizedTokensArriving(_, arrival)) => arrival.counters,

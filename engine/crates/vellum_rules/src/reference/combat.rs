@@ -57,7 +57,7 @@ pub(crate) fn check_combat<L: Layout>(s: &State<L>, t: &GameTable) -> Result<(),
     if !t.can(Capability::CombatRequirements) {
         return Ok(());
     }
-    if let Pending::DeclareAttackers { attacker: None } = *s.pending() {
+    if let Pending::DeclareAttackers { attacker: None, .. } = *s.pending() {
         check_attack_decision(s, t)
     } else if let Pending::DeclareBlockers { blocker, .. } = *s.pending() {
         check_block_decision(s, t, blocker)
@@ -229,6 +229,14 @@ fn enumerate_attacks<L: Layout>(
         .min()
         .unwrap_or(u8::MAX) as usize;
 
+    // The active player refused to pay for more.
+    let most_paid = if let Pending::DeclareAttackers { most, .. } = *s.pending() {
+        most
+    } else {
+        u8::MAX
+    };
+    let affordable = |n: u32| most_paid == u8::MAX || n <= u32::from(most_paid);
+
     let prices = Prices::of(s, t, already)?;
     let choices: Vec<Vec<Place<L>>> = (eligible.iter())
         .map(|&slot| prices.choices(s, t, slot))
@@ -256,6 +264,7 @@ fn enumerate_attacks<L: Layout>(
             .iter()
             .any(|id| matches!(t.rule(id).what, Governed::OnlyAttacksAlone(_)))
     };
+    let toll = requirements::all_attack_if_any_does(s, t);
     // A creature that owes a cost wherever it may attack is not required to (see CR 508.1d).
     let reqs = |slot: L::Slot| -> usize {
         let free = |places: Vec<Place<L>>| places.iter().any(|(cost, _)| cost.is_zero());
@@ -264,6 +273,7 @@ fn enumerate_attacks<L: Layout>(
         }
         let on = combat_rules_on(s, t, slot);
         creature_requirements(s, t, slot, RuleKind::MustAttack)
+            + toll
             + goad_requirements(s, t, slot, on, s.defending_players(), s.defending_players())
     };
 
@@ -276,7 +286,9 @@ fn enumerate_attacks<L: Layout>(
         let (mut paid, mut required_free) = (false, false);
         for (total, free) in prices.totals::<L>(added)? {
             if (!paid || (free && !required_free))
-                && (total.is_zero() || pays_to_attack(s, t, chosen, total)?)
+                && (total.is_zero()
+                    || affordable(total.mana_value().into())
+                        && pays_to_attack(s, t, chosen, total)?)
             {
                 paid = true;
                 required_free |= free;
@@ -288,6 +300,7 @@ fn enumerate_attacks<L: Layout>(
     // The most requirements a declaration can obey with no creature required to pay (see
     // CR 508.1d), and each declaration that can be paid for with how many it obeys.
     let mut best: Option<usize> = None;
+    let mut best_without_toll = 0;
     let mut legal: Vec<(u8, usize)> = Vec::new();
     let total_masks = 1usize << eligible.len();
     for mask in 0..total_masks {
@@ -317,7 +330,7 @@ fn enumerate_attacks<L: Layout>(
             continue;
         }
         let (paid, required_free) = paid_for(mask, &chosen)?;
-        if !paid || !parts::payable(s, t, &chosen) {
+        if !paid || !affordable(parts::owed(s, t, &chosen)) || !parts::payable(s, t, &chosen) {
             continue;
         }
         // No creature that owes a cost has to attack for another's requirement either.
@@ -328,10 +341,16 @@ fn enumerate_attacks<L: Layout>(
         legal.push((u8::try_from(mask).expect("at most 6 creatures"), obeyed));
         if required_free {
             best = best.max(Some(obeyed));
+            // Every creature required at all has these requirements, which no attack at all obeys.
+            let tolls = toll * of_each.iter().filter(|&&of| of > 0).count();
+            best_without_toll = best_without_toll.max(obeyed - tolls);
         }
     }
+    let nobody_attacks = |mask: u8| mask == 0 && already.is_empty();
     let maximal = (legal.into_iter())
-        .filter(|&(_, obeyed)| Some(obeyed) >= best)
+        .filter(|&(mask, obeyed)| {
+            Some(obeyed) >= best || (nobody_attacks(mask) && best_without_toll == 0)
+        })
         .map(|(mask, _)| mask);
     Some(maximal.collect())
 }
@@ -620,7 +639,7 @@ pub fn verify_all_paths<L: Layout>(s: &State<L>, t: &GameTable) {
         classes
     };
 
-    if let Pending::DeclareAttackers { attacker: None } = *s.pending() {
+    if let Pending::DeclareAttackers { attacker: None, .. } = *s.pending() {
         let active = s.turn().active();
         let restricted = rule_change::attacks_restricted(t);
         let eligible: Vec<L::Slot> = s

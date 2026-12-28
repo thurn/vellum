@@ -263,8 +263,11 @@ pub enum Pending<L: Layout = Small> {
         chosen: Option<(u8, u8)>,
     },
     /// The active player declares attackers (see CR 508.1), one creature at a time: `attacker`
-    /// is the creature just chosen, whose defender is still to choose, if any.
-    DeclareAttackers { attacker: Option<L::Slot> },
+    /// is the creature just chosen, whose defender is still to choose, if any. `most` is the most
+    /// the attack may cost, in mana and in permanents, [`u8::MAX`] for no limit: once the player has
+    /// refused to pay for an attack with creatures that another player chose, the next attack
+    /// proposed costs less (see CR 508.1h).
+    DeclareAttackers { attacker: Option<L::Slot>, most: u8 },
     /// A defending player declares blockers (see CR 509.1), one creature at a time: `blocker`
     /// is the creature just chosen, whose attacker is still to choose, if any. `done` holds the
     /// defending players already declared or passed over (see CR 802.4); the next one declares.
@@ -498,6 +501,12 @@ pub enum Pending<L: Layout = Small> {
     ///
     /// [CR 509.1d]: https://yawgatog.com/resources/magic-rules/#R5091d
     AgreeToBlock { done: PlayerSet },
+    /// Whether the active player pays the total cost of an attack with creatures that another player
+    /// chose for them (see [CR 508.1h]). None of them has tapped yet. Refusing takes the attackers
+    /// back, and others are proposed.
+    ///
+    /// [CR 508.1h]: https://yawgatog.com/resources/magic-rules/#R5081h
+    AgreeToAttack,
     /// A state-based loss replacement can ask which source or life replacement
     /// to apply, and a permanent put into a graveyard which replacement applies to it. Replay the
     /// check from before any of its simultaneous actions.
@@ -569,6 +578,7 @@ impl<L: Layout> Pending<L> {
             | Pending::PayingPartsToAttack { .. }
             | Pending::PayingToBlock { .. }
             | Pending::AgreeToBlock { .. }
+            | Pending::AgreeToAttack
             | Pending::ArrangePiles { .. }
             | Pending::CommandZone { .. }
             | Pending::Exert { .. }

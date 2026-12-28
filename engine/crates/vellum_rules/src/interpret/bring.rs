@@ -54,6 +54,7 @@ pub(crate) fn instruction<L: Layout>(
         }
         Bring::TokenWithStats { token, from } => tokens::create_with_stats(run, token, from),
         Bring::ReturnCountedByType { put, only } => zones::put_onto(run, put, None, Some(only)),
+        Bring::PutBlocking { put, attacker } => zones::blocking::put(run, put, attacker),
         Bring::ExileUntilLeaves { objects, anchor } => Ok(
             one_shot::exile_until_leaves_instruction(run, objects, anchor)?,
         ),

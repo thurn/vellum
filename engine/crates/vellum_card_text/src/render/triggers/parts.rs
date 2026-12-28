@@ -402,6 +402,9 @@ impl Ctx {
             if yours {
                 return "at the end of combat on your turn".to_owned();
             }
+            if trigger.this_turn {
+                return "at this turn's next end of combat".to_owned();
+            }
             // "Destroy that creature at end of combat": the next end of combat step, which Oracle
             // text words without "the beginning of" or "step".
             // An ability that triggers at every end of combat is worded the same (Greater

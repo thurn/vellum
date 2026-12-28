@@ -13,6 +13,7 @@ use vellum_card::{BlockedBy, Comparison, Filter, Governed, Stat, StatValue, Word
 use vellum_kernel::Number as _;
 
 use super::any_rule_in_force;
+use super::landwalk::{blocks_despite_landwalk, is_landwalk};
 use super::reach::{accepts_reach, reaches};
 use crate::card::Types;
 use crate::filter::Evaluate;
@@ -87,7 +88,8 @@ fn refused_in_force<L: Layout>(
             | BlockedBy::AllDefendingCreatures
             | BlockedBy::ExactlyOneIfAble => false,
             BlockedBy::DefendingPlayerControls(filter) => {
-                defender_controls(s, t, attacker, filter, (you, words))
+                !(blocks_despite_landwalk(s, t, blocker) && is_landwalk(filter))
+                    && defender_controls(s, t, attacker, filter, (you, words))
             }
         },
     )

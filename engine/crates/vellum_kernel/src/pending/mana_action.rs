@@ -91,6 +91,7 @@ impl<L: Layout> ManaActionStart<L> {
             | Pending::DeclareAttackers { .. }
             | Pending::DeclareBlockers { .. }
             | Pending::AgreeToBlock { .. }
+            | Pending::AgreeToAttack
             | Pending::CombatDamage { .. }
             | Pending::Resolving(_)
             | Pending::StepActions(_)

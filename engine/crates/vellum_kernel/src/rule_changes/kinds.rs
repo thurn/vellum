@@ -88,6 +88,7 @@ impl RuleKind {
                 | RuleKind::BlockCost
                 | RuleKind::CombatCostOn
                 | RuleKind::ChooseBlocks
+                | RuleKind::ChooseAttackers
                 | RuleKind::AttacksOthers
                 | RuleKind::MaximumHandSize
                 | RuleKind::UnlockCost
@@ -191,13 +192,16 @@ impl RuleKind {
                 | RuleKind::BlockCost
                 | RuleKind::CombatCostOn
                 | RuleKind::ChooseBlocks
+                | RuleKind::ChooseAttackers
                 | RuleKind::AttacksOthers
                 | RuleKind::AttacksHostsController
                 | RuleKind::MustAttackYouOrPlaneswalkers
+                | RuleKind::AllAttackIfAnyDoes
                 | RuleKind::CantBeAttacked
                 | RuleKind::AttackersLimited
                 | RuleKind::ReachAgainst
                 | RuleKind::BlocksShadow
+                | RuleKind::BlocksDespiteLandwalk
                 | RuleKind::AttackCostPart
         )
     }
@@ -205,7 +209,7 @@ impl RuleKind {
     /// The combat kinds asked of the creature they are about ([`RuleKind::is_combat`]): the
     /// kinds read by the combat requirements and restrictions walker. A ban on attacking
     /// uses its own rule set, shared by static and temporary prohibitions.
-    pub const OF_A_CREATURE_IN_COMBAT: [RuleKind; 18] = [
+    pub const OF_A_CREATURE_IN_COMBAT: [RuleKind; 19] = [
         RuleKind::MustBlock,
         RuleKind::MustBeBlocked,
         RuleKind::RequireBlock,
@@ -224,6 +228,7 @@ impl RuleKind {
         RuleKind::CombatCostOn,
         RuleKind::ReachAgainst,
         RuleKind::BlocksShadow,
+        RuleKind::BlocksDespiteLandwalk,
     ];
 
     /// Whether a resolving effect may start a change of this kind about a permanent
@@ -257,9 +262,11 @@ impl RuleKind {
                     | RuleKind::AttackersLimited
                     | RuleKind::AttacksHostsController
                     | RuleKind::MustAttackYouOrPlaneswalkers
+                    | RuleKind::AllAttackIfAnyDoes
                     | RuleKind::AttackCostPart
                     | RuleKind::ReachAgainst
                     | RuleKind::BlocksShadow
+                    | RuleKind::BlocksDespiteLandwalk
             ))
     }
 
@@ -284,12 +291,14 @@ impl RuleKind {
                 | RuleKind::ManaAbilitiesCostLife
                 | RuleKind::AttacksHostsController
                 | RuleKind::MustAttackYouOrPlaneswalkers
+                | RuleKind::AllAttackIfAnyDoes
                 | RuleKind::LoyaltyCost
                 | RuleKind::ExtraDevotion
                 | RuleKind::CantBeTargeted
                 | RuleKind::CantSearchLibraries
                 | RuleKind::ReachAgainst
                 | RuleKind::BlocksShadow
+                | RuleKind::BlocksDespiteLandwalk
         )
     }
 }

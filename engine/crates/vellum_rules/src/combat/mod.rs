@@ -18,13 +18,13 @@ use crate::ids::{Seat, SlotId};
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{EventKind, Sink};
 use crate::replacement::protection;
-use crate::state::{AttackTarget, CombatRole, Count, Pending, State, Tracker, TurnStep};
+use crate::state::{AttackTarget, CombatRole, Pending, State, TurnStep};
 use crate::table::{Capability, GameTable};
-use vellum_card::Span;
 use vellum_kernel::reference::Permanent;
 
 mod assignment;
 pub(crate) use assignment::life_lost;
+pub(crate) mod attack_agreement;
 pub(crate) mod attack_choices;
 pub(crate) mod attack_cost;
 pub(crate) mod attack_parts;
@@ -45,6 +45,7 @@ mod prune;
 pub(crate) mod requirements;
 pub(super) mod stacks;
 mod unattackable;
+mod undeclared;
 
 pub(crate) use assignment::damage_may_ask;
 pub use assignment::first_strike_step;
@@ -56,12 +57,15 @@ pub use blocks::finish_blocks;
 pub use defenders::blocking_player;
 pub(crate) use departed::withdraw_blocks;
 pub(crate) use departed::{pass_over, settle_attack, settle_block_payment, settle_blocks};
-pub(crate) use departed::{settle_block_agreement, settle_choice, settle_payment};
+pub(crate) use departed::{
+    settle_attack_agreement, settle_block_agreement, settle_choice, settle_payment,
+};
 use finish::finish_attack;
 pub(crate) use prune::prune;
 pub use requirements::only_attacks_alone;
 pub use unattackable::cant_be_attacked;
 pub(crate) use unattackable::room;
+pub(crate) use undeclared::block_undeclared;
 
 fn has<L: Layout>(s: &State<L>, slot: L::Slot, keyword: Keywords) -> bool {
     s.derived(slot).keywords.contains(keyword)
@@ -209,7 +213,10 @@ pub(crate) fn can_attack_in_later_combat<L: Layout>(s: &State<L>, t: &GameTable)
 /// [CR 508.1]: https://yawgatog.com/resources/magic-rules/#R5081
 pub(crate) fn begin_attackers<L: Layout>(s: &mut State<L>, t: &GameTable) {
     if can_declare_attackers(s, t) {
-        s.ask(Pending::DeclareAttackers { attacker: None });
+        s.ask(Pending::DeclareAttackers {
+            attacker: None,
+            most: u8::MAX,
+        });
     }
 }
 
@@ -219,14 +226,16 @@ pub(crate) fn begin_attackers<L: Layout>(s: &mut State<L>, t: &GameTable) {
 /// [CR 508.1b](https://yawgatog.com/resources/magic-rules/#R5081b): the active player "announces
 /// which player, planeswalker, or battle each of the chosen creatures is attacking." Offered only
 /// when the defending player controls a planeswalker; otherwise the one candidate is applied
-/// silently (§7.2).
+/// silently (§7.2). The attack is the active player's, also where another player chooses the creatures
+/// ([`defenders::attack_chooser`]).
 pub fn attack_decision<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     attacker: Option<L::Slot>,
 ) -> Result<Decision<L>, Full> {
     let mut list: L::Queue<Opt<L>, OPTIONS> = Default::default();
-    let (player, kind, part) = if attacker.is_none() {
+    let player = s.turn().active();
+    let (decider, kind, part) = if attacker.is_none() {
         if t.can(Capability::CombatRequirements) {
             requirements::attack_options(s, t, &mut list)?;
         } else {
@@ -249,7 +258,11 @@ pub fn attack_decision<L: Layout>(
                 })?;
             }
         }
-        (s.turn().active(), DecisionKind::Attacker, Part::Pick)
+        (
+            defenders::attack_chooser(s, t),
+            DecisionKind::Attacker,
+            Part::Pick,
+        )
     } else {
         list = unattackable::declared_targets(s, t)?;
         if let Some(attacker) = attacker {
@@ -274,11 +287,11 @@ pub fn attack_decision<L: Layout>(
         {
             crate::actions::goad::keep_targets(s, t, attacker, &mut list)?;
         }
-        (s.turn().active(), DecisionKind::AttackTarget, Part::Aim)
+        (player, DecisionKind::AttackTarget, Part::Aim)
     };
     Ok(Decision {
         player,
-        decider: player,
+        decider,
         kind,
         candidates: Candidates::Options(list),
         // The creature just chosen is the one being aimed.
@@ -346,9 +359,7 @@ pub(crate) fn attack<L: Layout>(
                 sink,
                 s.permanent_at(slot).expect("a declared attacker"),
             )?;
-            s.ask(Pending::DeclareAttackers {
-                attacker: Some(slot),
-            });
+            defenders::ask_attackers(s, Some(slot));
             Ok(())
         }
         Opt::AttackAll(slot) => stacks::attack_all(s, t, sink, slot),
@@ -370,6 +381,7 @@ pub(crate) fn attack<L: Layout>(
         Opt::Defender(target) => {
             let Pending::DeclareAttackers {
                 attacker: Some(attacker),
+                ..
             } = *s.pending()
             else {
                 unreachable!("an attack target without an attacker");
@@ -378,19 +390,20 @@ pub(crate) fn attack<L: Layout>(
                 let attacker = s.permanent_at(attacker).expect("a declared attacker");
                 s.choose_attacked(attacker, battles::attacked(s, target));
             }
-            s.ask(Pending::DeclareAttackers { attacker: None });
+            defenders::ask_attackers(s, None);
             Ok(())
         }
         Opt::AttackPlayer(player) => {
             let Pending::DeclareAttackers {
                 attacker: Some(attacker),
+                ..
             } = *s.pending()
             else {
                 unreachable!("an attack target without an attacker");
             };
             let attacker = s.permanent_at(attacker).expect("a declared attacker");
             s.choose_attacked(attacker, AttackTarget::Player(player));
-            s.ask(Pending::DeclareAttackers { attacker: None });
+            defenders::ask_attackers(s, None);
             Ok(())
         }
         Opt::Pass
@@ -440,40 +453,11 @@ fn declare_attacker<L: Layout>(
     let mut defending = s.players_in_turn_order(s.defending_players());
     let player = defending.next().expect("combat has a defending player");
     s.declare_attacker(attacker, player);
-    // See CR 508.4: creatures put onto the battlefield attacking never "attacked"
-    // for effects. Only a declaration pick records the turn's attack history.
-    let counts_creatures = t
-        .tally_place(Count::CreaturesAttacked, Span::ThisTurn)
-        .is_some();
-    let first = counts_creatures && !s.tracked(Tracker::AttackedThisTurn, attacker.slot());
-    s.track(t, Tracker::AttackedThisTurn, attacker);
-    if t.can(Capability::AttackedOrBlockedSinceUpkeep) {
-        s.remember_attacked_or_blocked_since_upkeep(attacker.slot())?;
+    // An attack another player chose may be taken back, so it is noted once it stands.
+    if attack_agreement::possible(t) {
+        return Ok(());
     }
-    if t.can(Capability::AttackedThisCombat) {
-        s.mark(
-            attacker.slot(),
-            vellum_kernel::memos::ObjectMarks::ATTACKED_THIS_COMBAT,
-        )?;
-        let declared = stacks::attacker_count(s, attacker.slot())?;
-        let active = s.turn().active();
-        s.count_by(t, Count::AttackersDeclaredThisCombat, active, declared)?;
-    }
-    if t.can(Capability::RemembersAttacks) {
-        s.count_attack(attacker.slot())?;
-    }
-    let active = s.turn().active();
-    // What kind of creature attacked is read with the effects on attacking creatures up to date.
-    if !t.tallies().attack_filters().is_empty() {
-        layers::refresh(s, t, sink)?;
-    }
-    s.note_attacker_kinds(t, active, attacker.slot())?;
-    let count = stacks::attacker_count(s, attacker.slot())?;
-    // A creature that attacks again in a later combat phase is still one creature.
-    if first {
-        s.count_by(t, Count::CreaturesAttacked, active, count)?;
-    }
-    s.count_by(t, Count::AttackersDeclared, active, count)
+    finish::note_declared(s, t, sink, attacker)
 }
 
 /// Whether `blocker` may block `attacker`: an attacker attacking the blocker's controller, a

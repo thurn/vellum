@@ -35,7 +35,8 @@ impl Governed {
     /// The permanents this is about, where it says that a set of them can't attack, can't block,
     /// can't be blocked, can block more creatures, attacks or blocks if able or doesn't untap in its controllers' untap steps, as
     /// "Islands don't untap during their controllers' untap steps" does, or that a player may
-    /// activate the loyalty abilities of a set of them twice, or that some spells or abilities can't target them.
+    /// activate the loyalty abilities of a set of them twice, or that a set of them assign their combat
+    /// damage as though they weren't blocked, chosen once for them all, or that some spells or abilities can't target them.
     /// Which permanents those are is read as the rule is applied, never as it begins.
     pub const fn group(&self) -> Option<Group> {
         let (Governed::Block(objects)
@@ -49,6 +50,10 @@ impl Governed {
         | Governed::OfPermanents {
             permanents: objects,
             rule: PermanentRule::ActivateLoyaltyTwice,
+        }
+        | Governed::AssignsCombatDamage {
+            creatures: objects,
+            by: super::Assigns::AlwaysAsThoughUnblocked,
         }
         | Governed::CantBeTargetedByOpponents(objects)
         | Governed::CantBeTargetedByOpponentsSpells { objects, .. }
@@ -181,6 +186,7 @@ impl Governed {
             }
             | Governed::ReachAgainst(objects, _)
             | Governed::BlocksShadow(objects)
+            | Governed::BlockDespiteLandwalk(objects)
             | Governed::AttackDespiteDefender(objects)
             | Governed::MustAttack(objects)
             | Governed::BlocksAnyIfAble(objects)
@@ -289,6 +295,7 @@ impl Governed {
             | Governed::AttackCostWithPlaneswalkersBy(_)
             | Governed::BlockCost(_)
             | Governed::ChooseBlocks(_)
+            | Governed::ChooseAttackers(_)
             | Governed::MaximumHandSize(_)
             | Governed::ExtraLandPlays(_)
             | Governed::PlayLandsNamed(_)
@@ -315,6 +322,7 @@ impl Governed {
             | Governed::GetAnyCounters
             | Governed::VentureCap(_)
             | Governed::MustAttackYouOrPlaneswalkers
+            | Governed::AllAttackIfAnyDoes
             | Governed::MoreSpellsThisTurn(_)
             | Governed::CastExiledWithThis { .. }
             | Governed::CastOwnedExiledWithThis { .. }

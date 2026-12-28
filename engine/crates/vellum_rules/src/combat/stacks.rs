@@ -5,13 +5,14 @@
 use vellum_kernel::stacks::{MAX_MULTIPLICITY, TokenMultiplicity as _};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
+use super::defenders::ask_attackers;
 use super::unattackable::declared_targets;
 use super::{class_of, declare_attacker, eligible_attackers};
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::Sink;
-use crate::state::{Pending, State};
+use crate::state::State;
 use crate::table::GameTable;
 
 /// How many attackers declaring `slot` adds to [`crate::state::Count::AttackersDeclared`]:
@@ -84,7 +85,7 @@ pub(super) fn attack_all<L: Layout>(
                 )?;
             }
         }
-        s.ask(Pending::DeclareAttackers { attacker: None });
+        ask_attackers(s, None);
     } else {
         declare_attacker(
             s,
@@ -93,7 +94,7 @@ pub(super) fn attack_all<L: Layout>(
             s.permanent_at(slot).expect("an eligible attacker"),
         )?;
         let next = if single_target { None } else { Some(slot) };
-        s.ask(Pending::DeclareAttackers { attacker: next });
+        ask_attackers(s, next);
     }
     Ok(())
 }

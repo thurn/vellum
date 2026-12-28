@@ -166,20 +166,28 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             }
             for_controller(rule, RuleKind::ReachAgainst)
         }
-        Governed::BlocksShadow(
-            objects @ (Objects::This
-            | Objects::AttachedTo
-            | Objects::All {
-                zone: Zone::Battlefield,
-                ..
-            }),
-        ) => {
+        what @ (Governed::BlocksShadow(objects) | Governed::BlockDespiteLandwalk(objects))
+            if matches!(
+                objects,
+                Objects::This
+                    | Objects::AttachedTo
+                    | Objects::All {
+                        zone: Zone::Battlefield,
+                        ..
+                    }
+            ) =>
+        {
             if let Objects::All { filter, .. } = objects
                 && (filter.needs_a_resolution() || filter.reads_source_power())
             {
                 return Err(Unchecked::Filter);
             }
-            for_controller(rule, RuleKind::BlocksShadow)
+            let kind = if let Governed::BlocksShadow(_) = what {
+                RuleKind::BlocksShadow
+            } else {
+                RuleKind::BlocksDespiteLandwalk
+            };
+            for_controller(rule, kind)
         }
         Governed::AttackDespiteDefender(objects) => {
             if let Objects::All { filter, .. } = objects
@@ -224,13 +232,18 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             }
             for_controller(rule, RuleKind::BlocksAnyIfAble)
         }
-        // "You choose how those creatures block": for the players whose creatures they are.
-        Governed::ChooseBlocks(Players::You) => {
+        // "You choose how those creatures block" and "You choose which creatures attack this turn":
+        // for the players whose creatures they are.
+        what @ (Governed::ChooseBlocks(Players::You) | Governed::ChooseAttackers(Players::You)) => {
             if matches!(
                 rule.players,
                 Players::You | Players::EachOpponent | Players::EachPlayer
             ) {
-                Ok(RuleKind::ChooseBlocks)
+                Ok(if let Governed::ChooseBlocks(_) = what {
+                    RuleKind::ChooseBlocks
+                } else {
+                    RuleKind::ChooseAttackers
+                })
             } else {
                 Err(Unchecked::Players)
             }
@@ -287,9 +300,13 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             for_controller(rule, RuleKind::AttacksOthers)
         }
         // Of the declaration of each opponent as a whole, read of the permanents that say it.
-        Governed::MustAttackYouOrPlaneswalkers => {
+        what @ (Governed::MustAttackYouOrPlaneswalkers | Governed::AllAttackIfAnyDoes) => {
             if matches!(rule.players, Players::EachOpponent) {
-                Ok(RuleKind::MustAttackYouOrPlaneswalkers)
+                Ok(if let Governed::AllAttackIfAnyDoes = what {
+                    RuleKind::AllAttackIfAnyDoes
+                } else {
+                    RuleKind::MustAttackYouOrPlaneswalkers
+                })
             } else {
                 Err(Unchecked::Players)
             }
@@ -384,7 +401,9 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::CombatCostOnBy(..)
         | Governed::ReachAgainst(..)
         | Governed::BlocksShadow(_)
+        | Governed::BlockDespiteLandwalk(_)
         | Governed::ChooseBlocks(_)
+        | Governed::ChooseAttackers(_)
         | Governed::CastSpells(_)
         | Governed::CastFromZone { .. }
         | Governed::PlayFromZone { .. }

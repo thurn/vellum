@@ -306,6 +306,7 @@ impl<L: Layout> Memo<L> {
             | Memo::EmblemOf(link)
             | Memo::WasBlocking(link)
             | Memo::BlockedEarlierBy(link)
+            | Memo::InBlockThisTurnWith(link)
             | Memo::WasBlockedBy(link)
             | Memo::CostAttackedPlaneswalker(link)
             | Memo::PairedWith(link)

@@ -1,19 +1,19 @@
 //! Creating tokens that block an attacking creature
-//! ([`Effect::CreateTokensBlocking`](vellum_card::Effect::CreateTokensBlocking)).
+//! ([`Effect::CreateTokensBlocking`](vellum_card::Effect::CreateTokensBlocking)), and putting cards
+//! onto the battlefield blocking one ([`vellum_card::Bring::PutBlocking`]).
 //!
 //! Implements: CR 509.4
 
-use vellum_card::{Arrival, BlockingTokens};
+use vellum_card::{Arrival, BlockingTokens, Objects, PutOnto};
+use vellum_kernel::reference::Permanent;
 
 use super::tokens;
+use crate::bitboard::Bitboard;
 use crate::card::{Stop, Types};
 use crate::combat;
-use crate::continuous::layers;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
-use crate::replacement::event::{Event, EventKind};
-use crate::stack::trigger;
 use crate::state::{AttackTarget, State};
 
 /// Creates the tokens `made` says, blocking the creature it names ([CR 509.4]): "If a creature is
@@ -49,41 +49,53 @@ pub(crate) fn create<L: Layout>(
     let attacker = run.state().next_permanent(&mut named);
     let created =
         tokens::create_instruction(run, made.player, made.token, made.count, Arrival::NONE)?;
+    block_with(run, created.objects, attacker)?;
+    Ok(created)
+}
+
+/// Puts onto the battlefield what `put` says, blocking the creature `blocked` names
+/// ([`vellum_card::Bring::PutBlocking`]), under the same rules as the tokens of [`create`]. The
+/// outcome is the permanents that entered.
+#[cold]
+#[inline(never)]
+pub(crate) fn put<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    put: &PutOnto,
+    blocked: Objects,
+) -> Result<Outcome<L>, Stop> {
+    let mut named = run.permanents(blocked);
+    let attacker = run.state().next_permanent(&mut named);
+    let entered = super::put_onto(run, put, None, None)?;
+    block_with(run, entered.objects, attacker)?;
+    Ok(entered)
+}
+
+/// Has each creature of `entered`, which just entered the battlefield, block `attacker` if it can be
+/// blocking it there (see CR 509.4a). An effect that asks later which creatures blocked this turn finds
+/// none of them, which is why no block of theirs is kept for the turn (see CR 509.4).
+fn block_with<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    entered: Bitboard<L::Slot>,
+    attacker: Option<Permanent<L>>,
+) -> Result<(), Stop> {
     let Some(attacker) = attacker else {
-        return Ok(created);
+        return Ok(());
     };
     let (game, _) = run.resolving();
     let s = &mut *game.state;
     if !combat::in_combat(s.turn().step()) || !s.object(attacker.slot()).is_attacking() {
-        return Ok(created);
+        return Ok(());
     }
     let Some(defender) = defending(s, attacker.slot()) else {
-        return Ok(created);
+        return Ok(());
     };
-    let mut blockers = s.permanents_in(created.objects.filter(|slot| {
+    let mut blockers = s.permanents_in(entered.filter(|slot| {
         s.controller(slot) == defender && s.derived(slot).types.contains(Types::CREATURE)
     }));
     while let Some(blocker) = s.next_permanent(&mut blockers) {
-        let first_for_attacker = !s.object(attacker.slot()).is_blocked();
-        s.declare_blocker(blocker);
-        s.block(blocker, attacker)?;
-        if game.table.can(crate::table::Capability::ReadsEarlierBlocks) {
-            s.remember_block_pair(blocker, attacker)?;
-        }
-        // A static ability may ask which creatures are blocking.
-        layers::refresh(s, game.table, game.sink)?;
-        if game.table.listens_anywhere().hears(EventKind::Blocked) {
-            let event = Event::Blocked {
-                attacker: s.object_ref(attacker.slot()),
-                blocker: s.object_ref(blocker.slot()),
-                first_for_attacker,
-                first_for_blocker: false,
-                declared: false,
-            };
-            trigger::match_event(s, game.table, &event)?;
-        }
+        combat::block_undeclared(s, game.table, game.sink, blocker, attacker)?;
     }
-    Ok(created)
+    Ok(())
 }
 
 /// The defending player for the creature in `slot`, one still attacking though the planeswalker or

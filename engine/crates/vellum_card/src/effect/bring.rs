@@ -93,6 +93,17 @@ pub enum Bring {
         token: &'static CardDef,
         from: Objects,
     },
+    /// `put` ([`Effect::PutOntoBattlefield`]), whose creatures enter blocking `attacker`: "put a
+    /// creature card from your hand onto the battlefield blocking that creature" ([CR 509.4]).
+    /// They were never declared as blockers, so nothing that triggers on a creature blocking does,
+    /// and nothing asks whether they could block it. They enter all the same, blocking nothing, once
+    /// that creature is no longer attacking. Aetherplasm.
+    ///
+    /// [CR 509.4]: https://yawgatog.com/resources/magic-rules/#R5094
+    PutBlocking {
+        put: &'static PutOnto,
+        attacker: Objects,
+    },
 }
 
 impl Bring {
@@ -104,6 +115,7 @@ impl Bring {
             Bring::SizedTokensArriving(..)
                 | Bring::ExileUntilLeaves { .. }
                 | Bring::ReturnCountedByType { .. }
+                | Bring::PutBlocking { .. }
         )
     }
 
@@ -111,7 +123,9 @@ impl Bring {
     pub(crate) const fn moves(&self) -> Option<&Objects> {
         match self {
             Bring::ExileUntilLeaves { objects, .. } => Some(objects),
-            Bring::ReturnCountedByType { put, .. } => Some(&put.objects),
+            Bring::ReturnCountedByType { put, .. } | Bring::PutBlocking { put, .. } => {
+                Some(&put.objects)
+            }
             Bring::SearchZonesOrOutside { .. }
             | Bring::WishOrExile { .. }
             | Bring::ExileUntilCastOne { .. }
@@ -147,6 +161,11 @@ impl Bring {
             },
             Bring::ReturnCountedByType { put, .. } => Operands {
                 others: put.under.as_ref(),
+                ..Operands::of_objects(&put.objects)
+            },
+            Bring::PutBlocking { put, attacker } => Operands {
+                others: put.under.as_ref(),
+                to: Some(attacker),
                 ..Operands::of_objects(&put.objects)
             },
             Bring::TokenWithStats { from, .. } => Operands::of_objects(from),

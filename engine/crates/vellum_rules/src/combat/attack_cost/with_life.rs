@@ -10,6 +10,8 @@ use vellum_card::ManaCost;
 use super::{AttackCosts, Summed, attacking, plus, tapping, total_with};
 use crate::bitboard::Bitboard;
 use crate::casting::color_for_life;
+use crate::combat::attack_agreement;
+use crate::combat::defenders::attack_cost_most;
 use crate::continuous::combat_rules::phyrexian::phyrexian_attack_possible;
 use crate::continuous::combat_rules::times;
 use crate::continuous::rule_change::as_paid;
@@ -57,7 +59,8 @@ impl<L: Layout> AttackCosts<L> {
 }
 
 /// Whether the active player can pay `total` from `funds` with none of `tapped`, some of its symbols
-/// with life where a rule lets them, and any of the Phyrexian ones, `phyrexian`.
+/// with life where a rule lets them, and any of the Phyrexian ones, `phyrexian`. They can't pay as much
+/// as they refused to pay for this attack ([`attack_cost_most`]).
 pub(super) fn pays_total<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -65,6 +68,10 @@ pub(super) fn pays_total<L: Layout>(
     (total, phyrexian): (ManaCost<L::Mana>, ManaCost<L::Mana>),
     tapped: Bitboard<L::Slot>,
 ) -> Result<bool, Full> {
+    let most = attack_cost_most(s);
+    if most < u8::MAX && attack_agreement::mana_owed(total) > most {
+        return Ok(false);
+    }
     let player = s.turn().active();
     color_for_life::payable_phyrexian(s, t, player, total, phyrexian, |total, life| {
         let paying = mana::Paying::NOTHING.owing(life);

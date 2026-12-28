@@ -639,8 +639,7 @@ fn paid_removal(
 }
 
 /// The casts that show a ban on casting by mana value. Beside a ban on odd or even ones, each player
-/// casts a spell it leaves them: one of the banned parity for a player the ban is not for, and one
-/// of the other for a player it is.
+/// casts a spell it leaves them: of the banned parity only for a player the ban is not for.
 fn casts_under_limit(whose: Players, spells: Filter) -> Vec<Recipe> {
     if !spells.has_mana_value_parity() {
         return vec![Recipe::CastWithManaValueLimit];
@@ -681,6 +680,7 @@ fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Rec
             | Governed::BlockAdditionalAmount(..)
             | Governed::ReachAgainst(..)
             | Governed::BlocksShadow(_)
+            | Governed::BlockDespiteLandwalk(_)
             | Governed::BlocksOnly { .. } => {
                 recipes.push(Recipe::Attack(P1));
             }
@@ -736,12 +736,7 @@ fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Rec
                 _,
                 Amount::Fixed(n),
             )) => {
-                recipes.extend(
-                    players(whose)
-                        .iter()
-                        .copied()
-                        .map(|p| Recipe::LoseLife(p, n)),
-                );
+                recipes.extend(players(whose).iter().map(|&p| Recipe::LoseLife(p, n)));
             }
             Some(Condition::Compare(
                 Amount::Count(Objects::InZoneOf {

@@ -25,16 +25,53 @@ pub(in crate::render) fn makes_those_attack(effect: &Effect) -> bool {
     )
 }
 
+/// "If a creature an opponent controls attacks, ..." ([`Governed::AllAttackIfAnyDoes`]). The card table
+/// accepts it of each opponent alone.
+pub(super) fn all_attack_if_any_does() -> &'static str {
+    "if a creature an opponent controls attacks, all creatures that opponent controls attack if able"
+}
+
 impl Ctx {
     /// "You choose how those creatures block".
     pub(super) fn chooses_blocks(&mut self, chooser: Players) -> String {
+        let verb = self.chooser_verb(chooser);
+        format!("{verb} how those creatures block")
+    }
+
+    /// "You choose which creatures attack" or, for `does` "block", which block.
+    pub(super) fn chooses_which(&mut self, chooser: Players, does: &str) -> String {
+        let verb = self.chooser_verb(chooser);
+        format!("{verb} which creatures {does}")
+    }
+
+    fn chooser_verb(&mut self, chooser: Players) -> String {
         let who = self.player(chooser);
         let verb = if chooser == Players::You {
             "choose"
         } else {
             "chooses"
         };
-        format!("{who} {verb} how those creatures block")
+        format!("{who} {verb}")
+    }
+
+    /// "You choose which creatures attack this turn" and "you choose which creatures block this turn
+    /// and how those creatures block", of every player's creatures. `None` for any other rule, and
+    /// for a choice of only some players' blocks, which goes with what makes those creatures block
+    /// ([`Self::blocks_as_chosen`]).
+    fn chosen_combat_this_turn(&mut self, rule: &RuleChange) -> Option<String> {
+        match rule.what {
+            Governed::ChooseAttackers(chooser) => Some(format!(
+                "{} this turn",
+                self.chooses_which(chooser, "attack")
+            )),
+            Governed::ChooseBlocks(chooser) if rule.players == Players::EachPlayer => {
+                Some(format!(
+                    "{} this turn and how those creatures block",
+                    self.chooses_which(chooser, "block")
+                ))
+            }
+            _ => None,
+        }
     }
 
     /// "Creatures your opponents control block this turn if able, and you choose how those
@@ -262,6 +299,9 @@ impl Ctx {
         &mut self,
         rule: &RuleChange,
     ) -> Option<String> {
+        if let Some(chosen) = self.chosen_combat_this_turn(rule) {
+            return Some(chosen);
+        }
         let what = rule.what;
         if let Governed::BlockAdditional(blockers, more) = what {
             let text = self.blocks_more(blockers, Some(more));

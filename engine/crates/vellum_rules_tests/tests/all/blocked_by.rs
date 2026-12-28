@@ -23,6 +23,8 @@ use crate::facade::replacement::event::Sink;
 use crate::facade::state::{Duration, Pending, TurnStep, Zone};
 use crate::facade::{CardTable, Choice, Decklist, Opt, PlayerSet, Profile, Seat};
 
+mod landwalk;
+
 /// A creature card of the test pool.
 macro_rules! creature {
     ($name:expr, $power:expr, $toughness:expr, $keywords:expr, $abilities:expr $(,)?) => {

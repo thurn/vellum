@@ -177,8 +177,9 @@ impl<L: Layout> Relayout for Pending<L> {
             &Pending::ReplaceDestruction { chosen } => Pending::ReplaceDestruction {
                 chosen: bits(chosen),
             },
-            &Pending::DeclareAttackers { attacker } => Pending::DeclareAttackers {
+            &Pending::DeclareAttackers { attacker, most } => Pending::DeclareAttackers {
                 attacker: attacker.map(slot),
+                most,
             },
             &Pending::PayingToAttack { remaining } => Pending::PayingToAttack {
                 remaining: vellum_card::ManaCost {
@@ -207,6 +208,7 @@ impl<L: Layout> Relayout for Pending<L> {
                 most,
             },
             &Pending::AgreeToBlock { done } => Pending::AgreeToBlock { done },
+            Pending::AgreeToAttack => Pending::AgreeToAttack,
             Pending::CombatDamage {
                 source,
                 done,

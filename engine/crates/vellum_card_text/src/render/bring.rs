@@ -7,7 +7,7 @@ use super::filters::Kind;
 use super::words::{list, number, with_article};
 use crate::characteristics::Types;
 use crate::counter::CounterKind;
-use crate::effect::{Amount, Bring, Players, PutOnto};
+use crate::effect::{Amount, Bring, Effect, Players, PutOnto};
 use crate::filter::Filter;
 
 impl Ctx {
@@ -61,6 +61,13 @@ impl Ctx {
                     format!("each of them enters with {}", list(&counters, "and")),
                 ]
             }
+            Bring::PutBlocking { put, attacker } => {
+                vec![format!(
+                    "{} blocking {}",
+                    self.put_onto(put),
+                    self.objects(attacker)
+                )]
+            }
             Bring::ExileUntilLeaves { objects, anchor } => {
                 let exile = self.acts(("exile", "exiles"), objects, "");
                 vec![format!(
@@ -69,6 +76,17 @@ impl Ctx {
                 )]
             }
         }
+    }
+
+    /// "You may put a creature card from your hand onto the battlefield blocking that creature": a
+    /// hidden pick of cards ([`Self::hidden_put`]) and the instruction that puts them there. `None`
+    /// for any other pair.
+    pub(super) fn hidden_put_blocking(&mut self, choose: &Effect, next: &Effect) -> Option<String> {
+        let Effect::Bring(Bring::PutBlocking { put, attacker }) = *next else {
+            return None;
+        };
+        let said = self.hidden_put(choose, &Effect::PutOntoBattlefield(put))?;
+        Some(format!("{said} blocking {}", self.objects(attacker)))
     }
 
     /// "An additional +1/+1 counter on it if it's a creature": one kind of counter that a permanent

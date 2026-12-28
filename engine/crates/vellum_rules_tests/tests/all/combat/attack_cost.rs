@@ -359,6 +359,7 @@ fn stacked_tokens_starting_and_joining_a_band_preserve_the_attack_target() {
         },
     );
     let Pending::DeclareAttackers {
+        most: _,
         attacker: Some(first),
     } = *s.pending()
     else {

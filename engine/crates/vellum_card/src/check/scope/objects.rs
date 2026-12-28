@@ -170,7 +170,8 @@ impl Scope<'_> {
             Objects::Everywhere(_) => Err(Malformed::Everywhere),
             Objects::Other(objects)
             | Objects::ExceptThose(objects)
-            | Objects::BlockedEarlierBy(objects) => self.objects(objects),
+            | Objects::BlockedEarlierBy(objects)
+            | Objects::BlockedOrWasBlockedByThisTurn(objects) => self.objects(objects),
             Objects::ExceptThoseOf(objects, players) => match self.objects(objects) {
                 Ok(()) => self.players(players),
                 refused => refused,

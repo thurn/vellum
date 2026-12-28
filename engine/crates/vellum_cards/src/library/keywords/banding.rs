@@ -63,6 +63,25 @@ pub const HERO_SCENARIOS: &[Scenario] = &[
             THEM.has(Zone::Graveyard, GROUND, 1),
             THEM.life(20),
         ]),
+    Scenario::new("a token created blocking one member blocks the whole band")
+        .interaction(&[names::FLASH_FOLIAGE])
+        .battlefield(P0, &[HERO, FLIER])
+        .battlefield(P1, &[names::FOREST, names::FOREST, names::FOREST])
+        .hand(P1, &[names::FLASH_FOLIAGE])
+        .library(P1, &[names::ISLAND])
+        .actions(&[
+            START,
+            ME.passes(),
+            band(HERO, None),
+            band(FLIER, Some(HERO)),
+            advance_to(1, TurnStep::DeclareBlockers),
+            ME.passes(),
+            THEM.casts(names::FLASH_FOLIAGE),
+            THEM.targets(HERO),
+            ME.answers(DecisionKind::DamageDivision, Pick::Number { n: 0 }),
+            END,
+            THEM.life(20),
+        ]),
     // Rhox assigns its damage to the player as though it weren't blocked, which leaves its own
     // blocker without lethal damage. Only an attacker with trample has to assign that first
     // (CR 702.19b), but the division counted Rhox as one, and then the creature with two

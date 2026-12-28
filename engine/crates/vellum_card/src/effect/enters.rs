@@ -181,7 +181,9 @@ impl Effect {
         match *self {
             Effect::Keyword(keyword) => keyword.enters_itself(),
             Effect::Bring(
-                super::Bring::ExileUntilCastOne { .. } | super::Bring::ReturnCountedByType { .. },
+                super::Bring::ExileUntilCastOne { .. }
+                | super::Bring::ReturnCountedByType { .. }
+                | super::Bring::PutBlocking { .. },
             )
             | Effect::ExileUntil { .. }
             | Effect::ReturnToBattlefield(_)

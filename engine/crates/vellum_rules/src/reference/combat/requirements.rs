@@ -134,3 +134,24 @@ pub(super) fn aimed_requirements<L: Layout>(
         })
         .count()
 }
+
+/// How many abilities say that all of the active player's creatures attack if one does.
+pub(super) fn all_attack_if_any_does<L: Layout>(s: &State<L>, t: &GameTable) -> usize {
+    let active = s.turn().active();
+    let mut count = 0;
+    for &maker in s.battlefield() {
+        for (index, ability) in s.abilities(t, maker) {
+            let Some(rule) = ability.rule() else {
+                continue;
+            };
+            count += usize::from(
+                ability.kind() == AbilityKind::Static
+                    && matches!(rule.what, Governed::AllAttackIfAnyDoes)
+                    && rule.players == Players::EachOpponent
+                    && s.controller(maker) != active
+                    && crate::interpret::static_condition_holds(s, t, maker, index, ability),
+            );
+        }
+    }
+    count
+}

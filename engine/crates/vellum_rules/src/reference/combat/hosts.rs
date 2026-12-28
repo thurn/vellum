@@ -4,6 +4,7 @@
 //!
 //! Implements: none. Checks the declaration of attackers (CR 508.1).
 
+use super::requirements::all_attack_if_any_does;
 use super::{creature_requirements, goad_requirements};
 use crate::PlayerSet;
 use crate::card::{ManaCost, Types};
@@ -101,6 +102,7 @@ fn at_host<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, host: Seat) ->
     let on = combat_rules_on(s, t, slot);
     Some(
         creature_requirements(s, t, slot, RuleKind::MustAttack)
+            + all_attack_if_any_does(s, t)
             + goad_requirements(s, t, slot, on, attacking, PlayerSet::only(host)),
     )
 }

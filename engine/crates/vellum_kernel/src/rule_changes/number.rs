@@ -135,8 +135,8 @@ fn of_a_permitted_spell(ability: &Ability, rule: &RuleChange) -> bool {
 /// resolved ([`vellum_card::Named::SpellChosen`]) or on its target's names
 /// ([`vellum_card::Named::FirstTarget`]), a number of further spells this turn
 /// ([`Governed::MoreSpellsThisTurn`]), the opponent whose cards a player may play
-/// ([`Governed::PlayFromHandOf`]), the player who chooses how others' creatures block
-/// ([`Governed::ChooseBlocks`]), a lower cost for the next spell a player casts
+/// ([`Governed::PlayFromHandOf`]), the player who chooses which creatures attack or how they block
+/// ([`Governed::ChooseAttackers`], [`Governed::ChooseBlocks`]), a lower cost for the next spell a player casts
 /// ([`SpellCost::NextLessBy`]), or hexproof ignored for the permanents a filter accepts
 /// ([`Governed::IgnoreOpponentHexproofFor`]), which the rules read without a permanent that says it.
 const fn of_a_resolved_effect(rule: &RuleChange) -> bool {
@@ -148,6 +148,7 @@ const fn of_a_resolved_effect(rule: &RuleChange) -> bool {
             | Governed::PlayFromHandOf { .. }
             | Governed::IgnoreOpponentHexproofFor(_)
             | Governed::ChooseBlocks(_)
+            | Governed::ChooseAttackers(_)
             | Governed::CantBeTargetedByOpponents(Objects::Target(_))
             | Governed::SpellCosts {
                 change: SpellCost::NextLessBy(_),

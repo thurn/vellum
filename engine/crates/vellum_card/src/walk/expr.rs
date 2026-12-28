@@ -259,7 +259,8 @@ impl Objects {
             Objects::Other(objects)
             | Objects::AttachedToOf(objects)
             | Objects::ExceptThose(objects)
-            | Objects::BlockedEarlierBy(objects) => objects.walk(visit),
+            | Objects::BlockedEarlierBy(objects)
+            | Objects::BlockedOrWasBlockedByThisTurn(objects) => objects.walk(visit),
             Objects::ExceptThoseOf(objects, players) => {
                 objects.walk(visit);
                 players.walk(visit);

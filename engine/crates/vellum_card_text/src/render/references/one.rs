@@ -81,6 +81,12 @@ impl Ctx {
         }
     }
 
+    /// "A creature that blocked or was blocked by it this turn".
+    fn one_in_a_block_with(&mut self, creature: Objects) -> String {
+        let who = self.objects(creature);
+        format!("a creature that blocked or was blocked by {who} this turn")
+    }
+
     /// One of the objects, with its article: "a card exiled with this artifact".
     pub(in crate::render) fn one_of(&mut self, objects: Objects) -> String {
         match objects {
@@ -99,6 +105,7 @@ impl Ctx {
                     self.objects(blockers)
                 )
             }
+            Objects::BlockedOrWasBlockedByThisTurn(&of) => self.one_in_a_block_with(of),
             Objects::WasAttachedToThis(&filter) => {
                 let noun = self
                     .noun(filter, Kind::Permanent)

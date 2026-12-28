@@ -18,6 +18,14 @@ impl Ctx {
         by: Assigns,
         when: &str,
     ) -> String {
+        // Chosen for all of them at once, so said of them together.
+        if by == Assigns::AlwaysAsThoughUnblocked {
+            let creatures = self.objects(creatures);
+            let creatures = creatures.strip_prefix("all ").unwrap_or(&creatures);
+            return format!(
+                "{creatures} assign their combat damage{when} as though they weren't blocked"
+            );
+        }
         let creatures_text = self.one_at_a_time(creatures);
         match by {
             Assigns::Toughness => format!(
@@ -27,7 +35,7 @@ impl Ctx {
                 "you may assign {creatures_text}'s combat damage divided as you choose among defending player and/or any number of creatures they control{when}"
             ),
             Assigns::Nothing => format!("{creatures_text} assigns no combat damage{when}"),
-            Assigns::AsThoughUnblocked => {
+            Assigns::AsThoughUnblocked | Assigns::AlwaysAsThoughUnblocked => {
                 if let Objects::All {
                     zone: Zone::Battlefield,
                     filter,
@@ -56,6 +64,7 @@ impl Ctx {
             }
             Assigns::Nothing
             | Assigns::AsThoughUnblocked
+            | Assigns::AlwaysAsThoughUnblocked
             | Assigns::DividedAmongDefendingAndCreatures => {
                 "[unsupported way to station]".to_owned()
             }

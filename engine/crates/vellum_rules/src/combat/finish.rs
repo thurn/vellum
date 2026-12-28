@@ -3,8 +3,9 @@
 //!
 //! Implements: none. The combat module declares the rules of declaring attackers.
 
-use super::{attack_cost, has};
+use super::{attack_agreement, attack_cost, has, stacks};
 use vellum_card::Span;
+use vellum_kernel::reference::Permanent;
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
@@ -13,7 +14,7 @@ use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::replacement::event::{self, Sink};
-use crate::state::{AttackTarget, Count, State};
+use crate::state::{AttackTarget, Count, State, Tracker};
 use crate::table::{Capability, GameTable};
 
 /// Finishes the attack declaration: the attackers tap, any cost to attack is paid, then attack
@@ -43,13 +44,69 @@ pub(super) fn finish_attack<L: Layout>(
     sink: &mut Sink<L>,
 ) -> Result<(), Full> {
     s.settle_question();
+    if attack_agreement::possible(t) && attack_agreement::ask(s, t)? {
+        return Ok(());
+    }
+    declare(s, t, sink)
+}
+
+/// [`finish_attack`] once the attack stands: whoever pays for it has agreed to, or nobody had to.
+pub(super) fn declare<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<(), Full> {
     sink.together();
     let declared = tap_and_declare(s, t, sink);
     sink.apart();
     declared
 }
 
-/// [`finish_attack`], inside the group it opens.
+/// Has the turn remember that `attacker` was declared as an attacker.
+#[inline]
+pub(super) fn note_declared<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    attacker: Permanent<L>,
+) -> Result<(), Full> {
+    // See CR 508.4: creatures put onto the battlefield attacking never "attacked"
+    // for effects. Only a declaration pick records the turn's attack history.
+    let counts_creatures = t
+        .tally_place(Count::CreaturesAttacked, Span::ThisTurn)
+        .is_some();
+    let first = counts_creatures && !s.tracked(Tracker::AttackedThisTurn, attacker.slot());
+    s.track(t, Tracker::AttackedThisTurn, attacker);
+    if t.can(Capability::AttackedOrBlockedSinceUpkeep) {
+        s.remember_attacked_or_blocked_since_upkeep(attacker.slot())?;
+    }
+    if t.can(Capability::AttackedThisCombat) {
+        s.mark(
+            attacker.slot(),
+            vellum_kernel::memos::ObjectMarks::ATTACKED_THIS_COMBAT,
+        )?;
+        let declared = stacks::attacker_count(s, attacker.slot())?;
+        let active = s.turn().active();
+        s.count_by(t, Count::AttackersDeclaredThisCombat, active, declared)?;
+    }
+    if t.can(Capability::RemembersAttacks) {
+        s.count_attack(attacker.slot())?;
+    }
+    let active = s.turn().active();
+    // What kind of creature attacked is read with the effects on attacking creatures up to date.
+    if !t.tallies().attack_filters().is_empty() {
+        layers::refresh(s, t, sink)?;
+    }
+    s.note_attacker_kinds(t, active, attacker.slot())?;
+    let count = stacks::attacker_count(s, attacker.slot())?;
+    // A creature that attacks again in a later combat phase is still one creature.
+    if first {
+        s.count_by(t, Count::CreaturesAttacked, active, count)?;
+    }
+    s.count_by(t, Count::AttackersDeclared, active, count)
+}
+
+/// [`declare`], inside the group it opens.
 #[inline]
 fn tap_and_declare<L: Layout>(
     s: &mut State<L>,
@@ -57,6 +114,9 @@ fn tap_and_declare<L: Layout>(
     sink: &mut Sink<L>,
 ) -> Result<(), Full> {
     let attackers = attack_cost::attacking(s);
+    if attack_agreement::possible(t) {
+        attack_agreement::note_all(s, t, sink, attackers)?;
+    }
     tap_attackers(s, t, sink, attackers)?;
     // The costs to attack are paid after, as an event of their own (see CR 508.1j).
     s.end_event();

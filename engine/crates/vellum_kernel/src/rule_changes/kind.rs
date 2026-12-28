@@ -702,6 +702,21 @@ pub enum RuleKind {
     /// began (see CR 101.2), which is its number ([`crate::state::Continuous::RuleBy`]). Asked of
     /// each land that something lets them play.
     CantPlayLandsNamed,
+    /// Once one creature of an opponent of the player whose permanent says it is declared as an
+    /// attacker, every creature of that opponent attacks if able (see CR 508.1d). Only a static
+    /// ability makes it, and the declaration of attackers reads the permanents that say it.
+    AllAttackIfAnyDoes,
+    /// The creature this is about can block creatures with landwalk as though they didn't have it
+    /// (see CR 702.14c, see CR 609.4). Only a static ability makes it. Asked of a blocker for an
+    /// attacker with landwalk.
+    BlocksDespiteLandwalk,
+    /// Another player chooses which creatures of the players this applies to are declared as
+    /// attackers (see [CR 508.1a]): "The active player chooses which creatures that they control, if
+    /// any, will attack." Only a resolving effect starts it, with the seat of the player who chooses
+    /// as its number ([`crate::state::Continuous::RuleBy`]).
+    ///
+    /// [CR 508.1a]: https://yawgatog.com/resources/magic-rules/#R5081a
+    ChooseAttackers,
 }
 
 impl RuleKind {
@@ -709,5 +724,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::CantPlayLandsNamed as usize + 1;
+    pub(super) const COUNT: usize = Self::ChooseAttackers as usize + 1;
 }

@@ -334,6 +334,10 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
         G::BlocksShadow(blockers) => {
             vec![("no shadow".to_owned(), G::BlockAdditional(blockers, 1))]
         }
+        // Creatures with shadow instead of those with landwalk.
+        G::BlockDespiteLandwalk(blockers) => {
+            vec![("shadow, no landwalk".to_owned(), G::BlocksShadow(blockers))]
+        }
         G::AttackDespiteDefender(o) => {
             let mut out = vec![(
                 "blocked by at least two".to_owned(),
@@ -450,7 +454,9 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
         // block are the rule's, whose neighbours are found with it.
         // A player's creatures attacking a permanent has no neighbour either: the permanent is
         // `Objects::This`, and no other requirement is said of players.
-        G::ChooseBlocks(_) | G::PlayersCreaturesAttackPermanentIfAble(_) => Vec::new(),
+        G::ChooseBlocks(_)
+        | G::ChooseAttackers(_)
+        | G::PlayersCreaturesAttackPermanentIfAble(_) => Vec::new(),
         // The other half of "attacks or blocks", and another creature.
         G::BlocksAnyIfAble(o) => {
             let mut out = vec![("must attack".to_owned(), G::MustAttack(o))];

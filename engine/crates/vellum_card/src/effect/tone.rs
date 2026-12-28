@@ -2,6 +2,7 @@
 
 mod counters;
 
+use acc::{ToneAcc, tone_if};
 use counters::{counter_tone, pt_tone};
 
 use super::{Effect, Objects, Players, Recipients};
@@ -11,6 +12,7 @@ use crate::counter::CounterKind;
 use crate::index::SpecIx;
 use crate::target::{TargetKind, TargetTone};
 
+mod acc;
 mod attached;
 mod keyword;
 mod next_time;
@@ -19,44 +21,6 @@ mod targeted;
 pub(crate) use attached::{attached_face_tone, attaches_this_to};
 use keyword::keyword_tone;
 use targeted::{is_target_obj, is_target_player, is_target_recipient};
-
-/// Accumulator for combining tone signals across sub-effects or modifications.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum ToneAcc {
-    /// No clear beneficial or harmful signal seen yet.
-    None,
-    /// Every signal seen so far agrees on one tone.
-    One(TargetTone),
-    /// Both beneficial and harmful signals were seen; falls back to neutral.
-    Mixed,
-}
-
-impl ToneAcc {
-    const fn merge(self, other: Self) -> Self {
-        match (self, other) {
-            (Self::None, x) | (x, Self::None) => x,
-            (Self::One(a), Self::One(b)) => {
-                if matches!(
-                    (a, b),
-                    (TargetTone::Beneficial, TargetTone::Beneficial)
-                        | (TargetTone::Harmful, TargetTone::Harmful)
-                ) {
-                    Self::One(a)
-                } else {
-                    Self::Mixed
-                }
-            }
-            (Self::Mixed, _) | (_, Self::Mixed) => Self::Mixed,
-        }
-    }
-
-    const fn finish(self) -> Option<TargetTone> {
-        match self {
-            Self::One(tone) => Some(tone),
-            Self::None | Self::Mixed => None,
-        }
-    }
-}
 
 impl Effect {
     /// Whether it helps or harms the `target`th "target" (`kind`); `None` if mixed or unknown.
@@ -330,8 +294,7 @@ impl Effect {
             }
             Effect::Keyword(kw) => keyword_tone(kw, target),
             Effect::Sequence(effects) => {
-                // Flicker ("Exile target permanent, then return it to the battlefield") is
-                // beneficial when exile is immediately followed by returning `Objects::Those`.
+                // Flicker: exile followed at once by returning `Objects::Those` is beneficial.
                 let mut acc = ToneAcc::None;
                 let mut i = 0;
                 while i < effects.len() {
@@ -781,7 +744,9 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::CombatCostOnBy(..)
         | Governed::ReachAgainst(..)
         | Governed::BlocksShadow(_)
+        | Governed::BlockDespiteLandwalk(_)
         | Governed::ChooseBlocks(_)
+        | Governed::ChooseAttackers(_)
         | Governed::ExtraLandPlays(_)
         | Governed::PlayLandsNamed(_)
         | Governed::PlayLands
@@ -812,6 +777,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::LookAtExiledWithThis
         | Governed::AttacksOthersIfAble(_)
         | Governed::MustAttackYouOrPlaneswalkers
+        | Governed::AllAttackIfAnyDoes
         | Governed::CastFromLibraryTop { .. }
         | Governed::CastFromLibraryTopOnceEachTurn { .. }
         | Governed::CastFromLibraryTopWithParts { .. }
@@ -825,14 +791,5 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::CastFromAnyGraveyard { .. }
         | Governed::BlocksIfAble { .. }
         | Governed::AssignsCombatDamage { .. } => ToneAcc::None,
-    }
-}
-
-/// `tone` if the target is one that the instruction acts on, which `named` says.
-const fn tone_if(named: bool, tone: TargetTone) -> ToneAcc {
-    if named {
-        ToneAcc::One(tone)
-    } else {
-        ToneAcc::None
     }
 }

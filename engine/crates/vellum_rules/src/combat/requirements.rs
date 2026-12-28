@@ -42,6 +42,7 @@ mod blocks;
 mod hosts;
 mod places;
 mod solitary;
+mod toll;
 
 pub(super) use attack_scores::needs_greater_power_to_attack;
 use attack_scores::{Chosen, attack_greater_power_unmet, best_of, needs_greater_power_to_block};
@@ -50,9 +51,9 @@ pub(super) use hosts::keep_targets;
 use hosts::{Hosts, Joining};
 use places::free_places;
 pub(super) use places::leaves_a_requirement;
-use solitary::Solitary;
-pub(super) use solitary::may_join;
 pub use solitary::only_attacks_alone;
+use solitary::{Solitary, cant_block_alone};
+pub(super) use solitary::{cant_attack_alone, may_join};
 
 /// Populates the legal attacker picks (including `Opt::Done` and banding options) when
 /// [`Capability::CombatRequirements`] is set ([CR 508.1c], [CR 508.1d]).
@@ -101,8 +102,10 @@ pub(super) fn attack_options<L: Layout>(
     } else {
         hosts::unmet(s, t, declared)
     };
+    let toll = toll::count(s, t);
     let has_requirement = !waived
-        && (!unmet.is_empty()
+        && (toll > 0
+            || !unmet.is_empty()
             || !(t.rules_of(RuleKind::MustAttack))
                 .union(t.rules_of(RuleKind::Goaded))
                 .union(t.rules_of(RuleKind::AttacksOthers))
@@ -178,7 +181,10 @@ pub(super) fn attack_options<L: Layout>(
         let done = chosen.count <= limit
             && !(chosen.count == 1 && chosen.sole_alone)
             && !chosen.needs_greater_unmet()
-            && chosen.obeyed >= goal;
+            && (chosen.obeyed >= goal
+                || (toll > 0
+                    && chosen.count == 0
+                    && toll::allows_no_attack(s, t, toll, &board, &hosts, &solitary, costs)?));
         let paid_company = always_pay.any(|slot| !only_attacks_alone(s, t, slot));
         let allows = |pick: AttackPick<L::Slot>| {
             if only_attacks_alone(s, t, pick.slot) {
@@ -440,7 +446,7 @@ fn block_limit<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> u8 {
 }
 
 /// Number of requirements `slot` can obey by attacking: its `MustAttack` requirements and those
-/// of each group it is in ([`groups`]), if it is goaded those of each player who goaded it, those an effect makes of every creature
+/// of each group it is in ([`groups`]), those that count once any creature attacks ([`toll`]), if it is goaded those of each player who goaded it, those an effect makes of every creature
 /// ([`attacks_others`]), and of its requirements to attack some players ([`attacks_player`]) those that attacking the
 /// best of the defending players obeys
 /// ([`goad::obeyed_by_attacking`]), or if they are more those that attacking the best permanent
@@ -486,7 +492,8 @@ fn must_attack_count_at<L: Layout>(
     };
     let own = combat_requirement_count(s, t, slot, must_attack.without(toward_players));
     let mut count = u32::try_from(own).expect("fewer requirements than fit in u32")
-        + groups::count(s, t, slot, RuleKind::MustAttack);
+        + groups::count(s, t, slot, RuleKind::MustAttack)
+        + toll::count(s, t);
     let goaded = !on.common(t.rules_of(RuleKind::Goaded)).is_empty();
     let others = attacks_others::count(s, t, slot);
     if goaded
@@ -519,30 +526,6 @@ fn must_attack_count_at<L: Layout>(
         };
     }
     Ok(count)
-}
-
-/// Whether `slot` cannot attack alone ([CR 508.1c]).
-///
-/// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
-#[cold]
-#[inline(never)]
-pub(super) fn cant_attack_alone<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    let rules = combat_rules_on(s, t, slot).common(t.rules_of(RuleKind::Alone));
-    rules
-        .iter()
-        .any(|id| matches!(t.rule(id).what, Governed::Alone { attack: true, .. }))
-}
-
-/// Whether `slot` cannot block alone ([CR 509.1b]).
-///
-/// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
-#[cold]
-#[inline(never)]
-fn cant_block_alone<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    let rules = combat_rules_on(s, t, slot).common(t.rules_of(RuleKind::Alone));
-    rules
-        .iter()
-        .any(|id| matches!(t.rule(id).what, Governed::Alone { block: true, .. }))
 }
 
 /// An eligible attacker and the rules that apply if it is selected.

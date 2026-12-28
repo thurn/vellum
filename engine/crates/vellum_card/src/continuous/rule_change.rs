@@ -425,6 +425,9 @@ pub enum Governed {
     /// "[Objects] can block creatures with shadow as though they didn't have shadow".
     /// [Rules](combat_docs#blocksshadow).
     BlocksShadow(Objects),
+    /// "[Objects] can block creatures with landwalk abilities as though they didn't have those
+    /// abilities". [Rules](combat_docs#blockdespitelandwalk).
+    BlockDespiteLandwalk(Objects),
     /// The creatures `Objects` names can attack as though they didn't have defender.
     /// [Rules](combat_docs#attackdespitedefender).
     AttackDespiteDefender(Objects),
@@ -481,6 +484,8 @@ pub enum Governed {
     CombatCostOnBy(Objects, &'static Amount),
     /// "You choose how those creatures block". [Rules](combat_docs#chooseblocks).
     ChooseBlocks(Players),
+    /// "You choose which creatures attack this turn". [Rules](combat_docs#chooseattackers).
+    ChooseAttackers(Players),
     /// "You may play [n] additional lands on each of your turns".
     /// [Rules](land_docs#extralandplays).
     ExtraLandPlays(u8),
@@ -517,6 +522,9 @@ pub enum Governed {
     /// Each affected player must attack the source's controller or a planeswalker they control with
     /// at least one creature each combat if able. [Rules](combat_docs#mustattackyouorplaneswalkers).
     MustAttackYouOrPlaneswalkers,
+    /// If one of an affected player's creatures attacks, all of them attack if able.
+    /// [Rules](combat_docs#allattackifanydoes).
+    AllAttackIfAnyDoes,
     /// "You may cast [filter] spells from the top of your library": the top card of the
     /// library of each player it applies to may be cast if the filter accepts it, with its
     /// normal timing and costs (see CR 601.3). The filter reads the spell's own
@@ -639,15 +647,7 @@ pub enum Governed {
     /// [Rules](combat_docs#assignscombatdamage).
     AssignsCombatDamage { creatures: Objects, by: Assigns },
     /// These creatures station permanents using their toughness rather than their power, as
-    /// [`Assigns::Toughness`] says ([CR 702.184c]): "Static abilities may modify the result of a
-    /// station ability by causing it to use a characteristic other than the tapped creature's
-    /// power to determine the number of counters placed on the permanent with the station
-    /// ability." Read for the creature a station cost tapped
-    /// as the ability resolves, from last known information if it has left. It does not change
-    /// which creatures may be tapped. Made with [`When::AsUsual`], for "you", of the creatures a
-    /// filter accepts. Tapestry Warden.
-    ///
-    /// [CR 702.184c]: https://yawgatog.com/resources/magic-rules/#R702184c
+    /// [`Assigns::Toughness`] says. [Rules](combat_docs#stationswith).
     StationsWith { creatures: Objects, by: Assigns },
     /// These creatures saddle Mounts and crew Vehicles with an amount other than their power, as
     /// [`CrewPower`] says: "This creature saddles Mounts and crews Vehicles as though its power

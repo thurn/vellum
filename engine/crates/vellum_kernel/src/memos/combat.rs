@@ -280,6 +280,7 @@ impl<L: Layout> State<L> {
                 | Memo::ReturnSource(_)
                 | Memo::WasBlocking(_)
                 | Memo::BlockedEarlierBy(_)
+                | Memo::InBlockThisTurnWith(_)
                 | Memo::WasBlockedBy(_)
                 | Memo::PutIntoGraveyardThisCombat
                 | Memo::BlockedThisTurn

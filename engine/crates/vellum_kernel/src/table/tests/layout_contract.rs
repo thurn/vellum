@@ -291,6 +291,7 @@ fn numbers() {
             Memo::AttackedOrBlockedSinceUpkeep(PlayerSet::only(Seat::P0)),
             113,
         ),
+        (Memo::InBlockThisTurnWith(link), 116),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");
