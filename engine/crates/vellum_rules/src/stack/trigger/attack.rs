@@ -94,7 +94,7 @@ pub(super) fn attack_trigger<L: Layout>(
         //
         // [CR 508.3d]: https://yawgatog.com/resources/magic-rules/#R5083d
         AttackTrigger::PlayerAttacks(declared) if whose(player) => {
-            let attackers = attacking_you(s, declared, you, attackers);
+            let attackers = attacking_you(s, declared, (you, subject.source), attackers);
             let attacking = subject.count(attackers, &words());
             if attacking > 0 && declared.admits(attacking) {
                 let count = (i64::try_from(attacking).ok())
@@ -212,17 +212,25 @@ fn of_attacker<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat) -> TriggerInfo
 /// creatures are declared as attackers attacking that player or permanent." For "attacks one or
 /// more planeswalkers you control" ([`Declared::at_your_planeswalkers`]) they are those that
 /// attack a planeswalker that player controls, and for "one or more of your opponents are
-/// attacked" ([`Declared::at_your_opponents`]) those that attack an opponent of that player.
+/// attacked" ([`Declared::at_your_opponents`]) those that attack an opponent of that player. For
+/// "attack enchanted player" ([`Declared::at_enchanted_player`]) they are those that attack the
+/// player the `source` is attached to.
 ///
 /// [CR 508.3b]: https://yawgatog.com/resources/magic-rules/#R5083b
 #[inline]
 fn attacking_you<L: Layout>(
     s: &State<L>,
     declared: Declared,
-    you: Seat,
+    (you, source): (Seat, Option<L::Slot>),
     attackers: Bitboard<L::Slot>,
 ) -> Bitboard<L::Slot> {
-    if declared.is_at_you() {
+    if declared.is_at_enchanted_player() {
+        let enchanted = source.and_then(|slot| s.object(slot).enchanted_player());
+        attackers.filter(|slot| {
+            matches!(s.object(slot).attack_target(), Some(AttackTarget::Player(attacked))
+                if Some(attacked) == enchanted)
+        })
+    } else if declared.is_at_you() {
         attackers.filter(|slot| s.object(slot).attack_target() == Some(AttackTarget::Player(you)))
     } else if declared.is_at_your_planeswalkers() {
         attackers.filter(|slot| {
@@ -305,7 +313,7 @@ fn carry_attackers<L: Layout>(
         source,
         controller: you,
     };
-    let counted = attacking_you(s, declared, you, attackers)
+    let counted = attacking_you(s, declared, (you, source), attackers)
         .filter(|slot| subject.matches_attacker(s.object_ref(slot), words));
     let attacked = pending.info.player();
     pending.info = if asks {

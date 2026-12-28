@@ -35,6 +35,9 @@ impl Ctx {
             };
             return format!("whenever {attack} {what}");
         }
+        if declared.is_at_enchanted_player() {
+            return format!("whenever {attack} enchanted player");
+        }
         let attack = if declared.per_planeswalker() {
             format!("{attack} a player or planeswalker")
         } else if declared.per_player() {
@@ -107,7 +110,11 @@ impl Ctx {
     ) -> String {
         // "Whenever a player attacks one of your opponents", of an ability that names that player
         // later, where others say "whenever one or more creatures attack one of your opponents".
-        if trigger.whose == Players::EachPlayer && self.names_attacking_player() {
+        // "Whenever a player attacks you, you may attach this Aura to that player" too.
+        if trigger.whose == Players::EachPlayer
+            && (self.names_attacking_player()
+                || (!declared.per_player() && self.names_that_attacker()))
+        {
             return format!("whenever a player attacks {whom}");
         }
         // "Whenever an opponent attacks you."
@@ -135,6 +142,17 @@ impl Ctx {
         } else {
             format!("whenever {who} attacks {whom} with {how_many} {other}{attackers}")
         }
+    }
+
+    /// Whether the ability's effect calls the player who attacked "that player".
+    fn names_that_attacker(&self) -> bool {
+        let mut named = false;
+        if let Some(ability) = self.ability {
+            ability.walk(&mut |node| {
+                named |= matches!(node, crate::Node::Players(&Players::ThatPlayer));
+            });
+        }
+        named
     }
 
     /// Whether the ability's effect names the attacking player beside the player attacked.

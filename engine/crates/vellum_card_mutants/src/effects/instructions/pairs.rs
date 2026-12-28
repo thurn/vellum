@@ -3,7 +3,7 @@
 
 use vellum_card::{Effect, Objects, Stat};
 
-use super::super::super::operands::{objects_in, objects_of};
+use super::super::super::operands::{objects_in, objects_of, recipients};
 use super::Kind;
 
 /// The neighbours of an [`Effect::Fight`].
@@ -58,6 +58,17 @@ pub(super) fn attach(effect: Effect, add: &mut impl FnMut(Kind, String, Effect))
             return objects_of(aura, |aura| Effect::ReattachAura { aura }, add);
         }
         Effect::Attach { objects, to } => (objects, to),
+        Effect::AttachToPlayer { aura, player } => {
+            objects_of(aura, |aura| Effect::AttachToPlayer { aura, player }, add);
+            for (name, player) in recipients(player) {
+                add(
+                    Kind::EffectPlayers,
+                    name,
+                    Effect::AttachToPlayer { aura, player },
+                );
+            }
+            return;
+        }
         _ => unreachable!("an instruction that attaches"),
     };
     objects_of(which, |objects| Effect::Attach { objects, to }, add);

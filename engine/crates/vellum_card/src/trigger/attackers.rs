@@ -157,6 +157,26 @@ impl Declared {
         self.0 & Self::OPPONENT != 0 && !self.per_player()
     }
 
+    const ENCHANTED: u16 = 0x800;
+
+    /// "Attack enchanted player" ([CR 508.3e]): such an ability "triggers if one or more
+    /// creatures the first player controls are declared as attackers attacking the second
+    /// player." The second player is the one the ability's Aura enchants, and an attack on a
+    /// planeswalker or a battle does not count. It is about that player, "that player" of its
+    /// effect, even if the Aura has moved by the time it resolves. Archnemesis.
+    ///
+    /// [CR 508.3e]: https://yawgatog.com/resources/magic-rules/#R5083e
+    #[must_use]
+    pub const fn at_enchanted_player(self) -> Self {
+        Self(self.0 | Self::PLAYER | Self::ENCHANTED)
+    }
+
+    /// Whether only the creatures that attack the player the ability's source enchants are
+    /// counted.
+    pub const fn is_at_enchanted_player(self) -> bool {
+        self.0 & Self::ENCHANTED != 0
+    }
+
     /// The bits of the number.
     const NUMBER: u16 = 0x1f;
 

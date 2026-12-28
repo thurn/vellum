@@ -2,7 +2,9 @@
 //!
 //! Implements: CR 301.5c, CR 301.6, CR 303.4d, CR 701.3, CR 702.5a, CR 702.5c, CR 702.6e, CR 702.16c, CR 702.16d, CR 702.103b, CR 702.151b
 
-use vellum_card::{AbilityKind, ObjectAbility, Objects, Prompt, Purpose, TargetKind, TargetSpec};
+use vellum_card::{
+    AbilityKind, ObjectAbility, Objects, Players, Prompt, Purpose, TargetKind, TargetSpec,
+};
 use vellum_kernel::event::Event;
 use vellum_kernel::memos::LinkKind;
 use vellum_kernel::reference::{Permanent, Permanents};
@@ -600,6 +602,65 @@ fn attach_one<L: Layout>(
     Ok(Outcome::acted_on(
         game.state,
         crate::bitboard::Bitboard::single(attached),
+    ))
+}
+
+/// The Aura and the player that [`Effect::AttachToPlayer`](vellum_card::Effect::AttachToPlayer)
+/// would move it to, or nothing if it would not move: the Aura has left the battlefield (see CR
+/// 400.7), is on that player already, or can't enchant them ([CR 701.3b]): "If an effect tries
+/// to attach an Aura, Equipment, or Fortification to an object or player it can't be attached
+/// to, the Aura, Equipment, or Fortification doesn't move."
+///
+/// [CR 701.3b]: https://yawgatog.com/resources/magic-rules/#R7013b
+pub(crate) fn player_move<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    aura: Objects,
+    player: Players,
+) -> Option<(L::Slot, Seat)> {
+    let aura = run.permanents(aura).slots().sole()?;
+    let player = run.scene().players(player).in_seat_order().next()?;
+    let game = run.game();
+    let (s, t) = (&*game.state, game.table);
+    (is_aura(s, t, aura)
+        && s.object(aura).enchanted_player() != Some(player)
+        && may_enchant_player(s, t, aura, player))
+    .then_some((aura, player))
+}
+
+/// [`Effect::AttachToPlayer`](vellum_card::Effect::AttachToPlayer): "attach this Aura to that
+/// player". The player is not targeted ([CR 701.3a]): "To attach an Aura, Equipment, or
+/// Fortification to an object or player means to take it from where it currently is and put it
+/// onto that object or player."
+///
+/// [CR 701.3a]: https://yawgatog.com/resources/magic-rules/#R7013a
+#[cold]
+#[inline(never)]
+pub(crate) fn to_player<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    aura: Objects,
+    player: Players,
+) -> Result<Outcome<L>, Full> {
+    let Some((aura, player)) = player_move(run, aura, player) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let game = run.game();
+    let aura = crate::zones::tokens::stack::split_one(game.state, game.sink, aura)?;
+    let attachment = game
+        .state
+        .permanent_at(aura)
+        .expect("a selected attachment");
+    // Moving from another host is becoming unattached from it (see CR 701.3d).
+    if game.state.object(aura).attachment().is_some() {
+        crate::stack::trigger::unattaching(game.state, game.table, aura)?;
+        end_while_attached(game.state, attachment);
+    }
+    game.state.attach_to_player(attachment, player);
+    // An instruction after this one may read the layer results of the Aura.
+    crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
+    crate::continuous::bound::settle_unmatched(game.state, game.table, game.sink)?;
+    Ok(Outcome::acted_on(
+        game.state,
+        crate::bitboard::Bitboard::single(aura),
     ))
 }
 

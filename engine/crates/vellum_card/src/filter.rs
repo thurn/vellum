@@ -549,8 +549,8 @@ pub enum Filter {
     /// [CR 301.5d]: https://yawgatog.com/resources/magic-rules/#R3015d
     EquippedWith(&'static Filter),
     /// A permanent enchanted by an Aura ([CR 303.4]); with `ours`, by an Aura its own
-    /// controller controls, as "modified" asks and Killian, Decisive Mentor's "enchanted by an
-    /// Aura you control" says. Without it, any Aura: "enchanted creature".
+    /// controller controls, as "modified" asks. Without it, any Aura: "enchanted creature".
+    /// "Enchanted by an Aura you control" is [`Filter::EnchantedByYou`].
     ///
     /// [CR 303.4]: https://yawgatog.com/resources/magic-rules/#R3034
     Enchanted {

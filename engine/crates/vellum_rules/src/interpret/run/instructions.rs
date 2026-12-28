@@ -240,6 +240,7 @@ impl<L: Layout> Run<'_, '_, L> {
                 damage::shields::prevent_instruction(self, to, prevention, from, side, combat_only)?
             }
             Effect::Attach { objects, to } => attach::instruction(self, objects, to)?,
+            Effect::AttachToPlayer { aura, player } => attach::to_player(self, aura, player)?,
             Effect::ReattachAura { aura } => attach::reattach(self, aura)?,
             Effect::Exile(objects) => exile::instruction(self, objects)?,
             Effect::ExileUntil {

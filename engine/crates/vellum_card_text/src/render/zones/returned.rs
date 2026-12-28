@@ -9,6 +9,7 @@ use crate::continuous::Modification;
 use crate::effect::build::onto_battlefield_under;
 use crate::effect::{Effect, Found, Objects, Players, PutOnto};
 use crate::filter::Filter;
+use crate::{Reference, ReferenceNoun};
 
 impl Ctx {
     /// "Put those cards onto the battlefield under your control": every card that the searches of
@@ -273,6 +274,13 @@ impl Ctx {
         ]
     }
 
+    /// Whether the ability's wording calls what it carries "that token".
+    fn says_that_token(&self) -> bool {
+        let token = Reference::That(ReferenceNoun::Token);
+        self.wording
+            .is_some_and(|wording| (wording.references().iter()).any(|&(_, word)| word == token))
+    }
+
     /// "Return target Aura or Equipment card from your graveyard to the battlefield attached to
     /// a creature you control" ([`crate::Effect::PutOntoAttached`]).
     pub(in crate::render) fn put_onto_attached(&mut self, put: &PutOnto, host: &Filter) -> String {
@@ -294,6 +302,8 @@ impl Ctx {
             Filter::OneOf(&Objects::Those) if matches!(put.objects, Objects::CarriedPart(_)) => {
                 "that creature".to_owned()
             }
+            // "Create a ... token. When you do, ... attached to that token."
+            Filter::OneOf(Objects::Carried) if self.says_that_token() => "that token".to_owned(),
             Filter::OneOf(&objects @ (Objects::This | Objects::Target(_) | Objects::Carried)) => {
                 self.objects(objects)
             }

@@ -549,6 +549,8 @@ pub enum Effect {
     ExchangeLifeBetween(Players),
     /// "Attach [objects] to [host]" (see CR 701.3a), as equip does ([`crate::Ability::equip`]).
     Attach { objects: Objects, to: Objects },
+    /// "Move this Aura to that legal player" (see CR 701.3a): [`super::build::attach_to_player`].
+    AttachToPlayer { aura: Objects, player: Players },
     /// "Attach this to [a planeswalker] as though it were a creature" (see CR 702.6e).
     EquipPlaneswalker(Objects),
     /// "[Rule change] [duration]": a resolving spell or ability changes a rule of the game for

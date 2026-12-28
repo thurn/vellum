@@ -138,6 +138,7 @@ impl Effect {
             | Effect::Amass { .. }
             // The new host is chosen as it resolves.
             | Effect::ReattachAura { .. }
+            | Effect::AttachToPlayer { .. }
             | Effect::Choose { .. }
             | Effect::ChooseCards { .. }
             | Effect::Keep(_)
@@ -489,6 +490,7 @@ impl Effect {
             | Effect::SkipNextUntap(_)
             | Effect::Unattach(_)
             | Effect::ReattachAura { .. }
+            | Effect::AttachToPlayer { .. }
             | Effect::ExiledInstead { .. }
             | Effect::PhaseOut(_)
             | Effect::PhaseOutUntilThisLeaves(_)

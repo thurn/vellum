@@ -702,6 +702,7 @@ fn attackers_declared(trigger: &Trigger) -> Vec<(&'static str, Kind, String, Tri
         || declared == Declared::ANY.at_an_opponent()
         || declared.is_at_your_planeswalkers()
         || declared.is_at_your_opponents()
+        || declared.is_at_enchanted_player()
     {
         let mut near = vec![changed("attack anyone".to_owned(), Declared::ANY)];
         if declared.per_planeswalker() {

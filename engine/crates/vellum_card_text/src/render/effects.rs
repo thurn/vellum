@@ -147,6 +147,10 @@ impl Ctx {
                 "attach {} to another permanent it can enchant",
                 self.objects(aura)
             )],
+            Effect::AttachToPlayer { aura, player } => {
+                let rest = format!(" to {}", self.player(player));
+                vec![self.acts(("attach", "attaches"), aura, &rest)]
+            }
             Effect::Attach { objects, to } => {
                 let host = self.attach_host(to);
                 let rest = format!("{} to {host}", super::attached::attached_from(objects));

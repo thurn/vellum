@@ -35,6 +35,7 @@ mod barred;
 mod by_opponent;
 mod chooser;
 mod defending;
+mod enchanted;
 mod hosted;
 mod myriad;
 mod one_attacker;
@@ -214,6 +215,9 @@ static CARDS: CardTable = CardTable::new(&[
     &sectors::SCULPTOR,
     &protected_kind::SENTRY,
     &protected_kind::JACE,
+    &enchanted::NEMESIS,
+    &enchanted::MENTOR,
+    &enchanted::BOND,
 ]);
 
 const DECK: &Decklist = &[
@@ -246,6 +250,9 @@ const DECK: &Decklist = &[
     (2, "Test Trove"),
     (1, "Test Narrows"),
     (2, "Test Lure"),
+    (1, "Test Nemesis"),
+    (1, "Test Mentor"),
+    (2, "Test Bond"),
 ];
 
 /// What the games of [`attack_chooser`] and [`toll`] hold.
