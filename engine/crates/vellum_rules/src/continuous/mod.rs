@@ -363,6 +363,7 @@ pub(crate) fn instruction<L: Layout>(
             | Modification::GrantToCards(_)
             | Modification::SetName(_)
             | Modification::CopyEntryChoice
+            | Modification::ReadColorWordsAsChosen
             | Modification::AddEveryCreatureType) => {
                 let chosen = || unreachable!("each chosen value is settled above");
                 match LayerChange::resolve(modification, run.game().table, you, &words, &chosen)? {

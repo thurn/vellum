@@ -340,6 +340,7 @@ impl Ctx {
             | Filter::WithToxic
             | Filter::NoAbilities
             | Filter::SameNameAs(_)
+            | Filter::SameNameAsSplicedOnto(_)
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::SharesOneOf(..)

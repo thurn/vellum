@@ -245,6 +245,7 @@ fn activations<L: Layout>(
     let mut gone = Vec::new();
     let (mut any_sacrifice, mut conditional) = (false, false);
     let mut counted = Vec::new();
+    let mut counts_namesakes = false;
     for &slot in s.battlefield() {
         let (d, o) = (s.derived(slot), s.object(slot));
         if d.controller != player
@@ -265,6 +266,7 @@ fn activations<L: Layout>(
         } else {
             ReferenceChanges::default()
         };
+        counts_namesakes |= changes.counts_namesakes;
         let intrinsic = if can_tap {
             s.intrinsic_mana(t, slot)
         } else {
@@ -490,6 +492,10 @@ fn activations<L: Layout>(
         player,
         exclude | paying.spared(s, player),
     ));
+    // What each tap adds then depends on what was sacrificed before it, which is not enumerated.
+    if counts_namesakes && any_sacrifice {
+        return None;
+    }
     for (source, slot, ability, amount) in counted {
         let less = without_each(s, t, slot, ability, amount, &gone)?;
         for activation in permanents.iter_mut().flatten() {

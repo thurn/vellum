@@ -522,6 +522,16 @@ pub enum Modification {
     ///
     /// [CR 613.1a]: https://yawgatog.com/resources/magic-rules/#R6131a
     CopyEntryChoice,
+    /// Layer 3: "All instances of color words in the text of spells and permanents are changed to
+    /// the chosen color word." ([CR 613.1c]). The color is the one this permanent chose as it
+    /// entered ([`ChosenKind::Color`]). Every permanent and every spell on the stack reads each of
+    /// its color words as that color ([`crate::TextChange::of_every_color`]), those that arrive later
+    /// too. A mana symbol is no color word (see CR 612.2), and an ability already on the stack
+    /// keeps its words. Only a static ability with no condition that affects every permanent says
+    /// it, alone ([`crate::Ability::color_words_read_as_chosen`]). Swirl the Mists.
+    ///
+    /// [CR 613.1c]: https://yawgatog.com/resources/magic-rules/#R6131c
+    ReadColorWordsAsChosen,
 }
 
 /// The cost of a flashback an effect grants ([`Modification::GrantFlashback`]).
@@ -618,6 +628,7 @@ impl Modification {
             | Modification::AddEveryCreatureType
             | Modification::GrantOthers
             | Modification::CopyEntryChoice
+            | Modification::ReadColorWordsAsChosen
             | Modification::Lend(_) => None,
         }
     }
@@ -680,6 +691,7 @@ impl Modification {
             | Modification::AddEveryCreatureType
             | Modification::GrantOthers
             | Modification::CopyEntryChoice
+            | Modification::ReadColorWordsAsChosen
             | Modification::Lend(_) => false,
         }
     }

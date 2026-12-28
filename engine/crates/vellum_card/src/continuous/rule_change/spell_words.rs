@@ -67,6 +67,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::Commander
         | Filter::Named(_)
         | Filter::SameNameAs(_)
+        | Filter::SameNameAsSplicedOnto(_)
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::SharesOneOf(..)

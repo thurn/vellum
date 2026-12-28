@@ -209,7 +209,7 @@ pub(in crate::casting) fn mana<L: Layout>(
     for part in face.cost_parts(costs, t.keyed_grants()) {
         if let CostPart::ManaForOthersInGraveyard(filter) = part {
             let matching = cards(s, player, spell)
-                .filter(|slot| filter.matches(s, t, slot, player, &s.words_of(spell)));
+                .filter(|slot| filter.matches(s, t, slot, player, &s.words_as_spell(spell)));
             more += u64::from(matching.count());
         }
     }

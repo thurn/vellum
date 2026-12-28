@@ -545,6 +545,7 @@ pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::NoAbilities
         | Filter::Targets { .. }
         | Filter::SameNameAs(_)
+        | Filter::SameNameAsSplicedOnto(_)
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::SharesOneOf(..)

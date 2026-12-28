@@ -104,6 +104,9 @@ impl Malformed {
             Malformed::EntryChoice => {
                 "`Modification::CopyEntryChoice` belongs in a static ability with no condition whose `LayerSpec` affects `Objects::AttachedTo`"
             }
+            Malformed::ColorWordsAsChosen => {
+                "`Modification::ReadColorWordsAsChosen` belongs alone in a static ability with no condition whose `LayerSpec` affects `permanents(Filter::Any)`: write `Ability::color_words_read_as_chosen()`"
+            }
             Malformed::Under => {
                 "the controller named by `PutOnto::under` or `return_transformed_under(...)` may be several players: name one player, or wrap the instruction in `for_each_player(...)` and put it under `Players::ThatPlayer`"
             }

@@ -147,7 +147,7 @@ pub(super) fn spell_part_payable<L: Layout>(
     {
         return s.current(paid).is_some();
     }
-    let words = s.words_of(slot);
+    let words = s.words_as_spell(slot);
     let part = (ability, CostAction::Sacrifice, chosen);
     !choices(s, t, player, slot, part, words, false).is_empty()
 }

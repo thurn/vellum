@@ -300,7 +300,7 @@ impl<L: Layout> Payment<'_, L> {
     fn can_finish(&self, s: &State<L>, parts: &[CostPartRef]) -> Result<bool, Full> {
         // Chosen before anything else is paid ([`ordered_parts`]), which changes nothing.
         if let Some((&CostPartRef(CostPart::Behold(quality)), tail)) = parts.split_first() {
-            let words = s.words_of(self.spell);
+            let words = s.words_as_spell(self.spell);
             return Ok(
                 super::behold::payable(s, self.t, self.player, self.spell, quality, words)
                     && self.can_finish(s, tail)?,
@@ -460,6 +460,7 @@ impl<L: Layout> Payment<'_, L> {
                 | CostPart::PayCountersFor(..)
                 | CostPart::PayCountersX(_)
                 | CostPart::DiscardHand
+                | CostPart::RevealHand
                 | CostPart::Mill(_)
                 | CostPart::Materials(_)
                 | CostPart::DiscardAtRandom(_)
@@ -490,7 +491,7 @@ impl<L: Layout> Payment<'_, L> {
         let Some(alternatives) = choice else {
             return fits(&[]);
         };
-        let words = s.words_of(self.spell);
+        let words = s.words_as_spell(self.spell);
         for cost in alternatives {
             if parts_payable(s, self.t, self.player, self.spell, cost, words) && fits(cost.parts())?
             {

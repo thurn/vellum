@@ -20,6 +20,8 @@ use super::production::{reference_colors_among, reference_could_produce, referen
 pub(in crate::reference) struct ReferenceChanges {
     terms: Vec<(u8, u8, bool)>,
     type_produced: u8,
+    /// Whether that counts other permanents, fewer once one is sacrificed.
+    pub(super) counts_namesakes: bool,
     /// By kind, what is added once if the tap made some of it.
     if_produced: [u8; 6],
     replacements: Vec<ReferenceReplacement>,
@@ -45,11 +47,15 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
 ) -> Option<ReferenceChanges> {
     let mut terms = Vec::new();
     let mut type_produced = 0u8;
+    let mut counts_namesakes = false;
     let mut if_produced = [0u8; 6];
     let mut replacements = Vec::new();
     let is_land = s.derived(slot).types.intersects(Types::LAND);
     let tapped_controller = s.controller(slot);
-    let mut record = |added: Added, produced: Option<ManaColor>, source_slot: Option<L::Slot>| {
+    let mut record = |added: Added,
+                      produced: Option<ManaColor>,
+                      source_slot: Option<L::Slot>,
+                      by: (Seat, Words)| {
         match added {
             Added::Of(mana) if let Some(color) = produced => {
                 let n = &mut if_produced[color.index()];
@@ -57,6 +63,19 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
             }
             Added::Of(mana) => terms.push((mana.colors, mana.amount, false)),
             Added::TypeProduced => type_produced = type_produced.checked_add(1)?,
+            Added::TypeProducedPerNamesake(filter) => {
+                counts_namesakes = true;
+                let (you, words) = by;
+                let names = s.names_of(t, slot);
+                for &other in s.battlefield() {
+                    let namesake = vellum_kernel::filter::same_name(names, s.names_of(t, other));
+                    if namesake && filter.matches(s, t, other, you, &words) {
+                        let several = u8::try_from(s.multiplicity(other)).ok()?;
+                        let others = several - u8::from(other == slot);
+                        type_produced = type_produced.checked_add(others)?;
+                    }
+                }
+            }
             Added::ChosenColor => {
                 if let Some(color) = source_slot.and_then(|src| crate::mana::chosen_color(s, src)) {
                     terms.push((1 << color.index(), 1, false));
@@ -87,7 +106,7 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
                 added,
                 produced,
             } if filter.matches(s, t, slot, effect.controller, &words) => {
-                record(added, produced, None)?;
+                record(added, produced, None, (effect.controller, words))?;
             }
             ManaChange::Adds {
                 tapped: Tapped::Your(filter),
@@ -96,7 +115,7 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
             } if tapped_controller == effect.controller
                 && filter.matches(s, t, slot, effect.controller, &words) =>
             {
-                record(added, produced, None)?;
+                record(added, produced, None, (effect.controller, words))?;
             }
             ManaChange::Multiplies { tapped, by }
                 if tapped_controller == effect.controller
@@ -144,7 +163,8 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
                         Tapped::AttachedTo => s.object(source_slot).attached_to() == Some(slot),
                     };
                     if matches {
-                        record(added, produced, Some(source_slot))?;
+                        let by = (source_controller, s.words_of(source_slot));
+                        record(added, produced, Some(source_slot), by)?;
                     }
                 }
                 // The first is about the taps of its source's controller, the second about any
@@ -161,6 +181,7 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
                             Added::Of(vellum_card::ManaSet::one(color)),
                             Some(color),
                             None,
+                            (source_controller, words),
                         )?;
                     }
                 }
@@ -188,6 +209,7 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
     Some(ReferenceChanges {
         terms,
         type_produced,
+        counts_namesakes,
         if_produced,
         replacements,
     })

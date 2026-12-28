@@ -111,7 +111,7 @@ fn as_cast<L: Layout>(
         return objects;
     };
     let face = s.copiable(spell).turned(t, face).face(t);
-    let words = s.words_of(spell);
+    let words = s.words_as_spell(spell);
     face.cant_target_when_casting()
         .fold(objects, |left, refused| {
             left.filter(|slot| !refused.matches(s, t, slot, you, &words))

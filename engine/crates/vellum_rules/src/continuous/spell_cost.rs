@@ -448,6 +448,7 @@ fn last_drop_in_filter(
         | Filter::Commander
         | Filter::Named(_)
         | Filter::SameNameAs(_)
+        | Filter::SameNameAsSplicedOnto(_)
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::SharesOneOf(..)

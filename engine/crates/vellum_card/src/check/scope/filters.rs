@@ -225,6 +225,7 @@ impl Scope<'_> {
                 ..
             } => Err(Malformed::StatValue(*value)),
             Filter::SameNameAs(objects)
+            | Filter::SameNameAsSplicedOnto(objects)
             | Filter::SharesCardTypeWith(objects)
             | Filter::SharesCreatureTypeWithObjects(objects)
             | Filter::SharesOneOf(_, objects)

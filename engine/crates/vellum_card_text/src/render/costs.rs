@@ -468,6 +468,7 @@ impl Ctx {
             CostPart::PayCountersFor(kind, &amount) => self.pay_counters_for(kind, amount),
             CostPart::PayCountersX(kind) => format!("pay {}", x_counter_payment(kind)),
             CostPart::DiscardHand => "discard your hand".to_owned(),
+            CostPart::RevealHand => "reveal your hand".to_owned(),
             CostPart::DiscardAtRandom(1) => "discard a card at random".to_owned(),
             CostPart::DiscardAtRandom(n) => format!("discard {} cards at random", number(n)),
             CostPart::Granter(CostAction::Tap) => format!("tap {}", self.name),

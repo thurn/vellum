@@ -243,7 +243,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                 Affects::Game => {
                     check(
                         e.payload.is_of_the_game(),
-                        "a game-wide effect that is no mana change or note of damage or of a spell",
+                        "a game-wide effect that is no change to mana or text, or note of damage or of a spell",
                         None,
                     )?;
                     None

@@ -80,6 +80,7 @@ pub(in crate::mana) fn collect_graveyard<L: Layout>(
             first: FirstUse::None,
             removes: None,
             counted: false,
+            counts_namesakes: false,
             number: 0,
             spare: 0,
             fewer: false,

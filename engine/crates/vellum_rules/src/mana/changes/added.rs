@@ -4,19 +4,48 @@
 //!
 //! Implements: none. `mana::changes` declares the rules of CR 106.12 and CR 605.
 
+use crate::filter::Evaluate as _;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::Sink;
 use crate::state::{ManaType, ObjectRef, Pending, State};
 use crate::table::GameTable;
-use vellum_card::{Added, ManaChange, ManaColor};
+use vellum_card::{Added, Filter, ManaChange, ManaColor, Words};
 use vellum_kernel::Number as _;
+use vellum_kernel::filter::same_name;
 
-use super::{MAX_CHANGE_AMOUNT, MatchingChanges};
+use super::{ActiveChange, MAX_CHANGE_AMOUNT, MatchingChanges, TapMatcher};
 use crate::mana::KINDS;
 use crate::mana::resolved::Addition;
 use crate::table::Capability;
+
+impl<L: Layout> ActiveChange<L> {
+    /// How many permanents other than the one in `slot` that `filter` accepts have a name in
+    /// common with it (see CR 201.2a). A slot that stands for several identical tokens counts each.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn namesakes(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        slot: L::Slot,
+        filter: &Filter,
+    ) -> u64 {
+        let names = s.names_of(t, slot);
+        let words = match self.matcher {
+            TapMatcher::Filter(_, words) => words,
+            TapMatcher::AttachedTo(_) => self.source.map_or(Words::NONE, |from| s.words_of(from)),
+        };
+        (s.battlefield().iter())
+            .filter(|&&other| {
+                same_name(names, s.names_of(t, other))
+                    && filter.matches(s, t, other, self.controller, &words)
+            })
+            .map(|&other| s.multiplicity(other) - u64::from(other == slot))
+            .sum()
+    }
+}
 
 /// Bitmask of the five colors of mana (W, U, B, R, G), excluding colorless.
 pub(in crate::mana) const ANY_COLOR_KINDS: u8 = (1 << ManaColor::White.index())
@@ -47,13 +76,7 @@ pub(super) fn record_added<S>(
                 .filter(|&n| n <= MAX_CHANGE_AMOUNT)
                 .ok_or(Full::here())?;
         }
-        Added::TypeProduced => {
-            out.type_produced = out
-                .type_produced
-                .checked_add(1)
-                .filter(|&n| n <= MAX_CHANGE_AMOUNT)
-                .ok_or(Full::here())?;
-        }
+        Added::TypeProduced => record_type_produced(out, 1)?,
         Added::AnyColor(n) => {
             out.any_color = out
                 .any_color
@@ -61,10 +84,20 @@ pub(super) fn record_added<S>(
                 .filter(|&total| total <= MAX_CHANGE_AMOUNT)
                 .ok_or(Full::here())?;
         }
-        Added::ChosenColor => {
-            unreachable!("Added::ChosenColor is resolved from its source before record_added")
+        Added::ChosenColor | Added::TypeProducedPerNamesake(_) => {
+            unreachable!(
+                "what reads the change's source or the tap is resolved before record_added"
+            )
         }
     }
+    Ok(())
+}
+
+/// Records `n` more mana of any type the tap produced.
+pub(super) fn record_type_produced<S>(out: &mut MatchingChanges<S>, n: u64) -> Result<(), Full> {
+    out.type_produced = (out.type_produced.checked_add(n))
+        .filter(|&n| n <= MAX_CHANGE_AMOUNT)
+        .ok_or(Full::here())?;
     Ok(())
 }
 
@@ -125,6 +158,7 @@ pub(in crate::mana) fn additions<L: Layout>(
             let amount = match added {
                 Added::Of(mana) => u64::from(mana.amount),
                 Added::TypeProduced => 1,
+                Added::TypeProducedPerNamesake(filter) => change.namesakes(s, t, slot, filter),
                 Added::AnyColor(n) => u64::from(n),
                 Added::ChosenColor => u64::from(crate::mana::chosen_color(s, source).is_some()),
             };

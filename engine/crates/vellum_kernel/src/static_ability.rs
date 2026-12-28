@@ -770,7 +770,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::SharesCreatureTypeWithThis
         | Filter::Targets { .. }
         | Filter::SharesColorWithThis
-        | Filter::SameNameAs(_)
+        | Filter::SameNameAs(_) | Filter::SameNameAsSplicedOnto(_)
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::SharesOneOf(..)

@@ -310,7 +310,10 @@ impl<L: Layout> LayerChange<L> {
             // Only a resolving effect, which finds the player itself, names who gains control.
             // A copy effect of the Effects store has already applied a choice's values in layer 1
             // ([`crate::State::settle_entry_copies`]).
-            Modification::ControlBy(_) | Modification::CopyEntryChoice => {
+            Modification::ControlBy(_)
+            | Modification::CopyEntryChoice
+            // Every word is read through the change that [`crate::State::settle_words_of_all`] keeps.
+            | Modification::ReadColorWordsAsChosen => {
                 return Ok(Resolved::Skip);
             }
             Modification::Chosen { kind, set } => {
@@ -672,6 +675,7 @@ pub fn read_layer(modification: Modification) -> Layer {
         | Modification::GrantToCards(_)
         | Modification::SetName(_)
         | Modification::CopyEntryChoice
+        | Modification::ReadColorWordsAsChosen
         | Modification::ControlBy(_)
         | Modification::SetBasePower(_)
         | Modification::SetBaseToughness(_)

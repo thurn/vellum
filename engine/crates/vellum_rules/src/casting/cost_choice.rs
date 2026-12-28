@@ -259,6 +259,7 @@ pub(crate) fn parts_payable<L: Layout>(
         | CostPart::PayCountersX(_)
         | CostPart::OneOf(_)
         | CostPart::DiscardHand
+        | CostPart::RevealHand
         | CostPart::Mill(_)
         | CostPart::Choose(_)
         | CostPart::Materials(_)
@@ -355,7 +356,7 @@ fn eligible<L: Layout>(
     cost: &Cost,
     life: u8,
 ) -> bool {
-    parts_payable(s, t, player, slot, cost, s.words_of(slot))
+    parts_payable(s, t, player, slot, cost, s.words_as_spell(slot))
         && (life == 0
             || cost.parts().iter().all(|part| {
                 if let CostPart::Life(n) = part {

@@ -238,6 +238,9 @@ impl Ctx {
                 let words = self.face.map_or(&[][..], |face| face.anchors);
                 vec![super::chosen::anchors(&this, words)]
             }
+            (_, Rewrite::Choose(ChosenKind::Color, None)) if self.chooses_color_word() => {
+                vec![format!("as {this} enters, choose a color word")]
+            }
             (_, Rewrite::Choose(kind, None)) => vec![super::chosen::as_enters(&this, kind)],
             (_, Rewrite::ChooseRandomNumber { min, max }) => {
                 let choices = if max - min <= 5 {

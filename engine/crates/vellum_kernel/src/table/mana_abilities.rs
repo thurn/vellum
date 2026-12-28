@@ -491,7 +491,7 @@ pub(super) fn check_mana_changes(def: &CardDef) -> Result<(), super::TableError>
     use vellum_card::{Added, ManaChange, Tapped};
     let supported_added = |added: Added| match added {
         Added::Of(mana) => mana.amount > 0 && mana.colors.is_power_of_two(),
-        Added::TypeProduced | Added::ChosenColor => true,
+        Added::TypeProduced | Added::TypeProducedPerNamesake(_) | Added::ChosenColor => true,
         Added::AnyColor(n) => n > 0,
     };
     let supported_replacement = |change: ManaChange| {

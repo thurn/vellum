@@ -239,10 +239,12 @@ impl<L: Layout> LayerReport<L> {
 
     fn text(&mut self, s: &State<L>, slot: L::Slot, after: Derived<L>) {
         for effect in s.effects() {
-            if let (Affects::Object { slot: on, .. }, Payload::Text(_)) =
-                (effect.affected, effect.payload)
-                && on == slot
-            {
+            let here = match effect.affected {
+                Affects::Object { slot: on, .. } => on == slot,
+                Affects::Game => true,
+                Affects::Player(_) | Affects::Set(_) => false,
+            };
+            if here && matches!(effect.payload, Payload::Text(_)) {
                 self.push(
                     AppliedLayer::Text,
                     Source::Card {

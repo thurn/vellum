@@ -608,6 +608,7 @@ fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
             | Modification::GrantToCards(_)
             | Modification::SetName(_)
             | Modification::CopyEntryChoice
+            | Modification::ReadColorWordsAsChosen
             | Modification::ControlBy(_)
             | Modification::SetBasePower(_)
             | Modification::SetBaseToughness(_)

@@ -347,9 +347,7 @@ impl Capability {
                     if modification.sets_name().is_some() {
                         found |= Capability::SetsNames.bit();
                     }
-                    if matches!(modification, Modification::CopyEntryChoice) {
-                        found |= Capability::CopiesEntryChoice.bit();
-                    }
+                    found |= super::set::kept_by_layers(modification);
                 }
                 found |= keyword_grants(spec.modifications);
             }

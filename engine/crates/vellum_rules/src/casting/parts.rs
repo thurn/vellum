@@ -374,7 +374,7 @@ fn spell_parts_payable<L: Layout>(
                 payable(s, t, player, slot, *action, chosen)
             }
             CostPart::Behold(quality) => {
-                behold::payable(s, t, player, slot, quality, s.words_of(slot))
+                behold::payable(s, t, player, slot, quality, s.words_as_spell(slot))
             }
             CostPart::Life(n) => life::can_pay_to_cast(s, t, player, *n),
             // X may be 0 (see CR 119.4b): "Players can always pay 0 life, no matter what their
@@ -401,6 +401,7 @@ fn spell_parts_payable<L: Layout>(
             | CostPart::PayCountersFor(..)
             | CostPart::PayCountersX(_)
             | CostPart::DiscardHand
+            | CostPart::RevealHand
             | CostPart::Mill(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
@@ -430,7 +431,7 @@ pub(super) fn alternative_payable<L: Layout>(
     costs: Castings,
     cost: &'static Cost,
 ) -> bool {
-    super::cost_choice::parts_payable(s, t, player, slot, cost, s.words_of(slot))
+    super::cost_choice::parts_payable(s, t, player, slot, cost, s.words_as_spell(slot))
         && moving::parts_share_enough(s, t, player, slot, face, costs, Some(cost))
 }
 
@@ -724,7 +725,8 @@ pub(super) fn pay<L: Layout>(
             | CostPart::Life(_)
             | CostPart::LifeX
             | CostPart::LifeFor(_)
-            | CostPart::DiscardHand => pay_with_player(s, t, sink, part)?,
+            | CostPart::DiscardHand
+            | CostPart::RevealHand => pay_with_player(s, t, sink, part)?,
             // Paid after every other part, its mana too ([`mill::pay_last`],
             // [`random_discard::pay_last`]), and paid with the mana of the total cost
             // ([`super::own_mana_cost`]).

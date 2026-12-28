@@ -38,7 +38,15 @@ pub(crate) fn candidates<L: Layout>(
     action: CostAction,
     chosen: &Chosen,
 ) -> Bitboard<L::Slot> {
-    candidates_through(s, t, player, itself, action, chosen, s.words_of(itself))
+    candidates_through(
+        s,
+        t,
+        player,
+        itself,
+        action,
+        chosen,
+        s.words_as_spell(itself),
+    )
 }
 
 /// The candidates for a cost read through its ability's word map.
@@ -224,7 +232,15 @@ pub(crate) fn payable<L: Layout>(
     action: CostAction,
     chosen: &Chosen,
 ) -> bool {
-    payable_through(s, t, player, itself, action, chosen, s.words_of(itself))
+    payable_through(
+        s,
+        t,
+        player,
+        itself,
+        action,
+        chosen,
+        s.words_as_spell(itself),
+    )
 }
 
 /// Whether a cost read through its ability's word map can be paid.

@@ -128,6 +128,7 @@ impl Filter {
             | Filter::CrewedOrSaddledThisThisTurn
             | Filter::DealtDamageByThisThisTurn
             | Filter::SameNameAs(_)
+            | Filter::SameNameAsSplicedOnto(_)
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::SharesOneOf(..)

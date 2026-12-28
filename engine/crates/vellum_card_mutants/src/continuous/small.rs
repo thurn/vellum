@@ -290,6 +290,26 @@ pub(super) fn mana_changes(change: &ManaChange) -> Vec<(&'static str, Kind, Stri
                     );
                 }
             }
+            if let Added::TypeProducedPerNamesake(filter) = added {
+                push(
+                    "one mana whatever the namesakes".to_owned(),
+                    ManaChange::Adds {
+                        tapped,
+                        added: Added::TypeProduced,
+                        produced,
+                    },
+                );
+                for (name, f) in super::filters(*filter) {
+                    push(
+                        format!("namesakes: {name}"),
+                        ManaChange::Adds {
+                            tapped,
+                            added: Added::TypeProducedPerNamesake(leak(f)),
+                            produced,
+                        },
+                    );
+                }
+            }
             if let Added::AnyColor(n) = added {
                 for v in costs::unsigned(n).filter(|&v| v > 0) {
                     push(

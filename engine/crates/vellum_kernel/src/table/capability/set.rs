@@ -193,3 +193,17 @@ mod tests {
         assert!(!fifth.contains(Capability::ReadsDamagedBy));
     }
 }
+
+/// What a filter that names the cards spliced onto a spell needs
+/// ([`vellum_card::Filter::SameNameAsSplicedOnto`]).
+pub(super) const SPLICED_NAMES: Capabilities =
+    Capabilities::any_of([Capability::SameName, Capability::ReadsSplicedCards]);
+
+/// What a static ability needs whose effect the layers keep as an entry of the Effects store.
+pub(super) fn kept_by_layers(modification: &vellum_card::Modification) -> Capabilities {
+    use vellum_card::Modification;
+    let copies = matches!(modification, Modification::CopyEntryChoice);
+    let changes_words = matches!(modification, Modification::ReadColorWordsAsChosen);
+    Capabilities::when(copies, Capability::CopiesEntryChoice)
+        | Capabilities::when(changes_words, Capability::ChangesWordsOfAll)
+}

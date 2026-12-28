@@ -153,6 +153,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::SameNameAs(_)
+            | Filter::SameNameAsSplicedOnto(_)
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::SharesOneOf(..)

@@ -590,6 +590,7 @@ impl Ctx {
             Modification::GrantFlashback { cost } => {
                 format!("{has} {}", super::lent::flashback(cost))
             }
+            Modification::ReadColorWordsAsChosen => return super::chosen::color_words(),
             Modification::SetName(name) => format!("{is} named {name}"),
             Modification::CopyEntryChoice => format!("{is} a copy of {}", self.chosen_permanent()),
             Modification::ControlBy(player) => {
@@ -693,7 +694,6 @@ pub(super) fn sentences(clauses: &[String]) -> String {
         .join(" ")
 }
 
-/// Card types with their article: "an artifact creature".
 /// One part of a static ability's continuous effect as words: a whole clause, or what is
 /// said of the permanents it affects, which several parts share one subject for.
 pub(super) enum Part {

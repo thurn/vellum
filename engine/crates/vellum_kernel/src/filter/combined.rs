@@ -343,6 +343,7 @@ pub(super) fn combined<L: Layout>(
         | Filter::HasPhyrexianMana
         | Filter::Keywords(_)
         | Filter::SameNameAs(_)
+        | Filter::SameNameAsSplicedOnto(_)
         | Filter::AttachedTo(_)
         | Filter::AttachedToPlayer(_)
         | Filter::OneOf(_)
@@ -713,6 +714,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::SharesCreatureTypeWithThis
         | Filter::Targets { .. }
         | Filter::SameNameAs(_)
+        | Filter::SameNameAsSplicedOnto(_)
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::SharesOneOf(..)

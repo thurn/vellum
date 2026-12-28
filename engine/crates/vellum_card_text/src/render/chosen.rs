@@ -2,8 +2,10 @@
 //! basic land type") and the value an ability reads back ("the chosen player").
 
 use super::Ctx;
+use super::abilities::Part;
 use super::filters::Kind;
 use crate::ability::Ability;
+use crate::continuous::Modification;
 use crate::continuous::Rewrite;
 use crate::{ChosenKind, ExceptIx, Filter, Objects, TriggerEvent, Types};
 
@@ -16,7 +18,25 @@ pub(super) fn as_enters(this: &str, kind: ChosenKind) -> String {
     format!("as {this} enters, choose {}", self::kind(kind))
 }
 
+/// What [`Modification::ReadColorWordsAsChosen`] says.
+pub(super) const COLOR_WORDS: &str = "all instances of color words in the text of spells and \
+    permanents are changed to the chosen color word";
+
+/// [`COLOR_WORDS`] as a part of a static ability.
+pub(super) fn color_words() -> Part {
+    Part::Clause(COLOR_WORDS.to_owned())
+}
+
 impl Ctx {
+    /// Whether the color the face's object chooses as it enters is a word for its own text change.
+    pub(super) fn chooses_color_word(&self) -> bool {
+        self.face.is_some_and(|face| {
+            (face.abilities.iter())
+                .filter_map(Ability::layer)
+                .any(|spec| (spec.modifications).contains(&Modification::ReadColorWordsAsChosen))
+        })
+    }
+
     /// "The chosen creature": the permanent the face's object chose as it entered
     /// ([`Rewrite::ChoosePermanent`]), by the card type it was chosen for.
     pub(super) fn chosen_permanent(&self) -> String {

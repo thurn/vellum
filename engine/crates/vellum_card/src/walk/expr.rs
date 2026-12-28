@@ -151,6 +151,7 @@ impl Filter {
                 }
             }
             Filter::SameNameAs(objects)
+            | Filter::SameNameAsSplicedOnto(objects)
             | Filter::SharesCardTypeWith(objects)
             | Filter::SharesCreatureTypeWithObjects(objects)
             | Filter::SharesOneOf(_, objects)

@@ -101,6 +101,7 @@ pub(in crate::render) fn paid(cost: Cost) -> String {
             | CostPart::LoyaltyX
             | CostPart::OneOf(_)
             | CostPart::DiscardHand
+            | CostPart::RevealHand
             | CostPart::Mill(_)
             | CostPart::Choose(_)
             | CostPart::Materials(_)

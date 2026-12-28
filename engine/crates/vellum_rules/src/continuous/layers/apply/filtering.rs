@@ -249,6 +249,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::CouldProduceColorless
         | Filter::Targets { .. }
         | Filter::SameNameAs(_)
+        | Filter::SameNameAsSplicedOnto(_)
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::SharesOneOf(..)
@@ -460,6 +461,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::SharesCreatureTypeWithThis
         | Filter::Targets { .. }
         | Filter::SameNameAs(_)
+        | Filter::SameNameAsSplicedOnto(_)
         | Filter::SharesCardTypeWith(_)
         | Filter::CouldBeTargetedBy(_)
         | Filter::EnchantableByAll(_)

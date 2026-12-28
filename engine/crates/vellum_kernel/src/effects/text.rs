@@ -14,6 +14,13 @@
 //! they are read rather than as a pass of the layers: layer 1's copiable values hold words
 //! as printed, and layer 4 on reads them through [`State::words_of`].
 //!
+//! One entry may instead be on the game as a whole ([`Affects::Game`]), a change to the
+//! text of every spell and permanent. A static ability makes it, so
+//! [`State::settle_words_of_all`] keeps those entries to the abilities that apply now, each with
+//! its permanent's timestamp. A card that is neither a spell nor a permanent keeps its text, but
+//! is read as the spell it would be while a player asks whether they can cast it
+//! ([`State::words_as_spell`]).
+//!
 //! A change on a permanent spell goes on with the permanent it becomes (see [CR 400.7a]), as
 //! a layer change on one does (`super::while_controlled`):
 //! "Effects from spells, activated abilities, and triggered abilities that change the
@@ -32,12 +39,13 @@
 //!
 //! Implements: CR 612.1
 
-use vellum_card::Words;
+use vellum_card::{TextChange, Words};
 
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
 use crate::stack::{AS_PRINTED, READ_NOW, StackEntry};
-use crate::state::State;
+use crate::state::{State, Zone};
+use crate::store::Duration;
 
 use super::{Affects, Continuous, ContinuousEffect, Kinds, Payload};
 
@@ -68,19 +76,99 @@ impl<L: Layout> State<L> {
     }
 
     /// [`State::words_of`] while some text change is in force. Every entry about a slot is
-    /// about its current object (the store's invariant), so the slot names the object.
+    /// about its current object (the store's invariant), so the slot names the object. A change of
+    /// every spell and permanent is of this object while it is one.
     #[cold]
     #[inline(never)]
     fn changed_words(&self, slot: L::Slot) -> Words {
-        self.effects
-            .entries
-            .iter()
-            .fold(Words::NONE, |words, e| match (e.affected, e.payload) {
-                (Affects::Object { slot: on, .. }, Payload::Text(change)) if on == slot => {
-                    words.changing(change)
-                }
-                _ => words,
+        let of_all = matches!(self.object(slot).zone, Zone::Battlefield | Zone::Stack);
+        self.words_in_order(slot, of_all)
+    }
+
+    /// [`State::words_of`], or for a card in no zone where it is a spell or permanent, its words as
+    /// the spell it would be: what a player who may cast it reads before it is on the stack. One
+    /// AND while no text change is in force.
+    #[inline]
+    pub fn words_as_spell(&self, slot: L::Slot) -> Words {
+        if self.effects.kinds.0 & Kinds::TEXT == 0 {
+            return Words::NONE;
+        }
+        self.words_in_order(slot, true)
+    }
+
+    /// The text changes on the object in `slot`, and with `of_all` those of every spell and
+    /// permanent, composed by timestamp. A spell carries its changes onto the battlefield as
+    /// later entries of the store, so the entries of an object and those of all are not in order.
+    #[cold]
+    #[inline(never)]
+    fn words_in_order(&self, slot: L::Slot, of_all: bool) -> Words {
+        let changes = || {
+            (self.effects.entries.iter().enumerate()).filter_map(|(at, e)| {
+                let Payload::Text(change) = e.payload else {
+                    return None;
+                };
+                let applies = match e.affected {
+                    Affects::Object { slot: on, .. } => on == slot,
+                    Affects::Game => of_all,
+                    Affects::Player(_) | Affects::Set(_) => false,
+                };
+                applies.then_some(((e.timestamp, at), change))
             })
+        };
+        let mut words = Words::NONE;
+        let mut last = None;
+        while let Some((at, change)) = changes()
+            .filter(|&(at, _)| last.is_none_or(|last| at > last))
+            .min_by_key(|&(at, _)| at)
+        {
+            words = words.changing(change);
+            last = Some(at);
+        }
+        words
+    }
+
+    /// Makes the changes to the text of every spell and permanent be exactly `wanted`: of each, the
+    /// card whose static ability makes it, the timestamp of its permanent (see CR 613.7a) and the
+    /// change.
+    ///
+    /// # Errors
+    ///
+    /// When the effects have no room.
+    #[cold]
+    #[inline(never)]
+    pub fn settle_words_of_all(
+        &mut self,
+        wanted: &[(L::Card, u16, TextChange)],
+    ) -> Result<(), Full> {
+        let of_all = |e: &ContinuousEffect<L>| {
+            matches!((e.affected, e.payload), (Affects::Game, Payload::Text(_)))
+        };
+        let is = |e: &ContinuousEffect<L>, &(source, timestamp, change): &_| {
+            of_all(e)
+                && (e.source, e.timestamp) == (source, timestamp)
+                && matches!(e.payload, Payload::Text(made) if made == change)
+        };
+        let stale =
+            |e: &ContinuousEffect<L>| of_all(e) && !wanted.iter().any(|change| is(e, change));
+        if self.effects.of(Kinds::TEXT).iter().any(stale) {
+            let done = self.effects.end(|e| !stale(e));
+            self.settle_ended(done);
+        }
+        for change in wanted {
+            if !self.effects.of(Kinds::TEXT).iter().any(|e| is(e, change)) {
+                let &(source, timestamp, made) = change;
+                self.effects.entries.push(ContinuousEffect {
+                    source,
+                    timestamp,
+                    duration: Duration::WhileStaticApplies,
+                    affected: Affects::Game,
+                    payload: Payload::Text(made),
+                })?;
+                self.effects.kinds.0 |= Kinds::TEXT;
+                self.flags.derived_dirty = true;
+            }
+        }
+        Ok(())
     }
 
     /// The text changes and layer changes on the spell in `slot`, which it carries onto the

@@ -748,6 +748,7 @@ fn other_parts_payable<L: Layout>(
         | CostPart::PayCountersX(_)
         | CostPart::OneOf(_)
         | CostPart::DiscardHand
+        | CostPart::RevealHand
         | CostPart::Mill(_)
         | CostPart::Choose(_)
         | CostPart::Materials(_)
@@ -808,6 +809,7 @@ fn pay_other_parts<L: Layout>(
             | CostPart::PayCountersX(_)
             | CostPart::OneOf(_)
             | CostPart::DiscardHand
+            | CostPart::RevealHand
             | CostPart::Mill(_)
             | CostPart::Choose(_)
             | CostPart::Materials(_)

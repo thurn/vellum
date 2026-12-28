@@ -17,6 +17,7 @@ impl CostPart {
             | CostPart::PayCountersX(_)
             | CostPart::Mill(_)
             | CostPart::DiscardHand
+            | CostPart::RevealHand
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
             | CostPart::PaidCardManaCost

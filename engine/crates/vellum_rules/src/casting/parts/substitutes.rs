@@ -61,6 +61,7 @@ pub(in crate::casting) fn substitute(
         | CostPart::PayCountersX(_)
         | CostPart::OneOf(_)
         | CostPart::DiscardHand
+        | CostPart::RevealHand
         | CostPart::Mill(_)
         | CostPart::Choose(_)
         | CostPart::Behold(_)

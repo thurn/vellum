@@ -427,8 +427,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Filter(Filter::AttachedTo(Objects::TriggeredOn | Objects::Carried)) => {
             Capability::SameName.bit() | Capability::ReadsFormerAttachments.bit()
         }
-        // A filter that has a resolution's objects in it is read by the interpreter, and a target's
-        // is compared with its source as X.
+        // The interpreter reads one with a resolution's objects. A target's has its source as X.
         Node::Filter(Filter::InCombatWith(..)) => {
             Capability::SameName.bit()
                 | Capability::ManaValueAmount.bit()
@@ -453,6 +452,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
                 | Capability::ManaValueAmount.bit()
                 | Capabilities::when(filter.is_named_as_exiled(), Capability::NamesExiledCards)
         }
+        Node::Filter(Filter::SameNameAsSplicedOnto(_)) => super::set::SPLICED_NAMES,
         Node::Filter(
             Filter::SameNameAs(_)
             | Filter::SharesCardTypeWith(_)

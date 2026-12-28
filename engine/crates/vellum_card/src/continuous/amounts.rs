@@ -78,6 +78,7 @@ impl Modification {
             | Modification::AddEveryCreatureType
             | Modification::GrantOthers
             | Modification::CopyEntryChoice
+            | Modification::ReadColorWordsAsChosen
             | Modification::Lend(_) => None,
         }
     }

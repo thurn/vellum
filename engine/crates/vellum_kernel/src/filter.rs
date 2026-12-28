@@ -296,6 +296,7 @@ impl Evaluate for Filter {
             // reads them itself (`vellum_rules`' `Scene::passing`): here there is no object
             // or name to compare with.
             Filter::SameNameAs(_)
+            | Filter::SameNameAsSplicedOnto(_)
             | Filter::OneOf(_)
             | Filter::AttachedTo(_)
             | Filter::AttachedToPlayer(_)
@@ -639,6 +640,7 @@ fn matches_printed(
         | Filter::Token
         | Filter::Commander
         | Filter::SameNameAs(_)
+        | Filter::SameNameAsSplicedOnto(_)
         | Filter::AttachedTo(_)
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)

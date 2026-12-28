@@ -5,6 +5,8 @@
 //! [CR 305.7]: https://yawgatog.com/resources/magic-rules/#R3057
 //! [CR 613.8]: https://yawgatog.com/resources/magic-rules/#R6138
 
+mod words_of_all;
+
 use vellum_card::{
     AbilityIx, Amount, BasicLandTypes, CopyChange, CopyException, ExceptIx, FaceIx, ManaColor,
     ManaCost, Objects, SubtypeWord, TextWord,

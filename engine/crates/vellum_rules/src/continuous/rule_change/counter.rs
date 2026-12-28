@@ -233,6 +233,7 @@ fn matches_spell<L: Layout>(
         | Filter::Token
         | Filter::Commander
         | Filter::SameNameAs(_)
+        | Filter::SameNameAsSplicedOnto(_)
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::SharesOneOf(..)

@@ -735,6 +735,10 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
             if self.registers.legal.contains(place) && leaving.contains(object.slot) {
                 *self.registers.known.at_mut(place.index()) = self.scene().known(object.slot);
                 self.registers.noted.insert(place);
+                if self.game.table.can(Capability::ReadsSplicedCards) {
+                    let cards = crate::casting::splice::kept(s, self.game.table, object.slot)?;
+                    (self.registers.spliced).extend(cards.iter().map(|&card| (place, card)));
+                }
             }
         }
         Ok(())
