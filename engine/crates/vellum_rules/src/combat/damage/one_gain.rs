@@ -2,7 +2,7 @@
 //!
 //! Implements: none. The damage module declares the lifelink rules.
 
-use vellum_kernel::Number as _;
+use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::excess::{Excess, Lethal};
 use super::{Gathered, Recipient, dealt, dealt_gaining};
@@ -158,8 +158,28 @@ impl<L: Layout> OneGain<L> {
         to: Recipient<L>,
         amount: L::Count,
     ) -> Result<(L::Count, Recipient<L>), Full> {
+        self.deal_from(game, source, to, amount, 1)
+    }
+
+    /// Like [`Self::deal`], with `amount` from each token when a stack deals damage to several
+    /// recipients. Count all the sources before a shield prevents part of the damage (see CR 615.7).
+    pub(crate) fn deal_from(
+        &mut self,
+        game: &mut Game<'_, L>,
+        source: ObjectRef<L>,
+        to: Recipient<L>,
+        amount: L::Count,
+        tokens: u64,
+    ) -> Result<(L::Count, Recipient<L>), Full> {
         let (dealt, to) = if let Some(gathered) = &mut self.gathered {
-            gathered.add(game, source, to, amount, 1, true)?
+            gathered.add(game, source, to, amount, tokens, true)?
+        } else if tokens > 1 {
+            let together = self.prevented.as_deref_mut();
+            let (dealt, to, _, lifelink) = super::dealt_stacked::<L, false>(
+                game, source, to, amount, tokens, false, false, together,
+            )?;
+            self.keep_lifelink(lifelink, dealt)?;
+            (dealt, to)
         } else if self.keeps {
             self.deal_keeping(game, source, to, amount, true)?
         } else {
@@ -242,11 +262,16 @@ impl<L: Layout> OneGain<L> {
             false,
             together,
         )?;
+        self.keep_lifelink(lifelink, dealt)?;
+        Ok((dealt, to))
+    }
+
+    fn keep_lifelink(&mut self, lifelink: Option<Seat>, dealt: L::Count) -> Result<(), Full> {
         if let Some(controller) = lifelink {
             let (_, total) = self.gain.get_or_insert((controller, L::Count::ZERO));
             *total = total.checked_add(dealt).ok_or_else(Full::here)?;
         }
-        Ok((dealt, to))
+        Ok(())
     }
 
     /// Deals the damage that was gathered, noting its `excess`, and keeps its lifelink.
@@ -280,10 +305,17 @@ impl<L: Layout> OneGain<L> {
     /// Gains the kept lifelink, once, after all the damage is dealt, and offers what the source
     /// dealt in all to the triggers that count it.
     #[inline]
-    pub(crate) fn gain(
+    pub(crate) fn gain(self, game: &mut Game<'_, L>, excess: &mut Excess<L>) -> Result<(), Full> {
+        self.gain_from(game, excess, 1)
+    }
+
+    /// Each token that dealt damage with lifelink causes one life gain event across all of its
+    /// recipients (see CR 702.15e).
+    pub(crate) fn gain_from(
         mut self,
         game: &mut Game<'_, L>,
         excess: &mut Excess<L>,
+        tokens: u64,
     ) -> Result<(), Full> {
         if let Some(mut gathered) = self.gathered.take() {
             self.deal_gathered(game, &mut gathered, excess)?;
@@ -292,7 +324,14 @@ impl<L: Layout> OneGain<L> {
             prevented.put(game)?;
         }
         if let Some((controller, amount)) = self.gain {
-            life::gain(game, controller, amount.to_layout().ok_or_else(Full::here)?)?;
+            let life = amount.to_layout().ok_or_else(Full::here)?;
+            if tokens > 1 {
+                let events =
+                    L::Count::try_from_u64(tokens.min(amount.to_u64())).ok_or_else(Full::here)?;
+                life::gain_apart(game, controller, life, events)?;
+            } else {
+                life::gain(game, controller, life)?;
+            }
         }
         if let Some(total) = self.total {
             dealt_in_all(game, total)?;

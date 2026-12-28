@@ -29,7 +29,7 @@ pub(crate) fn large_game(
 }
 
 /// A game of `t` at player 0's first precombat main phase.
-fn first_main(t: &GameTable) -> State<Large> {
+pub(crate) fn first_main(t: &GameTable) -> State<Large> {
     let mut s = State::<Large>::deal(t, 7, Profile::EXACT).unwrap();
     let mut x = Scratch::new();
     loop {

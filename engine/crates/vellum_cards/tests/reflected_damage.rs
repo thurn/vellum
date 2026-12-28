@@ -3,13 +3,14 @@
 //! tokens or more than two play.
 
 use crate::million_tokens::{
-    choose, large_game, options, put_card, put_token_stack, total_by_name,
+    choose, first_main, large_game, options, put_card, put_token_stack, total_by_name,
 };
+use vellum_card::ObjectAbility;
 use vellum_cards::{CARDS, names};
 use vellum_engine::ids::Seat;
 use vellum_engine::state::CounterKind;
 use vellum_engine::{
-    DecisionKind, GameTable, Large, Opt, Replay, Scratch, State, Step, TurnStep, Zone, next,
+    DecisionKind, Format, GameTable, Large, Opt, Replay, Scratch, State, Step, TurnStep, Zone, next,
 };
 use vellum_scenario::prelude::{
     GameFormat, ME, P0, P1, P2, Permanent, Player, Resolve, Scenario, THEM,
@@ -307,4 +308,104 @@ fn tokens_whose_damage_another_shield_prevented_are_dealt_none() {
     let (t, s) = attacked_by_a_stack(10, &[names::HEALING_SALVE, COMEUPPANCE]);
     assert_eq!(s.player(Seat::P1).life(), 20);
     assert_eq!(total_by_name(&t, &s, "Monk Token"), 3);
+}
+
+/// Healing Salve takes 3 before the first Comeuppance. The second deals 1 to all ten,
+/// including the seven split off by the first.
+#[test]
+fn two_players_reflect_damage_to_the_same_stack_after_a_partial_prevention() {
+    assert_eq!(survivors([1, 0]), (0, 3));
+}
+
+/// One spell deals 1 to seven tokens and the other deals 1 to four. The four that take
+/// both die. The result is the same whichever shield goes first.
+#[test]
+fn two_partial_reflections_can_split_either_part_of_a_stack() {
+    assert_eq!(survivors([1, 2]), (3, 3));
+    assert_eq!(survivors([2, 1]), (3, 3));
+}
+
+/// Lukka makes ten 1/2 tokens deal 1 damage each to both opponents. Each opponent applies
+/// their Healing Salves before Comeuppance. Count survivors with zero and one damage marked.
+fn survivors(salves: [usize; 2]) -> (u64, u64) {
+    const LUKKA: &str = names::LUKKA_COPPERCOAT_OUTCAST;
+    const TOKEN: &str = names::BLINDING_MAGE;
+    let t = GameTable::for_seats(
+        Format::constructed(),
+        &CARDS,
+        &[
+            &[(1, LUKKA), (1, TOKEN), (20, WHITE)],
+            &[(1, COMEUPPANCE), (2, names::HEALING_SALVE), (20, WHITE)],
+            &[(1, COMEUPPANCE), (2, names::HEALING_SALVE), (20, WHITE)],
+        ],
+        &[],
+    )
+    .unwrap();
+    let mut s = first_main(&t);
+    let lukka = put_card(&t, &mut s, Seat::P0, LUKKA, Zone::Battlefield);
+    s.board()
+        .set_counters(lukka, CounterKind::Loyalty, 7)
+        .unwrap();
+    let mut spells = Vec::new();
+    let mut prevent_first = Vec::new();
+    for (player, count) in [Seat::P1, Seat::P2].into_iter().zip(salves) {
+        for _ in 0..4 + count {
+            put_card(&t, &mut s, player, WHITE, Zone::Battlefield);
+        }
+        spells.push(put_card(&t, &mut s, player, COMEUPPANCE, Zone::Hand));
+        for _ in 0..count {
+            put_card(&t, &mut s, player, names::HEALING_SALVE, Zone::Hand);
+        }
+        let hand = s.hand_by_definition(player);
+        let copies = hand
+            .iter()
+            .copied()
+            .filter(|&slot| s.definition_name(&t, slot) == names::HEALING_SALVE);
+        prevent_first.extend(copies.take(count));
+    }
+    spells.extend_from_slice(&prevent_first);
+    put_token_stack(&t, &mut s, Seat::P0, TOKEN, 10);
+    let mut activated = false;
+    for _ in 0..500 {
+        let Step::Decide(d) = next(&mut s, &t, &mut Scratch::new(), &mut Replay) else {
+            panic!("the game ended: {:?}", s.outcome());
+        };
+        if activated && s.stack().is_empty() && d.kind == DecisionKind::Priority {
+            assert!(spells.is_empty());
+            for player in [Seat::P1, Seat::P2] {
+                assert_eq!(s.player(player).life(), 20);
+            }
+            let mut survivors = (0, 0);
+            for &slot in s.battlefield() {
+                if s.definition_name(&t, slot) == TOKEN {
+                    match s.object(slot).damage() {
+                        0 => survivors.0 += s.multiplicity(slot),
+                        1 => survivors.1 += s.multiplicity(slot),
+                        _ => panic!("a token survived lethal damage"),
+                    }
+                }
+            }
+            return survivors;
+        }
+        let wanted = options(&d).find(|&opt| match opt {
+            Opt::Activate {
+                slot,
+                ability: ObjectAbility::Own(i),
+            } => slot == lukka && i.index() == 2,
+            Opt::Cast { slot, .. } => spells.contains(&slot),
+            Opt::Player(player) => player == d.player,
+            Opt::Number(mode) => d.kind == DecisionKind::Mode && mode == 1,
+            Opt::Object(slot) => prevent_first.contains(&slot),
+            _ => false,
+        });
+        match wanted {
+            Some(Opt::Activate { .. }) => activated = true,
+            Some(Opt::Cast { slot, .. }) => spells.retain(|&spell| spell != slot),
+            _ => {}
+        }
+        let fallback = options(&d).find(|opt| matches!(opt, Opt::Pass | Opt::Done));
+        let choice = wanted.or(fallback).or_else(|| options(&d).next()).unwrap();
+        choose(&t, &mut s, &d, |opt| opt == choice);
+    }
+    panic!("Lukka's ability did not resolve");
 }

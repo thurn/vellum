@@ -46,8 +46,24 @@ impl<L: Layout> Prevented<L> {
     }
 }
 
+/// Only shields that prevented the same damage share the splits of its source stacks.
+/// Damage they deal in turn has its own sources (see CR 615.5, "the rest of the effect
+/// takes place immediately afterward").
+pub(super) fn follow_ups<L: Layout>(
+    game: &mut Game<'_, L>,
+    rows: &[Option<Cards<L>>],
+) -> Result<(), Full> {
+    let outer = std::mem::take(&mut game.sink.reflected_parts);
+    let result = rows
+        .iter()
+        .flatten()
+        .try_for_each(|cards| follow_up(game, cards));
+    game.sink.reflected_parts = outer;
+    result
+}
+
 /// Carries out what follows for the damage that one ability or shield prevented.
-pub(super) fn follow_up<L: Layout>(game: &mut Game<'_, L>, cards: &Cards<L>) -> Result<(), Full> {
+fn follow_up<L: Layout>(game: &mut Game<'_, L>, cards: &Cards<L>) -> Result<(), Full> {
     if let Then::Trigger(on, times) = cards.then {
         trigger_for(game, cards, on, times)?;
         return Ok(());

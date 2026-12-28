@@ -15,6 +15,7 @@ use crate::bitboard::Bitboard;
 use crate::combat::damage::{deal_to, source_controller, to_players, tokens_of};
 use crate::continuous::layers;
 use crate::fixed::Full;
+use crate::game::Game;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::replacement::damage::accepts_source;
@@ -80,13 +81,70 @@ fn deal_back<L: Layout>(
     if game.state.permanent(source).is_none() {
         return Ok(Outcome::NOTHING);
     }
-    let tokens = tokens_of(game.state, source);
-    let (each, one_more) = (amount.to_u64() / tokens, amount.to_u64() % tokens);
-    if one_more > 0 {
-        let more = (game.state).split_token_stack(game.sink, source.slot, one_more)?;
-        let amount = L::Count::try_from_u64(each + 1).ok_or_else(Full::here)?;
-        deal_to(run, None, Some(Bitboard::single(more)), None, amount)?;
-    }
+    let parts = &game.sink.reflected_parts;
+    let prior: u64 = parts
+        .iter()
+        .filter(|(from, ..)| *from == source)
+        .map(|&(.., count)| count)
+        .sum();
+    let tokens = if prior == 0 {
+        tokens_of(game.state, source)
+    } else {
+        prior
+    };
+    let each = amount.to_u64() / tokens;
+    let one_more = amount.to_u64() % tokens;
     let each = L::Count::try_from_u64(each).ok_or_else(Full::here)?;
-    deal_to(run, None, Some(Bitboard::single(source.slot)), None, each)
+    if tokens == 1 {
+        return deal_to(run, None, Some(Bitboard::single(source.slot)), None, each);
+    }
+    if prior == 0 {
+        game.sink.reflected_parts.push((source, source, tokens));
+    }
+    let Division { more, rest } = divide(game, source, one_more)?;
+    if !more.is_empty() {
+        let amount = each.checked_add(L::Count::ONE).ok_or_else(Full::here)?;
+        deal_to(run, None, Some(more), None, amount)?;
+    }
+    deal_to(run, None, Some(rest), None, each)
+}
+
+/// The tokens that take one more damage and those that take the common amount.
+struct Division<L: Layout> {
+    more: Bitboard<L::Slot>,
+    rest: Bitboard<L::Slot>,
+}
+
+/// The first `extra` tokens take one more damage. Keep that order for each shield that prevented
+/// this damage (see CR 615.5, "the rest of the effect takes place immediately afterward"). Only
+/// the group that straddles the end of those tokens needs to split, however large the stack.
+fn divide<L: Layout>(
+    game: &mut Game<'_, L>,
+    source: ObjectRef<L>,
+    mut extra: u64,
+) -> Result<Division<L>, Full> {
+    let (mut more, mut rest) = (Bitboard::EMPTY, Bitboard::EMPTY);
+    let mut split = None;
+    for &(from, part, count) in &game.sink.reflected_parts {
+        if from != source {
+            continue;
+        }
+        let take = extra.min(count);
+        extra -= take;
+        if game.state.permanent(part).is_none() {
+            continue;
+        }
+        if take == count {
+            more.insert(part.slot);
+        } else {
+            rest.insert(part.slot);
+            if take > 0 {
+                split = Some((part.slot, take));
+            }
+        }
+    }
+    if let Some((slot, take)) = split {
+        more.insert(game.state.split_token_stack(game.sink, slot, take)?);
+    }
+    Ok(Division { more, rest })
 }

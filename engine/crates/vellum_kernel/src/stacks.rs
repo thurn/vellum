@@ -462,6 +462,14 @@ impl<L: Layout> State<L> {
             self.carry_split(slot, new_slot)?;
         }
 
+        // Shields that prevented the same damage still refer to all of its sources after a
+        // split (see CR 615.5). Keep the first `take` tokens before the rest in their order.
+        let parts = &mut sink.reflected_parts;
+        if let Some(i) = parts.iter().position(|&(_, part, _)| part == from) {
+            let source = parts[i].0;
+            parts[i].2 = remain;
+            parts.insert(i, (source, to, take));
+        }
         sink.note(Event::TokenStackSplit {
             from: self.object_ref(slot),
             to: self.object_ref(new_slot),

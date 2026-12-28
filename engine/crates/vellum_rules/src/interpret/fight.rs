@@ -513,14 +513,7 @@ fn deal_from_each<L: Layout>(
         };
         let to = Recipient::Permanent(target.into());
         let game = run.game();
-        // A set named by a filter takes in every token of a stack, as do the creatures tapped
-        // this way, since a stack is tapped whole. An ability's own "this" is one token,
-        // though the whole stack stands for it.
-        let tokens = if matches!(from, Objects::All { .. } | Objects::Tapped) {
-            damage::tokens_of(game.state, source.into())
-        } else {
-            1
-        };
+        let tokens = sources_of(game.state, from, source.into());
         // Gathered damage is noted as it is dealt instead ([`Gathered::deal_of_several`]).
         if let Some(gathered) = &mut gathered {
             let (dealt, to) = gathered.add(game, source.into(), to, n, tokens, true)?;
@@ -558,6 +551,21 @@ fn deal_from_each<L: Layout>(
     offer_at_once(run, at_once)?;
     run.dealt_to_players(to_players);
     Ok(Outcome::of_count(damaged, total))
+}
+
+/// A set named by a filter includes every token of a stack, as do the creatures tapped
+/// this way, since a stack is tapped whole. An ability's own "this" is one token
+/// (see CR 120.2b, "The spell or ability will specify which object deals that damage.").
+fn sources_of<L: Layout>(
+    state: &crate::state::State<L>,
+    from: Objects,
+    source: ObjectRef<L>,
+) -> u64 {
+    if matches!(from, Objects::All { .. } | Objects::Tapped) {
+        damage::tokens_of(state, source)
+    } else {
+        1
+    }
 }
 
 /// The damage that a stack of `tokens` identical tokens deals, `each` of them a source of its
@@ -672,11 +680,13 @@ fn deal_from_to_any<L: Layout>(
     // Gathered damage is noted as it is dealt instead ([`Gathered::deal_of_several`]).
     let notes = !run.game().table.can(Capability::GatherDamage);
     for &(source, n) in sources.as_slice() {
+        let tokens = sources_of(run.state(), from, source);
         let mut gain = OneGain::new(run.game());
         gain.after(prevented.take());
         gain.gather_after(gathered.take());
         if let Some(player) = only_player {
-            let (dealt, to) = gain.deal(run.game(), source, Recipient::Player(player), n)?;
+            let (dealt, to) =
+                gain.deal_from(run.game(), source, Recipient::Player(player), n, tokens)?;
             if notes {
                 let game = run.game();
                 at_once.add(game.state, game.table, source, to, dealt)?;
@@ -686,7 +696,8 @@ fn deal_from_to_any<L: Layout>(
         }
         if let Some(players) = players {
             for player in run.in_turn_order(players) {
-                let (dealt, to) = gain.deal(run.game(), source, Recipient::Player(player), n)?;
+                let (dealt, to) =
+                    gain.deal_from(run.game(), source, Recipient::Player(player), n, tokens)?;
                 if notes {
                     let game = run.game();
                     at_once.add(game.state, game.table, source, to, dealt)?;
@@ -706,7 +717,7 @@ fn deal_from_to_any<L: Layout>(
                 if notes {
                     at_once.before(game.state, game.table, source, to);
                 }
-                let (dealt, to) = gain.deal(game, source, to, n)?;
+                let (dealt, to) = gain.deal_from(game, source, to, n, tokens)?;
                 damage::note_player::<L>(&mut to_players, dealt, to);
                 if notes {
                     let game = run.game();
@@ -722,7 +733,7 @@ fn deal_from_to_any<L: Layout>(
             totals.extend(gain.take_total());
         }
         let mut excess = Excess::new(run.game().table);
-        gain.gain(run.game(), &mut excess)?;
+        gain.gain_from(run.game(), &mut excess, tokens)?;
     }
     if let Some(mut gathered) = gathered {
         deal_gathered(run, &mut gathered, totals, &mut at_once)?;

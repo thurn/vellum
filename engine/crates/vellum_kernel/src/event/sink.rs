@@ -236,6 +236,10 @@ pub struct Sink<L: Layout = Small> {
     /// two shields that deal the same damage back and forth by it. Empty without allocating, as
     /// `linked` is.
     pub reflected: Vec<(ObjectRef<L>, L::Count)>,
+    /// The token stacks split while dealing back one damage event. Each entry names the
+    /// original source, one of its current groups and the number of tokens in that group.
+    /// All shields that prevented that damage use the same order of tokens (see CR 615.5).
+    pub reflected_parts: Vec<(ObjectRef<L>, ObjectRef<L>, u64)>,
     /// The permanent entering that last had an opponent's hand looked at, and whose hand, for
     /// the choice that follows the look ([`crate::Decision::filter`]). Set and read within one
     /// run of the entry, as `chosen` is.
@@ -375,6 +379,7 @@ impl<L: Layout> Sink<L> {
             resolving_spell: None,
             resolving_for: None,
             reflected: Vec::new(),
+            reflected_parts: Vec::new(),
             looked: None,
             parted: Default::default(),
             added: Bitboard::EMPTY,

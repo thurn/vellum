@@ -51,7 +51,7 @@ use crate::table::GameTable;
 mod follow_ups;
 mod one_choice;
 mod shield;
-use follow_ups::{change_counters, follow_up, sacrifices, sources_draw};
+use follow_ups::{change_counters, follow_ups, sacrifices, sources_draw};
 pub(super) use one_choice::others_on_this;
 pub(super) use shield::lethal_to_each;
 
@@ -768,9 +768,7 @@ impl<L: Layout> Prevented<L> {
             change_counters(game, row, permanent, you)?;
         }
         sacrifices(game, self.cards.as_slice(), self.waiting)?;
-        for cards in self.cards.iter().flatten() {
-            follow_up(game, cards)?;
-        }
+        follow_ups(game, self.cards.as_slice())?;
         // In turn order across every ability.
         sources_draw(game, self.cards.as_slice())
     }
