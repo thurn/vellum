@@ -20,6 +20,7 @@ was not found and fixed in the same session. Newest first.
   capability that writes the mark (`Capability::FirstCounters`) makes the game
   listen too. Guard: the scenarios on the card, whose games have no other
   listener. No type ties a capability to the events its notes depend on.
+
 - An Aura's "target creature other than enchanted creature" could target the
   enchanted creature (`Due Diligence`, `Kjeldoran Pride`). The target search
   applied that filter only to "any target" specs, because a filter alone can't

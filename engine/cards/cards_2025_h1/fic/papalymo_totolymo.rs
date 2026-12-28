@@ -26,18 +26,16 @@ pub static CARD: CardDef = Printed::PapalymoTotolymo
             },
             gain_life(you(), 1),
         ])),
-        Ability::activated(Cost::of(
-            mana("{4}"),
-            &[CostPart::TAP, CostPart::SACRIFICE],
-        ))
-        .effect(&sacrifice_chosen(
-            OPPONENTS_WHO_LOST_LIFE,
-            Filter::All(&[
-                creature(),
-                Filter::GreatestOfController(Stat::Power, Types::CREATURE),
-            ]),
-            1,
-        )),
+        Ability::activated(Cost::of(mana("{4}"), &[CostPart::TAP, CostPart::SACRIFICE])).effect(
+            &sacrifice_chosen(
+                OPPONENTS_WHO_LOST_LIFE,
+                Filter::All(&[
+                    creature(),
+                    Filter::GreatestOfController(Stat::Power, Types::CREATURE),
+                ]),
+                1,
+            ),
+        ),
     ])
     .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();
