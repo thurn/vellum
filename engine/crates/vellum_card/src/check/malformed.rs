@@ -173,7 +173,7 @@ pub enum Malformed {
     BatchedTaps,
     /// "For the first time each turn" ([`crate::Ability::first_time_each_turn`]) on a trigger
     /// that is not about the ability's own object or a player's life gain or loss
-    /// ([`crate::Trigger::takes_first_time`]).
+    /// ([`crate::Ability::records_first_time`]).
     FirstTime,
     /// [`Condition::FirstCountersThisTurn`] anywhere but as the whole intervening "if" of a
     /// counters-put trigger ([`crate::TriggerEvent::CountersPut`]), or of anything but the

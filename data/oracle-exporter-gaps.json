@@ -14338,5 +14338,17 @@
     "card": "Ultron the Annihilator",
     "scenario": "Each opponent of two loses life as an artifact token dies",
     "gap": "The scenario starts with a Robot Villain token on the battlefield, and the harness cannot put a token there before the game begins."
+  },
+  {
+    "oracle": "forge",
+    "card": "Desert Were-Worm",
+    "scenario": "Two attacks with 12 power in one turn trigger only the first time",
+    "gap": "The scenario starts with the Worm on the battlefield in the first turn. Forge's card arms the ability only as the Worm enters or a turn begins (its variable TrigSwitch), and the harness does neither, so the ability never triggers. XMage's exporter refuses a scenario that repeats a phase in one turn."
+  },
+  {
+    "oracle": "forge",
+    "card": "Desert Were-Worm",
+    "scenario": "An earlier attack with less power doesn't use up the first time",
+    "gap": "The scenario starts with the Worm on the battlefield in the first turn. Forge's card arms the ability only as the Worm enters or a turn begins (its variable TrigSwitch), and the harness does neither, so the ability never triggers. XMage's exporter refuses a scenario that repeats a phase in one turn."
   }
 ]

@@ -2995,5 +2995,20 @@
       "graveyard, and abilities that trigger when an object that all players ",
       "can see is put into a hand or library.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Elven Passage",
+    "scenario": "An Elf may be beheld though no land was found",
+    "kind": "harmless",
+    "reason": [
+      "XMage asks whether to behold only when the search put a land onto the ",
+      "battlefield. Without one, beholding changes nothing."
+    ],
+    "cr": [
+      "CR 701.4a (https://yawgatog.com/resources/magic-rules/#R7014a): ",
+      "\"'Behold a [quality]' means 'Reveal a [quality] card from your hand ",
+      "or choose a [quality] permanent you control on the battlefield.'\""
+    ]
   }
 ]

@@ -2,9 +2,9 @@
 //! once, and the keywords boast, exhaust and power-up.
 
 use super::{Ability, AbilityKind};
-use crate::effect::Players;
+use crate::effect::{Condition, Players};
 use crate::filter::Filter;
-use crate::trigger::{Act, Subject, Trigger, TriggerEvent};
+use crate::trigger::{Act, Declared, Subject, Trigger, TriggerEvent};
 
 /// How often an activated ability may be activated, beyond its timing. The restriction
 /// stays with the object if its controller changes ([CR 602.5b]): "If an activated ability
@@ -239,7 +239,10 @@ impl Ability {
     /// player's life gain or loss, it triggers only on that player's first gain or loss of
     /// the turn, even one before the ability's object was on the battlefield, as Attended
     /// Healer's ruling says. A player's first investigation or surveil of the turn is found in
-    /// the same way. [`Trigger::takes_first_time`] says which triggers may have it.
+    /// the same way. "Whenever you attack with creatures with total power 12 or greater for the
+    /// first time each turn" asks each earlier combat of the turn in the same way
+    /// ([`Ability::first_attack_with_power`]). [`Ability::records_first_time`] says which
+    /// abilities may have it.
     ///
     /// # Panics
     ///
@@ -345,6 +348,45 @@ impl Ability {
     /// ability triggers only once each turn.
     pub const fn is_once_each_turn(&self) -> bool {
         matches!(self.limit, Limit::OnceEachTurn)
+    }
+
+    /// Whether the game records the "first time" of this triggered ability, so that it may say
+    /// "for the first time each turn" ([`Ability::first_time_each_turn`]): its trigger's
+    /// ([`Trigger::takes_first_time`]), or an attack with enough power
+    /// ([`Ability::first_attack_with_power`]).
+    pub const fn records_first_time(&self) -> bool {
+        match self.trigger() {
+            Some(trigger) => self.records_first_time_of(trigger),
+            None => false,
+        }
+    }
+
+    /// [`Ability::records_first_time`] of `trigger`, one of the events this ability triggers on.
+    pub const fn records_first_time_of(&self, trigger: &Trigger) -> bool {
+        trigger.takes_first_time() || self.first_attack_with_power().is_some()
+    }
+
+    /// The N of "whenever you attack with creatures with total power N or greater": the trigger
+    /// [`Trigger::attack`] of "you" while [`Condition::AttackedWithTotalPower`] is so
+    /// ([`Ability::triggers_while`]). Its first time in a turn is the first combat in which its
+    /// controller declared that much power, whether or not the ability's object was on the
+    /// battlefield then, which the game answers from the power declared in the turn's earlier
+    /// combats. Desert Were-Worm.
+    pub const fn first_attack_with_power(&self) -> Option<u8> {
+        match (self.trigger(), self.condition) {
+            (
+                Some(&Trigger {
+                    event: TriggerEvent::PlayerAttacks(Declared::ANY),
+                    subject: Subject::A(Filter::Any),
+                    whose: Players::You,
+                    alternative: None,
+                    delayed: false,
+                    ..
+                }),
+                Some(&Condition::AttackedWithTotalPower(Players::You, least)),
+            ) if self.condition_at_trigger_only() => Some(least),
+            _ => None,
+        }
     }
 
     /// How often it may be activated ([`Limit`]).

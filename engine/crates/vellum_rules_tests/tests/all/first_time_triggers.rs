@@ -96,6 +96,18 @@ static TAXER: CardDef = creature!(
             .effect(&COUNTER),
     ],
 );
+/// "Whenever you attack with creatures with total power 2 or greater for the first time each turn,
+/// put a +1/+1 counter on this creature."
+static RAIDER: CardDef = creature!(
+    "Test Raider",
+    Keywords::NONE,
+    &[Ability::triggered(&const { Trigger::attack(Players::You) })
+        .triggers_while(&Condition::AttackedWithTotalPower(Players::You, 2))
+        .first_time_each_turn()
+        .effect(&COUNTER)],
+);
+/// A creature of power 1 that can attack in each combat of a turn.
+static SENTINEL: CardDef = creature!("Test First Sentinel", Keywords::VIGILANCE, &[]);
 static LIFELINKER: CardDef = creature!("Test First Lifelinker", Keywords::LIFELINK, &[]);
 static BEAR: CardDef = creature!("Test First Bear", Keywords::NONE, &[]);
 /// "Target creature gets +1/+0 until end of turn."
@@ -156,6 +168,8 @@ static CARDS: CardTable = CardTable::new(&[
     &VALIANT_IF,
     &HEALER,
     &TAXER,
+    &RAIDER,
+    &SENTINEL,
     &LIFELINKER,
     &BEAR,
     &PUMP,
@@ -170,6 +184,8 @@ const DECK: &Decklist = &[
     (1, VALIANT_IF.name),
     (1, HEALER.name),
     (1, TAXER.name),
+    (1, RAIDER.name),
+    (2, SENTINEL.name),
     (2, LIFELINKER.name),
     (2, BEAR.name),
     (4, PUMP.name),
@@ -455,4 +471,50 @@ fn attack(g: &mut Game, attackers: &[Slot]) {
         }
     }
     panic!("combat never ended");
+}
+
+/// Attacks as [`attack`] does, ends the combat, and returns to a main phase of the same turn, from
+/// which another combat follows.
+fn attack_and_return(g: &mut Game, attackers: &[Slot]) {
+    attack(g, attackers);
+    while g.s.turn().step() == TurnStep::EndOfCombat {
+        g.choose(Choice(0));
+    }
+    assert_eq!(g.s.turn().step(), TurnStep::PostcombatMain);
+    g.main(g.me);
+}
+
+#[test]
+fn an_attack_with_enough_power_triggers_it_the_first_time_each_turn() {
+    let mut g = game();
+    g.main(g.me);
+    let raider = mine(&mut g, RAIDER.name);
+    let first = mine(&mut g, SENTINEL.name);
+    let second = mine(&mut g, SENTINEL.name);
+    attack_and_return(&mut g, &[first]);
+    assert_eq!(counters(&g, raider), 0, "too little power");
+    attack_and_return(&mut g, &[first, second]);
+    assert_eq!(
+        counters(&g, raider),
+        1,
+        "the smaller attack was not the first"
+    );
+    attack_and_return(&mut g, &[first, second]);
+    assert_eq!(counters(&g, raider), 1, "only the first time each turn");
+    next_turn(&mut g, ME);
+    attack_and_return(&mut g, &[first, second]);
+    assert_eq!(counters(&g, raider), 2, "the first time in another turn");
+}
+
+/// Attended Healer's ruling says the same of a player's first life gain.
+#[test]
+fn an_attack_before_it_arrived_was_the_first_time() {
+    let mut g = game();
+    g.main(g.me);
+    let first = mine(&mut g, SENTINEL.name);
+    let second = mine(&mut g, SENTINEL.name);
+    attack_and_return(&mut g, &[first, second]);
+    let raider = mine(&mut g, RAIDER.name);
+    attack_and_return(&mut g, &[first, second]);
+    assert_eq!(counters(&g, raider), 0);
 }

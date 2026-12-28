@@ -12,7 +12,7 @@ use super::{Checked, Malformed};
 
 /// "Do this only once each turn" needs an action its controller may take or decline
 /// ([`offers_choice`]). "For the first time each turn" needs a trigger whose first time the game records
-/// ([`crate::Trigger::takes_first_time`]). A simultaneous zone-change trigger needs a subject that can describe several objects. A
+/// ([`crate::Ability::records_first_time`]). A simultaneous zone-change trigger needs a subject that can describe several objects. A
 /// counters-put trigger's "one or more" is about the counters, so any subject may have it.
 #[allow(
     clippy::too_many_lines,
@@ -32,7 +32,7 @@ pub(super) const fn check(ability: &Ability) -> Checked {
             "a trigger on draws that only a replacement names",
         ));
     }
-    if matches!(ability.limit(), Limit::FirstTimeEachTurn) && !trigger.takes_first_time() {
+    if matches!(ability.limit(), Limit::FirstTimeEachTurn) && !ability.records_first_time() {
         return Err(Malformed::FirstTime);
     }
     if matches!(ability.limit(), Limit::DoOnceEachTurn)

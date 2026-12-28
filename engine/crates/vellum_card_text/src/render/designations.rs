@@ -37,7 +37,7 @@ impl Ctx {
                 if matches!(
                     ability.condition(),
                     Some(Condition::AttackedWithTotalPower(..))
-                ) =>
+                ) && !ability.condition_at_trigger_only() =>
             {
                 format!("Pack tactics — {text}")
             }

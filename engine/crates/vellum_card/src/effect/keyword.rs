@@ -480,7 +480,9 @@ pub enum KeywordEffect {
     /// "Behold a [quality]" ([CR 701.4a]): "Reveal a [quality] card from your hand or choose a
     /// [quality] permanent you control on the battlefield." The controller picks one object that
     /// `filter` accepts from both together, which is no target, and nothing else happens to it.
-    /// [`crate::Condition::Did`] after it is "if you do". Under [`Effect::May`] nothing is asked
+    /// So [`crate::Objects::Those`] after it still names what the instruction before it acted on,
+    /// as Elven Passage's "you may behold an Elf. If you do, untap that land" means, and
+    /// [`crate::Condition::Did`] is "if you do". Under [`Effect::May`] nothing is asked
     /// while there is nothing to behold. Beholding as a cost is [`crate::CostPart::behold`].
     /// Sarkhan, Dragon Ascendant.
     ///

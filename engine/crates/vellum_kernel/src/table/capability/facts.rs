@@ -629,7 +629,9 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
                     Players::OpponentsWhoAttackedYou | Players::OpponentsWho(_)
                 )
             });
-            if seen && (ability.layer().is_some() || changes_players) {
+            if seen && (ability.layer().is_some() || changes_players)
+                || tallies::player_rule_asks_tally(ability)
+            {
                 layers = true;
             }
             // Read as a spell given the cost is cast, not as the layers apply.

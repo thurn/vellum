@@ -13,6 +13,7 @@ was not found and fixed in the same session. Newest first.
   that kind. The search now applies it to every kind of spec. Guard: the
   scenario on `Due Diligence`. No type stops another spec kind or filter being
   left out, since filter evaluation is not given the source.
+
 - Declining to cast the creature card `Descendants' Path` revealed left it on
   top of the library, so its controller drew it. The instruction that puts it on
   the bottom read `those()`, which after a cast offer means the spell cast, and
@@ -96,6 +97,20 @@ was not found and fixed in the same session. Newest first.
   asks it every time. Guard: the test
   `a_copy_that_stopped_being_a_creature_becomes_one_again`. No type tells a
   conditional exception from one whose second application changes nothing.
+
+- While `Radagast of Rhosgobel` was being written, a player who had cast a
+  creature spell could still cast a second one as though it had flash, although
+  only the first creature spell of a turn may be cast so. The rule changes in
+  force for each player are found with the layers, whose results are recomputed
+  when a count of the turn changes only if some card needs it. The engine asked
+  that of static abilities that change a permanent and of a few kinds of rule
+  change, and not of every rule change for a player that has a condition.
+  `Captain Mar-Vell, Space-Born` had the same fault. The engine now asks it of
+  each of them (`player_rule_asks_tally` in
+  `vellum_kernel/src/table/capability/facts/tallies.rs`). Guard: the test
+  `a_permission_until_a_spell_is_cast_ends_with_the_cast`, and the existing
+  comparison of the stored rules with a fresh recompute, which now meets such a
+  card.
 
 - While `Seifer, Balamb Rival` was being written, review found that attacking
   two players with `Bitter Work` would have asked for the order of two identical

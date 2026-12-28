@@ -26,7 +26,10 @@ pub(in crate::interpret) fn candidates<L: Layout>(
 
 /// [`KeywordEffect::Behold`](vellum_card::KeywordEffect::Behold): the controller picks one object,
 /// and a card in their hand is revealed. A lone candidate is beheld without asking, and with none
-/// nothing happens. The outcome is the object beheld, which "if you do" reads.
+/// nothing happens. "If you do" reads that something was beheld. Beholding does nothing to an
+/// object, so "that land" after it still names what the instruction before acted on, as Elven
+/// Passage's "put it onto the battlefield tapped ... You may behold an Elf. If you do, untap that
+/// land." means.
 pub(super) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     quality: Filter,
@@ -53,5 +56,8 @@ pub(super) fn instruction<L: Layout>(
             impact: None,
         });
     }
-    Ok(Outcome::acted_on(run.state(), Bitboard::single(slot)))
+    Ok(Outcome {
+        did: true,
+        ..run.outcome()
+    })
 }

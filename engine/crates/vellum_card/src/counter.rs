@@ -107,6 +107,7 @@ impl CounterKind {
             CounterKind::Lifelink => Keywords::LIFELINK,
             CounterKind::Menace => Keywords::MENACE,
             CounterKind::Reach => Keywords::REACH,
+            CounterKind::Shadow => Keywords::SHADOW,
             CounterKind::Trample => Keywords::TRAMPLE,
             CounterKind::Vigilance => Keywords::VIGILANCE,
             _ => Keywords::NONE,

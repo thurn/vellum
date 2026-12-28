@@ -520,6 +520,13 @@ kinds! {
         /// time you would draw a card each turn except the first card you draw during each of your
         /// draw steps". Kept only in a game with [`Capability::FirstDrawsEachTurn`].
         WouldDraw = "times they would have drawn a card this turn" => None,
+        /// The greatest total power of the attackers the player declared in one of the turn's
+        /// earlier combats, from 0 to 255: the end of each combat keeps
+        /// [`Count::AttackedPowerThisCombat`] here if it is greater
+        /// ([`State::forget_combat_attackers`]). `vellum_card`'s `Ability::first_attack_with_power`,
+        /// "whenever you attack with creatures with total power 12 or greater for the first time
+        /// each turn", reads it.
+        AttackedPowerEarlierCombats = "greatest total power of attackers declared in an earlier combat this turn" => None,
     }
 }
 

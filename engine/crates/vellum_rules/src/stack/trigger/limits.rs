@@ -206,6 +206,11 @@ pub(crate) fn took_action_once<L: Layout>(
 /// you control this turn." So a player who has just gained control of the creature is asked about
 /// their own spells and abilities alone, the one that gave them control among them.
 ///
+/// For an attack with enough total power, it is a first time where the attacking player, the
+/// ability's controller, declared that much in no earlier combat of the turn
+/// ([`State::attacked_with_total_power_earlier`]). Desert Were-Worm's ruling: it "will only
+/// trigger if creatures you attacked with had power 12 or greater at the time you attacked."
+///
 /// For any other event that happens to the ability's own object, its first is the first since the
 /// turn began that the object had the ability, which the object records as an activated
 /// ability's "Activate only once each turn" does, and the turn clears. The record is written
@@ -273,6 +278,9 @@ pub(super) fn first_time<L: Layout>(
         return Ok(!Seat::ALL
             .into_iter()
             .any(|by| is_for(&trigger.whose, by, you) && s.targeted_by(object.slot, by)));
+    }
+    if let Some(least) = super::ability(t, of).first_attack_with_power() {
+        return Ok(!s.attacked_with_total_power_earlier(t, of.controller.seat(), least));
     }
     first_this_turn(s, of)
 }

@@ -583,6 +583,7 @@ fn turn_trackers() {
         Count::TokensMade,
         Count::CounteredKinds,
         Count::WouldDraw,
+        Count::AttackedPowerEarlierCombats,
     ];
     for (index, count) in counts.into_iter().enumerate() {
         assert_eq!(count as usize, index, "{count:?}");
