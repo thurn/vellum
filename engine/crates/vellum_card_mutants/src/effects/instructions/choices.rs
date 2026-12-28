@@ -160,11 +160,16 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
             }
         }
         // The ability's controller chooses instead, or nobody does.
-        ChoiceEffect::OneOfBy { player, effects } => {
+        ChoiceEffect::OneOfBy {
+            player,
+            effects,
+            villainous,
+        } => {
             if player != Players::You {
                 let changed = ChoiceEffect::OneOfBy {
                     player: Players::You,
                     effects,
+                    villainous,
                 };
                 add(Kind::EffectPlayers, "you".to_owned(), Effect::Choice(changed));
             }

@@ -127,6 +127,24 @@ pub(super) fn mode_neighbours(
     out: &mut Vec<(String, Kind, String, Ability)>,
 ) {
     let choosing = |choose| ability.with_modes(leak(Modal { choose, ..*modal }));
+    // The mode is always picked at random, or its controller always chooses it.
+    if modal.choose.random && modal.extra.is_some() {
+        let always = |name: &str, choose| {
+            let changed = ability.with_modes(leak(Modal {
+                choose,
+                extra: None,
+                ..*modal
+            }));
+            (
+                format!("{at}, modes"),
+                Kind::Keyword,
+                name.to_owned(),
+                changed,
+            )
+        };
+        out.push(always("at random even so", modal.choose));
+        out.push(always("never at random", ModeCount::ONE));
+    }
     // A mode chosen before may be chosen again.
     if modal.choose.unchosen {
         out.push((

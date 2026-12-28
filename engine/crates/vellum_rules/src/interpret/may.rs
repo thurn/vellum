@@ -127,7 +127,7 @@ pub(super) fn instruction<L: Layout>(
         && player == run.you()
     {
         crate::coverage::hit(effect);
-        return super::one_of::instruction(run, player, effects, true);
+        return super::one_of::instruction(run, player, effects, super::one_of::Offer::OrNone);
     }
     if let Effect::Draw {
         player: drawers, ..

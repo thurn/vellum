@@ -14,6 +14,19 @@ pub struct ExtraModes {
     pub optional: bool,
 }
 
+impl ExtraModes {
+    /// "If [`condition`], you choose one instead.", after "Choose one at random."
+    /// ([`Modal::choose_one_at_random`]): no more modes, but the ability's controller chooses the
+    /// one if the condition holds as the ability is put on the stack. Typhoid Mary, Fractured.
+    pub const fn choose_instead(condition: Condition) -> ExtraModes {
+        ExtraModes {
+            condition,
+            max: 1,
+            optional: false,
+        }
+    }
+}
+
 /// How many modes are chosen ([CR 700.2]): "A spell or ability is modal if it has two or more
 /// options in a bulleted list preceded by instructions for a player to choose a number of those
 /// options, such as “Choose one —.”" Exactly one is `{1, 1}` ("Choose one —"), exactly two
@@ -486,7 +499,9 @@ impl Modal {
     }
 
     /// "Choose one at random" and `modes`, one of which is picked as the triggered ability is
-    /// put on the stack ([`ModeCount::ONE_AT_RANDOM`]): Outlaws' Merriment.
+    /// put on the stack ([`ModeCount::ONE_AT_RANDOM`]): Outlaws' Merriment. With
+    /// [`Modal::with_extra`] of [`ExtraModes::choose_instead`], the controller chooses it if a
+    /// condition holds.
     pub const fn choose_one_at_random(modes: &'static [Mode]) -> Self {
         Self::choose(ModeCount::ONE_AT_RANDOM, modes)
     }

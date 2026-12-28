@@ -57,6 +57,21 @@ was not found and fixed in the same session. Newest first.
   Guard: `only_the_card_beheld_returns_after_a_granted_delve` in
   `vellum_rules_tests/tests/all/behold_and_exile.rs`. No type tells a printed
   keyword from a given one once the cost is being paid.
+- A player who had left a game of three still lost life to an effect that said
+  "that player loses 2 life", so an ability that triggers on life loss could see
+  it. `life::change` went through the players an effect named without asking
+  whether they were still in the game. It now passes over one who has left.
+  Guard: the same test as the entry below, which reads the life of the player
+  who left.
+
+- While `Damocles Base, Sword of Kang` was being written, a player whom its
+  damage had just eliminated in a game of three was still asked its villainous
+  choice, and the next player in turn order answered for them. That could be the
+  Vehicle's own controller, who then drew two cards. `ChoiceEffect::OneOfBy`
+  read the player with `Run::one`, which keeps a player who has left. It now
+  uses `Run::chooser`, which picks another opponent (CR 800.4g). Guard:
+  `another_opponent_faces_the_choice_of_a_player_the_damage_eliminated` in
+  `vellum_cards/tests/departed_chooser.rs`.
 
 - With "Frog" changed to "Elf" by `Artificial Evolution`, `Quina, Qu Gourmet`
   still added a Frog token, `Dreadhorde Invasion` still amassed a Zombie Army

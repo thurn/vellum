@@ -2,9 +2,9 @@
 //! player that [`vellum_card::ChoiceEffect::OneOfBy`] names, chooses one as the spell or ability
 //! resolves.
 //!
-//! Implements: none. The choice module asks the question.
+//! Implements: CR 701.55a, CR 701.55b
 
-use vellum_card::{Effect, Prompt, Purpose};
+use vellum_card::{Effect, Players, Prompt, Purpose};
 
 use crate::bitboard::Bitboard;
 use crate::card::Flow;
@@ -14,31 +14,71 @@ use crate::interpret::{Run, choices};
 use crate::layout::Layout;
 use vellum_kernel::UnsignedNumber as _;
 
+/// Which instructions a player is offered.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Offer {
+    /// Those that can be done (see CR 608.2d).
+    Possible,
+    /// Those that can be done, and declining.
+    OrNone,
+    /// All of them, for a villainous choice ([CR 701.55b]): "While facing a villainous choice, a
+    /// player may choose an option that is illegal or impossible. In that case, they perform as
+    /// much of the action as is possible. This is an exception to rule 608.2d."
+    ///
+    /// [CR 701.55b]: https://yawgatog.com/resources/magic-rules/#R70155b
+    Every,
+}
+
+/// Has the player `player` names choose one of `effects`, any of them if `villainous`. For a player
+/// who has left the game another one chooses, an opponent of the controller if there is one (see
+/// CR 800.4g).
+pub(super) fn by<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Players,
+    effects: &'static [Effect],
+    villainous: bool,
+) -> Flow {
+    let Some(chooser) = run.chooser(player) else {
+        return Ok(());
+    };
+    let offer = if villainous {
+        Offer::Every
+    } else {
+        Offer::Possible
+    };
+    instruction(run, chooser, effects, offer)
+}
+
 /// Has `chooser` choose one of `effects` and carries it out (see [CR 608.2d]): "The player
 /// can’t choose an option that’s illegal or impossible". Only the possible ones are offered, by
-/// their places among those written, and nothing happens where none is. An optional choice
-/// offers declining alongside those instructions. The outcome is that of the instruction carried out.
+/// their places among those written, and nothing happens where none is. The outcome is that of the instruction carried out.
+///
+/// A villainous choice offers them all ([CR 701.55a]): "“[A player] faces a villainous choice —
+/// [option A], or [option B]” means “[A player] chooses [option A] or [option B]. Then all actions
+/// in the chosen option are performed.”"
 ///
 /// Out of line: only a game with a card that says such an "or" comes here.
 ///
 /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+/// [CR 701.55a]: https://yawgatog.com/resources/magic-rules/#R70155a
 #[cold]
 #[inline(never)]
 pub(super) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     chooser: Seat,
     effects: &'static [Effect],
-    optional: bool,
+    offer: Offer,
 ) -> Flow {
     let mut offered: Vec<u8> = Vec::with_capacity(effects.len());
     for (place, effect) in (0..).zip(effects) {
-        if possible(run, effect)? {
+        if offer == Offer::Every || possible(run, effect)? {
             offered.push(place);
         }
     }
     if offered.is_empty() {
         return run.carry_out_or_nothing(None);
     }
+    let optional = offer == Offer::OrNone;
     let (game, resolution) = run.resolving();
     let prompt = Prompt::new(Purpose::OneOf);
     let options = offered

@@ -2,7 +2,7 @@
 
 use super::{Ability, AbilityKind, Ctx};
 use crate::effect::{Amount, Effect};
-use crate::render::card::dashed_cost;
+use crate::render::card::{dashed_cost, mode_line};
 use crate::render::words::{capitalized, colors_in_pair_order, keywords, list, uncapitalized};
 
 impl Ctx {
@@ -70,13 +70,22 @@ impl Ctx {
     /// "Choose one at random" and the modes: by the characteristics of the tokens they create
     /// where each creates one ([`Ctx::random_tokens`]), and otherwise a bullet for each.
     pub(in crate::render) fn random_modes(&mut self, modal: &crate::Modal) -> String {
-        if let Some(text) = self.random_tokens(modal) {
+        if modal.extra.is_none()
+            && let Some(text) = self.random_tokens(modal)
+        {
             return text;
         }
-        let mut text = "Choose one at random —".to_owned();
+        let mut text = match modal.extra {
+            Some(extra) => format!(
+                "Choose one at random. If {}, you choose one instead.",
+                self.condition(extra.condition)
+            ),
+            None => "Choose one at random —".to_owned(),
+        };
         for mode in modal.modes {
             text.push_str("\n• ");
-            text.push_str(&self.paragraph_here(&mode.ability()));
+            let paragraph = self.paragraph_here(&mode.ability());
+            text.push_str(&mode_line(mode, modal.tiered, paragraph));
         }
         text
     }

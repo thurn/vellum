@@ -2,8 +2,9 @@
 //! of one of several instructions ([`Effect::OneOf`]).
 
 use super::Ctx;
+use super::clauses::subject_of;
 use super::filters::Kind;
-use super::words::list;
+use super::words::{capitalized, list};
 use crate::continuous::{Duration, Governed, Modification, When};
 use crate::effect::{DoorChange, Effect, Objects, Players};
 use crate::ids::Zone;
@@ -41,11 +42,42 @@ impl Ctx {
         vec![list(&branches, "or")]
     }
 
+    /// "They lose 2 life", "you draw two cards": the clauses of one option of a villainous choice.
+    /// Another player is spoken of, so each of the controller's instructions says "you".
+    fn villainous_option(&mut self, option: &Effect) -> Vec<String> {
+        let steps = match option {
+            Effect::Sequence(steps) => steps,
+            step => std::slice::from_ref(step),
+        };
+        let mut clauses = Vec::new();
+        for step in steps {
+            self.state_you = subject_of(step) == Some(Players::You);
+            clauses.extend(self.effect(step));
+        }
+        self.state_you = false;
+        clauses
+    }
+
     /// "That player chooses draw step, main phase, or combat phase. The player skips each instance
     /// of the chosen step or phase this turn." or "[player] chooses [do this] or [do that]"
-    /// ([`crate::ChoiceEffect::OneOfBy`]).
-    pub(super) fn chooses_one(&mut self, player: Players, effects: &'static [Effect]) -> String {
+    /// ([`crate::ChoiceEffect::OneOfBy`]). A villainous one is "[player] faces a villainous choice
+    /// — They [do this], or they [do that]" (see CR 701.55a).
+    pub(super) fn chooses_one(
+        &mut self,
+        player: Players,
+        effects: &'static [Effect],
+        villainous: bool,
+    ) -> String {
         let who = self.player(player);
+        if villainous {
+            let (they, group) = (self.that_player.replace("they"), self.group.take());
+            let options: Vec<String> = (effects.iter())
+                .map(|option| list(&self.villainous_option(option), "and"))
+                .collect();
+            (self.that_player, self.group) = (they, group);
+            let options = capitalized(&options.join(", or "));
+            return format!("{who} faces a villainous choice — {options}");
+        }
         let skipped: Option<Vec<String>> = (effects.iter())
             .map(|effect| skipped_this_turn(effect, player).map(str::to_owned))
             .collect();

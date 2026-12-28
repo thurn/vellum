@@ -708,6 +708,20 @@ fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
                 walk(effect, shape, out);
             }
         }
+        // "[Player] faces a villainous choice", then the two instructions.
+        Effect::Choice(ChoiceEffect::OneOfBy {
+            player,
+            effects,
+            villainous: true,
+        }) => {
+            out.push(Instruction {
+                player: Some(players_name(&player, shape)),
+                ..instruction("VillainousChoice", shape)
+            });
+            for effect in effects {
+                walk(effect, shape, out);
+            }
+        }
         Effect::Unless {
             effect,
             player,

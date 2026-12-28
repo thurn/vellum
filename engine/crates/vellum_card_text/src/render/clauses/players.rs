@@ -31,8 +31,9 @@ impl Ctx {
         } else {
             format!(" {rest}")
         };
-        // "They" of a gift (see CR 702.174d) takes the plural verb: "they draw a card".
-        let third = if player == Players::GiftRecipient {
+        // "They" of a gift (see CR 702.174d) or of a villainous choice (see CR 701.55a) takes the
+        // plural verb: "they draw a card".
+        let third = if subject.as_deref() == Some("they") {
             base
         } else {
             third

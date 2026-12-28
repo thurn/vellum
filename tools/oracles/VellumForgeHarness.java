@@ -4906,8 +4906,9 @@ public final class VellumForgeHarness {
                         .orElseThrow(() -> new StepFailed("token " + chosen + " among " + spells)));
             }
             // "[Do this] or [do that]" (Vellum's purpose "one-of"), the effect by its place as
-            // printed. Where only one can be done Vellum asks nothing.
-            if (sa.getApi() == ApiType.GenericChoice) {
+            // printed. Where only one can be done Vellum asks nothing, except for a villainous
+            // choice, which offers both all the same (CR 701.55b).
+            if (sa.getApi() == ApiType.GenericChoice || sa.getApi() == ApiType.VillainousChoice) {
                 JsonObject move = num == 1 && spells.size() == 2 ? run.takeFollowingFor(player, "move") : null;
                 if (move != null) {
                     return List.of(spells.get("Yes".equals(move.get("pick").getAsString()) ? 0 : 1));

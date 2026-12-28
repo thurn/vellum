@@ -54,9 +54,11 @@ def answered(
             for labels in (
                 '"Frog", "Octopus", source, game',
                 '"4/1", "1/4", source, game',
+                "FaceVillainousChoice",
             )
         ):
-            # XMage offers the two forms as a yes-or-no choice, with yes for the first.
+            # XMage offers the two forms, or the two options of a villainous choice, as a
+            # yes-or-no choice, with yes for the first.
             exporter.emit(f"setChoice({who}, {'true' if n == 0 else 'false'});")
         else:
             exporter.emit(f"setBranchChoice({who}, {n});")

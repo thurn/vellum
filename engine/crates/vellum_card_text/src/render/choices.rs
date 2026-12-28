@@ -432,7 +432,11 @@ impl Ctx {
                      {poss} library"
                 )
             }
-            &ChoiceEffect::OneOfBy { player, effects } => self.chooses_one(player, effects),
+            &ChoiceEffect::OneOfBy {
+                player,
+                effects,
+                villainous,
+            } => self.chooses_one(player, effects, villainous),
             &ChoiceEffect::FlipUntilAllHeads { with, damage } => self.mana_clash(with, damage),
             &ChoiceEffect::DraftExiled { tapped } => {
                 let tapped = if tapped { " tapped" } else { "" };
