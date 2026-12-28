@@ -13,8 +13,8 @@ use ignite_core::score::{self, ProductCatch};
 use ignite_core::time::Timestamp;
 use ignite_core::traits::{Clock, Result};
 
-use super::{Checks, OpenTree};
 use super::sources::{CheckHistory, read_in_parallel};
+use super::{Checks, OpenTree};
 
 mod tests_passed;
 
@@ -159,7 +159,11 @@ pub(in crate::checks) struct Landings(Mutex<HashMap<TicketId, Weak<GateHistory>>
 
 impl Checks {
     pub(crate) fn share_landing_history(&self, ticket: &TicketId, history: &Arc<GateHistory>) {
-        let mut landings = self.landings.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut landings = self
+            .landings
+            .0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
         landings.retain(|_, held| held.strong_count() > 0);
         landings.insert(ticket.clone(), Arc::downgrade(history));
     }
@@ -169,7 +173,11 @@ impl Checks {
     /// gained another landing's result changed the listing hash, so the replay listed the
     /// family again.
     pub(crate) fn reuse_discovery(&self, ticket: Option<&TicketId>, tree: &mut OpenTree) {
-        let landings = self.landings.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let landings = self
+            .landings
+            .0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
         tree.signals.discovery = ticket.and_then(|ticket| landings.get(ticket)?.upgrade());
     }
 }
