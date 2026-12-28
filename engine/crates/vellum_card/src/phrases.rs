@@ -203,7 +203,7 @@ pub const fn instant_or_sorcery() -> Filter {
 pub const fn your_commander_in_command_zone() -> Objects {
     Objects::All {
         zone: Zone::Command,
-        filter: Filter::All(&[Filter::Commander, Filter::Owned(&Players::You)]),
+        filter: Filter::YOUR_COMMANDER_CARD,
     }
 }
 

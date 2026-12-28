@@ -38,6 +38,9 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             Filter::Whose(Players::LostLifeThisTurn) => !s
                 .counted(t, Count::LifeLost, Span::ThisTurn, player)
                 .is_zero(),
+            Filter::Whose(_) if spec.filter == Filter::ACTIVE_OPPONENT => {
+                player == s.turn().active() && filter::is_for(&Players::EachOpponent, player, you)
+            }
             Filter::Whose(players) => filter::is_for(players, player, you),
             // In combat or not, and once the source has left too (see CR 608.2h).
             Filter::DealtDamageByThisThisTurn => {

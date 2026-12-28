@@ -23,6 +23,7 @@ impl<L: Layout> Paying<L> {
     /// [`Paying::cast_by`] in place, for the search's main path: a payment is large to copy.
     #[inline]
     pub(crate) fn set_caster(&mut self, s: &State<L>, t: &GameTable, player: Seat) {
+        self.caster = Some(player);
         // Only mana that asks where a spell is cast from reads it.
         if t.can(Capability::RemembersCastZone)
             && self.from == Some(Zone::Hand)
