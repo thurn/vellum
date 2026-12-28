@@ -407,7 +407,8 @@ impl<N, S: SymbolCount> ManaCost<N, S> {
     /// that one mana of either color pays it ([CR 107.4e]). `{C}` symbols are untouched, since
     /// colorless is no color (see CR 107.4c). A cost can't say that three colors pay a symbol, nor
     /// keep two-color symbols beside {S} or monocolored ones, so those symbols stay as they are, as
-    /// do the symbols past the most of one pair that a cost counts.
+    /// do the symbols past the most of one pair that a cost counts:
+    /// [`ManaCost::ways_with_color_as_any`] gives the costs that together say what pays them.
     ///
     /// [CR 107.4e]: https://yawgatog.com/resources/magic-rules/#R1074e
     /// [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
@@ -433,5 +434,133 @@ impl<N, S: SymbolCount> ManaCost<N, S> {
             }
         }
         self
+    }
+
+    /// The costs that this one can be paid as by a player who may spend mana of `color` as though it
+    /// were mana of any color ([CR 609.4b]): the cost is paid when one of them is. The first is
+    /// [`ManaCost::with_color_as_any`], and each other one asks for mana of `color` in place of some
+    /// of the symbols which that leaves as they are. `{R/W}{R/W}` where blue mana pays any color is
+    /// `{R/W}{R/W}`, `{U}{R/W}` or `{U}{U}`, and `{2/W}` is `{2/W}` or `{2/U}`. The ways to pay the
+    /// first of them are those to pay this cost.
+    ///
+    /// [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
+    pub fn ways_with_color_as_any(self, color: super::ManaColor) -> impl Iterator<Item = Self>
+    where
+        N: Copy,
+    {
+        let first = self.with_color_as_any(color);
+        let most: [u64; REPLACEABLE] =
+            std::array::from_fn(|kind| first.replaceable(kind, color as usize));
+        let none = Some([0u64; REPLACEABLE]);
+        std::iter::successors(none, move |taken| {
+            // The next of the numbers of each kind to replace, counted up from the first kind.
+            let mut next = *taken;
+            let kind = (0..REPLACEABLE).find(|&kind| next[kind] < most[kind])?;
+            next[..kind].fill(0);
+            next[kind] += 1;
+            Some(next)
+        })
+        .filter_map(move |taken| {
+            (taken.into_iter().enumerate())
+                .filter(|&(_, n)| n > 0)
+                .try_fold(first, |cost, (kind, n)| {
+                    cost.replacing(kind, n, color as usize)
+                })
+        })
+    }
+
+    /// How many symbols of `kind` ([`REPLACEABLE`]) it has that mana of the color at `own` does not
+    /// pay as they are written.
+    fn replaceable(&self, kind: usize, own: usize) -> u64 {
+        if own >= COLORS {
+            0
+        } else if kind < COLORS {
+            if kind == own {
+                0
+            } else {
+                self.symbols[kind].into()
+            }
+        } else if kind < 2 * COLORS {
+            let color = kind - COLORS;
+            if color == own || !self.hybrid.has_monocolored() {
+                0
+            } else {
+                self.hybrid.monocolored().count(color).into()
+            }
+        } else {
+            let pair = kind - 2 * COLORS;
+            if Hybrid::PAIRS[pair] & (1 << own) != 0 {
+                0
+            } else {
+                self.hybrid.count(pair)
+            }
+        }
+    }
+
+    /// The same with `n` of its symbols of `kind` ([`REPLACEABLE`]) asking for the color at `own`:
+    /// a monocolored one as the monocolored symbol of that color. `None` where it can't count them.
+    fn replacing(mut self, kind: usize, n: u64, own: usize) -> Option<Self> {
+        if (COLORS..2 * COLORS).contains(&kind) {
+            let n = u8::try_from(n).ok()?;
+            let symbols = (self.hybrid.monocolored()).recolored(kind - COLORS, own, n)?;
+            self.hybrid = self.hybrid.with_monocolored(symbols);
+            return Some(self);
+        }
+        if kind < COLORS {
+            self.symbols[kind] = S::try_from(self.symbols[kind].into().checked_sub(n)?).ok()?;
+        } else {
+            let pair = kind - 2 * COLORS;
+            let left = self.hybrid.count(pair).checked_sub(n)?;
+            self.hybrid = self.hybrid.try_with_count(pair, left)?;
+        }
+        self.symbols[own] = S::try_from(self.symbols[own].into().checked_add(n)?).ok()?;
+        Some(self)
+    }
+}
+
+/// The number of colors.
+const COLORS: usize = 5;
+
+/// The kinds of symbol that mana of another color could pay in their place: each color's, each
+/// color's monocolored one, and each hybrid pair's.
+const REPLACEABLE: usize = 2 * COLORS + Hybrid::PAIRS.len();
+
+#[cfg(test)]
+mod tests {
+    use crate::{ManaColor, ManaCost, mana};
+
+    fn with_blue(cost: &str) -> Vec<ManaCost> {
+        mana(cost).ways_with_color_as_any(ManaColor::Blue).collect()
+    }
+
+    #[test]
+    fn a_symbol_that_three_colors_pay_is_one_of_several_costs() {
+        assert_eq!(with_blue("{1}{R}{C}"), [mana("{1}{U/R}{C}")]);
+        assert_eq!(with_blue("{R/W}"), ["{R/W}", "{U}"].map(mana));
+        assert_eq!(
+            with_blue("{R/W}{R/W}{U/R}"),
+            ["{R/W}{R/W}{U/R}", "{U}{R/W}{U/R}", "{U}{U}{U/R}"].map(mana)
+        );
+        assert_eq!(
+            with_blue("{2/W}{2/U}"),
+            ["{2/W}{2/U}", "{2/U}{2/U}"].map(mana)
+        );
+        assert_eq!(with_blue("{S}{R}"), ["{S}{R}", "{S}{U}"].map(mana));
+        assert_eq!(with_blue("{S}{U}{C}"), [mana("{S}{U}{C}")]);
+    }
+
+    /// Symbols past the seven of one pair that a cost counts are ways apart too.
+    #[test]
+    fn the_first_cost_has_every_way_of_the_printed_one() {
+        let many = ManaCost::new(0, [0, 0, 0, 9, 0, 0]);
+        for cost in [many, mana("{R/W}{R/W}{B/G}"), mana("{2/R}{2/W}{G}")] {
+            let ways: Vec<_> = cost.ways_with_color_as_any(ManaColor::Blue).collect();
+            let again: Vec<_> = ways[0].ways_with_color_as_any(ManaColor::Blue).collect();
+            assert_eq!(ways, again);
+            assert!(ways.iter().all(|way| way.total(0) == cost.total(0)));
+        }
+        assert_eq!(many.ways_with_color_as_any(ManaColor::Blue).count(), 3);
+        let colorless = mana("{R/W}").ways_with_color_as_any(ManaColor::Colorless);
+        assert_eq!(colorless.collect::<Vec<_>>(), [mana("{R/W}")]);
     }
 }

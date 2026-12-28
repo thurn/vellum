@@ -529,18 +529,23 @@ pub(super) fn perform_manual<L: Layout>(
     }
     let entry = top(s);
     let paying = owed::paying(s, t, &c);
-    let mut matched = remaining;
+    // What the option pays, and what it leaves of the cost beside.
+    let (mut asked, mut beside) = (remaining, None);
     if activation_payment::needs_planner(t) {
         let printed = total_cost(s, t, entry, &c)?;
         if let Some(payment) = ActivationPayment::of_entry(s, t, entry, printed, &c) {
-            if !matches!(option, mana::ManualOption::Pool(_)) {
+            let mana::ManualOption::Pool(color) = option else {
                 mana::manual_float(s, t, sink, c.player, option)?;
                 return advance(s, t, sink, c);
-            }
-            matched = payment.manual_cost(s, t, printed, remaining)?;
+            };
+            let (unit, rest) =
+                (payment.pool_unit(s, t, remaining, color)?).expect("an offered payment");
+            (asked, beside) = (unit, Some(rest));
         }
     }
-    let (remaining, color) = mana::manual_pay(s, t, sink, c.player, matched, option, paying)?;
+    let (left, color) = mana::manual_pay(s, t, sink, c.player, asked, option, paying)?;
+    debug_assert!(beside.is_none() || left.is_zero(), "one mana pays its part");
+    let remaining = beside.unwrap_or(left);
     if let Some(color) = color {
         super::spent::record_one(s, t, sink, &c, color)?;
     }

@@ -69,14 +69,12 @@ pub(super) fn later_costs<L: Layout>(
         if rule_change::pays_nothing(s, t, player, slot, a) {
             continue;
         }
-        let mut cost =
-            crate::continuous::ability_cost::reduced_mana(s, t, player, slot, a).with_x(0);
-        let mut spends = rule_change::spends_to_activate(s, t, player, slot);
-        if s.lent_any_color(t, ability) {
-            spends = spends.max(rule_change::SpendsToActivate::AnyColor);
+        let cost = crate::continuous::ability_cost::reduced_mana(s, t, player, slot, a).with_x(0);
+        let spends = rule_change::spends_on_ability(s, t, player, slot, ability);
+        // Each way to pay it counts as a cost to keep payable.
+        for cost in spends.ways(spends.matched(cost)) {
+            add(Later { cost, taps });
         }
-        cost = spends.matched(cost);
-        add(Later { cost, taps });
     }
     later
 }
@@ -563,13 +561,11 @@ fn ahead<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Ahead<L> {
     for (slot, ability, a, taps) in
         activations(s, t, player).filter(|&(slot, _, a, _)| activatable(a) && !free(slot, a))
     {
-        let mut cost = crate::continuous::ability_cost::reduced_mana(s, t, player, slot, a);
-        let mut spends = rule_change::spends_to_activate(s, t, player, slot);
-        if s.lent_any_color(t, ability) {
-            spends = spends.max(rule_change::SpendsToActivate::AnyColor);
+        let cost = crate::continuous::ability_cost::reduced_mana(s, t, player, slot, a);
+        let spends = rule_change::spends_on_ability(s, t, player, slot, ability);
+        for cost in spends.ways(spends.matched(cost)) {
+            ahead.add(cost, taps);
         }
-        cost = spends.matched(cost);
-        ahead.add(cost, taps);
     }
     ahead
 }

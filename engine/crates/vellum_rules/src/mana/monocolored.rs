@@ -142,19 +142,47 @@ pub(crate) fn plans<L: Layout, N: UnsignedNumber, S: SymbolCount>(
     mut find: impl FnMut(ManaCost<N, S>) -> Result<Plans<L>, Full>,
 ) -> Result<Plans<L>, Full> {
     if cost.has_other_ways() {
-        return cheapest(s, t, player, cost, exclude, paying, &mut find);
+        let ways = &mut equivalents(*cost);
+        return cheapest(s, t, player, cost, ways, exclude, paying, &mut find);
     }
     find(*cost)
 }
 
-/// [`plans`] of a cost with symbols that can be paid several ways.
+/// [`plans`] of a payment that may pay any of the costs `ways`, as one where mana of a color may be
+/// spent as though it were mana of any color.
 #[cold]
 #[inline(never)]
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn plans_among<L: Layout, N: UnsignedNumber, S: SymbolCount>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    cost: &mut ManaCost<N, S>,
+    ways: &[ManaCost<N, S>],
+    exclude: Bitboard<L::Slot>,
+    paying: Paying<L>,
+    find: &mut dyn FnMut(ManaCost<N, S>) -> Result<Plans<L>, Full>,
+) -> Result<Plans<L>, Full> {
+    if let [way] = ways
+        && !way.has_other_ways()
+    {
+        *cost = *way;
+        return find(*way);
+    }
+    let ways = &mut ways.iter().copied().flat_map(equivalents);
+    cheapest(s, t, player, cost, ways, exclude, paying, find)
+}
+
+/// [`plans`] of a cost with symbols that can be paid several ways, the plain costs `ways`.
+#[cold]
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
 fn cheapest<L: Layout, N: UnsignedNumber, S: SymbolCount>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
     cost: &mut ManaCost<N, S>,
+    ways: &mut dyn Iterator<Item = ManaCost<N, S>>,
     exclude: Bitboard<L::Slot>,
     paying: Paying<L>,
     find: &mut dyn FnMut(ManaCost<N, S>) -> Result<Plans<L>, Full>,
@@ -169,9 +197,9 @@ fn cheapest<L: Layout, N: UnsignedNumber, S: SymbolCount>(
     // The best plans so far, the cost they pay and what they use.
     let mut best = Plans::default();
     let mut paid: Option<((usize, u32), ManaCost<N, S>)> = None;
-    for as_paid in equivalents(*cost) {
+    for as_paid in ways {
         if one_each && matches!(&paid, Some((_, found)) if found.total(0) < as_paid.total(0)) {
-            break;
+            continue;
         }
         let plans = find(as_paid)?;
         let Some(uses) = plans.iter().map(|plan| uses(&sources, plan)).min() else {

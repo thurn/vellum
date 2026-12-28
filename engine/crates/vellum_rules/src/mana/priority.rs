@@ -182,23 +182,21 @@ pub(super) fn mana_price<L: Layout>(
     begins: Begins,
 ) -> ManaCost {
     let price = crate::continuous::ability_cost::reduced_mana_at(s, t, player, slot, a, x, begins);
-    price_as_paid(s, t, player, slot, ability, price)
+    crate::continuous::rule_change::spends_on_ability(s, t, player, slot, ability).matched(price)
 }
 
-/// The mana a player can spend on the price once any symbols paid with life are removed.
-pub(crate) fn price_as_paid<L: Layout>(
+/// The mana a player can spend on the price once any symbols paid with life are removed: any of these
+/// costs ([`crate::continuous::rule_change::SpendsToActivate::ways`]).
+pub(crate) fn prices_as_paid<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
     slot: L::Slot,
     ability: ObjectAbility,
     price: ManaCost,
-) -> ManaCost {
-    let mut spends = crate::continuous::rule_change::spends_to_activate(s, t, player, slot);
-    if s.lent_any_color(t, ability) {
-        spends = spends.max(crate::continuous::rule_change::SpendsToActivate::AnyColor);
-    }
-    spends.matched(price)
+) -> impl Iterator<Item = ManaCost> {
+    let spends = crate::continuous::rule_change::spends_on_ability(s, t, player, slot, ability);
+    spends.ways(spends.matched(price))
 }
 
 #[allow(clippy::too_many_arguments)]

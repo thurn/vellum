@@ -244,6 +244,14 @@ impl Monocolored {
         Some(left.settled())
     }
 
+    /// These with `n` symbols of the color at `from` of the color at `to` instead. `None` where that
+    /// is more than it counts.
+    pub(super) fn recolored(mut self, from: usize, to: usize, n: u8) -> Option<Monocolored> {
+        self.counts[from] = self.counts[from].checked_sub(n)?;
+        self.counts[to] += n;
+        (self.counts[to] <= Monocolored::MOST).then_some(self)
+    }
+
     /// The costs without hybrid symbols that these can be paid as: how many of each color's
     /// symbols are paid with their color, and the generic mana that pays the rest. The one with
     /// the most colored mana comes first, and the last pays every symbol as {2}.

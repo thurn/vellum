@@ -478,40 +478,56 @@ fn check_ability_payments<L: Layout>(
                 x: 0,
                 ..a.cost().mana
             };
-            let cost = spends.matched(base);
-            if cost.snow() > 0 {
+            if base.snow() > 0 {
                 continue;
             }
+            let ways: Vec<_> = spends.ways(spends.matched(base)).collect();
             // Priced mana abilities pay only in sequence, as for a spell above.
             let expected = if rich {
-                match reference_sequences(s, t, player, cost) {
-                    Some(expected) => expected,
+                let says = ways
+                    .iter()
+                    .map(|&way| reference_sequences(s, t, player, way));
+                match says.collect::<Option<Vec<_>>>() {
+                    Some(says) => says.contains(&true),
                     None => continue,
                 }
+            } else if let SpendsToActivate::FromColor(color) = spends {
+                // Mana that may be of the color may be of any.
+                let any = |&unit: &u8| {
+                    unit | if unit >> color.index() & 1 != 0 {
+                        31
+                    } else {
+                        0
+                    }
+                };
+                reference_pays(&units.iter().map(any).collect::<Vec<_>>(), base)
             } else {
-                reference_pays(units, cost)
+                reference_pays(units, ways[0])
             };
             let Some(scan) = &scan else {
                 continue;
             };
-            let Ok(prefilter) = scan.payable(cost) else {
+            let payable = ways.iter().map(|&way| scan.payable(way));
+            let Ok(prefilter) = payable.collect::<Result<Vec<_>, _>>() else {
                 continue;
             };
             check(
-                prefilter == expected,
+                prefilter.contains(&true) == expected,
                 "the payability prefilter disagrees with the reference for an ability",
                 at,
             )?;
             // As the activation check asks, with the rich path that counts changed mana.
+            let pays = |&way: &ManaCost| funds.pays_for(s, t, way, none, Paying::NOTHING);
             check(
-                funds.pays_for(s, t, cost, none, Paying::NOTHING) == expected,
+                ways.iter().any(pays) == expected,
                 "the cached funds disagree with the reference for an ability",
                 at,
             )?;
             for greedy in [false, true] {
-                if let Ok(plans) = scan.plans(cost, greedy) {
+                let plans = ways.iter().map(|&way| scan.plans(way, greedy));
+                if let Ok(plans) = plans.collect::<Result<Vec<_>, _>>() {
                     check(
-                        plans.is_empty() != expected,
+                        plans.iter().any(|plans| !plans.is_empty()) == expected,
                         "the payment solver disagrees with the reference for an ability",
                         at,
                     )?;

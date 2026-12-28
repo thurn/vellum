@@ -23,6 +23,18 @@ was not found and fixed in the same session. Newest first.
   together with what each creature attacks. Guard: the tests about bands in
   `attack_chooser.rs` in `vellum_rules_tests`.
 
+- With only an Island, a player could not activate the "{R/W}" ability that
+  `Quicksilver Elemental` borrowed from `Figure of Destiny`, though it lets blue
+  mana be spent as mana of any color. "{2/W}" took two mana, and an {R} beside
+  an {S} could not be paid either. One cost can't say that three colors pay a
+  symbol, so these symbols were left as printed. `SpendsToActivate::ways` now
+  gives every cost that such a symbol stands for, and each payment tries them.
+  Paying by hand now keeps the printed symbols, so what is left takes every mana
+  it did before, and an ability with {S} under any such permission now asks for
+  snow mana. Guards: the tests in `lent_by_target.rs` of `vellum_rules_tests`,
+  and `check_ability_payments`, which now compares these payments with a match
+  of the printed symbols to mana that may be of any color.
+
 - The name of a spell cast this turn was forgotten once its caster left the
   game. Each name is now noted on the player who cast the spell, so that a card
   can ask about one player's spells, and every effect on a player ends as they

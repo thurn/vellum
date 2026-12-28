@@ -39,7 +39,8 @@ impl SpendsToActivate {
 
     /// `cost` with each symbol that any mana pays moved into its generic part, and each that
     /// one more color pays as the hybrid symbol of the two. The cost itself
-    /// doesn't change (see CR 609.4b).
+    /// doesn't change (see CR 609.4b). Where one color pays any other, this is the first of the
+    /// costs that say what pays it ([`SpendsToActivate::ways`]).
     #[inline]
     #[must_use]
     pub fn matched(self, cost: ManaCost) -> ManaCost {
@@ -50,6 +51,115 @@ impl SpendsToActivate {
             SpendsToActivate::AnyType => (cost.map_generic(u64::from).as_any_type())
                 .map_generic(|n| u8::try_from(n).unwrap_or(u8::MAX)),
         }
+    }
+
+    /// The costs that a cost can be paid as, of which `matched` is the first
+    /// ([`SpendsToActivate::matched`]): it alone, but where one color pays any other. There a cost
+    /// can't say that blue mana pays `{R/W}` too, so `{U}` is a cost of its own
+    /// ([`ManaCost::ways_with_color_as_any`]).
+    #[inline]
+    pub(crate) fn ways<N: Copy, S: SymbolCount>(
+        self,
+        matched: ManaCost<N, S>,
+    ) -> impl Iterator<Item = ManaCost<N, S>> {
+        let color = match self {
+            // Only beside a hybrid or snow symbol is a symbol left as it was.
+            SpendsToActivate::FromColor(color) if !matched.hybrid.is_empty() => Some(color),
+            SpendsToActivate::AsPrinted
+            | SpendsToActivate::FromColor(_)
+            | SpendsToActivate::AnyColor
+            | SpendsToActivate::AnyType => None,
+        };
+        let others = (color.into_iter())
+            .flat_map(move |color| matched.ways_with_color_as_any(color).skip(1));
+        std::iter::once(matched).chain(others)
+    }
+
+    /// Whether one mana of `kind` pays a symbol that mana of the kinds in `kinds` pays, a bit each.
+    fn takes(self, kind: usize, kinds: u8) -> bool {
+        const COLORS: u8 = 0b1_1111;
+        kinds & (1 << kind) != 0
+            || match self {
+                SpendsToActivate::AsPrinted => false,
+                SpendsToActivate::FromColor(color) => color.index() == kind && kinds & COLORS != 0,
+                SpendsToActivate::AnyColor => kinds & COLORS != 0,
+                SpendsToActivate::AnyType => true,
+            }
+    }
+
+    /// What one mana of `kind` could pay of `cost`, as printed: a symbol of its kind first, then the
+    /// other symbols that it pays, generic mana, and {S} last, which only mana of a snow source
+    /// pays. Each is a cost of that one mana, beside what is then left of `cost`.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn paying_one<N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
+        self,
+        cost: ManaCost<N, S>,
+        kind: usize,
+    ) -> Vec<(ManaCost<N, S>, ManaCost<N, S>)> {
+        let nothing = ManaCost {
+            generic: N::ZERO,
+            symbols: [S::NO_SYMBOLS; 6],
+            x: 0,
+            hybrid: S::Hybrid::default(),
+        };
+        let (mut symbol, mut generic) = (nothing, nothing);
+        symbol.symbols[kind] = S::from(1);
+        generic.generic = N::ONE;
+        let mut out = Vec::new();
+        for of in std::iter::once(kind).chain((0..6).filter(|&of| of != kind)) {
+            if cost.symbols[of] != S::NO_SYMBOLS && self.takes(kind, 1 << of) {
+                let mut rest = cost;
+                rest.symbols[of] -= S::from(1);
+                out.push((symbol, rest));
+            }
+        }
+        for (pair, _) in cost.hybrid.pairs() {
+            if self.takes(kind, pair) {
+                let hybrid = cost.hybrid.without_one(pair);
+                out.push((symbol, ManaCost { hybrid, ..cost }));
+            }
+        }
+        let monocolored = cost.hybrid.monocolored();
+        let after = |(left, more): (vellum_card::Monocolored, u8)| {
+            let mut rest = cost;
+            rest.hybrid = cost.hybrid.with_monocolored(left);
+            rest.generic += N::from(more);
+            rest
+        };
+        for of in (0..5).filter(|&of| self.takes(kind, 1 << of)) {
+            if let Some(left) = monocolored.paying_color(of) {
+                out.push((symbol, after(left)));
+            }
+        }
+        if !cost.generic.is_zero() {
+            let mut rest = cost;
+            rest.generic -= N::ONE;
+            out.push((generic, rest));
+        } else if !monocolored.is_empty() {
+            out.push((generic, after(monocolored.paying_generic(1))));
+        }
+        if let Some(left) = cost.snow().checked_sub(1) {
+            out.push((nothing.with_snow(1), cost.with_snow(left)));
+        }
+        out
+    }
+
+    /// [`unpaid`] of the price of a mana ability, which one color may pay the symbols of the others
+    /// of: what is left of the `printed` symbols once one mana paid some of `matched`, one of its
+    /// [`SpendsToActivate::ways`], and left `left` of it.
+    pub(crate) fn unpaid(self, printed: ManaCost, matched: ManaCost, left: ManaCost) -> ManaCost {
+        if !matches!(self, SpendsToActivate::FromColor(_)) {
+            return unpaid(printed, matched, left);
+        }
+        if left == matched {
+            return printed;
+        }
+        (0..6)
+            .flat_map(|kind| self.paying_one(printed, kind))
+            .map(|(_, rest)| rest)
+            .find(|&rest| self.ways(self.matched(rest)).any(|way| way == left))
+            .unwrap_or(left)
     }
 }
 
@@ -108,10 +218,6 @@ pub(crate) fn unpaid<N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
     if left == matched {
         return printed;
     }
-    // Only [`SpendsToActivate::FromColor`] leaves two-color symbols.
-    if matched.hybrid.has_pairs() {
-        return unpaid_of_one_color(printed, matched, left);
-    }
     if left.generic < matched.generic {
         let colors = printed.hybrid.colors();
         let kind = (0..5).find(|&i| printed.symbols[i] != S::NO_SYMBOLS || colors & (1 << i) != 0);
@@ -124,34 +230,23 @@ pub(crate) fn unpaid<N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
     printed
 }
 
-/// [`unpaid`] where one color may pay the symbols of the others: what was paid of each two-color
-/// symbol comes off the printed symbols it stood for, so that the rest still asks for its own
-/// color if the permission ends before it is paid.
-#[cold]
-#[inline(never)]
-fn unpaid_of_one_color<N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
-    printed: ManaCost<N, S>,
-    matched: ManaCost<N, S>,
-    left: ManaCost<N, S>,
-) -> ManaCost<N, S> {
-    let mut rest = left;
-    rest.hybrid = printed.hybrid;
-    for (pair, colors) in vellum_card::Hybrid::PAIRS.into_iter().enumerate() {
-        let (now, before) = (left.hybrid.count(pair), printed.hybrid.count(pair));
-        // The symbols of one color that this pair stands for, all those of the pair but the printed.
-        let stood_for = matched.hybrid.count(pair) - before;
-        let kept = now.min(stood_for);
-        let color = (0..5).find(|&i| {
-            colors & (1 << i) != 0 && printed.symbols[i].into() > matched.symbols[i].into()
-        });
-        if let Some(color) = color
-            && let Ok(symbols) = S::try_from(left.symbols[color].into() + kept)
-        {
-            rest.symbols[color] = symbols;
-        }
-        rest.hybrid = (rest.hybrid.try_with_count(pair, now - kept)).unwrap_or(rest.hybrid);
+/// How `player` may spend mana to activate `ability` of `slot`: under the rule changes in force
+/// ([`spends_to_activate`]), or as mana of any color where the ability was lent so
+/// ([`vellum_card::Lends::ActivatedAnyColor`]).
+#[inline]
+pub(crate) fn spends_on_ability<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    ability: vellum_card::ObjectAbility,
+) -> SpendsToActivate {
+    let spends = spends_to_activate(s, t, player, slot);
+    if s.lent_any_color(t, ability) {
+        spends.max(SpendsToActivate::AnyColor)
+    } else {
+        spends
     }
-    rest
 }
 
 /// How `player` may spend mana to activate abilities of `source` under the rule changes in force:

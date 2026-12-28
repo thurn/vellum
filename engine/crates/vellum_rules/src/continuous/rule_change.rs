@@ -116,6 +116,7 @@ pub(crate) use sacrifice::{
 };
 pub(crate) use skips::skips;
 pub(crate) use spelled::Spelled;
+pub(crate) use spend::spends_on_ability;
 pub use spend::{SpendsToActivate, spends_to_activate};
 pub(crate) use spend::{as_paid, spends_for_anything, unpaid};
 pub use stations::stations_with_toughness;

@@ -75,6 +75,9 @@ impl ChosenRemoval {
     }
 }
 
+/// What one mana pays of a cost, as a cost of its own, and what is then left of the cost.
+type UnitPaid<L> = (PaymentCost<L>, PaymentCost<L>);
+
 /// The ability's source and the permanent reserved for an ordinary part of its cost.
 #[allow(
     clippy::struct_excessive_bools,
@@ -108,6 +111,8 @@ pub(super) struct ActivationPayment<L: Layout> {
     /// ([`Paying::with_colorless`]) in it.
     contains_x: bool,
     contains_colorless: bool,
+    /// Whether the ability's cost has {S}, so that the payment asks what made its mana.
+    contains_snow: bool,
     /// Whether it is an ability that some mana names ([`Paying::activating`]).
     keyworded: mana::Keyworded,
     /// Whether the ability was lent with [`vellum_card::Lends::ActivatedAnyColor`], letting mana
@@ -258,6 +263,7 @@ impl<L: Layout> ActivationPayment<L> {
             moved: None,
             contains_x: cost.mana.x > 0,
             contains_colorless: mana::has_colorless_symbol(&cost.mana),
+            contains_snow: cost.mana.snow() > 0,
             keyworded: mana::Keyworded::of(ability),
             lent_any_color: false,
             x: 0,
@@ -299,6 +305,7 @@ impl<L: Layout> ActivationPayment<L> {
             .with_artifact_begun(self.begins_artifact)
             .with_x(self.contains_x)
             .with_colorless(self.contains_colorless)
+            .asking_snow(t, self.contains_snow)
             .reading_as(self.reads)
             .setting_permanents_apart(self.untaps());
         match self.moved {
@@ -334,9 +341,19 @@ impl<L: Layout> ActivationPayment<L> {
         s: &State<L>,
         t: &GameTable,
         cost: PaymentCost<L>,
+    ) -> Result<(SpendsToActivate, PaymentCost<L>), Full> {
+        let spends = self.spends(s, t);
+        Ok((spends, Self::matched(spends, cost)?))
+    }
+
+    /// `cost` as [`SpendsToActivate::matched`] makes it, of a payment that may be larger than a
+    /// printed cost.
+    pub(super) fn matched(
+        spends: SpendsToActivate,
+        cost: PaymentCost<L>,
     ) -> Result<PaymentCost<L>, Full> {
         let mut symbols = [L::Mana::ZERO; 6];
-        match self.spends(s, t) {
+        match spends {
             SpendsToActivate::AsPrinted => return Ok(cost),
             SpendsToActivate::FromColor(color) => return Ok(cost.with_color_as_any(color)),
             SpendsToActivate::AnyColor => symbols[5] = cost.symbols[5],
@@ -371,11 +388,23 @@ impl<L: Layout> ActivationPayment<L> {
         greedy: bool,
     ) -> Result<Plans<L>, Full> {
         let printed = *cost;
-        let matched = self.matching_cost(s, t, printed)?;
-        if matched != printed {
-            let plans = self.plans_matching(s, t, sink, printed, matched, greedy)?;
+        let (spends, matched) = self.matching_cost(s, t, printed)?;
+        let ways: Vec<_> = spends.ways(matched).collect();
+        if ways != [printed] {
+            let (player, exclude, paying) = (self.player, self.exclude, self.paying(s, t));
+            let mut paid = matched;
+            let plans = mana::plans_among(
+                s,
+                t,
+                player,
+                &mut paid,
+                &ways,
+                exclude,
+                paying,
+                &mut |way| self.plans_matching(s, t, sink, printed, way, greedy),
+            )?;
             if !plans.is_empty() {
-                *cost = matched;
+                *cost = paid;
                 return Ok(plans);
             }
         }
@@ -636,15 +665,21 @@ impl<L: Layout> ActivationPayment<L> {
         // Mana whose restriction pays for everything but other spells pays for this ability
         // too; in a game whose cards make no such mana, `NOTHING` reads no restriction.
         let paying = self.paying(s, t);
-        if funds.pays(s, t, cost, reserve)
-            || (paying.reads_restrictions(t) && funds.pays_restricted(s, t, cost, reserve, paying))
+        // The funds don't say which of their mana a snow source makes.
+        let counted = !paying.is_limited();
+        if counted
+            && (funds.pays(s, t, cost, reserve)
+                || (paying.reads_restrictions(t)
+                    && funds.pays_restricted(s, t, cost, reserve, paying)))
         {
             return true;
         }
-        if !t.can_either(Capability::PricedMana, Capability::ManaChanges)
+        if counted
+            && !t.can_either(Capability::PricedMana, Capability::ManaChanges)
             && !t.can(Capability::SacrificeAlternative)
-            && let Ok(matched) = self.matching_cost(s, t, cost)
-            && ((!self.needs_source && matched == cost) || !funds.pays(s, t, matched, self.exclude))
+            && let Ok((spends, matched)) = self.matching_cost(s, t, cost)
+            && ((!self.needs_source && spends.ways(matched).all(|way| way == cost))
+                || !(spends.ways(matched)).any(|way| funds.pays(s, t, way, self.exclude)))
         {
             return false;
         }
@@ -665,20 +700,11 @@ impl<L: Layout> ActivationPayment<L> {
     ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
         let funding = remaining == printed;
         let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
-        let matched = self.manual_cost(s, t, printed, remaining)?;
-        let pool = s.player(self.player).mana().amounts();
         // Spending from the pool ends the mana abilities, one of which may still have to tap a
         // permanent that the cost untaps.
         let spends = !self.untaps() || self.other_costs_available(s, t);
         for color in ManaColor::ALL.into_iter().filter(|_| spends) {
-            let kind = color.index();
-            let mut rest = matched;
-            if pool[kind].is_zero() || !mana::pay_unit(&mut rest, kind) {
-                continue;
-            }
-            let mut after = pool;
-            after[kind] -= L::Mana::ONE;
-            if mana::amounts_pay(after, rest) {
+            if self.pool_unit(s, t, remaining, color)?.is_some() {
                 out.push(Opt::Pool(color))?;
             }
         }
@@ -730,20 +756,34 @@ impl<L: Layout> ActivationPayment<L> {
         Ok(())
     }
 
-    /// Before spending starts the pending amount still has its printed symbols. After spending
-    /// one unit, it is the smaller, already matched cost and only pool payments are offered.
-    pub(super) fn manual_cost(
+    /// What one floating mana of `color` pays of `remaining`, as a cost of that one mana, and what
+    /// is then left: the first part it may pay that leaves a rest which the other floating mana
+    /// pays. `None` where there is none.
+    ///
+    /// Both keep their printed symbols, and what mana pays them is read again for each mana spent,
+    /// so that the rest can be paid in every way that is still allowed. Only mana already in the pool
+    /// is spent from then on ([`Self::manual_options`]), so nothing the payer does in between can end
+    /// the permission.
+    pub(super) fn pool_unit(
         &self,
         s: &State<L>,
         t: &GameTable,
-        printed: PaymentCost<L>,
         remaining: PaymentCost<L>,
-    ) -> Result<PaymentCost<L>, Full> {
-        if printed == remaining {
-            self.matching_cost(s, t, printed)
-        } else {
-            Ok(remaining)
+        color: ManaColor,
+    ) -> Result<Option<UnitPaid<L>>, Full> {
+        let kind = color.index();
+        let floating = mana::Floating::of(s, self.player, &self.paying(s, t));
+        let spends = self.spends(s, t);
+        for (unit, rest) in spends.paying_one(remaining, kind) {
+            let Some(after) = floating.spending(kind, unit.snow() > 0) else {
+                continue;
+            };
+            let matched = Self::matched(spends, rest)?;
+            if spends.ways(matched).any(|way| after.pays(way)) {
+                return Ok(Some((unit, rest)));
+            }
         }
+        Ok(None)
     }
 }
 

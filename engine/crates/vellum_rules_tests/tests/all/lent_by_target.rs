@@ -318,3 +318,248 @@ fn blue_mana_pays_a_colored_symbol_of_its_own_abilities_alone() {
         }
     }
 }
+
+const LEND: Ability = Ability::activated(Cost::NONE)
+    .target(&TargetSpec::creature())
+    .effect(&modify(
+        this(),
+        &[Modification::Lend(&Lent {
+            from: LentFrom::TARGET,
+            which: Lends::Activated,
+        })],
+        Duration::EndOfTurn,
+    ));
+/// [`BORROWER`] without the permission to spend blue mana as any color.
+static STRICT: CardDef = card("Test Strict Borrower", &[creature_with(&[LEND])]);
+/// [`BORROWER`], which can also be sacrificed for {U}.
+static FLEETING: CardDef = card(
+    "Test Fleeting Borrower",
+    &[creature_with(&[
+        LEND,
+        Ability::rule_change(&RuleChange {
+            players: Players::You,
+            what: Governed::SpendColorAsAnyColor(ManaColor::Blue, Objects::This),
+            when: When::AsUsual,
+        }),
+        Ability::mana(
+            Cost::of(ManaCost::NONE, &[CostPart::SACRIFICE]),
+            ManaSet::one(ManaColor::Blue),
+        ),
+    ])],
+);
+
+const GAIN: Effect = gain_life(you(), 3);
+const fn gains(cost: &'static str) -> Ability {
+    Ability::activated(Cost::mana(mana(cost))).effect(&GAIN)
+}
+/// Each cost with a symbol that a cost can't say blue mana pays too, and "{R}{R}".
+static COSTLY: CardDef = card(
+    "Test Costly",
+    &[creature_with(&[
+        gains("{R/W}"),
+        gains("{2/W}"),
+        gains("{S}{R}"),
+        gains("{R/W}{R/W}"),
+        gains("{R}{R}"),
+    ])],
+);
+/// "{R/W}, {T}: Add {G}{G}." and "{G}{G}: You gain 3 life."
+static FILTER: CardDef = card(
+    "Test Filter",
+    &[creature_with(&[
+        Ability::mana(
+            Cost::of(mana("{R/W}"), &[CostPart::TAP]),
+            ManaSet::of(ManaColor::Green, 2),
+        ),
+        gains("{G}{G}"),
+    ])],
+);
+static RED_LAND: CardDef = card("Test Red Land", &[land(&[makes(ManaColor::Red)])]);
+static SNOW_LAND: CardDef = card(
+    "Test Snow Land",
+    &[land(&[makes(ManaColor::Blue)]).supertypes(Supertypes::SNOW)],
+);
+static COSTLY_CARDS: CardTable = CardTable::new(&[
+    &BLUE_LAND,
+    &GREEN_LAND,
+    &RED_LAND,
+    &SNOW_LAND,
+    &BORROWER,
+    &STRICT,
+    &FLEETING,
+    &COSTLY,
+]);
+const COSTLY_DECK: &Decklist = &[
+    (10, "Test Blue Land"),
+    (10, "Test Green Land"),
+    (10, "Test Red Land"),
+    (10, "Test Snow Land"),
+    (5, "Test Borrower"),
+    (5, "Test Strict Borrower"),
+    (5, "Test Fleeting Borrower"),
+    (5, "Test Costly"),
+];
+static FILTER_CARDS: CardTable = CardTable::new(&[&BLUE_LAND, &BORROWER, &STRICT, &FILTER]);
+const FILTER_DECK: &Decklist = &[
+    (30, "Test Blue Land"),
+    (10, "Test Borrower"),
+    (10, "Test Strict Borrower"),
+    (10, "Test Filter"),
+];
+
+/// A game where `borrower` has borrowed the abilities of `donor`, beside `lands`.
+fn borrowed(
+    (cards, deck): (&'static CardTable, &'static Decklist),
+    payment: Payment,
+    (borrower, donor): (&CardDef, &CardDef),
+    lands: &[&CardDef],
+) -> (Game, Slot, Vec<ObjectAbility>) {
+    let profile = Profile {
+        payment,
+        ..Profile::EXACT
+    };
+    let mut g = Game::with(cards, deck, profile);
+    let borrower = g.give(g.me, borrower.name, Zone::Battlefield);
+    let donor = g.give(g.them, donor.name, Zone::Battlefield);
+    for land in lands {
+        g.give(g.me, land.name, Zone::Battlefield);
+    }
+    borrow(&mut g, borrower, donor);
+    let all = lent(&mut g, borrower);
+    (g, borrower, all)
+}
+
+/// Pays for `ability` with the first option of each question, checking the state at each, and
+/// returns the life it gains.
+fn pay_and_resolve(g: &mut Game, slot: Slot, ability: ObjectAbility) -> i64 {
+    let life = |g: &Game| i64::from(g.s.player(g.me).life());
+    let before = life(g);
+    g.pick(Opt::Activate { slot, ability });
+    while g.current().kind != DecisionKind::Priority {
+        g.choose(Choice(0));
+        refresh(g);
+    }
+    g.pass_both();
+    life(g) - before
+}
+
+const BOTH: [Payment; 2] = [Payment::KeepMostPayable, Payment::Manual];
+const COSTLY_GAME: (&CardTable, &Decklist) = (&COSTLY_CARDS, COSTLY_DECK);
+
+/// Blue mana pays {R/W}, {2/W} as one mana, and {R} beside an {S} that only a snow source pays, for
+/// the creature with the permission alone.
+#[test]
+fn blue_mana_pays_a_symbol_of_two_other_colors_and_one_beside_snow() {
+    let (blue, green, red, snow) = (&BLUE_LAND, &GREEN_LAND, &RED_LAND, &SNOW_LAND);
+    // The ability, the lands, and whether they pay with the permission and without it.
+    let cases: &[(usize, &[&CardDef], bool, bool)] = &[
+        (0, &[blue], true, false),
+        (0, &[green], false, false),
+        (0, &[red], true, true),
+        (1, &[blue], true, false),
+        (1, &[green], false, false),
+        (1, &[green, green], true, true),
+        (2, &[snow, blue], true, false),
+        (2, &[snow, snow], true, false),
+        (2, &[blue, blue], false, false),
+        (2, &[snow, green], false, false),
+        (2, &[snow, red], true, true),
+        (3, &[blue, blue], true, false),
+        (3, &[blue, red], true, false),
+        (3, &[blue, green], false, false),
+    ];
+    for payment in BOTH {
+        for &(ability, lands, with, without) in cases {
+            for (borrower, pays) in [(&BORROWER, with), (&STRICT, without)] {
+                let (mut g, slot, all) = borrowed(COSTLY_GAME, payment, (borrower, &COSTLY), lands);
+                let names: Vec<_> = lands.iter().map(|land| land.name).collect();
+                let case = format!("{payment:?} {} {ability} {names:?}", borrower.name);
+                assert_eq!(offers(&mut g, slot, all[ability]), pays, "{case}");
+                if pays {
+                    assert_eq!(pay_and_resolve(&mut g, slot, all[ability]), 3, "{case}");
+                }
+            }
+        }
+    }
+}
+
+/// After one blue mana pays an {R/W}, either blue or red mana still pays the other, and no mana
+/// ability can be activated any more, which could end the permission in the middle of the payment.
+#[test]
+fn a_symbol_left_by_hand_still_takes_every_mana_it_did() {
+    let lands = [&BLUE_LAND];
+    let (mut g, slot, all) = borrowed(COSTLY_GAME, Payment::Manual, (&FLEETING, &COSTLY), &lands);
+    for (color, n) in [(ManaColor::Blue, 2), (ManaColor::Red, 1)] {
+        let _ = g.s.add_mana(g.me, None, color, n).unwrap();
+    }
+    refresh(&mut g);
+    g.pick(Opt::Activate {
+        slot,
+        ability: all[3],
+    });
+    g.pick(Opt::Pool(ManaColor::Blue));
+    let d = g.current();
+    for color in [ManaColor::Blue, ManaColor::Red] {
+        assert!(index_of(&d, Opt::Pool(color)).is_some(), "{color:?}");
+    }
+    assert_eq!(d.len(), 2, "only floating mana");
+}
+
+/// The permission ends as its creature is sacrificed for mana (see CR 611.3b), so that mana pays no
+/// {R}, and a payment that needs the permission never offers the sacrifice.
+#[test]
+fn the_permission_does_not_outlast_its_creature() {
+    for payment in BOTH {
+        let one = [&BLUE_LAND];
+        let (mut g, slot, all) = borrowed(COSTLY_GAME, payment, (&FLEETING, &COSTLY), &one);
+        assert!(!offers(&mut g, slot, all[4]), "{payment:?}");
+    }
+    let two = [&BLUE_LAND, &BLUE_LAND];
+    let (mut g, slot, all) = borrowed(COSTLY_GAME, Payment::Manual, (&FLEETING, &COSTLY), &two);
+    assert!(offers(&mut g, slot, all[4]));
+    g.pick(Opt::Activate {
+        slot,
+        ability: all[4],
+    });
+    while g.current().kind != DecisionKind::Priority {
+        let d = g.current();
+        let sacrifices = (d.candidates.options())
+            .any(|o| matches!(o, Opt::Activate { slot: of, .. } if of == slot));
+        assert!(!sacrifices, "it would leave {{R}} unpaid");
+        g.choose(Choice(0));
+        refresh(&mut g);
+    }
+    assert_eq!(g.s.object(slot).zone(), Zone::Battlefield);
+}
+
+/// Blue mana pays the {R/W} of a borrowed mana ability too, at priority by hand and as part of the
+/// payment for another ability.
+#[test]
+fn blue_mana_pays_the_price_of_a_borrowed_mana_ability() {
+    for payment in BOTH {
+        for (borrower, pays) in [(&BORROWER, true), (&STRICT, false)] {
+            let cards = (&FILTER_CARDS, FILTER_DECK);
+            let (mut g, slot, all) = borrowed(cards, payment, (borrower, &FILTER), &[&BLUE_LAND]);
+            assert_eq!(offers(&mut g, slot, all[1]), pays, "{payment:?}");
+            if !pays {
+                assert!(!offers(&mut g, slot, all[0]));
+                continue;
+            }
+            assert_eq!(pay_and_resolve(&mut g, slot, all[1]), 3, "{payment:?}");
+        }
+    }
+    let cards = (&FILTER_CARDS, FILTER_DECK);
+    let pair = (&BORROWER, &FILTER);
+    let (mut g, slot, all) = borrowed(cards, Payment::Manual, pair, &[&BLUE_LAND]);
+    assert!(offers(&mut g, slot, all[0]));
+    g.pick(Opt::Activate {
+        slot,
+        ability: all[0],
+    });
+    while g.current().kind != DecisionKind::Priority {
+        g.choose(Choice(0));
+        refresh(&mut g);
+    }
+    let floating = g.s.player(g.me).mana().amounts();
+    assert_eq!(i64::from(floating[ManaColor::Green.index()]), 2);
+}

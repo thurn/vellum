@@ -295,6 +295,10 @@ pub(in crate::reference) fn activation_on<L: Layout>(
         spends.matched(price)
     };
     let price = price_of(Begins::Later);
+    // One price stands for all the ways to pay it here.
+    if spends.ways(price).nth(1).is_some() {
+        return None;
+    }
     let first = (first_is_to_come(s, t, player) && s.types(t, slot).intersects(Types::ARTIFACT))
         .then(|| price_of(Begins::Now));
     let unchanged = ReferenceChanges::default();

@@ -201,8 +201,13 @@ pub(in crate::mana) fn manual_pay_extra<
                     .any(|a| a.ability == Some(ability) && sources.firsts.allows(a.first))
         })
         .expect("an offered extra mana source");
-    let of_ability = (extra.activations.iter())
-        .filter(|a| a.ability == Some(ability) && sources.firsts.allows(a.first));
+    // One price may be planned as several, for each way that mana of one color pays it, and the pool
+    // need not pay each.
+    let of_ability = (extra.activations.iter()).filter(|a| {
+        a.ability == Some(ability)
+            && sources.firsts.allows(a.first)
+            && super::super::amounts_pay(pool, a.price)
+    });
     let extra_used = one_of::<L>(ei);
     let payment = |s: &State<L>, act: &super::RichActivation<L::Mana>| {
         if paying.asks_source(&remaining) {

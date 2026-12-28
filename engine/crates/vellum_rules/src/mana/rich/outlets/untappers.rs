@@ -71,12 +71,10 @@ pub(super) fn untappers<L: Layout>(
             {
                 continue;
             }
-            out.each.push(Untapper {
-                slot,
-                price: crate::continuous::rule_change::spends_to_activate(s, t, player, slot)
-                    .matched(a.cost().mana),
-                made: a.produces(),
-            });
+            let spends = crate::continuous::rule_change::spends_to_activate(s, t, player, slot);
+            let made = a.produces();
+            let prices = spends.ways(spends.matched(a.cost().mana));
+            (out.each).extend(prices.map(|price| Untapper { slot, price, made }));
             out.all.insert(slot);
         }
     }

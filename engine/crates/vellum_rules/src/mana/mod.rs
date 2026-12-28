@@ -85,7 +85,7 @@ pub(crate) use hand::{activate as activate_in_hand, offered as offered_in_hand};
 pub use manual::{ManualOption, manual_options, manual_pay};
 pub(crate) use manual::{each_kind, manual_candidates, manual_float};
 pub(crate) use monocolored::{
-    most_generic, paying_generic, plans as plans_matching, reduced as reduced_cost,
+    most_generic, paying_generic, plans as plans_matching, plans_among, reduced as reduced_cost,
 };
 pub(crate) use outlet::{
     Made, activate_paid as activate_outlet, answer_outlet, evidence_options, evidence_sets,
@@ -106,7 +106,7 @@ pub use printed::{FixedPayment, FixedSource, FixedTap, fixed_payment};
 pub use priority::instant_options;
 pub use priority::standalone_options;
 pub(crate) use priority::{
-    activate_chosen, begin_instant, is_instant, is_standalone_activate, price_as_paid,
+    activate_chosen, begin_instant, is_instant, is_standalone_activate, prices_as_paid,
     waterbend_mana_options,
 };
 pub(crate) use production::choose_mana_type;
@@ -116,6 +116,7 @@ pub(crate) use remembered::{RESTRICTED, Restricted, limits_mana, restricted_sour
 pub(crate) use rich::{Outlet, outlets, outlets_for};
 pub use scan::plans;
 pub(crate) use scan::{Scan, plans_accepting};
+pub(crate) use snow::Floating;
 pub use solver::PlanRef;
 pub(crate) use solver::Plans;
 pub use sources::mana_contribution;

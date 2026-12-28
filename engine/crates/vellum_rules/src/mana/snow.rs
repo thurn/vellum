@@ -348,3 +348,54 @@ pub(super) fn pays_with_objects<L: Layout>(
 
 /// The most objects that make mana [`pays_with_objects`] tries both as sources and in place of mana.
 const BOTH_WAYS: usize = 6;
+
+/// The mana floating in a player's pool, and how much of it came from snow sources where a payment
+/// asks. Mana that a restriction or a card's text remembers is left out.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Floating {
+    amounts: [u64; KINDS],
+    /// How much of `amounts` is from snow sources.
+    snow: [u64; KINDS],
+}
+
+impl Floating {
+    pub(crate) fn of<L: Layout>(s: &State<L>, player: Seat, paying: &Paying<L>) -> Floating {
+        let amounts = (s.player(player).mana().amounts()).map(UnsignedNumber::to_u64);
+        let snow = std::array::from_fn(|kind| {
+            let held = paying.snow_held(s, player, ManaColor::ALL[kind]);
+            held.min(amounts[kind])
+        });
+        Floating { amounts, snow }
+    }
+
+    /// The same once one mana of `kind` is spent, on {S} if `on_snow`, or `None` with no mana that
+    /// pays it. Another symbol takes snow mana only where there is no other of the kind.
+    pub(crate) fn spending(mut self, kind: usize, on_snow: bool) -> Option<Floating> {
+        let other = self.amounts[kind] - self.snow[kind];
+        if on_snow || other == 0 {
+            self.snow[kind] = self.snow[kind].checked_sub(1)?;
+        }
+        self.amounts[kind] -= 1;
+        Some(self)
+    }
+
+    /// Whether some of this mana pays `cost`.
+    pub(crate) fn pays(&self, cost: ManaCost<impl UnsignedNumber, impl SymbolCount>) -> bool {
+        let of = |kind: usize, snow: bool, most: u64| Mana {
+            kinds: 1 << kind,
+            snow,
+            most,
+            least: 0,
+        };
+        let mana: Vec<Mana> = (0..KINDS)
+            .flat_map(|kind| {
+                let snow = self.snow[kind];
+                [
+                    of(kind, true, snow),
+                    of(kind, false, self.amounts[kind] - snow),
+                ]
+            })
+            .collect();
+        super::monocolored::equivalents(cost).any(|cost| Needs::of(cost, false).paid_by(&mana))
+    }
+}

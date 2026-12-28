@@ -219,8 +219,12 @@ fn choices<L: Layout>(
                 beside.into(),
                 &mut |_, left, life| {
                     let paying = paying.owing(beside.saturating_add(life));
-                    let left = mana::price_as_paid(s, t, player, slot, ability, left);
-                    mana::payable_without_outlets(s, t, player, left, kept, paying)
+                    for left in mana::prices_as_paid(s, t, player, slot, ability, left) {
+                        if mana::payable_without_outlets(s, t, player, left, kept, paying)? {
+                            return Ok(true);
+                        }
+                    }
+                    Ok(false)
                 },
             )?;
             (found, cost)

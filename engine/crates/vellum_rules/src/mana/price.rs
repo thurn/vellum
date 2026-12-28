@@ -6,6 +6,7 @@ use crate::bitboard::Bitboard;
 use crate::card::{Ability, ManaCost, ObjectAbility, Part, Prompt, Purpose};
 use crate::casting::color_for_life::{self, special};
 use crate::continuous::ability_cost::Begins;
+use crate::continuous::rule_change;
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -17,9 +18,10 @@ use crate::table::GameTable;
 use vellum_kernel::reference::Permanent;
 
 use super::pool::Funds;
-use super::priority::{activate_paid, price_as_paid, price_payment, priced_ability};
+use super::priority::{activate_paid, price_payment, priced_ability, prices_as_paid};
 use super::raised::kept_from_price;
 use super::remembered::Paying;
+use super::solver::Plans;
 
 /// Whether `player` can pay `price`, the mana cost of the mana ability `a`, from `funds` with none
 /// of `kept`, and the life its cost takes.
@@ -36,10 +38,10 @@ pub(super) fn pays<L: Layout>(
     let beside = paying.owes();
     let pays = |price: ManaCost, life: u16| {
         let paying = paying.owing(beside.saturating_add(life));
-        let price = price_as_paid(s, t, player, slot, ability, price);
-        Ok(funds.pays_without_outlets(s, t, price, kept, paying))
+        Ok(prices_as_paid(s, t, player, slot, ability, price)
+            .any(|price| funds.pays_without_outlets(s, t, price, kept, paying)))
     };
-    if crate::continuous::rule_change::payment_restricted(s, t, player) {
+    if rule_change::payment_restricted(s, t, player) {
         return pays(price, 0).unwrap_or(false);
     }
     color_for_life::payable_so(s, t, player, price, beside.into(), pays).unwrap_or(false)
@@ -165,8 +167,7 @@ pub(crate) fn pay_price<L: Layout>(
         let greedy = s.profile().payment == Payment::Greedy;
         let exclude = kept_from_price(s, t, player, slot, ability, printed);
         let paying = price_payment(s, t, slot, printed);
-        let price = price_as_paid(s, t, player, slot, ability, price);
-        let plans = super::plans(s, t, sink, player, price, exclude, greedy, paying)?;
+        let (price, plans) = planned(s, t, sink, (slot, ability), price, exclude, greedy, paying)?;
         debug_assert!(
             !plans.is_empty(),
             "a mana-priced ability offered has a payable price"
@@ -187,6 +188,35 @@ pub(crate) fn pay_price<L: Layout>(
     Ok(())
 }
 
+/// The plans for `price`, what is left of the printed price of the mana ability `ability` of `slot`,
+/// and the cost they pay, one of those it can be paid as ([`prices_as_paid`]).
+#[allow(clippy::too_many_arguments)]
+fn planned<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    (slot, ability): (L::Slot, ObjectAbility),
+    price: ManaCost,
+    exclude: Bitboard<L::Slot>,
+    greedy: bool,
+    paying: Paying<L>,
+) -> Result<(ManaCost, Plans<L>), Full> {
+    let player = payer(s, slot);
+    let ways: Vec<_> = prices_as_paid(s, t, player, slot, ability, price).collect();
+    let mut paid = price;
+    let plans = super::plans_among(
+        s,
+        t,
+        player,
+        &mut paid,
+        &ways,
+        exclude,
+        paying,
+        &mut |way| super::plans(s, t, sink, player, way, exclude, greedy, paying),
+    )?;
+    Ok((paid, plans))
+}
+
 /// The question of paying `remaining` of a mana-priced mana ability activated at priority: a
 /// payment plan, or under manual payment the next source or floating mana.
 #[cold]
@@ -203,30 +233,31 @@ pub(crate) fn mana_price_decision<L: Layout>(
     let printed = priced_ability(s, t, slot, ability);
     let paying = price_payment(s, t, slot, printed);
     let exclude = kept_from_price(s, t, player, slot, ability, printed);
-    let shown = remaining;
-    let remaining = price_as_paid(s, t, player, slot, ability, remaining);
-    let (kind, part, list) = if s.profile().payment == Payment::Manual {
-        (
-            DecisionKind::ManaPayment,
-            Part::Pick,
-            super::ManualOption::<L>::into_opts(super::manual_options(
-                s, t, player, remaining, exclude, paying,
-            )?),
-        )
+    let mut list: L::Queue<Opt<L>, OPTIONS> = Default::default();
+    let (kind, part) = if s.profile().payment == Payment::Manual {
+        for way in prices_as_paid(s, t, player, slot, ability, remaining) {
+            let options = super::manual_options(s, t, player, way, exclude, paying)?;
+            for &option in super::ManualOption::<L>::into_opts(options).iter() {
+                if !list.as_slice().contains(&option) {
+                    list.push(option)?;
+                }
+            }
+        }
+        (DecisionKind::ManaPayment, Part::Pick)
     } else {
-        let plans = super::plans(s, t, sink, player, remaining, exclude, false, paying)?;
-        let mut list: L::Queue<Opt<L>, OPTIONS> = Default::default();
+        let ability = (slot, ability);
+        let (_, plans) = planned(s, t, sink, ability, remaining, exclude, false, paying)?;
         for i in 0..plans.len() {
             list.push(Opt::Plan(index::<L>(i)))?;
         }
-        (DecisionKind::PaymentPlan, Part::Plan, list)
+        (DecisionKind::PaymentPlan, Part::Plan)
     };
     Ok(Decision {
         player,
         decider: player,
         kind,
         candidates: Candidates::Options(list),
-        prompt: Prompt::new(Purpose::Mana).cost(shown).part(part),
+        prompt: Prompt::new(Purpose::Mana).cost(remaining).part(part),
         about: Bitboard::single(slot),
         filter: None,
     })
@@ -249,21 +280,30 @@ pub(crate) fn pay_mana_price<L: Layout>(
     let printed = priced_ability(s, t, slot, ability);
     let exclude = kept_from_price(s, t, player, slot, ability, printed);
     let paying = price_payment(s, t, slot, printed);
-    let asked = remaining;
-    let remaining = price_as_paid(s, t, player, slot, ability, remaining);
     let remaining = if s.profile().payment == Payment::Manual {
         let option = super::ManualOption::from_opt(option).expect("a manual payment option");
-        let left = super::manual::manual_pay_price(
-            s, t, sink, player, remaining, option, exclude, paying,
-        )?;
-        crate::continuous::rule_change::unpaid(asked, remaining, left)
+        let spends = rule_change::spends_on_ability(s, t, player, slot, ability);
+        let mut ways = spends.ways(spends.matched(remaining));
+        let mut way = ways.next().expect("a price is paid as some cost");
+        // The first cost that offers the option, where there are several.
+        for other in ways {
+            let options = super::manual_options(s, t, player, way, exclude, paying)?;
+            if options.as_slice().contains(&option) {
+                break;
+            }
+            way = other;
+        }
+        let left =
+            super::manual::manual_pay_price(s, t, sink, player, way, option, exclude, paying)?;
+        spends.unpaid(remaining, way, left)
     } else {
         let Opt::Plan(i) = option else {
             unreachable!("a payment plan for a mana-priced ability");
         };
-        let plans = super::plans(s, t, sink, player, remaining, exclude, false, paying)?;
+        let ability = (slot, ability);
+        let (price, plans) = planned(s, t, sink, ability, remaining, exclude, false, paying)?;
         let plan = plans.get(i.into()).expect("an offered plan");
-        super::pay(s, t, sink, player, remaining, exclude, plan, paying)?;
+        super::pay(s, t, sink, player, price, exclude, plan, paying)?;
         ManaCost::NONE
     };
     if remaining.is_zero() {

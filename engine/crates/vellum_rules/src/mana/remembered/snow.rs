@@ -28,7 +28,13 @@ impl<L: Layout> Paying<L> {
     /// marks no mana.
     #[inline]
     pub(crate) fn snowy(self, t: &GameTable, ability: &Ability) -> Self {
-        if t.can(Capability::MarksMana) && ability.cost().mana.snow() > 0 {
+        self.asking_snow(t, ability.cost().mana.snow() > 0)
+    }
+
+    /// The same payment, of a cost with {S} if `asks`.
+    #[inline]
+    pub(crate) fn asking_snow(self, t: &GameTable, asks: bool) -> Self {
+        if t.can(Capability::MarksMana) && asks {
             Paying {
                 snow: snow_mark(t),
                 ..self

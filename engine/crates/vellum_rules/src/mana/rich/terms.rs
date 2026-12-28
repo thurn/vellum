@@ -31,6 +31,7 @@ use super::assign::{assign_each_of, assign_term_units, assign_terms};
 use super::repeats::{counter_repeats, life_or_unlimited, push_repeated};
 use super::{Extra, RichSupply};
 use crate::continuous::ability_cost::mana_life_added;
+use crate::continuous::rule_change::{SpendsToActivate, spends_on_ability};
 
 /// One evaluated term of a mana ability's product: `amount` units of mana of `kinds`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -645,6 +646,16 @@ fn eval_activation<L: Layout>(
     let prices = firsts.prices(s, t, slot, a.condition().is_some(), &|begins| {
         super::super::priority::mana_price(s, t, player, slot, obj_ability, a, x, begins)
     });
+    // A price that mana of one color pays in several ways ([`SpendsToActivate::ways`]) is as many
+    // activations. One of generic mana or plain symbols alone has no other way.
+    let ways = |price: ManaCost| {
+        let spends = if price.hybrid.is_empty() {
+            SpendsToActivate::AsPrinted
+        } else {
+            spends_on_ability(s, t, player, slot, obj_ability)
+        };
+        spends.ways(price)
+    };
     let (spare, fewer) = counted::among_numbers(s, slot, a, changes, number);
     let act = RichActivation {
         ability: Some(obj_ability),
@@ -706,7 +717,9 @@ fn eval_activation<L: Layout>(
             multiplier: changes.multiplier,
         }];
         let products = replaced.as_deref().unwrap_or(&plain);
-        for (price, first) in prices.into_iter().flatten() {
+        let prices = (prices.into_iter().flatten())
+            .flat_map(|(price, first)| ways(price).map(move |price| (price, first)));
+        for (price, first) in prices {
             let act = RichActivation {
                 price,
                 first,
