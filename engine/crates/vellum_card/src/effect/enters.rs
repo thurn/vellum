@@ -48,6 +48,7 @@ fn requires_basic(filter: Filter) -> bool {
         | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn
+        | Filter::PutPlusOneCounterOnThisTurn
         | Filter::PutCounterOnThisTurn
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn

@@ -1,6 +1,8 @@
-//! Neighbours of "the next sorcery spell you cast this turn can be cast as though it had flash".
+//! Neighbours of "the next sorcery spell you cast this turn can be cast as though it had flash",
+//! and of "... can be cast without paying its mana cost".
 
-use vellum_card::{Effect, KeywordEffect, NextSpellFlash};
+use vellum_card::effect::free_spells;
+use vellum_card::{Effect, KeywordEffect, NextSpellFlash, Players, RuleChange};
 
 use super::super::super::continuous::rules;
 use super::super::super::operands::{counters as object_counters, players};
@@ -60,5 +62,29 @@ pub(super) fn flash(next: NextSpellFlash, add: &mut impl FnMut(Kind, String, Eff
             ..next
         };
         add(Kind::PlacedCounter, name, with(changed));
+    }
+}
+
+/// The next spell paid for as any other, other players' next spells, and the next spell of another
+/// kind.
+pub(super) fn free(
+    player: Players,
+    free: &'static RuleChange,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    add(
+        Kind::Keyword,
+        "next spell is as any other".to_owned(),
+        Effect::NOTHING,
+    );
+    let with = |player, free| Effect::Keyword(leak(KeywordEffect::NextSpellFree(player, free)));
+    for (name, other) in players(player) {
+        add(Kind::EffectPlayers, name, with(other, free));
+    }
+    for (kind, name, rule) in rules(free) {
+        let rule: &'static RuleChange = leak(rule);
+        if free_spells(rule).is_some() {
+            add(kind, name, with(player, rule));
+        }
     }
 }

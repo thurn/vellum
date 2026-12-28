@@ -499,6 +499,11 @@ impl<L: Layout> Scene<'_, L> {
             Condition::FirstCountersOfKindThisTurn(names, _) => {
                 self.none_marked(names, ObjectMarks::PLUS_ONE_PUT)
             }
+            // Noted after the triggers of the tap are matched, as counters are.
+            Condition::FirstTimeTappedThisTurn(names) => {
+                let objects = self.objects(names);
+                !objects.is_empty() && !objects.any(|slot| self.s.became_tapped(self.t, slot))
+            }
             // A Saga remembers each player who put a lore counter on it this turn, and so does
             // each card exiled with it, in a game with a card that asks (`vellum_kernel`'s
             // `Capability::LorePutBy`). The definition check admits no other kind of counter.

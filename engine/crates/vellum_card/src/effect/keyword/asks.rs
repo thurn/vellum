@@ -75,6 +75,7 @@ impl KeywordEffect {
             | KeywordEffect::MoveAllCounters { .. }
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
+            | KeywordEffect::NextSpellFree(..)
             | KeywordEffect::NextSpellMayFlash(_)
             | KeywordEffect::NextResolveToHand { .. }
             | KeywordEffect::BecomeSaddled(_)

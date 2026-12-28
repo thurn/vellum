@@ -84,6 +84,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn
+        | Filter::PutPlusOneCounterOnThisTurn
         | Filter::PutCounterOnThisTurn
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
@@ -228,6 +229,7 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn
+        | Filter::PutPlusOneCounterOnThisTurn
         | Filter::PutCounterOnThisTurn
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
@@ -340,11 +342,18 @@ pub(super) fn mentions_block(filter: Filter) -> bool {
     found
 }
 
-/// Whether `filter` asks if a permanent entered this turn.
+/// Whether `filter` asks if a permanent entered this turn, or had a counter put on it this turn.
 pub(super) fn mentions_entered(filter: Filter) -> bool {
     let mut found = false;
     filter.walk(&mut |node| {
-        found |= matches!(node, vellum_card::Node::Filter(Filter::EnteredThisTurn));
+        found |= matches!(
+            node,
+            vellum_card::Node::Filter(
+                Filter::EnteredThisTurn
+                    | Filter::PutCounterOnThisTurn
+                    | Filter::PutPlusOneCounterOnThisTurn
+            )
+        );
     });
     found
 }
@@ -400,6 +409,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn
+        | Filter::PutPlusOneCounterOnThisTurn
         | Filter::PutCounterOnThisTurn
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn

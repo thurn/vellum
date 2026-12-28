@@ -78,6 +78,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::RolledAtLeast(_)
         | Condition::WasCastWith(..)
         | Condition::EnteredThisTurn(_)
+        | Condition::FirstTimeTappedThisTurn(_)
         | Condition::FirstCountersThisTurn(_)
         | Condition::FirstCountersOfKindThisTurn(..)
         | Condition::PutCounterThisTurn(..)
@@ -150,6 +151,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
 
 /// Whether `condition` compares an amount, as a static ability's condition reads it
 /// ([`counted`]), that `read` accepts.
+#[allow(clippy::too_many_lines, reason = "one arm per condition")]
 fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
     let mentions = |amount: &Amount| reads_amount(amount, read);
     match condition {
@@ -179,6 +181,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::Is(..)
         | Condition::CardIs(..)
         | Condition::EnteredThisTurn(_)
+        | Condition::FirstTimeTappedThisTurn(_)
         | Condition::FirstCountersThisTurn(_)
         | Condition::FirstCountersOfKindThisTurn(..)
         | Condition::PutCounterThisTurn(..)
@@ -418,6 +421,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::WasCastWith(..)
         | Condition::Is(..)
         | Condition::EnteredThisTurn(_)
+        | Condition::FirstTimeTappedThisTurn(_)
         | Condition::FirstCountersThisTurn(_)
         | Condition::FirstCountersOfKindThisTurn(..)
         | Condition::PutCounterThisTurn(..)
@@ -701,6 +705,7 @@ pub fn holds<L: Layout>(
         | Condition::Is(..)
         | Condition::CardIs(..)
         | Condition::EnteredThisTurn(_)
+        | Condition::FirstTimeTappedThisTurn(_)
         | Condition::FirstCountersThisTurn(_)
         | Condition::FirstCountersOfKindThisTurn(..)
         | Condition::PutCounterThisTurn(..)

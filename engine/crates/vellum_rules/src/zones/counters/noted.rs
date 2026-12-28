@@ -3,7 +3,9 @@
 //! Implements: none. Notes what its parent module puts (CR 122.6).
 
 use vellum_card::{Span, Types};
-use vellum_kernel::memos::{Met, ObjectMarks};
+#[cfg(doc)]
+use vellum_kernel::memos::Met;
+use vellum_kernel::memos::ObjectMarks;
 
 use crate::continuous::layers;
 use crate::fixed::Full;
@@ -20,7 +22,7 @@ use crate::table::{Capability, GameTable};
 /// them, too ([`Count::PlusOnePutOnCreatures`]): the permanent's controller, for a placement that
 /// names nobody (see CR 122.6a). Those among them that the player put on a creature they control are
 /// counted once more ([`Count::PlusOnePutOnOwnCreatures`]). Each permanent remembers the player who
-/// put them ([`Met::PutCounterOn`]). Each is written only in a game with a
+/// put them ([`note_putters`]). Each is written only in a game with a
 /// card that asks. Nothing is noted of an object that has left the battlefield. Each token of a
 /// stack is given its amount.
 ///
@@ -43,16 +45,8 @@ pub(crate) fn note_put<L: Layout>(
             }
         }
     }
-    if t.tallies().met().contains(&Met::PutCounterOn) {
-        for &(object, _, amount, by) in placed.iter().flatten() {
-            let slot = object.slot;
-            if s.is_current(object) && s.object(slot).on_battlefield() && !amount.is_zero() {
-                let putter = by.unwrap_or_else(|| s.controller(slot));
-                s.note_met(t, slot, &|_, met, you| {
-                    met == Met::PutCounterOn && you == putter
-                })?;
-            }
-        }
+    if (t.tallies().met().iter()).any(|met| met.is_of_counters()) {
+        note_putters(s, t, placed)?;
     }
     let asked = |count| t.tally_place(count, Span::ThisTurn).is_some();
     if asked(Count::CountersPut)
@@ -63,6 +57,29 @@ pub(crate) fn note_put<L: Layout>(
         count_put(s, t, placed)?;
     }
     Ok(())
+}
+
+/// Has each permanent of `placed` remember the player who put the counters on it, for a card that
+/// asks ([`Met::is_of_counters`]). A static ability that asks makes the layer results stale, so
+/// they are refreshed after every permanent is read.
+#[cold]
+#[inline(never)]
+fn note_putters<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    placed: &[Option<Placement<L>>],
+) -> Result<(), Full> {
+    let mut put = Vec::new();
+    for &(object, kind, amount, by) in placed.iter().flatten() {
+        let slot = object.slot;
+        if s.is_current(object) && s.object(slot).on_battlefield() && !amount.is_zero() {
+            put.push((slot, kind, by.unwrap_or_else(|| s.controller(slot))));
+        }
+    }
+    for (slot, kind, putter) in put {
+        s.note_counter_put(t, slot, kind, putter)?;
+    }
+    layers::rederive(s, t)
 }
 
 /// Counts the counters of `placed` for the players [`note_put`] says. A count the game doesn't keep

@@ -69,6 +69,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::RolledAtLeast(_)
         | Condition::WasCastWith(..)
         | Condition::EnteredThisTurn(_)
+        | Condition::FirstTimeTappedThisTurn(_)
         | Condition::FirstCountersThisTurn(_)
         | Condition::FirstCountersOfKindThisTurn(..)
         | Condition::PutCounterThisTurn(..)

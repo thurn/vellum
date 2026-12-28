@@ -470,6 +470,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::DiscardedByYouThisTurn
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn
+        | Filter::PutPlusOneCounterOnThisTurn
         | Filter::PutCounterOnThisTurn
         | Filter::SharesColorWithLibraryTop
         | Filter::Targets { .. } => true,

@@ -1,5 +1,5 @@
-//! [`NextSpellFlash`]: the next spell of some kind that a player casts may be cast as though it had
-//! flash.
+//! The next spell of some kind that a player casts may be cast as though it had flash
+//! ([`NextSpellFlash`]) or without paying its mana cost ([`free_spells`]).
 
 use super::Players;
 use crate::continuous::{Governed, RuleChange, When};
@@ -42,5 +42,29 @@ impl NextSpellFlash {
         } else {
             None
         }
+    }
+}
+
+/// The spells that `rule` lets "you" cast from any zone without paying their mana costs, if that is
+/// all it says, as [`crate::KeywordEffect::NextSpellFree`] needs.
+pub const fn free_spells(rule: &'static RuleChange) -> Option<&'static Filter> {
+    if let RuleChange {
+        players: Players::You,
+        what:
+            Governed::AlternativeCost {
+                spells,
+                from: None,
+                cost: None,
+                parts: [],
+                nth: None,
+                own_turn: false,
+                once_each_turn: false,
+            },
+        when: When::AsUsual,
+    } = rule
+    {
+        Some(spells)
+    } else {
+        None
     }
 }

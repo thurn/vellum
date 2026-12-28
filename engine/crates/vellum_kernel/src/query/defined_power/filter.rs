@@ -31,6 +31,7 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::DiscardedByYouThisTurn
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn
+        | Filter::PutPlusOneCounterOnThisTurn
         | Filter::PutCounterOnThisTurn => true,
         Filter::All(fs) | Filter::AnyOf(fs) => fs.iter().any(|&f| depends_on_you(f)),
         Filter::Any

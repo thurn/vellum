@@ -786,12 +786,8 @@ pub(super) const fn granted(
 impl super::Scope<'_> {
     /// A repeated damage watch is a delay with a stated duration and one carried subject.
     pub(super) const fn check_keyword(self, keyword: &crate::KeywordEffect) -> Checked {
-        if let crate::KeywordEffect::NextSpellMayFlash(next) = keyword {
-            return if next.spells().is_some() {
-                self.rule(next.flash)
-            } else {
-                Err(Malformed::Rules)
-            };
+        if let Some(checked) = self.next_spell(keyword) {
+            return checked;
         }
         if let crate::KeywordEffect::DelayForCountersPut(index) = keyword {
             if !follows_a_distribution(self.ability) {

@@ -69,6 +69,7 @@ impl KeywordEffect {
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::DestroyThenDamageByPower { .. }
             // The check reads more of these two (`check::Scope::{check_keyword, turn_with_rule}`).
+            | KeywordEffect::NextSpellFree(..)
             | KeywordEffect::NextSpellMayFlash(_)
             | KeywordEffect::ExtraTurn(_)
             | KeywordEffect::Ante(_)

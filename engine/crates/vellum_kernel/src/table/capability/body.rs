@@ -603,6 +603,7 @@ fn next_spell_capabilities(instruction: &Effect) -> Capabilities {
         vellum_card::KeywordEffect::NextSpellCantBeCountered(_)
             | vellum_card::KeywordEffect::NextSpellCostsLess(..)
             | vellum_card::KeywordEffect::NextSpellMayFlash(_)
+            | vellum_card::KeywordEffect::NextSpellFree(..)
     );
     // The rules read where the spell goes as it resolves where they read buyback.
     let returns = matches!(

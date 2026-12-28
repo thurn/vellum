@@ -68,6 +68,7 @@ impl Filter {
             | Filter::DealtDamageToYouThisTurn
             | Filter::EnteredSinceYourLastTurnEnded
             | Filter::EnteredUnderYouThisTurn
+            | Filter::PutPlusOneCounterOnThisTurn
             | Filter::PutCounterOnThisTurn
             | Filter::AttackedThisCombat
             | Filter::ActivatedThisTurn
@@ -578,6 +579,7 @@ impl Condition {
                 objects.walk(visit);
             }
             Condition::EnteredThisTurn(objects)
+            | Condition::FirstTimeTappedThisTurn(objects)
             | Condition::FirstCountersThisTurn(objects)
             | Condition::FirstCountersOfKindThisTurn(objects, _)
             | Condition::WasCastWith(objects, _)

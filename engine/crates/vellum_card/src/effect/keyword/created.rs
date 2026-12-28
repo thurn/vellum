@@ -64,6 +64,7 @@ impl KeywordEffect {
             | KeywordEffect::Players(_)
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
+            | KeywordEffect::NextSpellFree(..)
             | KeywordEffect::NextSpellMayFlash(_)
             | KeywordEffect::NextResolveToHand { .. }
             | KeywordEffect::BecomeSaddled(_)

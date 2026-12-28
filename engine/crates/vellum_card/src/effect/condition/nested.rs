@@ -36,6 +36,7 @@ impl Condition {
                 | Condition::Is(..)
                 | Condition::CardIs(..)
                 | Condition::EnteredThisTurn(_)
+                | Condition::FirstTimeTappedThisTurn(_)
                 | Condition::FirstCountersThisTurn(_)
                 | Condition::FirstCountersOfKindThisTurn(..)
                 | Condition::PutCounterThisTurn(..)

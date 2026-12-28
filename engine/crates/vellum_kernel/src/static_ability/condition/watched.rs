@@ -44,6 +44,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::Is(..)
         | Condition::CardIs(..)
         | Condition::EnteredThisTurn(_)
+        | Condition::FirstTimeTappedThisTurn(_)
         | Condition::FirstCountersThisTurn(_)
         | Condition::FirstCountersOfKindThisTurn(..)
         | Condition::PutCounterThisTurn(..)

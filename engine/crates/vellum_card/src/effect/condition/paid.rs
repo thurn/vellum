@@ -90,6 +90,7 @@ impl Condition {
             Condition::ShareCardType(objects)
             | Condition::ShareColor(objects)
             | Condition::EnteredThisTurn(objects)
+            | Condition::FirstTimeTappedThisTurn(objects)
             | Condition::FirstCountersThisTurn(objects)
             | Condition::FirstCountersOfKindThisTurn(objects, _)
             | Condition::WasCastWith(objects, _)

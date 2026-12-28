@@ -100,6 +100,12 @@ pub enum Condition {
     /// another kind put on it before change nothing. The engine keeps it of +1/+1 counters only.
     /// Botanical Brawler.
     FirstCountersOfKindThisTurn(Objects, CounterKind),
+    /// "If it's the first time that creature has become tapped this turn" (Captain America, Living
+    /// Legend), the whole intervening "if" of a "becomes tapped" trigger
+    /// ([`crate::TriggerEvent::BecomesTapped`]) about the permanent that became tapped: it did not
+    /// become tapped earlier in the turn, whoever controlled it then. One that entered tapped did
+    /// not become tapped. What the event was does not change ([`Condition::settled_by_event`]).
+    FirstTimeTappedThisTurn(Objects),
     /// "You put a lore counter on this Saga this turn": one of these players put a counter of
     /// this kind on the object this turn, or its controller was given it as it entered
     /// ([CR 122.6a]): "If an object enters the battlefield with counters on it, the effect
@@ -793,6 +799,7 @@ impl Condition {
                 objects.needs_a_resolution() || filter.needs_a_resolution()
             }
             Condition::EnteredThisTurn(objects)
+            | Condition::FirstTimeTappedThisTurn(objects)
             | Condition::FirstCountersThisTurn(objects)
             | Condition::FirstCountersOfKindThisTurn(objects, _)
             | Condition::WasCastWith(objects, _)

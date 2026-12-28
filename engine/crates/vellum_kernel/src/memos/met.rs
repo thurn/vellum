@@ -16,7 +16,9 @@
 //!
 //! Implements: none. Stores what the combat and damage rules of `vellum_rules` note.
 
-use vellum_card::Filter;
+#[cfg(doc)]
+use vellum_card::Condition;
+use vellum_card::{CounterKind, Filter};
 
 use super::{Kinds, Memo};
 use crate::PlayerSet;
@@ -24,6 +26,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::state::State;
+use crate::static_ability::Inputs;
 use crate::table::GameTable;
 
 /// One question a card of the game asks about the objects a permanent met this turn.
@@ -43,9 +46,19 @@ pub enum Met {
     EnteredUnder,
     /// The player put a counter on it, also as it entered ([`Filter::PutCounterOnThisTurn`]).
     PutCounterOn,
+    /// The player put a +1/+1 counter on it, also as it entered
+    /// ([`Filter::PutPlusOneCounterOnThisTurn`]).
+    PutPlusOneCounterOn,
+    /// It became tapped ([`Condition::FirstTimeTappedThisTurn`]), remembered for every player.
+    BecameTapped,
 }
 
 impl Met {
+    /// Whether it is answered as counters are put on a permanent ([`State::note_counter_put`]).
+    pub fn is_of_counters(self) -> bool {
+        matches!(self, Met::PutCounterOn | Met::PutPlusOneCounterOn)
+    }
+
     /// Adds the question `filter` itself asks, if it asks one, to `asked`, unless it is there.
     pub(crate) fn add_asked(filter: Filter, asked: &mut Vec<Met>) {
         // Answered from the source's identity instead ([`Memo::DamagedBy`]).
@@ -62,6 +75,8 @@ impl Met {
             Met::EnteredUnder
         } else if filter == Filter::PutCounterOnThisTurn {
             Met::PutCounterOn
+        } else if filter == Filter::PutPlusOneCounterOnThisTurn {
+            Met::PutPlusOneCounterOn
         } else {
             return;
         };
@@ -94,6 +109,70 @@ impl<L: Layout> State<L> {
             }
         }
         Ok(())
+    }
+
+    /// Has the permanent in `slot` remember that `by` put counters of `kind` on it, in a game with a
+    /// card that asks ([`Met::is_of_counters`]). A static ability that asks makes the layer results
+    /// stale, so the caller derives them again.
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn note_counter_put(
+        &mut self,
+        t: &GameTable,
+        slot: L::Slot,
+        kind: CounterKind,
+        by: Seat,
+    ) -> Result<(), Full> {
+        self.note_met(t, slot, &|_, met, you| {
+            you == by
+                && (met == Met::PutCounterOn
+                    || met == Met::PutPlusOneCounterOn && kind == CounterKind::PlusOne)
+        })?;
+        if self.layer_inputs.contains(Inputs::TURN) {
+            self.flags.derived_dirty = true;
+        }
+        Ok(())
+    }
+
+    /// Whether `you` put a counter that `filter` asks about on the permanent in `slot` this turn:
+    /// [`Filter::PutPlusOneCounterOnThisTurn`], or else [`Filter::PutCounterOnThisTurn`].
+    pub fn was_given_counter(
+        &self,
+        t: &GameTable,
+        slot: L::Slot,
+        filter: Filter,
+        you: Seat,
+    ) -> bool {
+        let met = if filter == Filter::PutPlusOneCounterOnThisTurn {
+            Met::PutPlusOneCounterOn
+        } else {
+            Met::PutCounterOn
+        };
+        self.has_met(t, slot, met, you)
+    }
+
+    /// Has the permanent in `slot` remember that it became tapped this turn, in a game with a card that asks
+    /// ([`Met::BecameTapped`]).
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn note_tapped(&mut self, t: &GameTable, slot: L::Slot) -> Result<(), Full> {
+        self.note_met(t, slot, &|_, met, _| met == Met::BecameTapped)
+    }
+
+    /// Whether the permanent in `slot` became tapped this turn, before the event in progress
+    /// ([`Met::BecameTapped`]).
+    #[cold]
+    #[inline(never)]
+    pub fn became_tapped(&self, t: &GameTable, slot: L::Slot) -> bool {
+        self.has_met(t, slot, Met::BecameTapped, self.turn().active())
     }
 
     /// Has the permanent in `slot` remember the question `met`, one of the game's, for `player`
