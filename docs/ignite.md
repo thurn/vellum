@@ -2230,16 +2230,18 @@ Rules for cores:
   family `<verb>:worker-resume`, such as `land:worker-resume`. The wait starts
   once the previous turn and all its blocking commands have finished. The next
   turn ends the wait, and `waiting_for` names an observed CLI hold when present.
-  Command completion wakes the worker loop so it can check readiness immediately.
+  Command completion wakes the worker loop so it can check readiness
+  immediately.
+
 - A finished landing can leave a repair for the worker. The next landing on the
   same machine reports the previous refusal and when the next command started.
   That interval can contain worker resumption, edits and overlapping commands.
   Each landing measures its own waits. The reply's `first_gate_at` and
-  `since_first_gate_s` keep the full elapsed time, including
-  repairs. Fleet reports can use the durable `ending` in `verb-timing` rows to
-  distinguish a finished refusal from a running or interrupted landing across
-  machines. The completion state, exit code and timestamp are available when
-  the handle recorded an answer.
+  `since_first_gate_s` keep the full elapsed time, including repairs. Fleet
+  reports can use the durable `ending` in `verb-timing` rows to distinguish a
+  finished refusal from a running or interrupted landing across machines. The
+  completion state, exit code and timestamp are available when the handle
+  recorded an answer.
 
 - A quick command starts at once on one core, without waiting for a grant: one
   whose last five or more runs each used under 2 CPU-seconds, that needs no
