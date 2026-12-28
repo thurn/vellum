@@ -4774,14 +4774,13 @@ Credentials in a remote's URL are removed from Git's messages.
   full gate runs and answers them from the result cache. A cloud refusal that
   records these checks tells the worker to commit a fix and run `ignite land`
   directly. The refusal includes the failed checks and their diagnostics. A
-  check whose family the change no longer reaches, and one with another
-  ticket's open regression, is left out. The record is dropped when the ticket's
-  gate passes, when it lands, and when it is released or closed. Express
-  landings run a fixed list of commands, so they do not do this.
-  `[land] recheck_failures_first = false` turns it off. In the week of
-  December 10 to 16, 2026, 63 failed gates on
-  jarvis followed an earlier failed gate of the same session, which built every
-  product and started every family again.
+  check whose family the change no longer reaches, and one with another ticket's
+  open regression, is left out. The record is dropped when the ticket's gate
+  passes, when it lands, and when it is released or closed. Express landings run
+  a fixed list of commands, so they do not do this.
+  `[land] recheck_failures_first = false` turns it off. In the week of December
+  10 to 16, 2026, 63 failed gates on jarvis followed an earlier failed gate of
+  the same session, which built every product and started every family again.
 - A check with an open regression ticket is left out of other tickets' gates and
   reported as `known-failing`, so one broken check fails nobody else's landing.
   The ticket that fixes it must make it pass, and the check leaves that state
