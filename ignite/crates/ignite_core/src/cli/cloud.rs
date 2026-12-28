@@ -332,7 +332,8 @@ const CODEX_OPENING: &str = "Run `ignite guide cloud-worker` after claiming. Run
 
 /// The ticket prompt of a native Codex Cloud thread. The worker sources the environment its
 /// published setup wrote before exchanging the code, and runs long commands attached to its
-/// shell ([`CODEX_START`]), unlike a Claude session.
+/// shell ([`CODEX_START`]), unlike a Claude session. `{launch_code}` and `{listener}` in
+/// `worker_setup` become the launch's own, for its reports to `POST /cloud/v1/setup`.
 pub fn codex_ticket_prompt(
     launch: &CloudLaunch,
     worker_env: Option<&str>,
@@ -360,7 +361,11 @@ pub fn codex_ticket_prompt(
              code. Run the `ignite start` command below from the prepared checkout with the \
              prepared environment script in its `source` step.\n\n",
         );
-        setup.push_str(fallback);
+        setup.push_str(
+            &fallback
+                .replace("{launch_code}", &launch.code)
+                .replace("{listener}", &launch.listener),
+        );
         setup.push_str("\n\n");
     } else {
         setup.push_str("If setup fails those checks, report the startup failure and stop. ");

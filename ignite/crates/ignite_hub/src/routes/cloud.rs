@@ -50,7 +50,8 @@ use serde_json::json;
 use ignite_core::ids::MachineId;
 use ignite_core::protocol::cloud::{
     CLOUD_PREFIX, CloudProvider, CloudRoute, CloudRouteKind, CloudSessionRegister,
-    CloudSessionRegistered, ExchangeReply, ExchangeRequest, SESSIONS_ROUTE, cloud_route,
+    CloudSessionRegistered, CloudSetupReport, ExchangeReply, ExchangeRequest, SESSIONS_ROUTE,
+    cloud_route,
 };
 use ignite_core::time::Timestamp;
 use ignite_store::hub::cloud_launches;
@@ -65,8 +66,8 @@ pub use cloud_report::store_transcript;
 
 pub use ignite_core::protocol::cloud::MAX_CLOUD_BODY;
 
-/// The largest body of an exchange, which anyone may send since it takes no token. It holds
-/// only a code.
+/// The largest body of an exchange or a setup report, which anyone may send since neither takes
+/// a token.
 pub const MAX_EXCHANGE_BODY: u64 = 4 * 1024;
 
 /// The largest transcript one report token may send.
@@ -109,7 +110,7 @@ pub struct CloudCall<'a> {
     /// The path after [`CLOUD_PREFIX`], such as `/tickets/T1.2`.
     pub path: &'a str,
     pub query: &'a [(String, String)],
-    /// The token's grant; `None` only for the exchange, which takes no token.
+    /// The token's grant; `None` only for the exchange and the setup reports.
     pub grant: Option<&'a Grant>,
     pub body: &'a [u8],
 }
@@ -134,8 +135,8 @@ pub fn refused() -> Response {
     Response::json(401, &json!({}))
 }
 
-/// The grant of the bearer token in `authorization` for `route`: `Ok(None)` for the exchange,
-/// which takes none, and [`refused`] for a token that is missing, unknown, expired, revoked or
+/// The grant of the bearer token in `authorization` for `route`: `Ok(None)` for the exchange
+/// and the setup reports, which take none, and [`refused`] for a token that is missing, unknown, expired, revoked or
 /// of another scope than the route's.
 pub fn authorize(
     conn: &Connection,
@@ -184,7 +185,10 @@ pub fn handle(
     now: Timestamp,
 ) -> Response {
     let Some(grant) = call.grant else {
-        return exchange(conn, call.body, now);
+        return match call.route.kind {
+            CloudRouteKind::Setup => setup(conn, call.body, now),
+            _ => exchange(conn, call.body, now),
+        };
     };
     match call.route.kind {
         CloudRouteKind::AuditWork => super::audit_work::handle(
@@ -294,6 +298,7 @@ pub fn handle(
             cloud_work::attachment(conn, grant, name, call.query, files.attachments)
         }
         CloudRouteKind::Exchange
+        | CloudRouteKind::Setup
         | CloudRouteKind::Transcript
         | CloudRouteKind::SubmitDelegation
         | CloudRouteKind::ReadDelegation => unknown(),
@@ -350,6 +355,34 @@ fn exchange(conn: &mut Connection, body: &[u8], now: Timestamp) -> Response {
             .with_header("Cache-Control", "no-store".to_owned())
         }
         Ok(None) => refused(),
+        Err(error) => failure(500, &error.to_string()),
+    }
+}
+
+/// `POST /cloud/v1/setup`: notes a step of a container's setup before its session trades the code.
+fn setup(conn: &mut Connection, body: &[u8], now: Timestamp) -> Response {
+    let Ok(code) = serde_json::from_slice::<ExchangeRequest>(body) else {
+        return failure(400, "the body must be a setup report");
+    };
+    // An unknown code is refused before anything is said about the rest of the body.
+    match cloud_tokens::is_live_code(conn, code.code.trim(), now) {
+        Ok(true) => {}
+        Ok(false) => return refused(),
+        Err(error) => return failure(500, &error.to_string()),
+    }
+    let report = serde_json::from_slice::<CloudSetupReport>(body)
+        .ok()
+        .filter(CloudSetupReport::is_valid);
+    let Some(report) = report else {
+        return failure(
+            400,
+            "the body must be a setup report with a short step name",
+        );
+    };
+    match super::dispatch::cloud_work::note_setup(conn, &report, now) {
+        Ok(true) => Response::json(200, &json!({})),
+        Ok(false) => refused(),
+        Err(error) if error.is_busy() => Response::busy(&error),
         Err(error) => failure(500, &error.to_string()),
     }
 }

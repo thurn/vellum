@@ -10,7 +10,7 @@ use std::sync::Arc;
 use ignite_core::protocol::client::{Exit, Reply};
 use ignite_daemon::cloud_progress::{CheckoutStep, ProgressSink};
 use ignite_daemon::cloud_save::refused_fetch_reply;
-use ignite_daemon::cloud_version::{self, Version};
+use ignite_daemon::cloud_version::{self, Need, Version};
 use ignite_daemon::update::{ExecutableStore, Home};
 
 /// Set for the newer executable to the commit it was built from, so that it runs the command
@@ -23,6 +23,7 @@ const UPDATED_TO: &str = "IGNITE_CLOUD_UPDATED_TO";
 /// its own output. Its notes go to standard error, so `--json` output stays one object. `None` when
 /// this executable is current, is itself that newer one, or its version is unknown, and when
 /// the newer one cannot be built, which is noted on standard error and leaves this one to run.
+/// A start takes the newest published build rather than compile one ([`Need::Recent`]).
 /// A refused fetch stops the command before a build or another fetch.
 pub fn run_newest(
     cwd: &Path,
@@ -75,8 +76,13 @@ pub fn run_newest(
     };
     drop(fetch);
     let work = Home::from_env().update_dir();
-    let newer = match cloud_version::rebuild(&repo, &own, &master, &work, progress) {
-        Ok(newer) => newer,
+    let need = match &version {
+        Some(version) if verb == "start" => Need::Recent(version),
+        _ => Need::Release,
+    };
+    let newer = match cloud_version::rebuild(&repo, &own, &master, need, &work, progress) {
+        Ok(Some(newer)) => newer,
+        Ok(None) => return None,
         Err(error) => {
             eprintln!("note     ignite at {master} did not build, so this one runs: {error}");
             return None;
@@ -86,9 +92,11 @@ pub fn run_newest(
     if let Err(error) = cloud_version::relink(&path, &own, &newer) {
         eprintln!("note     the ignite on PATH still runs the older build: {error}");
     }
+    // A start may get an older build than the release's, which names its own commit.
+    let updated = ExecutableStore::version_of(&newer).unwrap_or(master);
     let status = std::process::Command::new(&newer)
         .args(std::env::args_os().skip(1))
-        .env(UPDATED_TO, master.as_str())
+        .env(UPDATED_TO, updated.as_str())
         .status();
     let exit = match status {
         Ok(status) => status

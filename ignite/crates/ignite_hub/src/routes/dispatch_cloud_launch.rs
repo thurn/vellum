@@ -11,7 +11,8 @@
 //! - `POST /cloud/sessions/started` adds to a ticket's history when the provider started a
 //!   session's turn. With the hub's own entries, the history then tells a launch's stages apart:
 //!   the assignment (`machine` set to `cloud-<session>`), the provider's start
-//!   (`cloud_provider_start`), the worker's trade of its code (`cloud_worker_claim`) and its
+//!   (`cloud_provider_start`), each step of its container's setup
+//!   (`cloud_setup`), the worker's trade of its code (`cloud_worker_claim`) and its
 //!   first checkout (`cloud_checkout`). A stage that was not seen has no entry.
 //! - `POST /cloud/sessions/release` gives back a ticket the launcher started a session for:
 //!   the cloud's reservation of it, or the claim of the session's machine `cloud-<session>`,

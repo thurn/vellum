@@ -610,7 +610,8 @@ fn reserved_sessions(conn: &Connection, now: Timestamp) -> Result<Vec<OpenCloudS
 ///
 /// A session's last post is its latest transcript line or its latest comment on the ticket since
 /// it claimed it. The hub stamps a cloud comment with the session of the work token that sent it,
-/// so a comment by anyone else is not the session's post. A Codex thread sends no transcript
+/// so a comment by anyone else is not the session's post. A step its container's setup reported is
+/// shown as `progress_verb`, but is neither its contact nor progress that holds its claim. A Codex thread sends no transcript
 /// lines while its turn runs, so a comment may be the only sign that it is working.
 pub fn open_sessions(conn: &Connection, now: Timestamp) -> Result<Vec<OpenCloudSession>> {
     let mut sessions = reserved_sessions(conn, now)?;
@@ -628,7 +629,12 @@ pub fn open_sessions(conn: &Connection, now: Timestamp) -> Result<Vec<OpenCloudS
                 (SELECT max(c.used_at) FROM cloud_tokens c
                  WHERE c.scope = 'code' AND c.ticket = t.id
                    AND c.session = substr(t.machine, length(?1) + 1)),
-                t.provider, work.progress_verb
+                t.provider,
+                coalesce(work.progress_verb,
+                    (SELECT c.progress_verb FROM cloud_tokens c
+                     WHERE c.scope = 'code' AND c.ticket = t.id
+                       AND c.session = substr(t.machine, length(?1) + 1)
+                     ORDER BY c.created_at DESC LIMIT 1))
          FROM tickets t
          LEFT JOIN cloud_tokens work ON work.hash = (
              SELECT c.hash FROM cloud_tokens c

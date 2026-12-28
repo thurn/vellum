@@ -2,8 +2,8 @@
 //! the tokens that authorize them, and the private routes the launcher daemon calls.
 //!
 //! The cloud listener serves only the routes in [`CLOUD_ROUTES`], all under [`CLOUD_PREFIX`],
-//! and answers 404 to everything else. Apart from [`ExchangeRequest`], every route takes a bearer
-//! token of the scope its entry names. A session gets its tokens by trading the one-time code its
+//! and answers 404 to everything else. Every route takes a bearer token of the scope its entry
+//! names, except the two that take the launch code: [`ExchangeRequest`] and [`CloudSetupReport`]. A session gets its tokens by trading the one-time code its
 //! prompt carries ([`CloudLaunch::code`]) at `POST /cloud/v1/exchange`:
 //!
 //! - the [`TokenScope::Work`] token searches, reads and comments on any ticket, tells any ticket's holder
@@ -62,7 +62,8 @@ pub struct CloudRoute {
     pub method: &'static str,
     /// The path after [`CLOUD_PREFIX`]. A part written `{name}` matches any one nonempty part.
     pub path: &'static str,
-    /// The token the route takes; `None` for the exchange, which takes the one-time code.
+    /// The token the route takes; `None` for the exchange and the setup reports, which take the
+    /// one-time code.
     pub scope: Option<TokenScope>,
 }
 
@@ -90,6 +91,8 @@ macro_rules! cloud_routes {
 cloud_routes! {
     // Trades an `ExchangeRequest` for an `ExchangeReply`.
     Exchange => ("POST", "/exchange", None),
+    // A `CloudSetupReport`, from a container that has not traded its code yet.
+    Setup => ("POST", "/setup", None),
     // The private `GET /tickets`, with its filters.
     ListTickets => ("GET", "/tickets", Some(TokenScope::Work)),
     // `ListTickets` under the name that a session started before that route existed still asks
@@ -375,13 +378,16 @@ impl CloudProgress {
     /// Whether the verb is a name the hub stores: nonempty, short, and only ASCII letters,
     /// digits and `-`.
     pub fn is_valid(&self) -> bool {
-        !self.verb.is_empty()
-            && self.verb.len() <= MAX_PROGRESS_VERB_BYTES
-            && self
-                .verb
-                .bytes()
-                .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+        is_short_name(&self.verb)
     }
+}
+
+fn is_short_name(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= MAX_PROGRESS_VERB_BYTES
+        && name
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
 }
 
 /// The cloud daemon measures a landing, but its child closes the ticket before the daemon
@@ -752,7 +758,9 @@ pub fn session_url(session: &str) -> String {
 
 #[path = "cloud_open.rs"]
 mod open;
-pub use open::{CloudSessionRelease, CloudSessionReleased, OpenCloudSession};
+pub use open::{
+    CloudSessionRelease, CloudSessionReleased, CloudSetupReport, OpenCloudSession, SetupState,
+};
 
 /// The cloud's part of `GET /fleet`, for `ignite fleet` and the Fleet page: the sessions open
 /// now, the latest reason dispatch gave for starting none, and how often cloud work turned out

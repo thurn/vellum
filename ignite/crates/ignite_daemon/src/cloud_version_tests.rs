@@ -65,6 +65,15 @@ fn only_a_newer_change_to_ignite_makes_the_executable_behind() {
     assert_eq!(binary::matching(&dir, &tip, &built.to_string()), None);
     let recent = format!("{built}\n{newer}");
     assert_eq!(binary::matching(&dir, &tip, &recent), Some(newer.clone()));
+    // With no build of the release, a start takes the newest published one that it contains and
+    // keeps its own when that is as new. A build of a commit outside the release never counts.
+    let latest = commit(&dir, "ignite/e.rs");
+    let near = |own: &Commit, recent: &str| binary::nearest(&dir, &latest, own, recent);
+    let published = format!("{}\n{newer}\n{built}", "f".repeat(40));
+    assert_eq!(near(&built, &published), Some(newer.clone()));
+    assert_eq!(near(&newer, &published), Some(newer.clone()));
+    assert_eq!(near(&tip, &published), Some(tip.clone()));
+    assert_eq!(near(&built, &"f".repeat(40)), None);
     let changed = commit(&dir, "rust-toolchain.toml");
     assert_eq!(binary::matching(&dir, &changed, &recent), None);
     assert_eq!(
@@ -194,7 +203,11 @@ fn a_second_rebuild_uses_the_first_ones_worktree() {
         assert!(!is_stored(&own, &commit));
         let reports = Arc::new(Reports::default());
         let sink: Arc<dyn ProgressSink> = reports.clone();
-        let update = || rebuild(&repo, &own, &commit, &work, Some(&sink)).unwrap();
+        let update = || {
+            rebuild(&repo, &own, &commit, Need::Release, &work, Some(&sink))
+                .unwrap()
+                .unwrap()
+        };
         let newer = update();
         assert_eq!(update(), newer);
         assert_eq!(

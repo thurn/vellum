@@ -40,7 +40,8 @@ pub struct OpenCloudSession {
     /// (`POST /cloud/v1/progress`), by the hub's clock.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_progress: Option<Timestamp>,
-    /// The verb or checkout stage that sent the latest progress report.
+    /// The verb or checkout stage that sent the latest progress report or, before the session
+    /// sent one, the latest step its container's setup reported ([`CloudSetupReport::label`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub progress_verb: Option<String>,
 }
@@ -68,6 +69,51 @@ impl OpenCloudSession {
     /// starting: it may still be waiting for the provider to give it a container.
     pub fn is_working(&self) -> bool {
         self.session.is_some() || self.contacted_at.is_some()
+    }
+}
+
+/// What happened to a setup step.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SetupState {
+    Completed,
+    Retrying,
+    Failed,
+}
+
+/// `POST /cloud/v1/setup`: how far a container's setup got. It is sent before the session trades
+/// its code, so it carries the code in place of a token. It neither trades nor extends the code,
+/// and it is not the worker's first contact.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CloudSetupReport {
+    pub code: String,
+    /// The step, a short name under the rules of [`super::CloudProgress::verb`].
+    pub step: String,
+    pub state: SetupState,
+    /// Seconds since the setup began, by the container's clock.
+    pub seconds: u32,
+    /// Which attempt a retry starts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attempt: Option<u32>,
+}
+
+impl CloudSetupReport {
+    /// Whether the step is a name the hub stores.
+    pub fn is_valid(&self) -> bool {
+        super::is_short_name(&self.step)
+    }
+
+    /// The report as fleet status shows it, such as `setup completed build-tools after 70 s`.
+    pub fn label(&self) -> String {
+        let Self { step, seconds, .. } = self;
+        match (self.state, self.attempt) {
+            (SetupState::Completed, _) => format!("setup completed {step} after {seconds} s"),
+            (SetupState::Failed, _) => format!("setup failed at {step} after {seconds} s"),
+            (SetupState::Retrying, Some(attempt)) => {
+                format!("setup retrying {step}, attempt {attempt}, after {seconds} s")
+            }
+            (SetupState::Retrying, None) => format!("setup retrying {step} after {seconds} s"),
+        }
     }
 }
 

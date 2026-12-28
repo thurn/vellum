@@ -5275,5 +5275,10 @@
     "label": "When a release train needs the machine, a sweep of deferred checks starts no culprit search for its failures. The next sweep files them. In a test, a train cut during the sweep's last batch gets the next round, where the search used to run first.",
     "metric": "ignite.master-lag-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A cloud `ignite start` takes the newest published build of Ignite that the release contains when the release's own build is not published yet. Before, it compiled Ignite in the container for up to 53 minutes before the ticket had a checkout.",
+    "metric": "ignite.cycle-minutes",
+    "expect": "down"
   }
 ]

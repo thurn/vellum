@@ -5,9 +5,9 @@
 //! answers 429; a body over its limit answers 413 unread. The transcript's body is streamed to
 //! its file instead of read into memory.
 //!
-//! The exchange, the one route without a token, has no rate of its own. A rate shared by every
+//! The exchange and the setup reports, the routes without a token, have no rate of their own. A rate shared by every
 //! client would let anyone use it up and keep real sessions from trading their codes, and the
-//! relay's connection cap and [`MAX_EXCHANGE_BODY`] already bound what an exchange costs. A code
+//! relay's connection cap and [`MAX_EXCHANGE_BODY`] already bound what one costs. A code
 //! has 128 random bits, so guessing one is not a concern.
 
 use std::collections::HashMap;
@@ -281,7 +281,7 @@ fn read_body(
 fn body_limit(kind: CloudRouteKind) -> u64 {
     match kind {
         CloudRouteKind::Transcript => MAX_TRANSCRIPT_BYTES,
-        CloudRouteKind::Exchange => MAX_EXCHANGE_BODY,
+        CloudRouteKind::Exchange | CloudRouteKind::Setup => MAX_EXCHANGE_BODY,
         CloudRouteKind::UploadAttachment => MAX_ATTACHMENT_BYTES,
         // Two short evidence fields, even when JSON escapes each byte.
         CloudRouteKind::GateFailure => 16 * 1024,

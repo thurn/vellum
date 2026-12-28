@@ -237,7 +237,7 @@ fn the_prompt_carries_the_code_and_no_ticket_text_and_messages_never_start_with_
     let codex_fallback = codex_ticket_prompt(
         &launch,
         Some("/tmp/worker/env.sh"),
-        Some("prepare_checkout"),
+        Some("prepare_checkout '{launch_code}' '{listener}'"),
     );
     assert!(
         codex_fallback.contains("keeping managed files read-only"),
@@ -258,7 +258,10 @@ fn the_prompt_carries_the_code_and_no_ticket_text_and_messages_never_start_with_
         "{codex_fallback}"
     );
     assert!(
-        codex_fallback.contains("prepare_checkout"),
+        codex_fallback.contains(&format!(
+            "prepare_checkout '{}' '{}'",
+            launch.code, launch.listener
+        )),
         "{codex_fallback}"
     );
     assert_codex_ticket_instructions([&codex, &codex_env, &codex_fallback]);

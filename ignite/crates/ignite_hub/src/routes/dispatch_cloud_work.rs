@@ -13,18 +13,18 @@
 //! session's own claim then finds the ticket held and records the tree it works in. Until it
 //! does, the launcher still treats the session as not having claimed (see `open_sessions`).
 
-use rusqlite::{Connection, TransactionBehavior};
+use rusqlite::{Connection, TransactionBehavior, params};
 use serde_json::{Value, json};
 
 use ignite_core::ids::{CloudSessionId, Commit, MachineId, SessionId, TicketId, TreeId};
 use ignite_core::protocol::Class;
-use ignite_core::protocol::cloud::{CloudProvider, CloudRelease};
+use ignite_core::protocol::cloud::{CloudProvider, CloudRelease, CloudSetupReport, SetupState};
 use ignite_core::protocol::hub::{
     Claim, Close, DiskObservation, Landed, Record, Release, ReleaseCause,
 };
 use ignite_core::protocol::tickets::{Operation, Status};
 use ignite_core::time::Timestamp;
-use ignite_store::hub::{fleet, transcripts};
+use ignite_store::hub::{cloud_tokens, fleet, transcripts};
 
 use super::families::routing::CLOUD_MACHINE;
 use super::machines::cloud::CLOUD_MACHINE_PREFIX;
@@ -131,6 +131,48 @@ pub fn note_claim(
         &thread,
         now,
     )
+}
+
+/// The most setup steps one launch adds to its ticket's history. A setup has about a dozen steps,
+/// and one that retries without end still shows its latest report in the fleet status.
+const MAX_SETUP_ENTRIES: u32 = 48;
+
+/// Keeps `report` as the latest step of its launch's setup, which the fleet status shows, and adds
+/// it to the ticket's history. A repeated setup completes its first steps again at once, so a step
+/// the launch has already completed adds no second entry. Returns false for a code that can no
+/// longer be traded. The ticket, its claim and the code's life are left as they are.
+pub fn note_setup(
+    conn: &mut Connection,
+    report: &CloudSetupReport,
+    now: Timestamp,
+) -> ignite_store::Result<bool> {
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let code = report.code.trim();
+    let Some((ticket, session)) = cloud_tokens::record_setup(&tx, code, &report.label(), now)?
+    else {
+        return Ok(false);
+    };
+    let (entries, completed): (u32, bool) = tx.query_row(
+        "SELECT count(*),
+                coalesce(max(json_extract(change, '$.cloud_setup[1].state') = 'completed'
+                         AND json_extract(change, '$.cloud_setup[1].step') = ?3), 0)
+         FROM history
+         WHERE ticket = ?1 AND json_extract(change, '$.cloud_setup[1].thread') = ?2",
+        params![ticket.as_str(), session.as_str(), report.step],
+        |row| Ok((row.get(0)?, row.get(1)?)),
+    )?;
+    if entries < MAX_SETUP_ENTRIES && !(completed && report.state == SetupState::Completed) {
+        let mut entry = json!({
+            "thread": session, "step": report.step, "state": report.state,
+            "seconds": report.seconds,
+        });
+        if let Some(attempt) = report.attempt {
+            entry["attempt"] = json!(attempt);
+        }
+        note_history(&tx, ticket.as_str(), "ignite", "cloud_setup", &entry, now)?;
+    }
+    tx.commit()?;
+    Ok(true)
 }
 
 /// Records the landing in `body` of the worker's ticket. The body's ticket, machine and session

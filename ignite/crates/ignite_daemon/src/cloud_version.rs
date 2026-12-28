@@ -39,6 +39,16 @@ pub enum Version {
     Behind { newest: Commit, master: Commit },
 }
 
+/// How new an executable [`rebuild`] must give.
+#[derive(Clone, Copy, Debug)]
+pub enum Need<'a> {
+    /// The release's own, compiled here when the mirror lacks it. A landing's gate needs it.
+    Release,
+    /// The release's own or, when the mirror lacks it, the newest build the mirror has of a commit
+    /// the release contains. The commit is the running executable's.
+    Recent(&'a Commit),
+}
+
 /// Fetches the remote's `release` ref into its tracking ref, which [`compare`] reads. A clone
 /// fetches only branches, and the release ref is usually outside `refs/heads/` (such as
 /// `refs/ignite/release`), so without this a container never has it to compare with.
@@ -98,16 +108,21 @@ pub fn is_stored(own: &Path, master: &Commit) -> bool {
 /// Builds `ignite` at `master` in the worktree [`BUILD_TREE`] under `work`, stores it in the
 /// executable store that holds `own` (the running executable), and returns the stored
 /// executable. The worktree and its compiled output are kept for the session's next rebuild.
+///
+/// The mirror's builds lag the release by minutes to hours, and the build here takes a container
+/// up to 53 minutes, during which its ticket has no checkout. So with [`Need::Recent`] the answer
+/// may be an older published build, and `None` when the running executable is as new as any.
 pub fn rebuild(
     repo: &Path,
     own: &Path,
     master: &Commit,
+    need: Need<'_>,
     work: &Path,
     progress: Option<&Arc<dyn ProgressSink>>,
-) -> Result<PathBuf> {
+) -> Result<Option<PathBuf>> {
     let store = store_of(own)?;
     if store.has(master) {
-        return Ok(store.path(master));
+        return Ok(Some(store.path(master)));
     }
     let lookup = progress.map(|sink| CheckoutStep::begin(sink, "checkout-binary"));
     std::fs::create_dir_all(work)?;
@@ -120,11 +135,22 @@ pub fn rebuild(
         .open(work.join("cloud-tree.lock"))?;
     lock.lock()?;
     if store.has(master) {
-        return Ok(store.path(master));
+        return Ok(Some(store.path(master)));
     }
-    if let Some(executable) = binary::install(repo, master, work, &store) {
-        eprintln!("step     downloaded the release build of ignite at {master}");
-        return Ok(executable);
+    match binary::install(repo, master, need, work, &store) {
+        Some(binary::Published::Installed(executable)) => {
+            let commit = ExecutableStore::version_of(&executable);
+            let commit = commit.as_ref().unwrap_or(master);
+            eprintln!("step     using the published build of ignite at {commit}");
+            return Ok(Some(executable));
+        }
+        Some(binary::Published::KeepOwn) => {
+            eprintln!(
+                "note     no newer build of ignite is published, so this one runs until the landing"
+            );
+            return Ok(None);
+        }
+        None => {}
     }
     drop(lookup);
     let _step = progress.map(|sink| CheckoutStep::begin(sink, "checkout-build"));
@@ -160,7 +186,7 @@ pub fn rebuild(
         ],
     )?;
     let built = CheckoutBuilder { repo: tree }.build(master)?;
-    Ok(store.store(master, &built)?)
+    Ok(Some(store.store(master, &built)?))
 }
 
 /// Points every link on `path` (a `PATH` value) named `ignite` that leads to `own` at `new`

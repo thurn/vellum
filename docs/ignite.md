@@ -9825,7 +9825,9 @@ the hub. The mirror's share is not in the machine's journal.
 **Tokens and routes.** The first command is
 `ignite start <ticket> --cloud-code <code> --cloud-hub <listener>`. It trades
 the one-time code at `POST /cloud/v1/exchange` and saves the two tokens it gets
-where only the container's user can read them. A cloud worker is trusted as much
+where only the container's user can read them. Before the trade, the container's
+setup may report its steps with the same code (`POST /cloud/v1/setup`), which
+does not spend it. A cloud worker is trusted as much
 as a fleet worker, so the work token finds tickets of any epic by their text
 (`GET /cloud/v1/search`, at most 20 results), lists tickets with the fleet's
 filters (`GET /cloud/v1/tickets`), reads any ticket
@@ -9870,6 +9872,15 @@ sessions, an `ignite start` that built `ignite` took a median of 408 s and one
 that did not took 68 s, so a build from nothing costs a container about 6
 minutes. A session's builds share one worktree, `update/cloud-tree` in Ignite's
 home folder, so that a later build compiles only what changed.
+
+On December 28, 2026 a Codex container took 53 minutes for such a build, and its
+ticket had no checkout meanwhile. The mirror had published nothing between 4:30
+and 7:01 AM Pacific, while the release moved at 5:47 AM. So when the mirror has
+no build of the release's own source, `ignite start` takes the newest published
+build of a commit that the release contains. If the container's `ignite` is as
+new as that build, the start keeps it. `ignite start` compiles only when the
+mirror lists no such commit or the download fails. `ignite land` still builds
+the release's own source, since its gate must be the released one.
 
 **Reporting.** The repository's hooks in `.claude/settings.json` run
 `tools/src/vellum_tools/cloud_report.py` before and after every tool call and at

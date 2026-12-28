@@ -1,6 +1,7 @@
 //! Reuse the Linux executable published for container setup. The mirror follows staging,
-//! which can differ from the release by changes outside Ignite. Only a build of exactly
-//! the release's inputs can replace a local build.
+//! which can differ from the release by changes outside Ignite. A landing takes only a build of
+//! exactly the release's inputs in place of a local build. A start also takes the newest build
+//! that the release contains ([`Need::Recent`]).
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -9,16 +10,25 @@ use std::process::{Command, Stdio};
 use ignite_core::config::Config;
 use ignite_core::ids::Commit;
 
-use super::{ExecutableStore, git};
+use super::{ExecutableStore, IGNITE_SOURCE, Need, git};
+
+/// What the mirror has for a session.
+pub(super) enum Published {
+    /// The executable is stored at this path.
+    Installed(PathBuf),
+    /// The running executable is as new as every build the mirror has, so a start keeps it.
+    KeepOwn,
+}
 
 /// Called under the update lock. Read the trusted mirror address from the release itself,
 /// even if the worker has edited the configuration in its ticket tree.
 pub(super) fn install(
     repo: &Path,
     release: &Commit,
+    need: Need<'_>,
     work: &Path,
     store: &ExecutableStore,
-) -> Option<PathBuf> {
+) -> Option<Published> {
     if !cfg!(target_os = "linux") {
         return None;
     }
@@ -29,7 +39,17 @@ pub(super) fn install(
         return None;
     }
     let recent = text(&format!("{url}/ignite-linux-recent-v1.txt"))?;
-    let published = matching(repo, release, &recent)?;
+    let (published, stored_as) = match (matching(repo, release, &recent), need) {
+        (Some(published), _) => (published, release.clone()),
+        (None, Need::Release) => return None,
+        (None, Need::Recent(own)) => match nearest(repo, release, own, &recent)? {
+            commit if commit == *own => return Some(Published::KeepOwn),
+            commit if store.has(&commit) => {
+                return Some(Published::Installed(store.path(&commit)));
+            }
+            commit => (commit.clone(), commit),
+        },
+    };
     let name = format!("ignite-linux-{published}.tar.zst");
     let index = text(&format!("{url}/{name}.parts"))?;
     let dir = work.join("cloud-binary");
@@ -38,9 +58,41 @@ pub(super) fn install(
     }
     fs::create_dir(&dir).ok()?;
     let installed =
-        download(url, &name, &index, &dir).and_then(|path| store.store(release, &path).ok());
+        download(url, &name, &index, &dir).and_then(|path| store.store(&stored_as, &path).ok());
     let _ = fs::remove_dir_all(dir);
-    installed
+    installed.map(Published::Installed)
+}
+
+/// The newest published commit that `release` contains and that has a change to Ignite's source
+/// which `own` lacks, or `own` when it lacks none of theirs. `None` when `release` contains no
+/// published commit, so that nothing is known about how old `own` is.
+pub(super) fn nearest(repo: &Path, release: &Commit, own: &Commit, recent: &str) -> Option<Commit> {
+    let within = |older: &Commit, newer: &Commit| {
+        older == newer || ignite_git::refs::is_ancestor(repo, older, newer).unwrap_or(false)
+    };
+    let newest = recent
+        .lines()
+        .filter(|line| line.len() == 40)
+        .filter_map(|line| Commit::new(line).ok())
+        .find(|commit| within(commit, release))?;
+    let source = git(
+        repo,
+        &[
+            "log",
+            "-1",
+            "--format=%H",
+            newest.as_str(),
+            "--",
+            IGNITE_SOURCE,
+        ],
+    )
+    .ok()?;
+    let source = Commit::new(source.trim()).ok()?;
+    Some(if within(&source, own) {
+        own.clone()
+    } else {
+        newest
+    })
 }
 
 pub(super) fn matching(repo: &Path, release: &Commit, recent: &str) -> Option<Commit> {
@@ -74,11 +126,16 @@ fn curl(url: &str, limit: &str, seconds: &str) -> Command {
     command.args([
         "-q",
         "-fsS",
+        // A cut or slow transfer costs seconds to repeat, and a local build takes most of an hour.
+        "--retry",
+        "2",
+        "--retry-all-errors",
+        "--retry-max-time",
+        "120",
         "--max-time",
         seconds,
         "--max-filesize",
         limit,
-        "--",
         url,
     ]);
     command
@@ -106,7 +163,9 @@ fn download(url: &str, name: &str, index: &str, dir: &Path) -> Option<PathBuf> {
     }
     let archive = dir.join("release.tar.zst");
     let status = curl(&format!("{url}/{part}"), &bytes.to_string(), "45")
-        .stdout(fs::File::create(&archive).ok()?)
+        // A retry must start the file again, which curl cannot do on its standard output.
+        .arg("-o")
+        .arg(&archive)
         .status()
         .ok()?;
     if !status.success() || fs::metadata(&archive).ok()?.len() != bytes {

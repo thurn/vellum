@@ -376,6 +376,41 @@ pub fn record_progress(
     Ok(changed > 0)
 }
 
+/// Whether [`exchange`] would trade `code` at `now`.
+pub fn is_live_code(conn: &Connection, code: &str, now: Timestamp) -> Result<bool> {
+    Ok(conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM cloud_tokens
+          WHERE hash = ?1 AND scope = 'code' AND used_at IS NULL AND revoked_at IS NULL
+            AND expires_at > ?2 AND session IS NOT NULL)",
+        params![hash(code), now.to_string()],
+        |row| row.get(0),
+    )?)
+}
+
+/// Records `label`, the latest step the container's setup reported, on the live `code` itself.
+/// Returns the code's ticket and session, or `None` for a code that [`exchange`] would refuse.
+/// The code stays untraded and expires when it would have.
+pub fn record_setup(
+    conn: &Connection,
+    code: &str,
+    label: &str,
+    now: Timestamp,
+) -> Result<Option<(TicketId, CloudSessionId)>> {
+    let found: Option<(String, String)> = conn
+        .query_row(
+            "UPDATE cloud_tokens SET progress_at = ?2, progress_verb = ?3
+              WHERE hash = ?1 AND scope = 'code' AND used_at IS NULL AND revoked_at IS NULL
+                AND expires_at > ?2 AND session IS NOT NULL
+              RETURNING ticket, session",
+            params![hash(code), now.to_string(), label],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .optional()?;
+    found
+        .map(|(ticket, session)| Ok((parse_ticket(&ticket)?, parse_session(&session)?)))
+        .transpose()
+}
+
 /// Records that a bundle sent with the work token `grant_hash` was pushed to the ticket's
 /// saved-work ref, in the token's `used_at`, which a work token uses for nothing else.
 pub fn mark_bundle_pushed(conn: &Connection, grant_hash: &str, now: Timestamp) -> Result<()> {
