@@ -410,6 +410,7 @@ public final class VellumForgeHarness {
         Mode mode = Mode.PLAY;
         // While resolving: the stack entry that has to leave the stack.
         SpellAbilityStackInstance resolving;
+        int resolveStackLimit;
         /** What is left of the counters that the resolving object distributes, by permanent. */
         List<JsonObject> shares = new ArrayList<>();
         /**
@@ -1264,7 +1265,7 @@ public final class VellumForgeHarness {
                 stopped = true;
             }
             if (mode == Mode.RESOLVE) {
-                if (onStack(resolving) || !active) {
+                if (onStack(resolving) || game.getStack().size() > resolveStackLimit || !active) {
                     return null;
                 }
                 mode = Mode.PLAY;
@@ -1389,6 +1390,8 @@ public final class VellumForgeHarness {
                         throw new StepFailed("Resolve with an empty stack at step " + (next - 1));
                     }
                     resolving = resolvedLast(step);
+                    resolveStackLimit = step.has("remaining_stack")
+                            ? step.get("remaining_stack").getAsInt() : Integer.MAX_VALUE;
                     shares.clear();
                     if (step.has("counters")) {
                         step.getAsJsonArray("counters").forEach(share -> shares.add(share.getAsJsonObject()));

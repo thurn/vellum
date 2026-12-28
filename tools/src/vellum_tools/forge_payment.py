@@ -265,6 +265,10 @@ def resolved_in_cast(
         and actions[at]["action"] == "Answer"
         and trace[at].get("kind") != "Priority"
     ):
+        if trace[at].get("purpose") == "look":
+            # Forge asks which card to put onto the battlefield while the spell
+            # resolves. Reaching that answer already required passing on the spell.
+            return 0
         at -= 1
     if (
         at < 0
