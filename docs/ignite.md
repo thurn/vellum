@@ -2758,12 +2758,12 @@ The fields:
   the normal listing inputs. Keep groups in listing order.
   `ignite test family:red/` can then list just `red`. A request for `family:red`
   still lists the whole family because it also matches `red-fox`. Reserved
-  groups and globs in the group name also use full discovery, and so does a
-  name without a prefix in a family that declares no `list_cpu_seconds`. Only
-  the local machine remembers partial listings. A landing's recheck does the
-  same for a check it runs by name, unless it rechecks the whole family. A
-  listing with a `{stage}` can have groups, because the key of a partial listing
-  covers the stage's command and history.
+  groups and globs in the group name also use full discovery, and so does a name
+  without a prefix in a family that declares no `list_cpu_seconds`. Only the
+  local machine remembers partial listings. A landing's recheck does the same
+  for a check it runs by name, unless it rechecks the whole family. A listing
+  with a `{stage}` can have groups, because the key of a partial listing covers
+  the stage's command and history.
 - `list_cpu_seconds` says how many CPU seconds listing the whole family takes,
   for a family whose `list` does its checks' work. When a cloud container's
   cores (`[pool.cloud] cores`) would need more than half the command's hang
