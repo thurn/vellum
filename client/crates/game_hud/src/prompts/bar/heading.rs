@@ -164,7 +164,8 @@ pub(super) fn payment(prompt: &PromptView, asks: &str, input: &HudIn) -> Option<
 /// band (`krskVfn2v5Q 27:53.0`), though the permanents it picks lie on the battlefield; in the
 /// dock its lines stood over the hand with nothing behind them. It writes the question of forage
 /// there too (`yL8aHeztXdY 27:08.7`), and that of a spell's additional cost, which has no chooser
-/// of cards (`g_Oit-lEcs4` 12:05.5).
+/// of cards (`g_Oit-lEcs4` 12:05.5). A return cost uses the same heading with Cancel above
+/// Submit while the player picks an attacker (`0VsYGs88NXA` 27:54.5).
 pub(super) fn over_table(prompt: &PromptView, view: Option<&PlayerView>) -> bool {
     matches!(
         prompt.purpose,
@@ -174,6 +175,7 @@ pub(super) fn over_table(prompt: &PromptView, view: Option<&PlayerView>) -> bool
             | Purpose::ForageCost
             | Purpose::Behold
             | Purpose::MayPayEither
+            | Purpose::ReturnToHandCost
     ) || (prompt.is(Purpose::CostChoice) && modal_selection(prompt).is_none())
         || view.is_some_and(|view| picks_in_hand(prompt, view))
 }

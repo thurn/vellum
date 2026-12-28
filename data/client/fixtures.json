@@ -2093,6 +2093,32 @@
       "clicks": ["Lion Sash"]
     },
     {
+      "name": "sneak-return",
+      "board": "sneak",
+      "until": "first priority decision for seat 0",
+      "where": ["step declareBlockers", "blocking", "ways to play Splinter, Hamato Yoshi"],
+      "clicks": ["Splinter, Hamato Yoshi", "press option 2", "Insectile Aberration", "press confirm"]
+    },
+    {
+      "name": "sneak-stolen",
+      "board": "sneak-stolen",
+      "until": "first priority decision for seat 0",
+      "where": [
+        "step declareBlockers",
+        "opponent's spell on the stack",
+        "castable Splinter, Hamato Yoshi",
+        "not castable Leonardo, Leader in Blue"
+      ],
+      "clicks": ["Splinter, Hamato Yoshi", "Grizzly Bears", "press confirm"]
+    },
+    {
+      "name": "sneak-token",
+      "board": "sneak",
+      "until": "first priority decision for seat 0",
+      "where": ["step declareBlockers", "blocking", "ways to play Splinter, Hamato Yoshi"],
+      "clicks": ["Splinter, Hamato Yoshi", "press option 2", "Octopus Token", "press confirm"]
+    },
+    {
       "name": "ninjutsu-ways",
       "board": "ninjutsu",
       "until": "first priority decision for seat 0",

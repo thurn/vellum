@@ -3511,9 +3511,11 @@ recordings do not show them.
   five opponents, with three selected by default. Start seats you and that many
   AI players, each playing another Commander deck. Arena has no free-for-all
   multiplayer, so the recordings show no such controls.
-- **Sneak in the declare blockers step.** Sneak is offered during the declare
-  blockers step the way ninjutsu is, and the permanent arrives tapped and
-  attacking with the existing attacker placement.
+- **Sneak in the declare blockers step.** During the declare blockers step, a
+  player casting a spell for its sneak cost picks an unblocked attacker as for
+  ninjutsu. Cancel stays available until Submit 1. The attacker flies to its
+  owner's hand, or disappears if it is a token. The spell waits on the stack for
+  responses. A permanent enters tapped and attacking the same defender.
 - **Snow mana in a pool.** A pool that holds mana from snow sources ends in a
   small {S} and how much of its mana that is, for both players. That mana is in
   the counts of its colors too, so the {S} is drawn smaller than their symbols.
@@ -4084,8 +4086,8 @@ plays that timing. `just client check` checks the motion in a recording, and
   as it begins (spell copy).
 - **vanish.** A card or an ability goes from where it is with no flight, and a
   card is at its new place as it is gone: destroyed, exiled, sacrificed,
-  countered, returned to a hand (except for a web-slinging cost, which has a
-  flight), or done resolving. Its step is its going alone; what it left room for
+  countered, returned to a hand (except for beam me up, sneak or web-slinging
+  costs), or done resolving. Its step is its going alone; what it left room for
   closes up after, as one move even where the going is a cut, and where nothing
   does the next thing follows at once. A permanent that a resolving spell or
   ability targets and destroys is first struck by a bolt in that spell's colors,

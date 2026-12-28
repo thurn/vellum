@@ -8170,6 +8170,9 @@ sneak-attack/puts-a-creature-onto-the-battlefield-and-sacrifices-it-0
 sneak-attack/puts-a-creature-onto-the-battlefield-and-sacrifices-it-bounced-0
 sneak-attack/puts-a-creature-onto-the-battlefield-and-sacrifices-it-pass
 sneak-attack/puts-griselbrand-seven-cards-for-7-life-sacrificed-at-the-end-step
+sneak-return
+sneak-stolen
+sneak-token
 snow-covered-island/a-snow-island-pays-for-a-blue-spell
 snow-covered-island/a-snow-island-pays-for-a-blue-spell-0
 snow-covered-mountain/a-snow-mountain-pays-for-a-red-creature

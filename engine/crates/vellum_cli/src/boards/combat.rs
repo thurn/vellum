@@ -1,20 +1,26 @@
 //! Boards of attacks and blocks, and the games they end.
 
 use vellum_card_names::names::{
-    ABHORRENT_OCULUS, ADELINE_RESPLENDENT_CATHAR, ARCHANGEL_OF_TITHES, BEZA_THE_BOUNDING_SPRING,
-    CAUSTIC_BRONCO, COUNTERSPELL, CURRENCY_CONVERTER, DAUTHI_VOIDWALKER, ELITE_SPELLBINDER,
-    GEIST_OF_THE_MOORS, GRIZZLY_BEARS, INVASION_OF_ZENDIKAR, ISLAND, JACE_THE_MIND_SCULPTOR,
-    JACE_VRYNS_PRODIGY, JACE_WIELDER_OF_MYSTERIES, KAITO_BANE_OF_NIGHTMARES, LLANOWAR_ELVES,
-    MALCOLM_ALLURING_SCOUNDREL, MUTAVAULT, ORNITHOPTER, OVERLORD_OF_THE_MISTMOORS, PLAINS,
-    POLLUTED_DELTA, RENEGADE_FREIGHTER, SEACHROME_COAST, SNAPCASTER_MAGE, STAFF_OF_THE_STORYTELLER,
-    STOCK_UP, SUBTLETY, SWAMP, SWIFT_RECONFIGURATION, TEFERI_HERO_OF_DOMINARIA,
-    THE_WANDERING_EMPEROR, THRIVING_RHINO, TRINKET_MAGE, TUNDRA, VETERAN_MOTORIST, WETLAND_SAMBAR,
+    ABHORRENT_OCULUS, ACT_OF_TREASON, ADELINE_RESPLENDENT_CATHAR, ARCHANGEL_OF_TITHES,
+    BEZA_THE_BOUNDING_SPRING, BRAINSTORM, CAUSTIC_BRONCO, COUNTERSPELL, CRUSH_OF_TENTACLES,
+    CURRENCY_CONVERTER, DAUTHI_VOIDWALKER, DELVER_OF_SECRETS, ELITE_SPELLBINDER,
+    GEIST_OF_THE_MOORS, GRIZZLY_BEARS, INSECTILE_ABERRATION, INVASION_OF_ZENDIKAR, ISLAND,
+    JACE_THE_MIND_SCULPTOR, JACE_VRYNS_PRODIGY, JACE_WIELDER_OF_MYSTERIES,
+    KAITO_BANE_OF_NIGHTMARES, LEONARDO_LEADER_IN_BLUE, LEYLINE_OF_ANTICIPATION, LLANOWAR_ELVES,
+    MALCOLM_ALLURING_SCOUNDREL, MOUNTAIN, MUTAVAULT, ORNITHOPTER, OVERLORD_OF_THE_MISTMOORS,
+    PLAINS, POLLUTED_DELTA, RENEGADE_FREIGHTER, SEACHROME_COAST, SNAPCASTER_MAGE,
+    SPLINTER_HAMATO_YOSHI, STAFF_OF_THE_STORYTELLER, STOCK_UP, SUBTLETY, SWAMP,
+    SWIFT_RECONFIGURATION, TEFERI_HERO_OF_DOMINARIA, THE_WANDERING_EMPEROR, THRIVING_RHINO,
+    TRINKET_MAGE, TUNDRA, VETERAN_MOTORIST, WETLAND_SAMBAR,
 };
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep};
+use vellum_scenario::prelude::advance_to;
 use vellum_scenario::{Action, Counters, P0, P1, Permanent, Pick, Scenario};
 
-use super::shorthand::{INSECT_TOKEN, ISLAND_, LANDS, PLAINS_, cast_with_option, choose};
+use super::shorthand::{
+    INSECT_TOKEN, ISLAND_, LANDS, OCTOPUS_TOKEN, PLAINS_, cast_with_option, choose,
+};
 
 /// The human's hand on the ninjutsu boards: Kaito, Bane of Nightmares, whose ninjutsu the two
 /// Islands and the Swamp beside their attackers pay for.
@@ -51,6 +57,58 @@ pub(super) const COMBAT: &[Scenario] = &[
         .library(P0, LANDS)
         .library(P1, LANDS)
         .actions(&[choose(P0, DecisionKind::Attacker, DAUTHI_VOIDWALKER)]),
+    // The Leyline also permits a normal cast during the declare blockers step. Sneak
+    // can return the transformed Delver or the token, but not the blocked Ornithopter.
+    Scenario::new("sneak")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .permanents(
+            P0,
+            &[
+                Permanent::new(DELVER_OF_SECRETS).transformed(),
+                Permanent::token(OCTOPUS_TOKEN),
+                Permanent::new(ORNITHOPTER),
+                Permanent::new(LEYLINE_OF_ANTICIPATION),
+                SWAMP_,
+                SWAMP_,
+            ],
+        )
+        .hand(P0, &[SPLINTER_HAMATO_YOSHI])
+        .library(P0, LANDS)
+        .battlefield(P1, &[GEIST_OF_THE_MOORS, PLAINS])
+        .hand(P1, &[CRUSH_OF_TENTACLES])
+        .library(P1, LANDS)
+        .actions(&[
+            choose(P0, DecisionKind::Attacker, ORNITHOPTER),
+            choose(P0, DecisionKind::Attacker, INSECTILE_ABERRATION),
+            choose(P0, DecisionKind::Attacker, OCTOPUS_TOKEN),
+            choose(P1, DecisionKind::Blocker, GEIST_OF_THE_MOORS),
+            choose(P1, DecisionKind::BlockTarget, ORNITHOPTER),
+        ]),
+    // The last Swamp pays for only one of the two sneak costs. Returning the opponent's
+    // attacker puts it in their hand while their Brainstorm is still on the stack.
+    Scenario::new("sneak-stolen")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &[MOUNTAIN, SWAMP, SWAMP, SWAMP])
+        .hand(
+            P0,
+            &[
+                ACT_OF_TREASON,
+                SPLINTER_HAMATO_YOSHI,
+                LEONARDO_LEADER_IN_BLUE,
+            ],
+        )
+        .library(P0, LANDS)
+        .battlefield(P1, &[GRIZZLY_BEARS, ISLAND])
+        .hand(P1, &[BRAINSTORM])
+        .library(P1, LANDS)
+        .actions(&[
+            Action::cast(P0, ACT_OF_TREASON),
+            choose(P0, DecisionKind::Target, GRIZZLY_BEARS),
+            Action::Resolve,
+            choose(P0, DecisionKind::Attacker, GRIZZLY_BEARS),
+            advance_to(3, TurnStep::DeclareBlockers),
+            Action::cast(P1, BRAINSTORM),
+        ]),
     // The human attacks with three creatures and the opponent blocks one, so that after
     // blockers either of the two unblocked attackers can pay the ninjutsu cost of Kaito, Bane
     // of Nightmares in hand, and the blocked one cannot.

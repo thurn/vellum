@@ -198,6 +198,11 @@
       "at": "end",
       "shows": "button \"Decline\""
     },
+    "Sneak in the declare blockers step": {
+      "recording": "sneak-return",
+      "at": "prompt:6",
+      "shows": "Return an unblocked attacking creature you control to its owner's hand."
+    },
     "Cumulative upkeep": {
       "recording": "upkeep-chasm-pay",
       "at": "end",

@@ -135,21 +135,32 @@ fn escape_case_requires_a_graveyard_cast_with_escape_paid() {
     assert_eq!(case_of(&act, &table, &[&act]), None);
 }
 
-#[test]
-fn a_beam_me_up_return_flies_without_a_web() {
+// The motion checks follow the card to the hand, but cannot tell whether the spell
+// paid for the web effect that accompanies the same flight for web-slinging.
+fn assert_plain_return(cost: PaidCost, owner: Side) {
     let mut table = Table::empty(20);
     let mut item = StackItem::spell(ObjectId(2));
     let StackItem::Spell { paid, .. } = &mut item else {
         unreachable!()
     };
-    paid.push(PaidCost::BeamMeUp);
+    paid.push(cost);
     table.stack.push(Entry { item, id: None });
     let act = fly(
         ZoneName::Battlefield,
         Why::Effect,
-        card(1, ZoneName::Hand, Side::OPPONENT),
+        card(1, ZoneName::Hand, owner),
     );
     assert_eq!(case_of(&act, &table, &[&act]), None);
+}
+
+#[test]
+fn a_beam_me_up_return_flies_without_a_web() {
+    assert_plain_return(PaidCost::BeamMeUp, Side::OPPONENT);
+}
+
+#[test]
+fn a_sneak_return_flies_without_a_web() {
+    assert_plain_return(PaidCost::Sneak, Side::YOU);
 }
 
 mod examples;

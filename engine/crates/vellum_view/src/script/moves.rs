@@ -510,7 +510,10 @@ impl Builder<'_> {
             ZoneName::Battlefield if to == ZoneName::Hand => {
                 !(matches!(cause, Some(Subject::Player { .. }))
                     && self.table.top_spell_costs().iter().any(|cost| {
-                        matches!(cost, PaidCost::WebSlinging | PaidCost::BeamMeUp)
+                        matches!(
+                            cost,
+                            PaidCost::WebSlinging | PaidCost::BeamMeUp | PaidCost::Sneak
+                        )
                     }))
             }
             ZoneName::Battlefield => !to_library,
