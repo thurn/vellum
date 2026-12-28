@@ -135,7 +135,7 @@ pub(super) fn kept_from_price<L: Layout>(
             way.action == CostAction::Tap
                 || (t.can(Capability::HandMana)
                     && super::hand::makes(s, t, player, other).is_some())
-                || (way.action == CostAction::Sacrifice
+                || (super::outlet::removes_a_permanent(way.action, &way.chosen)
                     && (s.definition(other).facts(t).has_mana_beyond_tap()
                         || super::sources::is_granted_alternative(s, t, other)))
         });

@@ -183,6 +183,17 @@ impl Ctx {
                  {source} spent to cast them"
             );
         }
+        // "Each creature you control enters with an additional +1/+1 counter on it for each mana
+        // from an artifact source spent to cast it."
+        if let Amount::ManaSpentFromType { from, .. } = n {
+            let source = self
+                .noun(Filter::Types(from), Kind::Source)
+                .indefinite(Kind::Source);
+            return format!(
+                "each {what} enters with an additional {name} counter on it for each mana from \
+                 {source} spent to cast it"
+            );
+        }
         // "For each Angel you already control": the permanent entering is not there yet to be
         // counted ([CR 614.12](https://yawgatog.com/resources/magic-rules/#R61412)).
         if let Amount::Count(counted) = n {

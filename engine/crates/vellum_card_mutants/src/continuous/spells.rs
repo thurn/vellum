@@ -96,6 +96,25 @@ pub(super) fn spell_cost_neighbours(
                 )
             })
             .collect(),
+        // Another kind of permanent, and {1} less however many there are.
+        SpellCost::NextAffinity(permanents) => filters(*permanents)
+            .into_iter()
+            .map(|(name, permanents)| (name, SpellCost::NextAffinity(leak(permanents))))
+            .chain([(
+                "one less for any number of permanents".to_owned(),
+                SpellCost::NextLessBy(&vellum_card::Amount::Fixed(1)),
+            )])
+            .map(|(name, change)| {
+                (
+                    name,
+                    Governed::SpellCosts {
+                        spells,
+                        change,
+                        nth,
+                    },
+                )
+            })
+            .collect(),
         // Strive's increase for each target beyond the first: one generic mana more or less.
         SpellCost::PerExtraTarget(per) => costs::unsigned(per.generic)
             .map(|generic| {
@@ -237,6 +256,7 @@ pub(super) fn spell_cost_neighbours(
                 | SpellCost::LessBy(_)
                 | SpellCost::NextLessBy(_)
                 | SpellCost::NextUndaunted
+                | SpellCost::NextAffinity(_)
                 | SpellCost::LessMana(_)
                 | SpellCost::LessColoredMana(_)
                 | SpellCost::LessPerSharedCardType(_)

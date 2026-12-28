@@ -206,6 +206,17 @@ impl Ctx {
         format!("when that mana is spent to cast {spell}")
     }
 
+    /// "Activate an ability of an Ally source", said after "to cast an Ally spell or". Any ability
+    /// is of some source, so of every source the text names none: "to cast an artifact spell or to
+    /// activate an ability".
+    fn activate_of_source(&mut self, sources: Filter) -> String {
+        if sources == Filter::Any {
+            return "to activate an ability".to_owned();
+        }
+        let source = self.noun(sources, Kind::Source).indefinite(Kind::Source);
+        format!("activate an ability of {source}")
+    }
+
     /// [`Ctx::spend_only`] less a rider that names the spells it is about.
     fn spend_only_on(&mut self, restriction: &'static ManaRestriction, made: &str) -> String {
         if restriction.also == AlsoPays::EverythingButGeneric {
@@ -256,12 +267,8 @@ impl Ctx {
             return format!("Spend this mana only to activate abilities of {sources}{rider}.");
         }
         if let AlsoPays::AbilitiesOfSources(&abilities) = restriction.also {
-            // "Spend this mana only to cast an Ally spell or activate an ability of an Ally
-            // source."
-            let source = self.noun(abilities, Kind::Source).indefinite(Kind::Source);
-            return format!(
-                "Spend this mana only to cast {spell} or activate an ability of {source}{rider}."
-            );
+            let activate = self.activate_of_source(abilities);
+            return format!("Spend this mana only to cast {spell} or {activate}{rider}.");
         }
         if let AlsoPays::AbilitiesOrColorlessCost(&abilities) = restriction.also {
             // "Spend this mana only to cast a colorless spell, activate an ability of a colorless

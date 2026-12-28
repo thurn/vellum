@@ -17,7 +17,6 @@ use std::collections::BTreeSet;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::bitboard::Bitboard;
-use crate::card::CostAction;
 use crate::fixed::Full;
 use crate::layout::Layout;
 
@@ -27,7 +26,7 @@ use super::super::each_units_payment;
 use super::{Position, RichSupply, Search};
 
 impl<L: Layout> Search<'_, L> {
-    /// Whether a permanent that an outlet could still sacrifice, untapped and not yet gone, has
+    /// Whether a permanent that an outlet could still sacrifice or exile, untapped and not yet gone, has
     /// a mana ability of its own with a price that `pool` cannot cover yet. The search
     /// activates that ability before the outlet takes the permanent ([`Search::own_mana`]),
     /// paying the price from `pool` only. Comparing the price with the pool's size bounds how
@@ -39,7 +38,7 @@ impl<L: Layout> Search<'_, L> {
         pool: &RichSupply,
     ) -> bool {
         let fodder = (self.outlets.iter())
-            .filter(|o| o.action == CostAction::Sacrifice)
+            .filter(|o| o.removes_a_permanent())
             .fold(Bitboard::EMPTY, |all, o| all | o.fodder)
             & !gone
             & !tapped;

@@ -116,6 +116,7 @@ impl CostChanges {
             SpellCost::LessBy(_)
             | SpellCost::NextLessBy(_)
             | SpellCost::NextUndaunted
+            | SpellCost::NextAffinity(_)
             | SpellCost::LessPerSharedCardType(_)
             | SpellCost::LessPerSameNameInGraveyard { .. } => self.less += u64::from(by),
             SpellCost::LessMana(mana) => self.add_mana(mana, 1),

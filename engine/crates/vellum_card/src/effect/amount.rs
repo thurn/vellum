@@ -306,9 +306,10 @@ pub enum Amount {
     /// ability, the source of that mana is the source of that ability". A permanent is judged as
     /// it makes the mana, so an animated land's mana is mana from a creature.
     ///
-    /// `objects` is the object itself, as there, or the spell that a "whenever you cast [a card
-    /// type] spell" ability triggered on. Such an ability carries the number, so that it is
-    /// known once the spell has left the stack (see CR 608.2h). Inga and Esika.
+    /// `objects` is the object itself or the permanent entering, as there, or the spell that a
+    /// "whenever you cast [a card type] spell" ability triggered on. Such an ability carries the
+    /// number, so that it is known once the spell has left the stack (see CR 608.2h). Inga and
+    /// Esika, Coin of Mastery.
     ///
     /// [CR 106.3]: https://yawgatog.com/resources/magic-rules/#R1063
     ManaSpentFromType {

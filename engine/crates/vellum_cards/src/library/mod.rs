@@ -244,6 +244,7 @@ pub mod multiplayer;
 pub mod mutations_and_cycles;
 mod named_groups;
 pub mod names_and_origins;
+mod next_affinity_and_exiled_mana;
 mod next_resolves;
 mod no_abilities;
 mod nonmana_abilities;
@@ -656,6 +657,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     mana_riders::BY_CARD,
     played_from_elsewhere::BY_CARD,
     mana_sources::BY_CARD,
+    next_affinity_and_exiled_mana::BY_CARD,
     mana_triggers::BY_CARD,
     announced_costs::BY_CARD,
     escalate::BY_CARD,

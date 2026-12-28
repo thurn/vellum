@@ -4,8 +4,8 @@
 //! [CR 106.3]: https://yawgatog.com/resources/magic-rules/#R1063
 
 use vellum_card::CounterKind;
-use vellum_engine::Zone;
-use vellum_scenario::{P0, P1, Scenario};
+use vellum_engine::{DecisionKind, Zone};
+use vellum_scenario::{P0, P1, Pick, Scenario};
 use vellum_scenario_types::{ME, Permanent, Resolve, THEM};
 
 use crate::{names, props};
@@ -89,5 +89,40 @@ const FROM_A_TREASURE: &[Scenario] =
             ]),
     ];
 
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
-    &[(COLONY, FROM_A_CAVE), (KALAIN, FROM_A_TREASURE)];
+const COIN: &str = names::COIN_OF_MASTERY;
+const MYR: &str = names::ALLOY_MYR;
+const DOUBLE_MAJOR: &str = names::DOUBLE_MAJOR;
+
+/// "Each creature you control enters with an additional +1/+1 counter on it for each mana from an
+/// artifact source spent to cast it."
+const FROM_AN_ARTIFACT: &[Scenario] = &[
+    Scenario::new("Mana from an artifact creature and from a Treasure each give a counter")
+        .interaction(&[MYR])
+        .battlefield(P0, &[COIN, MYR])
+        .permanents(P0, &[TREASURE])
+        .hand(P0, &[WOLF])
+        .actions(&[ME.casts(WOLF), Resolve, ME.pt(WOLF, 5, 5)]),
+    // See CR 707.10: a copy of a spell isn't cast, so no mana was spent to cast it.
+    Scenario::new("The copy of a creature spell cast with Treasures gets no counter")
+        .interaction(&[DOUBLE_MAJOR])
+        .battlefield(P0, &[COIN, names::FOREST, names::ISLAND])
+        .permanents(P0, &[TREASURE, TREASURE])
+        .hand(P0, &[WOLF, DOUBLE_MAJOR])
+        .actions(&[
+            ME.casts(WOLF),
+            // Both Treasures, where the other plan spends the Forest's mana and one Treasure's.
+            ME.answers(DecisionKind::PaymentPlan, Pick::Plan { i: 1 }),
+            ME.casts(DOUBLE_MAJOR),
+            Resolve,
+            Resolve,
+            ME.token_pt(WOLF, 3, 3),
+            Resolve,
+            ME.pt(WOLF, 5, 5),
+        ]),
+];
+
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (COLONY, FROM_A_CAVE),
+    (KALAIN, FROM_A_TREASURE),
+    (COIN, FROM_AN_ARTIFACT),
+];

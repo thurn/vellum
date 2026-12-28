@@ -1,6 +1,6 @@
 //! What the card table refuses of a change to what spells cost.
 
-use super::Scope;
+use super::{Checked, Scope, both};
 use crate::continuous::{Governed, SpellCost};
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -51,5 +51,22 @@ impl Scope<'_> {
             && matches!(self.ability.kind(), crate::AbilityKind::Static)
             && zones.contains(Zone::Stack)
             && crate::ZoneSet::STACK.includes(zones)
+    }
+
+    /// The check of a change by an amount that is read as each spell's cost is determined, or by the
+    /// permanents an affinity counts. `None` for any other change.
+    pub(super) const fn counted_spell_cost(self, what: Governed) -> Option<Checked> {
+        let Governed::SpellCosts { spells, change, .. } = what else {
+            return None;
+        };
+        let counted =
+            if let SpellCost::MoreBy(amount) | SpellCost::LessManaForEach((_, amount)) = change {
+                self.amount(amount)
+            } else if let SpellCost::NextAffinity(permanents) = change {
+                self.filter(permanents)
+            } else {
+                return None;
+            };
+        Some(both(self.spell_filter(&spells), counted))
     }
 }

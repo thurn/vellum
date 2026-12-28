@@ -264,13 +264,8 @@ impl Scope<'_> {
         {
             return Err(Malformed::ReductionSymbols);
         }
-        if let Governed::SpellCosts {
-            spells,
-            change: SpellCost::MoreBy(amount) | SpellCost::LessManaForEach((_, amount)),
-            ..
-        } = rule.what
-        {
-            return both(self.spell_filter(&spells), self.amount(amount));
+        if let Some(checked) = self.counted_spell_cost(rule.what) {
+            return checked;
         }
         if let Governed::SpellCosts { spells, change, .. } = rule.what
             && let Some(condition) = change.target_controller_condition()

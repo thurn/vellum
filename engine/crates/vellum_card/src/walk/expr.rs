@@ -16,6 +16,9 @@ impl SpellCost {
         {
             amount.walk(visit);
         }
+        if let SpellCost::NextAffinity(permanents) = *self {
+            permanents.walk(visit);
+        }
         if let SpellCost::LessPerSharedCardType(objects) = *self {
             objects.walk(visit);
         }

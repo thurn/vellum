@@ -4,7 +4,7 @@
 //!
 //! Implements: none. The parent module owns the replacements of entering (see CR 614.12).
 
-use vellum_card::{Amount, Objects};
+use vellum_card::{Amount, Node, Objects};
 use vellum_kernel::elsewhere::enters_with_counters;
 use vellum_kernel::filter::names_as_x;
 use vellum_kernel::mana_memory::marks::ManaMark;
@@ -130,6 +130,10 @@ fn others_entering<L: Layout>(
                         objects: Objects::Those,
                         ..
                     }
+                    | Amount::ManaSpentFromType {
+                        objects: Objects::Those,
+                        ..
+                    }
                     | Amount::Count(_)),
                 ),
         } if permanent_has(a) => Some((objects, Some((kind, amount)))),
@@ -165,9 +169,9 @@ fn others_entering<L: Layout>(
         if let Some((kind, amount)) = counters {
             let n = if let Amount::Fixed(n) = *amount {
                 L::Count::from(n)
-            } else if let Amount::ManaSpentFrom { from, .. } = *amount {
+            } else if let Some((_, mark)) = ManaMark::asked(Node::Amount(amount)) {
                 // Of the spell that is becoming this permanent: none where it was not cast.
-                (t.mana_mark(ManaMark::Subtype(from))).map_or(L::Count::ZERO, |mark| {
+                (t.mana_mark(mark)).map_or(L::Count::ZERO, |mark| {
                     as_it_enters.spent_from[usize::from(mark)]
                 })
             } else {

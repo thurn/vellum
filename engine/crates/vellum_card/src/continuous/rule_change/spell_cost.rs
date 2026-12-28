@@ -63,6 +63,18 @@ pub enum SpellCost {
     ///
     /// [CR 702.125a]: https://yawgatog.com/resources/magic-rules/#R702125a
     NextUndaunted,
+    /// "The next noncreature spell you cast this turn has affinity for artifacts.": grant affinity
+    /// for these permanents to only the next spell the filter accepts that the player casts,
+    /// started by a resolving effect until end of turn ([CR 702.41a]): "“Affinity for [text]”
+    /// means “This spell costs {1} less to cast for each [text] you control.”" The permanents its
+    /// caster controls are counted as the spell's total cost is determined, and not as the effect
+    /// begins, which is what tells it from [`SpellCost::NextLessBy`]. It ends as
+    /// [`SpellCost::NextLessBy`] does, and two such effects each lower the same spell's cost
+    /// ([CR 702.41b]). The filter leaves out "you control". Don & Raph, Hard Science.
+    ///
+    /// [CR 702.41a]: https://yawgatog.com/resources/magic-rules/#R70241a
+    /// [CR 702.41b]: https://yawgatog.com/resources/magic-rules/#R70241b
+    NextAffinity(&'static Filter),
     /// "Cost {W}{U}{B}{R}{G} less to cast": a cost reduction by an amount of mana with colored
     /// or colorless symbols. Each symbol takes away one of its type ([CR 118.7c]): "If a cost is
     /// reduced by an amount of colored mana that exceeds its mana component of that color, the
@@ -180,6 +192,15 @@ pub enum SpellCost {
 }
 
 impl SpellCost {
+    /// Whether the change is to only the next spell a player casts, which a resolved effect starts
+    /// and the casting of that spell ends.
+    pub const fn is_of_the_next_spell(self) -> bool {
+        matches!(
+            self,
+            SpellCost::NextLessBy(_) | SpellCost::NextUndaunted | SpellCost::NextAffinity(_)
+        )
+    }
+
     /// Whether the change depends on how many targets the spell has.
     pub const fn counts_targets(self) -> bool {
         matches!(
@@ -223,6 +244,7 @@ impl SpellCost {
             | SpellCost::LessBy(_)
             | SpellCost::NextLessBy(_)
             | SpellCost::NextUndaunted
+            | SpellCost::NextAffinity(_)
             | SpellCost::LessPerSharedCardType(_)
             | SpellCost::AtLeast(_)
             | SpellCost::PerExtraTarget(_)
@@ -255,7 +277,9 @@ pub(super) fn cost_words(spells: &str, change: SpellCost) -> String {
         SpellCost::NextUndaunted => {
             format!("paying less for the next of {spells} for each opponent")
         }
-        SpellCost::NextLessBy(_) => format!("paying less for the next of {spells} by a count"),
+        SpellCost::NextLessBy(_) | SpellCost::NextAffinity(_) => {
+            format!("paying less for the next of {spells} by a count")
+        }
         SpellCost::LessPerSameNameInGraveyard { .. } => {
             format!("paying less for {spells} for each card with its name in a graveyard")
         }

@@ -9,6 +9,8 @@ use crate::continuous::{Governed, RuleChange, SpellCost, When};
 use crate::effect::{Amount, Effect, Objects, Players};
 use crate::filter::Filter;
 
+mod affinity;
+
 impl Ctx {
     /// Renders a cost change with the affected spells as the subject.
     #[allow(clippy::too_many_lines, reason = "one arm per cost change")]
@@ -83,7 +85,7 @@ impl Ctx {
             .collect();
         let cast = cast.join(" ");
         if nth.is_some()
-            || matches!(change, SpellCost::NextLessBy(_) | SpellCost::NextUndaunted)
+            || change.is_of_the_next_spell()
             || names_a_keyword(spells)
             || spells == Filter::Chosen(crate::ChosenKind::CreatureType)
         {
@@ -104,6 +106,12 @@ impl Ctx {
         }
         if let SpellCost::NextLessBy(amount) = change {
             return self.next_spell_costs_less(&noun.singular(Kind::Spell), *amount);
+        }
+        // "The next noncreature spell you cast this turn has affinity for artifacts."
+        if let SpellCost::NextAffinity(permanents) = change {
+            let spell = noun.singular(Kind::Spell);
+            let quality = self.affinity_quality(*permanents);
+            return format!("the next {spell} this turn has affinity for {quality}");
         }
         // "Each creature spell you cast costs {1} less to cast if it has mutate."
         if let (Filter::All(&[kind, Filter::HasMutate]), SpellCost::Less(n)) = (spells, change) {
@@ -143,6 +151,7 @@ impl Ctx {
                 let less = self.less_by(*amount, "cast");
                 format!("{plural} cost {less}")
             }
+            SpellCost::NextAffinity(_) => unreachable!("said of the next spell above"),
             SpellCost::LessMana(mana) => format!(
                 "{plural} cost {} less to cast",
                 super::super::words::mana_text(*mana)
@@ -188,37 +197,6 @@ impl Ctx {
                 unreachable!("the load check keeps it on the spell")
             }
         }
-    }
-
-    /// "Enchantment spells you cast have affinity for Auras" ([CR 702.41a]): "“Affinity
-    /// for [text]” means “This spell costs {1} less to cast for each [text] you control.”" A
-    /// spell with two instances counts twice.
-    ///
-    /// [CR 702.41a]: https://yawgatog.com/resources/magic-rules/#R70241a
-    pub(in crate::render) fn affinity_for_spells(&mut self, rule: &RuleChange) -> Option<String> {
-        let Governed::SpellCosts {
-            spells,
-            change:
-                SpellCost::LessBy(Amount::Count(crate::Objects::All {
-                    zone: crate::Zone::Battlefield,
-                    filter: Filter::All([quality, Filter::Whose(Players::You)]),
-                })),
-            nth: None,
-        } = rule.what
-        else {
-            return None;
-        };
-        if rule.players != Players::You {
-            return None;
-        }
-        let spells = if spells == Filter::Any {
-            "spells".to_owned()
-        } else {
-            let every = self.noun(spells, Kind::Spell).every(Kind::Spell, true);
-            self.kinds_of_spells(&spells, &every)
-        };
-        let quality = self.noun(*quality, Kind::Permanent).plural(Kind::Permanent);
-        Some(format!("{spells} you cast have affinity for {quality}"))
     }
 
     /// `plural`, the spells whose cost changes, with both kinds counted in as Oracle text says
@@ -341,6 +319,9 @@ impl Ctx {
             }
             SpellCost::LessBy(amount) | SpellCost::NextLessBy(amount) => {
                 format!("{one} {}", self.less_by(*amount, "cast"))
+            }
+            SpellCost::NextAffinity(permanents) => {
+                format!("{one} affinity for {}", self.affinity_quality(*permanents))
             }
             SpellCost::LessMana(mana) => format!(
                 "{one} {} less to cast",
@@ -580,6 +561,12 @@ impl Ctx {
             ),
             SpellCost::LessBy(amount) | SpellCost::NextLessBy(amount) => {
                 format!("this spell costs {}", self.less_by(*amount, "cast"))
+            }
+            SpellCost::NextAffinity(permanents) => {
+                format!(
+                    "this spell has affinity for {}",
+                    self.affinity_quality(*permanents)
+                )
             }
             SpellCost::LessMana(mana) => format!(
                 "this spell costs {} less to cast",

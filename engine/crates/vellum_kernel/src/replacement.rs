@@ -366,6 +366,10 @@ fn kinds(
                         objects: Objects::Those,
                         ..
                     }
+                    | &vellum_card::Amount::ManaSpentFromType {
+                        objects: Objects::Those,
+                        ..
+                    }
                     | &vellum_card::Amount::Count(&Objects::All {
                         zone: Zone::Battlefield,
                         ..

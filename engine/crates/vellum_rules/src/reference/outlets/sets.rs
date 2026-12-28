@@ -42,7 +42,7 @@ impl<L: Layout> Brute<'_, L> {
                     slot,
                 ))
             && !(outlet.chosen.other && i == j)
-            && !(outlet.sacrifices_itself && outlet.action == CostAction::Sacrifice && i == j)
+            && !(outlet.sacrifices_itself && outlet.action != CostAction::Tap && i == j)
             && !(outlet.action == CostAction::Tap
                 && (status[j] != UNTAPPED || (outlet.taps_itself && i == j)))
             && !(outlet.action != CostAction::Tap
