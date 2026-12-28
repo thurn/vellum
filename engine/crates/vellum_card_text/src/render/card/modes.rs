@@ -145,11 +145,17 @@ impl Ctx {
             extra.condition,
             crate::Condition::Compare(Amount::Tally(_, crate::Tally::Descended, _), _, _)
         );
-        let when = if self.trigger.is_some() || descended || modal.any_number_if_kicked() {
-            ""
-        } else {
-            " as you cast this spell"
-        };
+        // "Cast using teamwork" says that it is the cast.
+        let teamwork = matches!(
+            extra.condition,
+            crate::Condition::Paid(crate::CastingKind::Teamwork)
+        );
+        let when =
+            if self.trigger.is_some() || descended || teamwork || modal.any_number_if_kicked() {
+                ""
+            } else {
+                " as you cast this spell"
+            };
         format!("Choose {count}. If {condition}{when}, {choose}.")
     }
 

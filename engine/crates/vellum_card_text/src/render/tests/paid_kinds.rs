@@ -15,7 +15,7 @@ static DRAW: Effect = draw(you(), 1);
 
 /// For each kind, a cast trigger that draws a card if its cost was paid, and one that draws if
 /// it wasn't.
-static ASKS: [(CastingKind, Ability, Ability, &str, &str); 15] = {
+static ASKS: [(CastingKind, Ability, Ability, &str, &str); 16] = {
     const fn paid(condition: &'static Condition) -> Ability {
         Ability::triggered(&Trigger::CAST)
             .on_the_stack()
@@ -50,6 +50,13 @@ static ASKS: [(CastingKind, Ability, Ability, &str, &str); 15] = {
             paid(&Condition::Not(&Condition::Paid(CastingKind::Bargain))),
             "it was bargained",
             "it wasn't bargained",
+        ),
+        (
+            CastingKind::Teamwork,
+            paid(&Condition::Paid(CastingKind::Teamwork)),
+            paid(&Condition::Not(&Condition::Paid(CastingKind::Teamwork))),
+            "it was cast using teamwork",
+            "it wasn't cast using teamwork",
         ),
         (
             CastingKind::Gift,

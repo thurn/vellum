@@ -496,6 +496,10 @@ impl Holes<'_> {
                 auto: Msg::prompt_auto_pay(),
                 ..Said::default()
             },
+            Purpose::Crew if self.does == Does::CastWithPower => Said {
+                auto: Msg::prompt_auto_pay(),
+                ..Said::picks(Msg::prompt_teamwork_title(count))
+            },
             Purpose::Crew => Said {
                 auto: Msg::prompt_auto_pay(),
                 ..Said::picks(Msg::prompt_crew_title(count))

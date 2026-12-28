@@ -510,6 +510,10 @@ prompt-read-ahead =
 # total power, RwKoGGUmw2k 23:09.0). Auto Pay follows UI Conventions, "Paying with permanents".
 prompt-crew =
     .title = Tap any number of other creatures you control with total power { $count } or more.
+# Composed: no recording shows a teamwork payment. The words are those of its reminder text, which
+# has no "other" since the spell is no creature.
+prompt-teamwork =
+    .title = Tap any number of creatures you control with total power { $count } or more.
 
 # Arena: 3sEoP_s4DQE 54:04.0, 54:08.0 ("Saddle 3": the saddle activation's title, over the crew
 # payment's selecting creatures and Submit).

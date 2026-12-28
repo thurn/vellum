@@ -791,4 +791,8 @@ with_first_capabilities! {
     /// A static ability changes what spells cost from the command zone as well as from the
     /// battlefield ([`vellum_card::Ability::eminence`]), so a cost is asked of the cards there.
     Eminence = 322,
+    /// An ability triggers as a creature is tapped to pay a teamwork cost
+    /// ([`vellum_card::Act::TapsForTeamwork`]), so the player who pays one may tap more creatures
+    /// than the power it asks.
+    WatchesTeamwork = 331,
 }

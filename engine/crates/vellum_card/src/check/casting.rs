@@ -112,6 +112,9 @@ pub(super) const fn check_casting(face: &Face) -> Checked {
     if face.casting.len() > crate::Castings::MOST {
         return Err(Malformed::TooManyCastingOptions);
     }
+    if let Err(error) = check_teamwork(face.casting) {
+        return Err(error);
+    }
     let mut kickers = 0u8;
     let (mut any_number, mut reduced) = (0u8, false);
     let mut i = 0;
@@ -202,6 +205,31 @@ pub(super) const fn check_casting(face: &Face) -> Checked {
         if matches!(face.casting[i], CastingOption::Kicker { .. }) {
             kickers += 1;
             if kickers > 2 {
+                return Err(Malformed::Paid);
+            }
+        }
+        i += 1;
+    }
+    Ok(())
+}
+
+/// Whether each teamwork cost of `casting` has its part ([`crate::cost::TEAMWORK_PARTS`]), and at
+/// most one of its options is evidence, teamwork or a cost no keyword names, of which the kinds of
+/// cost paid for a spell keep one ([`crate::CastingKinds`]).
+const fn check_teamwork(casting: &[CastingOption]) -> Checked {
+    let mut sharing_code = 0u8;
+    let mut i = 0;
+    while i < casting.len() {
+        if let CastingOption::Teamwork(n) = casting[i]
+            && (n == 0 || n as usize >= crate::cost::TEAMWORK_PARTS.len())
+        {
+            return Err(Malformed::Cost);
+        }
+        if let Some(kind) = casting[i].kind()
+            && crate::CastingKinds::shares_code(kind)
+        {
+            sharing_code += 1;
+            if sharing_code > 1 {
                 return Err(Malformed::Paid);
             }
         }
@@ -328,6 +356,40 @@ fn a_face_lists_at_most_the_casting_options_a_cast_can_name() {
     };
     assert_ne!(def(MOST).check(), Err(Malformed::TooManyCastingOptions));
     assert_eq!(def(MORE).check(), Err(Malformed::TooManyCastingOptions));
+}
+
+#[test]
+fn a_face_has_one_cost_of_those_that_share_a_code_and_a_teamwork_cost_in_range() {
+    use crate::{CardDef, definition::Shape};
+    const fn face(casting: &'static [CastingOption]) -> Face {
+        Face {
+            casting,
+            ..Face::EMPTY
+        }
+    }
+    static ONE: &[Face] = &[face(&[CastingOption::Teamwork(10), CastingOption::Bargain])];
+    static TWO: &[Face] = &[face(&[
+        CastingOption::Teamwork(2),
+        CastingOption::Evidence(4),
+    ])];
+    static NONE: &[Face] = &[face(&[CastingOption::Teamwork(0)])];
+    static LARGE: &[Face] = &[face(&[CastingOption::Teamwork(11)])];
+    let check = |faces| {
+        CardDef {
+            name: "Test",
+            shape: Shape::Single,
+            faces,
+            tokens: &[],
+        }
+        .check()
+    };
+    assert!(!matches!(
+        check(ONE),
+        Err(Malformed::Paid | Malformed::Cost)
+    ));
+    assert_eq!(check(TWO), Err(Malformed::Paid));
+    assert_eq!(check(NONE), Err(Malformed::Cost));
+    assert_eq!(check(LARGE), Err(Malformed::Cost));
 }
 
 /// Whether an ability of `face` permits casting its card from `zone`.

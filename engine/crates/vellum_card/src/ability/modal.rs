@@ -166,6 +166,13 @@ static KICKED_ANY_OF_THREE: ExtraModes = any_number_of(3);
 static KICKED_ANY_OF_FOUR: ExtraModes = any_number_of(4);
 static KICKED_ANY_OF_FIVE: ExtraModes = any_number_of(5);
 
+/// The extra picks of [`Modal::both_if_teamwork`].
+static BOTH_IF_TEAMWORK: ExtraModes = ExtraModes {
+    condition: Condition::Paid(crate::CastingKind::Teamwork),
+    max: 2,
+    optional: false,
+};
+
 /// The instructions for choosing from the bulleted modes of a spell or ability.
 #[derive(Clone, Copy, Debug)]
 pub struct Modal {
@@ -555,6 +562,13 @@ impl Modal {
             ..ModeCount::ONE
         };
         Self::choose(choose, modes).with_extra(extra)
+    }
+
+    /// "Choose one. If this spell was cast using teamwork, choose both instead.": exactly one of
+    /// two modes, or both once the teamwork cost is declared (see CR 702.194b). Widow's Bite.
+    pub const fn both_if_teamwork(modes: &'static [Mode]) -> Self {
+        assert!(modes.len() == 2, "both of two modes");
+        Self::choose_one(modes).with_extra(&BOTH_IF_TEAMWORK)
     }
 
     /// Whether it is [`Modal::any_if_kicked`].

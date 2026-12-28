@@ -88,7 +88,9 @@ mod source;
 mod unspendable;
 
 pub(in crate::casting) use eligibility::payable_through;
-pub(super) use eligibility::{SourceStatus, tap_beside_mana, untap_payable, x_objects_fit};
+pub(super) use eligibility::{
+    SourceStatus, power_purpose, tap_beside_mana, untap_payable, x_objects_fit,
+};
 pub(crate) use eligibility::{
     beside_source, candidates, candidates_through, outside_casting, payable, purpose,
 };

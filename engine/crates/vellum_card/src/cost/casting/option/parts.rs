@@ -153,6 +153,34 @@ pub static CONSPIRE_PARTS: [CostPart; 1] = [CostPart::Chosen(
     },
 )];
 
+/// Teamwork N's additional cost ([`super::CastingOption::Teamwork`]) for each N up to 10, by N
+/// ([CR 702.194a]): "“Teamwork N” means “As an additional cost to cast this spell, you may tap any
+/// number of creatures you control with total power N or more.”" The card check refuses a larger N.
+///
+/// [CR 702.194a]: https://yawgatog.com/resources/magic-rules/#R702194a
+pub static TEAMWORK_PARTS: [[CostPart; 1]; 11] = {
+    let mut parts = [[teamwork(0)]; 11];
+    let mut n: u8 = 1;
+    while (n as usize) < parts.len() {
+        parts[n as usize] = [teamwork(n)];
+        n += 1;
+    }
+    parts
+};
+
+/// "Tap any number of creatures you control with total power `n` or more".
+const fn teamwork(n: u8) -> CostPart {
+    CostPart::Chosen(
+        CostAction::Tap,
+        Chosen {
+            zone: Zone::Battlefield,
+            filter: Filter::Types(Types::CREATURE),
+            other: false,
+            measure: Measure::TotalPower(n),
+        },
+    )
+}
+
 impl super::CastingOption {
     /// "Warp [cost]" for a cost of mana alone, as a card file writes it.
     pub const fn warp(cost: ManaCost) -> super::CastingOption {
@@ -274,6 +302,7 @@ impl CastingOption {
             | CastingOption::CasualtyX { .. }
             | CastingOption::Conspire
             | CastingOption::Evidence(_)
+            | CastingOption::Teamwork(_)
             | CastingOption::ReducingSacrifice { .. }
             | CastingOption::OptionalSacrificeMany { .. }
             | CastingOption::KeyedParts { .. }
@@ -319,6 +348,8 @@ impl CastingOption {
             CastingOption::Bargain => &BARGAIN_PARTS,
             CastingOption::Conspire => &CONSPIRE_PARTS,
             CastingOption::Evidence(n) => Cost::collect_evidence(n).parts(),
+            CastingOption::Teamwork(n) => (TEAMWORK_PARTS.get(usize::from(n)))
+                .expect("the card check refuses a larger teamwork cost"),
             CastingOption::CasualtyX { .. } => &CASUALTY_X_PARTS,
             CastingOption::Casualty(n) => usize::from(n)
                 .checked_sub(1)

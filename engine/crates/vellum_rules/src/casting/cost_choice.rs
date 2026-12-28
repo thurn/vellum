@@ -204,16 +204,19 @@ pub(crate) fn parts_payable<L: Layout>(
 ) -> bool {
     cost.parts().iter().all(|part| match part {
         CostPart::Chosen(action, chosen) => {
-            // Only crew offers a total-power alternative. Exclude creatures that
+            // Of an ability, only crew offers a total-power alternative. Exclude creatures that
             // cannot crew before offering it (see CR 118.3: "A player can't pay a
             // cost without having the necessary resources to pay it fully.").
             if let crate::card::Measure::TotalPower(n) = chosen.measure {
                 let able =
                     super::parts::candidates_through(s, t, player, itself, *action, chosen, words);
-                let able =
-                    able.filter(|slot| !crate::continuous::rule_change::cant_crew(s, t, slot));
+                let purpose = super::parts::power_purpose(s, itself);
+                let able = able.filter(|slot| {
+                    purpose != Purpose::Crew
+                        || !crate::continuous::rule_change::cant_crew(s, t, slot)
+                });
                 return s.sum_objects(able, |slot| {
-                    crate::continuous::rule_change::crew_power(s, t, slot, Purpose::Crew)
+                    crate::continuous::rule_change::crew_power(s, t, slot, purpose)
                 }) >= u64::from(n);
             }
             let chosen = super::parts::beside_source(*action, chosen, cost.parts());

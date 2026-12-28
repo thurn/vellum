@@ -423,6 +423,7 @@ impl Policy<'_> {
                 | CastingOption::CasualtyX { .. }
                 | CastingOption::Conspire
                 | CastingOption::Evidence(_)
+                | CastingOption::Teamwork(_)
                 | CastingOption::AdditionalForFlash { .. }
                 | CastingOption::Buyback(_)
                 | CastingOption::BuybackParts { .. }

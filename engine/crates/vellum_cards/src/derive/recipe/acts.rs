@@ -216,7 +216,8 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
         | Act::ActivatesMana
         | Act::Clashes
         | Act::WinsClash
-        | Act::FacesDilemma => None,
+        | Act::FacesDilemma
+        | Act::TapsForTeamwork => None,
     }
 }
 

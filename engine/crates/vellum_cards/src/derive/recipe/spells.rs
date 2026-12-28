@@ -192,7 +192,8 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
         | Act::Exerts
         | Act::PaysEcho
         | Act::ActivatesMana
-        | Act::CountersSpell => return None,
+        | Act::CountersSpell
+        | Act::TapsForTeamwork => return None,
     };
     let mut out = Opening::new(def, place, label);
     out.own_turn(player);

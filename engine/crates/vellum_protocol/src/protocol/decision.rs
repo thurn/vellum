@@ -68,6 +68,7 @@ pub enum CastingName {
     /// whole spell then costs, where that differs from its mana cost, as Bite Down on Crime's
     /// does.
     Evidence,
+    Teamwork,
     Additional,
     /// An optional additional cost that beholds something, as Osseous Exhale's "you may behold
     /// a Dragon".
@@ -173,6 +174,7 @@ impl From<CastingOption> for CastingName {
             CastingOption::Squad(_) => CastingName::Squad,
             CastingOption::Conspire => CastingName::Conspire,
             CastingOption::Evidence(_) => CastingName::Evidence,
+            CastingOption::Teamwork(_) => CastingName::Teamwork,
             CastingOption::Additional {
                 parts: [CostPart::Behold(_)],
                 ..

@@ -89,6 +89,8 @@ pub enum Does {
     Transform,
     /// A station cost that can tap a creature which stations with another number than its power.
     StationNotByPower,
+    /// A spell is being cast for creatures with a total power, any of its caster's.
+    CastWithPower,
 }
 
 /// The card type a sacrifice's prompt counts, as its message selects on it: 1 for creatures,

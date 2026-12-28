@@ -302,9 +302,10 @@ pub(in crate::casting) fn payable_through<L: Layout>(
         // Crew's and saddle's cost are alike, so each creature counts here as for crew, which is
         // never less. [`super::crew::has_crew`] then asks which of the two the ability is.
         Measure::TotalPower(n) => {
+            let purpose = power_purpose(s, itself);
             s.sum_objects(
                 candidates_through(s, t, player, itself, action, chosen, words),
-                |slot| crew_power(s, t, slot, Purpose::Crew),
+                |slot| crew_power(s, t, slot, purpose),
             ) >= u64::from(n)
         }
         Measure::CardTypes(n) => super::totals::payable(
@@ -337,6 +338,17 @@ pub(in crate::casting) fn payable_through<L: Layout>(
             let kinds = Kinds::of_permanents(s, t, player, itself, action, chosen, kinds, words);
             kinds.completable(s, Bitboard::EMPTY)
         }
+    }
+}
+
+/// What a creature is tapped for by a cost measured in total power of the object `itself`: to crew
+/// for an ability of a permanent, and a spell's own cost, teamwork's (see CR 702.194a), for a card
+/// that is no permanent, to which the creature adds its power alone.
+pub(in crate::casting) fn power_purpose<L: Layout>(s: &State<L>, itself: L::Slot) -> Purpose {
+    if s.permanent_at(itself).is_some() {
+        Purpose::Crew
+    } else {
+        Purpose::TapCost
     }
 }
 
@@ -431,7 +443,7 @@ pub(in crate::casting) fn untap_payable<L: Layout>(
 }
 
 /// What a player is asked as they choose the objects of a part: the prompts that exist are
-/// crew's, a waterbend cost's, delve's and the objects taken by other costs.
+/// crew's, which every cost measured in total power is asked with, a waterbend cost's, delve's and the objects taken by other costs.
 pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
     match (action, chosen.measure) {
         (CostAction::Tap, Measure::TotalPower(_)) => Purpose::Crew,

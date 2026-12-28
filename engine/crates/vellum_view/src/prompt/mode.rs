@@ -596,8 +596,9 @@ impl Mode {
                             | CastingName::Bargain
                             // Dig Up the Body (`pKgGyMU878o 33:20.0`).
                             | CastingName::Casualty
-                            // An optional additional cost too, which no recording shows.
+                            // Optional additional costs too, which no recording shows.
                             | CastingName::Offering
+                            | CastingName::Teamwork
                     )
                 })
             })

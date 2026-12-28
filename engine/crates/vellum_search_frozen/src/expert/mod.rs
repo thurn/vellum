@@ -1365,6 +1365,7 @@ impl Expert<'_> {
                 | CastingOption::CasualtyX { .. }
                 | CastingOption::Conspire
                 | CastingOption::Evidence(_)
+                | CastingOption::Teamwork(_)
                 | CastingOption::AdditionalForFlash { .. }
                 | CastingOption::Aftermath => {}
                 // An alternative cost, instead of the mana cost.

@@ -114,7 +114,8 @@ impl Ctx {
                 | CastingKind::Additional
                 | CastingKind::Gift
                 | CastingKind::Evidence
-                | CastingKind::Bargain,
+                | CastingKind::Bargain
+                | CastingKind::Teamwork,
             )
             | Condition::ActivationSpentFrom(_)
             | Condition::Compare(crate::Amount::ActivationColorsSpent, ..),

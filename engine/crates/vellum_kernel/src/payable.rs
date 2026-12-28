@@ -167,12 +167,13 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
             },
         )
         // Station's "Tap another untapped creature you control" and conspire's "tap two
-        // untapped creatures you control" (see CR 702.78a) take a count.
+        // untapped creatures you control" (see CR 702.78a) take a count. Crew's and a spell's
+        // teamwork cost (see CR 702.194a) take a total power.
         | CostPart::Chosen(
             CostAction::Tap,
             Chosen {
                 zone: Zone::Battlefield,
-                measure: Measure::Count(_),
+                measure: Measure::Count(_) | Measure::TotalPower(_),
                 ..
             },
         ) => true,
@@ -279,8 +280,7 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
             CostAction::Tap,
             Chosen {
                 zone: Zone::Battlefield,
-                measure: Measure::TotalPower(_) | Measure::ForGeneric(_) | Measure::ForGenericX
-                    | Measure::ForMana | Measure::ExactlyX,
+                measure: Measure::ForGeneric(_) | Measure::ForGenericX | Measure::ForMana | Measure::ExactlyX,
                 ..
             },
         )

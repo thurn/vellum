@@ -256,6 +256,7 @@ pub(super) fn casting_line(
             (false, line)
         }
         CastingOption::Bargain => (true, "Bargain".to_owned()),
+        CastingOption::Teamwork(n) => (true, format!("Teamwork {n}")),
         CastingOption::Casualty(n) => (true, format!("Casualty {n}")),
         CastingOption::CasualtyX { except } => (true, ctx.casualty_x_line(except)),
         // Conspire's line is the last of the text, and says its copy too ([`crate::cost::COPY_ON_CAST`]).

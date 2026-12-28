@@ -2,8 +2,9 @@
 //! for them and for crew.
 
 use crate::bounded::Quantity as _;
-use vellum_engine::card::{Ability, Node, Purpose, TriggerEvent, Types};
+use vellum_engine::card::{Ability, Act, Node, Purpose, TriggerEvent, Types};
 use vellum_engine::filter::Filter;
+use vellum_engine::table::Capability;
 use vellum_engine::{Layout, TurnStep};
 
 use super::Policy;
@@ -60,13 +61,47 @@ impl<L: Layout> Policy<'_, L> {
     /// tells apart: the least
     /// valuable first. A creature that a rule has crew with more than its power
     /// ([`vellum_engine::crew_power`]) comes earlier by what that power is worth, because it
-    /// pays the cost that a larger creature would otherwise be tapped for.
+    /// pays the cost that a larger creature would otherwise be tapped for. A spell's cost asked the
+    /// same way, teamwork's, takes no more than the power, and a creature that triggers on it first.
     pub(crate) fn crew_pick(&self, slot: L::Slot, purpose: Purpose) -> i32 {
+        if self.gains_from_teamwork(slot) {
+            return crate::bounded::WORTH;
+        }
+        let purpose = if self.casts() {
+            Purpose::TapCost
+        } else {
+            purpose
+        };
         let crews = vellum_engine::crew_power(self.obs.shown(), self.t, slot, purpose);
         let power = self.obs.derived(slot).power.quantity_i64().max(0);
         let more = i64::try_from(crews).unwrap_or(i64::MAX) - power;
         let more = i32::try_from(more.clamp(-100, 100)).unwrap_or(0);
         (self.weights.power.saturating_mul(more)).saturating_sub(self.value(slot))
+    }
+
+    /// Whether what is on top of the stack is a spell, rather than an ability being activated.
+    fn casts(&self) -> bool {
+        (self.obs.shown().stack().last()).is_some_and(|entry| entry.spell().is_some())
+    }
+
+    /// Whether the creature in `slot` triggers as it is tapped for the teamwork cost of the spell
+    /// being cast. One test in a game with no such card.
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "reads the abilities printed on the face of the permanent up"
+    )]
+    pub(crate) fn gains_from_teamwork(&self, slot: L::Slot) -> bool {
+        self.t.can(Capability::WatchesTeamwork)
+            && self.casts()
+            && self.obs.card(slot).is_some_and(|card| {
+                let face = self.t.def(card).face(self.obs.object(slot).face());
+                face.abilities.iter().any(|ability| {
+                    ability.trigger().is_some_and(|trigger| {
+                        matches!(trigger.event, TriggerEvent::Acts(acts)
+                            if acts.has(Act::TapsForTeamwork))
+                    })
+                })
+            })
     }
 
     /// Whether the permanent in `slot` has an attack trigger that asks whether a permanent is

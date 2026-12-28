@@ -67,7 +67,7 @@ pub(super) struct Due {
     mana_pays: bool,
     /// The spell requires the player to pay the remaining cost with creatures.
     manual_convoke: bool,
-    /// The player may tap more creatures than the power a crew or saddle cost asks
+    /// The player may tap more creatures than the power a crew, saddle or teamwork cost asks
     /// ([`vellum_engine::may_tap_more`]).
     surplus: bool,
 }
@@ -135,7 +135,8 @@ impl Due {
         } else {
             units
         };
-        let surplus = super::pays_power(first.prompt.purpose) && vellum_engine::may_tap_more(t);
+        let surplus =
+            super::pays_power(first.prompt.purpose) && vellum_engine::may_tap_more(before, t);
         let mut sources = BTreeMap::new();
         for &slot in before.battlefield() {
             let mut roles = Vec::new();

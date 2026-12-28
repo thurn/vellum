@@ -170,6 +170,7 @@ const fn keyword(option: OptionKind) -> &'static str {
         OptionKind::Squad => "squad",
         OptionKind::Conspire => "conspire",
         OptionKind::Evidence => "evidence",
+        OptionKind::Teamwork => "teamwork",
         OptionKind::Additional | OptionKind::AdditionalForFlash => "additional cost",
         OptionKind::Aftermath => "aftermath",
         OptionKind::Gift => "gift",
