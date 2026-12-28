@@ -1,5 +1,6 @@
 //! The creatures kept for the parts of a spell's cost that tap a number of them, as conspire's "tap
-//! two untapped creatures you control that each share a color with it" does, while convoke,
+//! two untapped creatures you control that each share a color with it" does, or enough of them for a
+//! total power, as teamwork's does, while convoke,
 //! improvise or delve pays for the spell's mana, which happens first ([`super::pay`]).
 //!
 //! Implements: none. An untapped permanent pays for one part of a cost (see CR 118.3).
@@ -17,14 +18,17 @@ use vellum_kernel::stacks::TokenMultiplicity as _;
 
 use super::super::splice;
 use super::candidates;
+use crate::card::Purpose;
+use crate::continuous::rule_change::crew_power;
 
 /// The creatures kept for the parts of casting `face` of the card in `slot` with `costs` that tap a
 /// number of permanents. Tapping another creature for the spell or exiling a card for it leaves them
 /// the same, so each step that pays with objects finds the same ones. The steps that pay with mana
 /// don't read them: they check that the part can still be paid. Its caster may tap others for it.
 ///
-/// Those that make no mana are kept first, and of them those with the fewest colors, since the
-/// others can pay more of the spell's mana. A stack of like tokens is kept whole until
+/// Those that make no mana are kept first, of them those with the greatest power where the part asks
+/// for a total, so that few are kept, and then those with the fewest colors, since the others can pay
+/// more of the spell's mana. A stack of like tokens is kept whole until
 /// [`set_apart`] parts it.
 #[inline]
 pub(in crate::casting) fn reserved<L: Layout>(
@@ -101,29 +105,50 @@ fn found<L: Layout>(
         let CostPart::Chosen(CostAction::Tap, chosen) = part else {
             continue;
         };
-        let (Zone::Battlefield, Measure::Count(n)) = (chosen.zone, chosen.measure) else {
+        let (Zone::Battlefield, Measure::Count(n) | Measure::TotalPower(n)) =
+            (chosen.zone, chosen.measure)
+        else {
             continue;
+        };
+        // What each object of a slot pays: its power for a total power, and otherwise itself.
+        let by_power = matches!(chosen.measure, Measure::TotalPower(_));
+        let worth = |slot| {
+            if by_power {
+                crew_power(s, t, slot, Purpose::TapCost)
+            } else {
+                1
+            }
         };
         let able = candidates(s, t, player, slot, CostAction::Tap, chosen) & !kept.creatures;
         let makes_mana = |slot| Filter::HasManaAbility.matches(s, t, slot, player, &Words::NONE);
         let mut left = u64::from(n);
         let mut larger = None;
         // Whole objects first. A stack of more tokens than are needed is kept only without them.
-        let order = able.sorted(|slot| (makes_mana(slot), s.colors(t, slot).0.count_ones(), slot));
-        for (_, _, slot) in order {
-            let count = s.multiplicity(slot);
-            if count <= left {
+        let order = able.sorted(|slot| {
+            (
+                makes_mana(slot),
+                std::cmp::Reverse(worth(slot)),
+                s.colors(t, slot).0.count_ones(),
+                slot,
+            )
+        });
+        for (_, std::cmp::Reverse(each), _, slot) in order {
+            if each == 0 || left == 0 {
+                continue;
+            }
+            let (count, needed) = (s.multiplicity(slot), left.div_ceil(each));
+            if count <= needed {
                 kept.creatures.insert(slot);
-                left -= count;
+                left = left.saturating_sub(count.saturating_mul(each));
             } else if larger.is_none() {
-                larger = Some(slot);
+                larger = Some((slot, each));
             }
         }
         if left > 0
-            && let Some(slot) = larger
+            && let Some((slot, each)) = larger
         {
             kept.creatures.insert(slot);
-            kept.split = kept.split.or(Some((slot, left)));
+            kept.split = kept.split.or(Some((slot, left.div_ceil(each))));
         }
     }
     kept

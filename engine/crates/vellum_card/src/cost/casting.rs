@@ -23,6 +23,7 @@ pub use kinds::{CastingKind, CastingKinds};
 pub use option::{
     AnyNumber, BARGAIN_PARTS, CASUALTY_PARTS, CASUALTY_X_COPIES, CASUALTY_X_PARTS, CONSPIRE_PARTS,
     COPY_ON_CAST, CastingOption, ESCAPE_EXILES, OptionKind, OptionTrigger, RETRACE_PARTS,
+    TEAMWORK_PARTS,
 };
 
 /// What a granted emerge sacrifices.

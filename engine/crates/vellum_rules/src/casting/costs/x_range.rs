@@ -133,6 +133,7 @@ fn x_range_with_costs(
                 | CastingOption::CasualtyX { .. }
                 | CastingOption::Conspire
                 | CastingOption::Evidence(_)
+                | CastingOption::Teamwork(_)
                 | CastingOption::Additional { .. }
                 | CastingOption::AdditionalForFlash { .. }
                 | CastingOption::Buyback(_)

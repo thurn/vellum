@@ -58,6 +58,7 @@ import forge.game.cost.CostReveal;
 import forge.game.cost.CostSacrifice;
 import forge.game.cost.CostTap;
 import forge.game.cost.CostTapType;
+import forge.game.cost.CostTeamwork;
 import forge.game.cost.ICostVisitor;
 import forge.game.cost.PaymentDecision;
 import forge.game.keyword.Keyword;
@@ -2175,9 +2176,12 @@ public final class VellumForgeHarness {
             }
             if (crew != null) {
                 // CR 702.122a, CR 702.171a: "Tap any number of other untapped creatures you
-                // control with total power N or greater". The AI would choose them.
+                // control with total power N or greater", and teamwork's cost (CR 702.194a). The AI
+                // would choose them.
                 ArrayDeque<JsonObject> picks = costPicks(step, crew);
-                payment.getCostParts().replaceAll(part -> part instanceof CostTapType tap && !tap.payCostFromSource()
+                payment.getCostParts().replaceAll(part -> part instanceof CostTeamwork teamwork
+                        ? new ScriptedTeamwork(teamwork, picks)
+                        : part instanceof CostTapType tap && !tap.payCostFromSource()
                         ? new ScriptedTapType(tap, picks) : part);
             }
             if (hasCounters) {
@@ -2523,15 +2527,49 @@ public final class VellumForgeHarness {
                 if (type.length == 1) {
                     return super.payAsDecided(payer, scriptedCostCards(this, ability, candidates, picks), ability, effect);
                 }
-                // As many creatures as Vellum's player tapped.
-                CardCollection chosen = new CardCollection();
-                for (JsonObject pick : picks) {
-                    Card card = (Card) resolvePick(pick, List.copyOf(candidates));
-                    candidates.remove(card);
-                    chosen.add(card);
+                return super.payAsDecided(payer, tappedForPower(candidates, picks), ability, effect);
+            }
+        }
+
+        /** As many of the creatures as Vellum's player tapped for a cost measured in total power. */
+        private PaymentDecision tappedForPower(CardCollection candidates, ArrayDeque<JsonObject> picks) {
+            CardCollection chosen = new CardCollection();
+            for (JsonObject pick : picks) {
+                Card card = (Card) resolvePick(pick, List.copyOf(candidates));
+                candidates.remove(card);
+                chosen.add(card);
+            }
+            picks.clear();
+            return PaymentDecision.card(chosen);
+        }
+
+        /**
+         * Replays the creatures Vellum tapped for teamwork. Forge's "becomes tapped to pay a teamwork
+         * cost" triggers ask whether the cost being paid is a CostTeamwork, so this is one.
+         */
+        private final class ScriptedTeamwork extends CostTeamwork {
+            private final ArrayDeque<JsonObject> picks;
+
+            ScriptedTeamwork(CostTeamwork cost, ArrayDeque<JsonObject> picks) {
+                super(cost.getType().split("\\+withTotalPowerGE")[1]);
+                this.picks = picks;
+            }
+
+            @Override
+            @SuppressWarnings("unchecked")
+            public <T> T accept(ICostVisitor<T> visitor) {
+                if ((ICostVisitor<?>) visitor instanceof AiCostDecision) {
+                    return (T) PaymentDecision.number(0);
                 }
-                picks.clear();
-                return super.payAsDecided(payer, PaymentDecision.card(chosen), ability, effect);
+                return super.accept(visitor);
+            }
+
+            @Override
+            public boolean payAsDecided(Player payer, PaymentDecision decision, SpellAbility ability, boolean effect) {
+                CardCollection creatures = CardLists.getValidCards(payer.getCardsIn(ZoneType.Battlefield),
+                        "Creature.YouCtrl", payer, ability.getHostCard(), ability);
+                creatures = CardLists.filter(creatures, CardPredicates.UNTAPPED);
+                return super.payAsDecided(payer, tappedForPower(creatures, picks), ability, effect);
             }
         }
 

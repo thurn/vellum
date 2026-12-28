@@ -342,6 +342,9 @@ pub enum CastingOption {
     ///
     /// [CR 701.59c]: https://yawgatog.com/resources/magic-rules/#R70159c
     Evidence(u8),
+    /// Teamwork N (see CR 702.194a): "you may tap any number of creatures you control with total
+    /// power N or more", one of [`TEAMWORK_PARTS`].
+    Teamwork(u8),
     /// "As an additional cost to cast this spell, you may [pay]" (see CR 601.2b), a cost no
     /// keyword names: Flood the Engine's "you may waterbend {2}". The cost is `cost` and
     /// `parts`. It is offered as a kicker is, and does not make the spell kicked.
@@ -462,7 +465,7 @@ pub use kind::OptionKind;
 pub(super) use parts::DISCARD_INSTEAD_PARTS;
 pub use parts::{
     BARGAIN_PARTS, CASUALTY_PARTS, CASUALTY_X_COPIES, CASUALTY_X_PARTS, CONSPIRE_PARTS,
-    COPY_ON_CAST, ESCAPE_EXILES, RETRACE_PARTS,
+    COPY_ON_CAST, ESCAPE_EXILES, RETRACE_PARTS, TEAMWORK_PARTS,
 };
 
 /// When the ability a paid option supplies ([`CastingOption::trigger`]) triggers.
@@ -554,6 +557,7 @@ impl CastingOption {
             | CastingOption::KeyedParts { .. }
             | CastingOption::Squad(_)
             | CastingOption::Evidence(_)
+            | CastingOption::Teamwork(_)
             | CastingOption::Additional { .. }
             | CastingOption::AdditionalForFlash { .. }
             | CastingOption::Aftermath => None,
@@ -632,6 +636,7 @@ impl CastingOption {
             | CastingOption::KeyedParts { .. }
             | CastingOption::Squad(_)
             | CastingOption::Evidence(_)
+            | CastingOption::Teamwork(_)
             | CastingOption::Additional { .. }
             | CastingOption::AdditionalForFlash { .. }
             | CastingOption::Aftermath => None,
@@ -676,6 +681,7 @@ impl CastingOption {
             CastingOption::Bargain => CastingKind::Bargain,
             CastingOption::Gift => CastingKind::Gift,
             CastingOption::Evidence(_) => CastingKind::Evidence,
+            CastingOption::Teamwork(_) => CastingKind::Teamwork,
             CastingOption::Additional { .. } => CastingKind::Additional,
             CastingOption::Keyed { keyword, .. } | CastingOption::KeyedParts { keyword, .. } => {
                 return keyword.kind();
@@ -772,6 +778,7 @@ impl CastingOption {
             | CastingOption::KeyedParts { .. }
             | CastingOption::Squad(_)
             | CastingOption::Evidence(_)
+            | CastingOption::Teamwork(_)
             | CastingOption::Additional { .. }
             | CastingOption::AdditionalForFlash { .. }
             | CastingOption::Aftermath => None,

@@ -44,6 +44,7 @@ pub(in crate::casting) fn only_sets<'a>(
                 | CastingOption::CasualtyX { .. }
                 | CastingOption::Conspire
                 | CastingOption::Evidence(_)
+                | CastingOption::Teamwork(_)
                 | CastingOption::Additional { .. }
                 | CastingOption::Entwine { .. }
                 | CastingOption::Buyback(_)

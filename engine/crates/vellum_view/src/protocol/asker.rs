@@ -42,6 +42,12 @@ pub(super) fn decision_does<L: Layout>(
             Does::StationNotByPower
         }
         _ if vellum_engine::choosing_emerge_sacrifice(obs.shown(), t) => Does::Emerge,
+        // A spell's cost measured in total power, as teamwork's is, is asked as crew's is.
+        Purpose::Crew
+            if (obs.shown().stack().last()).is_some_and(|entry| entry.spell().is_some()) =>
+        {
+            Does::CastWithPower
+        }
         Purpose::TapCost if taps_any_number(obs.shown(), t) => Does::AnyNumber,
         Purpose::May => resolving
             .and_then(|entry| optional::does(entry.ability_in(t)?))

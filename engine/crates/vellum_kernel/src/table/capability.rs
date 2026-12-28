@@ -795,4 +795,8 @@ with_first_capabilities! {
     /// ([`vellum_card::Objects::AssimilatedWithThis`]), so assimilating a permanent records that
     /// object ([`crate::Memo::AssimilatedWith`]).
     NamesAssimilated = 331,
+    /// An ability triggers as a creature is tapped to pay a teamwork cost
+    /// ([`vellum_card::Act::TapsForTeamwork`]), so the player who pays one may tap more creatures
+    /// than the power it asks.
+    WatchesTeamwork = 332,
 }

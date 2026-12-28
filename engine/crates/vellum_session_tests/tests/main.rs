@@ -143,6 +143,7 @@ mod stopping;
 mod streaming;
 mod subgame;
 mod target_aim;
+mod teamwork;
 mod throws;
 mod undergrowth;
 mod undo;

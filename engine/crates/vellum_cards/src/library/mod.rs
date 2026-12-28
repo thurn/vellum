@@ -354,6 +354,7 @@ pub mod target_words;
 pub mod targets_and_piles;
 pub mod targets_filter;
 pub mod targets_together;
+pub mod teamwork;
 pub mod temples;
 mod things_instead;
 pub mod this_way;
@@ -598,6 +599,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     graveyard_mana::BY_CARD,
     graveyard_triggers::BY_CARD,
     gift_targets::BY_CARD,
+    teamwork::BY_CARD,
     cant_be_attacked::BY_CARD,
     permanent_rules::BY_CARD,
     awaken::BY_CARD,

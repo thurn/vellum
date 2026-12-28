@@ -1,5 +1,5 @@
-//! Paying a part measured in total power: crew's and saddle's taps, and the creatures a player
-//! taps past the power asked.
+//! Paying a part measured in total power: crew's, saddle's and teamwork's taps, and the creatures
+//! a player taps past the power asked.
 //!
 //! Implements: none. Pays one creature toward the cost its parent module asks for.
 
@@ -22,7 +22,7 @@ use crate::table::{Capabilities, Capability, GameTable};
 /// Taps one creature for a part measured in total power, as crewing or saddling does, and
 /// returns the power still needed. The creature counts as [`crew_power`] says. See CR 702.122b: "A creature 'crews a Vehicle' when it's
 /// tapped to pay the cost to activate a Vehicle's crew ability." The power left floors at 0
-/// once met.
+/// once met. A creature tapped for a spell's cost, as teamwork's is, adds its power and no more.
 pub(super) fn pay_with_power<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -30,12 +30,19 @@ pub(super) fn pay_with_power<L: Layout>(
     action: CostAction,
     slot: L::Slot,
     left: u8,
+    teamwork: bool,
 ) -> Result<u8, Full> {
     let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
-    let purpose = top(s).ability_in(t).map_or(Purpose::Crew, purpose);
+    let purpose = top(s).ability_in(t).map_or(Purpose::TapCost, purpose);
     let power = crew_power(s, t, slot, purpose);
     pay_with(s, t, sink, action, slot)?;
-    crate::stack::trigger::tapped_for_mount(s, t, slot)?;
+    if purpose == Purpose::TapCost {
+        if teamwork {
+            crate::stack::trigger::tapped_for_teamwork(s, t, slot)?;
+        }
+    } else {
+        crate::stack::trigger::tapped_for_mount(s, t, slot)?;
+    }
     Ok(left - u8::try_from(power.min(u64::from(left))).expect("bounded by the remaining cost"))
 }
 
@@ -51,18 +58,23 @@ fn purpose(ability: &Ability) -> Purpose {
     }
 }
 
-/// Those of `able`, the creatures that could pay a cost of `ability` measured in total power, that a
-/// rule change lets pay it: for a crew ability not those that can't crew Vehicles ([`cant_crew`]).
+/// Whether `part` is a teamwork cost's (see CR 702.194a).
+fn is_teamwork(part: &CostPart) -> bool {
+    (vellum_card::cost::TEAMWORK_PARTS.iter()).any(|parts| std::ptr::eq(part, &raw const parts[0]))
+}
+
+/// Those of `able`, the creatures that could pay a cost of `ability`, or of a spell with none,
+/// measured in total power, that a rule change lets pay it: for a crew ability not those that can't crew Vehicles ([`cant_crew`]).
 /// Saddle's cost is crew's, so the ability says which it is. For a cost of neither, a creature with
 /// power below 0 is left out: it would only lower the total that the player has to reach.
 #[inline]
 pub(in crate::casting) fn crewers<L: Layout>(
     s: &State<L>,
     t: &GameTable,
-    ability: &Ability,
+    ability: Option<&Ability>,
     able: Bitboard<L::Slot>,
 ) -> Bitboard<L::Slot> {
-    let purpose = purpose(ability);
+    let purpose = ability.map_or(Purpose::TapCost, purpose);
     if purpose == Purpose::TapCost {
         able.filter(|slot| s.derived(slot).power.to_i64() >= 0)
     } else if purpose == Purpose::Crew && !t.rules_of(RuleKind::CantCrew).is_empty() {
@@ -110,7 +122,7 @@ fn enough_crew<L: Layout>(
             return true;
         };
         let able = super::candidates_through(s, t, player, slot, *action, chosen, words);
-        let able = crewers(s, t, ability, able);
+        let able = crewers(s, t, Some(ability), able);
         s.sum_objects(able, |slot| crew_power(s, t, slot, purpose)) >= u64::from(n)
     })
 }
@@ -119,11 +131,15 @@ fn enough_crew<L: Layout>(
 /// cost. The rules always allow it (see [CR 702.122a]): "Tap any number of other untapped
 /// creatures you control with total power N or greater". It changes something only where a card
 /// asks which creatures crewed or saddled a permanent, how many or of what kind, so the player is asked only in
-/// a game with such a card.
+/// a game with such a card. A spell's teamwork cost allows it too (see CR 702.194a), and there it
+/// changes something where a card triggers on a creature tapped for one.
 ///
 /// [CR 702.122a]: https://yawgatog.com/resources/magic-rules/#R702122a
 #[inline]
-pub fn may_tap_more(t: &GameTable) -> bool {
+pub fn may_tap_more<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
+    if (s.stack().last()).is_some_and(|entry| entry.spell().is_some()) {
+        return t.can(Capability::WatchesTeamwork);
+    }
     t.can_any(
         const {
             Capabilities::any_of([
@@ -135,7 +151,7 @@ pub fn may_tap_more(t: &GameTable) -> bool {
     )
 }
 
-/// Applies an answer to a crew or saddle cost: the creature `picked` is tapped for it, and with
+/// Applies an answer to a crew, saddle or teamwork cost: the creature `picked` is tapped for it, and with
 /// none the player taps no more. Once the power is met the cost is paid, unless the player may
 /// tap another creature too ([`may_tap_more`]).
 pub(super) fn perform<L: Layout>(
@@ -148,9 +164,10 @@ pub(super) fn perform<L: Layout>(
 ) -> Result<(), Full> {
     let mut paying = step(&c);
     if let Some(slot) = picked {
-        paying.left = pay_with_power(s, t, sink, action, slot, paying.left)?;
+        let teamwork = super::part_at(s, t, top(s), paying.part).is_some_and(is_teamwork);
+        paying.left = pay_with_power(s, t, sink, action, slot, paying.left, teamwork)?;
         c.step = CastStep::Objects(paying);
-        if paying.left > 0 || (may_tap_more(t) && !choices(s, t, top(s), &c)?.is_empty()) {
+        if paying.left > 0 || (may_tap_more(s, t) && !choices(s, t, top(s), &c)?.is_empty()) {
             s.ask(Pending::Casting(c));
             return Ok(());
         }
@@ -158,7 +175,7 @@ pub(super) fn perform<L: Layout>(
     pay(s, t, sink, c, paying.part + 1)
 }
 
-/// The question of a crew or saddle cost, with `able` the creatures the player may tap: which
+/// The question of a crew, saddle or teamwork cost, with `able` the creatures the player may tap: which
 /// creature, while power is still to pay, and then which one more or none. The end comes first, so
 /// that a player who takes the first answer taps no more than they must.
 pub(super) fn question<L: Layout>(

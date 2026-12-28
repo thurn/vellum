@@ -287,9 +287,10 @@ impl Pay {
         if pays_power(d.prompt.purpose) {
             // An ordinary cost measured in total power is asked as crew's is, but what a creature
             // crews with is not for it.
+            // A spell's, teamwork's, is ordinary too.
             let ordinary = (s.stack().last())
                 .and_then(|entry| entry.ability_in(t))
-                .is_some_and(|ability| !ability.is_crew() && ability.saddle_value().is_none());
+                .is_none_or(|ability| !ability.is_crew() && ability.saddle_value().is_none());
             let purpose = if ordinary {
                 Purpose::TapCost
             } else {

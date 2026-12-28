@@ -698,6 +698,9 @@ class Exporter:
             self,
             xmage_counters.cast_option_parts(self, card, cost_face, chosen.costs),
         )
+        teamwork = self.cards.casting_bit(card, "Teamwork", cost_face)
+        if teamwork is not None and chosen.costs >> teamwork & 1:
+            xmage_costs.crew_picks(self, who, p)
         if cast_payment is not None:
             self.emit(cast_payment)
         if objects is not None:

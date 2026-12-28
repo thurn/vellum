@@ -374,6 +374,9 @@ crate::bit_kinds! {
         ///
         /// [CR 700.17]: https://yawgatog.com/resources/magic-rules/#R70017
         FacesDilemma,
+        /// A creature becomes tapped to pay a spell's teamwork cost (see CR 702.194a). The creature
+        /// is the subject. Agent Maria Hill's.
+        TapsForTeamwork,
     }
     /// The act's bit in an [`Acts`] set.
     const fn bit(self) -> u64;
@@ -430,7 +433,8 @@ impl Act {
             | Act::Clashes
             | Act::WinsClash
             | Act::PaysEcho
-            | Act::FacesDilemma => None,
+            | Act::FacesDilemma
+            | Act::TapsForTeamwork => None,
         }
     }
 
@@ -495,6 +499,7 @@ impl Acts {
         .or(Acts::of(Act::BecomesSaddled))
         .or(Acts::of(Act::Enlists))
         .or(Acts::of(Act::Champions))
+        .or(Acts::of(Act::TapsForTeamwork))
         .or(Acts::EXPLORES);
     /// Exploring, whatever was revealed. A permanent that explores once performs one of them.
     pub const EXPLORES: Acts = Acts::of(Act::ExploresLand)
@@ -787,6 +792,11 @@ impl Trigger {
             TriggerEvent::Acts(Acts::of(Act::Saddles).or(Acts::of(Act::Crews))),
             subject,
         )
+    }
+
+    /// "Whenever [subject] becomes tapped to pay a teamwork cost" ([`Act::TapsForTeamwork`]).
+    pub const fn tapped_for_teamwork(subject: Subject) -> Trigger {
+        Trigger::of(TriggerEvent::Acts(Acts::of(Act::TapsForTeamwork)), subject)
     }
 
     /// "Whenever [subject] enlists a creature" ([`Act::Enlists`]): the creature tapped is

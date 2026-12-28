@@ -108,6 +108,8 @@ prompt-way-bestow = Bestow
 prompt-way-emerge = Emerge
 # Arena: _R14oAqrau4 16:01.0, _R14oAqrau4 20:18.0 (the caption).
 prompt-way-bargain = Bargain
+# Composed: no recording shows a teamwork cast; the keyword, as the other captions name theirs.
+prompt-way-teamwork = Teamwork
 # Composed: no recording shows a disturb cast; the keyword, as the other captions name theirs.
 prompt-way-disturb = Disturb
 # Composed: no recording shows the way chooser for a retrace cast; the keyword, as the other

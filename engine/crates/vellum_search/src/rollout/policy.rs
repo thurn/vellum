@@ -420,7 +420,7 @@ impl<L: Layout> Policy<'_, L> {
                 | CastingOption::Retrace
                 | CastingOption::ReducingSacrifice { .. } | CastingOption::OptionalSacrificeMany { .. } | CastingOption::ReducingExileFromHand { .. } | CastingOption::ReducingTap { .. }
                 | CastingOption::Bargain
-                | CastingOption::Casualty(_) | CastingOption::CasualtyX { .. } | CastingOption::Evidence(_)
+                | CastingOption::Casualty(_) | CastingOption::CasualtyX { .. } | CastingOption::Evidence(_) | CastingOption::Teamwork(_)
                 | CastingOption::AdditionalForFlash { .. }
                 | CastingOption::Conspire
                 | CastingOption::Entwine { .. }

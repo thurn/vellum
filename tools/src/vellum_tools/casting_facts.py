@@ -107,6 +107,7 @@ OPTION_KEYWORDS: tuple[str, ...] = (
     "Offering",
     "Conspire",
     "Evidence",
+    "Teamwork",
     "Additional",
     "AdditionalForFlash",
     # An ability of the card no keyword names (`CastingOption::FromGraveyard`).

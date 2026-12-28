@@ -51,6 +51,7 @@ impl Offer {
             | CastingName::Emerge
             | CastingName::Bestow
             | CastingName::Bargain
+            | CastingName::Teamwork
             | CastingName::Casualty
             | CastingName::Buyback
             | CastingName::Entwine

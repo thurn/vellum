@@ -614,6 +614,9 @@ fn a_spell_and_an_ability_each_pay_their_own_parts() {
     let activation = |part: &CostPart| supports(part, CostContext::Activation);
     let exile = CostPart::exile(1, Zone::Hand, Filter::Any);
     assert!(spell(&exile) && activation(&exile));
+    // Creatures with a total power pay for crew and for teamwork.
+    let powerful = CostPart::crew(2);
+    assert!(spell(&powerful) && activation(&powerful));
     // Another part that takes a card from the hand could count on the same one.
     let of = |parts| ability(&activated(Cost::of_parts(parts)));
     assert_eq!(of(&[EXILED]), Ok(()));
@@ -631,7 +634,6 @@ fn a_spell_and_an_ability_each_pay_their_own_parts() {
         ),
         CostPart::TAP,
         CostPart::EXERT,
-        CostPart::crew(2),
         CostPart::Loyalty(1),
         CostPart::sacrifice_at_least(CREATURE, 1),
         CostPart::exile_at_least_from_graveyard(CREATURE, 1),

@@ -27,6 +27,7 @@ fn cast_name(kind: CastingName) -> Option<Msg> {
         CastingName::Disturb => Msg::prompt_way_disturb(),
         CastingName::Retrace => Msg::prompt_way_retrace(),
         CastingName::Bargain => Msg::prompt_way_bargain(),
+        CastingName::Teamwork => Msg::prompt_way_teamwork(),
         CastingName::Casualty => Msg::prompt_way_casualty(),
         CastingName::Buyback => Msg::prompt_way_buyback(),
         CastingName::Entwine => Msg::prompt_way_entwine(),

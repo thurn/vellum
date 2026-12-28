@@ -167,6 +167,9 @@ pub(super) fn act_verb(acts: Acts) -> String {
     if acts.has(Act::Enlists) {
         verbs.push("enlists a creature");
     }
+    if acts.has(Act::TapsForTeamwork) {
+        verbs.push("becomes tapped to pay a teamwork cost");
+    }
     if Acts::EXPLORES.within(acts) {
         verbs.push("explores");
     } else if acts.has(Act::ExploresLand) {

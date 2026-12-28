@@ -106,23 +106,7 @@ impl Ctx {
         {
             return Some(clauses);
         }
-        let (
-            Condition::Paid(
-                CastingKind::Kicker
-                | CastingKind::SecondKicker
-                | CastingKind::Mayhem
-                | CastingKind::Additional
-                | CastingKind::Gift
-                | CastingKind::Evidence
-                | CastingKind::Bargain,
-            )
-            | Condition::ActivationSpentFrom(_)
-            | Condition::Compare(crate::Amount::ActivationColorsSpent, ..),
-            Some(instruction),
-        ) = (condition, otherwise)
-        else {
-            return None;
-        };
+        let instruction = otherwise.filter(|_| says_instead(condition))?;
         let mut clauses = self.effect(instruction);
         // "[Search for a basic land card]. If evidence was collected, instead search [for a
         // creature or land card]. Reveal that card, put it into your hand, then shuffle.": two
@@ -747,6 +731,25 @@ impl Ctx {
         let noun = self.target_phrase(spec);
         noun.strip_prefix("target ").map(str::to_owned)
     }
+}
+
+/// Whether a card writes "[Instruction]. If [condition], [alternative] instead." of this condition:
+/// a cost paid beside the spell's own, or what the activation's mana was.
+const fn says_instead(condition: Condition) -> bool {
+    matches!(
+        condition,
+        Condition::Paid(
+            CastingKind::Kicker
+                | CastingKind::SecondKicker
+                | CastingKind::Mayhem
+                | CastingKind::Additional
+                | CastingKind::Gift
+                | CastingKind::Evidence
+                | CastingKind::Bargain
+                | CastingKind::Teamwork,
+        ) | Condition::ActivationSpentFrom(_)
+            | Condition::Compare(crate::Amount::ActivationColorsSpent, ..)
+    )
 }
 
 /// Puts `words` before the first of `clauses`.

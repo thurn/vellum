@@ -371,14 +371,21 @@ impl RolloutPolicy {
                 policy::untap::keep_tapped(obs, d, p.me, pick)
             }
             // A splice's end comes first: rollouts splice nothing. Nor do they tap a creature past
-            // the power a crew or saddle cost asks, since it could block or attack.
+            // the power a crew or saddle cost asks, since it could block or attack, unless it
+            // triggers on being tapped for a teamwork cost.
             DecisionKind::ChooseUpTo
                 if matches!(
                     d.prompt.purpose,
                     Purpose::Splice | Purpose::Crew | Purpose::Saddle
                 ) =>
             {
-                pick.choose_fixed(d, |c| Some(i32::from(c.option() == Some(Opt::Done))))
+                pick.choose_fixed(d, |c| {
+                    Some(match c.option() {
+                        Some(Opt::Done) => 1,
+                        Some(Opt::Object(slot)) => 2 * i32::from(p.gains_from_teamwork(slot)),
+                        _ => 0,
+                    })
+                })
             }
             DecisionKind::ChooseUpTo => pick.choose(d, |c| match c {
                 Candidate::Option(Opt::Cast { slot, face, costs }) => {

@@ -543,6 +543,7 @@ mod target_chosen_by_another;
 mod target_costs;
 mod target_life;
 mod targets_filter;
+mod teamwork;
 mod that_player;
 mod their_hand;
 mod thrice_each_turn;

@@ -100,6 +100,10 @@ pub(super) fn abilities_watched(event: TriggerEvent) -> Capabilities {
             matches!(event, TriggerEvent::Acts(acts) if acts.has(Act::PaysLife)),
             Capability::WatchesLifePaid,
         )
+        | Capabilities::when(
+            matches!(event, TriggerEvent::Acts(acts) if acts.has(Act::TapsForTeamwork)),
+            Capability::WatchesTeamwork,
+        )
         | Capabilities::when(loyalty, Capability::WatchesLoyaltyLost)
         | Capabilities::when(
             matches!(event, TriggerEvent::GainsLifeFromSpell(_)),

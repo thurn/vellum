@@ -249,7 +249,9 @@ pub(super) fn acted<L: Layout>(
         return None;
     }
     let matches = match act {
-        Act::Crews | Act::Saddles | Act::Enlists => by.is_some_and(|by| subject.matches(by, words)),
+        Act::Crews | Act::Saddles | Act::Enlists | Act::TapsForTeamwork => {
+            by.is_some_and(|by| subject.matches(by, words))
+        }
         Act::BecomesCrewed | Act::BecomesSaddled => {
             object.is_some_and(|object| subject.matches(object, words))
         }
@@ -498,6 +500,38 @@ fn creature_tapped<L: Layout>(s: &mut State<L>, t: &GameTable, by: L::Slot) -> R
         t,
         &MatchedEvent::Acted {
             act,
+            player,
+            by: Some(by),
+            object,
+            before: L::Count::ZERO,
+            after: L::Count::ZERO,
+            amount: L::Count::ZERO,
+        },
+    )
+}
+
+/// The creature in `by` was just tapped to pay the teamwork cost of the spell being cast, the top
+/// of the stack (see CR 702.194a). An ability it triggers goes on the stack above the spell, so it
+/// resolves first. A game with no card that listens for acts pays only the test.
+#[inline]
+pub(crate) fn tapped_for_teamwork<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    by: L::Slot,
+) -> Result<(), Full> {
+    if !t.can(Capability::WatchesTeamwork) {
+        return Ok(());
+    }
+    let Some(entry) = s.stack().last() else {
+        return Ok(());
+    };
+    let (player, object) = (entry.controller(), entry.object());
+    let by = s.object_ref(by);
+    match_built(
+        s,
+        t,
+        &MatchedEvent::Acted {
+            act: Act::TapsForTeamwork,
             player,
             by: Some(by),
             object,

@@ -129,9 +129,9 @@ impl Ctx {
                 }
                 return format!("{it} {verb} kicked");
             }
-            CastingKind::WebSlinging => {
+            CastingKind::WebSlinging | CastingKind::Teamwork => {
                 let verb = if paid { "was" } else { "wasn't" };
-                return format!("{it} {verb} cast using web-slinging");
+                return format!("{it} {verb} cast using {}", cost_name(kind));
             }
             CastingKind::Evidence => {
                 return if paid {
@@ -240,6 +240,7 @@ pub(super) const fn cost_name(kind: CastingKind) -> &'static str {
         CastingKind::Escape => "escape",
         CastingKind::FromGraveyard => "graveyard",
         CastingKind::Bargain => "bargain",
+        CastingKind::Teamwork => "teamwork",
         CastingKind::Gift => "gift",
         CastingKind::Evidence | CastingKind::Additional => "additional",
     }

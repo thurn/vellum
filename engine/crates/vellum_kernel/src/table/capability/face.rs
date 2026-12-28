@@ -804,6 +804,7 @@ fn casting_capabilities(face: &Face) -> Capabilities {
                 CastingOption::Foretell(_)
                 | CastingOption::Bargain
                 | CastingOption::Evidence(_)
+                | CastingOption::Teamwork(_)
                 | CastingOption::Additional { .. }
                 | CastingOption::Entwine { .. }
                 | CastingOption::Kicker { .. }

@@ -61,10 +61,8 @@ pub(super) fn choices<L: Layout>(
         chosen,
         s.entry_words(entry),
     ) & !picked;
-    if let Measure::TotalPower(_) = chosen.measure
-        && let Some(ability) = entry.ability_in(t)
-    {
-        able = super::crew::crewers(s, t, ability, able);
+    if let Measure::TotalPower(_) = chosen.measure {
+        able = super::crew::crewers(s, t, entry.ability_in(t), able);
     }
     // A permanent that the same cost sacrifices or returns to a hand can't also be sacrificed
     // for a chosen part of it ([`super::beside_source`]).
