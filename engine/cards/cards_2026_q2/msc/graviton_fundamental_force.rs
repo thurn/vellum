@@ -18,10 +18,8 @@ static FLIES: Effect = modify(
 );
 static TAPS: Effect = Effect::Tap(target());
 static CREATURE: [TargetSpec; 1] = [TargetSpec::creature()];
-static MODES: Modal = Modal::choose_one(&[
-    Mode::new(&FLIES, &CREATURE),
-    Mode::new(&TAPS, &CREATURE),
-]);
+static MODES: Modal =
+    Modal::choose_one(&[Mode::new(&FLIES, &CREATURE), Mode::new(&TAPS, &CREATURE)]);
 
 pub static CARD: CardDef = Printed::GravitonFundamentalForce
     .abilities(&[
