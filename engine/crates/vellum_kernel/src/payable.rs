@@ -209,6 +209,15 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
                 ..
             },
         )
+        // "Remove X counters from an artifact or creature you control", from one permanent.
+        | CostPart::Chosen(
+            CostAction::RemoveCountersFromOne,
+            Chosen {
+                zone: Zone::Battlefield,
+                measure: Measure::ExactlyX,
+                ..
+            },
+        )
         // "Exile one or more creature cards from your graveyard", as many as the player likes.
         | CostPart::Chosen(
             CostAction::Exile,

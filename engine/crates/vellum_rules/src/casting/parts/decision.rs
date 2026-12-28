@@ -77,7 +77,10 @@ pub(super) fn choices<L: Layout>(
     }
     // Every permanent with a counter is offered: two that are alike stop being so once one has
     // given a counter, and the same one may give the next too.
-    if super::among::removes(action).is_some() {
+    if let Some(taken) = super::among::removes(action) {
+        if taken.from_one {
+            able = super::among::giving(s, able, left);
+        }
         return Ok(able);
     }
     if let Measure::DifferentNames(_) = chosen.measure {
@@ -242,7 +245,7 @@ pub(in crate::casting) fn decision<L: Layout>(
         return Ok(super::behold::decision(s, t, c, quality));
     }
     let (action, chosen) = part_being_paid(s, t, entry, c);
-    if matches!(action, CostAction::RemoveCounter(_))
+    if super::among::removes(action).is_some()
         && let Some(question) = super::among::kind_question(s, c, action)?
     {
         return Ok(question);
@@ -335,6 +338,12 @@ pub(in crate::casting) fn decision<L: Layout>(
                 )
             }
         }
+        // "Remove three counters from an artifact or creature you control": one pick, and the count.
+        Measure::ExactlyX if action == CostAction::RemoveCountersFromOne => (
+            DecisionKind::ChooseObject,
+            Candidates::Objects(choices(s, t, entry, c)?),
+            prompt.count(u16::from(left)).most(1),
+        ),
         // Blight's prompt carries how many counters the creature gets. The X cards an ability
         // exiles from a graveyard are asked for as any number of them is.
         Measure::Count(_)
@@ -405,6 +414,7 @@ pub(super) fn pay_with<L: Layout>(
         | CostAction::RevealChoice
         | CostAction::RemoveCounter(_)
         | CostAction::RemoveCounters(..)
+        | CostAction::RemoveCountersFromOne
         | CostAction::PutCounters(..)
         | CostAction::Choose
         | CostAction::Exert

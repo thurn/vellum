@@ -189,6 +189,7 @@ pub(super) fn counts_a_zone_change_once(trigger: &vellum_card::Trigger) -> bool 
                 | TriggerEvent::Taps
                 | TriggerEvent::DealtExcessNoncombatDamage
                 | TriggerEvent::UntapsInUntapStep
+                | TriggerEvent::BecomeTargetOfActivatedAbility
         )
 }
 

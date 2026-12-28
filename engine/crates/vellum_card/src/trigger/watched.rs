@@ -1,12 +1,24 @@
 //! Constructors for triggers on a permanent that an opponent has put into a graveyard
 //! ([`TriggerEvent::PutIntoGraveyardByOpponent`]) and on a named card that a chosen player draws
-//! ([`TriggerEvent::DrawsChosenName`]).
+//! ([`TriggerEvent::DrawsChosenName`]), and on permanents that become the target of an activated ability.
 
 use super::{Subject, Trigger, TriggerEvent};
 use crate::effect::Players;
 use crate::filter::Filter;
 
 impl Trigger {
+    /// "Whenever one or more [permanents] become the target of an activated ability"
+    /// ([`TriggerEvent::BecomeTargetOfActivatedAbility`]), whoever activated it. A triggered
+    /// ability does not count. The player is the controller of the ability that targeted. Professor
+    /// Hojo.
+    pub const fn become_target_of_activated_ability(permanents: Filter) -> Trigger {
+        Trigger::of(
+            TriggerEvent::BecomeTargetOfActivatedAbility,
+            Subject::A(permanents),
+        )
+        .batched()
+    }
+
     /// "Whenever a spell or ability an opponent controls causes [permanent] to be put into your
     /// graveyard from the battlefield" ([`TriggerEvent::PutIntoGraveyardByOpponent`]): destroyed,
     /// sacrificed or put there as an instruction of a spell or ability that resolves, or as a payment made while

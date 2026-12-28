@@ -70,7 +70,7 @@ impl ChosenRemoval {
             Self::Counters(..) | Self::Untap(..) => false,
             Self::OneOf(costs, _) => costs.iter().flat_map(Cost::parts).all(|part| {
                 matches!(part, CostPart::Chosen(action, chosen)
-                    if !matches!(action, CostAction::Tap | CostAction::RemoveCounter(_))
+                    if !matches!(action, CostAction::Tap | CostAction::RemoveCounter(_) | CostAction::RemoveCountersFromOne)
                         && counts(chosen))
             }),
         }
@@ -213,7 +213,10 @@ impl<L: Layout> ActivationPayment<L> {
             })
             .or_else(|| {
                 cost.parts().iter().find_map(|part| {
-                    let CostPart::Chosen(action @ CostAction::RemoveCounter(_), chosen) = part
+                    let CostPart::Chosen(
+                        action @ (CostAction::RemoveCounter(_) | CostAction::RemoveCountersFromOne),
+                        chosen,
+                    ) = part
                     else {
                         return None;
                     };

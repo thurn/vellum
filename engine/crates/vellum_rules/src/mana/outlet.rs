@@ -685,6 +685,7 @@ fn pay_parts<L: Layout>(
         | CostAction::RevealChoice
         | CostAction::RemoveCounter(_)
         | CostAction::RemoveCounters(..)
+        | CostAction::RemoveCountersFromOne
         | CostAction::PutCounters(..)
         | CostAction::Choose
         | CostAction::Exert

@@ -1,13 +1,13 @@
 //! Costs paid with life or the payer's own counters, energy above all: "{E}{E}", "X {E}" and "an
 //! amount of {E} equal to its mana value" (see CR 107.14).
 
-use crate::cost::{Cost, CostPart, Removed};
+use crate::cost::{Chosen, Cost, CostAction, CostPart, Removed};
 use crate::effect::{Amount, Objects};
 use crate::filter::Filter;
 use crate::render::Ctx;
 use crate::render::filters::{Kind, on_battlefield_or_exiled};
 use crate::render::words::{counted, list, mana_text, number};
-use crate::{CounterKind, Zone};
+use crate::{AbilityKind, CounterKind, Words, Zone};
 
 /// The least energy that Oracle text says as a number before one symbol.
 const WORDED_ENERGY: u8 = 6;
@@ -165,6 +165,20 @@ impl Ctx {
         }
     }
 
+    /// "X counters from an artifact or creature you control", all of them from one permanent
+    /// ([`CostAction::RemoveCountersFromOne`]), where
+    /// `number` says how many.
+    pub(in crate::render) fn counters_from_one(&mut self, number: &str, chosen: Chosen) -> String {
+        let counters = if number == "one" {
+            "counter"
+        } else {
+            "counters"
+        };
+        let number = if number == "one" { "a" } else { number };
+        let permanent = (self.noun(chosen.filter, Kind::Permanent)).indefinite(Kind::Permanent);
+        format!("{number} {counters} from {permanent} you control")
+    }
+
     /// "For each storage counter removed this way", what [`Amount::CountersPaid`] counts in an
     /// ability whose cost removes counters.
     pub(in crate::render) fn for_each_removed(&self) -> Option<String> {
@@ -205,4 +219,25 @@ impl Ctx {
     pub(super) fn pay_counters_for(&mut self, kind: CounterKind, amount: Amount) -> String {
         format!("pay {}", self.counters_for(kind, amount))
     }
+}
+
+/// What a cost that removes counters from permanents its player chooses takes: "two +1/+1 counters
+/// from among artifacts you control" ([`super::render_counters_among`]), or where one permanent gives
+/// them all, `count` being the X announced, "three counters from an artifact or creature you
+/// control". Read through text changes.
+pub fn render_counters_taken(
+    action: CostAction,
+    chosen: Chosen,
+    count: u16,
+    words: &Words,
+) -> Option<String> {
+    if let CostAction::RemoveCounter(kind) = action {
+        return super::render_counters_among(kind, chosen, words);
+    }
+    let mut ctx = Ctx {
+        words: *words,
+        ..Ctx::bare(AbilityKind::Spell)
+    };
+    let count = number(u8::try_from(count).unwrap_or(u8::MAX));
+    (action == CostAction::RemoveCountersFromOne).then(|| ctx.counters_from_one(&count, chosen))
 }

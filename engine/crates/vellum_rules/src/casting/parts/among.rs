@@ -9,6 +9,10 @@
 //! picked for a counter of any kind that has two kinds or more is kept in that step's `chosen`
 //! while its player is asked which kind leaves it.
 //!
+//! "Remove X counters from an artifact or creature you control"
+//! ([`CostPart::remove_x_counters_from_one`]) is asked in the same step: one permanent is picked, and
+//! it stays in `chosen` while its player is asked for the kind of each counter it gives.
+//!
 //! Implements: none. Pays a part as the enclosing module does (see CR 601.2h).
 
 use super::{
@@ -21,15 +25,27 @@ use crate::game::Game;
 use crate::layout::Queue as _;
 use crate::zones::counters::any;
 
-/// The kind of counter a part takes from the permanents chosen for it, or `None` for a counter of
-/// any kind.
+/// The counters a part takes from the permanents chosen for it.
 #[derive(Clone, Copy)]
-pub(super) struct Taken(pub(super) Option<CounterKind>);
+pub(super) struct Taken {
+    /// Their kind, or `None` for counters of any kind.
+    pub(super) kind: Option<CounterKind>,
+    /// Whether one permanent gives them all ([`CostAction::RemoveCountersFromOne`]).
+    pub(super) from_one: bool,
+}
 
 /// The counters `action` takes from the permanents chosen for it, if it takes any.
 pub(super) fn removes(action: CostAction) -> Option<Taken> {
     if let CostAction::RemoveCounter(kind) = action {
-        Some(Taken(kind))
+        Some(Taken {
+            kind,
+            from_one: false,
+        })
+    } else if action == CostAction::RemoveCountersFromOne {
+        Some(Taken {
+            kind: None,
+            from_one: true,
+        })
     } else {
         None
     }
@@ -49,8 +65,8 @@ pub(super) fn total<L: Layout>(
 
 /// The largest X that `able`, the permanents or cards that could pay it, allow for a part that
 /// does `action` to exactly X of them ([`vellum_card::Measure::ExactlyX`]): the number of them, or
-/// of the counters on them together where the part removes X counters from among them
-/// ([CR 118.3]): "A player can't pay a cost without having the necessary resources to pay it
+/// of the counters on them together where the part removes X counters from among them, or of those on
+/// the one that has the most where one permanent gives them all ([CR 118.3]): "A player can't pay a cost without having the necessary resources to pay it
 /// fully." A payment counts the counters left to remove in a `u8`, so no larger X is offered.
 ///
 /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
@@ -60,7 +76,17 @@ pub(in crate::casting) fn most_x<L: Layout>(
     action: CostAction,
 ) -> u64 {
     match removes(action) {
-        Some(Taken(kind)) => total(s, able, kind).min(u64::from(u8::MAX)),
+        Some(Taken {
+            kind,
+            from_one: true,
+        }) => {
+            let most = able
+                .sorted(|slot| slot)
+                .into_iter()
+                .map(|slot| any::on(s, slot, kind));
+            most.max().unwrap_or(0).min(u64::from(u8::MAX))
+        }
+        Some(Taken { kind, .. }) => total(s, able, kind).min(u64::from(u8::MAX)),
         None => s.count_objects(able),
     }
 }
@@ -84,11 +110,23 @@ pub(super) fn pay_or_ask<L: Layout>(
     else {
         unreachable!("a part paid with counters");
     };
-    let Some(Taken(kind)) = removes(*action) else {
+    let Some(Taken { kind, from_one }) = removes(*action) else {
         unreachable!("a part paid with counters");
     };
     let words: Words = s.entry_words(entry);
     let among = candidates_through(s, t, c.player, itself(entry), *action, chosen, words);
+    if from_one {
+        let able = giving(s, among, left);
+        return match able.sole() {
+            _ if left == 0 => Ok(false),
+            Some(slot) => take_from_one(s, t, sink, c, index, slot, left),
+            None => {
+                c.step = CastStep::Objects(PayingObjects::start(index, left));
+                s.ask(Pending::Casting(c));
+                Ok(true)
+            }
+        };
+    }
     let one_payment = total(s, among, kind) <= u64::from(left)
         || (among.count() < 2 && among.all(|slot| any::only_kind(s, slot, kind).is_some()));
     // For an alternate payment, even a sole candidate identifies the payment in a
@@ -118,6 +156,43 @@ pub(super) fn pay_or_ask<L: Layout>(
     Ok(false)
 }
 
+/// Those of `able` that have at least `n` counters, any one of which can give them all.
+pub(super) fn giving<L: Layout>(s: &State<L>, able: Bitboard<L::Slot>, n: u8) -> Bitboard<L::Slot> {
+    able.filter(|slot| any::on(s, slot, None) >= u64::from(n))
+}
+
+/// Takes the last `left` counters of the part at `index` from the permanent in `slot`, which was
+/// chosen to give them all, or asks which kind the next one is. Returns whether it asked: not where
+/// its counters are of one kind or none stays there, since the counters then go at once.
+fn take_from_one<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    mut c: Casting<L>,
+    index: u8,
+    slot: L::Slot,
+    mut left: u8,
+) -> Result<bool, Full> {
+    let one = crate::zones::tokens::stack::split_one(s, sink, slot)?;
+    if left > 0 && any::on(s, one, None) > u64::from(left) && any::only_kind(s, one, None).is_none()
+    {
+        let mut paying = PayingObjects::start(index, left);
+        paying.chosen = Bitboard::single(one);
+        c.step = CastStep::Objects(paying);
+        s.ask(Pending::Casting(c));
+        return Ok(true);
+    }
+    for &kind in CounterKind::ALL {
+        let has = any::on(s, one, Some(kind));
+        let n = u8::try_from(has).map_or(left, |has| has.min(left));
+        if n > 0 {
+            take(s, t, sink, one, kind, n)?;
+            left -= n;
+        }
+    }
+    Ok(false)
+}
+
 /// Removes `n` counters of `kind` from the permanent in `slot`, in one event.
 fn take<L: Layout>(
     s: &mut State<L>,
@@ -141,7 +216,7 @@ pub(super) fn kind_question<L: Layout>(
     action: CostAction,
 ) -> Result<Option<Decision<L>>, Full> {
     match (removes(action), step(c).chosen.sole()) {
-        (Some(Taken(kind)), Some(slot)) => any::question(s, c.player, slot, kind, false),
+        (Some(Taken { kind, .. }), Some(slot)) => any::question(s, c.player, slot, kind, false),
         _ => Ok(None),
     }
 }
@@ -154,11 +229,26 @@ pub(super) fn perform<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
     mut c: Casting<L>,
-    kind: Option<CounterKind>,
+    Taken { kind, from_one }: Taken,
     option: Option<Opt<L>>,
     object: Option<L::Slot>,
 ) -> Result<(), Full> {
     let mut paying = step(&c);
+    if from_one {
+        let (slot, left) = if let Some(picked) = paying.chosen.sole() {
+            let kind = any::answered(option).expect("a cost's removal has no Done");
+            take(s, t, sink, picked, kind, 1)?;
+            crate::continuous::layers::refresh(s, t, sink)?;
+            (picked, paying.left - 1)
+        } else {
+            let slot = object.expect("a permanent to take counters from");
+            (slot, paying.left)
+        };
+        if take_from_one(s, t, sink, c, paying.part, slot, left)? {
+            return Ok(());
+        }
+        return super::pay(s, t, sink, c, paying.part + 1);
+    }
     let (one, kind) = if let Some(picked) = paying.chosen.sole() {
         let kind = any::answered(option).expect("a cost's removal has no Done");
         paying.chosen = Bitboard::EMPTY;

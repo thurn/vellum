@@ -192,6 +192,7 @@ impl Ctx {
             | TriggerEvent::BecomesTargetOfSpellOrAbility
             | TriggerEvent::BecomesTargetOfBackupAbility
             | TriggerEvent::BecomesTargetOfAbilityOf(_)
+            | TriggerEvent::BecomeTargetOfActivatedAbility
             | TriggerEvent::EntersTransformed
             | TriggerEvent::Mutates
             | TriggerEvent::Exploits
@@ -613,6 +614,7 @@ impl Ctx {
             TriggerEvent::Trains
             | TriggerEvent::Evolves
             | TriggerEvent::BecomesTargetOfAbilityOf(_)
+            | TriggerEvent::BecomeTargetOfActivatedAbility
             | TriggerEvent::Enters
             | TriggerEvent::EntersFrom(_)
             | TriggerEvent::EntersFromOrCastFrom(_)

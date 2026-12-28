@@ -2149,8 +2149,8 @@ public final class VellumForgeHarness {
             // The AI declines to pay a cost of X counters where X is 0, so the script pays any such X.
             boolean paysXCounters = ability.getPayCosts() != null
                     && ability.getPayCosts().getCostParts().stream()
-                    .anyMatch(part -> part instanceof CostRemoveAnyCounter counters
-                            && !counters.payCostFromSource() && "X".equals(counters.getAmount()));
+                    .anyMatch(part -> (part instanceof CostRemoveAnyCounter || part instanceof CostRemoveCounter)
+                            && !part.payCostFromSource() && "X".equals(part.getAmount()));
             boolean hasCounters = raisesCounters || paysXCounters || step.has("remove-counters-among");
             // `cast` has already scripted the exile an evoke or escape cost takes, and expects
             // its own picks to be used up.
@@ -2243,7 +2243,8 @@ public final class VellumForgeHarness {
                 }
                 payment.getCostParts().replaceAll(part -> part instanceof CostRemoveAnyCounter counters && !counters.payCostFromSource()
                         ? new ScriptedCounters(counters, picks)
-                        : part instanceof CostRemoveCounter fixed && !fixed.payCostFromSource() && !picks.isEmpty()
+                        : part instanceof CostRemoveCounter fixed && !fixed.payCostFromSource()
+                        && (!picks.isEmpty() || "X".equals(fixed.getAmount()))
                         ? new ScriptedFixedCounter(fixed, picks) : part);
             }
             if (hasChoice) {
@@ -2322,12 +2323,41 @@ public final class VellumForgeHarness {
             }
 
             @Override
+            @SuppressWarnings("unchecked")
+            public <T> T accept(ICostVisitor<T> visitor) {
+                if ("X".equals(getAmount()) && (ICostVisitor<?>) visitor instanceof AiCostDecision) {
+                    // The AI declines to pay X counters. The script says what pays them.
+                    return (T) PaymentDecision.number(0);
+                }
+                return super.accept(visitor);
+            }
+
+            @Override
             public boolean payAsDecided(Player payer, PaymentDecision decision, SpellAbility ability, boolean effect) {
-                CardCollection candidates = CardLists.getValidCards(payer.getCardsIn(ZoneType.Battlefield),
-                        getType().split(";"), payer, ability.getHostCard(), ability);
-                Card chosen = (Card) resolvePick(picks.remove(), List.copyOf(candidates));
+                int left = getAbilityAmount(ability);
+                List<Card> candidates = CardLists.getValidCards(payer.getCardsIn(ZoneType.Battlefield),
+                        getType().split(";"), payer, ability.getHostCard(), ability).stream()
+                        .filter(card -> counter != null || card.getNumAllCounters() >= getAbilityAmount(ability))
+                        .collect(Collectors.toList());
                 GameEntityCounterTable table = new GameEntityCounterTable();
-                table.put(null, chosen, counter, getAbilityAmount(ability));
+                // Vellum asks nothing where one permanent alone can give them all, or X is 0.
+                Card chosen = picks.isEmpty() ? (candidates.isEmpty() ? null : candidates.get(0))
+                        : (Card) resolvePick(picks.remove(), candidates);
+                if (left > 0 && chosen == null) {
+                    throw new StepFailed("no permanent has the counters for " + this);
+                }
+                if (counter != null) {
+                    table.put(null, chosen, counter, left);
+                } else if (left > 0) {
+                    // "Remove X counters from an artifact or creature you control", of any kinds.
+                    for (CounterType kind : List.copyOf(chosen.getCounters().elementSet())) {
+                        int taken = Math.min(left, chosen.getCounters(kind));
+                        if (taken > 0) {
+                            table.put(null, chosen, kind, taken);
+                            left -= taken;
+                        }
+                    }
+                }
                 return super.payAsDecided(payer, PaymentDecision.counters(table), ability, effect);
             }
         }

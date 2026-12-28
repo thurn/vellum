@@ -13,7 +13,7 @@ mod total_power;
 use blight::blight_chosen;
 pub(super) use blight::blight_reminder;
 pub(super) use counters::paid;
-pub use counters::{counter_payment, own_counters_paid};
+pub use counters::{counter_payment, own_counters_paid, render_counters_taken};
 use counters::{removed_words, removes_one_or_more, x_counter_payment};
 use exiles::evidence_words;
 pub(super) use exiles::processed;
@@ -454,6 +454,7 @@ impl Ctx {
             | CostPart::This(
                 CostAction::Process
                 | CostAction::PutExiledWithThis
+                | CostAction::RemoveCountersFromOne
                 | CostAction::ExileAny
                 | CostAction::BeamUp { .. },
             ) => {
@@ -521,6 +522,9 @@ impl Ctx {
         if let CostAction::RemoveCounter(kind) = action {
             return Some(format!("remove {}", self.counters_among(kind, chosen)?));
         }
+        if action == CostAction::RemoveCountersFromOne {
+            return Some(format!("remove {}", self.counters_from_one("X", chosen)));
+        }
         if action == CostAction::Process {
             return exiles::process(chosen);
         }
@@ -541,6 +545,7 @@ impl Ctx {
             CostAction::Unattach => "unattach",
             CostAction::RemoveCounters(..) => "remove counters from",
             CostAction::RemoveCounter(_)
+            | CostAction::RemoveCountersFromOne
             | CostAction::PutCounters(..)
             | CostAction::Process
             | CostAction::PutExiledWithThis => {

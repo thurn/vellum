@@ -28,10 +28,10 @@ use vellum_kernel::UnsignedNumber;
 use vellum_kernel::layout::PaymentCost;
 
 use super::super::costs::{Payability, total_cost_raised, total_cost_with};
-use super::super::steps::top;
+use super::super::steps::{target_spec, top};
 use super::super::{cost_choice, divide, modal, reduced, splice, strive};
 use super::completion::{Completions, Need};
-use super::{Itself, TargetSet, paid, printed_on};
+use super::{Itself, TargetSet, aimed, paid, printed_on};
 
 /// Whether the game has a rule that changes a spell's cost by what the spell targets, so a
 /// target choice is checked against what the caster can pay.
@@ -189,13 +189,24 @@ fn affordable_activation<L: Layout>(
     {
         return Ok(());
     }
-    let less = |target: L::Slot| aimed_reduction(s, t, c.player, source.slot, ability, target);
     let raises = any_aimed_increase(t);
-    let chosen: Vec<L::Slot> = (entry.targets.iter())
-        .filter_map(|x| x.as_object())
-        .map(|target| target.slot)
-        .filter(|_| raises)
-        .collect();
+    let chosen = aimed::chosen_objects(entry);
+    // Another target of this instance of "target", or one of a later instance, may lower the cost
+    // that this one leaves as it is.
+    let several = if let CastStep::Target { left } = c.step {
+        left > 1
+    } else {
+        // The number of targets is asked for with what each of them may be.
+        target_spec(s, t, entry, c.spec)
+            .is_some_and(|spec| spec.count > 1 || spec.up_to_x || spec.up_to_amount.is_some())
+    };
+    let next = if several { c.spec } else { c.spec.next() };
+    let to_come = aimed::reduction_to_come(s, t, c.player, entry, next, &chosen, entry.x.to_u64());
+    let less = |target: L::Slot| {
+        let targets: Vec<L::Slot> = chosen.iter().copied().chain([target]).collect();
+        let now = aimed_reduction(s, t, c.player, source.slot, ability, &targets);
+        now.max(to_come)
+    };
     let more = |target: Option<L::Slot>| {
         if !raises {
             return 0;
@@ -227,7 +238,8 @@ fn affordable_activation<L: Layout>(
     set.objects = objects;
     // A player and an ability are no object a change reads, so only the targets chosen do.
     let others = !set.players.is_empty() || set.abilities != 0;
-    if others && !payability.covers(s, t, c, entry, total(more(None))?)? {
+    let lowered = |cost| raised(cost, -i64::from(to_come));
+    if others && !payability.covers(s, t, c, entry, lowered(total(more(None))?))? {
         set.players = vellum_kernel::PlayerSet::NOBODY;
         set.abilities = 0;
     }

@@ -494,6 +494,7 @@ impl Cost {
             | CostAction::RevealChoice
             | CostAction::RemoveCounter(_)
             | CostAction::RemoveCounters(..)
+            | CostAction::RemoveCountersFromOne
             | CostAction::PutCounters(..)
             | CostAction::Choose
             | CostAction::Exert
@@ -616,7 +617,8 @@ impl Cost {
                     | CostAction::ReturnToHand
                     | CostAction::BeamUp { .. }
                     | CostAction::Untap
-                    | CostAction::RemoveCounter(_) => true,
+                    | CostAction::RemoveCounter(_)
+                    | CostAction::RemoveCountersFromOne => true,
                     CostAction::Exile => self.chosen_exile().is_some(),
                     CostAction::Tap
                     | CostAction::Discard

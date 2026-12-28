@@ -631,10 +631,8 @@ pub(super) fn decision<L: Layout>(
             done = pays(picks)?;
         }
         (offered, u8::MAX)
-    } else if c.kind == CastKind::Activation
-        && crate::continuous::ability_cost::any_aimed_increase(t)
-    {
-        // Each mode offered has targets whose raise the caster can pay.
+    } else if c.kind == CastKind::Activation && crate::continuous::ability_cost::any_aimed(t) {
+        // Each mode offered has targets with which the caster can pay the cost they change.
         let pays =
             |picks| super::targets::aimed::picked_modes_payable(s, t, c, entry, modal, picks);
         (payable_modes(modal, picks, legal, bounds, pays)?, u8::MAX)

@@ -1,5 +1,6 @@
 """XMage commands for a cost that removes counters from permanents: counters of any kind from
-the source, and counters of one kind or of any from among permanents its player chooses.
+the source, counters of one kind or of any from among permanents its player chooses, and X
+counters from one permanent.
 """
 
 from __future__ import annotations
@@ -15,6 +16,9 @@ if TYPE_CHECKING:
     from .xmage_trace import Position
 
 PURPOSE = "remove-counters-among"
+# The parts of a cost that take counters from permanents its player chooses: from among them, and
+# all from one of them.
+AMONG, FROM_ONE = "RemoveCounter", "RemoveCountersFromOne"
 
 
 def number_answer(who: str, payer: str | None, n: int, at: str) -> list[str]:
@@ -60,8 +64,9 @@ def activated(exporter: Exporter, card: str, how: str, index: int) -> None:
 def starts_paying(exporter: Exporter, parts: list[Json]) -> None:
     """[`activated`] for the `parts` of any cost, a spell's too."""
     for part in parts:
-        if part.get("of") != "Chosen" or part["action"] != "RemoveCounter":
+        if part.get("of") != "Chosen" or part["action"] not in (AMONG, FROM_ONE):
             continue
+        exporter.counters_from_one = part["action"] == FROM_ONE
         if part.get("exactly_x"):
             x = announced_x(exporter)
             if x > 0:
@@ -102,7 +107,8 @@ def picked(exporter: Exporter, who: str, p: Position, card: str) -> None:
     if exporter.counters_among is None:
         raise Unsupported("counters from among permanents outside an activation")
     count, picks = exporter.counters_among
-    picks.append(card)
+    # Vellum asks once for the permanent that gives every counter.
+    picks.extend([card] * (count if exporter.counters_from_one else 1))
     following = exporter.trace[exporter.index + 1 : exporter.index + 2]
     if following and following[0].purpose == PURPOSE:
         return

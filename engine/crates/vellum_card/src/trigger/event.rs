@@ -134,6 +134,7 @@ impl TriggerEvent {
                     | Self::PutOntoStack
                     | Self::BecomesTargetOfBackupAbility
                     | Self::BecomesTargetOfAbilityOf(_)
+                    | Self::BecomeTargetOfActivatedAbility
                     | Self::GainsLife
                     | Self::GainsLifeFromSpell(_)
                     | Self::GetsCounters(_)

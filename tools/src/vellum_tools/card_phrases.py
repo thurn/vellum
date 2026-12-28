@@ -37,4 +37,7 @@ PHRASES: list[tuple[str, str]] = [
         r"if you do not control more \1 than \2",
     ),
     (r"\beach player who it(?:'s)? your turn\b", "attacking player"),
+    # "Whenever this enchantment or a legendary creature you control enters" names the
+    # permanent itself first, so any other is "another" (Calix, Guided by Fate).
+    (r"\bwhenever ~ or an? ", "whenever ~ or another "),
 ]

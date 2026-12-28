@@ -115,6 +115,9 @@ impl Ctx {
             | TriggerEvent::BecomesTargetOfSpellOrAbility
             | TriggerEvent::BecomesTargetOfBackupAbility
             | TriggerEvent::BecomesTargetOfAbilityOf(_) => self.becomes_target(trigger),
+            TriggerEvent::BecomeTargetOfActivatedAbility => {
+                "become the target of an activated ability".to_owned()
+            }
             TriggerEvent::Mutates => "mutates".to_owned(),
             TriggerEvent::DealtExcessNoncombatDamage
             | TriggerEvent::DealtExcessDamage

@@ -115,7 +115,7 @@ fn eligible<L: Layout, const CAST_OR_ACTIVATE: bool>(
                     && !matches!(action, CostAction::PutCounters(kind, _)
                         if crate::continuous::rule_change::permanent_cant_get_counters(s, t, slot, kind))
                     && super::among::removes(action)
-                        .is_none_or(|taken| any::on(s, slot, taken.0) > 0)
+                        .is_none_or(|taken| any::on(s, slot, taken.kind) > 0)
             })
             .collect(),
         // The command zone keeps its own set, not one for each owner.
@@ -140,7 +140,7 @@ fn eligible<L: Layout, const CAST_OR_ACTIVATE: bool>(
             })
         }
         // "A permanent you control or suspended card you own".
-        Zone::Exile if let Some(Taken(kind)) = super::among::removes(action) => {
+        Zone::Exile if let Some(Taken { kind, .. }) = super::among::removes(action) => {
             let permanents = Chosen {
                 zone: Zone::Battlefield,
                 ..*chosen
@@ -226,6 +226,7 @@ pub(crate) fn beside_source(action: CostAction, chosen: &Chosen, parts: &[CostPa
         | CostAction::Bottom
         | CostAction::PutOnTop
         | CostAction::RemoveCounters(..)
+        | CostAction::RemoveCountersFromOne
         | CostAction::PutCounters(..)
         | CostAction::Choose
         | CostAction::Exert
@@ -285,7 +286,7 @@ pub(in crate::casting) fn payable_through<L: Layout>(
                     && chosen.filter.matches_x(s, t, slot, player, &words, x)
             })
         }
-        Measure::Count(n) if let Some(Taken(kind)) = super::among::removes(action) => {
+        Measure::Count(n) if let Some(Taken { kind, .. }) = super::among::removes(action) => {
             let among = candidates_through(s, t, player, itself, action, chosen, words);
             super::among::total(s, among, kind) >= u64::from(n)
         }
@@ -510,9 +511,8 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
         (CostAction::Process | CostAction::PutExiledWithThis, Measure::Count(_)) => {
             Purpose::Process
         }
-        (CostAction::RemoveCounter(_), Measure::Count(_) | Measure::ExactlyX) => {
-            Purpose::RemoveCountersAmong
-        }
+        (CostAction::RemoveCounter(_), Measure::Count(_) | Measure::ExactlyX)
+        | (CostAction::RemoveCountersFromOne, Measure::ExactlyX) => Purpose::RemoveCountersAmong,
         (CostAction::PutCounters(CounterKind::MinusOne, _), Measure::Count(_)) => Purpose::Blight,
         (
             CostAction::Tap

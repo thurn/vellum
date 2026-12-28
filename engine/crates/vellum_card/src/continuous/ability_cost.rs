@@ -58,6 +58,14 @@ pub enum CostedAbilities {
     /// sources are the artifacts on the battlefield, the one kind the game counts activations of
     /// ([`AbilityCost::OF_ARTIFACTS`]).
     FirstEachTurn,
+    /// "The first activated ability you activate during your turn that targets a creature you
+    /// control": of whatever source, for the player who controls the permanent that says this. The
+    /// targets are chosen before the total cost is found (see [CR 601.2f]), and only an activation
+    /// that chose such a target counts as one before, also one made before that permanent arrived
+    /// ([`AbilityCost::first_targeting_own_creature`]). Professor Hojo.
+    ///
+    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+    FirstTargetingOwnCreature,
     /// Cycling abilities, typecycling included ([CR 702.29f]), for which {0} may be paid rather
     /// than the cycling cost: "you may pay {0} rather than pay cycling costs". The card is
     /// discarded all the same, since that is no part of the cycling cost. The engine pays {0}
@@ -165,6 +173,27 @@ impl AbilityCost {
     pub const OF_ARTIFACTS: AbilitySources =
         AbilitySources::Matching(Filter::Types(Types::ARTIFACT));
 
+    /// "A creature you control", as the targets of [`CostedAbilities::FirstTargetingOwnCreature`].
+    pub const OWN_CREATURE: Filter =
+        Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]);
+
+    /// "The first activated ability you activate during your turn that targets a creature you control
+    /// costs {`less`} less to activate" ([`CostedAbilities::FirstTargetingOwnCreature`]). No mana
+    /// ability has a target ([CR 605.1a]), so the text says nothing of those.
+    ///
+    /// [CR 605.1a]: https://yawgatog.com/resources/magic-rules/#R6051a
+    pub const fn first_targeting_own_creature(less: u8) -> Self {
+        AbilityCost {
+            sources: AbilitySources::Any,
+            mana_abilities: true,
+            less,
+            min_mana: 0,
+            more: 0,
+            only: CostedAbilities::FirstTargetingOwnCreature,
+            targeting: Some(&Self::OWN_CREATURE),
+        }
+    }
+
     /// This change, made only to the first activated ability of an artifact that a player
     /// activates each turn ([`CostedAbilities::FirstEachTurn`]).
     #[must_use]
@@ -200,6 +229,18 @@ impl AbilityCost {
         ) && (targets || !matches!(self.sources, AbilitySources::Any))
         {
             return false;
+        }
+        // The game counts the activations that target a creature of their player's alone.
+        if matches!(self.only, CostedAbilities::FirstTargetingOwnCreature) {
+            return by.is_none()
+                && matches!(self.sources, AbilitySources::Any)
+                && self.more == 0
+                && self.min_mana == 0
+                && matches!(
+                    self.targeting,
+                    Some(Filter::All([Filter::Types(types), Filter::Whose(Players::You)]))
+                        if types.0 == Types::CREATURE.0
+                );
         }
         // The game counts the activations of artifacts' abilities alone, and the mana solver plans
         // the first for less than the others, never for more.
