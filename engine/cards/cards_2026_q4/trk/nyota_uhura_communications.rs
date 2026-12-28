@@ -32,20 +32,21 @@ pub static CARD: CardDef = Printed::NyotaUhuraCommunications
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("An opponent's spell of the chosen mana value draws you a card")
-            .hand(P0, &[Card::NyotaUhuraCommunications])
-            .battlefield(P0, &[Card::Island, Card::Island, Card::Island])
-            .library(P0, &[Card::Plains, Card::Swamp])
-            .hand(P1, &[Prop::Removal])
-            .battlefield(P1, &[Card::Island, Card::Island, Card::Island])
-            .actions(&[
-                ME.casts(Card::NyotaUhuraCommunications),
-                Resolve,
-                ME.chooses_number(3),
-                THEM.casts(Prop::Removal),
-                Resolve,
-                ME.has(Zone::Hand, Card::Plains, 1),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("An opponent's spell of the chosen mana value draws you a card")
+                .hand(P0, &[Card::NyotaUhuraCommunications])
+                .battlefield(P0, &[Card::Island, Card::Island, Card::Island])
+                .library(P0, &[Card::Plains, Card::Swamp])
+                .hand(P1, &[Prop::Removal])
+                .battlefield(P1, &[Card::Island, Card::Island, Card::Island])
+                .actions(&[
+                    ME.casts(Card::NyotaUhuraCommunications),
+                    Resolve,
+                    ME.chooses_number(3),
+                    THEM.casts(Prop::Removal),
+                    Resolve,
+                    ME.has(Zone::Hand, Card::Plains, 1),
+                ]),
+        ];
 }

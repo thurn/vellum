@@ -43,38 +43,39 @@ pub static CARD: CardDef = Printed::MirrorUniverseIntrusion
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Kicked, it copies each creature of the one opponent it targets")
-            .seats(3)
-            .hand(P0, &[Card::MirrorUniverseIntrusion])
-            .battlefield(
-                P0,
-                &[
-                    Card::Island,
-                    Card::Island,
-                    Card::Island,
-                    Card::Island,
-                    Card::Island,
-                    Card::Swamp,
-                    Card::Swamp,
-                    Card::Swamp,
-                    Card::Swamp,
-                ],
-            )
-            .battlefield(P1, &[Prop::Vanilla, Prop::Flier])
-            .battlefield(P2, &[Prop::Artifact, Prop::ColorlessCreature])
-            .actions(&[
-                Action::Cast {
-                    player: P0,
-                    card: Card::MirrorUniverseIntrusion,
-                    face: FaceIx::FRONT,
-                    costs: Castings::only(0),
-                },
-                ME.targets_player(THEM),
-                Resolve,
-                ME.controls(Prop::Vanilla, 1),
-                ME.controls(Prop::Flier, 1),
-                ME.controls(Prop::ColorlessCreature, 0),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Kicked, it copies each creature of the one opponent it targets")
+                .seats(3)
+                .hand(P0, &[Card::MirrorUniverseIntrusion])
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                    ],
+                )
+                .battlefield(P1, &[Prop::Vanilla, Prop::Flier])
+                .battlefield(P2, &[Prop::Artifact, Prop::ColorlessCreature])
+                .actions(&[
+                    Action::Cast {
+                        player: P0,
+                        card: Card::MirrorUniverseIntrusion,
+                        face: FaceIx::FRONT,
+                        costs: Castings::only(0),
+                    },
+                    ME.targets_player(THEM),
+                    Resolve,
+                    ME.controls(Prop::Vanilla, 1),
+                    ME.controls(Prop::Flier, 1),
+                    ME.controls(Prop::ColorlessCreature, 0),
+                ]),
+        ];
 }

@@ -35,24 +35,25 @@ pub static CARD: CardDef = Printed::WillRikerFirstInTheField
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Both revealed lands enter and are sacrificed at the next end step")
-            .battlefield(P0, &[Card::WillRikerFirstInTheField])
-            .library(
-                P0,
-                &[Prop::Vanilla, Card::Forest, Prop::Vanilla, Card::Mountain],
-            )
-            .actions(&[
-                advance_to(1, TurnStep::BeginningOfCombat),
-                Resolve,
-                ME.controls(Card::Forest, 1),
-                ME.controls(Card::Mountain, 1),
-                ME.passes(),
-                ME.done_attacking(),
-                advance_to(1, TurnStep::End),
-                Resolve,
-                ME.has(Zone::Graveyard, Card::Forest, 1),
-                ME.has(Zone::Graveyard, Card::Mountain, 1),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Both revealed lands enter and are sacrificed at the next end step")
+                .battlefield(P0, &[Card::WillRikerFirstInTheField])
+                .library(
+                    P0,
+                    &[Prop::Vanilla, Card::Forest, Prop::Vanilla, Card::Mountain],
+                )
+                .actions(&[
+                    advance_to(1, TurnStep::BeginningOfCombat),
+                    Resolve,
+                    ME.controls(Card::Forest, 1),
+                    ME.controls(Card::Mountain, 1),
+                    ME.passes(),
+                    ME.done_attacking(),
+                    advance_to(1, TurnStep::End),
+                    Resolve,
+                    ME.has(Zone::Graveyard, Card::Forest, 1),
+                    ME.has(Zone::Graveyard, Card::Mountain, 1),
+                ]),
+        ];
 }

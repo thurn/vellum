@@ -49,15 +49,16 @@ pub static CARD: CardDef = Printed::TheNeedsOfTheMany
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("The spell exiles itself after the creature is sacrificed")
-            .hand(P0, &[Card::TheNeedsOfTheMany])
-            .battlefield(P0, &[Card::Plains, Card::Plains, Prop::Vanilla])
-            .actions(&[
-                ME.casts(Card::TheNeedsOfTheMany),
-                Resolve,
-                ME.controls(Prop::Vanilla, 0),
-                ME.has(Zone::Exile, Card::TheNeedsOfTheMany, 1),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("The spell exiles itself after the creature is sacrificed")
+                .hand(P0, &[Card::TheNeedsOfTheMany])
+                .battlefield(P0, &[Card::Plains, Card::Plains, Prop::Vanilla])
+                .actions(&[
+                    ME.casts(Card::TheNeedsOfTheMany),
+                    Resolve,
+                    ME.controls(Prop::Vanilla, 0),
+                    ME.has(Zone::Exile, Card::TheNeedsOfTheMany, 1),
+                ]),
+        ];
 }

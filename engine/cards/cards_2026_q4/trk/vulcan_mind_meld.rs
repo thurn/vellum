@@ -36,21 +36,22 @@ pub static CARD: CardDef = Printed::VulcanMindMeld
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Each player exiles from the other's library and you may play yours")
-            .hand(P0, &[Card::VulcanMindMeld])
-            .battlefield(P0, &[Card::Island])
-            .library(P0, &[Card::Mountain, Card::Swamp])
-            .library(P1, &[Card::Forest, Card::Plains, Card::Island])
-            .actions(&[
-                ME.casts(Card::VulcanMindMeld),
-                Resolve,
-                ME.picks(Card::Forest),
-                ME.has(Zone::Exile, Card::Mountain, 1),
-                THEM.has(Zone::Exile, Card::Forest, 1),
-                THEM.has(Zone::Exile, Card::Plains, 1),
-                ME.plays(Card::Forest),
-                ME.controls(Card::Forest, 1),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Each player exiles from the other's library and you may play yours")
+                .hand(P0, &[Card::VulcanMindMeld])
+                .battlefield(P0, &[Card::Island])
+                .library(P0, &[Card::Mountain, Card::Swamp])
+                .library(P1, &[Card::Forest, Card::Plains, Card::Island])
+                .actions(&[
+                    ME.casts(Card::VulcanMindMeld),
+                    Resolve,
+                    ME.picks(Card::Forest),
+                    ME.has(Zone::Exile, Card::Mountain, 1),
+                    THEM.has(Zone::Exile, Card::Forest, 1),
+                    THEM.has(Zone::Exile, Card::Plains, 1),
+                    ME.plays(Card::Forest),
+                    ME.controls(Card::Forest, 1),
+                ]),
+        ];
 }

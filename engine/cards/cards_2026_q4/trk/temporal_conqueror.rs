@@ -36,18 +36,19 @@ pub static CARD: CardDef = Printed::TemporalConqueror
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("A land in the graveyard must be returned and makes no Treasure")
-            .hand(P0, &[Card::TemporalConqueror])
-            .battlefield(P0, &[Card::Forest, Card::Forest, Card::Forest])
-            .graveyard(P0, &[Card::Mountain])
-            .library(P0, &[Prop::Vanilla, Prop::Vanilla, Prop::Vanilla])
-            .actions(&[
-                ME.casts(Card::TemporalConqueror),
-                Resolve,
-                Resolve,
-                ME.has(Zone::Hand, Card::Mountain, 1),
-                ME.controls(Token::TreasureToken.name, 0),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("A land in the graveyard must be returned and makes no Treasure")
+                .hand(P0, &[Card::TemporalConqueror])
+                .battlefield(P0, &[Card::Forest, Card::Forest, Card::Forest])
+                .graveyard(P0, &[Card::Mountain])
+                .library(P0, &[Prop::Vanilla, Prop::Vanilla, Prop::Vanilla])
+                .actions(&[
+                    ME.casts(Card::TemporalConqueror),
+                    Resolve,
+                    Resolve,
+                    ME.has(Zone::Hand, Card::Mountain, 1),
+                    ME.controls(Token::TreasureToken.name, 0),
+                ]),
+        ];
 }

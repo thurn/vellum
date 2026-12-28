@@ -24,8 +24,12 @@ pub static CARD: CardDef = Printed::ProsperTomeBound
                 CastTerms::PLAIN.played(),
             ),
         ])),
-        Ability::triggered(&Trigger::plays_card(Players::You, ZoneSet::EXILE, Filter::Any))
-            .effect(&create_tokens(you(), &TREASURE, 1)),
+        Ability::triggered(&Trigger::plays_card(
+            Players::You,
+            ZoneSet::EXILE,
+            Filter::Any,
+        ))
+        .effect(&create_tokens(you(), &TREASURE, 1)),
     ])
     .wordings(&[Wording::of(0).refers(&[(0, Reference::That(ReferenceNoun::Card))])])
     .flavor_words(&[

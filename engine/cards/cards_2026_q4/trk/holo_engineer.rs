@@ -29,16 +29,17 @@ pub static CARD: CardDef = Printed::HoloEngineer
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Another effect's tokens are Illusions instead")
-            .battlefield(P0, &[Card::HoloEngineer, Card::Plains, Card::Plains])
-            .hand(P0, &[Card::RaiseTheAlarm])
-            .interaction(&[Card::RaiseTheAlarm])
-            .actions(&[
-                ME.casts(Card::RaiseTheAlarm),
-                Resolve,
-                ME.controls(Token::IllusionTokenC.name, 2),
-                ME.controls("Soldier Token", 0),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Another effect's tokens are Illusions instead")
+                .battlefield(P0, &[Card::HoloEngineer, Card::Plains, Card::Plains])
+                .hand(P0, &[Card::RaiseTheAlarm])
+                .interaction(&[Card::RaiseTheAlarm])
+                .actions(&[
+                    ME.casts(Card::RaiseTheAlarm),
+                    Resolve,
+                    ME.controls(Token::IllusionTokenC.name, 2),
+                    ME.controls("Soldier Token", 0),
+                ]),
+        ];
 }
