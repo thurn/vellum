@@ -230,6 +230,7 @@ pub(crate) fn run(
     fallback_manifest: &LiveManifest,
     packs: &dyn PackBackend,
 ) -> ignite_core::traits::Result<Verdict> {
+    let step = crate::steps::during("checking the cloud gate policy");
     let policy = resolve_cloud_config(ctx)?;
     // Prose paths count only under a top directory the tree tracks, as in dispatch.
     let scope = held.detail.as_ref().map(|ticket| {
@@ -243,6 +244,8 @@ pub(crate) fn run(
     let tree_manifest = in_tree(&held.path, &ctx.config.repository.checks)
         .ok()
         .flatten();
+    drop(step);
+    let step = crate::steps::during("checking the cloud measurement runtime");
     let runtime = check_runtime(
         ctx,
         &held.tree,
@@ -253,6 +256,8 @@ pub(crate) fn run(
     );
     let fast_ok = gate.ok && runtime.ok;
     let room = cold_build_room(&manifest, &gate_families);
+    drop(step);
+    let _step = crate::steps::during("checking the cloud build pack");
     let pack = check_pack(ctx, &held.tree, &required_paths, room, fast_ok, packs);
     Ok(Verdict {
         pack,
@@ -718,7 +723,10 @@ impl Verb for CloudStartVerb {
     }
 
     fn run(&self, ctx: &Context, req: &Request) -> Reply {
-        let mut reply = self.inner.run(ctx, req);
+        let mut reply = {
+            let _step = crate::steps::during("leasing the cloud checkout and confirming the claim");
+            self.inner.run(ctx, req)
+        };
         if reply.exit != Exit::Success {
             return reply;
         }

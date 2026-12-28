@@ -4995,5 +4995,10 @@
     "label": "Script fixture discovery resolves each named deck and scans each fixed-deck card input once per listing.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Cloud checkout retries reuse a completed build pack restore when the checkout, restore inputs and restored directories still match, skipping pack discovery and extraction.",
+    "metric": "ignite.cycle-minutes",
+    "expect": "down"
   }
 ]

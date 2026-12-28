@@ -325,6 +325,40 @@ fn passing_preflight_prints_verdict_and_unpacks_pack() {
 }
 
 #[test]
+fn retry_accepts_a_restored_pack_and_keeps_the_checkout() {
+    let toml = cloud_config_toml(r#"desktop = "needs fleet""#, "", true);
+    let (world, launcher, dir) = cloud_world(&toml, Some(&toml));
+    world.desk.add(ticket("T.1", "Update docs", ""));
+    launcher.script(
+        &["list-meter"],
+        script_output(
+            &dir,
+            "meter.out",
+            r#"{"check":"meter:rollouts","inputs":[],"digest":"d3700cb3ecde9999"}"#,
+            0,
+        ),
+    );
+    let packs = FakePacks::fitting();
+    let first = run_start(&world, packs.clone(), "T.1");
+    assert_eq!(first.exit, Exit::Success, "{}", first.text);
+
+    packs.set_unpack(Ok(PackOutcome::Skipped(
+        "the checkout's build, at aaaaaaa, already restored the cloud build pack".into(),
+    )));
+    let retry = run_start(&world, packs.clone(), "T.1");
+    assert_eq!(retry.exit, Exit::Success, "{}", retry.text);
+    assert!(retry.text.contains("already restored the cloud build pack"));
+    let first = first.json.unwrap();
+    let retry = retry.json.unwrap();
+    for field in ["tree", "path", "branch", "at"] {
+        assert_eq!(first[field], retry[field], "{field}");
+    }
+    assert!(world.desk.releases.lock().unwrap().is_empty());
+
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn mismatched_count_runtime_fails_preflight_without_unpacking_and_releases() {
     let toml = cloud_config_toml(r#"desktop = "needs fleet""#, "", true);
     let (world, launcher, dir) = cloud_world(&toml, Some(&toml));

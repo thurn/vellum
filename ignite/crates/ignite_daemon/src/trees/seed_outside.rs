@@ -470,6 +470,7 @@ fn probe_found(pack: &Pack, found: &Found) -> Result<PackProbe, String> {
             Err(short) => Ok(PackProbe::NoRoom(short)),
         }
     });
+    let _step = crate::steps::during("cleaning up the cloud build pack staging directory");
     let _ = fs::remove_dir_all(&stage);
     result
 }
@@ -507,6 +508,7 @@ fn with_pack<T>(
     fetch: &Fetch<'_>,
     check: impl Fn(&Found) -> Result<Result<T, T>, String>,
 ) -> Result<Result<T, Result<T, String>>, String> {
+    let _step = crate::steps::during("finding a cloud build pack");
     let checkout = pack.checkout;
     let leased = refs::head(checkout).map_err(|e| e.to_string())?;
     let mut tried = HashSet::new();
@@ -554,6 +556,7 @@ fn unpack_staged(pack: &Pack, found: &Found) -> Result<Outcome, String> {
     let stage = staging(pack.checkout);
     clear(&stage)?;
     let result = unpack_in(pack, found, None, &stage, || Ok(()));
+    let _step = crate::steps::during("cleaning up the cloud build pack staging directory");
     let _ = fs::remove_dir_all(&stage);
     result
 }

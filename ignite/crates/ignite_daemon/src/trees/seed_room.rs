@@ -8,9 +8,10 @@
 //! unpack first trims what no build needs. When it still does not fit, the checkout keeps the
 //! outputs it has ([`Trees::has_build_outputs`]) and builds what is missing.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use ignite_core::ids::{Commit, TreeId};
+use serde::{Deserialize, Serialize};
 
 use super::super::Trees;
 use super::super::disk::profile_dirs;
@@ -18,13 +19,35 @@ use super::super::seed::Seeding;
 use super::super::store_error;
 use super::fit::is_required;
 use super::{
-    Outcome, Pack, PackLock, cargo_home, free_bytes, home, lock_for_pack, outermost, rustc_version,
+    Outcome, Pack, PackLock, cargo_home, free_bytes, home, lock_for_pack, outermost, recorded,
+    rustc_version,
 };
 use ignite_store::local::trees as store;
 
 /// How often an unpack makes room and tries again. The first shortage can be of room for the
 /// download alone, and only the manifest that it brings says how much the whole pack needs.
 const CLEANINGS: usize = 2;
+
+/// Inputs to the lease's successful pack restore. Keep the receipt in the Git directory so a
+/// fresh checkout at the same path cannot inherit it.
+#[derive(Deserialize, PartialEq, Serialize)]
+struct RestoreInputs {
+    head: Commit,
+    fallback: Option<Commit>,
+    url: String,
+    required: Vec<String>,
+    dirs: Vec<String>,
+    rustc: String,
+    cargo_home: PathBuf,
+    home: PathBuf,
+}
+
+#[derive(Deserialize, Serialize)]
+struct RestoreReceipt {
+    inputs: RestoreInputs,
+    pack: Commit,
+    restored: Vec<String>,
+}
 
 impl Trees {
     /// Replaces `tree`'s Cargo target directories with the mirror's pack nearest its checked-out
@@ -66,15 +89,52 @@ impl Trees {
             .ok()
             .and_then(|row| row.built_commit)
             .and_then(|commit| Commit::new(&commit).ok());
-        let rustc = rustc_version(&checkout)?;
+        let git_dir = ignite_git::tracked::git_dir(&checkout).map_err(|error| error.to_string())?;
+        let receipt_path = git_dir.join("ignite-cloud-pack-restore.json");
+        let inputs = RestoreInputs {
+            head: ignite_git::refs::head(&checkout).map_err(|error| error.to_string())?,
+            fallback: fallback.cloned(),
+            url: url.trim_end_matches('/').to_owned(),
+            required: required.to_vec(),
+            dirs: self.inner.config.keep.get().to_vec(),
+            rustc: rustc_version(&checkout)?,
+            cargo_home: cargo_home()?,
+            home: home()?,
+        };
+        let recorded_pack = recorded(&checkout);
+        if let Ok(bytes) = std::fs::read(&receipt_path)
+            && let Ok(receipt) = serde_json::from_slice::<RestoreReceipt>(&bytes)
+            && receipt.inputs == inputs
+            && recorded_pack.as_ref() == Some(&receipt.pack)
+            && !receipt.restored.is_empty()
+            && receipt.restored.iter().all(|dir| {
+                std::fs::read_dir(checkout.join(dir))
+                    .is_ok_and(|mut entries| matches!(entries.next(), Some(Ok(_))))
+            })
+        {
+            return Ok(Outcome::Skipped(format!(
+                "the checkout's build, at {}, already restored the cloud build pack",
+                receipt.pack
+            )));
+        }
+        // Invalidate before trying a replacement. A missing or incomplete receipt always
+        // falls back to normal pack selection and disk admission.
+        if let Err(error) = std::fs::remove_file(&receipt_path)
+            && error.kind() != std::io::ErrorKind::NotFound
+        {
+            return Err(format!("invalidating {}: {error}", receipt_path.display()));
+        }
         let pack = Pack {
-            url: url.trim_end_matches('/'),
+            url: &inputs.url,
             checkout: &checkout,
-            dirs: &self.inner.config.keep.get(),
-            rustc: &rustc,
-            cargo_home: &cargo_home()?,
-            home: &home()?,
-            built: built.as_ref(),
+            dirs: &inputs.dirs,
+            rustc: &inputs.rustc,
+            cargo_home: &inputs.cargo_home,
+            home: &inputs.home,
+            // The old pack's commit alone cannot prove its outputs match changed inputs.
+            built: built
+                .as_ref()
+                .filter(|commit| Some(*commit) != recorded_pack.as_ref()),
             required,
             free,
             fallback,
@@ -93,6 +153,19 @@ impl Trees {
             self.inner.builds.forget(tree);
         }
         self.took(tree, &checkout, &outcome)?;
+        if let Outcome::Unpacked { commit, dirs, .. } = &outcome {
+            let receipt = RestoreReceipt {
+                inputs,
+                pack: commit.clone(),
+                restored: dirs.clone(),
+            };
+            if let Ok(bytes) = serde_json::to_vec(&receipt) {
+                let pending = receipt_path.with_extension("tmp");
+                if std::fs::write(&pending, bytes).is_ok() {
+                    let _ = std::fs::rename(&pending, &receipt_path);
+                }
+            }
+        }
         Ok(outcome)
     }
 

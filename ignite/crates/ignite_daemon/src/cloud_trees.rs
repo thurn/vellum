@@ -8,11 +8,8 @@
 //! the saved-work ref after a landing or a close: the hub's machine does that. Freeing the
 //! checkout leaves its files and processes alone, since the session itself works there.
 //!
-//! A lease for a compiling ticket first replaces the checkout's Cargo target directories with
-//! the mirror's packed build of a `staging` commit near the leased one (`crate::trees::seed_pack`).
-//! It does so before the lease returns, not on a thread of its own as a tree seed does, because
-//! the session's daemon ends once it has answered its commands: a thread still unpacking when
-//! `ignite start` was answered would be killed with it.
+//! Cloud preflight restores the mirror's packed build near the leased commit before
+//! `ignite start` returns. The claim and checkout history entry come before preflight.
 //!
 //! After that, before each build that compiles, the tree takes a nearer pack if the mirror holds
 //! one ([`Repack`]), so a gate after `ignite land` or `ignite sync` rebases the tree does not
@@ -52,6 +49,7 @@ impl TreeDesk for CloudTreeDesk {
         build: crate::claim::BuildChoice,
         start: &Request,
     ) -> Result<Lease> {
+        let _step = crate::steps::during("leasing the cloud checkout");
         self.inner.lease(ticket, session, tip, build, start)
     }
 
