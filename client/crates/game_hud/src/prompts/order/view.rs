@@ -61,7 +61,13 @@ pub(super) fn view(prompt: &PromptView, input: &HudIn, bar: Element) -> Element 
     let row_items = (items.iter().zip(cells(items.len(), tray)).enumerate())
         .filter(|(_, (on, _))| input.carried != Some(**on))
         .map(|(place, (&on, cell))| {
-            let mut element = item((on, place), input.view, input.faces, input.words, cell);
+            let mut element = item(
+                (on, place),
+                input.view,
+                input.faces,
+                (input.words, input.profile, input.font_scale),
+                cell,
+            );
             element.anchor = Some(Anchor::Point(Vec2::new(cell.x, cell.y), Vec2::ZERO));
             element
         });
@@ -82,7 +88,7 @@ fn item(
     (on, place): (Subject, usize),
     view: Option<&PlayerView>,
     faces: Option<&FaceList>,
-    words: &Words,
+    (words, profile, font_scale): (&Words, Profile<'_>, f32),
     cell: Rect,
 ) -> Element {
     let (name, face) = item_face(on, view, faces, words);
@@ -94,11 +100,7 @@ fn item(
     };
     // A player has no face, so the copy that targets one is a plain tile with their name.
     let element = if aims_at_player {
-        let mut label = text(&name)
-            .style(type_style::ENTRY)
-            .width(cell.width - 2.0 * space::S)
-            .fit(true);
-        label.style.text_align = TextAlign::Center;
+        let label = player_label(&name, (profile, font_scale), cell);
         element
             .justify_content(Justify::Center)
             .align_items(Align::Center)
@@ -115,6 +117,30 @@ fn item(
         .height(cell.height)
         .radius(size::ORDER_ITEM_RADIUS)
         .on_press(Order::message(Click::Drop { on, pile: 0, at: 0 }))
+}
+
+/// The words on a player's tile in `cell`, in as large a type as holds each word whole across the
+/// tile. On a phone, whose tiles are narrow, they wrap onto more lines rather than shrink below
+/// the least size a phone's text may have. A layout without that limit keeps them on one line.
+fn player_label(name: &str, (profile, font_scale): (Profile<'_>, f32), cell: Rect) -> Element {
+    let mut style = type_style::ENTRY;
+    let data = profile.data();
+    let label = if let (Some(least), Some(metrics)) =
+        (data.checks.text_points, &data.hud.floating_prompt)
+    {
+        let longest = (name.split_whitespace())
+            .map(|word| metrics.text_width(word, size::ORDER_WORD_WIDENING))
+            .fold(f32::EPSILON, f32::max);
+        // The narrowest tile holds "opponent" at the least size only from border to border.
+        let room = cell.width - 2.0 * size::TRAY_PILE_BORDER;
+        let points = (style.size * font_scale).min(room / longest).max(least);
+        // The layout enlarges the type by the player's font scale.
+        style.size = points / font_scale;
+        text(name).width(room)
+    } else {
+        text(name).width(cell.width - 2.0 * space::S).fit(true)
+    };
+    label.style(style).text_align(TextAlign::Center)
 }
 
 fn item_face(
@@ -351,11 +377,11 @@ pub fn carried_item(
     view: Option<&PlayerView>,
     faces: Option<&FaceList>,
     profile: Profile<'_>,
-    words: &Words,
+    (words, font_scale): (&Words, f32),
 ) -> Option<Element> {
     let cell = cell_of(prompt, profile, on)?;
     let (place, _) = place_of(prompt, on)?;
-    let mut element = item((on, place), view, faces, words, cell);
+    let mut element = item((on, place), view, faces, (words, profile, font_scale), cell);
     element.press = None;
     Some(element.border((color::GOLD, size::ORDER_ITEM_RING)))
 }

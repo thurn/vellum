@@ -806,6 +806,10 @@
         "value": 4,
         "note": "The height of a slider's track."
       },
+      "ORDER_WORD_WIDENING": {
+        "value": 1.13,
+        "note": "How much wider one word on a player's tile in an order's row can run than `FloatingPrompt::text_width` estimates. The estimate is an average over a line with its spaces and narrow letters, and \"opponent\" has neither."
+      },
       "ORDER_ITEM_RADIUS": {
         "value": 8,
         "note": "The radius of a waiting trigger in an order's row: `.stage-order-item`'s `border-radius`."

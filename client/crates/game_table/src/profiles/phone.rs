@@ -540,6 +540,19 @@ pub(crate) fn fit_camera(
     (camera, Some(LandRows { row, width }))
 }
 
+/// The top edge on the screen of the viewer's row of lands, untapped and at their widest, in
+/// logical points. None for a profile whose lands share a row with the other permanents.
+pub(super) fn lands_top(profile: &ProfileData, window: Window) -> Option<f32> {
+    let table = &profile.table;
+    (table.banded?.rows).filter(|rows| rows.outer_room > 0.0)?;
+    let card = table.camera.card;
+    let area = battlefield_with(window, table.bands?, card);
+    let (camera, lands) = fit_camera(profile, window, area);
+    let LandRows { row, width } = lands?;
+    let middle = camera.to_screen(Vec3::new(0.0, row.y, 0.0)).y;
+    Some(middle - width / ratio(card) / 2.0)
+}
+
 /// The camera fitted inside `area` with its required rectangle centred there, top to bottom.
 /// `Camera::fit_inside` keeps the target at the window's middle, and the battlefield of a
 /// landscape window lies above it, since the hand's band at the bottom is taller than the
