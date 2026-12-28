@@ -72,11 +72,17 @@ pub const fn deal_unpreventable_damage_to_any_target(amount: u8) -> Effect {
     }
 }
 
-/// [`Effect::DealDamageFrom`]: "[from] deals [amount] damage to [to]", each source dealing
+/// "[from] deals [amount] damage to [to]", each source dealing
 /// its own ([CR 120.2b](https://yawgatog.com/resources/magic-rules/#R1202b)): "Damage may be
 /// dealt as an effect of a spell or ability."
 pub const fn damage_from(from: Objects, to: &'static Recipients, amount: Amount) -> Effect {
-    Effect::DealDamageFrom { from, to, amount }
+    // The ability's own source can deal damage even after it leaves. Use the
+    // instruction for which "the effect uses the object's last known information" (see CR 608.2h).
+    if matches!(from, Objects::This) {
+        Effect::DealDamage { to: *to, amount }
+    } else {
+        Effect::DealDamageFrom { from, to, amount }
+    }
 }
 
 /// [`Effect::DealDamageToThemselves`]: "each [permanent] deals damage to itself equal to its power"

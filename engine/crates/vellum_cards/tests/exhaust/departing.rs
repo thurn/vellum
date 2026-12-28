@@ -9,7 +9,7 @@
 //! ability resolves alone and the two positions are compared.
 
 use vellum_card::{
-    Ability, AbilityKind, Amount, CardDef, Condition, CounterKind, Effect, Node, Objects,
+    Ability, AbilityKind, Amount, CardDef, Condition, CounterKind, Effect, Filter, Node, Objects,
     Recipients,
 };
 use vellum_cards::{CARDS, derive, names};
@@ -217,9 +217,25 @@ fn rests_on_sacrificing_source(ability: &Ability) -> bool {
     })
 }
 
+/// Removing the source changes the result of an explicit battlefield check.
+fn requires_source_on_battlefield(ability: &Ability) -> bool {
+    ability.data_effects().any(|effect| {
+        effect.any(&|instruction| {
+            matches!(
+                instruction,
+                Effect::If {
+                    condition: Condition::Is(Objects::This, Filter::InZone(Zone::Battlefield)),
+                    ..
+                }
+            )
+        })
+    })
+}
+
 fn takes(def: &CardDef, ability: &Ability, variant: Variant) -> bool {
     // Graft moves a counter off its source, so it correctly does nothing once that has left.
     let correctly_differs = ability.is_graft_move()
+        || requires_source_on_battlefield(ability)
         || rests_on_sacrificing_source(ability)
         || (reads_source(ability) && adds_counters_to_source(ability));
     !correctly_differs
@@ -538,6 +554,7 @@ fn the_reported_abilities_are_compared() {
         ),
         ("Vein Drinker", Variant::Lifelink, AbilityKind::Activated),
         ("Bellowing Fiend", Variant::Lifelink, AbilityKind::Triggered),
+        ("Zealot il-Vec", Variant::Lifelink, AbilityKind::Triggered),
         ("Dawn of a New Age", Variant::Reads, AbilityKind::Triggered),
     ] {
         let report = compared(name);
@@ -559,6 +576,7 @@ fn abilities_that_correctly_differ_are_not_compared() {
     for name in [
         "Flame-Kin War Scout",
         "Furnace Scamp",
+        "Durkwood Tracker",
         "Caldera Pyremaw",
         "Paradox Zone",
         "Hammerfist Giant",
