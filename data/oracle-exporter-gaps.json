@@ -13846,5 +13846,29 @@
     "card": "Reverse the Sands",
     "scenario": "Reverse the Sands swaps two life totals",
     "gap": "The Forge harness does not pass Vellum's choice of whose life total a player gets to Forge, which leaves both totals where they were."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Jinxed Choker",
+    "scenario": "generated 37: count three counters on the source on the battlefield",
+    "gap": "XMage asks a yes or no question (\"No removes one\") for the choice between putting and removing a charge counter, and the script answers it as a choice between two instructions."
+  },
+  {
+    "oracle": "forge",
+    "card": "Jinxed Choker",
+    "scenario": "generated 37: count three counters on the source on the battlefield",
+    "gap": "Vellum answers a one-of choice between putting and removing a counter that the Forge harness never matches to Forge's AddOrRemoveCounter question."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Jinxed Choker",
+    "scenario": "generated 38: count three counters on the source on the battlefield",
+    "gap": "XMage asks a yes or no question (\"No removes one\") for the choice between putting and removing a charge counter, and the script answers it as a choice between two instructions."
+  },
+  {
+    "oracle": "forge",
+    "card": "Jinxed Choker",
+    "scenario": "generated 38: count three counters on the source on the battlefield",
+    "gap": "Vellum answers a one-of choice between putting and removing a counter that the Forge harness never matches to Forge's AddOrRemoveCounter question."
   }
 ]

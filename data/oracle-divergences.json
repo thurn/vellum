@@ -14041,5 +14041,22 @@
       "these cases--read the whole text and apply the rules of English to the ",
       "text.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Myr Incubator",
+    "scenario": [
+      "generated 11: cannot activate ability 0 while tapped on the battlefield"
+    ],
+    "reason": [
+      "Forge's definition of Myr Incubator has the cost {6} and Sacrifice ",
+      "without {T}, so it offers the ability while the Incubator is tapped."
+    ],
+    "code": "forge-gui/res/cardsfolder/m/myr_incubator.txt#A",
+    "cr": [
+      "CR 602.5 (https://yawgatog.com/resources/magic-rules/#R6025): \"A ",
+      "player can't begin to activate an ability that's prohibited from being ",
+      "activated.\""
+    ]
   }
 ]

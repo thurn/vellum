@@ -15402,5 +15402,86 @@
       "chosen",
       "difference"
     ]
+  },
+  "Gate to the Aether": {
+    "reason": "wording",
+    "note": "Revealing is public whoever does it, and the player who may put the card onto the battlefield is its owner, so it enters under their control.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "control",
+      "owner"
+    ]
+  },
+  "Isochron Scepter": {
+    "reason": "wording",
+    "note": "A copy that is not cast ceases to exist, so the optional cast is the only choice the two sentences give.",
+    "missing": [
+      "if-done"
+    ],
+    "extra": []
+  },
+  "Jinxed Choker": {
+    "reason": "wording",
+    "note": "With no charge counter on it only putting one can be chosen, which the \"otherwise\" branch says, and you put the counter as the ability's controller.",
+    "missing": [
+      "1"
+    ],
+    "extra": [
+      "otherwise",
+      "you"
+    ]
+  },
+  "Myr Incubator": {
+    "reason": "wording",
+    "note": "The search shuffles before the tokens are made, and no player can act between the two, so the outcome is the same.",
+    "missing": [],
+    "extra": [],
+    "order": "sacrifice, exile, create, shuffle -> sacrifice, exile, shuffle, create"
+  },
+  "Psychogenic Probe": {
+    "reason": "wording",
+    "note": "Only spells and abilities make a player shuffle during a game, so every shuffle triggers it.",
+    "missing": [
+      "ability",
+      "cause",
+      "spell"
+    ],
+    "extra": []
+  },
+  "Lich's Tomb": {
+    "reason": "wording",
+    "note": "\"That many permanents\" is one permanent for each 1 life lost.",
+    "missing": [
+      "1",
+      "lost"
+    ],
+    "extra": [
+      "many"
+    ]
+  },
+  "Panoptic Mirror": {
+    "reason": "wording",
+    "note": "The card chosen is the one copied, and a copy that is not cast ceases to exist.",
+    "missing": [
+      "if-done"
+    ],
+    "extra": []
+  },
+  "Blinkmoth Urn": {
+    "reason": "wording",
+    "note": "An amount of {C} equal to the number of artifacts that player controls is {C} for each of them.",
+    "missing": [],
+    "extra": [
+      "amount"
+    ]
+  },
+  "Lightning Coils": {
+    "reason": "wording",
+    "note": "The counters removed are all the charge counters on Lightning Coils, and the tokens are created after they are removed.",
+    "diff": [
+      "Lightning Coils: at the beginning of your upkeep , if ~ has five or more charge counters on it , remove all [-of them-] {+charge counters+} from [-it and-] {+~ .+} create that many 3/1 red Elemental creature tokens with haste . exile them at the beginning of the next end step ."
+    ]
   }
 }
