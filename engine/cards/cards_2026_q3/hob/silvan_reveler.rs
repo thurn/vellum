@@ -21,10 +21,7 @@ const LANDFALL: Trigger = Trigger::of(
 static DISCARDED_LAND_RETURNS: PutOnto = PutOnto {
     objects: matching(
         &Objects::Those,
-        Filter::All(&[
-            Filter::Types(Types::LAND),
-            Filter::InZone(Zone::Graveyard),
-        ]),
+        Filter::All(&[Filter::Types(Types::LAND), Filter::InZone(Zone::Graveyard)]),
     ),
     under: None,
     tapped: true,
