@@ -231,6 +231,7 @@ pub(super) fn combined<L: Layout>(
         Filter::HasFlashback => printed_flashback(s, t, slot),
         Filter::HasFreerunning => s.has_keyword_cost(t, slot, CostKeyword::Freerunning),
         Filter::HasDisguise => has_casting_ability(s, t, slot, prints_disguise),
+        Filter::HasMorph => has_casting_ability(s, t, slot, prints_morph),
         Filter::HasDisturb => has_casting_ability(s, t, slot, Face::has_disturb),
         Filter::HasEmbalm => graveyard_copy::has(s, t, slot, GraveyardCopy::Embalm),
         Filter::HasEternalize => graveyard_copy::has(s, t, slot, GraveyardCopy::Eternalize),
@@ -661,6 +662,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::HasFlashback
         | Filter::HasFreerunning
         | Filter::HasDisguise
+        | Filter::HasMorph
         | Filter::HasAwaken
         | Filter::HasMutate
         | Filter::HasDisturb
@@ -816,6 +818,16 @@ pub(super) fn prints_disguise(face: &Face) -> bool {
         matches!(
             option,
             CastingOption::Disguise(_) | CastingOption::DisguiseReduced { .. }
+        )
+    })
+}
+
+/// Whether `face` prints a morph or megamorph cost (see CR 702.37a, see CR 702.37b).
+pub(super) fn prints_morph(face: &Face) -> bool {
+    (face.casting.iter()).any(|option| {
+        matches!(
+            option,
+            CastingOption::Morph(_) | CastingOption::Megamorph(_)
         )
     })
 }

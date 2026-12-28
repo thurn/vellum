@@ -743,6 +743,7 @@ pub(crate) const fn is_typecycling_type(filter: Filter) -> bool {
         | Filter::HasFlashback
         | Filter::HasFreerunning
         | Filter::HasDisguise
+        | Filter::HasMorph
         | Filter::HasAwaken
         | Filter::HasMutate
         | Filter::HasDisturb

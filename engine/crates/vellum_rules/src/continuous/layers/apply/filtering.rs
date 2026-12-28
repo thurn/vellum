@@ -204,6 +204,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::ChosenNumberIs(_)
         | Filter::CastFromOwnersHand
         | Filter::HasDisguise
+        | Filter::HasMorph
         | Filter::HasAwaken
         | Filter::HasMutate
         | Filter::HasDisturb
@@ -481,6 +482,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         // the other abilities.
         Filter::Keywords(_)
         | Filter::HasDisguise
+        | Filter::HasMorph
         | Filter::HasAwaken
         | Filter::HasMutate
         | Filter::HasDisturb

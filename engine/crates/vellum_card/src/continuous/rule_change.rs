@@ -842,4 +842,8 @@ pub enum Governed {
     IgnoreOpponentHexproof,
     /// Ignore opponents' hexproof and that of matching permanents they control when this rule's controller chooses targets ([rules](opponent_docs#ignoreopponenthexprooffor)).
     IgnoreOpponentHexproofFor(Filter),
+    /// "All morph costs cost {N} more." ([rules](turning_docs#morphcost)).
+    MorphCost(ManaCost),
+    /// "Players can't cycle cards." ([rules](turning_docs#cyclecards)).
+    CycleCards,
 }

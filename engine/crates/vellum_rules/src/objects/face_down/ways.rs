@@ -54,8 +54,17 @@ pub(super) fn paid_by<L: Layout>(
     if let (Some(def), Some(permanent)) = (s.card_def(t, slot), s.permanent_at(slot)) {
         let front = def.front();
         let morph = front.casting.iter().any(|option| {
-            matches!(option, CastingOption::Morph(printed) | CastingOption::Megamorph(printed)
-                if pays(cost, printed))
+            let (CastingOption::Morph(printed) | CastingOption::Megamorph(printed)) = option else {
+                return false;
+            };
+            let mut effective = *printed;
+            effective.mana = crate::continuous::morph_cost::increase(
+                s,
+                t,
+                s.controller(slot),
+                effective.mana,
+            );
+            pays(cost, &effective)
         });
         // A creature that would have lost morph face up is turned up for an equal mana cost alone.
         if morph && super::keeps_face_up_abilities(s, t, permanent, front)? {

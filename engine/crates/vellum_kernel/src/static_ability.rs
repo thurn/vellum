@@ -730,7 +730,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         // The layers have no resolution X input and do not watch attack history. Reading power in earlier layers requires dependency ordering because
         // layer 7 writes power.
         | Filter::Stat { .. }
-        | Filter::HasDisguise
+        | Filter::HasDisguise | Filter::HasMorph
         | Filter::HasAwaken
         | Filter::HasMutate
         | Filter::HasDisturb

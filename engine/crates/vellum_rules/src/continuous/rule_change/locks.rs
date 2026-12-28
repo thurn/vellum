@@ -74,12 +74,14 @@ pub(crate) fn asks_each_ability(t: &GameTable, rules: Rules) -> bool {
 fn of_every_source(t: &GameTable) -> Rules {
     t.rules_of(RuleKind::CantActivateExceptLoyalty)
         .union(t.rules_of(RuleKind::CantActivateAny))
+        .union(t.rules_of(RuleKind::CantCycleCards))
 }
 
 /// Whether a rule change in force about every source keeps `player` from activating `a`, an
-/// activated ability that is neither a mana ability nor a special action: any such ability, or
-/// any but a loyalty ability (see [CR 606.2]): "An activated ability with a loyalty symbol in its
-/// cost is a loyalty ability." Two loads and a test in a game with no such card.
+/// activated ability that is neither a mana ability nor a special action: any such ability, any
+/// but a loyalty ability (see [CR 606.2]: "An activated ability with a loyalty symbol in its
+/// cost is a loyalty ability."), or a cycling ability. Two loads and a test in a game with no such
+/// card.
 ///
 /// [CR 606.2]: https://yawgatog.com/resources/magic-rules/#R6062
 #[inline]
@@ -94,8 +96,20 @@ pub(crate) fn bans_ability<L: Layout>(
         return false;
     }
     let in_force = s.rules_for(player).common(of_kind);
-    let every = in_force.common(t.rules_of(RuleKind::CantActivateAny));
-    !every.is_empty() || !in_force.is_empty() && !a.is_loyalty()
+    if in_force.is_empty() {
+        return false;
+    }
+    !in_force
+        .common(t.rules_of(RuleKind::CantActivateAny))
+        .is_empty()
+        || (!a.is_loyalty()
+            && !in_force
+                .common(t.rules_of(RuleKind::CantActivateExceptLoyalty))
+                .is_empty())
+        || (a.is_cycling()
+            && !in_force
+                .common(t.rules_of(RuleKind::CantCycleCards))
+                .is_empty())
 }
 
 /// Whether a rule change in force keeps `player` from activating any activated ability at all, as
@@ -125,7 +139,10 @@ pub(crate) fn unprohibited<L: Layout>(
         return objects;
     }
     let mut allowed = objects;
-    if asks_each_ability(t, rules) {
+    let all_or_except_loyalty = t
+        .rules_of(RuleKind::CantActivateAny)
+        .union(t.rules_of(RuleKind::CantActivateExceptLoyalty));
+    if !rules.common(all_or_except_loyalty).is_empty() {
         let all = !(rules.common(t.rules_of(RuleKind::CantActivateAny))).is_empty();
         allowed = allowed.filter(|slot| {
             (s.abilities(t, slot)).any(|(_, a)| !all && a.is_loyalty() || a.is_special_action())
@@ -524,6 +541,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::HasFlashback
         | Filter::HasFreerunning
         | Filter::HasDisguise
+        | Filter::HasMorph
         | Filter::HasAwaken
         | Filter::HasMutate
         | Filter::HasDisturb

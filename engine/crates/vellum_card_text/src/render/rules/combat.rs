@@ -217,6 +217,7 @@ impl Ctx {
             | Governed::TargetGraveyardCards
             | Governed::CantSearchLibraryByOpponents
             | Governed::SearchLibraries
+            | Governed::CycleCards
             | Governed::Ignored
             | Governed::CantCauseDiscardOrSacrifice
             | Governed::CantCauseSacrifice
@@ -233,6 +234,7 @@ impl Ctx {
             | Governed::AbilityCosts(_)
             | Governed::AbilityCostsBy { .. }
             | Governed::UnlockCosts(_)
+            | Governed::MorphCost(_)
             | Governed::AlternativeCost { .. }
             | Governed::GrantWarp { .. }
             | Governed::CastFreeOnceEachTurn { .. }

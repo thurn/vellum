@@ -34,6 +34,7 @@ impl RuleKind {
                 | RuleKind::CantActivateExceptLoyalty
                 | RuleKind::CantActivateAny
                 | RuleKind::CantActivateOn
+                | RuleKind::CantCycleCards
         )
     }
 
@@ -53,6 +54,7 @@ impl RuleKind {
                 | RuleKind::CantActivateNamedMana
                 | RuleKind::CantActivateExceptLoyalty
                 | RuleKind::CantActivateAny
+                | RuleKind::CantCycleCards
                 | RuleKind::CantCastNamed
                 | RuleKind::SpellCap
                 | RuleKind::SpellsCantBeCountered
@@ -82,6 +84,7 @@ impl RuleKind {
                 | RuleKind::AttacksOthers
                 | RuleKind::MaximumHandSize
                 | RuleKind::UnlockCost
+                | RuleKind::MorphCost
                 | RuleKind::ExtraLandPlays
                 | RuleKind::CantPlayLands
                 | RuleKind::ExtraLoyaltyActivations
@@ -267,6 +270,7 @@ impl RuleKind {
                 | RuleKind::CantCastNamed
                 | RuleKind::AbilityCost
                 | RuleKind::UnlockCost
+                | RuleKind::MorphCost
                 | RuleKind::LifeForLess
                 | RuleKind::ManaAbilitiesCostLife
                 | RuleKind::AttacksHostsController

@@ -719,6 +719,8 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::TargetGraveyardCards
         | G::CantSearchLibraryByOpponents
         | G::SearchLibraries
+        | G::CycleCards
+        | G::MorphCost(_)
         | G::Ignored
         | G::SpendAsAnyColorForAnything
         | G::CantCauseDiscardOrSacrifice

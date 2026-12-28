@@ -85,10 +85,16 @@ fn face_up_costs<L: Layout>(
     if morph.is_some() && !keeps_face_up_abilities(s, t, permanent, front)? {
         morph = None;
     }
-    if let Some(cost) = &mut morph
-        && let Some(&CastingOption::DisguiseReduced { less, .. }) = option
-    {
-        cost.mana.generic = reduced_generic(s, t, permanent, cost.mana, less)?;
+    if let Some(cost) = &mut morph {
+        if let Some(&CastingOption::DisguiseReduced { less, .. }) = option {
+            cost.mana.generic = reduced_generic(s, t, permanent, cost.mana, less)?;
+        } else if matches!(
+            option,
+            Some(CastingOption::Morph(_) | CastingOption::Megamorph(_))
+        ) {
+            cost.mana =
+                crate::continuous::morph_cost::increase(s, t, s.controller(slot), cost.mana);
+        }
     }
     // CR 701.40c: "If a card with morph is manifested, its controller may turn that card
     // face up using either the procedure described in rule 702.37e ... or the procedure

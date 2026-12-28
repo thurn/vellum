@@ -573,6 +573,7 @@ pub(in crate::derive) fn printed(
         | Filter::Nameless
         | Filter::Saddled
         | Filter::HasDisguise
+        | Filter::HasMorph
         | Filter::HasUnearth
         | Filter::Modal
         | Filter::CastFromOwnersHand

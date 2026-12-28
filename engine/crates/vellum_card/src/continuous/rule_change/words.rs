@@ -133,6 +133,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::TargetGraveyardCards
         | Governed::CantSearchLibraryByOpponents
         | Governed::SearchLibraries
+        | Governed::CycleCards
         | Governed::Ignored
         | Governed::CantCauseDiscardOrSacrifice
         | Governed::CantCauseSacrifice
@@ -168,6 +169,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::Player(_)
         | Governed::PlayerProtection(_)
         | Governed::LoyaltyCosts(_)
+        | Governed::MorphCost(_)
         | Governed::ExtraLoyaltyActivations(_)
         | Governed::ExtraDevotion(_)
         | Governed::MaximumHandSize(_)
@@ -511,6 +513,7 @@ impl RuleChange {
             (Governed::LoyaltyCosts(added), _) => {
                 format!("with loyalty abilities that cost {added:+} more loyalty")
             }
+            (Governed::MorphCost(_), _) => "with morph costs that cost more".to_owned(),
             (Governed::ExtraLoyaltyActivations(n), _) => {
                 let times = if n == 1 { "time" } else { "times" };
                 format!("able to activate each planeswalker they control {n} more {times}")
@@ -661,6 +664,7 @@ impl RuleChange {
                     .to_owned()
             }
             (Governed::SearchLibraries, _) => "unable to search libraries".to_owned(),
+            (Governed::CycleCards, _) => "unable to cycle cards".to_owned(),
             (Governed::Ignored, _) => "ignoring the effect of a permanent".to_owned(),
             (Governed::CantCauseDiscardOrSacrifice, _) => {
                 "protected from opponents' spells and abilities causing discard or sacrifice"

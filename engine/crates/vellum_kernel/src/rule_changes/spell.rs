@@ -410,6 +410,7 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::HasFlashback
         | Filter::HasFreerunning
         | Filter::HasDisguise
+        | Filter::HasMorph
         | Filter::HasAwaken
         | Filter::HasMutate
         | Filter::HasDisturb
@@ -604,6 +605,7 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::HasDisguise
+        | Filter::HasMorph
         | Filter::HasDisturb
         | Filter::HasEmbalm
         | Filter::HasEternalize

@@ -155,6 +155,7 @@ pub(super) fn accepts_composed(
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::HasDisguise
+        | Filter::HasMorph
         | Filter::HasDisturb
         | Filter::HasEmbalm
         | Filter::HasEternalize

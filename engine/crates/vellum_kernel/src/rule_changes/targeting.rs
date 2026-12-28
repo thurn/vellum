@@ -20,6 +20,7 @@ pub(super) fn of_restriction_or_ignored(rule: &RuleChange) -> Result<RuleKind, U
             RuleKind::CantCauseDiscardOrSacrifice
         }
         (Governed::SearchLibraries, When::Never) => RuleKind::CantSearchLibraries,
+        (Governed::CycleCards, When::Never) => RuleKind::CantCycleCards,
         // Of the permanent an effect marks, never of a static ability's
         // ([`super::number::named_by`]).
         (Governed::Ignored, When::AsUsual) => {

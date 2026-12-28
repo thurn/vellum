@@ -117,6 +117,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::HasFlashback
             | Filter::HasFreerunning
             | Filter::HasDisguise
+            | Filter::HasMorph
             | Filter::HasAwaken
             | Filter::HasMutate
             | Filter::HasDisturb

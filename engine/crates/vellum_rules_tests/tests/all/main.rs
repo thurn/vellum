@@ -351,6 +351,7 @@ mod modes_by_x;
 mod modified;
 mod monocolored_hybrid;
 mod monstrosity;
+mod morph_rules;
 mod move_all_counters;
 mod mulligan;
 mod multiplayer;

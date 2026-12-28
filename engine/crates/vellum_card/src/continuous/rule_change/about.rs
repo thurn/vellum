@@ -238,6 +238,7 @@ impl Governed {
             | Governed::TargetGraveyardCards
             | Governed::CantSearchLibraryByOpponents
             | Governed::SearchLibraries
+            | Governed::CycleCards
             | Governed::Ignored
             | Governed::CantCauseDiscardOrSacrifice
             | Governed::CantCauseSacrifice
@@ -267,6 +268,7 @@ impl Governed {
             | Governed::Player(_)
             | Governed::PlayerProtection(_)
             | Governed::LoyaltyCosts(_)
+            | Governed::MorphCost(_)
             | Governed::ExtraLoyaltyActivations(_)
             | Governed::ExtraDevotion(_)
             | Governed::Goaded

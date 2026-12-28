@@ -15,7 +15,7 @@ mod steps;
 
 use super::Ctx;
 use super::filters::Kind;
-use super::words::number;
+use super::words::{mana_text, number};
 use crate::continuous::{AbilitySources, Governed, HandSize, RuleChange, SpellCost, When};
 use crate::effect::{Objects, Players};
 use crate::filter::Filter;
@@ -490,6 +490,18 @@ impl Ctx {
                 };
                 return format!("Unlock costs {who} {pay} cost {change}");
             }
+            // "All morph costs cost {2} more."
+            Governed::MorphCost(cost) => {
+                if rule.players == Players::EachPlayer {
+                    return format!("All morph costs cost {} more", mana_text(cost));
+                }
+                let pay = if rule.players == Players::You {
+                    "pay"
+                } else {
+                    "pays"
+                };
+                return format!("Morph costs {who} {pay} cost {} more", mana_text(cost));
+            }
             Governed::MaximumHandSize(size) => {
                 let whose = self.possessive(rule.players);
                 let change = match size {
@@ -507,6 +519,13 @@ impl Ctx {
             }
             Governed::SearchLibraries | Governed::Ignored => {
                 return steps::search_ban(rule, &who);
+            }
+            // "Players can't cycle cards."
+            Governed::CycleCards => {
+                if rule.players == Players::EachPlayer {
+                    return "players can't cycle cards".to_owned();
+                }
+                "cycle cards".to_owned()
             }
             // "You can't play lands."
             Governed::PlayLands => {

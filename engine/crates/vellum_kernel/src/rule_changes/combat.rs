@@ -400,6 +400,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::TargetGraveyardCards
         | Governed::CantSearchLibraryByOpponents
         | Governed::SearchLibraries
+        | Governed::CycleCards
         | Governed::Ignored
         | Governed::CantCauseDiscardOrSacrifice
         | Governed::CantCauseSacrifice
@@ -416,6 +417,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::AbilityCosts(_)
         | Governed::AbilityCostsBy { .. }
         | Governed::UnlockCosts(_)
+        | Governed::MorphCost(_)
         | Governed::AlternativeCost { .. }
         | Governed::GrantWarp { .. }
         | Governed::CastFreeOnceEachTurn { .. }

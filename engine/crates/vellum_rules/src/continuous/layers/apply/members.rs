@@ -362,6 +362,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::HasFlashback
             | Filter::HasFreerunning
             | Filter::HasDisguise
+            | Filter::HasMorph
             | Filter::HasAwaken
             | Filter::HasMutate
             | Filter::HasDisturb

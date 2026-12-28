@@ -481,6 +481,7 @@ impl RuleKind {
             (Governed::UnlockCosts(SpellCost::Less(_) | SpellCost::More(_)), When::AsUsual) => {
                 for_players(RuleKind::UnlockCost)
             }
+            (Governed::MorphCost(_), When::AsUsual) => for_players(RuleKind::MorphCost),
             // "That creature's owner can't cast spells with the same name as that creature": of the
             // owner that the resolving effect finds.
             (Governed::CastNamed(vellum_card::Named::FirstTarget), When::Never)
@@ -547,6 +548,7 @@ impl RuleKind {
                 | Governed::CantCauseDiscardOrSacrifice
                 | Governed::CantCauseSacrifice
                 | Governed::SearchLibraries
+                | Governed::CycleCards
                 | Governed::Ignored,
                 _,
             ) => super::targeting::of_restriction_or_ignored(rule),
@@ -775,6 +777,7 @@ impl RuleKind {
                 | Governed::TakeStep(_)
                 | Governed::MaximumHandSize(_)
                 | Governed::UnlockCosts(_)
+                | Governed::MorphCost(_)
                 | Governed::ExtraLandPlays(_)
                 | Governed::PlayLands
                 | Governed::PayLifeFromLibrary

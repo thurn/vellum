@@ -305,6 +305,9 @@ pub enum RuleKind {
     /// What unlocking a door costs some players changes (see CR 116.2m)
     /// ([`vellum_card::Governed::UnlockCosts`]).
     UnlockCost,
+    /// What turning a face-down creature with morph face up costs some players changes (see
+    /// CR 702.37e) ([`vellum_card::Governed::MorphCost`]).
+    MorphCost,
     /// The creatures this is about can be blocked only by the creatures a filter accepts or
     /// refuses, only by enough or few enough creatures, or by no creature with greater power
     /// (see [CR 509.1b]): "The defending player checks each creature they control to see
@@ -588,6 +591,8 @@ pub enum RuleKind {
     /// controls the spell or ability that tells them to. Asked of the permanents that say it, as a
     /// player would search, since a player may ignore one of them ([`RuleKind::Ignored`]).
     CantSearchLibraries,
+    /// The players this applies to can't cycle cards (see CR 702.29a, see CR 101.2).
+    CantCycleCards,
     /// A player ignores the effect of the static ability of the permanent this is on (see
     /// [CR 116.2d]): "Some effects from static abilities allow a player to take an action to ignore
     /// the effect from that ability for a duration." Only a resolving effect starts it, with the

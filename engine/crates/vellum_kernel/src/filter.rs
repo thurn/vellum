@@ -342,6 +342,7 @@ impl Evaluate for Filter {
             | Filter::HasFlashback
             | Filter::HasFreerunning
             | Filter::HasDisguise
+            | Filter::HasMorph
             | Filter::HasAwaken
             | Filter::HasMutate
             | Filter::HasDisturb
@@ -565,6 +566,7 @@ fn matches_printed(
             face.prints_keyword(CostKeyword::Freerunning)
         }),
         Filter::HasDisguise => combined::prints_disguise(front),
+        Filter::HasMorph => combined::prints_morph(front),
         Filter::HasDisturb => front.has_disturb(),
         Filter::HasEmbalm => front.has_embalm(),
         Filter::HasEternalize => front.has_eternalize(),

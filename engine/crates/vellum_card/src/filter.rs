@@ -609,6 +609,9 @@ pub enum Filter {
     ///
     /// [CR 702.168a]: https://yawgatog.com/resources/magic-rules/#R702168a
     HasDisguise,
+    /// Has a morph ability (see CR 702.37a, see CR 702.37b), read as
+    /// [`Filter::HasDisguise`] is. Backslide, Dermoplasm, Master of the Veil, Weaver of Lies.
+    HasMorph,
     /// Has disturb ([CR 702.146a]): "'Disturb [cost]' means 'You may cast this card transformed from
     /// your graveyard by paying [cost] rather than its mana cost.'" It is read as
     /// [`Filter::HasDisguise`] is. The back face doesn't have it, so a permanent that was cast for

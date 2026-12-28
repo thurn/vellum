@@ -125,6 +125,7 @@ impl Scope<'_> {
             | Filter::HasFlashback
             | Filter::HasFreerunning
             | Filter::HasDisguise
+            | Filter::HasMorph
             | Filter::HasAwaken
             | Filter::HasMutate
             | Filter::HasDisturb
@@ -440,6 +441,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::HasFlashback
         | Filter::HasFreerunning
         | Filter::HasDisguise
+        | Filter::HasMorph
         | Filter::HasAwaken
         | Filter::HasMutate
         | Filter::HasDisturb

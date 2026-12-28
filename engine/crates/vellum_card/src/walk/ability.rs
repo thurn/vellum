@@ -779,12 +779,14 @@ impl crate::RuleChange {
             | Governed::LookAtExiledWithThis
             | Governed::Player(_)
             | Governed::LoyaltyCosts(_)
+            | Governed::MorphCost(_)
             | Governed::ExtraLoyaltyActivations(_)
             | Governed::ExtraDevotion(_)
             | Governed::CounterAny
             | Governed::TargetGraveyardCards
             | Governed::CantSearchLibraryByOpponents
             | Governed::SearchLibraries
+            | Governed::CycleCards
             | Governed::Ignored
             | Governed::SpendAsAnyColorForAnything
             | Governed::CantCauseDiscardOrSacrifice

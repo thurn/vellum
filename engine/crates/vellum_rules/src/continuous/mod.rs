@@ -24,6 +24,7 @@ pub(crate) mod control_changes;
 pub(crate) mod grants;
 pub(crate) mod land_plays;
 pub mod layers;
+pub(crate) mod morph_cost;
 mod multiply;
 pub mod rule_change;
 mod rule_instruction;

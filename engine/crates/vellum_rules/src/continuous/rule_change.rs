@@ -301,6 +301,8 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::AbilityCosts(_)
         | Governed::AbilityCostsBy { .. }
         | Governed::UnlockCosts(_)
+        | Governed::MorphCost(_)
+        | Governed::CycleCards
         | Governed::AlternativeCost { .. }
         | Governed::GrantWarp { .. }
         | Governed::CastFreeOnceEachTurn { .. }
@@ -500,6 +502,7 @@ pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::HasFlashback
         | Filter::HasFreerunning
         | Filter::HasDisguise
+        | Filter::HasMorph
         | Filter::HasAwaken
         | Filter::HasMutate
         | Filter::HasDisturb

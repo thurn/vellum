@@ -594,6 +594,7 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         | Filter::HasForetell
         | Filter::HasKicker
         | Filter::HasCycling
+        | Filter::HasMorph
         | Filter::HasAwaken
         | Filter::HasMutate
         | Filter::HasAdventure

@@ -661,6 +661,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         } if matches_obj(permanents) => harmful,
         Governed::TakeStep(_)
         | Governed::PlayLands
+        | Governed::CycleCards
         | Governed::GetAnyCounters
         | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)
             if restricting && matches_player(rule.players) =>
@@ -716,6 +717,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::TargetGraveyardCards
         | Governed::CantSearchLibraryByOpponents
         | Governed::SearchLibraries
+        | Governed::CycleCards
         | Governed::Ignored
         | Governed::CantCauseDiscardOrSacrifice
         | Governed::CantCauseSacrifice
@@ -751,6 +753,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::Player(_)
         | Governed::PlayerProtection(_)
         | Governed::LoyaltyCosts(_)
+        | Governed::MorphCost(_)
         | Governed::ExtraLoyaltyActivations(_)
         | Governed::ExtraDevotion(_)
         | Governed::MaximumHandSize(_)
