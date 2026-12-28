@@ -15204,5 +15204,36 @@
       "owner",
       "player"
     ]
+  },
+  "Aether Burst": {
+    "reason": "wording",
+    "note": "The renderer writes \"one plus\" as \"plus 1\" after the count, and leaves out \"as you cast this spell\": the number is counted as the targets are chosen.",
+    "missing": [
+      "cast",
+      "you"
+    ],
+    "extra": []
+  },
+  "Bamboozle": {
+    "reason": "wording",
+    "note": "The target player reveals the top four, the caster chooses two of them for the graveyard, and the two left, now the top two, go back in the caster's order.",
+    "missing": [
+      "rest",
+      "you"
+    ],
+    "extra": [
+      "2",
+      "4",
+      "among",
+      "owner"
+    ]
+  },
+  "Shower of Coals": {
+    "reason": "wording",
+    "note": "\"Instead\" of the same targets: the text leaves out \"to each of those permanents and/or players\".",
+    "missing": [
+      "player"
+    ],
+    "extra": []
   }
 }

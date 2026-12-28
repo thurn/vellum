@@ -13726,5 +13726,11 @@
     "card": "Ink-Treader Nephilim",
     "scenario": "an opponent's spell copies to the creatures that it could target",
     "gap": "XMage asks the copy's controller again and again whether to reset a target for the copy that no creature is legal for, so the script never gets past the question."
+  },
+  {
+    "oracle": "forge",
+    "card": "Stone-Tongue Basilisk",
+    "scenario": "generated 58: go to combat with enough matching cards in the graveyard on the battlefield",
+    "gap": "Vellum declares the only legal block without asking, and the Forge harness does not block for an attacker's \"All creatures able to block CARDNAME do so\", so no creature is dealt damage and nothing is destroyed at end of combat."
   }
 ]
