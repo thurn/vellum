@@ -41,6 +41,65 @@ fn a_moved_tip_lists_and_builds_again_only_when_the_listed_inputs_changed() {
     assert_eq!(pass(), [0, 0, 0]);
 }
 
+#[test]
+fn a_release_retry_keeps_discovery_across_an_independent_package_edit() {
+    let packages = &["core", "cards", "ui"];
+    let (world, mut ctx, _, _, compiler) = staged_builds::workspace_with_packages(SCOPED, packages);
+    ctx.config.repository.release_family = Some("rs".into());
+    let trees = staged_builds::workspace_trees_packages(&world, packages);
+    let checks = scoped_gate(&world, &mut ctx, trees);
+    fs::create_dir_all(world.dir.join("target/debug/deps")).unwrap();
+    let tree = TreeId::new("tree-01").unwrap();
+    let history = Arc::new(crate::checks::GateHistory::default());
+    let pass = |moved: Option<&str>| {
+        let carried = moved.map(|path| crate::checks::Carried {
+            families: vec!["rs".into()],
+            moved: vec![path.into()],
+            rejudged: Some(vec!["rs".into()]),
+            ..Default::default()
+        });
+        let gate = checks.gate_carrying_with_history(
+            &ctx,
+            &tree,
+            &landing(),
+            carried.as_ref(),
+            &crate::checks::Excused::new(),
+            &history,
+        );
+        assert!(gate.run.passed(), "{gate:?}");
+        let mut judged = gate.run.outcomes;
+        judged.sort_by_key(|(check, _)| check.clone());
+        assert_eq!(
+            judged,
+            [
+                (name("rs:cards::b1"), Outcome::Pass),
+                (name("rs:core::a1"), Outcome::Pass),
+            ]
+        );
+        [&compiler.builds, &compiler.lists, &compiler.test_runs]
+            .map(|calls| std::mem::take(&mut *calls.lock().unwrap()).len())
+    };
+    assert_eq!(pass(None), [1, 1, 2]);
+    let ui = "game/ui/src/lib.rs";
+    change_file(&world, ui, Some("game/ui"), "pub fn independent() {}", 'e');
+    assert_eq!(pass(Some(ui)), [0, 0, 0]);
+
+    // Cargo can unify features requested by a different workspace member.
+    let manifest = "game/ui/Cargo.toml";
+    change_file(
+        &world,
+        manifest,
+        Some("game/ui"),
+        "[package]\n[features]\n",
+        'd',
+    );
+    assert_eq!(pass(Some(manifest))[1], 1);
+
+    let core = "game/core/src/lib.rs";
+    change_file(&world, core, Some("game/core"), "pub fn changed() {}", 'f');
+    assert_eq!(pass(Some(core)), [1, 1, 2]);
+}
+
 /// Compiler invocations and nextest listings in the gate after testing the dependent package.
 pub(super) fn after_focused_test(edit_dependency: bool) -> [usize; 2] {
     use crate::checks::verbs::TestVerb;

@@ -17,8 +17,10 @@ use super::{
 };
 use crate::server::Context;
 use ignite_core::ids::TreeId;
+use ignite_core::manifest::InputPattern;
 use ignite_core::protocol::hub::RunStage;
 use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 use std::sync::Mutex;
 
 /// The newest such listing of each family in each tree.
@@ -77,7 +79,14 @@ impl Checks {
                     .map(|p| self.settings.manifest.products.get(p))
                     .collect();
                 let declarations = serde_json::to_string(&products).ok()?;
-                let hash = hash::text_hash(&[listing_hash.as_str(), &declarations]);
+                let inputs = if ctx.config.repository.release_family.as_deref() == Some(name)
+                    && family.list_inputs.is_empty()
+                {
+                    self.release_listing_hash(ctx, tree, family, &packages)?
+                } else {
+                    listing_hash.clone()
+                };
+                let hash = hash::text_hash(&[inputs.as_str(), &declarations]);
                 Some((packages, hash))
             })
             .flatten();
@@ -127,6 +136,48 @@ impl Checks {
             }
         }
         Ok(listing)
+    }
+
+    /// A release gate lists only the selected packages. A source edit in another
+    /// member used to send the gate back to Cargo after a rebase, even when the
+    /// selected binaries were current. Keep every explicit input and every member
+    /// manifest, since another member can change feature resolution. The observed
+    /// reads and the builds themselves are checked separately in `scoped_again`.
+    fn release_listing_hash(
+        &self,
+        ctx: &Context,
+        tree: &OpenTree,
+        family: &Family,
+        packages: &[String],
+    ) -> Option<InputHash> {
+        let mut patterns = self.listing_patterns(family);
+        patterns.retain(|pattern| !matches!(pattern, InputPattern::CrateClosure));
+        patterns.extend(packages.iter().cloned().map(InputPattern::Crate));
+        let mut paths = inputs::resolve(&patterns, None, &tree.graph, &tree.tracked).ok()?;
+        let workspaces: HashSet<_> = tree
+            .graph
+            .packages
+            .iter()
+            .filter(|p| packages.contains(&p.name))
+            .map(|p| &p.workspace)
+            .collect();
+        let manifests: HashSet<_> = tree
+            .graph
+            .packages
+            .iter()
+            .filter(|p| workspaces.contains(&p.workspace))
+            .map(|p| format!("{}/Cargo.toml", p.dir))
+            .collect();
+        paths.extend(
+            tree.tracked
+                .iter()
+                .filter(|path| manifests.contains(*path))
+                .cloned(),
+        );
+        paths.sort();
+        paths.dedup();
+        let ids = inputs::object_ids(ctx.git.as_ref(), &tree.path, &paths).ok()?;
+        Some(self.listing_hash(family, &ids))
     }
 
     fn scoped_again(

@@ -1,5 +1,10 @@
 [
   {
+    "label": "After staging advances, a release gate reuses the selected packages’ test listing when only source in an independent workspace member changed.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
+  },
+  {
     "label": "A landing retry with the same failing check inputs and baseline commit can reuse a complete local comparison when the hub has no answer.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
