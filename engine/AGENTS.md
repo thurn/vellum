@@ -276,18 +276,17 @@ In `vellum_session`, read and write JSON through its `json` module, since
 - `just set list <code>...` lists the cards printed in a set, reprints included,
   and how each is implemented. Name every set you want in one call, which reads
   the printings and card files once and starts each row with its set's code.
-  `just set plan <code>` groups unwritten cards by
-  what they need and writes `$VELLUM_CACHE/set-plan-<code>.json`. A tier says
-  how far Phase's translator gets on a card, not what the card vocabulary can
-  say: a card in any tier can still lack vocabulary. A blocker label stops
-  counting against a card when a written card has the same keyword or clause,
-  and the plan names that card. The `drafted` tier records complete drafts with
-  no file yet; each new definition still goes through render and card checks.
-  `landed_drafts` lists the cards that `just card ingest` landed.
-  `--measured <report>` sorts that tier by a `just card ingest --measure`
-  report: drafts that pass and drafts that land owing something, both of which
-  `just card ingest --manifest` lands, and drafts that someone must correct. The
-  drafts that no report judged go to
+  `just set plan <code>` groups unwritten cards by what they need and writes
+  `$VELLUM_CACHE/set-plan-<code>.json`. A tier says how far Phase's translator
+  gets on a card, not what the card vocabulary can say: a card in any tier can
+  still lack vocabulary. A blocker label stops counting against a card when a
+  written card has the same keyword or clause, and the plan names that card. The
+  `drafted` tier records complete drafts with no file yet; each new definition
+  still goes through render and card checks. `landed_drafts` lists the cards
+  that `just card ingest` landed. `--measured <report>` sorts that tier by a
+  `just card ingest --measure` report: drafts that pass and drafts that land
+  owing something, both of which `just card ingest --manifest` lands, and drafts
+  that someone must correct. The drafts that no report judged go to
   `$VELLUM_CACHE/set-plan-<code>-unmeasured.json`, a manifest for that run. The
   planner reuses the local renderer and census report when available. Add
   `--tickets` to print draft ticket commands for vocabulary groups and batches
