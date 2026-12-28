@@ -121,7 +121,9 @@ impl Effect {
             | Effect::ForLinkedPlayer(_)
             | Effect::NoteLifeLost
             | Effect::GainLinkedLife
-            | Effect::EndTurn => Operands::NONE,
+            | Effect::EndTurn
+            // The targets its `spec` names are those of the ability's own targeting.
+            | Effect::ForEachTarget { .. } => Operands::NONE,
             Effect::OnStack(instruction) => stack::on_stack(instruction),
             Effect::ChangeMana { change, .. } => match change {
                 crate::ManaChange::Adds {
@@ -579,6 +581,9 @@ impl Effect {
             Effect::Choice(ChoiceEffect::DraftExiled { .. }) => {
                 Operands::of_objects(&Objects::ExiledThisWay)
             }
+            Effect::Choice(ChoiceEffect::FlipCoinEachPlayer { players }) => {
+                Operands::of_players(players)
+            }
             Effect::Choice(
                 ChoiceEffect::RemoveAnyCountersAmong { among: on, .. }
                 | ChoiceEffect::FlipCoinForEach { among: on }
@@ -594,6 +599,7 @@ impl Effect {
             }
             Effect::Choice(
                 ChoiceEffect::MoveAnyNumber { from, to, .. }
+                | ChoiceEffect::DistributeMovedCounters { from, to, .. }
                 | ChoiceEffect::MoveCountersAmong { from, to, .. },
             ) => Operands::of_objects(from).objects(to),
             Effect::Choice(

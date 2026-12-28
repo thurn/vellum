@@ -700,7 +700,10 @@ impl Ctx {
         }
         let (who, third) = self.trigger_player(trigger.whose);
         let gain = if third { "gains" } else { "gain" };
-        let from = if from == Players::EachPlayer {
+        let from = if trigger.whose == Players::You && from == Players::EachOpponent {
+            // "When you gain control" of it from any of the others.
+            " from another player".to_owned()
+        } else if from == Players::EachPlayer {
             String::new()
         } else {
             format!(" from {}", self.trigger_player(from).0)

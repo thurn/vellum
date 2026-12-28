@@ -123,6 +123,7 @@ const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::ForEachPlayer { .. }
         | Effect::ForLinkedPlayer(_)
         | Effect::ForEachObject { .. }
+        | Effect::ForEachTarget { .. }
         | Effect::ForEachColor(_)
         | Effect::WithSavedCount(..)
         | Effect::OneOf(_)

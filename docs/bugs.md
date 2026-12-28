@@ -102,6 +102,13 @@ was not found and fixed in the same session. Newest first.
   candidates are hidden from other players, so no type or assertion tells which
   call is wrong.
 
+- A trigger on damage dealt to its own creature ("whenever a creature deals
+  damage to this creature") never fired, because the matcher asked a filter that
+  can't name the ability's own permanent. The first scenarios also showed that a
+  trigger that keeps the damage source keeps no player, so a spell's controller
+  is recorded as the trigger's player instead. Guard: the two hand-written
+  scenarios of `Tephraderm`.
+
 - A cost that put several graveyard cards on the bottom of a library moved them
   one at a time, so "whenever one or more cards leave your graveyard" triggered
   once for each. It now moves them in one batch. Guard: the scenario on

@@ -181,6 +181,18 @@
   },
   {
     "oracle": "xmage",
+    "card": "Forgotten Ancient",
+    "scenario": "generated 26: cast a sorcery on the battlefield with filter partners",
+    "gap": "XMage makes the upkeep ability optional and asks whether to use it with no counters to move, a question Vellum doesn't ask, so the yes meant for the cast trigger is given to it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Goblin Assassin",
+    "scenario": "generated 5: cast a matching spell on the battlefield",
+    "gap": "Forge flips for the players from the first seat rather than from the active player, and the harness replays Vellum's flips by order alone, so on the second seat's turn each player gets the other's coin."
+  },
+  {
+    "oracle": "xmage",
     "card": "Horde of Notions",
     "scenario": "generated 3: activate with another graveyard target on the battlefield",
     "gap": "The exporter answers XMage's yes or no question \"Play the card from your graveyard for free?\" with the card's name, so the test stops there."
@@ -292,6 +304,18 @@
     "card": "Qutrub Forayer",
     "scenario": "A copy of Qutrub Forayer's trigger takes two cards of another graveyard",
     "gap": "XMage asks for each new target of the copy in turn and offers only cards in the graveyard of the other target as it still is, so the script cannot move both to another graveyard."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Risky Move",
+    "scenario": "Risky Move passes to the upkeep player, who then risks a creature",
+    "gap": "XMage asks which opponent with only one to choose, a question Vellum doesn't ask, so the script has no answer for it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tephraderm",
+    "scenario": "generated 21: attack on the battlefield with a creature of toughness 10",
+    "gap": "Two blockers make the same ability trigger twice, and the script answers XMage's question of which to put on the stack first by the card's name, which XMage's test player can't match to two identical abilities."
   },
   {
     "oracle": "forge",

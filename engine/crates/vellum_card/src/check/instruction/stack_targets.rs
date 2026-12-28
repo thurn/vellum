@@ -55,6 +55,7 @@ pub(super) const fn change_targets_ok(
             | crate::TargetChange::ChooseNew
             | crate::TargetChange::ChangeOneTo(_)
             | crate::TargetChange::ChangeAllTo(_)
+            | crate::TargetChange::ChangeSingleTargetToAnotherCreature { .. }
             | crate::TargetChange::ReselectAtRandom
             | crate::TargetChange::ReselectAtRandomExcluding(_) => true,
         }

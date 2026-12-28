@@ -223,6 +223,7 @@ impl Effect {
             | Effect::ForEachPlayer { .. }
             | Effect::ForLinkedPlayer(_)
             | Effect::ForEachObject { .. }
+            | Effect::ForEachTarget { .. }
             | Effect::ForEachColor(_)
             | Effect::WithSavedCount(..)
             | Effect::OneOf(_)

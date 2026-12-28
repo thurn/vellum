@@ -4,9 +4,58 @@ use super::super::filters::Kind;
 use super::super::{Ctx, EachObject};
 use super::prefix;
 use crate::effect::{Effect, Objects, Players};
-use crate::{Filter, TargetKind, Types, Zone};
+use crate::{CounterKind, Filter, SpecIx, TargetKind, Types, Zone};
 
 impl Ctx {
+    /// "You may move any number of +1/+1 counters from this creature onto other creatures"
+    /// ([`ChoiceEffect::DistributeMovedCounters`](crate::ChoiceEffect::DistributeMovedCounters)).
+    pub(in crate::render) fn distributes_moved(
+        &mut self,
+        from: Objects,
+        to: Objects,
+        kind: CounterKind,
+    ) -> String {
+        let from = self.objects(from);
+        self.plural = false;
+        let to = self.several(to, false);
+        let kind = kind.name();
+        format!("you may move any number of {kind} counters from {from} onto other {to}")
+    }
+
+    /// "Flip a coin for each creature that isn't a Demon, Devil, or Imp".
+    pub(in crate::render) fn coin_for_each(&mut self, among: Objects) -> String {
+        let each = self.several(among, false);
+        let each = if let Objects::All { filter, .. } = among {
+            let kind = Kind::Permanent;
+            self.noun(filter, kind).singular(kind)
+        } else {
+            each
+        };
+        format!("flip a coin for each {each}")
+    }
+
+    /// "Each player flips a coin"
+    /// ([`ChoiceEffect::FlipCoinEachPlayer`](crate::ChoiceEffect::FlipCoinEachPlayer)). What
+    /// follows calls the tails players [`Players::Unpaid`].
+    pub(in crate::render) fn coin_each_player(&mut self, players: Players) -> String {
+        self.unpaid = Some("each player whose coin comes up tails".to_owned());
+        self.clause(players, ("flip", "flips"), |_| "a coin".to_owned())
+    }
+
+    /// "Choose any number of target players or planeswalkers. For each of them, ..."
+    /// ([`Effect::ForEachTarget`]).
+    pub(in crate::render) fn for_each_target(
+        &mut self,
+        spec: SpecIx,
+        effect: &Effect,
+    ) -> Vec<String> {
+        let choose = format!("choose {}", self.objects(Objects::Target(spec)));
+        let mut clauses = self.effect(effect);
+        prefix(&mut clauses, "for each of them, ");
+        clauses.insert(0, choose);
+        clauses
+    }
+
     /// "For each of those cards, [effect]", where the effect names the card it is being done
     /// for as "the card" ([`Objects::Each`]). An effect unless you pay a cost is said as the
     /// choice it is, the cost first and then the effect, which CR 118.12a says means the same.

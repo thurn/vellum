@@ -510,6 +510,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::EachMayPay { .. }
         | Effect::ForEachPlayer { .. }
         | Effect::ForEachObject { .. }
+        | Effect::ForEachTarget { .. }
         | Effect::ForEachColor(_)
         | Effect::WithSavedCount(..)
         | Effect::OneOf(_)

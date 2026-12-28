@@ -298,6 +298,20 @@ pub enum ChoiceEffect {
     /// The next instruction acts on those whose coin came up tails, at once, as
     /// [`Objects::Those`](super::Objects::Those). Rakdos, the Showstopper.
     FlipCoinForEach { among: Objects },
+    /// "Each [player] flips a coin": only heads or tails matters, so no player wins or loses a
+    /// flip (see CR 705.2). The players whose coin came up tails are [`Players::Unpaid`] for
+    /// the rest of the effect, as in "each player whose coin comes up tails sacrifices a
+    /// creature of their choice". Goblin Assassin.
+    FlipCoinEachPlayer { players: Players },
+    /// "[You] may move any number of [kind] counters from [from] onto [to]", divided among them
+    /// as the controller likes (see CR 608.2d): for each permanent of `to` but `from` itself,
+    /// the controller says how many of the counters not yet given go onto it, zero to all.
+    /// Every counter then moves at once. Forgotten Ancient.
+    DistributeMovedCounters {
+        from: Objects,
+        to: Objects,
+        kind: CounterKind,
+    },
     /// "Flip two coins. If both coins come up heads, [do this]. If both coins come up tails, [do
     /// that]", with no winner of either flip (see CR 705.2), so nothing triggers on one. Nothing
     /// is done when the coins differ. Two-Headed Giant.

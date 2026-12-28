@@ -55,6 +55,7 @@ pub(super) fn prevention_filter(
         }
         | Effect::ForEachPlayer { effect, .. }
         | Effect::ForEachObject { effect, .. }
+        | Effect::ForEachTarget { effect, .. }
         | Effect::ForEachColor(effect)
         | Effect::WithSavedCount(_, effect)
         | Effect::ReplaceNextDraw {

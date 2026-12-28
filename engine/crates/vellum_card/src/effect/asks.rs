@@ -212,7 +212,8 @@ impl Effect {
             Effect::ForEachPlayer { effect, .. }
             | Effect::ForLinkedPlayer(effect)
             | Effect::ForEachColor(effect)
-            | Effect::WithSavedCount(_, effect) => effect.asks(),
+            | Effect::WithSavedCount(_, effect)
+            | Effect::ForEachTarget { effect, .. } => effect.asks(),
             // A player who controlled several of the objects chooses which is next.
             Effect::ForEachObject { effect, .. } => {
                 effect.is_by_each_controller() || effect.asks()
@@ -478,6 +479,7 @@ impl Effect {
             | Effect::FirstWilling(..)
             | Effect::FirstToPay { .. }
             | Effect::ForEachObject { .. }
+            | Effect::ForEachTarget { .. }
             | Effect::ForEachColor(_)
             | Effect::WithSavedCount(..)
             | Effect::OneOf(_)

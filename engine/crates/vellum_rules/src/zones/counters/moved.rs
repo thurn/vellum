@@ -199,6 +199,124 @@ pub(crate) fn any_number<L: Layout>(
     Ok(transfer(run, source, onto, &[(kind, chosen)])?)
 }
 
+/// [`ChoiceEffect::DistributeMovedCounters`](vellum_card::ChoiceEffect::DistributeMovedCounters):
+/// "move any number of [kind] counters from [from] onto [to]". The controller says for each
+/// permanent of `to` but the source how many of the counters not yet given it gets (see CR
+/// 608.2d). The counters then leave `from` at once and arrive at once. A permanent that can't
+/// get them is not asked about, so none of them is removed for it (see CR 122.5).
+#[cold]
+#[inline(never)]
+pub(crate) fn distribute<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    from: Objects,
+    to: Objects,
+    kind: CounterKind,
+) -> Result<Outcome<L>, Stop> {
+    let mut from = run.permanents(from);
+    let Some(source) = run.state().next_permanent(&mut from) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let Some(player) = run.one(Players::You) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let mut left = any::on(run.state(), source.slot(), Some(kind));
+    let mut named = run.permanents(to).slots();
+    named.remove(source.slot());
+    let count = |n: u64| L::Count::try_from_u64(n).ok_or_else(Full::here);
+    let mut recipients = Bitboard::EMPTY;
+    for slot in named.sorted(|slot| slot) {
+        // Tokens of one stack are recipients apart, and no more than there are counters.
+        let apart = run.state().multiplicity(slot).min(left);
+        for _ in 0..apart {
+            let game = run.game();
+            recipients.insert(crate::zones::tokens::stack::split_one(
+                game.state, game.sink, slot,
+            )?);
+        }
+    }
+    let mut shares: Vec<(L::Slot, u64)> = Vec::new();
+    while left > 0
+        && let Some(slot) = recipients.min(|slot| slot)
+    {
+        recipients.remove(slot);
+        let game = run.game();
+        if crate::continuous::rule_change::permanent_cant_get_counters(
+            game.state, game.table, slot, kind,
+        ) {
+            continue;
+        }
+        let mut numbers: L::Queue<Opt<L>, OPTIONS> = Default::default();
+        for n in 0..=left {
+            numbers.push(Opt::Number(count(n)?))?;
+        }
+        let most = u8::try_from(left).unwrap_or(u8::MAX);
+        let question = Decision::options(
+            player,
+            DecisionKind::Mode,
+            numbers,
+            Prompt::put_counters(kind, most),
+        )
+        .about(Bitboard::single(slot));
+        let (game, resolution) = run.resolving();
+        let answer = resolution.answer(game, &question)?;
+        let share = match question.candidates.option(answer) {
+            Some(Opt::Number(n)) => n.to_u64().min(left),
+            _ => 0,
+        };
+        if share > 0 {
+            shares.push((slot, share));
+            left -= share;
+        }
+    }
+    Ok(arrive(run, source, &shares, kind)?)
+}
+
+/// Removes from `source` the counters of `shares` and puts each share on its permanent, all of
+/// them at once.
+fn arrive<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    source: Permanent<L>,
+    shares: &[(L::Slot, u64)],
+    kind: CounterKind,
+) -> Result<Outcome<L>, Full> {
+    let wanted: u64 = shares.iter().map(|&(_, n)| n).sum();
+    if wanted == 0 {
+        return Ok(Outcome::NOTHING);
+    }
+    let count = |n: u64| L::Count::try_from_u64(n).ok_or_else(Full::here);
+    let by = Putter::effect(run.you());
+    let game = run.game();
+    let slot = source.slot();
+    let before = any::on(game.state, slot, Some(kind));
+    super::remove(game, source, kind, count(wanted)?)?;
+    let mut removed = before.saturating_sub(any::on(game.state, slot, Some(kind)));
+    let mut affected = Bitboard::EMPTY;
+    let mut total = 0;
+    let mut together = listened(game.table).then(|| Together::new(by));
+    for &(slot, n) in shares {
+        let n = n.min(removed);
+        let Some(permanent) = game.state.permanent_at(slot) else {
+            continue;
+        };
+        if n == 0 {
+            continue;
+        }
+        removed -= n;
+        total += n;
+        affected.insert(slot);
+        match &mut together {
+            Some(together) => {
+                together.add(game, permanent, kind, count(n)?, CounterAction::Plain)?;
+            }
+            None => super::add(game, permanent, kind, count(n)?, by)?,
+        }
+    }
+    if let Some(together) = together {
+        together.finish(game.state, game.table)?;
+    }
+    Ok(Outcome::of_count(affected, count(total)?))
+}
+
 /// [`ChoiceEffect::MoveCountersAmong`](vellum_card::ChoiceEffect::MoveCountersAmong): "Move
 /// any number of [kind] counters from [from] onto [to]". The controller picks one source
 /// permanent at a time using [`Purpose::RemoveCountersAmong`] and may stop at zero (see CR

@@ -452,6 +452,9 @@ fn rewrite(
         Effect::ForEachObject { objects, effect } => {
             inner(effect).map(|effect| Effect::ForEachObject { objects, effect })
         }
+        Effect::ForEachTarget { spec, effect } => {
+            inner(effect).map(|effect| Effect::ForEachTarget { spec, effect })
+        }
         Effect::Discover {
             player,
             value,

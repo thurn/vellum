@@ -154,6 +154,15 @@ pub const fn starting_with_you(players: Players, effect: &'static Effect) -> Eff
     }
 }
 
+/// [`Effect::ForEachTarget`]: `effect` for each target of the `spec`th "target", which alone
+/// that word names in it.
+pub const fn for_each_target(spec: u8, effect: &'static Effect) -> Effect {
+    Effect::ForEachTarget {
+        spec: crate::SpecIx::new(spec),
+        effect,
+    }
+}
+
 /// [`Effect::ForEachObject`]: `effect` for each of `objects`, which is [`Objects::Each`] in it.
 pub const fn for_each_object(objects: Objects, effect: &'static Effect) -> Effect {
     Effect::ForEachObject { objects, effect }

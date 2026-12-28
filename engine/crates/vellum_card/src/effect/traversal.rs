@@ -54,6 +54,7 @@ impl Effect {
                 ..
             } => Branches::FirstWilling(accept, decline),
             Effect::ForEachObject { effect, .. } => Branches::ForEachObject(effect),
+            Effect::ForEachTarget { effect, .. } => Branches::Within(effect),
             Effect::Repeat { body, stop, .. } => Branches::Repeat {
                 body,
                 condition: stop.condition(),
@@ -498,6 +499,7 @@ impl Effect {
             | Effect::FirstWilling(..)
             | Effect::FirstToPay { .. }
             | Effect::ForEachObject { .. }
+            | Effect::ForEachTarget { .. }
             | Effect::ForEachColor(_)
             | Effect::WithSavedCount(..)
             | Effect::OneOf(_)

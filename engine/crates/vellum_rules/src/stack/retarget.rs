@@ -16,7 +16,8 @@
 mod every;
 mod random;
 
-use vellum_card::{Objects, TargetChange};
+use vellum_card::{Filter, Objects, TargetChange, Types, Words};
+use vellum_kernel::filter::Evaluate as _;
 
 use crate::bitboard::Bitboard;
 use crate::card::{Flow, Prompt, Purpose};
@@ -47,6 +48,9 @@ pub(crate) fn instruction<L: Layout>(
     let before = NewTargets::of(run.state(), &run.state().stack()[place]);
     let changed = match how {
         TargetChange::ChangeTheTarget => change_every_target(run, place)?,
+        TargetChange::ChangeSingleTargetToAnotherCreature { must_target_this } => {
+            change_creature_target(run, place, must_target_this)?
+        }
         TargetChange::ChangeEveryTarget => every::change_every_target(run, place)?,
         TargetChange::ChooseNew => choose_new_targets(run, place)?,
         TargetChange::ReselectAtRandomExcluding(excluding) => {
@@ -137,65 +141,118 @@ fn note<L: Layout>(
 /// [CR 115.7a]: https://yawgatog.com/resources/magic-rules/#R1157a
 fn change_every_target<L: Layout>(
     run: &mut Run<'_, '_, L>,
-    mut place: usize,
+    place: usize,
 ) -> Result<Changed<L>, crate::card::Stop> {
-    let you = run.you();
-    let (game, resolution) = run.resolving();
+    let (game, _) = run.resolving();
     let count = game.state.stack()[place].targets.len();
     if count > 1 && all_same_target(game.state.stack()[place].targets.as_slice()) {
-        // When every target is the same object, player or ability (such as a spell targeting
-        // Torchling three times), all of them change to one new target that is legal for every
-        // target slot.
-        let Some(mut common) = casting::changed_targets(
-            game.state,
-            game.table,
-            place,
-            TargetPlace::new(0),
-            usize::MAX,
-        ) else {
-            return Ok(None);
-        };
-        for at in (1..count).map(TargetPlace::new) {
-            let Some(set) = casting::changed_targets(game.state, game.table, place, at, usize::MAX)
-            else {
-                return Ok(None);
-            };
-            common.objects &= set.objects;
-            common.players = common.players.filter(|p| set.players.contains(p));
-            common.abilities &= set.abilities;
-        }
-        if is_empty(&common) {
-            return Ok(None);
-        }
-        let prompt = Prompt::new(Purpose::ChangeTarget).most(1);
-        let first = game.state.stack()[place].targets.as_slice()[0];
-        let depth = game.state.stack().len();
-        let mut new_targets = NewTargets::NONE;
-        let new = choose_target(game, resolution, you, first, None, common, prompt, &mut [])?;
-        note(game.state, new, depth, &mut place, &mut new_targets);
-        for at in (0..count).map(TargetPlace::new) {
-            let target = game.state.stack()[place].targets.as_slice()[at.index()];
-            let updated = if let Some(r) = new.as_object() {
-                let t = Target::object(target.spec(), r);
-                if target.chosen_for().is_some() {
-                    t.for_opponent(game.state.controller(r.slot))
-                } else {
-                    t
-                }
-            } else if let Some(player) = new.as_player() {
-                Target::player(target.spec(), player)
-            } else if let Some(crate::state::AbilityTarget::At(at_place)) = new.as_ability() {
-                Target::ability(target.spec(), at_place)
-            } else {
-                new
-            };
-            game.state.set_stack_target(place, at, updated);
-        }
-        return Ok(Some((place, new_targets)));
+        return change_common_target(run, place, &|_, _| {});
     }
     // Targets that differ may be linked, as "target creature that player controls" is, so that
     // one can change only once an earlier one has.
     every::change_every_target(run, place)
+}
+
+/// Changes the one object or player that every instance of "target" of the spell at `place`
+/// chose to another that all of them can legally become, among those `narrow` leaves. With
+/// none, nothing changes (see CR 115.7a).
+fn change_common_target<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    mut place: usize,
+    narrow: &dyn Fn(&State<L>, &mut TargetSet<L>),
+) -> Result<Changed<L>, crate::card::Stop> {
+    let you = run.you();
+    let (game, resolution) = run.resolving();
+    let count = game.state.stack()[place].targets.len();
+    let Some(mut common) = casting::changed_targets(
+        game.state,
+        game.table,
+        place,
+        TargetPlace::new(0),
+        usize::MAX,
+    ) else {
+        return Ok(None);
+    };
+    for at in (1..count).map(TargetPlace::new) {
+        let Some(set) = casting::changed_targets(game.state, game.table, place, at, usize::MAX)
+        else {
+            return Ok(None);
+        };
+        common.objects &= set.objects;
+        common.players = common.players.filter(|p| set.players.contains(p));
+        common.abilities &= set.abilities;
+    }
+    narrow(game.state, &mut common);
+    if is_empty(&common) {
+        return Ok(None);
+    }
+    let prompt = Prompt::new(Purpose::ChangeTarget).most(1);
+    let first = game.state.stack()[place].targets.as_slice()[0];
+    let depth = game.state.stack().len();
+    let mut new_targets = NewTargets::NONE;
+    let new = choose_target(game, resolution, you, first, None, common, prompt, &mut [])?;
+    note(game.state, new, depth, &mut place, &mut new_targets);
+    for at in (0..count).map(TargetPlace::new) {
+        let target = game.state.stack()[place].targets.as_slice()[at.index()];
+        let updated = if let Some(r) = new.as_object() {
+            let t = Target::object(target.spec(), r);
+            if target.chosen_for().is_some() {
+                t.for_opponent(game.state.controller(r.slot))
+            } else {
+                t
+            }
+        } else if let Some(player) = new.as_player() {
+            Target::player(target.spec(), player)
+        } else if let Some(crate::state::AbilityTarget::At(at_place)) = new.as_ability() {
+            Target::ability(target.spec(), at_place)
+        } else {
+            new
+        };
+        game.state.set_stack_target(place, at, updated);
+    }
+    Ok(Some((place, new_targets)))
+}
+
+/// "If target spell has only one target and that target is a creature, change that spell's
+/// target to another creature" ([`TargetChange::ChangeSingleTargetToAnotherCreature`]). One
+/// creature chosen for several instances of "target" is one target (see CR 115.9c).
+#[cold]
+#[inline(never)]
+fn change_creature_target<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    place: usize,
+    must_target_this: bool,
+) -> Result<Changed<L>, crate::card::Stop> {
+    let this = run.scene().objects(Objects::This);
+    let you = run.you();
+    let targets = run.state().stack()[place].targets.as_slice();
+    if targets.is_empty() || !all_same_target(targets) {
+        return Ok(None);
+    }
+    let Some(old) = targets[0].as_object() else {
+        return Ok(None);
+    };
+    let (game, _) = run.resolving();
+    let creature = |s: &State<L>, slot: L::Slot| {
+        s.permanent_at(slot).is_some()
+            && Filter::Types(Types::CREATURE).matches(s, game.table, slot, you, &Words::NONE)
+    };
+    if !game.state.is_current(old)
+        || !creature(game.state, old.slot)
+        || must_target_this && !this.contains(old.slot)
+    {
+        return Ok(None);
+    }
+    let table = game.table;
+    change_common_target(run, place, &|s, set| {
+        set.players = crate::PlayerSet::NOBODY;
+        set.abilities = 0;
+        set.objects = set.objects.filter(|slot| {
+            slot != old.slot
+                && s.permanent_at(slot).is_some()
+                && Filter::Types(Types::CREATURE).matches(s, table, slot, you, &Words::NONE)
+        });
+    })
 }
 
 /// "You may choose new targets for [spell]" ([CR 115.7d]): "the player may leave any number of

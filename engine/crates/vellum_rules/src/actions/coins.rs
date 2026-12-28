@@ -361,6 +361,42 @@ pub(crate) fn flip_for_each<L: Layout>(
     Ok(Outcome::acted_on(run.state(), tails))
 }
 
+/// [`ChoiceEffect::FlipCoinEachPlayer`](vellum_card::ChoiceEffect::FlipCoinEachPlayer): each
+/// of `players` flips a coin of their own, all of them before anything is done about any. Only
+/// the face matters, so no player wins or loses a flip (see CR 705.2) and nothing triggers on
+/// one. Those whose coin came up tails are kept for the rest of the effect.
+#[cold]
+#[inline(never)]
+pub(crate) fn flip_each_player<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+) -> Result<Outcome<L>, Full> {
+    let Some(source) = run.resolution().needed_source() else {
+        return Ok(Outcome::NOTHING);
+    };
+    let mut landed = Vec::new();
+    for player in run.in_turn_order(players) {
+        let game = run.game();
+        let flips = replacement::flips(game, player)?;
+        landed.push((player, throw(game, player, flips)?));
+    }
+    let mut tails = PlayerSet::NOBODY;
+    for (player, landed) in certain_first(landed) {
+        let game = run.game();
+        let won = keep(game, player, landed, true, Bitboard::EMPTY)?;
+        game.sink.note(Event::CoinFlip {
+            player,
+            won,
+            source,
+        });
+        if !won {
+            tails.insert(player);
+        }
+    }
+    run.keep_unpaid(tails);
+    Outcome::of(Bitboard::EMPTY, tails.count())
+}
+
 /// The most passes [`flip_until_all_heads`] makes. Only an effect that keeps one player's coins
 /// from coming up heads could reach it, and no fair coins do.
 const MOST_PASSES: u32 = 100;

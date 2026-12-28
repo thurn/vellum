@@ -204,6 +204,7 @@ fn has_per_object_mutation(effect: &Effect) -> bool {
     if let Effect::May { effect, .. }
     | Effect::ForEachPlayer { effect, .. }
     | Effect::ForEachObject { effect, .. }
+    | Effect::ForEachTarget { effect, .. }
     | Effect::ForEachColor(effect)
     | Effect::WithSavedCount(_, effect) = effect
     {

@@ -831,6 +831,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         | Effect::Throw(_)
         | Effect::RollAgain
         | Effect::ForEachColor(_)
+        | Effect::ForEachTarget { .. }
         | Effect::WithSavedCount(..)
         | Effect::FirstWilling(..)
         | Effect::FirstToPay { .. }

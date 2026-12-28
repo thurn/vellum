@@ -280,6 +280,7 @@ fn subject_kind(event: TriggerEvent, subject: Filter) -> Kind {
 fn asks_for_spells(filter: Filter) -> bool {
     match filter {
         Filter::Types(types) => Types::INSTANT.union(Types::SORCERY).contains(types),
+        Filter::InZone(crate::Zone::Stack) => true,
         Filter::All(each) => each.iter().any(|&one| asks_for_spells(one)),
         Filter::AnyOf(each) => !each.is_empty() && each.iter().all(|&one| asks_for_spells(one)),
         _ => false,
