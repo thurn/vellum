@@ -12,7 +12,7 @@
 //! [`Rewrite::ExileLinked`]: vellum_card::Rewrite::ExileLinked
 //! [`ReplacementKind::ExileLink`]: vellum_kernel::event::ReplacementKind::ExileLink
 
-use vellum_card::{ObjectAbility, Rewrite};
+use vellum_card::{AbilityIx, ObjectAbility, Rewrite};
 use vellum_kernel::event::ExiledBy;
 use vellum_kernel::memos::LinkKind;
 
@@ -70,9 +70,16 @@ pub(super) fn finish<L: Layout>(
         if s.object(by.exiled).zone() != Zone::Exile {
             continue;
         }
-        if gives_turn(t, by) {
-            turns = true;
-            continue;
+        match rewrite_of(t, by) {
+            Some(Rewrite::ExileAndTakeTurn) => {
+                turns = true;
+                continue;
+            }
+            Some(Rewrite::ExileThenTrigger(then)) => {
+                when_you_do(s, t, by, then)?;
+                continue;
+            }
+            _ => {}
         }
         let mut game = Game::new(&mut *s, t, &mut *sink);
         let exiled: Bitboard<L::Slot> = std::iter::once(by.exiled).collect();
@@ -92,17 +99,51 @@ pub(super) fn finish<L: Layout>(
     Ok(())
 }
 
-/// Whether the ability that exiled this permanent gives its controller an extra turn.
+/// Has the reflexive ability `then` trigger for the card exiled this way (see [CR 603.12]). Its
+/// event is about that card.
+///
+/// [CR 603.12]: https://yawgatog.com/resources/magic-rules/#R60312
+fn when_you_do<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    by: &ExiledBy<L>,
+    then: AbilityIx,
+) -> Result<(), Full> {
+    let pending = PendingTrigger {
+        of: AbilityRef {
+            source: Some(by.source),
+            card: by.card,
+            face: by.face,
+            ability: TriggeredAbility::own(then),
+            controller: by.controller.into(),
+        },
+        info: TriggerInfo::new(
+            Some(s.object_ref(by.exiled)),
+            by.controller,
+            L::Count::default(),
+        ),
+        words: None,
+        batch: Default::default(),
+    };
+    crate::stack::trigger::enqueue_reflexive(s, t, pending)
+}
+
+/// What the ability that exiled this permanent does with it.
 #[allow(
     clippy::disallowed_methods,
     reason = "the ability is one printed on the face it was read from, whose permanent has left"
 )]
-fn gives_turn<L: Layout>(t: &GameTable, by: &ExiledBy<L>) -> bool {
+fn rewrite_of<L: Layout>(t: &GameTable, by: &ExiledBy<L>) -> Option<Rewrite> {
     let face = t.def(by.card).face(by.face);
     (TriggeredAbility::own(by.ability)
         .of_face(face)
         .replacement())
-    .is_some_and(|r| r.rewrite == Rewrite::ExileAndTakeTurn)
+    .map(|r| r.rewrite)
+}
+
+/// Whether the ability that exiled this permanent gives its controller an extra turn.
+fn gives_turn<L: Layout>(t: &GameTable, by: &ExiledBy<L>) -> bool {
+    rewrite_of(t, by) == Some(Rewrite::ExileAndTakeTurn)
 }
 
 /// Adds an extra turn after this one for each permanent exiled by an ability that gives one, to

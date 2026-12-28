@@ -57,15 +57,19 @@ impl Ability {
 
     /// The face's linked "When you do" ability that the choice this ability offers makes
     /// trigger: exert's ([`Ability::exert`]), or the one of a permanent that may enter as a
-    /// copy ([`crate::Rewrite::EnterAsCopy`]). `None` for an ability with no such link.
+    /// copy ([`crate::Rewrite::EnterAsCopy`]), or that exiles one instead
+    /// ([`crate::Rewrite::ExileThenTrigger`]). `None` for an ability with no such link.
     pub const fn when_you_do(&self) -> Option<AbilityIx> {
         if let Some(linked) = self.exert_linked() {
             return linked;
         }
-        if let Some(replacement) = self.replacement()
-            && let crate::Rewrite::EnterAsCopy { when_you_do, .. } = replacement.rewrite
-        {
-            return when_you_do;
+        if let Some(replacement) = self.replacement() {
+            if let crate::Rewrite::EnterAsCopy { when_you_do, .. } = replacement.rewrite {
+                return when_you_do;
+            }
+            if let crate::Rewrite::ExileThenTrigger(then) = replacement.rewrite {
+                return Some(then);
+            }
         }
         None
     }

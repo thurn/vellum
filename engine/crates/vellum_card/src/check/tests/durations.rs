@@ -351,3 +351,29 @@ fn only_a_rule_change_lasts_until_one_players_next_turn() {
         assert_eq!(checked(refused), Err(Malformed::UntilTheirNextTurn));
     }
 }
+
+/// "Prevent all damage ... for as long as [this permanent] remains on the battlefield" is a
+/// shield on a target or on the source. One on a group would end with the turn, so no card may
+/// say it, and nor may a spell, which has no permanent to remain.
+#[test]
+fn only_a_shield_on_a_target_or_its_source_lasts_while_the_source_remains() {
+    use crate::effect::build::{permanents, prevent_all_damage_while_source_remains, target};
+    use crate::{PreventSide, Recipients};
+    const ONE: Effect = prevent_all_damage_while_source_remains(
+        Recipients::Permanents(target()),
+        PreventSide::By,
+    );
+    const GROUP: Effect = prevent_all_damage_while_source_remains(
+        Recipients::Permanents(permanents(Filter::Any)),
+        PreventSide::By,
+    );
+    const SPEC: &TargetSpec = &TargetSpec::creature();
+    const ABILITY: &[Ability] = &[Ability::triggered(&Trigger::ENTERS)
+        .target(SPEC)
+        .effect(&ONE)];
+    const ON_GROUP: &[Ability] = &[Ability::triggered(&Trigger::ENTERS).effect(&GROUP)];
+    const SPELL: &[Ability] = &[Ability::spell().target(SPEC).effect(&ONE)];
+    assert_eq!(checked(ABILITY), Ok(()));
+    assert_eq!(checked(ON_GROUP), Err(Malformed::WhileSource));
+    assert_eq!(checked(SPELL), Err(Malformed::WhileSource));
+}

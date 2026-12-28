@@ -223,6 +223,17 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
                 add(Kind::SearchFilter, name, build(changed));
             }
         }
+        Taken::RandomRevealed { filter, to } => {
+            let build = |filter| with_take(Taken::RandomRevealed { filter, to });
+            for (name, changed) in filters_matching(filter, Scope::Card, &|f| accepted(build(f))) {
+                add(Kind::SearchFilter, name, build(changed));
+            }
+            add(
+                Kind::SearchFilter,
+                "every match".to_owned(),
+                with_take(Taken::RevealAllMatching { filter, to }),
+            );
+        }
         Taken::OneOfEach(filter, to) => one_of_each(*filter, to, &with_take, add),
         // Hideaway's one card is its keyword's, and every other count is the card's.
         Taken::FaceDown(n) if library.is_some() => {

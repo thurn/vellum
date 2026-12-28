@@ -466,6 +466,10 @@ fn cards_from_look(look: Amount, take: Taken) -> i16 {
             to: PutTo::Hand { .. },
             ..
         }
+        | Taken::RandomRevealed {
+            to: PutTo::Hand { .. },
+            ..
+        }
         | Taken::ChooseElse(..)
         | Taken::OneOfEachLooked(_)
         | Taken::RevealMayCastBelowOrHand(_) => 1,
@@ -492,6 +496,7 @@ fn cards_from_look(look: Amount, take: Taken) -> i16 {
         | Taken::ExileThenShare { .. }
         | Taken::RevealMayCastFreeAtMost(_)
         | Taken::RevealAllMatching { .. }
+        | Taken::RandomRevealed { .. }
         | Taken::FaceDown(_)
         | Taken::Choose(_)
         | Taken::ChooseAmount(..)

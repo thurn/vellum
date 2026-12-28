@@ -254,6 +254,8 @@ fn move_hand_cards_in_order<L: Layout>(
 /// - [`Taken::MayTakeRevealed`]: reveal all the cards, then the same optional pick.
 /// - [`Taken::RevealAllMatching`]: reveal all the cards, and every card the filter accepts
 ///   moves where it names, with nothing asked.
+/// - [`Taken::RandomRevealed`]: reveal all the cards, and one the filter accepts, picked at
+///   random, moves where it names.
 /// - [`Taken::OneOfEach`]: reveal all the cards, then an optional pick for each kind named, and
 ///   the cards picked move together ([`put::choose_each`]).
 /// - [`Taken::OneOfEachLooked`]: the same picks, revealing only each card picked.
@@ -360,6 +362,10 @@ pub fn dig<L: Layout>(
             taken = run.scene().passing(looked, filter);
             put::put_to(run.resolving().0, owner, taken, to)?;
         }
+        Taken::RandomRevealed { filter, to } => {
+            taken = random_revealed(run, owner, looked, filter)?;
+            put::put_to(run.resolving().0, owner, taken, to)?;
+        }
         Taken::MayTakeRevealed(filter) => {
             taken = revealed::take_one(run, player, looked, cards(looked), filter)?;
         }
@@ -420,7 +426,10 @@ pub fn dig<L: Layout>(
     // that couldn't enter; every other look leaves what was picked out of "the rest".
     if !matches!(
         take,
-        Taken::ChooseRevealed(_) | Taken::RevealAllMatching { .. } | Taken::OneOfEach(..)
+        Taken::ChooseRevealed(_)
+            | Taken::RevealAllMatching { .. }
+            | Taken::RandomRevealed { .. }
+            | Taken::OneOfEach(..)
     ) {
         left &= !taken;
     }
@@ -485,6 +494,29 @@ pub fn dig<L: Layout>(
         run.keep_found(left);
     }
     Ok(taken)
+}
+
+/// Reveals the cards `looked` at and picks one that `filter` accepts uniformly at random, or
+/// none if it accepts none of them (see [CR 609.3]): "it does only as much as possible."
+///
+/// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
+#[cold]
+#[inline(never)]
+fn random_revealed<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    owner: Seat,
+    looked: Bitboard<L::Slot>,
+    filter: Filter,
+) -> Result<Bitboard<L::Slot>, Stop> {
+    // See CR 701.20a: "To reveal a card, show that card to all players for a brief time."
+    revealed::reveal_dig(run.resolving().0, owner, looked)?;
+    let accepted = run.scene().passing(looked, filter);
+    if accepted.is_empty() {
+        return Ok(Bitboard::EMPTY);
+    }
+    let game = run.game();
+    let picked = crate::chance::pick_at_random(game.state, game.table, game.sink, accepted)?;
+    Ok(Bitboard::single(picked))
 }
 
 /// Takes an optional card accepted by the filter. Reveal the pick if the other players

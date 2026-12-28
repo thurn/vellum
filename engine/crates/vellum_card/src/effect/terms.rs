@@ -699,6 +699,11 @@ pub enum Taken {
     /// top X cards of your library, put all Dwarf and Vehicle cards from among them into your
     /// hand". The outcome is the cards taken.
     RevealAllMatching { filter: Filter, to: PutTo },
+    /// "Reveal the top [n] cards. Put a random [card] from among them [somewhere]": every card
+    /// is revealed (CR 701.20a), and one of those `filter` accepts, picked uniformly at random,
+    /// goes to `to`, with nothing to choose. With none it accepts, nothing is taken. The rest go
+    /// where the dig's `rest` says. The outcome is the card taken. Getaway Barrel.
+    RandomRevealed { filter: Filter, to: PutTo },
     /// "Reveal the top [n] cards. Put one of them into your hand. Then choose an opponent. They
     /// put one on the bottom of your library. Then you put one into your hand", and so on in
     /// turn until the last goes to your hand, as Memories Returning says (see CR 608.2c: "The

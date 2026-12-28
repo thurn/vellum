@@ -102,6 +102,16 @@ impl Replacement {
             rewrite: Rewrite::ExileLinked,
         }
     }
+
+    /// "If [a permanent the filter accepts] would die, exile it instead. When you do, [effect]",
+    /// with the effect in the face's [`crate::Trigger::REFLEXIVE`] ability at `then`
+    /// ([`Rewrite::ExileThenTrigger`]).
+    pub const fn exiles_dying_then(objects: &'static Filter, then: u8) -> Replacement {
+        Replacement {
+            replaces: Replaced::Dies(objects),
+            rewrite: Rewrite::ExileThenTrigger(crate::AbilityIx::new(then)),
+        }
+    }
 }
 
 impl Rewrite {

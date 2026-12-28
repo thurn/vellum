@@ -8,7 +8,7 @@
 
 use crate::ability::AbilityKind;
 use crate::continuous::{Duration, Governed, Modification, When};
-use crate::effect::{Effect, Objects, Players};
+use crate::effect::{Effect, Objects, Players, Recipients};
 use crate::filter::Filter;
 
 use super::{Checked, Malformed, Scope};
@@ -76,6 +76,23 @@ impl Scope<'_> {
             } if matches!(
                 self.ability.kind(),
                 AbilityKind::Spell | AbilityKind::Static
+            ) =>
+            {
+                Err(Malformed::WhileSource)
+            }
+            // A shield that lasts while the source remains needs a permanent as its source too.
+            // Only a shield on a target or on the source itself keeps that duration: one on a
+            // player or a group would end with the turn.
+            Effect::PreventDamage {
+                to,
+                prevention: crate::effect::Prevention::AllWhileSourceRemains,
+                ..
+            } if matches!(
+                self.ability.kind(),
+                AbilityKind::Spell | AbilityKind::Static
+            ) || !matches!(
+                to,
+                Recipients::Permanents(Objects::Target(_) | Objects::This)
             ) =>
             {
                 Err(Malformed::WhileSource)

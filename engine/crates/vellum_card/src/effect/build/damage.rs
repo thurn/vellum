@@ -768,6 +768,23 @@ pub const fn prevent_all_damage_until_your_next_turn(to: Recipients, side: Preve
     }
 }
 
+/// "Prevent all damage that would be dealt by [permanent] for as long as [this permanent] remains
+/// on the battlefield" (`side` [`PreventSide::By`]), or that would be dealt to it
+/// ([`Prevention::AllWhileSourceRemains`], [CR 611.2b]). The shield never starts if the source of
+/// the ability has left before it resolves. Old Fat Spider Can't See Me.
+///
+/// [CR 611.2b]: https://yawgatog.com/resources/magic-rules/#R6112b
+pub const fn prevent_all_damage_while_source_remains(to: Recipients, side: PreventSide) -> Effect {
+    Effect::PreventDamage {
+        to,
+        prevention: Prevention::AllWhileSourceRemains,
+        from: None,
+        side,
+        combat_only: false,
+        then: None,
+    }
+}
+
 /// [`Effect::GainLife`]: "[player] gains [amount] life" ([CR 119.3]): "If an effect causes a
 /// player to gain life or lose life, that player's life total is adjusted accordingly."
 ///

@@ -11,7 +11,7 @@ use super::words::{list, number};
 use crate::Zone;
 use crate::ability::Ability;
 use crate::characteristics::Types;
-use crate::continuous::{DamageMatch, Duration, Replaced, Replacement, Rewrite};
+use crate::continuous::{DamageMatch, Duration, Replaced, Replacement, Rewrite, SourceBound};
 use crate::effect::{Amount, Objects, Players, PreventSide, Prevention, Recipients};
 use crate::filter::Filter;
 use crate::trigger::TriggerEvent;
@@ -470,6 +470,10 @@ impl Ctx {
             }
             Prevention::AllUntilYourNextTurn => {
                 format!("until your next turn, prevent all {damage} that {event}")
+            }
+            Prevention::AllWhileSourceRemains => {
+                let lasting = super::words::source_bound(SourceBound::REMAINS, &self.this);
+                format!("prevent all {damage} that {event} {lasting}")
             }
             Prevention::Next(n) | Prevention::NextAndGainLife(n) => {
                 format!("prevent the next {n} {damage} that {event} this turn")

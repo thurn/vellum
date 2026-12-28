@@ -47,7 +47,9 @@ const fn reveals_on_top_or_attacks_outside_choose(take: &Taken) -> bool {
         | Taken::ChooseThenRevealed(first, then) => {
             on_top_or_attacking(first.to) || on_top_or_attacking(then.to)
         }
-        Taken::OneOfEach(_, to) | Taken::RevealAllMatching { to, .. } => on_top_or_attacking(*to),
+        Taken::OneOfEach(_, to)
+        | Taken::RevealAllMatching { to, .. }
+        | Taken::RandomRevealed { to, .. } => on_top_or_attacking(*to),
         Taken::Choose(_)
         | Taken::OneOfEachLooked(_)
         | Taken::None
@@ -88,7 +90,7 @@ const fn puts_on_bottom(take: &Taken) -> bool {
                 || matches!(then.to, PutTo::LibraryBottom) && (then.count != 1 || then.up_to)
         }
         // Every match moves at once with nothing asked, so no place that offers or asks.
-        Taken::RevealAllMatching { to, .. } => matches!(
+        Taken::RevealAllMatching { to, .. } | Taken::RandomRevealed { to, .. } => matches!(
             to,
             PutTo::LibraryBottom
                 | PutTo::CastFreeOrBottom
@@ -279,6 +281,7 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
             | Taken::OneOfEachCastNoncreatureType
             | Taken::OneOfEachColorPair
             | Taken::ChooseRevealed(_)
+            | Taken::RandomRevealed { .. }
             | Taken::ChooseLooked(_),
             _,
         ) if *top > 0 => Err(Malformed::Dig),
