@@ -468,6 +468,8 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::RevealFirstDraw
         | TriggerEvent::RevealFirstDrawOnYourTurn
         | TriggerEvent::Miracle
+        | TriggerEvent::HauntedCreatureDies
+        | TriggerEvent::PutIntoGraveyardByResolving
         | TriggerEvent::Room(_)
         | TriggerEvent::CountersPut(_)
         | TriggerEvent::CountersPutOnAny(_)

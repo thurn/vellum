@@ -50,6 +50,7 @@ impl Scope<'_> {
             }
             Effect::Keyword(crate::KeywordEffect::ExtraTurn(extra)) => self.turn_with_rule(extra),
             Effect::Keyword(crate::KeywordEffect::Ante(_)) => self.only_for_ante(),
+            Effect::Keyword(crate::KeywordEffect::Haunt) => super::haunt::effect_in(self.ability),
             Effect::Keyword(crate::KeywordEffect::GainInExile(g)) => self.gained_in_exile(g),
             Effect::Keyword(crate::KeywordEffect::GrantSpellAbility(g)) => self.gained_by_spell(g),
             Effect::Keyword(crate::KeywordEffect::Recover) => super::recover::cost(self.ability),

@@ -125,6 +125,10 @@ pub(super) fn casts_or_activates(trigger: &Trigger) -> bool {
 /// you next cast an instant or sorcery spell or activate a loyalty ability this turn" is one
 /// ability, which says "when you next" and its duration once. False for any other trigger.
 pub(super) fn join_next(trigger: &Trigger, lead: &mut String, said: &str) -> bool {
+    if trigger.event == TriggerEvent::Enters && said == "when the creature this card haunts dies" {
+        lead.push_str(" or the creature it haunts dies");
+        return true;
+    }
     let rest = said.strip_prefix("when you next ");
     let Some(rest) = rest.filter(|_| casts_or_activates(trigger)) else {
         return false;

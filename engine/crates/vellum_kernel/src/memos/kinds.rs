@@ -13,9 +13,8 @@ pub(super) struct Kinds(pub(super) u32);
 
 impl Kinds {
     pub(super) const X: u32 = 1 << 0;
-    /// Shared by [`Memo::ExiledWith`], [`Memo::LastChosenBy`], [`Memo::ExiledFor`] and
-    /// [`Memo::EncodedOn`], all of a
-    /// card in exile.
+    /// Shared by [`Memo::ExiledWith`], [`Memo::LastChosenBy`], [`Memo::ExiledFor`],
+    /// [`Memo::EncodedOn`] and [`Memo::Haunts`], all of a card in exile.
     pub(super) const EXILED_WITH: u32 = 1 << 9;
     /// Shared by [`Memo::ExiledUntil`] and [`Memo::PhasedOutUntil`], both of what waits for a
     /// permanent to leave the battlefield.

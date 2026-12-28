@@ -433,6 +433,9 @@ impl Malformed {
             Malformed::Choose => {
                 "`CostPart::choose(&objects)` chooses among `Objects::All { zone, filter }`, or several of those joined by `Objects::And`"
             }
+            Malformed::Haunt => {
+                "`KeywordEffect::Haunt` belongs only in `Ability::haunt()` or `Ability::haunt_spell()`, and `TriggerEvent::HauntedCreatureDies` only on a face that has one of them"
+            }
             Malformed::Anchors => {
                 "a card with anchor words lists them with `.anchors(&[\"Sultai\", \"Abzan\"])`, chooses once with `Replacement::choose_as_enters(ChosenKind::Anchor)`, and marks each ability with `.anchored(n)`, its word's place in the list"
             }

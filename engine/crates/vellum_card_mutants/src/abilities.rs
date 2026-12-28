@@ -568,12 +568,7 @@ pub(super) fn preserve(ability: &Ability, mut changed: Ability) -> Ability {
 fn trigger_subject(trigger: &Trigger, ability: &Ability) -> Option<Subject> {
     // A reflexive trigger, a miracle and a room fire directly without testing a subject.
     // The replicate count belongs to its own spell, so the validator rejects another subject.
-    if ability.is_replicate()
-        || matches!(
-            trigger.event,
-            TriggerEvent::Miracle | TriggerEvent::Room(_) | TriggerEvent::Reflexive
-        )
-    {
+    if ability.is_replicate() || events::fixed_subject(trigger.event) {
         return None;
     }
     let accepts = |subject| {
@@ -831,15 +826,7 @@ fn trigger_neighbours(
     out.extend(chosen_value(trigger));
     out.extend(attackers_declared(trigger));
     // Reveal and room abilities fire directly. They never register a listener to expire.
-    if !trigger.delayed
-        && !matches!(
-            trigger.event,
-            TriggerEvent::Miracle
-                | TriggerEvent::RevealFirstDraw
-                | TriggerEvent::RevealFirstDrawOnYourTurn
-                | TriggerEvent::Room(_)
-        )
-    {
+    if !trigger.delayed && !events::fires_directly(trigger.event) {
         out.push((
             "trigger frequency",
             Kind::TriggerFrequency,

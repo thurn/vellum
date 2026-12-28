@@ -474,6 +474,10 @@ pub enum KeywordEffect {
     /// [CR 702.65a]: https://yawgatog.com/resources/magic-rules/#R70265a
     /// [CR 702.65b]: https://yawgatog.com/resources/magic-rules/#R70265b
     AuraSwap,
+    /// Haunt ([CR 702.55a]): "exile it haunting target creature."
+    ///
+    /// [CR 702.55a]: https://yawgatog.com/resources/magic-rules/#R70255a
+    Haunt,
 }
 
 impl KeywordEffect {
@@ -533,6 +537,7 @@ impl KeywordEffect {
             | KeywordEffect::RepeatDamageWatch(_, _)
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::Harness
+            | KeywordEffect::Haunt
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::GainInExile(_)
             | KeywordEffect::GrantSpellAbility(_)
@@ -661,7 +666,8 @@ impl KeywordEffect {
             | KeywordEffect::Recover
             | KeywordEffect::Harness
             | KeywordEffect::IgnoreThis
-            | KeywordEffect::Cipher => Operands::NONE,
+            | KeywordEffect::Cipher
+            | KeywordEffect::Haunt => Operands::NONE,
             KeywordEffect::AuraSwap => Operands {
                 players: Some(&Players::You),
                 filter: Some(&KeywordEffect::AURA_CARD),
@@ -757,6 +763,7 @@ impl KeywordEffect {
             | KeywordEffect::MoveBlocker { .. }
             | KeywordEffect::Harness
             | KeywordEffect::Cipher
+            | KeywordEffect::Haunt
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::GainInExile(_)
             | KeywordEffect::GrantSpellAbility(_)

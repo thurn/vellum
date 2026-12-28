@@ -604,6 +604,11 @@ pub enum Memo<L: Layout = Small> {
     /// asks ([`crate::Capability::ReadsEntriesSinceTurn`]). Each player leaves the set as their
     /// turn ends, and the memo ends with the last of them ([`State::note_turn_ended`]).
     EnteredSinceTurnOf(PlayerSet),
+    /// The card in exile haunts the permanent the link names (see [CR 702.55b]).
+    /// Written only in a game with [`crate::Capability::Haunts`].
+    ///
+    /// [CR 702.55b]: https://yawgatog.com/resources/magic-rules/#R70255b
+    Haunts(Link<L>),
 }
 
 impl<L: Layout> Memo<L> {
@@ -622,6 +627,7 @@ impl<L: Layout> Memo<L> {
             | Memo::LastChosenBy(_)
             | Memo::ExiledFor(_)
             | Memo::EncodedOn(_)
+            | Memo::Haunts(_)
             | Memo::CraftMaterial => Kinds::EXILED_WITH,
             Memo::ExiledUntil(_) | Memo::PhasedOutUntil(_) => Kinds::EXILED_UNTIL,
             Memo::Chosen(_)
@@ -810,6 +816,7 @@ impl<L: Layout> Memo<L> {
             | Memo::LastChosenBy(_)
             | Memo::ExiledFor(_)
             | Memo::EncodedOn(_)
+            | Memo::Haunts(_)
             | Memo::ExiledUntil(_)
             | Memo::ExiledFromPileOf(_)
             | Memo::ExileViewers(_)

@@ -48,6 +48,7 @@ mod disturb;
 mod doors;
 mod durations;
 mod elsewhere;
+mod haunt;
 pub use distinct::MOST_LINKED;
 mod attacked_by;
 mod everywhere;
@@ -238,6 +239,9 @@ const fn check_abilities(
                 distinct::kicked_targets(face, &abilities[i]),
             ),
         ) {
+            return Err(malformed);
+        }
+        if let Err(malformed) = haunt::check_trigger(face, &abilities[i]) {
             return Err(malformed);
         }
         // An equip ability names at most one quality its line can say (see CR 702.6c).

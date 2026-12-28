@@ -180,6 +180,7 @@ mod graveyard_plays;
 mod graveyard_triggers;
 pub mod group_bans;
 mod hand_limits_and_untap_emblem;
+mod haunt;
 pub mod instructions;
 pub(crate) mod interactions;
 mod investigations;
@@ -784,6 +785,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     scry_and_triggers::BY_CARD,
     cycling_and_planeswalkers::BY_CARD,
     cipher::BY_CARD,
+    haunt::BY_CARD,
     watch_clauses::BY_CARD,
     life_gain_loss::BY_CARD,
     paid_arrivals::BY_CARD,

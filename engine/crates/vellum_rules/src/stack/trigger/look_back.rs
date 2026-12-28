@@ -373,6 +373,11 @@ pub(super) fn look_back<L: Layout>(
     {
         return Ok(());
     }
+    if matches!(trigger.event, TriggerEvent::HauntedCreatureDies)
+        && of.source.and_then(|source| s.memos(source.slot).haunts()) != Some(left.slot)
+    {
+        return Ok(());
+    }
     let subject = MatchSubject {
         state: s,
         table: t,
@@ -409,7 +414,17 @@ pub(super) fn look_back<L: Layout>(
     } else {
         x
     };
-    let info = leaving_info(s, trigger, left, x);
+    let mut info = leaving_info(s, trigger, left, x);
+    if t.can(Capability::Haunts)
+        && s.has_piles()
+        && ability(t, &of).is_haunt_permanent()
+        && s.pile(left.slot).next().is_some()
+    {
+        info = s.carry(
+            info,
+            s.with_piles(crate::bitboard::Bitboard::single(left.slot)),
+        )?;
+    }
     let words = if granted {
         Some(s.capture_ability_words(*words)?)
     } else {

@@ -67,6 +67,9 @@ impl Trigger {
     pub const CAST: Trigger = Trigger::of(TriggerEvent::Casts, Subject::This);
     /// "When this dies."
     pub const DIES: Trigger = Trigger::of(TriggerEvent::Dies, Subject::This);
+    /// "When the creature it haunts dies" ([`TriggerEvent::HauntedCreatureDies`]).
+    pub const HAUNTED_CREATURE_DIES: Trigger =
+        Trigger::of(TriggerEvent::HauntedCreatureDies, Subject::A(Filter::Any));
     /// "When this leaves the battlefield."
     pub const LEAVES: Trigger = Trigger::of(TriggerEvent::Leaves, Subject::This);
     /// "Whenever you gain life" ([`TriggerEvent::GainsLife`]): Ajani's Pridemate's and

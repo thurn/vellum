@@ -562,4 +562,8 @@ pub enum Malformed {
     /// A [`crate::CostPart::Choose`] that names anything but the objects of one zone
     /// ([`crate::Objects::All`]) or several such sets together ([`crate::Objects::And`]).
     Choose,
+    /// [`crate::KeywordEffect::Haunt`] outside [`Ability::haunt`] or [`Ability::haunt_spell`],
+    /// [`crate::TriggerEvent::PutIntoGraveyardByResolving`] outside [`Ability::haunt_spell`], or
+    /// [`crate::TriggerEvent::HauntedCreatureDies`] on a face that has no haunt ability.
+    Haunt,
 }

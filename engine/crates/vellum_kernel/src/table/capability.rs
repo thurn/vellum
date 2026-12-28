@@ -715,4 +715,7 @@ with_first_capabilities! {
     /// ([`vellum_card::Filter::AttackedOrBlockedSinceYourLastUpkeep`]), so each declared attacker
     /// and blocker records it until each player's upkeep ends.
     AttackedOrBlockedSinceUpkeep = 302,
+    /// A card has haunt ([`vellum_card::KeywordEffect::Haunt`]), so spell resolution and leaving
+    /// permanents check for it.
+    Haunts = 303,
 }

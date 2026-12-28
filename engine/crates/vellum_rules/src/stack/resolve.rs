@@ -627,7 +627,59 @@ pub(super) fn finish_spell<L: Layout>(
         if entry.face() == FaceIx::BACK && matches!(shape, Shape::Adventure | Shape::Omen) {
             return casting::finish_inset(s, t, sink, entry, spell, shape);
         }
+        let slot = spell.slot();
         casting::finish_resolving(s, t, sink, entry)?;
+        if t.can(Capability::Haunts) {
+            queue_spell_haunt(s, t, slot, entry)?;
+        }
+    }
+    Ok(())
+}
+
+/// Queues the haunt triggered ability of an instant or sorcery spell that just landed in a
+/// graveyard during its resolution (see CR 702.55a). Does nothing for a spell copy, a spell
+/// sent elsewhere (such as exiled by flashback or rebound), or a face without `Ability::haunt_spell`.
+/// The trigger belongs to the card's owner because a card in a graveyard has no controller
+/// (see CR 113.8).
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "a card in a graveyard has the printed abilities of the face that resolved"
+)]
+fn queue_spell_haunt<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    entry: &StackEntry<L>,
+) -> Result<(), Full> {
+    if s.object(slot).zone() != Zone::Graveyard || s.object(slot).is_token() {
+        return Ok(());
+    }
+    let Some(owner) = s.object(slot).owner() else {
+        return Ok(());
+    };
+    let (card, face) = (entry.card(), entry.face());
+    let abilities = t.def(card).face(face).abilities;
+    for (index, ability) in abilities.iter().enumerate() {
+        if ability.is_haunt_spell()
+            && let Ok(index) = u8::try_from(index)
+        {
+            s.queue_trigger(crate::state::PendingTrigger {
+                of: crate::state::AbilityRef {
+                    source: Some(s.object_ref(slot)),
+                    card,
+                    face,
+                    ability: crate::state::TriggeredAbility::own(crate::card::AbilityIx::new(
+                        index,
+                    )),
+                    controller: owner.into(),
+                },
+                info: crate::state::TriggerInfo::default(),
+                words: None,
+                batch: Default::default(),
+            })?;
+        }
     }
     Ok(())
 }

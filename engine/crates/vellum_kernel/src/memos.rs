@@ -421,6 +421,18 @@ impl<L: Layout> MemosOf<'_, L> {
                 .then_some(link.slot)
         })
     }
+
+    /// The permanent this card in exile haunts ([`Memo::Haunts`]), while it is still on the
+    /// battlefield.
+    pub fn haunts(&self) -> Option<L::Slot> {
+        self.iter().find_map(|memo| {
+            let Memo::Haunts(link) = memo else {
+                return None;
+            };
+            link.is(self.state.object_ref(link.slot))
+                .then_some(link.slot)
+        })
+    }
 }
 
 impl<L: Layout> PartialEq for MemosOf<'_, L> {

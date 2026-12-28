@@ -207,6 +207,8 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::RevealFirstDraw
             | TriggerEvent::RevealFirstDrawOnYourTurn
             | TriggerEvent::Miracle
+            | TriggerEvent::HauntedCreatureDies
+            | TriggerEvent::PutIntoGraveyardByResolving
             | TriggerEvent::LeavesGraveyard
             | TriggerEvent::CommitsCrime
             | TriggerEvent::RingTempts
@@ -356,6 +358,8 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::RevealFirstDraw
             | TriggerEvent::RevealFirstDrawOnYourTurn
             | TriggerEvent::Miracle
+            | TriggerEvent::HauntedCreatureDies
+            | TriggerEvent::PutIntoGraveyardByResolving
             | TriggerEvent::LeavesGraveyard
             | TriggerEvent::CommitsCrime
             | TriggerEvent::RingTempts

@@ -51,6 +51,18 @@ fn dies_keyword(ability: &Ability, reminder: bool, bestow: bool) -> Option<Strin
             format!("Afterlife {n}"),
             format!("When {this}, create {tokens}."),
         )
+    } else if ability.is_haunt_permanent() {
+        (
+            "Haunt".to_owned(),
+            "When this creature dies, exile it haunting target creature.".to_owned(),
+        )
+    } else if ability.is_haunt_spell() {
+        (
+            "Haunt".to_owned(),
+            "When this spell card is put into a graveyard after resolving, exile it haunting \
+             target creature."
+                .to_owned(),
+        )
     } else {
         let n = ability.soulshift_count()?;
         (

@@ -135,6 +135,9 @@ pub struct Exiled {
     /// Encoded on that permanent, by cipher (see CR 702.99b).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub encoded: Option<u16>,
+    /// Haunting that permanent, by haunt (see CR 702.55b).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub haunts: Option<u16>,
     /// Exiled until that permanent leaves the battlefield
     /// ([CR 610.3](https://yawgatog.com/resources/magic-rules/#R6103)).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -513,6 +516,10 @@ impl Checkpoint {
                     let on = Memo::linked(LinkKind::EncodedOn, s.object_ref(permanent(i)?));
                     s.board().remember(slot, on).map_err(full)?;
                 }
+                if let Some(i) = x.haunts {
+                    let on = Memo::linked(LinkKind::Haunts, s.object_ref(permanent(i)?));
+                    s.board().remember(slot, on).map_err(full)?;
+                }
                 if let Some(i) = x.until {
                     let until = Memo::ExiledUntil(Link::to(s.object_ref(permanent(i)?)));
                     s.board().remember(slot, until).map_err(full)?;
@@ -680,6 +687,7 @@ fn side<L: Layout>(
             material: memos.iter().any(|m| matches!(m, Memo::CraftMaterial)),
             tokens: memos.exiled_for().filter_map(place).collect(),
             encoded: memos.encoded_on().and_then(place),
+            haunts: memos.haunts().and_then(place),
             until: memos.exiled_until().and_then(place),
             to_hand: s.marks(slot).contains(ObjectMarks::RETURNS_TO_HAND),
             to_graveyard: s.marks(slot).contains(ObjectMarks::RETURNS_TO_GRAVEYARD),

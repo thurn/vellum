@@ -9,6 +9,7 @@
 
 mod dies;
 mod firebending;
+mod haunt;
 pub use dies::{MODULAR_MOST, SOULSHIFT_MOST};
 mod graveyard_returns;
 pub use graveyard_returns::{

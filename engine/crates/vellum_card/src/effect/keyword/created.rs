@@ -47,6 +47,7 @@ impl KeywordEffect {
             | KeywordEffect::Harness
             | KeywordEffect::Cipher
             | KeywordEffect::AuraSwap
+            | KeywordEffect::Haunt
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::GainInExile(_)
             | KeywordEffect::GrantSpellAbility(_)

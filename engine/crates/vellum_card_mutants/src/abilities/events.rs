@@ -369,7 +369,11 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         Event::Reflexive => Event::Step(TurnStep::End),
         // Without the exile.
         Event::DiesOrExiled if !trigger.delayed => Event::Dies,
-        Event::Room(_) | Event::ReturnedByThis | Event::DiesOrExiled => return None,
+        Event::Room(_)
+        | Event::ReturnedByThis
+        | Event::DiesOrExiled
+        | Event::HauntedCreatureDies
+        | Event::PutIntoGraveyardByResolving => return None,
     })
 }
 
@@ -408,6 +412,30 @@ pub(super) fn event_filter_flips(trigger: &Trigger, node: &str) -> Neighbours<Tr
             )
         })
         .collect()
+}
+
+/// Whether `event` fires directly or with a fixed subject, so subject mutation is skipped.
+pub(super) fn fixed_subject(event: TriggerEvent) -> bool {
+    matches!(
+        event,
+        TriggerEvent::Miracle
+            | TriggerEvent::PutIntoGraveyardByResolving
+            | TriggerEvent::HauntedCreatureDies
+            | TriggerEvent::Room(_)
+            | TriggerEvent::Reflexive
+    )
+}
+
+/// Whether `event` fires directly without registering a listener that can expire.
+pub(super) fn fires_directly(event: TriggerEvent) -> bool {
+    matches!(
+        event,
+        TriggerEvent::Miracle
+            | TriggerEvent::PutIntoGraveyardByResolving
+            | TriggerEvent::RevealFirstDraw
+            | TriggerEvent::RevealFirstDrawOnYourTurn
+            | TriggerEvent::Room(_)
+    )
 }
 
 /// Another zone for a "put into exile" trigger to look back on: graveyards, or the battlefield of

@@ -13387,5 +13387,100 @@
       "target of a spell trigger at this point; they'll wait to be put on the ",
       "stack until the spell has finished being cast.)\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Absolver Thrull",
+    "scenario": "haunt card removed from graveyard in response does not haunt",
+    "reason": [
+      "XMage's HauntEffect.apply looks up the card with game.getCard without ",
+      "checking that it is still in the graveyard, so it still links the ",
+      "exiled card to the target creature even after Tormod's Crypt exiled it ",
+      "in response."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/keyword/HauntAbility.java#HauntEffect",
+      ".apply"
+    ],
+    "cr": [
+      "CR 400.7 (https://yawgatog.com/resources/magic-rules/#R4007): \"An ",
+      "object that moves from one zone to another becomes a new object with ",
+      "no memory of, or relation to, its previous existence. This rule has ",
+      "the following exceptions.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Absolver Thrull",
+    "scenario": [
+      "stolen haunt creature: thief chooses haunt target, owner controls ",
+      "exile trigger"
+    ],
+    "reason": [
+      "XMage keeps the thief as controller of the exiled card's HauntAbility ",
+      "after the stolen creature dies, instead of giving the exile trigger to ",
+      "the card's owner."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/keyword/HauntAbility.java",
+      "#checkTrigger"
+    ],
+    "cr": [
+      "CR 113.8 (https://yawgatog.com/resources/magic-rules/#R1138): \"The ",
+      "controller of an activated ability on the stack is the player who ",
+      "activated it. The controller of a triggered ability on the stack ",
+      "(other than a delayed triggered ability) is the player who controlled ",
+      "the ability's source when it triggered, or, if it had no controller, ",
+      "the player who owned the ability's source when it triggered. To ",
+      "determine the controller of a delayed triggered ability, see rules ",
+      "603.7d-g.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Cry of Contrition",
+    "scenario": "countered haunt spell does not haunt",
+    "reason": [
+      "XMage's HauntExileAbility triggers on any stack-to-graveyard zone ",
+      "change without checking whether the spell resolved (noting a TODO ",
+      "comment), so it wrongly triggers haunt when Cry of Contrition is ",
+      "countered."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/keyword/HauntAbility.java",
+      "#HauntExileAbility"
+    ],
+    "cr": [
+      "CR 702.55a (https://yawgatog.com/resources/magic-rules/#R70255a): ",
+      "\"Haunt is a triggered ability. 'Haunt' on a permanent means 'When ",
+      "this permanent is put into a graveyard from the battlefield, exile it ",
+      "haunting target creature.' 'Haunt' on an instant or sorcery spell ",
+      "means 'When this spell is put into a graveyard during its resolution, ",
+      "exile it haunting target creature.'\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Cry of Contrition",
+    "scenario": [
+      "haunted permanent that is no longer a creature still triggers when it ",
+      "dies"
+    ],
+    "reason": [
+      "Forge's Haunt dies trigger filters ValidCard$ Creature.HauntedBy ",
+      "instead of Card.HauntedBy, so it fails to trigger when a haunted ",
+      "permanent stops being a creature before it dies."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/card/CardFactoryUtil.java",
+      "#addTriggerAbility"
+    ],
+    "cr": [
+      "CR 702.55b (https://yawgatog.com/resources/magic-rules/#R70255b): ",
+      "\"Cards that are in the exile zone as the result of a haunt ability ",
+      "'haunt' the creature targeted by that ability. The phrase 'creature it ",
+      "haunts' refers to the object targeted by the haunt ability, regardless ",
+      "of whether or not that object is still a creature.\""
+    ]
   }
 ]

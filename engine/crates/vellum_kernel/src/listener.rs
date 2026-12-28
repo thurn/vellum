@@ -21,6 +21,7 @@ use crate::event::{EventKind, Listens};
 use crate::filter::reads;
 
 mod classify;
+mod eventless;
 pub use classify::{
     AttackTrigger, BlockedTrigger, CastTrigger, ClassifiedTrigger, DamageTrigger, EntersTrigger,
     EventlessTrigger, StepTrigger, TargetedTrigger, Toward,
@@ -140,33 +141,10 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
     }
     let classified = match ClassifiedTrigger::of(trigger) {
         Ok(classified) => classified,
-        // The draw itself offers each reveal, including miracle (see CR 702.94a).
-        // Only the player who chose to reveal this draw triggers the linked ability.
-        Err(EventlessTrigger::RevealFirstDraw) => {
-            if zones != ZoneSet::BATTLEFIELD {
-                return Err(Unmatched::Zone);
-            }
-            if !matches!(trigger.subject, Subject::A(_)) {
-                return Err(Unmatched::Subject);
-            }
+        Err(eventless) => {
+            eventless::check(eventless, trigger, zones)?;
             return Ok(None);
         }
-        Err(EventlessTrigger::Miracle) if zones == ZoneSet::of(Zone::Hand) => return Ok(None),
-        Err(EventlessTrigger::Miracle) => return Err(Unmatched::Zone),
-        // A reflexive ability waits for no event: the instruction that names it makes it
-        // trigger (see CR 603.12), so no object listens for it.
-        // Nor does one that waits for what was exiled until a permanent leaves the battlefield:
-        // the return makes it trigger (see CR 610.3).
-        Err(EventlessTrigger::Reflexive | EventlessTrigger::ReturnedByThis) => {
-            return if trigger.delayed {
-                Ok(None)
-            } else {
-                Err(Unmatched::Delayed)
-            };
-        }
-        // A room ability waits for no event: venturing moves the venture marker into its room
-        // and makes it trigger (see CR 309.4c), so no object listens for it.
-        Err(EventlessTrigger::Room) => return Ok(None),
     };
     let kind = classified.kind();
     let (about, has_player) = match classified {

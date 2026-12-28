@@ -214,6 +214,9 @@ impl Ctx {
                 "you may exchange {} with an Aura card in your hand",
                 self.this_word()
             )],
+            KeywordEffect::Haunt => {
+                vec!["exile this card haunting target creature".to_owned()]
+            }
             KeywordEffect::Harness => vec![format!(
                 "harness {}. (Once harnessed, its ∞ ability is active.)",
                 self.this_word()

@@ -141,6 +141,7 @@ pub enum BlockedTrigger {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EventlessTrigger {
     Miracle,
+    PutIntoGraveyardByResolving,
     RevealFirstDraw,
     Reflexive,
     Room,
@@ -374,7 +375,9 @@ impl ClassifiedTrigger {
             TriggerEvent::EntersAttacking => Self::Enters(EntersTrigger::EntersAttacking),
             TriggerEvent::EntersAttached(host) => Self::Enters(EntersTrigger::EntersAttached(host)),
             TriggerEvent::PlaysLand => Self::Enters(EntersTrigger::PlaysLand),
-            TriggerEvent::Dies | TriggerEvent::DiesTotalingPower => Self::Dies,
+            TriggerEvent::Dies
+            | TriggerEvent::DiesTotalingPower
+            | TriggerEvent::HauntedCreatureDies => Self::Dies,
             TriggerEvent::DiesOrExiled => Self::DiesOrExiled,
             TriggerEvent::Leaves => Self::Leaves,
             TriggerEvent::LeavesWithoutDying => Self::LeavesWithoutDying,
@@ -501,6 +504,9 @@ impl ClassifiedTrigger {
                 return Err(EventlessTrigger::RevealFirstDraw);
             }
             TriggerEvent::Miracle => return Err(EventlessTrigger::Miracle),
+            TriggerEvent::PutIntoGraveyardByResolving => {
+                return Err(EventlessTrigger::PutIntoGraveyardByResolving);
+            }
             TriggerEvent::Reflexive => return Err(EventlessTrigger::Reflexive),
             TriggerEvent::ReturnedByThis => return Err(EventlessTrigger::ReturnedByThis),
             TriggerEvent::Room(_) => return Err(EventlessTrigger::Room),

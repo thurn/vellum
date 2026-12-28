@@ -105,12 +105,15 @@ fn a_checkpoint_keeps_every_permanent_an_exiled_card_is_linked_to() {
     }
     let encoded = Memo::linked(LinkKind::EncodedOn, start.object_ref(cards[0]));
     start.board().remember(cards[2], encoded).unwrap();
+    let haunts = Memo::linked(LinkKind::Haunts, start.object_ref(cards[1]));
+    start.board().remember(cards[2], haunts).unwrap();
     let saved = Checkpoint::of(&table, &start);
     let (_, mut restored) = counter_game();
     saved.arrange(&table, &mut restored, 5).unwrap();
     let exiled = restored.in_zone(Zone::Exile).sorted(|slot| slot);
     assert_eq!(restored.memos(exiled[0]).exiled_for().count(), 2);
     assert!(restored.memos(exiled[0]).encoded_on().is_some());
+    assert!(restored.memos(exiled[0]).haunts().is_some());
 }
 
 #[test]

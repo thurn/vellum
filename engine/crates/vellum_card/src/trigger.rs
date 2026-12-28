@@ -846,4 +846,13 @@ pub enum TriggerEvent {
     /// "Reveal the first card you draw on each of your turns. Whenever you reveal [subject] this
     /// way", compulsory on the controller's own turn (see CR 121.1, CR 603.2, CR 701.20a).
     RevealFirstDrawOnYourTurn,
+    /// "When the creature it haunts dies" ([CR 702.55b], [CR 702.55c]).
+    ///
+    /// [CR 702.55b]: https://yawgatog.com/resources/magic-rules/#R70255b
+    /// [CR 702.55c]: https://yawgatog.com/resources/magic-rules/#R70255c
+    HauntedCreatureDies,
+    /// "When this spell is put into a graveyard during its resolution" ([CR 702.55a]).
+    ///
+    /// [CR 702.55a]: https://yawgatog.com/resources/magic-rules/#R70255a
+    PutIntoGraveyardByResolving,
 }

@@ -145,6 +145,8 @@ pub enum LinkKind {
     ExiledFaceDown,
     /// A card in exile encoded on the source ([`Memo::EncodedOn`]).
     EncodedOn,
+    /// A card in exile haunting the source ([`Memo::Haunts`]).
+    Haunts,
 }
 
 impl LinkKind {
@@ -155,7 +157,8 @@ impl LinkKind {
             LinkKind::ExiledWith
             | LinkKind::LastChosen
             | LinkKind::ExiledFor
-            | LinkKind::EncodedOn => Kinds::EXILED_WITH,
+            | LinkKind::EncodedOn
+            | LinkKind::Haunts => Kinds::EXILED_WITH,
             LinkKind::ExiledUntil => Kinds::EXILED_UNTIL,
             LinkKind::PutOntoBattlefieldWith => Kinds::PUT_WITH,
             LinkKind::Convoked
@@ -280,6 +283,7 @@ impl<L: Layout> Memo<L> {
             | Memo::LastChosenBy(link)
             | Memo::ExiledFor(link)
             | Memo::EncodedOn(link)
+            | Memo::Haunts(link)
             | Memo::PutOntoBattlefieldWith(link)
             | Memo::CreatedBy(link)
             | Memo::ExiledUntil(link)
@@ -323,6 +327,7 @@ impl<L: Layout> Memo<L> {
             LinkKind::LastChosen => Memo::LastChosenBy(link),
             LinkKind::ExiledFor => Memo::ExiledFor(link),
             LinkKind::EncodedOn => Memo::EncodedOn(link),
+            LinkKind::Haunts => Memo::Haunts(link),
             LinkKind::WasAttachedTo => Memo::WasAttachedTo(link),
             LinkKind::ChosenAsEntered => Memo::ChosenAsEntered(link),
         }
