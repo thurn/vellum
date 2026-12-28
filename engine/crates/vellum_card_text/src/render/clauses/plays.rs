@@ -1,10 +1,52 @@
 //! The words of a trigger on playing a card or on playing a land or casting a spell.
 
-use crate::effect::Players;
+use crate::effect::{Amount, Condition, Effect, Objects, Players};
 use crate::ids::ZoneSet;
 use crate::render::Ctx;
 use crate::render::words::list;
 use crate::trigger::{PlayKind, Trigger};
+
+/// The targeted player decides whether to cast the spell. The ability's controller
+/// copies it or draws, so the two clauses need separate subjects.
+pub(super) fn copy_if_cast(
+    previous: Option<&Effect>,
+    condition: Condition,
+    then: &Effect,
+    otherwise: Option<&Effect>,
+) -> Option<Vec<String>> {
+    if matches!(
+        previous,
+        Some(Effect::MayCast {
+            player: Players::Target(_),
+            ..
+        })
+    ) && condition == Condition::Did
+        && matches!(
+            then,
+            Effect::CopySpell {
+                spells: Objects::Those,
+                count: Amount::Fixed(1),
+                except: None,
+                new_targets: true,
+                controller: Players::You,
+            }
+        )
+        && matches!(
+            otherwise,
+            Some(Effect::Draw {
+                player: Players::You,
+                count: Amount::Fixed(1),
+            })
+        )
+    {
+        return Some(vec![
+            "if they do, you copy that spell".to_owned(),
+            "you may choose new targets for the copy".to_owned(),
+            "if they don't, you draw a card".to_owned(),
+        ]);
+    }
+    None
+}
 
 impl Ctx {
     /// "Whenever you play a land from exile or cast a spell from exile", or for every zone but

@@ -46,6 +46,12 @@ was not found and fixed in the same session. Newest first.
   dropped. Activations from one object are now offered as their targets. Guard:
   the scenarios of `Words of War` with two activations. No type makes two
   choices that look alike an error.
+- A delayed ability that remembered only the creature sacrificed to pay a cost
+  lost track of its card. The delay looked for the original permanent, even
+  though the sacrifice had already moved it. It now finds the new object with
+  `paid_card`, just as a delay that also remembers a target does (`0563e43ed8`).
+  The end step scenario for `The Guardian of Forever` checks both the card in
+  the graveyard and its return to the battlefield.
 
 - `Ouphe Vandals` left the artifact on the battlefield when its ability couldn't
   be countered (`Spider-Punk`). The card destroyed `Objects::CounteredSources`,

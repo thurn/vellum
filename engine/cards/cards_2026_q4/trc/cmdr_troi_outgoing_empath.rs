@@ -31,6 +31,7 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("There is no opponent to target on your own turn")
             .battlefield(P0, &[TROI])
+            .hand(P0, &[Card::Island])
             .actions(&[ME.can_activate(TROI, false)]),
         Scenario::new("The active opponent has no spell to cast so you draw")
             .seats(3)
@@ -38,7 +39,6 @@ pub mod scenarios {
             .battlefield(P0, &[TROI])
             .library(P0, &[Card::Mountain])
             .actions(&[
-                THEM.passes(),
                 ME.activates(TROI, 0),
                 Resolve,
                 ME.has(Zone::Hand, Card::Mountain, 1),

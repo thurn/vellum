@@ -196,6 +196,35 @@ impl Ctx {
         }
         // "For each Angel you already control": the permanent entering is not there yet to be
         // counted ([CR 614.12](https://yawgatog.com/resources/magic-rules/#R61412)).
+        if let Amount::Distinct(
+            crate::Quality::CreatureType,
+            Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            },
+        ) = n
+        {
+            let them = match objects {
+                Filter::All(
+                    [
+                        Filter::Types(crate::Types::CREATURE),
+                        Filter::SubtypeWord(word),
+                        Filter::Whose(Players::You),
+                    ],
+                ) => {
+                    let types = super::super::words::plural(word.read(&self.words).name());
+                    format!("{types} you control")
+                }
+                _ => self.noun(objects, noun).plural(noun),
+            };
+            let among = self
+                .noun(*filter, noun)
+                .plural(noun)
+                .replace("you control", "you already control");
+            return format!(
+                "{them} enter with an additional {name} counter on them for each creature type among {among}"
+            );
+        }
         if let Amount::Count(counted) = n {
             let each = self.one_of_counted(*counted);
             let each = match each.strip_suffix("you control") {
