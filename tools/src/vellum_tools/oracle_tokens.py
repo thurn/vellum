@@ -17,9 +17,12 @@ from . import card_store, paths
 
 Json = card_store.Json
 
-#: The token scripts of the predefined tokens (CR 111.10), which are the same whatever makes
-#: them.
-PREDEFINED: dict[str, str] = {"Treasure Token": "c_a_treasure_sac"}
+#: The token scripts of the predefined tokens (CR 111.10) and of the token that empower Jace
+#: creates (CR 701.71a), which are the same whatever makes them.
+PREDEFINED: dict[str, str] = {
+    "Jace Token": "u_empower_jace",
+    "Treasure Token": "c_a_treasure_sac",
+}
 
 #: XMage's class for each token script, and XMage's names for tokens it names otherwise.
 TOKEN_NAMES: Path = paths.REPO / "data" / "oracle-token-names.json"

@@ -4,7 +4,7 @@
 use vellum_card::prelude::*;
 
 use super::LAND;
-use super::cast::Game;
+use super::cast::{BEAR, Game};
 use super::stacks::{
     cast_the_spell, large_game_of, put_token_stack_on_battlefield, refresh_and_decide,
 };
@@ -36,6 +36,22 @@ static SPELL_X: CardDef = card(
 )
 .creating(&[&JACE_TOKEN]);
 
+/// "This spell deals 5 damage to target creature. Empower Jace X, where X is the amount of excess
+/// damage dealt this way."
+static SPELL_EXCESS: CardDef = card(
+    "Test Empower Excess",
+    &[sorcery(&[Ability::spell()
+        .target(&TargetSpec::creature())
+        .effect(&sequence(&[
+            Effect::DealDamage {
+                to: Recipients::Permanents(target()),
+                amount: Amount::Fixed(5),
+            },
+            Effect::Keyword(&KeywordEffect::EmpowerJace(Amount::ExcessDamage(target()))),
+        ]))])],
+)
+.creating(&[&JACE_TOKEN]);
+
 /// A Jace planeswalker card, which is no token.
 static JACE_CARD: CardDef = card(
     "Test Jace",
@@ -48,12 +64,15 @@ static JACE_CARD: CardDef = card(
     .loyalty(3)],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &SPELL, &SPELL_X, &JACE_CARD]);
+static CARDS: CardTable =
+    CardTable::new(&[&LAND, &SPELL, &SPELL_X, &SPELL_EXCESS, &JACE_CARD, &BEAR]);
 const DECK: &Decklist = &[
     (30, "Test Land"),
     (3, "Test Empower"),
     (1, "Test Empower X"),
+    (1, "Test Empower Excess"),
     (1, "Test Jace"),
+    (1, "Test Bear"),
 ];
 
 const LARGE_DECK: &Decklist = &[(56, "Test Land"), (4, "Test Empower")];
@@ -170,6 +189,47 @@ fn empowering_by_zero_leaves_no_token() {
     cast(&mut g, SPELL_X.name);
     assert_eq!(g.decide().kind, DecisionKind::Priority);
     assert!(tokens(&g, g.me).is_empty());
+}
+
+#[test]
+fn empowering_by_x_puts_the_number_announced() {
+    let mut g = game();
+    let me = g.me;
+    let slot = g.give(me, SPELL_X.name, Zone::Hand);
+    g.s.add_mana(me, None, ManaColor::Blue, 3).unwrap();
+    g.current();
+    g.pick(Opt::Cast {
+        slot,
+        face: FaceIx::FRONT,
+        costs: Castings::NONE,
+    });
+    assert_eq!(g.current().kind, DecisionKind::X);
+    g.pick(Opt::Number(3));
+    g.pass_both();
+    let mine = tokens(&g, me);
+    assert_eq!(mine.len(), 1);
+    assert_eq!(loyalty(&g, mine[0]), 3);
+}
+
+/// Five damage to a 2/2 is three more than it takes to destroy it (see CR 120.4a).
+#[test]
+fn empowering_by_excess_damage_counts_what_the_same_spell_dealt() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let bear = g.give(them, BEAR.name, Zone::Battlefield);
+    let slot = g.give(me, SPELL_EXCESS.name, Zone::Hand);
+    g.pick(Opt::Cast {
+        slot,
+        face: FaceIx::FRONT,
+        costs: Castings::NONE,
+    });
+    if g.decide().kind == DecisionKind::Target {
+        g.pick_object(bear);
+    }
+    g.pass_both();
+    let mine = tokens(&g, me);
+    assert_eq!(mine.len(), 1);
+    assert_eq!(loyalty(&g, mine[0]), 3);
 }
 
 /// Two identical tokens share one place in a large game, and only one of them is empowered.

@@ -6,7 +6,7 @@
 //! first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
 //! Draw a card.
 // End of the generated card header.
-// Provisional (oracle-gap, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

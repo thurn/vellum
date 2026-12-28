@@ -566,6 +566,9 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     return true;
                 }
             }
+            if (chooseFirstToken(target, source, game)) {
+                return true;
+            }
             if (crewed(target, game) && (getChoices().isEmpty()
                     || !selectable(getChoices().get(0), outcome, target, source, game, null))) {
                 // Vellum stops asking once the crewing creatures have the power needed, where
@@ -587,6 +590,30 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 getChoices().remove(0);
             }
             return chosen;
+        }
+
+        /**
+         * Answers a choice of one permanent whose queued name several tokens have, as two Jace
+         * tokens do, with the one created first, as Vellum's script does. XMage's test player
+         * takes the first in an order of its own.
+         */
+        private boolean chooseFirstToken(Target target, Ability source, Game game) {
+            if (!(target instanceof TargetPermanent) || target.getMaxNumberOfTargets() != 1
+                    || getChoices().isEmpty()) {
+                return false;
+            }
+            String name = getChoices().get(0);
+            List<Permanent> named = target.possibleTargets(getId(), source, game).stream()
+                    .map(game::getPermanent)
+                    .filter(p -> p != null && p.getName().equals(name))
+                    .sorted(java.util.Comparator.comparingInt(Permanent::getCreateOrder))
+                    .collect(java.util.stream.Collectors.toList());
+            if (named.size() < 2 || !named.stream().allMatch(p -> p instanceof mage.game.permanent.PermanentToken)) {
+                return false;
+            }
+            target.add(named.get(0).getId(), game);
+            getChoices().remove(0);
+            return true;
         }
 
         private static boolean isCrewOrSaddle(Target target) {
@@ -2161,6 +2188,15 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
      * has controlled since the turn began. `addCard` places cards alone.
      */
     protected void tokenAtStart(TestPlayer player, PhaseStep step, String tokenClass, boolean tapped) {
+        tokenAtStart(player, step, tokenClass, tapped, null, 0);
+    }
+
+    /**
+     * The same, with `count` counters of `type` on the token, put on without events. A
+     * planeswalker token of no starting loyalty has them before state-based actions are checked.
+     */
+    protected void tokenAtStart(TestPlayer player, PhaseStep step, String tokenClass, boolean tapped,
+            CounterType type, int count) {
         // The active player has the step's first priority, and can cast before the other has any.
         runCode("create " + tokenClass + " at the start", 1, step, playerA, (info, active, game) -> {
             try {
@@ -2177,6 +2213,9 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                             .getDeclaredField("controlledFromStartOfControllerTurn");
                     field.setAccessible(true);
                     field.setBoolean(game.getPermanent(id), true);
+                    if (type != null) {
+                        game.getPermanent(id).getCounters(game).addCounter(type.createInstance(count));
+                    }
                 }
             } catch (ReflectiveOperationException e) {
                 throw new IllegalStateException("XMage has no token " + tokenClass, e);
