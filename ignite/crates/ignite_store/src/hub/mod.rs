@@ -795,6 +795,12 @@ pub const MIGRATIONS: &[Migration] = &[
         sql: "ALTER TABLE machines ADD COLUMN toolchains TEXT;",
         code: None,
     },
+    Migration {
+        version: 140,
+        // When the session of a cloud work token landed its ticket (`cloud_tokens::note_landing`).
+        sql: "ALTER TABLE cloud_tokens ADD COLUMN landed_at TEXT;",
+        code: None,
+    },
 ];
 
 mod opening;

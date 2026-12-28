@@ -223,7 +223,8 @@ pub(crate) fn apply_batch_as(
             }
             if !automatic
                 && let Some(refusal) =
-                    tiers::check(&tx, &batch, &reply, actor).map_err(|e| store_failure(&e))?
+                    tiers::check(&tx, &batch, &reply, actor, cloud_ticket.is_some())
+                        .map_err(|e| store_failure(&e))?
             {
                 return Ok(failure(400, &refusal));
             }

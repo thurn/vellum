@@ -16,6 +16,9 @@ use ignite_store::hub::cloud_tokens;
 #[path = "cloud_routes/support.rs"]
 mod support;
 
+#[path = "cloud_routes/after_landing.rs"]
+mod after_landing;
+
 #[path = "cloud_routes/baseline.rs"]
 mod baseline;
 
@@ -323,10 +326,9 @@ fn expired_and_revoked_tokens_get_401() {
     // still sends the last digest.
     hubs.batch(&json!([{"op": "close", "id": id, "reason": "landed"}]));
     let refused = hubs.cloud("GET", &ticket, work, b"");
-    assert_eq!(
-        (refused.status, refused.body.as_slice()),
-        (401, b"{}".as_slice())
-    );
+    assert_eq!(refused.status, 401);
+    let why = refused.text();
+    assert!(why.contains(&format!("no longer holds {id}")), "{why}");
     let digest = json!({ "lines": [] }).to_string();
     assert_eq!(
         hubs.cloud("POST", "/digest", report, digest.as_bytes())

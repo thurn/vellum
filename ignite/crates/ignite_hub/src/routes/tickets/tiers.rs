@@ -12,13 +12,15 @@ use ignite_core::protocol::tickets::{BatchReply, BatchRequest, Operation, Ticket
 use ignite_store::Result;
 use ignite_store::hub::pins;
 
-/// The refusal of the applied `batch`, or `None` when `actor` holds no ticket or every ticket it
-/// created has a tier. An epic needs none, since each of its children has its own.
+/// The refusal of the applied `batch`, or `None` when `actor` is no worker or every ticket it
+/// created has a tier. A worker is a session that holds a ticket, or a cloud session (`cloud`),
+/// which files tickets only while it holds its own and for some minutes after it landed it. An epic needs none, since each of its children has its own.
 pub(super) fn check(
     conn: &Connection,
     batch: &BatchRequest,
     reply: &BatchReply,
     actor: &str,
+    cloud: bool,
 ) -> Result<Option<String>> {
     let mut untiered = Vec::new();
     for (operation, result) in batch.ops.iter().zip(&reply.results) {
@@ -29,7 +31,7 @@ pub(super) fn check(
             untiered.push(fields.title.clone().unwrap_or_default());
         }
     }
-    if untiered.is_empty() || !holds_a_ticket(conn, actor)? {
+    if untiered.is_empty() || !(cloud || holds_a_ticket(conn, actor)?) {
         return Ok(None);
     }
     Ok(Some(format!(

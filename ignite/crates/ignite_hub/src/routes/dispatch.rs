@@ -21,7 +21,7 @@ use ignite_core::time::Timestamp;
 use ignite_store::StoreError;
 use ignite_store::hub::batch::{self, BatchOutcome};
 use ignite_store::hub::fix_outcomes::LandingFix;
-use ignite_store::hub::{findings, fleet, session_titles, tickets};
+use ignite_store::hub::{cloud_tokens, findings, fleet, session_titles, tickets};
 
 use super::{Request, Response};
 
@@ -585,6 +585,8 @@ fn close_after_landing(
     let id = landed.ticket.as_str();
     let reason = landed.work.note.lines().next().unwrap_or("").trim();
     let reason = if reason.is_empty() { "landed" } else { reason };
+    let token = cloud_tokens::live_work_token(tx, &landed.ticket, landed.session.as_str())
+        .map_err(|e| store_failure(&e))?;
     let request = BatchRequest {
         preconditions: Vec::new(),
         ops: closing(&load(tx, id)?, reason),
@@ -597,6 +599,9 @@ fn close_after_landing(
         now,
         (id, fix),
     ))?;
+    if let Some(token) = token {
+        cloud_tokens::note_landing(tx, &token, now).map_err(|e| store_failure(&e))?;
+    }
     Ok(())
 }
 

@@ -628,6 +628,10 @@ fn http_failure(status: u16, body: &str) -> Failure {
     };
     let message = match parsed.as_ref().and_then(|body| body["error"].as_str()) {
         Some(detail) => format!("hub returned HTTP {status}: {detail}"),
+        None if status == 401 => "hub returned HTTP 401: it does not accept this token. In a \
+                                  cloud session, put what you wanted to file in your final \
+                                  message; on a fleet machine, run `ignite doctor`"
+            .to_owned(),
         None => format!("hub returned HTTP {status}"),
     };
     Failure {
@@ -719,6 +723,8 @@ mod tests {
     fn statuses_map_to_the_shared_exit_codes() {
         assert_eq!(http_failure(409, "{}").exit, Exit::Conflict);
         assert_eq!(http_failure(503, "").exit, Exit::Unreachable);
+        let unexplained = http_failure(401, "{}").message;
+        assert!(unexplained.contains("final message"), "{unexplained}");
         let refused = http_failure(404, r#"{"error": "Ticket x not found"}"#);
         assert_eq!(refused.exit, Exit::Usage);
         assert_eq!(refused.message, "hub returned HTTP 404: Ticket x not found");

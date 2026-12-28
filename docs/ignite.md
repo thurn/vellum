@@ -9872,13 +9872,29 @@ reads a machine token or `X-Actor`. The work token also sends the session's own
 ticket's saved work as a git bundle (`PUT /cloud/v1/bundle`). The hub's machine
 pushes the bundle, because the container's GitHub proxy accepts only branches. A
 leaked work token is limited by its lifetime, by redaction and by the listener's
-limits: a landing, release or close of the ticket revokes it, it ends 24 hours
-after it was minted at the latest, the hub redacts anything shaped like a token
+limits: a landing, release or close of the ticket revokes it (see the next
+paragraph for what a landed session can still do), it ends 24 hours after it was
+minted at the latest, the hub redacts anything shaped like a token
 from digests, transcripts and what a session writes on a ticket, and the
 listener has body limits and a request rate per token. The report token posts
 only to the three reporting routes below, and expires 2 hours after the work
 token ends. A route refuses a token of the other scope, and the listener answers
 404 to every other path.
+
+For 15 minutes after a session's own landing closes its ticket, its work token
+still files new tickets and comments on that ticket. Sessions often write up
+their findings just after they land. On December 28, 2026, at 8:28 and 8:36 AM
+Pacific, two sessions tried to file a ticket about landings that ran out of
+memory, and the hub answered HTTP 401 because their landings had ended their
+tokens. The hub refuses everything else a landed session asks for: reads,
+claims, saved work, changes to other tickets, and a new ticket that is assigned
+or in progress. The same body limits, comment limits, request rate and tier rule
+apply. A session whose ticket was released, closed without a landing or taken
+over gets no such time, and nor does one whose landing left its ticket open. The
+HTTP 401 that answers a token the hub minted says why it was refused and what to
+do; a token the hub does not know gets no reason
+(`ignite_store::hub::cloud_tokens::standing`,
+`ignite_hub::routes::cloud::authorize`).
 
 **When a session updates its `ignite`.** The container's `ignite` can be days
 old when a session starts and hours old when it lands. `ignite start` (before it

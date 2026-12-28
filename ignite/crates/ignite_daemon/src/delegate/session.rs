@@ -169,11 +169,7 @@ fn refusal(status: u16, text: &str) -> Error {
         .and_then(|v| v.get("error").and_then(|e| e.as_str()).map(str::to_owned))
         .unwrap_or_else(|| text.to_owned());
     match status {
-        401 => Error::Invalid(
-            "the hub refused the session's token: the ticket may have landed, been released or \
-             closed, or the token expired"
-                .to_owned(),
-        ),
+        401 => Error::Invalid(crate::cloud::token_refusal(text)),
         404 => Error::NotFound(format!(
             "the hub has no such delegated command; the hub may have restarted, so run it again \
              ({message})"
