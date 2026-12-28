@@ -628,6 +628,22 @@ fn remember_attacked<L: Layout>(
     }
 }
 
+/// Has `player` discard `cards` of their hand at once, to pay a cost. See CR 701.9a: "To discard a
+/// card, move it from its owner's hand to that player's graveyard."
+fn discard_together<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    cards: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    crate::zones::move_all_by(game, player, cards, Zone::Graveyard, Reason::Discard)?;
+    let heard = game.table.listens_anywhere();
+    if heard.hears(crate::replacement::event::EventKind::DiscardBatch) {
+        let by = game.sink.moved_by;
+        crate::stack::trigger::discard_batch(game.state, game.table, player, by, cards)?;
+    }
+    Ok(())
+}
+
 /// Does the part's action to all the objects chosen for it, at once.
 pub(crate) fn pay_with_all<L: Layout>(
     s: &mut State<L>,
@@ -679,29 +695,7 @@ pub(crate) fn pay_with_all<L: Layout>(
             // See CR 400.3: "it goes to its owner's corresponding zone."
             crate::zones::move_all(&mut game, objects, Zone::Hand, Reason::Effect)
         }
-        (CostAction::Discard, Zone::Hand) => {
-            // See CR 701.9a: "To discard a card, move it from its owner's hand to
-            // that player's graveyard."
-            crate::zones::move_all_by(
-                &mut game,
-                player,
-                objects,
-                Zone::Graveyard,
-                Reason::Discard,
-            )?;
-            if t.listens_anywhere()
-                .hears(crate::replacement::event::EventKind::DiscardBatch)
-            {
-                crate::stack::trigger::discard_batch(
-                    game.state,
-                    t,
-                    player,
-                    game.sink.moved_by,
-                    objects,
-                )?;
-            }
-            Ok(())
-        }
+        (CostAction::Discard, Zone::Hand) => discard_together(&mut game, player, objects),
         (CostAction::PutOnTop, Zone::Hand) => {
             let Some(slot) = objects.sole() else {
                 return Ok(());
