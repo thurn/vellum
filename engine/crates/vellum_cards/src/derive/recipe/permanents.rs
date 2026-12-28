@@ -5,7 +5,7 @@ use vellum_card::words::Words;
 use vellum_card::{
     Ability, AbilityKind, Amount, Behavior, CardDef, Comparison, Condition, CounterKind, Duration,
     Effect, FaceIx, Filter, Governed, LayerSpec, Modification, Node, Objects, Players, Replaced,
-    Stat, StatValue, Subject, Subtype, TriggerEvent, TurnStep, Types, Zone,
+    Stat, StatValue, Subject, Subtype, Supertypes, TriggerEvent, TurnStep, Types, Zone,
 };
 use vellum_scenario::{Action, GameFormat, P0, P1, P2, Permanent, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM};
@@ -380,37 +380,53 @@ pub(in crate::derive) fn counted_permanents(
     }
 }
 
-/// Play a card that counts the permanents named as it is ("the number of other creatures you
-/// control named [this card]") beside two copies of itself, which no other card can stand for.
-/// When it counts every player's, the opponent has a copy too.
-pub(in crate::derive) fn named_copies(def: &'static CardDef) -> Option<Opening> {
+/// Play a card that counts permanents with its own name beside copies of itself.
+/// A legendary permanent gets one copy at a time so the legend rule cannot remove
+/// the copies before the spell resolves.
+pub(in crate::derive) fn named_copies(def: &'static CardDef) -> Vec<Opening> {
     let mut counted = [false; 2];
+    let named = Filter::Named(def.name);
     def.walk(&mut |node| {
         if let Node::Objects(Objects::All {
             zone: Zone::Battlefield,
-            filter: filter @ Filter::All(parts),
+            filter,
         }) = node
-            && parts.contains(&Filter::Named(def.name))
+            && (*filter == named || matches!(filter, Filter::All(parts) if parts.contains(&named)))
         {
             for seat in sides(*filter) {
                 counted[seat.index()] |= partner_matches(*filter, seat, &|_| None) != Some(false);
             }
         }
     });
-    counted.contains(&true).then(|| {
-        let mut opening = Opening::new(def, Place::Hand, "beside two copies of itself");
+    let beside = |label: &str, copies: [usize; 2]| {
+        let mut opening = Opening::new(def, Place::Hand, label);
         let copy = Permanent::new(def.name).tapped();
-        for (seat, copies) in [(P0, 2), (P1, 1)] {
-            if counted[seat.index()] {
+        for (seat, count) in [P0, P1].into_iter().zip(copies) {
+            if counted[seat.index()] && count > 0 {
                 let player = &mut opening.start.setup.players[seat.index()];
                 let mut board = player.permanents.to_vec();
-                board.extend(std::iter::repeat_n(copy, copies));
+                board.extend(std::iter::repeat_n(copy, count));
                 player.permanents = Vec::leak(board);
             }
         }
         opening.cast(def, P0, def.name);
         opening
-    })
+    };
+    if !counted.contains(&true) {
+        return Vec::new();
+    }
+    if def.front().supertypes.contains(Supertypes::LEGENDARY) {
+        let mut openings = Vec::new();
+        if counted[P0.index()] {
+            openings.push(beside("beside a copy you control", [1, 0]));
+        }
+        if counted[P1.index()] {
+            openings.push(beside("beside a copy an opponent controls", [0, 1]));
+        }
+        openings
+    } else {
+        vec![beside("beside two copies of itself", [2, 1])]
+    }
 }
 
 /// The ability's condition. A static ability with layer effects keeps it with those effects.

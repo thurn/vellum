@@ -116,18 +116,24 @@ impl Generator<'_> {
         }
         self.generated.failures.truncate(failures);
     }
-    /// Play a card that counts permanents with its own name beside copies of itself, unless a
-    /// scenario above already starts with a tapped copy.
+    /// Play a card that counts permanents with its own name beside copies of itself.
+    /// A tapped source alone does not show what happens with a second copy.
     pub(super) fn named_copies(&mut self) {
         let name = self.def.name;
         let beside_a_copy = self.plan.is_none()
             && self.generated.scenarios.iter().any(|scenario| {
-                (scenario.setup.players.iter())
-                    .flat_map(|player| player.permanents)
-                    .any(|p| p.card == name && p.tapped)
+                let players = &scenario.setup.players;
+                players.iter().any(|player| {
+                    let board = player.permanents;
+                    board.iter().any(|p| p.card == name && p.tapped)
+                        && (players[0].hand.contains(&name)
+                            || board.iter().any(|p| p.card == name && !p.tapped))
+                })
             });
-        if !beside_a_copy && let Some(opening) = recipe::named_copies(self.def) {
-            self.play_recipe(&opening);
+        if !beside_a_copy {
+            for opening in recipe::named_copies(self.def) {
+                self.play_recipe(&opening);
+            }
         }
     }
 
