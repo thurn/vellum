@@ -94,6 +94,15 @@ pub enum StackEffect {
         of: Objects,
         among: &'static Objects,
     },
+    /// "Copy [target spell] for each other permanent or player the spell could target. Each copy
+    /// targets a different one of those permanents and players" ([CR 707.10d]), of a spell that is
+    /// one of the ability's targets. You control the copies and choose their order
+    /// ([`crate::Purpose::CopyTargetOrder`]), whoever controls the spell. What it targets itself
+    /// gets no copy, and neither does a permanent or player that the spell could target and a copy
+    /// of yours could not. Radiate.
+    ///
+    /// [CR 707.10d]: https://yawgatog.com/resources/magic-rules/#R70710d
+    CopyForEachPermanentOrPlayer(Objects),
     /// Exile each other spell, then counter every counterable ability on the stack
     /// ([CR 701.6a]): "To counter a spell or ability means to cancel it, removing it from the
     /// stack." A spell that can't be countered is exiled all the same, the resolving spell stays,

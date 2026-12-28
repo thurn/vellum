@@ -37,6 +37,9 @@ pub(crate) struct Registers<L: Layout> {
     /// The excess damage the last damage instruction dealt to each permanent, in a game with a
     /// card that reads it ([`vellum_card::Amount::ExcessDamage`]).
     pub(crate) excess: Vec<(L::Slot, L::Count)>,
+    /// How many counters the last distribution among targets put on each permanent that got any, in
+    /// a game with a card that reads it ([`vellum_card::KeywordEffect::DelayForCountersPut`]).
+    pub(crate) counters_put: Vec<(ObjectRef<L>, L::Count)>,
     /// The player an [`vellum_card::Effect::ForEachPlayer`] is being done for.
     pub(crate) that_player: Option<Seat>,
     /// The object an [`vellum_card::Effect::ForEachObject`] is being done for
@@ -155,6 +158,7 @@ impl<L: Layout> Default for Registers<L> {
             damaged_players: PlayerSet::NOBODY,
             power_before: None,
             excess: Vec::new(),
+            counters_put: Vec::new(),
             that_player: None,
             looked: Vec::new(),
             each: None,

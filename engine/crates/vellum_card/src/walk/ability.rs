@@ -790,6 +790,7 @@ impl crate::RuleChange {
             | Governed::CantSearchLibraryByOpponents
             | Governed::SearchLibraries
             | Governed::CycleCards
+            | Governed::CountedAsNamedBySpell { .. }
             | Governed::Ignored
             | Governed::SpendAsAnyColorForAnything
             | Governed::CantCauseDiscardOrSacrifice

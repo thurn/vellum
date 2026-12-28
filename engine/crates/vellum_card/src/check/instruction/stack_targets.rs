@@ -42,7 +42,8 @@ pub(super) const fn change_targets_ok(
 }
 
 /// Whether `of` is one of `ability`'s targets that can choose a spell, as
-/// [`crate::StackEffect::GainControl`] and [`crate::StackEffect::CounterThenMayCopy`] need.
+/// [`crate::StackEffect::GainControl`], [`crate::StackEffect::CounterThenMayCopy`] and
+/// [`crate::StackEffect::CopyForEachPermanentOrPlayer`] need.
 pub(super) const fn targets_a_spell(ability: &crate::Ability, of: &Objects) -> bool {
     let Objects::Target(n) = of else {
         return false;
@@ -91,6 +92,7 @@ pub(super) const fn copies_the_trigger(copy: crate::StackEffect) -> Result<(), s
         | crate::StackEffect::PlotAsResolves(_)
         | crate::StackEffect::ExileAndReturnAtEndStep(_)
         | crate::StackEffect::ExileOtherSpellsAndCounterAbilities
+        | crate::StackEffect::CopyForEachPermanentOrPlayer(_)
         | crate::StackEffect::DoubleX(_)
         | crate::StackEffect::CounterOpponentsUnlessPaid(_)
         | crate::StackEffect::CounterThenMayCopy { .. } => false,

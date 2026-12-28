@@ -1400,6 +1400,12 @@
       "where": ["prompt copy-target-order"]
     },
     {
+      "name": "choice-copy-player-order",
+      "board": "choice-copy-player-order",
+      "until": "first chooseObject decision for seat 0",
+      "where": ["prompt copy-target-order"]
+    },
+    {
       "name": "choice-pile-order",
       "board": "choice-pile-order",
       "until": "first chooseObject decision for seat 0",

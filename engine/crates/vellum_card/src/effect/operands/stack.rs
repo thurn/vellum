@@ -1,0 +1,45 @@
+//! The operands of an instruction about spells and abilities on the stack.
+
+use super::Operands;
+use crate::{StackEffect, TargetChange};
+
+/// The operands of an [`crate::Effect::OnStack`].
+pub(super) const fn on_stack(instruction: &StackEffect) -> Operands<'_> {
+    match instruction {
+        StackEffect::Ward
+        | StackEffect::CounterOpponentsUnlessPaid(_)
+        | StackEffect::ExileOtherSpellsAndCounterAbilities => Operands::NONE,
+        StackEffect::ChangeTargets { of, how } => Operands {
+            to: match how {
+                TargetChange::ChangeOneTo(to) | TargetChange::ChangeAllTo(to) => Some(to),
+                TargetChange::ChangeTheTarget
+                | TargetChange::ChooseNew
+                | TargetChange::ReselectAtRandomExcluding(_) => None,
+            },
+            filter: if let TargetChange::ReselectAtRandomExcluding(f) = how {
+                Some(f)
+            } else {
+                None
+            },
+            ..Operands::of_objects(of)
+        },
+        StackEffect::GainControl { of: spells }
+        | StackEffect::GainsRebound(spells)
+        | StackEffect::PlotAsResolves(spells)
+        | StackEffect::ExileAndReturnAtEndStep(spells)
+        | StackEffect::CopyForEachPermanentOrPlayer(spells)
+        | StackEffect::DoubleX(spells) => Operands::of_objects(spells),
+        StackEffect::CounterThenMayCopy { spell, condition } => Operands {
+            condition: Some(condition),
+            ..Operands::of_objects(spell)
+        },
+        StackEffect::CopyTargeting { of, to } => Operands {
+            to: Some(to),
+            ..Operands::of_objects(of)
+        },
+        StackEffect::CopyForEachLegal { of, among } => Operands {
+            to: Some(*among),
+            ..Operands::of_objects(of)
+        },
+    }
+}

@@ -87,8 +87,7 @@ const fn moved_by(effect: &Effect) -> Option<&Objects> {
         }
         // Ward, unpaid, counters the spell or ability that targeted.
         Effect::OnStack(crate::StackEffect::Ward) => Some(&Objects::TriggeredOn),
-        // Changing a target, taking a spell, doubling its X and giving it rebound move nothing, and a spell to be
-        // plotted moves only as it resolves.
+        // None of these moves anything. A spell to be plotted moves only as it resolves.
         Effect::OnStack(
             crate::StackEffect::ChangeTargets { .. }
             | crate::StackEffect::GainControl { .. }
@@ -99,6 +98,7 @@ const fn moved_by(effect: &Effect) -> Option<&Objects> {
             | crate::StackEffect::CounterOpponentsUnlessPaid(_)
             | crate::StackEffect::CopyTargeting { .. }
             | crate::StackEffect::CopyForEachLegal { .. }
+            | crate::StackEffect::CopyForEachPermanentOrPlayer(_)
             | crate::StackEffect::ExileOtherSpellsAndCounterAbilities,
         )
         | Effect::Sequence(_)

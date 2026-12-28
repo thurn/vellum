@@ -42,6 +42,7 @@ impl KeywordEffect {
             | KeywordEffect::IgnoreThis
             | KeywordEffect::Unsuspect(_)
             | KeywordEffect::RepeatDamageWatch(_, _)
+            | KeywordEffect::DelayForCountersPut(_)
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::MoveBlocker { .. }
             | KeywordEffect::Harness

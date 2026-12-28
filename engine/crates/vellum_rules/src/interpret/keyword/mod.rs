@@ -159,6 +159,12 @@ pub(crate) fn keyword<L: Layout>(
                 Some(objects),
             )?)
         }
+        KeywordEffect::DelayForCountersPut(index) => {
+            Ok(crate::stack::delayed_triggers::per_counter::instruction(
+                run,
+                vellum_card::AbilityIx::new(index),
+            )?)
+        }
         KeywordEffect::RemoveFromCombat(objects) => Ok(remove_from_combat(run, objects)?),
         KeywordEffect::MoveBlocker { blocker } => move_blocker::instruction(run, blocker),
         KeywordEffect::MoveAllCounters { from, to } => {

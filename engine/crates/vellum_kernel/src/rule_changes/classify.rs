@@ -449,7 +449,6 @@ impl RuleKind {
                 }
                 for_controller(RuleKind::CantAttackYou)
             }
-            // "This creature can't attack its owner".
             (Governed::AttackItsOwner(Objects::This), When::Never) => {
                 for_controller(RuleKind::CantAttackYou)
             }
@@ -828,6 +827,7 @@ impl RuleKind {
                 | Governed::Crew(_)
                 | Governed::Transform(_)
                 | Governed::SpellXAtMost(_)
+                | Governed::CountedAsNamedBySpell { .. }
                 | Governed::CantTargetWhenCasting(_)
                 | Governed::UmbraArmor(_)
                 | Governed::UntapAtMost { .. }

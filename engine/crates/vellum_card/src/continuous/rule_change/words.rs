@@ -223,6 +223,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::Crew(_)
         | Governed::Transform(_)
         | Governed::SpellXAtMost(_)
+        | Governed::CountedAsNamedBySpell { .. }
         | Governed::CantTargetWhenCasting(_)
         | Governed::UmbraArmor(_)
         | Governed::UntapAtMost { .. }
@@ -325,6 +326,9 @@ impl RuleChange {
             }
             (Governed::PlayerBeAttacked, _) => "without being attacked".to_owned(),
             (Governed::SpellXAtMost(_), _) => "with spells whose X is limited".to_owned(),
+            (Governed::CountedAsNamedBySpell { .. }, _) => {
+                "with a card that some spells count under another name".to_owned()
+            }
             (Governed::CantTargetWhenCasting(_), _) => {
                 "with a spell whose targets are limited as it is cast".to_owned()
             }

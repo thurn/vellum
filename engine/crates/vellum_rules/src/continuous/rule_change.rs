@@ -91,6 +91,7 @@ use opponent_rules::cant_search_own_library;
 pub(crate) use opponent_rules::{
     Targeting, asks_what_targets, cant_cause_discard, cant_cause_sacrifice, without_untargetable,
 };
+pub use permanent_rules::loyalty_as_instant;
 pub(crate) use permanent_rules::{
     attackers_allowed, boasts_again, cant_get_counters, costs_a_barred_counter, count_loyalty,
     entering_cant_get_counters, loyalty_again, loyalty_begun_again, may_be_attached_to,
@@ -272,6 +273,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::Crew(_)
         | Governed::Transform(_)
         | Governed::SpellXAtMost(_)
+        | Governed::CountedAsNamedBySpell { .. }
         | Governed::CantTargetWhenCasting(_)
         | Governed::UmbraArmor(_)
         | Governed::UntapAtMost { .. }
@@ -569,16 +571,6 @@ pub(crate) fn accepts_spelled(
         None => accepts(filter, face, x),
         Some(_) => accepts_composed(filter, face, spelled, x),
     }
-}
-
-/// Whether the loyalty abilities of the permanent in `slot` may be activated any time its
-/// controller could cast an instant, through a static ability of its own whose condition
-/// holds ([`own_rule_holds`]). Usually it is "during a main phase of their turn" (see [CR 606.3]).
-///
-/// [CR 606.3]: https://yawgatog.com/resources/magic-rules/#R6063
-#[inline]
-pub fn loyalty_as_instant<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    own_rule_holds(s, t, slot, RuleKind::LoyaltyAsInstant)
 }
 
 /// Whether the creature in `slot` can't attack, because it can attack no defending player and

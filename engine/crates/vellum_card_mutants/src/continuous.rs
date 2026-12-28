@@ -671,15 +671,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::AbilityCosts(cost) => ability_cost_neighbours(cost),
         G::AbilityCostsBy { cost, less } => ability_costs_by_neighbours(cost, less),
         G::UnlockCosts(change) => unlock_cost_neighbours(change),
-        G::AlternativeCost {
-            spells,
-            from,
-            cost,
-            parts,
-            nth,
-            own_turn,
-            once_each_turn,
-        } => alternative_cost_neighbours(spells, from, cost, parts, nth, own_turn, once_each_turn),
+        G::AlternativeCost { .. } => alternative_cost_neighbours(what),
         G::KeyedCost {
             spells,
             keyword,
@@ -703,6 +695,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::GrantRebound(spells) => filters_of(spells, G::GrantRebound),
         G::GrantConspire(spells) => filters_of(spells, G::GrantConspire),
         G::SpellXAtMost(max) => spells::x_limit_neighbours(max),
+        G::CountedAsNamedBySpell { by_spell, .. } => spells::other_name_neighbours(by_spell),
         G::CantTargetWhenCasting(refused) => spells::cast_target_neighbours(refused),
         // Which of the two rules an equip ability is under, and when, has no other meaning.
         // Another object than the one that says it is a rule no card has.

@@ -1,13 +1,16 @@
 //! Copies whose targets the effect names, where [`vellum_card::StackEffect::CopyTargeting`]
 //! says "Copy that spell. The copy targets [this]", or "copy that spell for each other creature
 //! you control that the spell could target", and [`vellum_card::StackEffect::CopyForEachLegal`]
-//! says the latter of the spell's caster.
+//! says the latter of the spell's caster. [`vellum_card::StackEffect::CopyForEachPermanentOrPlayer`]
+//! says it of a target spell, "for each other permanent or player the spell could target".
 //!
 //! Implements: none. Applies the parent module's rules to copies with their targets given.
 
 use vellum_card::{Amount, ModePicks, Objects};
 
+use super::order::NextAim;
 use super::{Copies, departed_original, refuses_copies};
+use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::casting;
@@ -15,6 +18,7 @@ use crate::continuous::rule_change;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, Scene};
 use crate::layout::{Layout, Queue as _};
+use crate::query::Copiable;
 use crate::state::{Shares, StackEntry, StackItem, State, Target, TargetPlace};
 use crate::table::{Capability, GameTable};
 
@@ -37,6 +41,15 @@ impl CopiedBy {
     }
 }
 
+/// What each copy of the spell is aimed at.
+#[derive(Clone, Copy)]
+pub(crate) enum AimedAt {
+    /// Each permanent these name.
+    Permanents(Objects),
+    /// "Each other permanent or player the spell could target".
+    EveryOther,
+}
+
 /// The copy of the spell `of` names for each permanent that `to` names, every target of which is
 /// that permanent, put on the stack by the player `by` says. It is the spell that made the
 /// ability trigger, as it is on the stack or else as it last was there (see CR 608.2h). The new
@@ -51,6 +64,10 @@ impl CopiedBy {
 /// what the original targets. Where `to` is [`Objects::Other`], "each other creature they control"
 /// is other than the ability's source, so a creature that the spell was redirected to gets a copy.
 ///
+/// [`AimedAt::EveryOther`] is each permanent and player that both the spell and a copy of it could
+/// target: they differ where the copies' controller is not the spell's, as for "target creature you
+/// control" or a creature with hexproof. "Other" leaves out what the original targets.
+///
 /// [`Objects::This`] and [`Objects::Those`] name one permanent, which in a stack of like tokens is
 /// one of them. Any other expression names every permanent, and each token of a stack.
 ///
@@ -61,15 +78,21 @@ impl CopiedBy {
 pub(crate) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     of: Objects,
-    to: Objects,
+    to: AimedAt,
     by: CopiedBy,
 ) -> Result<Outcome<L>, Stop> {
-    let mut named = run.permanents(to);
-    let every = !matches!(to, Objects::This | Objects::Those);
+    let (mut named, every) = match to {
+        AimedAt::Permanents(to) => (
+            run.permanents(to),
+            !matches!(to, Objects::This | Objects::Those),
+        ),
+        AimedAt::EveryOther => (run.state().permanents_in(Bitboard::EMPTY), true),
+    };
     let spells = run.scene().objects(of);
     let on_stack = (run.state().stack().iter().enumerate())
         .find(|(_, entry)| (entry.spell()).is_some_and(|spell| spells.contains(spell.slot)))
         .map(|(place, entry)| (place, entry.clone()));
+    let place = on_stack.as_ref().map(|&(place, _)| place);
     let (original, what, modes, shares) = if let Some((place, entry)) = on_stack {
         let slot = entry.spell().expect("a spell's entry").slot;
         let modes = if run.game().table.can(Capability::ModalSpells) {
@@ -109,13 +132,18 @@ pub(crate) fn instruction<L: Layout>(
     };
     let qualities = rule_change::asks_what_targets(t).then(|| (what.colors(t), what.types(t)));
     let left_out = targeted_already(run.state(), &probe, to, by);
+    let mut players = PlayerSet::NOBODY;
+    let chosen = casting::chosen_type::of_spell(run.state(), t, original.spell());
     let itself = casting::Itself::copy(true, qualities)
         .naming_triggered_on(&probe)
-        .choosing(casting::chosen_type::of_spell(
-            run.state(),
-            t,
-            original.spell(),
-        ));
+        .choosing(chosen);
+    if matches!(to, AimedAt::EveryOther)
+        && let Some(place) = place
+    {
+        let others = every_other(run.state(), t, (&original, place), (&probe, modes, itself));
+        named = run.state().permanents_in(others.objects);
+        players = others.players;
+    }
     // Each target of `left` is one permanent alone: a token that is split off its stack, so that
     // the copy acts on that one.
     let mut left = Bitboard::EMPTY;
@@ -145,13 +173,43 @@ pub(crate) fn instruction<L: Layout>(
         words: run.state().entry_words(&run.resolution().entry),
         new_targets: false,
     };
+    let made = put_each(
+        run,
+        &copies,
+        (original, what, modes, &shares),
+        left,
+        players,
+    )?;
+    Ok(Outcome::acted_on(run.state(), made))
+}
+
+/// Puts one of `copies` of the spell on the stack for each permanent of `left` and each of
+/// `players`, all of whose targets are that one, in the order the copies' controller chooses.
+#[cold]
+#[inline(never)]
+fn put_each<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    copies: &Copies<L>,
+    (mut entry, what, modes, shares): (StackEntry<L>, Copiable<L>, ModePicks, &Shares<L>),
+    mut left: Bitboard<L::Slot>,
+    mut players: PlayerSet,
+) -> Result<Bitboard<L::Slot>, Stop> {
     let mut made = Bitboard::EMPTY;
-    let mut entry = original;
     // Past the cap a player asked for each would never finish, so permanents that are alike have
     // their copies made together.
     let apart = u64::from(left.count()) <= super::TARGETED_BATCH_CAP;
-    while !left.is_empty() {
-        let next = super::order::next_target(run, controller, left)?;
+    while !left.is_empty() || !players.is_empty() {
+        let next = match super::order::next_target(run, copies.controller, left, players)? {
+            NextAim::Permanent(slot) => slot,
+            NextAim::Player(player) => {
+                players = players.without(player);
+                for target in entry.targets.as_mut_slice() {
+                    *target = Target::player(target.spec(), player);
+                }
+                copies.make(run, &entry, what, modes, shares, &mut made)?;
+                continue;
+            }
+        };
         let mut together = if apart {
             Bitboard::single(next)
         } else {
@@ -164,22 +222,50 @@ pub(crate) fn instruction<L: Layout>(
             for target in entry.targets.as_mut_slice() {
                 *target = Target::object(target.spec(), becomes);
             }
-            copies.make(run, &entry, what, modes, &shares, &mut made)?;
+            copies.make(run, &entry, what, modes, shares, &mut made)?;
         }
     }
-    Ok(Outcome::acted_on(run.state(), made))
+    Ok(made)
+}
+
+/// The permanents and players that `original`, the spell at a place on the stack, and `copy`, a
+/// copy of it with its modes, could each target, but for what the original does target.
+#[cold]
+#[inline(never)]
+fn every_other<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    (original, place): (&StackEntry<L>, usize),
+    (copy, modes, itself): (&StackEntry<L>, ModePicks, casting::Itself<L>),
+) -> casting::TargetSet<L> {
+    let changing = casting::Itself::changing(original, place);
+    let could = every_target(s, t, original, s.entry_modes(original), changing);
+    let may = every_target(s, t, copy, modes, itself);
+    let aimed = |player| {
+        (original.targets.as_slice().iter()).any(|target| target.as_player() == Some(player))
+    };
+    casting::TargetSet {
+        objects: could.objects & may.objects,
+        players: (could.players).filter(|player| may.players.contains(player) && !aimed(player)),
+        abilities: 0,
+    }
 }
 
 /// What `original` targets, if it is still there, where the caster copies it for each other permanent
-/// of `to` ([`instruction`]), and nothing for any other copy. A target in a stack of like tokens is the
-/// token that keeps the stack's slot as the others are split off.
+/// of `to`, or it is copied for every other permanent and player ([`instruction`]), and nothing
+/// for any other copy. A target in a stack of like tokens is the token that keeps the stack's slot
+/// as the others are split off.
 fn targeted_already<L: Layout>(
     s: &State<L>,
     original: &StackEntry<L>,
-    to: Objects,
+    to: AimedAt,
     by: CopiedBy,
 ) -> Bitboard<L::Slot> {
-    if by != CopiedBy::Caster || matches!(to, Objects::Other(_)) {
+    let others = match to {
+        AimedAt::EveryOther => true,
+        AimedAt::Permanents(to) => by == CopiedBy::Caster && !matches!(to, Objects::Other(_)),
+    };
+    if !others {
         return Bitboard::EMPTY;
     }
     (original.targets.as_slice().iter())
@@ -201,23 +287,65 @@ fn legal_as_every_target<L: Layout>(
     itself: casting::Itself<L>,
     slot: L::Slot,
 ) -> bool {
-    let Some(ability) = entry.ability_in(t) else {
-        return false;
-    };
     (0..entry.targets.len()).all(|i| {
-        let spec = entry.targets.as_slice()[i].spec();
-        let declaration = if let Some(modal) = ability.modes() {
-            let (mode, local) = modal.target(modes, spec).expect("a chosen mode's target");
-            Some(&mode.targets[local.index()])
-        } else {
-            ability.targets().get(spec.index())
-        };
-        declaration.is_some_and(|declaration| {
-            casting::new_targets(s, t, entry, declaration, TargetPlace::new(i), itself, i)
-                .objects
-                .contains(slot)
-        })
+        choices_at(s, t, entry, modes, itself, i).is_some_and(|set| set.objects.contains(slot))
     })
+}
+
+/// The legal choices for the target of `entry` at place `i` in place of the one it has, as
+/// [`legal_as_every_target`] asks. None for a target that its own ability doesn't declare.
+fn choices_at<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    modes: ModePicks,
+    itself: casting::Itself<L>,
+    i: usize,
+) -> Option<casting::TargetSet<L>> {
+    let ability = entry.ability_in(t)?;
+    let spec = entry.targets.as_slice()[i].spec();
+    let declaration = if let Some(modal) = ability.modes() {
+        let (mode, local) = modal.target(modes, spec).expect("a chosen mode's target");
+        &mode.targets[local.index()]
+    } else {
+        ability.targets().get(spec.index())?
+    };
+    let place = TargetPlace::new(i);
+    Some(casting::new_targets(
+        s,
+        t,
+        entry,
+        declaration,
+        place,
+        itself,
+        i,
+    ))
+}
+
+/// The objects and players that are each a legal choice for every target of `entry`, which has
+/// some ([`legal_as_every_target`]).
+#[cold]
+#[inline(never)]
+fn every_target<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    modes: ModePicks,
+    itself: casting::Itself<L>,
+) -> casting::TargetSet<L> {
+    let nothing = casting::TargetSet {
+        objects: Bitboard::EMPTY,
+        players: PlayerSet::NOBODY,
+        abilities: 0,
+    };
+    (0..entry.targets.len())
+        .map(|i| choices_at(s, t, entry, modes, itself, i).unwrap_or(nothing))
+        .reduce(|all, set| casting::TargetSet {
+            objects: all.objects & set.objects,
+            players: all.players.filter(|player| set.players.contains(player)),
+            abilities: 0,
+        })
+        .unwrap_or(nothing)
 }
 
 /// Whether the spell `spells` names, on the stack or as it last was there (see CR 608.2h), has

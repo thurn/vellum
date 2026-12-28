@@ -56,6 +56,9 @@ impl Ctx {
             StackEffect::GainControl { of } => format!("gain control of {}", self.taken_spell(of)),
             StackEffect::CopyTargeting { of, to } => self.copy_targeting(of, to),
             StackEffect::CopyForEachLegal { of, among } => self.copy_for_each_legal(of, *among),
+            StackEffect::CopyForEachPermanentOrPlayer(of) => {
+                return self.copy_for_each_other(of);
+            }
             StackEffect::ExileOtherSpellsAndCounterAbilities => {
                 "exile all other spells and counter all abilities".to_owned()
             }
@@ -153,6 +156,17 @@ impl Ctx {
             "that player copies {spell} for each other {one} that spell could target. Each copy \
              targets a different one of those {those}"
         )
+    }
+
+    /// "Choose target spell. Copy that spell for each other permanent or player the spell could
+    /// target. Each copy targets a different one of those permanents and players": Radiate's.
+    fn copy_for_each_other(&mut self, of: Objects) -> Vec<String> {
+        let spell = self.taken_spell(of);
+        vec![
+            format!("choose {spell}"),
+            "copy that spell for each other permanent or player the spell could target".to_owned(),
+            "each copy targets a different one of those permanents and players".to_owned(),
+        ]
     }
 
     /// "Choose one of those creatures. Copy that spell. The copy targets the chosen creature": of

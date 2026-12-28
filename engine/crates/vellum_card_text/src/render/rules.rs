@@ -238,6 +238,15 @@ impl Ctx {
             Governed::BeAttackedWithPlaneswalkers => return self.protected_from_attack(&who),
             Governed::PlayerBeAttacked => return format!("creatures can't attack {who}"),
             Governed::SpellXAtMost(max) => return self.x_limit(max),
+            Governed::CountedAsNamedBySpell {
+                counted_as,
+                by_spell,
+            } => {
+                return format!(
+                    "if this card is in a graveyard, effects from spells named {by_spell} count it \
+                     as a card named {counted_as}"
+                );
+            }
             Governed::CantTargetWhenCasting(refused) => return self.cast_target_limit(refused),
             Governed::LegendRule(objects) => {
                 let objects = self.group(objects);

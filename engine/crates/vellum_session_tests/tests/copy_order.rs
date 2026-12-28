@@ -2,8 +2,8 @@
 //! alone: the row lists the copies by their targets, and the button puts them on the stack.
 
 use vellum_cards::names::{
-    FOREST, GIANT_GROWTH, GRIZZLY_BEARS, LLANOWAR_ELVES, MOTHER_OF_RUNES, PLAINS,
-    ZADA_HEDRON_GRINDER,
+    FOREST, GIANT_GROWTH, GRIZZLY_BEARS, LIGHTNING_BOLT, LLANOWAR_ELVES, MOTHER_OF_RUNES, MOUNTAIN,
+    PLAINS, RADIATE, ZADA_HEDRON_GRINDER,
 };
 use vellum_engine::TurnStep;
 use vellum_engine::card::Purpose;
@@ -170,4 +170,67 @@ fn an_order_that_ends_early_leaves_no_pick_for_the_next_one() {
         assert_eq!(play.decision().candidates.len(), 3);
         play.press(ButtonId::Confirm);
     }
+}
+
+/// Radiate copies a spell for players too, whose copies are ordered among those for permanents.
+#[test]
+fn copies_for_players_have_a_place_in_the_order() {
+    const BOLTED: Scenario = Scenario::new("a Bolt copied for a creature and a player")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[LIGHTNING_BOLT, RADIATE])
+        .battlefield(
+            P0,
+            &[
+                GRIZZLY_BEARS,
+                LLANOWAR_ELVES,
+                MOUNTAIN,
+                MOUNTAIN,
+                MOUNTAIN,
+                MOUNTAIN,
+                MOUNTAIN,
+                MOUNTAIN,
+            ],
+        )
+        .library(P0, &[PLAINS; 6])
+        .library(P1, &[PLAINS; 6]);
+    let mut play = Play::scenario(&BOLTED);
+    play.view = play.game.set_stops(FULL_CONTROL).unwrap();
+    let cast = |play: &mut Play, name: &str| {
+        let card = play.named(name, ZoneName::Hand, Side::YOU)[0];
+        play.choose(|c| matches!(c, Candidate::Cast { slot, .. } if *slot == card));
+    };
+    cast(&mut play, LIGHTNING_BOLT);
+    play.choose(|c| {
+        *c == Candidate::Player {
+            player: Side::OPPONENT,
+        }
+    });
+    cast(&mut play, RADIATE);
+    while !play.decision().prompt.is(Purpose::CopyTargetOrder) {
+        play.choose(|c| matches!(c, Candidate::Pass | Candidate::Object { .. }));
+    }
+    // The copy for the player resolves first, then those for the Bears and the Elves.
+    let opened = play.prompt();
+    assert!(opened.contains("order a0 a2 a1\n"), "{opened}");
+    let moved = play
+        .click(Click::Drop {
+            on: Subject::Ability { id: 0 },
+            pile: 0,
+            at: 2,
+        })
+        .unwrap();
+    assert!(moved.contains("order a2 a0 a1\n"), "{moved}");
+    let [bears, elves] = [GRIZZLY_BEARS, LLANOWAR_ELVES].map(|name| yours(&play, name)[0]);
+    play.press(ButtonId::Confirm);
+    assert!(play.decision().prompt.is(Purpose::Priority));
+    let aims: Vec<_> = (play.view.stack.iter())
+        .filter_map(|item| match item {
+            StackItem::Spell { targets, .. } => targets.first().cloned(),
+            StackItem::Ability { .. } => None,
+        })
+        .collect();
+    assert_eq!(aims.len(), 4);
+    assert_eq!(aims[1], TargetRef::Object { slot: elves });
+    assert!(matches!(aims[2], TargetRef::Player { .. }), "{aims:?}");
+    assert_eq!(aims[3], TargetRef::Object { slot: bears });
 }

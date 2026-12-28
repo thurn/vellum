@@ -8,8 +8,16 @@ use crate::combat::life_lost;
 use crate::fixed::Full;
 use crate::interpret::Run;
 use crate::layout::{Layout, PerPlayer};
+use crate::state::ObjectRef;
 
 impl<L: Layout> Run<'_, '_, L> {
+    /// Keeps how many counters a distribution put on each permanent that got any, for the
+    /// instruction after it ([`vellum_card::KeywordEffect::DelayForCountersPut`]).
+    #[cold]
+    pub(crate) fn note_counters_put(&mut self, put: Vec<(ObjectRef<L>, L::Count)>) {
+        self.registers.counters_put = put;
+    }
+
     /// Before an instruction deals damage: in a game with an ability that asks who lost exactly so
     /// much life, has what each source deals be part of one total, which
     /// [`Run::match_life_lost`] matches ([`life_lost::sum`]).

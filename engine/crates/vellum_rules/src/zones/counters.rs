@@ -19,6 +19,7 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue, UnsignedNumber};
 use crate::replacement;
 use crate::replacement::event::{self, CounterAction, Event, Sink};
+use crate::stack::delayed_triggers::per_counter;
 use crate::state::{CounterKind, Duration, ObjectRef, RuleKind, State, Zone};
 use crate::table::GameTable;
 
@@ -385,6 +386,8 @@ fn add_divided<L: Layout>(
         }
         allocated
     };
+    let targets = allocated.as_slice().iter().map(|&(object, _)| object);
+    let before = per_counter::before(run, kind, targets);
     let mut affected = crate::bitboard::Bitboard::EMPTY;
     let mut added = 0_u32;
     let by = Putter::effect(run.you());
@@ -411,6 +414,9 @@ fn add_divided<L: Layout>(
                 add(run.game(), permanent, kind, share, by)?;
             }
         }
+    }
+    if let Some(before) = before {
+        per_counter::note(run, kind, before);
     }
     Outcome::of(affected, added)
 }

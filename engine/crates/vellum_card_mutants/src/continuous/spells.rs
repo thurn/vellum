@@ -277,15 +277,19 @@ pub(super) fn spell_cost_neighbours(
 /// from, of a cost of mana that cost's and whether it is offered once each turn, of a cost of
 /// counters one more and none, and of a rule about only the nth spell, the next one, every one, and
 /// whether it is only on the caster's own turn.
-pub(super) fn alternative_cost_neighbours(
-    spells: Filter,
-    from: Option<Zone>,
-    cost: Option<ManaCost>,
-    parts: &'static [CostPart],
-    nth: Option<u8>,
-    own_turn: bool,
-    once_each_turn: bool,
-) -> Neighbours<Governed> {
+pub(super) fn alternative_cost_neighbours(what: Governed) -> Neighbours<Governed> {
+    let Governed::AlternativeCost {
+        spells,
+        from,
+        cost,
+        parts,
+        nth,
+        own_turn,
+        once_each_turn,
+    } = what
+    else {
+        unreachable!("asked only of an alternative cost");
+    };
     let with = |spells, from, nth, own_turn| Governed::AlternativeCost {
         spells,
         from,
@@ -481,6 +485,17 @@ pub(super) fn x_limit_neighbours(max: &'static vellum_card::Amount) -> Neighbour
         .into_iter()
         .map(|(name, max)| (name, Governed::SpellXAtMost(leak(max))))
         .collect()
+}
+
+/// The neighbour of a card that the spells named `by_spell` count under another name: they count it
+/// under no name that they look for.
+pub(super) fn other_name_neighbours(by_spell: &'static str) -> Neighbours<Governed> {
+    let counted_as = "";
+    let unread = Governed::CountedAsNamedBySpell {
+        counted_as,
+        by_spell,
+    };
+    vec![("counted under no name".to_owned(), unread)]
 }
 
 /// The neighbours of what a spell can't target as it is cast: those of the filter it names.

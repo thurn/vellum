@@ -50,7 +50,7 @@ mod put;
 mod targeting;
 pub(crate) use countered::instruction as countered_instruction;
 use put::{copied, put_copy};
-pub(crate) use targeting::{CopiedBy, could_target, instruction as targeting_instruction};
+pub(crate) use targeting::{AimedAt, CopiedBy, could_target, instruction as targeting_instruction};
 
 /// Maximum number of individual retarget prompts offered during a large batched `CopySpell`
 /// before remaining copies keep the original targets in one batched stack entry, preventing

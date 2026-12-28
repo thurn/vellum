@@ -18,7 +18,7 @@ mod prevention;
 mod targeted;
 pub(crate) use attached::{attached_face_tone, attaches_this_to};
 use keyword::keyword_tone;
-use targeted::{is_target_obj, is_target_player, is_target_recipient};
+use targeted::{is_target_obj, is_target_player, is_target_recipient, tone_if};
 
 /// Accumulator for combining tone signals across sub-effects or modifications.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -696,6 +696,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::Crew(_)
         | Governed::Transform(_)
         | Governed::SpellXAtMost(_)
+        | Governed::CountedAsNamedBySpell { .. }
         | Governed::CantTargetWhenCasting(_)
         | Governed::UmbraArmor(_)
         | Governed::UntapAtMost { .. }
@@ -829,14 +830,5 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::CastFromAnyGraveyard { .. }
         | Governed::BlocksIfAble { .. }
         | Governed::AssignsCombatDamage { .. } => ToneAcc::None,
-    }
-}
-
-/// `tone` if the target is one that the instruction acts on, which `named` says.
-const fn tone_if(named: bool, tone: TargetTone) -> ToneAcc {
-    if named {
-        ToneAcc::One(tone)
-    } else {
-        ToneAcc::None
     }
 }

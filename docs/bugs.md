@@ -6,6 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- `Pardic Firecat` and `Diligent Farmhand` in a graveyard were never counted by
+  `Flame Burst` and `Muscle Burst`. The rules look for such cards only in a game
+  with `Capability::CountsAsNamed`, and nothing gave a game that capability, so
+  the check was always skipped. The rule change that says it
+  (`Governed::CountedAsNamedBySpell`) now gives it. Guard: a scenario on each of
+  the two cards casts the real spell, and `counted_names.rs` in
+  `vellum_rules_tests` covers the cases that must not count. No type stops a
+  capability from being read and never given. The fault was found before the
+  cards landed.
+
 - Casting a copy of a card made Null Profusion draw and could make Search the
   City trigger. The play trigger treated every spell as a card. Play triggers
   now distinguish cards from spells, and the Null Profusion scenarios cover both

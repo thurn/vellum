@@ -777,6 +777,18 @@ impl super::Scope<'_> {
                 Err(Malformed::Rules)
             };
         }
+        if let crate::KeywordEffect::DelayForCountersPut(index) = keyword {
+            if !follows_a_distribution(self.ability) {
+                return Err(Malformed::NotYet(
+                    "a delay for each counter put, right after anything but a distribution among targets",
+                ));
+            }
+            return self.instruction(&crate::prelude::delay_carrying_with(
+                *index,
+                crate::Amount::Fixed(1),
+                crate::Objects::Those,
+            ));
+        }
         let crate::KeywordEffect::RepeatDamageWatch(objects, index) = keyword else {
             return keyword.check();
         };
@@ -793,4 +805,32 @@ impl super::Scope<'_> {
         }
         self.instruction(&crate::prelude::delay_with(*index, *objects))
     }
+}
+
+/// Whether each [`crate::KeywordEffect::DelayForCountersPut`] of `ability` comes right after the
+/// instruction of its sequence that distributes counters among targets.
+const fn follows_a_distribution(ability: &crate::Ability) -> bool {
+    let crate::Behavior::Data(crate::Effect::Sequence(parts)) = ability.body() else {
+        return false;
+    };
+    let mut distributed = false;
+    let mut i = 0;
+    while i < parts.len() {
+        if matches!(
+            parts[i],
+            crate::Effect::Keyword(crate::KeywordEffect::DelayForCountersPut(_))
+        ) && !distributed
+        {
+            return false;
+        }
+        distributed = matches!(
+            parts[i],
+            crate::Effect::AddCounters {
+                count: crate::Amount::Divided { .. },
+                ..
+            }
+        );
+        i += 1;
+    }
+    true
 }

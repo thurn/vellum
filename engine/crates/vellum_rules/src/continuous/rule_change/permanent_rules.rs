@@ -11,6 +11,7 @@ use vellum_card::{
 
 use super::super::land_plays;
 use super::makers::makers;
+use super::own_rule_holds;
 use crate::card::{Keywords, Types};
 use crate::filter::Evaluate;
 use crate::fixed::Full;
@@ -53,6 +54,16 @@ fn said_to_be_hasty<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bo
                 rule: PermanentRule::ActivateAsThoughHasty,
             } if filter.matches(s, t, slot, you, &s.words_of(maker)))
     })
+}
+
+/// Whether the loyalty abilities of the permanent in `slot` may be activated any time its
+/// controller could cast an instant, through a static ability of its own whose condition
+/// holds ([`own_rule_holds`]). Usually it is "during a main phase of their turn" (see [CR 606.3]).
+///
+/// [CR 606.3]: https://yawgatog.com/resources/magic-rules/#R6063
+#[inline]
+pub fn loyalty_as_instant<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    own_rule_holds(s, t, slot, RuleKind::LoyaltyAsInstant)
 }
 
 /// Whether `player` may activate one more loyalty ability of the permanent in `slot`, which had one

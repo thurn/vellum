@@ -22,6 +22,7 @@ mod crew_power;
 mod equip;
 pub mod exile_docs;
 mod exiled;
+pub mod graveyard_docs;
 mod hand_size;
 pub mod keyword_docs;
 pub mod land_docs;
@@ -667,21 +668,10 @@ pub enum Governed {
     /// attack or block." and Blind-Spot Giant's "This creature can't attack or block unless you
     /// control another Giant." say. [Rules](combat_docs#attackorblock).
     AttackOrBlock(Objects),
-    /// The "legend rule" ([CR 704.5j]): "If two or more legendary permanents with the same name
-    /// are controlled by the same player, that player chooses one of them, and the rest are put
-    /// into their owners' graveyards. This is called the 'legend rule.'" With [`When::Never`] it
-    /// doesn't apply to the permanents the expression names, which are neither put away nor
-    /// counted among the others with their name. Spider-Verse says it of Spiders you control,
-    /// Mirror Gallery of every permanent.
-    ///
-    /// [CR 704.5j]: https://yawgatog.com/resources/magic-rules/#R7045j
+    /// The "legend rule" for these permanents (see CR 704.5j). [Rules](removal_docs#legendrule).
     LegendRule(Objects),
-    /// Removing the damage marked on this permanent as the cleanup step does ([CR 514.2]): "all
-    /// damage marked on permanents (including phased-out permanents) is removed". With
-    /// [`When::Never`], "Damage isn't removed from this creature during cleanup steps." It is
-    /// still removed as the creature regenerates (see CR 120.6). Ancient Adamantoise.
-    ///
-    /// [CR 514.2]: https://yawgatog.com/resources/magic-rules/#R5142
+    /// Removing the damage marked on these permanents in the cleanup step.
+    /// [Rules](removal_docs#removedamageincleanup).
     RemoveDamageInCleanup(Objects),
     /// Sacrificing these permanents. [Rules](removal_docs#besacrificed).
     BeSacrificed(Objects),
@@ -846,4 +836,9 @@ pub enum Governed {
     MorphCost(ManaCost),
     /// "Players can't cycle cards." ([rules](turning_docs#cyclecards)).
     CycleCards,
+    /// "Effects from spells named [name] count it as a card named [name]." ([rules](graveyard_docs#countedasnamedbyspell)).
+    CountedAsNamedBySpell {
+        counted_as: &'static str,
+        by_spell: &'static str,
+    },
 }

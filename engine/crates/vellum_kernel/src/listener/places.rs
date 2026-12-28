@@ -60,6 +60,12 @@ pub fn found_where_it_works(ability: &Ability) -> bool {
                                     | Governed::CantTargetWhenCasting(_)
                             )
                         })))
+                // The effect of a spell that counts cards by name reads it of each card in a
+                // graveyard.
+                || (ability.zones() == ZoneSet::GRAVEYARD
+                    && ability.rule().is_some_and(|rule| {
+                        matches!(rule.what, Governed::CountedAsNamedBySpell { .. })
+                    }))
                 // A companion ability works outside the game, which is no zone: the rules read
                 // it of the sideboard's cards before the game begins.
                 || (ability.is_companion() && ability.zones().is_empty())

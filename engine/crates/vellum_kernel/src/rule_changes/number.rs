@@ -61,6 +61,13 @@ pub(super) fn named_by(ability: &Ability, rules: &mut RuleChanges) -> Result<Rep
         {
             return Ok(());
         }
+        // The name some spells count a card in a graveyard under is read off that card.
+        if matches!(rule.what, Governed::CountedAsNamedBySpell { .. })
+            && ability.kind() == AbilityKind::Static
+            && ability.zones() == vellum_card::ZoneSet::GRAVEYARD
+        {
+            return Ok(());
+        }
         // So is what the spell can't target as it is cast, which is asked of permanents.
         if let Governed::CantTargetWhenCasting(refused) = rule.what
             && ability.kind() == AbilityKind::Static

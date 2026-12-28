@@ -17,7 +17,9 @@
 //! Implements: none. It carries out rules that other modules implement.
 
 use vellum_card::StatValue;
-use vellum_card::{ChosenKind, CombatSide, Filter, Objects, Players, Words};
+use vellum_card::{
+    Ability, ChosenKind, CombatSide, Filter, Governed, Objects, Players, Words, ZoneSet,
+};
 
 use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose, Stop};
@@ -27,7 +29,7 @@ use crate::interpret::catalog::card_type_passes;
 use crate::interpret::{Outcome, Run, Scene, choices};
 use crate::layout::Layout;
 use crate::state::Zone;
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 use vellum_kernel::chosen::{ANOTHER, CARD_TYPES, ChosenValue};
 use vellum_kernel::event::Event;
 use vellum_kernel::filter::same_name;
@@ -256,6 +258,35 @@ impl<L: Layout> Scene<'_, L> {
         }
     }
 
+    /// Whether the card in `slot` is in a graveyard and what is resolving is a spell whose effects
+    /// count it as a card named `name` ([`Governed::CountedAsNamedBySpell`]). A card that has lost
+    /// its abilities there says nothing. A copy of a spell has the spell's name (see CR 707.2).
+    #[cold]
+    #[inline(never)]
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "reads what the printed card in the graveyard says"
+    )]
+    fn counts_as_named(&self, slot: L::Slot, name: &str) -> bool {
+        if self.costs.is_none()
+            || !self.t.can(Capability::CountsAsNamed)
+            || self.s.object(slot).zone() != Zone::Graveyard
+            || self.s.lost_abilities_in_graveyard(self.t, slot)
+        {
+            return false;
+        }
+        let of = &self.subject.of;
+        let spell = self.t.def(of.card).face_name(of.face);
+        let says = |ability: &Ability| {
+            ability.zones() == ZoneSet::GRAVEYARD
+                && ability.rule().is_some_and(|rule| {
+                    matches!(rule.what, Governed::CountedAsNamedBySpell { counted_as, by_spell }
+                        if counted_as == name && by_spell == spell)
+                })
+        };
+        (self.s.card_def(self.t, slot)).is_some_and(|def| def.front().abilities.iter().any(says))
+    }
+
     #[allow(clippy::too_many_lines, reason = "one arm per filter")]
     fn passes_by_name(&self, filter: Filter, slot: L::Slot, words: &Words) -> bool {
         match filter {
@@ -328,6 +359,7 @@ impl<L: Layout> Scene<'_, L> {
                     Ok(x) => filter.matches_x(self.s, self.t, slot, self.you(), words, x),
                     Err(_) => cmp.holds_wide(self.s.filter_stat(self.t, slot, stat), limit),
                 }),
+            Filter::Named(name) if self.counts_as_named(slot, name) => true,
             Filter::Not(filter) => !self.passes_by_name(*filter, slot, words),
             Filter::All(filters) => filters.iter().all(|&f| self.passes_by_name(f, slot, words)),
             Filter::AnyOf(filters) => filters.iter().any(|&f| self.passes_by_name(f, slot, words)),
@@ -618,5 +650,18 @@ impl<L: Layout> Scene<'_, L> {
             }
         }
         false
+    }
+}
+
+/// Whether `filter`, or a filter it is made of, asks for a card with a given name.
+#[cold]
+#[inline(never)]
+pub(super) fn looks_for_a_name(filter: &Filter) -> bool {
+    if let Filter::Not(part) = filter {
+        looks_for_a_name(part)
+    } else if let Filter::All(parts) | Filter::AnyOf(parts) = filter {
+        parts.iter().any(looks_for_a_name)
+    } else {
+        matches!(filter, Filter::Named(_))
     }
 }

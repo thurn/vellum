@@ -718,4 +718,12 @@ with_first_capabilities! {
     /// A card has haunt ([`vellum_card::KeywordEffect::Haunt`]), so spell resolution and leaving
     /// permanents check for it.
     Haunts = 303,
+    /// A card in a graveyard is counted as one with another name by the effects of some spells
+    /// ([`vellum_card::Governed::CountedAsNamedBySpell`]), so an effect that looks for a name asks
+    /// each card there.
+    CountsAsNamed = 307,
+    /// An effect makes a delayed ability for each permanent that counters were just distributed to
+    /// ([`vellum_card::KeywordEffect::DelayForCountersPut`]), so a distribution keeps how many each
+    /// got.
+    NotesCountersPut = 308,
 }

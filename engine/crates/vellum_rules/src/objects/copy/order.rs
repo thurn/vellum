@@ -8,12 +8,14 @@ use vellum_card::ModePicks;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::{Copies, TARGETED_BATCH_CAP};
+use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose, Stop};
+use crate::decision::{Candidates, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::interpret::{Run, choices};
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue as _};
 use crate::query::Copiable;
 use crate::state::{Shares, StackEntry};
 
@@ -114,21 +116,50 @@ pub(super) fn make<L: Layout>(
     Ok(())
 }
 
-/// The permanent among `left` that the next copy of a spell targets, where the effect makes one
+/// What the next copy of a spell targets.
+pub(super) enum NextAim<L: Layout> {
+    Permanent(L::Slot),
+    Player(Seat),
+}
+
+/// The permanent among `left`, or the player among `players`, that the next copy of a spell targets, where the effect makes one
 /// copy for each. `controller` chooses the order in which the copies go on the stack (see
 /// CR 405.3), so the first permanent taken is the target of the copy that resolves last. While
 /// every permanent left is interchangeable, their order changes nothing and is not asked: the
 /// copies then resolve in the order the permanents entered the battlefield.
 ///
 /// The candidates are every permanent left, interchangeable ones too, so that the player arranges
-/// all the copies at once.
+/// all the copies at once. Any players come before them, by seat.
 #[cold]
 #[inline(never)]
 pub(super) fn next_target<L: Layout>(
     run: &mut Run<'_, '_, L>,
     controller: Seat,
     left: Bitboard<L::Slot>,
-) -> Result<L::Slot, Stop> {
+    players: PlayerSet,
+) -> Result<NextAim<L>, Stop> {
+    let prompt = Prompt::new(Purpose::CopyTargetOrder).most(1);
+    if !players.is_empty() {
+        let mut options: L::Queue<Opt<L>, OPTIONS> = Default::default();
+        for player in players.in_seat_order() {
+            options.push(Opt::Player(player))?;
+        }
+        Candidates::<L>::extend_options(&mut options, left, |out, slot| {
+            out.push(Opt::Object(slot))
+        })?;
+        let options = options.as_slice().iter().copied();
+        let (game, resolution) = run.resolving();
+        let kind = DecisionKind::ChooseObject;
+        let none = Bitboard::EMPTY;
+        let next = choices::option(game, resolution, controller, kind, options, prompt, none)?;
+        if let Opt::Player(player) = next {
+            return Ok(NextAim::Player(player));
+        }
+        let Opt::Object(slot) = next else {
+            unreachable!("only players and permanents are offered");
+        };
+        return Ok(NextAim::Permanent(slot));
+    }
     let candidates = if crate::engine::collapse(run.state(), left).count() < 2 {
         (run.state().battlefield().iter().rev().copied())
             .find(|&slot| left.contains(slot))
@@ -137,15 +168,15 @@ pub(super) fn next_target<L: Layout>(
         left
     };
     let (game, resolution) = run.resolving();
-    let prompt = Prompt::new(Purpose::CopyTargetOrder).most(1);
-    choices::pick_prepared(
+    let next = choices::pick_prepared(
         game,
         resolution,
         controller,
         candidates,
         prompt,
         Bitboard::EMPTY,
-    )
+    )?;
+    Ok(NextAim::Permanent(next))
 }
 
 impl<L: Layout> Copies<L> {

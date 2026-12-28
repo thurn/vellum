@@ -755,7 +755,9 @@ impl<L: Layout> Scene<'_, L> {
             && (filter.compares_names()
                 || self.t.can(crate::table::Capability::ReadsDefendingPlayer)
                     && filter.reads_defending_player()
-                || filter.reads_target_player())
+                || filter.reads_target_player()
+                || self.t.can(crate::table::Capability::CountsAsNamed)
+                    && super::named::looks_for_a_name(&filter))
         {
             return self.passing_by_name(objects, filter);
         }

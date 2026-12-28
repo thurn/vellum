@@ -1,7 +1,8 @@
 //! Whether what an instruction names is one target of its spell or ability.
 
-use super::{Objects, Players, Recipients};
+use super::{Objects, Players, Recipients, ToneAcc};
 use crate::index::SpecIx;
+use crate::target::TargetTone;
 
 pub(super) const fn is_target_obj(objects: Objects, target: SpecIx) -> bool {
     match objects {
@@ -66,5 +67,14 @@ pub(super) const fn is_target_recipient(to: Recipients, target: SpecIx) -> bool 
         Recipients::Permanents(o) | Recipients::AttackedBy(o) => is_target_obj(o, target),
         Recipients::Both(p, o) => is_target_player(p, target) || is_target_obj(o, target),
         Recipients::TargetAndCreatures(n) => n.get() == target.get(),
+    }
+}
+
+/// `tone` if the target is one that the instruction acts on, which `named` says.
+pub(super) const fn tone_if(named: bool, tone: TargetTone) -> ToneAcc {
+    if named {
+        ToneAcc::One(tone)
+    } else {
+        ToneAcc::None
     }
 }

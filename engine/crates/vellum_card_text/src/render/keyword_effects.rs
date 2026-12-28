@@ -196,6 +196,7 @@ impl Ctx {
             KeywordEffect::RepeatDamageWatch(objects, index) => {
                 self.delay(crate::AbilityIx::new(index), Some(objects), None)
             }
+            KeywordEffect::DelayForCountersPut(index) => self.per_counter_put(index),
             KeywordEffect::RemoveFromCombat(objects) => {
                 vec![format!("remove {} from combat", self.objects(objects))]
             }

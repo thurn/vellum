@@ -139,6 +139,10 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
         (rule.what.graveyard_casts()).is_some_and(|casts| !casts.changed.is_empty()),
         Capability::OtherZoneCharacteristics,
     );
+    // The effect of a spell asks each card in a graveyard for the name, beside its real one.
+    if matches!(rule.what, Governed::CountedAsNamedBySpell { .. }) {
+        found |= Capability::CountsAsNamed.bit() | Capability::SameName.bit();
+    }
     found |= exile_facts(rule)
         | Capabilities::when(
             matches!(
