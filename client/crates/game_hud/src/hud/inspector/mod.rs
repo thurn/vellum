@@ -229,7 +229,15 @@ fn clear_of_buttons(
     let areas = finger.map(|(at, side)| finger_areas(area, at, side));
     while let Some(size) = layer.float_size(floats::INSPECTOR) {
         if let Some((preferred, lower)) = areas {
-            let fit = |region| uncovered_corner(corner, size, region, buttons);
+            let fit = |region: Rect| {
+                if size.x > region.width || size.y > region.height {
+                    return None;
+                }
+                // Moving into a smaller region can put the panel over a button
+                // that the original placement cleared.
+                let at = place_inspector_corner(corner, Some(size), region, None, buttons);
+                uncovered_corner(at, size, region, buttons)
+            };
             if let Some(clear) = preferred.into_iter().find_map(fit) {
                 return clear;
             }

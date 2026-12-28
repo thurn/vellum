@@ -48,6 +48,14 @@ fn captured(name: &str) -> Page {
 #[test]
 fn a_held_preview_clears_the_finger_and_disappears_on_release() {
     let mut page = captured("held-card-preview");
+    // The monitor in the report reserves the strip above the opponent.
+    page.client_mut().handle(app_client::Input::Settings(
+        app_client::settings::Settings {
+            fps_monitor: true,
+            ..Default::default()
+        },
+    ));
+    page.still();
     let seer = page.find("card #51").rect.centre();
     let cavern = page.find("card #305").rect.centre();
     for (name, x, y) in [
@@ -60,7 +68,7 @@ fn a_held_preview_clears_the_finger_and_disappears_on_release() {
         let panel = page.find(&format!("region \"{name}, inspected\"")).rect;
         assert!(
             panel.bottom() <= y - 20.0
-                || panel.y >= y + 20.0
+                || (name == "Cavern of Souls" && panel.y >= y + 20.0)
                 || panel.right() <= x - 20.0
                 || panel.x >= x + 20.0,
             "{name} at {x},{y} is obscured in {panel:?}"
