@@ -361,6 +361,9 @@ impl Moved {
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
             | Objects::WasAttachedToThis(_)
+            | Objects::WasAttachedToTarget(..)
+            | Objects::HostOfTarget(_)
+            | Objects::OtherExiledWithThis
             | Objects::RevealedBy(_)
             | Objects::RevealedAsNamed
             | Objects::DrawnThisTurn(_)
@@ -415,6 +418,9 @@ impl Moved {
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
             | Objects::WasAttachedToThis(_)
+            | Objects::WasAttachedToTarget(..)
+            | Objects::HostOfTarget(_)
+            | Objects::OtherExiledWithThis
             | Objects::RevealedBy(_)
             | Objects::RevealedAsNamed
             | Objects::DrawnThisTurn(_)
@@ -518,6 +524,9 @@ impl super::Scope<'_> {
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
             | Objects::WasAttachedToThis(_)
+            | Objects::WasAttachedToTarget(..)
+            | Objects::HostOfTarget(_)
+            | Objects::OtherExiledWithThis
             | Objects::RevealedBy(_)
             | Objects::RevealedAsNamed
             | Objects::DrawnThisTurn(_)

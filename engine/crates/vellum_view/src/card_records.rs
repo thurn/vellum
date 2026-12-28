@@ -43,7 +43,25 @@ impl EngineTokens {
                 }
             }
         }
+        tokens.add_renamed(cards);
         tokens
+    }
+
+    /// A token that the effect renames, such as "a Construct artifact creature token named
+    /// Twin", is drawn with the one printing its maker links, unless some maker links a
+    /// printing by its name.
+    fn add_renamed(&mut self, cards: &CardTable) {
+        for &card in cards.cards().iter().filter(|card| card.tokens.len() == 1) {
+            let maker = card.face_name(FaceIx::FRONT);
+            let links = STORE.card(maker).map_or_default(|record| record.tokens);
+            if let [link] = links.as_slice() {
+                self.keys
+                    .entry(std::ptr::from_ref(card.tokens[0]).addr())
+                    .or_insert_with(|| {
+                        token_printing_key(&link.name, &link.scryfall_id).into_boxed_str()
+                    });
+            }
+        }
     }
 
     fn makers(&self) -> TokenMakers<'_> {

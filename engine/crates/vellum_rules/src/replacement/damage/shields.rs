@@ -84,6 +84,11 @@ pub(super) fn applies<L: Layout>(
         ShieldFilter::ByObject(rider) => p.source == rider.target(),
         ShieldFilter::SourceDealsTo(rider) => p.source == rider.source(),
         ShieldFilter::SourceDealsToPlayer(rider) => p.source == rider.source(),
+        ShieldFilter::SourceOfColors(object, colors) => {
+            let shared = Filter::Colors(colors);
+            object == p.source
+                && accepts_source(s, t, shared, p.source, affected(s, p.to), &Words::NONE)
+        }
         ShieldFilter::OfColor(color) => {
             let of_color = Filter::ColorWords(ColorWords::new(color));
             accepts_source(s, t, of_color, p.source, affected(s, p.to), &Words::NONE)
@@ -382,6 +387,7 @@ pub(super) fn with_rider<L: Layout>(t: &GameTable, mut shield: ShieldAt<L>) -> S
         }
         filter @ (ShieldFilter::Any
         | ShieldFilter::Source(_)
+        | ShieldFilter::SourceOfColors(..)
         | ShieldFilter::FromObject(_)
         | ShieldFilter::Permanents(_)
         | ShieldFilter::OtherPermanents(_)
@@ -434,6 +440,7 @@ pub(super) fn candidate<L: Layout>(
         ShieldFilter::Follows(follow) => shield_follows::change(s, t, &shield, follow)?,
         ShieldFilter::Any
         | ShieldFilter::Source(_)
+        | ShieldFilter::SourceOfColors(..)
         | ShieldFilter::FromObject(_)
         | ShieldFilter::Sources(_)
         | ShieldFilter::OfColor(_)

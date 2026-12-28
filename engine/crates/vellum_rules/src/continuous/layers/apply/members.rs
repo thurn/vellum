@@ -130,6 +130,9 @@ pub(in crate::continuous::layers) fn static_members<L: Layout>(
         | Objects::PutOntoBattlefieldWithThis
         | Objects::Convoked
         | Objects::WasAttachedToThis(_)
+        | Objects::WasAttachedToTarget(..)
+        | Objects::HostOfTarget(_)
+        | Objects::OtherExiledWithThis
         | Objects::RevealedBy(_)
         | Objects::RevealedAsNamed
         | Objects::DrawnThisTurn(_)

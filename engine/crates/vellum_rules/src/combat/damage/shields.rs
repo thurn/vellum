@@ -32,6 +32,10 @@ use crate::{continuous, interpret::choices};
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
+mod shared_color;
+
+use shared_color::source_sharing_color;
+
 use super::parts;
 
 /// [`Effect::PreventDamage`](vellum_card::Effect::PreventDamage): a prevention shield on each
@@ -82,6 +86,9 @@ pub(crate) fn prevent_instruction<L: Layout>(
     }
     if let Some(outcome) = all_but_one(run, to, side, combat_only)? {
         return Ok(outcome);
+    }
+    if let Some(Filter::SharesColorWithObjects(of)) = from {
+        return source_sharing_color(run, **of, to);
     }
     let from_all = prevention.covers_each_source();
     let chosen = match from {

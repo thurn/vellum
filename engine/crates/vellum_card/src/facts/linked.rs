@@ -77,7 +77,11 @@ impl Face {
             ability.walk(&mut |node| {
                 if matches!(
                     node,
-                    Node::Objects(Objects::ExiledWithThis | Objects::LastExiledCreatureWithThis)
+                    Node::Objects(
+                        Objects::ExiledWithThis
+                            | Objects::LastExiledCreatureWithThis
+                            | Objects::OtherExiledWithThis
+                    )
                 ) {
                     reads.set(true);
                 }

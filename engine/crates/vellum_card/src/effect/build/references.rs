@@ -136,6 +136,17 @@ pub const fn nth_target(n: u8) -> Objects {
     Objects::Target(SpecIx::new(n))
 }
 
+/// "All [filter] that were attached to it": [`Objects::WasAttachedToTarget`] of the `n`th
+/// target.
+pub const fn was_attached_to_target(n: u8, filter: &'static Filter) -> Objects {
+    Objects::WasAttachedToTarget(SpecIx::new(n), filter)
+}
+
+/// "That creature" that the `n`th target was attached to: [`Objects::HostOfTarget`].
+pub const fn host_of_target(n: u8) -> Objects {
+    Objects::HostOfTarget(SpecIx::new(n))
+}
+
 /// The cards in `zone` that `players` own and that pass `filter`: [`Objects::InZoneOf`].
 /// On the battlefield, this selects by controller.
 pub const fn cards_in(zone: Zone, players: &'static Players, filter: Filter) -> Objects {

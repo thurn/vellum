@@ -89,6 +89,7 @@ impl Ctx {
     }
 
     /// One of the objects, with its article: "a card exiled with this artifact".
+    #[allow(clippy::too_many_lines, reason = "one arm per kind of objects")]
     pub(in crate::render) fn one_of(&mut self, objects: Objects) -> String {
         match objects {
             Objects::ExiledWithThis => format!("a card exiled with {}", self.this),
@@ -97,7 +98,9 @@ impl Ctx {
             {
                 said
             }
-            Objects::PutOntoBattlefieldWithThis => "that creature".to_owned(),
+            Objects::PutOntoBattlefieldWithThis | Objects::HostOfTarget(_) => {
+                "that creature".to_owned()
+            }
             Objects::Those if self.plural => "one of them".to_owned(),
             Objects::Convoked => "a creature that convoked it".to_owned(),
             Objects::BlockedEarlierBy(&blockers) => {
@@ -113,6 +116,14 @@ impl Ctx {
                     .indefinite(Kind::Permanent);
                 format!("{noun} that was attached to {}", self.this)
             }
+            Objects::WasAttachedToTarget(target, &filter) => {
+                let noun = self
+                    .noun(filter, Kind::Permanent)
+                    .indefinite(Kind::Permanent);
+                let it = self.objects(Objects::Target(target));
+                format!("{noun} that was attached to {it}")
+            }
+            Objects::OtherExiledWithThis => "the other".to_owned(),
             Objects::DrawnThisTurn(&players) => {
                 let whose = self.possessive(players);
                 format!("a card in {whose} hand drawn this turn")

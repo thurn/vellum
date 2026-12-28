@@ -7,6 +7,17 @@ use crate::effect::{
 use crate::index::SpecIx;
 use crate::mana::{ManaColor, ManaSet};
 
+/// "Remove all [kind] counters from [objects]". Each loses as many as all of them have
+/// together, which is at least what it has (see CR 609.3).
+pub const fn remove_all_counters_of_kind(objects: &'static Objects, kind: CounterKind) -> Effect {
+    Effect::RemoveCounters {
+        objects: *objects,
+        kind: Some(kind),
+        count: Amount::AllCounters(objects),
+        up_to: false,
+    }
+}
+
 /// [`Effect::AddCounters`]: "put [count] [kind] counters on [objects]"
 /// ([CR 122.1](https://yawgatog.com/resources/magic-rules/#R1221)): "A counter is a
 /// marker placed on an object or player that modifies its characteristics and/or

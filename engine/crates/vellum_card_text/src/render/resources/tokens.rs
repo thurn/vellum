@@ -126,6 +126,31 @@ impl Ctx {
         )
     }
 
+    /// "Create a colorless Construct artifact creature token named Twin that's attacking. Its
+    /// power is equal to this creature's power and its toughness is equal to this creature's
+    /// toughness" ([`crate::Bring::TokenWithSizeArriving`]).
+    pub(in crate::render) fn token_with_size(
+        &mut self,
+        token: &'static CardDef,
+        (power, toughness): (&'static Amount, &'static Amount),
+        arrival: crate::effect::Arrival,
+    ) -> String {
+        // The token's printed size is not the one it gets, so none is said.
+        let token = self.sized_tokens(token, Amount::Fixed(1), "", Some("_"));
+        let token = token.replacen("_ ", "", 1);
+        let attacking = if arrival.attacking.is_some() {
+            " that's attacking"
+        } else {
+            ""
+        };
+        let power = self.amount(*power);
+        let toughness = self.amount(*toughness);
+        format!(
+            "create {token}{attacking}. its power is equal to {power} and its toughness is \
+             equal to {toughness}"
+        )
+    }
+
     /// "A Spellgorger Weird token". CR 111.3: "The spell or ability that creates a token may
     /// define the values of any number of characteristics for the token." A card that says
     /// only its name leaves them to the token the set prints.

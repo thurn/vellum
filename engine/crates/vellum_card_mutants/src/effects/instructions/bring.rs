@@ -100,6 +100,7 @@ pub(super) fn neighbours(bring: Bring, add: &mut impl FnMut(Kind, String, Effect
         | Bring::SizedTokensArriving(..)
         | Bring::SizedTokensOfChosen(_)
         | Bring::TokenWithStats { .. }
+        | Bring::TokenWithSizeArriving { .. }
         | Bring::PlayFromOutsideThisTurn
         | Bring::CastAnyNumberFromOutsideFree { .. }
         | Bring::ExchangeHandAndLibrary(_) => {}

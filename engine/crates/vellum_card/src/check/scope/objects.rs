@@ -16,6 +16,9 @@ impl Scope<'_> {
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
             | Objects::WasAttachedToThis(_)
+            | Objects::WasAttachedToTarget(..)
+            | Objects::HostOfTarget(_)
+            | Objects::OtherExiledWithThis
                 if self.casting() =>
             {
                 Err(Malformed::CastCondition)
@@ -63,7 +66,11 @@ impl Scope<'_> {
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
             | Objects::RevealedAsNamed
-            | Objects::WasAttachedToThis(_) => Ok(()),
+            | Objects::WasAttachedToThis(_)
+            | Objects::OtherExiledWithThis => Ok(()),
+            Objects::WasAttachedToTarget(target, _) | Objects::HostOfTarget(target) => {
+                self.objects(&Objects::Target(*target))
+            }
             Objects::And(one, other) => both(self.objects(one), self.objects(other)),
             Objects::AttachedToOf(inner) => self.objects(inner),
             Objects::Each if self.for_an_object => Ok(()),

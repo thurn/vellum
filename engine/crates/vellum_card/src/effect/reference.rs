@@ -201,6 +201,24 @@ pub enum Objects {
     /// that zone ... the effect uses the object's last known information." Only those still on
     /// the battlefield are named. Nothing while this object has not left it.
     WasAttachedToThis(&'static Filter),
+    /// The permanents the filter accepts that were attached to the `n`th target, also once it
+    /// has left the battlefield: "destroy target creature ... You gain control of all Equipment
+    /// that were attached to it"
+    /// ([CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)): "if it's no longer in
+    /// that zone ... the effect uses the object's last known information." A target that
+    /// stayed, as an indestructible one does, names what is attached to it now. Only those
+    /// still on the battlefield are named.
+    WasAttachedToTarget(SpecIx, &'static Filter),
+    /// What the `n`th target is attached to, or was as it left the battlefield: "Destroy target
+    /// Equipment. If that Equipment was attached to a creature, [this] deals 2 damage to that
+    /// creature" (see CR 608.2h). Nothing for one that was attached to nothing.
+    HostOfTarget(SpecIx),
+    /// "The other": of the two cards exiled with this, the one that doesn't have the name of
+    /// the card that the trigger event was about, or the second where both have it, as
+    /// "Whenever a player casts a card, if it has the same name as one of the cards exiled
+    /// with this artifact, you may copy the other" means. Nothing unless some card exiled with
+    /// this has that name.
+    OtherExiledWithThis,
     /// The creatures these blockers blocked this combat, even if the block has ended.
     BlockedEarlierBy(&'static Objects),
     /// The creatures on the battlefield that these creatures blocked, or that blocked them, at any
@@ -705,6 +723,9 @@ impl Objects {
             | Objects::Convoked
             | Objects::WasAttachedToThis(_) => false,
             Objects::Target(_)
+            | Objects::WasAttachedToTarget(..)
+            | Objects::HostOfTarget(_)
+            | Objects::OtherExiledWithThis
             | Objects::Those
             | Objects::Each
             | Objects::LastOfThose

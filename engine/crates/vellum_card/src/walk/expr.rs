@@ -242,6 +242,8 @@ impl Objects {
             | Objects::Pair
             | Objects::PutOntoBattlefieldWithThis
             | Objects::RevealedAsNamed
+            | Objects::HostOfTarget(_)
+            | Objects::OtherExiledWithThis
             | Objects::Convoked => {}
             Objects::DrawnThisTurn(players)
             | Objects::RevealedBy(players)
@@ -250,7 +252,9 @@ impl Objects {
                 players.walk(visit);
             }
             Objects::All { filter, .. } | Objects::Everywhere(filter) => filter.walk(visit),
-            Objects::WasAttachedToThis(filter) => filter.walk(visit),
+            Objects::WasAttachedToThis(filter) | Objects::WasAttachedToTarget(_, filter) => {
+                filter.walk(visit);
+            }
             Objects::InZoneOf {
                 players, filter, ..
             } => {

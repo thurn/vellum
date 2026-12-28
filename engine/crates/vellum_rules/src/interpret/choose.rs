@@ -178,7 +178,8 @@ fn described_filter(among: Objects, purpose: Purpose) -> Filter {
     match among {
         Objects::InZoneOf { filter, .. }
         | Objects::Matching(_, filter)
-        | Objects::WasAttachedToThis(&filter) => filter,
+        | Objects::WasAttachedToThis(&filter)
+        | Objects::WasAttachedToTarget(_, &filter) => filter,
         Objects::And(Objects::InZoneOf { filter, .. }, Objects::InZoneOf { filter: other, .. })
             if filter == other =>
         {
@@ -187,6 +188,8 @@ fn described_filter(among: Objects, purpose: Purpose) -> Filter {
         // "Choose a white Dragon."
         Objects::All { filter, .. } if purpose == Purpose::ChooseOfColor => filter,
         Objects::This
+        | Objects::HostOfTarget(_)
+        | Objects::OtherExiledWithThis
         | Objects::Target(_)
         | Objects::AttachedTo
         | Objects::Those

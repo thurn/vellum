@@ -23,6 +23,7 @@ pub(crate) mod distinct;
 mod paid;
 mod players;
 mod registers;
+mod related;
 mod rounding;
 pub(crate) use registers::Registers;
 mod sacrificed;
@@ -79,6 +80,8 @@ pub(crate) struct Known<L: Layout> {
     /// The mana spent to cast it, as last known (see CR 608.2h).
     pub(crate) mana_spent: u32,
     pub(crate) counters: CountersHeld<L>,
+    /// What it was attached to.
+    pub(crate) host: Option<ObjectRef<L>>,
     /// What it remembers that a copy of it made after it left has.
     pub(crate) inherited: vellum_kernel::memos::Inherited<L>,
 }
@@ -576,6 +579,11 @@ impl<L: Layout> Scene<'_, L> {
                     .map_or(Bitboard::EMPTY, |s0| s.linked(LinkKind::WasAttachedTo, s0));
                 self.passing(named & s.permanents().slots(), filter)
             }
+            Objects::WasAttachedToTarget(spec, &filter) => {
+                self.passing(self.attached_to_target(spec), filter)
+            }
+            Objects::HostOfTarget(spec) => self.host_of_target(spec),
+            Objects::OtherExiledWithThis => self.other_exiled_with_this(),
             // See CR 121.1: "A player draws a card by putting the top card of their library
             // into their hand." Each such card remembers it until it leaves the hand or the
             // turn ends.
@@ -731,6 +739,7 @@ impl<L: Layout> Scene<'_, L> {
             mana_value: u32::try_from(self.s.mana_value(self.t, slot)).unwrap_or(u32::MAX),
             mana_spent: self.kept_mana_spent(slot),
             counters: self.s.counters(slot).held(),
+            host: (self.s.object(slot).attached_to()).map(|host| self.s.object_ref(host)),
             inherited: self.s.inherited(slot),
         }
     }

@@ -218,8 +218,10 @@ impl CardDef {
                     {
                         (visit.borrow_mut())(sized.token);
                     } else if !emblems_only
-                        && let Effect::Bring(crate::Bring::TokenWithStats { token, .. }) =
-                            *instruction
+                        && let Effect::Bring(
+                            crate::Bring::TokenWithStats { token, .. }
+                            | crate::Bring::TokenWithSizeArriving { token, .. },
+                        ) = *instruction
                     {
                         (visit.borrow_mut())(token);
                     } else if !emblems_only

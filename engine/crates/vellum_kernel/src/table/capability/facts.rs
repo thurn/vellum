@@ -473,7 +473,9 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Objects(
             objects @ (Objects::BlockedEarlierBy(_) | Objects::BlockedOrWasBlockedByThisTurn(_)),
         ) => super::turn_facts::blocks_read(objects),
-        Node::Objects(Objects::WasAttachedToThis(_)) => Capability::ReadsFormerAttachments.bit(),
+        Node::Objects(Objects::WasAttachedToThis(_) | Objects::WasAttachedToTarget(..)) => {
+            Capability::ReadsFormerAttachments.bit()
+        }
         Node::Objects(Objects::RevealedBy(_) | Objects::RevealedAsNamed) => {
             Capability::ReadsRevealed.bit()
         }

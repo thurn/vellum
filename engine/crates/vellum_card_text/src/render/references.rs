@@ -205,7 +205,9 @@ impl Ctx {
                 "each revealed card with the name its player chose".to_owned()
             }
             // What an enchanted Equipment is attached to is named after the condition said so.
-            Objects::PutOntoBattlefieldWithThis | Objects::AttachedToOf(_) => {
+            Objects::PutOntoBattlefieldWithThis
+            | Objects::AttachedToOf(_)
+            | Objects::HostOfTarget(_) => {
                 "that creature".to_owned()
             }
             Objects::Convoked => "each creature that convoked it".to_owned(),
@@ -218,6 +220,12 @@ impl Ctx {
                 let this = self.objects(Objects::This);
                 format!("{noun} that was attached to {this}")
             }
+            Objects::WasAttachedToTarget(target, &filter) => {
+                let all = self.every_object(Zone::Battlefield, filter, true);
+                let it = self.objects(Objects::Target(target));
+                format!("all {all} that were attached to {it}")
+            }
+            Objects::OtherExiledWithThis => "the other".to_owned(),
             Objects::DrawnThisTurn(&players) => self.drawn_this_turn(players),
             Objects::Carried
                 if self
@@ -262,6 +270,7 @@ impl Ctx {
     }
 
     /// Objects as they are counted: "creatures you control", "cards in your graveyard".
+    #[allow(clippy::too_many_lines, reason = "one arm per kind of objects")]
     pub(super) fn counted_objects(&mut self, objects: Objects) -> String {
         match objects {
             Objects::All { zone, filter } => {
@@ -358,6 +367,9 @@ impl Ctx {
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
             | Objects::WasAttachedToThis(_)
+            | Objects::WasAttachedToTarget(..)
+            | Objects::HostOfTarget(_)
+            | Objects::OtherExiledWithThis
             | Objects::Carried
             | Objects::CarriedPart(_)
             | Objects::CarriedYouControl
@@ -414,7 +426,8 @@ impl Ctx {
             | Objects::ExceptThose(_)
             | Objects::BlockedEarlierBy(_)
             | Objects::BlockedOrWasBlockedByThisTurn(_)
-            | Objects::ExceptThoseOf(..) => true,
+            | Objects::ExceptThoseOf(..)
+            | Objects::WasAttachedToTarget(..) => true,
             Objects::LibraryTop { count, .. } | Objects::LibraryBottom { count, .. } => {
                 *count != Amount::Fixed(1)
             }
@@ -426,6 +439,8 @@ impl Ctx {
             | Objects::Pair
             | Objects::Convoked
             | Objects::WasAttachedToThis(_)
+            | Objects::HostOfTarget(_)
+            | Objects::OtherExiledWithThis
             | Objects::Each
             | Objects::This
             | Objects::AttachedTo

@@ -54,6 +54,12 @@ pub(crate) fn instruction<L: Layout>(
         }
         Bring::SizedTokensOfChosen(sized) => tokens::create_sized_of_chosen(run, sized),
         Bring::TokenWithStats { token, from } => tokens::create_with_stats(run, token, from),
+        Bring::TokenWithSizeArriving {
+            token,
+            power,
+            toughness,
+            arrival,
+        } => tokens::create_with_size(run, token, (*power, *toughness), *arrival),
         Bring::ReturnCountedByType { put, only } => {
             let wanted = |kind| {
                 (only.iter().find(|&&(of, _)| of == kind))
