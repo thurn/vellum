@@ -1452,9 +1452,11 @@ Ingest behaviour:
 - A last line with no newline is left for the next ingest.
 - Only one ingest runs at a time, under a lock file. A second one waits for the
   first and then finds nothing to do.
-- Ingest runs at background priority and takes no CPU tokens.
-- A query runs an ingest first when the store is more than 60 seconds old. The
-  flag `--no-ingest` skips that.
+- `just efficiency ingest` runs at background priority and takes no CPU tokens.
+  A query runs at normal priority, including the ingest it may start, because its
+  caller is waiting for it.
+- A query runs an ingest first when the store is more than 60 seconds old, and
+  says so on standard error. The flag `--no-ingest` skips that.
 - A malformed line is skipped and counted. `coverage` reports the count per
   source. Ingest never stops for one bad line.
 - `just efficiency ingest --rebuild` recreates the store from the sources. It

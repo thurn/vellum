@@ -5350,5 +5350,10 @@
     "label": "`client-validation:corpus` keeps each card's moment names under a hash of the `record` program, so a later run of the same program plays no card again, and it plays a newly listed line's card first so a wrong name fails without playing the corpus.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A `just efficiency` query runs at normal priority instead of the low priority that left it about a tenth of a core on a loaded Mac, and ingest reads the tool calls once for all waiting core leases. `cpu --no-ingest` took 11 s instead of 159 s.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

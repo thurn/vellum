@@ -96,7 +96,21 @@ def fresh(args: argparse.Namespace) -> None:
     another ingest is already running, such as the metrics round's, the query answers from
     the store as it is rather than waiting for it."""
     if not args.no_ingest and ingest.stale(paths.store(), MAX_AGE):
-        ingest.run(paths.store(), paths.lock(), sources(), paths.host(), wait=False)
+        print(
+            "efficiency: ingesting before answering, which can take minutes;"
+            + " --no-ingest answers from the store as it is",
+            file=sys.stderr,
+            flush=True,
+        )
+        summary = ingest.run(
+            paths.store(), paths.lock(), sources(), paths.host(), wait=False
+        )
+        if summary is None:
+            print(
+                "efficiency: another ingest is running, so this answers from the store"
+                + " as it is",
+                file=sys.stderr,
+            )
 
 
 def reader() -> sqlite3.Connection:

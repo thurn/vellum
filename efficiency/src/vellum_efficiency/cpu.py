@@ -10,6 +10,7 @@ from the call's kind to "queued for cores" (`timing.py`).
 
 from __future__ import annotations
 
+import bisect
 import sqlite3
 from collections import defaultdict
 from collections.abc import Iterable
@@ -71,6 +72,35 @@ def call_worktrees(
     return beads, labelled
 
 
+def calls_by_worktree(
+    db: sqlite3.Connection, host: str, first_start: str, first_end: str
+) -> dict[str, list[tuple[str, tuple[str, str, str], str]]]:
+    """Each worktree's top-level tool calls on `host` that started at `first_start` or later
+    and ended at `first_end` or later, as (start, (provider, transcript, call), end), in
+    order of start. A call is in its ticket's worktree, or else in the one its window names.
+    One read serves every waiting lease: a query per lease read half a day of calls each.
+    """
+    beads, labelled = call_worktrees(db, host)
+    found: dict[str, list[tuple[str, tuple[str, str, str], str]]] = defaultdict(list)
+    for provider, transcript, call, start, end, bead in db.execute(
+        """SELECT c.provider, c.transcript, c.call, c.start, c.end, c.bead
+        FROM tool_calls AS c JOIN transcripts AS t ON t.host = c.host
+            AND t.provider = c.provider AND t.transcript = c.transcript
+        WHERE c.host = ? AND t.parent IS NULL AND c.start >= ? AND c.end >= ?
+        ORDER BY c.start""",
+        (host, first_start, first_end),
+    ):
+        key = (str(provider), str(transcript))
+        there = beads.get(str(bead)) if bead else None
+        if there is None:
+            there = next(
+                (w for s, e, w in labelled.get(key, []) if s <= str(start) < e), None
+            )
+        if there is not None:
+            found[there].append((str(start), (*key, str(call)), str(end)))
+    return found
+
+
 def join(db: sqlite3.Connection, host: str) -> set[tuple[str, str]]:
     """Joins each lease of `host` not joined yet that waited at all to the top-level tool call
     running in its worktree while it waited; the latest to start wins when several were.
@@ -87,38 +117,35 @@ def join(db: sqlite3.Connection, host: str) -> set[tuple[str, str]]:
     latest = db.execute(
         "SELECT max(start) FROM tool_calls WHERE host = ?", (host,)
     ).fetchone()[0]
-    beads, labelled = call_worktrees(db, host)
+    waits = [
+        (parse(str(wait_start)), parse(str(wait_end)))
+        for _, _, _, wait_start, wait_end, waited in pending
+        if float(waited) > 0
+    ]
+    calls = (
+        calls_by_worktree(
+            db,
+            host,
+            iso(min(s for s, _ in waits) - LONGEST_CALL),
+            iso(min(e for _, e in waits) - timedelta(seconds=SLACK)),
+        )
+        if waits
+        else {}
+    )
     joined: set[tuple[str, str]] = set()
     for rowid, time, worktree, wait_start, wait_end, waited in pending:
         found = None
         if float(waited) > 0:
             start, end = parse(str(wait_start)), parse(str(wait_end))
-            for provider, transcript, call, call_start, bead in db.execute(
-                """SELECT c.provider, c.transcript, c.call, c.start, c.bead
-                FROM tool_calls AS c JOIN transcripts AS t ON t.host = c.host
-                    AND t.provider = c.provider AND t.transcript = c.transcript
-                WHERE c.host = ? AND t.parent IS NULL AND c.start >= ? AND c.start <= ?
-                    AND c.end >= ? ORDER BY c.start DESC""",
-                (
-                    host,
-                    iso(start - LONGEST_CALL),
-                    iso(start + timedelta(seconds=SLACK)),
-                    iso(end - timedelta(seconds=SLACK)),
-                ),
-            ):
-                key = (str(provider), str(transcript))
-                there = beads.get(str(bead)) if bead else None
-                if there is None:
-                    there = next(
-                        (
-                            w
-                            for s, e, w in labelled.get(key, [])
-                            if s <= str(call_start) < e
-                        ),
-                        None,
-                    )
-                if there == str(worktree):
-                    found = (*key, str(call))
+            there = calls.get(str(worktree), [])
+            earliest = iso(start - LONGEST_CALL)
+            ends_after = iso(end - timedelta(seconds=SLACK))
+            latest_start = iso(start + timedelta(seconds=SLACK))
+            index = bisect.bisect_right(there, latest_start, key=lambda c: c[0])
+            while index > 0 and there[index - 1][0] >= earliest:
+                index -= 1
+                if there[index][2] >= ends_after:
+                    found = there[index][1]
                     break
         if found is not None:
             db.execute(

@@ -92,6 +92,15 @@ def test_a_query_ingests_a_stale_store_first(
     assert not ingest.stale(paths.store(), cli.MAX_AGE)
 
 
+def test_a_query_that_ingests_first_says_so(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert cli.main(["sql", "select count(*) from beads"]) == 0
+    assert "ingesting before answering" in capsys.readouterr().err
+    assert cli.main(["sql", "select count(*) from beads"]) == 0
+    assert "ingesting" not in capsys.readouterr().err
+
+
 def test_sql_cannot_write(capsys: pytest.CaptureFixture[str]) -> None:
     """A cloud session's `sql` argument comes from a model, through the `efficiency`
     delegate, so only one SELECT or WITH query runs."""

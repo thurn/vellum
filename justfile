@@ -154,14 +154,15 @@ bench *args:
 scale *args:
     {{ vl }} scale "$@"
 
-# Ignite grants fleet metrics a batch slot. Keep its priority so the round can
-# finish even when the machine has no idle cores.
+# Only an explicit `ingest` runs at low priority: a caller waits on a query, and on a
+# loaded machine macOS gives a lowered process about a tenth of a core. Ignite grants fleet
+# metrics a batch slot, whose priority `ingest` keeps.
 efficiency_priority := if env_var_or_default("IGNITE_CORES", "") == "" { low } else { "" }
 
 # Where agent time, CPU and tokens go, per ticket (ingest [--rebuild], sql '<query>', coverage; --json, --no-ingest)
 [group('bench')]
 efficiency *args:
-    @{{ efficiency_priority }} uv run --quiet --exact --no-dev --project efficiency vellum-efficiency "$@"
+    @{{ if args =~ '^ingest( |$)' { efficiency_priority } else { "" } }} uv run --quiet --exact --no-dev --project efficiency vellum-efficiency "$@"
 
 # Model trials: compare two models on copies of real tickets (new, candidates, pair, grade, review, report; see the model-trial skill)
 [group('bench')]
