@@ -233,6 +233,8 @@ pub struct Express {
     /// document and a line to a data file that no command builds, so without this list any
     /// landing that rebased over another Ignite change ran the commands again (65 to 71 s on
     /// 2026-11-19).
+    /// When a later snapshot in the same working tree differs only in these files,
+    /// it can also reuse the build commands' pass and run the non-build commands again.
     #[serde(default)]
     pub inert: Vec<String>,
 }

@@ -69,7 +69,7 @@ pub(super) fn express_reply(
         Asked::Named(words)
             if !words.is_empty() && words.iter().all(|w| ours(w) || !w.contains(':')) =>
         {
-            format!("{}: the whole express command list ran", words.join(" "))
+            format!("the express checks covering {}", words.join(" "))
         }
         Asked::Named(_) => return None,
         Asked::Gate { .. } => "the gate's checks".to_owned(),
@@ -134,7 +134,12 @@ fn reply(run: &ExpressRun, what: &str) -> Reply {
             exit: Exit::Success,
             text: render(&[run.line_in_place_of(what)]),
             json: Some(json!({
-                "express": { "ran": ran, "cores": run.cores, "reused_after_s": run.reused_after_s }
+                "express": {
+                    "ran": ran,
+                    "cores": run.cores,
+                    "reused_after_s": run.reused_after_s,
+                    "reused_builds": run.reused_builds
+                }
             })),
             handle: None,
         };

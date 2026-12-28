@@ -49,9 +49,7 @@ impl ExpressLane for FakeExpress {
                 ("cargo test".to_owned(), output.to_owned())
             }),
             cores: 3,
-            carried: false,
-            reused_after_s: None,
-            reused_on: None,
+            ..ExpressRun::default()
         }
     }
 

@@ -260,6 +260,9 @@ fn express_commands_and_the_waits_between_passes_are_recorded_once() {
     {
         let _command = uncovered::express_command("cargo nextest run", 4);
         clock.advance(98.0);
+        let running = land.wait_intervals();
+        assert_eq!(running[uncovered::EXPRESS_COMMAND].len(), 2);
+        assert_eq!(running[uncovered::STEP].len(), 1);
     }
     {
         let _wait = waiting("published products in use in tree-04");
@@ -277,6 +280,8 @@ fn express_commands_and_the_waits_between_passes_are_recorded_once() {
         let _wait = waiting("a free landing tree");
         clock.advance(10.0);
     }
+    step("pushing to staging");
+    clock.advance(40.0);
     cache.record_waits_and_disk(&land.test_snapshot(), "version");
     let rows = hub.stored_records();
     let commands: Vec<_> = rows
@@ -307,13 +312,14 @@ fn express_commands_and_the_waits_between_passes_are_recorded_once() {
         (109.0, 119.0, "wait", "land:landing-tree"),
         (119.0, 119.5, "wait", "land:outputs-in-use"),
         (119.5, 129.5, "wait", "land:landing-tree"),
+        (129.5, 169.5, "wait", "land:step"),
     ]) {
         assert_eq!(
             (*start, *end, verb.as_str(), family.as_str()),
             (from, to, kind, cause)
         );
     }
-    assert_eq!(spans.len(), 7);
+    assert_eq!(spans.len(), 8);
 }
 
 #[test]

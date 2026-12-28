@@ -20,7 +20,9 @@
 //! got them, and that edit-and-test loop was most of a fix's wall time.
 //!
 //! An express run that passes is remembered for an hour by the git tree ID of what it checked
-//! and a digest of the `[express]` section (see [`PassMemory`]). Agents run `ignite check`
+//! and a digest of the `[express]` section (see [`PassMemory`]). When a later run in the same
+//! working tree differs only in configured inert files, it uses that pass for the build
+//! commands and checks formatting again. Agents run `ignite check`
 //! and then `ignite land`, and on 2026-11-18 that made each Ignite change pay for the same three
 //! commands twice on a three-core lane: 17 checks averaging 213 s beside 30 landings. A run in a
 //! tree with the same tree ID and section skips the commands and says so on its `express` line.
@@ -179,6 +181,8 @@ pub struct ExpressRun {
     /// When the pass reused was on another commit of the tree, that commit: the commits landed
     /// since touch nothing the pass depends on (see [`reused`]).
     pub reused_on: Option<Commit>,
+    /// Build commands that passed on the same inputs in this working tree.
+    pub reused_builds: usize,
 }
 
 impl ExpressRun {
@@ -225,10 +229,18 @@ impl ExpressRun {
         } else {
             ""
         };
+        let reused = if self.reused_builds == 0 {
+            String::new()
+        } else {
+            format!(
+                ", reused {} build commands with unchanged inputs",
+                self.reused_builds
+            )
+        };
         line(
             "express",
             format!(
-                "{} commands passed in {seconds:.0} s on {} cores{when}, in place of \
+                "{} commands passed in {seconds:.0} s on {} cores{when}{reused}, in place of \
                  {what}: {}",
                 self.ran.len(),
                 self.cores,
@@ -598,7 +610,7 @@ impl ExpressLane for MachineExpress {
             run.failure = Some(("checking out the express tree".to_owned(), why));
             return run;
         }
-        self.run_commands(&self.tree, &self.dir, &self.commands, &[], &mut run);
+        self.run_commands(&self.tree, &self.dir, &self.commands, &[], false, &mut run);
         run
     }
 
@@ -624,6 +636,13 @@ impl ExpressLane for MachineExpress {
             run.reused_after_s = Some(ago);
             return run;
         }
+        let reuse_builds =
+            self.memory
+                .as_ref()
+                .zip(snapshot.as_ref())
+                .is_some_and(|(memory, snapshot)| {
+                    memory.build_inputs_match(tree, express, &section, &snapshot.commit)
+                });
         // No lock: each tree has its own target directory, so runs in different trees share
         // nothing, and a lock made every landing and check wait for every other one.
         self.run_commands(
@@ -631,11 +650,14 @@ impl ExpressLane for MachineExpress {
             &express.dir,
             &express.commands,
             &express.non_build_commands,
+            reuse_builds,
             &mut run,
         );
         if let (Some(memory), Some(snapshot)) = (&self.memory, &snapshot)
             && run.passed()
+            && run.reused_builds == 0
         {
+            // Keep the original build pass's expiry when only formatting ran.
             // A dirty tree's commit holds what was on disk, for a landing after a rebase.
             let place = express_passes::Place {
                 tree_path: tree.to_string_lossy().into_owned(),

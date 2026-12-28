@@ -667,6 +667,94 @@ fn replay_prepares_only_the_commands_that_can_change_build_outputs() {
 }
 
 #[test]
+fn edits_to_inert_files_recheck_formatting_and_reuse_builds_until_the_pass_expires() {
+    use ignite_core::protocol::host::ExpressBuildStage::{Passed, Prepare};
+
+    let commands = [
+        "git hash-object notes.md",
+        "git ls-files notes.md",
+        "git hash-object lib.txt",
+        "git hash-object Cargo.lock",
+    ];
+    let (root, mut lane, _) = lane("reuse-builds", &commands);
+    let clock = Arc::new(ignite_core::fakes::FakeClock::new(
+        ignite_core::time::Timestamp::parse("2026-12-28T08:00:00Z").unwrap(),
+    ));
+    remembering(&mut lane, &clock);
+    let space = Arc::new(BuildSpace::default());
+    lane.builds = Some(space.clone());
+    let mut express = section(&lane);
+    express.non_build_commands = express.commands[..2].to_vec();
+    express.inert = vec!["tool/notes.md".to_owned()];
+    let notes = lane.repo.join("tool/notes.md");
+    let files = own();
+
+    fs::write(lane.repo.join("tool/Cargo.lock"), "dependencies").unwrap();
+    fs::write(&notes, "first draft").unwrap();
+    let run = || lane.run_in(&lane.repo, &express, &files);
+    let ran = |run: ExpressRun| {
+        assert!(run.passed(), "{run:?}");
+        run.ran
+            .into_iter()
+            .map(|(command, _)| command)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(ran(run()), commands);
+    assert_eq!(
+        std::mem::take(&mut *space.0.lock().unwrap()),
+        [Prepare, Passed, Prepare, Passed]
+    );
+
+    clock.advance(3599.0);
+    fs::write(&notes, "second draft").unwrap();
+    let edited = run();
+    assert_eq!(edited.reused_builds, 2);
+    assert!(edited.line().1.contains("reused 2 build commands"));
+    assert_eq!(ran(edited), commands[..2]);
+    assert!(space.0.lock().unwrap().is_empty());
+
+    clock.advance(2.0);
+    assert_eq!(
+        ran(run()),
+        commands,
+        "formatting did not renew the build pass"
+    );
+    fs::write(lane.repo.join("tool/lib.txt"), "new source").unwrap();
+    assert_eq!(ran(run()), commands);
+
+    let mut changed_command = express.clone();
+    changed_command.commands[3] = "git hash-object --no-filters Cargo.lock".to_owned();
+    let configured = lane.run_in(&lane.repo, &changed_command, &files);
+    assert_eq!(ran(configured), changed_command.commands);
+    assert_eq!(*space.0.lock().unwrap(), [Prepare, Passed].repeat(6));
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn an_inert_edit_can_still_fail_a_formatting_check() {
+    let format = "git diff --no-index --exit-code lib.txt notes.md";
+    let (root, mut lane, _) = lane("reuse-builds-format-failure", &[format, "git --version"]);
+    let clock = Arc::new(ignite_core::fakes::FakeClock::new(
+        ignite_core::time::Timestamp::parse("2026-12-28T08:00:00Z").unwrap(),
+    ));
+    remembering(&mut lane, &clock);
+    let mut express = section(&lane);
+    express.non_build_commands = vec![format.to_owned()];
+    express.inert = vec!["tool/notes.md".to_owned()];
+    let notes = lane.repo.join("tool/notes.md");
+    fs::write(&notes, "one").unwrap();
+    assert!(lane.run_in(&lane.repo, &express, &[]).passed());
+
+    fs::write(&notes, "different formatting").unwrap();
+    let failed = lane.run_in(&lane.repo, &express, &[]);
+    assert_eq!(failed.ran.len(), 1);
+    let (command, output) = failed.failure.unwrap();
+    assert_eq!(command, format);
+    assert!(output.contains("different formatting"), "{output}");
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn a_failed_non_build_command_reports_its_output_before_admitting_a_build() {
     let command = "git show no-such-file";
     let (root, mut lane, _) = lane("non-build-failure", &[command, "git --version"]);

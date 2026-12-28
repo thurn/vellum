@@ -12,13 +12,14 @@ use ignite_os::proc::Processes as _;
 use super::{ExpressRun, HANG_LIMIT, LOOK_EVERY, MachineExpress, Release, steps, tail};
 
 impl MachineExpress {
-    /// Runs the commands in order and records each in `run`. Stops at the first failure.
+    /// Runs checks in order, skipping build commands with a matching pass. Stops at the first failure.
     pub(super) fn run_commands(
         &self,
         tree: &Path,
         dir: &str,
         commands: &[String],
         non_build_commands: &[String],
+        reuse_builds: bool,
         run: &mut ExpressRun,
     ) {
         // A seed swaps the target directory in once no build holds Cargo's lock, which
@@ -35,8 +36,12 @@ impl MachineExpress {
         let mut first_build = true;
         let mut first_check = true;
         for command in commands {
-            let _step = steps::during(format!("setting up or recording `{command}`"));
             let builds_outputs = !non_build_commands.contains(command);
+            if builds_outputs && reuse_builds {
+                run.reused_builds += 1;
+                continue;
+            }
+            let _step = steps::during(format!("setting up or recording `{command}`"));
             let builds = self.builds.as_ref().filter(|_| builds_outputs);
             if let Some(builds) = builds
                 && let Err(error) = builds.express_build(tree, &target, ExpressBuildStage::Prepare)

@@ -1,5 +1,10 @@
 [
   {
+    "label": "After a passing express run, edits confined to inert files in the same working tree rerun formatting and reuse the Clippy and nextest results until the original pass expires.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
+  },
+  {
     "label": "Landings that rank by family share can read up to 32,768 check states and costs per hub response, reducing a 16,385-check history fixture from two requests to one under the same response byte limit.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"

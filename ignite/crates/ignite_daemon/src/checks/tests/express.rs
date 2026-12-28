@@ -38,9 +38,7 @@ impl ExpressLane for FakeLane {
                 .fails
                 .then(|| ("cargo test".to_owned(), "test x ... FAILED".to_owned())),
             cores: 3,
-            carried: false,
-            reused_after_s: None,
-            reused_on: None,
+            ..ExpressRun::default()
         }
     }
 }
@@ -153,7 +151,7 @@ fn a_bare_test_name_in_an_express_tree_takes_the_express_lane() {
     let reply = test_verb(&world, &lane).run(&world.ctx, &request(&world, "test", &["stuck"]));
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
     assert!(
-        reply.text.contains("the whole express command list ran"),
+        reply.text.contains("the express checks covering stuck"),
         "{}",
         reply.text
     );

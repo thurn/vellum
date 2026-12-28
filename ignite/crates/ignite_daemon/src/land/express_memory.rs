@@ -6,12 +6,13 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use rusqlite::Connection;
 
+use ignite_core::config::Express;
 use ignite_core::ids::Commit;
 use ignite_core::time::Timestamp;
 use ignite_core::traits::Clock;
 use ignite_store::local::express_passes;
 
-use super::EarlierPass;
+use super::{EarlierPass, is_build_input};
 
 /// How long a passing run is remembered, in seconds.
 const REMEMBER_S: f64 = 60.0 * 60.0;
@@ -66,6 +67,29 @@ impl PassMemory {
         let db = self.db.lock().unwrap_or_else(PoisonError::into_inner);
         let at = now.to_string();
         let _ = express_passes::record(&db, tree_id, section, &at, &forget, place);
+    }
+
+    /// A full pass in the same working tree covered these build inputs. Compare snapshots
+    /// rather than the landing's list of changed files, which omits edits on a moved tip.
+    pub(super) fn build_inputs_match(
+        &self,
+        tree: &Path,
+        express: &Express,
+        section: &str,
+        head: &Commit,
+    ) -> bool {
+        if express.inert.is_empty() || express.non_build_commands.is_empty() {
+            return false;
+        }
+        let Some(last) = self.last_in(tree, section) else {
+            return false;
+        };
+        let dir = express.dir.trim_matches('/');
+        ignite_git::changed::between(tree, &last.head, head).is_ok_and(|files| {
+            files
+                .iter()
+                .all(|file| express.is_inert(file) && !is_build_input(file, dir))
+        })
     }
 
     /// The last pass of the section with digest `section` remembered within the hour for the
