@@ -113,6 +113,7 @@ mod damage_recipients;
 mod damaged_by_carried;
 pub mod delayed_triggers;
 mod delved_keywords;
+pub mod departed_counters;
 pub mod departed_values;
 pub mod designations;
 mod destroyed_power;
@@ -549,6 +550,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     damage_life_floors::BY_CARD,
     delayed_triggers::BY_CARD,
     owners_choice::BY_CARD,
+    departed_counters::BY_CARD,
     departed_values::BY_CARD,
     dilemmas::BY_CARD,
     instructions::BY_CARD,

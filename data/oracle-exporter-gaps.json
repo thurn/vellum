@@ -14399,5 +14399,11 @@
     "card": "Wakka, Devoted Guardian",
     "scenario": "Blitzball Captain counts a counter Wakka entered with",
     "gap": "XMage stops before it has played the script and fails the test with \"Player PlayerA must have 0 actions but found 73\". Its log names no exception, and the cause has not been traced. Forge plays the scenario and agrees with Vellum."
+  },
+  {
+    "oracle": "forge",
+    "card": "The Reaper, King No More",
+    "scenario": "The Reaper takes a creature card after a token with a -1/-1 counter died",
+    "gap": "Forge asks whether to put the dead token onto the battlefield, which is impossible (CR 608.2d), and Vellum asks nothing. The exporter has no answer to send, so the harness accepts, and Forge counts that as the action done this turn."
   }
 ]

@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- `Necroskitter` asked whether to put a dead token onto the battlefield, and
+  whether to put an instant card there that had died as a face-down creature.
+  Neither can be done (CR 608.2d), and for an ability that says "Do this only
+  once each turn" a "yes" would have used up the turn's action. The question was
+  asked without looking at the card. It is now skipped when no card can enter.
+  Guard: the scenarios of `The Reaper, King No More` in the library's
+  `departed_counters`. No type tells an optional instruction that can do nothing
+  from one that can.
+
 - A target limited by "the number of counters among permanents you control"
   (`Dimension X Pizzasaur`) counted a stack of identical tokens once, so the
   limit was too low. The target reader summed one total per slot without the

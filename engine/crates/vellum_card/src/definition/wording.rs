@@ -119,6 +119,7 @@ pub struct Wording {
     number_of: bool,
     your_hand: bool,
     double_all: bool,
+    puts_onto: bool,
     you_at: &'static [u8],
     joins: &'static [Join],
     references: &'static [(u8, Reference)],
@@ -162,6 +163,7 @@ impl Wording {
             number_of: false,
             your_hand: false,
             double_all: false,
+            puts_onto: false,
             you_at: &[],
             joins: &[],
             references: &[],
@@ -462,6 +464,21 @@ impl Wording {
     /// Whether the card records [`Wording::says_double_all`].
     pub const fn names_double_all(&self) -> bool {
         self.double_all
+    }
+
+    /// "Put that card onto the battlefield under your control", of the card a permanent that died
+    /// became, where another card says "return that card to the battlefield".
+    #[must_use]
+    pub const fn says_put_onto(self) -> Wording {
+        Wording {
+            puts_onto: true,
+            ..self
+        }
+    }
+
+    /// Whether the card records [`Wording::says_put_onto`].
+    pub const fn names_put_onto(&self) -> bool {
+        self.puts_onto
     }
 
     /// The text names "you" where the controller carries out an instruction, as "you draw a

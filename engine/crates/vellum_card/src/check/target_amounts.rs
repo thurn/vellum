@@ -17,6 +17,8 @@ impl Scope<'_> {
     ///   creature". The trigger carries the amount as it is put on the stack, for only an ability
     ///   that triggers as its source enters.
     /// - "With lesser mana value" than the object the ability triggered on.
+    /// - "With mana value less than or equal to the number of counters on that creature", the
+    ///   object the ability triggered on: of every kind, or of one.
     /// - "With mana value equal to the number of coin counters on this artifact", of an ability
     ///   with a source.
     /// - "With mana value less than or equal to the number of permanent cards in your
@@ -31,7 +33,12 @@ impl Scope<'_> {
     pub(super) const fn bounds_targets(self, amount: &Amount) -> bool {
         if matches!(amount, Amount::ManaSpent(Objects::This)) {
             self.ability.triggers_as_this_enters()
-        } else if matches!(amount, Amount::ManaValue(Objects::TriggeredOn)) {
+        } else if matches!(
+            amount,
+            Amount::ManaValue(Objects::TriggeredOn)
+                | Amount::AllCounters(Objects::TriggeredOn)
+                | Amount::Counters(Objects::TriggeredOn, _)
+        ) {
             self.objects(&Objects::TriggeredOn).is_ok()
         } else if matches!(amount, Amount::Life(Players::You)) {
             true

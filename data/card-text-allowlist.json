@@ -17881,5 +17881,29 @@
     "extra": [
       "chosen"
     ]
+  },
+  "Oft-Nabbed Goat": {
+    "reason": "wording",
+    "note": "The renderer counts \"the number of -1/-1 counters on that creature\" twice where the card says \"that many\" and \"that much\", and says \"each player other than its owner\" for \"each other player\".",
+    "missing": [
+      "1",
+      "least",
+      "many",
+      "much"
+    ],
+    "extra": [
+      "-1/-1",
+      "-1/-1"
+    ]
+  },
+  "Shadow Urchin": {
+    "reason": "wording",
+    "note": "The renderer says \"a counter\" for \"one or more counters\", and counts \"the number of counters on that creature\" where the card says \"that many\".",
+    "missing": [
+      "1",
+      "least",
+      "many"
+    ],
+    "extra": []
   }
 }

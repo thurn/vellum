@@ -83,6 +83,22 @@ pub(super) fn compared<L: Layout>(
         } else {
             s.last_known(this)?.counters.get(kind).to_u64()
         })
+    } else if let Amount::AllCounters(Objects::TriggeredOn) = amount {
+        // "Less than or equal to the number of counters on that creature": those of every kind that
+        // the creature had as it last existed on the battlefield (see CR 608.2h).
+        let that = triggered_on?;
+        Some(if s.is_current(that) {
+            s.counters(that.slot).total().to_u64()
+        } else {
+            s.last_known(that)?.counters.total().to_u64()
+        })
+    } else if let Amount::Counters(Objects::TriggeredOn, kind) = *amount {
+        let that = triggered_on?;
+        Some(if s.is_current(that) {
+            s.counters_of(that.slot, kind).to_u64()
+        } else {
+            s.last_known(that)?.counters.get(kind).to_u64()
+        })
     } else if let Amount::Count(objects) = amount
         && let Some((scope, filter)) = static_ability::graveyard_cards(objects)
     {

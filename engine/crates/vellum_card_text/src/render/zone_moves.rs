@@ -58,16 +58,23 @@ impl Ctx {
     }
 
     /// "Put onto the battlefield under your control all creature cards in all graveyards that were
-    /// put there from the battlefield this turn" (Thrilling Encore).
+    /// put there from the battlefield this turn" (Thrilling Encore). Or the card a permanent that died
+    /// became ([`Ctx::puts_the_dead_card`]).
     pub(super) fn puts_what_was_put_there(&mut self, onto: &PutOnto) -> Option<String> {
-        let (Some(player), Objects::All { zone, filter }) = (onto.under, onto.objects) else {
-            return None;
-        };
         let plain = !onto.tapped
             && onto.attacking.is_none()
             && onto.counters.is_empty()
             && onto.changed.is_empty();
-        if !plain || !filter.says_put_there() {
+        if !plain {
+            return None;
+        }
+        if let Some(said) = self.puts_the_dead_card(onto) {
+            return Some(said);
+        }
+        let (Some(player), Objects::All { zone, filter }) = (onto.under, onto.objects) else {
+            return None;
+        };
+        if !filter.says_put_there() {
             return None;
         }
         let control = self.possessive(player);
@@ -75,6 +82,18 @@ impl Ctx {
         Some(format!(
             "put onto the battlefield under {control} control {what}"
         ))
+    }
+
+    /// "Put that card onto the battlefield under your control", of the card a permanent that died
+    /// became, where its card says so ([`crate::Wording::says_put_onto`]).
+    fn puts_the_dead_card(&mut self, onto: &PutOnto) -> Option<String> {
+        let marked = (self.wording).is_some_and(|wording| wording.names_put_onto());
+        if !marked || onto.objects != Objects::TriggeredOnIn(Zone::Graveyard) {
+            return None;
+        }
+        let control = self.possessive(onto.under?);
+        let rest = format!(" onto the battlefield under {control} control");
+        Some(self.acts(("put", "puts"), onto.objects, &rest))
     }
 
     /// Where `moves` puts what it counts, from where: "your graveyard from the battlefield",
