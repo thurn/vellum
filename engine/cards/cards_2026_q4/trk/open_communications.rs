@@ -6,7 +6,7 @@
 //! Beam me up {2}{U} (You may cast this card from your graveyard for {2}{U} if you also return a
 //! creature you control to its owner's hand. Then exile this spell.)
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

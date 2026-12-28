@@ -9,8 +9,8 @@ use serde::Serialize;
 use super::{Act, Fact, Step, Subject, Tally};
 use crate::protocol::ObjectId;
 use crate::protocol::{
-    ManaPool, NamedCounter, ObjectView, PlayerState, PlayerView, SHARED_PILE_SIDE, Side, StackItem,
-    Step as TurnStep, ZoneName,
+    ManaPool, NamedCounter, ObjectView, PaidCost, PlayerState, PlayerView, SHARED_PILE_SIDE, Side,
+    StackItem, Step as TurnStep, ZoneName,
 };
 
 /// What a seat's screen shows of the game.
@@ -67,6 +67,15 @@ pub struct Turn {
 }
 
 impl Table {
+    /// The costs paid for the top item on the stack, if it is a spell.
+    #[must_use]
+    pub fn top_spell_costs(&self) -> &[PaidCost] {
+        match self.stack.last().map(|entry| &entry.item) {
+            Some(StackItem::Spell { paid, .. }) => paid,
+            _ => &[],
+        }
+    }
+
     /// An attachment whose host has left waits at its old pose for its own flight.
     #[must_use]
     pub fn attachment_return_pending(&self, slot: ObjectId, later: &[Step]) -> bool {

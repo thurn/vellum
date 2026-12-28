@@ -5,7 +5,7 @@ use super::Table;
 use super::battlefield::change_counters;
 use super::build::Builder;
 use super::hear::Cause;
-use super::{Act, Fact, Subject, web_slinging};
+use super::{Act, Fact, Subject};
 use crate::protocol::ObjectId;
 use crate::protocol::{
     Candidate, Counter, CounterView, Facing, GameEvent, ObjectRecord, ObjectView, PaidCost,
@@ -504,10 +504,14 @@ impl Builder<'_> {
             // An airbent card is lifted by the wind and flies to where it lies in exile, from
             // the battlefield and from the stack alike (`VD56jU2JIbo` 9:12.9, 9:38.0).
             _ if to == ZoneName::Exile && why == Why::Airbent => false,
-            // The creature a web-slinging cost returns flies to its owner's hand out of the web
-            // (UI Conventions, "Web-slinging"); any other permanent returned to a hand vanishes.
+            // A creature returned to pay for the spell flies to its owner's hand (UI Conventions,
+            // "Web-slinging", and CR 702.196a, "returning a creature you control to its owner's
+            // hand"). A return caused by a spell or ability still vanishes in place.
             ZoneName::Battlefield if to == ZoneName::Hand => {
-                !(matches!(cause, Some(Subject::Player { .. })) && web_slinging(&self.table))
+                !(matches!(cause, Some(Subject::Player { .. }))
+                    && self.table.top_spell_costs().iter().any(|cost| {
+                        matches!(cost, PaidCost::WebSlinging | PaidCost::BeamMeUp)
+                    }))
             }
             ZoneName::Battlefield => !to_library,
             _ if resolves_into_library(from, to, why) => false,

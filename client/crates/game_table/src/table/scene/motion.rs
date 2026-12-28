@@ -341,8 +341,7 @@ pub(super) struct OnStack {
     pub(super) x: Option<u64>,
     /// Its costs include a waterbend cost.
     pub(super) waterbends: bool,
-    /// The cost with a badge of its own (web-slinging, mayhem, spectacle or a promised
-    /// gift) that it was cast for.
+    /// The first cost paid for the spell that has a stack badge.
     pub(super) cast_for: Option<&'static PaidCost>,
 }
 
@@ -374,6 +373,7 @@ impl OnStack {
             x: stepped.map(|_| *x).or_else(|| views.find_map(card)),
             waterbends: *taps_to_pay == Some(true),
             cast_for: paid.iter().find_map(|cost| match cost {
+                PaidCost::BeamMeUp => Some(&PaidCost::BeamMeUp),
                 PaidCost::WebSlinging => Some(&PaidCost::WebSlinging),
                 PaidCost::Mayhem => Some(&PaidCost::Mayhem),
                 PaidCost::Gift => Some(&PaidCost::Gift),

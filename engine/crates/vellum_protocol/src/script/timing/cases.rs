@@ -152,8 +152,10 @@ pub fn case_of(act: &Act, found: &Table, beside: &[&Act]) -> Option<&'static str
                 Some("airbent card cast")
             }
             (ZoneName::Exile, ZoneName::Stack) => Some("exile to stack"),
-            // Every other permanent returned to a hand vanishes and is at its new place at once.
-            (ZoneName::Battlefield, ZoneName::Hand) => Some("web-slinging return"),
+            // Other costs can also fly a creature back to hand. Only web-slinging draws a web.
+            (ZoneName::Battlefield, ZoneName::Hand) if web_slinging(found) => {
+                Some("web-slinging return")
+            }
             (_, ZoneName::Exile) if *why == Why::Airbent => Some("airbent"),
             (ZoneName::Stack, ZoneName::Battlefield) => Some("permanent resolves"),
             (ZoneName::Battlefield, ZoneName::Battlefield) => {
@@ -590,10 +592,7 @@ fn is_negative_counter(counter: Counter) -> bool {
 /// to its owner’s hand rather than paying its mana cost.”").
 #[must_use]
 pub fn web_slinging(table: &Table) -> bool {
-    matches!(
-        table.stack.last().map(|entry| &entry.item),
-        Some(StackItem::Spell { paid, .. }) if paid.contains(&PaidCost::WebSlinging)
-    )
+    table.top_spell_costs().contains(&PaidCost::WebSlinging)
 }
 
 const WARP_TRIGGER_TEXT: &str =

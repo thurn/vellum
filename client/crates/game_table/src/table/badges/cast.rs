@@ -35,6 +35,7 @@ impl Badges {
             (ZoneName::Graveyard, _) if object.cost.is_some() && !object.costs_life() => {
                 Some(&self.mayhem)
             }
+            (ZoneName::Stack, _) if cast_for == Some(&PaidCost::BeamMeUp) => Some(&self.warp),
             (ZoneName::Stack, _) if cast_for == Some(&PaidCost::WebSlinging) => Some(&self.web),
             (ZoneName::Stack, _) if cast_for == Some(&PaidCost::Mayhem) => Some(&self.mayhem),
             (ZoneName::Stack, _) if cast_for == Some(&PaidCost::Gift) => Some(&self.gift),

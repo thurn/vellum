@@ -135,6 +135,23 @@ fn escape_case_requires_a_graveyard_cast_with_escape_paid() {
     assert_eq!(case_of(&act, &table, &[&act]), None);
 }
 
+#[test]
+fn a_beam_me_up_return_flies_without_a_web() {
+    let mut table = Table::empty(20);
+    let mut item = StackItem::spell(ObjectId(2));
+    let StackItem::Spell { paid, .. } = &mut item else {
+        unreachable!()
+    };
+    paid.push(PaidCost::BeamMeUp);
+    table.stack.push(Entry { item, id: None });
+    let act = fly(
+        ZoneName::Battlefield,
+        Why::Effect,
+        card(1, ZoneName::Hand, Side::OPPONENT),
+    );
+    assert_eq!(case_of(&act, &table, &[&act]), None);
+}
+
 mod examples;
 
 /// Each flight must see the previous flight's result. The same Equipment
