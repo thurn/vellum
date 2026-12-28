@@ -2307,8 +2307,8 @@ Rules for cores:
   once. Records with the family `land:retry-wait` cover the portions of that
   interval with no recorded repair command and carry zero CPU time. They can
   include edits and other shell work that Ignite cannot observe. The same
-  applies after a landing that was stopped or cut off, which left no refusal. The
-  `land-refusal` record of the earlier attempt says why it did not land (see
+  applies after a landing that was stopped or cut off, which left no refusal.
+  The `land-refusal` record of the earlier attempt says why it did not land (see
   [Records and metrics](#records-and-metrics)), so the wait can be split into
   repairs of the change, failures already on `staging`, and landings that were
   cut off.
@@ -12263,14 +12263,14 @@ to the hub as they are made:
 
 - Check outcomes and per-crate compile costs are records too, keyed to the
   command that produced them.
-- A check command of a landing that fails has the outcome `fail`, as one of a tip
-  round does, and so does a landing's build that fails. A command that hung, was
-  ended by a signal, or ended because the landing was stopped or the disk was
-  full has no outcome.
+- A check command of a landing that fails has the outcome `fail`, as one of a
+  tip round does, and so does a landing's build that fails. A command that hung,
+  was ended by a signal, or ended because the landing was stopped or the disk
+  was full has no outcome.
 - A landing that ends without landing leaves one more record, with the verb
-  `land-refusal`, the class `land` and no outcome or time. Its family is the reason:
-  `failed-checks`, `broken-base` (every failed check fails without the change
-  too), `conflict`, `moved-tip`, `stopped`, `cut-off`, `emergency`,
+  `land-refusal`, the class `land` and no outcome or time. Its family is the
+  reason: `failed-checks`, `broken-base` (every failed check fails without the
+  change too), `conflict`, `moved-tip`, `stopped`, `cut-off`, `emergency`,
   `unreachable` or `other`. Its `refusal` names up to ten failed checks
   (`checks`) and which of them also fail at the base (`fails_at_base`). A build
   that failed is listed by its product. A landing whose process died is reported
@@ -12389,21 +12389,21 @@ older ones.
 A part whose queries fail prints `unavailable:` and the error, and the others
 still print.
 
-`ignite ledger --cloud [--hours <n>]` prints two parts instead. The first, **cloud**, lists each
-landing a cloud session made in the period (`GET /ledger?part=cloud`), with the
-time it landed in Pacific time, the gate's wall time, the minutes its builds,
-its check commands and their waits for cores took (summed over commands that run
-side by side), the most disk and memory the container used (disk counts what
-files can use, which `df` prints as used plus available, and not the blocks the
-volume keeps in reserve), the build packs it unpacked from the mirror, and the
-checks that failed in the container but passed on a fleet machine at the same
-commit. It ends with the median gate. A cloud session sends the gate's time,
-peaks and packs on the `disk-sample` record of its `land` verb, so a landing
-from before it sent them prints `not recorded`. A second part, **refusals**,
-covers the landings of every machine that ended without landing in the period. It
-counts them by reason, then lists the ten families whose checks refused the most
-landings and how many of those refusals were only for checks that also fail at
-the base.
+`ignite ledger --cloud [--hours <n>]` prints two parts instead. The first,
+**cloud**, lists each landing a cloud session made in the period
+(`GET /ledger?part=cloud`), with the time it landed in Pacific time, the gate's
+wall time, the minutes its builds, its check commands and their waits for cores
+took (summed over commands that run side by side), the most disk and memory the
+container used (disk counts what files can use, which `df` prints as used plus
+available, and not the blocks the volume keeps in reserve), the build packs it
+unpacked from the mirror, and the checks that failed in the container but passed
+on a fleet machine at the same commit. It ends with the median gate. A cloud
+session sends the gate's time, peaks and packs on the `disk-sample` record of
+its `land` verb, so a landing from before it sent them prints `not recorded`. A
+second part, **refusals**, covers the landings of every machine that ended
+without landing in the period. It counts them by reason, then lists the ten
+families whose checks refused the most landings and how many of those refusals
+were only for checks that also fail at the base.
 
 ## Improvement tickets
 
