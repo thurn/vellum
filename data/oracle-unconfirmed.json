@@ -2912,5 +2912,27 @@
       "exists--or as it most recently existed--that does it, not the ",
       "ability.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Kingpin of Crime",
+    "scenario": "generated 46: attack with your creatures on the battlefield",
+    "kind": "unproven",
+    "reason": [
+      "XMage leaves the player at 20 life after they answer yes to paying 2 ",
+      "life when they attack, while Vellum and Forge take the payment; the ",
+      "cause in XMage or its test player was not found."
+    ],
+    "cr": [
+      "CR 118.12 (https://yawgatog.com/resources/magic-rules/#R11812): \"Some ",
+      "spells, activated abilities, and triggered abilities read, '[Do ",
+      "something]. If [a player] [does, doesn't, or can't], [effect].' Or '[A ",
+      "player] may [do something]. If [that player] [does, doesn't, or ",
+      "can't], [effect].' The action [do something] is a cost, paid when the ",
+      "spell or ability resolves. The 'If [a player] [does, doesn't, or ",
+      "can't]' clause checks whether the player chose to pay an optional cost ",
+      "or started to pay a mandatory cost, regardless of what events actually ",
+      "occurred.\""
+    ]
   }
 ]

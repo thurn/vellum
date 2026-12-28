@@ -16989,5 +16989,49 @@
       "every-opponent"
     ],
     "extra": []
+  },
+  "Scientist Supreme of A.I.M.": {
+    "reason": "wording",
+    "note": "The renderer says the two activation limits, during your turn and once each turn, as two sentences instead of joining them with \"and\".",
+    "missing": [],
+    "extra": [],
+    "order": "activate -> activate, activate"
+  },
+  "Taskmaster, Mercenary Mimic": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"on the battlefield\", which a creature target already means, and words the copy exception's replaced creature type and added creature types as additions.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "addition",
+      "other",
+      "type"
+    ]
+  },
+  "The Kingpin of Crime": {
+    "reason": "wording",
+    "note": "The renderer says the toughness rule of each creature and leaves out \"until end of turn\", which the rule change's duration still sets.",
+    "missing": [
+      "end",
+      "until"
+    ],
+    "extra": []
+  },
+  "The Ruinous Wrecking Crew": {
+    "reason": "wording",
+    "note": "The renderer defines X after \"choose up to X\"; it is the same X the spell was cast with.",
+    "missing": [
+      "x"
+    ],
+    "extra": []
+  },
+  "Thunderbolts Conspiracy": {
+    "reason": "wording",
+    "note": "The renderer says \"it's a Hero\" for \"that creature is a Hero\" and counts it as becoming one; both name the creature the ability returns.",
+    "missing": [],
+    "extra": [
+      "become"
+    ]
   }
 }

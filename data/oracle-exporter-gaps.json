@@ -318,6 +318,18 @@
     "gap": "Two blockers make the same ability trigger twice, and the script answers XMage's question of which to put on the stack first by the card's name, which XMage's test player can't match to two identical abilities."
   },
   {
+    "oracle": "xmage",
+    "card": "Thanos, the Mad Titan",
+    "scenario": "generated 10: pay exactly for ability 0 on the battlefield",
+    "gap": "XMage asks for odd or even as a named choice, and the script answers it with Yes or No, which XMage does not find."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thanos, the Mad Titan",
+    "scenario": "generated 7: activate ability 0 on the battlefield with regeneration shields",
+    "gap": "XMage asks for odd or even as a named choice, and the script answers it with Yes or No, which XMage does not find."
+  },
+  {
     "oracle": "forge",
     "card": "The Wrath of Khan",
     "scenario": "generated 28: reach chapter 2 on the battlefield",
