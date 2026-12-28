@@ -1,7 +1,8 @@
 //! What a Room on the battlefield shows of its doors: each locked half is dimmed and wears a
 //! large keyhole, as in MTG Arena (`0f6xcsv1cA8` 43:00). As a door is unlocked its half lights up
 //! once while the dimming and the keyhole fade (`0f6xcsv1cA8` 43:02), and as an effect locks one
-//! they fade in with no light. The Baseline tier and reduced motion fade without the light.
+//! they fade in with no light. Both tiers light the half. Enhanced adds a glow around it, and reduced
+//! motion keeps only the fade.
 //!
 //! These are records over the card, not a part of its picture, so that they can fade. The marks
 //! lie on the scan as it prints the halves: upright, with the left half below the right one, each
@@ -144,7 +145,6 @@ pub(super) fn write(
     }
     let card = builder.card();
     let marks = band.records(Band::TableMarks);
-    let lights = builder.tier() == Tier::Enhanced && !builder.reduced_motion();
     let place = |at: Vec2, size: Vec2, turn: f32| {
         look.pose.upward()
             * Affine3A::from_scale_rotation_translation(
@@ -174,8 +174,11 @@ pub(super) fn write(
                 );
             }
         }
-        if lights && shown.lit > 0.0 {
-            builder.draw_tier_only(marks, panel(tuning.light, shown.lit));
+        if shown.lit > 0.0 && !builder.reduced_motion() {
+            builder.draw(marks, panel(tuning.light, shown.lit));
+            if builder.tier() != Tier::Enhanced {
+                continue;
+            }
             let glow = place(middle, size * tuning.glow, 0.0);
             let tint = with_opacity(tuning.light, shown.lit * opacity);
             builder.draw_tier_only(

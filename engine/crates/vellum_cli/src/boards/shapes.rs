@@ -50,6 +50,43 @@ const fn rooms(
         .library(P1, LANDS)
 }
 
+/// Marina locks the only open door. Reopening the Attic draws two cards, and unlocking
+/// Widow's Walk triggers the Leech because both doors are now open.
+const RELOCK: Scenario = {
+    use vellum_card_names::names::{
+        BALEMURK_LEECH, DERELICT_ATTIC, DERELICT_ATTIC_WIDOWS_WALK as ROOM, MARINA_VENDRELL,
+        WIDOWS_WALK,
+    };
+    use vellum_scenario::prelude::THEM;
+
+    const LAND: Permanent = Permanent::new(SWAMP);
+    rooms(
+        "room-relock",
+        (
+            P1,
+            &[
+                Permanent::new(MARINA_VENDRELL),
+                Permanent::new(BALEMURK_LEECH),
+                Permanent::new(ROOM).doors(true, false),
+                LAND,
+                LAND,
+                LAND,
+                LAND,
+                LAND,
+                LAND,
+                LAND,
+            ],
+        ),
+        P0,
+    )
+    .actions(&[
+        THEM.activates(MARINA_VENDRELL, 1),
+        THEM.picks_door(ROOM, DERELICT_ATTIC),
+        THEM.unlocks(ROOM, DERELICT_ATTIC),
+        THEM.unlocks(ROOM, WIDOWS_WALK),
+    ])
+};
+
 /// The permanents of [`pick`], by player.
 const PICKERS: &[Permanent] = &[
     Permanent::new(TUNDRA),
@@ -588,6 +625,7 @@ pub(super) const SHAPES: &[Scenario] = &[
     rooms("room-one-door", (P0, ONE_DOOR), P1),
     rooms("room-locked", (P0, LOCKED), P1),
     rooms("room-cast", (P0, ONE_DOOR), P1).hand(P0, &[GRAND_ENTRYWAY_ELEGANT_ROTUNDA]),
+    RELOCK,
     // The opponent unlocks the left door of a Room with both locked.
     rooms("room-opponent", (P1, LOCKED), P0).actions(&[Action::Unlock {
         player: P1,

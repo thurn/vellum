@@ -1868,6 +1868,12 @@
       "clicks": ["Grand Entryway", "press option 2", "press decline"]
     },
     {
+      "name": "room-relock",
+      "board": "room-relock",
+      "until": "first priority decision for seat 0",
+      "where": ["stack Balemurk Leech"]
+    },
+    {
       "name": "room-opponent",
       "board": "room-opponent",
       "until": "first priority decision for seat 0",

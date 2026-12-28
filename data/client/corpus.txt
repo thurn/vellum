@@ -7646,6 +7646,7 @@ room-cast
 room-locked
 room-one-door
 room-opponent
+room-relock
 rubinia-soulsinger/bounced
 rubinia-soulsinger/kept-tapped-holds-the-creature-until-it-untaps
 rubinia-soulsinger/kept-tapped-keeps-the-creature
