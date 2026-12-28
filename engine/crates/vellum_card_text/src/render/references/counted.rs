@@ -260,6 +260,7 @@ impl Ctx {
             | Objects::RevealedAsNamed
             | Objects::LibraryTop { .. }
             | Objects::LibraryBottom { .. }
+            | Objects::AllButLibraryBottom { .. }
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
             | Objects::BlockedEarlierBy(_)

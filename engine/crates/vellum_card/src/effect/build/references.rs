@@ -119,6 +119,12 @@ pub const fn bottom_of_library(players: &'static Players, count: &'static Amount
     Objects::LibraryBottom { players, count }
 }
 
+/// Each named player's library without its bottom `count` cards: "all but the bottom card of each
+/// opponent's library" (Jace, Reality Sculptor).
+pub const fn all_but_bottom_of_library(players: &'static Players, count: u8) -> Objects {
+    Objects::AllButLibraryBottom { players, count }
+}
+
 /// The set minus the objects the preceding instruction acted on.
 pub const fn except_those(objects: &'static Objects) -> Objects {
     Objects::ExceptThose(objects)

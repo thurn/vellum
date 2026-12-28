@@ -8,6 +8,7 @@ impl Ctx {
         self.looked_library = match cards {
             Objects::LibraryTop { players, .. }
             | Objects::LibraryBottom { players, .. }
+            | Objects::AllButLibraryBottom { players, .. }
             | Objects::InZoneOf {
                 zone: crate::ids::Zone::Library,
                 players,

@@ -164,6 +164,10 @@ impl Ctx {
             }
             Objects::LibraryTop { players, count } => self.top_cards(*players, *count),
             Objects::LibraryBottom { players, count } => self.bottom_cards(*players, *count),
+            Objects::AllButLibraryBottom { players, count } => {
+                let kept = self.bottom_cards(*players, Amount::Fixed(count));
+                format!("all but {kept}")
+            }
             Objects::ExceptThose(&Objects::ExiledWithThis) => {
                 format!("other cards exiled with {}", self.this)
             }
@@ -358,6 +362,7 @@ impl Ctx {
             | Objects::RevealedAsNamed
             | Objects::LibraryTop { .. }
             | Objects::LibraryBottom { .. }
+            | Objects::AllButLibraryBottom { .. }
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
             | Objects::BlockedEarlierBy(_)

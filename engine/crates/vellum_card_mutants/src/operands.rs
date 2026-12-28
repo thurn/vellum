@@ -8,6 +8,7 @@ use vellum_card::{
 mod amounts;
 mod conditions;
 mod effects;
+mod libraries;
 mod mana;
 pub(super) use amounts::{amounts, amounts_matching, other_amounts};
 pub(super) use conditions::conditions_matching;
@@ -560,32 +561,9 @@ fn sets(which: Objects, valid: &dyn Fn(Objects) -> bool) -> Neighbours<Objects> 
             .into_iter()
             .chain(valid(*inner).then(|| ("not except those".to_owned(), *inner)))
             .collect(),
-        Objects::LibraryTop {
-            players: who,
-            count,
-        }
-        | Objects::LibraryBottom {
-            players: who,
-            count,
-        } => {
-            let make: fn(&'static Players, &'static vellum_card::Amount) -> Objects =
-                if matches!(which, Objects::LibraryTop { .. }) {
-                    |players, count| Objects::LibraryTop { players, count }
-                } else {
-                    |players, count| Objects::LibraryBottom { players, count }
-                };
-            let mut out: Neighbours<Objects> =
-                recipients_matching(*who, &|p| valid(make(leak(p), count)))
-                    .into_iter()
-                    .map(|(name, p)| (name, make(leak(p), count)))
-                    .collect();
-            out.extend(
-                amounts_matching(*count, &|c| valid(make(who, leak(c))))
-                    .into_iter()
-                    .map(|(name, count)| (name, make(who, leak(count)))),
-            );
-            out
-        }
+        Objects::LibraryTop { .. }
+        | Objects::LibraryBottom { .. }
+        | Objects::AllButLibraryBottom { .. } => libraries::part_of_library(which, valid),
         Objects::DrawnThisTurn(who) => {
             recipients_matching(*who, &|p| valid(Objects::DrawnThisTurn(leak(p))))
                 .into_iter()

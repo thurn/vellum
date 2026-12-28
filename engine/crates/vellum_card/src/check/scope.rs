@@ -245,6 +245,7 @@ impl Scope<'_> {
             | Objects::And(..)
             | Objects::LibraryTop { .. }
             | Objects::LibraryBottom { .. }
+            | Objects::AllButLibraryBottom { .. }
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
             | Objects::BlockedEarlierBy(_)
@@ -713,6 +714,7 @@ impl Scope<'_> {
             ),
             Condition::ChoseOtherRingBearer => trigger::chose_other_ring_bearer(self.ability),
             Condition::ActivationCostHasX => trigger::activation_cost_has_x(self.ability),
+            Condition::RemovedLoyaltyAtLeast(_) => super::loyalty::removed(self.ability),
             Condition::ExploitedByThis => trigger::exploited_by_this(self.ability),
             Condition::FirstCountersThisTurn(o) => {
                 both(trigger::first_counters(self.ability, o), self.objects(o))

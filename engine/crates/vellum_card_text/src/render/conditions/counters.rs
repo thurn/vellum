@@ -1,10 +1,31 @@
 //! Conditions that compare a counter total with a number ([`crate::Amount::Counters`]).
 
 use super::super::amounts::fixed_product;
-use super::super::words::how_many;
+use super::super::words::{how_many, number};
 use super::Ctx;
 use crate::effect::{Amount, Comparison, Condition, Objects};
 use crate::{CostAction, CostPart, CounterKind, Subject, TriggerEvent, Types};
+
+/// "You removed two or more loyalty counters to activate it", or with `did` false "you didn't
+/// remove two or more loyalty counters to activate it" ([`Condition::RemovedLoyaltyAtLeast`]).
+pub(super) fn removed_loyalty(n: u8, did: bool) -> String {
+    let removed = if did { "removed" } else { "didn't remove" };
+    let many = how_many(Comparison::AtLeast, n);
+    format!("you {removed} {many} loyalty counters to activate it")
+}
+
+/// "Twenty-five": a number of counters from 21 to 99 in words. [`number`] writes those in digits,
+/// as the text of cards does for life totals.
+fn tens_and_units(n: u8) -> String {
+    const TENS: [&str; 8] = [
+        "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety",
+    ];
+    let tens = TENS[usize::from(n / 10) - 2];
+    match n % 10 {
+        0 => tens.to_owned(),
+        units => format!("{tens}-{}", number(units)),
+    }
+}
 
 impl Ctx {
     /// "There are 1,000 or more time counters on this artifact": a number too large for
@@ -94,7 +115,10 @@ impl Ctx {
         comparison: Comparison,
         n: u8,
     ) -> String {
-        let many = how_many(comparison, n);
+        let many = match (comparison, n) {
+            (Comparison::AtLeast, 21..=99) => format!("{} or more", tens_and_units(n)),
+            _ => how_many(comparison, n),
+        };
         // A set of objects is a total across all of them, so "on all creatures you
         // control" would read as a counter on each one. Say "among" instead.
         let on = if matches!(objects, Objects::All { .. } | Objects::InZoneOf { .. }) {

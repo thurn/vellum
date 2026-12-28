@@ -241,6 +241,9 @@ fn parts_with(
         Condition::WasControlledBy(which, who) => {
             was_controlled_by_parts(which, who, rebuild, valid)
         }
+        Condition::RemovedLoyaltyAtLeast(count) => {
+            super::libraries::removed_loyalty(count, &|c| valid(rebuild(c)))
+        }
         Condition::ActivationSpentFrom(from) => {
             let other = if from == Subtype::Clue {
                 Subtype::Treasure

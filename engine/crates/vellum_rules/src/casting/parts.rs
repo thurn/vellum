@@ -63,6 +63,7 @@ pub use exact_total::exact_total_being_paid;
 pub(super) use exact_total::{reaches as reaches_total, totals as exact_totals};
 pub(in crate::casting) mod graveyard;
 pub(in crate::casting) mod kept;
+pub(crate) use loyalty::loyalty_removed;
 use loyalty::{change_loyalty, loyalty_added_to_top};
 mod loyalty;
 mod materials;

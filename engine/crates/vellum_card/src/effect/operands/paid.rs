@@ -215,6 +215,7 @@ impl Objects {
                 players.names_paid() || count.names_paid()
             }
             Objects::DrawnThisTurn(players)
+            | Objects::AllButLibraryBottom { players, .. }
             | Objects::RevealedBy(players)
             | Objects::CardsIn { players, .. }
             | Objects::DiscardedBy(players) => players.names_paid(),

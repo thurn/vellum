@@ -58,6 +58,7 @@ pub(super) fn found_by_the_layers(affected: Objects, settled: Settled) -> bool {
         | Objects::LastExiledCreatureWithThis
         | Objects::LibraryTop { .. }
         | Objects::LibraryBottom { .. }
+        | Objects::AllButLibraryBottom { .. }
         | Objects::Matching(..)
         | Objects::And(..)
         | Objects::ExceptThose(_)

@@ -221,6 +221,7 @@ fn described_filter(among: Objects, purpose: Purpose) -> Filter {
         | Objects::And(..)
         | Objects::LibraryTop { .. }
         | Objects::LibraryBottom { .. }
+        | Objects::AllButLibraryBottom { .. }
         | Objects::ExceptThose(_)
         | Objects::BlockedEarlierBy(_)
         | Objects::BlockedOrWasBlockedByThisTurn(_)

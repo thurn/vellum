@@ -774,6 +774,19 @@ impl<L: Layout> Scene<'_, L> {
         cards
     }
 
+    /// Each player's library without its bottom `kept` cards, which is nothing of a library that
+    /// holds no more.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn all_but_library_bottom(&self, players: Players, kept: u8) -> Bitboard<L::Slot> {
+        let mut cards = Bitboard::EMPTY;
+        for player in self.players(players).in_seat_order() {
+            let from_bottom = self.s.library_cards_from_bottom(player);
+            cards |= from_bottom.skip(usize::from(kept)).collect();
+        }
+        cards
+    }
+
     /// How many cards "the top N cards" takes, its amount read once as the instruction applies
     /// (see CR 608.2h): "If an effect requires information from the game (such as the number
     /// of creatures on the battlefield), the answer is determined only once, when the effect

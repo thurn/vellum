@@ -218,12 +218,13 @@ def unify_whitespace(text: str, context: Context) -> str:
 
 
 def strip_loyalty_brackets(text: str, context: Context) -> str:
-    """Removes the brackets from loyalty prefixes such as Phase's `[+2]:`.
+    """Removes the brackets from loyalty prefixes such as Phase's `[+2]:`, also in a quoted
+    ability that a card gives planeswalkers, as Sanctum Lurker does.
 
     Run after punctuation and whitespace normalization so the prefix starts
     the line and minus signs use the same spelling.
     """
-    return re.sub(r"^\[([+-][0-9]+|-X|0)\](?=:)", r"\1", text, flags=re.M)
+    return re.sub(r'(^|")\[([+-][0-9]+|-X|0)\](?=:)', r"\1\2", text, flags=re.M)
 
 
 def strip_raid_word(text: str, context: Context) -> str:

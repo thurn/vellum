@@ -367,6 +367,13 @@ pub enum Condition {
     ///
     /// [CR 602.2b]: https://yawgatog.com/resources/magic-rules/#R6022b
     ActivationCostHasX,
+    /// "If you removed two or more loyalty counters to activate it", the intervening "if" of an
+    /// ability that triggers on a loyalty ability being activated: its whole cost, with X as
+    /// announced and what is added to it ([CR 606.5]), removed at least this many. The number is
+    /// kept as the ability triggers. Way of the Mind Sculptor.
+    ///
+    /// [CR 606.5]: https://yawgatog.com/resources/magic-rules/#R6065
+    RemovedLoyaltyAtLeast(u8),
     /// "If it exploited that creature", in the effect of an ability that triggers as a creature
     /// dies: the death was the sacrifice to the exploit ability of this ability's source
     /// ([CR 702.110b]): "A creature with exploit “exploits a creature” when the controller of the

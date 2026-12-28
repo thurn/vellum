@@ -62,6 +62,7 @@ mod history;
 mod instruction;
 mod lasting_replacement;
 mod look_places;
+mod loyalty;
 mod malformed;
 mod modes;
 mod modifications;

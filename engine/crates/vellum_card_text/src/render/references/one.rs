@@ -169,6 +169,7 @@ impl Ctx {
             | Objects::RevealedAsNamed
             | Objects::LibraryTop { .. }
             | Objects::LibraryBottom { .. }
+            | Objects::AllButLibraryBottom { .. }
             | Objects::ExceptThose(_)
             | Objects::ExceptThoseOf(..)
             | Objects::Everywhere(_)

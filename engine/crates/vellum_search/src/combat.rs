@@ -417,6 +417,10 @@ impl<'a, L: Layout, J: Judgments<L>> Sim<'a, L, J> {
         let mut plan = Vec::new();
         for w in walkers {
             let loyalty = s.object(w).counters().loyalty.quantity_i64();
+            // One that stays with no loyalty (`PermanentRule::SurvivesZeroLoyalty`) has none to lose.
+            if loyalty == 0 {
+                continue;
+            }
             if let Some(i) = free.iter().position(|&a| power(a) >= loyalty) {
                 plan.push(Declare::Attack(free.remove(i), Aim::Walker(w)));
                 continue;
@@ -733,6 +737,7 @@ impl<'a, L: Layout, J: Judgments<L>> Sim<'a, L, J> {
             .filter(|&&w| {
                 s.controller(w) == me
                     && s.derived(w).types.intersects(Types::PLANESWALKER)
+                    && s.object(w).counters().loyalty.quantity_i64() > 0
                     && !vellum_engine::cant_be_attacked(s, self.t, w)
             })
             .map(|&w| {

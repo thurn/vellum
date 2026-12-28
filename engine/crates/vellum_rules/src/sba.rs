@@ -10,6 +10,7 @@ pub(crate) mod moves;
 pub(crate) mod replaced;
 mod roles;
 pub(crate) mod sectors;
+mod zero_loyalty;
 
 use vellum_kernel::Attachment;
 
@@ -435,6 +436,7 @@ fn doomed<L: Layout>(s: &State<L>, t: &GameTable) -> Doomed<L> {
         }
     }
     by_power::judge(s, t, &mut graveyard);
+    zero_loyalty::spare(s, t, &mut graveyard);
     rule_change::exempt_legends(s, t, &mut legendary);
     // The zones' memberships hold everything off the battlefield and in a zone, so the
     // token slots need no scan. A token on the stack is a copy of a spell, which no token
@@ -520,7 +522,8 @@ fn destroyed_for_damage<L: Layout>(
         let (d, o) = (s.derived(slot), s.object(slot));
         let unattached = aura.of(d.subtypes) && o.attachment().is_none();
         let no_loyalty = d.types.contains(Types::PLANESWALKER)
-            && vellum_kernel::Number::is_zero(o.counters().loyalty);
+            && vellum_kernel::Number::is_zero(o.counters().loyalty)
+            && !zero_loyalty::stays(s, t, slot);
         (by_power::lethal(s, t, slot) || deathtouch_damage(d, o)) && !unattached && !no_loyalty
     })
 }

@@ -125,6 +125,7 @@ pub(in crate::continuous::layers) fn static_members<L: Layout>(
         | Objects::LastExiledCreatureWithThis
         | Objects::LibraryTop { .. }
         | Objects::LibraryBottom { .. }
+        | Objects::AllButLibraryBottom { .. }
         | Objects::Matching(..)
         | Objects::And(..)
         | Objects::ExceptThose(_)
