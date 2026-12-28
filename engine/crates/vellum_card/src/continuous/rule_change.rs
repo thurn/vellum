@@ -25,6 +25,7 @@ pub mod graveyard_docs;
 mod hand_size;
 pub mod keyword_docs;
 pub mod land_docs;
+pub mod library_docs;
 pub mod life_docs;
 pub mod loyalty_docs;
 pub mod mana_docs;
@@ -561,6 +562,12 @@ pub enum Governed {
     },
     /// "If you cast a creature spell this way, it gains haste". [Rules](land_docs#castfromlibrarytopwithhaste).
     CastFromLibraryTopWithHaste(Filter),
+    /// "You may cast [filter] spells from the top of your library. If you cast a creature spell this
+    /// way, that creature enters with an additional [kind] counter on it." ([rules](library_docs#casttopwithcounter)).
+    CastTopWithCounter {
+        spells: Filter,
+        counter: CounterKind,
+    },
     /// "The top card of your library has plot. The plot cost is equal to its mana cost. You may
     /// plot nonland cards from the top of your library." (see CR 702.170f). The card's own plot
     /// ability works there too. Made with [`When::AsUsual`] for "you": Fblthp, Lost on the Range.
@@ -595,6 +602,13 @@ pub enum Governed {
         spells: Filter,
         parts: &'static [CostPart],
         enters_with: Option<CounterKind>,
+    },
+    /// "[Cards] in your graveyard have [keyword cost]. You may cast [those] spells from your graveyard
+    /// using their [keyword] abilities." ([rules](graveyard_docs#graveyardkeyed)).
+    GraveyardKeyed {
+        cards: Filter,
+        keyword: CostKeyword,
+        cost: ManaCost,
     },
     /// "You may cast [a filter spell] from your graveyard this turn.": as
     /// [`Governed::CastFromGraveyard`], for the card's own costs and at its normal timing, but

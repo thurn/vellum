@@ -221,6 +221,8 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::CastFromLibraryTopOnceEachTurn { .. }
         | Governed::CastFromLibraryTopWithParts { .. }
         | Governed::CastFromLibraryTopWithHaste(_)
+        | Governed::CastTopWithCounter { .. }
+        | Governed::GraveyardKeyed { .. }
         | Governed::PlotFromLibraryTop
         | Governed::PlayFromHandOf { .. }
         | Governed::PlayOtherGraveyardsAsYours
@@ -603,6 +605,12 @@ impl RuleChange {
             (Governed::GrantWarp { cards, .. }, _) => {
                 format!("casting {} from their hand with warp", spells(cards))
             }
+            (Governed::GraveyardKeyed { cards, .. }, _) => {
+                format!(
+                    "able to cast {} from their graveyard for a keyword's cost",
+                    spells(cards)
+                )
+            }
             (Governed::CastFreeOnceEachTurn { spells: filter, .. }, _) => {
                 format!(
                     "casting {} without paying, once on each of their turns",
@@ -697,6 +705,7 @@ impl RuleChange {
                 Governed::CastFromLibraryTopOnceEachTurn { .. }
                 | Governed::CastFromLibraryTopWithParts { .. }
                 | Governed::CastFromLibraryTopWithHaste(_)
+                | Governed::CastTopWithCounter { .. }
                 | Governed::PlotFromLibraryTop
                 | Governed::PlayFromHandOf { .. }
                 | Governed::PlayOpponentLibraryTop { .. },

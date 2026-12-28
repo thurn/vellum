@@ -636,8 +636,8 @@ pub(super) fn permits<L: Layout>(
 }
 
 /// The counters that the permanent enters with if `player` casts the card in `slot` as `face` now
-/// under a permanent's permission, read while the card is still in exile. One test in a game with
-/// no permanent that lets the cards it exiled be cast.
+/// under a permanent's permission, read while the card is still in exile or on top of a library. One
+/// test in a game with no permanent that lets the cards it exiled, or that top card, be cast.
 #[inline]
 #[allow(
     clippy::disallowed_methods,
@@ -649,7 +649,12 @@ pub(super) fn counters_of_cast<L: Layout>(
     player: Seat,
     slot: L::Slot,
     face: FaceIx,
+    costs: Castings,
 ) -> Option<(CounterKind, u8)> {
+    if t.can(Capability::LibraryTop) && s.object(slot).zone() == Zone::Library {
+        return super::legal::counter_of_cast(s, t, player, slot, face, costs)
+            .map(|kind| (kind, 1));
+    }
     if !t.can(Capability::CastsExiled) || s.object(slot).zone() != Zone::Exile {
         return None;
     }
@@ -658,7 +663,7 @@ pub(super) fn counters_of_cast<L: Layout>(
 }
 
 /// Starts "that creature enters with a finality counter on it" on `spell`, just cast from exile
-/// under a permission that says so ([`counters_of_cast`]). It is about the spell, so it holds
+/// or from the top of a library under a permission that says so ([`counters_of_cast`]). It is about the spell, so it holds
 /// whatever becomes of the permanent that gave the permission, and a copy of the spell, which was
 /// not cast (see CR 707.10), has none.
 #[cold]

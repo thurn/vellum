@@ -183,6 +183,7 @@ impl<L: Layout> Relayout for LastKnown<L> {
             combat_history: self.combat_history,
             modes_chosen: self.modes_chosen,
             chosen: self.chosen,
+            paid: self.paid,
 
             copiable: self.copiable.relayout(),
         }

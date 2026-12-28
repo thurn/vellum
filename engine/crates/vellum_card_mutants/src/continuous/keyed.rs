@@ -63,6 +63,39 @@ pub(super) fn free_once_neighbours(spells: Filter, from: ZoneSet) -> Neighbours<
     out
 }
 
+/// Other cards in a graveyard given the keyword, one generic mana more or less, and casting them for
+/// their own costs.
+pub(super) fn graveyard_keyed_neighbours(what: Governed) -> Neighbours<Governed> {
+    let G::GraveyardKeyed {
+        cards,
+        keyword,
+        cost,
+    } = what
+    else {
+        unreachable!("a keyword given to cards in a graveyard");
+    };
+    let with = |cards, cost| G::GraveyardKeyed {
+        cards,
+        keyword,
+        cost,
+    };
+    let mut out: Neighbours<Governed> = filters(cards)
+        .into_iter()
+        .map(|(name, cards)| (name, with(cards, cost)))
+        .collect();
+    out.extend(costs::unsigned(cost.generic).map(|generic| {
+        let cost = ManaCost { generic, ..cost };
+        (format!("generic {generic}"), with(cards, cost))
+    }));
+    let own_costs = G::CastFromGraveyard {
+        spells: cards,
+        parts: &[],
+        enters_with: None,
+    };
+    out.push(("for their own costs".to_owned(), own_costs));
+    out
+}
+
 /// Other cards given warp, and one generic mana more or less.
 pub(super) fn grant_warp_neighbours(cards: Filter, cost: ManaCost) -> Neighbours<Governed> {
     let mut out: Neighbours<Governed> = filters(cards)

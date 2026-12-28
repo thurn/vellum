@@ -342,15 +342,16 @@ impl Boards {
         on_board!(self, b => offers(&b.state, &d.relayout()))
     }
 
-    /// Whether `d` offers `seat` casting a card from their hand. In the declare blockers step
-    /// of a game with sneak, that is how the casting option that returns an unblocked attacker
-    /// is offered.
-    pub(super) fn offers_hand_cast(&self, d: &Decision<Large>) -> bool {
+    /// Whether `d` offers casting a card from a hand or a graveyard. In the declare blockers step of a
+    /// game with sneak, that is how the casting option that returns an unblocked attacker is
+    /// offered, which a permission may allow from a graveyard too.
+    pub(super) fn offers_held_cast(&self, d: &Decision<Large>) -> bool {
         fn offers<L: Layout>(s: &State<L>, d: &Decision<L>) -> bool {
             (0..d.len() as u16).any(|i| {
                 matches!(
                     d.candidates.option(Choice(i)),
-                    Some(Opt::Cast { slot, .. }) if s.object(slot).zone() == Zone::Hand
+                    Some(Opt::Cast { slot, .. })
+                        if matches!(s.object(slot).zone(), Zone::Hand | Zone::Graveyard)
                 )
             })
         }

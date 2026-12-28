@@ -474,6 +474,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     casting::PERMISSIONS,
     casting::COLORLESS_AS_COLOR,
     casting::PLAYS,
+    casting::SNEAK_PERMITS,
     casting::DURING_NEXT_TURN,
     casting::NEXT_SPELL_FLASH,
     casting::SPELL_GRANTS,

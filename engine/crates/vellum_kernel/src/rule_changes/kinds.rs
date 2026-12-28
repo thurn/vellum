@@ -108,6 +108,7 @@ impl RuleKind {
                 | RuleKind::PlayFromHandOf
                 | RuleKind::PlaysOtherGraveyards
                 | RuleKind::CastFromGraveyard
+                | RuleKind::GraveyardKeyed
                 | RuleKind::PayLife
                 | RuleKind::CantPayLifeToCast
                 | RuleKind::ForbidManaLifeAndNonlandSacrifice
@@ -136,6 +137,7 @@ impl RuleKind {
                 | RuleKind::PlotFromLibraryTop
                 | RuleKind::PlayOpponentLibraryTop
                 | RuleKind::CastFromGraveyard
+                | RuleKind::GraveyardKeyed
                 | RuleKind::PlaysOtherGraveyards
         )
     }

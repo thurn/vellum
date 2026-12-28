@@ -85,6 +85,37 @@ pub(super) fn with_haste(
     out
 }
 
+/// The permission whose creatures enter with a counter: for other spells, with a counter of another
+/// kind, and with none.
+pub(super) fn with_counter(
+    filters: Vec<(String, Filter)>,
+    what: Governed,
+) -> Vec<(String, Governed)> {
+    let Governed::CastTopWithCounter { spells, counter } = what else {
+        unreachable!("a permission whose creatures enter with a counter");
+    };
+    let mut out: Vec<_> = filters
+        .into_iter()
+        .map(|(name, spells)| (name, Governed::CastTopWithCounter { spells, counter }))
+        .collect();
+    out.extend(
+        super::graveyard::counters(Some(counter))
+            .into_iter()
+            .map(|(name, kind)| {
+                let without = Governed::CastFromLibraryTop {
+                    spells,
+                    pay_life: false,
+                };
+                let what = kind.map_or(without, |counter| Governed::CastTopWithCounter {
+                    spells,
+                    counter,
+                });
+                (name, what)
+            }),
+    );
+    out
+}
+
 /// Casting the same cards from there instead of plotting them.
 fn plot_neighbours() -> Vec<(String, Governed)> {
     vec![(

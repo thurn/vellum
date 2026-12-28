@@ -12,4 +12,18 @@
 //! ability that works in a graveyard ([CR 113.6b]): "An ability that states which zones it functions
 //! in functions only from those zones." Diligent Farmhand, Pardic Firecat.
 //!
+//! # `GraveyardKeyed`
+//!
+//! "Creature cards in your graveyard have sneak {3}{B}. You may cast creature spells from your
+//! graveyard using their sneak abilities." It gives the keyword's cost to each card that `cards`
+//! accepts in the graveyard of the player it applies to, and permits casts from there for that keyword
+//! alone: the card's mana cost, and any other way to pay for it, needs a permission of its own. A card
+//! that prints the keyword too may be cast for either cost ([CR 118.9a]): "Only one alternative cost
+//! can be applied to any one spell as it’s being cast." The keyword's own timing holds, so sneak is
+//! offered only in its caster's declare blockers step ([CR 702.190a]). The keyword is one with such a
+//! window, and nothing in the filter turns on the value of X. Made with
+//! [`When::AsUsual`](super::When::AsUsual) for "you". Ninja Teen.
+//!
+//! [CR 118.9a]: https://yawgatog.com/resources/magic-rules/#R1189a
+//! [CR 702.190a]: https://yawgatog.com/resources/magic-rules/#R702190a
 //! [CR 113.6b]: https://yawgatog.com/resources/magic-rules/#R1136b

@@ -122,7 +122,7 @@ fn game() -> Game {
 
 /// Plays on to the first priority decision in `step`, declaring `attacks` (each attacker
 /// and the planeswalker it attacks, if any) and `blocks` (each blocker and its attacker).
-fn play_to(
+pub(super) fn play_to(
     g: &mut Game,
     step: TurnStep,
     attacks: &[(Slot, Option<Slot>)],

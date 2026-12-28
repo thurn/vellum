@@ -317,6 +317,8 @@ impl Governed {
             | Governed::CastFromLibraryTopOnceEachTurn { .. }
             | Governed::CastFromLibraryTopWithParts { .. }
             | Governed::CastFromLibraryTopWithHaste(_)
+            | Governed::CastTopWithCounter { .. }
+            | Governed::GraveyardKeyed { .. }
             | Governed::PlotFromLibraryTop
             | Governed::PlayOtherGraveyardsAsYours
             | Governed::PlayFromHandOf { .. }

@@ -430,6 +430,29 @@ impl super::Ctx {
         )
     }
 
+    /// "Creature cards in your graveyard have sneak {3}{B}. You may cast creature spells from your
+    /// graveyard using their sneak abilities" ([`crate::Governed::GraveyardKeyed`]).
+    pub(super) fn graveyard_keyed(
+        &mut self,
+        players: crate::Players,
+        cards: Filter,
+        keyword: crate::CostKeyword,
+        cost: crate::mana::ManaCost,
+    ) -> String {
+        let kind = super::filters::Kind::Card(None);
+        let given = self.noun(cards, kind).plural(kind);
+        let spells =
+            (self.noun(cards, super::filters::Kind::Spell)).plural(super::filters::Kind::Spell);
+        let who = super::words::capitalized(&self.player(players));
+        let whose = self.possessive(players);
+        let name = keyword.words().0.to_lowercase();
+        format!(
+            "{given} in {whose} graveyard have {name} {}. {who} may cast {spells} from {whose} \
+             graveyard using their {name} abilities",
+            mana_text(cost)
+        )
+    }
+
     /// A keyword that pays for spells with objects, which a rule gives them: "spells you cast
     /// have delve. (Each card you exile from your graveyard while casting those spells pays for
     /// {1}.)"

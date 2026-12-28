@@ -748,6 +748,8 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::CastFromLibraryTopOnceEachTurn { .. }
         | Governed::CastFromLibraryTopWithParts { .. }
         | Governed::CastFromLibraryTopWithHaste(_)
+        | Governed::CastTopWithCounter { .. }
+        | Governed::GraveyardKeyed { .. }
         | Governed::PlotFromLibraryTop
         | Governed::PlayOtherGraveyardsAsYours
         | Governed::PlayFromHandOf { .. }

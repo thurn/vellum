@@ -817,4 +817,8 @@ with_first_capabilities! {
     /// ([`vellum_card::designations::RADIATION`]), which is matched as the active player's
     /// where those of the designations are ([`Capability::PlayerMarks`]).
     Radiation = 335,
+    /// A triggered ability asks as it resolves whether a cost was paid for its source's spell
+    /// ([`vellum_card::Condition::Paid`] in its instructions), so the source's last-known row keeps
+    /// the costs if it leaves while the ability waits ([`crate::state::LastKnown::paid`]).
+    ReadsDepartedCosts = 337,
 }

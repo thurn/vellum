@@ -611,6 +611,10 @@ impl Ctx {
             | Governed::CastFromLibraryTopWithParts { .. }) => {
                 return self.cast_from_library_top_with_more(rule.players, what);
             }
+            Governed::CastTopWithCounter { spells, counter } => {
+                let text = self.cast_from_library_top(rule.players, spells, false);
+                return format!("{text}{}", super::plays::with_added_counter(counter));
+            }
             Governed::PlotFromLibraryTop => {
                 let whose = self.possessive(rule.players);
                 return format!(
@@ -634,6 +638,11 @@ impl Ctx {
                 keyword,
                 cost,
             } => return self.keyed_cost(spells, &who, keyword, cost),
+            Governed::GraveyardKeyed {
+                cards,
+                keyword,
+                cost,
+            } => return self.graveyard_keyed(rule.players, cards, keyword, cost),
             Governed::GrantWarp { cards, cost } => return self.hand_has_warp(cards, cost),
             Governed::CastFreeOnceEachTurn { spells, from } => {
                 return self.free_once_each_turn(spells, from);

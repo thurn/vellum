@@ -37,7 +37,9 @@ fn a_mana_ability_that_taps_x_permanents_has_no_other_cost() {
     };
     refused(makes_x(&[TAPS]));
     refused(makes_x(&[CostPart::TAP, TAPS, CostPart::SACRIFICE]));
-    refused(makes_x(&[CostPart::TAP, TAPS, CostPart::tap_x(CREATURE)]));
+    refused(makes_x(
+        &const { [CostPart::TAP, TAPS, CostPart::tap_x(CREATURE)] },
+    ));
     refused(makes_x(&[
         CostPart::TAP,
         TAPS,
@@ -50,6 +52,6 @@ fn a_mana_ability_that_taps_x_permanents_has_no_other_cost() {
     ));
     refused(Ability::mana_of(
         Cost::of_parts(&[CostPart::TAP, TAPS]),
-        &[Term::one(ManaColor::Green)],
+        &const { [Term::one(ManaColor::Green), Term::one(ManaColor::Red)] },
     ));
 }

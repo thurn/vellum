@@ -43,6 +43,16 @@ pub(super) fn permitted_while_exiled(cards: Objects, what: String) -> (String, S
     )
 }
 
+/// ". If you cast a creature spell this way, that creature enters with an additional +1/+1 counter on
+/// it" ([`Governed::CastTopWithCounter`]).
+pub(super) fn with_added_counter(kind: CounterKind) -> String {
+    format!(
+        ". If you cast a creature spell this way, that creature enters with an additional {} \
+         counter on it",
+        kind.name()
+    )
+}
+
 impl Ctx {
     /// "You may play lands from among those cards for as long as they remain exiled."
     pub(super) fn lands_from_among_them(

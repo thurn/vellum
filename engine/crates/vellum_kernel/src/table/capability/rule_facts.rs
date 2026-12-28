@@ -125,6 +125,7 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
                 | Governed::CastFromLibraryTopOnceEachTurn { .. }
                 | Governed::CastFromLibraryTopWithParts { .. }
                 | Governed::CastFromLibraryTopWithHaste(_)
+                | Governed::CastTopWithCounter { .. }
         ) || matches!(rule.what, Governed::Player(changes)
         if changes.intersects(
             PlayerRules::LOOK_AT_TOP_OF_LIBRARY.union(PlayerRules::TOP_CARD_REVEALED)

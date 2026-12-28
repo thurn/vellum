@@ -20,6 +20,7 @@ mod activation;
 mod classify;
 mod devotion;
 mod grants;
+mod graveyard;
 mod kinds;
 mod land_plays;
 mod number;

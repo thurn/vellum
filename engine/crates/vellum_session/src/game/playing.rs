@@ -465,7 +465,7 @@ impl Game {
                 // [CR 702.190a]: https://yawgatog.com/resources/magic-rules/#R702190a
                 let sneak = attacker
                     && self.table.can(Capability::SneakWindow)
-                    && self.board.offers_hand_cast(d);
+                    && self.board.offers_held_cast(d);
                 !self.any_blocking() && !ninjutsu && !sneak
             }
             _ => false,

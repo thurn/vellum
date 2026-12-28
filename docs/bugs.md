@@ -6,6 +6,19 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- While `Turncoat Kunoichi` and `Karai, Future of the Foot` were being written,
+  Turncoat cast for her mana cost and killed with her enters trigger on the
+  stack still exiled the target for good, as though her sneak cost had been
+  paid. Karai, killed the same way in the turn she was sneaked, returned a card
+  to a hand and not to the battlefield. `Condition::Paid` answered "yes" of any
+  source that had left, which is right only of an intervening "if", since such
+  an ability triggers only where the cost was paid. `Condition::EnteredThisTurn`
+  answered "no" of one. Both now read the source's last-known row, which keeps
+  the costs paid for its spell. Guard: `Capability::ReadsDepartedCosts` is found
+  from any triggered ability whose instructions ask `Condition::Paid`, so each
+  such card keeps the row, and the scenarios `DEPARTED` and `DEPARTED_THIS_TURN`
+  in `vellum_cards/src/library/casting/sneak_permits.rs`.
+
 - With "Frog" changed to "Elf" by `Artificial Evolution`, `Quina, Qu Gourmet`
   still added a Frog token, `Dreadhorde Invasion` still amassed a Zombie Army
   after "Zombie" was changed, and `Mirrorhall Mimic` still entered as a Spirit
@@ -81,6 +94,7 @@ was not found and fixed in the same session. Newest first.
   the next red or green creature be cast free" casts one free creature and finds
   no offer for a second. No type can hold this, because the list is a `matches!`
   that a new variant does not have to join.
+
 - With `Sasaya's Essence` in play, a spell that two basic lands and a permanent
   sacrificed for mana could pay for together was not offered. A payment that
   sacrifices something is tried on a copy of the game, where the mana of each

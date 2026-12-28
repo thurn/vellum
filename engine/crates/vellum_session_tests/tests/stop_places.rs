@@ -4,8 +4,9 @@
 
 use vellum_cards::CARDS;
 use vellum_cards::names::{
-    COUNTERSPELL, GRIZZLY_BEARS, ISLAND, KAITO_BANE_OF_NIGHTMARES, MANA_CRYPT, PLAINS, REMOTE_ISLE,
-    SNAPCASTER_MAGE, SWAMP, THE_WANDERING_EMPEROR, THIRST_FOR_DISCOVERY, THUNDERTRAP_TRAINER,
+    COUNTERSPELL, GRIZZLY_BEARS, ISLAND, KAITO_BANE_OF_NIGHTMARES, LEONARDO_SEWER_SAMURAI,
+    MANA_CRYPT, PLAINS, REMOTE_ISLE, SNAPCASTER_MAGE, SPLINTER_HAMATO_YOSHI, SWAMP,
+    THE_WANDERING_EMPEROR, THIRST_FOR_DISCOVERY, THUNDERTRAP_TRAINER,
 };
 use vellum_engine::TurnStep;
 use vellum_scenario::{P0, P1, Permanent, Scenario};
@@ -402,4 +403,28 @@ fn no_blocks_stops_the_attacker_only_for_ninjutsu() {
     };
     assert_eq!(after_blocks(&NINJA), 1, "holding a Ninja");
     assert_eq!(after_blocks(&CYCLER), 0, "holding a card to cycle");
+}
+
+/// The human's turn, with Leonardo, Sewer Samurai to attack an empty board and one Swamp, and Splinter,
+/// Hamato Yoshi, whose sneak costs {B}, in a graveyard that Leonardo lets them cast it from.
+const SNEAK_FROM_GRAVEYARD: Scenario = Scenario::new("sneak-from-graveyard")
+    .at(3, P0, TurnStep::PrecombatMain)
+    .permanents(
+        P0,
+        &[
+            Permanent::new(LEONARDO_SEWER_SAMURAI),
+            Permanent::new(SWAMP),
+        ],
+    )
+    .graveyard(P0, &[SPLINTER_HAMATO_YOSHI])
+    .library(P0, LANDS)
+    .permanents(P1, ONE_ISLAND)
+    .library(P1, LANDS);
+
+/// After no blocks, the attacking human is stopped while a permission lets them cast a card in their
+/// graveyard for its sneak cost, as they are for one in their hand.
+#[test]
+fn no_blocks_stops_the_attacker_for_sneak_from_a_graveyard() {
+    let asked = stops_in(&SNEAK_FROM_GRAVEYARD, StopsSetting::SMART);
+    assert_eq!(priority_in(&asked, Side::YOU, Step::DeclareBlockers), 1);
 }

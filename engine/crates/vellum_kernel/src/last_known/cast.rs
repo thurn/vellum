@@ -1,9 +1,13 @@
-//! Whether a permanent that left the battlefield was cast.
+//! Whether a permanent that left the battlefield was cast, and the costs paid for its spell.
 //!
-//! Implements: none. Keeps what "if you cast it" asks of a source that has left.
+//! Implements: none. Keeps what "if you cast it" and "if its cost was paid" ask of one that left.
+
+use vellum_card::{CastingKind, CastingKinds};
 
 use super::{KnownFlags, LastKnown};
 use crate::layout::Layout;
+use crate::memos::Memo;
+use crate::state::State;
 
 impl KnownFlags {
     /// It was a spell its controller cast ([`crate::State::was_cast`]). The bit above the three
@@ -18,10 +22,32 @@ impl<L: Layout> LastKnown<L> {
         self.flags.contains(KnownFlags::CAST)
     }
 
+    /// Whether a cost of `kind` was paid for the spell it was, which is no other object's: a token
+    /// or a permanent that was put onto the battlefield paid none.
+    #[inline]
+    pub fn paid(&self, kind: CastingKind) -> bool {
+        self.paid.contains(kind)
+    }
+
     /// Whether it was a spell that was cast in the turn it left. A spell never stays on the
     /// stack into another turn, so one that entered this turn was cast this turn.
     #[inline]
     pub fn cast_this_turn(&self) -> bool {
         self.was_cast() && self.entered_this_turn()
+    }
+}
+
+impl<L: Layout> State<L> {
+    /// The costs that the permanent in `slot` remembers were paid for its spell.
+    pub(super) fn costs_paid(&self, slot: L::Slot) -> CastingKinds {
+        (self.memos(slot).iter())
+            .find_map(|memo| {
+                if let Memo::Paid(paid) = memo {
+                    Some(paid)
+                } else {
+                    None
+                }
+            })
+            .unwrap_or(CastingKinds::NONE)
     }
 }

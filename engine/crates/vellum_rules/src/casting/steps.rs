@@ -114,7 +114,7 @@ pub(crate) fn begin_cast<L: Layout>(
             costs.paid(cast_face, t.keyed_grants()).any(|option| {
                 option.from_graveyard()
                     || super::legal::uses_self_cast_permission(cast_face, option.option_kind())
-            }),
+            }) || graveyard::keyed::pays(s, t, player, slot, cast_face, costs),
         )
     } else {
         (false, false, false)
@@ -136,7 +136,7 @@ pub(crate) fn begin_cast<L: Layout>(
     let standing = resolving.is_none() && permission.is_none();
     let spends = Spends::beginning(s, t, player, slot, face, standing);
     let counters = if standing {
-        exiled::counters_of_cast(s, t, player, slot, face)
+        exiled::counters_of_cast(s, t, player, slot, face, costs)
     } else {
         None
     };
@@ -148,6 +148,7 @@ pub(crate) fn begin_cast<L: Layout>(
         && resolving.is_none()
         && permission.is_none()
         && !for_life
+        && counters.is_none()
         && costs.added_way().is_none();
     let hastened_by = from_top
         .then(|| super::legal::use_library_permission(s, t, player, slot, face))
