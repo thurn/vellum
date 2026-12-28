@@ -26,6 +26,7 @@
 //! nothing holds is deleted when a newer one is published or its last holder lets go.
 
 use std::cell::RefCell;
+use std::collections::BTreeSet;
 use std::fs::{self, File, OpenOptions};
 use std::io;
 use std::marker::PhantomData;
@@ -256,6 +257,19 @@ fn earlier_at(all: &Path, hash: &InputHash) -> io::Result<Option<String>> {
     }))
 }
 
+/// The snapshot of `product` in `all`, newest or earlier, whose inputs were verified at `hash`.
+fn verified_at(all: &Path, hash: &InputHash) -> io::Result<Option<String>> {
+    match named(all, LATEST)? {
+        Some(name)
+            if hash_in(&name) == Some(hash.as_str())
+                && all.join(&name).join(VERIFIED).is_file() =>
+        {
+            Ok(Some(name))
+        }
+        _ => earlier_at(all, hash),
+    }
+}
+
 /// A hold on one snapshot, which keeps it from being deleted.
 pub(crate) struct Snapshot {
     path: PathBuf,
@@ -447,12 +461,21 @@ impl super::BuildManager {
         })
     }
 
-    /// A tip or idle check may run in a different tree from the build that made its programs.
-    /// Reuse the exact build's verified snapshot without copying its Cargo intermediates.
+    /// A landing, tip or idle check may run in a different tree from the build that made its
+    /// programs. Reuse the exact build's verified snapshot without copying its Cargo
+    /// intermediates. A landing that compares a failure with its base used to build the base's
+    /// programs again whenever the comparison before it had run in another tree.
+    ///
+    /// A tree that has since built other inputs, or failed to, still keeps the snapshot as an
+    /// earlier one, so every tree that has asked for the product may have it. An agent's own
+    /// build runs Cargo, because its next edit compiles from what that leaves in the tree.
     pub(super) fn shares_programs(&self, plan: &Plan) -> bool {
         if plan.product.program_scope != ProgramScope::Machine
             || plan.measurement.is_some()
-            || !matches!(crate::steps::class(), Some(Class::Tip | Class::Idle))
+            || !matches!(
+                crate::steps::class(),
+                Some(Class::Land | Class::Tip | Class::Idle)
+            )
         {
             return false;
         }
@@ -462,16 +485,11 @@ impl super::BuildManager {
             if state.held.get(request) == Some(&plan.hash) {
                 return true;
             }
-            state
-                .held
-                .iter()
-                .filter(|(other, hash)| {
-                    other.tree != request.tree
-                        && other.product == request.product
-                        && **hash == plan.hash
-                })
-                .map(|(other, _)| other.tree.clone())
-                .collect::<Vec<_>>()
+            let building = state.flights.keys().map(|(other, _)| other);
+            (state.held.keys().chain(state.failed.keys()).chain(building))
+                .filter(|other| other.tree != request.tree && other.product == request.product)
+                .map(|other| other.tree.clone())
+                .collect::<BTreeSet<_>>()
         };
         donors.iter().any(|tree| {
             self.trees.path(tree).is_some_and(|path| {
@@ -481,6 +499,11 @@ impl super::BuildManager {
     }
 
     fn share_from(&self, plan: &Plan, donor: &Path) -> io::Result<bool> {
+        let programs = directory(donor).join(&plan.request.product);
+        // Most trees have no snapshot at these inputs, and no lock is taken for them.
+        if verified_at(&programs, &plan.hash)?.is_none() {
+            return Ok(false);
+        }
         let donor_cleanup = crate::trees::command_lock(donor)?;
         let local_cleanup = crate::trees::command_lock(&plan.path)?;
         donor_cleanup.try_lock_shared()?;
@@ -488,15 +511,10 @@ impl super::BuildManager {
         let request = &plan.request;
         let snapshot = {
             let _ordered = ordered(donor)?;
-            let all = directory(donor).join(&request.product);
-            let Some(name) = named(&all, LATEST)? else {
+            let Some(name) = verified_at(&programs, &plan.hash)? else {
                 return Ok(false);
             };
-            let path = all.join(&name);
-            if hash_in(&name) != Some(plan.hash.as_str()) || !path.join(VERIFIED).is_file() {
-                return Ok(false);
-            }
-            pin(donor, path)?
+            pin(donor, programs.join(name))?
         };
         let Some(snapshot) = snapshot else {
             return Ok(false);

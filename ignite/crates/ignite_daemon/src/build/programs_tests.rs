@@ -608,6 +608,49 @@ fn only_cargo_files_the_build_can_read_expire_its_packages() {
     }
 }
 
+/// The tree that built the wanted programs has since failed to build others, so it holds none of
+/// its own. An agent's request still runs Cargo, and so does one for programs whose inputs changed
+/// during their build.
+#[test]
+fn a_landing_takes_an_earlier_verified_snapshot_from_another_tree() {
+    let steps = crate::steps::Steps::new(Arc::new(ignite_core::time::SystemClock));
+    for (class, verified, shared) in [
+        (Class::Land, true, true),
+        (Class::Agent, true, false),
+        (Class::Land, false, false),
+    ] {
+        let (f, first, first_path, second, second_path) = paired_program_trees(true);
+        let work = crate::steps::Work {
+            class: Some(class),
+            ..crate::steps::Work::default()
+        };
+        let activity = steps.begin(crate::steps::Kind::Verb("land".to_owned()), work);
+        let _entered = activity.enter();
+        f.set_program_input('3');
+        write_tool(&first_path, "wanted");
+        f.manager.ensure(&first, "programs", &[]);
+        if !verified {
+            let all = programs::directory(&first_path).join("programs");
+            let name = fs::read_to_string(all.join("latest")).unwrap();
+            fs::remove_file(all.join(name).join("verified")).unwrap();
+        }
+        f.launcher.with(|s| s.failing = Some((Some(101), false)));
+        f.set_program_input('4');
+        let failed = f.manager.ensure(&first, "programs", &[]);
+        assert!(matches!(failed, BuildResult::Failed { .. }));
+        f.launcher.with(|s| s.failing = None);
+
+        f.set_program_input('3');
+        write_tool(&second_path, "built here");
+        let result = f.manager.ensure(&second, "programs", &[]);
+
+        assert_eq!(matches!(result, BuildResult::Current), shared, "{class:?}");
+        let ran = tool_contents_for_check(&second_path);
+        assert_eq!(ran, if shared { "wanted" } else { "built here" });
+        assert_eq!(f.launched_builds(), if shared { 2 } else { 3 });
+    }
+}
+
 pub(crate) fn paired_program_trees(share: bool) -> (Fixture, TreeId, PathBuf, TreeId, PathBuf) {
     let original = fixture(&format!("paired-program-trees-{share}"), false);
     let first = tree();
@@ -636,6 +679,10 @@ impl Fixture {
     }
 
     pub(crate) fn edit_program_input(&self) {
-        self.git.set_object("a", oid('2'));
+        self.set_program_input('2');
+    }
+
+    pub(crate) fn set_program_input(&self, version: char) {
+        self.git.set_object("a", oid(version));
     }
 }

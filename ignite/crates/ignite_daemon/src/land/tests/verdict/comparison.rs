@@ -602,3 +602,63 @@ fn a_comparison_answers_the_landings_next_pass_until_an_input_changes() {
         assert_eq!(world.git.pushes().len(), 1);
     }
 }
+
+/// Two landings compare the check at different commits of `staging`, in different trees. The
+/// first tree has built its landing's change since its comparison. The second comparison runs
+/// the check itself, and builds the programs only when their inputs changed.
+#[test]
+fn a_comparison_runs_the_programs_that_one_in_another_tree_built_from_the_same_inputs() {
+    use crate::build::tests::programs_tests::{paired_program_trees, write_tool};
+    use crate::steps::{Kind, Steps, Work};
+    use ignite_core::protocol::Class;
+    use ignite_core::traits::Builds;
+
+    for (second_input, builds) in [('3', 2), ('5', 3)] {
+        let world = own_fault();
+        let (f, first, first_path, second, second_path) = paired_program_trees(true);
+        let f = Arc::new(f);
+        write_tool(&first_path, "base");
+        write_tool(&second_path, "base");
+        let steps = Arc::new(Steps::new(Arc::new(ignite_core::time::SystemClock)));
+        let build = {
+            let f = f.clone();
+            move |tree: &ignite_core::ids::TreeId, input| {
+                let work = Work {
+                    class: Some(Class::Land),
+                    ..Work::default()
+                };
+                let landing = steps.begin(Kind::Verb("land".to_owned()), work);
+                let _entered = landing.enter();
+                f.set_program_input(input);
+                f.manager.ensure(tree, "programs", &[]);
+                assert!(f.manager.current(tree, "programs", &[]));
+            }
+        };
+        world.hold("tree-01", "t.1", "local_a", &[("a.txt", "bad")]);
+        world.gate.during_recheck({
+            let (build, first) = (build.clone(), first.clone());
+            move || build(&first, '3')
+        });
+        let refused = world.land_as("tree-01", "local_a");
+        build(&first, '4');
+        assert_eq!(f.launched_builds(), 2);
+
+        world.git.land_other(&[("b.txt", "broken")]);
+        world.hold("tree-02", "t.2", "local_b", &[("a.txt", "mine")]);
+        world
+            .gate
+            .during_recheck(move || build(&second, second_input));
+        let landed = world.land_as("tree-02", "local_b");
+
+        assert_eq!(f.launched_builds(), builds);
+        assert_eq!(runs(&world), 2);
+        assert_eq!(refused.exit, Exit::CheckFailed, "{}", refused.text);
+        assert!(
+            refused.text.contains("unit:both passes at"),
+            "{}",
+            refused.text
+        );
+        assert_eq!(landed.exit, Exit::Success, "{}", landed.text);
+        assert_eq!(world.hub.hub.regressions().len(), 1);
+    }
+}
