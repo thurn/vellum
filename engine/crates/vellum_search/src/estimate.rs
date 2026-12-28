@@ -391,7 +391,10 @@ fn damaged(to: Recipients) -> i16 {
     match to {
         Recipients::Permanents(objects) | Recipients::Both(_, objects) => removed(objects),
         Recipients::TargetAndCreatures(_) => SWEEP,
-        Recipients::Players(_) | Recipients::PlayersWho(..) | Recipients::AttackedBy(_) => 0,
+        Recipients::Players(_)
+        | Recipients::PlayersWho(..)
+        | Recipients::AttackedBy(_)
+        | Recipients::RandomOpponent => 0,
     }
 }
 

@@ -441,6 +441,7 @@ impl Tallies {
             || kept(Count::PlusOneCountersPut)
             || kept(Count::PlusOnePutOnCreatures)
             || kept(Count::PlusOnePutOnOwnCreatures)
+            || self.met.contains(&Met::PutCounterOn)
         {
             listens |= Listens::event(EventKind::CountersPut);
         }

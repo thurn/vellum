@@ -72,6 +72,7 @@ pub(crate) fn instruction<L: Layout>(
             Recipients::Permanents(_)
             | Recipients::AttackedBy(_)
             | Recipients::PlayersWho(..)
+            | Recipients::RandomOpponent
             | Recipients::TargetAndCreatures(_),
         ) => {
             return Ok(Outcome::NOTHING);

@@ -5,7 +5,8 @@
 //! affected by any restrictions (effects that say a creature can't attack, or that it can't
 //! attack unless some condition is met)." A barred player and the planeswalkers they control
 //! leave the creature's list of targets. A battle stays on it, whoever protects it, since the
-//! restriction names no battle.
+//! restriction names no battle. A resolved effect may say it of some creatures too, as Promise of
+//! Loyalty's does.
 //!
 //! "They can't attack you or planeswalkers you control this turn."
 //! ([`vellum_card::Governed::BeAttackedWithPlaneswalkers`]) is the same restriction on every
@@ -45,7 +46,7 @@ use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
-use crate::state::{AttackTarget, RuleKind, State};
+use crate::state::{AttackTarget, RuleKind, Rules, State};
 use crate::table::GameTable;
 
 /// The defending players a creature can't attack.
@@ -123,6 +124,7 @@ pub(crate) fn barred_by_permanents<L: Layout>(
         let barring = combat_rules::players_barring(s, t, slot, of_kind);
         barred.players = barring.with_planeswalkers;
         barred.alone = barring.alone;
+        barred_by_effects(s, slot, of_kind, &mut barred.players);
     }
     let protecting = t.rules_of(RuleKind::PlayerCantBeAttacked);
     if !protecting.is_empty() {
@@ -137,6 +139,27 @@ pub(crate) fn barred_by_permanents<L: Layout>(
         }
     }
     barred
+}
+
+/// Adds to `players` those whom resolved effects keep the creature in `slot` from attacking, as
+/// "each of those creatures can't attack you or planeswalkers you control" does. Each effect keeps
+/// the seat of its "you" ([`crate::state::Continuous::RuleBy`]), so the creature is barred from that
+/// player whoever controls it by now.
+#[cold]
+#[inline(never)]
+fn barred_by_effects<L: Layout>(
+    s: &State<L>,
+    slot: L::Slot,
+    of_kind: Rules,
+    players: &mut PlayerSet,
+) {
+    for seat in s.object_rule_numbers(s.object_ref(slot), of_kind) {
+        if let Some(player) = (s.players().in_seat_order())
+            .find(|player| u32::try_from(player.index()).is_ok_and(|index| index == seat))
+        {
+            players.insert(player);
+        }
+    }
 }
 
 /// Whether a creature that `barred` describes may attack `player` or a planeswalker they control.

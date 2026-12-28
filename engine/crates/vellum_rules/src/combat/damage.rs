@@ -39,6 +39,7 @@ pub(crate) mod loyalty_lost;
 mod one_gain;
 mod one_loyalty;
 pub(crate) mod or_planeswalker;
+mod random_opponent;
 mod records;
 mod shared_shield;
 pub(crate) mod shields;
@@ -681,6 +682,8 @@ pub(crate) fn instruction<L: Layout>(
     } else if let Recipients::TargetAndCreatures(spec) = to {
         let (targeted, dealt_to) = run.scene().target_and_creatures(spec);
         (players, among) = (Some(targeted), Some(dealt_to));
+    } else if to == Recipients::RandomOpponent {
+        players = Some(random_opponent::pick(run)?);
     } else if to == Recipients::CARRIED_TARGET && carries_an_object(run) {
         // An ability about a permanent is about no player, even once that permanent has left.
         players = None;
@@ -796,7 +799,9 @@ fn parts<L: Layout>(
         Recipients::Permanents(objects) => (None, Some(objects)),
         Recipients::Both(players, objects) => (Some(run.scene().players(players)), Some(objects)),
         // Only [`instruction`] deals damage to them.
-        Recipients::AttackedBy(_) | Recipients::TargetAndCreatures(_) => (None, None),
+        Recipients::AttackedBy(_)
+        | Recipients::TargetAndCreatures(_)
+        | Recipients::RandomOpponent => (None, None),
         Recipients::PlayersWho(players, condition) => {
             (Some(run.scene().players_who(players, condition)?), None)
         }

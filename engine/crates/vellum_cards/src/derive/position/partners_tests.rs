@@ -143,6 +143,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn
+        | Filter::PutCounterOnThisTurn
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
         | Filter::BlockedThisTurn

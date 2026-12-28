@@ -247,8 +247,7 @@ pub enum Objects {
     /// [`crate::Effect::RevealUntil`] that leaves them in the library: "the revealed cards"
     /// ([CR 701.20a](https://yawgatog.com/resources/magic-rules/#R70120a)): "To reveal a card,
     /// show that card to all players for a brief time." Each player revealed their own top card.
-    /// Parker Luck's
-    /// "the card revealed by the other player" is this of [`Players::EachOther`], and "the card
+    /// Parker Luck's "the card revealed by the other player" is this of [`Players::EachOther`], and "the card
     /// they revealed" is this of the players themselves. Only the instructions after it read it.
     RevealedBy(&'static Players),
     /// Each card revealed in this resolution with a name its player chose in it. Conundrum Sphinx.
@@ -656,9 +655,8 @@ pub enum Recipients {
     /// "To each player who [condition]": those of the players for whom the condition holds,
     /// read with each of them as "you", as [`crate::Amount::PlayersWho`] counts them. "Each
     /// player who doesn't have max speed" is [`Players::EachPlayer`] whose speed is less than 4
-    /// (see [CR 702.179e]): "A player has max speed if their speed is 4." Only an
-    /// [`crate::Effect::DealDamage`] of an amount that is not divided reads it. Outpace
-    /// Oblivion.
+    /// (see [CR 702.179e]): "A player has max speed if their speed is 4." Only an undivided
+    /// [`crate::Effect::DealDamage`] reads it. Outpace Oblivion.
     ///
     /// [CR 702.179e]: https://yawgatog.com/resources/magic-rules/#R702179e
     PlayersWho(Players, &'static crate::Condition),
@@ -667,8 +665,7 @@ pub enum Recipients {
     /// ([`Objects::This`]). Attackers are declared one by one with what each attacks (see
     /// [CR 508.1b]): "the active player announces which player, planeswalker, or battle each of
     /// the chosen creatures is attacking." A creature that has left combat is read as it last was
-    /// attacking. A battle is neither a player nor a planeswalker, so a creature that attacks one
-    /// names nobody. Only an [`crate::Effect::DealDamage`] of an ability that triggers on one
+    /// attacking, and one that attacks a battle names nobody. Only an [`crate::Effect::DealDamage`] of an ability that triggers on one
     /// creature's attack or block reads it. Cavalcade of Calamity and Rakdos Roustabout.
     ///
     /// [CR 508.1b]: https://yawgatog.com/resources/magic-rules/#R5081b
@@ -677,9 +674,12 @@ pub enum Recipients {
     /// controller controls": the one target of that spec, and the creatures of the player it is
     /// or of the player who controls it as the damage is dealt. A planeswalker's controller is
     /// not dealt damage. Only an [`crate::Effect::DealDamage`] of an amount that is not divided
-    /// reads it. [`crate::effect::build::target_and_their_creatures`]
-    /// makes it. Chandra, Pyrogenius.
+    /// reads it ([`crate::effect::build::target_and_their_creatures`]). Chandra, Pyrogenius.
     TargetAndCreatures(SpecIx),
+    /// "To a random opponent": one opponent of the effect's controller, each as likely, picked as
+    /// the damage is dealt. It is no target (see CR 115.10a), so hexproof doesn't stop it. Only an
+    /// [`crate::Effect::DealDamage`] of an amount that is not divided reads it.
+    RandomOpponent,
 }
 
 impl Recipients {
@@ -719,7 +719,7 @@ impl Recipients {
             Recipients::PlayersWho(players, condition) => {
                 players.names_paid() || condition.names_paid()
             }
-            Recipients::TargetAndCreatures(_) => false,
+            Recipients::TargetAndCreatures(_) | Recipients::RandomOpponent => false,
         }
     }
 

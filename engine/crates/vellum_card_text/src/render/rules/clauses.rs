@@ -263,6 +263,8 @@ impl Ctx {
         let creatures = if let Objects::All { filter, .. } = attackers {
             let each = self.noun(filter, Kind::Permanent).each_one(Kind::Permanent);
             format!("each {each}")
+        } else if attackers == Objects::Those {
+            "each of those creatures".to_owned()
         } else {
             self.objects(attackers)
         };

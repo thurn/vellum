@@ -473,6 +473,18 @@ pub enum ChoiceEffect {
     /// way have been chosen." The cards are [`Objects::ExiledThisWay`](super::Objects). A card
     /// that can't enter is chosen all the same. Thieves' Auction.
     DraftExiled { tapped: bool },
+    /// "Each player puts a [kind] counter on a [permanent `among` accepts] they control and
+    /// sacrifices the rest": each of `players` chooses one in turn order, and then all of them put
+    /// their counters and sacrifice the others at once ([CR 101.4]). A player who controls one is
+    /// asked nothing. The one chosen is no part of "the rest" even if it can't have the counter.
+    /// The outcome is the permanents chosen. Promise of Loyalty.
+    ///
+    /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+    PutCounterSacrificeRest {
+        players: Players,
+        among: Filter,
+        kind: crate::CounterKind,
+    },
 }
 
 impl ChoiceEffect {

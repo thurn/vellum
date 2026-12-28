@@ -71,6 +71,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::DealDividedDamage { .. }
         | ChoiceEffect::MayRevealAnyNumberFromHand { .. }
         | ChoiceEffect::RevealHandAndTopChooseBottom { .. }
+        | ChoiceEffect::PutCounterSacrificeRest { .. }
         | ChoiceEffect::BalanceToFewest => Ok(()),
         ChoiceEffect::ChooseUntilUnpaid { cost, .. } => {
             if cost.x == 0 {

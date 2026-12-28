@@ -74,6 +74,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::DealtDamageToYouThisTurn
             | Filter::EnteredSinceYourLastTurnEnded
             | Filter::EnteredUnderYouThisTurn
+            | Filter::PutCounterOnThisTurn
             | Filter::AttackedThisCombat
             | Filter::ActivatedThisTurn
             | Filter::BlockedThisTurn

@@ -347,6 +347,7 @@ impl Effect {
                     | Recipients::Both(_, objects) => Some(objects),
                     Recipients::Players(_)
                     | Recipients::PlayersWho(..)
+                    | Recipients::RandomOpponent
                     | Recipients::TargetAndCreatures(_) => None,
                 },
                 players: match *to {
@@ -355,6 +356,7 @@ impl Effect {
                     | Recipients::PlayersWho(players, _) => Some(players),
                     Recipients::Permanents(_)
                     | Recipients::AttackedBy(_)
+                    | Recipients::RandomOpponent
                     | Recipients::TargetAndCreatures(_) => None,
                 },
                 ..Operands::of_objects(from).amount(amount)
@@ -527,6 +529,7 @@ impl Effect {
             | Effect::Choice(
                 ChoiceEffect::ChooseForEachPlayer { players, among, .. }
                 | ChoiceEffect::ChooseOneForEachPlayer { players, among, .. }
+                | ChoiceEffect::PutCounterSacrificeRest { players, among, .. }
                 | ChoiceEffect::ChooseCardInEachGraveyard { players, among, .. },
             ) => Operands::of_players(players).filter(Some(among)),
             Effect::Choice(

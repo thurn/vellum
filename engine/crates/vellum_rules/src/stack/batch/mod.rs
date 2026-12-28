@@ -302,6 +302,7 @@ fn resolve_linear<L: Layout>(
                     to,
                     Recipients::PlayersWho(..)
                         | Recipients::AttackedBy(_)
+                        | Recipients::RandomOpponent
                         | Recipients::TargetAndCreatures(_)
                 )
                 || s.has_damage_effects()
@@ -327,6 +328,7 @@ fn resolve_linear<L: Layout>(
                 Recipients::Both(p, o) => (Some(p), Some(o)),
                 Recipients::PlayersWho(..)
                 | Recipients::AttackedBy(_)
+                | Recipients::RandomOpponent
                 | Recipients::TargetAndCreatures(_) => {
                     return Ok(BatchOutcome::PeelOne);
                 }

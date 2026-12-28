@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- La Forge, Thoughtful as Ever made no Faeries unless another card in the game
+  triggered on counters. The engine raises the event of counters being put only
+  in a game where something listens for it, and `Filter::PutCounterOnThisTurn`
+  recorded who put them from that event without asking for it.
+  `Tallies::listens` now asks for it. Guard: `each_player_puts_their_own_counter`
+  in `vellum_rules_tests` plays with no card that triggers on counters.
+
 - The name of a spell cast this turn was forgotten once its caster left the
   game. Each name is now noted on the player who cast the spell, so that a card
   can ask about one player's spells, and every effect on a player ends as they

@@ -473,6 +473,7 @@ impl Ctx {
             | Filter::EnteredThisTurn
             | Filter::EnteredSinceYourLastTurnEnded
             | Filter::EnteredUnderYouThisTurn
+            | Filter::PutCounterOnThisTurn
             | Filter::DealtCombatDamageToYouThisTurn
             | Filter::DealtDamageToYouThisTurn
             | Filter::PutIntoGraveyardThisCombat => combat::add_history(noun, filter),

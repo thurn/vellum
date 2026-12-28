@@ -390,6 +390,27 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 add(Kind::SearchFilter, name, build(separator, changed, chooser));
             }
         }
+        // By other players, and among other permanents.
+        ChoiceEffect::PutCounterSacrificeRest {
+            players,
+            among,
+            kind,
+        } => {
+            let build = |players, among| {
+                Effect::Choice(ChoiceEffect::PutCounterSacrificeRest {
+                    players,
+                    among,
+                    kind,
+                })
+            };
+            for (name, players) in chooser(players) {
+                add(Kind::EffectPlayers, name, build(players, among));
+            }
+            let valid = |filter: Filter| accepted(build(players, filter));
+            for (name, changed) in filters_matching(among, Scope::Battlefield, &valid) {
+                add(Kind::SearchFilter, name, build(players, changed));
+            }
+        }
         // One pile more or fewer, and the separation of other permanents.
         ChoiceEffect::SeparatePermanentsRandom { piles, among } => {
             let build = |piles, among| {

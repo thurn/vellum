@@ -17,6 +17,7 @@ use vellum_kernel::reference::Permanent;
 
 mod balance;
 mod colors;
+mod counter_rest;
 mod destroyed;
 mod divided;
 mod draft_exiled;
@@ -187,6 +188,11 @@ pub(super) fn instruction<L: Layout>(
             }
             Ok(run.registers.outcome)
         }
+        ChoiceEffect::PutCounterSacrificeRest {
+            players,
+            among,
+            kind,
+        } => counter_rest::instruction(run, players, among, kind),
         ChoiceEffect::BalanceToFewest => balance::balance_to_fewest(run),
         ChoiceEffect::FlipUntilAllHeads { with, damage } => Ok(
             crate::actions::coins::flip_until_all_heads(run, with, damage)?,

@@ -74,6 +74,7 @@ impl Scope<'_> {
             | Filter::DealtDamageToYouThisTurn
             | Filter::EnteredSinceYourLastTurnEnded
             | Filter::EnteredUnderYouThisTurn
+            | Filter::PutCounterOnThisTurn
             | Filter::AttackedThisCombat
             | Filter::ActivatedThisTurn
             | Filter::BlockedThisTurn
@@ -399,6 +400,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn
+        | Filter::PutCounterOnThisTurn
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
         | Filter::BlockedThisTurn
@@ -513,6 +515,7 @@ const fn what_read(what: &Recipients) -> Checked {
         | Recipients::Both(..)
         | Recipients::AttackedBy(_)
         | Recipients::PlayersWho(..)
+        | Recipients::RandomOpponent
         | Recipients::TargetAndCreatures(_) => Err(Malformed::SpellTargets),
     }
 }

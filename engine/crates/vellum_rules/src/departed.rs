@@ -110,6 +110,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn
+        | Filter::PutCounterOnThisTurn
         | Filter::HasDealtDamage
         | Filter::WithCounter(_)
         | Filter::CountersAtLeast(..)

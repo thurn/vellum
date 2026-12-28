@@ -99,6 +99,7 @@ impl Ctx {
             | Recipients::Permanents(_)
             | Recipients::AttackedBy(_)
             | Recipients::PlayersWho(..)
+            | Recipients::RandomOpponent
             | Recipients::TargetAndCreatures(_) => "it".to_owned(),
         };
         if only { format!("only {named}") } else { named }

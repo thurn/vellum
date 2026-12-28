@@ -13372,5 +13372,11 @@
     "card": "Fold into Aether",
     "scenario": "generated 3: cast in response to Oust from hand",
     "gap": "XMage asks which creature card to put onto the battlefield through choose, and the script queues the card as a target, so XMage finds a target that nothing asked for."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Promise of Loyalty",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage's PromiseOfLoyaltyEffect looks for the creatures to sacrifice with the spell's ID where Battlefield.getActivePermanents takes a player's. The test games have a range of influence of one, in which that names no player and finds nothing, so nobody sacrifices. A game with an unlimited range ignores the ID and plays the card right."
   }
 ]

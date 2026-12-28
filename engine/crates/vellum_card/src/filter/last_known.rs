@@ -67,6 +67,7 @@ impl Filter {
             | Filter::DealtDamageToYouThisTurn
             | Filter::EnteredSinceYourLastTurnEnded
             | Filter::EnteredUnderYouThisTurn
+            | Filter::PutCounterOnThisTurn
             | Filter::Enchanted { .. }
             | Filter::EnchantedByYou
             | Filter::EnteredThisTurn

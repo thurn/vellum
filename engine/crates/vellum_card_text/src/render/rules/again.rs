@@ -28,6 +28,7 @@ pub(in super::super) fn says_how_long_last(what: Governed) -> bool {
     matches!(
         what,
         Governed::ActivateAbilitiesOf(_)
+            | Governed::AttackYouOrYourPlaneswalkers(Objects::Those)
             | Governed::Regenerate(_)
             | Governed::GetAnyCounters
             | Governed::OfPermanents {

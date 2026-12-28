@@ -47,6 +47,7 @@ pub(super) const fn damage(effect: &Effect) -> Checked {
                 | Recipients::Both(..)
                 | Recipients::PlayersWho(..)
                 | Recipients::AttackedBy(_)
+                | Recipients::RandomOpponent
                 | Recipients::TargetAndCreatures(_),
             ..
         } => Err(Malformed::NotYet(

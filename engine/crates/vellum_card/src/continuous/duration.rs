@@ -130,7 +130,9 @@ pub enum Duration {
     /// spell or ability have durations worded 'for as long as . . . .'" A permanent with no such
     /// counter as the effect would begin is not affected at all ("If the 'for as long as'
     /// duration never starts, the effect does nothing."). Only [`crate::Effect::Modify`] takes
-    /// it, and one card names one kind of counter. Ultima, Origin of Oblivion.
+    /// it, and an [`crate::Effect::ChangeRule`] of
+    /// [`crate::Governed::AttackYouOrYourPlaneswalkers`], and one card names one kind of counter.
+    /// Ultima, Origin of Oblivion; Promise of Loyalty.
     ///
     /// [CR 611.2b]: https://yawgatog.com/resources/magic-rules/#R6112b
     WhileAffectedHas(CounterKind),

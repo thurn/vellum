@@ -159,6 +159,7 @@ impl Scope<'_> {
                     | Recipients::Both(..)
                     | Recipients::AttackedBy(_)
                     | Recipients::PlayersWho(..)
+                    | Recipients::RandomOpponent
                     | Recipients::TargetAndCreatures(_) => {
                         return Err(Malformed::Target);
                     }
@@ -204,6 +205,7 @@ impl Scope<'_> {
                     | Recipients::Both(..)
                     | Recipients::AttackedBy(_)
                     | Recipients::PlayersWho(..)
+                    | Recipients::RandomOpponent
                     | Recipients::TargetAndCreatures(_) => {
                         return Err(Malformed::Target);
                     }

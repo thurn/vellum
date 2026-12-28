@@ -206,6 +206,7 @@ pub(super) fn combined<L: Layout>(
         }
         Filter::EnteredSinceYourLastTurnEnded => s.entered_since_turn_of(slot, you),
         Filter::EnteredUnderYouThisTurn => s.has_met(t, slot, Met::EnteredUnder, you),
+        Filter::PutCounterOnThisTurn => s.has_met(t, slot, Met::PutCounterOn, you),
         // X is the value the filter's source chose ([`crate::chosen::ChosenValue::x`]),
         // which its reader passes; zero, no value, passes nothing.
         Filter::Chosen(kind) => crate::chosen::ChosenValue::<L>::of_x(kind, x)
@@ -529,6 +530,7 @@ fn targeted_is<L: Layout>(
         Recipients::Both(players, objects) => (Some(players), Some(objects)),
         Recipients::AttackedBy(_)
         | Recipients::PlayersWho(..)
+        | Recipients::RandomOpponent
         | Recipients::TargetAndCreatures(_) => (None, None),
     };
     let source = x

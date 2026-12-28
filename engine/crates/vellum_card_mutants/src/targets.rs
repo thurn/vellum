@@ -472,9 +472,7 @@ fn targets_filter_parts(
             );
         }
         // The definition check refuses it in this filter.
-        Recipients::AttackedBy(_)
-        | Recipients::PlayersWho(..)
-        | Recipients::TargetAndCreatures(_) => {}
+        _ => {}
     }
     out
 }
@@ -581,6 +579,7 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredUnderYouThisTurn
+        | Filter::PutCounterOnThisTurn
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
         | Filter::AttackedThisTurn

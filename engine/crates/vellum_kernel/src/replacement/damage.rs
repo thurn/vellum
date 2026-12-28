@@ -113,6 +113,7 @@ fn damage_recipients(to: Option<Recipients>) -> Result<(), Unreplaced> {
         Some(
             Recipients::PlayersWho(..)
             | Recipients::AttackedBy(_)
+            | Recipients::RandomOpponent
             | Recipients::TargetAndCreatures(_),
         ) => Err(Unreplaced::Players),
         Some(Recipients::Permanents(objects)) => permanents(objects),

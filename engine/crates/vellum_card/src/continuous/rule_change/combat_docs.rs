@@ -69,7 +69,9 @@
 //! attacking may attack them all the same ([CR 508.4c]): "A creature that's put onto the
 //! battlefield attacking or that is stated to be attacking isn't affected by requirements or
 //! restrictions that apply to the declaration of attackers." Made with [`When::Never`], of
-//! the creatures a filter accepts on the battlefield.
+//! the creatures a filter accepts on the battlefield, or, by a resolved effect, of its targets or
+//! the creatures the instruction before acted on. There "you" is the player who controlled that
+//! effect, whoever controls the creatures later: Promise of Loyalty.
 //!
 //! # `MustBlock`
 //!

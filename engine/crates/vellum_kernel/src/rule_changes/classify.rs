@@ -418,7 +418,12 @@ impl RuleKind {
                 }
                 for_controller(RuleKind::CantAttackYou)
             }
-            (Governed::AttackItsOwner(Objects::This), When::Never) => {
+            // "Each of those creatures can't attack you ...": started on each with "you" beside it.
+            (
+                Governed::AttackYouOrYourPlaneswalkers(Objects::Target(_) | Objects::Those)
+                | Governed::AttackItsOwner(Objects::This),
+                When::Never,
+            ) => {
                 for_controller(RuleKind::CantAttackYou)
             }
             (

@@ -25,6 +25,7 @@ impl Ctx {
                 self.counted_objects(objects)
             }
             Some(Recipients::TargetAndCreatures(spec)) => self.target_and_creatures(spec),
+            Some(Recipients::RandomOpponent) => "a random opponent".to_owned(),
             Some(Recipients::Both(players, objects)) => {
                 let permanents = self.counted_objects(objects);
                 format!("{} and {permanents}", self.player(players))

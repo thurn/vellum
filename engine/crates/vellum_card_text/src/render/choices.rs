@@ -332,6 +332,11 @@ impl Ctx {
                     });
                 sacrifices_in_order(&self.player(players), types)
             }
+            &ChoiceEffect::PutCounterSacrificeRest {
+                players,
+                among,
+                kind,
+            } => self.counter_and_rest(players, among, kind),
             &ChoiceEffect::PutEachKindAmong { among, onto } => {
                 let among = self.counted_objects(among);
                 // "Either of those tokens", of the two just created.

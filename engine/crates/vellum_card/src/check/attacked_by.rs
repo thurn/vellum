@@ -13,7 +13,8 @@ const UNREAD: Malformed = Malformed::NotYet(
 
 /// Why the check refuses the recipients `effect` names, if nothing reads them there: a
 /// [`Recipients::AttackedBy`], or a [`Recipients::PlayersWho`] ([`super::players_who::unread`]),
-/// or a [`Recipients::TargetAndCreatures`] ([`super::target_and_creatures::unread`]).
+/// or a [`Recipients::TargetAndCreatures`] ([`super::target_and_creatures::unread`]), or a
+/// [`Recipients::RandomOpponent`] ([`super::random_opponent::unread`]).
 pub(super) const fn refused(effect: &Effect, ability: &Ability) -> Option<Malformed> {
     if super::players_who::unread(effect) {
         Some(Malformed::PlayersWho)
@@ -21,6 +22,8 @@ pub(super) const fn refused(effect: &Effect, ability: &Ability) -> Option<Malfor
         Some(UNREAD)
     } else if super::target_and_creatures::unread(effect) {
         Some(super::target_and_creatures::UNREAD)
+    } else if super::random_opponent::unread(effect) {
+        Some(super::random_opponent::UNREAD)
     } else {
         None
     }

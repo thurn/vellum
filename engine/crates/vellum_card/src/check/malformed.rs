@@ -439,8 +439,9 @@ pub enum Malformed {
     /// instruction that affects no object whose controller or attachment it could follow: only
     /// [`Effect::Modify`] and [`Effect::ChangeText`] take them.
     WhileControlled,
-    /// [`crate::Duration::WhileAffectedHas`] on an instruction other than [`Effect::Modify`],
-    /// which affects no permanent whose counters it could follow.
+    /// [`crate::Duration::WhileAffectedHas`] on an instruction other than [`Effect::Modify`] and
+    /// [`Effect::ChangeRule`] of [`crate::Governed::AttackYouOrYourPlaneswalkers`], which affects
+    /// no permanent whose counters it could follow.
     WhileAffectedHas,
     /// [`crate::Duration::WhileAffectedMatches`] on an instruction other than [`Effect::Modify`],
     /// or with a filter that asks anything but whether something is attached to the permanent.

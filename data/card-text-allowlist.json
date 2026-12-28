@@ -14636,5 +14636,12 @@
       "control",
       "owner"
     ]
+  },
+  "Alexander, Ship's Fool": {
+    "reason": "wording",
+    "note": "The greatest mana value among the revealed cards is saved before the draw, which makes them new objects, and the renderer calls the saved amount \"that much\" where the card says X.",
+    "diff": [
+      "Alexander, Ship's Fool: {T} : [-each player reveals-] {+reveal+} the top card of [-their-] {+each player's+} library [-, then-] {+. each player+} draws a card . ~ deals [-X-] {+that much+} damage to a random opponent [-, where X is the greatest mana value among cards revealed this way-] ."
+    ]
   }
 }

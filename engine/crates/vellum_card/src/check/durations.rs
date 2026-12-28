@@ -120,7 +120,8 @@ impl Scope<'_> {
 
     /// Whether the duration of `effect` follows something its instruction can follow.
     /// [`Duration::WhileAffectedHas`] is only for [`Effect::Modify`], whose permanent has the
-    /// counters. [`Duration::WhileAffectedTapped`] is only for a change of a rule about
+    /// counters, and for a rule that those permanents can't attack you or your planeswalkers
+    /// ([`Effect::ChangeRule`]). [`Duration::WhileAffectedTapped`] is only for a change of a rule about
     /// permanents ([`Effect::ChangeRule`]). [`Duration::WhileAffectedMatches`] is only for
     /// [`Effect::Modify`], and only of what is attached to the permanent, whoever reads it: the
     /// rules ask again as attachments move and leave. [`Duration::WhileAttachedToIt`] is only for a change of control and a copy
@@ -138,7 +139,19 @@ impl Scope<'_> {
         match lasting(effect) {
             // Only the copy replacements take it: the rules end only a copy effect.
             Some(Duration::UntilTurnedFaceDown) => Err(Malformed::Copy),
-            Some(Duration::WhileAffectedHas(_)) if !matches!(effect, Effect::Modify { .. }) => {
+            Some(Duration::WhileAffectedHas(_))
+                if !matches!(
+                    effect,
+                    Effect::Modify { .. }
+                        | Effect::ChangeRule {
+                            rule: crate::RuleChange {
+                                what: Governed::AttackYouOrYourPlaneswalkers(_),
+                                ..
+                            },
+                            ..
+                        }
+                ) =>
+            {
                 Err(Malformed::WhileAffectedHas)
             }
             Some(Duration::WhileAffectedMatches(filter)) => {

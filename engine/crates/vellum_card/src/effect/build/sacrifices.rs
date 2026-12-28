@@ -87,6 +87,20 @@ pub const fn sacrifice_in_chosen_order(players: Players, filters: &'static [Filt
     Effect::Choice(crate::ChoiceEffect::SacrificeInChosenOrder { players, filters })
 }
 
+/// [`crate::ChoiceEffect::PutCounterSacrificeRest`]: "each [player] puts a [kind] counter on a
+/// [permanent] they control and sacrifices the rest".
+pub const fn put_counter_and_sacrifice_rest(
+    players: Players,
+    among: Filter,
+    kind: crate::CounterKind,
+) -> Effect {
+    Effect::Choice(crate::ChoiceEffect::PutCounterSacrificeRest {
+        players,
+        among,
+        kind,
+    })
+}
+
 /// [`Effect::KeepAndSacrificeRest`]: "each [player] chooses [count] [permanents] they control,
 /// then sacrifices the rest". A player with that many or fewer keeps them all and isn't asked.
 /// Razia's Purification.
