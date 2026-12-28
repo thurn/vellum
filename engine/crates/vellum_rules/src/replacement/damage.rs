@@ -215,7 +215,7 @@ enum Key<S> {
 enum Change {
     /// Prevents all of it without using up a shield.
     PreventAll,
-    /// Prevents what the shield can, and its spell deals or offers damage to its target.
+    /// Prevents what the shield can, and something follows for the player who made it or its target.
     PreventLinked,
     /// Uses up a shield that prevents the next instance of damage (see [CR 615.8]),
     /// "regardless of how much damage that is."
@@ -412,7 +412,7 @@ fn rewritten<L: Layout>(
 ) -> Result<Damage<L>, Full> {
     while p.amount > L::Count::default() {
         let (s, t, sources) = (game.state(), game.table(), counters.sources());
-        let found = candidates(s, t, &p, sources, applied.as_slice())?;
+        let found = candidates(s, t, &p, (sources, counters.used_up()), applied.as_slice())?;
         let Some(c) = modifiers::choose(game, &p, found.as_slice())? else {
             break;
         };
@@ -543,9 +543,20 @@ fn rewritten<L: Layout>(
     Ok(p)
 }
 
+/// Whether `shield` is for the next time one source would deal damage, which ends once all that the
+/// source deals at that time has met it ([`Prevented::use_up`]).
+fn lasts_for_the_event<L: Layout>(shield: &crate::state::ShieldAt<L>) -> bool {
+    shield.shield.limit == crate::state::ShieldLimit::NextTime && shield.shield.scope.is_by()
+}
+
 /// Applies the consumable shield at `at` in the store to `p`, and returns how much it prevented.
 /// What the shield does about it is kept in `counters` until the damage has been dealt, and a
 /// reflexive ability that waits for a player's shield triggers.
+///
+/// A shield for the next time one source would deal damage prevents all that it deals at that time,
+/// so it lasts until `counters` is done with the damage ([`Prevented::put`]). "Each of these
+/// prevents the next instance of damage from that source" (see CR 615.8), and what one source deals
+/// to several recipients at once, as with trample, is one instance.
 fn prevented_by_shield<L: Layout>(
     game: &mut Game<'_, L>,
     p: &Damage<L>,
@@ -555,12 +566,17 @@ fn prevented_by_shield<L: Layout>(
     let shield = (game.state)
         .shields_for(subject(p.to), p.source, p.combat)
         .find(|shield| shield.at == at);
-    let prevented = game.state.prevent_with(at, p.amount);
+    let prevented = if let Some(shield) = shield.filter(lasts_for_the_event) {
+        counters.use_up(shield.timestamp);
+        p.amount
+    } else {
+        game.state.prevent_with(at, p.amount)
+    };
     let Some(shield) = shield else {
         return Ok(prevented);
     };
     let shield = shields::with_rider(game.table, shield);
-    counters.prevented_by(game, shield, prevented)?;
+    counters.prevented_by(game, shield, (p.to, prevented))?;
     if let Recipient::Player(player) = p.to
         && !game.state.delayed().is_empty()
     {
@@ -572,12 +588,14 @@ fn prevented_by_shield<L: Layout>(
 
 /// The effects that apply to `p` now and are not among `applied`, protection first, then the
 /// shields in the order they began, then the static abilities in the order of the
-/// battlefield. `sources` tokens of a stack deal the damage together, or 1.
+/// battlefield. `sources` tokens of a stack deal the damage together, or 1. `used_up` are the
+/// shields for the next time a source would deal damage that already met damage of this time
+/// ([`Prevented::used_up`]). They prevent the rest of what it deals, so no other such shield does.
 fn candidates<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     p: &Damage<L>,
-    sources: u64,
+    (sources, used_up): (u64, &[u16]),
     applied: &[Option<Key<L::Slot>>],
 ) -> Result<Candidates<L>, Full> {
     let mut found = Candidates::<L>::default();
@@ -632,8 +650,14 @@ fn candidates<L: Layout>(
         modifiers::prevented_to_player(s, t, player, preventable, &mut add)?;
     }
     if preventable && s.has_prevention_shields() {
-        for shield in s.shields_for(subject(p.to), p.source, p.combat) {
-            if shields::applies(s, t, p, shield) {
+        let shields = || {
+            s.shields_for(subject(p.to), p.source, p.combat)
+                .filter(|&shield| shields::applies(s, t, p, shield))
+        };
+        let met = !used_up.is_empty() && shields().any(|at| used_up.contains(&at.timestamp));
+        for shield in shields() {
+            let spare = met && lasts_for_the_event(&shield) && !used_up.contains(&shield.timestamp);
+            if !spare {
                 add(shields::candidate(s, t, shield)?)?;
             }
         }

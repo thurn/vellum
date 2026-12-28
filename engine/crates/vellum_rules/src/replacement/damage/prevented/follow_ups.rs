@@ -6,9 +6,11 @@
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
+use crate::interpret;
 use crate::layout::Layout;
 use crate::replacement::event::Recipient;
 use crate::replacement::event::{LossCause, Reason};
+use crate::resolution::Resolution;
 use crate::state::{CounterKind, ObjectRef, Zone, ZoneKey};
 use crate::zones::counters::{self, Putter};
 use crate::zones::tokens::stack::split_one;
@@ -16,7 +18,7 @@ use vellum_kernel::Number as _;
 use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::reference::Permanent;
 
-use super::{Cards, On, Prevented, Then, carry_out, trigger_for};
+use super::{Cards, On, Prevented, Then, trigger_for, waiting};
 use crate::bitboard::Bitboard;
 use crate::layout::Queue as _;
 use crate::state::State;
@@ -43,8 +45,8 @@ pub(super) fn follow_up<L: Layout>(game: &mut Game<'_, L>, cards: &Cards<L>) -> 
         create_tokens(game, cards, token)?;
         return Ok(());
     }
-    if let Then::CarryOut(on) = cards.then {
-        carry_out(game, cards, on)?;
+    if let Then::CarryOut(on, _, carried) = cards.then {
+        carry_out(game, cards, on, carried)?;
         return Ok(());
     }
     for player in game.state.players_in_turn_order(game.state.players()) {
@@ -55,7 +57,7 @@ pub(super) fn follow_up<L: Layout>(game: &mut Game<'_, L>, cards: &Cards<L>) -> 
             | Then::ExileFromGraveyardOrLose(players, _) => u8::from(players.contains(player)),
             Then::BothDraw(that) => u8::from(player == cards.you) + u8::from(player == that),
             Then::Trigger(..)
-            | Then::CarryOut(_)
+            | Then::CarryOut(..)
             | Then::Sacrifice
             | Then::GainLife
             | Then::Create(_)
@@ -79,7 +81,7 @@ pub(super) fn follow_up<L: Layout>(game: &mut Game<'_, L>, cards: &Cards<L>) -> 
                 Then::BothDraw(_)
                 | Then::Draw(_)
                 | Then::Trigger(..)
-                | Then::CarryOut(_)
+                | Then::CarryOut(..)
                 | Then::Sacrifice
                 | Then::GainLife
                 | Then::Create(_)
@@ -93,6 +95,35 @@ pub(super) fn follow_up<L: Layout>(game: &mut Game<'_, L>, cards: &Cards<L>) -> 
         }
     }
     Ok(())
+}
+
+/// "If damage is prevented this way, [effect]": carries out the body of the ability `on` as a
+/// resolution carries out instructions, though nothing is on the stack. The card table refuses a
+/// body that asks something (`vellum_card`'s check of [`vellum_card::Replacement::IF_PREVENTED`]).
+/// The body reads `carried` as [`vellum_card::Objects::Carried`].
+#[allow(
+    clippy::disallowed_methods,
+    reason = "the ability is one printed on the face whose ability made the shield"
+)]
+fn carry_out<L: Layout>(
+    game: &mut Game<'_, L>,
+    row: &Cards<L>,
+    on: On<L>,
+    carried: Option<ObjectRef<L>>,
+) -> Result<(), Full> {
+    let ability = &game.table.def(on.card).face(on.face).abilities[on.ability.index()];
+    crate::coverage::hit(ability);
+    let mut trigger = waiting(row, on);
+    trigger.info.object = carried;
+    let mut resolution = Resolution::of_trigger(&trigger, ability);
+    if let Some(by) = row.by {
+        game.sink.enter_source(|| by);
+    }
+    let flow = interpret::resolve_apart(game, &mut resolution);
+    if row.by.is_some() {
+        game.sink.leave();
+    }
+    interpret::finish(game, flow).map(|_| ())
 }
 
 /// `player` exiles `amount` cards from the top of their library, or all of it where it holds

@@ -144,6 +144,10 @@ impl Effect {
                 ..
             } => tone_if(is_target_recipient(to, target), TargetTone::Harmful),
             Effect::ReplaceDamage {
+                rewrite: crate::Rewrite::DealtTo(to),
+                ..
+            } => tone_if(is_target_obj(to, target), TargetTone::Harmful),
+            Effect::ReplaceDamage {
                 matching,
                 rewrite: crate::Rewrite::RedirectAllFrom { to },
                 ..

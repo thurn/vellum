@@ -1,6 +1,6 @@
 //! The ability of a card that deals the damage its shield prevents.
 
-use crate::check::{deals_to_spells_target, gains_prevented_life};
+use crate::check::{deals_to_spells_target, gains_prevented_life, puts_prevented_counters};
 use crate::index::AbilityIx;
 
 use super::{CardDef, Face, FaceIx};
@@ -31,6 +31,14 @@ impl CardDef {
             let ability = face.abilities.iter().position(deals_to_spells_target)?;
             Some((FaceIx(at), AbilityIx::new(u8::try_from(ability).ok()?)))
         })
+    }
+
+    /// Whether the ability at `ability` of that face puts a counter on the permanent a shield is on
+    /// for each 1 damage the shield prevents ([`crate::effect::build::counters_for_prevented`]).
+    pub fn puts_prevented(&self, face: FaceIx, ability: AbilityIx) -> bool {
+        (self.faces.get(usize::from(face.0)))
+            .and_then(|face| face.abilities.get(ability.index()))
+            .is_some_and(puts_prevented_counters)
     }
 
     /// The ability of the card that gains life equal to the damage a shield prevents:

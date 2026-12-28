@@ -9,9 +9,11 @@ use crate::continuous::{ChosenKind, Replacement};
 use crate::counter::CounterKind;
 use crate::definition::{CardDef, Face, Shape};
 use crate::effect::build::{
-    add_counters, choose, deals_prevented_damage, draw, for_each_color, prevent_all_damage_by,
-    prevent_all_damage_from, prevent_damage, prevent_next_amount_then, prevent_next_damage_then,
-    prevent_next_to_you_and_damage_controller, put_onto_battlefield, sequence, target, those, you,
+    add_counters, choose, counters_for_prevented, deals_prevented_damage, draw, for_each_color,
+    gain_prevented_life, prevent_all_damage_by, prevent_all_damage_from, prevent_damage,
+    prevent_damage_by_target_then, prevent_next_amount_then, prevent_next_damage_then,
+    prevent_next_to_target_then, prevent_next_to_you_and_damage_controller, put_onto_battlefield,
+    sequence, target, those, you,
 };
 use crate::effect::{
     Amount, Effect, Objects, Players, PreventSide, Prevention, PutOnto, Recipients,
@@ -356,4 +358,46 @@ fn a_counter_limited_to_a_type_is_one_the_permanent_enters_with() {
     for refused in [&NONE, &NOT_GIVEN, &TWICE, &NO_TYPE] {
         assert_eq!(check(refused), Err(Malformed::ArrivalCounters));
     }
+}
+
+/// What follows a shield about one target reads that target alone, so the shield names one, and
+/// life follows the damage it would deal while counters follow the damage it would be dealt.
+#[test]
+fn what_follows_a_shield_about_a_target_matches_its_side() {
+    const GAIN: Ability =
+        Ability::replacing(&Replacement::IF_PREVENTED).effect(&gain_prevented_life());
+    const GROW: Ability = Ability::replacing(&Replacement::IF_PREVENTED)
+        .effect(&counters_for_prevented(CounterKind::PlusOne));
+    const NEXT: Effect = prevent_damage_by_target_then(Prevention::NextTime, 1);
+    const ALL: Effect = prevent_damage_by_target_then(Prevention::All, 1);
+    const TO_IT: Effect = prevent_next_to_target_then(3, 1);
+    const TWO: &[TargetSpec] = &[TargetSpec::creature(), TargetSpec::creature()];
+    static BY_CREATURE: [Ability; 2] = [
+        Ability::spell()
+            .target(&TargetSpec::creature())
+            .effect(&NEXT),
+        GAIN,
+    ];
+    static BY_SPELL: [Ability; 2] = [
+        Ability::spell().target(&TargetSpec::spell()).effect(&ALL),
+        GAIN,
+    ];
+    static TO_CREATURE: [Ability; 2] = [
+        Ability::spell()
+            .target(&TargetSpec::creature())
+            .effect(&TO_IT),
+        GROW,
+    ];
+    static GROWS_AS_IT_DEALS: [Ability; 2] = [
+        Ability::spell()
+            .target(&TargetSpec::creature())
+            .effect(&NEXT),
+        GROW,
+    ];
+    static OF_TWO: [Ability; 2] = [Ability::spell().targeting(TWO).effect(&NEXT), GAIN];
+    assert_eq!(checked(&BY_CREATURE), Ok(()));
+    assert_eq!(checked(&BY_SPELL), Ok(()));
+    assert_eq!(checked(&TO_CREATURE), Ok(()));
+    assert_eq!(checked(&GROWS_AS_IT_DEALS), Err(Malformed::PreventionRider));
+    assert_eq!(checked(&OF_TWO), Err(Malformed::PreventionRider));
 }

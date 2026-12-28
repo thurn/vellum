@@ -72,7 +72,8 @@ const fn names_only_a_type(filter: &Filter) -> bool {
 /// and belongs to a shield on a target creature, about the combat damage it deals to players, or to
 /// one of an amount on the first target of a spell that deals as much to its second, or on you and
 /// your permanents, against any source or one of your choice, of a spell that deals as much to its
-/// one target. A [`Prevention::AllFromSources`]
+/// one target. Or it belongs to a shield about one target ([`about_a_target`]): on all or the next
+/// of the damage it deals, for as much life, or on an amount it is dealt, for as many counters. A [`Prevention::AllFromSources`]
 /// or [`Prevention::AllFromAnySource`] is about damage to you and the permanents of a filter, or a
 /// [`Prevention::AllFromAnySource`] about damage to everything. The body of an [`Effect::ForEachColor`] is
 /// a choice and the counters put on what was chosen ([`Malformed::ForEachColor`]).
@@ -118,6 +119,11 @@ pub(super) const fn rider(scope: super::Scope<'_>, effect: &Effect) -> Checked {
             // "If damage is prevented this way, [this] deals that much damage to any target".
             if names_dealing(face, *then) {
                 return deals_on(scope, &face.abilities[then.index()], effect);
+            }
+            if then.index() < face.abilities.len()
+                && about_a_target(scope.ability, effect, &face.abilities[then.index()])
+            {
+                return Ok(());
             }
             // "If damage is prevented this way" of a creature that would deal it to players.
             if matches!(side, PreventSide::ByToPlayers) {
@@ -340,6 +346,68 @@ pub(crate) const fn gains_prevented_life(ability: &crate::Ability) -> bool {
             amount: Amount::Carried,
         })
     )
+}
+
+/// Whether `ability` is "for each 1 damage prevented this way, put a [kind] counter on that
+/// creature" ([`crate::effect::build::counters_for_prevented`]).
+pub(crate) const fn puts_prevented_counters(ability: &crate::Ability) -> bool {
+    matches!(
+        ability.replacement(),
+        Some(Replacement {
+            replaces: Replaced::None,
+            rewrite: Rewrite::Also,
+        })
+    ) && matches!(
+        ability.body(),
+        Behavior::Data(Effect::AddCounters {
+            objects: Objects::Carried,
+            count: Amount::Carried,
+            ..
+        })
+    )
+}
+
+/// Whether `effect`, a prevention of the spell or activated `ability`, shields or is against its one
+/// target and `rider` follows it: "The next time target creature would deal damage this turn, prevent
+/// that damage" or "prevent all damage target spell would deal this turn", and "you gain life equal
+/// to the damage prevented this way". Or "prevent the next 3 damage that would be dealt to target
+/// creature this turn", and "for each 1 damage prevented this way, put a +1/+1 counter on that
+/// creature".
+const fn about_a_target(ability: &crate::Ability, effect: &Effect, rider: &crate::Ability) -> bool {
+    let Effect::PreventDamage {
+        to: Recipients::Permanents(Objects::Target(target)),
+        prevention,
+        from: None,
+        side,
+        ..
+    } = effect
+    else {
+        return false;
+    };
+    let [spec] = ability.targets() else {
+        return false;
+    };
+    let one = target.index() == 0
+        && spec.count == 1
+        && matches!(
+            ability.kind(),
+            crate::AbilityKind::Spell | crate::AbilityKind::Activated
+        );
+    let permanent = matches!(spec.kind, crate::TargetKind::Permanent);
+    one && match side {
+        PreventSide::By => {
+            (permanent || matches!(spec.kind, crate::TargetKind::Spell))
+                && matches!(prevention, Prevention::All | Prevention::NextTime)
+                && gains_prevented_life(rider)
+        }
+        PreventSide::To => {
+            permanent
+                && matches!(prevention, Prevention::Next(_) | Prevention::NextAmount(_))
+                && !matches!(prevention, Prevention::NextAmount(Amount::Divided { .. }))
+                && puts_prevented_counters(rider)
+        }
+        PreventSide::ToAndBy | PreventSide::ByToPlayers => false,
+    }
 }
 
 /// Whether `ability` is "if damage is prevented this way, [this] deals that much damage to any

@@ -49,6 +49,24 @@ impl Ctx {
                     self.this_word()
                 )];
             }
+            if let crate::Behavior::Data(crate::Effect::GainLife {
+                player: crate::Players::You,
+                amount: Amount::Carried,
+            }) = rider.body()
+            {
+                return vec!["you gain life equal to the damage prevented this way".to_owned()];
+            }
+            if let crate::Behavior::Data(crate::Effect::AddCounters {
+                objects: Objects::Carried,
+                kind,
+                count: Amount::Carried,
+            }) = rider.body()
+            {
+                let counter = words::with_article(&format!("{} counter", kind.name()));
+                return vec![format!(
+                    "for each 1 damage prevented this way, put {counter} on that creature"
+                )];
+            }
             let mut clauses = self.body(rider.body());
             let this = self.this_word();
             if let Some(first) = clauses.first_mut() {

@@ -9316,17 +9316,6 @@
       "was"
     ]
   },
-  "Dazzling Reflection": {
-    "reason": "wording",
-    "note": "The renderer writes \"the next time damage would be dealt by it this turn\" instead of \"the next time that creature would deal damage this turn\", which prevents the same next damage event from that creature.",
-    "missing": [
-      "deal"
-    ],
-    "extra": [
-      "dealt"
-    ],
-    "order": "deal -> "
-  },
   "Sweep Away": {
     "reason": "wording",
     "note": "The renderer puts the optional top-of-library choice before \"if you don't, return it to its owner's hand\", performing the same single zone move depending on whether the creature is attacking and whether you choose top of library.",
@@ -12834,17 +12823,6 @@
       "repeat"
     ],
     "extra": []
-  },
-  "Intervention Pact": {
-    "reason": "wording",
-    "note": "The renderer writes \"if damage is prevented this way, you gain that much life\" instead of \"you gain life equal to the damage prevented this way\" and \"you lose the game unless you pay\" instead of \"pay; if you don't, you lose the game\"; both mean the same.",
-    "missing": [
-      "not"
-    ],
-    "extra": [
-      "much",
-      "unless"
-    ]
   },
   "Magus of the Abyss": {
     "reason": "wording",

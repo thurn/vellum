@@ -276,7 +276,10 @@ pub(super) const fn carries_until(trigger: &crate::Trigger) -> bool {
 /// Equipment that became attached, the permanents that a spell cast targets, every permanent of "whenever one
 /// or more ... enter", or every card of "whenever one or more ... are put into exile".
 pub(super) const fn carried(ability: &Ability, objects: &Objects) -> Checked {
-    if matches!(objects, Objects::Carried) && super::prevention::offers_damage(ability) {
+    if matches!(objects, Objects::Carried)
+        && (super::prevention::offers_damage(ability)
+            || super::prevention::puts_prevented_counters(ability))
+    {
         return Ok(());
     }
     let Some(trigger) = ability.trigger() else {
