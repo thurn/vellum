@@ -13341,5 +13341,16 @@
     "extra": [
       "another"
     ]
+  },
+  "Goblin Furrier": {
+    "reason": "wording",
+    "note": "Preventing the damage Goblin Furrier would deal to snow creatures and preventing the damage that would be dealt to snow creatures by it cover the same source and the same recipients.",
+    "missing": [
+      "deal"
+    ],
+    "extra": [
+      "dealt"
+    ],
+    "order": "deal -> "
   }
 }
