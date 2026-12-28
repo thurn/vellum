@@ -46,6 +46,7 @@ mod kiki_jiki;
 mod land_sacrifice;
 mod legacy_lands;
 mod library_top;
+mod life_for_amount;
 mod long;
 mod lucca_pairings;
 mod main_two;

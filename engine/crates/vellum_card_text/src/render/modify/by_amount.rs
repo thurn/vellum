@@ -265,6 +265,11 @@ impl Ctx {
             let who = self.has_completed(players);
             return format!("+{n}/+{n} for each differently named dungeon {who}");
         }
+        // "+1/+1 for each time you've cast your commander from the command zone this game".
+        if let Amount::CommanderCasts(players) = one {
+            let who = self.has_cast_commander(players);
+            return format!("+{n}/+{n} for each time {who}");
+        }
         if power == Amount::X {
             return "+X/+X".to_owned();
         }

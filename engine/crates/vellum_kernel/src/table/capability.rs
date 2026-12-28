@@ -845,4 +845,8 @@ with_first_capabilities! {
     /// ([`vellum_card::Filter::CrewedThisThisTurn`]), so each creature tapped for a crew cost
     /// remembers the Vehicle ([`crate::Memo::Crewed`]).
     ReadsCrewOfThis = 344,
+    /// A card counts how many times a player has cast their commanders
+    /// ([`vellum_card::Amount::CommanderCasts`]), so each cast of one from the command zone marks
+    /// the layer results stale ([`State::count_commander_cast`](crate::State::count_commander_cast)).
+    CountsCommanderCasts = 345,
 }

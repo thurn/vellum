@@ -466,6 +466,22 @@ pub enum Amount {
     ///
     /// [CR 103.4]: https://yawgatog.com/resources/magic-rules/#R1034
     StartingLife(Players),
+    /// "Each time you've cast your commander from the command zone this game", counting the casts of
+    /// both of a player's commanders ([CR 903.8]) and those of a commander that has left the zone
+    /// since or was countered. Of several players, their total. Commander's Insight, Thunderclap Drake.
+    ///
+    /// [CR 903.8]: https://yawgatog.com/resources/magic-rules/#R9038
+    CommanderCasts(Players),
+    /// "The number of times it's been cast from the command zone this game": of these commanders
+    /// alone, wherever each is now. An object that is no commander has none. Study Hall.
+    CastsOfCommander(Objects),
+    /// "The number of colors in your commanders' color identity" ([CR 903.4]), of both commanders
+    /// together. Of several players, their total. A cost of life for it can't be paid by a player
+    /// with no commander ([CR 903.4f]): "that quality is undefined". War Room.
+    ///
+    /// [CR 903.4]: https://yawgatog.com/resources/magic-rules/#R9034
+    /// [CR 903.4f]: https://yawgatog.com/resources/magic-rules/#R9034f
+    IdentityColors(Players),
     /// "The number of [tally] [players] [span]", summed over the players: how much of
     /// something happened this turn, last turn or this game for each of them. Silversmote
     /// Ghoul's "you gained 3 or more life this turn", Afflicted Deserter's "no spells were cast
@@ -772,6 +788,8 @@ impl Amount {
             | Amount::CompletedDungeonsDistinct(players)
             | Amount::PlayerCount(players)
             | Amount::StartingLife(players)
+            | Amount::CommanderCasts(players)
+            | Amount::IdentityColors(players)
             | Amount::Tally(players, ..)
             | Amount::DamageDealtByThisToPlayerThisTurn(players)
             | Amount::Party(players) => players.needs_a_resolution(),
@@ -810,6 +828,7 @@ impl Amount {
             | Amount::Devoured(objects)
             | Amount::DevouredMatching(objects, _)
             | Amount::TimesMutated(objects)
+            | Amount::CastsOfCommander(objects)
             | Amount::DamageBySourceThisTurn(objects)
             | Amount::TotalToxic(objects)
             | Amount::ColorsOf(objects)

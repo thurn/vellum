@@ -72,6 +72,7 @@ pub mod combat_costs;
 pub mod combat_damage_dealt;
 pub mod combat_history;
 pub mod combat_roles;
+mod commander_casts;
 mod companions;
 mod completed_dungeons;
 mod constrained_choices;
@@ -797,6 +798,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     targets_together::BY_CARD,
     linked_emblems_and_wishes::BY_CARD,
     entry_counters::BY_CARD,
+    commander_casts::BY_CARD,
     linked_search_and_attached::BY_CARD,
     looked_casts_and_shares::BY_CARD,
     different_names_exiled::BY_CARD,

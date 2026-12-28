@@ -423,6 +423,8 @@ impl Amount {
             | Amount::CompletedDungeonsDistinct(players)
             | Amount::PlayerCount(players)
             | Amount::StartingLife(players)
+            | Amount::CommanderCasts(players)
+            | Amount::IdentityColors(players)
             | Amount::Party(players) => players.walk(visit),
             Amount::Tally(players, tally, _) => {
                 players.walk(visit);
@@ -463,6 +465,7 @@ impl Amount {
             | Amount::Toughness(objects)
             | Amount::Devoured(objects)
             | Amount::TimesMutated(objects)
+            | Amount::CastsOfCommander(objects)
             | Amount::NotedLifeTotal(objects)
             | Amount::ManaValue(objects)
             | Amount::TotalToxic(objects)

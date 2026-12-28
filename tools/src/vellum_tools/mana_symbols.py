@@ -647,6 +647,14 @@ def cost_text(ability: Json, cost: Json, parts: list[Json]) -> str | None:
             # CR 107.3a: the X that the ability's {X} announces, "Pay X life".
             words.append("Pay X life")
             continue
+        if part["action"] == "LifeFor" and part is parts[-1]:
+            instructions = cast(list[Json], ability.get("instructions", []))
+            if [i["kind"] for i in instructions] == ["Attach"]:
+                # "Equip\u2014Pay 1 life for each card in your hand" is told by its keyword.
+                return None
+            # The amount is in the card's own words, "Pay half your life, rounded up" or "Pay
+            # life equal to the number of colors in your commanders' color identity".
+            return ", ".join([*words, "Pay "])
         if part["action"] == "PayCounters" and part["counter"] == "Energy":
             # CR 107.14: "To pay {E}, a player removes one energy counter from themselves."
             # Oracle text and XMage repeat the symbol up to five times: "Pay six {E}".

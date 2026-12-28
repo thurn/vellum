@@ -598,6 +598,21 @@ def test_an_ability_is_named_by_a_cost_of_life_or_the_hand(
     assert text is not None and text.startswith(f"{{X}}{{B}}, {{T}}, {words}:")
 
 
+def test_a_cost_of_life_for_an_amount_is_named_by_the_words_before_the_amount() -> None:
+    draws = ability(
+        0,
+        "Activated",
+        does("Draw", count=1),
+        cost={"mana": "{3}", "parts": [TAP, {"action": "LifeFor"}]},
+    )
+    oracle = (
+        "{3}, {T}, Pay life equal to the number of cards in your hand: Draw a card."
+    )
+    cards = Cards({"Gadget": card(draws)}, {"Gadget": oracle})
+    text = cards.ability_text("Gadget", "Own", 0)
+    assert text is not None and text.startswith("{3}, {T}, Pay")
+
+
 def test_spending_restriction_leaves_the_activation_cost_prefix_unchanged() -> None:
     damage = ability(
         0,

@@ -51,6 +51,7 @@ impl<L: Layout> Payload<L> {
             | Payload::RuleWith(..)
             | Payload::InPhase(..)
             | Payload::EntersWith(..)
+            | Payload::EntersWithBy(_)
             | Payload::DamageSource(_)
             | Payload::CardAbility(_)
             | Payload::RuleBy(..)
@@ -108,6 +109,7 @@ impl<L: Layout> Relayout for Payload<L> {
             Payload::NextDraw(next) => Payload::NextDraw(next.relayout()),
             Payload::OneTime(next) => Payload::OneTime(next),
             Payload::EntersWith(kind, count) => Payload::EntersWith(kind, number(count)),
+            Payload::EntersWithBy(restriction) => Payload::EntersWithBy(restriction),
             Payload::DamageSource(source) => Payload::DamageSource(ObjectRef {
                 slot: slot(source.slot),
                 incarnation: source.incarnation,

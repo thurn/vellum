@@ -2,6 +2,7 @@
 
 use crate::continuous::{Duration, Modification, RuleChange};
 use crate::counter::CounterKind;
+use crate::effect::Amount;
 use crate::filter::Filter;
 use crate::ids::ZoneSet;
 use crate::index::AbilityIx;
@@ -116,6 +117,16 @@ pub enum Rider {
         counter: CounterKind,
         amount: u8,
     },
+    /// [`Rider::EntersWithCounters`] with a number that is read as the permanent enters: "If you
+    /// spend this mana to cast your commander, it enters with a number of additional +1/+1
+    /// counters on it equal to the number of times it's been cast from the command zone this
+    /// game." (Opal Palace). The spell is [`crate::Objects::This`] in `amount`, so the cast that
+    /// the mana paid for is counted too.
+    EntersWithCountersBy {
+        spells: Filter,
+        counter: CounterKind,
+        amount: &'static Amount,
+    },
 }
 
 impl Rider {
@@ -126,7 +137,8 @@ impl Rider {
             Rider::Gains { .. }
             | Rider::Triggers { .. }
             | Rider::WheneverCast { .. }
-            | Rider::EntersWithCounters { .. } => None,
+            | Rider::EntersWithCounters { .. }
+            | Rider::EntersWithCountersBy { .. } => None,
         }
     }
 
@@ -138,7 +150,8 @@ impl Rider {
             | Rider::Gains { spells, .. }
             | Rider::Triggers { spells, .. }
             | Rider::WheneverCast { spells, .. }
-            | Rider::EntersWithCounters { spells, .. } => Some(spells),
+            | Rider::EntersWithCounters { spells, .. }
+            | Rider::EntersWithCountersBy { spells, .. } => Some(spells),
         }
     }
 }

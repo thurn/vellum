@@ -146,6 +146,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
                 _,
             )
             | Amount::CompletedDungeonsDistinct(vellum_card::Players::You)
+            | Amount::CommanderCasts(vellum_card::Players::You)
             | Amount::Devotion {
                 players: vellum_card::Players::You,
                 ..
@@ -196,6 +197,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::Devoured(_)
             | Amount::DevouredMatching(..)
             | Amount::TimesMutated(_)
+            | Amount::CastsOfCommander(_)
             | Amount::Divided { .. }
             | Amount::DividedEvenly { .. }
             | Amount::PlayersAttacked
@@ -228,6 +230,8 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::PlayerCount(_)
             | Amount::NotedLifeTotal(_)
             | Amount::StartingLife(_)
+            | Amount::CommanderCasts(_)
+            | Amount::IdentityColors(_)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
             | Amount::YourInstantsAndSorceriesCastBefore

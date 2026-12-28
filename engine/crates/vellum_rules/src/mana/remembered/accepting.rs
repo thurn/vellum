@@ -25,6 +25,22 @@ use crate::state::State;
 use crate::table::GameTable;
 
 impl<L: Layout> Paying<L> {
+    /// Whether it is paid to cast a commander, one that its caster owns if `theirs` (see
+    /// CR 903.3), read of the card itself, since no face says that it is one.
+    pub(super) fn casts_commander(&self, s: &State<L>, theirs: bool) -> bool {
+        let slot = self
+            .object
+            .map(vellum_kernel::reference::Spell::slot)
+            .or(self.card_at);
+        slot.is_some_and(|slot| {
+            s.is_commander(slot)
+                && (!theirs
+                    || self
+                        .caster
+                        .is_some_and(|you| s.object(slot).owner() == Some(you)))
+        })
+    }
+
     /// Whether `mana`, which a pool holds, may be spent on it.
     #[inline]
     pub(crate) fn accepts_held(
@@ -110,17 +126,7 @@ impl<L: Layout> Paying<L> {
         }
         if restriction.cast == Filter::YOUR_COMMANDER_CARD || restriction.cast == Filter::Commander
         {
-            let slot = self
-                .object
-                .map(vellum_kernel::reference::Spell::slot)
-                .or(self.card_at);
-            return slot.is_some_and(|slot| {
-                s.is_commander(slot)
-                    && (restriction.cast == Filter::Commander
-                        || self
-                            .caster
-                            .is_some_and(|you| s.object(slot).owner() == Some(you)))
-            });
+            return self.casts_commander(s, restriction.cast != Filter::Commander);
         }
         if restriction.cast.reads_chosen() {
             let spelled = self.spelled(s, t, spell);

@@ -69,6 +69,8 @@ impl Amount {
             | Amount::CompletedDungeonsDistinct(players)
             | Amount::PlayerCount(players)
             | Amount::StartingLife(players)
+            | Amount::CommanderCasts(players)
+            | Amount::IdentityColors(players)
             | Amount::Tally(players, ..)
             | Amount::DamageDealtByThisToPlayerThisTurn(players)
             | Amount::Party(players) => players.names_paid(),
@@ -100,6 +102,7 @@ impl Amount {
             | Amount::Devoured(objects)
             | Amount::DevouredMatching(objects, _)
             | Amount::TimesMutated(objects)
+            | Amount::CastsOfCommander(objects)
             | Amount::DamageBySourceThisTurn(objects)
             | Amount::ExcessDamage(objects)
             | Amount::TotalToxic(objects)

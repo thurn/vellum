@@ -98,6 +98,15 @@ impl<L: Layout> Policy<'_, L> {
         !self.can_spend_temporary_mana(slot, a, discards_hand, sacrifices_self)
     }
 
+    /// Whether the life that `a` of the permanent in `slot` costs, an amount worked out as it is
+    /// activated, would leave this seat at five life or less.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn life_too_dear(&self, slot: L::Slot, a: &vellum_engine::card::Ability) -> bool {
+        let cost = vellum_engine::life_cost_for_amount(self.obs.shown(), self.t, self.me, slot, a);
+        cost > 0 && self.obs.player(self.me).life().quantity_i64() - i64::from(cost) <= 5
+    }
+
     /// Whether the deciding player has any visible follow-up spell, activated ability, or
     /// stack interaction that could spend the temporary mana `ability` adds before it
     /// empties at the end of the current step or phase.

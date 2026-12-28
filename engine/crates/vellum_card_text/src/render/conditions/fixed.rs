@@ -388,6 +388,7 @@ impl Ctx {
             | Amount::Devoured(_)
             | Amount::DevouredMatching(..)
             | Amount::TimesMutated(_)
+            | Amount::CastsOfCommander(_)
             | Amount::Divided { .. }
             | Amount::DividedEvenly { .. }
             | Amount::PlayersAttacked
@@ -420,6 +421,8 @@ impl Ctx {
             | Amount::PlayerCount(_)
             | Amount::NotedLifeTotal(_)
             | Amount::StartingLife(_)
+            | Amount::CommanderCasts(_)
+            | Amount::IdentityColors(_)
             | Amount::Tally(..)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore

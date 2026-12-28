@@ -37,6 +37,15 @@ impl ManaRestriction {
                 spells.walk(visit);
                 visit(Node::PlacedCounter(counter));
             }
+            Some(Rider::EntersWithCountersBy {
+                spells,
+                counter,
+                amount,
+            }) => {
+                spells.walk(visit);
+                visit(Node::PlacedCounter(counter));
+                amount.walk(visit);
+            }
             None => {}
         }
     }

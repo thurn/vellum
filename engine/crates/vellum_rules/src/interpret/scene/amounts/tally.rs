@@ -8,7 +8,7 @@
 //!
 //! [CR 700.11]: https://yawgatog.com/resources/magic-rules/#R70011
 
-use vellum_card::{Comparison, CounterKind, ManaColor, Players, Span, Tally};
+use vellum_card::{Comparison, CounterKind, ManaColor, Objects, Players, Span, Tally};
 use vellum_kernel::Number as _;
 
 use crate::ids::Seat;
@@ -40,6 +40,33 @@ impl<L: Layout> Scene<'_, L> {
     ) -> i64 {
         let each = self.players(players).in_seat_order();
         each.map(|player| i64::from(of(self.s, player))).sum()
+    }
+
+    /// How many times the players `players` names have cast a commander of theirs from the
+    /// command zone, summed (see CR 903.8).
+    pub(in crate::interpret::scene) fn commander_casts(&self, players: Players) -> i64 {
+        let each = self.players(players).in_seat_order();
+        each.map(|player| i64::from(self.s.commander_casts(player)))
+            .sum()
+    }
+
+    /// How many times each commander `objects` names has been cast from the command zone, summed
+    /// (see CR 903.8). The number belongs to the card, so the commander spell that an ability
+    /// triggered on still has it after it has left the stack.
+    pub(in crate::interpret::scene) fn casts_of_commander(&self, objects: Objects) -> i64 {
+        let casts = |slot| i64::from(self.s.casts(slot));
+        if objects == Objects::TriggeredOn {
+            return (self.subject.info.object).map_or(0, |object| casts(object.slot));
+        }
+        self.objects(objects).fold(0, |sum, slot| sum + casts(slot))
+    }
+
+    /// The number of colors in the color identity of the commanders of each player `players`
+    /// names, summed (see CR 903.4a).
+    pub(in crate::interpret::scene) fn identity_colors(&self, players: Players) -> i64 {
+        let each = self.players(players).in_seat_order();
+        each.map(|player| i64::from(self.t.commander_identity(player).count_ones()))
+            .sum()
     }
 
     /// `tally` of `span`, summed over the players `players` names. A tally kept as yes or no

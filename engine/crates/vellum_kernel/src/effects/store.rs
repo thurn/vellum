@@ -157,6 +157,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                 | Payload::ExtraTurn(..)
                 | Payload::InPhase(..)
                 | Payload::Damage(_)
+                | Payload::EntersWithBy(_)
                 | Payload::Replacing(_)
                 | Payload::NextDraw(_)
                 | Payload::OneTime(_)

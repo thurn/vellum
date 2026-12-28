@@ -68,7 +68,7 @@ impl<L: Layout> Payload<L> {
             Payload::Mana(_) => Kinds::MANA,
             Payload::InPhase(..) => Kinds::IN_PHASE,
             Payload::Damage(_) => Kinds::DAMAGE,
-            Payload::EntersWith(..) => Kinds::ENTERS_WITH,
+            Payload::EntersWith(..) | Payload::EntersWithBy(_) => Kinds::ENTERS_WITH,
             Payload::Replacing(_) | Payload::ReplacingAbout(..) => Kinds::REPLACING,
             Payload::DamageSource(_) | Payload::DamageToPlayer(..) | Payload::DamageBy(..) => {
                 Kinds::DAMAGE_SOURCE

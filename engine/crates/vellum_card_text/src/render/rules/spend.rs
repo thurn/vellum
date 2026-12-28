@@ -8,7 +8,7 @@ use super::super::words::duration_suffix;
 use crate::Types;
 use crate::continuous::{Duration, Governed, Modification, RuleChange, When};
 use crate::counter::CounterKind;
-use crate::effect::{Effect, Objects};
+use crate::effect::{Amount, Effect, Objects};
 use crate::filter::Filter;
 use crate::ids::{Zone, ZoneSet};
 use crate::{AbilityIx, ActionSet, AlsoPays, Behavior, ManaRestriction, Rider};
@@ -44,6 +44,11 @@ impl Ctx {
                 counter,
                 amount,
             }) => Some(self.entering_as_spent(spells, counter, amount, made)),
+            Some(Rider::EntersWithCountersBy {
+                spells,
+                counter,
+                amount,
+            }) => Some(self.entering_by_as_spent(spells, counter, *amount)),
             Some(Rider::RuleFor { spells, rule }) => Some(self.ruled_as_spent(spells, rule, made)),
             Some(Rider::Rule(_)) | None => None,
         };
@@ -152,6 +157,27 @@ impl Ctx {
         format!("If {mana} is spent on {spell}, {permanent} enters with {counters} on it.")
     }
 
+    /// "If you spend this mana to cast your commander, it enters with a number of additional +1/+1
+    /// counters on it equal to the number of times it's been cast from the command zone this game."
+    fn entering_by_as_spent(
+        &mut self,
+        spells: Filter,
+        counter: CounterKind,
+        amount: Amount,
+    ) -> String {
+        let spell = if spells == Filter::YOUR_COMMANDER_CARD {
+            "your commander".to_owned()
+        } else {
+            self.noun(spells, Kind::Spell).indefinite(Kind::Spell)
+        };
+        format!(
+            "If you spend this mana to cast {spell}, it enters with a number of additional {} \
+             counters on it equal to {}.",
+            counter.name(),
+            self.amount(amount)
+        )
+    }
+
     /// "When that mana is spent to cast a red instant or sorcery spell, copy that spell and you
     /// may choose new targets for the copy."
     fn triggered_as_spent(&mut self, ability: AbilityIx) -> String {
@@ -161,7 +187,10 @@ impl Ctx {
         else {
             return "[an ability of no face]".to_owned();
         };
+        // The mana ability's paragraph ends with what the X of the triggered one is.
+        let outer = std::mem::replace(&mut self.where_x, ability.says_where_x());
         let mut clauses = self.delayed(ability);
+        self.where_x = outer;
         if let Behavior::Data(Effect::CopySpell {
             new_targets: true, ..
         }) = ability.body()
@@ -203,6 +232,9 @@ impl Ctx {
     /// permanent spell using mana produced by The Myriad Pools".
     pub(in crate::render) fn mana_spent_on(&mut self, rider: Rider) -> String {
         let spells = rider.spells().unwrap_or(Filter::Any);
+        if spells == Filter::YOUR_COMMANDER_CARD && matches!(rider, Rider::Triggers { .. }) {
+            return "when you spend this mana to cast your commander".to_owned();
+        }
         let spell = self.noun(spells, Kind::Spell).indefinite(Kind::Spell);
         if matches!(rider, Rider::WheneverCast { .. }) {
             return format!(
@@ -495,7 +527,8 @@ fn also_to_the_spell(rider: Option<Rider>) -> &'static str {
             | Rider::Gains { .. }
             | Rider::Triggers { .. }
             | Rider::WheneverCast { .. }
-            | Rider::EntersWithCounters { .. },
+            | Rider::EntersWithCounters { .. }
+            | Rider::EntersWithCountersBy { .. },
         )
         | None => "",
     }

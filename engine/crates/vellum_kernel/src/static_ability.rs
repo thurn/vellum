@@ -313,6 +313,7 @@ fn read_off_the_battlefield(amount: &Amount) -> bool {
                     | Amount::Speed(_)
                     | Amount::UnspentManaOf(..)
                     | Amount::CompletedDungeonsDistinct(_)
+                    | Amount::CommanderCasts(_)
                     | Amount::PlayerCounters(..)
             )
         ) && !matches!(node, vellum_card::Node::Filter(filter) if attached_to_a(*filter).is_some());
@@ -426,7 +427,8 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         // stale ([`State::set_speed`](crate::State::set_speed)): Samut, the Driving Force's
         // "+X/+0, where X is your speed".
         // Nor does a layer complete a dungeon, and completing one marks the results stale
-        // ([`State::complete_dungeon`](crate::State::complete_dungeon)).
+        // ([`State::complete_dungeon`](crate::State::complete_dungeon)). The same is true of
+        // casting a commander ([`State::count_commander_cast`](crate::State::count_commander_cast)).
         // No layer changes the mana value of the permanent with the ability, as in "Equipped creature
         // gets +X/+0, where X is this Equipment's mana value", or of each permanent the ability
         // affects, and layer 4 has settled the creature types of those. Layers 2 and 4 have settled the creatures the
@@ -448,6 +450,7 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         | Amount::Speed(vellum_card::Players::You)
         | Amount::Party(vellum_card::Players::You)
         | Amount::CompletedDungeonsDistinct(vellum_card::Players::You)
+        | Amount::CommanderCasts(vellum_card::Players::You)
         // No layer changes the counters a player has, and a change of them marks the results stale
         // ([`Inputs::PLAYER_COUNTERS`]): "+1/+1 for each poison counter your opponents have".
         | Amount::PlayerCounters(vellum_card::Players::You | vellum_card::Players::EachOpponent, _)
@@ -544,6 +547,7 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         | Amount::Devoured(_)
         | Amount::DevouredMatching(..)
         | Amount::TimesMutated(_)
+        | Amount::CastsOfCommander(_)
         | Amount::Divided { .. }
         | Amount::DividedEvenly { .. }
         | Amount::PlayersAttacked
@@ -577,6 +581,8 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         | Amount::PlayerCount(_)
         | Amount::NotedLifeTotal(_)
         | Amount::StartingLife(_)
+        | Amount::CommanderCasts(_)
+        | Amount::IdentityColors(_)
         | Amount::Tally(..)
         | Amount::TimesResolvedThisTurn
         | Amount::SpellsCastBefore

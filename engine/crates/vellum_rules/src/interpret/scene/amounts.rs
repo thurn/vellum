@@ -456,6 +456,9 @@ impl<L: Layout> Scene<'_, L> {
             }
             Amount::Speed(players) => self.marked(players, State::speed),
             Amount::CompletedDungeonsDistinct(players) => self.marked(players, dungeons_named),
+            Amount::CommanderCasts(players) => self.commander_casts(players),
+            Amount::CastsOfCommander(objects) => self.casts_of_commander(objects),
+            Amount::IdentityColors(players) => self.identity_colors(players),
             // The format gives every player the same one (see CR 103.4).
             Amount::StartingLife(players) => self
                 .players(players)

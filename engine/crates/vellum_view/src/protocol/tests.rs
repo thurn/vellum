@@ -1046,8 +1046,8 @@ fn a_commander_cast_twice_that_dealt_damage_shows_its_tax_and_damage() {
     let other = commander(&state, Seat::P1);
 
     // P1's commander is untouched; P0's has been cast twice and hit the third seat for 5.
-    state.count_commander_cast(leader);
-    state.count_commander_cast(leader);
+    state.count_commander_cast(&table, leader);
+    state.count_commander_cast(&table, leader);
     state.board().place(leader, Zone::Battlefield).unwrap();
     vellum_engine::rederive(&mut state, &table).unwrap();
     state.add_commander_damage(Seat::P2, leader, 5);

@@ -346,6 +346,12 @@ impl Ctx {
                 "{} for each time it was kicked",
                 super::super::words::with_article(singular)
             ),
+            // "Draws X cards plus an additional card for each time they've cast a commander from the
+            // command zone this game".
+            Amount::Sum(&Amount::X, &Amount::CommanderCasts(players)) => {
+                let who = self.has_cast_commander(players);
+                format!("X {plural} plus an additional {singular} for each time {who}")
+            }
             // "Mill three cards for each time it was kicked".
             Amount::Times(n, &Amount::TimesKicked) => format!(
                 "{} for each time it was kicked",
@@ -373,6 +379,7 @@ impl Ctx {
             | Amount::DamageBySourceThisTurn(_)
             | Amount::AttacksThisTurn(_)
             | Amount::TimesMutated(_)
+            | Amount::CastsOfCommander(_)
             | Amount::DamageDealtByThisToPlayerThisTurn(_)
             | Amount::AsCast(_)
             | Amount::WerePermanents(_)
@@ -439,6 +446,8 @@ impl Ctx {
             | Amount::PlayerCount(_)
             | Amount::NotedLifeTotal(_)
             | Amount::StartingLife(_)
+            | Amount::CommanderCasts(_)
+            | Amount::IdentityColors(_)
             | Amount::Tally(..)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore

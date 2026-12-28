@@ -17,9 +17,9 @@ impl<L: Layout> Continuous<L> {
             | Continuous::EntryChoice(permanent, _)
             | Continuous::NextAdaptAsBare(permanent)
             | Continuous::KeepObjectTapped(permanent, _) => Affects::object(permanent.into()),
-            Continuous::Cost(spell, _) | Continuous::EntersWith(spell, ..) => {
-                Affects::object(spell.into())
-            }
+            Continuous::Cost(spell, _)
+            | Continuous::EntersWith(spell, ..)
+            | Continuous::EntersWithBy(spell, _) => Affects::object(spell.into()),
             Continuous::Move(object, _)
             | Continuous::Cast(object, _)
             | Continuous::Copy(object, _)
@@ -74,6 +74,7 @@ impl<L: Layout> Continuous<L> {
                 Payload::Damage(effect)
             }
             Continuous::EntersWith(_, kind, count) => Payload::EntersWith(kind, count),
+            Continuous::EntersWithBy(_, restriction) => Payload::EntersWithBy(restriction),
             Continuous::Replacing(_, effect) => Payload::Replacing(effect),
             Continuous::ReplacingAbout(_, effect, about, x) => {
                 Payload::ReplacingAbout(effect, about, x)

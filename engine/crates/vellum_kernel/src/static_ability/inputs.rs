@@ -348,6 +348,8 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::PlayerCount(_)
             | Amount::NotedLifeTotal(_)
             | Amount::StartingLife(_)
+            | Amount::CommanderCasts(_)
+            | Amount::IdentityColors(_)
             | Amount::Tally(..)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
@@ -390,6 +392,7 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::Devoured(_)
             | Amount::DevouredMatching(..)
             | Amount::TimesMutated(_)
+            | Amount::CastsOfCommander(_)
             | Amount::Divided { .. }
             | Amount::DividedEvenly { .. }
             | Amount::PlayersAttacked
@@ -473,6 +476,7 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::Devoured(_)
         | Amount::DevouredMatching(..)
         | Amount::TimesMutated(_)
+        | Amount::CastsOfCommander(_)
         | Amount::Divided { .. }
         | Amount::DividedEvenly { .. }
         | Amount::PlayersAttacked
@@ -503,6 +507,8 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::PlayerCount(_)
         | Amount::NotedLifeTotal(_)
         | Amount::StartingLife(_)
+        | Amount::CommanderCasts(_)
+        | Amount::IdentityColors(_)
         | Amount::Tally(..)
         | Amount::TimesResolvedThisTurn
         | Amount::SpellsCastBefore
@@ -570,6 +576,7 @@ fn reads_hand(amount: &Amount) -> bool {
         | Amount::Devoured(_)
         | Amount::DevouredMatching(..)
         | Amount::TimesMutated(_)
+        | Amount::CastsOfCommander(_)
         | Amount::Divided { .. }
         | Amount::DividedEvenly { .. }
         | Amount::PlayersAttacked
@@ -602,6 +609,8 @@ fn reads_hand(amount: &Amount) -> bool {
         | Amount::PlayerCount(_)
         | Amount::NotedLifeTotal(_)
         | Amount::StartingLife(_)
+        | Amount::CommanderCasts(_)
+        | Amount::IdentityColors(_)
         | Amount::Tally(..)
         | Amount::TimesResolvedThisTurn
         | Amount::SpellsCastBefore
@@ -674,6 +683,7 @@ fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::Devoured(_)
         | Amount::DevouredMatching(..)
         | Amount::TimesMutated(_)
+        | Amount::CastsOfCommander(_)
         | Amount::Divided { .. }
         | Amount::DividedEvenly { .. }
         | Amount::PlayersAttacked
@@ -705,6 +715,8 @@ fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::PlayerCount(_)
         | Amount::NotedLifeTotal(_)
         | Amount::StartingLife(_)
+        | Amount::CommanderCasts(_)
+        | Amount::IdentityColors(_)
         | Amount::Tally(..)
         | Amount::TimesResolvedThisTurn
         | Amount::SpellsCastBefore

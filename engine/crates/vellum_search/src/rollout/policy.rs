@@ -571,6 +571,9 @@ impl<L: Layout> Policy<'_, L> {
             return 0;
         }
         let cost = a.cost();
+        if cost.life_for().is_some() && self.life_too_dear(slot, a) {
+            return 0;
+        }
         // Untapping an untapped source does nothing, and where the source's own {T} mana can pay
         // for it, as Basalt Monolith's {3} can, it could be activated again and again: a loop of
         // optional actions, which no rule ends (see CR 104.4b). The engine still offers it.

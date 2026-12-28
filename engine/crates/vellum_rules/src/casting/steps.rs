@@ -21,6 +21,7 @@ use crate::state::{
 use crate::table::{Capability, GameTable};
 
 use super::any_mana::Spends;
+use super::commander;
 use super::costs::{spent_by_entry, total_cost, x_range_start};
 use super::divide;
 use super::exiled;
@@ -763,11 +764,8 @@ pub(super) fn finish<L: Layout>(
     if c.from_graveyard_permission() {
         graveyard::use_permission(s, t, sink, c.player)?;
     }
-    if State::<L>::KEEPS_COMMAND_ZONE
-        && c.from == Zone::Command
-        && let Some(spell) = top(s).object()
-    {
-        s.count_commander_cast(spell.slot);
+    if State::<L>::KEEPS_COMMAND_ZONE && c.from == Zone::Command {
+        commander::count_cast(s, t, sink)?;
     }
     if t.can(Capability::ProtectsNextSpell)
         && let Some(spell) = top(s).spell().and_then(|spell| s.spell(spell))

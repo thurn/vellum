@@ -25,6 +25,7 @@ use vellum_card::{ControlSpan, CounterKind, GrantIx, TextChange, Words};
 use crate::fixed::Full;
 use crate::ids::{CardId, Seat, SlotId};
 use crate::layout::{Layout, Queue, Small, Table};
+use crate::mana_memory::RestrictionId;
 use crate::object::ObjectRef;
 use crate::query::Copiable;
 use crate::reference::{Permanent, Spell};
@@ -42,7 +43,7 @@ pub mod copy;
 mod cost;
 mod damage;
 mod damage_sources;
-mod enters_with;
+pub mod enters_with;
 mod entry_choice;
 pub mod extra_turn;
 mod kinds;
@@ -181,6 +182,10 @@ pub enum Continuous<L: Layout = Small> {
     /// The permanent the spell becomes enters with this many additional counters
     /// ([`State::entry_counters`]).
     EntersWith(Spell<L>, CounterKind, L::Count),
+    /// The permanent the spell becomes enters with the additional counters that the rider of this
+    /// restriction gives ([`vellum_card::Rider::EntersWithCountersBy`]), whose number is read
+    /// then ([`State::entry_counters`]).
+    EntersWithBy(Spell<L>, RestrictionId),
     /// Replaces zone changes or counters, as the player's lasting effect says ([`replacing`]).
     Replacing(Seat, LastingReplacement),
     /// [`Continuous::Replacing`] about a permanent as well, as "they enter as copies of the chosen
@@ -344,6 +349,8 @@ pub enum Payload<L: Layout = Small> {
     Damage(DamageEffect<L>),
     /// Gives the permanent the affected spell becomes additional counters.
     EntersWith(CounterKind, L::Count),
+    /// Gives it the counters that a rider on mana says ([`Continuous::EntersWithBy`]).
+    EntersWithBy(RestrictionId),
     /// Replaces zone changes or counters for the affected player ([`Continuous::Replacing`]).
     Replacing(LastingReplacement),
     /// The object dealt damage this turn while the affected player controlled it
@@ -712,6 +719,7 @@ impl<L: Layout> State<L> {
                 | Continuous::Damage(..)
                 | Continuous::DamageTo(..)
                 | Continuous::EntersWith(..)
+                | Continuous::EntersWithBy(..)
                 | Continuous::Replacing(..)
                 | Continuous::ReplacingAbout(..)
                 | Continuous::NextDraw(..)
