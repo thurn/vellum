@@ -26,6 +26,18 @@ was not found and fixed in the same session. Newest first.
   in `reducing_costs/offering.rs` in `vellum_rules_tests`. A cast that pays any
   other two such costs is still refused (`reduces_twice`), and no card has one.
 
+- An effect that changes every target of a spell or ability changed nothing when
+  the later targets had to belong to the target player, as those of
+  `Yosei, the Morning Star` do, and that player had no others. Changing the
+  player and the permanents together was legal, but
+  `TargetChange::ChangeTheTarget` first asked whether each target could change
+  while the others stayed. It now uses the search of
+  `TargetChange::ChangeEveryTarget`, which looks for a complete change and
+  already handled this, and the separate question is gone. Guard: the tests in
+  `retarget_linked.rs` in `vellum_rules_tests` run both ways to change targets,
+  and the scenarios of `Goblin Flectomancer` in the rules library cover "that
+  player controls" and "from their graveyard".
+
 - Three new prompt purposes were added in the middle of `purposes!`, which
   renumbered every later purpose and so changed the hash of each game state with
   such a question pending. They are now at the end of the list. Guard: the test

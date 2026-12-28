@@ -193,33 +193,9 @@ fn change_every_target<L: Layout>(
         }
         return Ok(Some((place, new_targets)));
     }
-    let all_can_change = count > 0
-        && (0..count).all(|at| {
-            casting::changed_targets(game.state, game.table, place, TargetPlace::new(at), 0)
-                .is_some_and(|set| !is_empty(&set))
-        });
-    if !all_can_change {
-        return Ok(None);
-    }
-    let you = run.you();
-    let prompt = Prompt::new(Purpose::ChangeTarget).most(1);
-    let mut new_targets = NewTargets::NONE;
-    for at in (0..count).map(TargetPlace::new) {
-        let (game, resolution) = run.resolving();
-        let Some(others) = casting::changed_targets(game.state, game.table, place, at, at.index())
-        else {
-            continue;
-        };
-        if is_empty(&others) {
-            continue;
-        }
-        let target = game.state.stack()[place].targets.as_slice()[at.index()];
-        let depth = game.state.stack().len();
-        let new = choose_target(game, resolution, you, target, None, others, prompt, &mut [])?;
-        note(game.state, new, depth, &mut place, &mut new_targets);
-        game.state.set_stack_target(place, at, new);
-    }
-    Ok(Some((place, new_targets)))
+    // Targets that differ may be linked, as "target creature that player controls" is, so that
+    // one can change only once an earlier one has.
+    every::change_every_target(run, place)
 }
 
 /// "You may choose new targets for [spell]" ([CR 115.7d]): "the player may leave any number of

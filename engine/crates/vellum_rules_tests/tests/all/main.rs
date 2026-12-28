@@ -461,6 +461,7 @@ mod resolving_mana;
 mod restricted_mana;
 mod restricted_product;
 mod retarget;
+mod retarget_linked;
 mod retrace;
 mod returning_choices;
 mod reveal_cost_choice;
