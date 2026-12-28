@@ -600,12 +600,22 @@ fn reserved_sessions(conn: &Connection, now: Timestamp) -> Result<Vec<OpenCloudS
 /// tickets in progress on a cloud machine. A ticket the hub claimed when its session launched
 /// names no session until the session's own `ignite start` records its tree, so the launcher
 /// goes on watching it as a session that has not claimed (see `ignite_core::cli::cloud::watch`).
+///
+/// A session's last post is its latest transcript line or its latest comment on the ticket since
+/// it claimed it. The hub stamps a cloud comment with the session of the work token that sent it,
+/// so a comment by anyone else is not the session's post. A Codex thread sends no transcript
+/// lines while its turn runs, so a comment may be the only sign that it is working.
 pub fn open_sessions(conn: &Connection, now: Timestamp) -> Result<Vec<OpenCloudSession>> {
     let mut sessions = reserved_sessions(conn, now)?;
     let mut claimed = conn.prepare_cached(
         "SELECT t.id, t.machine, t.claimed_at,
-                (SELECT max(l.stored_at) FROM transcript_lines l
-                 WHERE l.machine = t.machine AND l.ticket = t.id),
+                (SELECT max(at) FROM (
+                     SELECT max(l.stored_at) AS at FROM transcript_lines l
+                     WHERE l.machine = t.machine AND l.ticket = t.id
+                     UNION ALL
+                     SELECT max(c.at) FROM comments c
+                     WHERE c.ticket = t.id AND c.at >= t.claimed_at
+                       AND c.author = substr(t.machine, length(?1) + 1))),
                 t.tree IS NOT NULL,
                 work.progress_at, work.executable_commit,
                 (SELECT max(c.used_at) FROM cloud_tokens c

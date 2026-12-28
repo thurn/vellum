@@ -4,6 +4,8 @@ use ignite_core::protocol::cloud::CloudProvider;
 use crate::routes::dispatch::{CloudWorker, claim_for_cloud, cloud_status, release_for_cloud};
 use crate::upkeep::stuck::release_held;
 
+mod worker_comments;
+
 /// Puts `ticket` in progress for the cloud session `session`, as its claim does, and gives the
 /// session a work token, marked as having pushed a bundle when `pushed`.
 fn claimed_by(conn: &mut Connection, ticket: &TicketId, session: &str, pushed: bool) {

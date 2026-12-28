@@ -262,7 +262,7 @@ fn the_prompt_carries_the_code_and_no_ticket_text_and_messages_never_start_with_
         "{codex_fallback}"
     );
     assert_codex_ticket_instructions([&codex, &codex_env, &codex_fallback]);
-    assert!(codex_wake_text("T.1").contains("keep waiting on it in this turn"));
+    assert!(codex_wake_text("T.1").contains("keep waiting on it in this turn, and comment on T.1"));
     assert!(
         prompt.contains(
             "`ignite start T.1 --cloud-code igcc_00ff --cloud-hub https://hub.example:8444`"

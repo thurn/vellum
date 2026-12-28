@@ -32,7 +32,8 @@ pub struct OpenCloudSession {
     /// container. `None` until then, and from a hub that does not report it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub contacted_at: Option<Timestamp>,
-    /// When the session last posted a line of its transcript.
+    /// When the session last posted: a line of its transcript, or a comment of its own on the
+    /// ticket since it claimed it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_post: Option<Timestamp>,
     /// When an attached long verb of the session last reported progress

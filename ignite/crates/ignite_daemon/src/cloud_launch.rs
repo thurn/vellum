@@ -10,13 +10,13 @@
 //!    its reservation lapsed) is forgotten. For the others, [`cloud::watch`] decides: a session
 //!    that never traded its code, or posted nothing within 30 minutes of its prompt, has its
 //!    ticket given back; one silent for 30 minutes is sent one wake message, and one silent
-//!    for 30 more minutes after it has its ticket given back. A progress report from an
+//!    for 30 more minutes after it has its ticket given back. The session's own comment on its
+//!    ticket is a post, as a transcript line is. A progress report from an
 //!    attached `ignite` verb of a claimed session counts as a post, since its shell stays
 //!    attached to a long check or landing and posts no transcript meanwhile. A claimed session
 //!    whose `ignite start` has not recorded a tree is judged by its progress reports alone:
 //!    its transcript does not count, so answering the wake message does not keep the ticket.
-//!    A Codex thread that
-//!    claimed its ticket and whose turn the native client reports running also counts as active
+//!    A Codex thread that claimed its ticket and whose turn the client reports running is active
 //!    for two hours from that turn's start, or from when the launcher first saw it running when
 //!    the client reports no start. A new `ignite tell` on a claimed ticket is sent to the
 //!    session.

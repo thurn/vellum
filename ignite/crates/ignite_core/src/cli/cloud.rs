@@ -408,9 +408,10 @@ pub fn wake_text(ticket: &str) -> String {
 pub fn codex_wake_text(ticket: &str) -> String {
     message_text(&format!(
         "You hold {ticket}, and for 30 minutes Ignite has seen no progress from an attached \
-         ignite command and no transcript from you, and your turn is past the two hours Ignite \
-         allows a running turn. If an attached command still runs, keep waiting on it in this \
-         turn. Otherwise continue the ticket now: land it or release unfinished work with a note. \
+         ignite command and no transcript or ticket comment from you, and your turn is past the \
+         two hours Ignite allows a running turn. If an attached command still runs, keep waiting \
+         on it in this turn, and comment on {ticket} now and at least every 25 minutes with what \
+         it has reached. Otherwise continue the ticket now: land it or release unfinished work with a note. \
          {CLOSE_FINISHED} If nothing changes in another 30 minutes, the ticket is taken back."
     ))
 }
@@ -425,7 +426,7 @@ pub struct Watched {
     /// When the session's machine claimed the ticket, which it does once it has traded the
     /// code; `None` while the ticket is only reserved.
     pub claimed_at: Option<Timestamp>,
-    /// When the session last posted a line of its transcript.
+    /// When the session last posted a line of its transcript or a comment on its ticket.
     pub last_post: Option<Timestamp>,
     /// When an attached long verb of the session last reported progress, by the hub's clock.
     pub last_progress: Option<Timestamp>,
@@ -456,7 +457,8 @@ pub enum Watch {
 ///   back, as does a session that posted nothing within [`FIRST_POST_S`] of its prompt.
 /// - A session that has posted nothing for [`STALL_S`] is sent one wake message. One that then
 ///   posts nothing for another [`STALL_S`] gives the ticket back. A post after the wake message
-///   starts the count again.
+///   starts the count again. A post is a line of the transcript or the session's own comment on
+///   the ticket.
 /// - Trading the code to claim the ticket counts as a post. A session that claimed its ticket
 ///   holds work in its container that only it can save (with `ignite release`), so it is woken
 ///   before its ticket is taken back, even when its digest never reaches the hub.

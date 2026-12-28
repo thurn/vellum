@@ -9390,12 +9390,16 @@ proved too short for that. A session whose code is refused, because its ticket
 was given back while it waited, is told to end at once. The launcher sends a new
 `ignite tell` on the ticket to the session, after the fixed paragraph
 `Message from Ignite:`. A session that posts nothing for 30 minutes gets one
-wake message, and its ticket is taken back after 30 more silent minutes. A
-session that has made contact but whose `ignite start` has recorded no tree has
-not started its ticket, so its transcript does not count: it is woken 30 minutes
-after contact and its ticket is taken back 30 minutes later, whatever it
-answers, unless a running `ignite start` reports progress. When the session sent
-its committed work to the ticket's saved-work ref before it went silent (see
+wake message, and its ticket is taken back after 30 more silent minutes. A post
+is a line of the session's transcript or its own comment on the ticket since it
+claimed it, and each one starts the 30 minutes again. A comment by anyone else
+is not a post. A Codex thread sends no transcript while its turn runs, so while
+it waits on a long command that is not an `ignite` verb, its comments are what
+keeps the ticket after the turn's first two hours. A session that has made
+contact but whose `ignite start` has recorded no tree has not started its
+ticket, so its posts do not count: it is woken 30 minutes after contact and its
+ticket is taken back 30 minutes later, whatever it answers, unless a running
+`ignite start` reports progress. When the session sent its committed work to the ticket's saved-work ref before it went silent (see
 below), the give-back records that ref as the ticket's saved work and its note
 names it, so the next `ignite start` resumes from it. The sessions it follows
 are kept in `cloud-launches.json` in the Ignite home, so a restarted daemon goes
