@@ -166,6 +166,7 @@ impl Ctx {
             }
             KeywordEffect::Ante(ante) => vec![self.ante_effect(ante)],
             KeywordEffect::Players(effect) => self.players_effect(effect),
+            KeywordEffect::ReflectPrevented => self.reflects_prevented(),
             KeywordEffect::NoteManaSpent => vec![super::dealt::NOTES_MANA.to_owned()],
             KeywordEffect::Myriad => vec![
                 "for each opponent other than defending player, you may create a token that's a \

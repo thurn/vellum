@@ -67,6 +67,7 @@ impl KeywordEffect {
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::MoveBlocker { .. }
             | KeywordEffect::Harness | KeywordEffect::NoteManaSpent
+            | KeywordEffect::ReflectPrevented
             | KeywordEffect::Cipher
             | KeywordEffect::Myriad
             | KeywordEffect::Haunt

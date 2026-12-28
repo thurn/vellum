@@ -39,6 +39,20 @@ impl Ctx {
                 "prevent all {damage} that would be dealt to {to} this turn by {sources}"
             );
         }
+        // Oracle text names whose the sources are after what would be dealt the damage: "to you and
+        // planeswalkers you control this turn by sources you don't control".
+        if from == Some(&Filter::Not(&Filter::Whose(&Players::You))) {
+            let to = if let Recipients::Both(Players::You, Objects::All { filter, .. }) = recipients
+            {
+                let yours = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
+                format!("you and {yours}")
+            } else {
+                to
+            };
+            return format!(
+                "prevent all {damage} that would be dealt to {to} this turn by {sources}"
+            );
+        }
         format!("prevent all {damage} that {sources} would deal to {to} this turn")
     }
 }

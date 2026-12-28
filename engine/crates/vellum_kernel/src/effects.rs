@@ -80,8 +80,9 @@ pub use on::EffectsOn;
 pub use one_time::{OneTime, Skip};
 pub use permission::{FacesPermitted, Free, Instead, Permission, Permitted, Plays, SpendAs};
 pub use prevention::{
-    ChosenSource, FilterAt, LinkedRider, PlayerRider, ReturnRider, Shield, ShieldAt, ShieldFilter,
-    ShieldFollow, ShieldLimit, ShieldRider, ShieldScope, SourcePlayerRider, SourceRider,
+    ChosenSource, FilterAt, LinkedRider, PlayerRider, ReflectRider, ReturnRider, Shield, ShieldAt,
+    ShieldFilter, ShieldFollow, ShieldLimit, ShieldRider, ShieldScope, SourcePlayerRider,
+    SourceRider,
 };
 pub use replacing::{LastingReplacement, LastingReplacementAt};
 use sets::Sets;

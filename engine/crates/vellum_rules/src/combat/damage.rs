@@ -710,7 +710,7 @@ pub(crate) fn to_players<L: Layout>(
 
 /// [`instruction`] once what is dealt `amount` damage is settled: `players`, and the permanents
 /// found `among` or else those `permanents` names.
-fn deal_to<L: Layout>(
+pub(crate) fn deal_to<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: Option<PlayerSet>,
     among: Option<Bitboard<L::Slot>>,

@@ -27,7 +27,9 @@ mod scope;
 mod source_rider;
 
 pub use scope::ShieldScope;
-pub use source_rider::{LinkedRider, PlayerRider, ReturnRider, SourcePlayerRider, SourceRider};
+pub use source_rider::{
+    LinkedRider, PlayerRider, ReflectRider, ReturnRider, SourcePlayerRider, SourceRider,
+};
 
 /// A prevention shield ([`Payload::Prevent`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -121,6 +123,11 @@ pub enum ShieldFilter<L: Layout = Small> {
     /// permanent spell becomes a permanent (see CR 400.7c), and a creature may be sacrificed to deal
     /// its damage.
     ByObject(LinkedRider<L>),
+    /// Damage to the player it is on and to the permanents that a filter accepts, from the sources
+    /// that another accepts, each read as the damage would be dealt. The spell that made the shield
+    /// deals as much to each source that is a creature, or to the controller of each that is not,
+    /// right after the shield prevents some ([`vellum_card::KeywordEffect::ReflectPrevented`]).
+    Reflects(ReflectRider<L>),
     /// What the shield does for each 1 damage "prevented this way", and which damage it is about
     /// ([`vellum_card::Prevention::AllThen`]).
     Follows(ShieldFollow),
@@ -161,6 +168,7 @@ impl<L: Layout> ShieldFilter<L> {
             Self::Linked(link) | Self::DealsTo(link) => Some((link.spell(), Some(link.target()))),
             Self::DealsToPlayer(rider) => Some((rider.spell, None)),
             Self::DealsBack(rider) => Some((rider.spell, None)),
+            Self::Reflects(rider) => Some((rider.spell, None)),
             Self::SourceDealsTo(rider) => Some((rider.spell(), Some(rider.target()))),
             Self::SourceDealsToPlayer(rider) => Some((rider.spell(), None)),
             Self::Any
@@ -200,6 +208,7 @@ impl<L: Layout> ShieldFilter<L> {
             ShieldFilter::Follows(follow) => ShieldFilter::Follows(follow),
             ShieldFilter::OfCreatureType(kind) => ShieldFilter::OfCreatureType(kind),
             ShieldFilter::Linked(link) => ShieldFilter::Linked(link.relayout()),
+            ShieldFilter::Reflects(rider) => ShieldFilter::Reflects(rider.relayout()),
             ShieldFilter::ByObject(rider) => ShieldFilter::ByObject(rider.relayout()),
             ShieldFilter::DealsTo(link) => ShieldFilter::DealsTo(link.relayout()),
             ShieldFilter::DealsToPlayer(rider) => ShieldFilter::DealsToPlayer(PlayerRider {
@@ -510,6 +519,7 @@ impl<L: Layout> State<L> {
                 | ShieldFilter::Sources(_)
                 | ShieldFilter::Then(_)
                 | ShieldFilter::Linked(_)
+                | ShieldFilter::Reflects(_)
                 | ShieldFilter::DealsTo(_)
                 | ShieldFilter::DealsToPlayer(_)
                 | ShieldFilter::Follows(_)
@@ -568,6 +578,7 @@ impl<L: Layout> State<L> {
                             | ShieldFilter::OtherPermanents(_)
                             | ShieldFilter::ByObject(_)
                             | ShieldFilter::Follows(ShieldFollow::GainLife(_))
+                            | ShieldFilter::Reflects(_)
                             | ShieldFilter::Linked(_) => shield.scope.matches(true, true, combat),
                             ShieldFilter::Any
                             | ShieldFilter::Source(_)
@@ -719,6 +730,7 @@ impl<L: Layout> ContinuousEffect<L> {
             | ShieldFilter::OfCreatureType(_)
             | ShieldFilter::Then(_)
             | ShieldFilter::Linked(_)
+            | ShieldFilter::Reflects(_)
             | ShieldFilter::DealsTo(_)
             | ShieldFilter::DealsToPlayer(_) => None,
         };

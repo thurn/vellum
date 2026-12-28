@@ -29,6 +29,7 @@ use vellum_kernel::Number as _;
 use vellum_kernel::chosen::ChosenValue;
 
 mod choose;
+mod reflects;
 mod shared_color;
 
 pub(crate) use choose::choose_source;
@@ -114,6 +115,9 @@ pub(crate) fn prevent_instruction<L: Layout>(
             words: resolution.kept_words(game)?,
         }
     };
+    if let (Prevention::AllFromAnySource, Some(then)) = (prevention, then) {
+        return reflects::shield(run, written, then);
+    }
     let any_damage_to = side == PreventSide::To && !combat_only;
     if any_damage_to
         && to.are_everything()

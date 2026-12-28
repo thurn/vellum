@@ -231,6 +231,11 @@ pub struct Sink<L: Layout = Small> {
     /// as a mana ability or the replacement effect of a static ability. `None` outside all of
     /// them, so nobody's spell or ability causes the lifelink of combat damage.
     pub resolving_for: Option<Seat>,
+    /// The damage being dealt back because a shield prevented it, one inside the other, each as its
+    /// first source and its amount ([`vellum_card::KeywordEffect::ReflectPrevented`]). The rules find
+    /// two shields that deal the same damage back and forth by it. Empty without allocating, as
+    /// `linked` is.
+    pub reflected: Vec<(ObjectRef<L>, L::Count)>,
     /// The permanent entering that last had an opponent's hand looked at, and whose hand, for
     /// the choice that follows the look ([`crate::Decision::filter`]). Set and read within one
     /// run of the entry, as `chosen` is.
@@ -369,6 +374,7 @@ impl<L: Layout> Sink<L> {
             revealed_discards: None,
             resolving_spell: None,
             resolving_for: None,
+            reflected: Vec::new(),
             looked: None,
             parted: Default::default(),
             added: Bitboard::EMPTY,

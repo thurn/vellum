@@ -8,7 +8,8 @@ use crate::layout::Layout;
 use crate::state::{ShieldFilter, State};
 
 /// Whether `candidate` is a shield that deals damage back to the controller of the source of `p`
-/// ([`ShieldFilter::DealsBack`]) or carries out an effect for one player ([`ShieldFilter::ByObject`],
+/// ([`ShieldFilter::DealsBack`]), deals it back to that source or its controller
+/// ([`ShieldFilter::Reflects`]) or carries out an effect for one player ([`ShieldFilter::ByObject`],
 /// [`ShieldFilter::Then`]), and an earlier shield of the same card does so too. The two do the same,
 /// so a player who chooses which effect applies first is offered the earlier one alone.
 #[expect(
@@ -29,6 +30,7 @@ pub(super) fn repeats_an_earlier<L: Layout>(
             .filter_map(|shield| {
                 let you = match shield.shield.filter {
                     ShieldFilter::DealsBack(rider) if rider.source == p.source => None,
+                    ShieldFilter::Reflects(_) => shield.player,
                     ShieldFilter::ByObject(rider) if rider.target() == p.source => shield.player,
                     ShieldFilter::Then(rider) => Some(rider.you),
                     _ => return None,

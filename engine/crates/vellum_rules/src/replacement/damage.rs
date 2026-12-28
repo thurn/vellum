@@ -660,7 +660,7 @@ fn prevented_by_shield<L: Layout>(
         return Ok(prevented);
     };
     let shield = shields::with_rider(game.table, shield);
-    counters.prevented_by(game, shield, (p.to, prevented))?;
+    counters.prevented_by(game, shield, (p.source, p.to, prevented))?;
     if let Recipient::Player(player) = p.to
         && !game.state.delayed().is_empty()
     {

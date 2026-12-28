@@ -29,6 +29,7 @@ mod outlet_while_resolving;
 mod paid_targets;
 mod prompts;
 mod real_decks;
+mod reflected_damage;
 mod replay;
 mod restricted_mana;
 mod restricted_x;

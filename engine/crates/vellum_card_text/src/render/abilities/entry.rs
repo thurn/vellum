@@ -105,6 +105,7 @@ impl Ctx {
             | KeywordEffect::MoveBlocker { .. }
             | KeywordEffect::Harness
             | KeywordEffect::NoteManaSpent
+            | KeywordEffect::ReflectPrevented
             | KeywordEffect::Cipher
             | KeywordEffect::Myriad
             | KeywordEffect::AuraSwap

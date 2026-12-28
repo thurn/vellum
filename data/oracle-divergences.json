@@ -15950,5 +15950,26 @@
       "a card; this rule only applies to an 'if' that immediately follows a ",
       "trigger condition.)\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Comeuppance",
+    "scenario": "Comeuppance deals nothing for damage that can't be prevented",
+    "reason": [
+      "XMage drops the damage whether or not it could be prevented. ",
+      "ComeuppanceEffect.replaceEvent returns true after preventDamageAction, ",
+      "which tells the caller that the whole damage event was replaced, so 2 ",
+      "damage that can't be prevented is never dealt."
+    ],
+    "code": "Mage.Sets/src/mage/cards/c/Comeuppance.java#replaceEvent",
+    "cr": [
+      "CR 615.12 (https://yawgatog.com/resources/magic-rules/#R61512): \"Some ",
+      "effects state that damage 'can't be prevented.' If unpreventable ",
+      "damage would be dealt, any applicable prevention effects are still ",
+      "applied to it. Those effects won't prevent any damage, but any ",
+      "additional effects they have will take place. Existing damage ",
+      "prevention shields won't be reduced by damage that can't be ",
+      "prevented.\""
+    ]
   }
 ]

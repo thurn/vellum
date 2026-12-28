@@ -108,7 +108,7 @@ pub(super) const fn rider(scope: super::Scope<'_>, effect: &Effect) -> Checked {
         Effect::PreventDamage {
             prevention: Prevention::AllFromSources | Prevention::AllFromAnySource,
             ..
-        } => all_from_sources(effect),
+        } => from_every_source(scope, effect),
         Effect::PreventDamage {
             prevention: Prevention::NextTimeFromSources,
             ..
@@ -391,6 +391,73 @@ const fn all_from_sources(effect: &Effect) -> Checked {
         _ => Err(Malformed::NotYet(
             "`Prevention::AllFromSources` or `Prevention::AllFromAnySource` without a `from`, or for anything but damage to you and the permanents of a filter, or to everything from sources of given characteristics",
         )),
+    }
+}
+
+/// Whether `ability` is written with [`crate::Replacement::IF_PREVENTED`] and only deals back what
+/// was prevented ([`crate::KeywordEffect::ReflectPrevented`]).
+pub(super) const fn reflects(ability: &crate::Ability) -> bool {
+    matches!(
+        ability.replacement(),
+        Some(Replacement {
+            replaces: Replaced::None,
+            rewrite: Rewrite::Also,
+        })
+    ) && matches!(
+        ability.body(),
+        Behavior::Data(Effect::Keyword(crate::KeywordEffect::ReflectPrevented))
+    )
+}
+
+/// A shield against every source a filter accepts, which deals back what it prevents ([`reflected`])
+/// or has nothing follow.
+const fn from_every_source(scope: super::Scope<'_>, effect: &Effect) -> Checked {
+    if let Effect::PreventDamage {
+        prevention: Prevention::AllFromAnySource,
+        then: Some(then),
+        ..
+    } = effect
+    {
+        reflected(scope, effect, *then)
+    } else {
+        all_from_sources(effect)
+    }
+}
+
+/// "Prevent all damage that would be dealt to you and planeswalkers you control this turn by sources
+/// you don't control", whose rider `then` [`reflects`] it. The shield is one of a spell, which deals
+/// the damage, and reads both filters as each source would deal its damage.
+const fn reflected(scope: super::Scope<'_>, effect: &Effect, then: AbilityIx) -> Checked {
+    let face = scope.face;
+    if matches!(scope.ability.kind(), crate::AbilityKind::Spell)
+        && then.index() < face.abilities.len()
+        && reflects(&face.abilities[then.index()])
+        && let Effect::PreventDamage {
+            to:
+                Recipients::Both(
+                    Players::You,
+                    Objects::All {
+                        zone: Zone::Battlefield,
+                        filter,
+                    },
+                ),
+            from: Some(from),
+            side: PreventSide::To,
+            combat_only: false,
+            ..
+        } = effect
+    {
+        if from.needs_a_resolution()
+            || from.reads_chosen()
+            || filter.needs_a_resolution()
+            || filter.reads_chosen()
+        {
+            Err(Malformed::ShieldFilter)
+        } else {
+            Ok(())
+        }
+    } else {
+        Err(Malformed::PreventionRider)
     }
 }
 

@@ -38,6 +38,17 @@ was not found and fixed in the same session. Newest first.
   `first_power_ups.rs`. No type tells a cost with its increases from one
   without, since both are a `ManaCost`.
 
+- While `Comeuppance` was being written, a player dealt damage that both it and
+  `Healing Salve` could prevent was never asked which applies first (CR 616.1),
+  and the older shield was always used. A step or resolution can stop to ask
+  only if the game's table says that damage may bring up a choice. The table
+  said so for a shield that does something for what it prevents only when that
+  something itself asks a question, so `Awe Strike` and the other cards with
+  such a shield had the same fault. Every one of them now counts. Guard:
+  `tokens_whose_damage_another_shield_prevented_are_dealt_none`. No type links a
+  choice to the table that has to foresee it: a choice met in a run that can't
+  stop still takes its first option without a warning.
+
 - An Aura's "target creature other than enchanted creature" could target the
   enchanted creature (`Due Diligence`, `Kjeldoran Pride`). The target search
   applied that filter only to "any target" specs, because a filter alone can't

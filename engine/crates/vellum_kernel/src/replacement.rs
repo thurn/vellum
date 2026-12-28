@@ -182,21 +182,12 @@ fn kinds(
                 Rewrite::Instead,
             )
                 if matches!(ability.body(), Behavior::Data(effect) if !effect.asks()) => {}
-            // `(None, Also)` is what a shield of the same face does once it has prevented damage: it
-            // replaces no event by itself, and the card's check holds its body.
             // Dredge and the return instead of a learn work from a graveyard, not the battlefield,
             // so they add no kind to the mask the layers fold over permanents: the game's table says
             // whether any card has dredge ([`crate::table::Capability::Dredge`]), and learn looks in
             // the graveyard itself.
-            (Replaced::None, Rewrite::Also)
-                if matches!(ability.body(), Behavior::Data(effect) if effect.asks()) => {
-                    // A shield can ask its controller after it prevents damage, including
-                    // combat damage. The step or resolution must be able to pause there.
-                    mask = mask | ReplacementKind::Damage;
-                }
             // The regeneration of its own permanent is found as another effect of a destruction is.
-            (Replaced::None, Rewrite::Also)
-            | (Replaced::Destroyed(Objects::This), Rewrite::Regenerate)
+            (Replaced::Destroyed(Objects::This), Rewrite::Regenerate)
             | (Replaced::Draw(Players::You, Draws::Each), Rewrite::Dredge(1..))
             | (Replaced::Learn, Rewrite::ReturnToBattlefield)
             | (
@@ -545,7 +536,14 @@ fn kinds(
                 reads_players(players)?;
                 mask = mask | ReplacementKind::Damage;
             }
-            (
+            // `(None, Also)` is what a shield of the same face does once it has prevented damage: it
+            // replaces no event by itself, and the card's check holds its body.
+            // The affected player chooses whether it or another shield applies first, which decides
+            // how much it carries (see CR 616.1), and its body may ask its controller something too.
+            // The step or resolution that deals the damage, combat damage among them, must be able
+            // to pause there.
+            (Replaced::None, Rewrite::Also)
+            | (
                 Replaced::DamageToThis,
                 Rewrite::PreventAndAddCounters(_)
                 | Rewrite::PreventAndPutCounter(_)

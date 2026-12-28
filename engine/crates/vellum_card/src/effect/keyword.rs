@@ -577,6 +577,13 @@ pub enum KeywordEffect {
     /// as this happens, even one with no creatures. The outcome is each creature in that sector,
     /// which the next instruction names as [`crate::effect::Objects::Those`].
     ChooseSector,
+    /// "If damage from a creature source is prevented this way, [this] deals that much damage to that
+    /// creature. If damage from a noncreature source is prevented this way, [this] deals that much
+    /// damage to the source's controller": the body of the [`crate::Replacement::IF_PREVENTED`]
+    /// ability that a [`crate::Prevention::AllFromAnySource`] shield on you and the permanents of a
+    /// filter names. It is done once for each source whose damage the shield prevented at one time,
+    /// for all of that source's damage. Comeuppance.
+    ReflectPrevented,
 }
 
 /// "The sector of your choice", as the instruction before the one that acts on its creatures
@@ -717,6 +724,7 @@ impl KeywordEffect {
             | KeywordEffect::Recover
             | KeywordEffect::Harness
             | KeywordEffect::NoteManaSpent
+            | KeywordEffect::ReflectPrevented
             | KeywordEffect::IgnoreThis
             | KeywordEffect::Cipher
             | KeywordEffect::Myriad

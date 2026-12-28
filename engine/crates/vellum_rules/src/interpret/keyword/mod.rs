@@ -44,6 +44,7 @@ mod pay_life_in_turns;
 mod populate;
 mod random_number;
 mod recruit;
+mod reflect_prevented;
 mod renown;
 mod reorder_graveyard;
 mod reselect_attack;
@@ -235,6 +236,7 @@ pub(crate) fn keyword<L: Layout>(
         }
         KeywordEffect::Harness => Ok(harness::instruction(run)?),
         KeywordEffect::NoteManaSpent => Ok(note_mana::instruction(run)?),
+        KeywordEffect::ReflectPrevented => Ok(reflect_prevented::instruction(run)?),
         KeywordEffect::Cipher => cipher::instruction(run),
         KeywordEffect::Myriad => myriad::instruction(run),
         KeywordEffect::AuraSwap => aura_swap::instruction(run),

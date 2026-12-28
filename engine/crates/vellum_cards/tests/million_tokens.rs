@@ -19,7 +19,7 @@ use vellum_engine::{
 };
 use vellum_kernel::trackers::Count;
 
-fn large_game(
+pub(crate) fn large_game(
     p0_cards: &[(u8, &'static str)],
     p1_cards: &[(u8, &'static str)],
 ) -> (GameTable, State<Large>) {
@@ -57,11 +57,11 @@ fn decide(t: &GameTable, s: &mut State<Large>) -> Decision<Large> {
     }
 }
 
-fn options(d: &Decision<Large>) -> impl Iterator<Item = Opt<Large>> + '_ {
+pub(crate) fn options(d: &Decision<Large>) -> impl Iterator<Item = Opt<Large>> + '_ {
     d.candidates.options()
 }
 
-fn choose(
+pub(crate) fn choose(
     t: &GameTable,
     s: &mut State<Large>,
     d: &Decision<Large>,
@@ -107,7 +107,13 @@ fn resolve_stack(t: &GameTable, s: &mut State<Large>) {
     }
 }
 
-fn put_card(t: &GameTable, s: &mut State<Large>, owner: Seat, name: &str, to: Zone) -> LargeSlot {
+pub(crate) fn put_card(
+    t: &GameTable,
+    s: &mut State<Large>,
+    owner: Seat,
+    name: &str,
+    to: Zone,
+) -> LargeSlot {
     let slot = s
         .library(owner)
         .iter()
@@ -121,7 +127,7 @@ fn put_card(t: &GameTable, s: &mut State<Large>, owner: Seat, name: &str, to: Zo
     slot
 }
 
-fn put_token_stack(
+pub(crate) fn put_token_stack(
     t: &GameTable,
     s: &mut State<Large>,
     owner: Seat,
@@ -141,7 +147,7 @@ fn put_token_stack(
     slot
 }
 
-fn total_by_name(t: &GameTable, s: &State<Large>, name: &str) -> u64 {
+pub(crate) fn total_by_name(t: &GameTable, s: &State<Large>, name: &str) -> u64 {
     s.battlefield()
         .iter()
         .copied()

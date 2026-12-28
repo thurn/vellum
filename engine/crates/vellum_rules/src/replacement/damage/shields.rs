@@ -113,6 +113,17 @@ pub(super) fn applies<L: Layout>(
                     x,
                 )
         }
+        ShieldFilter::Reflects(rider) => {
+            let at = rider.at();
+            let Recipient::Player(player) = p.to else {
+                return covers_group(s, t, p, shield, at, None);
+            };
+            shield.player == Some(player)
+                && filter_at::<L>(t, shield.source, at, source_filter).is_some_and(|from| {
+                    let words = s.words_by(None, at.words);
+                    covers_source(s, t, p.source, (shield.source, at), from, player, &words)
+                })
+        }
         ShieldFilter::Permanents(at) | ShieldFilter::Follows(ShieldFollow::GainLife(at)) => {
             covers_group(s, t, p, shield, at, None)
         }
@@ -399,6 +410,7 @@ pub(super) fn with_rider<L: Layout>(t: &GameTable, mut shield: ShieldAt<L>) -> S
         | ShieldFilter::Follows(_)
         | ShieldFilter::Then(_)
         | ShieldFilter::Linked(_)
+        | ShieldFilter::Reflects(_)
         | ShieldFilter::DealsTo(_)
         | ShieldFilter::DealsToPlayer(_)
         | ShieldFilter::ByObject(_)
@@ -430,6 +442,7 @@ pub(super) fn candidate<L: Layout>(
         }
         ShieldFilter::DealsToPlayer(_)
         | ShieldFilter::SourceDealsToPlayer(_)
+        | ShieldFilter::Reflects(_)
         | ShieldFilter::DealsBack(_) => (Change::PreventLinked, dealing_card(s, &shield)),
         ShieldFilter::ByObject(rider) => {
             (Change::PreventLinked, card_of(s, &shield, rider.spell()))

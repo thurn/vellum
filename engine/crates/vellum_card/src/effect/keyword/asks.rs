@@ -71,6 +71,7 @@ impl KeywordEffect {
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::Harness
             | KeywordEffect::NoteManaSpent
+            | KeywordEffect::ReflectPrevented
             | KeywordEffect::Haunt
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::GainInExile(_)

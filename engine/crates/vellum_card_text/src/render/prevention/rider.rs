@@ -57,6 +57,21 @@ impl Ctx {
         self.prevention(to, Prevention::All, from, side, combat_only)
     }
 
+    /// What [`crate::KeywordEffect::ReflectPrevented`] says.
+    pub(in crate::render) fn reflects_prevented(&mut self) -> Vec<String> {
+        let this = self.this_word();
+        vec![
+            format!(
+                "if damage from a creature source is prevented this way, {this} deals that much \
+                 damage to that creature"
+            ),
+            format!(
+                "if damage from a noncreature source is prevented this way, {this} deals that much \
+                 damage to the source's controller"
+            ),
+        ]
+    }
+
     /// "When damage is prevented this way, this deals that much damage to that source's
     /// controller", after a shield whose `then` is `ability`.
     pub(in crate::render) fn when_prevented(&mut self, ability: AbilityIx) -> Vec<String> {
@@ -101,6 +116,12 @@ impl Ctx {
                 return vec![format!(
                     "for each 1 damage prevented this way, put {counter} on that creature"
                 )];
+            }
+            if let crate::Behavior::Data(crate::Effect::Keyword(
+                crate::KeywordEffect::ReflectPrevented,
+            )) = rider.body()
+            {
+                return self.reflects_prevented();
             }
             let mut clauses = self.body(rider.body());
             let this = self.this_word();

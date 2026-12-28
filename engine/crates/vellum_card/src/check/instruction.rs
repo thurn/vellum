@@ -58,6 +58,11 @@ impl Scope<'_> {
             Effect::Keyword(crate::KeywordEffect::GainInExile(g)) => self.gained_in_exile(g),
             Effect::Keyword(crate::KeywordEffect::GrantSpellAbility(g)) => self.gained_by_spell(g),
             Effect::Keyword(crate::KeywordEffect::Recover) => super::recover::cost(self.ability),
+            Effect::Keyword(crate::KeywordEffect::ReflectPrevented)
+                if !super::prevention::reflects(self.ability) =>
+            {
+                Err(Malformed::PreventionRider)
+            }
             Effect::EndTurn | Effect::Keyword(crate::KeywordEffect::EndCombatPhase)
                 if matches!(self.ability.kind(), AbilityKind::Replacement) =>
             {

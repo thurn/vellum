@@ -18,6 +18,7 @@ mod measured;
 mod players_and_chosen;
 mod prevention;
 mod recipients;
+mod reflected;
 mod sole_target;
 mod split;
 mod taken;
@@ -740,6 +741,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
         dealt_back_to_controller::PALM,
         dealt_back_to_controller::DEALT_TO_ITS_CONTROLLER,
     ),
+    (reflected::COMEUPPANCE, reflected::DEALT_BACK),
     (names::STORMWILD_CAPRIDOR, prevention::NONCOMBAT),
     (SOLD, EXILE),
     (VOYAGER, RESOLUTIONS),

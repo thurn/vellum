@@ -18,6 +18,7 @@ impl<L: Layout> Payload<L> {
             Payload::Damage(effect) => effect.words,
             Payload::Replacing(effect) | Payload::ReplacingAbout(effect, ..) => effect.words,
             Payload::Prevent(shield) => match shield.filter {
+                ShieldFilter::Reflects(rider) => rider.words,
                 ShieldFilter::Source(chosen) | ShieldFilter::OtherPermanents(chosen) => {
                     chosen.filter().words
                 }

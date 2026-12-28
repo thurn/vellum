@@ -144,8 +144,9 @@ enum Then<L: Layout> {
     Trigger(On<L>, u64),
     /// The body of this ability is carried out, and reads that much as the amount it carries:
     /// "If damage is prevented this way, [effect]". It never uses the stack. The shield's timestamp
-    /// tells it from another of the same card, and the permanent that would have been dealt the
-    /// damage, for a shield on it, is what the body reads as [`vellum_card::Objects::Carried`].
+    /// tells it from another of the same card. The body reads as [`vellum_card::Objects::Carried`] the
+    /// permanent that would have been dealt the damage, for a shield on it, or the source of the
+    /// damage ([`ShieldFilter::Reflects`](crate::state::ShieldFilter::Reflects)).
     CarryOut(On<L>, u16, Option<ObjectRef<L>>),
     /// The shield's timestamp, its rider and the target chosen when the spell was cast.
     Offer(u16, On<L>, ObjectRef<L>),
@@ -545,7 +546,7 @@ impl<L: Layout> Prevented<L> {
         &mut self,
         game: &Game<'_, L>,
         shield: crate::state::ShieldAt<L>,
-        (to, amount): (Recipient<L>, L::Count),
+        (source, to, amount): (ObjectRef<L>, Recipient<L>, L::Count),
     ) -> Result<(), Full> {
         use crate::state::{ShieldFilter, ShieldFollow};
         let s = game.state();
@@ -575,6 +576,16 @@ impl<L: Layout> Prevented<L> {
                     you,
                 };
                 return self.shield_rider(&shield, rider, None, amount);
+            }
+            ShieldFilter::Reflects(link) => {
+                // One row for each source, which the rider reads as the object it carries.
+                let rider = ShieldRider {
+                    by: Some(link.spell),
+                    face: link.face,
+                    ability: link.ability,
+                    you: shield.player.expect("the shield is on its player"),
+                };
+                return self.shield_rider(&shield, rider, Some(source), amount);
             }
             ShieldFilter::Linked(link)
                 if super::shields::other_than(game.table, shield.source, link).is_none() =>

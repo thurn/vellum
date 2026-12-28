@@ -207,6 +207,41 @@ pub struct PlayerRider<L: Layout = Small> {
     pub ability: AbilityIx,
 }
 
+/// What a shield keeps that has its spell deal back what it prevents to each source or to that
+/// source's controller ([`super::ShieldFilter::Reflects`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct ReflectRider<L: Layout = Small> {
+    pub spell: ObjectRef<L>,
+    pub face: FaceIx,
+    /// The ability of that face which deals the damage.
+    pub ability: AbilityIx,
+    /// The words that the filters of the spell are read through ([`super::FilterAt::words`]).
+    pub words: u8,
+}
+
+impl<L: Layout> ReflectRider<L> {
+    /// Where the filters of the damage it is about are written: on the face's spell.
+    pub fn at(self) -> super::FilterAt {
+        super::FilterAt {
+            face: self.face,
+            ability: None,
+            words: self.words,
+        }
+    }
+
+    pub(super) fn relayout<M: Layout>(self) -> ReflectRider<M> {
+        ReflectRider {
+            spell: ObjectRef {
+                slot: slot(self.spell.slot),
+                incarnation: self.spell.incarnation,
+            },
+            face: self.face,
+            ability: self.ability,
+            words: self.words,
+        }
+    }
+}
+
 /// The spell that made a shield and the source of damage chosen for it ([`super::ShieldFilter::DealsBack`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ReturnRider<L: Layout = Small> {
