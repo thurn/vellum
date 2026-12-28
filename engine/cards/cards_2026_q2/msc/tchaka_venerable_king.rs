@@ -32,10 +32,7 @@ pub static CARD: CardDef = Printed::TchakaVenerableKing
                 you(),
                 Objects::Matching(
                     &those(),
-                    Filter::AnyOf(&[
-                        Filter::Types(Types::ARTIFACT),
-                        Filter::Types(Types::LAND),
-                    ]),
+                    Filter::AnyOf(&[Filter::Types(Types::ARTIFACT), Filter::Types(Types::LAND)]),
                 ),
                 Prompt::new(Purpose::Look)
                     .most(1)
@@ -43,13 +40,10 @@ pub static CARD: CardDef = Printed::TchakaVenerableKing
             ),
             return_to_hand(those()),
         ])),
-        Ability::activated(Cost::of(
-            mana("{3}"),
-            &[CostPart::This(CostAction::Exile)],
-        ))
-        .only_if(&COMMANDER_YOU_CONTROL)
-        .in_graveyard()
-        .effect(&become_monarch(you())),
+        Ability::activated(Cost::of(mana("{3}"), &[CostPart::This(CostAction::Exile)]))
+            .only_if(&COMMANDER_YOU_CONTROL)
+            .in_graveyard()
+            .effect(&become_monarch(you())),
     ])
     .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .card()

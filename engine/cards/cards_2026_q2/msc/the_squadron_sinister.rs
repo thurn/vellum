@@ -13,10 +13,7 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::TheSquadronSinister
     .keywords(Keywords::FLYING.union(Keywords::HASTE))
-    .casting(&[CastingOption::keyed(
-        CostKeyword::Mayhem,
-        mana("{3}{U}{R}"),
-    )])
+    .casting(&[CastingOption::keyed(CostKeyword::Mayhem, mana("{3}{U}{R}"))])
     .abilities(&[Ability::static_ability(&LayerSpec {
         affected: Objects::Other(&permanents(Filter::All(&[
             Filter::Whose(&Players::You),

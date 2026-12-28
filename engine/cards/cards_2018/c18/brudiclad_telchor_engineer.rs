@@ -13,10 +13,8 @@ use crate::prelude::*;
 
 static MYR: CardDef = Token::PhyrexianMyrToken.card();
 
-const TOKENS_YOU_CONTROL: Objects = permanents(Filter::All(&[
-    Filter::Token,
-    Filter::Whose(&Players::You),
-]));
+const TOKENS_YOU_CONTROL: Objects =
+    permanents(Filter::All(&[Filter::Token, Filter::Whose(&Players::You)]));
 
 pub static CARD: CardDef = Printed::BrudicladTelchorEngineer
     .abilities(&[

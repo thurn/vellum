@@ -35,14 +35,12 @@ static RETURN_AND_CROWN: Effect = sequence(&[
 pub static CARD: CardDef = Printed::HeartShapedHerb
     .abilities(&[
         Ability::replacing(&Replacement::prevents_some_damage(&FROM_OPPONENTS, 1)),
-        Ability::activated(Cost::of(
-            mana("{2}"),
-            &[CostPart::TAP, CostPart::SACRIFICE],
-        ))
-        .effect(&sequence(&[
-            may(you(), &sacrifice_chosen(Players::You, creature(), 1)),
-            if_then(if_you_do(), &RETURN_AND_CROWN),
-        ])),
+        Ability::activated(Cost::of(mana("{2}"), &[CostPart::TAP, CostPart::SACRIFICE])).effect(
+            &sequence(&[
+                may(you(), &sacrifice_chosen(Players::You, creature(), 1)),
+                if_then(if_you_do(), &RETURN_AND_CROWN),
+            ]),
+        ),
     ])
     .card()
     .creating(&[&crate::designations::THE_MONARCH]);
