@@ -4,7 +4,7 @@
 
 use vellum_cards::props::Prop;
 use vellum_cards::{CARDS, names};
-use vellum_engine::card::{Colors, Part, Place, Purpose, Shape};
+use vellum_engine::card::{Colors, Part, Place, Purpose, Rewrite, Shape};
 use vellum_engine::event::Event;
 use vellum_engine::ids::SlotId;
 use vellum_engine::layout::Queue;
@@ -368,6 +368,29 @@ impl DecisionVisitor for CheckPrompt<'_> {
             (Shape::Pick, Part::Pick) if d.prompt.purpose == Purpose::Enlist => {
                 assert_eq!(d.about.count(), 1, "missing attacking creature: {at}");
                 assert_battlefield_candidates_exclude_subject(state, d, "attacker", &at);
+            }
+            // An attachment entering attached names itself in `about` and offers the chooser's
+            // permanents that can host it.
+            (Shape::Pick, Part::Pick)
+                if d.prompt.purpose == Purpose::Choose
+                    && d.about.sole().is_some_and(|slot| {
+                        state.object(slot).zone() != Zone::Battlefield
+                            && state
+                                .definition(slot)
+                                .face(table)
+                                .abilities
+                                .iter()
+                                .any(|ability| {
+                                    ability.replacement().is_some_and(|replacement| {
+                                        matches!(
+                                            replacement.rewrite,
+                                            Rewrite::EntersAttachedToChosen(_)
+                                        )
+                                    })
+                                })
+                    }) =>
+            {
+                assert_battlefield_candidates_exclude_subject(state, d, "entering attachment", &at);
             }
             // Exiling cards from a graveyard as something enters: the question is about the
             // entering object, and each offered card is in the chooser's graveyard.
