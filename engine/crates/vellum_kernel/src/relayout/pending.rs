@@ -276,6 +276,7 @@ impl<L: Layout> Relayout for Pending<L> {
                     CastStep::OpponentTarget(chooser) => CastStep::OpponentTarget(chooser),
                     CastStep::Reduced => CastStep::Reduced,
                     CastStep::CostChoice => CastStep::CostChoice,
+                    CastStep::GrantedReplicateLife => CastStep::GrantedReplicateLife,
                     CastStep::Gift => CastStep::Gift,
                     CastStep::Manual { remaining } => CastStep::Manual {
                         remaining: payment_cost::<L, M>(remaining),

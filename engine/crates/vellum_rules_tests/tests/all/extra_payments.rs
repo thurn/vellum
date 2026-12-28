@@ -13,7 +13,7 @@ use vellum_card::{
     Types, mana,
 };
 
-use super::cast::Game;
+use super::cast::{Game, ISLAND};
 use super::cost_clauses::{
     CHEAP_CREATURE, CHORUS_RULE, DJINN_RULE, MOUNTAIN, RED_BOLT, cast_spell,
 };
@@ -78,6 +78,44 @@ static SACRIFICE_BOLT: CardDef = card(
     }],
 );
 
+/// It has no target, so its copies ask for none.
+static SACRIFICE_DRAW: CardDef = card(
+    "Test Sacrifice Draw",
+    &[Face {
+        types: Types::INSTANT,
+        colors: Colors::RED,
+        cost: mana("{R}"),
+        has_mana_cost: true,
+        additional_cost: &[CostPart::sacrifice(creature())],
+        abilities: &[Ability::spell().effect(&draw(you(), 1))],
+        ..Face::EMPTY
+    }],
+);
+
+static PROBE: CardDef = card(
+    "Test Phyrexian Probe",
+    &[Face {
+        types: Types::SORCERY,
+        colors: Colors::BLUE,
+        cost: mana("{U/P}"),
+        has_mana_cost: true,
+        abilities: &[Ability::spell().effect(&draw(you(), 1))],
+        ..Face::EMPTY
+    }],
+);
+
+static HYBRID_PROBE: CardDef = card(
+    "Test Hybrid Phyrexian Probe",
+    &[Face {
+        types: Types::SORCERY,
+        colors: Colors::BLUE,
+        cost: mana("{G/U/P}"),
+        has_mana_cost: true,
+        abilities: &[Ability::spell().effect(&draw(you(), 1))],
+        ..Face::EMPTY
+    }],
+);
+
 static SPREE: CardDef = card(
     "Test Spree",
     &[Face {
@@ -123,6 +161,10 @@ static CARDS: CardTable = CardTable::new(&[
     &SACRIFICE_BOLT,
     &SPREE,
     &COPY_CREATURE_SPELL,
+    &ISLAND,
+    &PROBE,
+    &SACRIFICE_DRAW,
+    &HYBRID_PROBE,
 ]);
 
 const DECK: &Decklist = &[
@@ -136,16 +178,25 @@ const DECK: &Decklist = &[
     (4, SACRIFICE_BOLT.name),
     (4, SPREE.name),
     (4, COPY_CREATURE_SPELL.name),
+    (4, ISLAND.name),
+    (4, PROBE.name),
+    (4, SACRIFICE_DRAW.name),
+    (4, HYBRID_PROBE.name),
 ];
 
-/// The greatest number that the question asked now offers.
-fn greatest_offered(game: &mut Game) -> u64 {
+/// The numbers that the question asked now offers.
+fn offered(game: &mut Game) -> Vec<u64> {
     let asked = game.current();
     let numbers = asked.candidates.options().filter_map(|o| match o {
         Opt::Number(n) => Some(u64::from(n)),
         _ => None,
     });
-    numbers.max().expect("a question about a number")
+    numbers.collect()
+}
+
+/// The greatest of them.
+fn greatest_offered(game: &mut Game) -> u64 {
+    (offered(game).into_iter().max()).expect("a question about a number")
 }
 
 /// A reduction takes its mana off the payment for counters too: {1}, 4 more and 2 less is 3.
@@ -268,4 +319,78 @@ fn a_copied_creature_spell_keeps_its_paid_counters() {
         .into_iter())
     .find(|&slot| slot != creature && game.s.counters(slot).get(CounterKind::PlusOne) == 2);
     assert!(token.is_some());
+}
+
+/// A granted replicate cost repeats the Phyrexian symbol of the mana cost, so with no mana at all 20
+/// life pays for the spell and for 9 replicates (see CR 107.4f and CR 119.4).
+#[test]
+fn granted_replicate_is_paid_with_life_where_no_mana_pays_for_its_phyrexian_symbol() {
+    for probe in [PROBE.name, HYBRID_PROBE.name] {
+        let mut game = Game::with(&CARDS, DECK, Profile::EXACT);
+        game.give(game.me, DJINN_RULE.name, Zone::Battlefield);
+        let probe = game.give(game.me, probe, Zone::Hand);
+        cast_spell(&mut game, probe);
+        assert_eq!(game.current().prompt.purpose, Purpose::Replicate);
+        assert_eq!(greatest_offered(&mut game), 9);
+        // Only life can pay for the two symbols, so that is not asked.
+        game.pick(Opt::Number(2));
+        assert_eq!(game.current().kind, DecisionKind::Priority);
+        assert_eq!(game.s.player(game.me).life(), 14);
+        game.pass_both();
+        assert_eq!(game.s.stack().len(), 3);
+    }
+}
+
+/// With the mana for some of the repeated symbols, the caster chooses how many to pay with life, and
+/// is offered no more life than they have beside what they chose for the mana cost itself.
+#[test]
+fn the_caster_chooses_how_many_repeated_phyrexian_symbols_life_pays_for() {
+    let mut game = Game::with(&CARDS, DECK, Profile::EXACT);
+    game.give(game.me, DJINN_RULE.name, Zone::Battlefield);
+    let islands = [(); 2].map(|()| game.give(game.me, ISLAND.name, Zone::Battlefield));
+    game.s.board().set_life(game.me, 7);
+    let probe = game.give(game.me, PROBE.name, Zone::Hand);
+    cast_spell(&mut game, probe);
+    assert_eq!(game.current().prompt.purpose, Purpose::PhyrexianCost);
+    game.pick(Opt::Number(1));
+    // 5 life is left for two symbols, and two Islands pay for two more.
+    assert_eq!(game.current().prompt.purpose, Purpose::Replicate);
+    assert_eq!(greatest_offered(&mut game), 4);
+    game.pick(Opt::Number(3));
+    let asked = game.current();
+    assert_eq!(asked.prompt.purpose, Purpose::PhyrexianCost);
+    assert_eq!(asked.prompt.most, 3);
+    assert_eq!(offered(&mut game), [1, 2]);
+    game.pick(Opt::Number(2));
+    assert_eq!(game.current().kind, DecisionKind::Priority);
+    assert_eq!(game.s.player(game.me).life(), 1);
+    let tapped = (islands.iter()).filter(|&&island| game.s.object(island).is_tapped());
+    assert_eq!(tapped.count(), 1);
+    game.pass_both();
+    assert_eq!(game.s.stack().len(), 4);
+}
+
+/// Of two permanents that each give a spell replicate, one paid for once and the other twice, the one
+/// that is not sacrificed for the spell still copies it, as often as its own cost was paid (see CR
+/// 702.56b).
+#[test]
+fn the_granted_replicate_whose_source_stayed_is_the_one_that_copies() {
+    let copies = |sacrificed: usize| {
+        let mut game = Game::with(&CARDS, DECK, Profile::EXACT);
+        let givers = [(); 2].map(|()| game.give(game.me, DJINN_RULE.name, Zone::Battlefield));
+        for _ in 0..4 {
+            game.give(game.me, MOUNTAIN.name, Zone::Battlefield);
+        }
+        let spell = game.give(game.me, SACRIFICE_DRAW.name, Zone::Hand);
+        cast_spell(&mut game, spell);
+        game.pick(Opt::Number(1));
+        assert_eq!(game.current().prompt.purpose, Purpose::Replicate);
+        game.pick(Opt::Number(2));
+        game.pick_object(givers[sacrificed]);
+        assert_eq!(game.s.stack().len(), 2);
+        game.pass_both();
+        game.s.stack().len() - 1
+    };
+    // The instances are asked about from the last permanent to the first.
+    assert_eq!((copies(0), copies(1)), (1, 2));
 }

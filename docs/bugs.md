@@ -6,6 +6,23 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- With `Djinn Illuminatus` and no blue mana, `Gitaxian Probe` was offered no
+  replicate, and with blue mana its caster could not pay life for the replicates.
+  The granted cost repeated a Phyrexian symbol as a plain one of its color. The
+  caster is now asked how many of the repeated symbols are paid with life, and
+  `owed` counts that life. Guard:
+  `granted_replicate_is_paid_with_life_where_no_mana_pays_for_its_phyrexian_symbol`
+  in `vellum_rules_tests`. No type stops this class: a cost is a count of
+  symbols, and adding two costs does not say that a choice is still open.
+
+- With two permanents that each give a spell replicate, one of them sacrificed
+  for that spell, the copies could be those paid for with the permanent that had
+  left. The spell remembered how often each replicate was paid and not which
+  permanent gave it, and triggered the first payments. `Memo::GrantedReplicate`
+  now holds the permanent beside the count, so a payment can't be recorded
+  without it. Guard:
+  `the_granted_replicate_whose_source_stayed_is_the_one_that_copies`.
+
 - A shield on what two or more targets would deal prevented nothing.
   `Soul Parry` with two targets let all the damage through, because a shield on
   what deals the damage was made only when the instruction named exactly one

@@ -130,7 +130,8 @@ impl<L: Layout> Memo<L> {
             | Memo::ExiledBy(_)
             | Memo::PhyrexianLife(_)
             | Memo::PaidCounters(..)
-            | Memo::GrantedReplicate(_) => false,
+            | Memo::GrantedReplicate(..)
+            | Memo::GrantedReplicateLife(_) => false,
         }
     }
 }

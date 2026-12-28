@@ -297,7 +297,9 @@ purposes! {
     /// color or by paying 2 life." The prompt's cost is the cost, and most is how many of its
     /// symbols are Phyrexian. An answer is a number from 0 up. Where a rule lets the player pay
     /// so for every symbol of a color ([`crate::Governed::LifeForMana`]), the count is that
-    /// color's [`crate::ManaColor`] index plus one, and most is how many symbols have the color.
+    /// color's [`crate::ManaColor`] index plus one, and most is how many symbols have the color. The
+    /// symbols that a replicate given by a rule repeats ([`crate::Governed::GrantReplicate`]) are
+    /// asked about in the same way, with what the replicate payments cost as the cost.
     PhyrexianCost = "phyrexian-cost" => Number,
     /// An optional payment of mana that an effect offers as it resolves (CR 118.12), as
     /// "you may pay {1}{C}. If you do, ...". The prompt's cost is the mana.

@@ -28,10 +28,10 @@ impl<L: Layout> Memo<L> {
             | Memo::DevouredMatching(x)
             | Memo::Mutated(x)
             | Memo::PaidCounters(_, x)
-            | Memo::GrantedReplicate(x) => !x.is_zero(),
+            | Memo::GrantedReplicate(x, _) => !x.is_zero(),
             Memo::ClassLevel(level) => level > 1,
             Memo::HeldAsCast(held) => held != 0,
-            Memo::PhyrexianLife(symbols) => symbols != 0,
+            Memo::PhyrexianLife(symbols) | Memo::GrantedReplicateLife(symbols) => symbols != 0,
             Memo::CastOrdinal(in_turn, by_caster) => !in_turn.is_zero() && !by_caster.is_zero(),
             Memo::CastRank(first, second) => !first.is_zero() || !second.is_zero(),
             Memo::FirstCast(_, kinds)
@@ -238,7 +238,7 @@ impl<L: Layout> Memo<L> {
             // A permanent has one memo for each extra loyalty activation.
             | (Memo::LoyaltyExtra(_), Memo::LoyaltyExtra(_))
             // Each granted replicate instance triggers separately (see CR 702.56b).
-            | (Memo::GrantedReplicate(_), Memo::GrantedReplicate(_)) => false,
+            | (Memo::GrantedReplicate(..), Memo::GrantedReplicate(..)) => false,
             // A source may hold several effects, one memo for each timestamp.
             (Memo::Holds(a), Memo::Holds(b)) => a == b,
             // An object may have had several modes chosen, one memo for each.
@@ -377,7 +377,10 @@ impl<L: Layout> Memo<L> {
             Memo::CrewedByKinds(kinds) => Memo::CrewedByKinds(number(kinds)),
             Memo::PhyrexianLife(symbols) => Memo::PhyrexianLife(symbols),
             Memo::PaidCounters(counter, count) => Memo::PaidCounters(counter, number(count)),
-            Memo::GrantedReplicate(count) => Memo::GrantedReplicate(number(count)),
+            Memo::GrantedReplicate(count, giver) => {
+                Memo::GrantedReplicate(number(count), giver.map(slot))
+            }
+            Memo::GrantedReplicateLife(symbols) => Memo::GrantedReplicateLife(symbols),
             Memo::EnteredFrom(zone) => Memo::EnteredFrom(zone),
             Memo::SecretChoice { number, by } => Memo::SecretChoice { number, by },
             Memo::FaceUnderCopy(face) => Memo::FaceUnderCopy(face),
@@ -510,7 +513,8 @@ impl<L: Layout> Memo<L> {
             | Memo::SoleTarget(_)
             | Memo::ReturnSource(_)
             | Memo::PhyrexianLife(_)
-            | Memo::GrantedReplicate(_) => Zone::Stack,
+            | Memo::GrantedReplicate(..)
+            | Memo::GrantedReplicateLife(_) => Zone::Stack,
             Memo::Drawn | Memo::CostAttackedPlayer(_) | Memo::CostAttackedPlaneswalker(_) => {
                 Zone::Hand
             }

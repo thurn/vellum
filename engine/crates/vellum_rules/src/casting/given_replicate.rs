@@ -1,15 +1,24 @@
 //! Replicate granted to spells by rule changes ([`Governed::GrantReplicate`]): "Each instant and
 //! sorcery spell you cast has replicate. The replicate cost is equal to its mana cost."
 //!
-//! Implements: none. Extends replicate and cast triggers for rule-granted replicate.
+//! Implements: none. Extends replicate, Phyrexian payments and cast triggers for rule-granted
+//! replicate.
 //!
 //! A spell with no mana cost cannot be replicated. Each granted instance is paid separately and
 //! queues its own copy trigger when the spell becomes cast (see CR 702.56b), using
 //! [`Memo::GrantedReplicate`]. The copies are made even if the granting permanent leaves before the
 //! trigger resolves, but not if it left as the spell was paid for.
+//!
+//! A Phyrexian symbol of the mana cost is one of the replicate cost too, and may be paid with life
+//! each time that cost is (see CR 107.4f). Once the caster has said how often they pay for each
+//! instance, one question asks how many of the repeated symbols they pay with 2 life
+//! ([`CastStep::GrantedReplicateLife`], kept as [`Memo::GrantedReplicateLife`]). The symbols of the
+//! mana cost itself were asked about before ([`super::phyrexian`]). Where a rule lets the caster pay
+//! life for every symbol of that color, its own question counts these too
+//! ([`super::color_for_life`]).
 
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
-use vellum_card::{Face, FaceIx, Governed, ManaCost, Prompt, Purpose, Words};
+use vellum_card::{Face, FaceIx, Governed, Hybrid, ManaCost, Prompt, Purpose, Words};
 use vellum_kernel::memos::Memo;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
@@ -25,8 +34,9 @@ use crate::state::{
     AbilityRef, CastStep, Casting, ObjectRef, PendingTrigger, RuleId, RuleKind, Rules, StackEntry,
     StackItem, State, TriggerInfo, TriggeredAbility,
 };
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
+use super::costs::total_cost;
 use super::extra_payments;
 use super::steps::top;
 
@@ -71,16 +81,31 @@ pub(super) fn after_printed<L: Layout>(
 }
 
 /// How many [`RuleKind::GrantReplicate`] rule instances apply to the spell in `slot` cast by
-/// `player` (one for each permanent or emblem maker, plus any resolved effect).
+/// `player` ([`each_giver`]).
 pub(super) fn instances<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
     slot: L::Slot,
 ) -> usize {
+    let mut count = 0;
+    each_giver(s, t, player, slot, &mut |_| count += 1);
+    count
+}
+
+/// Calls `found` for each [`RuleKind::GrantReplicate`] rule instance that applies to the spell in
+/// `slot` cast by `player`: one for each permanent that makes the rule, with that permanent, and one
+/// for each emblem or resolved effect that does, with `None`.
+fn each_giver<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    found: &mut dyn FnMut(Option<L::Slot>),
+) {
     let in_force = (s.rules_for(player)).common(t.rules_of(RuleKind::GrantReplicate));
     if in_force.is_empty() {
-        return 0;
+        return;
     }
     let accepts = |&id: &RuleId| {
         let Governed::GrantReplicate(spells) = t.rule(id).what else {
@@ -88,15 +113,21 @@ pub(super) fn instances<L: Layout>(
         };
         spells.matches(s, t, slot, player, &Words::NONE)
     };
-    let mut made = 0;
     let mut unmade = in_force;
-    rule_change::each_maker(s, t, RuleKind::GrantReplicate, &mut |_, id, controller| {
-        if filter::is_for(&t.rule(id).players, player, controller) && accepts(&id) {
-            made += 1;
-            unmade = unmade.without(Rules::NONE.with(id));
-        }
-    });
-    made + unmade.iter().filter(accepts).count()
+    rule_change::each_maker(
+        s,
+        t,
+        RuleKind::GrantReplicate,
+        &mut |maker, id, controller| {
+            if filter::is_for(&t.rule(id).players, player, controller) && accepts(&id) {
+                found(maker);
+                unmade = unmade.without(Rules::NONE.with(id));
+            }
+        },
+    );
+    for _ in unmade.iter().filter(accepts) {
+        found(None);
+    }
 }
 
 /// The replicate cost equal to `face`'s mana cost with `x` substituted for any `{X}` symbols.
@@ -111,7 +142,9 @@ pub(super) fn replicate_cost(face: &Face, x: u64) -> ManaCost<u64> {
     rep
 }
 
-/// Adds `times` copies of `face`'s mana cost (with `x` substituted) to `cost`.
+/// Adds `times` copies of `face`'s mana cost (with `x` substituted) to `cost`, without the `life` of
+/// their Phyrexian symbols that are paid with life. Those are never added, since `cost` may have no
+/// room for them.
 #[cold]
 #[inline(never)]
 pub(super) fn add_mana_cost<S: SymbolCount>(
@@ -119,15 +152,19 @@ pub(super) fn add_mana_cost<S: SymbolCount>(
     x: u64,
     mut cost: ManaCost<u64, S>,
     times: u64,
+    life: u8,
 ) -> Result<ManaCost<u64, S>, Full> {
     let rep = replicate_cost(face, x);
     if times == 0 {
         return Ok(cost);
     }
-    let add = |base: u64, each: u8| {
+    let color = rep.phyrexian_color();
+    let phyrexian_pair = rep.hybrid.phyrexian_pair().map(usize::from);
+    let add = |base: u64, each: u8, of_life: bool| {
+        let life = if of_life { life.into() } else { 0 };
         u64::from(each)
             .checked_mul(times)
-            .and_then(|scaled| base.checked_add(scaled))
+            .and_then(|scaled| base.checked_add(scaled.saturating_sub(life)))
             .ok_or_else(Full::here)
     };
     cost.generic = rep
@@ -135,12 +172,14 @@ pub(super) fn add_mana_cost<S: SymbolCount>(
         .checked_mul(times)
         .and_then(|scaled| cost.generic.checked_add(scaled))
         .ok_or_else(Full::here)?;
-    for (sum, each) in cost.symbols.iter_mut().zip(rep.symbols) {
-        *sum = S::try_from(add((*sum).into(), each)?).map_err(|_| Full::here())?;
+    for (index, (sum, each)) in cost.symbols.iter_mut().zip(rep.symbols).enumerate() {
+        *sum = S::try_from(add((*sum).into(), each, color == Some(index))?)
+            .map_err(|_| Full::here())?;
     }
     for (pair, _) in rep.hybrid.pairs() {
         let index = vellum_card::Hybrid::pair(pair).expect("a hybrid pair");
-        let sum = add(cost.hybrid.count(index), rep.hybrid.count(index))?;
+        let of_life = phyrexian_pair == Some(index);
+        let sum = add(cost.hybrid.count(index), rep.hybrid.count(index), of_life)?;
         cost.hybrid = cost
             .hybrid
             .try_with_count(index, sum)
@@ -159,7 +198,8 @@ pub(super) fn add_mana_cost<S: SymbolCount>(
     Ok(cost)
 }
 
-/// Adds the granted replicate costs already remembered on `spell` to `cost`.
+/// Adds the granted replicate costs already remembered on `spell` to `cost`, less the Phyrexian
+/// symbols of them that are paid with life.
 #[inline]
 pub(super) fn add_cost<L: Layout>(
     s: &State<L>,
@@ -176,7 +216,102 @@ pub(super) fn add_cost<L: Layout>(
     if total == 0 {
         return Ok(cost);
     }
-    add_mana_cost::<u8>(face, x, cost, total)
+    add_mana_cost::<u8>(face, x, cost, total, s.granted_replicate_life(spell))
+}
+
+/// How many Phyrexian symbols the granted replicate costs remembered on the spell on top of the
+/// stack repeat, as far as one question can list them ([`Casting::MOST_LIFE_FOR`]): none where a rule
+/// lets the caster pay life for every symbol of their color, which asks about them all at once
+/// ([`super::color_for_life`]).
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the mana cost of the face being cast"
+)]
+fn repeated_symbols<L: Layout>(s: &State<L>, t: &GameTable) -> u8 {
+    let entry = top(s);
+    let StackItem::Spell {
+        object, card, face, ..
+    } = entry.item
+    else {
+        return 0;
+    };
+    if !t.can(Capability::Phyrexian) {
+        return 0;
+    }
+    let cost = t.def(card).face(face).cost;
+    let ruled = super::color_for_life::color_to_cast(s, t, entry.controller());
+    if ruled.is_some_and(|ruled| cost.phyrexian_color() == Some(ruled.index())) {
+        return 0;
+    }
+    let symbols = (s.granted_replicate_total(object.slot)).saturating_mul(cost.phyrexian().into());
+    u8::try_from(symbols)
+        .unwrap_or(u8::MAX)
+        .min(Casting::<L>::MOST_LIFE_FOR)
+}
+
+/// How many Phyrexian symbols of the granted replicate costs of `entry` are paid with 2 life each.
+#[inline]
+pub(super) fn symbols_for_life<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+) -> u16 {
+    if t.rules_of(RuleKind::GrantReplicate).is_empty() {
+        return 0;
+    }
+    (entry.spell()).map_or(0, |spell| s.granted_replicate_life(spell.slot).into())
+}
+
+/// Whether the caster can pay for the spell on top of the stack as `c` chose and as it remembers its
+/// payments, with the life that its repeated Phyrexian symbols take among all the life it costs.
+fn payable<L: Layout>(s: &State<L>, t: &GameTable, c: &Casting<L>) -> Result<bool, Full> {
+    let entry = top(s);
+    let has_life = symbols_for_life(s, t, entry) == 0
+        || super::target_life::pays(s, t, c.player, super::owed::beside(s, t, entry, c));
+    // The largest layout can't state a cost of more than seven symbols of one hybrid pair either.
+    let too_large = size_of::<L::Count>() > 1 && total_cost(s, t, entry, c).is_err();
+    Ok(has_life && !too_large && extra_payments::payable(s, t, c)?)
+}
+
+/// Whether the caster can pay for the spell on top of `trial`, a copy of the game, once some number
+/// of its repeated Phyrexian symbols are paid with life, and has it remember the least such number. The
+/// search begins at the number remembered: one more replicate payment takes no less life.
+fn payable_with_life<L: Layout>(
+    trial: &mut State<L>,
+    t: &GameTable,
+    c: &Casting<L>,
+) -> Result<bool, Full> {
+    if payable(trial, t, c)? {
+        return Ok(true);
+    }
+    let Some(spell) = top(trial).spell() else {
+        return Ok(false);
+    };
+    for life in trial.granted_replicate_life(spell.slot) + 1..=repeated_symbols(trial, t) {
+        trial.set_granted_replicate_life(spell.slot, life)?;
+        if payable(trial, t, c)? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// Whether the caster can still pay for the spell that `c` is casting, at a step of its granted
+/// replicate at which it has yet to say how many of the repeated symbols are paid with life.
+#[cold]
+#[inline(never)]
+pub(super) fn still_payable<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    c: &Casting<L>,
+) -> Result<bool, Full> {
+    if !matches!(
+        c.step,
+        CastStep::GrantedReplicate { .. } | CastStep::GrantedReplicateLife
+    ) {
+        return Ok(false);
+    }
+    payable_with_life(&mut s.clone(), t, &extra_payments::announced(c))
 }
 
 /// Settles [`CastStep::GrantedReplicate`] without asking when the player cannot afford even one
@@ -189,13 +324,120 @@ pub(super) fn settle<L: Layout>(
     c: &mut Casting<L>,
     left: u8,
 ) -> Result<(), Full> {
-    let max = extra_payments::most(s, t, c, State::add_granted_replicate)?;
+    let max = extra_payments::most(
+        s,
+        t,
+        c,
+        State::add_granted_replicate,
+        &mut |trial, chosen| payable_with_life(trial, t, chosen),
+    )?;
     if max.is_zero() {
-        c.step = super::pay_more_for_counters::after_granted_replicate(s, t, top(s));
+        after_counts(s, t, c)
     } else {
         c.step = CastStep::GrantedReplicate { most: max, left };
+        Ok(())
     }
-    Ok(())
+}
+
+/// Goes on once every instance has its number of payments: to how many of the repeated Phyrexian
+/// symbols are paid with life, where there are any, and otherwise to
+/// [`super::pay_more_for_counters::after_granted_replicate`].
+fn after_counts<L: Layout>(s: &State<L>, t: &GameTable, c: &mut Casting<L>) -> Result<(), Full> {
+    if repeated_symbols(s, t) > 0 {
+        c.step = CastStep::GrantedReplicateLife;
+        Ok(())
+    } else {
+        c.step = super::pay_more_for_counters::after_granted_replicate(s, t, top(s));
+        super::steps::settle_optional_payment(s, t, c)
+    }
+}
+
+/// The answers to [`CastStep::GrantedReplicateLife`]: each number of the repeated Phyrexian symbols
+/// that the caster can pay with 2 life each, from none up, where the rest of the cost can then be
+/// paid (see CR 107.4f).
+fn life_options<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    c: &Casting<L>,
+) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
+    let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
+    let chosen = extra_payments::announced(c);
+    let mut trial = s.clone();
+    if let Some(spell) = top(s).spell() {
+        for life in 0..=repeated_symbols(s, t) {
+            trial.set_granted_replicate_life(spell.slot, life)?;
+            if payable(&trial, t, &chosen)? {
+                out.push(Opt::Number(L::Count::from(life)))?;
+            }
+        }
+    }
+    if out.is_empty() {
+        // The payments were offered as payable, so some number pays: mana asks nothing of the
+        // player's life.
+        out.push(Opt::Number(L::Count::ZERO))?;
+    }
+    Ok(out)
+}
+
+/// The question of [`CastStep::GrantedReplicateLife`], asked as the one about the Phyrexian symbols of
+/// the mana cost is ([`super::phyrexian`]). Its cost is what the replicate payments add, and its count
+/// names the color of the symbols, since a cost holds no more than three as Phyrexian ones.
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the mana cost of the face being cast"
+)]
+pub(super) fn life_decision<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    c: &Casting<L>,
+) -> Result<Decision<L>, Full> {
+    let entry = top(s);
+    let StackItem::Spell {
+        object, card, face, ..
+    } = entry.item
+    else {
+        unreachable!("a spell being cast");
+    };
+    let cast_face = t.def(card).face(face);
+    let total = s.granted_replicate_total(object.slot);
+    let none = <L::Mana as SymbolCount>::from_printed(ManaCost::NONE.map_generic(u64::from));
+    let cost = add_mana_cost(cast_face, entry.x.to_u64(), none, total, 0)?;
+    let color = cast_face.cost.phyrexian_color().or_else(|| {
+        let pair = cast_face.cost.hybrid.phyrexian_pair()?;
+        // Either color of a hybrid symbol names it.
+        usize::try_from(Hybrid::PAIRS[usize::from(pair)].trailing_zeros()).ok()
+    });
+    let named = color.map_or(0, |color| u16::try_from(color + 1).expect("a color"));
+    let prompt = Prompt::new(Purpose::PhyrexianCost)
+        .cost(cost.prompt_cost())
+        .most(repeated_symbols(s, t).into())
+        .count(named);
+    let options = life_options(s, t, c)?;
+    Ok(Decision::options(
+        c.player,
+        DecisionKind::Mode,
+        options,
+        prompt,
+    ))
+}
+
+/// Records how many of the repeated Phyrexian symbols are paid with life, the answer to
+/// [`CastStep::GrantedReplicateLife`], and goes on.
+#[cold]
+#[inline(never)]
+pub(super) fn answer_life<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    c: &mut Casting<L>,
+    symbols: u8,
+) -> Result<(), Full> {
+    if let Some(spell) = top(s).spell() {
+        s.set_granted_replicate_life(spell.slot, symbols)?;
+    }
+    c.step = super::pay_more_for_counters::after_granted_replicate(s, t, top(s));
+    super::steps::settle_optional_payment(s, t, c)
 }
 
 /// Builds the number decision for [`CastStep::GrantedReplicate`].
@@ -243,20 +485,40 @@ pub(super) fn answer<L: Layout>(
     if !n.is_zero()
         && let Some(spell) = top(s).spell()
     {
-        s.remember(spell.slot, Memo::GrantedReplicate(n))?;
+        let giver = giver_of_instance(s, t, c.player, spell.slot, left);
+        s.remember(spell.slot, Memo::GrantedReplicate(n, giver))?;
     }
     if left > 0 {
         settle(s, t, c, left - 1)
     } else {
-        c.step = super::pay_more_for_counters::after_granted_replicate(s, t, top(s));
-        Ok(())
+        after_counts(s, t, c)
     }
+}
+
+/// The permanent that gives the instance asked about when `left` more are to come, if one does: the
+/// instances are asked about from the last to the first.
+fn giver_of_instance<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    left: u8,
+) -> Option<L::Slot> {
+    let mut place = 0;
+    let mut giver = None;
+    each_giver(s, t, player, slot, &mut |maker| {
+        if place == usize::from(left) {
+            giver = maker;
+        }
+        place += 1;
+    });
+    giver
 }
 
 /// Enqueues one separate replicate copy trigger for each granted replicate instance that was paid
 /// (see CR 702.56b) and that the spell still has as it becomes cast (see CR 601.2i): the permanent
-/// that gave it may have been sacrificed for the spell. The instances are equal, so it does not
-/// matter which of them are left.
+/// that gave it may have been sacrificed for the spell. Each payment is matched with the permanent
+/// that gives its instance, since another instance may have been paid for another number of times.
 #[cold]
 #[inline(never)]
 pub(super) fn trigger_on_cast<L: Layout>(
@@ -268,16 +530,30 @@ pub(super) fn trigger_on_cast<L: Layout>(
     card: L::Card,
     face: FaceIx,
 ) -> Result<(), Full> {
-    let mut counts: L::Queue<L::Count, 16> = Default::default();
-    for count in s.granted_replicates(object.slot) {
-        counts.push(count)?;
+    let mut payments: L::Queue<(L::Count, Option<L::Slot>), 16> = Default::default();
+    for payment in s.granted_replicates(object.slot) {
+        payments.push(payment)?;
     }
-    if counts.as_slice().is_empty() {
+    if payments.is_empty() {
         return Ok(());
     }
     crate::continuous::layers::refresh(s, t, sink)?;
-    let given = instances(s, t, controller, object.slot);
-    for &amount in counts.as_slice().iter().take(given) {
+    let mut givers: L::Queue<Option<L::Slot>, 16> = Default::default();
+    let mut room = Ok(());
+    each_giver(s, t, controller, object.slot, &mut |giver| {
+        if room.is_ok() {
+            room = givers.push(giver);
+        }
+    });
+    room?;
+    let payments = payments.as_slice();
+    for (place, &(amount, giver)) in payments.iter().enumerate() {
+        // The payments for the instances of one giver are for as many as it still gives.
+        let earlier = (payments[..place].iter()).filter(|&&(_, other)| other == giver);
+        let given = (givers.as_slice().iter()).filter(|&&other| other == giver);
+        if earlier.count() >= given.count() {
+            continue;
+        }
         let pending = PendingTrigger {
             of: AbilityRef {
                 source: Some(object),

@@ -86,6 +86,7 @@ pub(crate) fn decision<L: Layout>(
         CastStep::GrantedReplicate { most, .. } => {
             super::super::given_replicate::decision(s, t, c, most)?
         }
+        CastStep::GrantedReplicateLife => super::super::given_replicate::life_decision(s, t, c)?,
         CastStep::Splice => super::super::splice::decision(s, t, c)?,
         CastStep::GraveyardType => super::super::graveyard::decision(s, t, c)?,
         CastStep::TargetType => super::super::targets::chosen_type::decision(s, t, c)?,
@@ -261,6 +262,10 @@ pub(crate) fn perform<L: Layout>(
                 unreachable!("a granted replicate count");
             };
             super::super::given_replicate::answer(s, t, &mut c, count, left)?;
+        }
+        CastStep::GrantedReplicateLife => {
+            let symbols = num("repeated symbols paid with life");
+            super::super::given_replicate::answer_life(s, t, &mut c, symbols)?;
         }
         CastStep::GraveyardType => {
             super::super::graveyard::choose(s, num("a card type"))?;

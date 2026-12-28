@@ -24,7 +24,7 @@ use crate::table::GameTable;
 use super::owed;
 
 /// Whether `player` can pay `amount` life in all.
-fn pays<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, amount: u64) -> bool {
+pub(super) fn pays<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, amount: u64) -> bool {
     (i64::try_from(amount).ok())
         .and_then(L::Life::try_from_i64)
         .is_some_and(|amount| life::can_pay_total_to_cast(s, t, player, amount))

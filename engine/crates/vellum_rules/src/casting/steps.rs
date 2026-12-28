@@ -365,6 +365,7 @@ pub(super) fn settle_optional_payment<L: Layout>(
         }
         CastStep::GrantedReplicate { left, .. } => super::given_replicate::settle(s, t, c, left),
         CastStep::X
+        | CastStep::GrantedReplicateLife
         | CastStep::ColorForLife
         | CastStep::LifeForLess { .. }
         | CastStep::TargetCount
@@ -437,6 +438,7 @@ pub(super) fn advance<L: Layout>(
             | CastStep::Replicate { .. }
             | CastStep::PayMoreForCounters { .. }
             | CastStep::GrantedReplicate { .. }
+            | CastStep::GrantedReplicateLife
             | CastStep::Modes(_)
             | CastStep::Divide { .. }
             | CastStep::Plan

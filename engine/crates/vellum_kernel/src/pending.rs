@@ -110,6 +110,9 @@ pub enum CastStep<L: Layout = Small> {
     /// Choosing the opponent promised the spell's gift, as the promise is announced (see
     /// CR 702.174a and see CR 601.2b), in a game with more than one opponent to promise it to.
     Gift,
+    /// Choosing how many of the Phyrexian symbols that the granted replicate costs repeat are paid
+    /// with life (see CR 107.4f), once every instance has its number of payments.
+    GrantedReplicateLife,
 }
 
 /// The payment to resume after activating a mana ability (see CR 601.2g).
