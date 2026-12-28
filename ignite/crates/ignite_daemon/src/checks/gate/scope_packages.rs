@@ -186,7 +186,11 @@ pub(super) fn scoped_repair_packages(
     if !Checks::lists_packages(family) {
         return None;
     }
-    let product = family.list_needs.as_ref().unwrap_or(&family.needs).first()?;
+    let product = family
+        .list_needs
+        .as_ref()
+        .unwrap_or(&family.needs)
+        .first()?;
     let declared = checks.settings.manifest.products.get(product)?;
     let mut packages: BTreeSet<String> = checks
         .packages_holding(tree, name, repair_checks)?
