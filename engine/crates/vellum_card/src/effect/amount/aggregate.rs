@@ -73,6 +73,13 @@ pub enum Quality {
     ///
     /// [CR 202.1]: https://yawgatog.com/resources/magic-rules/#R2021
     ManaCost,
+    /// Planeswalker types ([CR 205.3j]): "Planeswalkers have their own list of subtypes; these
+    /// subtypes are called planeswalker types." Tam, the Possibility's "the number of
+    /// planeswalker types among planeswalkers you control". A type that several of them have
+    /// counts once.
+    ///
+    /// [CR 205.3j]: https://yawgatog.com/resources/magic-rules/#R2053j
+    PlaneswalkerType,
 }
 
 impl Quality {
@@ -91,6 +98,7 @@ impl Quality {
             Quality::ColorPair => "color pair",
             Quality::ManaValue => "mana value",
             Quality::ManaCost => "mana cost",
+            Quality::PlaneswalkerType => "planeswalker type",
         }
     }
 }

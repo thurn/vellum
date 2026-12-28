@@ -292,6 +292,9 @@ impl RolloutPolicy {
                         {
                             -p.value(slot)
                         }
+                        // Another player's card outside the game, one of which they get: the
+                        // least valuable.
+                        _ if o.zone() == Zone::Outside && o.owner() != Some(p.me) => -p.value(slot),
                         // The top of an opponent's library after a fateseal: their worst card
                         // is drawn first.
                         Purpose::Scry if !obs.holds(p.me, slot) => -p.in_hand(slot),

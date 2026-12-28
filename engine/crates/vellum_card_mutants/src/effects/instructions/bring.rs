@@ -96,6 +96,7 @@ pub(super) fn neighbours(bring: Bring, add: &mut impl FnMut(Kind, String, Effect
         ),
         Bring::SearchZonesOrOutside { .. }
         | Bring::WishOrExile { .. }
+        | Bring::WishTwoDifferentOpponentChooses
         | Bring::ExileUntilCastOne { .. }
         | Bring::SizedTokensArriving(..)
         | Bring::SizedTokensOfChosen(_)

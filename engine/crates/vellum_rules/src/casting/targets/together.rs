@@ -111,7 +111,8 @@ fn each_sharing_group<L: Layout>(
         | Quality::CounterKind
         | Quality::ColorPair
         | Quality::ManaValue
-        | Quality::ManaCost => {
+        | Quality::ManaCost
+        | Quality::PlaneswalkerType => {
             unreachable!("the definition check refuses this quality for sharing")
         }
     }
@@ -187,7 +188,8 @@ fn shares_all<L: Layout>(
         | Quality::CounterKind
         | Quality::ColorPair
         | Quality::ManaValue
-        | Quality::ManaCost => {
+        | Quality::ManaCost
+        | Quality::PlaneswalkerType => {
             unreachable!("the definition check refuses this quality for sharing")
         }
     }
@@ -442,7 +444,8 @@ pub(super) fn change<L: Layout>(
             | Quality::CounterKind
             | Quality::ColorPair
             | Quality::ManaValue
-            | Quality::ManaCost => {
+            | Quality::ManaCost
+            | Quality::PlaneswalkerType => {
                 unreachable!("the definition check refuses this quality for sharing")
             }
         }

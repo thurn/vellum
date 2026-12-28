@@ -52,7 +52,8 @@ pub(crate) fn differ<L: Layout>(
         | Quality::Color
         | Quality::CounterKind
         | Quality::ColorPair
-        | Quality::ManaCost => {
+        | Quality::ManaCost
+        | Quality::PlaneswalkerType => {
             unreachable!("the definition check refuses a quality with several values")
         }
     }

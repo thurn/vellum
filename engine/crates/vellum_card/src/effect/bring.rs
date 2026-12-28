@@ -21,6 +21,11 @@ pub enum Bring {
     /// the sideboard ([CR 400.11b](https://yawgatog.com/resources/magic-rules/#R40011b)). Karn,
     /// the Great Creator.
     WishOrExile { filter: Filter },
+    /// "You may reveal exactly two cards you own with different names from outside the game. An
+    /// opponent chooses one of them. You put that card into your hand." Outside the game is the
+    /// sideboard ([CR 400.11b](https://yawgatog.com/resources/magic-rules/#R40011b)), and the card
+    /// that is not chosen stays there. Extrapolate the Impossible.
+    WishTwoDifferentOpponentChooses,
     /// "Exile cards from the top of your library until you exile `matches` [cards `filter`
     /// accepts]. You may cast one of them without paying its mana cost. Put one of them into
     /// your hand. Then put the other cards exiled this way on the bottom of your library in a
@@ -174,6 +179,7 @@ impl Bring {
             | Bring::PutBlocking { put, .. } => Some(&put.objects),
             Bring::SearchZonesOrOutside { .. }
             | Bring::WishOrExile { .. }
+            | Bring::WishTwoDifferentOpponentChooses
             | Bring::ExileUntilCastOne { .. }
             | Bring::ExileUntilToHand { .. }
             | Bring::SizedTokensArriving(..)
@@ -201,7 +207,9 @@ impl Bring {
             Bring::CastAnyNumberFromOutsideFree { filter } => {
                 Operands::of_players(&Players::You).filter(Some(filter))
             }
-            Bring::PlayFromOutsideThisTurn => Operands::of_players(&Players::You),
+            Bring::PlayFromOutsideThisTurn | Bring::WishTwoDifferentOpponentChooses => {
+                Operands::of_players(&Players::You)
+            }
             Bring::ExchangeHandAndLibrary(player) => Operands::of_players(player),
             Bring::SizedTokensArriving(sized, _) | Bring::SizedTokensOfChosen(sized) => Operands {
                 size: Some(&sized.size),
