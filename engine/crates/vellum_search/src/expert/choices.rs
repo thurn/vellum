@@ -375,8 +375,8 @@ impl<L: Layout> Expert<'_, L> {
             .object(slot)
             .attacked_planeswalker()
             .filter(|&w| {
-                self.has_type(w, Types::PLANESWALKER)
-                    && stack_power(slot) >= self.obs().object(w).counters().loyalty.quantity_i64()
+                let loyalty = self.obs().object(w).counters().loyalty.quantity_i64();
+                self.has_type(w, Types::PLANESWALKER) && loyalty > 0 && stack_power(slot) >= loyalty
             });
         v.saturating_add(walker.map_or(0, |w| self.value(w)))
     }

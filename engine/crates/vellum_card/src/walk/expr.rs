@@ -266,6 +266,7 @@ impl Objects {
                 players.walk(visit);
                 filter.walk(visit);
             }
+            Objects::AllButLibraryBottom { players, .. } => players.walk(visit),
             Objects::LibraryTop { players, count } | Objects::LibraryBottom { players, count } => {
                 players.walk(visit);
                 count.walk(visit);
@@ -508,6 +509,7 @@ impl Condition {
             | Condition::SpentSnowMana
             | Condition::SpentSnowManaOfSpellsColor
             | Condition::ActivationCostHasX
+            | Condition::RemovedLoyaltyAtLeast(_)
             | Condition::ExploitedByThis
             | Condition::FirstOfTurn(_)
             | Condition::DealtCombatDamageWithTypeOfThis

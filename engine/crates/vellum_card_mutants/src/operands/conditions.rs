@@ -232,6 +232,13 @@ fn parts_with(
         Condition::WasControlledBy(which, who) => {
             was_controlled_by_parts(which, who, rebuild, valid)
         }
+        Condition::RemovedLoyaltyAtLeast(count) => [count.checked_sub(1), count.checked_add(1)]
+            .into_iter()
+            .flatten()
+            .map(|n| (n, Condition::RemovedLoyaltyAtLeast(n)))
+            .filter(|&(_, changed)| valid(rebuild(changed)))
+            .map(|(n, changed)| (format!("at least {n} loyalty counters removed"), changed))
+            .collect(),
         Condition::ActivationSpentFrom(from) => {
             let other = if from == Subtype::Clue {
                 Subtype::Treasure

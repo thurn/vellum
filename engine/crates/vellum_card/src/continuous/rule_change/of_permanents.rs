@@ -65,6 +65,14 @@ pub enum PermanentRule {
     ///
     /// [CR 704.5g]: https://yawgatog.com/resources/magic-rules/#R7045g
     LethalDamageByPower,
+    /// "Planeswalkers you control aren't put into their owners' graveyards for having 0 loyalty.":
+    /// the state-based action of [CR 704.5i] passes over them: "If a planeswalker has loyalty 0,
+    /// it's put into its owner's graveyard." One that is also a creature still goes there for its
+    /// toughness or its damage. Its abilities that cost [0] or add counters may still be activated.
+    /// Only a static ability says it, of the planeswalkers a filter accepts. Sanctum Lurker.
+    ///
+    /// [CR 704.5i]: https://yawgatog.com/resources/magic-rules/#R7045i
+    SurvivesZeroLoyalty,
     /// "Creatures you control can boast twice during each of your turns rather than once.": each
     /// boast ability of these creatures may be activated twice in a turn of the player who controls
     /// the ability that says this, where boast allows once ([CR 702.142a]): "Activate only if this
@@ -116,6 +124,7 @@ impl PermanentRule {
             | PermanentRule::AttackedByAtMost(_)
             | PermanentRule::ActivateLoyaltyTwice
             | PermanentRule::LethalDamageByPower
+            | PermanentRule::SurvivesZeroLoyalty
             | PermanentRule::BoastTwice
             | PermanentRule::AttachedOnlyTo(_)
             | PermanentRule::CantBeEquipped
@@ -145,6 +154,9 @@ impl PermanentRule {
             }
             PermanentRule::LethalDamageByPower => {
                 "with creatures whose power says what damage is lethal".to_owned()
+            }
+            PermanentRule::SurvivesZeroLoyalty => {
+                "with planeswalkers that stay with 0 loyalty".to_owned()
             }
             PermanentRule::BoastTwice => {
                 "with creatures that can boast twice during each of their turns".to_owned()

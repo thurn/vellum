@@ -1,7 +1,9 @@
 //! What a permanent's badges say: the plaque's power and toughness, loyalty or defense, inked against
 //! the printed numbers, and the count of each kind of counter, as pieces of shaped text.
 
-use vellum_protocol::protocol::{Counter, EvidenceView, MarkedAbility, ObjectView, ZoneName};
+use vellum_protocol::protocol::{
+    CardType, Counter, EvidenceView, MarkedAbility, ObjectView, ZoneName,
+};
 
 use crate::faces::ListedFace;
 use kit_base::tokens::{badge, color};
@@ -411,9 +413,12 @@ fn idle_vehicle(object: &ObjectView, face: &ListedFace) -> Option<Label> {
 /// The counter a plaque without power and toughness counts: a planeswalker's loyalty, or a
 /// battle's defense, which MTG Arena draws in the same place on a badge of its own
 /// (`2VW6ZzmS8U4` 24:21.0, 33:47.0). A battle keeps its badge at 0 defense, while its
-/// defeat trigger waits; a planeswalker shows one only while it has loyalty.
+/// defeat trigger waits, and a planeswalker on the battlefield keeps its badge at 0 loyalty,
+/// where Sanctum Lurker lets it stay.
 fn plaque_counter(object: &ObjectView) -> Option<Counter> {
-    if object.counters.iter().any(|c| c.kind == Counter::Loyalty) {
+    let planeswalker =
+        object.zone == ZoneName::Battlefield && object.types.contains(&CardType::Planeswalker);
+    if planeswalker || object.counters.iter().any(|c| c.kind == Counter::Loyalty) {
         Some(Counter::Loyalty)
     } else {
         object.is_battle().then_some(Counter::Defense)

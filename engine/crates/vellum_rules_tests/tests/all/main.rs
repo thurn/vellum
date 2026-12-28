@@ -584,6 +584,7 @@ mod widths;
 mod x_mana;
 mod xvalues;
 mod you_targeted;
+mod zero_loyalty;
 mod zone_prohibitions;
 
 mod facade {

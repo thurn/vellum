@@ -582,6 +582,9 @@ pub enum RuleKind {
     /// toughness (see CR 704.5g). Asked of the permanents that say it, wherever damage is compared
     /// with what is lethal.
     LethalByPower,
+    /// The planeswalkers a filter accepts aren't put into graveyards for having 0 loyalty (see CR
+    /// 704.5i). Asked of the permanents that say it, once such a planeswalker is found.
+    SurvivesZeroLoyalty,
     /// Each boast ability of the creatures a filter accepts may be activated twice, rather than
     /// once, during a turn of the player whose permanent says it (see CR 702.142a). Asked of a
     /// boast ability that was activated this turn already.

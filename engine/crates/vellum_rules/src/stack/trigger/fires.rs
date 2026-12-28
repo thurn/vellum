@@ -775,7 +775,8 @@ pub(super) fn fires<L: Layout>(
             (before, after, amount),
             whose(player),
             words,
-        ),
+        )
+        .map(|fired| acts::counting_removed(t, of, (act, amount), fired)),
         MatchedEvent::PhasesIn { object } => {
             let ClassifiedTrigger::PhasesIn = classified else {
                 return Ok(None);

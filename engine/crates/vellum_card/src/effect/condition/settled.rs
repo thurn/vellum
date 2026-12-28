@@ -5,6 +5,18 @@ use crate::effect::Objects;
 use crate::filter::Filter;
 
 impl Condition {
+    /// Whether this is [`Condition::RemovedLoyaltyAtLeast`] or its opposite. The trigger of an
+    /// ability with such an intervening "if" keeps the number of counters where another trigger on
+    /// an activation keeps the activated ability's place on the stack, so the effect can't name
+    /// that ability, as "copy it" does.
+    pub const fn asks_removed_loyalty(&self) -> bool {
+        matches!(
+            self,
+            Condition::RemovedLoyaltyAtLeast(_)
+                | Condition::Not(Condition::RemovedLoyaltyAtLeast(_))
+        )
+    }
+
     /// Whether this asks only about the event that made an ability trigger, which nothing later
     /// changes. An intervening "if" is checked again as the ability resolves (see [CR 603.4]:
     /// "If the ability triggers, it checks the stated condition again as it resolves"), and the
@@ -19,6 +31,7 @@ impl Condition {
                 | Condition::EnteredOrCastFromYour(_)
                 | Condition::ChoseOtherRingBearer
                 | Condition::ActivationCostHasX
+                | Condition::RemovedLoyaltyAtLeast(_)
                 // What damaged it this turn stays true, and once it has died nothing else says it.
                 | Condition::Is(
                     Objects::TriggeredOn,
@@ -30,6 +43,7 @@ impl Condition {
                         | Condition::EnteredOrCastFromYour(_)
                         | Condition::ChoseOtherRingBearer
                         | Condition::ActivationCostHasX
+                        | Condition::RemovedLoyaltyAtLeast(_)
                 )
         )
     }

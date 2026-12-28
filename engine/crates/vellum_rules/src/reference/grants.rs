@@ -301,6 +301,7 @@ pub(super) fn affects<L: Layout>(
         | Objects::And(..)
         | Objects::LibraryTop { .. }
         | Objects::LibraryBottom { .. }
+        | Objects::AllButLibraryBottom { .. }
         | Objects::Matching(..)
         | Objects::ExceptThose(_)
         | Objects::BlockedEarlierBy(_)

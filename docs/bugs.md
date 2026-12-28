@@ -12,6 +12,7 @@ was not found and fixed in the same session. Newest first.
   instruction to destroy did nothing. It now names `Objects::SourcesToCounter`.
   Guard: `an_uncounterable_abilitys_artifact_is_still_destroyed` in
   `vellum_cards/tests/uncounterable_source.rs`.
+
 - A creature that was a Ninja as it unattached `Shuriken` to pay for the
   ability, and had lost that type by the time the ability resolved, gave
   `Shuriken` away, and a creature that gained the type in response kept it. The
@@ -12305,3 +12306,18 @@ was not found and fixed in the same session. Newest first.
   scenarios in `vellum_cards/src/tests/text.rs`, one for each reader.
   `ColorChanges` and `LandChanges`, which kept a part of a text's words, are
   gone, so an effect can no longer keep some of the words and drop the others.
+
+- `Way of the Mind Sculptor` never drew a card for a loyalty ability that
+  removed two or more counters. A trigger on an activation keeps the activated
+  ability's place on the stack in the field that holds an event's number, so the
+  number of counters removed was overwritten before the intervening "if" read
+  it. An ability with that "if" now keeps the number
+  (`stack::trigger::acts::counting_removed`), and the definition check allows
+  the condition nowhere else. Guard:
+  `an_ability_that_asks_for_removed_counters_triggers_only_on_enough_of_them`.
+
+- The AI counted a planeswalker that stays with no loyalty, as `Sanctum Lurker`
+  allows, as one that any attack kills, so it sent attackers at it and spent
+  removal to save its own. `vellum_search` now skips such a planeswalker
+  wherever it compares power with loyalty. No guard: an attack that gains
+  nothing breaks no rule, so no check can tell it from a poor choice.

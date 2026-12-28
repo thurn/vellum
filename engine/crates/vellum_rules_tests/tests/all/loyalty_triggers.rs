@@ -6,8 +6,8 @@
 use vellum_card::definition::card;
 use vellum_card::effect::build::{gain_life, you};
 use vellum_card::{
-    Ability, CardDef, Cost, Face, Filter, ObjectAbility, Players, Subtype, SubtypeWords, Subtypes,
-    Trigger, Types,
+    Ability, CardDef, Condition, Cost, Face, Filter, ObjectAbility, Players, Subtype, SubtypeWords,
+    Subtypes, Trigger, Types,
 };
 
 use super::LAND;
@@ -75,13 +75,40 @@ static WATCHER: CardDef = card(
         ..LISTENER
     }],
 );
-static CARDS: CardTable = CardTable::new(&[&LAND, &CHANDRA, &JACE, &DISCIPLE, &WATCHER]);
+/// "Whenever you activate a loyalty ability, you gain 50 life."
+static ANY: CardDef = card(
+    "Test Any",
+    &[Face {
+        abilities: &[
+            Ability::triggered(&Trigger::activates_loyalty(Players::You, Filter::Any))
+                .effect(&gain_life(you(), 50)),
+        ],
+        ..LISTENER
+    }],
+);
+/// "Whenever you activate a loyalty ability, if you removed two or more loyalty counters to
+/// activate it, you gain 50 life."
+static SPENDER: CardDef = card(
+    "Test Spender",
+    &[Face {
+        abilities: &[
+            Ability::triggered(&Trigger::activates_loyalty(Players::You, Filter::Any))
+                .only_if(&Condition::RemovedLoyaltyAtLeast(2))
+                .effect(&gain_life(you(), 50)),
+        ],
+        ..LISTENER
+    }],
+);
+static CARDS: CardTable =
+    CardTable::new(&[&LAND, &CHANDRA, &JACE, &DISCIPLE, &WATCHER, &ANY, &SPENDER]);
 const DECK: &Decklist = &[
     (9, LAND.name),
     (1, CHANDRA.name),
     (1, JACE.name),
     (1, DISCIPLE.name),
     (1, WATCHER.name),
+    (1, ANY.name),
+    (1, SPENDER.name),
 ];
 
 fn activate(g: &mut Game, slot: Slot, ability: u8) {
@@ -136,4 +163,16 @@ fn an_ability_with_no_loyalty_symbol_does_not() {
 #[test]
 fn a_trigger_on_any_activated_ability_hears_it_once() {
     assert_eq!(life_after(JACE.name, 0, WATCHER.name, true), 121);
+}
+
+#[test]
+fn any_loyalty_ability_triggers_an_ability_that_names_no_planeswalker() {
+    assert_eq!(life_after(JACE.name, 0, ANY.name, true), 71);
+    assert_eq!(life_after(JACE.name, 1, ANY.name, true), 71);
+}
+
+#[test]
+fn an_ability_that_asks_for_removed_counters_triggers_only_on_enough_of_them() {
+    assert_eq!(life_after(JACE.name, 0, SPENDER.name, true), 21);
+    assert_eq!(life_after(JACE.name, 1, SPENDER.name, true), 71);
 }

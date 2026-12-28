@@ -7,14 +7,15 @@
 //!
 //! Implements: none. The trigger module declares the rules of trigger events (CR 603.2).
 
-use super::match_built;
 use super::subject::MatchSubject;
+use super::{ability, match_built};
 use crate::card::{Ability, Act, Limit, Words};
 use crate::filter::Filter;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::{EventKind, MatchedEvent};
+use crate::state::{AbilityRef, TriggeredAbility};
 use crate::state::{Count, LinkKind, Memo, ObjectRef, StackEntry, StackItem, State, TriggerInfo};
 use crate::table::{Capabilities, Capability, GameTable};
 use vellum_card::{Acts, CastingKind, GraveyardCopy, Span, Subject, ZoneSet};
@@ -196,6 +197,12 @@ pub(crate) fn ability_activated<L: Layout>(s: &mut State<L>, t: &GameTable) -> R
         return Ok(());
     };
     let (player, object) = (entry.controller(), entry.source());
+    // "If you removed two or more loyalty counters to activate it" reads the number later.
+    let amount = if act == Act::ActivatesLoyalty {
+        crate::casting::parts::loyalty_removed(s, t)?
+    } else {
+        L::Count::ZERO
+    };
     crate::continuous::layers::rederive(s, t)?;
     match_built(
         s,
@@ -207,7 +214,7 @@ pub(crate) fn ability_activated<L: Layout>(s: &mut State<L>, t: &GameTable) -> R
             object,
             before: L::Count::ZERO,
             after: L::Count::ZERO,
-            amount: L::Count::ZERO,
+            amount,
         },
     )
 }
@@ -318,6 +325,25 @@ pub(super) fn acted<L: Layout>(
             info
         }
     })
+}
+
+/// `fired`, or for the ability `of` that asks "if you removed two or more loyalty counters to
+/// activate it" the same with the number removed, `amount`, in place of the activated ability's
+/// place on the stack: the number must not change with what is later added to such costs.
+#[inline]
+pub(super) fn counting_removed<L: Layout>(
+    t: &GameTable,
+    of: &AbilityRef<L, TriggeredAbility>,
+    (act, amount): (Act, L::Count),
+    fired: TriggerInfo<L>,
+) -> TriggerInfo<L> {
+    let asks = act == Act::ActivatesLoyalty
+        && (ability(t, of).condition()).is_some_and(vellum_card::Condition::asks_removed_loyalty);
+    if asks {
+        TriggerInfo::new(fired.object, fired.player(), amount)
+    } else {
+        fired
+    }
 }
 
 /// Whether the trigger's subject accepts the ability just activated. A filter other than

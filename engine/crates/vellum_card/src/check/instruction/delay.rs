@@ -56,6 +56,7 @@ impl Scope<'_> {
                         | Objects::Pair
                         | Objects::LibraryTop { .. }
                         | Objects::LibraryBottom { .. }
+                        | Objects::AllButLibraryBottom { .. }
                         | Objects::Matching(..)
                 )
             )

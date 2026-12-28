@@ -203,6 +203,12 @@ pub enum Objects {
         players: &'static Players,
         count: &'static Amount,
     },
+    /// "All but the bottom card of each opponent's library" (Jace, Reality Sculptor): each named
+    /// player's library without its bottom `count` cards, nothing where it holds no more.
+    AllButLibraryBottom {
+        players: &'static Players,
+        count: u8,
+    },
     /// The permanents the filter accepts that were attached to this object as it last existed
     /// on the battlefield: "an Equipment that was attached to Zack Fair", read after Zack Fair
     /// was sacrificed for the ability's cost
@@ -778,6 +784,7 @@ impl Objects {
             | Objects::CarriedPart(_)
             | Objects::CarriedYouControl
             | Objects::LibraryBottom { .. }
+            | Objects::AllButLibraryBottom { .. }
             | Objects::RevealedBy(_)
             | Objects::RevealedAsNamed
             | Objects::DiscardedBy(_)

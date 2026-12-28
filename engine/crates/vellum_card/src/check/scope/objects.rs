@@ -175,6 +175,7 @@ impl Scope<'_> {
             },
             Objects::CardsIn { players, .. }
             | Objects::DrawnThisTurn(players)
+            | Objects::AllButLibraryBottom { players, .. }
             | Objects::RevealedBy(players)
             | Objects::DiscardedBy(players) => self.players(players),
             Objects::LibraryTop { players, count } | Objects::LibraryBottom { players, count } => {

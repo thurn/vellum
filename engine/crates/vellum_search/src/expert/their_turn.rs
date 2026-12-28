@@ -41,7 +41,9 @@ impl<L: Layout> Expert<'_, L> {
                         p.saturating_mul(mult)
                     })
                     .fold(0i64, i64::saturating_add);
-                at > 0 && at >= self.obs().object(w).counters().loyalty.quantity_i64()
+                // One that stays with no loyalty has none to lose.
+                let loyalty = self.obs().object(w).counters().loyalty.quantity_i64();
+                loyalty > 0 && at >= loyalty
             }
         });
         let pressing = 2i64.saturating_mul(damage) >= self.life() || kills_walker;

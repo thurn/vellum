@@ -48,6 +48,7 @@ impl Ctx {
             | Objects::RevealedBy(_)
             | Objects::RevealedAsNamed
             | Objects::DrawnThisTurn(_)
+            | Objects::AllButLibraryBottom { .. }
             | Objects::Matching(..)
             | Objects::And(..)
             | Objects::ExceptThose(_)

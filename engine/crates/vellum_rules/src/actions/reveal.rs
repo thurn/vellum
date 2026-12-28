@@ -40,7 +40,9 @@ pub(crate) fn instruction<L: Layout>(
     // "Two target players each reveal the top card of their library": each reveals their own.
     let each_their_own = matches!(
         named,
-        Objects::LibraryTop { players, .. } | Objects::LibraryBottom { players, .. }
+        Objects::LibraryTop { players, .. }
+            | Objects::LibraryBottom { players, .. }
+            | Objects::AllButLibraryBottom { players, .. }
             if !matches!(players, Players::You)
     );
     for &slot in run.in_game_order(cards)?.iter() {

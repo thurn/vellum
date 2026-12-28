@@ -488,6 +488,7 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
                         | Objects::And(..)
                         | Objects::LibraryTop { .. }
                         | Objects::LibraryBottom { .. }
+                        | Objects::AllButLibraryBottom { .. }
                         | Objects::Matching(..)
                         | Objects::ExceptThose(_)
                         | Objects::ExceptThoseOf(..)

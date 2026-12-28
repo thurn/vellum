@@ -800,3 +800,25 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
         _ => Vec::new(),
     }
 }
+
+/// [`Objects::AllButLibraryBottom`] of other players' libraries, or that leaves one card more or
+/// fewer.
+pub(super) fn all_but(
+    players: &'static Players,
+    count: u8,
+    valid: &dyn Fn(Objects) -> bool,
+) -> Neighbours<Objects> {
+    let all_but = |players, count| Objects::AllButLibraryBottom { players, count };
+    let mut out: Neighbours<Objects> =
+        super::recipients_matching(*players, &|p| valid(all_but(leak(p), count)))
+            .into_iter()
+            .map(|(name, p)| (name, all_but(leak(p), count)))
+            .collect();
+    let counts = [count.checked_sub(1), count.checked_add(1)];
+    out.extend(
+        (counts.into_iter().flatten())
+            .map(|n| (format!("all but the bottom {n}"), all_but(players, n)))
+            .filter(|&(_, changed)| valid(changed)),
+    );
+    out
+}

@@ -78,6 +78,15 @@ fn offspring_plaque_compares_each_digit_to_the_copy() {
     }
 }
 
+/// One stays with no loyalty while its player controls Sanctum Lurker, and its badge says 0.
+#[test]
+fn a_planeswalker_with_no_loyalty_shows_one_digit() {
+    let name = "Jace Beleren";
+    let mut view = ViewBuilder::new();
+    view.card(ZoneName::Battlefield, Side::YOU, name).types = vec![CardType::Planeswalker];
+    assert_eq!(inks(name, view), [PLAQUE_INK]);
+}
+
 /// A player reads from the ink whether a Vehicle is crewed.
 #[test]
 fn a_vehicle_shows_grey_stats_until_it_is_a_creature() {

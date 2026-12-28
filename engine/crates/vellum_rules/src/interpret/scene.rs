@@ -527,6 +527,9 @@ impl<L: Layout> Scene<'_, L> {
             }
             Objects::LibraryTop { players, count } => self.library_top(*players, *count),
             Objects::LibraryBottom { players, count } => self.library_bottom(*players, *count),
+            Objects::AllButLibraryBottom { players, count } => {
+                self.all_but_library_bottom(*players, count)
+            }
             // "A creature card from among them": the members of the set, as the set says them,
             // that pass the filter.
             Objects::Matching(objects, filter) => self.passing(self.objects(*objects), filter),

@@ -54,19 +54,28 @@ pub(super) fn of_permanents(
                 Err(Unchecked::Filter)
             }
         }
-        // "Creatures you control": read as damage is compared with what is lethal.
+        // "Creatures you control": read as damage is compared with what is lethal. "Planeswalkers you
+        // control": read as state-based actions find one with 0 loyalty. "Creatures you control can
+        // boast twice": read of a creature whose boast ability was activated this turn.
         (
-            PermanentRule::LethalDamageByPower,
+            PermanentRule::LethalDamageByPower
+            | PermanentRule::SurvivesZeroLoyalty
+            | PermanentRule::BoastTwice,
             Objects::All {
                 zone: Zone::Battlefield,
                 filter,
             },
         ) => {
-            if of_a_permanent(filter) {
-                Ok(RuleKind::LethalByPower)
-            } else {
-                Err(Unchecked::Filter)
+            if !of_a_permanent(filter) {
+                return Err(Unchecked::Filter);
             }
+            Ok(if rule == PermanentRule::LethalDamageByPower {
+                RuleKind::LethalByPower
+            } else if rule == PermanentRule::SurvivesZeroLoyalty {
+                RuleKind::SurvivesZeroLoyalty
+            } else {
+                RuleKind::BoastsTwice
+            })
         }
         // Asked of the Equipment itself, as it is attached and while it is.
         (PermanentRule::AttachedOnlyTo(hosts), Objects::This) => {
@@ -122,23 +131,11 @@ pub(super) fn of_permanents(
             Ok(RuleKind::PermanentCantGetAnyCounters)
         }
         (
-            PermanentRule::BoastTwice,
-            Objects::All {
-                zone: Zone::Battlefield,
-                filter,
-            },
-        ) => {
-            if of_a_permanent(filter) {
-                Ok(RuleKind::BoastsTwice)
-            } else {
-                Err(Unchecked::Filter)
-            }
-        }
-        (
             PermanentRule::ActivateAsThoughHasty
             | PermanentRule::AttackedByAtMost(_)
             | PermanentRule::ActivateLoyaltyTwice
             | PermanentRule::LethalDamageByPower
+            | PermanentRule::SurvivesZeroLoyalty
             | PermanentRule::BoastTwice
             | PermanentRule::AttachedOnlyTo(_)
             | PermanentRule::CantBeEquipped

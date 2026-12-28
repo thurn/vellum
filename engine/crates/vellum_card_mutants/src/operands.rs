@@ -585,6 +585,7 @@ fn sets(which: Objects, valid: &dyn Fn(Objects) -> bool) -> Neighbours<Objects> 
             );
             out
         }
+        Objects::AllButLibraryBottom { players, count } => amounts::all_but(players, count, valid),
         Objects::DrawnThisTurn(who) => {
             recipients_matching(*who, &|p| valid(Objects::DrawnThisTurn(leak(p))))
                 .into_iter()

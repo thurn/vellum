@@ -169,6 +169,10 @@ impl Ctx {
                 "lethal damage dealt to {} is determined by their power rather than their toughness",
                 self.group(permanents)
             ),
+            PermanentRule::SurvivesZeroLoyalty => format!(
+                "{} aren't put into their owners' graveyards for having 0 loyalty",
+                self.group(permanents)
+            ),
             PermanentRule::BoastTwice => format!(
                 "{} can boast twice during each of your turns rather than once",
                 self.group(permanents)

@@ -762,3 +762,10 @@ def test_playing_lands_and_casting_spells_from_among_cards_is_playing_cards() ->
     oracle = "You may play lands and cast spells from among those cards."
     assert card_words.spoken(oracle) == card_words.spoken("You may play cards.")
     assert card_words.spoken(oracle) != card_words.spoken("You may cast spells.")
+
+
+def test_loyalty_costs_lose_their_brackets_in_a_quoted_ability_too() -> None:
+    said = 'Planeswalkers you control have "[+2]: You gain 1 life."\n[-3]: Draw a card.'
+    assert render_diff.strip_loyalty_brackets(said, PLAIN) == (
+        'Planeswalkers you control have "+2: You gain 1 life."\n-3: Draw a card.'
+    )

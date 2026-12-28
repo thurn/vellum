@@ -362,6 +362,7 @@ impl Moved {
             | Objects::Pair
             | Objects::LibraryTop { .. }
             | Objects::LibraryBottom { .. }
+            | Objects::AllButLibraryBottom { .. }
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
             | Objects::BlockedEarlierBy(_)
@@ -421,6 +422,7 @@ impl Moved {
             | Objects::Pair
             | Objects::LibraryTop { .. }
             | Objects::LibraryBottom { .. }
+            | Objects::AllButLibraryBottom { .. }
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
             | Objects::BlockedEarlierBy(_)
@@ -529,6 +531,7 @@ impl super::Scope<'_> {
             | Objects::And(..)
             | Objects::LibraryTop { .. }
             | Objects::LibraryBottom { .. }
+            | Objects::AllButLibraryBottom { .. }
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
             | Objects::BlockedEarlierBy(_)
