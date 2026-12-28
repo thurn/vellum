@@ -108,37 +108,8 @@ impl Ctx {
             return whole;
         }
         let several = spec.several() && spec.per == PerPlayer::No;
-        let (prefix, named) = if spec.kind == TargetKind::SpellOrPermanent
-            && let Filter::AnyOf(branches) = spec.filter
-            && branches.iter().any(|&branch| in_stack(branch))
-        {
-            let each: Vec<String> = branches
-                .iter()
-                .map(|&branch| {
-                    let branch_kind = if in_stack(branch) {
-                        Kind::Spell
-                    } else {
-                        Kind::Permanent
-                    };
-                    let one = self.noun(branch, branch_kind);
-                    if several {
-                        one.plural(branch_kind)
-                    } else {
-                        one.singular(branch_kind)
-                    }
-                })
-                .collect();
-            ("", list(&each, "or"))
-        } else if spec.kind == TargetKind::SpellOrPermanent
-            && let Filter::ColorWords(set) = spec.filter
-        {
-            let color = list(&colors(set.read(&self.words)), "or");
-            let objects = if several {
-                "spells or permanents that are"
-            } else {
-                "spell or permanent that's"
-            };
-            ("", format!("{objects} {color}"))
+        let (prefix, named) = if let Some(name) = self.spell_or_permanent(spec, several) {
+            ("", name)
         } else {
             let mut noun = self.noun(spec.filter, kind);
             if spec.kind == TargetKind::GraveyardCard {
@@ -516,6 +487,45 @@ impl Ctx {
         }
     }
 
+    /// A target that names spells and permanents separately keeps their printed order
+    /// in both the rules text and the prompt.
+    fn spell_or_permanent(&mut self, spec: TargetSpec, several: bool) -> Option<String> {
+        if spec.kind != TargetKind::SpellOrPermanent {
+            return None;
+        }
+        if let Filter::AnyOf(branches) = spec.filter
+            && branches.iter().any(|&branch| in_stack(branch))
+        {
+            let each: Vec<String> = branches
+                .iter()
+                .map(|&branch| {
+                    let branch_kind = if in_stack(branch) {
+                        Kind::Spell
+                    } else {
+                        Kind::Permanent
+                    };
+                    let one = self.noun(branch, branch_kind);
+                    if several {
+                        one.plural(branch_kind)
+                    } else {
+                        one.singular(branch_kind)
+                    }
+                })
+                .collect();
+            Some(list(&each, "or"))
+        } else if let Filter::ColorWords(set) = spec.filter {
+            let color = list(&colors(set.read(&self.words)), "or");
+            let objects = if several {
+                "spells or permanents that are"
+            } else {
+                "spell or permanent that's"
+            };
+            Some(format!("{objects} {color}"))
+        } else {
+            None
+        }
+    }
+
     /// What the word "target" may choose, without the word: "creature or Vehicle", as an
     /// Aura's "Enchant creature or Vehicle" says it
     /// ([CR 702.5a](https://yawgatog.com/resources/magic-rules/#R7025a)).
@@ -536,8 +546,13 @@ impl Ctx {
             | TargetKind::TriggeredAbility => {
                 Kind::Ability(spec.kind.abilities().expect("an ability"))
             }
+            TargetKind::SpellOrPermanent => {
+                return self.spell_or_permanent(spec, false).unwrap_or_else(|| {
+                    let noun = self.noun(spec.filter, Kind::Permanent);
+                    format!("spell or {}", noun.singular(Kind::Permanent))
+                });
+            }
             TargetKind::Permanent
-            | TargetKind::SpellOrPermanent
             | TargetKind::PermanentOrPlayer
             | TargetKind::PermanentOrGraveyardCard
             | TargetKind::PermanentOrExiledCard

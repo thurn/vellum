@@ -24,6 +24,40 @@ fn cast(scenario: &Scenario) -> Play {
     play
 }
 
+/// With only a spell on the stack, the player can still leave it there. The opponent has
+/// no mana to cast it again from exile, so the two answers end in different zones.
+#[test]
+fn airbend_offers_a_lone_spell_and_submit_zero() {
+    use crate::play::Casts;
+    use vellum_cards::names::{AANG_SWIFT_SAVIOR, MANA_CRYPT};
+
+    const SCENE: Scenario = Scenario::new("airbend a spell or let it resolve")
+        .at(2, P1, TurnStep::PrecombatMain)
+        .hand(P0, &[AANG_SWIFT_SAVIOR])
+        .battlefield(P0, &[PLAINS, PLAINS, ISLAND])
+        .hand(P1, &[MANA_CRYPT])
+        .library(P0, &[PLAINS; 6])
+        .library(P1, &[PLAINS; 6]);
+    for zone in [ZoneName::Exile, ZoneName::Battlefield] {
+        let mut play = Play::against(&SCENE, Some(Box::new(Casts)));
+        let spell = play.named(MANA_CRYPT, ZoneName::Stack, Side::OPPONENT)[0];
+        let source = play.named(AANG_SWIFT_SAVIOR, ZoneName::Hand, Side::YOU)[0];
+        assert_eq!(play.on(source), None);
+        assert_eq!(
+            english(&play.decision().prompt.title),
+            "Target up to one other creature or spell."
+        );
+        let prompt = play.prompt();
+        assert!(prompt.contains("decline[Submit 0]"), "{prompt}");
+        if zone == ZoneName::Exile {
+            assert_eq!(play.on(spell), None);
+        } else {
+            assert_eq!(play.press(ButtonId::Decline), None);
+        }
+        assert_eq!(play.named(MANA_CRYPT, zone, Side::OPPONENT), [spell]);
+    }
+}
+
 #[test]
 fn proliferate_counts_players_and_permanents_in_one_selection() {
     use vellum_cards::names::{FLUX_CHANNELER, MISHRAS_BAUBLE, NARSET_PARTER_OF_VEILS};

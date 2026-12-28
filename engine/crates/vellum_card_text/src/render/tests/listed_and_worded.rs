@@ -36,6 +36,42 @@ fn a_counter_lists_the_spell_and_abilities_it_targets() {
     );
 }
 
+#[test]
+fn target_prompt_keeps_the_spell_and_permanent_in_printed_order() {
+    use crate::prelude::{Filter, TargetKind, Types, Zone};
+    use crate::render::{render_optional_target_subject, render_target_subject};
+
+    const CREATURE: Filter = Filter::Types(Types::CREATURE);
+    const SPELL: Filter = Filter::InZone(Zone::Stack);
+    let optional = TargetSpec::up_to_one(
+        TargetKind::SpellOrPermanent,
+        Filter::AnyOf(&[CREATURE, SPELL]),
+    )
+    .other();
+    assert_eq!(
+        render_optional_target_subject(optional, &crate::Words::NONE, None).as_deref(),
+        Some("other creature or spell")
+    );
+    let required = TargetSpec::one(
+        TargetKind::SpellOrPermanent,
+        Filter::AnyOf(&[SPELL, CREATURE]),
+    );
+    assert_eq!(
+        render_target_subject(required, &crate::Words::NONE, None).as_deref(),
+        Some("a spell or creature")
+    );
+    let either = TargetSpec::one(TargetKind::SpellOrPermanent, Filter::Any);
+    assert_eq!(
+        render_target_subject(either, &crate::Words::NONE, None).as_deref(),
+        Some("a spell or permanent")
+    );
+    let another = TargetSpec::one(TargetKind::Permanent, CREATURE).other();
+    assert_eq!(
+        render_target_subject(another, &crate::Words::NONE, None).as_deref(),
+        Some("another creature")
+    );
+}
+
 static GET_ONE: Effect = add_player_counters(you(), CounterKind::Energy, 1);
 
 const fn pay_or_get(needed: u8) -> Effect {
