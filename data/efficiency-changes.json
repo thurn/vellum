@@ -4980,5 +4980,10 @@
     "label": "Light-tier tickets rely on the early landing check for Pyre and use a project-specific selector for a required standalone run or retry, reducing repeated type checks.",
     "metric": "repeated-command agent-hours a week for test pyre in tier:light",
     "expect": "down"
+  },
+  {
+    "label": "Inlining type checks for free casts and reusing layer results for mana sources reduced the champion benchmark on Jarvis from 784,823,336 to 776,031,248 instructions.",
+    "metric": "ignite.gate-instructions",
+    "expect": "down"
   }
 ]

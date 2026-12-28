@@ -78,7 +78,7 @@ impl<'a, L: Layout> SourceScan<'a, L> {
             })
         });
         if self.rich_mana
-            && ((plain.is_none() && may_have_rich_mana(s, t, slot)) || self.firsts.plans(d))
+            && ((plain.is_none() && may_have_rich_mana(s, t, slot, d)) || self.firsts.plans(d))
         {
             return Production::Sequence;
         }
@@ -484,14 +484,21 @@ pub(in crate::mana) fn amount_alternatives<L: Layout>(
 
 /// A face without a mana ability needs the rich scan only if its current abilities may
 /// differ from the face's, or if the face has a restricted ability.
+/// The source scan already has the permanent's layer results in `d`.
+#[expect(
+    clippy::inline_always,
+    reason = "the source scan can reuse its face facts and layer results for each permanent"
+)]
+#[inline(always)]
 pub(in crate::mana) fn may_have_rich_mana<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
+    d: &Derived<L>,
 ) -> bool {
     let facts = s.definition(slot).facts(t);
     facts.mana != ManaFace::Not
         || has_restricted(s, t, slot, facts)
         || t.can(Capability::GrantsMana)
-        || !s.makes_card_mana(t, slot)
+        || !s.makes_card_mana_with(slot, d)
 }

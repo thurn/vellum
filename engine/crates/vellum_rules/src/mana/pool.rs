@@ -255,7 +255,7 @@ impl<L: Layout> Funds<L> {
                 // One that can't tap may still sacrifice itself, for several kinds of mana.
                 && (alternatives || can_tap(s, t, player, slot, d))
             {
-                may_have_rich = may_have_rich_mana(s, t, slot);
+                may_have_rich = may_have_rich_mana(s, t, slot, d);
             }
         }
         if t.can(Capability::HandMana) {
