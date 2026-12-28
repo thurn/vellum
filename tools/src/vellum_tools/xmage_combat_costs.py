@@ -183,7 +183,8 @@ def granted_combat_costs(
     creature: str,
 ) -> int:
     """How many abilities activated on `turn` give `creature` a cost to attack or block until
-    the turn ends, as Whipgrass Entangler's does. `turns` has the turn of each of `actions`."""
+    the turn ends, as Whipgrass Entangler's does. `turns` has the turn of each of `actions`.
+    """
     return sum(
         1
         for i, action in enumerate(actions)
@@ -206,9 +207,7 @@ def costs_on(export: Exporter, oracle: Mapping[str, str], creature: str) -> int:
     granted = granted_combat_costs(
         oracle, before, forced, [t.turn for t in seen], seen[-1].turn, creature
     )
-    return (
-        own + granted + attached_combat_costs(oracle, before, forced, creature)
-    )
+    return own + granted + attached_combat_costs(oracle, before, forced, creature)
 
 
 def own_combat_costs(oracle: Mapping[str, str], creature: str) -> int:
