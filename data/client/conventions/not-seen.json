@@ -615,6 +615,11 @@
       "at": "end",
       "shows": "card \"Keldon Marauders\" battlefield.yours.creatures"
     },
+    "Disappear": {
+      "recording": "putrid-pals/enters-as-a-55-when-a-land-is-destroyed-in-response",
+      "at": "end",
+      "shows": "card \"Putrid Pals\" battlefield.yours.creatures"
+    },
     "Bloodthirst": {
       "recording": "stormblood-berserker/cast-after-combat-damage-to-the-opponent-enters-as-a-33",
       "at": "end",

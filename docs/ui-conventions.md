@@ -3032,6 +3032,11 @@ recordings do not show them.
   number, ended by Submit 0), titled "Sacrifice any number of creatures". The
   devourer enters with its counters in the counter badge. No recording shows
   devour.
+- **Disappear.** When a permanent has left the battlefield under your control
+  this turn, both players see Putrid Pals enter as a 5/5 with two +1/+1 counters
+  in the usual badge. Otherwise it enters as a 3/3. Neither case adds an ability
+  to the stack or asks a question. When a Disappear ability triggers, its stack
+  entry shows the source. If the condition is false, no ability appears.
 - **Distributing counters.** Distributing counters uses the distribute-damage
   prompt. A number badge appears on each target, and the title reads “Distribute
   counters among …” over a Submit button.
