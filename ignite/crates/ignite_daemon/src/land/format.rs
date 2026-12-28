@@ -127,7 +127,7 @@ impl MachineFormat {
             if files.is_empty() {
                 continue;
             }
-            steps::step(format!("formatting with `{}`", rule.command));
+            let _formatting = steps::during(format!("formatting with `{}`", rule.command));
             done.ran.push(rule.command.clone());
             if let Err(why) = run_one(&rule.words(&files), &tree.join(&rule.dir)) {
                 done.failed.push((rule.command.clone(), why));
@@ -212,6 +212,11 @@ impl Landing {
         let Some(formatters) = &self.format else {
             return Ok(None);
         };
+        let rules = &ctx.config.format;
+        if let Some(done) = self.records.completed_format(&held.ticket, rebased, rules) {
+            return Ok(Some(done));
+        }
+        let _formatting = steps::during("preparing landing format");
         let formatted = formatters.format(&held.path, changed);
         if let Some(commit) = &formatted.commit {
             rebased.head = commit.clone();
@@ -221,6 +226,8 @@ impl Landing {
                 .changed(&rebased.onto, &rebased.head)
                 .map_err(|e| Box::new(error_reply(&e)))?;
         }
+        self.records
+            .save_format(&held.ticket, rebased, rules, &formatted);
         Ok(Some(formatted))
     }
 }

@@ -96,6 +96,59 @@ fn a_landing_run_again_lands_without_repeating_its_gate() {
 }
 
 #[test]
+fn a_resumed_landing_reuses_completed_formatting_and_retries_failed_formatting() {
+    use std::sync::atomic::Ordering;
+
+    for mode in [LandMode::Strict, LandMode::Verdict] {
+        for failed in [false, true] {
+            let fixes = if failed {
+                Vec::new()
+            } else {
+                vec![("a.txt", "formatted")]
+            };
+            let (mut world, format) = super::format::format_world(fixes);
+            world.ctx.config.land.mode = mode;
+            world
+                .hub
+                .hub
+                .set_open_regressions(vec![held("unit:a", true)]);
+            world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
+            format.fails.store(failed, Ordering::Relaxed);
+            ends_after_its_gate(&world);
+            let interrupted = run(&world, "L-1");
+            assert_ne!(interrupted.exit, Exit::Success, "{}", interrupted.text);
+            assert!(world.git.pushes().is_empty());
+            world.hub.on_acquire(|_| {});
+            world.clock.advance(100.0);
+
+            let reply = run(&world, "L-1");
+
+            assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+            assert_eq!(gates(&world), 1);
+            assert_eq!(world.git.pushes().len(), 1);
+            let calls = if failed { 2 } else { 1 };
+            assert_eq!(format.given.lock().unwrap().len(), calls);
+            assert_eq!(
+                *format.steps.lock().unwrap(),
+                vec!["preparing landing format"; calls],
+            );
+            let timing = &reply.json.unwrap()["landing"];
+            assert_eq!(timing["cut_off_s"], 100.0);
+            assert_eq!(timing["took_s"], 100.0);
+            if failed {
+                assert!(
+                    reply
+                        .text
+                        .contains("the formatter `rustfmt {files}` failed")
+                );
+            } else {
+                assert!(reply.text.contains("2 formatters ran: committed"));
+            }
+        }
+    }
+}
+
+#[test]
 fn an_interrupted_landing_survives_a_proxy_restart_without_publishing_twice() {
     use std::sync::atomic::{AtomicUsize, Ordering};
 

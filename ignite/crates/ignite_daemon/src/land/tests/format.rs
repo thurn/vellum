@@ -1,6 +1,7 @@
 //! Landings whose formatters change files, and landings with nothing to format.
 
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use ignite_core::protocol::client::Exit;
@@ -13,30 +14,42 @@ use crate::land::records::Records;
 
 /// Formatters that rewrite `fixes` when the landing changes any file, committing through the
 /// fake git, and record the files they were given.
-struct FakeFormat {
+pub(super) struct FakeFormat {
     git: Arc<TestGit>,
     fixes: Vec<(&'static str, &'static str)>,
-    given: Mutex<Vec<Vec<String>>>,
+    pub(super) given: Mutex<Vec<Vec<String>>>,
+    pub(super) steps: Mutex<Vec<String>>,
+    pub(super) fails: AtomicBool,
 }
 
 impl Formatter for FakeFormat {
     fn format(&self, tree: &Path, changed: &[String]) -> Formatted {
         self.given.lock().unwrap().push(changed.to_vec());
+        if let Some(step) = crate::steps::current().and_then(|activity| activity.view().step) {
+            self.steps.lock().unwrap().push(step);
+        }
+        let failed = self.fails.load(Ordering::Relaxed);
         Formatted {
             ran: vec!["rustfmt {files}".to_owned(), "mdformat {files}".to_owned()],
-            failed: Vec::new(),
+            failed: if failed {
+                vec![("rustfmt {files}".to_owned(), "formatter failed".to_owned())]
+            } else {
+                Vec::new()
+            },
             commit: (!self.fixes.is_empty()).then(|| self.git.commit_on(tree, &self.fixes)),
         }
     }
 }
 
 /// The default world with the formatters `fixes` on the machine.
-fn format_world(fixes: Vec<(&'static str, &'static str)>) -> (World, Arc<FakeFormat>) {
+pub(super) fn format_world(fixes: Vec<(&'static str, &'static str)>) -> (World, Arc<FakeFormat>) {
     let mut world = world();
     let format = Arc::new(FakeFormat {
         git: world.git.clone(),
         fixes,
         given: Mutex::new(Vec::new()),
+        steps: Mutex::new(Vec::new()),
+        fails: AtomicBool::new(false),
     });
     let pause_clock = world.clock.clone();
     world.landing = Arc::new(Landing {

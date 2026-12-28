@@ -60,7 +60,6 @@ impl CliDaemon {
         let runs: Vec<_> = verbs
             .into_iter()
             .filter_map(|verb| verb.handle)
-            .filter(|handle| !self.host.verb_finished(handle))
             .map(|handle| handle.to_string())
             .collect();
         self.start_next(row, &runs)

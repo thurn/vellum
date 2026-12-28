@@ -1,5 +1,10 @@
 [
   {
+    "label": "A landing resumed under the same handle reuses successful formatting when its commit, base and format rules match. The interrupted landing fixture runs its formatter once instead of twice.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
+  },
+  {
     "label": "After staging advances, a release gate reuses the selected packages’ test listing when only source in an independent workspace member changed.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"

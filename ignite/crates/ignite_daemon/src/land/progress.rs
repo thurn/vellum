@@ -12,6 +12,8 @@
 //! the saved gate when the commit, its base, the `[gate]` settings and the ticket's held checks
 //! are all as they were ([`SavedGate::resume`]). Otherwise it gates as any landing does. The saved
 //! gate serves only its own handle, so nothing here changes which landings may share a verdict.
+//! Successful formatting is saved separately so a run interrupted before its gate finishes can
+//! also skip formatting when the handle, checked-out commit, base and format rules still match.
 //!
 //! The file is `progress/<ticket>.json` beside the landing records, and is deleted once the ticket
 //! has landed. Losing it costs only time, so an error is printed and dropped. The rules for its
@@ -23,6 +25,7 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
+use ignite_core::formatting::Format;
 use ignite_core::ids::{CheckName, Commit, Handle, TicketId};
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::client::{Exit, Reply};
@@ -30,6 +33,7 @@ use ignite_core::protocol::hub::{ResultKey, verdict_settings};
 use ignite_core::time::Timestamp;
 
 use super::Rebased;
+use super::format::Formatted;
 use super::records::Records;
 use crate::checks::{CheckRun, Excused, GateRun};
 use crate::claim::off_checks::Held;
@@ -49,12 +53,24 @@ struct Progress {
     first_gate: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     gate: Option<SavedGate>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    formatting: Option<SavedFormat>,
     /// Only the final refusal of a command, never a question still waiting on the fleet.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     refusal: Option<Refusal>,
     /// Carried through restarts of the next command, never into a third command.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     retry: Option<Refusal>,
+}
+
+/// Successful formatting of the exact source the next run will see.
+#[derive(Debug, Serialize, Deserialize)]
+struct SavedFormat {
+    head: Commit,
+    base: Commit,
+    rules: Format,
+    ran: Vec<String>,
+    commit: Option<Commit>,
 }
 
 /// Evidence for the reply only. This never excuses a check or changes a turn.
@@ -245,11 +261,54 @@ impl Records {
                 began: now,
                 first_gate,
                 gate: None,
+                formatting: None,
                 refusal: None,
                 retry: retry.clone(),
             },
         );
         (None, retry, first_gate)
+    }
+
+    /// Reuses formatting only under the same handle and at the exact formatted checkout.
+    pub(super) fn completed_format(
+        &self,
+        ticket: &TicketId,
+        at: &Rebased,
+        rules: &Format,
+    ) -> Option<Formatted> {
+        let handle = crate::steps::current()?.handle()?;
+        let progress = read(&self.progress_path(ticket)).filter(|p| p.handle == handle)?;
+        let saved = progress.formatting?;
+        (saved.head == at.head && saved.base == at.onto && saved.rules == *rules).then_some(
+            Formatted {
+                ran: saved.ran,
+                commit: saved.commit,
+                ..Formatted::default()
+            },
+        )
+    }
+
+    pub(super) fn save_format(
+        &self,
+        ticket: &TicketId,
+        at: &Rebased,
+        rules: &Format,
+        done: &Formatted,
+    ) {
+        let Some(handle) = crate::steps::current().and_then(|a| a.handle()) else {
+            return;
+        };
+        if let Some(mut progress) = read(&self.progress_path(ticket)).filter(|p| p.handle == handle)
+        {
+            progress.formatting = done.failed.is_empty().then(|| SavedFormat {
+                head: at.head.clone(),
+                base: at.onto.clone(),
+                rules: rules.clone(),
+                ran: done.ran.clone(),
+                commit: done.commit.clone(),
+            });
+            self.write_progress(ticket, &progress);
+        }
     }
 
     /// Keeps the first gate's start with the ticket so a retry can include the repair time.

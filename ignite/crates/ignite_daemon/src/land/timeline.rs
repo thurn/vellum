@@ -146,7 +146,7 @@ impl Timeline {
             None => (None, None),
         };
         Timeline {
-            began,
+            began: began.min(first),
             cut_off_s,
             first_gate,
             retry,
