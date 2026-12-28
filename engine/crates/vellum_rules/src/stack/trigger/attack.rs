@@ -196,7 +196,8 @@ fn of_attacker<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat) -> TriggerInfo
 /// they control or a battle they protect ([CR 508.3b]): such an ability "triggers if one or more
 /// creatures are declared as attackers attacking that player or permanent." For "attacks one or
 /// more planeswalkers you control" ([`Declared::at_your_planeswalkers`]) they are those that
-/// attack a planeswalker that player controls.
+/// attack a planeswalker that player controls, and for "one or more of your opponents are
+/// attacked" ([`Declared::at_your_opponents`]) those that attack an opponent of that player.
 ///
 /// [CR 508.3b]: https://yawgatog.com/resources/magic-rules/#R5083b
 #[inline]
@@ -212,6 +213,11 @@ fn attacking_you<L: Layout>(
         attackers.filter(|slot| {
             matches!(s.object(slot).attack_target(), Some(AttackTarget::Planeswalker(walker))
                 if s.controller(walker) == you)
+        })
+    } else if declared.is_at_your_opponents() {
+        attackers.filter(|slot| {
+            matches!(s.object(slot).attack_target(), Some(AttackTarget::Player(attacked))
+                if is_an_opponent(attacked, you))
         })
     } else {
         attackers

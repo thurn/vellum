@@ -70,6 +70,24 @@ static GUIDE: CardDef = card(
     }],
 );
 
+static ATTACKED: Trigger = Trigger::your_opponents_are_attacked();
+static WATCHER: CardDef = card(
+    "Test Watcher",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::triggered(&ATTACKED).effect(&GAIN)],
+        ..Face::EMPTY
+    }],
+);
+
+#[test]
+fn your_opponents_are_attacked() {
+    assert_eq!(
+        render(&WATCHER),
+        "Whenever one or more of your opponents are attacked, you gain 1 life."
+    );
+}
+
 #[test]
 fn battalion_is_an_ability_word_on_this_creature_and_two_others() {
     assert_eq!(

@@ -6,6 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- While `Raph & Mikey, Troublemakers` was being written, their attack trigger
+  stopped a debug build and could not have waited for a player's answer in a
+  release build. The creature they reveal enters attacking what its controller
+  chooses, but `Effect::asks` in `vellum_card` still answered that such a reveal
+  asks a question only when the card found may be cast or the rest go to the
+  bottom in any order. It now counts a card that enters attacking too. Guard:
+  the assertion in `Resolution::answer_with_stop` that a body which asks a
+  question said it would, met by the scenarios of `REVEALED_ATTACKER` in
+  `vellum_cards/src/library/multiplayer/arriving_attackers.rs`.
+
 - `Ouphe Vandals` left the artifact on the battlefield when its ability couldn't
   be countered (`Spider-Punk`). The card destroyed `Objects::CounteredSources`,
   which names only the sources of abilities that were countered, so the separate

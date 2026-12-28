@@ -569,6 +569,7 @@ pub(super) const fn misplaced_destination(effect: &Effect) -> bool {
                 | PutTo::BattlefieldFaceDown(_)
                 | PutTo::BattlefieldLandsTapped
                 | PutTo::BattlefieldUnderYours { .. }
+                | PutTo::BattlefieldAttacking
                 | PutTo::CastFreeOrBottom
                 | PutTo::LibraryBottom
                 | PutTo::RevealOnTop
@@ -605,10 +606,13 @@ pub(super) const fn misplaced_destination(effect: &Effect) -> bool {
         ..
     } = effect
     {
-        // The card found may enter under the control of the one who had it revealed, or be cast.
+        // The card found may enter under the control of the one who had it revealed, enter
+        // attacking, or be cast.
         !matches!(
             found,
-            PutTo::BattlefieldUnderYours { .. } | PutTo::CastFreeOrBottom
+            PutTo::BattlefieldUnderYours { .. }
+                | PutTo::BattlefieldAttacking
+                | PutTo::CastFreeOrBottom
         ) && only_a_look(*found)
     } else {
         false

@@ -696,7 +696,10 @@ fn attackers_declared(trigger: &Trigger) -> Vec<(&'static str, Kind, String, Tri
         (field, Kind::TriggerEvent, name, changed)
     };
     // "One or more creatures attack you" is no count either: any player's attack, instead.
-    if declared == Declared::ANY.at_you() || declared.is_at_your_planeswalkers() {
+    if declared == Declared::ANY.at_you()
+        || declared.is_at_your_planeswalkers()
+        || declared.is_at_your_opponents()
+    {
         let mut near = vec![changed("attack anyone".to_owned(), Declared::ANY)];
         if declared.per_planeswalker() {
             let once = Declared::ANY.at_your_planeswalkers();

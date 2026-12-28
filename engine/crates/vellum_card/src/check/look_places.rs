@@ -6,17 +6,18 @@ use crate::filter::Filter;
 
 /// Whether a look's choice names a destination that its way of choosing doesn't have. Only a
 /// choice from cards revealed puts the lands among its cards after the rest, and a look's cards
-/// are its looker's own, so none enters under another's control.
+/// are its looker's own, so none enters under another's control. None enters attacking.
 /// One card alone goes to the bottom of the library ([`PutTo::LibraryBottom`]), as the second of two
 /// picks: every other card there is among "the rest".
 pub(super) const fn misplaced_take(take: &Taken) -> bool {
     puts_on_bottom(take)
-        || reveals_on_top_outside_choose(take)
+        || reveals_on_top_or_attacks_outside_choose(take)
         || matches!(
             take,
             Taken::Choose(Choose {
                 to: PutTo::BattlefieldLandsTapped
                     | PutTo::BattlefieldUnderYours { .. }
+                    | PutTo::BattlefieldAttacking
                     | PutTo::CastFreeOrBottom,
                 ..
             }) | Taken::ChooseLooked(Choose {
@@ -29,20 +30,24 @@ pub(super) const fn misplaced_take(take: &Taken) -> bool {
         )
 }
 
-const fn reveals_on_top_outside_choose(take: &Taken) -> bool {
+/// Whether `to` is a place that only a [`Taken::Choose`] has ([`PutTo::RevealOnTop`]) or that no
+/// look has ([`PutTo::BattlefieldAttacking`]).
+const fn on_top_or_attacking(to: PutTo) -> bool {
+    matches!(to, PutTo::RevealOnTop | PutTo::BattlefieldAttacking)
+}
+
+const fn reveals_on_top_or_attacks_outside_choose(take: &Taken) -> bool {
     match take {
         Taken::ChooseAmount(choose, _)
         | Taken::ChooseLooked(choose)
-        | Taken::ChooseRevealed(choose) => matches!(choose.to, PutTo::RevealOnTop),
-        Taken::ChooseTotal(choose) => matches!(choose.to, PutTo::RevealOnTop),
+        | Taken::ChooseRevealed(choose) => on_top_or_attacking(choose.to),
+        Taken::ChooseTotal(choose) => on_top_or_attacking(choose.to),
         Taken::ChooseElse(first, then)
         | Taken::ChooseThen(first, then)
         | Taken::ChooseThenRevealed(first, then) => {
-            matches!(first.to, PutTo::RevealOnTop) || matches!(then.to, PutTo::RevealOnTop)
+            on_top_or_attacking(first.to) || on_top_or_attacking(then.to)
         }
-        Taken::OneOfEach(_, to) | Taken::RevealAllMatching { to, .. } => {
-            matches!(to, PutTo::RevealOnTop)
-        }
+        Taken::OneOfEach(_, to) | Taken::RevealAllMatching { to, .. } => on_top_or_attacking(*to),
         Taken::Choose(_)
         | Taken::OneOfEachLooked(_)
         | Taken::None

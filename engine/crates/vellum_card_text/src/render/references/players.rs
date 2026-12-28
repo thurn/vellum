@@ -165,6 +165,12 @@ impl Ctx {
                 crate::Comparison::Equal,
                 crate::Amount::Fixed(n),
             ) => format!("{} with exactly {n} life", self.player(players)),
+            // "Each other opponent", of an ability about an attack on that player or damage to them
+            // (Shredder, Shadow Master).
+            crate::Condition::Not(crate::Condition::IsPlayer(
+                Players::You,
+                Players::ThatPlayer,
+            )) if players == Players::EachOpponent => "each other opponent".to_owned(),
             // "Each opponent who cast a spell this turn with the same name as that card".
             crate::Condition::PlayerCastSameNameThisTurn(Players::You, objects) => {
                 format!(

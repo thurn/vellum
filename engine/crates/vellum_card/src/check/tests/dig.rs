@@ -3,8 +3,8 @@
 
 use super::*;
 use crate::effect::Taken;
-use crate::effect::build::{change_rule, dig, dig_looking};
-use crate::{Amount, Choose, FaceDownWay, PutTo, SpellCost};
+use crate::effect::build::{change_rule, dig, dig_looking, reveal_until_then};
+use crate::{Amount, Choose, FaceDownWay, PutTo, Revealed, SpellCost};
 
 /// A look at another player's library does nothing but exile cards face down, and one or more.
 #[test]
@@ -163,6 +163,43 @@ fn shared_and_revealed_cards_go_only_where_their_words_say() {
     assert_eq!(checked(SHARED), Ok(()));
     assert_eq!(checked(REVEALED), Ok(()));
     for refused in [NONE, UNSHUFFLED, BOTTOMED] {
+        assert_eq!(checked(refused), Err(Malformed::Dig));
+    }
+}
+
+/// Only the card that a reveal-until finds enters attacking: no way of taking cards from a look has
+/// anyone choose what they attack.
+#[test]
+fn only_a_reveal_until_puts_a_card_onto_the_battlefield_attacking() {
+    const fn take(to: PutTo) -> Choose {
+        Choose {
+            count: 1,
+            up_to: false,
+            filter: Filter::Any,
+            to,
+            different: None,
+        }
+    }
+    const ATTACKING: Choose = take(PutTo::BattlefieldAttacking);
+    const HAND: Choose = take(PutTo::Hand { reveal: false });
+    const RANDOM: LibraryOrder = LibraryOrder::Random;
+    const FOUND: &[Ability] = &[Ability::spell().effect(&reveal_until_then(
+        you(),
+        Filter::Any,
+        &Revealed {
+            found: PutTo::BattlefieldAttacking,
+            rest: LibraryRest::Bottom(RANDOM),
+            matches: 1,
+        },
+    ))];
+    const CHOSEN: &[Ability] =
+        &[Ability::spell().effect(&dig(you(), 5, Taken::Choose(&ATTACKING), RANDOM))];
+    const REVEALED: &[Ability] =
+        &[Ability::spell().effect(&dig(you(), 5, Taken::ChooseRevealed(&ATTACKING), RANDOM))];
+    const SECOND: &[Ability] =
+        &[Ability::spell().effect(&dig(you(), 5, Taken::ChooseThen(&HAND, &ATTACKING), RANDOM))];
+    assert_eq!(checked(FOUND), Ok(()));
+    for refused in [CHOSEN, REVEALED, SECOND] {
         assert_eq!(checked(refused), Err(Malformed::Dig));
     }
 }

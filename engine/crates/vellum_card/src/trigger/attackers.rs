@@ -11,7 +11,8 @@ use crate::filter::Filter;
 /// low five bits are the number (at most 31), the sixth counts only attackers of the
 /// ability's controller, the seventh counts each attacked player separately, the eighth says
 /// "exactly" rather than "at least", the ninth counts only attackers of planeswalkers the
-/// ability's controller controls, and the tenth counts each attacked planeswalker separately.
+/// ability's controller controls, the tenth counts each attacked planeswalker separately, and the
+/// eleventh counts only attackers of opponents of the ability's controller.
 ///
 /// The number is part of the trigger event, not an intervening "if" clause, so it is read
 /// once, as the attackers are declared: a creature removed from combat before the ability
@@ -114,6 +115,26 @@ impl Declared {
         self.0 & Self::YOUR_PLANESWALKERS != 0
     }
 
+    /// Count only the creatures that attack an opponent of the ability's controller.
+    const YOUR_OPPONENTS: u16 = 0x400;
+
+    /// "One or more of your opponents are attacked" ([CR 508.3b]): such an ability "triggers if
+    /// one or more creatures are declared as attackers attacking that player or permanent." It
+    /// triggers once for the declaration, however many creatures attack however many of those
+    /// opponents and whoever controls the creatures, and never for a creature that attacks a
+    /// planeswalker or a battle. Party Dude.
+    ///
+    /// [CR 508.3b]: https://yawgatog.com/resources/magic-rules/#R5083b
+    #[must_use]
+    pub const fn at_your_opponents(self) -> Self {
+        Self(self.0 | Self::YOUR_OPPONENTS)
+    }
+
+    /// Whether only the creatures that attack opponents of the ability's controller are counted.
+    pub const fn is_at_your_opponents(self) -> bool {
+        self.0 & Self::YOUR_OPPONENTS != 0
+    }
+
     /// The bits of the number.
     const NUMBER: u16 = 0x1f;
 
@@ -203,6 +224,13 @@ impl Trigger {
     pub const fn attacks_each_of_your_planeswalkers(whose: Players) -> Trigger {
         let declared = Declared::ANY.at_each_of_your_planeswalkers();
         Trigger::attack_with(whose, Filter::Any, declared)
+    }
+
+    /// "Whenever one or more of your opponents are attacked", by any player's creatures
+    /// ([`Declared::at_your_opponents`]).
+    pub const fn your_opponents_are_attacked() -> Trigger {
+        let declared = Declared::ANY.at_your_opponents();
+        Trigger::attack_with(Players::EachPlayer, Filter::Any, declared)
     }
 
     /// "Whenever [subject] attacks alone", a creature of an attack by [whose]

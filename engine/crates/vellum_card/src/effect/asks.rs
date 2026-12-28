@@ -42,13 +42,14 @@ impl Effect {
             ) => {
                 Effect::PutOntoBattlefield(put).asks()
             }
-            // Whether to cast the card found is asked, and the order of a rest that goes to the
+            // Whether to cast the card found is asked, what one that enters attacking attacks, and
+            // the order of a rest that goes to the
             // bottom "in any order".
             Effect::RevealUntil {
                 then:
                     Some(
                         &crate::Revealed {
-                            found: crate::PutTo::CastFreeOrBottom,
+                            found: crate::PutTo::CastFreeOrBottom | crate::PutTo::BattlefieldAttacking,
                             ..
                         }
                         | &crate::Revealed {
@@ -61,7 +62,7 @@ impl Effect {
             | Effect::RevealUntilCounted {
                 then:
                     &crate::Revealed {
-                        found: crate::PutTo::CastFreeOrBottom,
+                        found: crate::PutTo::CastFreeOrBottom | crate::PutTo::BattlefieldAttacking,
                         ..
                     }
                     | &crate::Revealed {

@@ -53,7 +53,8 @@ pub(crate) fn put_to<L: Layout>(
             zones::move_all_by(game, player, cards, Zone::Hand, Reason::Effect)
         }
         PutTo::Battlefield { tapped: false } => zones::put_onto_battlefield_by(game, player, cards),
-        PutTo::Battlefield { tapped: true } => {
+        // Only a reveal-until has a card enter attacking, and it moves the card itself.
+        PutTo::Battlefield { tapped: true } | PutTo::BattlefieldAttacking => {
             zones::put_onto_battlefield_tapped(game, player, cards)
         }
         PutTo::BattlefieldUnderYours { tapped } => {
@@ -138,6 +139,7 @@ pub(crate) const fn place_of(to: PutTo) -> prompt::Place {
         PutTo::Battlefield { .. }
         | PutTo::BattlefieldLandsTapped
         | PutTo::BattlefieldUnderYours { .. }
+        | PutTo::BattlefieldAttacking
         | PutTo::BattlefieldWithCounter(_)
         | PutTo::BattlefieldFaceDown(_) => prompt::Place::Battlefield,
         PutTo::Graveyard => prompt::Place::Graveyard,
