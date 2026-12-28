@@ -2,7 +2,8 @@
 //! "any amount of life".
 
 use super::Ctx;
-use crate::{CounterKind, Players};
+use crate::render::words::capitalized;
+use crate::{Condition, CounterKind, Effect, Players};
 
 impl Ctx {
     /// "You may pay any amount of {E}", or "any number of [kind] counters".
@@ -22,6 +23,39 @@ impl Ctx {
         };
         self.paid_this_way = Some(format!("{counted} paid this way"));
         vec![self.clause(player, ("pay", "pays"), |_| paid)]
+    }
+
+    /// "You may pay one or more {E}. If you do, ...": a payment of any number of counters is said
+    /// so when the next instruction happens only if the player paid some
+    /// ([`crate::effect::build::may_pay_positive_counters`]).
+    pub(in crate::render) fn pay_positive_counters(
+        &mut self,
+        effect: &Effect,
+        next: &Effect,
+    ) -> Option<String> {
+        let (
+            &Effect::MayPayAnyCounters { player, kind },
+            &Effect::If {
+                condition: condition @ Condition::Did,
+                then,
+                otherwise: None,
+            },
+        ) = (effect, next)
+        else {
+            return None;
+        };
+        let mut clauses: Vec<String> = self
+            .pay_any_counters(player, kind)
+            .into_iter()
+            .map(|clause| {
+                clause
+                    .replace("any amount of", "one or more")
+                    .replace("any number of", "one or more")
+            })
+            .collect();
+        let after = self.conditional(condition, then, None, Some(effect));
+        clauses.extend(after.iter().map(|clause| capitalized(clause)));
+        Some(clauses.join(". "))
     }
 
     /// "You may pay any amount of life."

@@ -1,15 +1,22 @@
 //! Energy: a replacement that adds one to what a player would get, and a count of the energy a
-//! player paid or lost this turn.
+//! player paid or lost this turn. A payment of one or more energy as a spell resolves.
 
 use vellum_engine::state::CounterKind;
-use vellum_engine::{TurnStep, Zone};
-use vellum_scenario::{P0, P1, Scenario};
-use vellum_scenario_types::{Action, Counters, ME, Resolve, THEM, advance_to};
+use vellum_engine::{DecisionKind, TurnStep, Zone};
+use vellum_scenario::{P0, P1, P2, Pick, Scenario};
+use vellum_scenario_types::{Action, Counters, ME, Player, Resolve, THEM, advance_to};
 
+use super::multiplayer::{ADELINE, POD, REKI, URZA};
 use crate::names;
 
 const GENERATORIUM: &str = names::IZZET_GENERATORIUM;
 const AMULET: &str = names::UNSTABLE_AMULET;
+const DESTRUCTION: &str = names::LOCALIZED_DESTRUCTION;
+const PLAINS: &str = names::PLAINS;
+/// Creatures with power 1, 2 and 3.
+const ELVES: &str = names::LLANOWAR_ELVES;
+const BEARS: &str = names::GRIZZLY_BEARS;
+const WATCHWOLF: &str = names::WATCHWOLF;
 
 const fn energy(count: u32) -> &'static [Counters] {
     match count {
@@ -133,5 +140,122 @@ const SPENT_FOUR: &[Scenario] = &[
         ]),
 ];
 
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
-    &[(GENERATORIUM, PLUS_ONE), (GENERATORIUM, SPENT_FOUR)];
+/// `player` pays `n` energy, where 0 declines.
+const fn pays(player: Player, n: u64) -> Action {
+    player.answers(DecisionKind::Mode, Pick::Number { n })
+}
+
+/// "You get {E}, then you may pay one or more {E}. If you do, each creature you control with power
+/// equal to the amount of {E} paid this way gains indestructible until end of turn. Destroy all
+/// creatures." The payment may use energy saved earlier, and a player who pays nothing gets no
+/// indestructible creature, though the creatures are destroyed all the same ([CR 608.2c]): "The
+/// controller of the spell or ability follows its instructions in the order written."
+///
+/// [CR 608.2c]: https://yawgatog.com/resources/magic-rules/#R6082c
+const ONE_OR_MORE: &[Scenario] = &[
+    Scenario::new("Two of three energy save each creature of yours with power 2")
+        .battlefield(
+            P0,
+            &[
+                PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, ELVES, BEARS, BEARS, WATCHWOLF,
+            ],
+        )
+        .battlefield(P1, &[BEARS])
+        .player_counters(P0, energy(2))
+        .hand(P0, &[DESTRUCTION])
+        .interaction(&[ELVES])
+        .actions(&[
+            ME.casts(DESTRUCTION),
+            Resolve,
+            pays(ME, 2),
+            has_energy(1),
+            ME.controls(ELVES, 0),
+            ME.controls(BEARS, 2),
+            ME.controls(WATCHWOLF, 0),
+            THEM.controls(BEARS, 0),
+        ]),
+    Scenario::new("Paying no energy keeps it and saves no creature")
+        .battlefield(
+            P0,
+            &[
+                PLAINS,
+                PLAINS,
+                PLAINS,
+                PLAINS,
+                PLAINS,
+                ELVES,
+                names::ORNITHOPTER,
+            ],
+        )
+        .battlefield(P1, &[BEARS])
+        .hand(P0, &[DESTRUCTION])
+        .interaction(&[ELVES])
+        .actions(&[
+            ME.casts(DESTRUCTION),
+            Resolve,
+            pays(ME, 0),
+            has_energy(1),
+            ME.controls(ELVES, 0),
+            // Its power is 0, the amount paid, but nothing was paid.
+            ME.controls(names::ORNITHOPTER, 0),
+            THEM.controls(BEARS, 0),
+        ]),
+    Scenario::new("Two Generatoriums let Localized Destruction save a creature with power 3")
+        .battlefield(
+            P0,
+            &[
+                PLAINS,
+                PLAINS,
+                PLAINS,
+                PLAINS,
+                PLAINS,
+                GENERATORIUM,
+                GENERATORIUM,
+                ELVES,
+                WATCHWOLF,
+            ],
+        )
+        .hand(P0, &[DESTRUCTION])
+        .interaction(&[GENERATORIUM, ELVES])
+        .actions(&[
+            ME.casts(DESTRUCTION),
+            Resolve,
+            pays(ME, 3),
+            has_energy(0),
+            ME.controls(ELVES, 0),
+            ME.controls(WATCHWOLF, 1),
+        ]),
+    Scenario::new("With Solemnity there is no energy to pay and every creature dies")
+        .battlefield(P0, &[PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, ELVES])
+        .battlefield(P1, &[names::SOLEMNITY, BEARS])
+        .hand(P0, &[DESTRUCTION])
+        .interaction(&[names::SOLEMNITY, ELVES])
+        .actions(&[
+            ME.casts(DESTRUCTION),
+            Resolve,
+            has_energy(0),
+            ME.controls(ELVES, 0),
+            THEM.controls(BEARS, 0),
+        ]),
+    POD.titled("Energy saves no creature of either opponent")
+        .interaction(&[ELVES, ADELINE, URZA, REKI])
+        .battlefield(P0, &[PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, ELVES])
+        .battlefield(P1, &[ELVES])
+        .battlefield(P2, &[ELVES])
+        .hand(P0, &[DESTRUCTION])
+        .actions(&[
+            ME.casts(DESTRUCTION),
+            Resolve,
+            pays(ME, 1),
+            has_energy(0),
+            ME.controls(ELVES, 1),
+            Player(P1).controls(ELVES, 0),
+            Player(P2).controls(ELVES, 0),
+        ]),
+];
+
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (GENERATORIUM, PLUS_ONE),
+    (GENERATORIUM, SPENT_FOUR),
+    (DESTRUCTION, ONE_OR_MORE),
+];

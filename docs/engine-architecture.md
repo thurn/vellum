@@ -1051,7 +1051,9 @@ life, or counters, followed by `Effect::If` or `Effect::Reflexive`. A payment of
 any amount of counters, as "you may pay any amount of {E}", is
 `Effect::MayPayAnyCounters`: the player picks a number from 0 to the counters
 they have (`Purpose::PayAnyCounters`, asked only when they have some), and the
-next instruction reads the number paid as `Amount::ThatMany`.
+next instruction reads the number paid as `Amount::ThatMany`. "You may pay one
+or more {E}. If you do" is the same payment (`may_pay_positive_counters`)
+followed by an `Effect::If` on `Condition::Did`, which paying 0 does not meet.
 
 **Modal spells** (CR 700.2). `Ability::modal` holds a `Modal`: how many modes to
 choose, whether one may be chosen more than once, and the modes, each with its

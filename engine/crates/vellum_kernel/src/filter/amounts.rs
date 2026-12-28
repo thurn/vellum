@@ -12,10 +12,10 @@ use super::Filter;
 
 /// Whether every comparison "equal to" an amount ([`equals_amount`]) on `def` appears as a single
 /// direct term of a cast trigger's subject filter, of the filter of a search, of the set a
-/// "destroy each" or "discards all cards" instruction names or a player chooses from, or of the kind
-/// of spell an offer to cast a card names, or is
-/// the spells that an effect stops players casting ([`Filter::is_mana_value_of_that_spell`]),
-/// whose number is kept as the effect begins. Only the cast-trigger matcher, the search
+/// "destroy each", "each [permanent] gains" or "discards all cards" instruction names or a player
+/// chooses from, or of the kind of spell an offer to cast a card names, or is the spells that an
+/// effect stops players casting ([`Filter::is_mana_value_of_that_spell`]), whose number is kept as
+/// the effect begins. Only the cast-trigger matcher, the search
 /// instructions, the offer of a cast and the resolution's reading of a set evaluate its amount;
 /// everywhere else [`Evaluate::matches_x`] would silently compare against `x` (usually 0).
 pub(crate) fn reads_mana_value_of(def: &CardDef) -> bool {
@@ -74,9 +74,10 @@ fn stops_that_mana_value(ability: &Ability) -> usize {
 /// How many comparisons "equal to" an amount are terms of what the searches of `ability` find,
 /// as "an artifact card with mana value equal to 1 plus the sacrificed artifact's mana value",
 /// or of the permanents it destroys, as "each nonland permanent with mana value equal to the
-/// number of oil counters" on its source, or of the spells it lets a player cast, as "a permanent
-/// spell from your hand with mana value equal to 1 plus the greatest mana value among other
-/// permanents you control", or of the objects it has a player choose among, as "the creature card
+/// number of oil counters" on its source, or of the permanents it changes, as "each creature you
+/// control with power equal to the amount of {E} paid this way", or of the spells it lets a player
+/// cast, as "a permanent spell from your hand with mana value equal to 1 plus the greatest mana
+/// value among other permanents you control", or of the objects it has a player choose among, as "the creature card
 /// in your graveyard with the greatest power", or of the cards it has a player discard, as "all cards
 /// with that spell's mana value".
 fn instructions_for_amount(ability: &Ability) -> usize {
@@ -90,6 +91,10 @@ fn instructions_for_amount(ability: &Ability) -> usize {
                 ..
             }
             | Effect::DiscardCards(Objects::InZoneOf { filter, .. })
+            | Effect::Modify {
+                objects: Objects::All { filter, .. },
+                ..
+            }
             | Effect::Choose {
                 among: Objects::InZoneOf { filter, .. } | Objects::All { filter, .. },
                 ..
@@ -127,7 +132,7 @@ fn instructions_for_amount(ability: &Ability) -> usize {
 
 /// Whether `filter` is itself a comparison "equal to" an amount ([`StatValue::Amount`]), as
 /// Chalice of the Void's cast trigger says, which only the cast-trigger matcher, a search, an
-/// offer to cast a card, a destroyed set and a choice among objects evaluate.
+/// offer to cast a card, a destroyed or changed set and a choice among objects evaluate.
 const fn equals_amount(filter: &Filter) -> bool {
     matches!(
         filter,

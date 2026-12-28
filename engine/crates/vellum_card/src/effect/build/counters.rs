@@ -501,6 +501,18 @@ pub const fn may_pay_any_counters(player: Players, kind: CounterKind) -> Effect 
     Effect::MayPayAnyCounters { player, kind }
 }
 
+/// "Decline or spend at least one of these counters, carrying the amount actually paid": "[player]
+/// may pay one or more [kind]. If you do, ...". Choosing 0 declines, so this is
+/// [`may_pay_any_counters`] followed by an [`Effect::If`] on [`crate::Condition::Did`], which holds
+/// only of a payment of 1 or more. The number stays readable as [`Amount::CountersPaid`] whatever
+/// instructions follow ([CR 107.14]): "To pay {E}, a player removes one energy counter from
+/// themselves." Localized Destruction.
+///
+/// [CR 107.14]: https://yawgatog.com/resources/magic-rules/#R10714
+pub const fn may_pay_positive_counters(player: Players, kind: CounterKind) -> Effect {
+    may_pay_any_counters(player, kind)
+}
+
 /// [`Effect::MayPayAnyLife`]: "[player] may pay any amount of life", from 0 to their life
 /// total ([CR 119.4](https://yawgatog.com/resources/magic-rules/#R1194)): "the player may do so
 /// only if their life total is greater than or equal to the amount of the payment". The next

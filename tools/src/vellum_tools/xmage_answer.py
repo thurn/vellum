@@ -155,7 +155,9 @@ def queue_answer(
             raise Unsupported(f"{n} counters: outside XMage's integer range")
         if asked == "put-counters" and emit_move_any_counters(exporter, who, p, of, n):
             return
-        exporter.emit(f'setChoice({who}, "X={n}");')
+        payer = of or p.spell_on_top() if asked == "pay-any-counters" else None
+        for line in xmage_counters.number_answer(who, payer, n, exporter.at(p)):
+            exporter.emit(line)
         return
     if asked == "pay-up-to":
         # XMage loops `cost.pay` up to `most` times without a `chooseUse`; float the mana Vellum

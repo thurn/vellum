@@ -5,9 +5,15 @@ from typing import cast
 
 import pytest
 
+from vellum_tools import xmage_classes
 from vellum_tools.card_facts import Json, Unsupported
 from vellum_tools.xmage import Exporter
-from vellum_tools.xmage_counters import PURPOSE, announced_x, commands
+from vellum_tools.xmage_counters import (
+    PURPOSE,
+    announced_x,
+    commands,
+    number_answer,
+)
 
 
 def test_one_permanent_that_gives_both_counters_is_chosen_once() -> None:
@@ -56,3 +62,30 @@ def test_no_counters_leave_for_an_x_of_0() -> None:
 def test_an_x_paid_without_a_choice_is_refused() -> None:
     with pytest.raises(Unsupported):
         announced_x(exporter(("X", "x", 2), ("Target", "target", None)))
+
+
+AT = "1, PhaseStep.X"
+
+
+@pytest.mark.parametrize(
+    ("one_or_more", "n", "expected"),
+    [
+        (True, 2, ["setChoice(playerA, true);", 'setChoice(playerA, "X=2");']),
+        (
+            True,
+            1,
+            [
+                "setChoice(playerA, true);",
+                'setOptionalChoice(playerA, 1, PhaseStep.X, "X=1");',
+            ],
+        ),
+        (True, 0, ["setChoice(playerA, false);"]),
+        (False, 0, ['setChoice(playerA, "X=0");']),
+    ],
+)
+def test_a_payment_of_one_or_more_is_offered_before_its_number(
+    monkeypatch: pytest.MonkeyPatch, one_or_more: bool, n: int, expected: list[str]
+) -> None:
+    monkeypatch.setattr(xmage_classes, "pays_one_or_more", lambda _card: one_or_more)
+    assert number_answer("playerA", "Localized Destruction", n, AT) == expected
+    assert number_answer("playerA", None, n, AT) == [f'setChoice(playerA, "X={n}");']

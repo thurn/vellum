@@ -71,6 +71,16 @@ def reveal_pick_optional(card: str) -> bool:
     )
 
 
+def pays_one_or_more(card: str) -> bool:
+    """Whether XMage's class for `card` asks whether to pay any energy (`chooseUse`) and then for
+    a number from 1 (`getAmount`), as Localized Destruction's does."""
+    return (
+        uses(card, "chooseUse(")
+        and uses(card, "getAmount(1, ")
+        and uses(card, "new PayEnergyCost(")
+    )
+
+
 def yes_no_colors(card: str) -> tuple[str, str] | None:
     """The two colors that XMage's class for `card` offers as the yes and the no of one
     question (`chooseUse(..., "Red", "Green", source, game)`), as Domri, Anarch of Bolas

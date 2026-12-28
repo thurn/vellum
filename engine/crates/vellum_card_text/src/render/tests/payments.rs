@@ -26,6 +26,30 @@ fn an_optional_payment_of_mana_renders_with_its_cost_and_if_you_do() {
     );
 }
 
+/// "You may pay one or more {E}. If you do, ..." of a payment that only a positive number makes,
+/// and "any amount of {E}" where the next instruction happens either way.
+#[test]
+fn a_payment_of_counters_that_must_be_positive_says_one_or_more() {
+    static POSITIVE: Effect = sequence(&[
+        add_player_counters(you(), CounterKind::Energy, 1),
+        may_pay_positive_counters(you(), CounterKind::Energy),
+        if_then(if_you_do(), &draw(you(), 1)),
+    ]);
+    static ANY: Effect = sequence(&[
+        add_player_counters(you(), CounterKind::Energy, 1),
+        may_pay_any_counters(you(), CounterKind::Energy),
+        draw(you(), 1),
+    ]);
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&POSITIVE)),
+        "You get {E}, then you may pay one or more {E}. If you do, draw a card."
+    );
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&ANY)),
+        "You get {E}, then you may pay any amount of {E}. Draw a card."
+    );
+}
+
 /// "You may pay {X}" of the mana value of the target it then returns calls that X before it names
 /// the target. A payment for anything else says what X is.
 #[test]

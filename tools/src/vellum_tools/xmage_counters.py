@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
+from . import xmage_classes
 from .card_facts import Json, Unsupported
 from .xmage_java import java_string
 
@@ -14,6 +15,22 @@ if TYPE_CHECKING:
     from .xmage_trace import Position
 
 PURPOSE = "remove-counters-among"
+
+
+def number_answer(who: str, payer: str | None, n: int, at: str) -> list[str]:
+    """The commands that answer `n` to a number XMage asks with `getAmount`. `payer` is the card
+    that offers a payment of any number of counters, if that is what is asked: a class that says
+    "you may pay one or more {E}" asks yes or no first and then a number from 1. It asks no number
+    of a player with one counter to pay, so a payment of 1 is answered only if the question comes
+    by the step `at`."""
+    number = f'setChoice({who}, "X={n}");'
+    if payer is None or not xmage_classes.pays_one_or_more(payer):
+        return [number]
+    if n == 0:
+        return [f"setChoice({who}, false);"]
+    if n == 1:
+        number = f'setOptionalChoice({who}, {at}, "X=1");'
+    return [f"setChoice({who}, true);", number]
 
 
 def cost_parts(exporter: Exporter, card: str, how: str, index: int) -> list[Json]:
