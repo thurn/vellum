@@ -61,6 +61,7 @@ mod protection;
 mod quantifiers;
 mod ravnica_passages;
 mod recover;
+mod recruits;
 mod references;
 mod removals;
 mod repeats;

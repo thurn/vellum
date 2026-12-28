@@ -13,6 +13,7 @@ impl KeywordEffect {
             | KeywordEffect::Investigate { token, .. }
             | KeywordEffect::InvestigateTimes { token, .. }
             | KeywordEffect::CreateAttached { token, .. }
+            | KeywordEffect::Recruit { token, .. }
             | KeywordEffect::Fabricate { token, .. }
             | KeywordEffect::Endure { token, .. } => Some(token),
             KeywordEffect::EmpowerJace(_) => Some(&super::JACE_TOKEN),

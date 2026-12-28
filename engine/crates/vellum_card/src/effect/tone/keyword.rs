@@ -63,6 +63,7 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
             | AnteEffect::ExchangeOwnership { .. }),
         )
         | KeywordEffect::Bolster { .. }
+        | KeywordEffect::Recruit { .. }
         | KeywordEffect::Learn(_)
         | KeywordEffect::EndCombatPhase
         | KeywordEffect::Clash { .. }

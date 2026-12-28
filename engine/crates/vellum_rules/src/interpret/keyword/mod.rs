@@ -2,7 +2,7 @@
 //! ([`KeywordEffect`]), reached from the interpreter's one arm for
 //! [`vellum_card::Effect::Keyword`]. Each has its own module here.
 //!
-//! Implements: CR 407.4, CR 701.16, CR 701.30, CR 701.35, CR 701.36, CR 701.39, CR 701.48, CR 701.50, CR 701.53, CR 701.60, CR 701.63, CR 701.64, CR 701.68a, CR 701.68c, CR 701.71, CR 702.55, CR 702.65, CR 702.72, CR 702.95, CR 702.99, CR 702.110, CR 702.112, CR 702.123, CR 702.171
+//! Implements: CR 407.4, CR 701.16, CR 701.30, CR 701.35, CR 701.36, CR 701.39, CR 701.48, CR 701.50, CR 701.53, CR 701.60, CR 701.63, CR 701.64, CR 701.68a, CR 701.68c, CR 701.70, CR 701.71, CR 702.55, CR 702.65, CR 702.72, CR 702.95, CR 702.99, CR 702.110, CR 702.112, CR 702.123, CR 702.171
 
 mod ante;
 mod attached;
@@ -40,6 +40,7 @@ mod pair;
 mod pay_life_in_turns;
 mod populate;
 mod random_number;
+mod recruit;
 mod renown;
 mod reorder_graveyard;
 mod reselect_attack;
@@ -133,6 +134,7 @@ pub(crate) fn keyword<L: Layout>(
             count,
             token,
         } => endure::instruction(run, objects, count, token),
+        KeywordEffect::Recruit { player, token } => recruit::instruction(run, player, token),
         KeywordEffect::Learn(players) => learn::instruction(run, players),
         KeywordEffect::Clash { opponent } => clash::instruction(run, opponent),
         KeywordEffect::Exploit => exploit::instruction(run),

@@ -5,7 +5,7 @@ use crate::effect::Players;
 
 impl KeywordEffect {
     /// What the definition check asks of the entry alone, apart from its operands
-    /// ([`crate::Malformed`]). Bolster, face-down exile, connive, learn, clash, populate,
+    /// ([`crate::Malformed`]). Bolster, face-down exile, connive, recruit, learn, clash, populate,
     /// incubate, investigate and attached creation ask nothing more. The next spell is given one
     /// keyword that pays with objects, or costs less by a number the engine has a rule for.
     pub const fn check(&self) -> Result<(), crate::Malformed> {
@@ -28,6 +28,7 @@ impl KeywordEffect {
             | KeywordEffect::ReturnFaceDown(_)
             | KeywordEffect::ReturnFaceDownUnder(..)
             | KeywordEffect::Connive { .. }
+            | KeywordEffect::Recruit { .. }
             | KeywordEffect::Learn(_)
             | KeywordEffect::Clash { .. }
             | KeywordEffect::Fabricate { .. }

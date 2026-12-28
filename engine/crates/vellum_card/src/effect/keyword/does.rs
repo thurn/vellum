@@ -21,6 +21,7 @@ impl KeywordEffect {
             | KeywordEffect::ReturnFaceDown(_)
             | KeywordEffect::ReturnFaceDownUnder(..)
             | KeywordEffect::Connive { .. }
+            | KeywordEffect::Recruit { .. }
             | KeywordEffect::Learn(_)
             | KeywordEffect::Clash { .. }
             | KeywordEffect::Fabricate { .. }
@@ -83,7 +84,9 @@ impl KeywordEffect {
     /// Whether it may make a player draw a card ([`Effect::draws_itself`]).
     pub const fn draws_itself(&self) -> bool {
         match self {
-            KeywordEffect::Connive { .. } | KeywordEffect::Learn(_) => true,
+            KeywordEffect::Connive { .. }
+            | KeywordEffect::Recruit { .. }
+            | KeywordEffect::Learn(_) => true,
             KeywordEffect::Bolster { .. }
             | KeywordEffect::Blight { .. }
             | KeywordEffect::ExileFaceDown(_)

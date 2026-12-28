@@ -2,6 +2,7 @@
 //! card's scenarios or the rules library's name. Such a token's definition stays in the file of
 //! the card that creates it.
 
+pub use crate::recruit::{HUMAN_SOLDIER, recruit};
 use crate::{Token, TokenBack};
 use vellum_card::definition::Shape;
 use vellum_card::effect::build::{

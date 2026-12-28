@@ -149,6 +149,15 @@ pub enum KeywordEffect {
     /// [CR 701.50a]: https://yawgatog.com/resources/magic-rules/#R70150a
     /// [CR 701.50e]: https://yawgatog.com/resources/magic-rules/#R70150e
     Connive { objects: Objects, count: Amount },
+    /// "[Player] recruits" ([CR 701.70a]): the player draws a card, then discards a card, and
+    /// creates `token`, a 1/1 white Human Soldier, if the card discarded was a nonland card. A
+    /// player who discards nothing creates nothing. Patient Instructor, The Queen of Dale.
+    ///
+    /// [CR 701.70a]: https://yawgatog.com/resources/magic-rules/#R70170a
+    Recruit {
+        player: Players,
+        token: &'static CardDef,
+    },
     /// "[Player] learns" ([CR 701.48a]): the player may discard a card to draw a card, or may
     /// reveal a Lesson card they own from outside the game and put it into their hand, or do
     /// neither. Eyetwitch, Retriever Phoenix, Sparring Regimen.
@@ -551,6 +560,7 @@ impl KeywordEffect {
             | KeywordEffect::DiscardSharingNames { player, .. }
             | KeywordEffect::ManaOfMilledSymbols(player)
             | KeywordEffect::Investigate { player, .. }
+            | KeywordEffect::Recruit { player, .. }
             | KeywordEffect::Populate { player } => Operands {
                 players: Some(player),
                 ..Operands::NONE
@@ -726,6 +736,7 @@ impl KeywordEffect {
             | KeywordEffect::DiscardSharingNames { player, .. }
             | KeywordEffect::ManaOfMilledSymbols(player)
             | KeywordEffect::Investigate { player, .. }
+            | KeywordEffect::Recruit { player, .. }
             | KeywordEffect::InvestigateTimes { player, .. }
             | KeywordEffect::Incubate { player, .. }
             | KeywordEffect::CreateAttached { player, .. } => Some(*player),

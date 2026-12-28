@@ -125,6 +125,12 @@ pub(super) fn replaced(
                 count,
                 token: made,
             }))),
+            KeywordEffect::Recruit { player, token } if std::ptr::eq(token, old) => {
+                Some(Effect::Keyword(leak(KeywordEffect::Recruit {
+                    player,
+                    token: made,
+                })))
+            }
             KeywordEffect::Investigate {
                 player,
                 count,

@@ -9,7 +9,7 @@ impl KeywordEffect {
     pub const fn asks(&self) -> bool {
         match self {
             // Bolster: which of the creatures tied for the least toughness. Blight: which creature
-            // gets the counters. Connive: which cards to discard. Learn: which action to take. Clash:
+            // gets the counters. Connive, recruit: which cards to discard. Learn: which action to take. Clash:
             // top or bottom. Fabricate, endure: counters or tokens. Exploit: what to sacrifice.
             // Populate: which token to copy. Pair: whether and with which. A Role: which of several to
             // keep. Behold: which card or permanent. A wish: which card, if any.
@@ -17,6 +17,7 @@ impl KeywordEffect {
             KeywordEffect::Bolster { .. }
             | KeywordEffect::Blight { .. }
             | KeywordEffect::Connive { .. }
+            | KeywordEffect::Recruit { .. }
             | KeywordEffect::Learn(_)
             | KeywordEffect::Clash { .. }
             | KeywordEffect::Fabricate { .. }
