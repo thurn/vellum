@@ -17181,5 +17181,30 @@
       "less",
       "plu"
     ]
+  },
+  "Balin, Loremaster": {
+    "reason": "wording",
+    "note": "\"Draw that many cards\" and \"damage equal to the number of cards you discarded this way\" are the Oracle text's X, the number of cards discarded this way.",
+    "missing": [],
+    "extra": [
+      "many"
+    ]
+  },
+  "Bombur, Gentle Dreamer": {
+    "reason": "wording",
+    "note": "\"Doesn't untap unless you have an enduring story\" and \"doesn't untap if you don't have one\" are the same condition on the same rule change.",
+    "missing": [
+      "unless"
+    ],
+    "extra": []
+  },
+  "Dáin, Lord of the Iron Hills": {
+    "reason": "wording",
+    "note": "\"For each of those creatures\" means each creature their controller has attacking you, which is how the renderer words an attack cost.",
+    "missing": [],
+    "extra": [
+      "attacking",
+      "control"
+    ]
   }
 }
