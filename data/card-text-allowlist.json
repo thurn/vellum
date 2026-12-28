@@ -16710,5 +16710,47 @@
       "Zefram Cochrane, Warp Pioneer: once [-during-] each [-of your turns-] {+turn+} , you may cast an artifact spell from the top of your library {+as long as it's your turn+} .",
       "Zefram Cochrane, Warp Pioneer: [-spacecraft-] {+each other Spacecraft+} you control [-enter-] {+enters+} with two additional charge counters on [-them-] {+it+} ."
     ]
+  },
+  "Branching Timeline": {
+    "reason": "wording",
+    "note": "\"Put all permanent cards revealed this way\" is rendered as \"from among them\", which names the same revealed cards, and X is written out before \"cards of your library\".",
+    "diff": [
+      "Branching Timeline: strange new worlds — reveal the top [-X cards of your library , where X is-] the number of differently named lands you control [-.-] {+cards of your library ,+} put all permanent cards [-revealed this way-] {+from among them+} onto the battlefield tapped [-and-] {+, then put+} the rest on the bottom of your library in a random order ."
+    ]
+  },
+  "Brazen Bluff": {
+    "reason": "wording",
+    "note": "The target is named where the opponent is first offered the exile, in place of a separate \"choose target\" sentence.",
+    "diff": [
+      "Brazen Bluff: [-choose-] {+that player may exile+} target noncreature spell an opponent controls [-. that player may exile it-] . if they don't , you may cast a noncreature spell from your hand without paying its mana cost ."
+    ]
+  },
+  "Infinite Diversity": {
+    "reason": "wording",
+    "note": "\"Copy that card X times\" is rendered as repeating, X times, a copy of the card exiled by the first sentence and casting it or not, which makes the same copies.",
+    "diff": [
+      "Infinite Diversity: federation — exile target instant or sorcery card from your graveyard . [-copy that card X times , where X is-] {+repeat the following process+} the number of creature types among non-Borg creatures you control {+times . copy the cards exiled with ~+} . you may cast the [-copies-] {+copy+} without paying [-their-] {+its+} mana [-costs-] {+cost+} . exile ~ ."
+    ]
+  },
+  "Jadzia Dax, Living Legacy": {
+    "reason": "wording",
+    "note": "\"Then\" is a new sentence and \"on her\" is the card's name; the counters counted are the same.",
+    "diff": [
+      "Jadzia Dax, Living Legacy: at the beginning of your first main phase , put a +1/+1 counter on ~ [-, then-] {+.+} add an amount of {G} equal to the number of counter on [-it-] {+~+} ."
+    ]
+  },
+  "Live Long and Prosper": {
+    "reason": "wording",
+    "note": "\"Until your next turn\" is said before \"you have no maximum hand size\" instead of after it.",
+    "diff": [
+      "Live Long and Prosper: ~ can't be countered . double your life total . draw cards equal to the number of cards in your hand . {+until your next turn ,+} you have no maximum hand size [-until your next turn-] ."
+    ]
+  },
+  "Sarek, Federation Ambassador": {
+    "reason": "wording",
+    "note": "\"A card for every five\" is the count divided by five, rounded down, and \"if you draw three or more cards this way\" reads how many that draw drew.",
+    "diff": [
+      "Sarek, Federation Ambassador: federation — at the beginning of combat on your turn , draw a [-card for every five-] {+number of cards equal to the number of+} creature types among non-Borg creatures you control {+divided by five , rounded down+} . if [-you draw three or more cards this way-] {+that many is at least 3+} , put two +1/+1 counters on each creature you control ."
+    ]
   }
 }
