@@ -14424,5 +14424,65 @@
     "card": "Quinjet Technician",
     "scenario": "Quinjet Technician pays only {R} of another ability",
     "gap": "XMage's test asks `getPlayable` whether an ability can be activated, which counts the Technician's {R}{R} without its restriction, so it lists Burnout Bashtronaut's {2} ability. Forge agrees that the ability can't be activated."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thriving Bluff",
+    "scenario": "generated 5: tap ability 2 for mana on the battlefield",
+    "gap": "The script cannot select the second mana ability of a Thriving land, the one that adds the chosen color, to activate it in XMage."
+  },
+  {
+    "oracle": "forge",
+    "card": "Thriving Bluff",
+    "scenario": "generated 5: tap ability 2 for mana on the battlefield",
+    "gap": "The exporter cannot select the second mana ability of a Thriving land, the one that adds the chosen color, to activate it in Forge."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thriving Grove",
+    "scenario": "generated 5: tap ability 2 for mana on the battlefield",
+    "gap": "The script cannot select the second mana ability of a Thriving land, the one that adds the chosen color, to activate it in XMage."
+  },
+  {
+    "oracle": "forge",
+    "card": "Thriving Grove",
+    "scenario": "generated 5: tap ability 2 for mana on the battlefield",
+    "gap": "The exporter cannot select the second mana ability of a Thriving land, the one that adds the chosen color, to activate it in Forge."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thriving Heath",
+    "scenario": "generated 5: tap ability 2 for mana on the battlefield",
+    "gap": "The script cannot select the second mana ability of a Thriving land, the one that adds the chosen color, to activate it in XMage."
+  },
+  {
+    "oracle": "forge",
+    "card": "Thriving Heath",
+    "scenario": "generated 5: tap ability 2 for mana on the battlefield",
+    "gap": "The exporter cannot select the second mana ability of a Thriving land, the one that adds the chosen color, to activate it in Forge."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thriving Isle",
+    "scenario": "generated 5: tap ability 2 for mana on the battlefield",
+    "gap": "The script cannot select the second mana ability of a Thriving land, the one that adds the chosen color, to activate it in XMage."
+  },
+  {
+    "oracle": "forge",
+    "card": "Thriving Isle",
+    "scenario": "generated 5: tap ability 2 for mana on the battlefield",
+    "gap": "The exporter cannot select the second mana ability of a Thriving land, the one that adds the chosen color, to activate it in Forge."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thriving Moor",
+    "scenario": "generated 5: tap ability 2 for mana on the battlefield",
+    "gap": "The script cannot select the second mana ability of a Thriving land, the one that adds the chosen color, to activate it in XMage."
+  },
+  {
+    "oracle": "forge",
+    "card": "Thriving Moor",
+    "scenario": "generated 5: tap ability 2 for mana on the battlefield",
+    "gap": "The exporter cannot select the second mana ability of a Thriving land, the one that adds the chosen color, to activate it in Forge."
   }
 ]

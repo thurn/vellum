@@ -4,6 +4,7 @@
 //! ([`vellum_card::Rewrite::PutCounterOnControlled`]), and lands with the chosen name that lose
 //! their land types ([`vellum_card::Modification::LoseLandTypes`]).
 
+use vellum_card::Colors;
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{GameFormat, P0, P1, P2, Permanent, Scenario};
@@ -503,10 +504,33 @@ const TWO_COUNTERS: &[Scenario] = &[
         ]),
 ];
 
+const BLUFF: &str = names::THRIVING_BLUFF;
+const UNSUMMON: &str = names::UNSUMMON;
+const WALL: &str = names::WALL_OF_STONE;
+
+/// Thriving Bluff's controller chooses a color other than red, and the land then makes it.
+const OTHER_COLOR: &[Scenario] = &[Scenario::new("Thriving Bluff makes the color chosen")
+    .interaction(&[UNSUMMON, WALL])
+    .battlefield(P0, &[WALL])
+    .hand(P0, &[BLUFF, UNSUMMON])
+    .library(P0, &[ISLAND, ISLAND])
+    .library(P1, &[ISLAND, ISLAND])
+    .actions(&[
+        ME.plays(BLUFF),
+        ME.chooses_color(Colors::BLUE),
+        ME.tapped(BLUFF, 1),
+        advance_to(3, TurnStep::PrecombatMain),
+        // The only creature is the one target.
+        ME.casts(UNSUMMON),
+        Resolve,
+        ME.has(Zone::Hand, WALL, 1),
+    ])];
+
 /// The scenarios of each card, by its name.
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (ALTERATION, COPIES),
     (LICH, PHYLACTERIES),
     (MOON, NAMED),
     (GRIMDANCER, TWO_COUNTERS),
+    (BLUFF, OTHER_COLOR),
 ];

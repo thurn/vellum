@@ -2,16 +2,21 @@
 
 use super::super::Ctx;
 use super::super::abilities::{BURIED, sentences};
+use super::super::chosen::as_enters_other_than;
 use super::super::replacements::chooses_as_enters;
 use super::super::unpreventable::unpreventable_under;
 use super::super::words;
 use super::with_flavor_word;
-use crate::ability::{Ability, Behavior};
+use crate::ability::{Ability, AbilityKind, Behavior};
 use crate::continuous::{AbilitySources, Governed, Replaced, Replacement, Rewrite, When};
 use crate::cost::CastingKind;
+use crate::definition::Face;
+use crate::filter::Filter;
+use crate::mana::{ManaColor, ManaSet, Term};
 use crate::trigger::{Subject, Trigger, TriggerEvent};
 use crate::{
-    ChosenKind, Condition, Keywords, Modification, Objects, Players, TurnPhase, TurnPoint, ZoneSet,
+    ChosenKind, Colors, Condition, Keywords, Modification, Objects, Players, TurnPhase, TurnPoint,
+    ZoneSet,
 };
 
 /// Two abilities printed as one paragraph: two triggered abilities of the object with one
@@ -68,12 +73,8 @@ fn as_one(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> 
             .unwrap_or(&second);
         return Some(format!("{first} {second}"));
     }
-    if tapped_then_chooses_color(before, ability) {
-        let first = format!("{} enters tapped", ctx.this);
-        return Some(sentences(&[
-            first,
-            "as it enters, choose a color".to_owned(),
-        ]));
+    if let Some(text) = entry_choice_or_its_mana(ctx, before, ability) {
+        return Some(text);
     }
     if before.rule().is_some() && ability.rule().is_some() {
         // "When [this] enters and at the beginning of your first main phase, ...": one effect that starts
@@ -160,8 +161,15 @@ fn either_zone(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<Str
     same.then(|| text.replacen(here, either, 1))
 }
 
+/// Whether two abilities of `face` are printed in one paragraph.
+pub(super) fn joins(face: &Face, before: &Ability, ability: &Ability) -> bool {
+    ability.shares_paragraph()
+        || joins_unmarked(before, ability)
+        || or_the_chosen_color(face, before, ability)
+}
+
 /// Whether two abilities that no definition marks as one paragraph are printed as one.
-pub(super) fn joins_unmarked(before: &Ability, ability: &Ability) -> bool {
+fn joins_unmarked(before: &Ability, ability: &Ability) -> bool {
     prohibitions_join(before, ability)
         || graveyard_lock(before, ability)
         || discounted_and_protected(before, ability).is_some()
@@ -260,6 +268,62 @@ fn first_discounted_with_flash(before: &Ability, ability: &Ability) -> bool {
         && before.condition().is_none()
 }
 
+/// "This land enters tapped. As it enters, choose a color.", or the mana ability that adds the
+/// color a face may not choose joined with the one that adds the color chosen.
+fn entry_choice_or_its_mana(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> {
+    if tapped_then_chooses_color(before, ability) {
+        let first = format!("{} enters tapped", ctx.this);
+        let chooses = match ability.replacement().and_then(excluded_colors) {
+            Some(colors) => as_enters_other_than("it", colors),
+            None => "as it enters, choose a color".to_owned(),
+        };
+        return Some(sentences(&[first, chooses]));
+    }
+    if !(ctx.face).is_some_and(|face| or_the_chosen_color(face, before, ability)) {
+        return None;
+    }
+    let fixed = ctx.paragraph(before);
+    let fixed = fixed.strip_suffix('.')?;
+    Some(format!("{fixed} or one mana of the chosen color."))
+}
+
+/// The colors a "choose a color other than red" replacement leaves out.
+fn excluded_colors(replacement: &Replacement) -> Option<Colors> {
+    match replacement.rewrite {
+        Rewrite::Choose(ChosenKind::Color, Some(&Filter::Not(&Filter::ColorWords(words)))) => {
+            Some(words.printed())
+        }
+        _ => None,
+    }
+}
+
+/// "{T}: Add {R} or one mana of the chosen color." (Thriving Bluff): two mana abilities of one
+/// cost, the fixed one of the color that the face's choice leaves out. A card that may choose its
+/// fixed color too prints two abilities.
+fn or_the_chosen_color(face: &Face, before: &Ability, ability: &Ability) -> bool {
+    const CHOSEN: &[Term] = &[Term::chosen_color()];
+    const COLORS: [ManaColor; 5] = [
+        ManaColor::White,
+        ManaColor::Blue,
+        ManaColor::Black,
+        ManaColor::Red,
+        ManaColor::Green,
+    ];
+    if before.kind() != AbilityKind::Mana
+        || ability.kind() != AbilityKind::Mana
+        || ability.product() != CHOSEN
+        || before.cost() != ability.cost()
+    {
+        return false;
+    }
+    let excluded = face
+        .abilities
+        .iter()
+        .find_map(|a| a.replacement().and_then(excluded_colors));
+    (COLORS.into_iter().zip(Colors::EACH))
+        .any(|(mana, color)| excluded == Some(color) && before.produces() == ManaSet::one(mana))
+}
+
 /// "This land enters tapped. As it enters, choose a color.": two replacements of one entry
 /// ([CR 614.12](https://yawgatog.com/resources/magic-rules/#R61412)).
 fn tapped_then_chooses_color(before: &Ability, ability: &Ability) -> bool {
@@ -272,7 +336,7 @@ fn tapped_then_chooses_color(before: &Ability, ability: &Ability) -> bool {
             }),
             Some(Replacement {
                 replaces: Replaced::ThisEnters,
-                rewrite: Rewrite::Choose(ChosenKind::Color, None),
+                rewrite: Rewrite::Choose(ChosenKind::Color, _),
             }),
         )
     )

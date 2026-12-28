@@ -8,7 +8,8 @@ use crate::ability::Ability;
 use crate::continuous::Modification;
 use crate::continuous::Rewrite;
 use crate::{
-    ChoiceEffect, ChosenKind, Effect, ExceptIx, Filter, Objects, Regeneration, TriggerEvent, Types,
+    ChoiceEffect, ChosenKind, Colors, Effect, ExceptIx, Filter, Objects, Regeneration,
+    TriggerEvent, Types,
 };
 
 /// The player a permanent chose as it entered, or a resolution chose
@@ -18,6 +19,12 @@ pub(super) const PLAYER: &str = "the chosen player";
 /// "As this creature enters, choose a player": `this` chooses a value of `kind` as it enters.
 pub(super) fn as_enters(this: &str, kind: ChosenKind) -> String {
     format!("as {this} enters, choose {}", self::kind(kind))
+}
+
+/// "As this land enters, choose a color other than red".
+pub(super) fn as_enters_other_than(this: &str, colors: Colors) -> String {
+    let not = super::words::color_words(colors);
+    format!("{} other than {not}", as_enters(this, ChosenKind::Color))
 }
 
 /// "As [this] enters, an opponent chooses a creature type" ([`Rewrite::ChooseByOpponent`]).

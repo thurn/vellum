@@ -202,8 +202,7 @@ fn render_face_with(def: &CardDef, face: FaceIx, words: &Words, costs: Option<Ca
             previous = Some(ability);
             continue;
         }
-        let shared = previous
-            .filter(|before| ability.shares_paragraph() || merged::joins_unmarked(before, ability));
+        let shared = previous.filter(|before| merged::joins(face, before, ability));
         match (
             shared.and_then(|before| merged(&mut ctx, before, ability)),
             lines.last_mut(),

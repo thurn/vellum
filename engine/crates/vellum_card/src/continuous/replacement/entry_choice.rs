@@ -3,11 +3,12 @@
 //! Mimeoplasm's exile and Ulamog's Despoiler's processing, and the constructors of the replacements that choose as their permanent enters.
 
 use super::{ChosenKind, Replacement, Rewrite};
-use crate::characteristics::Keywords;
+use crate::characteristics::{Colors, Keywords};
 use crate::counter::CounterKind;
 use crate::effect::Players;
 use crate::filter::Filter;
 use crate::index::ExceptIx;
+use crate::mana::ManaColor;
 
 /// The action a [`super::Rewrite::ForEach`] replacement has its controller take with each
 /// object chosen as the permanent enters, before it enters (see CR 614.12a). The permanent
@@ -94,6 +95,29 @@ impl Replacement {
     /// remembers the type for as long as it stays ([`Replacement::choose_as_enters`]).
     pub const fn choose_card_type_as_enters_among(among: &'static Filter) -> Replacement {
         Replacement::this_enters(Rewrite::Choose(ChosenKind::CardType, Some(among)))
+    }
+
+    /// "As this enters, choose a color other than red" (Thriving Bluff): a color other than the
+    /// printed one, whatever mana is available. The permanent remembers it as one chosen among
+    /// all five ([`Replacement::choose_as_enters`]), with the same question
+    /// ([CR 614.12a](https://yawgatog.com/resources/magic-rules/#R61412a)): "If a replacement
+    /// effect that modifies how a permanent enters the battlefield requires a choice, that
+    /// choice is made before the permanent enters the battlefield."
+    pub const fn choose_color_as_enters_other_than(color: ManaColor) -> Replacement {
+        const WHITE: Filter = Filter::Not(&Filter::Colors(Colors::WHITE));
+        const BLUE: Filter = Filter::Not(&Filter::Colors(Colors::BLUE));
+        const BLACK: Filter = Filter::Not(&Filter::Colors(Colors::BLACK));
+        const RED: Filter = Filter::Not(&Filter::Colors(Colors::RED));
+        const GREEN: Filter = Filter::Not(&Filter::Colors(Colors::GREEN));
+        let among: &'static Filter = match color {
+            ManaColor::White => &WHITE,
+            ManaColor::Blue => &BLUE,
+            ManaColor::Black => &BLACK,
+            ManaColor::Red => &RED,
+            ManaColor::Green => &GREEN,
+            ManaColor::Colorless => panic!("colorless is not a color"),
+        };
+        Replacement::this_enters(Rewrite::Choose(ChosenKind::Color, Some(among)))
     }
 
     /// "As this enters, an opponent chooses a [kind]" ([`Rewrite::ChooseByOpponent`]). The

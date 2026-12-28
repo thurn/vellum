@@ -18,15 +18,15 @@ pub(super) fn permanents_chosen(face: &vellum_card::Face) -> usize {
 }
 
 /// Whether a permanent can choose a value of `kind` as it enters among those `among` accepts:
-/// a card name, or a card type by a filter of card types alone.
+/// a card name, a card type by a filter of card types alone, or a color other than printed ones.
 pub(super) fn chooses_among(kind: ChosenKind, among: &Filter) -> bool {
     match kind {
         ChosenKind::CardName => true,
         ChosenKind::CardType => {
             matches!(*among, Filter::Types(_) | Filter::Not(&Filter::Types(_)))
         }
-        ChosenKind::Color
-        | ChosenKind::TwoColors
+        ChosenKind::Color => matches!(*among, Filter::Not(&Filter::ColorWords(_))),
+        ChosenKind::TwoColors
         | ChosenKind::ColorAndCreatureType
         | ChosenKind::CreatureType
         | ChosenKind::PlaneswalkerType

@@ -720,3 +720,42 @@ mod characteristics_mana_and_hand_counts {
         assert_eq!((s.power(&t, unchosen), s.toughness(&t, unchosen)), (7, 7));
     }
 }
+
+/// "As this land enters, choose a color other than red."
+static NOT_RED: CardDef = CardDef {
+    name: "Test Thriving Land",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::LAND,
+        abilities: &[Ability::replacing(
+            &Replacement::choose_color_as_enters_other_than(vellum_card::ManaColor::Red),
+        )],
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+/// The printed color is not offered, and the other four are.
+#[test]
+fn a_color_other_than_red_offers_the_four_others() {
+    static TABLE: CardTable = CardTable::new(&[&NOT_RED]);
+    const LANDS: &[(u8, &str)] = &[(40, "Test Thriving Land")];
+    let t = GameTable::new(Format::CONSTRUCTED, &TABLE, [LANDS, LANDS]).unwrap();
+    let mut s = State::new(&t, 5, Profile::EXACT).unwrap();
+    begin(&t, &mut s);
+    let p = s.turn().starting_player();
+    let mut x = Scratch::new();
+    let d = decide(&t, &mut s, &mut x, &mut Replay);
+    let land = (crate::fixture_slots(s.zone(ZoneKey::Of(p, Zone::Hand))))
+        .next()
+        .unwrap();
+    let play = index_of(&d, Opt::PlayLand(land)).unwrap();
+    apply(&mut s, &t, &mut x, &mut Replay, play);
+    let d = decide(&t, &mut s, &mut x, &mut Replay);
+    assert_eq!((d.prompt.purpose, d.player), (Purpose::Color, p));
+    let offered: Vec<_> = (0..d.len() as u16)
+        .map(|i| d.candidates.option(Choice(i)))
+        .collect();
+    // White, blue, black and green, by number.
+    assert_eq!(offered, [0, 1, 2, 4].map(|n| Some(Opt::Number(n))));
+}

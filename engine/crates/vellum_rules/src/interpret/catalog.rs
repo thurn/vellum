@@ -18,7 +18,7 @@
 //! Implements: none. Builds and decodes catalog decisions.
 
 use vellum_card::prompt::Purpose;
-use vellum_card::{ChosenKind, Filter, Types};
+use vellum_card::{ChosenKind, Colors, Filter, Types};
 use vellum_kernel::chosen::{ANOTHER, CARD_TYPES, ChosenValue};
 
 use crate::bitboard::Bitboard;
@@ -32,8 +32,9 @@ use crate::table::GameTable;
 
 /// The page from the `start`th value on of the question that asks `player` for the value of
 /// `kind` the permanent in `slot` chooses as it enters ([`vellum_card::Rewrite::Choose`]), and
-/// whether a later page follows it ([`page`]). With `among`, only the card types that filter
-/// accepts are offered, as "choose a card type other than creature" says, or the names of cards
+/// whether a later page follows it ([`page`]). With `among`, only the colors that filter
+/// leaves are offered, as "choose a color other than red" says, or the card types it
+/// accepts, as "choose a card type other than creature" says, or the names of cards
 /// it accepts, as "choose a nonland card name" says
 /// ([`crate::interpret::named::card_kind_passes`]), with the purpose a resolution's choice of
 /// such a name has.
@@ -59,12 +60,27 @@ pub(crate) fn entering_page<L: Layout>(
             let keep = |n| card_type_passes(filter, CARD_TYPES[usize::from(n)].0);
             page(t, player, kind, (prompt, about), &keep, start)
         }
+        Some(&filter) if kind == ChosenKind::Color => {
+            let prompt = Prompt::new(kind.purpose());
+            let keep = |n| color_passes(filter, Colors::EACH[usize::from(n)]);
+            page(t, player, kind, (prompt, about), &keep, start)
+        }
         Some(&filter) => {
             let prompt = Prompt::new(Purpose::CardNameOfKind);
             let keep = |n| crate::interpret::named::card_kind_passes(t, filter, n, player);
             page(t, player, kind, (prompt, about), &keep, start)
         }
     }
+}
+
+/// Whether a choice of a color other than some printed ones offers `color`, as "choose a color
+/// other than red" offers the four others. The card table accepts only that filter for a color
+/// (`vellum_kernel`'s `replacement::check`).
+fn color_passes(filter: Filter, color: Colors) -> bool {
+    let Filter::Not(&Filter::ColorWords(words)) = filter else {
+        unreachable!("a choice of a color other than printed ones")
+    };
+    !words.printed().intersects(color)
 }
 
 /// Whether a choice of a card type among those `filter` accepts offers `card_type`, as "choose a
