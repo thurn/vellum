@@ -16854,5 +16854,19 @@
     "diff": [
       "Sarek, Federation Ambassador: federation — at the beginning of combat on your turn , draw a [-card for every five-] {+number of cards equal to the number of+} creature types among non-Borg creatures you control {+divided by five , rounded down+} . if [-you draw three or more cards this way-] {+that many is at least 3+} , put two +1/+1 counters on each creature you control ."
     ]
+  },
+  "Right of Vengeance": {
+    "reason": "wording",
+    "note": "The renderer says \"this turn\" for Oracle's \"Until end of turn,\" and \"it\" in a sentence of its own for \"that creature and\": the delayed trigger destroys the same creature and makes the same token.",
+    "diff": [
+      "Right of Vengeance: whenever a creature deals combat damage to you {+this turn+} , destroy [-that creature and-] {+it .+} create a 2/1 red Klingon Warrior creature token with haste [-until end of turn-] ."
+    ]
+  },
+  "U.S.S. Enterprise-C, Time-Tossed": {
+    "reason": "wording",
+    "note": "\"Dies\" means is put into a graveyard from the battlefield (CR 700.4), and \"that many cards\" is one for each card discarded this way.",
+    "diff": [
+      "U.S.S. Enterprise-C, Time-Tossed: whenever ~ enters or [-dies-] {+is put into a graveyard from the battlefield+} , you may discard your hand . if you do , draw [-a card for each card discarded this way-] {+that many cards+} ."
+    ]
   }
 }
