@@ -28,10 +28,7 @@ pub static CARD: CardDef = Printed::ShieldsUp
                 Duration::EndOfTurn,
             ),
             if_then(
-                Condition::Is(
-                    target(),
-                    Filter::Types(Types::CREATURE),
-                ),
+                Condition::Is(target(), Filter::Types(Types::CREATURE)),
                 &add_counters(target(), CounterKind::PlusOne, 1),
             ),
         ]))])

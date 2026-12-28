@@ -44,16 +44,19 @@ pub mod scenarios {
 
     const GEORGIOU: &str = Card::GeorgiouTerranEmperor;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new("falling to 0 life makes ten Officers and loses nothing")
-        .battlefield(P0, &[GEORGIOU])
-        .life(P0, 3)
-        .actions(&[
-            advance_to(1, TurnStep::BeginningOfCombat),
-            ME.passes(),
-            ME.done_attacking(),
-            advance_to(1, TurnStep::End),
-            Resolve,
-            ME.life(0),
-            ME.controls("Officer Token", 10),
-        ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("falling to 0 life makes ten Officers and loses nothing")
+                .battlefield(P0, &[GEORGIOU])
+                .life(P0, 3)
+                .actions(&[
+                    advance_to(1, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.done_attacking(),
+                    advance_to(1, TurnStep::End),
+                    Resolve,
+                    ME.life(0),
+                    ME.controls("Officer Token", 10),
+                ]),
+        ];
 }

@@ -36,25 +36,28 @@ pub mod scenarios {
     const RUTHERFORD: &str = Card::RutherfordUpgradedEnsign;
     const EQUIPMENT: &str = Prop::Equipment;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new("an artifact card among the top six goes to hand")
-        .battlefield(P0, &[Card::Plains, Card::Plains, Card::Plains])
-        .hand(P0, &[RUTHERFORD])
-        .library(
-            P0,
-            &[
-                Card::Plains,
-                EQUIPMENT,
-                Card::Plains,
-                Card::Plains,
-                Card::Plains,
-                Card::Plains,
-            ],
-        )
-        .actions(&[
-            ME.casts(RUTHERFORD),
-            Resolve,
-            Resolve,
-            ME.yes(),
-                        ME.has(Zone::Hand, EQUIPMENT, 1),
-        ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("an artifact card among the top six goes to hand")
+                .battlefield(P0, &[Card::Plains, Card::Plains, Card::Plains])
+                .hand(P0, &[RUTHERFORD])
+                .library(
+                    P0,
+                    &[
+                        Card::Plains,
+                        EQUIPMENT,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                    ],
+                )
+                .actions(&[
+                    ME.casts(RUTHERFORD),
+                    Resolve,
+                    Resolve,
+                    ME.yes(),
+                    ME.has(Zone::Hand, EQUIPMENT, 1),
+                ]),
+        ];
 }

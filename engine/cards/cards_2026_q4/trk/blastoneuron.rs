@@ -61,22 +61,25 @@ pub mod scenarios {
     const NEURON: &str = Card::Blastoneuron;
     const ELK: &str = Prop::Vanilla;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new("the token copy drains and is sacrificed at the end step")
-        .battlefield(P0, &[Card::Swamp, Card::Swamp, Card::Swamp, Card::Swamp])
-        .graveyard(P0, &[ELK])
-        .hand(P0, &[NEURON])
-        .actions(&[
-            ME.casts(NEURON),
-            Resolve,
-            Resolve,
-            Resolve,
-            ME.controls(ELK, 1),
-            ME.life(21),
-            THEM.life(19),
-            advance_to(1, TurnStep::BeginningOfCombat),
-            ME.passes(),
-            ME.done_attacking(),
-            advance_to(2, TurnStep::Upkeep),
-            ME.controls(ELK, 0),
-        ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("the token copy drains and is sacrificed at the end step")
+                .battlefield(P0, &[Card::Swamp, Card::Swamp, Card::Swamp, Card::Swamp])
+                .graveyard(P0, &[ELK])
+                .hand(P0, &[NEURON])
+                .actions(&[
+                    ME.casts(NEURON),
+                    Resolve,
+                    Resolve,
+                    Resolve,
+                    ME.controls(ELK, 1),
+                    ME.life(21),
+                    THEM.life(19),
+                    advance_to(1, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.done_attacking(),
+                    advance_to(2, TurnStep::Upkeep),
+                    ME.controls(ELK, 0),
+                ]),
+        ];
 }

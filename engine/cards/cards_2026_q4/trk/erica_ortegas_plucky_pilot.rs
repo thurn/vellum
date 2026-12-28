@@ -49,20 +49,23 @@ pub mod scenarios {
 
     const ERICA: &str = Card::EricaOrtegasPluckyPilot;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new("the land put in as she attacks goes back at the end step")
-        .battlefield(P0, &[ERICA])
-        .hand(P0, &[Card::Mountain])
-        .actions(&[
-            advance_to(1, TurnStep::BeginningOfCombat),
-            ME.passes(),
-            ME.attacks_with(ERICA),
-            advance_to(1, TurnStep::DeclareAttackers),
-            Resolve,
-            ME.picks_up_to(Card::Mountain),
-            ME.controls(Card::Mountain, 1),
-            advance_to(1, TurnStep::End),
-            Resolve,
-            ME.controls(Card::Mountain, 0),
-            ME.has(Zone::Hand, Card::Mountain, 1),
-        ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("the land put in as she attacks goes back at the end step")
+                .battlefield(P0, &[ERICA])
+                .hand(P0, &[Card::Mountain])
+                .actions(&[
+                    advance_to(1, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.attacks_with(ERICA),
+                    advance_to(1, TurnStep::DeclareAttackers),
+                    Resolve,
+                    ME.picks_up_to(Card::Mountain),
+                    ME.controls(Card::Mountain, 1),
+                    advance_to(1, TurnStep::End),
+                    Resolve,
+                    ME.controls(Card::Mountain, 0),
+                    ME.has(Zone::Hand, Card::Mountain, 1),
+                ]),
+        ];
 }

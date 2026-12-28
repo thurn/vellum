@@ -35,17 +35,20 @@ pub mod scenarios {
     const SULU: &str = Card::SuluSpaceSwashbuckler;
     const EQUIPMENT: &str = Prop::Equipment;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new("attacking after an Equipment entered draws a card")
-        .battlefield(P0, &[SULU, Card::Plains])
-        .hand(P0, &[EQUIPMENT])
-        .actions(&[
-            ME.casts(EQUIPMENT),
-            Resolve,
-            advance_to(1, TurnStep::BeginningOfCombat),
-            ME.passes(),
-            ME.attacks_with(SULU),
-            advance_to(1, TurnStep::DeclareAttackers),
-            Resolve,
-            ME.has_cards(Zone::Hand, 1),
-        ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("attacking after an Equipment entered draws a card")
+                .battlefield(P0, &[SULU, Card::Plains])
+                .hand(P0, &[EQUIPMENT])
+                .actions(&[
+                    ME.casts(EQUIPMENT),
+                    Resolve,
+                    advance_to(1, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.attacks_with(SULU),
+                    advance_to(1, TurnStep::DeclareAttackers),
+                    Resolve,
+                    ME.has_cards(Zone::Hand, 1),
+                ]),
+        ];
 }
