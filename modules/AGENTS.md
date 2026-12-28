@@ -45,8 +45,9 @@ Never copy core code into a module to get around the boundary.
   the core first.
 - The `rules` crate is deterministic. It reads no clock, file, socket or global,
   and takes random numbers only from the kernel. Use ordered collections. The
-  generated rules manifest forbids the lints configured in `modules/clippy.toml`.
-  The `client` crate may use the file system and the network.
+  generated rules manifest forbids the lints configured in
+  `modules/clippy.toml`. The `client` crate may use the file system and the
+  network.
 - Record each reviewed external rules package in
   `data/module-rules-dependencies.toml` with its exact version, Cargo source and
   resolved features. Review its transitive packages too. Read opaque code such
