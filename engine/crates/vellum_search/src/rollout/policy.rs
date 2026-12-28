@@ -397,7 +397,8 @@ impl<L: Layout> Policy<'_, L> {
                 | CastingOption::FromGraveyardAlt { .. }
                 | CastingOption::FromGraveyardAltExiled { .. }
                 | CastingOption::Mutate { .. } => 10,
-                // Jump-start: a card back from the graveyard, for a discard.
+                // Jump-start and beam me up: a card back from the graveyard, for a discard or a
+                // creature returned to hand.
                 CastingOption::Keyed { keyword, .. } if keyword.exiles_on_leave() => 10,
                 // Harmonize: a card back from the graveyard, for a creature tapped.
                 CastingOption::Reduced { keyword, .. } if keyword.exiles_on_leave() => 10,

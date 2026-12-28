@@ -98,6 +98,7 @@ OPTION_KEYWORDS: tuple[str, ...] = (
     "Mayhem",
     "Freerunning",
     "Prowl",
+    "BeamMeUp",
     # `OptionKind::Rewritten` is named by its `RewritingKeyword`: overload above, cleave here.
     "Cleave",
     "Squad",
@@ -120,6 +121,7 @@ GRAVEYARD_KEYWORDS: frozenset[str] = frozenset(
         "Aftermath",
         "JumpStart",
         "Mayhem",
+        "BeamMeUp",
         "Harmonize",
         "FromGraveyard",
     }

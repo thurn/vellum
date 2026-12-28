@@ -39,6 +39,9 @@ pub enum PaidCost {
     /// Cast for its prowl cost
     /// ([CR 702.76a](https://yawgatog.com/resources/magic-rules/#R70276a)).
     Prowl,
+    /// Cast from a graveyard for its beam me up cost
+    /// ([CR 702.196a](https://yawgatog.com/resources/magic-rules/#R702196a)).
+    BeamMeUp,
     /// Cast for its cleave cost, without the words in square brackets
     /// ([CR 702.148a](https://yawgatog.com/resources/magic-rules/#R702148a)).
     Cleave,

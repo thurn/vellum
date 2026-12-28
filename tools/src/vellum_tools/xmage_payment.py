@@ -733,6 +733,8 @@ def cast_answers(
             "FromExile",
             # Harmonize is the card's own ability, activated by its cost (`xmage_exile`).
             "Harmonize",
+            # Beam me up is the card's own ability too.
+            "BeamMeUp",
             # A cost that buys flash is a second spell ability in XMage
             # (`PayMoreToCastAsThoughtItHadFlashAbility`), and the only one that can be cast
             # when Vellum pays the cost, so nothing is asked.

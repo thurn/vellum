@@ -4089,11 +4089,17 @@ def test_the_stop_after_a_hand_pick_of_any_number_may_go_unasked() -> None:
             "Target player sacrifices a creature.\nFlashback—{1}{B}, Pay 3 life.",
             r"Chainer's Edict\tFlashback {1}{B}",
         ),
+        (
+            "Open Communications",
+            "Draw a card.\nBeam me up {2}{U} (You may cast this card from your graveyard.)",
+            r"Open Communications\tBeam me up {2}{U}",
+        ),
     ],
 )
-def test_printed_flashback_cast_activates_flashback_ability(
+def test_a_cast_from_the_graveyard_activates_the_ability_of_its_keyword(
     card: str, oracle_text: str, expected_selector: str
 ) -> None:
+    keyword = "BeamMeUp" if "Beam me up" in expected_selector else "Flashback"
     entry: card_facts.Json = {
         "setup": {"turn": 1, "active": 0, "step": "PrecombatMain"},
         "actions": [
@@ -4105,7 +4111,7 @@ def test_printed_flashback_cast_activates_flashback_ability(
                     {
                         "name": card,
                         "casting": [
-                            {"bit": 0, "keyword": "Flashback", "alternative": True}
+                            {"bit": 0, "keyword": keyword, "alternative": True}
                         ],
                     }
                 ]

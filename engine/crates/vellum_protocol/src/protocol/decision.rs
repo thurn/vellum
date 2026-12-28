@@ -58,6 +58,7 @@ pub enum CastingName {
     Mayhem,
     Freerunning,
     Prowl,
+    BeamMeUp,
     Cleave,
     Squad,
     Harmonize,
@@ -194,6 +195,7 @@ impl From<CastingOption> for CastingName {
                     CostKeyword::Mayhem => CastingName::Mayhem,
                     CostKeyword::Freerunning => CastingName::Freerunning,
                     CostKeyword::Prowl => CastingName::Prowl,
+                    CostKeyword::BeamMeUp => CastingName::BeamMeUp,
                 }
             }
         }

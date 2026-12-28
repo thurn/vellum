@@ -708,6 +708,7 @@ fn paid_word(cost: &PaidCost) -> Option<Msg> {
         PaidCost::Mayhem => Msg::hud_inspector_paid_mayhem(),
         PaidCost::Freerunning => Msg::hud_inspector_paid_freerunning(),
         PaidCost::Prowl => Msg::hud_inspector_paid_prowl(),
+        PaidCost::BeamMeUp => Msg::hud_inspector_paid_beam_me_up(),
         PaidCost::Cleave => Msg::hud_inspector_paid_cleave(),
         PaidCost::Squad => Msg::hud_inspector_paid_squad(),
         PaidCost::Harmonize => Msg::hud_inspector_paid_harmonize(),

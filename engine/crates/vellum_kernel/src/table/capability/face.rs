@@ -623,8 +623,8 @@ fn cost_choice_capabilities(face: &Face) -> Capabilities {
 }
 
 /// The capabilities of a way to cast that a keyword of the `CostKeyword` table names:
-/// jump-start and mayhem cast their card from a graveyard, as flashback does, and sneak is offered in its
-/// caster's declare blockers step, outside the usual timing of its spell.
+/// jump-start, mayhem and beam me up cast their card from a graveyard, as flashback does, and
+/// sneak is offered in its caster's declare blockers step, outside the usual timing of its spell.
 fn keyed_capabilities(keyword: vellum_card::CostKeyword) -> Capabilities {
     if keyword.zone() == Zone::Graveyard {
         Capability::GraveyardCasts.bit()

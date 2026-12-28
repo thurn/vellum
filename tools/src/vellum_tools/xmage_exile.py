@@ -1,6 +1,6 @@
 """Casts the XMage exporter makes with an ability of the card itself, from the graveyard or
-exile: flashback, harmonize and a foretold card's "Foretell {cost}". Also the casts from the top
-of a library that XMage asks nothing about."""
+exile: flashback, harmonize, beam me up and a foretold card's "Foretell {cost}". Also the
+casts from the top of a library that XMage asks nothing about."""
 
 from __future__ import annotations
 
@@ -45,8 +45,8 @@ def land_selector(ex: Exporter, action: Json, p: Position, name: str) -> str:
 
 def own_ability_cast(ex: Exporter, action: Json, p: Position, face: int) -> bool:
     """Casts a card for an option XMage activates as an ability of its own — a foretold
-    card's foretell cost, a harmonize cost, or a card's printed flashback cost — and says
-    whether it did."""
+    card's foretell cost, a harmonize or beam me up cost, or a card's printed flashback
+    cost — and says whether it did."""
     card = cast(str, action["card"])
     costs = cast(int, action["costs"])
     if costs == GRANTED_HARMONIZE:
@@ -56,6 +56,7 @@ def own_ability_cast(ex: Exporter, action: Json, p: Position, face: int) -> bool
         ("Foretell", foretold),
         ("Harmonize", harmonize),
         ("Flashback", printed_flashback),
+        ("BeamMeUp", beam_me_up),
     ):
         bit = ex.cards.casting_bit(card, keyword, face)
         if bit is not None and costs & (1 << bit):
@@ -196,21 +197,41 @@ def _flashback_prefix(oracle: str) -> str | None:
     return None
 
 
+def beam_me_up(ex: Exporter, action: Json, p: Position) -> None:
+    """Casts a card from its owner's graveyard for its beam me up cost, which XMage activates as
+    the card's "Beam me up {cost}" ability. The creature returned to hand follows in the player's
+    choices, and the targets in the target queue."""
+    card = cast(str, action["card"])
+    found = re.search(r"Beam me up (\{[^\s(]*)", ex.faces.oracle.get(card, ""))
+    if found is None:
+        raise Unsupported(f"beam me up cast of {card} without a beam me up cost")
+    own_graveyard_cast(ex, action, p, "beam me up", f"Beam me up {found.group(1)}")
+
+
 def printed_flashback(ex: Exporter, action: Json, p: Position) -> None:
     """Casts a card from its owner's graveyard for its own printed flashback cost, which
     XMage activates as the card's `FlashbackAbility` rather than `Cast <card>`. Targets and
     non-mana cost choices follow in the player's queues."""
-    who = ex.player(action["player"])
     card = cast(str, action["card"])
-    face = cast(int, action["face"])
-    face_name = ex.cards.cast_face(card, face)
+    face_name = ex.cards.cast_face(card, cast(int, action["face"]))
     prefix = _flashback_prefix(ex.faces.oracle.get(face_name, ""))
     if prefix is None:
         raise Unsupported(f"printed flashback of {card} without a flashback cost")
+    own_graveyard_cast(ex, action, p, "printed flashback", prefix)
+
+
+def own_graveyard_cast(
+    ex: Exporter, action: Json, p: Position, way: str, prefix: str
+) -> None:
+    """Casts a card from its owner's graveyard with the ability of its own whose text starts with
+    `prefix`. `way` names the ability where the cast is refused."""
+    who = ex.player(action["player"])
+    card = cast(str, action["card"])
+    face = cast(int, action["face"])
     if ex.cards.targets_in_cast(card, face) or ex.cards.targets_abilities(card, face):
-        raise Unsupported(f"printed flashback of {card} with inline cast targets")
+        raise Unsupported(f"{way} of {card} with inline cast targets")
     if p.stack and p.spell_on_top() is None:
-        raise Unsupported(f"printed flashback of {card} onto a stack of abilities")
+        raise Unsupported(f"{way} of {card} onto a stack of abilities")
     ex.prepare(who, p, starts=True)
     ex.pay(who, p, None)
     ex.emit(activate_on_stack(ex.at(p), who, f"{card}\t{prefix}", p.spell_on_top()))

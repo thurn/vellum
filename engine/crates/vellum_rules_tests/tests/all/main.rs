@@ -52,6 +52,7 @@ mod barred_counters;
 mod batched_storm;
 mod batched_triggers;
 mod battles;
+mod beam_me_up;
 mod behold_and_anchors;
 mod behold_forms;
 mod bends;

@@ -166,6 +166,8 @@ prompt-way-mayhem = Mayhem
 prompt-way-freerunning = Freerunning
 # Composed: as `prompt-way-spectacle`.
 prompt-way-prowl = Prowl
+# Composed: as `prompt-way-spectacle`.
+prompt-way-beam-me-up = Beam me up
 # Composed: no recording shows a cleave cast; the keyword, as the other captions name theirs.
 prompt-way-cleave = Cleave
 # Composed: as `prompt-way-spectacle`.
