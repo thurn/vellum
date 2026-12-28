@@ -9,6 +9,7 @@ use vellum_kernel::query::{party_among, party_roles};
 use vellum_kernel::static_ability;
 
 use super::Reader;
+use super::host_quality::shares_with_host;
 use crate::filter::{self, Filter};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -21,9 +22,8 @@ fn chosen_by<L: Layout>(s: &Rederive<'_, L>, by: Reader) -> Option<crate::ids::S
     by.at.and_then(|at| s.chosen_player(s.battlefield()[at]))
 }
 
-/// Whether the permanent at battlefield position `i` passes `filter` using the layer
-/// results so far. Layers do not change tapped status or mana value, so read those
-/// from the object.
+/// Whether the permanent at battlefield position `i` passes `filter` using the layer results so
+/// far. Layers do not change tapped status or mana value, so those are read from the object.
 #[allow(
     clippy::too_many_lines,
     reason = "every filter is read or refused explicitly"
@@ -46,8 +46,7 @@ pub(super) fn passes<L: Layout>(
         Filter::SubtypeWord(word) => d.subtypes.contains(t.subtypes(), word.read(&by.words)),
         Filter::ColorWords(colors) => d.colors.intersects(colors.read(&by.words)),
         Filter::Colorless => d.colors.is_empty(),
-        // Only a spell's cost reads the colors, never a layer, and a permanent is no card
-        // in a graveyard or exile that could flash back, nor a modal spell.
+        // Only a spell's cost reads the colors. A permanent can't flash back and is no modal spell.
         Filter::SharesColorWithThis
         | Filter::HasFlashback
         | Filter::HasFreerunning
@@ -57,6 +56,10 @@ pub(super) fn passes<L: Layout>(
         // Every change of the top card makes the layers' results stale.
         Filter::SharesColorWithLibraryTop => s.shares_color_with_library_top(t, d.colors, by.you),
         Filter::Colored => !d.colors.is_empty(),
+        Filter::SharesColorWithObjects(vellum_card::Objects::AttachedTo)
+        | Filter::SharesCreatureTypeWithObjects(vellum_card::Objects::AttachedTo) => {
+            shares_with_host(s, t, filter, d, by)
+        }
         Filter::Multicolored => d.colors.is_multicolored(),
         Filter::ColorCount(n) => d.colors.0.count_ones() == u32::from(n),
         // Noted as the permanent entered, and forgotten as the next turn begins.
@@ -115,6 +118,7 @@ pub(super) fn passes<L: Layout>(
         Filter::HasForetell => s.has_foretell(t, s.battlefield()[i]),
         // Which card a permanent is, or is a copy of, is settled in layer 1.
         Filter::HasAdventure => s.has_adventure(t, s.battlefield()[i]),
+        Filter::EnchantsCreature => s.enchants_creature(t, s.battlefield()[i]),
         Filter::DoubleFaced => s.is_double_faced(t, s.battlefield()[i]),
         // Transforming a permanent makes the layers' results stale.
         Filter::Transformed => s.is_transformed(t, s.battlefield()[i]),
@@ -488,6 +492,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::HasFlashback
         | Filter::HasFreerunning
         | Filter::HasAdventure
+        | Filter::EnchantsCreature
         | Filter::DoubleFaced
         | Filter::Modal
         | Filter::CastFromOwnersHand
@@ -531,6 +536,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         Filter::ColorWords(_)
         | Filter::Colorless
         | Filter::SharesColorWithThis
+        | Filter::SharesColorWithObjects(_)
         | Filter::Colored
         | Filter::Multicolored
         | Filter::ColorCount(_)
@@ -539,7 +545,6 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         // permanent's or the reader.
         Filter::SubtypeWord(_)
         | Filter::SharesCreatureTypeWithObjects(_)
-        | Filter::SharesColorWithObjects(_)
         | Filter::SharesOneOf(..)
         | Filter::Chosen(
             ChosenKind::CreatureType | ChosenKind::PlaneswalkerType | ChosenKind::BasicLandType,

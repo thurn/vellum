@@ -78,6 +78,7 @@ pub(super) fn accepts_composed(
         Filter::Keywords(keywords) => face.keywords.matches(keywords),
         // "Permanent spells you cast that have an Adventure" (see CR 716.2a).
         Filter::HasAdventure => face.has_adventure,
+        Filter::EnchantsCreature => face.enchants_creature(),
         // "A spell that has freerunning": printed, or given by a rule change in force.
         Filter::HasFreerunning => {
             face.prints_keyword(CostKeyword::Freerunning)

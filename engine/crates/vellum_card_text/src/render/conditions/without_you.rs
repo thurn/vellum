@@ -121,6 +121,7 @@ pub(in crate::render) fn without_you(filter: Filter) -> Option<Filter> {
         | Filter::HasLevelUp
         | Filter::HasModular
         | Filter::HasAdventure
+        | Filter::EnchantsCreature
         | Filter::DoubleFaced
         | Filter::Modal
         | Filter::CastFromOwnersHand

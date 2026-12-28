@@ -24,6 +24,7 @@ was not found and fixed in the same session. Newest first.
   not the first, so a player holding three cards was asked to exile them, not to
   discard them. Guard: the `counter_unless_hand` rules tests assert the prompt's
   destination and count. No type stops this class: both places are a `Place`.
+
 - With `Djinn Illuminatus` and no blue mana, `Gitaxian Probe` was offered no
   replicate, and with blue mana its caster could not pay life for the
   replicates. The granted cost repeated a Phyrexian symbol as a plain one of its

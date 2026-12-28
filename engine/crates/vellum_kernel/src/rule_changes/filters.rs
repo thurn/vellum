@@ -115,6 +115,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::HasLevelUp
         | Filter::HasModular
         | Filter::HasAdventure
+        | Filter::EnchantsCreature
         | Filter::DoubleFaced
         | Filter::Modal
         | Filter::CastFromOwnersHand
@@ -300,6 +301,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::HasLevelUp
         | Filter::HasModular
         | Filter::HasAdventure
+        | Filter::EnchantsCreature
         | Filter::DoubleFaced
         | Filter::Modal
         | Filter::CastFromOwnersHand

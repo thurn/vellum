@@ -158,6 +158,9 @@ fn of_own_death<S>(rewrite: Rewrite) -> Option<Destination<S>> {
 fn subject_as_x<L: Layout>(s: &State<L>, t: &GameTable, p: L::Slot, objects: &Filter) -> u32 {
     if t.can(Capability::ReadsDamagedBy) && objects.reads_damaged_by() {
         source_as_x(p)
+    } else if t.can(Capability::ReadsDamagedBy) && objects.reads_damaged_by_host() {
+        // "Dealt damage by enchanted creature": the host is the source that dealt it.
+        s.object(p).attached_to().map_or(0, source_as_x)
     } else if t.can(Capability::PlayerAttachments) {
         enchanted_as_x(s, p)
     } else {

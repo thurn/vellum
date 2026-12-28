@@ -118,6 +118,7 @@ fn requires_basic(filter: Filter) -> bool {
         | Filter::HasLevelUp
         | Filter::HasModular
         | Filter::HasAdventure
+        | Filter::EnchantsCreature
         | Filter::DoubleFaced
         | Filter::Modal
         | Filter::CastFromOwnersHand

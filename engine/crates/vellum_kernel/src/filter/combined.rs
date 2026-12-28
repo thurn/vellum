@@ -254,6 +254,7 @@ pub(super) fn combined<L: Layout>(
         Filter::HasMutate => has_casting_ability(s, t, slot, Face::has_mutate),
         Filter::HasAwaken => has_casting_ability(s, t, slot, Face::has_awaken),
         Filter::HasAdventure => s.has_adventure(t, slot),
+        Filter::EnchantsCreature => s.enchants_creature(t, slot),
         Filter::DoubleFaced => s.is_double_faced(t, slot),
         Filter::Transformed => s.is_transformed(t, slot),
         // The mark ends with its permanent, and as the next turn begins.

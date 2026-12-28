@@ -108,6 +108,7 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::HasLevelUp
         | Filter::HasModular
         | Filter::HasAdventure
+        | Filter::EnchantsCreature
         | Filter::DoubleFaced
         | Filter::Modal
         | Filter::CastFromOwnersHand

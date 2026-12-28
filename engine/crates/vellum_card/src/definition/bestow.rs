@@ -112,4 +112,12 @@ impl Face {
     pub fn enchant_spec(&self) -> Option<&'static TargetSpec> {
         self.spell_ability()?.targets().first()
     }
+
+    /// Whether this is an Aura with "enchant creature" itself: one that enchants only some
+    /// creatures, such as "enchant creature you control", has a different enchant ability
+    /// (CR 702.5a).
+    pub fn enchants_creature(&self) -> bool {
+        (self.subtypes.printed()).contains_all(Subtypes::of(&[Subtype::Aura]))
+            && self.enchant_spec() == Some(&TargetSpec::creature())
+    }
 }

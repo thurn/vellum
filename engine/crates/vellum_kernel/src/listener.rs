@@ -363,7 +363,11 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         (
             About::This,
             Subject::A(_) | Subject::Another(_) | Subject::AttackingYouOrYourPlaneswalkers,
-        ) if trigger.delayed && kind == EventKind::Attack => Ok(()),
+        ) if trigger.delayed
+            && matches!(kind, EventKind::Attack | EventKind::DiscardedByOpponent) =>
+        {
+            Ok(())
+        }
         (About::Filtered, Subject::This) if cast_on_the_stack => Ok(()),
         // "When this is put into exile from the battlefield": the matcher of what is put into
         // exile reads the leaving permanent as the subject (Urza's Sylex).
@@ -659,7 +663,10 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
         // moves (see CR 603.10a). "Whenever a card is put into an opponent's graveyard from anywhere
         // this turn": offered each card once it has arrived. "One or more" are matched together
         // elsewhere.
-        EventKind::Dies | EventKind::Leaves | EventKind::PutIntoGraveyard
+        EventKind::Dies
+        | EventKind::Leaves
+        | EventKind::PutIntoGraveyard
+        | EventKind::DiscardedByOpponent
             if !once && !trigger.batched && matches!(trigger.subject, Subject::A(_)) =>
         {
             Ok(None)

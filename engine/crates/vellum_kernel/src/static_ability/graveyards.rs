@@ -301,6 +301,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::Supertypes(_)
         | Filter::Historic
         | Filter::HasAdventure
+        | Filter::EnchantsCreature
         | Filter::HasCycling
         | Filter::DoubleFaced
         | Filter::Named(_)

@@ -721,6 +721,16 @@ impl TargetSpec {
         )
     }
 
+    /// "Target player dealt damage by this source this turn", in combat or not.
+    pub const fn player_dealt_damage_by_this() -> TargetSpec {
+        TargetSpec::one(TargetKind::Player, Filter::DealtDamageByThisThisTurn)
+    }
+
+    /// Whether it is [`TargetSpec::player_dealt_damage_by_this`].
+    pub fn is_player_dealt_damage_by_this(&self) -> bool {
+        self.kind == TargetKind::Player && self.filter == Filter::DealtDamageByThisThisTurn
+    }
+
     /// "Target opponent".
     pub const fn opponent() -> TargetSpec {
         TargetSpec::one(TargetKind::Player, Filter::Whose(&Players::EachOpponent))

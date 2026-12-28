@@ -118,6 +118,7 @@ pub(super) fn not_parts(
                 | Filter::HasAwaken
                 | Filter::HasMutate
                 | Filter::HasAdventure
+                | Filter::EnchantsCreature
                 | Filter::DoubleFaced
                 | Filter::WasKicked
                 | Filter::Warped

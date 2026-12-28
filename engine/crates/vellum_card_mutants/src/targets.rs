@@ -596,6 +596,7 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         | Filter::HasAwaken
         | Filter::HasMutate
         | Filter::HasAdventure
+        | Filter::EnchantsCreature
         | Filter::DoubleFaced
         | Filter::WasKicked
         | Filter::Warped
@@ -810,8 +811,7 @@ fn stat_parts(stat: vellum_card::Stat, cmp: Comparison, value: StatValue) -> Nei
         )];
     }
     let is_amount = matches!(value, StatValue::Amount(_));
-    // `CardDef::check` rejects `MoreThan` and `Equal` with `StatValue::Amount` in effect
-    // filters, so use `AtLeast`/`LessThan` there instead.
+    // Effect filters refuse `MoreThan`/`Equal` of `StatValue::Amount`: use `AtLeast`/`LessThan`.
     let other = match cmp {
         Comparison::AtLeast => Comparison::LessThan,
         Comparison::AtMost if is_amount => Comparison::AtLeast,

@@ -1,4 +1,5 @@
-//! Whether an object has an Adventure ([`Filter::HasAdventure`](vellum_card::Filter::HasAdventure)).
+//! Whether an object has an Adventure ([`Filter::HasAdventure`](vellum_card::Filter::HasAdventure))
+//! or enchant creature ([`Filter::EnchantsCreature`](vellum_card::Filter::EnchantsCreature)).
 //!
 //! Implements: CR 716.2a, CR 716.2b
 
@@ -20,5 +21,18 @@ impl<L: Layout> State<L> {
     #[inline(never)]
     pub fn has_adventure(&self, t: &GameTable, slot: L::Slot) -> bool {
         !self.object(slot).face().is_face_down() && self.definition(slot).face(t).has_adventure
+    }
+
+    /// Whether the object in `slot` is an Aura with enchant creature, a copiable value of it
+    /// (see CR 303.4a). A face-down object has none (see CR 708.2a).
+    #[cold]
+    #[inline(never)]
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "the enchant ability is of the printed face"
+    )]
+    pub fn enchants_creature(&self, t: &GameTable, slot: L::Slot) -> bool {
+        !self.object(slot).face().is_face_down()
+            && self.definition(slot).face(t).enchants_creature()
     }
 }

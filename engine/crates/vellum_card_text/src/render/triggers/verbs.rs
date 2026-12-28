@@ -95,6 +95,7 @@ impl Ctx {
             TriggerEvent::AttacksWithOther(filter) => self.attacks_with_other_verb(filter),
             TriggerEvent::AttacksAndIsntBlocked => Self::unblocked_verb(trigger),
             TriggerEvent::Blocks { what: Some(what) } => self.blocks_what(what),
+            TriggerEvent::Blocks { what: None } if trigger.batched => "block".to_owned(),
             TriggerEvent::Blocks { what: None } => "blocks".to_owned(),
             TriggerEvent::BecomesBlocked { by: Some(by) } if trigger.batched => {
                 self.blocked_by_one_or_more(*by)

@@ -556,6 +556,13 @@ impl Trigger {
         Trigger::of(TriggerEvent::BlocksOrBecomesBlockedOnce, subject)
     }
 
+    /// "Whenever one or more [subject] block", once for each declaration of blockers
+    /// ([CR 603.2c](https://yawgatog.com/resources/magic-rules/#R6032c)): "An ability triggers
+    /// only once each time its trigger event occurs." It names no creature. Tide of War.
+    pub const fn one_or_more_block(subject: Subject) -> Trigger {
+        Trigger::of(TriggerEvent::Blocks { what: None }, subject).batched()
+    }
+
     /// "When the last [kind] counter is removed from this" ([`TriggerEvent::LastCounterRemoved`]),
     /// as in Living End's suspend and Keldon Marauders's vanishing.
     pub const fn last_counter_removed(kind: CounterKind) -> Trigger {

@@ -672,6 +672,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         // Which card a permanent is a copy of is settled in layer 1, and whether its own card is
         // double-faced never changes.
         | Filter::HasAdventure
+        | Filter::EnchantsCreature
         | Filter::DoubleFaced
         | Filter::Modified
         | Filter::Equipped
@@ -689,13 +690,13 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
             value: StatValue::Number(_),
         }
         | Filter::Greatest(Stat::ManaValue, _)
-        // What a permanent is attached to, which no layer changes, and the host of the
-        // permanent with the ability.
+        // What a permanent is attached to, which no layer changes, and the source's host.
         | Filter::AttachedTo(Objects::AttachedTo | Objects::This)
+        | Filter::SharesColorWithObjects(Objects::AttachedTo)
+        | Filter::SharesCreatureTypeWithObjects(Objects::AttachedTo)
         // A creature that becomes a blocker marks the results stale as an attacker does.
         | Filter::InCombatWith(_, Objects::This | Objects::AttachedTo)
-        // So does a creature that becomes blocked, and the end of the declaration of blockers,
-        // which makes the other attackers unblocked ([`Inputs::BLOCKS`]).
+        // So does a creature that becomes blocked, or the end of blocks ([`Inputs::BLOCKS`]).
         | Filter::Unblocked
         // A creature that blocks marks them stale with the attacker it blocks.
         | Filter::Blocking

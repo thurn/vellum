@@ -429,6 +429,7 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::HasLevelUp
         | Filter::HasModular
         | Filter::HasAdventure
+        | Filter::EnchantsCreature
         | Filter::DoubleFaced
         | Filter::Modal
         | Filter::CastFromOwnersHand
@@ -528,6 +529,7 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::Keywords(_)
         | Filter::FaceDown
         | Filter::HasAdventure
+        | Filter::EnchantsCreature
         | Filter::HasFreerunning
         | Filter::HasForetell
         | Filter::HasAwaken
