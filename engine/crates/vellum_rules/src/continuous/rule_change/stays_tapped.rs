@@ -38,5 +38,6 @@ pub(crate) fn untap_lock_apart<L: Layout>(s: &State<L>, t: &GameTable, slot: L::
 pub fn stays_tapped_in_untap<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     let kind = t.rules_of(RuleKind::StaysTapped);
     crate::turn::lacks_counters_to_untap(s, t, slot)
+        || super::cant_untap(s, t, slot)
         || !kind.is_empty() && (static_untap_lock(s, t, slot) || untap_lock_apart(s, t, slot))
 }
