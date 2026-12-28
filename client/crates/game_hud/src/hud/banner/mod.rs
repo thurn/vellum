@@ -8,10 +8,7 @@
 //!   as in the web's `useBannerUp`.
 //! - The banner is a float (`floats::STEP_BANNER`), laid out ahead (`Prepare`), so that
 //!   the frame that shows or hides it lays nothing out and allocates nothing.
-//! - The banner stands down while it would cover a line of the screen's text, such as the
-//!   phone's prompt pill, which the phone lays out in the same band between the opponent's
-//!   permanents and the player's. What the prompt asks matters more than the step it is asked
-//!   in, and the phone has no free row to move either into.
+//! - Phone-sized windows omit the step banner to leave room for cards and actionable prompts.
 //! - The banner also stands down while a notice banner or a pill, such as a spell's
 //!   title, has a line of text in its place, so that the two never draw text over each other.
 //! - The thinking indicator beneath the opponent's orb lies in the banner's space, so it hides
@@ -141,6 +138,7 @@ pub struct Draw<'a> {
     pub now: u64,
     pub visible: bool,
     pub orb_scale: f32,
+    pub show_step: bool,
     pub tuning: Hud,
     /// The point the banner hangs from (`Table::combat_banner_point`), in logical points.
     pub hangs_from: Vec2,
@@ -162,6 +160,7 @@ impl StateUpdate<Banner> for Draw<'_> {
             self.orb_scale,
             self.tuning,
             self.hangs_from,
+            self.show_step,
         );
         state.day_night.write(
             self.layer,
@@ -284,8 +283,9 @@ impl Banner {
         orb_scale: f32,
         tuning: Hud,
         hangs_from: Vec2,
+        show_step: bool,
     ) {
-        let wants = view.and_then(combat_banner);
+        let wants = view.filter(|_| show_step).and_then(combat_banner);
         match (wants, self.wanted) {
             (Some(detail), Some((held, _))) if detail == held => {}
             (Some(detail), _) => self.wanted = Some((detail, now)),
