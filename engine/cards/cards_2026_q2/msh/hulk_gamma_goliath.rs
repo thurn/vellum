@@ -7,6 +7,7 @@
 //! Power-up — {6}{R}{G}: Put five +1/+1 counters on Hulk. (Activate each power-up ability only
 //! once. Reduce the cost by his mana cost if he entered this turn.)
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

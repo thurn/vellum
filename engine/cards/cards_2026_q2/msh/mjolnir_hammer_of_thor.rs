@@ -7,6 +7,7 @@
 //! Equip worthy {1} (A creature is worthy if it's a legendary non-Villain that's red and/or white.)
 //! {2}{R}, Discard this card: It deals 2 damage to each creature.
 // End of the generated card header.
+// Provisional (proof, oracle-gap, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::Replaced;
