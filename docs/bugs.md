@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A player who activated `Words of War` twice with different targets and then drew
+  a card was not asked which activation replaced the draw: the older one always
+  applied, even when its target had left (CR 616.1). Each replacement was offered
+  as the object it came from, and a second one from the same object was dropped.
+  Activations from one object are now offered as their targets. Guard: the
+  scenarios of `Words of War` with two activations. No type makes two choices
+  that look alike an error.
+
 - `Ouphe Vandals` left the artifact on the battlefield when its ability couldn't
   be countered (`Spider-Punk`). The card destroyed `Objects::CounteredSources`,
   which names only the sources of abilities that were countered, so the separate

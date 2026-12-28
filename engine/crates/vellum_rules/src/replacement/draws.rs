@@ -161,6 +161,23 @@ impl<L: Layout> DrawnInstead<L> {
             DrawnInstead::Next(r) => super::damage::shown_of(s, t, r.source, Some(r.instead.you)),
         }
     }
+
+    /// The target of the spell or ability that made it ([`NextDraw::target`]), as the option that
+    /// tells it from another of the same card. None without a target, or once the target has left.
+    fn aimed(&self, s: &State<L>) -> Option<Opt<L>> {
+        let DrawnInstead::Next(next) = self else {
+            return None;
+        };
+        match next.instead.target? {
+            Affects::Player(player) => {
+                (s.players().contains(player)).then_some(Opt::Player(player))
+            }
+            Affects::Object { slot, incarnation } => s
+                .is_current(ObjectRef { slot, incarnation })
+                .then_some(Opt::Object(slot)),
+            Affects::Set(_) | Affects::Game => None,
+        }
+    }
 }
 
 /// [`Effect::ReplaceNextDraw`]: starts one effect for each player `effect` names, which replaces the
@@ -443,24 +460,47 @@ fn next_replacement<L: Layout>(
 }
 
 /// The drawing player's choice among the replacements of their draw in `found`, which do not
-/// all do the same ([`draw`]): one candidate for each that differs from those before it. An
-/// effect whose card is in no public zone has nothing to be shown as, so it is taken only when no
-/// other applies.
+/// all do the same ([`draw`]): one candidate for each that differs from those before it.
+///
+/// Each is offered as the object it comes from ([`DrawnInstead::shown`]). Where several come from
+/// one object, as two activations of one permanent with different targets do, each is offered as
+/// its target instead ([`DrawnInstead::aimed`]), and the decision is about that object. One whose
+/// target has left is offered as the object, and a second such one is not offered, since neither
+/// has anything left to do. An effect with no target whose card is in no public zone has nothing
+/// to be shown as, so it is taken only when no other applies.
 #[cold]
 fn choose_draw_replacement<L: Layout>(
     game: &mut Game<'_, L>,
     player: Seat,
     found: &Fixed<Option<DrawnInstead<L>>, MOST>,
 ) -> Result<DrawnInstead<L>, Full> {
+    let s = &*game.state;
+    let mut distinct: Fixed<Option<(DrawnInstead<L>, Option<L::Slot>)>, MOST> = Fixed::new();
+    for r in found.iter().flatten() {
+        if !distinct.iter().flatten().any(|(f, _)| f.same_as(r)) {
+            distinct.push(Some((*r, r.shown(s, game.table)?)))?;
+        }
+    }
     let mut candidates = <L::Queue<Opt<L>, OPTIONS>>::default();
     let mut firsts: Fixed<Option<DrawnInstead<L>>, MOST> = Fixed::new();
-    for r in found.iter().flatten() {
-        if !firsts.iter().flatten().any(|f| f.same_as(r))
-            && let Some(slot) = r.shown(game.state, game.table)?
-            && !(candidates.as_slice()).contains(&Opt::Object(slot))
-        {
-            firsts.push(Some(*r))?;
-            candidates.push(Opt::Object(slot))?;
+    let mut about = Bitboard::EMPTY;
+    for &(r, shown) in distinct.iter().flatten() {
+        let alike = (distinct.iter().flatten()).filter(|(_, other)| *other == shown);
+        let source = shown.map(Opt::Object);
+        let options = if alike.count() > 1 {
+            [r.aimed(s), source]
+        } else {
+            [source, r.aimed(s)]
+        };
+        let free = |option: &Opt<L>| !candidates.as_slice().contains(option);
+        if let Some(option) = options.into_iter().flatten().find(free) {
+            if Some(option) != source
+                && let Some(slot) = shown
+            {
+                about |= Bitboard::single(slot);
+            }
+            firsts.push(Some(r))?;
+            candidates.push(option)?;
         }
     }
     let Some(&Some(first)) = firsts.as_slice().first() else {
@@ -471,7 +511,8 @@ fn choose_draw_replacement<L: Layout>(
         DecisionKind::ChooseObject,
         candidates,
         Prompt::new(Purpose::Replace),
-    );
+    )
+    .about(about);
     let chosen = answer(game.state, game.sink, &d)?
         .as_index()
         .and_then(|i| firsts.as_slice().get(i).copied().flatten());

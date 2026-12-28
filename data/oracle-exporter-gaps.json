@@ -14216,5 +14216,17 @@
     "card": "Trade Secrets",
     "scenario": "generated 1: cast from hand",
     "gap": "Forge's script has the opponent name once how many times the process repeats, so it never asks whether to repeat it again, which Vellum asks after each pass."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Words of War",
+    "scenario": "the player drawing chooses which activation applies",
+    "gap": "XMage applies one of two activations of the same permanent without asking the drawing player which, so the answer the script queues is never used. Forge asks and plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Words of War",
+    "scenario": "an activation whose target has left need not be chosen",
+    "gap": "XMage's replacement does nothing once its target has left, so the player draws the card. Vellum and Forge still replace the draw."
   }
 ]
