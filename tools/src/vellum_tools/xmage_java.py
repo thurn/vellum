@@ -528,11 +528,17 @@ def battlefield_card(
     if cards.shapes.get(card) == "Room":
         return room_card(who, java_string(card), permanent, STEPS[start])
     if permanent.get("token") and (made := xmage_token(card, cards.faces)):
-        if permanent["counters"] is not None or permanent.get("sick"):
-            raise Unsupported("a token that starts with counters or summoning sick")
+        if permanent.get("sick"):
+            raise Unsupported("a token that starts summoning sick")
         tapped = "true" if permanent["tapped"] else "false"
         step = f"PhaseStep.{STEPS[start]}"
-        return [f"tokenAtStart({who}, {step}, {java_string(made)}, {tapped});"]
+        put = ""
+        if (starting := cast("Json | None", permanent["counters"])) is not None:
+            kind = require_counter(
+                COUNTERS, cast(str, starting["kind"]), "XMage", "on a permanent"
+            )
+            put = f", CounterType.{kind}, {starting['count']}"
+        return [f"tokenAtStart({who}, {step}, {java_string(made)}, {tapped}{put});"]
     if setup_face(permanent) and card not in faces.back:
         # A prototyped permanent is the same card with other characteristics, and no
         # command here sets one up.

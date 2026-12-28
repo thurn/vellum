@@ -14480,5 +14480,27 @@
       "these cases--read the whole text and apply the rules of English to the ",
       "text.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Terastodon",
+    "scenario": [
+      "a destroyed token earns an Elephant, and an indestructible permanent ",
+      "earns nothing"
+    ],
+    "reason": [
+      "Forge creates no Elephant for a destroyed token. Its script asks ",
+      "whether each target is in a graveyard as the tokens are created, and ",
+      "the token has ceased to exist by then, though it was put into the ",
+      "graveyard."
+    ],
+    "code": "forge-gui/res/cardsfolder/t/terastodon.txt#DBToken",
+    "cr": [
+      "CR 111.7 (https://yawgatog.com/resources/magic-rules/#R1117): \"A ",
+      "token that's in a zone other than the battlefield ceases to exist. ",
+      "This is a state-based action; see rule 704. (Note that if a token ",
+      "changes zones, applicable triggered abilities will trigger before the ",
+      "token ceases to exist.)\""
+    ]
   }
 ]

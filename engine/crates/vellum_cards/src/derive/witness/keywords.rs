@@ -1,7 +1,7 @@
 //! Witnesses of the instructions that keywords define ([`KeywordEffect`]).
 
 use vellum_card::definition::Shape;
-use vellum_card::{Ability, AbilityKind, CardDef, FaceIx, Keywords, TimeOfDay, Types};
+use vellum_card::{Ability, AbilityKind, CardDef, CounterKind, FaceIx, Keywords, TimeOfDay, Types};
 use vellum_engine::TurnStep;
 use vellum_scenario::{Action, P0, P1, Permanent};
 use vellum_scenario_types::{ME, Resolve};
@@ -80,6 +80,39 @@ pub(super) const TWO_CREATURE_TOKENS: Witness = Witness {
     mine_library: &[],
     prelude: &[],
 };
+
+/// `KeywordEffect::EmpowerJace`: a Jace token, which gets the counters with no other created, a
+/// Jace card, which is no token and gets none, and a Jace token of the opponent's, which gets
+/// none either (CR 701.71a).
+pub(super) const ONE_JACE_TOKEN: Witness = Witness {
+    words: "with a Jace token",
+    mine: &[JACE_WITH_TWO, Permanent::new(props::PLANESWALKER.card)],
+    theirs: &[JACE_WITH_TWO],
+    hand: &[],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[],
+};
+
+/// `KeywordEffect::EmpowerJace`: two Jace tokens, so that the player chooses which gets the
+/// counters.
+pub(super) const TWO_JACE_TOKENS: Witness = Witness {
+    words: "with two Jace tokens",
+    mine: &[
+        JACE_WITH_TWO,
+        Permanent::token(vellum_card::JACE_TOKEN.name).counters(CounterKind::Loyalty, 5),
+    ],
+    theirs: &[],
+    hand: &[],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[],
+};
+
+const JACE_WITH_TWO: Permanent =
+    Permanent::token(vellum_card::JACE_TOKEN.name).counters(CounterKind::Loyalty, 2);
 
 /// `KeywordEffect::CreateAttached`: a creature that already has player 0's Monster Role, so a
 /// new Role of player 0's on it puts the old one into the graveyard (CR 704.5z).

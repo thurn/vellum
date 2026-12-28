@@ -68,8 +68,8 @@ pub(super) use aura::requires_aura;
 use combat::FIGHT_PAIR;
 pub(super) use followed::followed;
 use keywords::{
-    CHANGED_TOUGHNESS, MANA_TO_TRANSFORM, ONE_CREATURE_TOKEN, ROLE_ON_CREATURE, TIED_CREATURES,
-    TWO_CREATURE_TOKENS,
+    CHANGED_TOUGHNESS, MANA_TO_TRANSFORM, ONE_CREATURE_TOKEN, ONE_JACE_TOKEN, ROLE_ON_CREATURE,
+    TIED_CREATURES, TWO_CREATURE_TOKENS, TWO_JACE_TOKENS,
 };
 use own::{affects_own_creatures, sacrifices_a_creature_to_cast};
 pub(super) use own::{with_exiled_choices, with_opponents_exile};
@@ -607,6 +607,9 @@ fn of(effect: &Effect) -> Vec<&'static Witness> {
         Effect::ForEachPlayer { .. } => out.extend(keywords::player_choice(effect)),
         Effect::Keyword(KeywordEffect::Populate { .. }) => {
             out.extend([&ONE_CREATURE_TOKEN, &TWO_CREATURE_TOKENS]);
+        }
+        Effect::Keyword(KeywordEffect::EmpowerJace(_)) => {
+            out.extend([&ONE_JACE_TOKEN, &TWO_JACE_TOKENS]);
         }
         Effect::Keyword(KeywordEffect::CreateAttached { .. }) => out.push(&ROLE_ON_CREATURE),
         Effect::Keyword(KeywordEffect::Incubate { .. }) => out.push(&MANA_TO_TRANSFORM),

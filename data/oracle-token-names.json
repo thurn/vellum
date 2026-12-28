@@ -13,6 +13,8 @@
     "b_2_2_zombie_decayed": "ZombieDecayedToken",
     "c_a_treasure_sac": "TreasureToken",
     "g_4_4_beast": "Beast44Token",
+    "u_empower_jace": "JacePlaneswalkerToken",
+    "w_1_1_soldier": "SoldierToken",
     "w_1_1_spirit_flying": "SpiritWhiteToken"
   }
 }

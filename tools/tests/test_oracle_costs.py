@@ -252,6 +252,27 @@ def test_a_token_is_placed_as_the_one_the_scenarios_cards_make() -> None:
     )
 
 
+def test_a_jace_token_starts_with_its_loyalty_in_both_oracles() -> None:
+    store = card_store.STORE
+    jace: Json = {
+        "card": "Jace Token",
+        "tapped": False,
+        "face": 0,
+        "token": True,
+        "counters": {"kind": "Loyalty", "count": 2},
+    }
+    placed = forge.permanent_text(jace, {}, store, [])
+    assert placed == "T:u_empower_jace|NoETBTrigs|Counters:LOYALTY=2"
+    faces = cast(xmage_java.Faces, SimpleNamespace(back={}))
+    exported = xmage_java.battlefield_card(
+        faces, cards("Any", ""), "playerA", jace, "PrecombatMain", 0
+    )
+    assert exported == [
+        "tokenAtStart(playerA, PhaseStep.PRECOMBAT_MAIN, "
+        '"JacePlaneswalkerToken", false, CounterType.LOYALTY, 2);'
+    ]
+
+
 def test_learn_is_declined_only_for_the_ability_that_learns() -> None:
     # A decline queued as the other ability resolves would answer the real learn's questions.
     gain: Json = {"kind": "Activated", "instructions": [{"kind": "GainLife"}]}

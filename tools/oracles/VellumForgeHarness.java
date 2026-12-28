@@ -631,6 +631,13 @@ public final class VellumForgeHarness {
                         continue;
                     }
                     StaticData data = StaticData.instance();
+                    if (name.startsWith("T:")) {
+                        // A token by the name of its script.
+                        if (!data.getAllTokens().containsRule(name.substring(2))) {
+                            throw new Unsupported("the Forge build has no token script " + name.substring(2));
+                        }
+                        continue;
+                    }
                     data.attemptToLoadCard(name);
                     if (data.getCommonCards().getCard(name) == null && data.getVariantCards().getCard(name) == null) {
                         throw new Unsupported("the Forge build has no card script for " + name);

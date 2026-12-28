@@ -888,12 +888,6 @@
     "gap": "XMage asks the affected player to choose between the whole-instruction and individual-card draw replacements. Vellum applies the whole-instruction replacement first, so the exporter has no choice to send."
   },
   {
-    "oracle": "forge",
-    "card": "Brazen Borrower",
-    "scenario": "Petty Theft returns a token and Teferi restricts the creature from exile",
-    "gap": "The replay does not offer the Treasure token seeded in the starting position as a target for Petty Theft."
-  },
-  {
     "oracle": "xmage",
     "card": "Thassa's Oracle",
     "scenario": "Thassa's Oracle wins when devotion reaches the library size",
@@ -10643,6 +10637,18 @@
     "gap": "XMage asks each owner which attackers go on top as one target choice, which the script does not answer when an owner sends every card to the same end"
   },
   {
+    "oracle": "xmage",
+    "card": "Aetherspouts",
+    "scenario": "Aetherspouts asks each owner in turn order and moves a stolen creature and a token",
+    "gap": "XMage asks each owner which attackers go on top as one target choice, which the script does not answer"
+  },
+  {
+    "oracle": "forge",
+    "card": "Aetherspouts",
+    "scenario": "Aetherspouts asks each owner in turn order and moves a stolen creature and a token",
+    "gap": "the harness answers one top-or-bottom choice for each creature, and Forge asks the player with several creatures one choice fewer than Vellum"
+  },
+  {
     "oracle": "forge",
     "card": "Aetherspouts",
     "scenario": "Aetherspouts lets an owner order the cards they put on the bottom",
@@ -14198,5 +14204,11 @@
     "card": "Charmed Pendant",
     "scenario": "Charmed Pendant adds one mana for a hybrid symbol",
     "gap": "XMage asks for every hybrid symbol's color as one choice among the combinations, where Vellum asks one color for each symbol, so the script's first color is not among its choices."
+  },
+  {
+    "oracle": "forge",
+    "card": "Team Pennant",
+    "scenario": "generated 3: activate ability 1 on the battlefield with a creature token",
+    "gap": "The script asks for the ability by its printed words, \"Equip creature token\", and Forge words it \"Equip token creature\", so the harness finds no such ability."
   }
 ]
