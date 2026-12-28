@@ -32,6 +32,7 @@ mod rule_instruction;
 mod settled_protection;
 pub(crate) mod spell_cost;
 pub(crate) mod text;
+mod that_combat;
 pub(crate) mod turns;
 pub(crate) mod unlock_cost;
 mod until_cast;
@@ -565,6 +566,8 @@ pub(crate) fn lasting(duration: vellum_card::Duration, you: Seat) -> Duration {
         | vellum_card::Duration::UntilTheirNextTurn(_)
         | vellum_card::Duration::WhileMonarch(_)
         | vellum_card::Duration::DuringTheirNextTurn
+        // So does "that combat", whose phase is found as the rule change starts (`that_combat`).
+        | vellum_card::Duration::ThatCombat
         | vellum_card::Duration::WhileAnyCarriedExiled => crate::interpret::no_primitive(&duration),
         vellum_card::Duration::Indefinite => Duration::Indefinite,
         // "Until you lose control of the spell or the permanent it becomes" (see CR 702.62a):

@@ -1,11 +1,13 @@
-//! The free places to attack while each is a planeswalker with room for only so many creatures.
+//! The free places to attack while each is a planeswalker or a player with room for only so many
+//! creatures.
 //!
 //! Implements: none. Counts the requirements of the declaration of attackers (CR 508.1).
 
 use super::must_attack_count;
 use super::solitary::may_join;
 use crate::bitboard::Bitboard;
-use crate::combat::unattackable::{declared_targets, room};
+use crate::combat::crowded::room_at;
+use crate::combat::unattackable::declared_targets;
 use crate::combat::{attack_cost, eligible_attackers};
 use crate::continuous::combat_rules::{attack_cost_of, attacks_for_free};
 use crate::fixed::Full;
@@ -14,7 +16,7 @@ use crate::state::{AttackTarget, State};
 use crate::table::GameTable;
 
 /// How many more creatures can attack for free, while each place to attack that costs nothing is a
-/// planeswalker with room for only so many ([`room`]). `None` if another place is free.
+/// planeswalker or a player with room for only so many ([`room_at`]). `None` if another place is free.
 #[cold]
 #[inline(never)]
 pub(super) fn free_places<L: Layout>(s: &State<L>, t: &GameTable) -> Result<Option<usize>, Full> {
@@ -24,10 +26,7 @@ pub(super) fn free_places<L: Layout>(s: &State<L>, t: &GameTable) -> Result<Opti
         if !attack_cost_of(s, t, place)?.is_zero() {
             continue;
         }
-        let AttackTarget::Planeswalker(walker) = place else {
-            return Ok(None);
-        };
-        let Some(room) = room(s, t, walker) else {
+        let Some(room) = room_at(s, t, place) else {
             return Ok(None);
         };
         places = places.saturating_add(room);

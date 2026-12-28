@@ -13,6 +13,7 @@ mod choosing;
 mod choosing_together;
 mod entering;
 mod leaving;
+mod limited_attacks;
 mod losing;
 
 use arriving_attackers::{
@@ -36,6 +37,9 @@ use leaving::{
     INITIATIVE_HOLDER_LEAVES, JAILER_ANY_OPPONENT, JAILER_MONARCH_LEAVES, KARN_EXILED_COMMANDER,
     KARN_LEAVER, KARN_RESETS, PHASED_OUT_THIEF_LEAVES, PROTECTOR_CHOSEN, PROTECTOR_LEAVES,
     REANIMATE_LEAVES, SPECTACLE_LEAVER, STOLEN_BLOCKER_RETURNS,
+};
+use limited_attacks::{
+    GAMBIT_REDIRECTS, MIRRI_SPARES_ONE, TRUCE_BETWEEN_TWO, XANTCHA_SPARES_HER_OWNER,
 };
 use losing::CHOSEN_PLAYER_LOSES;
 use vellum_engine::{DecisionKind, TurnStep, Zone};
@@ -643,4 +647,8 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::SHARK_SHREDDER_KILLER_CLONE, STOLEN_ATTACKER),
     (names::SHREDDER_SHADOW_MASTER, SHREDDER_FOR_EACH_OTHER),
     (names::THE_NEUTRINOS, STOLEN_CREATURE_BLINKED),
+    (names::ILLUSIONISTS_GAMBIT, GAMBIT_REDIRECTS),
+    (names::MIRRI_WEATHERLIGHT_DUELIST, MIRRI_SPARES_ONE),
+    (names::TENUOUS_TRUCE, TRUCE_BETWEEN_TWO),
+    (names::XANTCHA_SLEEPER_AGENT, XANTCHA_SPARES_HER_OWNER),
 ];

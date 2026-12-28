@@ -2,7 +2,7 @@
 
 use super::super::Ctx;
 use super::super::words::{mana_text, plural};
-use super::clauses::combat_limit;
+use super::clauses::{combat_limit, creatures_numbering, limit_of};
 use super::requirements;
 use crate::continuous::{Duration, Governed, RuleChange};
 use crate::effect::{Amount, Objects};
@@ -162,7 +162,18 @@ impl Ctx {
             Governed::CombatLimit {
                 attackers,
                 blockers,
+            } if who != "each player" => limit_of(who, attackers, blockers),
+            Governed::CombatLimit {
+                attackers,
+                blockers,
             } => combat_limit(attackers, blockers),
+            Governed::AttackLimitAgainst(players, most) => {
+                let whom = self.player(players);
+                format!(
+                    "no more than {} can attack {whom} each combat",
+                    creatures_numbering(most)
+                )
+            }
             // Of the attackers, not of the players they would attack.
             Governed::AttackCost(cost) => {
                 format!(
@@ -257,6 +268,7 @@ impl Ctx {
             | Governed::AttackYouOrYourPlaneswalkers(_)
             | Governed::AttackYou(_)
             | Governed::AttackItsOwner(_)
+            | Governed::AttackItsOwnerOrPlaneswalkers(_)
             | Governed::ActivateAbilities { .. }
             | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)
             | Governed::ActivateAbilitiesOf(_)

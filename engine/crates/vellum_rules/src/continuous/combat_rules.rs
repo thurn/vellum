@@ -741,7 +741,8 @@ fn forbidden_in_this_phase<L: Layout>(
 /// Whom the rule changes of [`RuleKind::CantAttackYou`] keep the creature in `slot` from
 /// attacking (see [CR 508.1c]).
 pub(crate) struct Barring {
-    /// The controllers of the permanents that say it can't attack them or their planeswalkers.
+    /// The controllers of the permanents that say it can't attack them or their planeswalkers, and
+    /// its owner, if it says that it can't attack them or theirs.
     pub(crate) with_planeswalkers: crate::PlayerSet,
     /// Its owner, if it says that it can't attack its owner.
     pub(crate) alone: crate::PlayerSet,
@@ -784,6 +785,13 @@ pub(crate) fn players_barring<L: Layout>(
                     && let Some(owner) = s.object(slot).owner()
                 {
                     alone.insert(owner);
+                }
+            } else if let Governed::AttackItsOwnerOrPlaneswalkers(Objects::This) = what {
+                if maker == slot
+                    && holds()
+                    && let Some(owner) = s.object(slot).owner()
+                {
+                    with_planeswalkers.insert(owner);
                 }
             } else {
                 unreachable!("a rule change of the kind that keeps creatures from attacking you");

@@ -121,6 +121,12 @@ pub enum Duration {
     /// "Until this creature is turned face down" (see CR 611.2a), of a copy effect on one
     /// permanent: it ends as that permanent is turned face down ([`State::turn_face_down`]).
     UntilTurnedFaceDown,
+    /// "That combat", of a rule change on one permanent, before the combat phase an effect added
+    /// has begun: it changes nothing yet ([`State::effect_rules_on`]). As that phase begins it
+    /// becomes "until end of combat" ([`State::begin_added_combat`]), and as that phase is
+    /// skipped ([`State::end_skipped_combats`]) or the turn ends it ends. The entry's number holds the
+    /// phase and the seat of the effect's "you" ([`crate::effects::added_combat`]).
+    AddedCombat,
 }
 
 const _: () = assert!(size_of::<Duration>() == 1);
@@ -176,14 +182,14 @@ impl Duration {
         matches!(self, Duration::Seated(bound) if matches!(bound.kind(), SeatBoundKind::DuringNextTurn))
     }
 
-    /// Whether an effect of this duration on a permanent waits for a turn or a combat phase of
-    /// whoever controls that permanent, and changes nothing yet.
+    /// Whether an effect of this duration on a permanent waits for a turn or a combat phase, of
+    /// whoever controls that permanent or that an effect added, and changes nothing yet.
     #[inline]
     #[must_use]
     pub const fn awaits_controller(self) -> bool {
         matches!(
             self,
-            Duration::ControllersNextCombat | Duration::ControllersNextTurn
+            Duration::ControllersNextCombat | Duration::ControllersNextTurn | Duration::AddedCombat
         )
     }
 
@@ -228,7 +234,8 @@ impl Duration {
             | Duration::ControllersNextTurn
             | Duration::WhileStaticApplies
             | Duration::WhileMatches
-            | Duration::UntilTurnedFaceDown => false,
+            | Duration::UntilTurnedFaceDown
+            | Duration::AddedCombat => false,
         }
     }
 
@@ -269,6 +276,7 @@ impl Duration {
             Duration::ControllersNextTurn => 17,
             Duration::WhileMatches => 18,
             Duration::UntilTurnedFaceDown => 19,
+            Duration::AddedCombat => 20,
         }
     }
 
@@ -313,6 +321,7 @@ impl Duration {
             Duration::WhileStaticApplies => "while its source is attached to it".to_owned(),
             Duration::WhileMatches => "while it is as its source says".to_owned(),
             Duration::UntilTurnedFaceDown => "until it is turned face down".to_owned(),
+            Duration::AddedCombat => "during an added combat".to_owned(),
         }
     }
 }

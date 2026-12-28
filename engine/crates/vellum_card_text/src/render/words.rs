@@ -675,6 +675,7 @@ pub(super) fn duration_suffix(duration: crate::continuous::Duration, this: &str)
             " during its controller's next combat phase".to_owned()
         }
         crate::continuous::Duration::EndOfCombat => " until end of combat".to_owned(),
+        crate::continuous::Duration::ThatCombat => " that combat".to_owned(),
         crate::continuous::Duration::UntilAnotherExiledWithThis => {
             format!(" until you exile another card with {this}")
         }

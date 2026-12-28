@@ -164,6 +164,17 @@ pub(super) fn ban_on_attacking_its_owner(attackers: Objects) -> Neighbours<Gover
     )]
 }
 
+/// The neighbours of "can't attack its owner or planeswalkers its owner controls": a ban on
+/// attacking anyone, and one that leaves the planeswalkers out.
+pub(super) fn ban_on_owner_and_planeswalkers(attackers: Objects) -> Neighbours<Governed> {
+    let mut out = ban_on_attacking_its_owner(attackers);
+    out.push((
+        "planeswalkers allowed".to_owned(),
+        Governed::AttackItsOwner(attackers),
+    ));
+    out
+}
+
 /// Neighbours of the creatures [`Governed::Attack`] bans.
 pub(super) fn attack_objects(attackers: Objects, is_static: bool) -> Neighbours<Governed> {
     if !is_static {
@@ -541,6 +552,17 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
             attackers,
             blockers,
         } => combat_limit_neighbours(attackers, blockers),
+        // One creature more or less, and a limit on attacking anyone.
+        G::AttackLimitAgainst(players, most) => costs::unsigned(most)
+            .map(|n| (format!("attackers {n}"), G::AttackLimitAgainst(players, n)))
+            .chain([(
+                "against anyone".to_owned(),
+                G::CombatLimit {
+                    attackers: Some(most),
+                    blockers: None,
+                },
+            )])
+            .collect(),
         G::AttackCost(cost) => costs::unsigned(cost.generic)
             .map(|generic| {
                 (

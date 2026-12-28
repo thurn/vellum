@@ -22,6 +22,13 @@ impl Ctx {
         if declared.is_at_enchanted_player() && trigger.whose == Players::EachPlayer {
             return "whenever enchanted player is attacked".to_owned();
         }
+        if declared.is_between_you_and_enchanted() {
+            let enchanted = self.player(Players::Enchanted);
+            return format!(
+                "when you attack {enchanted} or a planeswalker they control or when they attack \
+                 you or a planeswalker you control"
+            );
+        }
         let (who, third) = self.trigger_player(trigger.whose);
         let attack = if third {
             format!("{who} attacks")

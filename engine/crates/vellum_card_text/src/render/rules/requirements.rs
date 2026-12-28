@@ -160,6 +160,8 @@ impl Ctx {
             "during its controller's next turn"
         } else if duration == Duration::EndOfTurn {
             "this turn"
+        } else if duration == Duration::ThatCombat {
+            "that combat"
         } else {
             return None;
         };
@@ -171,6 +173,25 @@ impl Ctx {
         } else {
             None
         }
+    }
+
+    /// "This creature attacks that player this combat if able.", of the player just chosen or of the
+    /// players that the rule names.
+    pub(in crate::render) fn attacks_player_this_combat(
+        &mut self,
+        rule: &RuleChange,
+        duration: Duration,
+    ) -> Option<String> {
+        let (Governed::AttacksPlayerIfAble(objects), Duration::EndOfCombat) = (rule.what, duration)
+        else {
+            return None;
+        };
+        let who = if rule.players == Players::Chosen {
+            "that player".to_owned()
+        } else {
+            self.player(rule.players)
+        };
+        Some(self.attacks_if_able(objects, &format!("{who} this combat")))
     }
 
     /// "This creature attacks a player each combat if able", "those tokens attack each opponent if
@@ -386,6 +407,11 @@ impl Ctx {
         let bans = matches!(
             (rule.what, rule.when, duration),
             (Governed::Block(_), When::Never, Duration::EndOfCombat)
+                | (
+                    Governed::CombatLimit { .. },
+                    When::AsUsual,
+                    Duration::EndOfCombat
+                )
         );
         bans.then(|| format!("{} this combat", self.rule_change(rule)))
     }

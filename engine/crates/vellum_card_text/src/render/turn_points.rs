@@ -320,6 +320,12 @@ impl Ctx {
     pub(super) fn during(&mut self, turn: Option<Players>, point: TurnPoint) -> String {
         let whose = turn.map(|players| self.turn_owner(players));
         match (whose, point) {
+            (
+                Some(whose),
+                TurnPoint::Step(step @ (TurnStep::DeclareAttackers | TurnStep::DeclareBlockers)),
+            ) if turn == Some(Players::EachOpponent) => {
+                format!("during the {} on {whose} turn", step_noun(step))
+            }
             (Some(whose), TurnPoint::Step(step)) => format!("during {whose} {}", own_step(step)),
             (None, TurnPoint::Step(step)) => format!("during the {}", step_noun(step)),
             (None, TurnPoint::Phase(TurnPhase::Combat)) => "during combat".to_owned(),

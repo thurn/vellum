@@ -177,15 +177,30 @@ pub(super) fn abilities_of(sources: &str, when: When, mana_abilities: bool) -> S
     }
 }
 
+/// "One creature", "two creatures".
+pub(super) fn creatures_numbering(n: u8) -> String {
+    let creatures = if n == 1 { "creature" } else { "creatures" };
+    format!("{} {creatures}", number(n))
+}
+
+/// "Each opponent can't block with more than one creature": [`combat_limit`] of the creatures of the
+/// players `who`, each apart from the others.
+pub(super) fn limit_of(who: &str, attackers: Option<u8>, blockers: Option<u8>) -> String {
+    let limits: Vec<String> = [(attackers, "attack"), (blockers, "block")]
+        .into_iter()
+        .filter_map(|(n, verb)| {
+            n.map(|n| format!("{verb} with more than {}", creatures_numbering(n)))
+        })
+        .collect();
+    format!("{who} can't {}", limits.join(" or "))
+}
+
 /// "No more than one creature can attack each combat", "no more than two creatures can block
 /// each combat" ([CR 508.1c](https://yawgatog.com/resources/magic-rules/#R5081c)).
 pub(super) fn combat_limit(attackers: Option<u8>, blockers: Option<u8>) -> String {
     let limit = |n: u8, verb: &str| {
-        let creatures = if n == 1 { "creature" } else { "creatures" };
-        format!(
-            "no more than {} {creatures} can {verb} each combat",
-            number(n)
-        )
+        let creatures = creatures_numbering(n);
+        format!("no more than {creatures} can {verb} each combat")
     };
     let limits: Vec<String> = [(attackers, "attack"), (blockers, "block")]
         .into_iter()

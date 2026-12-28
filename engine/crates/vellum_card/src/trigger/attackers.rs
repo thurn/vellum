@@ -14,8 +14,9 @@ use crate::filter::Filter;
 /// ability's controller, the seventh counts each attacked player separately, the eighth says
 /// "exactly" rather than "at least", the ninth counts only attackers of planeswalkers the
 /// ability's controller controls, the tenth counts each attacked planeswalker separately, the
-/// eleventh counts only attackers of opponents of the ability's controller, and the twelfth counts
-/// only attackers of the player the ability's source enchants.
+/// eleventh counts only attackers of opponents of the ability's controller, the twelfth counts
+/// only attackers of the player the ability's source enchants, and the thirteenth counts only the
+/// attacks between that player and the ability's controller.
 ///
 /// The number is part of the trigger event, not an intervening "if" clause, so it is read
 /// once, as the attackers are declared: a creature removed from combat before the ability
@@ -178,6 +179,29 @@ impl Declared {
         self.0 & Self::ENCHANTED != 0
     }
 
+    /// Count only the creatures with which one of the ability's controller and the enchanted player
+    /// attacks the other.
+    const BETWEEN: u16 = 0x1000;
+
+    /// "You attack enchanted opponent or a planeswalker they control or ... they attack you or a
+    /// planeswalker you control" ([CR 508.3b]): such an ability "triggers if one or more creatures
+    /// are declared as attackers attacking that player or permanent." It triggers once for the
+    /// declaration, however many creatures attack the other of the two players or their
+    /// planeswalkers, and never for a battle or for an attack that a third player makes or meets.
+    /// The planeswalker is its controller's, whoever owns it. Tenuous Truce.
+    ///
+    /// [CR 508.3b]: https://yawgatog.com/resources/magic-rules/#R5083b
+    #[must_use]
+    pub const fn between_you_and_enchanted(self) -> Self {
+        Self(self.0 | Self::BETWEEN)
+    }
+
+    /// Whether only the attacks between the ability's controller and the enchanted player are
+    /// counted.
+    pub const fn is_between_you_and_enchanted(self) -> bool {
+        self.0 & Self::BETWEEN != 0
+    }
+
     /// The bits of the number.
     const NUMBER: u16 = 0x1f;
 
@@ -315,6 +339,13 @@ impl Trigger {
     /// [`Players::ThatPlayer`], even once the Aura has left or enchants someone else.
     pub const fn enchanted_player_is_attacked() -> Trigger {
         let declared = Declared::ANY.at_enchanted_player();
+        Trigger::attack_with(Players::EachPlayer, Filter::Any, declared)
+    }
+
+    /// "When you attack enchanted opponent or a planeswalker they control or when they attack you or
+    /// a planeswalker you control" ([`Declared::between_you_and_enchanted`]).
+    pub const fn you_and_enchanted_attack() -> Trigger {
+        let declared = Declared::ANY.between_you_and_enchanted();
         Trigger::attack_with(Players::EachPlayer, Filter::Any, declared)
     }
 

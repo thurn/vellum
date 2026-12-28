@@ -225,8 +225,6 @@ pub(super) fn modify_neighbours(
             ));
         }
     }
-    // Only a temporary effect has neighbours a scenario can tell apart without its own turn
-    // structure: end-of-turn, combat- and source-bound durations last longer under the next one.
     let others: &[Duration] = match duration {
         Duration::EndOfTurn => &[Duration::UntilYourNextTurn, Duration::Indefinite],
         // Ending a turn sooner shows in that turn, and ending as it begins in its main phase.
@@ -254,6 +252,7 @@ pub(super) fn modify_neighbours(
         | Duration::Indefinite
         | Duration::WhileControlled
         | Duration::WhileAnyCarriedExiled
+        | Duration::ThatCombat
         | Duration::WhileAttached => &[],
     };
     for &other in others {
@@ -540,6 +539,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             creatures,
         } => combat::alone_instead(attack, block, creatures),
         G::AttackItsOwner(o) => combat::ban_on_attacking_its_owner(o),
+        G::AttackItsOwnerOrPlaneswalkers(o) => combat::ban_on_owner_and_planeswalkers(o),
         G::BlockAnyNumber(o) => objects_of(o, G::BlockAnyNumber),
         G::BlockThoughTapped(o) => objects_of(o, G::BlockThoughTapped),
         G::BlockAdditional(o, more) => combat::blocks_more(o, more),
@@ -593,7 +593,6 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         .into_iter()
         .map(|(name, o)| (name, G::Counter(o)))
         .collect(),
-        // The spells alone, so that an ability can be countered.
         G::CounterAny => vec![(
             "any spell".to_owned(),
             G::Counter(Objects::All {
@@ -706,7 +705,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::SpellXAtMost(max) => spells::x_limit_neighbours(max),
         G::CountedAsNamedBySpell { by_spell, .. } => spells::other_name_neighbours(by_spell),
         G::CantTargetWhenCasting(refused) => spells::cast_target_neighbours(refused),
-        // An equip ability's rule has no other meaning, and no card says it of another object.
+        // An equip ability's rule has no other meaning.
         // Goaded: only `Effect::Goad` starts it, and its own neighbours change what it goads.
         // Counters a player can't get: a mutant of the replacement starting it changes the count.
         // Umbra armor: read only of the Aura itself, whose condition has its own.
@@ -837,6 +836,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::Alone { .. }
         | G::OnlyAttacksAlone(_)
         | G::CombatLimit { .. }
+        | G::AttackLimitAgainst(..)
         | G::AttackCost(_)
         | G::AttackCostWithPlaneswalkers(_)
         | G::AttackCostWithPlaneswalkersBy(_)

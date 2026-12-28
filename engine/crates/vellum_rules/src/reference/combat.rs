@@ -43,6 +43,7 @@ use vellum_kernel::Number as _;
 use vellum_kernel::decision::interchangeable;
 
 mod blocking;
+mod crowded;
 mod hosts;
 mod parts;
 mod prices;
@@ -148,7 +149,7 @@ fn goad_requirements<L: Layout>(
     let goaders = s.goaders_of(t, slot);
     let barred = combat::attackable::barred(s, t, slot).unattackable();
     let obeyed = (attacking.in_seat_order())
-        .filter(|&p| !barred.contains(p))
+        .filter(|&p| !barred.contains(p) && combat::player_room(s, t, p) != Some(0))
         .filter(|&p| attacks_for_free(s, t, slot, AttackTarget::Player(p)).is_ok_and(|free| free))
         .map(|p| {
             goaders.without(p).count()
@@ -264,6 +265,7 @@ fn enumerate_attacks<L: Layout>(
             .any(|id| matches!(t.rule(id).what, Governed::OnlyAttacksAlone(_)))
     };
     let toll = requirements::all_attack_if_any_does(s, t);
+    let crowded = crowded::counts(s, t, eligible, &needs_greater);
     // A creature that owes a cost wherever it may attack is not required to (see CR 508.1d).
     let reqs = |slot: L::Slot| -> usize {
         let free = |places: Vec<Place<L>>| places.iter().any(|(cost, _)| cost.0.is_zero());
@@ -335,9 +337,11 @@ fn enumerate_attacks<L: Layout>(
         let required_free =
             required_free && !(chosen[already.len()..].iter()).any(|&c| parts::owes(s, t, c));
         let of_each: Vec<usize> = chosen.iter().map(|&c| reqs(c)).collect();
-        let obeyed = hosts::obeyed(s, t, already, &chosen[already.len()..], &of_each);
+        let added = &chosen[already.len()..];
+        let counted = crowded::or_hosts(s, t, crowded, (already, added), &of_each);
+        let Some(obeyed) = counted else { continue };
         legal.push((u8::try_from(mask).expect("at most 6 creatures"), obeyed));
-        if required_free {
+        if required_free || crowded {
             best = best.max(Some(obeyed));
             // Every creature required at all has these requirements, which no attack at all obeys.
             let tolls = toll * of_each.iter().filter(|&&of| of > 0).count();
@@ -592,7 +596,8 @@ pub fn verify_all_paths<L: Layout>(s: &State<L>, t: &GameTable) {
                             .collect();
                         let last = targets.len().checked_sub(1).expect("a target");
                         let each = tax_per_counter_possible(t)
-                            || !(t.rules_of(RuleKind::MustAttackYouOrPlaneswalkers)).is_empty();
+                            || !(t.rules_of(RuleKind::MustAttackYouOrPlaneswalkers)).is_empty()
+                            || combat::crowded::possible(t);
                         for &target in &targets[if each { 0 } else { last }..] {
                             let mut aimed = next.clone();
                             combat::attack(&mut aimed, t, &mut sink, target)

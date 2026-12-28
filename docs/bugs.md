@@ -12,6 +12,7 @@ was not found and fixed in the same session. Newest first.
   offers them before the first one alone. Guard: the scenario on
   `Turtles Forever` in which nothing may be cast once a card is found. No type
   stops another search from asking `search_pick` after a pick.
+
 - `Necroskitter` asked whether to put a dead token onto the battlefield, and
   whether to put an instant card there that had died as a face-down creature.
   Neither can be done (CR 608.2d), and for an ability that says "Do this only
@@ -74,6 +75,15 @@ was not found and fixed in the same session. Newest first.
   `tokens_whose_damage_another_shield_prevented_are_dealt_none`. No type links a
   choice to the table that has to foresee it: a choice met in a run that can't
   stop still takes its first option without a warning.
+
+- "This creature's controller" named nobody once the creature had left the
+  battlefield while its ability was on the stack, so `Xantcha, Sleeper Agent`'s
+  controller lost no life. The rules read the last known controller of a
+  triggering, enchanted or granting permanent, but not of the ability's own
+  source, and the source's last known information was kept only for abilities
+  that ask about costs. Guard: the scenario on `Xantcha, Sleeper Agent`. No type
+  stops another reference from lacking last known information, since each
+  reference finds its row its own way.
 
 - An Aura's "target creature other than enchanted creature" could target the
   enchanted creature (`Due Diligence`, `Kjeldoran Pride`). The target search

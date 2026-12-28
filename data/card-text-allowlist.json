@@ -18251,5 +18251,14 @@
       "every-opponent"
     ],
     "extra": []
+  },
+  "Tenuous Truce": {
+    "reason": "wording",
+    "note": "\"You and that player each draw a card\" is two instructions of one card each, of which the player whose turn it is draws first, so the renderer names that player first and says \"draw a card\" of you.",
+    "missing": [
+      "you"
+    ],
+    "extra": [],
+    "order": "draw -> draw, draw"
   }
 }

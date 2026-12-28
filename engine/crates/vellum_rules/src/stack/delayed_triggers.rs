@@ -411,7 +411,6 @@ pub(crate) fn expire<L: Layout>(s: &mut State<L>, t: &GameTable, ended: Duration
         let Some(until) = trigger::ability(t, &d.of).trigger().and_then(|t| t.until) else {
             return true;
         };
-        // No turn or step ends it ([`end_with_none_exiled`]).
         if until == vellum_card::Duration::WhileAnyCarriedExiled {
             return true;
         }
@@ -438,6 +437,7 @@ pub(crate) fn expire<L: Layout>(s: &mut State<L>, t: &GameTable, ended: Duration
             | vellum_card::Duration::WhileAttached
             | vellum_card::Duration::EndOfCombat
             | vellum_card::Duration::ControllersNextCombat
+            | vellum_card::Duration::ThatCombat
             | vellum_card::Duration::UntilAnotherExiledWithThis
             | vellum_card::Duration::UntilThisCardCastFromExile
             | vellum_card::Duration::UntilNextEndStep

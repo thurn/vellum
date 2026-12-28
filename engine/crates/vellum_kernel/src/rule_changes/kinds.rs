@@ -212,6 +212,7 @@ impl RuleKind {
                 | RuleKind::AttacksHostsController
                 | RuleKind::MustAttackYouOrPlaneswalkers
                 | RuleKind::AllAttackIfAnyDoes
+                | RuleKind::PlayerAttackersLimited
                 | RuleKind::CantBeAttacked
                 | RuleKind::AttackersLimited
                 | RuleKind::ReachAgainst
@@ -281,6 +282,7 @@ impl RuleKind {
                     | RuleKind::AttacksHostsController
                     | RuleKind::MustAttackYouOrPlaneswalkers
                     | RuleKind::AllAttackIfAnyDoes
+                    | RuleKind::PlayerAttackersLimited
                     | RuleKind::AttackCostPart
                     | RuleKind::ReachAgainst
                     | RuleKind::BlocksShadow
@@ -311,6 +313,7 @@ impl RuleKind {
                 | RuleKind::AttacksHostsController
                 | RuleKind::MustAttackYouOrPlaneswalkers
                 | RuleKind::AllAttackIfAnyDoes
+                | RuleKind::PlayerAttackersLimited
                 | RuleKind::LoyaltyCost
                 | RuleKind::ExtraDevotion
                 | RuleKind::CantBeTargeted

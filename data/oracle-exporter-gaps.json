@@ -14555,5 +14555,11 @@
     "card": "N'Yami-Class Mother Ship",
     "scenario": "generated 15: activate ability 1 and on to the next upkeep on the battlefield with every permanent an enchantment",
     "gap": "The script names the card to put onto the battlefield as a target, and XMage asks about it in another way, so the answer is left unused."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Illusionist's Gambit",
+    "scenario": "Illusionist's Gambit turns an attacker on the third player",
+    "gap": "XMage addresses commands by turn and step, so a repeated phase in the same turn cannot be distinguished from its earlier occurrence"
   }
 ]

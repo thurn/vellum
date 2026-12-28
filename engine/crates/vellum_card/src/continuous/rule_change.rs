@@ -106,14 +106,15 @@ pub enum Governed {
     PayManaValueInstead(Filter),
     /// Attacking, as "This creature can't attack." says. [Rules](combat_docs#attack).
     Attack(Objects),
-    /// Attacking "you" or a planeswalker you control with these creatures.
-    /// [Rules](combat_docs#attackyouoryourplaneswalkers).
+    /// Attacking "you" or your planeswalkers. [Rules](combat_docs#attackyouoryourplaneswalkers).
     AttackYouOrYourPlaneswalkers(Objects),
     /// Attacking "you" (not your planeswalkers) with these creatures (see CR 508.1c). Of
     /// [`Players::ThatPlayer`] it is what a resolved effect says of "creatures they control".
     AttackYou(Objects),
     /// Attacking their owner with these creatures. [Rules](combat_docs#attackitsowner).
     AttackItsOwner(Objects),
+    /// Its owner or their planeswalkers. [Rules](combat_docs#attackitsownerorplaneswalkers).
+    AttackItsOwnerOrPlaneswalkers(Objects),
     /// Activating the activated abilities of the sources these name, as "Activated
     /// abilities of sources with the chosen name can't be activated unless they're mana
     /// abilities." and "Activated abilities of artifacts can't be activated." say
@@ -400,12 +401,9 @@ pub enum Governed {
     /// "You may spend mana as though it were mana of any color." Made with [`When::AsUsual`]
     /// for "you", or for every player (Mycosynth Lattice). Like [`Governed::SpendAsAnyColorToCast`], but for every cost (see CR 609.4b).
     SpendAsAnyColorForAnything,
-    /// "All creatures able to block [objects] do so.": each creature able to block one of
-    /// these attackers has, for each of them, a requirement to block it.
-    /// [Rules](combat_docs#mustblock).
+    /// "All creatures able to block [objects] do so." [Rules](combat_docs#mustblock).
     MustBlock(Objects),
-    /// "[Objects] must be blocked if able": one requirement for each of these attackers,
-    /// obeyed when one or more creatures block it. [Rules](combat_docs#mustbeblocked).
+    /// "[Objects] must be blocked if able". [Rules](combat_docs#mustbeblocked).
     MustBeBlocked(Objects),
     /// For each attacker, at least one able creature in the named set must block it.
     RequireBlock {
@@ -430,11 +428,9 @@ pub enum Governed {
     /// "[Objects] can block creatures with landwalk abilities as though they didn't have those
     /// abilities". [Rules](combat_docs#blockdespitelandwalk).
     BlockDespiteLandwalk(Objects),
-    /// The creatures `Objects` names can attack as though they didn't have defender.
-    /// [Rules](combat_docs#attackdespitedefender).
+    /// "Can attack as though it didn't have defender". [Rules](combat_docs#attackdespitedefender).
     AttackDespiteDefender(Objects),
-    /// "[Objects] attacks each combat if able": a requirement of each of these creatures.
-    /// [Rules](combat_docs#mustattack).
+    /// "[Objects] attacks each combat if able". [Rules](combat_docs#mustattack).
     MustAttack(Objects),
     /// "[Objects] blocks this turn if able", whatever it blocks. [Rules](combat_docs#blocksanyifable).
     BlocksAnyIfAble(Objects),
@@ -464,6 +460,8 @@ pub enum Governed {
         attackers: Option<u8>,
         blockers: Option<u8>,
     },
+    /// Limit creatures attacking these players. [Rules](combat_docs#attacklimitagainst).
+    AttackLimitAgainst(Players, u8),
     /// "Creatures can't attack you unless their controller pays [cost] for each creature they
     /// control that's attacking you": a cost to attack the players it applies to.
     /// [Rules](combat_docs#attackcost).

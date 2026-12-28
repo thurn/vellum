@@ -5,7 +5,7 @@
 use crate::filter::Evaluate as _;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{Duration, RuleKind, Rules, State};
+use crate::state::{RuleKind, Rules, State};
 use crate::table::GameTable;
 use vellum_card::{AbilityKind, Governed, Objects, Players, Words};
 use vellum_kernel::effects::Payload;
@@ -40,7 +40,7 @@ pub(super) fn requirements_among<L: Layout>(
         .iter()
         .filter(|effect| {
             effect.affected.as_object() == Some(object)
-                && effect.duration != Duration::ControllersNextCombat
+                && !effect.duration.awaits_controller()
                 && matches!(
                     effect.payload,
                     Payload::Rule(id) | Payload::RuleBy(id, _) | Payload::RuleWith(id, _)
@@ -111,7 +111,7 @@ pub(super) fn aimed_requirements<L: Layout>(
         .iter()
         .filter(|effect| {
             if effect.affected.as_object() != Some(object)
-                || effect.duration == Duration::ControllersNextCombat
+                || effect.duration.awaits_controller()
             {
                 return false;
             }

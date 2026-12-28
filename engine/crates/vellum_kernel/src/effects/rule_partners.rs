@@ -206,7 +206,8 @@ impl<L: Layout> State<L> {
     /// that keep one ([`Continuous::RuleBy`]): the color, as a set of [`vellum_card::Colors`],
     /// of each "it can't be blocked by creatures of that color this turn", the seat of each
     /// "it can't be blocked by creatures that player controls this turn", or the seat of each
-    /// "it attacks that player this turn if able".
+    /// "it attacks that player this turn if able". One that waits for a combat phase to begin names
+    /// none yet.
     ///
     /// [`Continuous::RuleBy`]: super::Continuous::RuleBy
     #[cold]
@@ -221,7 +222,8 @@ impl<L: Layout> State<L> {
             let Payload::RuleBy(rule, by) = e.payload else {
                 return None;
             };
-            (e.affected == affected && among.contains(rule)).then_some(by)
+            (e.affected == affected && among.contains(rule) && !e.duration.awaits_controller())
+                .then_some(by)
         })
     }
 

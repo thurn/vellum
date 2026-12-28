@@ -22,6 +22,7 @@
 //!
 //! Implements: none. Counts the requirements of the declaration of attackers (CR 508.1).
 
+use super::crowded;
 use super::solitary::may_join;
 use super::{
     Aim, AttackBoard, AttackPick, Chosen, attack_limit, cant_attack_alone, free_places,
@@ -30,6 +31,7 @@ use super::{
 use crate::bitboard::Bitboard;
 use crate::combat::attack_cost::{self, AttackCosts};
 use crate::combat::attack_parts;
+use crate::combat::crowded as limits;
 use crate::combat::unattackable::{keep_room, limits_possible};
 use crate::combat::{attackable, eligible_attackers};
 use crate::continuous::combat_rules::attacks_for_free;
@@ -47,9 +49,9 @@ use vellum_kernel::stacks::TokenMultiplicity as _;
 /// A defending player whom the active player must attack with at least one creature.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct Host {
-    player: Seat,
+    pub(super) player: Seat,
     /// How many permanents of theirs say so, each a requirement of its own.
-    permanents: u8,
+    pub(super) permanents: u8,
 }
 
 /// The hosts that none of `attackers` attacks yet. None, after one test, in a game with no card
@@ -99,7 +101,7 @@ fn unmet_in_force<L: Layout>(
 
 /// The player whose requirement a creature attacking `target` obeys: that player, or the
 /// controller of that planeswalker.
-fn attacked<L: Layout>(s: &State<L>, target: AttackTarget<L>) -> Option<Seat> {
+pub(super) fn attacked<L: Layout>(s: &State<L>, target: AttackTarget<L>) -> Option<Seat> {
     match target {
         AttackTarget::Player(player) => Some(player),
         AttackTarget::Planeswalker(walker) => Some(s.controller(walker)),
@@ -111,7 +113,7 @@ fn attacked<L: Layout>(s: &State<L>, target: AttackTarget<L>) -> Option<Seat> {
 
 /// How many requirements of its own the creature in `slot` obeys by attacking `target`, which
 /// costs it nothing.
-fn obeyed_at<L: Layout>(
+pub(super) fn obeyed_at<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
@@ -367,7 +369,14 @@ pub(in crate::combat) fn keep_targets<L: Layout>(
     attacker: L::Slot,
     targets: &mut L::Queue<Opt<L>, OPTIONS>,
 ) -> Result<bool, Full> {
-    if (t.rules_of(RuleKind::MustAttackYouOrPlaneswalkers)).is_empty() || targets.len() < 2 {
+    if targets.len() < 2 {
+        return Ok(false);
+    }
+    if limits::possible(t) && limits::in_force(s, t) {
+        crowded::keep_targets(s, t, attacker, targets)?;
+        return Ok(true);
+    }
+    if (t.rules_of(RuleKind::MustAttackYouOrPlaneswalkers)).is_empty() {
         return Ok(false);
     }
     keep_targets_in_force(s, t, attacker, targets)

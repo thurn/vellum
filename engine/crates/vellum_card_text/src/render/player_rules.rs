@@ -399,6 +399,7 @@ fn lasting(clause: String, duration: Option<Duration>) -> String {
             format!("{clause} during its controller's next combat phase")
         }
         Some(Duration::EndOfCombat) => format!("until end of combat, {clause}"),
+        Some(Duration::ThatCombat) => format!("{clause} that combat"),
         Some(Duration::UntilAnotherExiledWithThis) => {
             format!("until you exile another card with this permanent, {clause}")
         }

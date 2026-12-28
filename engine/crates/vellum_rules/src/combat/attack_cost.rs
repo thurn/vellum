@@ -35,12 +35,15 @@
 //!
 //! Implements: none. The combat module declares the rules of declaring attackers.
 
+mod affordable;
 mod with_life;
+pub(super) use affordable::affordable;
 
 use vellum_card::{Hybrid, ManaCost};
 use vellum_kernel::Number as _;
 
-use super::unattackable::{limits_possible, room};
+use super::crowded::{in_force, room_at};
+use super::unattackable::limits_possible;
 use crate::bitboard::Bitboard;
 use crate::card::{AbilityKind, Keywords, Types};
 use crate::casting::color_for_life::special;
@@ -438,7 +441,9 @@ pub(super) fn keep_targets_payable_for<L: Layout>(
         let target = target_of(s, opt);
         if pays_attacking(s, t, &funds, attackers, chosen, target)?
             && (!needs_company || pays_for_company(s, t, &funds, chosen, target)?)
+            // While a player has room for only so many, `requirements::keep_targets` weighs it.
             && !(limits_possible(t)
+                && !in_force(s, t)
                 && super::requirements::leaves_a_requirement(s, t, chosen, target)?)
         {
             kept.push(opt)?;
@@ -480,11 +485,8 @@ fn pays_for_company<L: Layout>(
         both.insert(other);
         for &opt in super::attackable::targets(s, t, other)?.as_slice() {
             let place = target_of(s, opt);
-            // The creature in `chosen` may take the last room at a planeswalker.
-            if let AttackTarget::Planeswalker(walker) = place
-                && place == target
-                && room(s, t, walker).is_some_and(|room| room < 2)
-            {
+            // The creature in `chosen` may take the last room at a planeswalker or a player.
+            if place == target && room_at(s, t, place).is_some_and(|room| room < 2) {
                 continue;
             }
             let more = plus(

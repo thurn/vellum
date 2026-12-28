@@ -674,9 +674,11 @@ impl crate::RuleChange {
             | Governed::SpendColorAsAnyColor(_, objects)
             | Governed::AttackYouOrYourPlaneswalkers(objects)
             | Governed::AttackYou(objects)
-            | Governed::AttackItsOwner(objects) => {
+            | Governed::AttackItsOwner(objects)
+            | Governed::AttackItsOwnerOrPlaneswalkers(objects) => {
                 objects.walk(visit);
             }
+            Governed::AttackLimitAgainst(players, _) => players.walk(visit),
             Governed::SpellXAtMost(max) => max.walk(visit),
             Governed::UntapDuringUntapStepOf { objects, players } => {
                 objects.walk(visit);

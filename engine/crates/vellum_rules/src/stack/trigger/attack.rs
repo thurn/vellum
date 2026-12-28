@@ -94,7 +94,7 @@ pub(super) fn attack_trigger<L: Layout>(
         //
         // [CR 508.3d]: https://yawgatog.com/resources/magic-rules/#R5083d
         AttackTrigger::PlayerAttacks(declared) if whose(player) => {
-            let attackers = attacking_you(s, declared, you, attackers);
+            let attackers = attacking_you(s, declared, (you, subject.source), attackers);
             let attacking = subject.count(attackers, &words());
             if attacking > 0 && declared.admits(attacking) {
                 let count = (i64::try_from(attacking).ok())
@@ -212,14 +212,15 @@ fn of_attacker<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat) -> TriggerInfo
 /// creatures are declared as attackers attacking that player or permanent." For "attacks one or
 /// more planeswalkers you control" ([`Declared::at_your_planeswalkers`]) they are those that
 /// attack a planeswalker that player controls, and for "one or more of your opponents are
-/// attacked" ([`Declared::at_your_opponents`]) those that attack an opponent of that player.
+/// attacked" ([`Declared::at_your_opponents`]) those that attack an opponent of that player. For
+/// "when you attack enchanted opponent ... or when they attack you" they are those of [`between`].
 ///
 /// [CR 508.3b]: https://yawgatog.com/resources/magic-rules/#R5083b
 #[inline]
 fn attacking_you<L: Layout>(
     s: &State<L>,
     declared: Declared,
-    you: Seat,
+    (you, source): (Seat, Option<L::Slot>),
     attackers: Bitboard<L::Slot>,
 ) -> Bitboard<L::Slot> {
     if declared.is_at_you() {
@@ -234,9 +235,36 @@ fn attacking_you<L: Layout>(
             matches!(s.object(slot).attack_target(), Some(AttackTarget::Player(attacked))
                 if is_an_opponent(attacked, you))
         })
+    } else if declared.is_between_you_and_enchanted() {
+        between(s, you, source, attackers)
     } else {
         attackers
     }
+}
+
+/// The creatures of `attackers` with which `you` or the player whom the Aura in `source` enchants
+/// attacks the other of the two or a planeswalker that other controls
+/// ([`Declared::between_you_and_enchanted`], see CR 508.3b). None once the Aura enchants nobody.
+#[cold]
+#[inline(never)]
+fn between<L: Layout>(
+    s: &State<L>,
+    you: Seat,
+    source: Option<L::Slot>,
+    attackers: Bitboard<L::Slot>,
+) -> Bitboard<L::Slot> {
+    let Some(enchanted) = source.and_then(|slot| s.object(slot).enchanted_player()) else {
+        return Bitboard::EMPTY;
+    };
+    attackers.filter(|slot| {
+        let attacked = match s.object(slot).attack_target() {
+            Some(AttackTarget::Player(player)) => player,
+            Some(AttackTarget::Planeswalker(walker)) => s.controller(walker),
+            _ => return false,
+        };
+        let attacking = s.controller(slot);
+        (attacking == you && attacked == enchanted) || (attacking == enchanted && attacked == you)
+    })
 }
 
 /// Has `pending` carry the attackers its ability names ([`carry_attackers`]), and says whether its
@@ -305,7 +333,7 @@ fn carry_attackers<L: Layout>(
         source,
         controller: you,
     };
-    let counted = attacking_you(s, declared, you, attackers)
+    let counted = attacking_you(s, declared, (you, source), attackers)
         .filter(|slot| subject.matches_attacker(s.object_ref(slot), words));
     let attacked = pending.info.player();
     pending.info = if asks {

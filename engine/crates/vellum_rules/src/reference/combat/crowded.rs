@@ -1,0 +1,198 @@
+//! The requirements that a declaration can obey while a player has room for only so many attackers
+//! ([`vellum_card::Governed::AttackLimitAgainst`]), found by sending each creature to each place in
+//! turn: the slow answer the attack picks are checked against.
+//!
+//! Implements: none. Checks the declaration of attackers (CR 508.1).
+
+use super::prices::of_target;
+use super::requirements::all_attack_if_any_does;
+use super::{creature_requirements, goad_requirements, hosts, pays_to_attack};
+use crate::PlayerSet;
+use crate::card::{ManaCost, Types};
+use crate::combat;
+use crate::continuous::combat_rules::{attacks_for_free, combat_cost_on};
+use crate::continuous::rule_change::makers;
+use crate::ids::Seat;
+use crate::layout::Layout;
+use crate::state::{AttackTarget, RuleKind, State};
+use crate::table::GameTable;
+
+/// Whether the places left are counted here: a defending player has room for only so many, no
+/// creature costs something to attack with, and none needs one with greater power beside it.
+pub(super) fn counts<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    eligible: &[L::Slot],
+    needs_greater: &dyn Fn(L::Slot) -> bool,
+) -> bool {
+    !(eligible.iter()).any(|&slot| needs_greater(slot))
+        && t.rules_of(RuleKind::AttackCostPart).is_empty()
+        && (s.defending_players()).any(|player| combat::player_room(s, t, player).is_some())
+        && (eligible.iter()).all(|&slot| combat_cost_on(s, t, slot).is_ok_and(ManaCost::is_zero))
+}
+
+/// One thing that can be attacked: the player it belongs to, and how many more can attack it.
+struct Place<L: Layout> {
+    target: AttackTarget<L>,
+    player: Option<Seat>,
+    room: Option<u64>,
+}
+
+/// [`obeyed`] if the places are `counted` here, and otherwise [`hosts::obeyed`].
+pub(super) fn or_hosts<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    counted: bool,
+    (already, added): (&[L::Slot], &[L::Slot]),
+    of_each: &[usize],
+) -> Option<usize> {
+    if counted {
+        obeyed(s, t, already, added)
+    } else {
+        Some(hosts::obeyed(s, t, already, added, of_each))
+    }
+}
+
+/// The most requirements that `already`, which attack what they do, and `added`, each of which
+/// attacks some place with room for it, obey together without paying (see CR 508.1d). `None` if the
+/// places can't hold them. A place whose cost can't be paid even once beside `already` holds none.
+fn obeyed<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    already: &[L::Slot],
+    added: &[L::Slot],
+) -> Option<usize> {
+    let hosts: Vec<Seat> = makers(s, t, RuleKind::MustAttackYouOrPlaneswalkers)
+        .map(|(_, _, you)| you)
+        .filter(|&you| s.defending_players().contains(you))
+        .collect();
+    let places = places(s, t);
+    let mut met = PlayerSet::default();
+    let mut fixed = 0;
+    for &slot in already {
+        let target = s.object(slot).attack_target()?;
+        let player = match target {
+            AttackTarget::Player(player) => Some(player),
+            AttackTarget::Planeswalker(walker) => Some(s.controller(walker)),
+            AttackTarget::Battle(_)
+            | AttackTarget::Removed
+            | AttackTarget::RemovedPlaneswalker(_) => None,
+        };
+        if let Some(player) = player {
+            met.insert(player);
+        }
+        fixed += own(s, t, slot, target, player);
+    }
+    // Each way to fill the places so far, with the players attacked and the most obeyed that way.
+    let mut ways = vec![(vec![0u64; places.len()], met, fixed)];
+    for &slot in added {
+        let mut next: Vec<(Vec<u64>, PlayerSet, usize)> = Vec::new();
+        for (at, place) in places.iter().enumerate() {
+            if barred(s, t, slot, place) || !affordable(s, t, already, slot, place.target) {
+                continue;
+            }
+            let own = own(s, t, slot, place.target, place.player);
+            for (taken, met, so_far) in &ways {
+                if place.room.is_some_and(|room| taken[at] >= room) {
+                    continue;
+                }
+                let (mut taken, mut met) = (taken.clone(), *met);
+                if place.room.is_some() {
+                    taken[at] += 1;
+                }
+                if let Some(player) = place.player {
+                    met.insert(player);
+                }
+                let value = so_far + own;
+                if let Some(same) = next.iter_mut().find(|way| way.0 == taken && way.1 == met) {
+                    same.2 = same.2.max(value);
+                } else {
+                    next.push((taken, met, value));
+                }
+            }
+        }
+        ways = next;
+    }
+    (ways.into_iter())
+        .map(|(_, met, value)| value + hosts.iter().filter(|&&host| met.contains(host)).count())
+        .max()
+}
+
+/// Each defending player, planeswalker and battle that can be attacked.
+fn places<L: Layout>(s: &State<L>, t: &GameTable) -> Vec<Place<L>> {
+    let mut places: Vec<Place<L>> = (s.defending_players().in_seat_order())
+        .map(|player| Place {
+            target: AttackTarget::Player(player),
+            player: Some(player),
+            room: combat::player_room(s, t, player),
+        })
+        .collect();
+    for (slot, d) in s.permanents_with_derived() {
+        if d.types.contains(Types::BATTLE) {
+            if combat::battles::attackable(s, slot) {
+                places.push(Place {
+                    target: AttackTarget::Battle(slot),
+                    player: None,
+                    room: None,
+                });
+            }
+        } else if d.types.contains(Types::PLANESWALKER)
+            && s.defending_players().contains(d.controller)
+            && !combat::cant_be_attacked(s, t, slot)
+        {
+            places.push(Place {
+                target: AttackTarget::Planeswalker(slot),
+                player: Some(d.controller),
+                room: combat::room(s, t, slot),
+            });
+        }
+    }
+    places
+}
+
+/// Whether a restriction keeps the creature in `slot` from attacking `place`.
+fn barred<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, place: &Place<L>) -> bool {
+    let barred = combat::attackable::barred(s, t, slot);
+    match place.target {
+        AttackTarget::Player(player) => barred.unattackable().contains(player),
+        AttackTarget::Planeswalker(walker) => barred.players.contains(s.controller(walker)),
+        AttackTarget::Battle(battle) => {
+            (s.protector(battle)).is_some_and(|player| barred.protectors.contains(player))
+        }
+        AttackTarget::Removed | AttackTarget::RemovedPlaneswalker(_) => true,
+    }
+}
+
+/// Whether the creature in `slot` can be paid for to attack `target`, beside `already` alone.
+fn affordable<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    already: &[L::Slot],
+    slot: L::Slot,
+    target: AttackTarget<L>,
+) -> bool {
+    of_target(s, t, slot, target).is_none_or(|price| {
+        price.0.is_zero() || pays_to_attack(s, t, already, price).unwrap_or(true)
+    })
+}
+
+/// How many requirements the creature in `slot` obeys by attacking `target`, `player`'s.
+fn own<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    target: AttackTarget<L>,
+    player: Option<Seat>,
+) -> usize {
+    // Paying to attack obeys no requirement (see CR 508.1d).
+    if !attacks_for_free(s, t, slot, target).is_ok_and(|free| free) {
+        return 0;
+    }
+    let whose = player.map_or(PlayerSet::NOBODY, PlayerSet::only);
+    let toward = if matches!(target, AttackTarget::Player(_)) {
+        goad_requirements(s, t, slot, whose, PlayerSet::default())
+    } else {
+        goad_requirements(s, t, slot, PlayerSet::default(), whose)
+    };
+    creature_requirements(s, t, slot, RuleKind::MustAttack) + all_attack_if_any_does(s, t) + toward
+}

@@ -66,7 +66,8 @@ pub(super) fn attack_all<L: Layout>(
     sink: &mut Sink<L>,
     slot: L::Slot,
 ) -> Result<(), Full> {
-    let single_target = declared_targets(s, t)?.len() == 1;
+    // What is left once a player has no room may not be what an attacker attacks until it is aimed.
+    let single_target = declared_targets(s, t)?.len() == 1 && !super::crowded::possible(t);
     let stacked = L::Multiplicity::SUPPORTED && s.multiplicity(slot) > 1;
     let expand_class = single_target
         && !t.can(crate::table::Capability::CombatRequirements)

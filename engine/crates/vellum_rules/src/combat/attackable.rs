@@ -41,7 +41,7 @@
 use vellum_card::{Governed, Objects, Types};
 
 use super::unattackable::{cant_be_attacked, declared_targets, keep_room, limits_possible};
-use super::{attack_cost, battles};
+use super::{attack_cost, battles, crowded};
 use crate::PlayerSet;
 use crate::continuous::{combat_rules, rule_change};
 use crate::decision::{OPTIONS, Opt};
@@ -294,6 +294,12 @@ pub(super) fn may_join<L: Layout>(
     if limits_possible(t)
         && let Some(AttackTarget::Planeswalker(walker)) = s.object(first).attack_target()
         && cant_be_attacked(s, t, walker)
+    {
+        return false;
+    }
+    if crowded::possible(t)
+        && let Some(AttackTarget::Player(player)) = s.object(first).attack_target()
+        && crowded::player_room(s, t, player) == Some(0)
     {
         return false;
     }

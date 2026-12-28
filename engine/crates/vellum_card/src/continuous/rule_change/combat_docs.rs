@@ -58,6 +58,14 @@
 //! owner" says (see CR 508.1c). Their owner's planeswalkers, and battles that player protects,
 //! can still be attacked. Made with [`When::Never`] for "you", of [`Objects::This`].
 //!
+//! # `AttackItsOwnerOrPlaneswalkers`
+//!
+//! Attacking their owner or a planeswalker their owner controls with these creatures, as Xantcha,
+//! Sleeper Agent's "can't attack its owner or planeswalkers its owner controls" says
+//! ([CR 508.1c]). A battle that player protects can still be attacked. The owner of a token is the
+//! player who created it, whoever controls it (see CR 111.2). Made with [`When::Never`] for "you",
+//! of [`Objects::This`].
+//!
 //! # `AttackYouOrYourPlaneswalkers`
 //!
 //! Attacking "you" or a planeswalker you control with these creatures, as Eriette of the
@@ -222,6 +230,17 @@
 //! restriction on the declaration as a whole ([CR 508.1c], [CR 509.1b]), at most
 //! `attackers` attackers and at most `blockers` blockers where each is given. Made with
 //! [`When::AsUsual`] for each player.
+//!
+//! # `AttackLimitAgainst`
+//!
+//! "No more than [n] creatures can attack you each combat": a restriction on the declaration as a
+//! whole ([CR 508.1c]) that counts only the creatures attacking the named player directly. Any
+//! number may attack that player's planeswalkers, the battles they protect and the other players.
+//! It is read as attackers are declared, so a permanent that says it "as long as it is tapped"
+//! removes no attacker by becoming tapped later, and a creature put onto the battlefield attacking
+//! ignores it (see CR 508.4c). Of several, the least number counts. Made with [`When::AsUsual`] for
+//! each player, whose creatures it stops, against [`Players::You`], by a static ability. Mirri,
+//! Weatherlight Duelist.
 //!
 //! # `AttackCost`
 //!
