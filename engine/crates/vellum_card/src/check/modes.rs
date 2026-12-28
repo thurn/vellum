@@ -109,6 +109,13 @@ const fn mode_count_fits(modal: &crate::Modal) -> bool {
         }
         i += 1;
     }
+    // All a condition may change of one mode at random is who picks it.
+    if count.random
+        && let Some(extra) = modal.extra
+        && (extra.optional || extra.max != count.max)
+    {
+        return false;
+    }
     if count.this_turn && !count.unchosen {
         return false;
     }

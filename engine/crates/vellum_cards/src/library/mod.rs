@@ -383,6 +383,7 @@ mod uncycled_cards;
 mod unpreventable_instruction;
 mod used_modes;
 mod vehicle_history;
+pub mod villainous_choices;
 mod votes;
 pub mod watch_clauses;
 pub mod watched_player;
@@ -613,6 +614,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     awaken::BY_CARD,
     barred_counters::BY_CARD,
     random_and_saved_counts::BY_CARD,
+    villainous_choices::BY_CARD,
     votes::BY_CARD,
     given_embalm::BY_CARD,
     pack_tactics::BY_CARD,

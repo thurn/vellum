@@ -103,10 +103,18 @@ pub enum ChoiceEffect {
     /// or impossible". `player` is one player. The definition check allows an ability one such
     /// choice, with [`super::Effect::OneOf`]. Fatespinner.
     ///
+    /// With `villainous` it is "[player] faces a villainous choice — [one], or [other]"
+    /// ([CR 701.55a]), of two `effects`, and the player is offered even the one that can't be done
+    /// ([CR 701.55b]): "While facing a villainous choice, a player may choose an option that is
+    /// illegal or impossible." Damocles Base, Sword of Kang.
+    ///
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    /// [CR 701.55a]: https://yawgatog.com/resources/magic-rules/#R70155a
+    /// [CR 701.55b]: https://yawgatog.com/resources/magic-rules/#R70155b
     OneOfBy {
         player: Players,
         effects: &'static [super::Effect],
+        villainous: bool,
     },
     /// "[Objects] becomes your choice of a [one] or a [other]": the ability's controller
     /// chooses one of `options` as the instruction is reached ([CR 608.2d]), and it modifies

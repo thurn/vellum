@@ -6,6 +6,22 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A player who had left a game of three still lost life to an effect that said
+  "that player loses 2 life", so an ability that triggers on life loss could see
+  it. `life::change` went through the players an effect named without asking
+  whether they were still in the game. It now passes over one who has left.
+  Guard: the same test as the entry below, which reads the life of the player
+  who left.
+
+- While `Damocles Base, Sword of Kang` was being written, a player whom its
+  damage had just eliminated in a game of three was still asked its villainous
+  choice, and the next player in turn order answered for them. That could be the
+  Vehicle's own controller, who then drew two cards. `ChoiceEffect::OneOfBy`
+  read the player with `Run::one`, which keeps a player who has left. It now
+  uses `Run::chooser`, which picks another opponent (CR 800.4g). Guard:
+  `another_opponent_faces_the_choice_of_a_player_the_damage_eliminated` in
+  `vellum_cards/tests/departed_chooser.rs`.
+
 - With "Frog" changed to "Elf" by `Artificial Evolution`, `Quina, Qu Gourmet`
   still added a Frog token, `Dreadhorde Invasion` still amassed a Zombie Army
   after "Zombie" was changed, and `Mirrorhall Mimic` still entered as a Spirit
@@ -81,6 +97,7 @@ was not found and fixed in the same session. Newest first.
   the next red or green creature be cast free" casts one free creature and finds
   no offer for a second. No type can hold this, because the list is a `matches!`
   that a new variant does not have to join.
+
 - With `Sasaya's Essence` in play, a spell that two basic lands and a permanent
   sacrificed for mana could pay for together was not offered. A payment that
   sacrifices something is tried on a copy of the game, where the mana of each

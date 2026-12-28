@@ -136,7 +136,7 @@ pub(super) fn mode_bounds<L: Layout>(
 /// known even once the spell has left the stack. None for a spell or an activated ability.
 #[cold]
 #[inline(never)]
-fn choosing_trigger<L: Layout>(s: &State<L>) -> Option<PendingTrigger<L>> {
+pub(super) fn choosing_trigger<L: Layout>(s: &State<L>) -> Option<PendingTrigger<L>> {
     let entry = top(s);
     let StackItem::Triggered { of, info } = entry.item else {
         return None;
@@ -222,7 +222,7 @@ pub(super) fn of_trigger<L: Layout>(
     if max == 0 || legal.count_ones() < u32::from(min.max(1)) {
         return Ok(None);
     }
-    if modal.choose.random {
+    if super::random_mode::applies(s, t, modal) {
         let picks = super::random_mode::pick(s, sink, player, legal)?;
         return finish(s, t, picks, false).map(Some);
     }

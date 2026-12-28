@@ -195,7 +195,25 @@ pub const fn one_of(effects: &'static [Effect]) -> Effect {
 
 /// [`ChoiceEffect::OneOfBy`](crate::ChoiceEffect::OneOfBy): [`one_of`] these, as `player` chooses.
 pub const fn one_of_by(player: Players, effects: &'static [Effect]) -> Effect {
-    Effect::Choice(crate::ChoiceEffect::OneOfBy { player, effects })
+    Effect::Choice(crate::ChoiceEffect::OneOfBy {
+        player,
+        effects,
+        villainous: false,
+    })
+}
+
+/// [`ChoiceEffect::OneOfBy`](crate::ChoiceEffect::OneOfBy), villainous: "[`player`] faces a
+/// villainous choice — [one], or [other]" ([CR 701.55a]). The two instructions name the player who
+/// chooses as `player` does, and the player may choose one that can't be done. Damocles Base,
+/// Sword of Kang.
+///
+/// [CR 701.55a]: https://yawgatog.com/resources/magic-rules/#R70155a
+pub const fn villainous_choice(player: Players, options: &'static [Effect; 2]) -> Effect {
+    Effect::Choice(crate::ChoiceEffect::OneOfBy {
+        player,
+        effects: options,
+        villainous: true,
+    })
 }
 
 /// [`Effect::Choose`]: "[player] chooses one of [among]", for what `prompt` says.

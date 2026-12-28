@@ -783,6 +783,10 @@ pub(super) fn change<L: Layout>(
     let mut total = 0_u64;
     for player in run.in_turn_order(players) {
         let game = run.game();
+        // One who left keeps the life they had (see CR 800.4i).
+        if game.state.has_departures() && !game.state.players().contains(player) {
+            continue;
+        }
         let before = game.state.player(player).life();
         change(game, player)?;
         let diff = vellum_kernel::Number::to_i64(game.state.player(player).life())

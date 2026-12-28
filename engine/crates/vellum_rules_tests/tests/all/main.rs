@@ -580,6 +580,7 @@ mod untargetable_host;
 mod upkeep_actions;
 mod upkeep_costs;
 mod upkeep_payments;
+mod villainous_choices;
 mod votes;
 mod ward;
 mod warp;

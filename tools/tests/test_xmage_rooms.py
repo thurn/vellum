@@ -56,6 +56,25 @@ def test_an_optional_branch_answers_whether_to_act_first() -> None:
     assert queued("one-of", {"pick": "Done"}, offer) == ["setChoice(playerA, false);"]
 
 
+def test_the_option_of_a_villainous_choice_is_a_yes_or_no(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        xmage_rooms.xmage_classes,
+        "uses",
+        lambda _card, name: name == "FaceVillainousChoice",
+    )
+    position: Any = SimpleNamespace(offer={"count": 2})
+    lines: list[str] = []
+    exporter: Any = SimpleNamespace(emit=lines.append)
+    for place in (0, 1):
+        pick: card_facts.Json = {"pick": "Number", "n": place}
+        assert xmage_rooms.answered(
+            exporter, "playerB", pick, position, "one-of", "Damocles Base"
+        )
+    assert lines == ["setChoice(playerB, true);", "setChoice(playerB, false);"]
+
+
 def test_a_choice_among_three_effects_is_not_exported() -> None:
     with pytest.raises(card_facts.Unsupported):
         queued("one-of", {"pick": "Number", "n": 0}, {"count": 3})

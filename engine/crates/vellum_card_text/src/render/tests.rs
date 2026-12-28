@@ -83,6 +83,7 @@ mod triggers_and_effects;
 mod turn_history;
 mod turn_points;
 mod upkeep;
+mod villainous_choices;
 mod votes;
 mod ward;
 mod wordings;

@@ -32,7 +32,7 @@ pub fn render_mode(
 
 /// A mode's name, its cost and its instructions. The named Tiered format includes the cost
 /// even for {0}; a named mode of another spell has no cost to show.
-fn mode_line(mode: &crate::Mode, tiered: bool, text: String) -> String {
+pub(in crate::render) fn mode_line(mode: &crate::Mode, tiered: bool, text: String) -> String {
     if let Some(label) = mode.label
         && !tiered
         && mode.cost.is_empty()
