@@ -1,10 +1,12 @@
 //! A pool worker's landing that the hub moves to a faster machine stops before it gates, and
 //! one the hub keeps lands as before.
 
+use std::sync::{Arc, Mutex};
+
 use ignite_core::protocol::client::Exit;
 use ignite_core::protocol::hub::landing_move::MoveTarget;
 
-use super::world;
+use super::{Landing, Records, world};
 
 fn jarvis() -> MoveTarget {
     MoveTarget {
@@ -167,4 +169,73 @@ fn an_independent_package_move_keeps_the_other_release_tests_on_the_exact_tip() 
     assert_eq!(pushes.len(), 1);
     let history = world.git.repo.lock().unwrap().history.clone();
     assert_eq!(world.git.parent_of(&pushes[0].1), Some(history[2].clone()));
+}
+
+/// A landing by verdict with a daemon database, on a base where `unit:build` does not build.
+/// Its first landing is refused for that build, and the repair lands while its gate runs.
+fn refused_on_a_broken_base() -> super::World {
+    use super::verdict::in_verdict_mode;
+    let mut world = in_verdict_mode(super::world_with_checks(vec![
+        ("unit:a", vec!["a.txt", "b.txt"]),
+        ("unit:build", vec!["b.txt"]),
+    ]));
+    let db = ignite_store::local::open_in_memory().unwrap();
+    let clock = world.clock.clone();
+    world.landing = Arc::new(Landing {
+        trees: world.trees.clone(),
+        gate: world.gate.clone(),
+        records: Records::new(&world.records),
+        express: None,
+        format: None,
+        pause: Arc::new(move |seconds| clock.advance(seconds)),
+        emergency_db: Some(Arc::new(Mutex::new(db))),
+    });
+    world.hub.hub.set_open_regressions(Vec::new());
+    world
+        .gate
+        .unbuildable_with
+        .lock()
+        .unwrap()
+        .push(("unit:build", vec![("b.txt", "broken")]));
+    world.git.land_other(&[("b.txt", "broken")]);
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
+    let git = world.git.clone();
+    world.queue_hook(move || git.land_other(&[("b.txt", "repaired")]));
+
+    let refused = world.land_as("tree-01", "local_a");
+
+    assert_eq!(refused.exit, Exit::CheckFailed, "{}", refused.text);
+    assert_eq!(world.gate.passes.lock().unwrap().len(), 1);
+    world
+}
+
+#[test]
+fn a_retry_after_a_broken_build_moves_to_the_newer_base_before_building_again() {
+    let world = refused_on_a_broken_base();
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    // One gate failed to build on the old base, and the only other one ran on the repair.
+    assert_eq!(world.gate.passes.lock().unwrap().len(), 2);
+    let history = world.git.repo.lock().unwrap().history.clone();
+    let pushes = world.git.pushes();
+    assert_eq!(pushes.len(), 1);
+    assert_eq!(
+        world.git.parent_of(&pushes[0].1),
+        history.iter().rev().nth(1).cloned()
+    );
+}
+
+#[test]
+fn a_change_that_still_fails_on_the_newer_base_is_not_published() {
+    let world = refused_on_a_broken_base();
+    // The change breaks `unit:a`, which the repaired base gives a new input hash.
+    world.gate.failing.lock().unwrap().insert("unit:a".to_owned());
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+    assert_eq!(reply.json.unwrap()["failures"][0]["check"], "unit:a");
+    assert!(world.git.pushes().is_empty());
 }

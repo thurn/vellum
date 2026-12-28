@@ -31,7 +31,7 @@ use ignite_core::ids::{CheckName, Commit, TicketId};
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::client::Reply;
 use ignite_core::protocol::hub::IncompleteReason;
-use ignite_store::local::land_refusals;
+use ignite_store::local::{land_broken_bases, land_refusals};
 
 use super::env::{CheckVerdict, GateTree};
 use super::replies::{failed_gate, failure_is_yours};
@@ -82,6 +82,7 @@ impl Landing {
         gate_path: &Path,
     ) -> Option<Reply> {
         let recorded = self.note_gate(ctx, ticket, &rebased.head, gated);
+        self.note_broken_base(ticket, &rebased.onto, gated);
         let recheck_on_retry =
             recorded && ctx.config.land.recheck_failures_first && super::publish::is_cloud(ctx);
         (!gated.run.passed()).then(|| {
@@ -151,6 +152,9 @@ impl Landing {
             let conn = db.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             if let Err(error) = land_refusals::forget(&conn, ticket.as_str()) {
                 eprintln!("ignite: the gate's failures of {ticket} were not forgotten: {error}");
+            }
+            if let Err(error) = land_broken_bases::forget(&conn, ticket.as_str()) {
+                eprintln!("ignite: the broken base of {ticket} was not forgotten: {error}");
             }
         }
     }

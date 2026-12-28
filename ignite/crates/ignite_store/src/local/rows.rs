@@ -252,6 +252,12 @@ crate::tables! {
         at: i64,
     }
 
+    /// The base a ticket's last landing gate could not build on (see `land_broken_bases`).
+    LandBrokenBase = "land_broken_bases" {
+        ticket: String,
+        base: String,
+    }
+
     /// The passes a ticket's landing on the exact tip lost to a moved tip (see
     /// `land_lost_passes`).
     LandLostPass = "land_lost_passes" {

@@ -13,6 +13,7 @@ pub mod gate_memory;
 pub mod grants;
 pub mod handle_stops;
 pub mod handles;
+pub mod land_broken_bases;
 pub mod land_lost_passes;
 pub mod land_refusals;
 pub mod listings;
@@ -254,6 +255,11 @@ pub const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 42,
         sql: include_str!("schema_42.sql"),
+        code: None,
+    },
+    Migration {
+        version: 43,
+        sql: include_str!("schema_43.sql"),
         code: None,
     },
 ];

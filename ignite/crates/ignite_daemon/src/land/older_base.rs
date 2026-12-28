@@ -1,10 +1,14 @@
-//! Checks that fail in a landing by verdict's gate and at its base as well, when that base is
-//! older than the tip: they are left out of the gate and run on the replayed commit.
+//! What a landing by verdict does about failures that come from a base older than the tip.
+//! Checks that fail in its gate and at that base as well are left out of the gate and run on
+//! the replayed commit. A base on which a product did not build is replaced by the tip before
+//! the ticket's next gate.
 
 use std::collections::BTreeSet;
+use std::sync::PoisonError;
 
 use ignite_core::ids::{CheckName, Commit, TicketId};
-use ignite_core::protocol::hub::FixSource;
+use ignite_core::protocol::hub::{FixSource, IncompleteReason};
+use ignite_store::local::land_broken_bases;
 
 use super::base::Pass;
 use super::{Landing, short};
@@ -116,6 +120,47 @@ impl Landing {
         ));
         excused.extend(checks.iter().map(|check| (check.clone(), ticket.clone())));
         true
+    }
+}
+
+impl Landing {
+    /// Remembers `base` when `gated`, the gate of `ticket` on it, could not build a product,
+    /// and forgets the ticket's base when everything it asked for built.
+    pub(super) fn note_broken_base(&self, ticket: &TicketId, base: &Commit, gated: &GateRun) {
+        let Some(db) = &self.emergency_db else { return };
+        let run = &gated.run;
+        let broken = !run.build_failures.is_empty()
+            || !run.listing_build_failures.is_empty()
+            || (run.failures.iter()).any(|f| f.reason == Some(IncompleteReason::BuildFailed));
+        let conn = db.lock().unwrap_or_else(PoisonError::into_inner);
+        let written = if broken {
+            land_broken_bases::record(&conn, ticket.as_str(), base.as_str())
+        } else {
+            land_broken_bases::forget(&conn, ticket.as_str())
+        };
+        if let Err(error) = written {
+            eprintln!("ignite: the base {ticket} could not build on was not kept: {error}");
+        }
+    }
+
+    /// Whether the last gate of `ticket` could not build a product on `base` and `tip` is
+    /// another commit, so that the landing moves to `tip` before it rechecks or builds
+    /// anything. The repair may be on the tip, and building the old base again would only fail
+    /// again. A break of the change's own fails there too and refuses the landing as before.
+    ///
+    /// On 2026-12-28 at about 6:09 AM Pacific, a cloud landing spent 118 seconds building two
+    /// broken products on the base that the landing before it had left the tree on, and only
+    /// then moved to the newer tip.
+    pub(super) fn base_is_broken(&self, ticket: &TicketId, base: &Commit, tip: &Commit) -> bool {
+        let Some(db) = &self.emergency_db else {
+            return false;
+        };
+        let conn = db.lock().unwrap_or_else(PoisonError::into_inner);
+        let known = land_broken_bases::get(&conn, ticket.as_str()).unwrap_or_else(|error| {
+            eprintln!("ignite: the base {ticket} could not build on was not read: {error}");
+            None
+        });
+        base != tip && known.as_deref() == Some(base.as_str())
     }
 }
 

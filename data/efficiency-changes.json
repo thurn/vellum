@@ -5255,5 +5255,10 @@
     "label": "A landing of an Ignite change that runs the whole release family again on a moved tip builds and lists the changed package with the packages its family always adds, instead of the whole workspace. The comment on each pass that did not land counts the checks it reused and ran.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A landing retried after a product did not build moves to the newer tip before it builds again, instead of first building the same broken product on the old base.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

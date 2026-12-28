@@ -620,6 +620,8 @@ impl Claims {
         // (see `crate::land::recheck_first`), and has lost no passes yet (`crate::land::turn`).
         let _ = ignite_store::local::land_refusals::forget(&lock(&self.db), held.ticket.as_str());
         let _ =
+            ignite_store::local::land_broken_bases::forget(&lock(&self.db), held.ticket.as_str());
+        let _ =
             ignite_store::local::land_lost_passes::forget(&lock(&self.db), held.ticket.as_str());
         self.forget_activity(&held.tree);
         self.reset_tree(&held.tree, caller).err()

@@ -245,7 +245,8 @@ impl Landing {
                     .verdict(ctx, &key)
                     .is_some_and(|v| crate::verdicts::fresh(ctx, &v))
             };
-        if reverted || (age_h > ctx.config.land.max_base_age_hours && !keeps_base) {
+        let broken = self.base_is_broken(&ticket, &at.onto, &tip);
+        if reverted || broken || (age_h > ctx.config.land.max_base_age_hours && !keeps_base) {
             steps::step(format!("rebasing onto {staging} {}", short(&tip)));
             at = Self::rebase(ctx, held, &tip)?;
             if at.head == at.onto {
