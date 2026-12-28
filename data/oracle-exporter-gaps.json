@@ -13240,5 +13240,29 @@
     "card": "Rise // Fall",
     "scenario": "generated 11: cast back face from hand with exclusive partners",
     "gap": "Fall reveals two cards at random and discards the nonland ones. Vellum and XMage use independent random number generators, so they can reveal different cards, and the hands then hold different numbers of cards."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Barrel Down Sokenzan",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage's SweepEffect asks for the lands to return through chooseTarget with a no-target Target, and the script queues no answer, so XMage stops with a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Charge Across the Araba",
+    "scenario": "generated 3: cast from hand with filter partners",
+    "gap": "XMage's SweepEffect asks for the lands to return through chooseTarget with a no-target Target, and the script queues no answer, so XMage stops with a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Plow Through Reito",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage's SweepEffect asks for the lands to return through chooseTarget with a no-target Target, and the script queues no answer, so XMage stops with a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sink into Takenuma",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage's SweepEffect asks for the lands to return through chooseTarget with a no-target Target, and the script queues no answer, so XMage stops with a missing target."
   }
 ]

@@ -310,6 +310,7 @@ impl Ctx {
             .or_else(|| self.any_number_tapped(effects))
             .or_else(|| self.any_number_sacrificed_then_sought(effects))
             .or_else(|| self.any_number_sacrificed_then_exiled(effects))
+            .or_else(|| self.any_number_moved_then_counted(effects))
             .or_else(|| self.discard_any_number_then_investigate(effects))
             .or_else(|| self.reveal_from_hand_or_top(effects))
             .or_else(|| self.any_number_from_milled(effects))

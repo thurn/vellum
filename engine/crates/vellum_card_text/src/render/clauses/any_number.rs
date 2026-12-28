@@ -7,7 +7,7 @@
 use super::super::filters::Kind;
 use super::super::{Ctx, words};
 use crate::effect::{Amount, Condition, Effect, KeywordEffect, Objects, PickLimit, Players};
-use crate::{ChosenKind, Duration, Filter, Modification, Zone};
+use crate::{ChosenKind, Duration, Filter, Join, Modification, Zone};
 
 /// What an ability's choice of any number of objects ([`Effect::ChooseCards`] with
 /// [`PickLimit::UpTo`]) picks
@@ -267,6 +267,63 @@ impl Ctx {
             other => other,
         };
         clauses.extend(self.effect(search));
+        Some(clauses)
+    }
+
+    /// "Return any number of Mountains you control to their owner's hand. ~ deals damage ...
+    /// equal to twice the number of Mountains returned this way" and "sacrifice any number of
+    /// lands, then add that much {C}": an instruction that follows either way counts the
+    /// permanents, so the text offers no "may".
+    pub(super) fn any_number_moved_then_counted(
+        &mut self,
+        effects: &[Effect],
+    ) -> Option<Vec<String>> {
+        let [Effect::Sequence(moved), rest @ ..] = effects else {
+            return None;
+        };
+        let [
+            choose @ Effect::ChooseCards { among, .. },
+            act @ (Effect::Sacrifice(Objects::Those) | Effect::ReturnToHand(Objects::Those)),
+        ] = moved
+        else {
+            return None;
+        };
+        let Objects::InZoneOf {
+            zone: Zone::Battlefield,
+            players: &Players::You,
+            filter,
+        } = *among
+        else {
+            return None;
+        };
+        // "If you do, draw that many cards" leaves the choice a "may".
+        if rest.is_empty() || rest.iter().any(|e| matches!(e, Effect::If { .. })) {
+            return None;
+        }
+        let mut clauses = vec![self.any_number_of(choose, act, false)?];
+        self.may = false;
+        let noun = self.noun(filter, Kind::Permanent);
+        let returned = matches!(act, Effect::ReturnToHand(_));
+        for effect in rest {
+            for clause in self.effect(effect) {
+                clauses.push(if returned {
+                    // "Discards a card for each Swamp returned this way".
+                    let one = noun.singular(Kind::Permanent);
+                    let several = noun.plural(Kind::Permanent);
+                    clause
+                        .replace("that many cards", &format!("a card for each {one} returned this way"))
+                        .replace("that many", &format!("the number of {several} returned this way"))
+                } else {
+                    clause.replace("an amount of {C} equal to that many", "that much {C}")
+                });
+            }
+        }
+        // "Sacrifice any number of lands, then add that much {C}."
+        if let [first, second] = clauses.as_slice()
+            && self.next_join() == Some(Join::Then)
+        {
+            return Some(vec![format!("{first}, then {second}")]);
+        }
         Some(clauses)
     }
 

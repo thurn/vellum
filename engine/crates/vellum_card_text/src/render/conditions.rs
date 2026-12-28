@@ -773,6 +773,15 @@ impl Ctx {
         {
             return format!("you {verb} fewer {noun} than each opponent");
         }
+        // "You have more cards in hand than each opponent": yours against the most any of them
+        // has.
+        if let Amount::Most(Players::EachOpponent, inner) = right
+            && *inner == left
+            && comparison == Comparison::MoreThan
+            && let Some((verb, noun)) = self.holding(left)
+        {
+            return format!("you {verb} more {noun} than each opponent");
+        }
         // "An opponent controls more lands than you": the most any of them has against
         // yours.
         if let Amount::Most(players, inner) = left

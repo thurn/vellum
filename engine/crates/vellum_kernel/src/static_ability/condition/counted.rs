@@ -52,6 +52,9 @@ pub(super) enum Counted {
     Hand,
     /// The fewest cards in any opponent's hand: "as long as an opponent has no cards in hand".
     FewestOpposingHand,
+    /// The most cards in any opponent's hand: "as long as you have more cards in hand than each
+    /// opponent".
+    MostOpposingHand,
     /// The number of cards in the library of the controller of the permanent with the ability:
     /// "as long as there are no cards in your library".
     Library,
@@ -144,6 +147,14 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
                 filter: Filter::Any,
             }),
         ) => Some(Counted::FewestOpposingHand),
+        Amount::Most(
+            Players::EachOpponent,
+            Amount::Count(Objects::InZoneOf {
+                zone: Zone::Hand,
+                players: Players::You,
+                filter: Filter::Any,
+            }),
+        ) => Some(Counted::MostOpposingHand),
         Amount::Count(Objects::All {
             zone: Zone::Library,
             filter: Filter::Whose(Players::You),
