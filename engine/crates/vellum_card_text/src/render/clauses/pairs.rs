@@ -18,6 +18,7 @@ impl Ctx {
         next: &Effect,
     ) -> Option<String> {
         self.hidden_put(effect, next)
+            .or_else(|| self.discards_one_of_their_choice(effect, next))
             .or_else(|| self.hidden_put_face_down(effect, next))
             .or_else(|| self.hidden_put_blocking(effect, next))
             .or_else(|| self.return_one_onto_battlefield(effect, next))

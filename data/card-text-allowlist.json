@@ -4222,16 +4222,15 @@
   },
   "Invoke Despair": {
     "reason": "wording",
-    "note": "The process is written out three times for the same targeted opponent; \"if you don't\" reads whether that player sacrificed, which is what \"if they can't\" asks of a mandatory sacrifice.",
+    "note": "The process is written out three times for the same targeted opponent, where Oracle text says to repeat it.",
     "missing": [
-      "can't",
       "process",
-      "repeat"
+      "repeat",
+      "you"
     ],
     "extra": [
       "2",
-      "2",
-      "not"
+      "2"
     ],
     "order": "sacrifice, lose 2, draw -> sacrifice, lose 2, draw, sacrifice, lose 2, draw, sacrifice, lose 2, draw"
   },
@@ -7633,13 +7632,6 @@
       "owner"
     ]
   },
-  "Doom Foretold": {
-    "reason": "wording",
-    "note": "\"If you don't\" is said of the player who was told to sacrifice and did not, which is what \"if that player can't\" means for a mandatory sacrifice.",
-    "diff": [
-      "Doom Foretold: at the beginning of each player's upkeep , that player sacrifices a nonland , nontoken permanent of their choice . if {+you don't ,+} that player [-can't , they discard-] {+discards+} a card [-, they lose-] {+. that player loses+} 2 life [-,-] {+.+} you draw a card [-, you-] {+and+} gain 2 life [-, you-] {+and+} create a 2/2 white Knight creature token with vigilance [-, then you-] {+.+} sacrifice ~ ."
-    ]
-  },
   "Joust": {
     "reason": "wording",
     "note": "The renderer says the Knight bonus first and then the fight between the two chosen creatures; the targets and the steps are the same.",
@@ -8708,16 +8700,6 @@
       "player"
     ]
   },
-  "Urgoros, the Empty One": {
-    "reason": "wording",
-    "note": "The random discard is mandatory, so the card is drawn exactly when that player discarded nothing because they couldn't.",
-    "missing": [
-      "can't"
-    ],
-    "extra": [
-      "not"
-    ]
-  },
   "Urza's Tome": {
     "reason": "wording",
     "note": "\"Discard a card unless you exile a historic card\" is the offer to exile one, followed by the discard only if none was exiled.",
@@ -9740,19 +9722,6 @@
       "was"
     ],
     "extra": []
-  },
-  "Pay No Heed": {
-    "reason": "wording",
-    "note": "Preventing what the chosen source would deal to each permanent and each player is preventing all damage it would deal.",
-    "missing": [
-      "deal"
-    ],
-    "extra": [
-      "dealt",
-      "permanent",
-      "player"
-    ],
-    "order": "deal -> "
   },
   "Firemind's Foresight": {
     "reason": "wording",
@@ -12241,19 +12210,6 @@
     ],
     "extra": []
   },
-  "Burrenton Forge-Tender": {
-    "reason": "wording",
-    "note": "Preventing what the chosen red source would deal to each permanent and each player is preventing all damage it would deal.",
-    "missing": [
-      "deal"
-    ],
-    "extra": [
-      "dealt",
-      "permanent",
-      "player"
-    ],
-    "order": "sacrifice, deal -> sacrifice"
-  },
   "Gaddock Teeg": {
     "reason": "wording",
     "note": "A rule that each player can't cast a spell is the same as the spell not being able to be cast.",
@@ -13129,17 +13085,6 @@
     "extra": [
       "another"
     ]
-  },
-  "Goblin Furrier": {
-    "reason": "wording",
-    "note": "Preventing the damage Goblin Furrier would deal to snow creatures and preventing the damage that would be dealt to snow creatures by it cover the same source and the same recipients.",
-    "missing": [
-      "deal"
-    ],
-    "extra": [
-      "dealt"
-    ],
-    "order": "deal -> "
   },
   "Herald of Leshrac": {
     "reason": "wording",

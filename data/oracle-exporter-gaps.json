@@ -13895,5 +13895,47 @@
     "card": "Hinder",
     "scenario": "generated 5: respond to Leonin Scimitar spell from hand",
     "gap": "Forge's counter effect asks for the top or the bottom through its DestinationChoice question, which the harness does not answer from Vellum's top-or-bottom choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Azorius Herald",
+    "scenario": "generated 11: cast from hand with blockers for a blocking restriction",
+    "gap": "Forge's AI pays for the card and spends blue mana where it can, so it taps four lands and leaves mana floating where the script paid with three and no blue."
+  },
+  {
+    "oracle": "forge",
+    "card": "Plaxmanta",
+    "scenario": "generated 17: cast and on to the next upkeep from hand with filter partners",
+    "gap": "Forge's AI does not cast the card when the script's payment holds no green mana, so Forge never plays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Squealing Devil",
+    "scenario": "generated 113: pay for a trigger from hand",
+    "gap": "XMage's test player does not take the scripted yes and value of X for the payment made as the ability resolves, so the creature gets no bonus."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Squealing Devil",
+    "scenario": "generated 25: cast and on to the next upkeep from hand",
+    "gap": "XMage's test player leaves the scripted yes and value of X for the payment unused."
+  },
+  {
+    "oracle": "forge",
+    "card": "Squealing Devil",
+    "scenario": "generated 113: pay for a trigger from hand",
+    "gap": "XMage can't play the scenario, so no divergence can be confirmed. Forge's card script checks the mana on the trigger itself (ManaNotSpent$), an intervening if the text does not have (CR 603.4), so it offers no order for the two enters triggers that the script answers."
+  },
+  {
+    "oracle": "forge",
+    "card": "Squealing Devil",
+    "scenario": "generated 25: cast and on to the next upkeep from hand",
+    "gap": "XMage can't play the scenario, so no divergence can be confirmed. Forge's card script checks the mana on the trigger itself (ManaNotSpent$), an intervening if the text does not have (CR 603.4), so it offers no order for the two enters triggers that the script answers."
+  },
+  {
+    "oracle": "forge",
+    "card": "Crypt Champion",
+    "scenario": "generated 11: cast from hand with filter partners",
+    "gap": "XMage can't play the scenario, so no divergence can be confirmed. Forge's card script checks the mana on the trigger itself (ManaNotSpent$), an intervening if the text does not have (CR 603.4), so it offers no order for the two enters triggers that the script answers."
   }
 ]

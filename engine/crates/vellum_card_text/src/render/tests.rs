@@ -70,6 +70,7 @@ mod retarget;
 mod ripple;
 mod sacrifice;
 mod self_reference;
+mod shared_phrases;
 mod shared_words;
 mod statics;
 mod summons;
