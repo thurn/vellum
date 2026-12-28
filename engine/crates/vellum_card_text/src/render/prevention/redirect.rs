@@ -1,6 +1,7 @@
 //! Describing the original and new recipients of redirected damage.
 
 use super::{Ctx, DamageMatch, Duration, Filter, Kind, Objects, Players, Recipients, Rewrite};
+use crate::RedirectedAmount;
 
 impl Ctx {
     /// "All damage that would be dealt to you and other permanents you control is dealt to this
@@ -138,6 +139,10 @@ impl Ctx {
         } else {
             self.duration_prefix(duration)
         };
+        let amount = match amount {
+            RedirectedAmount::Fixed(n) => n.to_string(),
+            RedirectedAmount::Of(amount) => self.amount(*amount),
+        };
         format!("{prefix}the next {amount} {damage} {clause} is dealt to {instead} instead")
     }
 
@@ -166,6 +171,12 @@ impl Ctx {
         let damage = super::damage_kind(matching.combat);
         let instead = self.recipients(to);
         match matching.to {
+            None if choose_source => {
+                let source = (self.noun(matching.source, Kind::Source)).indefinite(Kind::Source);
+                format!(
+                    "the next time {source} of your choice would deal {damage} this turn, that damage is dealt to {instead} instead"
+                )
+            }
             // "The next time it would deal combat damage this turn, it deals that damage to you".
             None => {
                 let this = self.objects(Objects::This);

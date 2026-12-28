@@ -49,7 +49,20 @@ pub(super) const fn x_from_cost(face: &Face, ability: &crate::Ability) -> Checke
     let cost = ability.cost();
     // A spell's part is in its face's additional cost.
     let spell = matches!(ability.kind(), crate::AbilityKind::Spell) && ability.takes_x_from_cost();
-    let parts = if spell {
+    // Or the one alternative cost of its face, which is paid rather than its {X}.
+    let alternative = match face.casting {
+        [
+            crate::CastingOption::Alternative {
+                condition: None,
+                cost: alternative,
+                parts,
+            },
+        ] if spell && face.additional_cost.is_empty() && alternative.is_empty() => Some(*parts),
+        _ => None,
+    };
+    let parts = if let Some(parts) = alternative {
+        parts
+    } else if spell {
         face.additional_cost
     } else {
         cost.parts()
@@ -69,8 +82,11 @@ pub(super) const fn x_from_cost(face: &Face, ability: &crate::Ability) -> Checke
                 ..
             },
         ) = part
-            && (matches!((action, zone), (CostAction::Sacrifice, Zone::Battlefield))
-                || !spell && matches!((action, zone), (CostAction::Discard, Zone::Hand)))
+            && (alternative.is_none()
+                && matches!((action, zone), (CostAction::Sacrifice, Zone::Battlefield))
+                || !spell && matches!((action, zone), (CostAction::Discard, Zone::Hand))
+                || alternative.is_some()
+                    && matches!((action, zone), (CostAction::Exile, Zone::Hand)))
             && filter.equal_to_x().is_some()
         {
             settled += 1;
@@ -90,7 +106,9 @@ pub(super) const fn x_from_cost(face: &Face, ability: &crate::Ability) -> Checke
     let fits = if ability.takes_x_from_cost() {
         settled == 1
             && chosen == 1
-            && (if spell {
+            && (if alternative.is_some() {
+                face.cost.x == 1 && parts.len() == 1
+            } else if spell {
                 face.cost.x == 0 && face.casting.is_empty() && parts.len() == 1
             } else {
                 no_mana(cost) || discards && one_x(&cost.mana)

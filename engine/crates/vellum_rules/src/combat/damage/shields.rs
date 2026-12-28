@@ -183,6 +183,9 @@ pub(crate) fn prevent_instruction<L: Layout>(
                 let by = run.resolution().controller();
                 ShieldFilter::Follows(ShieldFollow::Counters { kind, by })
             }
+            None if let Prevention::NextAndGainLife(_) = prevention => {
+                ShieldFilter::Follows(ShieldFollow::GainLifeBy(run.resolution().controller()))
+            }
             None => kept(run, rider, then, to, limit),
         },
     };
@@ -484,6 +487,7 @@ fn durations(prevention: Prevention, controller: Seat) -> (Duration, Duration) {
         | Prevention::NextTimeDealtBack
         | Prevention::NextTimeFromSources
         | Prevention::Next(_)
+        | Prevention::NextAndGainLife(_)
         | Prevention::NextAmount(_) => (Duration::EndOfTurn, Duration::EndOfTurn),
     }
 }
@@ -696,7 +700,7 @@ fn limit_of<L: Layout>(
         | Prevention::NextTimeDealtBack
         | Prevention::NextTimeFromSources
         | Prevention::NextTimeThisCombat => ShieldLimit::NextTime,
-        Prevention::Next(n) => ShieldLimit::Next(n.into()),
+        Prevention::Next(n) | Prevention::NextAndGainLife(n) => ShieldLimit::Next(n.into()),
         Prevention::NextAmount(amount) => ShieldLimit::Next(run.scene().amount(*amount)?),
     })
 }

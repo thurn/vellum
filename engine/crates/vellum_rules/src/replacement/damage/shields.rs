@@ -54,7 +54,7 @@ pub(super) fn applies<L: Layout>(
     match shield.shield.filter {
         ShieldFilter::Any
         | ShieldFilter::Then(_)
-        | ShieldFilter::Follows(ShieldFollow::Counters { .. })
+        | ShieldFilter::Follows(ShieldFollow::Counters { .. } | ShieldFollow::GainLifeBy(_))
         | ShieldFilter::DealsTo(_)
         | ShieldFilter::DealsToPlayer(_) => true,
         ShieldFilter::Linked(link) if let Some(filter) = other_than(t, shield.source, link) => {
@@ -430,6 +430,10 @@ pub(super) fn candidate<L: Layout>(
         ShieldFilter::Then(rider) if shield.shield.scope == ShieldScope::To => (
             Change::PreventLinked,
             rider.by.and_then(|by| card_of(s, &shield, by)),
+        ),
+        ShieldFilter::Follows(ShieldFollow::GainLifeBy(by)) => (
+            Change::PreventLinked,
+            super::shown_of(s, t, shield.source, Some(by))?,
         ),
         ShieldFilter::Follows(follow) => shield_follows::change(s, t, &shield, follow)?,
         ShieldFilter::Any

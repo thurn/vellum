@@ -13937,5 +13937,41 @@
     "card": "Crypt Champion",
     "scenario": "generated 11: cast from hand with filter partners",
     "gap": "XMage can't play the scenario, so no divergence can be confirmed. Forge's card script checks the mana on the trigger itself (ManaNotSpent$), an intervening if the text does not have (CR 603.4), so it offers no order for the two enters triggers that the script answers."
+  },
+  {
+    "oracle": "forge",
+    "card": "Blazing Shoal",
+    "scenario": "generated 37: cast with options 1 from hand with another red card in hand",
+    "gap": "The harness does not announce X or name the card to exile for this alternative cost, so Forge's AI declines to cast the spell."
+  },
+  {
+    "oracle": "forge",
+    "card": "Disrupting Shoal",
+    "scenario": "generated 24: cast with options 1 in response to Wetland Sambar from hand with another blue card in hand",
+    "gap": "The harness does not announce X or name the card to exile for this alternative cost, so Forge's AI declines to cast the spell."
+  },
+  {
+    "oracle": "forge",
+    "card": "Nourishing Shoal",
+    "scenario": "generated 23: cast with options 1 from hand with another green card in hand",
+    "gap": "The harness does not announce X or name the card to exile for this alternative cost, so Forge's AI declines to cast the spell."
+  },
+  {
+    "oracle": "forge",
+    "card": "Shining Shoal",
+    "scenario": "generated 19: cast with options 1 from hand",
+    "gap": "The harness does not announce X or name the card to exile for this alternative cost, so Forge's AI declines to cast the spell."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sickening Shoal",
+    "scenario": "generated 31: cast with options 1 from hand with another black card in hand",
+    "gap": "The harness does not announce X or name the card to exile for this alternative cost, so Forge's AI declines to cast the spell."
+  },
+  {
+    "oracle": "forge",
+    "card": "Blazing Shoal",
+    "scenario": "generated 51: cast with options 1 and on to the next upkeep from hand with another red card in hand",
+    "gap": "The harness does not announce X or name the card to exile for this alternative cost, so Forge's AI declines to cast the spell."
   }
 ]

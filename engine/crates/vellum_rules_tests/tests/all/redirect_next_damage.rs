@@ -55,7 +55,7 @@ static LIGHTNING_ROD: CardDef = card(
                 combat: None,
             },
             rewrite: Rewrite::RedirectNext {
-                amount: 3,
+                amount: vellum_card::RedirectedAmount::Fixed(3),
                 to: Recipients::Permanents(Objects::Target(SpecIx::new(0))),
                 choose_source: false,
             },

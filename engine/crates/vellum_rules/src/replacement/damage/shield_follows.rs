@@ -25,7 +25,10 @@ pub(super) fn change<L: Layout>(
         (ShieldFollow::GainLife(_), Some(you)) if s.players().contains(you) => {
             (Follows::GainLife, you)
         }
-        (ShieldFollow::GainLife(_), _) => return Ok((Change::PreventAll, None)),
+        // A shield of an amount is used up as it prevents, so it is no shield of this kind.
+        (ShieldFollow::GainLife(_) | ShieldFollow::GainLifeBy(_), _) => {
+            return Ok((Change::PreventAll, None));
+        }
     };
     let shown = shown_of(s, t, shield.source, Some(you))?;
     Ok((Change::PreventByShieldAndThen { follows, you }, shown))

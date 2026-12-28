@@ -21,7 +21,7 @@ impl Ctx {
             )];
         }
         match prevention {
-            Prevention::AllThen(Follow::GainLife) => {
+            Prevention::AllThen(Follow::GainLife) | Prevention::NextAndGainLife(_) => {
                 return vec!["you gain life equal to the damage prevented this way".to_owned()];
             }
             Prevention::AllThen(Follow::Counters(kind)) => {

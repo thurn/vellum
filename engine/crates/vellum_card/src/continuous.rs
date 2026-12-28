@@ -36,7 +36,8 @@ pub(crate) use rule_change::{next_spell_costs_less_rule, next_spell_has_rule};
 
 mod replacement;
 pub use replacement::{
-    AddedToken, ChosenKind, DamageMatch, Draws, EntryAction, Replaced, Replacement, Rewrite,
+    AddedToken, ChosenKind, DamageMatch, Draws, EntryAction, RedirectedAmount, Replaced,
+    Replacement, Rewrite,
 };
 
 /// A static ability's continuous effect: what it affects, when, and how

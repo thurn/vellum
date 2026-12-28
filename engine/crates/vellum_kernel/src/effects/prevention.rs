@@ -131,6 +131,9 @@ pub enum ShieldFollow {
     /// Damage by the permanents a filter accepts, as [`ShieldFilter::Permanents`]: the player it is
     /// on, who made it, gains as much life.
     GainLife(FilterAt),
+    /// Damage from any source to what it is on, as [`ShieldFilter::Any`]: the player, whose spell
+    /// made the shield, gains as much life.
+    GainLifeBy(Seat),
 }
 
 impl<L: Layout> ShieldFilter<L> {
@@ -565,7 +568,9 @@ impl<L: Layout> State<L> {
                             | ShieldFilter::DealsBack(_)
                             | ShieldFilter::SourceDealsTo(_)
                             | ShieldFilter::SourceDealsToPlayer(_)
-                            | ShieldFilter::Follows(ShieldFollow::Counters { .. })
+                            | ShieldFilter::Follows(
+                                ShieldFollow::Counters { .. } | ShieldFollow::GainLifeBy(_),
+                            )
                             | ShieldFilter::Then(_) => shield.scope.matches(
                                 e.affected == recipient,
                                 e.affected == source,

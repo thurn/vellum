@@ -127,6 +127,12 @@ impl Castings {
         Castings(self.0 | (1 << i))
     }
 
+    /// The same options but the one the face lists at `i`.
+    #[must_use]
+    pub const fn without(self, i: u8) -> Castings {
+        Castings(self.0 & !Castings::only(i).0)
+    }
+
     /// Every set of `face`'s options, the empty one first.
     pub fn subsets(face: &Face) -> impl Iterator<Item = Castings> {
         let n = face.casting.len();

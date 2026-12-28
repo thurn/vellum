@@ -34,7 +34,18 @@ impl<L: Layout> Prevented<L> {
             Follows::GainLife => Then::GainLife,
             Follows::Tokens(token) => Then::Create(token),
         };
-        let amount = crate::combat::stacks::scale_damage::<L>(p.amount, self.tokens);
+        self.shield_gain(you, then, p.amount)
+    }
+
+    /// Adds `amount`, for each token of the stack that deals the damage, to what `you` get for what
+    /// their shields prevented.
+    pub(super) fn shield_gain(
+        &mut self,
+        you: Seat,
+        then: Then<L>,
+        amount: L::Count,
+    ) -> Result<(), Full> {
+        let amount = crate::combat::stacks::scale_damage::<L>(amount, self.tokens);
         let mut cards = self.cards.as_mut_slice().iter_mut().flatten();
         if let Some(row) =
             cards.find(|c| (c.by, c.ability, c.then, c.you) == (None, None, then, you))

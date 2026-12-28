@@ -522,7 +522,7 @@ impl<L: Layout> Prevented<L> {
         shield: crate::state::ShieldAt<L>,
         (to, amount): (Recipient<L>, L::Count),
     ) -> Result<(), Full> {
-        use crate::state::ShieldFilter;
+        use crate::state::{ShieldFilter, ShieldFollow};
         let s = game.state();
         let on = |face, ability| On {
             card: shield.source,
@@ -577,6 +577,10 @@ impl<L: Layout> Prevented<L> {
                 };
                 let to = Recipient::Player(player);
                 (rider.spell, Then::Deal(shield.timestamp, None, to))
+            }
+            // A player who has left the game gains nothing.
+            ShieldFilter::Follows(ShieldFollow::GainLifeBy(you)) if s.players().contains(you) => {
+                return self.shield_gain(you, Then::GainLife, amount);
             }
             ShieldFilter::Any
             | ShieldFilter::Source(_)

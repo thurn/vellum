@@ -25,7 +25,10 @@
 
 use crate::bitboard::Bitboard;
 use crate::card::Face;
-use crate::card::{Ability, AbilityKind, Chosen, CostAction, CostPart, Prompt, Purpose, Words};
+use crate::card::{
+    Ability, AbilityKind, Castings, Chosen, CostAction, CostPart, KeyedGrants, Prompt, Purpose,
+    Words,
+};
 use crate::continuous::rule_change::cant_sacrifice_to_pay;
 use crate::decision::{Candidates, Decision, DecisionKind, Opt};
 use crate::engine::collapse;
@@ -53,6 +56,7 @@ pub(super) fn of_entry<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> bool 
         entry.item,
         StackItem::Activated { .. } | StackItem::Spell { .. }
     ) && entry.ability_in(t).is_some_and(Ability::takes_x_from_cost)
+        && of_stack(t, entry).is_some()
 }
 
 /// The part of the cost of `ability` that settles its X, if one does.
@@ -73,13 +77,28 @@ fn first_chosen(parts: &'static [CostPart]) -> Option<(CostAction, &'static Chos
     })
 }
 
-/// The spell ability of `face` whose X its additional cost settles, with that cost's part.
-fn of_face(face: &Face) -> Option<(&'static Ability, &'static Chosen)> {
+/// The spell ability of `face` whose X settles from a part of the cost of casting it with the
+/// options `costs`, with that part: of its additional cost, or of the alternative cost it pays
+/// rather than {X} (see CR 107.3c), as "You may exile a red card with mana value X from your hand
+/// rather than pay this spell's mana cost." A spell cast for its mana cost has none of the
+/// latter, and announces X.
+fn of_face(
+    face: &Face,
+    costs: Castings,
+    grants: &KeyedGrants,
+) -> Option<(&'static Ability, CostAction, &'static Chosen)> {
     let ability = (face.abilities.iter()).find(|a| a.takes_x_from_cost())?;
-    (ability.kind() == AbilityKind::Spell)
-        .then(|| first_chosen(face.additional_cost))
-        .flatten()
-        .map(|(_, chosen)| (ability, chosen))
+    if ability.kind() != AbilityKind::Spell {
+        return None;
+    }
+    first_chosen(face.additional_cost)
+        .or_else(|| {
+            // Another option's part, such as escape's, settles nothing.
+            (costs.paid(face, grants))
+                .filter_map(|option| first_chosen(option.parts()))
+                .find(|(_, chosen)| chosen.filter.equal_to_x().is_some())
+        })
+        .map(|(action, chosen)| (ability, action, chosen))
 }
 
 /// The part of the cost of `entry` that settles its X, if one does.
@@ -90,9 +109,9 @@ pub(super) fn part_of<L: Layout>(
     of_stack(t, entry).map(|(_, action, chosen)| (action, chosen))
 }
 
-/// Whether the additional cost of casting `face` has a part that settles the spell's X.
-pub(super) fn settles(face: &Face) -> bool {
-    of_face(face).is_some()
+/// Whether a part of the cost of casting `face` with `costs` settles the spell's X.
+pub(super) fn settles(face: &Face, costs: Castings, grants: &KeyedGrants) -> bool {
+    of_face(face, costs, grants).is_some()
 }
 
 /// The ability of `entry` whose X its cost settles, and the part that settles it.
@@ -102,9 +121,7 @@ fn of_stack<L: Layout>(
     entry: &StackEntry<L>,
 ) -> Option<(&'static Ability, CostAction, &'static Chosen)> {
     if let StackItem::Spell { card, face, .. } = entry.item {
-        // A spell's part is a sacrifice.
-        return of_face(t.def(card).face(face))
-            .map(|(ability, chosen)| (ability, CostAction::Sacrifice, chosen));
+        return of_face(t.def(card).face(face), entry.costs(), t.keyed_grants());
     }
     let ability = entry.ability_in(t)?;
     part(ability).map(|(action, chosen)| (ability, action, chosen))
@@ -133,9 +150,9 @@ pub(super) fn spell_part_payable<L: Layout>(
     t: &GameTable,
     player: Seat,
     slot: L::Slot,
-    face: &Face,
+    (face, costs): (&Face, Castings),
 ) -> bool {
-    let Some((ability, chosen)) = of_face(face) else {
+    let Some((ability, action, chosen)) = of_face(face, costs, t.keyed_grants()) else {
         return false;
     };
     let cast = s.stack().last().filter(|entry| {
@@ -148,7 +165,7 @@ pub(super) fn spell_part_payable<L: Layout>(
         return s.current(paid).is_some();
     }
     let words = s.words_as_spell(slot);
-    let part = (ability, CostAction::Sacrifice, chosen);
+    let part = (ability, action, chosen);
     !choices(s, t, player, slot, part, words, false).is_empty()
 }
 
@@ -220,15 +237,16 @@ fn choices<L: Layout>(
     words: Words,
     aimed: bool,
 ) -> Bitboard<L::Slot> {
-    let discards = action == CostAction::Discard;
-    let from = if discards {
+    let from_hand = action != CostAction::Sacrifice;
+    let from = if from_hand {
         s.only_cards(s.zone(ZoneKey::Of(player, Zone::Hand)))
     } else {
         s.battlefield().iter().copied().collect()
     };
     from.filter(|slot| {
-        !(chosen.other && slot == itself)
-            && (discards
+        // The spell being cast is not in its caster's hand to be exiled or discarded.
+        !((chosen.other || from_hand) && slot == itself)
+            && (from_hand
                 || s.controller(slot) == player && !cant_sacrifice_to_pay(s, t, player, slot))
             && x_of(s, t, chosen, slot).is_some_and(|x| {
                 (chosen.filter).matches_wide(s, t, slot, player, &words, x)
@@ -317,6 +335,7 @@ pub(super) fn decision<L: Layout>(
     let part = of_stack(t, entry);
     let purpose = match part {
         Some((_, CostAction::Discard, _)) => Purpose::Discard,
+        Some((_, CostAction::Exile, _)) => Purpose::ExileCost,
         _ => Purpose::Sacrifice,
     };
     let mut able = match (part, source) {

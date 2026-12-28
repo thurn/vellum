@@ -111,7 +111,7 @@ pub const fn redirect_next_between_targets(amount: u8) -> Effect {
     Effect::ReplaceDamage {
         matching: TO_FIRST,
         rewrite: Rewrite::RedirectNext {
-            amount,
+            amount: crate::RedirectedAmount::Fixed(amount),
             to: Recipients::Permanents(Objects::Target(SpecIx::new(1))),
             choose_source: false,
         },

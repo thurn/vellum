@@ -468,7 +468,9 @@ impl Ctx {
             Prevention::AllUntilYourNextTurn => {
                 format!("until your next turn, prevent all {damage} that {event}")
             }
-            Prevention::Next(n) => format!("prevent the next {n} {damage} that {event} this turn"),
+            Prevention::Next(n) | Prevention::NextAndGainLife(n) => {
+                format!("prevent the next {n} {damage} that {event} this turn")
+            }
             Prevention::NextAmount(amount) => {
                 let x = self.where_x_is(*amount);
                 format!("prevent the next X {damage} that {event} this turn{x}")
