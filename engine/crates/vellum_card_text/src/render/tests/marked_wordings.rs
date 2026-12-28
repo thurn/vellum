@@ -7,8 +7,8 @@ use crate::effect::build::{
 use crate::phrases::{creature_you_control, damage_times};
 use crate::render::{render_ability, render_worded};
 use crate::{
-    Ability, DamageMatch, Duration, Filter, Keywords, Modification, Players, Replacement, Trigger,
-    Types, Wording,
+    Ability, Amount, Comparison, Condition, CounterKind, DamageMatch, Duration, Filter, Keywords,
+    Modification, Objects, Players, Replacement, Trigger, Types, Wording,
 };
 
 #[test]
@@ -85,4 +85,50 @@ fn a_counter_of_any_kind_is_one_or_several() {
     assert!(render_ability(&ability).contains("if it had counters on it"));
     let marked = render_worded(&ability, Wording::of(0).says_a_counter());
     assert!(marked.contains("if it had a counter on it"));
+}
+
+/// Yuna, Grand Summoner's "if it had one or more counters on it, you may put that number of +1/+1
+/// counters on target creature": the condition and the effect count the same counters.
+#[test]
+fn an_effect_puts_the_number_of_counters_its_condition_asked_about() {
+    const COUNTERS: Amount = Amount::AllCounters(&Objects::TriggeredOn);
+    static PUT: crate::Effect = crate::Effect::AddCounters {
+        objects: Objects::This,
+        kind: CounterKind::PlusOne,
+        count: COUNTERS,
+    };
+    let ability = Ability::triggered(&Trigger::DIES).effect(&PUT);
+    assert!(render_ability(&ability).contains("equal to the number of counters on"));
+    let ability = ability.only_if(&Condition::Compare(
+        COUNTERS,
+        Comparison::AtLeast,
+        Amount::Fixed(1),
+    ));
+    let said = render_ability(&ability);
+    assert!(
+        said.contains("if it had one or more counters on it, put that number of +1/+1 counters")
+    );
+}
+
+/// Lux Artillery's "if there are thirty or more counters among artifacts and creatures you
+/// control": the number is a word.
+#[test]
+fn a_large_total_of_counters_is_written_in_words() {
+    const AMONG: Objects = permanents(creature_you_control());
+    static GAIN: crate::Effect = crate::effect::build::gain_life(crate::effect::build::you(), 2);
+    let ability = Ability::triggered(&Trigger::DIES)
+        .only_if(
+            &const {
+                Condition::Compare(
+                    Amount::AllCounters(&AMONG),
+                    Comparison::AtLeast,
+                    Amount::Fixed(30),
+                )
+            },
+        )
+        .effect(&GAIN);
+    assert!(
+        render_ability(&ability)
+            .contains("if there are thirty or more counters among creatures you control")
+    );
 }

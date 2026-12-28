@@ -36,7 +36,7 @@ impl Scope<'_> {
             Ok(())
         } else {
             Err(Malformed::NotYet(
-                "an ability granted to a spell that is not an entering replacement with fixed counters",
+                "an ability granted to a spell that is neither sunburst nor an entering replacement with fixed counters",
             ))
         }
     }
@@ -50,6 +50,7 @@ const fn is_spell_entry_grant(ability: &crate::Ability) -> bool {
         && matches!(
             replacement.rewrite,
             crate::Rewrite::EntersWithCounters(_, crate::Amount::Fixed(_))
+                | crate::Rewrite::Sunburst
         )
 }
 

@@ -563,15 +563,22 @@ pub(super) fn sunburst<L: Layout>(
 
 /// Applies static replacement abilities granted to the spell in `slot` while it was on the stack
 /// (see CR 400.7a), such as bloodthirst granted by Bloodlord of Vaasgoth. Only objects entering
-/// from the stack carry spell grants; multiple instances apply independently (see CR 702.54a).
+/// from the stack carry spell grants; multiple instances apply independently (see CR 702.54a and
+/// see CR 702.44d). Sunburst given to a spell reads what the permanent enters as, a copy
+/// included, as printed sunburst does.
 #[cold]
 #[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face the permanent enters with (see CR 614.12)"
+)]
 pub(super) fn spell_grants<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
     controller: Seat,
     entry: &mut Entry<L>,
+    copied: Option<Copiable<L>>,
 ) -> Result<(), Full> {
     if s.object(slot).zone() != crate::state::Zone::Stack {
         return Ok(());
@@ -589,10 +596,19 @@ pub(super) fn spell_grants<L: Layout>(
         {
             continue;
         }
-        let Rewrite::EntersWithCounters(kind, &Amount::Fixed(n)) = replacement.rewrite else {
+        let counters =
+            if let Rewrite::EntersWithCounters(kind, &Amount::Fixed(n)) = replacement.rewrite {
+                Some((kind, n.into()))
+            } else if replacement.rewrite == Rewrite::Sunburst {
+                let values = super::entering_values(s, t, slot, *entry, copied);
+                sunburst(s, slot, values.face(t))
+            } else {
+                None
+            };
+        let Some((kind, n)) = counters else {
             continue;
         };
-        entry.enters_with(kind, n.into())?;
+        entry.enters_with(kind, n)?;
         crate::coverage::hit(ability);
     }
     Ok(())

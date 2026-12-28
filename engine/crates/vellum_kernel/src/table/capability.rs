@@ -854,4 +854,6 @@ with_first_capabilities! {
     CountsCommanderCasts = 345,
     /// A card asks whom its source attacked in the last combat ([`crate::Memo::RecentAttacks`]).
     RemembersCombats = 346,
+    /// A card gives spells sunburst ([`crate::GameTable::remembers_colors_spent`]).
+    GrantsSunburst = 347,
 }
