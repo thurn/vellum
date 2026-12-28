@@ -5,6 +5,7 @@
 //! Discard any number of cards. Search your library for up to that many basic land cards, reveal
 //! them, put them into your hand, then shuffle.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
