@@ -5180,5 +5180,10 @@
     "label": "A landing that reruns its last failed checks opens the check tree once for scoping and execution. It reads Cargo metadata only for the named check families.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A script replay keeps the digests of the cards it played so later tip batches can list those cards without playing them again when the executable and runtime data match.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

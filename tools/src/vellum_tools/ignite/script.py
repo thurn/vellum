@@ -27,6 +27,7 @@ The families:
   Ignite shares the listing's names and digests across machines. Each machine keeps the
   plays it generated, whether at listing or when running another machine's listing. Both
   commands generate every candidate of a selected card, even for one seat of one moment.
+  A replay also supplies the digests a later listing needs for those cards.
 
 - `script-fixtures`: each fixture's recording, from its human's seat. The listing names the
   card files of a fixed deck when it can account for their catalog dependencies. Other fixtures
@@ -340,6 +341,14 @@ class Plays:
             db.executemany("INSERT OR REPLACE INTO plays VALUES (?,?,?)", rows)
 
 
+def reported_plays(output: str) -> dict[str, dict[str, Any]]:
+    stopped = panics(output)
+    return {
+        check: {"digest": digest, "panic": stopped.get(check)}
+        for check, digest in digests(output).items()
+    }
+
+
 def generate(root: Path, cards: Sequence[str]) -> dict[str, dict[str, Any]]:
     """Only a successful specs-check has seen every candidate of the cards it played."""
     done = subprocess.run(
@@ -350,11 +359,7 @@ def generate(root: Path, cards: Sequence[str]) -> dict[str, dict[str, Any]]:
     )
     if done.returncode != 0:
         raise RuntimeError(f"specs-check failed:\n{done.stdout}{done.stderr}")
-    stopped = panics(done.stdout)
-    return {
-        check: {"digest": digest, "panic": stopped.get(check)}
-        for check, digest in digests(done.stdout).items()
-    }
+    return reported_plays(done.stdout)
 
 
 def moments(root: Path, cards: Sequence[str]) -> dict[str, str]:
@@ -602,7 +607,7 @@ def run_script(
         for name in names:
             check = name.removeprefix("script:")
             play = groups.get(check.split("/", 1)[0], {}).get(check)
-            if play is not None:
+            if play is not None and name not in known:
                 result = {"check": name, "outcome": "pass"}
                 if play["panic"] is not None:
                     result.update(outcome="fail", message=play["panic"])
@@ -611,13 +616,13 @@ def run_script(
     if missing:
         selected = set(missing)
         rows = [row for row in fixtures if fixture_check_name(row) in selected]
-        lines, completed = replay(missing, root, family, rows)
+        lines, completed, played = replay(missing, root, family, rows)
         # A failure before the first view has no moment to attach it to. Never cache
         # the other results of a command with such a failure.
         unexpected = [line for line in lines if line["check"].endswith(":unwatched")]
         fresh = {keys.get(line["check"], line["check"]): line for line in lines}
-        if completed and not unexpected and fresh:
-            cache.save(fresh)
+        if completed and not unexpected and (fresh or played):
+            cache.save({**fresh, **played})
         known.update(fresh)
         append(results, unexpected)
     append(results, (known[keys[name]] for name in names if keys[name] in known))
@@ -625,20 +630,22 @@ def run_script(
 
 def replay(
     names: Sequence[str], root: Path, family: str, fixtures: list[dict[str, Any]]
-) -> tuple[list[dict[str, Any]], bool]:
+) -> tuple[list[dict[str, Any]], bool, dict[str, dict[str, Any]]]:
     with tempfile.TemporaryDirectory() as scratch:
         scratch_results = Path(scratch) / "results.jsonl"
         # Only recordings need definitions. A card replay reads none of the fixture file.
         definitions = Path(scratch) / "fixtures.json"
         definitions.write_text(json.dumps({"fixtures": fixtures}), encoding="utf-8")
         filters = [n.removeprefix(f"{family}:") for n in names]
+        env = {**os.environ, "VELLUM_CHECK_RESULTS": str(scratch_results)}
         if family == "script":
             # script-check generates a whole card before filtering its output.
             filters = list(dict.fromkeys(check.split("/", 1)[0] for check in filters))
+            env["VELLUM_CHECK_DIGESTS"] = "1"
         done = subprocess.run(
             [str(binary(root)), "script-check", str(definitions), *filters],
             cwd=root / "engine",
-            env={**os.environ, "VELLUM_CHECK_RESULTS": str(scratch_results)},
+            env=env,
             stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
@@ -648,7 +655,7 @@ def replay(
             # No check was judged, so Ignite records them all as `incomplete`. The run's log
             # is the only place that can say why.
             sys.stderr.write(done.stdout + done.stderr)
-            return [], False
+            return [], False, {}
         lines: list[dict[str, Any]] = []
         for text in scratch_results.read_text().splitlines():
             line = json.loads(text)
@@ -662,7 +669,20 @@ def replay(
         # The CLI exits with status 1 after reporting a failed check. A crash or
         # interruption can leave partial output that must never satisfy a later run.
         failed = any(line["outcome"] == "fail" for line in lines)
-        return lines, done.returncode == int(failed)
+        completed = done.returncode == int(failed)
+        played: dict[str, dict[str, Any]] = {}
+        if completed and family == "script":
+            confirmed = {
+                line.removeprefix("played ")
+                for line in done.stdout.splitlines()
+                if line.startswith("played ")
+            }
+            played = {card: {} for card in confirmed.intersection(filters)}
+            for check, play in reported_plays(done.stdout).items():
+                card = check.split("/", 1)[0]
+                if card in played:
+                    played[card][check] = play
+        return lines, completed, played
 
 
 def every_card(root: Path) -> list[str]:

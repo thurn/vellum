@@ -9,6 +9,8 @@
 //! Each check's result goes to the run log through the file `$VELLUM_CHECK_RESULTS` names
 //! (`tools/src/vellum_tools/runlog.py`), one JSON line each. A failure prints `FAILED: <check>`
 //! with its panic, the line a rerun narrows to (`tools/src/vellum_tools/reruns.py`).
+//! With `VELLUM_CHECK_DIGESTS` set, it also prints the plays and the cards it finished so a
+//! subsequent listing can reuse them, including cards with no moments.
 //!
 //! `--dump <dir>` also writes every script as text under the directory, one file per moment
 //! and seat (`<card>/<moment>/<seat>.txt`) and per recording (`fixtures/<fixture>.txt`): two
@@ -85,6 +87,13 @@ pub fn main(catalog: &'static Catalog, fixtures: &Path, filters: &[String]) -> R
                 failure,
             },
         );
+    }
+    if std::env::var_os("VELLUM_CHECK_DIGESTS").is_some() && !chosen.is_empty() {
+        specs::report_checks(&chosen, true);
+        // A card can have no moments. Name it so a later listing can reuse that empty result.
+        for spec in &chosen {
+            println!("played {}", spec.slug);
+        }
     }
     report(&checks, started.elapsed().as_secs_f64())
 }

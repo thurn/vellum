@@ -26,7 +26,7 @@ from typing import Any
 import pytest
 
 from vellum_tools.test_modules import is_test_module
-from vellum_tools.ignite import client_validation, python, rules
+from vellum_tools.ignite import client_validation, python, rules, script
 from vellum_tools.ignite.cygnus_parity import cygnus_inventory, evidence_gaps
 
 REPO: Path = Path(__file__).resolve().parents[2]
@@ -348,6 +348,85 @@ def test_fixture_listing_keeps_its_selection_after_replay_only_edits() -> None:
         "docs/sample-decks/legacy-jeskai-control.txt",
     ):
         assert not any(pattern(rule).fullmatch(path) for rule in listing), path
+
+
+def test_script_replay_prepares_overlapping_listings_until_an_input_changes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("CARGO_TARGET_DIR", raising=False)
+    monkeypatch.delenv("IGNITE_PROGRAMS", raising=False)
+    binary = script.binary(tmp_path)
+    binary.parent.mkdir(parents=True)
+    binary.write_text("test checker")
+    cards = tmp_path / script.CARDS / "cards_1/set"
+    cards.mkdir(parents=True)
+    for card in ("alpha", "beta"):
+        (cards / f"{card}.rs").write_text(f"//! {card.title()}\n")
+    catalogs: Path = tmp_path / "data/catalogs.json"
+    catalogs.parent.mkdir()
+    catalogs.write_text("1")
+    calls: list[tuple[str, list[str]]] = []
+
+    def launch(command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+        _, verb, _, *chosen = command
+        calls.append((verb, chosen))
+        version = catalogs.read_text()
+        output: list[str] = []
+        results: list[dict[str, str]] = []
+        failed = False
+        for card in chosen:
+            for seat in script.SEATS:
+                name = f"{card}/start/{seat}"
+                output.append(f"digest {card} / start / {seat} {version}")
+                panic = name == "beta/start/theirs" and version == "1"
+                results.append(
+                    {"check": f"script:{name}", "outcome": "fail" if panic else "pass"}
+                )
+                if panic:
+                    output.append(f"panic {card} / start / {seat} unexpected view")
+                    if verb == "script-check":
+                        output.extend([f"FAILED: script:{name}", "    unexpected view"])
+                        failed = True
+        if verb == "script-check":
+            env = kwargs["env"]
+            assert env["VELLUM_CHECK_DIGESTS"] == "1"
+            output.extend(f"played {card}" for card in chosen)
+            Path(env["VELLUM_CHECK_RESULTS"]).write_text(
+                "\n".join(json.dumps(row) for row in results)
+            )
+        return subprocess.CompletedProcess(command, int(failed), "\n".join(output), "")
+
+    monkeypatch.setattr(script.subprocess, "run", launch)
+    listed = script.script_checks(tmp_path, ["alpha", "beta"])
+    monkeypatch.setenv("VELLUM_CACHE", str(tmp_path / "verifier"))
+    results = tmp_path / "results.jsonl"
+    alpha = "script:alpha/start/yours"
+    beta = "script:beta/start/theirs"
+    calls.clear()
+    script.run_script([alpha, beta], tmp_path, results)
+    assert script.script_checks(tmp_path, ["beta"]) == [
+        row for row in listed if row["check"].startswith("script:beta/")
+    ]
+    assert script.script_checks(tmp_path, ["alpha", "beta"]) == listed
+    script.run_script([beta], tmp_path, results)
+    failed = {"check": beta, "outcome": "fail", "message": "unexpected view"}
+    assert [json.loads(line) for line in results.read_text().splitlines()] == [
+        {"check": alpha, "outcome": "pass"},
+        failed,
+        failed,
+    ]
+    assert calls == [("script-check", ["alpha", "beta"])]
+
+    catalogs.write_text("2")
+    assert script.script_checks(tmp_path, ["alpha", "beta"]) == [
+        {**row, "digest": "2"} for row in listed
+    ]
+    script.run_script([beta], tmp_path, results)
+    assert json.loads(results.read_text().splitlines()[-1]) == {
+        "check": beta,
+        "outcome": "pass",
+    }
+    assert calls[1:] == [("specs-check", ["alpha", "beta"])]
 
 
 def test_scenario_names_are_checked_on_linux_without_a_native_client() -> None:
