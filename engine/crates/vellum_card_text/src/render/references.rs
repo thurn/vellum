@@ -96,7 +96,7 @@ impl Ctx {
             Objects::Sacrificed if self.sacrificed_this => self.objects_named(Objects::This),
             Objects::Sacrificed => self.sacrificed_noun(),
             Objects::DestroyedBySpell => "the cards put into a graveyard this way".to_owned(),
-            Objects::CounteredSources => "that permanent".to_owned(),
+            Objects::CounteredSources | Objects::SourcesToCounter => "that permanent".to_owned(),
             // The condition stands before the permanent it is about.
             Objects::Matching(&Objects::CounteredSources, filter) => {
                 let kind = Kind::Permanent;
@@ -334,6 +334,7 @@ impl Ctx {
             | Objects::Sacrificed
             | Objects::DestroyedBySpell
             | Objects::CounteredSources
+            | Objects::SourcesToCounter
             | Objects::Tapped
             | Objects::Milled
             | Objects::Discarded

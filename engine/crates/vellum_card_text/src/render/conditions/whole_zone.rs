@@ -58,6 +58,7 @@ pub(super) fn whole_zone(objects: Objects) -> Option<(Players, Zone)> {
         | Objects::Sacrificed
         | Objects::DestroyedBySpell
         | Objects::CounteredSources
+        | Objects::SourcesToCounter
         | Objects::Tapped
         | Objects::Milled
         | Objects::Discarded

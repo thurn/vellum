@@ -96,6 +96,9 @@ pub(crate) struct Registers<L: Layout> {
     /// The permanents whose abilities the last counter instruction countered
     /// ([`vellum_card::Objects::CounteredSources`]).
     pub(crate) countered_sources: Bitboard<L::Slot>,
+    /// The permanents whose abilities it tried to counter
+    /// ([`vellum_card::Objects::SourcesToCounter`]).
+    pub(crate) sources_to_counter: Bitboard<L::Slot>,
     /// What the instructions to tap of this resolution tapped ([`vellum_card::Objects::Tapped`]), kept in a
     /// game with a card that reads it.
     pub(crate) tapped: Vec<ObjectRef<L>>,
@@ -184,6 +187,7 @@ impl<L: Layout> Default for Registers<L> {
             destroyed_count: 0,
             destroyed_by: Vec::new(),
             countered_sources: Bitboard::EMPTY,
+            sources_to_counter: Bitboard::EMPTY,
             tapped: Vec::new(),
             milled: Vec::new(),
             discarded: Vec::new(),

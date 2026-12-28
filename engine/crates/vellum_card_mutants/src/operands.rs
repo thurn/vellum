@@ -665,6 +665,7 @@ fn references(which: Objects) -> Neighbours<Objects> {
         // What the last instruction acted on, and not what the destroying did.
         Objects::DestroyedBySpell
         | Objects::CounteredSources
+        | Objects::SourcesToCounter
         | Objects::Tapped
         | Objects::Milled
         | Objects::Discarded

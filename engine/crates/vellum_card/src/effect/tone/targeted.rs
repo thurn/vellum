@@ -26,6 +26,7 @@ pub(super) const fn is_target_obj(objects: Objects, target: SpecIx) -> bool {
         | Objects::Sacrificed
         | Objects::DestroyedBySpell
         | Objects::CounteredSources
+        | Objects::SourcesToCounter
         | Objects::Tapped
         | Objects::Milled
         | Objects::Discarded

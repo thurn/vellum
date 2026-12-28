@@ -89,6 +89,15 @@ pub enum Objects {
     ///
     /// [CR 701.6a]: https://yawgatog.com/resources/magic-rules/#R7016a
     CounteredSources,
+    /// "That artifact" of an instruction apart from the counter itself: the sources of the
+    /// abilities the preceding [`crate::Effect::Counter`] tried to counter that are still the
+    /// same permanents on the battlefield, whether or not each was countered. An ability that
+    /// can't be countered stays on the stack, and the rest of the effect still happens
+    /// ([CR 101.3]): "Any part of an instruction that's impossible to perform is ignored."
+    /// Ouphe Vandals.
+    ///
+    /// [CR 101.3]: https://yawgatog.com/resources/magic-rules/#R1013
+    SourcesToCounter,
     /// "Creatures tapped this way": what the instructions to tap of this resolution tapped,
     /// however many instructions have followed them. A permanent that was tapped already is
     /// none of them ([CR 701.26a]): "Only untapped permanents can be tapped." Only those still
@@ -743,6 +752,7 @@ impl Objects {
             | Objects::Sacrificed
             | Objects::DestroyedBySpell
             | Objects::CounteredSources
+            | Objects::SourcesToCounter
             | Objects::Tapped
             | Objects::Milled
             | Objects::Discarded
