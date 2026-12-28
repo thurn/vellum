@@ -808,7 +808,9 @@ impl Opening {
                     .interaction
                     .iter()
                     .copied()
-                    .filter(|name| mine.permanents.iter().any(|p| p.card == *name))
+                    .filter(|name| {
+                        mine.exile.contains(name) || mine.permanents.iter().any(|p| p.card == *name)
+                    })
                     .collect(),
             );
         }

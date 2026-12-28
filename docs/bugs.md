@@ -6,6 +6,12 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Zealot il-Vec dealt no damage when it left before its attack trigger resolved.
+  The instruction for damage from a group of permanents could no longer find
+  it. [`81969033d7`](https://github.com/thurn/vellum/commit/81969033d7080fdc4f1c663c3993c311d6409f63) uses the source's last known
+  information when it deals its own damage. The departure test compares the
+  damage and life gained with lifelink before and after the source leaves.
+
 - Casting a copy of a card made Null Profusion draw and could make Search the
   City trigger. The play trigger treated every spell as a card. Play triggers
   now distinguish cards from spells, and the Null Profusion scenarios cover both

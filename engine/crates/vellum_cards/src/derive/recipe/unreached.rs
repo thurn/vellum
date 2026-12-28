@@ -37,6 +37,7 @@ pub(in crate::derive) fn openings(def: &'static CardDef) -> Vec<Opening> {
     out.extend(exiled_card_target(def));
     out.extend(card_to_reveal(def));
     out.extend(after_early_turns(def));
+    out.extend(after_entry(def));
     out
 }
 
@@ -87,6 +88,26 @@ pub(in crate::derive) fn position(def: &'static CardDef, place: Place) -> Option
     }
     changed |= permanents_to_cast(&mut opening, def);
     changed.then_some(opening.start)
+}
+
+/// A permanent in the initial setup has no entry event. Cast a free creature so a
+/// spell that checks when its target entered can see it enter this turn.
+fn after_entry(def: &'static CardDef) -> Option<Opening> {
+    let mut recent = false;
+    for spec in def.front().spell_ability()?.targets() {
+        spec.filter.walk(&mut |node| {
+            recent |= matches!(node, Node::Filter(Filter::EnteredSinceYourLastTurnEnded));
+        });
+    }
+    if !recent {
+        return None;
+    }
+    let mut opening = Opening::new(def, Place::Hand, "target a creature that just entered");
+    opening.cast(def, P0, names::ORNITHOPTER);
+    opening
+        .stimuli
+        .push(Stimulus::Try(Action::cast(P0, def.name)));
+    Some(opening)
 }
 
 /// For a spell that cannot be cast during player 0's earliest turns (such as Serra Avenger's

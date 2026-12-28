@@ -21,7 +21,10 @@ fn by_card(path: &Path) -> String {
     let Ok(text) = std::fs::read_to_string(path) else {
         return String::new();
     };
-    let Some(start) = text.find("static BY_CARD") else {
+    let Some(start) = text
+        .find("static BY_CARD")
+        .or_else(|| text.find("const BY_CARD"))
+    else {
         return String::new();
     };
     // The first `];` closes the list, whether `rustfmt` left it on one line or not.

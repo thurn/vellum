@@ -145,6 +145,21 @@ fn every_prepared_example_reaches_its_interaction() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
+/// These cards' rules scenarios include a game of three players and a Commander game, which a pair
+/// of boards can't play, so neither becomes an example and every other one still opens.
+#[test]
+fn multiplayer_scenarios_are_not_offered_as_examples() {
+    for card in ["Haphazard Bombardment", "Grand Warlord Radha"] {
+        let generated = generate(&TEST, card);
+        assert!(!generated.examples.is_empty(), "{card} has no example");
+        for variant in generated.examples.iter().flat_map(|e| &e.variants) {
+            if let Err(error) = prepare(&TEST, variant) {
+                panic!("{card} / {}: {error}", variant.label);
+            }
+        }
+    }
+}
+
 #[test]
 fn opponent_play_leaves_the_viewers_search_interactive() {
     let generated = Box::leak(Box::new(generate(&TEST, "Winds of Abandon")));

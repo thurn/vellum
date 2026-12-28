@@ -102,4 +102,4 @@ const LOSE_INSTEAD_OF_GAIN: &[Scenario] = &[
         ]),
 ];
 
-pub static BY_CARD: &[(&str, &[Scenario])] = &[(REMEDY, LOSE_INSTEAD_OF_GAIN)];
+pub const BY_CARD: &[(&str, &[Scenario])] = &[(REMEDY, LOSE_INSTEAD_OF_GAIN)];

@@ -25,7 +25,7 @@ const COPTER: &str = names::SMUGGLERS_COPTER;
 const WITNESS: &str = names::WITNESS_PROTECTION;
 const TWINCAST: &str = names::TWINCAST;
 
-pub static BY_CARD: &[(&str, &[Scenario])] = &[(STRINGS, SCENARIOS)];
+pub const BY_CARD: &[(&str, &[Scenario])] = &[(STRINGS, SCENARIOS)];
 
 const SCENARIOS: &[Scenario] = &[
     // CR 702.99a: declining to cast the copy leaves the card encoded in exile so it triggers again
