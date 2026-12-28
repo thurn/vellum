@@ -691,7 +691,8 @@ impl Filter {
         }
     }
 
-    /// Whether it asks which players are owned by a targeted player ([`Players::Target`]).
+    /// Whether it asks for what a targeted player ([`Players::Target`]) or "that player"
+    /// ([`Players::ThatPlayer`]) owns, which a resolution finds.
     pub fn reads_target_player(&self) -> bool {
         if let Filter::All(filters) | Filter::AnyOf(filters) = self {
             return filters.iter().any(Filter::reads_target_player);
@@ -699,7 +700,10 @@ impl Filter {
         if let Filter::Not(filter) = self {
             return filter.reads_target_player();
         }
-        matches!(self, Filter::Owned(Players::Target(_)))
+        matches!(
+            self,
+            Filter::Owned(Players::Target(_) | Players::ThatPlayer)
+        )
     }
 
     /// Whether it refuses what the ability's source is attached to, as "any other target" does

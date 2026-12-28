@@ -3,11 +3,11 @@
 //! and what is paid.
 
 use vellum_card::definition::card;
-use vellum_card::effect::build::{change_rule, gain_life, sequence, you};
+use vellum_card::effect::build::{change_rule, gain_life, sequence, target, you};
 use vellum_card::{
     Ability, AbilityCost, AbilitySources, Amount, CardDef, CastingKind, CastingOption, Condition,
     Cost, CostPart, CostedAbilities, Duration, Effect, Face, FaceIx, Filter, Modal, Mode,
-    ObjectAbility, Objects, Players, RuleChange, SpellCost, Types, mana,
+    ObjectAbility, Objects, Players, RuleChange, SpellCost, TargetSpec, Types, mana,
 };
 
 use super::cast::{BEAR, Game, ISLAND, index_of};
@@ -186,7 +186,48 @@ static ADEPT: CardDef = card(
     }],
 );
 
+/// 1/1. "{3}: Tap target creature."
+static TAPPER: CardDef = card(
+    "Test Tapper",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
+        abilities: &[Ability::activated(Cost::mana(mana("{3}")))
+            .target(&TargetSpec::creature())
+            .effect(&Effect::Tap(target()))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// Abilities you activate that target a creature cost {X} less to activate, where X is that
+/// creature's power.
+static AIMED: CardDef = card(
+    "Test Aimed Discount",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::rule_change(&RuleChange::ability_costs_less_by(
+            Players::You,
+            AbilityCost {
+                sources: AbilitySources::Any,
+                mana_abilities: false,
+                less: 0,
+                min_mana: 0,
+                more: 0,
+                only: CostedAbilities::Any,
+                targeting: Some(&Filter::Types(Types::CREATURE)),
+            },
+            &Amount::Power(target()),
+        ))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[
+    &TAPPER,
+    &AIMED,
     &ISLAND,
     &BEAR,
     &BARGAINED,
@@ -199,7 +240,9 @@ static CARDS: CardTable = CardTable::new(&[
     &GROUNDS,
 ]);
 const DECK: &Decklist = &[
-    (18, ISLAND.name),
+    (10, ISLAND.name),
+    (4, TAPPER.name),
+    (4, AIMED.name),
     (4, BEAR.name),
     (4, BARGAINED.name),
     (4, UNBARGAINED.name),
@@ -359,4 +402,24 @@ fn a_reduction_without_a_floor_takes_the_mana_that_another_had_to_leave() {
     g.pick(Opt::Activate { slot, ability });
     g.pass_both();
     assert_eq!(g.s.player(g.me).life(), 21);
+}
+
+/// A reduction by a number of the target is read of the target chosen (see CR 601.2f): with one
+/// Island, a {3} ability can target the 2/2 and not the 1/1 that has it, and pays {1}.
+#[test]
+fn a_reduction_by_the_targets_power_is_read_of_the_target_chosen() {
+    let ability = ObjectAbility::own(0);
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let island = g.give(g.me, ISLAND.name, Zone::Battlefield);
+    let slot = g.give(g.me, TAPPER.name, Zone::Battlefield);
+    let bear = g.give(g.me, BEAR.name, Zone::Battlefield);
+    let d = g.current();
+    assert!(index_of(&d, Opt::Activate { slot, ability }).is_none());
+
+    g.give(g.me, AIMED.name, Zone::Battlefield);
+    g.pick(Opt::Activate { slot, ability });
+    assert!(g.s.object(island).is_tapped());
+    g.pass_both();
+    assert!(g.s.object(bear).is_tapped());
+    assert!(!g.s.object(slot).is_tapped());
 }

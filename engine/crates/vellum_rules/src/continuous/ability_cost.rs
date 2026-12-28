@@ -341,11 +341,8 @@ fn reductions_in_force<L: Layout>(
                 let itself = source == maker && matches!(cost.sources, AbilitySources::Others(_));
                 let makers = s.multiplicity(maker) - u64::from(itself);
                 let makers = u32::try_from(makers).unwrap_or(u32::MAX);
-                // An amount reads the permanent that says it as "this", and is never below 0. One
-                // too large to count takes off all of the generic mana.
                 let less = by_amount.map_or(u32::from(cost.less), |amount| {
-                    crate::interpret::amount_for(s, t, maker, d.controller, *amount)
-                        .unwrap_or(u32::MAX)
+                    counted(s, t, (maker, d.controller), *amount, aimed)
                 });
                 let less = less.saturating_mul(makers);
                 let more = u32::from(cost.more).saturating_mul(makers);
@@ -361,6 +358,25 @@ fn reductions_in_force<L: Layout>(
         }
     }
     out
+}
+
+/// The generic mana that a reduction by `amount` of the permanent in `maker`, controlled by `you`,
+/// takes off. The amount reads that permanent as "this", and is never below 0. One too large to
+/// count takes off all of the generic mana. A change that says what is targeted reads the one target
+/// asked about ([`aimed_reduction`]).
+fn counted<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    (maker, you): (L::Slot, Seat),
+    amount: vellum_card::Amount,
+    aimed: &[L::Slot],
+) -> u32 {
+    if let [target, ..] = *aimed {
+        crate::interpret::amount_aimed(s, t, maker, you, amount, target)
+    } else {
+        crate::interpret::amount_for(s, t, maker, you, amount)
+    }
+    .unwrap_or(u32::MAX)
 }
 
 /// Whether `target` is one that `filter` of the permanent in `maker`, controlled by `you`,

@@ -226,7 +226,7 @@ impl Scope<'_> {
             return self.triggers_again(rule.what);
         }
         if let Some((cost, by)) = rule.what.ability_cost()
-            && !cost.is_one_change(by.is_some())
+            && !cost.is_one_change(by)
         {
             return Err(Malformed::Rules);
         }

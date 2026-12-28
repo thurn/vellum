@@ -1,9 +1,10 @@
 //! Class level bars, Case keywords and ability words.
 
 use super::{Ability, AbilityKind};
+use crate::continuous::{Governed, RuleChange};
 use crate::cost::Cost;
 use crate::effect::{Condition, Players};
-use crate::ids::TurnStep;
+use crate::ids::{TurnStep, ZoneSet};
 use crate::trigger::{Subject, Trigger, TriggerEvent};
 
 /// A level bar, a Class ability below a bar, or a Case keyword.
@@ -70,6 +71,9 @@ pub enum Designation {
     /// abilities ask whether their controller controls their commander
     /// ([`crate::phrases::YOU_CONTROL_YOUR_COMMANDER`]), as Loyal Subordinate's does.
     Lieutenant,
+    /// The eminence ability word (see CR 207.2c), rendered "Eminence — [text]", on an ability that
+    /// works in the command zone too ([`Ability::eminence`]), as The Ur-Sphinx's does.
+    Eminence,
     /// The domain ability word (see CR 207.2c), rendered "Domain — [text]". Its abilities count
     /// the basic land types among lands their controller controls ([`crate::Amount::Distinct`]
     /// of [`crate::Quality::BasicLandType`]), as Tribal Flames and Territorial Kavu do.
@@ -302,6 +306,39 @@ impl Ability {
         assert!(matches!(self.designation, Designation::None));
         Self {
             designation: Designation::Lieutenant,
+            ..self
+        }
+    }
+
+    /// Eminence, on a static ability that changes what spells cost: "As long as [this] is in the
+    /// command zone or on the battlefield, other [spells] you cast cost {1} less to cast"
+    /// ([CR 113.6b]): "An ability that states which zones it functions in functions only from
+    /// those zones." In the command zone, "you" is the card's owner. "Other" goes without saying in
+    /// the filter: a card that is being cast is on the stack, so its ability works in neither zone.
+    /// The Ur-Sphinx.
+    ///
+    /// [CR 113.6b]: https://yawgatog.com/resources/magic-rules/#R1136b
+    ///
+    /// # Panics
+    ///
+    /// If it is no static ability that changes what spells cost, or already has a designation.
+    #[must_use]
+    pub const fn eminence(self) -> Self {
+        assert!(matches!(self.designation, Designation::None));
+        assert!(
+            matches!(self.kind, AbilityKind::Static)
+                && matches!(
+                    self.rule,
+                    Some(RuleChange {
+                        what: Governed::SpellCosts { .. },
+                        ..
+                    })
+                ),
+            "only a change to what spells cost works in the command zone so far"
+        );
+        Self {
+            designation: Designation::Eminence,
+            zones: ZoneSet::COMMAND_OR_BATTLEFIELD,
             ..self
         }
     }

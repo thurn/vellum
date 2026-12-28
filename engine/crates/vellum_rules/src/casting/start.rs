@@ -806,6 +806,7 @@ pub(crate) fn permit_instruction<L: Layout>(
         | vellum_card::Duration::UntilThisCardCastFromExile
         | vellum_card::Duration::WhileAttachedToIt(_)
         | vellum_card::Duration::ControllersNextCombat
+        | vellum_card::Duration::UntilTheirNextTurn(_)
         | vellum_card::Duration::DuringTheirNextTurn
         | vellum_card::Duration::EndOfCombat => no_primitive(&duration),
     };

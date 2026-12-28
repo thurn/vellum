@@ -34,6 +34,8 @@ pub fn found_where_it_works(ability: &Ability) -> bool {
         AbilityKind::Static => {
             ability.works_where_its_kind_does()
                 || crate::elsewhere::works(ability)
+                // Casting reads eminence of the cards in the command zone as well.
+                || crate::elsewhere::cheapens_from_command_zone(ability)
                 // A characteristic-defining ability of subtypes is read of the card wherever
                 // it is (see CR 604.3).
                 || ability.defines_own_subtypes()

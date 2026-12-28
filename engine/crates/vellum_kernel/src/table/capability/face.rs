@@ -419,6 +419,8 @@ impl Capability {
             {
                 found |= Capability::SelfCostReduction.bit();
             }
+            let eminence = crate::elsewhere::cheapens_from_command_zone(a);
+            found |= Capabilities::when(eminence, Capability::Eminence);
             if a.rule()
                 .is_some_and(|rule| RuleKind::of(rule).is_ok_and(RuleKind::is_combat))
             {

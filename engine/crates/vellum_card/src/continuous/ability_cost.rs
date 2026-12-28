@@ -177,15 +177,16 @@ impl AbilityCost {
     }
 
     /// Whether its fields say one change, a reduction or an increase, that the engine can find.
-    /// `by_amount` is whether it is a reduction by an amount
-    /// ([`RuleChange::ability_costs_less_by`]), which has no other number and reads no targets.
+    /// `by` is the amount of a reduction by one ([`RuleChange::ability_costs_less_by`]), which has no
+    /// other number. An amount of the target ([`of_the_target`]) is for a change that says what is
+    /// targeted, and any other for one that doesn't.
     /// A change read from the targets has no floor, and only a reduction has one at all.
     /// A change to plotting, foretelling or ninjutsu is of the cards in a hand, whatever they are, and
     /// none of them targets anything. One to the first ability of a turn is of artifacts.
-    pub(crate) const fn is_one_change(&self, by_amount: bool) -> bool {
+    pub(crate) const fn is_one_change(&self, by: Option<&Amount>) -> bool {
         let targets = self.targeting.is_some();
         if matches!(self.only, CostedAbilities::FreeCycling) {
-            return !by_amount
+            return by.is_none()
                 && !targets
                 && matches!(self.sources, AbilitySources::Any)
                 && self.less == 0
@@ -210,8 +211,11 @@ impl AbilityCost {
         {
             return false;
         }
-        if by_amount {
-            return self.less == 0 && self.more == 0 && !targets;
+        if let Some(amount) = by {
+            return self.less == 0
+                && self.more == 0
+                && of_the_target(amount) == targets
+                && !(targets && self.min_mana > 0);
         }
         if self.more > 0 {
             return self.less == 0 && self.min_mana == 0;
@@ -224,6 +228,19 @@ impl AbilityCost {
 /// [`AbilitySources::Matching`].
 pub const fn names_maker(filter: &Filter) -> bool {
     matches!(filter, Filter::OneOf(crate::effect::Objects::This))
+}
+
+/// Whether `amount` is one of what an activation targets, "for each +1/+1 counter on that creature":
+/// a number of [`Objects::Target`](crate::effect::Objects::Target) 0, the target that
+/// [`AbilityCost::targeting`] accepted.
+const fn of_the_target(amount: &Amount) -> bool {
+    matches!(
+        amount,
+        Amount::Counters(crate::effect::Objects::Target(n), _)
+            | Amount::ColorsOf(crate::effect::Objects::Target(n))
+            | Amount::Power(crate::effect::Objects::Target(n))
+            if n.index() == 0
+    )
 }
 
 impl RuleChange {
@@ -240,7 +257,10 @@ impl RuleChange {
 
     /// "[Sources'] activated abilities cost {X} less to activate, where X is [`less`]." for
     /// `players` ([`Governed::AbilityCostsBy`]). `cost` says the rest, with its `less` and `more`
-    /// 0. The amount is read as an activation starts, and the reduction is part of the total cost,
+    /// 0. With `targeting`, the amount is a number of the target the filter accepted, as in "cost {1}
+    /// less to activate for each +1/+1 counter on that creature": [`Amount::Counters`],
+    /// [`Amount::ColorsOf`] or [`Amount::Power`] of [`Objects::Target`](crate::effect::Objects::Target)
+    /// 0. The amount is read as an activation starts, or once its target is chosen, and the reduction is part of the total cost,
     /// which is then fixed ([CR 601.2f]): "Once the total cost is determined, any effects that
     /// directly affect the total cost are applied. Then the resulting total cost becomes “locked
     /// in.”"

@@ -61,6 +61,7 @@ pub(crate) fn available<L: Layout>(
         | Designation::Battalion
         | Designation::Heroic
         | Designation::Lieutenant
+        | Designation::Eminence
         | Designation::Domain
         | Designation::Strive
         | Designation::Imprint
@@ -183,6 +184,7 @@ pub fn resolve<L: Layout>(
         | Designation::Battalion
         | Designation::Heroic
         | Designation::Lieutenant
+        | Designation::Eminence
         | Designation::Domain
         | Designation::Strive
         | Designation::Imprint

@@ -8,12 +8,28 @@
 //! Implements: none. Names the abilities and says which the rules apply.
 
 use vellum_card::{
-    Ability, AbilityKind, Amount, CardDef, Condition, CounterKind, Face, Filter, LayerSpec,
-    Modification, Objects, Players, Replaced, Replacement, Rewrite, Zone, ZoneSet,
+    Ability, AbilityKind, Amount, CardDef, Condition, CounterKind, Face, Filter, Governed,
+    LayerSpec, Modification, Objects, Players, Replaced, Replacement, Rewrite, SpellCost, Zone,
+    ZoneSet,
 };
 
 use crate::event::{EventKind, Listens};
 use crate::static_ability::Unapplied;
+
+/// Whether `ability` is an eminence ability that the rules read of a card in the command zone as
+/// well ([`Ability::eminence`]): a fixed reduction, for "you", of spells told apart by what they
+/// are. A card there has chosen and linked nothing, and no condition is asked of one.
+pub fn cheapens_from_command_zone(ability: &Ability) -> bool {
+    ability.kind() == AbilityKind::Static
+        && ability.zones() == ZoneSet::COMMAND_OR_BATTLEFIELD
+        && ability.condition().is_none() && ability.rule().is_some_and(|rule| {
+        matches!(rule.players, Players::You)
+            && matches!(rule.what, Governed::SpellCosts { spells, change: SpellCost::Less(_), .. }
+                    if !spells.reads_chosen()
+                        && !spells.reads_spell_targets()
+                        && spells.shares_card_type_with().is_none())
+    })
+}
 
 /// The continuous effect of a static ability that works only in `zones`.
 fn only_in(ability: &Ability, zones: ZoneSet) -> Option<&'static LayerSpec> {

@@ -765,6 +765,7 @@ pub(super) const fn granted(
                             | Duration::UntilThisCardCastFromExile
                             | Duration::UntilNextEndStep
                             | Duration::EndOfTheirNextTurn
+                            | Duration::UntilTheirNextTurn(_)
                             | Duration::DuringTheirNextTurn
                             | Duration::WhileAffectedHas(_)
                             | Duration::WhileAffectedTapped

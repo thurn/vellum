@@ -128,6 +128,7 @@ impl Scope<'_> {
     /// effect, each kept by one attachment: the source, or what became attached.
     /// [`Duration::UntilThisCardCastFromExile`] is only for an [`Effect::Modify`] that changes no
     /// controller. [`Duration::EndOfTheirNextTurn`] is only for a permission to one player,
+    /// [`Duration::UntilTheirNextTurn`] for a change of a rule, of one player,
     /// [`Duration::DuringTheirNextTurn`] for "can't cast [spells]" and "attacks if able", and
     /// [`Duration::ControllersNextCombat`] for "attacks if able". A replacement of each draw of a
     /// player ([`Effect::ReplaceNextDraw`]) lasts for a time that turns alone end.
@@ -209,6 +210,19 @@ impl Scope<'_> {
                 } => Err(Malformed::TheirNextTurn),
                 Effect::PermitCast { .. } | Effect::PermitCastFreeFor { .. } => Ok(()),
                 _ => Err(Malformed::TheirNextTurn),
+            },
+            Some(Duration::UntilTheirNextTurn(players)) => match (effect, players) {
+                // Each player's requirement to attack one permanent starts by itself, for a
+                // duration of its own.
+                (Effect::ChangeRule { rule, .. }, Players::Target(_) | Players::ThatPlayer)
+                    if !matches!(
+                        rule.what,
+                        Governed::PlayersCreaturesAttackPermanentIfAble(_)
+                    ) =>
+                {
+                    self.players(players)
+                }
+                _ => Err(Malformed::UntilTheirNextTurn),
             },
             Some(Duration::WhileAttachedToIt(objects)) => {
                 let kept = if let Effect::Modify { modifications, .. } = effect {

@@ -45,7 +45,13 @@ fn started<L: Layout>(
     if let Governed::PlayersCreaturesAttackPermanentIfAble(permanent) = rule.what {
         return attack_permanent(run, rule, permanent, duration);
     }
-    let duration = if !matches!(duration, vellum_card::Duration::DuringTheirNextTurn) {
+    let duration = if let vellum_card::Duration::UntilTheirNextTurn(players) = duration {
+        // The player is found once, as the effect begins (see CR 611.2a).
+        let Some(player) = run.one(*players) else {
+            return Ok(Outcome::NOTHING);
+        };
+        Duration::until_your_next_turn(player)
+    } else if !matches!(duration, vellum_card::Duration::DuringTheirNextTurn) {
         lasting(duration, run.resolution().entry.controller())
     } else if rule.what.awaits_controllers_turn() {
         Duration::ControllersNextTurn

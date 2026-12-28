@@ -788,4 +788,7 @@ with_first_capabilities! {
     /// controls three or more permanents that are artifacts, Sagas or legendary gets an enduring
     /// story.
     Storied = 321,
+    /// A static ability changes what spells cost from the command zone as well as from the
+    /// battlefield ([`vellum_card::Ability::eminence`]), so a cost is asked of the cards there.
+    Eminence = 322,
 }

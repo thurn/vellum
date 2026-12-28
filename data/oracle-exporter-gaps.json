@@ -14006,5 +14006,23 @@
     "card": "Rites of Spring",
     "scenario": "generated 22: cast from hand with filter partners",
     "gap": "XMage asks PlayerA for a choice while Rites of Spring resolves, and the script has queued no answer for it, so XMage stops with a missing choice definition."
+  },
+  {
+    "oracle": "forge",
+    "card": "The Ur-Sphinx",
+    "scenario": "The Ur-Sphinx casts a card that each player milled",
+    "gap": "Forge has the controller choose one milled card of every player, which can't be declined, and only then offers to cast them all, where Vellum and XMage offer one player's milled cards at a time, so the script's answers don't fit Forge's questions."
+  },
+  {
+    "oracle": "forge",
+    "card": "The Ur-Sphinx",
+    "scenario": "The Ur-Sphinx offers a card of each of three players",
+    "gap": "Forge has the controller choose one milled card of every player, which can't be declined, and only then offers to cast them all, where Vellum and XMage offer one player's milled cards at a time, so the script's answers don't fit Forge's questions."
+  },
+  {
+    "oracle": "forge",
+    "card": "The Ur-Sphinx",
+    "scenario": "generated 10: attack on the battlefield with filter partners",
+    "gap": "Forge has the controller choose one milled card of every player, which can't be declined, and only then offers to cast them all, where Vellum and XMage offer one player's milled cards at a time, so the script's answers don't fit Forge's questions."
   }
 ]

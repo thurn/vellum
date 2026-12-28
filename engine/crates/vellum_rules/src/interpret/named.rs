@@ -372,10 +372,10 @@ impl<L: Layout> Scene<'_, L> {
             Filter::Whose(
                 &players @ (Players::DealtCombatDamageByThisThisTurn | Players::DefendingPlayer),
             ) => self.players(players).contains(self.s.controller(slot)),
-            Filter::Owned(&players @ (Players::DefendingPlayer | Players::Target(_))) => {
-                (self.s.object(slot).owner())
-                    .is_some_and(|owner| self.players(players).contains(owner))
-            }
+            Filter::Owned(
+                &players @ (Players::DefendingPlayer | Players::Target(_) | Players::ThatPlayer),
+            ) => (self.s.object(slot).owner())
+                .is_some_and(|owner| self.players(players).contains(owner)),
             // The amount is evaluated here, for the resolving ability, and compared as X is.
             // See CR 107.1b: "If a calculation or comparison needs to use a negative value, it does
             // so.", as the greatest power among cards is one if all have negative power.

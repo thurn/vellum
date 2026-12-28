@@ -7,7 +7,10 @@ use super::super::words::{number, with_article};
 use crate::cost::CostAction;
 use crate::effect::{Amount, Comparison, Condition, Effect, Objects, PickLimit, Players, Taken};
 use crate::filter::Filter;
-use crate::{CardDef, CastingKind, CounterKind, Stat, TargetSpec, Zone};
+use crate::{
+    CardDef, CastingKind, CounterKind, Duration, Governed, PlayerRules, RuleChange, Stat,
+    TargetSpec, When, Zone,
+};
 
 mod copied_cards;
 mod player_actions;
@@ -32,6 +35,50 @@ impl Ctx {
             .or_else(|| self.tap_unless_another_is_sacrificed(effects))
             .or_else(|| self.taken_then_the_rest(effects))
             .or_else(|| self.sacrifice_for_top_cards(effects))
+            .or_else(|| self.chosen_player_until_their_turn(effects))
+    }
+
+    /// "Choose target opponent. Until that player's next turn, they gain protection from everything
+    /// and their life total can't change. All nonland permanents they control phase out." The player
+    /// is chosen in a sentence of its own, and is "they" from then on.
+    fn chosen_player_until_their_turn(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::ChangeRule {
+                rule:
+                    RuleChange {
+                        players: them @ Players::Target(n),
+                        what: Governed::Player(changes),
+                        when: When::AsUsual,
+                    },
+                duration: Duration::UntilTheirNextTurn(until),
+            },
+            Effect::PhaseOut(Objects::InZoneOf {
+                zone: Zone::Battlefield,
+                players: whose,
+                filter,
+            }),
+            rest @ ..,
+        ] = effects
+        else {
+            return None;
+        };
+        let both = PlayerRules::LIFE_CANT_CHANGE.union(PlayerRules::PROTECTION_FROM_EVERYTHING);
+        if *until != them || *whose != them || *changes != both {
+            return None;
+        }
+        let target = *self.targets.get(n.index())?;
+        let chosen = self.target_phrase(target);
+        let kind = Kind::Permanent;
+        let permanents = self.noun(*filter, kind).plural(kind);
+        let mut clauses = vec![
+            format!("choose {chosen}"),
+            "until that player's next turn, they gain protection from everything and their life \
+             total can't change"
+                .to_owned(),
+            format!("all {permanents} they control phase out"),
+        ];
+        clauses.extend(self.sequence(rest));
+        Some(clauses)
     }
 
     /// "For each player, choose target permanent that player controls. Those players sacrifice
