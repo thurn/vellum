@@ -1,0 +1,272 @@
+//! The words of the rules about attacking and blocking.
+
+use super::super::Governed;
+use super::super::blocked_by::blocked_by_words;
+use super::super::spell_words::spells;
+
+/// [`super::super::RuleChange::words`] of a combat requirement, restriction or cost to attack.
+#[allow(
+    clippy::too_many_lines,
+    reason = "one exhaustive match, an arm per rule change"
+)]
+pub(super) fn combat_words(what: Governed) -> String {
+    match what {
+        Governed::MustBlock(_) => {
+            "with creatures that all creatures able to block must block".to_owned()
+        }
+        Governed::MustBeBlocked(_) => "with creatures that must be blocked if able".to_owned(),
+        Governed::RequireBlock { .. } => {
+            "with creatures that must be blocked by a matching creature if able".to_owned()
+        }
+        Governed::BeBlocked(_) => "with creatures that can't be blocked".to_owned(),
+        Governed::BlockThoughTapped(_) => "with creatures that can block while tapped".to_owned(),
+        Governed::PayManaValueInstead(filter) => {
+            format!("paying the mana value of {} instead", spells(filter))
+        }
+        Governed::BlockedBy { by, .. } => blocked_by_words(by),
+        Governed::BlocksOnly { .. } => {
+            "with creatures restricted in what they can block".to_owned()
+        }
+        Governed::BlocksIfAble { .. } => {
+            "with creatures that block a given attacker if able".to_owned()
+        }
+        Governed::ReachAgainst(..) => {
+            "with creatures that can block some attackers as though they had reach".to_owned()
+        }
+        Governed::BlocksShadow(_) => {
+            "with creatures that can block creatures with shadow".to_owned()
+        }
+        Governed::BlockDespiteLandwalk(_) => {
+            "with creatures that can block creatures with landwalk".to_owned()
+        }
+        Governed::AttackDespiteDefender(_) => {
+            "with creatures that can attack as though they didn't have defender".to_owned()
+        }
+        Governed::AssignsCombatDamage { by, .. } => by.words().to_owned(),
+        Governed::MustAttack(_) => "with creatures that attack each combat if able".to_owned(),
+        Governed::BlocksAnyIfAble(_) => "with creatures that block if able".to_owned(),
+        Governed::AttacksOthersIfAble(_) => {
+            "whom creatures attack another player rather than, each combat if able".to_owned()
+        }
+        Governed::MustAttackYouOrPlaneswalkers => {
+            "who must attack a player or their planeswalkers each combat if able".to_owned()
+        }
+        Governed::AllAttackIfAnyDoes => {
+            "whose creatures all attack if able once one attacks".to_owned()
+        }
+        Governed::AttacksPlayerIfAble(_) => {
+            "with creatures that attack a player this turn if able".to_owned()
+        }
+        Governed::AttacksPermanentIfAble(..) => {
+            "with creatures that attack a given permanent if able".to_owned()
+        }
+        Governed::PlayersCreaturesAttackPermanentIfAble(_) => {
+            "whose creatures attack a given permanent if able".to_owned()
+        }
+        Governed::Goaded | Governed::GoadedMatching(_) => "with goaded creatures".to_owned(),
+        Governed::Alone { .. } => "with creatures that can't attack or block alone".to_owned(),
+        Governed::UnlessGreaterPower { .. } => {
+            "with creatures that can't attack or block without greater power".to_owned()
+        }
+        Governed::OnlyAttacksAlone(_) => "with creatures that can only attack alone".to_owned(),
+        Governed::CombatLimit {
+            attackers,
+            blockers,
+        } => {
+            let limit = |n: Option<u8>, verb| n.map(|n| format!("at most {n} {verb}")).into_iter();
+            let limits: Vec<String> = limit(attackers, "attacking")
+                .chain(limit(blockers, "blocking"))
+                .collect();
+            format!("with {} creatures each combat", limits.join(" and "))
+        }
+        Governed::AttackLimitAgainst(_, most) => {
+            format!("who attack one player with at most {most} creatures each combat")
+        }
+        Governed::AttackCost(cost) => {
+            format!("attacked only by creatures whose controller pays {cost:?} for each")
+        }
+        Governed::AttackCostWithPlaneswalkers(cost) => format!(
+            "attacked, with their planeswalkers, only by creatures whose controller pays {cost:?} \
+             for each"
+        ),
+        Governed::AttackCostWithPlaneswalkersBy(amount) => format!(
+            "attacked, with their planeswalkers, only by creatures whose controller pays \
+             {amount:?} mana for each"
+        ),
+        Governed::AttackTaxPerCounter => {
+            "attacked by creatures whose controller pays {1} for each counter on them".to_owned()
+        }
+        Governed::AttackHighestLifeOpponent => {
+            "with a creature that attacks their opponent with the most life if able".to_owned()
+        }
+        Governed::AttackCostPart { .. } => {
+            "with creatures that attack only if their controller pays a cost".to_owned()
+        }
+        Governed::BlockCost(cost) => {
+            format!("with creatures that block only if their controller pays {cost:?} for each")
+        }
+        Governed::CombatCostOn(objects, cost) => {
+            format!("with {objects:?} attacking or blocking only if their controller pays {cost:?}")
+        }
+        Governed::CombatCostOnBy(objects, amount) => format!(
+            "with {objects:?} attacking or blocking only if their controller pays {amount:?} mana"
+        ),
+        Governed::ChooseBlocks(_) => "whose blocks another player chooses".to_owned(),
+        Governed::ChooseAttackers(_) => "whose attackers another player chooses".to_owned(),
+        Governed::CastSpells(_)
+        | Governed::SpellCap { .. }
+        | Governed::CastNamed(_)
+        | Governed::CastFromZone { .. }
+        | Governed::PlayFromZone { .. }
+        | Governed::EnterFromZone { .. }
+        | Governed::TakeStep(_)
+        | Governed::TakePhase(_)
+        | Governed::ActivateLoyaltyAbilities(_)
+        | Governed::Block(_)
+        | Governed::UntapInUntapStep(_)
+        | Governed::BlockAnyNumber(_)
+        | Governed::BlockAdditional(..)
+        | Governed::BlockAdditionalAmount(..)
+        | Governed::Attack(_)
+        | Governed::AttackOrBlock(_)
+        | Governed::AttackYouOrYourPlaneswalkers(_)
+        | Governed::AttackYou(_)
+        | Governed::AttackItsOwner(_)
+        | Governed::AttackItsOwnerOrPlaneswalkers(_)
+        | Governed::ActivateAbilities { .. }
+        | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)
+        | Governed::ActivateAbilitiesOf(_)
+        | Governed::Counter(_)
+        | Governed::CounterBy { .. }
+        | Governed::CounterAny
+        | Governed::DrawDuringDrawStepOf(_)
+        | Governed::TargetGraveyardCards
+        | Governed::CantSearchLibraryByOpponents
+        | Governed::SearchLibraries
+        | Governed::BlockSameSector
+        | Governed::CycleCards
+        | Governed::EchoCostZero
+        | Governed::LandDuringCascade
+        | Governed::Ignored
+        | Governed::CantCauseDiscardOrSacrifice
+        | Governed::CantCauseSacrifice
+        | Governed::CantBeTargetedByOpponents(_)
+        | Governed::CantBeTargetedByOpponentsSpells { .. }
+        | Governed::CantBeTargetedByOpponentsAbilities { .. }
+        | Governed::CantBeTargetedBySpells { .. }
+        | Governed::TargetedBySource(..)
+        | Governed::CantTargetWithAbilities(_)
+        | Governed::IgnoreOpponentHexproof
+        | Governed::IgnoreOpponentHexproofFor(_)
+        | Governed::PreventDamage { .. }
+        | Governed::PreventDamageBy { .. }
+        | Governed::SpellCosts { .. }
+        | Governed::AbilityCosts(_)
+        | Governed::AbilityCostsBy { .. }
+        | Governed::UnlockCosts(_)
+        | Governed::AlternativeCost { .. }
+        | Governed::GrantWarp { .. }
+        | Governed::GrantEvoke { .. }
+        | Governed::CastFreeOnceEachTurn { .. }
+        | Governed::CollectEvidenceInstead { .. }
+        | Governed::KeyedCost { .. }
+        | Governed::GrantPayment { .. }
+        | Governed::LifeForMana(_)
+        | Governed::PayLifeForMana { .. }
+        | Governed::LifeForLess { .. }
+        | Governed::PayLifeToCastOrActivate
+        | Governed::ForbidManaLifeAndNonlandSacrifice
+        | Governed::ForbidLifeAndCreatureSacrifice
+        | Governed::ManaAbilitiesCostLife { .. }
+        | Governed::GrantEmerge { .. }
+        | Governed::GrantMadness(_)
+        | Governed::GrantRebound(_)
+        | Governed::GrantSplitSecond(_)
+        | Governed::GrantConspire(_)
+        | Governed::PayMoreForCounters { .. }
+        | Governed::GrantReplicate(_)
+        | Governed::GrantReplicateCost { .. }
+        | Governed::Player(_)
+        | Governed::PlayerProtection(_)
+        | Governed::LoyaltyCosts(_)
+        | Governed::MorphCost(_)
+        | Governed::ExtraLoyaltyActivations(_)
+        | Governed::ExtraPowerUpActivations(_)
+        | Governed::ExtraDevotion(_)
+        | Governed::MaximumHandSize(_)
+        | Governed::ExtraLandPlays(_)
+        | Governed::PlayLandsNamed(_)
+        | Governed::PlayLands
+        | Governed::PayLifeFromLibrary
+        | Governed::PlayLandsFrom(_)
+        | Governed::PlayMatchingLandsFrom { .. }
+        | Governed::UntapDuringUntapStepOf { .. }
+        | Governed::TriggersAgain { .. }
+        | Governed::EnteringCausesNoTriggers(_)
+        | Governed::DyingCausesNoTriggers(_)
+        | Governed::EnteringCausesNoTriggersOf { .. }
+        | Governed::OfPermanents { .. }
+        | Governed::GetCounters(_)
+        | Governed::GetAnyCounters
+        | Governed::VentureCap(_)
+        | Governed::MoreSpellsThisTurn(_)
+        | Governed::CastExiledWithThis { .. }
+        | Governed::CastOwnedExiledWithThis { .. }
+        | Governed::PlayExiledFreeOnceOnYourTurn
+        | Governed::PlayLinkedOneSpellPerTurn
+        | Governed::PlayExiledWithThis
+        | Governed::PlayExiledWithThisForLess(_)
+        | Governed::PlayOwnExiledWithThis
+        | Governed::PlayOwnExiledThisTurn
+        | Governed::LookAtExiledWithThis
+        | Governed::CastFromLibraryTop { .. }
+        | Governed::CastFromLibraryTopOnceEachTurn { .. }
+        | Governed::CastFromLibraryTopWithParts { .. }
+        | Governed::CastFromLibraryTopWithHaste(_)
+        | Governed::CastTopWithCounter { .. }
+        | Governed::GraveyardKeyed { .. }
+        | Governed::PlotFromLibraryTop
+        | Governed::PlayFromHandOf { .. }
+        | Governed::PlayOtherGraveyardsAsYours
+        | Governed::PlayOpponentLibraryTop { .. }
+        | Governed::CastFromGraveyard { .. }
+        | Governed::CastOnceFromGraveyard { .. }
+        | Governed::CastFromOwnGraveyardExiling(_)
+        | Governed::CastFromAnyGraveyard { .. }
+        | Governed::PlayFromExile { .. }
+        | Governed::CastFromExile { .. }
+        | Governed::PlayFromExileOnceEachTurn { .. }
+        | Governed::SpendAnyTypeToCast(_)
+        | Governed::SpendAnyTypeToActivate(_)
+        | Governed::SpendColorAsAnyColor(..)
+        | Governed::Equip(_)
+        | Governed::SpendAsAnyColorToCast(_)
+        | Governed::SpendAsAnyColorForAnything
+        | Governed::SpendAsAnyColor(_)
+        | Governed::LegendRule(_)
+        | Governed::RemoveDamageInCleanup(_)
+        | Governed::BeSacrificed(_)
+        | Governed::Regenerate(_)
+        | Governed::CantPhaseIn(_)
+        | Governed::CantUntap(_)
+        | Governed::BecomeSuspected(_)
+        | Governed::Crew(_)
+        | Governed::Transform(_)
+        | Governed::SpellXAtMost(_)
+        | Governed::CountedAsNamedBySpell { .. }
+        | Governed::CantTargetWhenCasting(_)
+        | Governed::UmbraArmor(_)
+        | Governed::UntapAtMost { .. }
+        | Governed::UntapOnlyChosenType(_)
+        | Governed::TurnFaceUp(_)
+        | Governed::IgnoreHexproof(_)
+        | Governed::TriggerWard(_)
+        | Governed::BeAttackedWithPlaneswalkers
+        | Governed::CantAttackMatchingPlaneswalkers { .. }
+        | Governed::PlayerBeAttacked
+        | Governed::BeAttacked(_)
+        | Governed::StationsWith { .. }
+        | Governed::StationsWithPowerTimes { .. }
+        | Governed::CrewsWith { .. } => unreachable!("a combat rule"),
+    }
+}
