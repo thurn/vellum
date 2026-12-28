@@ -22,10 +22,11 @@ use crate::state::{Casting, State};
 use crate::table::GameTable;
 
 use super::super::power_up::mana_cost_of;
+use super::both::{both, less_of_both};
 use super::{candidates, of_option, reduced};
 
-/// Whether a cast of `face` with `costs` would pay two reduced costs, as the emerge that a rule
-/// change gives the spell and its own offering. The cast remembers one object, so it is refused.
+/// Whether a cast of `face` with `costs` would pay two reduced costs. Only a given emerge can be
+/// paid beside another ([`super::both()`]): any other pair, of which no card has one, is refused.
 #[cold]
 #[inline(never)]
 pub(in crate::casting) fn reduces_twice(
@@ -83,7 +84,8 @@ pub(super) fn power<L: Layout>(s: &State<L>, slot: L::Slot) -> u64 {
 /// What the object chosen for the reduced cost of the spell in `spell`, cast as `face` with `costs`,
 /// takes off its total cost: an amount of generic mana kept on the casting `c`, or for
 /// offering the mana cost of the permanent that `c` names or that remembers the spell. A
-/// permanent chosen for good is read by its memo ([`Casting::reduced_by_mana_cost_of`]).
+/// permanent chosen for good is read by its memo ([`Casting::reduced_by_mana_cost_of`]), and so
+/// are both of a cast that pays two such costs.
 #[cold]
 #[inline(never)]
 pub(in crate::casting) fn chosen_less<L: Layout>(
@@ -94,6 +96,11 @@ pub(in crate::casting) fn chosen_less<L: Layout>(
     costs: Castings,
     c: &Casting<L>,
 ) -> Less {
+    if !c.activation_reduction.is_zero()
+        && let Some(both) = both(face, costs)
+    {
+        return less_of_both(s, t, spell, both);
+    }
     if !c.activation_reduction.is_zero()
         && let Some((keyword, _)) = reduced(face, costs)
         && keyword.measure() == ReducedBy::ManaCost

@@ -434,15 +434,17 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     // 702.119a, see CR 702.180a and see CR 702.48a).
     // So is a spell whose caster may give up any number of objects for a lower cost.
     if t.can(Capability::UsesPermanentToCast)
-        && let Some(reduces) = super::reduced::reduced(face, costs)
-            .map(reduced_cost::Reduction::Object)
+        && let Some(reduces) = super::reduced::both(face, costs)
+            .map(reduced_cost::Reduction::Both)
+            .or_else(|| super::reduced::reduced(face, costs).map(reduced_cost::Reduction::Object))
             .or_else(|| {
                 super::any_number::gives(s, t, player, slot, face)
                     .map(reduced_cost::Reduction::AnyNumber)
             })
     {
-        // The cast remembers one object that reduces its cost.
-        if super::reduced::reduces_twice(face, costs, t.keyed_grants()) {
+        if !matches!(reduces, reduced_cost::Reduction::Both(_))
+            && super::reduced::reduces_twice(face, costs, t.keyed_grants())
+        {
             return Some(Refusal::Cost);
         }
         let at = (slot, face_index, face, costs);

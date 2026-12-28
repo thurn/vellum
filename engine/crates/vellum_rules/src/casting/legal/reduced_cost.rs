@@ -22,7 +22,7 @@ use super::super::any_number::Gives;
 use super::super::costs::{From, fit_cost};
 use super::super::for_objects::ForObjects;
 use super::super::mana_payment;
-use super::super::reduced::{self, Reduced};
+use super::super::reduced::{self, Both, Reduced};
 use super::super::targets::{Itself, costs as target_costs, targetable, x as by_x};
 use super::super::{any_mana, color_for_life, life_for_less, owed};
 use super::payment::{pays_without_spending_mana, permitted};
@@ -97,11 +97,12 @@ fn pays_reduced<L: Layout, const TARGETS: bool>(
     false
 }
 
-/// What reduces the cost checked: the object emerge, harmonize or offering takes, or the objects its
-/// caster may give up any number of.
+/// What reduces the cost checked: the object emerge, harmonize or offering takes, the two that a
+/// given emerge and offering take together, or the objects its caster may give up any number of.
 #[derive(Clone, Copy)]
 pub(super) enum Reduction {
     Object(Reduced),
+    Both(Both),
     AnyNumber(Gives),
 }
 
@@ -109,7 +110,9 @@ impl Reduction {
     /// Whether the cost taps what reduces it.
     fn taps(self) -> bool {
         let action = match self {
-            Reduction::Object((keyword, _)) => keyword.action(),
+            Reduction::Object((keyword, _)) | Reduction::Both([(keyword, _), _]) => {
+                keyword.action()
+            }
             Reduction::AnyNumber(gives) => gives.what.action,
         };
         matches!(action, CostAction::Tap)
@@ -269,6 +272,7 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
         now.target_life.set(raise.life);
         let refusal = match reduces {
             Reduction::Object(chosen) => reduced::refusal(s, t, player, slot, chosen, tries),
+            Reduction::Both(both) => reduced::refusal_of_both(s, t, player, slot, both, tries),
             Reduction::AnyNumber(gives) => {
                 reduced::giving_refusal(s, t, player, slot, gives, tries)
             }

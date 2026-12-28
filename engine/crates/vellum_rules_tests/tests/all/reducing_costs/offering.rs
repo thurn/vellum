@@ -92,6 +92,17 @@ static TAX: CardDef = card(
             SpellCost::More(2),
         ))])],
 );
+/// "Each creature spell you cast has emerge. The emerge cost is equal to its mana cost."
+static GIVER: CardDef = card(
+    "Test Giver",
+    &[Face::EMPTY
+        .cost(mana("{1}"))
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::rule_change(&RuleChange::spells_have_emerge(
+            Players::You,
+            Filter::Types(Types::CREATURE),
+        ))])],
+);
 
 static CARDS: CardTable = CardTable::new(&[
     &ISLAND,
@@ -107,6 +118,7 @@ static CARDS: CardTable = CardTable::new(&[
     &TAX,
     &MAD_PATRON,
     &DISCARD,
+    &GIVER,
 ]);
 
 const DECK: &Decklist = &[
@@ -123,9 +135,12 @@ const DECK: &Decklist = &[
     (2, "Test Tax"),
     (2, "Test Mad Patron"),
     (2, "Test Discard"),
+    (2, "Test Giver"),
 ];
 
 const OFFERED: Castings = Castings::only(0);
+/// The patron's offering and the emerge that the giver gives it.
+const BOTH: Castings = OFFERED.with_emerge();
 
 fn game(payment: Payment) -> Game {
     Game::with(
@@ -139,10 +154,14 @@ fn game(payment: Payment) -> Game {
 }
 
 fn offering(slot: Slot) -> Opt {
+    paying(slot, OFFERED)
+}
+
+fn paying(slot: Slot, costs: Castings) -> Opt {
     Opt::Cast {
         slot,
         face: FaceIx::FRONT,
-        costs: OFFERED,
+        costs,
     }
 }
 
@@ -342,4 +361,135 @@ fn one_token_of_a_stack_is_sacrificed() {
         }
         assert_eq!(s.multiplicity(stack), 4, "{}", spell.name);
     }
+}
+
+/// A game with `lands` islands, the giver, the permanents `with`, and a patron in hand: the game,
+/// the islands, the slots of `with` and the patron.
+fn given_emerge(lands: usize, with: &[&str]) -> (Game, Vec<Slot>, Vec<Slot>, Slot) {
+    let mut g = game(Payment::KeepMostPayable);
+    let lands = islands(&mut g, lands);
+    g.give(g.me, GIVER.name, Zone::Battlefield);
+    let with = with
+        .iter()
+        .map(|name| g.give(g.me, name, Zone::Battlefield))
+        .collect();
+    let patron = g.give(g.me, PATRON.name, Zone::Hand);
+    (g, lands, with, patron)
+}
+
+fn offers_both(lands: usize, with: &[&str]) -> bool {
+    let (mut g, _, _, patron) = given_emerge(lands, with);
+    index_of(&g.current(), paying(patron, BOTH)).is_some()
+}
+
+/// Offering is an additional cost (see CR 702.48a) and emerge an alternative one (see CR
+/// 702.119a), so both are paid: {4}{U}{U} less {1}{U} for the Goblin and {2} for the Bear.
+#[test]
+fn offering_is_paid_beside_a_given_emerge_cost() {
+    let with = [BLUE_GOBLIN.name, BEAR.name];
+    assert!(!offers_both(1, &with));
+    let (mut g, lands, given, patron) = given_emerge(2, &with);
+    g.pick(paying(patron, BOTH));
+    assert_eq!(g.s.object(patron).zone(), Zone::Stack);
+    for slot in given {
+        assert_eq!(g.s.object(slot).zone(), Zone::Graveyard);
+    }
+    assert_eq!(tapped(&g, &lands), 2);
+}
+
+#[test]
+fn one_permanent_is_not_sacrificed_for_both_costs() {
+    assert!(!offers_both(8, &[BLUE_GOBLIN.name]));
+    // A Bear is no Goblin, so two of them pay for emerge alone.
+    assert!(!offers_both(8, &[BEAR.name, BEAR.name]));
+    assert!(offers_both(2, &[BLUE_GOBLIN.name, BLUE_GOBLIN.name]));
+}
+
+/// {2}{U}{U}{U}{U}{U} takes all of {4}{U}{U} off as an offering, and its mana value of 7 takes
+/// only the {4} off for emerge. The other Goblin takes nothing off for either.
+#[test]
+fn each_permanent_reduces_the_cost_it_was_chosen_for() {
+    let with = [HUGE_GOBLIN.name, FREE_GOBLIN.name];
+    for (lands, first, spent) in [(0, 0, 0), (2, 0, 0), (2, 1, 2)] {
+        let (mut g, lands, given, patron) = given_emerge(lands, &with);
+        g.pick(paying(patron, BOTH));
+        if !lands.is_empty() {
+            let d = g.decide();
+            assert_eq!(d.kind, DecisionKind::ChooseObject);
+            assert_eq!(d.prompt.purpose, Purpose::Sacrifice);
+            assert_eq!(d.len(), 2);
+            g.pick_object(given[first]);
+        }
+        // With no land, only the first choice that a second can complete was offered.
+        assert_eq!(g.s.object(patron).zone(), Zone::Stack);
+        for slot in given {
+            assert_eq!(g.s.object(slot).zone(), Zone::Graveyard);
+        }
+        assert_eq!(tapped(&g, &lands), spent);
+    }
+}
+
+/// See CR 702.48a: the offering lets the spell be cast "any time you could cast an instant", for
+/// whichever cost, and the emerge cost alone does not.
+#[test]
+fn an_emerge_cost_paid_beside_offering_is_paid_at_instant_speed() {
+    let (mut g, _, _, patron) = given_emerge(8, &[BLUE_GOBLIN.name, BEAR.name]);
+    let ways = |g: &mut Game| {
+        let d = g.current();
+        [Castings::NONE.with_emerge(), BOTH].map(|c| index_of(&d, paying(patron, c)).is_some())
+    };
+    assert_eq!(ways(&mut g), [true, true]);
+    g.at(g.me, TurnStep::Upkeep);
+    assert_eq!(ways(&mut g), [false, true]);
+}
+
+/// A permanent chosen for the first cost taps for mana before both are sacrificed, as one chosen
+/// for a single cost does (see CR 601.2g).
+#[test]
+fn a_permanent_chosen_for_either_cost_still_taps_for_mana() {
+    let (mut g, lands, given, patron) = given_emerge(1, &[MANA_GOBLIN.name, BEAR.name]);
+    g.pick(paying(patron, BOTH));
+    assert_eq!(g.s.object(patron).zone(), Zone::Stack);
+    for slot in given {
+        assert_eq!(g.s.object(slot).zone(), Zone::Graveyard);
+    }
+    assert_eq!(tapped(&g, &lands), 1);
+}
+
+/// A stack of like tokens pays both costs with a token each, and the rest stay.
+#[test]
+fn two_tokens_of_a_stack_are_sacrificed_for_both_costs() {
+    let (t, mut s) = large_game_of(&CARDS, DECK);
+    let me = refresh_and_decide(&t, &mut s).player;
+    let stack = put_token_stack_on_battlefield(&t, &mut s, me, &BLUE_GOBLIN, 5);
+    put_token_stack_on_battlefield(&t, &mut s, me, &ISLAND, 2);
+    let mut from_library = |name: &str, zone| {
+        let slot = *(s.library(me).iter())
+            .find(|&&slot| s.definition_name(&t, slot) == name)
+            .expect("one in the library");
+        s.move_object(
+            &mut Sink::off(),
+            slot,
+            zone,
+            vellum_kernel::zone::Place::Top,
+        )
+        .unwrap();
+        slot
+    };
+    from_library(GIVER.name, Zone::Battlefield);
+    let card = from_library(PATRON.name, Zone::Hand);
+    let mut x = Scratch::new();
+    let mut picked = false;
+    while !picked || matches!(s.pending(), Pending::Casting(_)) {
+        let d = refresh_and_decide(&t, &mut s);
+        let at = (0..d.len()).position(|i| match d.candidates.option(Choice::at(i)) {
+            Some(Opt::Cast { slot, costs, .. }) => slot == card && costs == BOTH,
+            _ => false,
+        });
+        assert!(picked || at.is_some(), "the cast is offered");
+        picked = true;
+        apply(&mut s, &t, &mut x, &mut Replay, Choice::at(at.unwrap_or(0)));
+    }
+    assert_eq!(s.object(card).zone(), Zone::Stack);
+    assert_eq!(s.multiplicity(stack), 3);
 }

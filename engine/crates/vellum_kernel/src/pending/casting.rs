@@ -120,7 +120,9 @@ pub struct Casting<L: Layout = Small> {
     /// spell's emerge or harmonize reduction (see CR 702.119a and see CR 702.180a). For a spell
     /// cast with offering, whose reduction is a mana cost, it holds
     /// [`Casting::reduced_by_mana_cost_of`] instead, as `Pending::Casting` has no room for
-    /// another field: read it through that method.
+    /// another field: read it through that method. For a spell cast with offering and for a given
+    /// emerge cost, it only says that a permanent was chosen, by being more than 0: what each takes
+    /// off is read from the permanents ([`crate::state::State::reductions_in_order`]).
     pub activation_reduction: L::Mana,
 }
 

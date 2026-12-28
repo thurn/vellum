@@ -59,6 +59,16 @@ impl Less {
             ..self
         }
     }
+
+    /// This and `other`, what two objects take off together. One of them at most is a mana cost.
+    #[must_use]
+    pub(crate) fn beside(self, other: Less) -> Less {
+        debug_assert!(self.mana.is_none() || other.mana.is_none());
+        Less {
+            generic: self.generic.saturating_add(other.generic),
+            mana: self.mana.or(other.mana),
+        }
+    }
 }
 
 /// The bits of one count of [`CostChanges::less_symbols`].

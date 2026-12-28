@@ -35,6 +35,8 @@
 //! The exile is started as the spell is put on the stack (`stack::begin_graveyard_cast`).
 //!
 //! Offering (see CR 702.48) follows emerge's steps for the spell's own mana cost ([`offering`]).
+//! A spell cast for its offering and for an emerge that a rule change gives it chooses a permanent
+//! for each ([`mod@both`]).
 //!
 //! A spell with "you may sacrifice any number of [permanents]", which costs less for each
 //! ([`CastingOption::ReducingSacrifice`]), takes the same steps for any way it is cast: the
@@ -74,8 +76,10 @@ use super::outlets::simulate;
 use super::parts;
 use super::steps::top;
 
+mod both;
 mod offering;
 
+pub(super) use both::{Both, both, refusal_of_both};
 pub(super) use offering::{chosen_less, has_candidate, reduces_twice};
 use offering::{less, power};
 
@@ -497,10 +501,12 @@ pub(super) fn kept<L: Layout>(
     let Some((keyword, _)) = of_entry(t, entry) else {
         return Bitboard::EMPTY;
     };
-    match s.chosen_for_reduction(spell) {
-        Some(slot) => kept_slot(s, t, entry.controller(), keyword, slot),
-        None => Bitboard::EMPTY,
+    // One permanent, or two for a cast that pays two such costs.
+    let chosen = s.reductions_chosen(spell);
+    if chosen.is_empty() || matches!(keyword.action(), CostAction::Tap) {
+        return chosen;
     }
+    held(s, t, entry.controller(), chosen)
 }
 
 /// The permanents `player` controls that the part `chosen` of the card in `slot` accepts.
@@ -626,6 +632,9 @@ pub(super) fn pays<L: Layout>(
             payable_giving(s, t, c, entry, gives, set, raise)
         });
     }
+    if let Some(both) = both::both_of(t, entry) {
+        return Ok(!both::able(s, t, c, entry, both, raise, true)?.is_empty());
+    }
     let Some(reduced) = of_entry(t, entry) else {
         return Ok(false);
     };
@@ -656,7 +665,10 @@ pub(super) fn decision<L: Layout>(
         return giving_decision(s, t, c, gives);
     }
     let reduced = of_entry(t, top(s)).expect("a spell cast for its reduced cost");
-    let able = choices(s, t, c, reduced)?;
+    let able = match both::both_of(t, top(s)) {
+        Some(both) => both::able(s, t, c, top(s), both, 0, false)?,
+        None => choices(s, t, c, reduced)?,
+    };
     let (keyword, _) = reduced;
     if !keyword.up_to() {
         return Ok(Decision {
@@ -711,6 +723,10 @@ pub(super) fn ask<L: Layout>(s: &mut State<L>, t: &GameTable, c: &Casting<L>) ->
         if (gives.candidates(s, t, c.player, spell.slot) & !chosen).is_empty() {
             return false;
         }
+    } else if both::both_of(t, entry).is_some() {
+        if !both::still_chooses(s) {
+            return false;
+        }
     } else {
         let Some(reduced) = of_entry(t, entry) else {
             return false;
@@ -730,7 +746,8 @@ pub(super) fn ask<L: Layout>(s: &mut State<L>, t: &GameTable, c: &Casting<L>) ->
 /// Chooses the object answered for the reduced cost, if one was: it remembers the spell, and
 /// its mana value, power or mana cost becomes the spell's cost reduction. Nothing moves or taps yet.
 /// Harmonize's end ([`Opt::Done`]) chooses none, and the full cost is paid. Returns whether
-/// the answer was one of any number of objects to give up, after which another may be asked for.
+/// another may be asked for ([`ask`]): after one of any number of objects to give up, and after a
+/// permanent for one of two reduced costs.
 #[cold]
 #[inline(never)]
 pub(super) fn choose<L: Layout>(
@@ -751,6 +768,10 @@ pub(super) fn choose<L: Layout>(
         let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
         s.remember(slot, Memo::ReducedWith(Link::to(spell)))?;
         *c = reduced_by_giving(s, c, gives, s.reductions_chosen(spell))?;
+        return Ok(true);
+    }
+    if both::both_of(t, entry).is_some() {
+        both::choose_next(s, sink, c, slot)?;
         return Ok(true);
     }
     let (keyword, _) = of_entry(t, entry).expect("a spell cast for its reduced cost");
@@ -797,6 +818,9 @@ pub(super) fn pay<L: Layout>(
         return Ok(());
     }
     let entry = top(s);
+    if let Some(both) = both::both_of(t, entry) {
+        return both::pay_both(s, t, sink, c.player, both);
+    }
     let Some((keyword, chosen)) = of_entry(t, entry) else {
         return Ok(());
     };

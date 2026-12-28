@@ -60,6 +60,7 @@ mod noted;
 mod paired;
 mod piles;
 mod preparation;
+mod reductions;
 mod secret;
 mod spell;
 mod variant;

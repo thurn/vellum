@@ -16,6 +16,15 @@ was not found and fixed in the same session. Newest first.
   `change_counters` splits off the tokens that were dealt it. Guard:
   `combat_damage_to_one_token_of_a_stack_removes_only_its_counters` in
   `vellum_rules_tests`. No type tells a slot from one token of the stack in it.
+- With `Herigast, Erupting Nullkite` on the battlefield, `Patron of the Akki`
+  could be cast for the emerge cost that Herigast gives it or with its Goblin
+  offering, but never with both. Offering is an additional cost (CR 702.48a) and
+  emerge an alternative one (CR 702.119a), so a player may pay both. A casting
+  remembered one permanent that reduces its cost, so a cast with two was
+  refused. It now asks for a permanent for each cost in turn, and the order of
+  the choices says which cost each is for. Guard: the tests about a given emerge
+  in `reducing_costs/offering.rs` in `vellum_rules_tests`. A cast that pays any
+  other two such costs is still refused (`reduces_twice`), and no card has one.
 
 - Three new prompt purposes were added in the middle of `purposes!`, which
   renumbered every later purpose and so changed the hash of each game state with
