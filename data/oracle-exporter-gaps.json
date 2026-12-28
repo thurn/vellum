@@ -12571,5 +12571,17 @@
     "card": "Phyrexian Soulgorger",
     "scenario": "generated 10: to Upkeep of turn 4 on the battlefield with filter partners",
     "gap": "Forge adds a {0} part to a cumulative upkeep cost, and our harness hands the chosen creature only to a cost of one part, so the pick is not used and Forge's player doesn't pay."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Quash",
+    "scenario": "generated 1: cast in response to Oust from hand",
+    "gap": "XMage searches each zone with its own up-to target, and the exported script's skip command does not fit the graveyard search, which asks for exactly one card."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Quash",
+    "scenario": "generated 5: respond to Death Ward spell from hand",
+    "gap": "XMage asks the countered spell's controller for a choice that the exported script does not define, so XMage stops with a missing CHOICE definition."
   }
 ]

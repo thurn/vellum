@@ -13801,5 +13801,51 @@
       "twice"
     ],
     "order": "lose 2 -> lose"
+  },
+  "Cut the Tethers": {
+    "reason": "wording",
+    "note": "Both say that the Spirit's owner is the player who may pay to keep it from returning.",
+    "missing": [
+      "player"
+    ],
+    "extra": []
+  },
+  "Feast of Worms": {
+    "reason": "wording",
+    "note": "A land other than the targeted one is another land, and the player who sacrifices it chooses it.",
+    "missing": [
+      "another",
+      "choice"
+    ],
+    "extra": [
+      "other"
+    ]
+  },
+  "Flames of the Blood Hand": {
+    "reason": "wording",
+    "note": "A player who cannot gain life this turn gains no life from anything that would give it to them.",
+    "missing": [
+      "instead",
+      "no",
+      "would"
+    ],
+    "extra": []
+  },
+  "Heed the Mists": {
+    "reason": "wording",
+    "note": "\"Its\" refers to the card just milled.",
+    "missing": [
+      "milled"
+    ],
+    "extra": []
+  },
+  "Petals of Insight": {
+    "reason": "wording",
+    "note": "The cards go to the bottom of your library in an order you choose, and \"it\" refers to those cards.",
+    "missing": [
+      "any",
+      "order"
+    ],
+    "extra": []
   }
 }
