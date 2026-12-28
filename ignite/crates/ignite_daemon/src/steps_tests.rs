@@ -471,3 +471,57 @@ fn cloud_retry_waits_exclude_repair_commands_and_are_queued_once() {
         );
     }
 }
+
+/// A daemon restart cuts a landing's pass. Its steps and the time that no daemon recorded
+/// follow one another, so each second is counted once.
+#[test]
+fn an_interrupted_pass_and_its_resumption_leave_no_interval_unrecorded() {
+    use ignite_core::fakes::FakeHub;
+    use ignite_core::ids::MachineId;
+    use ignite_store::local::verb_waits;
+
+    let (clock, _) = registry();
+    let started = clock.now();
+    let db = ignite_store::local::open_in_memory().unwrap();
+    let handle: Handle = "L-1".parse().unwrap();
+    let begin = || Steps::new(clock.clone()).begin(Kind::Verb("land".into()), Work::default());
+    let first = begin();
+    {
+        let _entered = first.enter();
+        step("taking a landing tree");
+        clock.advance(20.0);
+        verb_waits::set(&db, &first.waits_so_far(&handle)).unwrap();
+    }
+    clock.advance(40.0);
+    let second = begin();
+    second.resume_waits(verb_waits::get(&db, handle.as_str()).unwrap());
+    {
+        let _entered = second.enter();
+        step("pushing");
+        clock.advance(5.0);
+    }
+
+    let hub = Arc::new(FakeHub::default());
+    let cache = crate::cache::ResultCache::new(
+        db,
+        hub.clone(),
+        MachineId::new("cloud-machine").unwrap(),
+        clock.clone(),
+    );
+    cache.record_waits_and_disk(&second.test_snapshot(), "version");
+
+    let mut rows: Vec<_> = hub
+        .stored_records()
+        .into_iter()
+        .map(|r| (r.at.seconds_since(started), r.wall_s, r.family.unwrap()))
+        .collect();
+    rows.sort_by(|a, b| a.0.total_cmp(&b.0));
+    assert_eq!(
+        rows,
+        [
+            (20.0, 20.0, "land:step".to_owned()),
+            (60.0, 40.0, "land:interrupted".to_owned()),
+            (65.0, 5.0, "land:step".to_owned()),
+        ]
+    );
+}

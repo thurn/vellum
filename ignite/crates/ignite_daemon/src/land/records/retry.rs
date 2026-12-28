@@ -1,4 +1,5 @@
-//! The wall time between a landing's refusal and the next attempt. Repair
+//! The wall time between a landing's refusal, or its end without a verdict (it was stopped or
+//! cut off), and the next attempt. Repair
 //! commands report their own costs. Use the union of their lifetimes for the
 //! repair time and publish only the uncovered intervals as waits.
 
@@ -116,12 +117,19 @@ impl RetryRecords {
         };
         if refused.verb != "land"
             || retry.verb != "land"
-            || refused.state != "done"
-            || !matches!(refused.exit, Some(code) if code == Exit::CheckFailed as i64 || code == Exit::Conflict as i64)
+            || refused.state == "running"
+            || refused.exit == Some(Exit::Success as i64)
             || (refused.session, refused.tree) != (retry.session.clone(), retry.tree.clone())
         {
             return Ok(None);
         }
+        let ended = if refused.state == "done"
+            && matches!(refused.exit, Some(code) if code == Exit::CheckFailed as i64 || code == Exit::Conflict as i64)
+        {
+            "was refused"
+        } else {
+            "ended without a verdict"
+        };
         let (Some(session), Some(tree), Some(finished)) =
             (retry.session, retry.tree, refused.finished_at)
         else {
@@ -172,7 +180,7 @@ impl RetryRecords {
                     .map_err(|error| Error::Io(error.to_string()))?
                 {
                     let waiting_for =
-                        format!("unattributed time after {prior} was refused, before {next}");
+                        format!("unattributed time after {prior} {ended}, before {next}");
                     for (started, at) in waits {
                         let record = Record {
                             ticket: Some(ticket.clone()),

@@ -2263,6 +2263,11 @@ Rules for cores:
   part of a step. A verb process tells the daemon at once when a wait starts and
   when it ends, so a short wait is recorded as short.
 
+- A daemon saves a landing's waits, and the time it saved them, every 15
+  seconds. A daemon that takes the landing over records the time since that
+  checkpoint as `land:interrupted`, because nothing saw what the landing did
+  then.
+
 - A CLI worker waiting to resume records provider holds and time in the worker
   loop as separate intervals under `<verb>:worker-resume`, such as
   `land:worker-resume`. An interval of at least one second produces a record.
@@ -2284,7 +2289,8 @@ Rules for cores:
   handle's start. Its reply lists repair commands and counts overlapping time
   once. Records with the family `land:retry-wait` cover the portions of that
   interval with no recorded repair command and carry zero CPU time. They can
-  include edits and other shell work that Ignite cannot observe.
+  include edits and other shell work that Ignite cannot observe. The same
+  applies after a landing that was stopped or cut off, which left no refusal.
 
 - A quick command starts at once on one core, without waiting for a grant: one
   whose last five or more runs each used under 2 CPU-seconds, that needs no

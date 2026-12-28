@@ -16,6 +16,10 @@ use super::{Activity, Kind, State, current, lock};
 /// The cause of time charged to a landing's step instead of a wait.
 pub(crate) const STEP: &str = "step";
 
+/// The cause of the time between the last checkpoint of a landing and its adoption by the
+/// daemon that goes on recording it. Nothing saw what the landing did then.
+pub(crate) const INTERRUPTED: &str = "interrupted";
+
 /// The cause used for time spent running an express command.
 pub(crate) const EXPRESS_COMMAND: &str = "express-command";
 const EXPRESS_PREFIX: &str = "running express command ";

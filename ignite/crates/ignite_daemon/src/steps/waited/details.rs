@@ -8,7 +8,11 @@ use ignite_store::local::rows::VerbWait;
 
 use super::{Activity, BUILDING_PREFIX, Handle, OTHER, Tally, Wait, current, lock};
 use crate::steps::Waiting;
-use crate::steps::uncovered::{EXPRESS_COMMAND, STEP, step_cause};
+use crate::steps::uncovered::{EXPRESS_COMMAND, INTERRUPTED, STEP, step_cause};
+
+/// The row of a landing's saved waits that holds when they were saved. It is not a wait: a
+/// daemon that resumes them charges the time since then to [`INTERRUPTED`].
+const CHECKPOINT: &str = "checkpoint";
 
 pub(crate) type Intervals = BTreeMap<&'static str, Vec<WaitInterval>>;
 
@@ -74,6 +78,7 @@ fn timed(cause: &str) -> Option<&'static str> {
         "listing",
         EXPRESS_COMMAND,
         STEP,
+        INTERRUPTED,
     ];
     let mut causes = CAUSES.iter().chain(BETWEEN_PASSES).copied();
     causes.find(|name| *name == cause)
@@ -114,6 +119,14 @@ impl Tally {
             self.charge_interval(cause, step, since, now);
         }
         self.since = Some(now);
+    }
+
+    /// Charges the time from the last checkpoint `saved` to `now`, when this daemon took over.
+    fn interrupted(&mut self, saved: Timestamp, now: Timestamp) {
+        let seconds = now.seconds_since(saved).max(0.0);
+        *self.by.entry(Cow::Borrowed(INTERRUPTED)).or_default() += seconds;
+        let what = "no daemon recorded this landing";
+        self.charge_interval(INTERRUPTED, what, saved, now);
     }
 
     /// A status update or a checkpoint can split a wait. Join touching intervals
@@ -171,7 +184,15 @@ impl Activity {
     /// starts a fresh interval even when the verb still waits for the same thing.
     pub(crate) fn waits_so_far(&self, handle: &Handle) -> Vec<VerbWait> {
         let mut state = lock(&self.state);
-        state.charge_waits(self.clock.now());
+        let now = self.clock.now();
+        state.charge_waits(now);
+        let checkpoint =
+            matches!(&self.kind, super::Kind::Verb(verb) if verb == "land").then(|| VerbWait {
+                handle: handle.to_string(),
+                cause: CHECKPOINT.to_owned(),
+                seconds: 0.0,
+                intervals: serde_json::to_string(&now).ok(),
+            });
         state
             .waited
             .by
@@ -186,12 +207,22 @@ impl Activity {
                     .get(cause.as_ref())
                     .and_then(|intervals| serde_json::to_string(intervals).ok()),
             })
+            .chain(checkpoint)
             .collect()
     }
 
     pub(crate) fn resume_waits(&self, by: Vec<VerbWait>) {
         let mut state = lock(&self.state);
         for row in by {
+            if row.cause == CHECKPOINT {
+                let saved = row
+                    .intervals
+                    .and_then(|s| serde_json::from_str::<Timestamp>(&s).ok());
+                if let Some(saved) = saved {
+                    state.waited.interrupted(saved, self.clock.now());
+                }
+                continue;
+            }
             let mut undated = row.seconds;
             if let Some(cause) = timed(&row.cause) {
                 let intervals: Vec<WaitInterval> = row
@@ -599,11 +630,17 @@ mod tests {
             .into_iter()
             .map(|r| (r.at.millis(), r.wall_s, r.waiting_for))
             .collect();
+        // The records of one cause are sent together, in the order of the cause names.
         assert_eq!(
             waits,
             [
                 (30_000, 30.0, Some(label.into())),
                 (3_635_000, 5.0, Some(label.into())),
+                (
+                    3_630_000,
+                    3600.0,
+                    Some("3600 s: no daemon recorded this landing".into())
+                ),
             ]
         );
     }
@@ -646,7 +683,11 @@ mod tests {
         }
         clock.advance(30.0);
         let finished = second.test_snapshot();
-        assert_eq!(finished.by, [("cores".into(), 12.0)]);
+        // The last checkpoint was at 65 s and the second daemon took over at 185 s.
+        assert_eq!(
+            finished.by,
+            [("cores".into(), 12.0), ("interrupted".into(), 120.0)]
+        );
         assert_eq!(
             finished.details["cores"],
             "9 s: shared pool full; 3 s: returning cores"

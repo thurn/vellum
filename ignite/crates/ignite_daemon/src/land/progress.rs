@@ -73,6 +73,10 @@ struct SavedFormat {
     commit: Option<Commit>,
 }
 
+/// The reason kept for an earlier command that left no refusal: it was stopped, was cut off or
+/// could not reach a verdict.
+pub(super) const NO_VERDICT: &str = "no verdict";
+
 /// Evidence for the reply only. This never excuses a check or changes a turn.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(super) struct Refusal {
@@ -214,7 +218,8 @@ impl Records {
     }
 
     /// Notes that a run of the landing `handle` of `ticket` starts at `now`, and returns what an
-    /// earlier run under the same handle left, the preceding refusal and the first gate time.
+    /// earlier run under the same handle left, how the preceding command ended and the first
+    /// gate time.
     pub(super) fn begin_run(
         &self,
         ticket: &TicketId,
@@ -237,8 +242,13 @@ impl Records {
                     first_gate,
                 );
             }
-            earlier
-                .refusal
+            let unfinished = Refusal {
+                handle: earlier.handle,
+                at: earlier.began,
+                reason: NO_VERDICT.to_owned(),
+                checks: Vec::new(),
+            };
+            Some(earlier.refusal.unwrap_or(unfinished))
                 .filter(|r| now.seconds_since(r.at) <= KEEP_SECONDS)
         } else {
             None

@@ -22,7 +22,7 @@ use ignite_core::time::Timestamp;
 use serde_json::{Value, json};
 
 use super::env::LandGate;
-use super::progress::{Earlier, Refusal, Resumed, SavedGate};
+use super::progress::{Earlier, NO_VERDICT, Refusal, Resumed, SavedGate};
 use super::records::{Records, RetryGap};
 use super::{Rebased, line};
 use crate::checks::CheckRun;
@@ -131,6 +131,8 @@ impl Timeline {
             .and_then(|(prior, handle)| {
                 records.retry_gap(&ctx.machine, ticket, &prior.handle, handle)
             });
+        // Without a measured gap, nothing shows that an unfinished command ever ended.
+        let previous = previous.filter(|p| retry_gap.is_some() || p.reason != NO_VERDICT);
         let retry = previous.map(|mut refusal| {
             let restarted = if let Some(gap) = &retry_gap {
                 refusal.at = gap.from;
@@ -324,11 +326,16 @@ impl Timeline {
                     gap.repair_s, gap.unattributed_s
                 )
             });
+            let ended = if prior.reason == NO_VERDICT {
+                "ended without a verdict".to_owned()
+            } else {
+                format!("was refused{checks} ({})", prior.reason)
+            };
             lines.push(line(
                 "retry",
                 format!(
-                    "this command started {gap:.0} s after {} was refused{checks} ({}){breakdown}",
-                    prior.handle, prior.reason
+                    "this command started {gap:.0} s after {} {ended}{breakdown}",
+                    prior.handle
                 ),
             ));
         }
