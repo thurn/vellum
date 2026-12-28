@@ -54,6 +54,9 @@ fn granted_keyword_capabilities(keywords: Keywords) -> Capabilities {
     if keywords.contains(Keywords::ASCEND) {
         found |= Capability::Ascend.bit() | Capability::PlayerMarks.bit();
     }
+    if keywords.contains(Keywords::STORIED) {
+        found |= Capability::Storied.bit() | Capability::PlayerMarks.bit();
+    }
     if keywords.contains(Keywords::SHADOW) {
         found |= Capability::Shadow.bit();
     }

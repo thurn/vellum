@@ -397,5 +397,6 @@ pub(super) const fn designation_name(designation: vellum_card::PlayerDesignation
         vellum_card::PlayerDesignation::Monarch => "the monarch",
         vellum_card::PlayerDesignation::Initiative => "the initiative",
         vellum_card::PlayerDesignation::CitysBlessing => "the city's blessing",
+        vellum_card::PlayerDesignation::EnduringStory => "an enduring story",
     }
 }

@@ -2,10 +2,10 @@
 
 use vellum_card_names::names::{
     AJANI_STEADFAST, BURNOUT_BASHTRONAUT, CASE_OF_THE_CRIMSON_PULSE, DARK_RITUAL,
-    DARKSTEEL_COLOSSUS, DICTATE_OF_THE_TWIN_GODS, FOREST, GRISELBRAND, GRIZZLY_BEARS, ISLAND,
-    J_JONAH_JAMESON, LIGHTNING_BOLT, LOOT_THE_PATHFINDER, MOUNTAIN, NULL_ROD, OCELOT_PRIDE, PLAINS,
-    REKI_THE_HISTORY_OF_KAMIGAWA, SHOCK, SWAMP, THE_SOUL_STONE, URZA_LORD_HIGH_ARTIFICER, VITALIZE,
-    WALKING_SARCOPHAGUS,
+    DARKSTEEL_CITADEL, DARKSTEEL_COLOSSUS, DICTATE_OF_THE_TWIN_GODS, FOREST, GRISELBRAND,
+    GRIZZLY_BEARS, ISLAND, J_JONAH_JAMESON, LIGHTNING_BOLT, LOOT_THE_PATHFINDER, MOUNTAIN,
+    NULL_ROD, OCELOT_PRIDE, ORI_KEEPER_OF_SONGS, PLAINS, REKI_THE_HISTORY_OF_KAMIGAWA, SHOCK,
+    SOL_RING, SWAMP, THE_SOUL_STONE, URZA_LORD_HIGH_ARTIFICER, VITALIZE, WALKING_SARCOPHAGUS,
 };
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep};
@@ -29,6 +29,16 @@ const TEN: &[&str] = &[
     PLAINS,
 ];
 
+/// Ori, Keeper of Songs with two artifacts: three permanents that are artifacts or legendary, so
+/// its storied gives their controller an enduring story.
+const STORY: &[&str] = &[
+    ORI_KEEPER_OF_SONGS,
+    SOL_RING,
+    DARKSTEEL_CITADEL,
+    PLAINS,
+    PLAINS,
+];
+
 /// Loot, the Pathfinder and the lands that pay for its three exhaust abilities.
 const LOOT_AND_LANDS: &[&str] = &[LOOT_THE_PATHFINDER, FOREST, ISLAND, MOUNTAIN, MOUNTAIN];
 
@@ -40,6 +50,15 @@ pub(super) const DESIGNATIONS: &[Scenario] = &[
         .at(3, P0, TurnStep::PrecombatMain)
         .battlefield(P0, TEN)
         .battlefield(P1, TEN)
+        .hand(P0, &[PLAINS])
+        .library(P0, LANDS)
+        .library(P1, LANDS),
+    // Each player controls Ori, Sol Ring and Darksteel Citadel, so both have an enduring story,
+    // and each has a badge of their own.
+    Scenario::new("enduring-story-both")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, STORY)
+        .battlefield(P1, STORY)
         .hand(P0, &[PLAINS])
         .library(P0, LANDS)
         .library(P1, LANDS),

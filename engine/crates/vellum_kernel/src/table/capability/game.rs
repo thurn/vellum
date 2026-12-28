@@ -15,6 +15,7 @@ pub(in crate::table) fn before_state_actions(
     listens: Listens,
 ) -> Capabilities {
     let special = Capability::Ascend.bit()
+        | Capability::Storied.bit()
         | Capability::StaticControl.bit()
         | Capability::Dungeons.bit()
         | Capability::CounterAnnihilation.bit()

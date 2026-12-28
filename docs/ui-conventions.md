@@ -2668,6 +2668,12 @@ recordings do not show them.
   row, as a permanent changing sides does (Coveted Jewel, 0VsYGs88NXA 27:39.5).
   When the Aura leaves, the creature slides back the same way, after the spell
   that removed the Aura has gone.
+- **An enduring story.** A player with an enduring story has a badge like the
+  city's blessing's, with an open gold book on it, in their designation badges'
+  place after the city's blessing's. It grows in as it fades in when the player
+  gets the story. Each player who has one has a badge of their own, named "Your
+  Enduring Story" or "Opponent's Enduring Story", and it never glides to the
+  other half. No recording shows storied.
 - **An exchange of life totals.** "You may exchange life totals" asks "Exchange
   life totals with your opponent?" over both totals, with Take Action and
   Decline, as other optional effects do. Nothing is asked when the totals are

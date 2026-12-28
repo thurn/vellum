@@ -300,7 +300,8 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         }
         Event::Takes(
             vellum_card::PlayerDesignation::Initiative
-            | vellum_card::PlayerDesignation::CitysBlessing,
+            | vellum_card::PlayerDesignation::CitysBlessing
+            | vellum_card::PlayerDesignation::EnduringStory,
         ) => Event::Takes(vellum_card::PlayerDesignation::Monarch),
         // Whatever the die shows.
         Event::RolledNatural(_) => Event::RolledDice,

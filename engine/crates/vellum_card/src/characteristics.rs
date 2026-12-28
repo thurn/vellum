@@ -184,6 +184,11 @@ bitset! {
         /// [CR 702.131a](https://yawgatog.com/resources/magic-rules/#R702131a): "Ascend on an
         /// instant or sorcery spell represents a spell ability."
         ASCEND = 32,
+        /// [CR 702.195a](https://yawgatog.com/resources/magic-rules/#R702195a): "Storied is a
+        /// static ability. It means “Any time you control three or more permanents that are
+        /// artifacts, Sagas, and/or legendary and you don’t have an enduring story, you have an
+        /// enduring story for the rest of the game.”"
+        STORIED = 56,
         /// [CR 702.111b](https://yawgatog.com/resources/magic-rules/#R702111b): "A creature
         /// with menace can’t be blocked except by two or more creatures."
         MENACE = 22,

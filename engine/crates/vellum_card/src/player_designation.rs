@@ -1,4 +1,4 @@
-//! The monarch, the initiative, and the city’s blessing.
+//! The monarch, the initiative, the city’s blessing and an enduring story.
 
 /// A designation a player can have. The monarch and initiative each have an exclusive
 /// holder and provide sourceless triggered abilities controlled by that holder.
@@ -32,14 +32,18 @@ pub enum PlayerDesignation {
     /// [CR 702.131c](https://yawgatog.com/resources/magic-rules/#R702131c):
     /// "Any number of players may have the city’s blessing at the same time."
     CitysBlessing,
+    /// [CR 702.195b](https://yawgatog.com/resources/magic-rules/#R702195b):
+    /// "Any number of players may have the enduring story designation at the same time."
+    EnduringStory,
 }
 
 impl PlayerDesignation {
     /// Every designation, in the order of their indices.
-    pub const ALL: [PlayerDesignation; 3] = [
+    pub const ALL: [PlayerDesignation; 4] = [
         PlayerDesignation::Monarch,
         PlayerDesignation::Initiative,
         PlayerDesignation::CitysBlessing,
+        PlayerDesignation::EnduringStory,
     ];
 
     /// Whether taking this designation takes it away from its previous holder.

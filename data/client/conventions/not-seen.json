@@ -211,6 +211,11 @@
     "A creature put onto the battlefield until the end step": {
       "open": "The recordings of Sneak Attack end before the end step, so no mark or sacrifice was seen."
     },
+    "An enduring story": {
+      "recording": "enduring-story-both",
+      "at": "end",
+      "shows": "region \"Opponent's Enduring Story\""
+    },
     "An exile cost counted by card types": {
       "recording": "nethergoyf/escapes-with-five-card-types-and-exiles-only-four-0",
       "at": "end",

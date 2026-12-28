@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
+from .player_designations import DESIGNATIONS
 from .additional_costs import taps_as_cost
 from . import card_store, oracle_names
 from .casting_facts import without_graveyard_way
@@ -63,7 +64,6 @@ from .card_facts import (
     KEEP_BY_TYPE,
     Unsupported,
     SYMBOLS,
-    DESIGNATIONS,
     named_cards,
     UNLOCKED_DOORS,
 )

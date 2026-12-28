@@ -128,9 +128,13 @@ TOKEN_PRINTINGS = {
 Json = dict[str, object]
 
 # Designations no card makes as a token, drawn from the Scryfall token printing of the same
-# name less "The": the engine's definition of the designation (CR 702.131c) is named
-# "The City's Blessing", and the store must answer that name.
-DESIGNATION_TOKENS: dict[str, str] = {"City's Blessing": "The City's Blessing"}
+# name less "The": the engine's definition of the city's blessing (CR 702.131c) is named
+# "The City's Blessing", and the store must answer that name. An enduring story (CR 702.195b)
+# has one name in both.
+DESIGNATION_TOKENS: dict[str, str] = {
+    "City's Blessing": "The City's Blessing",
+    "Enduring Story": "Enduring Story",
+}
 
 # A pinned printing: set code and collector number.
 Printing = tuple[str, str]

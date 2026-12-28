@@ -48,6 +48,7 @@ pub mod ripple;
 pub mod shroud;
 pub mod soulbond;
 pub mod split_second;
+pub mod storied;
 pub mod token_choices;
 pub mod trample;
 pub mod undying;
@@ -105,6 +106,7 @@ pub(super) static MODULES: &[&[(&str, &[Scenario])]] = &[
     shroud::BY_CARD,
     soulbond::BY_CARD,
     split_second::BY_CARD,
+    storied::BY_CARD,
     token_choices::BY_CARD,
     trample::BY_CARD,
     undying::BY_CARD,

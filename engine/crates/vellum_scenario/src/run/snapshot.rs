@@ -261,10 +261,10 @@ impl<L: Layout> Runner<L> {
         Ok(out)
     }
 
-    /// `player`'s speed, city's blessing, Ring level and Ring-bearer, in a game with a card that
+    /// `player`'s speed, city's blessing, enduring story, Ring level and Ring-bearer, in a game with a card that
     /// can give them.
     fn marks(&self, player: Seat) -> impl Iterator<Item = Assertion> {
-        let marks = self.speed(player).into_iter().chain(self.blessing(player));
+        let marks = self.speed(player).into_iter().chain(self.shared(player));
         marks.chain(self.ring(player))
     }
 
@@ -277,11 +277,14 @@ impl<L: Layout> Runner<L> {
             })
     }
 
-    fn blessing(&self, player: Seat) -> Option<Assertion> {
-        let designation = vellum_card::PlayerDesignation::CitysBlessing;
-        self.t
-            .can(vellum_engine::table::Capability::Ascend)
-            .then(|| Assertion::Designation {
+    /// Whether `player` has each designation that any number of players can have at once.
+    fn shared(&self, player: Seat) -> impl Iterator<Item = Assertion> {
+        use vellum_card::PlayerDesignation::{CitysBlessing, EnduringStory};
+        use vellum_engine::table::Capability::{Ascend, Storied};
+        [(Ascend, CitysBlessing), (Storied, EnduringStory)]
+            .into_iter()
+            .filter(|&(capability, _)| self.t.can(capability))
+            .map(move |(_, designation)| Assertion::Designation {
                 player,
                 designation,
                 held: self.s.holds_designation(player, designation),

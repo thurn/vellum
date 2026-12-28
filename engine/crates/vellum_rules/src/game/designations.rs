@@ -1,13 +1,13 @@
-//! The monarch, the initiative, and the city’s blessing. The
+//! The monarch, the initiative, the city’s blessing and an enduring story. The
 //! initiative makes its holder venture into Undercity (`game::dungeon`).
 //!
 //! Their triggered abilities are those of the definitions the game table indexes for them
 //! (`vellum_kernel`'s `GameTable::designation_card`), which trigger matching fires for each
 //! designation's holder (`stack::trigger`).
 //!
-//! Implements: CR 702.131a, CR 702.131b, CR 726.1, CR 726.2, CR 727.1, CR 727.2, CR 727.5
+//! Implements: CR 702.131a, CR 702.131b, CR 702.195a, CR 726.1, CR 726.2, CR 727.1, CR 727.2, CR 727.5
 
-use vellum_card::{Keywords, PlayerDesignation, Players, Zone};
+use vellum_card::{Keywords, PlayerDesignation, Players, Subtype, Supertypes, Types, Zone};
 
 use crate::bitboard::Bitboard;
 use crate::continuous::layers;
@@ -76,59 +76,109 @@ pub(crate) fn hold<L: Layout>(
             .all(|p| s.holds_designation(p, designation))
 }
 
-/// Checks permanent ascend after a change that may have affected the battlefield.
+/// Checks permanent ascend and storied after a change that may have affected the battlefield.
+/// Every game with a card of either keeps player marks, so a game that keeps none makes one test
+/// here, as it did when ascend was the only one.
 #[inline]
 pub(crate) fn check_permanents<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
 ) -> Result<(), Full> {
-    if t.can(Capability::Ascend) {
-        check_ascend(s, t, sink)?;
+    if t.can(Capability::PlayerMarks) && t.can_either(Capability::Ascend, Capability::Storied) {
+        check_marks(s, t, sink)?;
     }
     Ok(())
 }
 
-/// [CR 702.131b](https://yawgatog.com/resources/magic-rules/#R702131b):
-/// "Any time you control ten or more permanents and you don’t have the city’s blessing, you
-/// get the city’s blessing for the rest of the game." The layers have applied, so this reads
-/// effective controllers and abilities. Stacked tokens each count as a permanent.
+/// Gives the city's blessing and an enduring story to every player who now meets the condition
+/// of each. The layers have applied, so this reads effective controllers, types and abilities.
 #[cold]
 #[inline(never)]
-pub(crate) fn check_ascend<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    sink: &mut Sink<L>,
-) -> Result<(), Full> {
-    let designation = PlayerDesignation::CitysBlessing;
-    if s.all_hold(designation) {
-        return Ok(());
-    }
-    let battlefield = s.in_zone(Zone::Battlefield);
-    if !s.has_stacks() && battlefield.count() < 10 {
-        return Ok(());
-    }
-    // No player can get the blessing without a permanent that has ascend, and few permanents have
-    // it, so this one pass comes before each player's permanents are counted.
-    let ascends = |(_, d): (_, &Derived<L>)| d.keywords.contains(Keywords::ASCEND);
-    if !s.permanents_with_derived().any(ascends) {
-        return Ok(());
-    }
-    // With the blessing, a continuous effect may let the other player ascend too.
+fn check_marks<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) -> Result<(), Full> {
+    // With a designation, a continuous effect may let a player get another too.
     loop {
-        let eligible = s.players().filter(|p| {
-            if s.holds_designation(p, designation) {
-                return false;
-            }
-            let controlled = controlled(s, battlefield, p);
-            s.count_objects(controlled) >= 10
-                && controlled.any(|slot| s.derived(slot).keywords.contains(Keywords::ASCEND))
-        });
-        if eligible.is_empty() {
+        let mut blessed = PlayerSet::default();
+        if t.can(Capability::Ascend) {
+            blessed = ascending(s);
+        }
+        let mut storied = PlayerSet::default();
+        if t.can(Capability::Storied) {
+            storied = telling(s, t);
+        }
+        if blessed.is_empty() && storied.is_empty() {
             return Ok(());
         }
-        grant_blessing(s, t, sink, eligible)?;
+        grant(s, t, sink, blessed, storied)?;
     }
+}
+
+/// The players who get the city's blessing from a permanent they control.
+///
+/// [CR 702.131b](https://yawgatog.com/resources/magic-rules/#R702131b):
+/// "Any time you control ten or more permanents and you don’t have the city’s blessing, you
+/// get the city’s blessing for the rest of the game." Stacked tokens each count as a permanent.
+fn ascending<L: Layout>(s: &State<L>) -> PlayerSet {
+    let battlefield = s.in_zone(Zone::Battlefield);
+    if !s.has_stacks() && battlefield.count() < 10 {
+        return PlayerSet::default();
+    }
+    let any = |_: &Derived<L>| true;
+    eligible(
+        s,
+        PlayerDesignation::CitysBlessing,
+        Keywords::ASCEND,
+        10,
+        &any,
+    )
+}
+
+/// The players who get an enduring story from a permanent they control.
+///
+/// [CR 702.195a](https://yawgatog.com/resources/magic-rules/#R702195a): "Storied is a static
+/// ability. It means “Any time you control three or more permanents that are artifacts, Sagas,
+/// and/or legendary and you don’t have an enduring story, you have an enduring story for the
+/// rest of the game.”" A permanent that is more than one of those counts once.
+fn telling<L: Layout>(s: &State<L>, t: &GameTable) -> PlayerSet {
+    let saga = t.subtypes().has(Subtype::Saga);
+    let counts = |d: &Derived<L>| {
+        d.types.contains(Types::ARTIFACT)
+            || d.supertypes.contains(Supertypes::LEGENDARY)
+            || saga.of(d.subtypes)
+    };
+    eligible(
+        s,
+        PlayerDesignation::EnduringStory,
+        Keywords::STORIED,
+        3,
+        &counts,
+    )
+}
+
+/// The players without `designation` who control a permanent with `keyword` and at least
+/// `needed` permanents that `counts` accepts.
+fn eligible<L: Layout>(
+    s: &State<L>,
+    designation: PlayerDesignation,
+    keyword: Keywords,
+    needed: u64,
+    counts: &dyn Fn(&Derived<L>) -> bool,
+) -> PlayerSet {
+    // Few permanents have the keyword, so this one pass comes before each player's permanents
+    // are counted.
+    let has = |(_, d): (_, &Derived<L>)| d.keywords.contains(keyword);
+    if s.all_hold(designation) || !s.permanents_with_derived().any(has) {
+        return PlayerSet::default();
+    }
+    let battlefield = s.in_zone(Zone::Battlefield);
+    s.players().filter(|p| {
+        if s.holds_designation(p, designation) {
+            return false;
+        }
+        let controlled = controlled(s, battlefield, p);
+        controlled.any(|slot| s.derived(slot).keywords.contains(keyword))
+            && s.count_objects(controlled.filter(|slot| counts(s.derived(slot)))) >= needed
+    })
 }
 
 /// [CR 702.131a](https://yawgatog.com/resources/magic-rules/#R702131a):
@@ -147,7 +197,7 @@ pub(crate) fn check_spell_ascend<L: Layout>(
         && (s.has_stacks() || battlefield.count() >= 10)
         && s.count_objects(controlled(s, battlefield, player)) >= 10
     {
-        grant_blessing(s, t, sink, PlayerSet::only(player))?;
+        grant(s, t, sink, PlayerSet::only(player), PlayerSet::default())?;
         check_permanents(s, t, sink)?;
     }
     Ok(())
@@ -161,21 +211,31 @@ fn controlled<L: Layout>(
     battlefield.filter(|slot| s.derived(slot).controller == player)
 }
 
+/// The players in `blessed` get the city's blessing and those in `storied` an enduring story.
+///
 /// See CR 702.131d: "After a player gets the city’s blessing, continuous effects are reapplied
 /// before the game checks to see if the game state or preceding events have matched any
-/// trigger conditions."
-fn grant_blessing<L: Layout>(
+/// trigger conditions." See CR 702.195c, which says the same of an enduring story.
+fn grant<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    players: PlayerSet,
+    blessed: PlayerSet,
+    storied: PlayerSet,
 ) -> Result<(), Full> {
-    let mut events = [None, None];
-    for (event, player) in events.iter_mut().zip(players.in_seat_order()) {
-        *event = s.take_designation(player, PlayerDesignation::CitysBlessing);
-    }
+    let taken = [
+        (PlayerDesignation::CitysBlessing, blessed),
+        (PlayerDesignation::EnduringStory, storied),
+    ]
+    .map(|(designation, players)| {
+        Seat::ALL.map(|player| {
+            (players.contains(player))
+                .then(|| s.take_designation(player, designation))
+                .flatten()
+        })
+    });
     layers::refresh(s, t, sink)?;
-    for event in events.into_iter().flatten() {
+    for event in taken.into_iter().flatten().flatten() {
         trigger::match_event(s, t, &event)?;
         sink.push(event);
     }

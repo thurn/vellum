@@ -152,6 +152,16 @@ impl Source {
                     true
                 });
             }
+            // The lands of a position are no artifacts, so nobody has a story without these.
+            Condition::Holds(Players::You, PlayerDesignation::EnduringStory) => {
+                self.show(atom.applies, "with an enduring story", out, |o| {
+                    for _ in 0..3 {
+                        let artifact = Permanent::new(names::DARKSTEEL_CITADEL).tapped();
+                        board::add(o, self.def, P0, artifact);
+                    }
+                    true
+                });
+            }
             _ => {}
         }
     }

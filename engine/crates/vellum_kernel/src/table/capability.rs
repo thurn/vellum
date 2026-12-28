@@ -26,7 +26,7 @@ mod targets;
 mod turn_facts;
 pub use set::Capabilities;
 with_first_capabilities! {
-    /// State triggers, Ascend, static control changes, completed dungeons, effects that end
+    /// State triggers, Ascend, storied, static control changes, completed dungeons, effects that end
     /// on a change of control, day and night, or a player's first speed must be checked before
     /// the usual state-based actions.
     BeforeStateActions = 104,
@@ -778,4 +778,8 @@ with_first_capabilities! {
     /// ([`vellum_card::TriggerEvent::PutOntoStack`]), so each is matched once its targets are chosen
     /// ([`crate::event::MatchedEvent::PutOntoStack`]).
     WatchesStack = 320,
+    /// A face, token or ability can give a permanent storied (see CR 702.195a), so a player who
+    /// controls three or more permanents that are artifacts, Sagas or legendary gets an enduring
+    /// story.
+    Storied = 321,
 }

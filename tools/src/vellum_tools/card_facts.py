@@ -46,7 +46,6 @@ from .scenario_names import token_combat_facts as token_combat_facts
 from .ward_facts import counters_unless_mana
 
 Json = dict[str, object]
-DESIGNATIONS = ("Monarch", "Initiative", "CitysBlessing")
 
 # The instructions whose choices of cards XMage takes from the target queue, where Vellum asks
 # them as choices: a library search, the cards put back on a library, and the creatures that

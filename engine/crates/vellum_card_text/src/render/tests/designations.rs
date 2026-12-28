@@ -137,6 +137,31 @@ fn ascend_payoff_renders_its_life_condition_and_each_token() {
     );
 }
 
+#[test]
+fn storied_renders_its_reminder_and_what_a_story_does() {
+    use crate::{CardDef, Face, Keywords, LayerSpec, Modification, Objects, card};
+
+    static BARD: CardDef = card(
+        "Test Bard",
+        &[Face::EMPTY
+            .types(Types::CREATURE)
+            .keywords(Keywords::STORIED)
+            .abilities(&[Ability::static_ability(&LayerSpec {
+                affected: Objects::This,
+                condition: Some(Condition::Holds(you(), PlayerDesignation::EnduringStory)),
+                modifications: &[Modification::ModifyPt(1, 0)],
+            })])],
+    );
+    assert_eq!(
+        crate::render::render(&BARD),
+        "Storied (If you control three or more artifacts, legendaries, and/or Sagas, you have an enduring story for the rest of the game.)\nAs long as you have an enduring story, this creature gets +1/+0."
+    );
+    assert_eq!(
+        crate::render::render(&crate::designations::ENDURING_STORY),
+        "You have an enduring story for the rest of the game."
+    );
+}
+
 /// The corrupted ability word (CR 207.2c) heads its ability's line.
 #[test]
 fn a_corrupted_ability_says_its_ability_word() {

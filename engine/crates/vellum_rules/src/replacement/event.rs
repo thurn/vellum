@@ -330,7 +330,7 @@ pub(crate) fn settle_as<L: Layout>(
     Ok(())
 }
 
-/// A changed layer input can give a player the blessing before this event matches triggers.
+/// A changed layer input can give a player the city's blessing or an enduring story before this event matches triggers.
 #[cold]
 #[inline(never)]
 fn refresh_before_triggers<L: Layout>(

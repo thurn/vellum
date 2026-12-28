@@ -4,7 +4,7 @@
 //! Nothing is written here in a game whose table lacks [`Capability::PlayerMarks`], so an
 //! ordinary game keeps it empty and hashes as it did before the store.
 //!
-//! Implements: CR 309.3, CR 702.131c, CR 702.131d, CR 726.3, CR 726.4, CR 727.3, CR 727.4
+//! Implements: CR 309.3, CR 702.131c, CR 702.131d, CR 702.195b, CR 702.195c, CR 726.3, CR 726.4, CR 727.3, CR 727.4
 
 use std::hash::{Hash, Hasher};
 
@@ -75,7 +75,8 @@ pub enum DayNight {
 /// - `holders`: from bit 0 the monarch and then the player with the initiative (by
 ///   [`PlayerDesignation::index`], each 0 for nobody and otherwise one more than the holder's
 ///   seat), in as many bits each as that needs ([`PlayerMarks::HOLDER_BITS`]: 2 in `Small`),
-///   then a bit for each seat that has the city's blessing.
+///   then a bit for each seat that has the city's blessing and a bit for each seat that has an
+///   enduring story, which fill the byte in `Small`.
 /// - `game`: bits 0 and 1 day or night ([`DayNight`], written only in a game with
 ///   [`Capability::DayNight`]), then three bits for each seat's speed (from 0 to 4, written
 ///   only in a game with [`Capability::Speed`]).
@@ -100,8 +101,8 @@ impl<L: Layout> Default for PlayerMarks<L> {
 }
 
 /// Nothing while it is empty, as it is in every game with no card that gives a designation,
-/// so such a game hashes as it did before the store. The city's blessing is hashed only
-/// while a player has it, and day, night and speed only while one is set, so a game without
+/// so such a game hashes as it did before the store. The city's blessing and an enduring
+/// story are each hashed only while a player has one, and day, night and speed only while one is set, so a game without
 /// them hashes as it did before they were kept.
 impl<L: Layout> Hash for PlayerMarks<L> {
     fn hash<H: Hasher>(&self, h: &mut H) {
@@ -111,9 +112,13 @@ impl<L: Layout> Hash for PlayerMarks<L> {
                 self.holder(PlayerDesignation::Initiative),
             ]
             .hash(h);
-            let blessed = self.citys_blessing();
+            let blessed = self.having(PlayerDesignation::CitysBlessing);
             if !blessed.is_empty() {
                 blessed.hash(h);
+            }
+            let storied = self.having(PlayerDesignation::EnduringStory);
+            if !storied.is_empty() {
+                (PlayerDesignation::EnduringStory, storied).hash(h);
             }
             self.dungeons.hash(h);
             if self.game != L::Count::ZERO {
@@ -127,7 +132,11 @@ impl<L: Layout> PlayerMarks<L> {
     /// The bits that name a designation's holder: enough for nobody or any seat.
     const HOLDER_BITS: u32 = L::Slot::PLAYERS.bit_width();
     const HOLDER_MASK: u64 = (1 << Self::HOLDER_BITS) - 1;
-    const BLESSING_SHIFT: u32 = 2 * Self::HOLDER_BITS;
+    /// The designations any number of players can have at once.
+    const SHARED: [PlayerDesignation; 2] = [
+        PlayerDesignation::CitysBlessing,
+        PlayerDesignation::EnduringStory,
+    ];
     const DAY_NIGHT_MASK: u64 = 0b11;
     const SPEED_SHIFT: u32 = 2;
     const SPEED_BITS: u32 = 3;
@@ -157,28 +166,41 @@ impl<L: Layout> PlayerMarks<L> {
         self.holders = Self::word((holders & !(Self::HOLDER_MASK << shift)) | (value << shift));
     }
 
-    fn blessing_bit(player: Seat) -> u64 {
-        1 << (Self::BLESSING_SHIFT + u32::from(player.get()))
+    /// The bit of `player`'s own `designation`, one that any number of players can have.
+    fn shared_bit(designation: PlayerDesignation, player: Seat) -> u64 {
+        let before = match designation {
+            PlayerDesignation::CitysBlessing => 0,
+            PlayerDesignation::EnduringStory => L::Slot::PLAYERS,
+            PlayerDesignation::Monarch | PlayerDesignation::Initiative => {
+                unreachable!("only one player holds it")
+            }
+        };
+        1 << (2 * Self::HOLDER_BITS as usize + before + player.index())
     }
 
-    /// The players who have the city's blessing.
-    fn citys_blessing(&self) -> PlayerSet {
-        let mut blessed = PlayerSet::default();
+    /// The players who have `designation`, one that any number of players can have.
+    fn having(&self, designation: PlayerDesignation) -> PlayerSet {
+        let mut having = PlayerSet::default();
         let holders = self.holders.to_u64();
         for player in Seat::ALL.into_iter().take(L::Slot::PLAYERS) {
-            if holders & Self::blessing_bit(player) != 0 {
-                blessed.insert(player);
+            if holders & Self::shared_bit(designation, player) != 0 {
+                having.insert(player);
             }
         }
-        blessed
+        having
     }
 
-    pub(crate) fn bless(&mut self, player: Seat) {
-        self.holders = Self::word(self.holders.to_u64() | Self::blessing_bit(player));
+    /// Gives `player` a `designation` that any number of players can have.
+    pub(crate) fn give(&mut self, designation: PlayerDesignation, player: Seat) {
+        self.holders = Self::word(self.holders.to_u64() | Self::shared_bit(designation, player));
     }
 
-    fn unbless(&mut self, player: Seat) {
-        self.holders = Self::word(self.holders.to_u64() & !Self::blessing_bit(player));
+    /// Takes from `player` each designation that any number of players can have.
+    fn forget(&mut self, player: Seat) {
+        for designation in Self::SHARED {
+            self.holders =
+                Self::word(self.holders.to_u64() & !Self::shared_bit(designation, player));
+        }
     }
 
     /// Whether it is day or night, or neither.
@@ -227,8 +249,10 @@ impl<L: Layout> PlayerMarks<L> {
         for designation in [PlayerDesignation::Monarch, PlayerDesignation::Initiative] {
             to.set_holder(designation, self.holder(designation));
         }
-        for player in self.citys_blessing().in_seat_order() {
-            to.bless(player);
+        for designation in Self::SHARED {
+            for player in self.having(designation).in_seat_order() {
+                to.give(designation, player);
+            }
         }
         let day_night = self.game.to_u64() & Self::DAY_NIGHT_MASK;
         to.game = PlayerMarks::<M>::word(day_night);
@@ -305,7 +329,9 @@ impl<L: Layout> State<L> {
     #[inline]
     pub fn holds_designation(&self, player: Seat, designation: PlayerDesignation) -> bool {
         match designation {
-            PlayerDesignation::CitysBlessing => self.player_marks.citys_blessing().contains(player),
+            PlayerDesignation::CitysBlessing | PlayerDesignation::EnduringStory => {
+                self.player_marks.having(designation).contains(player)
+            }
             PlayerDesignation::Monarch | PlayerDesignation::Initiative => {
                 self.holder(designation) == Some(player)
             }
@@ -316,8 +342,8 @@ impl<L: Layout> State<L> {
     #[inline]
     pub fn all_hold(&self, designation: PlayerDesignation) -> bool {
         match designation {
-            PlayerDesignation::CitysBlessing => {
-                self.player_marks.citys_blessing() == self.players()
+            PlayerDesignation::CitysBlessing | PlayerDesignation::EnduringStory => {
+                self.player_marks.having(designation) == self.players()
             }
             PlayerDesignation::Monarch | PlayerDesignation::Initiative => self
                 .players()
@@ -420,7 +446,9 @@ impl<L: Layout> State<L> {
 
     /// A player takes an exclusive designation even if they already held it. They receive
     /// the city’s blessing only once ([CR 702.131c](https://yawgatog.com/resources/magic-rules/#R702131c)):
-    /// "Any number of players may have the city’s blessing at the same time."
+    /// "Any number of players may have the city’s blessing at the same time." An enduring story
+    /// is the same ([CR 702.195b](https://yawgatog.com/resources/magic-rules/#R702195b)): "Any
+    /// number of players may have the enduring story designation at the same time."
     ///
     /// [CR 726.3](https://yawgatog.com/resources/magic-rules/#R7263): "Only one player can be
     /// the monarch at a time. As a player becomes the monarch, the current monarch ceases to
@@ -442,8 +470,9 @@ impl<L: Layout> State<L> {
             if self.holds_designation(player, designation) {
                 return None;
             }
-            self.player_marks.bless(player);
+            self.player_marks.give(designation, player);
             // CR 702.131d: "After a player gets the city's blessing, continuous effects are reapplied".
+            // CR 702.195c says it of an enduring story.
             self.flags.derived_dirty = true;
         }
         Some(Event::DesignationTaken {
@@ -479,7 +508,7 @@ impl<L: Layout> State<L> {
         }
         let heir = staying.in_turn_order(self.turn.active).next();
         for player in leaving.in_seat_order() {
-            self.player_marks.unbless(player);
+            self.player_marks.forget(player);
         }
         PlayerDesignation::ALL.map(|designation| {
             if !designation.is_exclusive()
@@ -514,31 +543,53 @@ mod tests {
         let mut marks = PlayerMarks::<Small>::default();
         marks.set_holder(PlayerDesignation::Monarch, Some(Seat::P1));
         marks.set_holder(PlayerDesignation::Initiative, Some(Seat::P0));
-        marks.bless(Seat::P1);
+        marks.give(PlayerDesignation::CitysBlessing, Seat::P1);
+        marks.give(PlayerDesignation::EnduringStory, Seat::P0);
         marks.set_day_night(DayNight::Night);
         marks.set_speed(Seat::P0, 4);
         marks.set_speed(Seat::P1, 3);
         marks.dungeons[Seat::P0.index()].place = 2 << 5;
         assert_eq!(marks.holder(PlayerDesignation::Monarch), Some(Seat::P1));
         assert_eq!(marks.holder(PlayerDesignation::Initiative), Some(Seat::P0));
-        assert_eq!(marks.citys_blessing(), PlayerSet::only(Seat::P1));
+        let having = |marks: &PlayerMarks, designation| marks.having(designation);
+        assert_eq!(
+            having(&marks, PlayerDesignation::CitysBlessing),
+            PlayerSet::only(Seat::P1)
+        );
+        assert_eq!(
+            having(&marks, PlayerDesignation::EnduringStory),
+            PlayerSet::only(Seat::P0)
+        );
         assert_eq!(marks.day_night(), DayNight::Night);
         assert_eq!((marks.speed(Seat::P0), marks.speed(Seat::P1)), (4, 3));
         assert_eq!(marks.dungeons[Seat::P0.index()].dungeon(), 2);
 
         marks.set_holder(PlayerDesignation::Monarch, None);
-        marks.unbless(Seat::P1);
-        marks.bless(Seat::P0);
+        marks.forget(Seat::P1);
+        marks.give(PlayerDesignation::CitysBlessing, Seat::P0);
+        marks.give(PlayerDesignation::EnduringStory, Seat::P1);
         marks.set_day_night(DayNight::Day);
         marks.set_speed(Seat::P0, 1);
         assert_eq!(marks.holder(PlayerDesignation::Monarch), None);
         assert_eq!(marks.holder(PlayerDesignation::Initiative), Some(Seat::P0));
-        assert_eq!(marks.citys_blessing(), PlayerSet::only(Seat::P0));
+        assert_eq!(
+            having(&marks, PlayerDesignation::CitysBlessing),
+            PlayerSet::only(Seat::P0)
+        );
+        assert_eq!(
+            having(&marks, PlayerDesignation::EnduringStory),
+            PlayerSet::only(Seat::P0).union(PlayerSet::only(Seat::P1))
+        );
+        let large = marks.relayout::<crate::Large>();
+        for designation in PlayerMarks::<Small>::SHARED {
+            assert_eq!(large.having(designation), marks.having(designation));
+        }
         assert_eq!(marks.day_night(), DayNight::Day);
         assert_eq!((marks.speed(Seat::P0), marks.speed(Seat::P1)), (1, 3));
 
         marks.set_holder(PlayerDesignation::Initiative, None);
-        marks.unbless(Seat::P0);
+        marks.forget(Seat::P0);
+        marks.forget(Seat::P1);
         marks.set_day_night(DayNight::Neither);
         marks.set_speed(Seat::P0, 0);
         marks.set_speed(Seat::P1, 0);
@@ -547,7 +598,7 @@ mod tests {
     }
 
     /// A store with no day, night or speed hashes as it did before they were kept: the
-    /// designations, the city's blessing while someone has it, and the dungeons.
+    /// designations, the city's blessing and an enduring story while someone has them, and the dungeons.
     #[test]
     fn a_store_without_game_marks_hashes_as_before() {
         use std::collections::hash_map::DefaultHasher;

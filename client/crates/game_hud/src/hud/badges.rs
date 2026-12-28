@@ -44,6 +44,10 @@
 //! tenth permanent enters (`uzg_P976qhc` 55:27.5). Both players can hold it at once, and it
 //! never changes hands, so each holder has a badge named as theirs that does not glide.
 //!
+//! An enduring story gets a badge of the same kind with an open book on it, after the city's
+//! blessing's. It works as the blessing does: any number of players can have one (CR 702.195b)
+//! and nobody loses it, so its badge does not glide either.
+//!
 //! Whether it is day or night (CR 732.1) belongs to the game, so one badge stands at the end of the
 //! viewer's row with a sun or a moon over a line of trees on it. Arena puts a small picture of a
 //! sunrise or a moonlit forest at the same place, the left edge of the viewer's half
@@ -89,10 +93,11 @@ const RING: &str = "The Ring";
 /// at 21).
 const WARN_DAMAGE: u8 = 15;
 
-const SHOWN: [PlayerDesignation; 4] = [
+const SHOWN: [PlayerDesignation; 5] = [
     PlayerDesignation::Monarch,
     PlayerDesignation::Initiative,
     PlayerDesignation::CitysBlessing,
+    PlayerDesignation::EnduringStory,
     PlayerDesignation::CantGainLife,
 ];
 
@@ -107,11 +112,13 @@ fn holds(badges: PerSide<u8>, side: Side, designation: PlayerDesignation) -> boo
 
 /// Whether only one player at a time can hold `designation`, so that its badge is one element
 /// that glides to its new holder. The monarch and the initiative change hands; the city's
-/// blessing never leaves a player, and each holder has a badge of their own.
+/// blessing and an enduring story never leave a player, and each holder has a badge of their own.
 const fn exclusive(designation: PlayerDesignation) -> bool {
     !matches!(
         designation,
-        PlayerDesignation::CitysBlessing | PlayerDesignation::CantGainLife
+        PlayerDesignation::CitysBlessing
+            | PlayerDesignation::EnduringStory
+            | PlayerDesignation::CantGainLife
     )
 }
 
@@ -438,6 +445,9 @@ fn with_mark(
         }
         Shows::Designation(PlayerDesignation::CitysBlessing) => {
             plate.child(crate::art::blessing::city(mark))
+        }
+        Shows::Designation(PlayerDesignation::EnduringStory) => {
+            plate.child(crate::art::story::book(mark))
         }
         Shows::Designation(PlayerDesignation::CantGainLife) => {
             plate.child(crate::art::no_life::struck_cross(mark))

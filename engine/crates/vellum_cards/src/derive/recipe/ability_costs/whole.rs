@@ -448,15 +448,17 @@ fn only_an_aura(filter: Filter) -> bool {
 fn meets(condition: &Condition) -> bool {
     matches!(
         condition,
-        Condition::Holds(Players::You, PlayerDesignation::CitysBlessing)
-            | Condition::Compare(
-                Amount::Count(Objects::All {
-                    zone: Zone::Battlefield,
-                    ..
-                }),
-                Comparison::AtLeast,
-                Amount::Fixed(1..=4),
-            )
+        Condition::Holds(
+            Players::You,
+            PlayerDesignation::CitysBlessing | PlayerDesignation::EnduringStory
+        ) | Condition::Compare(
+            Amount::Count(Objects::All {
+                zone: Zone::Battlefield,
+                ..
+            }),
+            Comparison::AtLeast,
+            Amount::Fixed(1..=4),
+        )
     )
 }
 
@@ -471,6 +473,12 @@ fn meet(
         // Ascend on the source gives the blessing to a player with ten permanents.
         Condition::Holds(Players::You, PlayerDesignation::CitysBlessing) => {
             board.extend([Permanent::new(names::ISLAND).tapped(); 10]);
+            Some(())
+        }
+        // Storied on the source gives an enduring story to a player with three artifacts.
+        Condition::Holds(Players::You, PlayerDesignation::EnduringStory) => {
+            out.admit(def, names::DARKSTEEL_CITADEL);
+            board.extend([Permanent::new(names::DARKSTEEL_CITADEL).tapped(); 3]);
             Some(())
         }
         Condition::Compare(

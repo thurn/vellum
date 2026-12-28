@@ -11,6 +11,7 @@ pub mod orb;
 mod orb_coords;
 pub mod protection;
 pub mod spinner;
+pub mod story;
 pub mod turn;
 
 use kit_base::atlas::artwork::{CoverageLayer, LayerCell};

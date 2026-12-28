@@ -17,7 +17,12 @@ impl Builder<'_> {
     ) {
         let players = self.players;
         for (side, _) in players.sides() {
-            if designation == PlayerDesignation::CitysBlessing && side != player {
+            // Any number of players can have these at once, so nobody else loses theirs.
+            let shared = matches!(
+                designation,
+                PlayerDesignation::CitysBlessing | PlayerDesignation::EnduringStory
+            );
+            if shared && side != player {
                 continue;
             }
             let held = &self.players.at(side).designations;

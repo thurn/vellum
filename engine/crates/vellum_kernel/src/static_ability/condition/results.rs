@@ -31,7 +31,11 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::EnteredThisTurnUnder { .. }
         | Condition::During { .. }
         | Condition::Paired(_)
-        | Condition::Holds(Players::You, vellum_card::PlayerDesignation::CitysBlessing)
+        | Condition::Holds(
+            Players::You,
+            vellum_card::PlayerDesignation::CitysBlessing
+            | vellum_card::PlayerDesignation::EnduringStory,
+        )
         | Condition::CompletedDungeon(Players::You) => true,
         Condition::Compare(left, _, right) => {
             amount_reads_results(left) || amount_reads_results(right)

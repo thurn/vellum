@@ -5280,6 +5280,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "An enduring story",
+      "rule": "A player with an enduring story has a badge like the city's blessing's, with an open gold book on it, in their designation badges' place after the city's blessing's. It grows in as it fades in when the player gets the story. Each player who has one has a badge of their own, named \"Your Enduring Story\" or \"Opponent's Enduring Story\", and it never glides to the other half. No recording shows storied."
+    },
+    {
+      "kind": "not-seen",
       "name": "An exchange of life totals",
       "rule": "\"You may exchange life totals\" asks \"Exchange life totals with your opponent?\" over both totals, with Take Action and Decline, as other optional effects do. Nothing is asked when the totals are equal or can't be exchanged. Both totals change at the same time with the motion any life change has, and cards drawn for the life lost follow it."
     },

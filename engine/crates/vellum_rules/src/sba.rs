@@ -128,7 +128,7 @@ struct Before {
 }
 
 /// Makes it day or night and transforms the permanents whose face does not match it, which is
-/// no state-based action but happens at once (see CR 702.145c). Checks Ascend before state
+/// no state-based action but happens at once (see CR 702.145c). Checks ascend and storied before state
 /// triggers and state-based actions read the battlefield, and performs the actions that change
 /// no object's place: a player's first speed.
 #[cold]

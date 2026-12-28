@@ -189,6 +189,14 @@ pub(super) fn holding(who: &str, designation: PlayerDesignation, you: bool, hold
         (PlayerDesignation::CitysBlessing, false, false) => {
             format!("{who} doesn't have the city's blessing")
         }
+        (PlayerDesignation::EnduringStory, true, true) => "you have an enduring story".to_owned(),
+        (PlayerDesignation::EnduringStory, true, false) => {
+            "you don't have an enduring story".to_owned()
+        }
+        (PlayerDesignation::EnduringStory, false, true) => format!("{who} has an enduring story"),
+        (PlayerDesignation::EnduringStory, false, false) => {
+            format!("{who} doesn't have an enduring story")
+        }
         (PlayerDesignation::Monarch, true, true) => "you're the monarch".to_owned(),
         (PlayerDesignation::Monarch, true, false) => "you aren't the monarch".to_owned(),
         (PlayerDesignation::Monarch, false, true) => format!("{who} is the monarch"),
@@ -211,6 +219,7 @@ pub(in crate::render) fn taking(
         PlayerDesignation::Monarch => (("become", "becomes"), "the monarch"),
         PlayerDesignation::Initiative => (("take", "takes"), "the initiative"),
         PlayerDesignation::CitysBlessing => (("get", "gets"), "the city's blessing"),
+        PlayerDesignation::EnduringStory => (("get", "gets"), "an enduring story"),
     }
 }
 

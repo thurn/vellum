@@ -43,7 +43,9 @@ use crate::trigger::Subject;
 use crate::words::Words;
 
 const OBJECT_COST_KEYWORDS: Keywords = Keywords::CONVOKE.union(Keywords::DELVE);
-const SEPARATE_KEYWORD_LINES: Keywords = Keywords::DEVOID.union(Keywords::ASCEND);
+const SEPARATE_KEYWORD_LINES: Keywords = Keywords::DEVOID
+    .union(Keywords::ASCEND)
+    .union(Keywords::STORIED);
 
 /// A card's rules text in Oracle's style: each face's text ([`render_face`]), a blank line
 /// between faces.
@@ -104,9 +106,24 @@ fn omitted_alternative(costs: Option<Castings>, index: usize, option: CastingOpt
         })
 }
 
+/// The text of a designation that has no abilities of its own.
+fn designation_text(shape: crate::definition::Shape) -> Option<&'static str> {
+    use crate::PlayerDesignation::{CitysBlessing, EnduringStory};
+    use crate::definition::Shape;
+    match shape {
+        Shape::Designation(CitysBlessing) => {
+            Some("You have the city's blessing for the rest of the game.")
+        }
+        Shape::Designation(EnduringStory) => {
+            Some("You have an enduring story for the rest of the game.")
+        }
+        _ => None,
+    }
+}
+
 fn render_face_with(def: &CardDef, face: FaceIx, words: &Words, costs: Option<Castings>) -> String {
-    if def.shape == crate::definition::Shape::Designation(crate::PlayerDesignation::CitysBlessing) {
-        return "You have the city's blessing for the rest of the game.".to_owned();
+    if let Some(text) = designation_text(def.shape) {
+        return text.to_owned();
     }
     let fuse = def.shape.has_fuse() && !face.is_face_down() && face != FaceIx::FUSED;
     let name = def.face_name(face);
@@ -428,10 +445,18 @@ fn opening_paragraphs(
             keyword_line = Some(lines.len() - 1);
         }
     }
-    if face.keywords.contains(Keywords::ASCEND) {
+    push_designation_keywords(&mut lines, face.keywords);
+    (lines, keyword_line)
+}
+
+/// The keywords that give a player a designation, each on a line of its own with its reminder.
+fn push_designation_keywords(lines: &mut Vec<String>, keywords: Keywords) {
+    if keywords.contains(Keywords::ASCEND) {
         lines.push("Ascend (If you control ten or more permanents, you get the city's blessing for the rest of the game.)".to_owned());
     }
-    (lines, keyword_line)
+    if keywords.contains(Keywords::STORIED) {
+        lines.push("Storied (If you control three or more artifacts, legendaries, and/or Sagas, you have an enduring story for the rest of the game.)".to_owned());
+    }
 }
 
 /// The intrinsic mana of its basic land types that the face has lost to a text change, and

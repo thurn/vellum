@@ -3122,7 +3122,7 @@ public final class VellumForgeHarness {
                 Keyword.FLASH, Keyword.HASTE, Keyword.DELVE, Keyword.CONVOKE, Keyword.IMPROVISE, Keyword.TRAMPLE,
                 Keyword.LIFELINK,
                 Keyword.DEATHTOUCH, Keyword.INDESTRUCTIBLE, Keyword.SHROUD, Keyword.CHANGELING, Keyword.DEVOID,
-                Keyword.SHADOW, Keyword.ASCEND, Keyword.FLANKING, Keyword.DEFENDER, Keyword.FEAR,
+                Keyword.SHADOW, Keyword.ASCEND, Keyword.STORIED, Keyword.FLANKING, Keyword.DEFENDER, Keyword.FEAR,
                 Keyword.INTIMIDATE, Keyword.SKULK, Keyword.HORSEMANSHIP, Keyword.INFECT,
                 Keyword.WITHER, Keyword.DECAYED, Keyword.READ_AHEAD);
 
@@ -3320,6 +3320,7 @@ public final class VellumForgeHarness {
                             case "Monarch" -> holder.isMonarch();
                             case "Initiative" -> holder.hasInitiative();
                             case "CitysBlessing" -> holder.hasBlessing();
+                            case "EnduringStory" -> holder.hasEnduringStory();
                             default -> throw new IllegalArgumentException("unknown designation " + a);
                         };
                     }

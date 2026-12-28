@@ -449,8 +449,22 @@ fn store_bits() {
     let initiative =
         |m: &mut PlayerMarks| m.set_holder(PlayerDesignation::Initiative, Some(Seat::P0));
     assert_eq!(bytes(initiative), [0b01 << 2, 0]);
-    assert_eq!(bytes(|m| m.bless(Seat::P0)), [1 << 4, 0]);
-    assert_eq!(bytes(|m| m.bless(Seat::P1)), [1 << 5, 0]);
+    assert_eq!(
+        bytes(|m| m.give(PlayerDesignation::CitysBlessing, Seat::P0)),
+        [1 << 4, 0]
+    );
+    assert_eq!(
+        bytes(|m| m.give(PlayerDesignation::CitysBlessing, Seat::P1)),
+        [1 << 5, 0]
+    );
+    assert_eq!(
+        bytes(|m| m.give(PlayerDesignation::EnduringStory, Seat::P0)),
+        [1 << 6, 0]
+    );
+    assert_eq!(
+        bytes(|m| m.give(PlayerDesignation::EnduringStory, Seat::P1)),
+        [1 << 7, 0]
+    );
     assert_eq!(bytes(|m| m.set_day_night(DayNight::Day)), [0, 1]);
     assert_eq!(bytes(|m| m.set_day_night(DayNight::Night)), [0, 2]);
     assert_eq!(bytes(|m| m.set_speed(Seat::P0, 4)), [0, 4 << 2]);

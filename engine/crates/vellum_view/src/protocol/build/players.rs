@@ -241,6 +241,7 @@ pub fn viewed(designation: vellum_card::PlayerDesignation) -> PlayerDesignation 
         vellum_card::PlayerDesignation::Monarch => PlayerDesignation::Monarch,
         vellum_card::PlayerDesignation::Initiative => PlayerDesignation::Initiative,
         vellum_card::PlayerDesignation::CitysBlessing => PlayerDesignation::CitysBlessing,
+        vellum_card::PlayerDesignation::EnduringStory => PlayerDesignation::EnduringStory,
     }
 }
 

@@ -77,6 +77,8 @@ pub enum PlayerDesignation {
     Initiative,
     /// The player has the city’s blessing.
     CitysBlessing,
+    /// The player has an enduring story.
+    EnduringStory,
     /// A rule change says the player can't gain life.
     CantGainLife,
     /// The player has protection from each of their opponents.
@@ -92,6 +94,7 @@ impl PlayerDesignation {
             Self::Monarch => "The Monarch",
             Self::Initiative => "The Initiative",
             Self::CitysBlessing => "The City's Blessing",
+            Self::EnduringStory => "Enduring Story",
             Self::CantGainLife => "Can't gain life",
             Self::ProtectionFromOpponents => "Protection from Opponents",
         }
@@ -118,7 +121,11 @@ impl PlayerDesignation {
                 "A player with protection from their opponents can't be targeted, dealt damage, \
                  or enchanted by anything their opponents control.",
             ),
-            Self::Monarch | Self::Initiative | Self::CitysBlessing | Self::CantGainLife => None,
+            Self::Monarch
+            | Self::Initiative
+            | Self::CitysBlessing
+            | Self::EnduringStory
+            | Self::CantGainLife => None,
         }
     }
 }

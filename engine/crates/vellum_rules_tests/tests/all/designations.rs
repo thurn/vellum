@@ -358,3 +358,4 @@ fn a_game_without_designations_writes_nothing() {
 }
 
 mod ascend;
+mod storied;

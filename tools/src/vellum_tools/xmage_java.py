@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import cast
 
+from .player_designations import DESIGNATIONS
 from . import oracle_names, xmage_classes, xmage_commander
 from .oracle_names import xmage_spelling as xmage_spelling
 from .oracle_tokens import xmage_token
@@ -27,7 +28,6 @@ from .casting_facts import (
     face_down_keyword,
 )
 from .card_facts import (
-    DESIGNATIONS,
     FACE_DOWN,
     FREE,
     Cards,
@@ -364,7 +364,7 @@ def assertion_code(a: Json, player: Callable[[object], str], cards: Cards) -> st
         name = cast(str, a["designation"])
         if name not in DESIGNATIONS:
             raise Unsupported(f"a {name} designation")
-        kind = "CITYS_BLESSING" if name == "CitysBlessing" else f"THE_{name.upper()}"
+        kind = DESIGNATIONS[name]
         return f"assertDesignation({who}, mage.designations.DesignationType.{kind}, {str(a['held']).lower()})"
     if what == "Count":
         zone = cast(str, a["zone"])

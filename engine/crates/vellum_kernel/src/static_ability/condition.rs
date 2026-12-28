@@ -378,7 +378,11 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         // "As long as equipped creature is attacking", of the creature the permanent with the
         // ability is attached to.
         | Condition::Is(Objects::AttachedTo, Filter::Attacking)
-        | Condition::Holds(Players::You, vellum_card::PlayerDesignation::CitysBlessing)
+        | Condition::Holds(
+            Players::You,
+            vellum_card::PlayerDesignation::CitysBlessing
+            | vellum_card::PlayerDesignation::EnduringStory,
+        )
         // "As long as you've completed a dungeon": completing one marks the results stale.
         | Condition::CompletedDungeon(Players::You)
         // "During extra turns", settled as the turn begins.
@@ -657,7 +661,8 @@ pub fn holds<L: Layout>(
         Condition::Is(Objects::AttachedTo, filter) => results.host_is(*filter),
         Condition::Holds(
             Players::You,
-            designation @ vellum_card::PlayerDesignation::CitysBlessing,
+            designation @ (vellum_card::PlayerDesignation::CitysBlessing
+            | vellum_card::PlayerDesignation::EnduringStory),
         ) => s.holds_designation(results.you(), *designation),
         // See CR 309.7: whichever dungeon it was, and however long ago.
         Condition::CompletedDungeon(Players::You) => s.dungeon_place(results.you()).completed() > 0,

@@ -21,7 +21,7 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::event::{EventKind, MatchedEvent, Sink};
 use crate::stack::trigger;
 use crate::state::{Continuous, Duration, Link, Memo, RuleKind, State, Subject, Zone};
-use crate::table::{Capability, GameTable};
+use crate::table::GameTable;
 use vellum_kernel::phasing::PhasedOut;
 
 /// [`Effect::PhaseOut`](vellum_card::Effect::PhaseOut): "[Permanents] phase out"
@@ -47,9 +47,7 @@ pub(crate) fn instruction<L: Layout>(
     // The next instruction may read the permanents that are left ("Those permanents phase
     // out. ... deals 5 damage to each creature").
     layers::refresh(game.state, game.table, game.sink)?;
-    if game.table.can(Capability::Ascend) {
-        crate::game::designations::check_permanents(game.state, game.table, game.sink)?;
-    }
+    crate::game::designations::check_permanents(game.state, game.table, game.sink)?;
     Ok(Outcome::acted_on(run.state(), permanents.slots()))
 }
 

@@ -3660,6 +3660,7 @@ enduring-scalelord/a-creature-that-enters-with-zero-counters-does-not-trigger-it
 enduring-scalelord/triggers-once-for-each-creature-a-spell-puts-counters-on
 enduring-scalelord/triggers-once-for-each-creature-a-spell-puts-counters-on-ask-1
 enduring-scalelord/triggers-once-for-each-creature-a-spell-puts-counters-on-no-1
+enduring-story-both
 enraged-huorn/a-creature-with-greater-power-cant-block-the-ring-bearer-enraged-huorn
 enraged-huorn/a-second-temptation-makes-the-ring-bearer-loot-as-it-attacks
 enraged-huorn/a-second-temptation-makes-the-ring-bearer-loot-as-it-attacks-0

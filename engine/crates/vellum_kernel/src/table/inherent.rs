@@ -4,23 +4,36 @@
 //! Implements: none. Adds the definitions whose abilities the rules match.
 
 use vellum_card::definition::Shape;
-use vellum_card::designations::{CIPHER, CITYS_BLESSING, SPEED, SUSPEND};
+use vellum_card::designations::{CIPHER, CITYS_BLESSING, ENDURING_STORY, SPEED, SUSPEND};
 use vellum_card::{CardDef, PlayerDesignation};
 
 use super::capability::{Capabilities, Capability};
 use crate::ids::CardId;
 
 /// Adds to `defs` the definitions its `capabilities` call for: the city's blessing (see
-/// CR 702.131c), the inherent triggered ability of a player with speed (see CR 702.179d), the
+/// CR 702.131c), an enduring story (see CR 702.195b), the inherent triggered ability of a player with speed (see CR 702.179d), the
 /// abilities of a card in exile that an effect gives suspend (see CR 702.62a), and the ability of a
 /// creature that a card is encoded on (see CR 702.99a), with the capabilities those abilities need.
 pub(super) fn add(defs: &mut Vec<&'static CardDef>, capabilities: &mut Capabilities) {
-    if capabilities.contains(Capability::Ascend)
-        && !defs
-            .iter()
-            .any(|def| def.shape == Shape::Designation(PlayerDesignation::CitysBlessing))
-    {
-        defs.push(&CITYS_BLESSING);
+    for (capability, designation, inherent) in [
+        (
+            Capability::Ascend,
+            PlayerDesignation::CitysBlessing,
+            &CITYS_BLESSING,
+        ),
+        (
+            Capability::Storied,
+            PlayerDesignation::EnduringStory,
+            &ENDURING_STORY,
+        ),
+    ] {
+        if capabilities.contains(capability)
+            && !defs
+                .iter()
+                .any(|def| def.shape == Shape::Designation(designation))
+        {
+            defs.push(inherent);
+        }
     }
     let holds = |defs: &[&'static CardDef], inherent: &'static CardDef| {
         defs.iter().any(|&def| std::ptr::eq(def, inherent))

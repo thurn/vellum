@@ -335,6 +335,11 @@
       "until": "first priority decision for seat 0"
     },
     {
+      "name": "enduring-story-both",
+      "board": "enduring-story-both",
+      "until": "first priority decision for seat 0"
+    },
+    {
       "name": "speed-rising",
       "board": "speed-rising",
       "stops": {"fullControl": true},

@@ -69,6 +69,17 @@ pub static CITYS_BLESSING: CardDef = card_with_shape(
     &[Face::EMPTY],
 );
 
+/// The designation a player receives from storied ([CR 702.195b]):
+/// "Enduring story is a designation that has no rules meaning other than to act as a marker
+/// that other rules and effects can identify."
+///
+/// [CR 702.195b]: https://yawgatog.com/resources/magic-rules/#R702195b
+pub static ENDURING_STORY: CardDef = card_with_shape(
+    "Enduring Story",
+    Shape::Designation(PlayerDesignation::EnduringStory),
+    &[Face::EMPTY],
+);
+
 /// Below 4: "if your speed is less than 4".
 static SPEED_BELOW_MAX: Condition = Condition::Compare(
     Amount::Speed(Players::You),
