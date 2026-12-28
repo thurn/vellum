@@ -1,0 +1,212 @@
+//! What a trigger's event happens to: the permanent with the ability, others that a filter
+//! accepts, or nothing.
+//!
+//! Implements: none. Classifies the triggers that the engine can match.
+
+use super::Unmatched;
+use super::classify::{AttackTrigger, ClassifiedTrigger, DamageTrigger, EntersTrigger, Toward};
+use vellum_card::{Act, Acts, DamageTaker, Subject, Trigger, ZoneSet};
+
+/// What a kind of event is about, as the engine matches it.
+pub(super) enum About {
+    /// One object, matched only as the object the ability is on.
+    This,
+    /// One object or a set of them, matched by a filter.
+    Filtered,
+    /// One object, matched either way: an ability that looks back in time at the
+    /// permanents leaving the battlefield sees each of them, its own permanent among them,
+    /// and an ability that triggers on a permanent entering sees each one that enters, its
+    /// own permanent or another its filter accepts, as "Whenever a land you control enters"
+    /// does.
+    Either,
+    /// No object.
+    Nothing,
+}
+
+/// What the trigger's event happens to, and whether it names a player.
+#[allow(
+    clippy::too_many_lines,
+    reason = "every kind of trigger is classified explicitly"
+)]
+pub(super) fn watched(
+    classified: ClassifiedTrigger,
+    trigger: &Trigger,
+    zones: ZoneSet,
+) -> Result<(About, bool), Unmatched> {
+    Ok(match classified {
+        ClassifiedTrigger::Enters(EntersTrigger::Enters | EntersTrigger::EntersFrom(_) | EntersTrigger::EntersFromOrCastFrom(_) | EntersTrigger::EntersUntapped | EntersTrigger::EntersCounting(_) | EntersTrigger::EntersTransformed | EntersTrigger::EntersAttacking | EntersTrigger::EntersAttached(_))
+        // The permanent tapped or untapped, any player's.
+        | ClassifiedTrigger::Tapped
+        | ClassifiedTrigger::TappedNotAttacking
+        | ClassifiedTrigger::Untapped
+        // The creature that trained or evolved.
+        | ClassifiedTrigger::Trains
+        | ClassifiedTrigger::Evolves
+        // The permanent that phased in, any player's.
+        | ClassifiedTrigger::PhasesIn
+        // The permanent that became renowned or fought, any player's.
+        | ClassifiedTrigger::BecomesRenowned
+        | ClassifiedTrigger::Fights
+        // The attachment: "this Equipment", or one the filter accepts.
+        | ClassifiedTrigger::BecomesAttached { .. }
+        | ClassifiedTrigger::BecomesUnattached
+        // The source, of all the damage it deals at one time.
+        | ClassifiedTrigger::DealsTotal
+        // The permanent dealt the damage.
+        | ClassifiedTrigger::DealtDamageAtLeast(_)
+        // The permanent as it is after it transformed: into the face with the ability for "this".
+        | ClassifiedTrigger::Transformed
+        // The permanent whose mana ability resolved.
+        | ClassifiedTrigger::ManaAbilityResolved
+        // The creature that blocks: each is an event of its own ("whenever a creature blocks").
+        | ClassifiedTrigger::Block
+        // Each blocking pair is an event of its own, so a filter may say which attacker.
+        | ClassifiedTrigger::Blocked(_) => (About::Either, false),
+        // The player who controls the permanent as it leaves: of "one or more" of them, and of the
+        // one a delayed ability carries, "when it dies under your control this turn".
+        ClassifiedTrigger::Dies
+        | ClassifiedTrigger::DestroyedByOpponent
+        | ClassifiedTrigger::Leaves
+        | ClassifiedTrigger::DiesOrExiled
+        | ClassifiedTrigger::LeavesWithoutDying
+        | ClassifiedTrigger::ReturnedToHand => (
+            About::Either,
+            trigger.batched || matches!(trigger.subject, Subject::Carried(_)),
+        ),
+        // The permanents tapped, or the permanents dealt excess damage, any player's.
+        ClassifiedTrigger::TappedTogether | ClassifiedTrigger::ExcessDamage { .. }
+        | ClassifiedTrigger::Attack(AttackTrigger::AbilityTriggers) => (About::Filtered, false),
+        ClassifiedTrigger::Attack(AttackTrigger::Attacks | AttackTrigger::AttacksBattle)
+        | ClassifiedTrigger::LastCounterRemoved(_)
+        | ClassifiedTrigger::CountersRemoved(_)
+        // The source; under a permanent recipient, the permanent dealt the damage.
+        | ClassifiedTrigger::Damage(DamageTrigger::Source {
+            to: Toward::Anything | Toward::Permanent,
+            ..
+        })
+        | ClassifiedTrigger::ClassLevel(_)
+        | ClassifiedTrigger::BecomesMonstrous
+        // The permanent exiled, whose controller activates the craft ability.
+        | ClassifiedTrigger::ExiledToCraft
+        // The card in exile with the ability, whoever made it plotted.
+        | ClassifiedTrigger::BecomesPlotted
+        // The face with the ability is the one up after the event, so only "this" is matched.
+        | ClassifiedTrigger::Enters(EntersTrigger::EntersOrTransforms) => (About::This, false),
+        // A land played enters the battlefield (see CR 305.1): the matcher reads why it moved.
+        ClassifiedTrigger::Enters(EntersTrigger::PlaysLand)
+        | ClassifiedTrigger::Attack(AttackTrigger::PlayerAttacks(_))
+        | ClassifiedTrigger::Tokens
+        | ClassifiedTrigger::Cast(_)
+        | ClassifiedTrigger::Discard
+        // The cards discarded together, and the player who discarded them.
+        | ClassifiedTrigger::DiscardBatch
+        | ClassifiedTrigger::DiscardedByOpponentBatch
+        | ClassifiedTrigger::CombatDamageBatch { .. }
+        // The spell cast or copied, and its caster or copier.
+        | ClassifiedTrigger::CastOrCopy
+        // The permanents untapped, and the player who untapped them.
+        | ClassifiedTrigger::UntappedInStep
+        // The cards put into exile together, and whose library or graveyard they left.
+        | ClassifiedTrigger::PutIntoExile { .. }
+        // The land or the spell, and who played it.
+        | ClassifiedTrigger::PlaysFrom { .. }
+        // The card played, and who played it.
+        | ClassifiedTrigger::PlaysExiledWithThis => (About::Filtered, true),
+        // The permanent whose loyalty ability is activated, and the player who activates it.
+        ClassifiedTrigger::Acted(acts) if acts == Acts::of(Act::ActivatesLoyalty) => {
+            (About::Filtered, true)
+        }
+        // The player who acts.
+        ClassifiedTrigger::Acted(acts) if acts.of_players() => (About::Nothing, true),
+        // Nobody acts as day and night change.
+        ClassifiedTrigger::Acted(acts) if acts.has(Act::DayNightChanges) => (About::Nothing, false),
+        // The permanent sacrificed, this one or any the filter accepts, and the player who
+        // sacrificed it: it is matched as it leaves, looking back (see CR 603.10a), as "dies".
+        ClassifiedTrigger::Sacrificed
+        | ClassifiedTrigger::Damage(
+            DamageTrigger::Source {
+                to: Toward::Player | Toward::PlayerOrPlaneswalker | Toward::PlayerOrBattle,
+                ..
+            },
+        )
+        | ClassifiedTrigger::PutIntoGraveyard { .. }
+        // The permanent, and its owner.
+        | ClassifiedTrigger::PutIntoGraveyardByOpponent
+        | ClassifiedTrigger::LeavesGraveyard { .. }
+        | ClassifiedTrigger::Targeted(_)
+        // The exploiting creature, and the exploit ability's controller.
+        | ClassifiedTrigger::Exploits
+        // The mutated creature and its controller.
+        | ClassifiedTrigger::Mutated
+        // The cycled card, "this card" or another, and the cycler.
+        | ClassifiedTrigger::Cycled
+        // The creature declared, "this creature", "equipped creature" or the one a filter
+        // accepts when it attacks alone, and the attacking player.
+        | ClassifiedTrigger::Attack(AttackTrigger::AttacksWith(_))
+        // The creature that crews or saddles, or the Vehicle or Mount crewed or saddled, and
+        // the player who activated the crew or saddle ability.
+        | ClassifiedTrigger::Acted(_)
+        // The permanent tapped for mana and the player who activated the mana ability.
+        | ClassifiedTrigger::TappedForMana
+        // The permanent tapped, and the player who tapped it.
+        | ClassifiedTrigger::Taps
+        // The permanent, and the player who gained control of it.
+        | ClassifiedTrigger::ControlChanged { .. }
+        // The Room, and the player who unlocked its door.
+        | ClassifiedTrigger::DoorUnlocked { .. }
+        // The permanent counters are put on, and the player who puts them.
+        | ClassifiedTrigger::CountersPut(_)
+        | ClassifiedTrigger::CounterThreshold { .. }
+        // The permanent, or none for a player, and the player who puts them.
+        | ClassifiedTrigger::CountersPutAnywhere
+        // The permanent turned face up, and the player who turned it.
+        | ClassifiedTrigger::TurnedFaceUp => (About::Either, true),
+        // The player who spent mana to cast a spell and crossed the expend threshold.
+        ClassifiedTrigger::Expended(_)
+        | ClassifiedTrigger::Step(_)
+        | ClassifiedTrigger::Draw(_)
+        | ClassifiedTrigger::DesignationTaken(_)
+        | ClassifiedTrigger::LifeGained
+        | ClassifiedTrigger::LifeGainedFromSpell(_)
+        | ClassifiedTrigger::LifeLost
+        | ClassifiedTrigger::LifeLostExactly(_)
+        | ClassifiedTrigger::PlayerLost
+        // The player who got the counters.
+        | ClassifiedTrigger::CountersGotten(_)
+        // The player whose spell or ability targets the ability's controller.
+        | ClassifiedTrigger::YouTargeted { .. }
+        | ClassifiedTrigger::PutOntoStack
+        // The criminal.
+        | ClassifiedTrigger::Crime
+        // The player the Ring tempted.
+        | ClassifiedTrigger::RingTempted
+        | ClassifiedTrigger::RingBearerChosen
+        // The player who rolled the dice.
+        | ClassifiedTrigger::RolledDice
+        | ClassifiedTrigger::RolledNatural(_)
+        // The player who won or lost the flip.
+        | ClassifiedTrigger::FlipWon
+        | ClassifiedTrigger::FlipLost
+        // The controller of the Saga whose final chapter ability resolved.
+        | ClassifiedTrigger::FinalSagaChapter => (About::Nothing, true),
+        // An ability triggered as a permanent entered, and nothing says which permanent.
+        ClassifiedTrigger::Enters(EntersTrigger::AbilityTriggers)
+        | ClassifiedTrigger::State(_)
+        | ClassifiedTrigger::PermanentState { .. } => (About::Nothing, false),
+        // The permanent dealt damage, any player's; the player dealt damage; the source that
+        // dealt damage to the player, or to the player or a permanent of theirs. A trigger on each
+        // source that damages a permanent is about that permanent.
+        ClassifiedTrigger::DealtDamage { to, .. } => match to {
+            DamageTaker::Permanent | DamageTaker::PermanentBySource => (About::Either, false),
+            DamageTaker::Player | DamageTaker::PlayerOrPlaneswalker => (About::Nothing, true),
+            DamageTaker::PlayerBySource | DamageTaker::PlayerOrPermanentBySource => {
+                (About::Filtered, true)
+            }
+        },
+        ClassifiedTrigger::Chapter { .. } if zones == ZoneSet::BATTLEFIELD => (About::This, false),
+        ClassifiedTrigger::Chapter { .. } => return Err(Unmatched::Zone),
+        // The card with the ability, where its discard put it, and the player who discarded it.
+        ClassifiedTrigger::DiscardedByOpponent
+        | ClassifiedTrigger::Attack(AttackTrigger::AttacksWithOther(_)) => (About::This, true),
+    })
+}

@@ -1,0 +1,140 @@
+//! Which delayed triggered abilities the engine can match to an event.
+//!
+//! Implements: none. Checks whether the engine supports the trigger of a delayed ability.
+
+use super::{Unmatched, raised};
+use crate::event::EventKind;
+use vellum_card::{Subject, Trigger, TriggerEvent};
+
+/// Where a delayed trigger whose event is of `kind` waits: in the state (`None`), for a step's
+/// beginning or its source's leaving, which their own paths match, or for another event, which
+/// is offered to the delayed-trigger store as it happens (`vellum_rules`' `trigger`).
+#[allow(clippy::too_many_lines, reason = "every kind of event is listed")]
+pub(super) fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unmatched> {
+    let once = trigger.until.is_none();
+    let carried = matches!(trigger.subject, Subject::Carried(_));
+    match kind {
+        // The next such step, or with a stated duration each one until then: "at the beginning of
+        // each combat this turn".
+        EventKind::Step if !matches!(trigger.event, TriggerEvent::FirstStep(_)) => Ok(None),
+        // "When it dies" or "Whenever you play a land or cast a spell this way", of the
+        // objects the delayed ability carries.
+        EventKind::Dies | EventKind::Leaves | EventKind::Played if carried => Ok(None),
+        // "When you lose control of that Equipment this turn": the delayed-trigger store
+        // compares the permanent with the one the ability carries.
+        EventKind::ControlChanged if once && carried => Ok(None),
+        EventKind::Leaves
+            if once
+                && trigger.event == TriggerEvent::Leaves
+                && matches!(trigger.subject, Subject::This) =>
+        {
+            Ok(None)
+        }
+        // "Whenever a creature dies this turn": offered each permanent as it leaves, before it
+        // moves (see CR 603.10a). "Whenever a card is put into an opponent's graveyard from anywhere
+        // this turn": offered each card once it has arrived. "One or more" are matched together
+        // elsewhere.
+        EventKind::Dies
+        | EventKind::Leaves
+        | EventKind::PutIntoGraveyard
+        | EventKind::DiscardedByOpponent
+            if !once && raised::watches_each_departure(trigger, kind) =>
+        {
+            Ok(None)
+        }
+        // "Whenever a spell or ability an opponent controls causes you to discard cards this turn".
+        EventKind::DiscardBatch if !once && matches!(trigger.subject, Subject::A(_)) => Ok(None),
+        // "Until your next turn, whenever a creature deals combat damage to [this]": offered each
+        // source's damage on its own.
+        EventKind::DealtDamage if !once && raised::damages_its_source(trigger) => Ok(None),
+        // "Until your next turn, whenever either of those creatures deals combat damage": offered
+        // what each source dealt in all, once the damage is dealt.
+        EventKind::DealtTotal if !once && carried => Ok(None),
+        // Other events are offered to the delayed-trigger store as they happen, matched as a
+        // permanent's ability is but with no source permanent to name ("this").
+        EventKind::Enters
+        | EventKind::Attack
+        | EventKind::Block
+        | EventKind::Damage
+        | EventKind::Tokens
+        | EventKind::Cast
+        | EventKind::Discard
+        | EventKind::Draw
+        | EventKind::Targeted
+        | EventKind::TurnedFaceUp
+        | EventKind::DesignationTaken
+        | EventKind::CombatDamageBatch
+        | EventKind::Acted
+        | EventKind::DealtDamage
+        | EventKind::LifeGained
+        | EventKind::Tapped
+            if !matches!(trigger.subject, Subject::This | Subject::AttachedTo)
+                && !raised::counts_each_source(trigger) =>
+        {
+            Ok(None)
+        }
+        EventKind::Enters
+        | EventKind::Attack
+        | EventKind::Block
+        | EventKind::Damage
+        | EventKind::Tokens
+        | EventKind::Cast
+        | EventKind::Discard
+        | EventKind::Draw
+        | EventKind::Targeted
+        | EventKind::TurnedFaceUp
+        | EventKind::DesignationTaken
+        | EventKind::CombatDamageBatch
+        | EventKind::Step
+        | EventKind::Leaves
+        | EventKind::Dies
+        | EventKind::State
+        | EventKind::Mutated
+        | EventKind::Chapter
+        | EventKind::ClassLevel
+        | EventKind::BecomesMonstrous
+        | EventKind::BecomesPlotted
+        | EventKind::DiscardedByOpponent
+        | EventKind::FinalSagaChapter
+        | EventKind::PhasesIn
+        | EventKind::BecomesRenowned
+        | EventKind::Fights
+        | EventKind::DestroyedByOpponent
+        | EventKind::PutIntoGraveyard
+        | EventKind::LeavesGraveyard
+        | EventKind::PutIntoExile
+        | EventKind::Blocked
+        | EventKind::CountersRemoved
+        | EventKind::DealtDamage
+        | EventKind::Tapped
+        | EventKind::Untapped
+        | EventKind::LifeGained
+        | EventKind::LifeLost
+        | EventKind::LifeLostExactly
+        | EventKind::PlayerLost
+        | EventKind::Sacrificed
+        | EventKind::Cycled
+        | EventKind::CountersPut
+        | EventKind::Crime
+        | EventKind::SpellCopied
+        | EventKind::Transformed
+        | EventKind::DoorUnlocked
+        | EventKind::RingTempted
+        | EventKind::DieRolled
+        | EventKind::FlipWon
+        | EventKind::Acted
+        | EventKind::TappedForMana
+        | EventKind::ManaAbilityResolved
+        | EventKind::DealtTotal
+        | EventKind::DiscardBatch
+        | EventKind::ControlChanged
+        | EventKind::BecomesAttached
+        | EventKind::BecomesUnattached
+        | EventKind::TappedTogether
+        | EventKind::ExcessDamage
+        | EventKind::UntappedInStep
+        | EventKind::Played
+        | EventKind::ExiledToCraft
+        | EventKind::PlayerCounters => Err(Unmatched::Delayed),
+    }
+}
