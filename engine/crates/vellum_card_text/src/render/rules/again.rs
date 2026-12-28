@@ -132,6 +132,7 @@ impl Ctx {
             TriggerCause::CreatureDying => "a creature dying".to_owned(),
             TriggerCause::CreatureAttacking => "a creature attacking".to_owned(),
             TriggerCause::YouGainLife => "you gaining life".to_owned(),
+            TriggerCause::CardDrawn => "a player drawing a card".to_owned(),
         };
         format!(
             "if {cause} causes a triggered ability of {source} to trigger, that ability triggers \

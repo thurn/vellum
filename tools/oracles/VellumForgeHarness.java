@@ -3436,7 +3436,14 @@ public final class VellumForgeHarness {
                 if (left-- == 0) {
                     snapshotEquals("is a spell", assertion.get("spell").getAsBoolean(), item.isSpell());
                     snapshotEquals("stack controller", assertion.get("controller").getAsInt(), seat(item.getActivatingPlayer()));
-                    snapshotEquals("stack name", assertion.get("name").getAsString(), item.getSourceCard().getName());
+                    String expected = assertion.get("name").getAsString();
+                    Card source = item.getSourceCard();
+                    // An ability that waits for the rest of the turn is on a stand-in card that Forge
+                    // names "Electric Seaweed (1)'s Effect", after the permanent that made it.
+                    if (!expected.equals(source.getName()) && source.isImmutable() && source.getEffectSource() != null) {
+                        source = source.getEffectSource();
+                    }
+                    snapshotEquals("stack name", expected, source.getName());
                     return;
                 }
             }

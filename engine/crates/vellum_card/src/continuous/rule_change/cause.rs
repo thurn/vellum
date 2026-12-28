@@ -59,6 +59,15 @@ pub enum TriggerCause {
     ///
     /// [CR 119.9]: https://yawgatog.com/resources/magic-rules/#R1199
     YouGainLife,
+    /// "If a player drawing a card causes a triggered ability ... to trigger": any player's draw,
+    /// so "whenever you draw a card" and "whenever a player draws their second card each turn"
+    /// are both caused by it. Several cards are drawn one at a time ([CR 121.2]): "If a player
+    /// is instructed to draw multiple cards, that player performs that many individual card
+    /// draws." An ability that triggers at another time and asks how many cards a player drew
+    /// is not caused by it. Krang, the All-Powerful.
+    ///
+    /// [CR 121.2]: https://yawgatog.com/resources/magic-rules/#R1212
+    CardDrawn,
 }
 
 /// Whose triggered abilities trigger an additional time ([`super::Governed::TriggersAgain`]),
@@ -70,8 +79,8 @@ pub enum TriggerCause {
 /// triggered, determine how many times it should trigger, then that ability triggers that
 /// many times." `sources` says whose abilities, read for the controller of the permanent
 /// that says it ("this"), and `cause` which triggers: any, or those a permanent
-/// entering or leaving the battlefield, a creature dying or a creature attacking caused
-/// ([`TriggerCause`]). Each static ability that says it adds one, so two make an ability
+/// entering or leaving the battlefield, a creature dying, a creature attacking or a player
+/// drawing a card caused ([`TriggerCause`]). Each static ability that says it adds one, so two make an ability
 /// trigger three times. A delayed triggered ability is not one its source has, so it is left alone. Made with
 /// [`super::When::AsUsual`] for "you", as Katara, the Fearless, Starfield Vocalist, Traveling
 /// Chocobo and Cloud, Midgar Mercenary say it. An Equipment may give it to the creature it is
@@ -151,7 +160,8 @@ impl TriggerCause {
             TriggerCause::Any
             | TriggerCause::CreatureDying
             | TriggerCause::CreatureAttacking
-            | TriggerCause::YouGainLife => None,
+            | TriggerCause::YouGainLife
+            | TriggerCause::CardDrawn => None,
         }
     }
 }

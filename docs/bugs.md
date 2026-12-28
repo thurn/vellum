@@ -106,6 +106,30 @@ was not found and fixed in the same session. Newest first.
   `vellum_cards/src/library/monarch.rs`, where the player attacked is the
   monarch, is not, and becomes the monarch after the attack. No type can hold
   this, because `is_for` takes every `Players` value.
+- An ability that several events trigger, such as `Trouble in Pairs`' "draws
+  their second card each turn, or casts their second spell each turn", never
+  triggered on an event after the first that has a number, unless another card
+  in the game had those spells or draws counted. The game facts that turn on the
+  counts read only the trigger's first event (`cast_facts`, `draw_facts` and
+  `counted_casts`). They now read each of `Trigger::events`. This also held for
+  the third draw of `Mindless Conscription`. Guard: a scenario of
+  `Trouble in Pairs` in `second_draws_and_other_deaths.rs`.
+
+- `Teysa Karlov` had "whenever a creature dies this turn" trigger twice while
+  the permanent that made it was on the battlefield. A delayed ability is not
+  one that its source has, but the matcher of leaving permanents queued it as
+  though it were. It now queues it as reflexive abilities are. Guard: a scenario
+  with `Electric Seaweed` in `second_draws_and_other_deaths.rs`.
+
+- In the large layout, where alike tokens share one stack, "whenever a creature
+  dies this turn" triggered too often if its source was such a stack: with three
+  source tokens, one ability triggered three times for each death. The delayed
+  store has an entry for each ability, but `look_back` counted the entry again
+  for each token of the source's stack, as is right for an ability printed on
+  each of them. `delayed_batch` now counts only the permanents that leave. Found
+  while adding "whenever another creature dies this turn". Guard:
+  `a_token_of_a_stack_hears_the_others_die`. No type tells the two kinds of
+  ability apart, because one matcher reads both.
 
 - `Graceful Reprieve`, `Saffi Eriksdotter` and `Adarkar Valkyrie` returned
   nothing when the creature they watched died. A trigger on a creature's death

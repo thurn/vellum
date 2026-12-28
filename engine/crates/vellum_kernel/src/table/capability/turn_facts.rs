@@ -4,7 +4,7 @@
 
 use vellum_card::trigger::CastNumber;
 use vellum_card::{
-    Ability, Amount, CardDef, Condition, Filter, Node, Objects, Span, Subject, Tally,
+    Ability, Amount, CardDef, Condition, Filter, Node, Objects, Span, Subject, Tally, Trigger,
 };
 
 use super::super::TableError;
@@ -206,7 +206,8 @@ pub(in crate::table) fn counted_casts(defs: &[&CardDef]) -> Result<Vec<Filter>, 
     let mut filters = Vec::new();
     for def in defs {
         for face in def.faces {
-            for trigger in (face.abilities.iter().chain(face.grants)).filter_map(Ability::trigger) {
+            let triggers = (face.abilities.iter().chain(face.grants)).filter_map(Ability::trigger);
+            for trigger in triggers.flat_map(Trigger::events) {
                 if (trigger.cast_number).is_some_and(CastNumber::counts_matching)
                     && let Subject::A(filter) = trigger.subject
                     && !filters.contains(&filter)

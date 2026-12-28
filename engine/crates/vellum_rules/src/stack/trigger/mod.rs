@@ -82,6 +82,7 @@ pub(crate) use combat_batch::{CombatAmount, match_combat_damage_batch};
 pub(crate) use control::match_control_changes;
 pub(crate) use counters::{Placement, match_apart, match_batched_counters};
 pub(crate) use craft::craft_materials;
+pub(crate) use delayed::name_one_token;
 pub(crate) use exiled_plays::played_exiled_with;
 pub(crate) use exploits::exploited;
 use fires::fires;
@@ -762,7 +763,17 @@ fn enqueue_caused<L: Layout>(
     Ok(())
 }
 
-/// [`enqueue`] for a reflexive triggered ability, which follows the rules of delayed ones (see
+/// [`enqueue`] for an ability that a player drawing a card made trigger
+/// ([`vellum_card::TriggerCause::CardDrawn`]).
+pub(crate) fn enqueue_drawn<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    pending: PendingTrigger<L>,
+) -> Result<(), Full> {
+    enqueue_caused(s, t, pending, times::Caused::Drew)
+}
+
+/// [`enqueue`] for a delayed triggered ability, or a reflexive one, which follows the same rules (see
 /// CR 603.12): no permanent has it, so nothing makes "a triggered ability of" one trigger again.
 pub(crate) fn enqueue_reflexive<L: Layout>(
     s: &mut State<L>,

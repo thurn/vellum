@@ -83,7 +83,7 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     if let Some(trigger) = ability.trigger() {
         // "Whenever you cast a spell or activate an ability" watches by its second event.
         for event in trigger.events() {
-            found |= abilities_watched(event.event);
+            found |= abilities_watched(event.event) | cast_facts(event) | draw_facts(event);
         }
     }
     if ability.modes().is_some_and(|modal| modal.choose.unchosen) || ability.copies_unchosen_card()
@@ -104,8 +104,6 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     if ability.copies_permanent_source() {
         found |= Capability::CopiesPermanentSource.bit();
     }
-    found |= ability.trigger().map_or(Capabilities::NONE, cast_facts);
-    found |= ability.trigger().map_or(Capabilities::NONE, draw_facts);
     // The life each player lost this turn is how the rules find what all the combat damage
     // of a step made a player lose, for "whenever an opponent loses life".
     if ability.trigger().is_some_and(|trigger| {

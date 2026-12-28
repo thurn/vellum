@@ -104,6 +104,19 @@ fn a_delayed_trigger_with_a_duration_waits_for_its_event_in_the_state() {
         Ok(None)
     );
     assert_eq!(listens_to(&dies.next(), B), Err(Unmatched::Delayed));
+    // So does "whenever another creature dies this turn", but not "the next time another creature
+    // dies", nor "whenever one or more other creatures die this turn".
+    let end = vellum_card::Duration::EndOfTurn;
+    let another = Trigger::of(
+        TriggerEvent::Dies,
+        Subject::Another(Filter::Types(Types::CREATURE)),
+    );
+    assert_eq!(listens_to(&another.until(end), B), Ok(None));
+    assert_eq!(listens_to(&another.next(), B), Err(Unmatched::Delayed));
+    assert_eq!(
+        listens_to(&another.batched().until(end), B),
+        Err(Unmatched::Delayed)
+    );
     // "Whenever you gain life this turn" waits for each life gain event.
     let until = vellum_card::Duration::EndOfTurn;
     assert_eq!(

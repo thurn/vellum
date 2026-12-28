@@ -12,7 +12,7 @@ use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
-use crate::stack::trigger::enqueue;
+use crate::stack::trigger::enqueue_drawn;
 use crate::state::{AbilityRef, PendingTrigger, RuleKind, TriggerInfo};
 
 /// Reveals the card in `slot`, which `player` has just drawn, if they reveal each card they draw, and
@@ -81,7 +81,7 @@ pub(super) fn as_drawn<L: Layout>(
         if !words.is_none() {
             pending.words = Some(game.state.capture_ability_words(words)?);
         }
-        enqueue(game.state, t, pending)?;
+        enqueue_drawn(game.state, t, pending)?;
     }
     Ok(())
 }

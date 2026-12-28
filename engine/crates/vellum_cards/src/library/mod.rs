@@ -329,6 +329,7 @@ pub mod sacrificed_x;
 pub mod scoped_exceptions;
 pub mod scry_and_triggers;
 pub mod seasons;
+mod second_draws_and_other_deaths;
 pub mod second_halves;
 mod secrets_and_piles;
 pub mod sectors;
@@ -425,6 +426,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     once_names_and_searches::BY_CARD,
     own_subtypes::BY_CARD,
     again::BY_CARD,
+    second_draws_and_other_deaths::BY_CARD,
     actions::airbend::BY_CARD,
     actions::assimilate::BY_CARD,
     actions::blight::BY_CARD,

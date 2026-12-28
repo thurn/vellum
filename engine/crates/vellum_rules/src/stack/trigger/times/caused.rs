@@ -35,6 +35,8 @@ pub(in super::super) enum Caused<L: Layout> {
     Attacking,
     /// This player gained life.
     GainedLife(Seat),
+    /// A player drew a card, or several one after another.
+    Drew,
     /// A player moved their venture marker into a room of their dungeon (see CR 309.4c).
     Room,
 }
@@ -56,6 +58,8 @@ impl<L: Layout> Caused<L> {
             Caused::Attacking
         } else if let MatchedEvent::LifeGained { player, .. } = *e {
             Caused::GainedLife(player)
+        } else if let MatchedEvent::Draw { .. } = *e {
+            Caused::Drew
         } else {
             Caused::Otherwise
         }
@@ -131,6 +135,7 @@ impl<L: Layout> Caused<L> {
             Caused::Entering(_)
             | Caused::Attacking
             | Caused::GainedLife(_)
+            | Caused::Drew
             | Caused::Room
             | Caused::Otherwise => false,
         }
@@ -158,7 +163,11 @@ impl<L: Layout> Caused<L> {
                     crate::departed::departed_matches(s, t, *filter, source, you, &words)
                 })
             }),
-            Caused::Attacking | Caused::GainedLife(_) | Caused::Room | Caused::Otherwise => false,
+            Caused::Attacking
+            | Caused::GainedLife(_)
+            | Caused::Drew
+            | Caused::Room
+            | Caused::Otherwise => false,
         }
     }
 
@@ -183,7 +192,9 @@ impl<L: Layout> Caused<L> {
         you: Seat,
     ) -> bool {
         match (cause, self) {
-            (TriggerCause::Any, _) | (TriggerCause::CreatureAttacking, Caused::Attacking) => true,
+            (TriggerCause::Any, _)
+            | (TriggerCause::CreatureAttacking, Caused::Attacking)
+            | (TriggerCause::CardDrawn, Caused::Drew) => true,
             (TriggerCause::PermanentEntering(filter), Caused::Entering(entered)) => {
                 entered.any(|slot| filter.matches(s, t, slot, you, &s.words_of(maker)))
             }
@@ -195,7 +206,8 @@ impl<L: Layout> Caused<L> {
             (
                 TriggerCause::PermanentEntering(_)
                 | TriggerCause::CreatureAttacking
-                | TriggerCause::YouGainLife,
+                | TriggerCause::YouGainLife
+                | TriggerCause::CardDrawn,
                 _,
             ) => false,
         }

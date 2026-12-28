@@ -6,7 +6,9 @@
 //!
 //! [`Effect::GrantTrigger`]: vellum_card::Effect::GrantTrigger
 
-use vellum_card::effect::build::{destroy, gain_life, grant_trigger, modify, that_card, you};
+use vellum_card::effect::build::{
+    create_tokens, destroy, gain_life, grant_trigger, modify, that_card, you,
+};
 use vellum_card::{Duration, Modification, ObjectAbility};
 
 use super::LAND;
@@ -17,7 +19,7 @@ use crate::facade::filter::Filter;
 use crate::facade::ids::Slot;
 use crate::facade::profile::Breakpoint;
 use crate::facade::replacement::event::{Recipient, Sink};
-use crate::facade::state::{DelayedTrigger, TurnStep, Zone};
+use crate::facade::state::{DelayedTrigger, State, TurnStep, Zone};
 use crate::facade::{
     CardTable, Choice, DecisionKind, Decklist, Large, Profile, Replay, Scratch, Step, apply, next,
 };
@@ -91,7 +93,38 @@ static GORGON: CardDef = vellum_card::definition::card(
         ])],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &WATCH, &WALKER, &GAS, &GORGON]);
+/// "When this creature enters, until end of turn, whenever another creature dies, you gain 1 life."
+static WEED: CardDef = vellum_card::definition::card(
+    "Test Weed",
+    &[Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::CREATURE)
+        .power_toughness(0, 1)
+        .abilities(&[
+            Ability::triggered(&Trigger::ENTERS).effect(&grant_trigger(1)),
+            Ability::triggered(
+                &Trigger::of(
+                    TriggerEvent::Dies,
+                    Subject::Another(Filter::Types(Types::CREATURE)),
+                )
+                .until(Duration::EndOfTurn),
+            )
+            .effect(&gain_life(you(), 1)),
+        ])],
+);
+
+/// "Create three Test Weed tokens."
+static SPROUT: CardDef = vellum_card::definition::card(
+    "Test Sprout",
+    &[Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::SORCERY)
+        .abilities(&[Ability::spell().effect(&create_tokens(you(), &WEED, 3))])],
+)
+.creating(&[&WEED]);
+
+static CARDS: CardTable =
+    CardTable::new(&[&LAND, &BEAR, &WATCH, &WALKER, &GAS, &GORGON, &WEED, &SPROUT]);
 const DECK: &Decklist = &[
     (30, LAND.name),
     (6, BEAR.name),
@@ -99,6 +132,8 @@ const DECK: &Decklist = &[
     (2, WALKER.name),
     (1, GAS.name),
     (2, GORGON.name),
+    (1, WEED.name),
+    (1, SPROUT.name),
 ];
 
 /// A game in the starting player's precombat main phase after they cast `watches` Test
@@ -386,15 +421,7 @@ fn each_token_of_a_stack_that_is_dealt_damage_triggers_it() {
     let mut game = crate::facade::game::Game::new(&mut large, &g.t, &mut x.events);
     crate::facade::combat::damage::deal(&mut game, tokens, Recipient::Permanent(tokens), 1, false)
         .unwrap();
-    loop {
-        match next(&mut large, &g.t, &mut x, &mut Replay) {
-            Step::Decide(d) if d.kind == DecisionKind::Priority && large.stack().is_empty() => {
-                break;
-            }
-            Step::Decide(_) => apply(&mut large, &g.t, &mut x, &mut Replay, Choice(0)),
-            Step::Over(o) => panic!("the game ended: {o:?}"),
-        }
-    }
+    settle_large(&mut large, &g, &mut x);
     let life = vellum_kernel::Number::to_i64(large.player(me).life());
     assert_eq!(life, 25, "one trigger for each token");
 }
@@ -407,3 +434,133 @@ fn an_entry_of_the_delayed_trigger_store_holds_no_expiry() {
 }
 
 const DELAYED_TRIGGER_BYTES: usize = 16;
+
+/// In the large layout three alike tokens are one stack. An ability that one of them made hears the
+/// other two die with it, and one that another permanent made hears all three.
+#[test]
+fn a_token_of_a_stack_hears_the_others_die() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let weed = g.give(g.me, WEED.name, Zone::Hand);
+    // A spell to cast keeps the game in this main phase.
+    g.give(g.me, GAS.name, Zone::Hand);
+    g.pick(cast(weed));
+    settle(&mut g);
+    assert_eq!(g.s.delayed().len(), 1);
+    let me = g.me;
+    let mut large = g.s.widen();
+    let card = g.t.index_of::<LargeCardIx>(&WEED).unwrap();
+    let slot = LargeSlot::pool()
+        .find(|&slot| large.object(slot).zone() == Zone::Nowhere)
+        .expect("a free slot");
+    large
+        .make_token_stack(&g.t, slot, me, Copiable::of_card(card), 3)
+        .unwrap();
+    large
+        .move_object(&mut Sink::off(), slot, Zone::Battlefield, Place::Top)
+        .unwrap();
+    let mut x = Scratch::<Large>::new();
+    crate::facade::continuous::layers::refresh(&mut large, &g.t, &mut x.events).unwrap();
+    let tokens = large.object_ref(slot);
+    let mut waiting = large.delayed()[0];
+    waiting.of.source = Some(tokens);
+    large
+        .delay_trigger(
+            &mut Sink::off(),
+            waiting.of,
+            waiting.info.amount,
+            vellum_kernel::bitboard::Bitboard::EMPTY,
+            None,
+        )
+        .unwrap();
+    let mut game = crate::facade::game::Game::new(&mut large, &g.t, &mut x.events);
+    crate::facade::combat::damage::deal(&mut game, tokens, Recipient::Permanent(tokens), 3, false)
+        .unwrap();
+    settle_large(&mut large, &g, &mut x);
+    let life = vellum_kernel::Number::to_i64(large.player(me).life());
+    assert_eq!(life, 20 + 3 + 2);
+}
+
+/// See CR 400.7: a permanent that left the battlefield and returned is a new object, so to the
+/// ability that it made before it left it is another creature. One that never left is not.
+#[test]
+fn a_source_that_left_and_returned_is_another_creature() {
+    for (returned, life) in [(false, 20), (true, 21)] {
+        let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+        let weed = g.give(g.me, WEED.name, Zone::Hand);
+        // A spell to cast keeps the game in this main phase.
+        g.give(g.me, GAS.name, Zone::Hand);
+        g.pick(cast(weed));
+        settle(&mut g);
+        if returned {
+            for zone in [Zone::Exile, Zone::Battlefield] {
+                g.s.move_object(&mut Sink::off(), weed, zone, Place::Top)
+                    .unwrap();
+            }
+        }
+        assert_eq!(g.s.delayed().len(), 1);
+        crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
+        let object = g.s.object_ref(weed);
+        let mut game = crate::facade::game::Game::new(&mut g.s, &g.t, &mut g.x.events);
+        crate::facade::combat::damage::deal(
+            &mut game,
+            object,
+            Recipient::Permanent(object),
+            1,
+            false,
+        )
+        .unwrap();
+        g.decide();
+        settle(&mut g);
+        assert_eq!(g.s.object(weed).zone(), Zone::Graveyard);
+        assert_eq!(g.s.player(g.me).life(), life);
+    }
+}
+
+/// Resolves everything waiting and on the stack, and passes no further.
+fn settle(g: &mut Game) {
+    while !(g.s.stack().is_empty() && g.s.triggers().is_empty()) {
+        g.current();
+        g.choose(Choice(0));
+    }
+}
+
+/// Three alike tokens that enter together are one stack, and each makes an ability of its own. When
+/// one of them dies, the abilities of the two others trigger and its own does not.
+#[test]
+fn one_token_of_a_stack_that_dies_is_heard_by_the_others() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let sprout = g.give(g.me, SPROUT.name, Zone::Hand);
+    let me = g.me;
+    // A spell to cast keeps the game in this main phase.
+    g.give(me, GAS.name, Zone::Hand);
+    g.pick(cast(sprout));
+    let mut large = g.s.widen();
+    let mut x = Scratch::<Large>::new();
+    settle_large(&mut large, &g, &mut x);
+    let sources: Vec<_> = (large.delayed().iter())
+        .map(|waiting| waiting.of.source.expect("a token made it"))
+        .collect();
+    assert_eq!(sources.len(), 3);
+    let one = sources[0];
+    assert!(!sources[1..].contains(&one), "each has a token of its own");
+    let mut game = crate::facade::game::Game::new(&mut large, &g.t, &mut x.events);
+    crate::facade::combat::damage::deal(&mut game, one, Recipient::Permanent(one), 1, false)
+        .unwrap();
+    settle_large(&mut large, &g, &mut x);
+    let life = vellum_kernel::Number::to_i64(large.player(me).life());
+    assert_eq!(life, 20 + 2);
+}
+
+/// Answers every question with its first answer until a player has priority with nothing on the
+/// stack.
+fn settle_large(large: &mut State<Large>, g: &Game, x: &mut Scratch<Large>) {
+    loop {
+        match next(large, &g.t, x, &mut Replay) {
+            Step::Decide(d) if d.kind == DecisionKind::Priority && large.stack().is_empty() => {
+                break;
+            }
+            Step::Decide(_) => apply(large, &g.t, x, &mut Replay, Choice(0)),
+            Step::Over(o) => panic!("the game ended: {o:?}"),
+        }
+    }
+}
