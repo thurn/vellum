@@ -941,6 +941,9 @@ program = "ignite-codex-cloud"
 client = "0.173.0"
 worker_env = "/workspace/.vellum-codex/env.sh"
 worker_setup = '''
+Run this block before exchanging the code, even if the published checkout passed
+the initial checks. It verifies staging access from the checkout Ignite will use.
+
 Keep all managed files under `/workspace` read-only. For setup and subsequent
 commands requiring writes, request scoped write access to `/workspace/scratch`
 with `with_additional_permissions` when available. If the shell offers only
@@ -958,6 +961,39 @@ trap 'status=$?; if [ "$status" -ne 0 ]; then echo "worker_setup: last completed
 WORKSPACE_ROOT=${VELLUM_CODEX_WORKSPACE:-/workspace}
 SCRATCH_ROOT=${VELLUM_CODEX_SCRATCH:-$WORKSPACE_ROOT/scratch}
 PUBLISHED_ENV=${VELLUM_CODEX_PUBLISHED_ENV:-$WORKSPACE_ROOT/.vellum-codex/env.sh}
+# Match Ignite's noninteractive Git fetch and keep remote errors out of the transcript.
+fetch_staging() {
+  if ! GIT_TERMINAL_PROMPT=0 git -C "$checkout" -c maintenance.auto=false \
+    fetch --quiet --no-tags "$@" origin '+refs/heads/staging:refs/remotes/origin/staging' \
+    < /dev/null > /dev/null 2>&1; then
+    echo "worker_setup: cannot fetch staging from origin; check Git access in the Codex Cloud runtime environment" >&2
+    return 1
+  fi
+}
+
+worker_ready() {
+  local worker_env=$1
+  (
+    cd "$checkout"
+    source "$worker_env"
+    command -v ignite > /dev/null
+    # Check using the environment that will run Ignite, including on a setup retry.
+    fetch_staging --dry-run
+  )
+  echo "Worker checkout: $checkout"
+  echo "Worker environment: $worker_env"
+  stage_done worker-ready
+}
+
+if [ -z "${VELLUM_CODEX_RETRY_DIR:-}" ] && [ -f "$PUBLISHED_ENV" ] \
+  && checkout=$(git rev-parse --show-toplevel 2> /dev/null) \
+  && git_dir=$(git rev-parse --absolute-git-dir 2> /dev/null) \
+  && git rev-parse --verify HEAD > /dev/null 2>&1 \
+  && [ -w "$checkout" ] && [ -w "$git_dir" ] && [ -w "$(dirname "$checkout")" ]; then
+  worker_ready "$PUBLISHED_ENV"
+  exit 0
+fi
+
 published_state=$(dirname "$PUBLISHED_ENV")
 published_source="$published_state/source.git"
 env_source=""
@@ -1063,10 +1099,7 @@ if [ -z "${VELLUM_CODEX_RETRY_DIR:-}" ]; then
   origin_url=$(git -C "$source_repo" remote get-url origin)
   git clone --quiet --shared --no-checkout "$source_repo" "$checkout"
   git -C "$checkout" remote set-url origin "$origin_url"
-  if ! git -C "$checkout" fetch --quiet --no-tags origin '+refs/heads/staging:refs/remotes/origin/staging' 2> "$work/staging-fetch.log"; then
-    echo "worker_setup: cannot fetch staging from origin (log in the worker directory)" >&2
-    exit 1
-  fi
+  fetch_staging
   git -C "$checkout" checkout --quiet --detach refs/remotes/origin/staging
 fi
 
@@ -1107,19 +1140,16 @@ env -u CARGO_HOME -u RUSTUP_HOME -u IGNITE_HOME -u IGNITE_CLOUD_DIR \
   VELLUM_CODEX_HOME="$work/setup" \
   bash "$checkout/tools/cloud/setup_codex.sh" "$checkout"
 
-test -f "$work/setup/env.sh"
-(source "$work/setup/env.sh" && command -v ignite > /dev/null)
-stage_done worker-ready
+worker_ready "$work/setup/env.sh"
 ```
 
 If the shell returns while setup is running, keep reading the same command.
-Use the printed worker directory in place of `$work` in
-each shell. Run `cd "$work/checkout" && source "$work/setup/env.sh"` before using
-Ignite. If setup fails or reports a missing local source, report the failure and
-include the last completed stage. If you have fixed a recoverable setup failure
-in this launch after `scratch-checkout`, rerun the block with
+Use the printed worker checkout as the working directory and source the printed
+worker environment before using Ignite in each shell. If setup fails, report
+the failure and include the last completed stage. If you have fixed a recoverable
+setup failure in this launch after `scratch-checkout`, rerun the block with
 `VELLUM_CODEX_RETRY_DIR` set to the printed worker directory so it resumes there.
-Exchange the code only after `worker-ready`.
+Exchange the code only after the block succeeds and prints `worker-ready`.
 '''
 
 # `just video` (the `arena-video` skill) for cloud sessions. The Arena recordings and their

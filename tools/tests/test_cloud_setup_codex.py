@@ -1426,6 +1426,32 @@ def _worker_setup_script() -> str:
     return match.group(1)
 
 
+def _stub_staging_preflight(fixture: Fixture) -> None:
+    git = fixture.shims / "git"
+    real_git = git.resolve()
+    git.unlink()
+    executable(
+        git,
+        "#!/bin/sh\n"
+        'if [ "$5" = fetch ] && [ "$8" = --dry-run ]; then\n'
+        '  [ "$GIT_TERMINAL_PROMPT" = 0 ] && [ -d "$IGNITE_CLOUD_DIR" ] || exit 2\n'
+        '  if [ "${FAKE_STAGING_REFUSED:-0}" = 1 ]; then\n'
+        "    echo 'access denied to https://fixture-token@example.test/vellum' >&2\n"
+        "    exit 128\n"
+        "  fi\n"
+        "fi\n"
+        f'exec "{real_git}" "$@"\n',
+    )
+
+
+def _assert_staging_refused(result: subprocess.CompletedProcess[str]) -> None:
+    assert result.returncode != 0
+    assert result.stderr.count("cannot fetch staging from origin") == 1
+    assert "check Git access in the Codex Cloud runtime environment" in result.stderr
+    assert "fixture-token" not in result.stdout + result.stderr
+    assert "worker_setup: completed worker-ready" not in result.stdout
+
+
 def _set_tree_writable(root: Path, *, writable: bool) -> None:
     if not root.exists():
         return
@@ -1500,9 +1526,10 @@ def test_worker_setup_recovers_from_incomplete_mount_using_published_source(
             VELLUM_CODEX_PUBLISHED_ENV=str(published_state / "env.sh"),
             VELLUM_CLOUD_CARGO_ALIAS=str(scratch / "ignite-cloud-cargo-home"),
         )
+        _stub_staging_preflight(fixture)
         if retry_setup:
-            # Fail after Rust and just installed. Remove the staging ref and the
-            # just archive before retrying so repeated checkout or install work fails.
+            # Fail after Rust and just installed. Remove the just archive before
+            # retrying to verify the worker reuses the tools it already installed.
             uv = next(fixture.mirror.glob("uv-*.tar.gz"))
             saved_uv = uv.read_bytes()
             uv.unlink()
@@ -1523,10 +1550,16 @@ def test_worker_setup_recovers_from_incomplete_mount_using_published_source(
             env["VELLUM_CODEX_RETRY_DIR"] = match.group(1)
             uv.write_bytes(saved_uv)
             next(fixture.mirror.glob("just-*.tar.gz")).unlink()
-            subprocess.run(
-                ["git", "-C", str(origin), "update-ref", "-d", "refs/heads/staging"],
-                check=True,
+            refused = subprocess.run(
+                ["bash", "-c", _worker_setup_script()],
+                cwd=published_mount,
+                env={**env, "FAKE_STAGING_REFUSED": "1"},
+                capture_output=True,
+                text=True,
             )
+            assert "setup_codex: completed environment-ready" in refused.stdout
+            assert f"reusing image ignite {staging_commit}" in refused.stdout
+            _assert_staging_refused(refused)
         run = subprocess.run(
             ["bash", "-c", _worker_setup_script()],
             cwd=published_mount,
@@ -1537,7 +1570,8 @@ def test_worker_setup_recovers_from_incomplete_mount_using_published_source(
         assert run.returncode == 0, run.stderr + run.stdout
         assert f"Worker source: {published_source}" in run.stdout
         assert "worker_setup: completed worker-ready" in run.stdout
-        assert f"reusing image ignite {staging_commit}" in run.stdout
+        if not retry_setup:
+            assert f"reusing image ignite {staging_commit}" in run.stdout
         match = re.search(r"^Worker directory: (.+)$", run.stdout, re.MULTILINE)
         assert match is not None, run.stdout
         work = Path(match.group(1).strip())
@@ -1581,11 +1615,61 @@ def test_worker_setup_recovers_from_incomplete_mount_using_published_source(
         assert check_env.returncode == 0, check_env.stderr + check_env.stdout
         assert check_env.stdout.strip() == "ignite"
 
+        fetch = subprocess.run(
+            [
+                "bash",
+                "-c",
+                'source "$1" && GIT_TERMINAL_PROMPT=0 git fetch --no-tags origin staging'
+                " && git rev-parse FETCH_HEAD",
+                "bash",
+                str(work / "setup/env.sh"),
+            ],
+            cwd=checkout,
+            env=env,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+        )
+        assert fetch.returncode == 0, fetch.stderr
+        assert fetch.stdout.strip() == staging_commit
+
         # Managed files in the published environment remained untouched.
         assert snapshot(published_state) == before_published
     finally:
         _set_tree_writable(workspace, writable=True)
         _set_tree_writable(fixture.repo, writable=True)
+
+
+def test_worker_setup_checks_staging_on_a_writable_published_checkout(
+    fixture: Fixture,
+) -> None:
+    fixture.git("branch", "staging")
+    published = fixture.run()
+    assert published.returncode == 0, published.stderr + published.stdout
+    _stub_staging_preflight(fixture)
+    worker_env = fixture.state / "env.sh"
+    env = fixture.env(VELLUM_CODEX_PUBLISHED_ENV=str(worker_env))
+
+    refused = subprocess.run(
+        ["bash", "-c", _worker_setup_script()],
+        cwd=fixture.repo,
+        env={**env, "FAKE_STAGING_REFUSED": "1"},
+        capture_output=True,
+        text=True,
+    )
+    _assert_staging_refused(refused)
+
+    ready = subprocess.run(
+        ["bash", "-c", _worker_setup_script()],
+        cwd=fixture.repo,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert ready.returncode == 0, ready.stderr + ready.stdout
+    assert f"Worker checkout: {fixture.repo}" in ready.stdout
+    assert f"Worker environment: {worker_env}" in ready.stdout
+    assert "worker_setup: completed worker-ready" in ready.stdout
 
 
 def test_worker_setup_reports_missing_input_when_no_verified_source_exists(
