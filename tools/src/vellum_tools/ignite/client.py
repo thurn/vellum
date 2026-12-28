@@ -714,6 +714,7 @@ def dispatch(args: list[str]) -> int:
         selection: tuple[str, ...] = ()
         if interface:
             from .interface_matrix import (
+                replay_manifest,
                 requested_groups,
                 requested_recordings,
                 uses_manifest,
@@ -721,7 +722,7 @@ def dispatch(args: list[str]) -> int:
 
             if uses_manifest(args):
                 try:
-                    manifest_text = pack.manifest(exe(DEBUG / "record"))
+                    manifest_text = replay_manifest(exe(DEBUG / "record"))
                 except (OSError, subprocess.CalledProcessError) as error:
                     print(f"Cannot list recordings: {error}", file=sys.stderr)
                     return 1

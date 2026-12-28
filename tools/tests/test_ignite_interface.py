@@ -30,7 +30,7 @@ def manifest() -> dict[str, dict[str, dict[str, object]]]:
 @pytest.fixture(autouse=True)
 def fake_pack_for_replay_commands(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(pack, "record", lambda *_: Path("stub-pack"))
-    monkeypatch.setattr(pack, "manifest", lambda *_: "")
+    monkeypatch.setattr(pack, "manifest", lambda *_, **__: "")
     # A listing builds the headless binaries when `record` is missing. No test compiles them.
     monkeypatch.setattr(adapter, "build", lambda *_, **__: 0)
 
@@ -755,27 +755,53 @@ def test_a_command_that_names_checks_records_and_lists_only_their_groups(
     assert played == ["part-pack", None, "full-pack"]
     assert pack.PACK_ENV not in os.environ
 
-    # An ungrouped listing reads `record --manifest` without building the full pack.
-    manifests: list[Path] = []
-    seen_manifest: list[str | None] = []
 
-    def fake_manifest(binary: Path) -> str:
-        manifests.append(binary)
-        return "spec/moment\t0\t2\n"
+@pytest.mark.usefixtures("interface_checkout")
+def test_ungrouped_listing_tracks_the_current_generated_replays(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    old: str = "spec/generated-1-old/you/375x647"
+    new: str = "spec/generated-1-new/you/375x647"
+    missing: str = "spec/required/you/375x647"
+    family: str = "client-interface"
+    generated: str = old
 
-    def manifest_names(*groups: str) -> list[str]:
-        seen_manifest.append(os.environ.get(pack.MANIFEST_ENV))
-        return list(INTERFACE_TESTS)
+    def manifest(_: Path, *, verify: bool = False) -> str:
+        wanted = [generated] if verify else [old, missing]
+        return "".join(f"{adapter.recording_of(name)}\t0\t2\n" for name in wanted)
 
-    monkeypatch.setattr(pack, "manifest", fake_manifest)
-    monkeypatch.setattr(adapter, "test_names", manifest_names)
+    def names() -> list[str]:
+        entries = pack.manifest_entries(Path(os.environ[pack.MANIFEST_ENV]).read_text())
+        return [f"{name}/you/375x647" for name, _ in sorted(entries)]
+
+    monkeypatch.setattr(pack, "manifest", manifest)
+    monkeypatch.setattr(adapter, "test_names", names)
     monkeypatch.setattr(adapter, "card_names", lambda: {})
     monkeypatch.setattr(adapter, "fixture_deck_cards", lambda _: {})
-    assert adapter.main(["client-interface", "list", "--stage", "author"]) == 0
-    assert recorded[4:] == []
-    assert len(manifests) == 1
-    assert seen_manifest[0] is not None
-    assert pack.MANIFEST_ENV not in os.environ
+
+    def selection() -> set[str]:
+        assert adapter.main([family, "list", "--stage", "author"]) == 0
+        rows = capsys.readouterr().out.splitlines()
+        return {json.loads(row)["check"] for row in rows}
+
+    assert selection() == {f"{family}:{old}", f"{family}:{missing}"}
+
+    generated = new
+    checks = selection()
+    assert checks == {f"{family}:{new}", f"{family}:{missing}"}
+
+    def replay(_: list[str], wanted: str) -> dict[str, object]:
+        assert set(wanted.splitlines()) == {new, missing}
+        return {"results": [{"test": new, "outcome": "pass"}]}
+
+    monkeypatch.setattr(adapter, "replay_output", replay)
+    monkeypatch.delenv("IGNITE_RESULTS", raising=False)
+    run_args = [family, "run", "--stage", "author", *sorted(checks)]
+    assert adapter.main(run_args) == 0
+    # Ignite treats a requested check with no result as incomplete.
+    result = json.loads(capsys.readouterr().out)
+    assert result == {"check": f"{family}:{new}", "outcome": "pass"}
 
 
 def test_the_interface_groups_cover_every_list_of_the_full_pack(tmp_path: Path) -> None:

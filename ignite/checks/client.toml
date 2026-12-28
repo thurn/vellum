@@ -1497,13 +1497,12 @@ list_groups = [
   "uv", "run", "--quiet", "--project", "tools", "python", "-m", "vellum_tools.ignite.client",
   "client-interface", "groups",
 ]
-# Ungrouped listings for every stage (`gate`, `author`, `candidate`, `legacy`, and
-# `client-interface-nightly`) read `record --manifest` and compute static card inputs instead of
-# building the full 160 MB recordings pack, which took 240 to 305 s on one core (500 to 800 s on
-# a 4-core cloud container) after an engine, card or fixture change and about 40 s warm. Because
-# manifest listing is single-threaded, leave `list_cores` at the default 1 core so listing does
-# not queue for 4 cores. `run` still builds only the exact requested recordings (`--recordings`)
-# up to `MOST_RECORDINGS`.
+# Ungrouped listings read the recorder manifest and compute static card inputs. Use the
+# current generated names from the verified manifest and keep the declared non-generated
+# recordings so a missing required recording can still fail. This avoids building the
+# full 160 MB pack, which took 240 to 305 s on one core (500 to 800 s on a 4-core cloud
+# container) after an engine, card or fixture change. The run builds only the requested
+# recordings up to MOST_RECORDINGS.
 # The listing comes from what a built program does, which comments cannot change, so a change
 # that edits only comments keeps the listing and builds nothing to list.
 listing_ignores_comments = true

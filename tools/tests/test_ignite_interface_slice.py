@@ -71,7 +71,7 @@ def test_the_scheduled_listing_is_a_slice_and_all_lists_the_matrix(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     # An ungrouped listing reads the manifest and builds the headless binaries first.
-    monkeypatch.setattr(pack, "manifest", lambda _: "story-0/p0/0\t0\t2\n")
+    monkeypatch.setattr(pack, "manifest", lambda *_, **__: "story-0/p0/0\t0\t2\n")
     monkeypatch.setattr(adapter, "build", lambda *_, **__: 0)
     monkeypatch.setattr(
         adapter, "interface_list", lambda _stage, _family, _groups: ROWS
@@ -111,15 +111,15 @@ def test_ungrouped_listing_uses_manifest_without_building_the_full_pack(
     import os
 
     recorded: list[tuple[str, ...]] = []
-    manifests: list[Path] = []
+    manifests: list[tuple[Path, bool]] = []
     seen_env: list[str | None] = []
 
     def fail_record(_: Path, *selection: str) -> Path:
         recorded.append(selection)
         raise AssertionError("ungrouped listing must not build the full pack")
 
-    def fake_manifest(binary: Path) -> str:
-        manifests.append(binary)
+    def fake_manifest(binary: Path, *, verify: bool = False) -> str:
+        manifests.append((binary, verify))
         return "lightning-bolt/cast\t0\t2\n"
 
     def fake_names(*groups: str) -> list[str]:
@@ -151,7 +151,8 @@ def test_ungrouped_listing_uses_manifest_without_building_the_full_pack(
     assert adapter.main(args) == 0
     rows = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
     assert recorded == []
-    assert len(manifests) == 1
+    binary = adapter.exe(adapter.DEBUG / "record")
+    assert manifests == [(binary, False), (binary, True)]
     assert seen_env[0] is not None
     assert pack.MANIFEST_ENV not in os.environ
     assert rows or args[0] == "client-interface-nightly"

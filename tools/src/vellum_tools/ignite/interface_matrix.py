@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
+from ..client import pack
 from . import Listed, listed, stage_history
 from .client_profile_digests import PROFILE_FILES, window_key
 from .rust import asked
@@ -282,8 +283,21 @@ def static_cards_by_recording(
     return found
 
 
+def replay_manifest(binary: Path) -> str:
+    """List current generated moments and keep required recordings in the inventory.
+
+    The recorder can replace stale generated names when it builds a pack. A missing
+    handwritten moment still needs a check so its absence is reported.
+    """
+    declared = pack.manifest(binary).splitlines()
+    verified = pack.manifest(binary, verify=True).splitlines()
+    rows = [row for row in declared if not pack.generated_name(row.partition("\t")[0])]
+    rows.extend(row for row in verified if pack.generated_name(row.partition("\t")[0]))
+    return "\n".join(sorted(rows))
+
+
 def uses_manifest(args: list[str]) -> bool:
-    """Whether an interface listing can read `record --manifest` instead of building a full
+    """Whether an interface listing can use the recorder manifest instead of building a full
     recordings pack: ungrouped listings for `client-interface` and `client-interface-nightly`.
     """
     return (
