@@ -244,6 +244,7 @@ const CHOSEN_DECK: &Decklist = &[
     (1, "Test Warlord"),
     (1, "Test Payer"),
     (1, "Test Relic"),
+    (2, "Test Bander"),
     (2, "Test Curfew"),
 ];
 

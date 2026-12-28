@@ -707,10 +707,10 @@ pub fn verify_all_paths<L: Layout>(s: &State<L>, t: &GameTable) {
                     } = *next.pending()
                     {
                         let aim = combat::attack_decision(&next, t, Some(aiming)).expect("aim");
-                        let Candidates::Options(targets) = aim.candidates else {
-                            panic!("expected Options");
-                        };
-                        let targets = targets.as_slice();
+                        // A band attacks one of the same targets, so only those are tried.
+                        let targets: Vec<Opt<L>> = (aim.candidates.options())
+                            .filter(|target| !matches!(target, Opt::Attack { .. }))
+                            .collect();
                         let last = targets.len().checked_sub(1).expect("a target");
                         let each = !(t.rules_of(RuleKind::MustAttackYouOrPlaneswalkers)).is_empty();
                         for &target in &targets[if each { 0 } else { last }..] {

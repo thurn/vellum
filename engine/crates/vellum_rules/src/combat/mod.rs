@@ -227,7 +227,8 @@ pub(crate) fn begin_attackers<L: Layout>(s: &mut State<L>, t: &GameTable) {
 /// which player, planeswalker, or battle each of the chosen creatures is attacking." Offered only
 /// when the defending player controls a planeswalker; otherwise the one candidate is applied
 /// silently (§7.2). The attack is the active player's, also where another player chooses the creatures
-/// ([`defenders::attack_chooser`]).
+/// ([`defenders::attack_chooser`]). The active player then says, with what a creature attacks, whether
+/// it is in a band ([`banding::append_bands_of_chosen`]).
 pub fn attack_decision<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -258,11 +259,11 @@ pub fn attack_decision<L: Layout>(
                 })?;
             }
         }
-        (
-            defenders::attack_chooser(s, t),
-            DecisionKind::Attacker,
-            Part::Pick,
-        )
+        let chooser = defenders::attack_chooser(s, t);
+        if chooser != player && t.can(Capability::Banding) {
+            banding::leave_to_active_player(s, t, &mut list);
+        }
+        (chooser, DecisionKind::Attacker, Part::Pick)
     } else {
         list = unattackable::declared_targets(s, t)?;
         if let Some(attacker) = attacker {
@@ -286,6 +287,12 @@ pub fn attack_decision<L: Layout>(
             && !requirements::keep_targets(s, t, attacker, &mut list)?
         {
             crate::actions::goad::keep_targets(s, t, attacker, &mut list)?;
+        }
+        if let Some(attacker) = attacker
+            && t.can(Capability::Banding)
+            && defenders::attack_chooser(s, t) != player
+        {
+            banding::append_bands_of_chosen(s, t, attacker, &mut list)?;
         }
         (player, DecisionKind::AttackTarget, Part::Aim)
     };
@@ -366,18 +373,7 @@ pub(crate) fn attack<L: Layout>(
         Opt::Attack {
             slot,
             band: Some(first),
-        } => {
-            let starting = slot == first;
-            let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
-            let first = if starting { slot } else { first };
-            banding::attack(
-                s,
-                t,
-                sink,
-                s.permanent_at(slot).expect("a declared attacker"),
-                first,
-            )
-        }
+        } => banding::attack(s, t, sink, slot, first),
         Opt::Defender(target) => {
             let Pending::DeclareAttackers {
                 attacker: Some(attacker),
