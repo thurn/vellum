@@ -14,7 +14,7 @@ use vellum_session::{Seat, card_records};
 
 use vellum_inspect::pack::{Copies, NoCopies, Recorded, Recorder};
 use vellum_inspect::recordings::FIXTURE_DEFINITIONS;
-use vellum_inspect::{corpus, full_pack};
+use vellum_inspect::{corpus, full_pack, recordings};
 
 /// Every implemented card and what is built from their files, which the recorders play with.
 /// This program links the cards and hands them to `vellum_cli`'s library, which names no card
@@ -150,7 +150,9 @@ pub fn manifest(root: &Path, verify: bool) -> Result<String, String> {
         }
     }
     for name in names {
-        if !fixture_names.contains(&name) {
+        // A convention may name a scene the inspector makes, such as a stress board. The pack
+        // holds no entry for it, and the inspector lists it itself, from the viewer's seat only.
+        if !fixture_names.contains(&name) && !recordings::standalone(&name) {
             for view in View::ALL {
                 entries.insert((name.clone(), view.seat().get()), 2);
             }

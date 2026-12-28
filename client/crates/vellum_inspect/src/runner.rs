@@ -273,13 +273,7 @@ pub fn tests_with_options(
 }
 
 fn only_made(among: &BTreeSet<String>) -> bool {
-    among.iter().all(|name| {
-        recordings::standalone(name)
-            || crate::stress::Board::parse(name).is_some()
-            || crate::screens::ALIASES
-                .iter()
-                .any(|(alias, _)| *alias == name)
-    })
+    among.iter().all(|name| recordings::standalone(name))
 }
 
 fn made_names() -> Result<Vec<(String, Seat)>, String> {

@@ -209,7 +209,8 @@ pub fn listed() -> Result<Vec<String>, String> {
 }
 
 /// Whether a named scene is built by the inspector and has no entry in the recordings pack.
-pub(crate) fn standalone(name: &str) -> bool {
+#[must_use]
+pub fn standalone(name: &str) -> bool {
     stories::recording_story(name).is_some() || name.starts_with(stories::PREFIX)
 }
 

@@ -505,6 +505,28 @@ fn the_corpus_and_an_on_demand_pack_are_separate() {
     assert!(String::from_utf8(output.stdout).unwrap().contains("view "));
 }
 
+/// Conventions name stress boards as recordings. Listed from the opponent's seat too, a board gave
+/// a test that no run could find, which failed every check in its batch.
+#[test]
+fn the_manifest_lists_no_scene_the_inspector_makes() {
+    let recorder = Path::new(env!("CARGO_BIN_EXE_client"))
+        .with_file_name(format!("record{}", std::env::consts::EXE_SUFFIX));
+    let output = Command::new(recorder)
+        .arg(vellum_inspect::full_pack::MANIFEST)
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let manifest = String::from_utf8(output.stdout).unwrap();
+    let made: Vec<&str> = manifest
+        .lines()
+        .filter(|row| {
+            let name = row.split('\t').next().unwrap_or_default();
+            vellum_inspect::recordings::standalone(name)
+        })
+        .collect();
+    assert_eq!(made, Vec::<&str>::new());
+}
+
 /// A command that names its tests records and lists only their groups. What it finds must be what
 /// the full pack holds of them, or a check would be judged on another recording or be missing.
 #[test]
