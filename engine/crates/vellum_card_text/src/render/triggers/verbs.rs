@@ -189,6 +189,7 @@ impl Ctx {
             | TriggerEvent::FinalSagaChapterResolves
             | TriggerEvent::Casts
             | TriggerEvent::CastsFrom(_)
+            | TriggerEvent::CastUsingTeamwork
             | TriggerEvent::CastsOrCopies
             | TriggerEvent::PlaysFrom { .. }
             | TriggerEvent::PlaysExiledWithThis

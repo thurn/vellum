@@ -16,7 +16,7 @@ use crate::render::render_casting_option;
 /// Temper, Tenacious Underdog, Elder Deep-Fiend, Crabomination, Nyxborn
 /// Courser, Beloved Beggar, Raven's Crime, Torch the Tower, Make Disappear, Capsize, Tooth
 /// and Nail, Everflowing Chalice and Spring // Mind.
-static LINES: [(Types, CastingOption, &str); 28] = [
+static LINES: [(Types, CastingOption, &str); 29] = [
     (
         Types::INSTANT,
         CastingOption::Madness(mana("{R}")),
@@ -75,6 +75,11 @@ static LINES: [(Types, CastingOption, &str); 28] = [
     (Types::SORCERY, CastingOption::Retrace, "Retrace"),
     (Types::SORCERY, CastingOption::Bargain, "Bargain"),
     (Types::INSTANT, CastingOption::Teamwork(3), "Teamwork 3"),
+    (
+        Types::SORCERY,
+        CastingOption::TeamworkFlash(2),
+        "Teamwork 2\nYou may cast this spell as though it had flash if it's cast using teamwork.",
+    ),
     (Types::INSTANT, CastingOption::Casualty(1), "Casualty 1"),
     (
         Types::INSTANT,

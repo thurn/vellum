@@ -814,6 +814,7 @@ fn casting_capabilities(face: &Face) -> Capabilities {
                 CastingOption::Bestow { .. } => Capability::AttachmentStateChecks.bit(),
                 // Whether its cost can be paid says whether the spell may be cast now.
                 CastingOption::AdditionalForFlash { .. }
+                | CastingOption::TeamworkFlash(_)
                 | CastingOption::AlternativeAsInstant { .. } => Capability::FlashConditions.bit(),
                 CastingOption::Foretell(_)
                 | CastingOption::Bargain

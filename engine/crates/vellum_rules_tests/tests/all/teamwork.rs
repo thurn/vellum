@@ -11,7 +11,8 @@ use super::LAND;
 use super::cast::{BEAR, Game};
 use crate::facade::ids::Slot;
 use crate::facade::state::Zone;
-use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile};
+use crate::facade::zone::Place;
+use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile, TurnStep};
 
 /// A {0} sorcery with teamwork 2: "You gain 1 life. If it was cast using teamwork, you gain 5 life."
 static RALLY: CardDef = card("Test Rally", &[spell(ManaCost::NONE, Keywords::NONE)]);
@@ -262,4 +263,266 @@ fn a_tap_past_the_power_is_offered_where_a_card_triggers_on_it() {
     assert_eq!(life(&g), 22);
     g.pass_both();
     assert_eq!(life(&g), 28);
+}
+
+/// A {0} sorcery with teamwork 2 and "You may cast this spell as though it had flash if it's cast
+/// using teamwork": "You gain 1 life."
+static AMBUSH: CardDef = card(
+    "Test Ambush",
+    &[Face {
+        casting: &[CastingOption::TeamworkFlash(2)],
+        abilities: &[Ability::spell().effect(&gain_life(Players::You, 1))],
+        ..spell(ManaCost::NONE, Keywords::NONE)
+    }],
+);
+
+/// Test Ambush for {9}, which no game here has the mana for.
+static DEAR_AMBUSH: CardDef = card(
+    "Test Dear Ambush",
+    &[Face {
+        casting: &[CastingOption::TeamworkFlash(2)],
+        ..spell(ManaCost::generic(9), Keywords::NONE)
+    }],
+);
+
+/// "You may cast spells from your hand without paying their mana costs."
+static LARGESSE: CardDef = card(
+    "Test Largesse",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::rule_change(&RuleChange::cast_without_paying(
+            Players::You,
+            Filter::Any,
+            Some(Zone::Hand),
+        ))])],
+);
+
+/// A {0} instant: "Copy target spell."
+static ECHO: CardDef = card(
+    "Test Echo",
+    &[Face {
+        types: Types::INSTANT,
+        abilities: &[Ability::spell()
+            .target(&TargetSpec::spell())
+            .effect(&copy_spell(target()))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// "Whenever you cast a spell using teamwork, you gain 1 life."
+static ASSISTANT: CardDef = card(
+    "Test Assistant",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::triggered(&Trigger::casts_using_teamwork(
+            Players::You,
+            Filter::Any,
+        ))
+        .effect(&gain_life(Players::You, 1))])],
+);
+
+const fn timing_rule(players: Players, when: When) -> RuleChange {
+    RuleChange {
+        players,
+        what: Governed::CastSpells(Filter::Any),
+        when,
+    }
+}
+
+/// "You may cast spells as though they had flash."
+static ORRERY: CardDef = card(
+    "Test Orrery",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::rule_change(&timing_rule(
+            Players::You,
+            When::AsInstant,
+        ))])],
+);
+
+/// "Players can cast spells only any time they could cast a sorcery."
+static ORDER: CardDef = card(
+    "Test Order",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::rule_change(&timing_rule(
+            Players::EachPlayer,
+            When::OnlyAsSorcery,
+        ))])],
+);
+
+static FLASH_CARDS: CardTable = CardTable::new(&[
+    &LAND,
+    &BEAR,
+    &HELMSMAN,
+    &AMBUSH,
+    &RALLY,
+    &ECHO,
+    &ASSISTANT,
+    &ORRERY,
+    &ORDER,
+    &DEAR_AMBUSH,
+    &LARGESSE,
+]);
+const FLASH_DECK: &Decklist = &[
+    (30, "Test Land"),
+    (4, "Test Bear"),
+    (2, "Test Helmsman"),
+    (2, "Test Ambush"),
+    (2, "Test Rally"),
+    (1, "Test Echo"),
+    (3, "Test Assistant"),
+    (1, "Test Orrery"),
+    (1, "Test Order"),
+    (1, "Test Dear Ambush"),
+    (1, "Test Largesse"),
+];
+
+/// A game with these permanents of the caster's and Test Ambush in their hand.
+fn ambush_game(permanents: &[&str]) -> (Game, Slot, Vec<Slot>) {
+    let mut g = Game::with(&FLASH_CARDS, FLASH_DECK, Profile::EXACT);
+    let me = g.me;
+    let permanents = (permanents.iter())
+        .map(|name| g.give(me, name, Zone::Battlefield))
+        .collect();
+    let ambush = g.give(me, "Test Ambush", Zone::Hand);
+    (g, ambush, permanents)
+}
+
+/// Gives the caster priority in the other player's beginning of combat.
+fn their_turn(g: &mut Game) {
+    g.at(g.them, TurnStep::BeginningOfCombat);
+    g.s.board().set_priority(g.me);
+}
+
+/// Whether the open decision offers the cast, without passing on from one that offers nothing.
+fn offered_now(g: &mut Game, slot: Slot, costs: Castings) -> bool {
+    let d = g.current();
+    (0..d.len()).any(|i| d.candidates.option(Choice::at(i)) == Some(cast(slot, costs)))
+}
+
+/// Whether the spell may be cast now without teamwork, and whether it may be with it.
+fn ways(g: &mut Game, slot: Slot) -> (bool, bool) {
+    (
+        offered_now(g, slot, Castings::NONE),
+        offered_now(g, slot, TEAMWORK),
+    )
+}
+
+/// See CR 601.3c. The cost is optional while a sorcery could be cast, and has to be paid at any
+/// other time, which takes creatures with the whole power.
+#[test]
+fn flash_for_teamwork_needs_the_cost_outside_sorcery_timing() {
+    for (creatures, payable) in [
+        (&["Test Bear"][..], true),
+        (&["Test Helmsman", "Test Helmsman"], true),
+        (&["Test Bear", "Test Bear"], true),
+        (&["Test Helmsman"], false),
+        (&[], false),
+    ] {
+        let (mut g, ambush, _) = ambush_game(creatures);
+        assert_eq!(ways(&mut g, ambush), (true, payable), "{creatures:?}");
+        their_turn(&mut g);
+        assert_eq!(ways(&mut g, ambush), (false, payable), "{creatures:?}");
+    }
+
+    let (mut g, ambush, creatures) = ambush_game(&["Test Bear"]);
+    their_turn(&mut g);
+    g.pick(cast(ambush, TEAMWORK));
+    assert!(g.s.object(creatures[0]).is_tapped());
+    let before = life(&g);
+    g.pass_both();
+    assert_eq!(life(&g), before + 1);
+}
+
+/// The caster's own main phase is no time for a sorcery while a spell is on the stack.
+#[test]
+fn flash_for_teamwork_is_needed_in_response_to_a_spell() {
+    let (mut g, ambush, _) = ambush_game(&["Test Bear"]);
+    let rally = g.give(g.me, "Test Rally", Zone::Hand);
+    g.pick(cast(rally, Castings::NONE));
+    assert_eq!(ways(&mut g, ambush), (false, true));
+}
+
+/// A spell that something else gives flash may still use teamwork, which it does not need, and one
+/// that only a sorcery's timing allows can't be cast for it.
+#[test]
+fn other_rules_on_timing_apply_to_flash_for_teamwork() {
+    let (mut g, ambush, _) = ambush_game(&["Test Bear", "Test Orrery"]);
+    their_turn(&mut g);
+    assert_eq!(ways(&mut g, ambush), (true, true));
+
+    let (mut g, ambush, _) = ambush_game(&["Test Bear", "Test Order"]);
+    assert_eq!(ways(&mut g, ambush), (true, true));
+    their_turn(&mut g);
+    assert_eq!(ways(&mut g, ambush), (false, false));
+}
+
+/// Not paying the mana cost gives a spell no flash, and its teamwork cost is still paid
+/// (see CR 118.9d).
+#[test]
+fn a_free_spell_still_pays_for_flash_with_teamwork() {
+    let (mut g, _, _) = ambush_game(&["Test Bear", "Test Largesse"]);
+    let dear = g.give(g.me, "Test Dear Ambush", Zone::Hand);
+    let free = |g: &mut Game| {
+        let ways = [Castings::NONE, TEAMWORK].map(Castings::with_free);
+        ways.map(|costs| offered_now(g, dear, costs))
+    };
+    assert_eq!(free(&mut g), [true, true]);
+    their_turn(&mut g);
+    assert_eq!(free(&mut g), [false, true]);
+}
+
+/// Each of the caster's own abilities triggers above the spell, and none does for a spell cast
+/// without teamwork or for a copy of one cast with it (see CR 707.10).
+#[test]
+fn casting_a_spell_using_teamwork_triggers_for_its_caster_alone() {
+    let (mut g, ambush, _) = ambush_game(&["Test Bear", "Test Assistant", "Test Assistant"]);
+    let (me, them) = (g.me, g.them);
+    g.give(them, "Test Assistant", Zone::Battlefield);
+    let echo = g.give(me, "Test Echo", Zone::Hand);
+    let rally = g.give(me, "Test Rally", Zone::Hand);
+
+    g.pick(cast(rally, Castings::NONE));
+    assert_eq!(g.s.stack().len(), 1);
+    g.pass_both();
+    assert_eq!(life(&g), 21);
+
+    g.pick(cast(ambush, TEAMWORK));
+    assert_eq!(g.s.stack().len(), 3);
+    g.pass_both();
+    g.pass_both();
+    assert_eq!(life(&g), 23);
+
+    g.pick(cast(echo, Castings::NONE));
+    g.pass_both();
+    assert_eq!(g.s.stack().len(), 2, "the copy triggers nothing");
+    g.pass_both();
+    g.pass_both();
+    assert_eq!(life(&g), 25);
+    assert_eq!(i64::from(g.s.player(them).life()), 20);
+}
+
+/// The ability is its controller's as the spell is cast, and resolves after its source has left.
+#[test]
+fn a_teamwork_cast_trigger_follows_control_and_outlasts_its_source() {
+    let (mut g, ambush, permanents) = ambush_game(&["Test Bear", "Test Assistant"]);
+    let (them, assistant) = (g.them, permanents[1]);
+    g.s.board().set_controller(assistant, them);
+    g.pick(cast(ambush, TEAMWORK));
+    assert_eq!(g.s.stack().len(), 1, "the other player cast nothing");
+
+    let (mut g, ambush, permanents) = ambush_game(&["Test Bear", "Test Assistant"]);
+    g.pick(cast(ambush, TEAMWORK));
+    assert_eq!(g.s.stack().len(), 2);
+    g.s.move_object(
+        &mut crate::facade::replacement::event::Sink::off(),
+        permanents[1],
+        Zone::Graveyard,
+        Place::Top,
+    )
+    .unwrap();
+    g.pass_both();
+    assert_eq!(life(&g), 21);
 }

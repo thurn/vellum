@@ -4,7 +4,6 @@
 use crate::Ability;
 use crate::CounterKind;
 use crate::cost::{Cost, CostPart};
-use crate::ids::Zone;
 use crate::index::{AbilityIx, ExceptIx};
 use crate::mana::ManaCost;
 
@@ -345,6 +344,10 @@ pub enum CastingOption {
     /// Teamwork N (see CR 702.194a): "you may tap any number of creatures you control with total
     /// power N or more", one of [`TEAMWORK_PARTS`].
     Teamwork(u8),
+    /// [`CastingOption::Teamwork`], and "You may cast this spell as though it had flash if it's cast
+    /// using teamwork" (see CR 601.3c): at sorcery timing the cost is optional, and at any other time
+    /// it must be paid unless something else gives the spell flash. Quantum Reduction.
+    TeamworkFlash(u8),
     /// "As an additional cost to cast this spell, you may [pay]" (see CR 601.2b), a cost no
     /// keyword names: Flood the Engine's "you may waterbend {2}". The cost is `cost` and
     /// `parts`. It is offered as a kicker is, and does not make the spell kicked.
@@ -555,6 +558,7 @@ impl CastingOption {
             | CastingOption::Squad(_)
             | CastingOption::Evidence(_)
             | CastingOption::Teamwork(_)
+            | CastingOption::TeamworkFlash(_)
             | CastingOption::Additional { .. }
             | CastingOption::AdditionalForFlash { .. }
             | CastingOption::Aftermath => None,
@@ -635,6 +639,7 @@ impl CastingOption {
             | CastingOption::Squad(_)
             | CastingOption::Evidence(_)
             | CastingOption::Teamwork(_)
+            | CastingOption::TeamworkFlash(_)
             | CastingOption::Additional { .. }
             | CastingOption::AdditionalForFlash { .. }
             | CastingOption::Aftermath => None,
@@ -679,7 +684,7 @@ impl CastingOption {
             CastingOption::Bargain => CastingKind::Bargain,
             CastingOption::Gift => CastingKind::Gift,
             CastingOption::Evidence(_) => CastingKind::Evidence,
-            CastingOption::Teamwork(_) => CastingKind::Teamwork,
+            CastingOption::Teamwork(_) | CastingOption::TeamworkFlash(_) => CastingKind::Teamwork,
             CastingOption::Additional { .. } => CastingKind::Additional,
             CastingOption::Keyed { keyword, .. } | CastingOption::KeyedParts { keyword, .. } => {
                 return keyword.kind();
@@ -779,6 +784,7 @@ impl CastingOption {
             | CastingOption::Squad(_)
             | CastingOption::Evidence(_)
             | CastingOption::Teamwork(_)
+            | CastingOption::TeamworkFlash(_)
             | CastingOption::Additional { .. }
             | CastingOption::AdditionalForFlash { .. }
             | CastingOption::Aftermath => None,
@@ -818,32 +824,6 @@ impl CastingOption {
                 | CastingOption::FromGraveyardAltExiled { .. }
         ) || matches!(self, CastingOption::Reduced { keyword, .. } if keyword.alternative())
             || self.cost_keyword().is_some_and(CostKeyword::alternative)
-    }
-
-    /// Whether it is a way printed on a face to cast the card from a graveyard: escape (see
-    /// CR 702.138a), flashback (see CR 702.34a), disturb (see CR 702.146a), retrace (see
-    /// CR 702.81a), aftermath (see CR 702.127a) or a keyed way whose zone is the graveyard,
-    /// jump-start (see CR 702.133a) or mayhem (see CR 702.187b), beam me up (see CR 702.196a), harmonize (see CR 702.180a),
-    /// or a way no keyword names ([`CastingOption::FromGraveyard`],
-    /// [`CastingOption::FromGraveyardAlt`], [`CastingOption::FromGraveyardAltExiled`]). Only a
-    /// card in its caster's graveyard may be cast for one, and only for one.
-    pub const fn from_graveyard(self) -> bool {
-        matches!(
-            self,
-            CastingOption::Escape { .. }
-                | CastingOption::Flashback { .. }
-                | CastingOption::FlashbackMinX { .. }
-                | CastingOption::Disturb(_)
-                | CastingOption::Retrace
-                | CastingOption::FromGraveyard { .. }
-                | CastingOption::FromGraveyardAlt { .. }
-                | CastingOption::FromGraveyardAltExiled { .. }
-                | CastingOption::Aftermath
-        ) || matches!(self, CastingOption::Keyed { keyword, .. }
-            | CastingOption::KeyedParts { keyword, .. }
-            if matches!(keyword.zone(), Zone::Graveyard))
-            || matches!(self, CastingOption::Reduced { keyword, .. }
-            if matches!(keyword.zone(), Zone::Graveyard))
     }
 
     /// "Prototype [cost] -- [power]/[toughness]" ([`CastingOption::Prototype`]), as the card

@@ -307,7 +307,9 @@ impl Ctx {
             && self.dealing
             && !matches!(
                 self.trigger?.event,
-                crate::TriggerEvent::Casts | crate::TriggerEvent::CastsFrom(_)
+                crate::TriggerEvent::Casts
+                    | crate::TriggerEvent::CastsFrom(_)
+                    | crate::TriggerEvent::CastUsingTeamwork
             )
         {
             // Only where this object deals damage: "that spell's mana value" says more.

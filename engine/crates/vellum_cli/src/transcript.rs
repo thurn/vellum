@@ -441,7 +441,7 @@ fn option_words(option: CastingOption) -> &'static str {
         CastingOption::Gift => " with the gift promised",
         CastingOption::Casualty(_) | CastingOption::CasualtyX { .. } => " with casualty",
         CastingOption::Evidence(_) => " with evidence collected",
-        CastingOption::Teamwork(_) => " using teamwork",
+        CastingOption::Teamwork(_) | CastingOption::TeamworkFlash(_) => " using teamwork",
         CastingOption::Additional { .. } | CastingOption::AdditionalForFlash { .. } => {
             " with its additional cost"
         }

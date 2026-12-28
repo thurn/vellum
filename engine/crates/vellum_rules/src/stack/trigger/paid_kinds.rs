@@ -2,9 +2,9 @@
 //!
 //! Implements: none. The trigger module declares the rules on intervening conditions.
 
-use crate::card::{CastingKinds, Castings};
+use crate::card::{CastingKind, CastingKinds, Castings};
 use crate::layout::Layout;
-use crate::state::{AbilityRef, TriggeredAbility};
+use crate::state::{AbilityRef, ObjectRef, State, TriggeredAbility};
 use crate::table::GameTable;
 
 /// Reads the source spell's paid costs for the intervening condition (see [CR 603.4]).
@@ -28,4 +28,26 @@ pub(super) fn paid_kinds<L: Layout>(
         return None;
     }
     Some(costs.kinds(face, t.keyed_grants()))
+}
+
+/// Whether `spell`, just cast with `costs`, was cast using teamwork (see [CR 702.194b]): "Such
+/// phrases refer to whether the player who cast the spell declared the intention to pay the
+/// spell’s teamwork cost as they cast that spell." Read from the options of the face it was cast as.
+///
+/// [CR 702.194b]: https://yawgatog.com/resources/magic-rules/#R702194b
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the casting options printed on the face the spell was cast as"
+)]
+pub(super) fn used_teamwork<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    spell: ObjectRef<L>,
+    costs: Castings,
+) -> bool {
+    costs
+        .kinds(s.definition(spell.slot).face(t), t.keyed_grants())
+        .contains(CastingKind::Teamwork)
 }

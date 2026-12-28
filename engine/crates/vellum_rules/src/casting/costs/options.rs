@@ -346,7 +346,7 @@ fn pays_together<const GRAVEYARD: bool, const FORETOLD: bool, const WINDOW: bool
                 | CastingOption::CasualtyX { .. }
                 | CastingOption::Conspire
                 | CastingOption::Evidence(_)
-                | CastingOption::Teamwork(_)
+                | CastingOption::Teamwork(_) | CastingOption::TeamworkFlash(_)
                 | CastingOption::Additional { .. }
                 // Paid only while the spell needs it ([`super::super::timing::flash_cost_fits`]).
                 | CastingOption::AdditionalForFlash { .. }

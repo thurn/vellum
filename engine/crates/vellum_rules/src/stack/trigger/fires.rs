@@ -390,6 +390,7 @@ pub(super) fn fires<L: Layout>(
                 CastTrigger::Casts => true,
                 CastTrigger::CastsFrom(zone) => played(ZoneSet::of(zone)),
                 CastTrigger::CastsFromAmong(zones) => played(zones),
+                CastTrigger::UsingTeamwork => super::paid_kinds::used_teamwork(s, t, spell, costs),
             };
             if !from_matches || !whose(controller) {
                 return Ok(None);

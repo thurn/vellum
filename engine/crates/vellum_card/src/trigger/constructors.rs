@@ -244,6 +244,11 @@ impl Trigger {
         Trigger::of(TriggerEvent::CastsFrom(zone), Subject::A(spell)).whose(whose)
     }
 
+    /// "Whenever [whose] cast a spell using teamwork" that `spell` accepts.
+    pub const fn casts_using_teamwork(whose: Players, spell: Filter) -> Trigger {
+        Trigger::of(TriggerEvent::CastUsingTeamwork, Subject::A(spell)).whose(whose)
+    }
+
     /// "Whenever [whose] play a land or cast a spell from [zones]"
     /// ([`TriggerEvent::PlaysFrom`]): Ghost-Spider, Shadow of the Goblin.
     pub const fn plays_from(whose: Players, from: ZoneSet) -> Trigger {

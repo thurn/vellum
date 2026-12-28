@@ -264,6 +264,13 @@ pub(super) fn casting_line(
         }
         CastingOption::Bargain => (true, "Bargain".to_owned()),
         CastingOption::Teamwork(n) => (true, format!("Teamwork {n}")),
+        CastingOption::TeamworkFlash(n) => (
+            true,
+            format!(
+                "Teamwork {n}\nYou may cast this spell as though it had flash if it's cast using \
+                 teamwork."
+            ),
+        ),
         CastingOption::Casualty(n) => (true, format!("Casualty {n}")),
         CastingOption::CasualtyX { except } => (true, ctx.casualty_x_line(except)),
         // Conspire's line is the last of the text, and says its copy too ([`crate::cost::COPY_ON_CAST`]).

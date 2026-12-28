@@ -138,7 +138,10 @@ impl Ctx {
             && self.trigger.is_some_and(|trigger| {
                 matches!(
                     trigger.event,
-                    TriggerEvent::Casts | TriggerEvent::CastsFrom(_) | TriggerEvent::CastsOrCopies
+                    TriggerEvent::Casts
+                        | TriggerEvent::CastsFrom(_)
+                        | TriggerEvent::CastUsingTeamwork
+                        | TriggerEvent::CastsOrCopies
                 )
             });
         // A power carried into the ability is named by what it is: "damage equal to its power".

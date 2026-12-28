@@ -135,6 +135,7 @@ fn x_range_with_costs(
                 | CastingOption::Conspire
                 | CastingOption::Evidence(_)
                 | CastingOption::Teamwork(_)
+                | CastingOption::TeamworkFlash(_)
                 | CastingOption::Additional { .. }
                 | CastingOption::AdditionalForFlash { .. }
                 | CastingOption::Buyback(_)

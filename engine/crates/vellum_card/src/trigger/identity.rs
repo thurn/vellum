@@ -180,6 +180,7 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::CreatesTokenEach
             | TriggerEvent::FinalSagaChapterResolves
             | TriggerEvent::Casts
+            | TriggerEvent::CastUsingTeamwork
             | TriggerEvent::Discards
             | TriggerEvent::DiscardedByOpponent
             | TriggerEvent::BecomesTarget
@@ -346,6 +347,7 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::CreatesTokenEach
             | TriggerEvent::FinalSagaChapterResolves
             | TriggerEvent::Casts
+            | TriggerEvent::CastUsingTeamwork
             | TriggerEvent::Discards
             | TriggerEvent::DiscardedByOpponent
             | TriggerEvent::BecomesTarget

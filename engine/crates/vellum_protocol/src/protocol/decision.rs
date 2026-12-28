@@ -174,7 +174,7 @@ impl From<CastingOption> for CastingName {
             CastingOption::Squad(_) => CastingName::Squad,
             CastingOption::Conspire => CastingName::Conspire,
             CastingOption::Evidence(_) => CastingName::Evidence,
-            CastingOption::Teamwork(_) => CastingName::Teamwork,
+            CastingOption::Teamwork(_) | CastingOption::TeamworkFlash(_) => CastingName::Teamwork,
             CastingOption::Additional {
                 parts: [CostPart::Behold(_)],
                 ..

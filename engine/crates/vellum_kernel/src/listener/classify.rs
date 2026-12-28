@@ -96,6 +96,7 @@ pub enum StepTrigger {
 pub enum CastTrigger {
     Casts,
     CastsFrom(Zone),
+    UsingTeamwork,
     /// [`TriggerEvent::PlaysFrom`] of spells alone.
     CastsFromAmong(ZoneSet),
 }
@@ -462,6 +463,7 @@ impl ClassifiedTrigger {
             TriggerEvent::CreatesTokens | TriggerEvent::CreatesTokenEach => Self::Tokens,
             TriggerEvent::Casts => Self::Cast(CastTrigger::Casts),
             TriggerEvent::CastsFrom(zone) => Self::Cast(CastTrigger::CastsFrom(zone)),
+            TriggerEvent::CastUsingTeamwork => Self::Cast(CastTrigger::UsingTeamwork),
             TriggerEvent::PlaysFrom {
                 from,
                 kind: PlayKind::Card,

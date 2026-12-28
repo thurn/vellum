@@ -200,6 +200,8 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         | Event::FinalSagaChapterResolves
         | Event::Discards
         | Event::CastsFrom(_)
+        // Using teamwork, or in any way.
+        | Event::CastUsingTeamwork
         // A spell from anywhere, the hand included.
         | Event::PlaysFrom { kind: PlayKind::Spell, .. }
         // Cast only, or cast or copied.

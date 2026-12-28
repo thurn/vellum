@@ -14,8 +14,7 @@ use crate::trigger::{Subject, TriggerEvent};
 
 impl Ctx {
     /// "For each -1/-1 counter you put on a creature this way, remove a -1/-1 counter from that
-    /// creature at the beginning of the next end step": a delayed ability made for each permanent
-    /// in a distribution, which takes off as many counters as were put on it.
+    /// creature at the beginning of the next end step": a delayed ability for each permanent.
     pub(super) fn per_counter_put(&self, index: u8) -> Vec<String> {
         let delayed = (self.face).and_then(|face| face.abilities.get(usize::from(index)));
         let text = delayed.and_then(|delayed| match delayed.body() {
@@ -217,6 +216,7 @@ impl Ctx {
                 | TriggerEvent::Leaves
                 | TriggerEvent::Casts
                 | TriggerEvent::CastsFrom(_)
+                | TriggerEvent::CastUsingTeamwork
                 | TriggerEvent::CastsOrCopies
                 | TriggerEvent::PlayerAttacks(_)
                 | TriggerEvent::DealsDamage { .. },

@@ -460,7 +460,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::EntersFromOrCastFrom(_)
         // Every one is of "this", which the first arm takes.
         | TriggerEvent::EntersCounting(_)
-        | TriggerEvent::CastsFrom(_)
+        | TriggerEvent::CastsFrom(_) | TriggerEvent::CastUsingTeamwork
         | TriggerEvent::PlaysFrom { .. }
         | TriggerEvent::Reflexive
         | TriggerEvent::ReturnedByThis | TriggerEvent::CumulativeUpkeepPaid

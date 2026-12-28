@@ -201,9 +201,11 @@ pub(super) const fn check_casting(face: &Face) -> Checked {
         {
             return Err(Malformed::FlashCost);
         }
-        if matches!(face.casting[i], CastingOption::AlternativeAsInstant { .. })
-            && (crate::Types::INSTANT.minus(face.types).is_empty()
-                || crate::Keywords::FLASH.minus(face.keywords).is_empty())
+        if matches!(
+            face.casting[i],
+            CastingOption::AlternativeAsInstant { .. } | CastingOption::TeamworkFlash(_)
+        ) && (crate::Types::INSTANT.minus(face.types).is_empty()
+            || crate::Keywords::FLASH.minus(face.keywords).is_empty())
         {
             return Err(Malformed::FlashCost);
         }
@@ -244,7 +246,7 @@ const fn check_teamwork(casting: &[CastingOption]) -> Checked {
     let mut sharing_code = 0u8;
     let mut i = 0;
     while i < casting.len() {
-        if let CastingOption::Teamwork(n) = casting[i]
+        if let CastingOption::Teamwork(n) | CastingOption::TeamworkFlash(n) = casting[i]
             && (n == 0 || n as usize >= crate::cost::TEAMWORK_PARTS.len())
         {
             return Err(Malformed::Cost);
@@ -398,6 +400,7 @@ fn a_face_has_one_cost_of_those_that_share_a_code_and_a_teamwork_cost_in_range()
     ])];
     static NONE: &[Face] = &[face(&[CastingOption::Teamwork(0)])];
     static LARGE: &[Face] = &[face(&[CastingOption::Teamwork(11)])];
+    static LARGE_FLASH: &[Face] = &[face(&[CastingOption::TeamworkFlash(11)])];
     let check = |faces| {
         CardDef {
             name: "Test",
@@ -414,6 +417,7 @@ fn a_face_has_one_cost_of_those_that_share_a_code_and_a_teamwork_cost_in_range()
     assert_eq!(check(TWO), Err(Malformed::Paid));
     assert_eq!(check(NONE), Err(Malformed::Cost));
     assert_eq!(check(LARGE), Err(Malformed::Cost));
+    assert_eq!(check(LARGE_FLASH), Err(Malformed::Cost));
 }
 
 /// Whether an ability of `face` permits casting its card from `zone`.

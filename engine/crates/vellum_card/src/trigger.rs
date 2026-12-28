@@ -216,8 +216,7 @@ pub enum TriggerEvent {
     ///
     /// [CR 701.37a]: https://yawgatog.com/resources/magic-rules/#R70137a
     BecomesMonstrous,
-    /// A permanent just changed from not renowned to renowned ([`Trigger::BECOMES_RENOWNED`]). The
-    /// object is the permanent.
+    /// A permanent, the object, just became renowned ([`Trigger::BECOMES_RENOWNED`]).
     BecomesRenowned,
     /// "Whenever [subject] fights": a creature was in a fight that took place (see CR 701.14a), even
     /// one that dealt no damage. Once for each creature, and once for one that fights itself. The
@@ -268,13 +267,15 @@ pub enum TriggerEvent {
     ClassLevel(u8),
     /// "Whenever [whose] cast [subject] from [zone]", the zone it occupied before casting.
     CastsFrom(Zone),
+    /// "Whenever [whose] cast [subject] using teamwork" (see CR 702.194b), so never a copy of one
+    /// (see CR 707.10). Virtual Assistant.
+    CastUsingTeamwork,
     /// "Whenever [whose] play a card", "play a land or cast a spell", or "cast a spell",
     /// according to [the kind](PlayKind). [CR 701.18b]: "To play a card means to play that
     /// card as a land or to cast that card as a spell, whichever is appropriate." The zone
     /// is the one the object was in before it was played. The object is the land or spell,
     /// and the player is the one who played it. A copy put onto the stack without casting
-    /// triggers none of these (see CR 707.10). [`ZoneSet::OUTSIDE_HAND`] says "from anywhere
-    /// other than your hand". Null Profusion, Shadow of the Goblin and Spider-Verse.
+    /// triggers none (see CR 707.10). [`ZoneSet::OUTSIDE_HAND`] is "other than your hand".
     ///
     /// [CR 701.18b]: https://yawgatog.com/resources/magic-rules/#R70118b
     PlaysFrom { from: ZoneSet, kind: PlayKind },
@@ -364,8 +365,7 @@ pub enum TriggerEvent {
     /// the others. The rule names no cards leaving a library, which are matched with the rest
     /// because one event may take cards from both. A token is no card ([CR 111.6]), so exiling only tokens triggers nothing.
     /// `check` accepts it only batched and from a library, a graveyard or the battlefield, or from
-    /// every zone at once ([`ZoneSet::NOT_EXILE`]), and for one player only without the battlefield. Ketramose, the New Dawn's, and Laelia, the
-    /// Blade Reforged's.
+    /// every zone at once ([`ZoneSet::NOT_EXILE`]), and for one player only without the battlefield. Ketramose, Laelia.
     ///
     /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
     /// [CR 111.6]: https://yawgatog.com/resources/magic-rules/#R1116

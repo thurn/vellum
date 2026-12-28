@@ -385,6 +385,21 @@ fn casting_option_parts(
                 parts,
             });
         }
+        // The same cost, which no longer lets the spell be cast at instant speed.
+        CastingOption::TeamworkFlash(n) => {
+            record_fixed_option_parts(&format!("{prefix}{node}"), option.parts());
+            let mut casting = face.casting.to_vec();
+            casting[index] = CastingOption::Teamwork(n);
+            out.push((
+                node.to_owned(),
+                Kind::CastingOptionPart,
+                "without flash".to_owned(),
+                Face {
+                    casting: leak_slice(casting),
+                    ..copy()
+                },
+            ));
+        }
         CastingOption::Morph(cost) => {
             push_parts(cost.parts(), &|parts| {
                 CastingOption::Morph(Cost::of(cost.mana, parts))

@@ -303,6 +303,7 @@ impl CastingOption {
             | CastingOption::Conspire
             | CastingOption::Evidence(_)
             | CastingOption::Teamwork(_)
+            | CastingOption::TeamworkFlash(_)
             | CastingOption::ReducingSacrifice { .. }
             | CastingOption::OptionalSacrificeMany { .. }
             | CastingOption::KeyedParts { .. }
@@ -349,8 +350,9 @@ impl CastingOption {
             CastingOption::Bargain => &BARGAIN_PARTS,
             CastingOption::Conspire => &CONSPIRE_PARTS,
             CastingOption::Evidence(n) => Cost::collect_evidence(n).parts(),
-            CastingOption::Teamwork(n) => (TEAMWORK_PARTS.get(usize::from(n)))
-                .expect("the card check refuses a larger teamwork cost"),
+            CastingOption::Teamwork(n) | CastingOption::TeamworkFlash(n) => (TEAMWORK_PARTS
+                .get(usize::from(n)))
+            .expect("the card check refuses a larger teamwork cost"),
             CastingOption::CasualtyX { .. } => &CASUALTY_X_PARTS,
             CastingOption::Casualty(n) => usize::from(n)
                 .checked_sub(1)

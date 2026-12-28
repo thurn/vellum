@@ -393,6 +393,10 @@ impl Ctx {
             TriggerEvent::CastsFrom(zone) => {
                 self.cast_trigger_text(trigger, &player_verb("cast"), Some(zone))
             }
+            TriggerEvent::CastUsingTeamwork => format!(
+                "{} using teamwork",
+                self.cast_trigger_text(trigger, &player_verb("cast"), None)
+            ),
             TriggerEvent::PlaysFrom { from, kind } => self.plays_from_text(
                 trigger,
                 from,
@@ -589,6 +593,7 @@ impl Ctx {
             | TriggerEvent::Reflexive => "that card",
             TriggerEvent::Casts
             | TriggerEvent::CastsFrom(_)
+            | TriggerEvent::CastUsingTeamwork
             | TriggerEvent::CastsOrCopies
             | TriggerEvent::PlaysFrom { kind: PlayKind::Spell, .. }
             | TriggerEvent::BecomesTargetOfSpell

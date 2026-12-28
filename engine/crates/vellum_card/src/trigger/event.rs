@@ -57,6 +57,7 @@ impl TriggerEvent {
             self,
             Self::Casts
                 | Self::CastsFrom(_)
+                | Self::CastUsingTeamwork
                 | Self::PlaysFrom {
                     kind: PlayKind::Spell,
                     ..

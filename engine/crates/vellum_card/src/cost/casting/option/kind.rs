@@ -1,6 +1,7 @@
 //! [`OptionKind`]: which casting option an option is, without its costs.
 
 use super::CastingOption;
+use crate::Zone;
 use crate::cost::casting::{CostKeyword, ReducingKeyword, RewritingKeyword};
 
 /// Which [`CastingOption`] an option is, without its costs: one variant for each, in the same
@@ -110,7 +111,7 @@ impl CastingOption {
             CastingOption::Squad(_) => OptionKind::Squad,
             CastingOption::Conspire => OptionKind::Conspire,
             CastingOption::Evidence(_) => OptionKind::Evidence,
-            CastingOption::Teamwork(_) => OptionKind::Teamwork,
+            CastingOption::Teamwork(_) | CastingOption::TeamworkFlash(_) => OptionKind::Teamwork,
             CastingOption::Additional { .. } => OptionKind::Additional,
             CastingOption::AdditionalForFlash { .. } => OptionKind::AdditionalForFlash,
             CastingOption::FromGraveyard { .. }
@@ -124,5 +125,31 @@ impl CastingOption {
             }
             CastingOption::ReducingTap { .. } => OptionKind::ReducingTap,
         }
+    }
+
+    /// Whether it is a way printed on a face to cast the card from a graveyard: escape (see
+    /// CR 702.138a), flashback (see CR 702.34a), disturb (see CR 702.146a), retrace (see
+    /// CR 702.81a), aftermath (see CR 702.127a) or a keyed way whose zone is the graveyard,
+    /// jump-start (see CR 702.133a) or mayhem (see CR 702.187b), beam me up (see CR 702.196a), harmonize (see CR 702.180a),
+    /// or a way no keyword names ([`CastingOption::FromGraveyard`],
+    /// [`CastingOption::FromGraveyardAlt`], [`CastingOption::FromGraveyardAltExiled`]). Only a
+    /// card in its caster's graveyard may be cast for one, and only for one.
+    pub const fn from_graveyard(self) -> bool {
+        matches!(
+            self,
+            CastingOption::Escape { .. }
+                | CastingOption::Flashback { .. }
+                | CastingOption::FlashbackMinX { .. }
+                | CastingOption::Disturb(_)
+                | CastingOption::Retrace
+                | CastingOption::FromGraveyard { .. }
+                | CastingOption::FromGraveyardAlt { .. }
+                | CastingOption::FromGraveyardAltExiled { .. }
+                | CastingOption::Aftermath
+        ) || matches!(self, CastingOption::Keyed { keyword, .. }
+            | CastingOption::KeyedParts { keyword, .. }
+            if matches!(keyword.zone(), Zone::Graveyard))
+            || matches!(self, CastingOption::Reduced { keyword, .. }
+            if matches!(keyword.zone(), Zone::Graveyard))
     }
 }

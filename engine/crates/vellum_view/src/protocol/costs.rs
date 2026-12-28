@@ -310,7 +310,7 @@ pub(super) fn casting_options(
                 | CastingOption::Casualty(_)
                 | CastingOption::CasualtyX { .. }
                 | CastingOption::Evidence(_)
-                | CastingOption::Teamwork(_)
+                | CastingOption::Teamwork(_) | CastingOption::TeamworkFlash(_)
                 | CastingOption::Additional { .. }
                 | CastingOption::AdditionalForFlash { .. }
                 | CastingOption::Entwine { .. }

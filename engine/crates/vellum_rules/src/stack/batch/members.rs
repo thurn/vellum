@@ -53,6 +53,7 @@ pub(super) fn resolve_per_member_self<L: Layout>(
                     tr.event,
                     TriggerEvent::Casts
                         | TriggerEvent::CastsFrom(_)
+                        | TriggerEvent::CastUsingTeamwork
                         | TriggerEvent::PlaysFrom { .. }
                         | TriggerEvent::Step(_)
                         | TriggerEvent::Attacks
