@@ -446,6 +446,60 @@ fn promote_first(conn: &mut Connection, pin: &Pin, now: Timestamp) {
     tx.commit().unwrap();
 }
 
+/// A repair shipped on the first train, but its staging adaptation still blocks the second.
+/// The freeze must let that ticket land even though the first train owns its disposition.
+#[test]
+fn train_freeze_allows_an_adaptation_owed_from_an_earlier_train() {
+    use ignite_core::protocol::tickets::TRAIN_ADAPTATION_LABEL;
+
+    let clock = start();
+    let mut conn = hub::open_in_memory().unwrap();
+    enable(&conn, clock.now());
+    let owner = id(&labelled(&mut conn, &clock, train::repairs::LABEL));
+    let adaptation = id(&labelled(&mut conn, &clock, TRAIN_ADAPTATION_LABEL));
+    let unrelated = id(&labelled(&mut conn, &clock, TRAIN_ADAPTATION_LABEL));
+    accept(&conn, "bbbb", clock.now());
+    let first = poll(&mut conn, "aaaa", &["bbbb"], clock.now()).pin;
+    promote_first(&mut conn, &first, clock.now());
+    let repair = Disposition {
+        pin: first.clone(),
+        source: sha("bbbb"),
+        owner,
+        train: BranchDisposition::Applied(sha("bbbb")),
+        staging: BranchDisposition::Adaptation(adaptation.clone()),
+        evidence: Vec::new(),
+        verified_replacement: None,
+    };
+    conn.execute(
+        "INSERT INTO train_dispositions(train, source, excluded, disposition_json)
+         VALUES (?1, 'bbbb', 0, ?2)",
+        params![
+            i64::try_from(first.train.0).unwrap(),
+            serde_json::to_string(&repair).unwrap(),
+        ],
+    )
+    .unwrap();
+    accept(&conn, "cccc", clock.now());
+    clock.advance(3.0 * 3600.0);
+    heartbeat(&conn, clock.now());
+    reconcile(&mut conn, &first, "cccc", "cccc", clock.now());
+    let second = poll(&mut conn, "bbbb", &["cccc"], clock.now());
+    assert_eq!(second.owed[0].ticket, adaptation);
+
+    clock.advance(TWELVE_HOURS);
+    heartbeat(&conn, clock.now());
+    assert!(pass(&mut conn, &clock).frozen);
+    let check = |conn: &Connection| {
+        let emergency = in_force(conn, &clock).unwrap();
+        assert!(!emergency.refuses_landing(None, Some(&adaptation)));
+        assert!(emergency.refuses_landing(None, Some(&unrelated)));
+    };
+    check(&conn);
+    clock.advance(60.0);
+    pass(&mut conn, &clock);
+    check(&conn);
+}
+
 #[test]
 fn a_boundary_while_busy_becomes_available_only_after_reconciliation() {
     let clock = start();

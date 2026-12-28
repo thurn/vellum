@@ -2,7 +2,7 @@ use ignite_core::config::Rules;
 use ignite_core::ids::TicketId;
 use ignite_core::protocol::tickets::{JUSTICIAR_LABEL, Status, TicketFields, TicketType};
 use ignite_core::time::Timestamp;
-use ignite_core::tipround::shared::train::{BranchDisposition, TrainId};
+use ignite_core::tipround::shared::train::{BranchDisposition, OwedAdaptation, TrainId};
 use ignite_store::Result;
 use ignite_store::hub::{tickets, train, train::safety::ExcludedReceipt};
 use rusqlite::Connection;
@@ -140,6 +140,15 @@ pub(super) fn fix_tickets(conn: &Connection) -> Result<Vec<TicketId>> {
             train::repairs::owners(conn, record.pin.train)?
                 .into_iter()
                 .map(|(id, _)| id),
+        );
+        // An earlier train owns the disposition, but this train cannot promote until
+        // the adaptation lands on staging and the verifier applies it.
+        allowed.extend(
+            record
+                .owed
+                .into_iter()
+                .filter(OwedAdaptation::is_open)
+                .map(|owed| owed.ticket),
         );
         dispositions.extend(train::dispositions(conn, record.pin.train)?);
     }
