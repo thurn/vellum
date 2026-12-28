@@ -400,7 +400,8 @@ vellum_card::bit_kinds! {
         /// owner's library (`vellum_card`'s `Replaced::ThisPutInto`), which can compete with one
         /// that exiles it instead. Each such card also has [`ReplacementKind::Move`]. A permanent's
         /// optional replacement of where a discarded card goes has this kind and
-        /// [`ReplacementKind::Discard`].
+        /// [`ReplacementKind::Discard`], and one of its own death (`vellum_card`'s
+        /// `Rewrite::MayToLibraryTop`) has it too.
         MoveChoice,
         /// A move replacement that can apply to a permanent entering the battlefield
         /// (`vellum_card`'s `Replaced::Enters`, or `Replaced::PutInto` the battlefield), so

@@ -135,6 +135,15 @@ was not found and fixed in the same session. Newest first.
   its mana first. Guard: `a_hidden_card_is_seen_only_once_the_mana_is_paid` in
   `vellum_rules_tests`. No type orders the parts of a cost.
 
+- A Sliver sacrificed for a cost while `Pulmonic Sliver` was on the battlefield
+  went on top of its owner's library without asking its controller. An action
+  runs where it can stop for a question only when `payment_may_ask` says that
+  its payment may ask one, and that did not know of the new replacement; a run
+  that can't stop takes the first answer. `payment_may_ask` now asks
+  `death_may_ask`, and the choice of the legend rule runs the same way. Guard:
+  the tests in `granted_library_top.rs` for a sacrifice and for the legend rule.
+  No type yet stops a replacement that asks from being met by a run that can't.
+
 - Casting a copy of a card made Null Profusion draw and could make Search the
   City trigger. The play trigger treated every spell as a card. Play triggers
   now distinguish cards from spells, and the Null Profusion scenarios cover both

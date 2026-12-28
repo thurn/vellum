@@ -740,4 +740,7 @@ with_first_capabilities! {
     /// ([`vellum_card::Filter::SameNameAsSplicedOnto`]), so a resolution keeps the cards spliced
     /// onto a target as it moves that spell.
     ReadsSplicedCards = 310,
+    /// A card has or grants an ability that may put its permanent on top of its owner's library
+    /// rather than into a graveyard ([`vellum_card::Rewrite::MayToLibraryTop`]).
+    MayDieOntoLibrary = 311,
 }

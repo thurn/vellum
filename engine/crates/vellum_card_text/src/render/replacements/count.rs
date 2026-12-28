@@ -79,6 +79,7 @@ impl Count {
             | Rewrite::Instead
             | Rewrite::MayInstead
             | Rewrite::ToLibraryBottom
+            | Rewrite::MayToLibraryTop
             | Rewrite::Also
             | Rewrite::Dredge(_)
             | Rewrite::Choose(..)

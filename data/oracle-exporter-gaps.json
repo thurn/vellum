@@ -12643,5 +12643,11 @@
     "card": "Patron of the Moon",
     "scenario": "generated 11: activate ability 0 on the battlefield with filter partners",
     "gap": "XMage asks for the land cards to put onto the battlefield through a target prompt that the harness does not script, so it stops with a missing TARGET definition. Forge plays it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Pulmonic Sliver",
+    "scenario": "Two Slivers that would die together go on top in the order their owner picks",
+    "gap": "The Forge harness ends the game before answering the order of the cards put on top, so the arrangement picks have nothing to answer."
   }
 ]

@@ -21,6 +21,19 @@ impl Replacement {
         rewrite: Rewrite::ToLibraryBottom,
     };
 
+    /// "If this permanent would be put into a graveyard, you may put it on top of its owner's
+    /// library instead" ([CR 614.1a], [CR 614.6]): "If an event is replaced, it never happens." So
+    /// it does not die. A permanent is on the battlefield, so this replaces no other move into a
+    /// graveyard. "You" is the permanent's controller. The rules read it of a permanent that is
+    /// granted it too. Pulmonic Sliver.
+    ///
+    /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+    /// [CR 614.6]: https://yawgatog.com/resources/magic-rules/#R6146
+    pub const THIS_PUT_INTO_GRAVEYARD_MAY_TOP: Replacement = Replacement {
+        replaces: Replaced::ThisDies,
+        rewrite: Rewrite::MayToLibraryTop,
+    };
+
     /// "If this permanent would die, put it into [instead] instead" ([CR 614.1a], [CR 700.4]):
     /// replaces only being put into a graveyard from the battlefield, not being milled or
     /// discarded.

@@ -730,6 +730,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::CantSearchLibraryByOpponents
         | Governed::SearchLibraries
         | Governed::CycleCards
+        | Governed::EchoCostZero
         | Governed::Ignored
         | Governed::CantCauseDiscardOrSacrifice
         | Governed::CantCauseSacrifice

@@ -563,6 +563,8 @@ pub(super) fn other_rewrites(
         // Beside tokens of every kind.
         Rewrite::PlusTokenTo(_, token) => ("beside any token", Rewrite::PlusToken(token)),
         Rewrite::EntersUntapped => ("tapped", Rewrite::EntersTapped),
+        // With no choice, to the other end of the library.
+        Rewrite::MayToLibraryTop => ("on the bottom", Rewrite::ToLibraryBottom),
         // The damage is gone, and nobody mills for it.
         Rewrite::PreventAndMill(_) | Rewrite::InsteadDamagedPlayerMills => {
             ("milling nothing", Rewrite::PreventAll)

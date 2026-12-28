@@ -303,6 +303,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::UnlockCosts(_)
         | Governed::MorphCost(_)
         | Governed::CycleCards
+        | Governed::EchoCostZero
         | Governed::AlternativeCost { .. }
         | Governed::GrantWarp { .. }
         | Governed::CastFreeOnceEachTurn { .. }

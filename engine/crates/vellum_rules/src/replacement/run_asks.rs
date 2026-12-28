@@ -10,7 +10,7 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::{ReplacementKind, Sink};
 use crate::state::{Count, StackEntry, State, TurnStep, Zone, ZoneKey};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 use vellum_kernel::Number as _;
 use vellum_kernel::rule_changes::RuleKind;
 
@@ -205,6 +205,30 @@ pub(crate) fn prevention_may_ask<L: Layout>(s: &State<L>, t: &GameTable) -> bool
 fn some_may_prevent<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
     super::replacements(s, t, ReplacementKind::Damage, |_, _, r| {
         matches!(r.rewrite, vellum_card::Rewrite::MayPreventCounted(_)).then_some(())
+    })
+    .next()
+    .is_some()
+}
+
+/// Whether a permanent put into a graveyard now may ask its controller whether it goes on top of its
+/// owner's library instead ([`Rewrite::MayToLibraryTop`]), because one has that ability. An
+/// action that sacrifices a permanent for a cost, or the choice of the legend rule, then runs where it
+/// can stop, as for [`replaced_payment_may_ask`]. One AND
+/// in a game with no such card.
+#[inline]
+pub(crate) fn death_may_ask<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
+    t.can(Capability::MayDieOntoLibrary)
+        && s.replacing()
+            .is_some_and(|r| r.replaces(ReplacementKind::MoveChoice))
+        && some_may_go_on_top(s, t)
+}
+
+/// [`death_may_ask`] while some permanent has a choice of where one goes, out of line.
+#[cold]
+#[inline(never)]
+fn some_may_go_on_top<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
+    super::replacements(s, t, ReplacementKind::Move, |_, _, r| {
+        (r.rewrite == Rewrite::MayToLibraryTop).then_some(())
     })
     .next()
     .is_some()

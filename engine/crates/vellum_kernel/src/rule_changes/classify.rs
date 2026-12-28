@@ -199,13 +199,11 @@ impl RuleKind {
             (Governed::CantPhaseIn(Objects::Target(_) | Objects::Those), When::Never) => {
                 for_controller(RuleKind::CantPhaseIn)
             }
-            // "This token can't be sacrificed": asked of the permanent itself wherever one is
-            // offered or taken for a sacrifice, and is for "you" or for nobody.
-            // "It can't be regenerated this turn" as a resolved effect on each permanent it
-            // names, asked as a destruction would use a regeneration shield on it.
-            (Governed::Regenerate(Objects::Target(_) | Objects::Those), When::Never) => {
+            // "It can't be regenerated this turn": a resolved effect, asked of each it names.
+            (Governed::Regenerate(Objects::This | Objects::Target(_) | Objects::Those), When::Never) => {
                 for_controller(RuleKind::CantBeRegenerated)
             }
+            // "This token can't be sacrificed": asked of the permanent wherever one is sacrificed.
             (Governed::BeSacrificed(Objects::This), When::Never) => {
                 for_controller(RuleKind::CantBeSacrificed)
             }
@@ -554,6 +552,7 @@ impl RuleKind {
                 | Governed::CantCauseSacrifice
                 | Governed::SearchLibraries
                 | Governed::CycleCards
+                | Governed::EchoCostZero
                 | Governed::Ignored,
                 _,
             ) => super::targeting::of_restriction_or_ignored(rule),

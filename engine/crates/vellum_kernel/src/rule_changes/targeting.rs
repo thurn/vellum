@@ -10,7 +10,8 @@ use vellum_card::{
 use super::{RuleKind, Unchecked, of_a_permanent};
 
 /// The kind of `rule`, a ban on searching libraries, a restriction on what opponents' spells and
-/// abilities make a player discard or sacrifice, or the mark of a player who ignores an effect.
+/// abilities make a player discard or sacrifice, another way to pay echo costs, or the mark of a
+/// player who ignores an effect.
 pub(super) fn of_restriction_or_ignored(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
     let kind = match (rule.what, rule.when) {
         (Governed::CantSearchLibraryByOpponents, When::Never) => {
@@ -21,6 +22,7 @@ pub(super) fn of_restriction_or_ignored(rule: &RuleChange) -> Result<RuleKind, U
         }
         (Governed::SearchLibraries, When::Never) => RuleKind::CantSearchLibraries,
         (Governed::CycleCards, When::Never) => RuleKind::CantCycleCards,
+        (Governed::EchoCostZero, When::AsUsual) => RuleKind::EchoCostZero,
         // Of the permanent an effect marks, never of a static ability's
         // ([`super::number::named_by`]).
         (Governed::Ignored, When::AsUsual) => {

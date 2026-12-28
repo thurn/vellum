@@ -259,3 +259,72 @@ fn its_controller_chooses_between_it_and_umbra_armor() {
         assert_eq!(g.s.object(umbra).on_battlefield(), regenerates);
     }
 }
+
+/// "{0}: This creature can't be regenerated this turn." (see CR 701.19c): its own ability and a
+/// shield do nothing until the turn ends.
+#[test]
+fn it_may_say_that_it_cant_be_regenerated() {
+    use vellum_card::{
+        Cost, Duration as Lasts, Effect, Governed, Objects, Players, RuleChange, When,
+    };
+    const BAN: RuleChange = RuleChange {
+        players: Players::You,
+        what: Governed::Regenerate(Objects::This),
+        when: When::Never,
+    };
+    static KNIGHT: CardDef = card(
+        "Test Knight",
+        &[creature(
+            2,
+            2,
+            &[
+                Ability::replacing(&Replacement::regenerates_if_destroyed()),
+                Ability::activated(Cost::NONE)
+                    .effect(&Effect::ChangeRule {
+                        rule: &BAN,
+                        duration: Lasts::EndOfTurn,
+                    })
+                    .opponents_only(),
+            ],
+        )],
+    );
+    static CARDS: CardTable = CardTable::new(&[&LAND, &KNIGHT]);
+    const DECK: &Decklist = &[(30, LAND.name), (2, KNIGHT.name)];
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let knights = [(); 2].map(|()| g.give(g.them, KNIGHT.name, Zone::Battlefield));
+    g.current();
+    g.pick(Opt::Activate {
+        slot: knights[0],
+        ability: crate::facade::card::ObjectAbility::own(1),
+    });
+    g.pass_both();
+    destroy(&mut g, &knights, Regeneration::Allowed);
+    assert_eq!(g.s.object(knights[0]).zone(), Zone::Graveyard);
+    assert!(regenerated(&g, knights[1]));
+}
+
+/// The rules find the ban only among the effects in force, so a static ability may not say it.
+#[test]
+fn a_static_ability_that_bans_regeneration_is_refused() {
+    use vellum_card::{Governed, Objects, Players, RuleChange, When};
+    static CURSED: CardDef = card(
+        "Test Cursed",
+        &[creature(
+            2,
+            2,
+            &[Ability::rule_change(&RuleChange {
+                players: Players::You,
+                what: Governed::Regenerate(Objects::This),
+                when: When::Never,
+            })],
+        )],
+    );
+    static CARDS: CardTable = CardTable::new(&[&LAND, &CURSED]);
+    const DECK: &Decklist = &[(30, LAND.name), (2, CURSED.name)];
+    let refused = crate::facade::GameTable::new(
+        vellum_kernel::format::Format::CONSTRUCTED,
+        &CARDS,
+        [DECK, DECK],
+    );
+    assert!(refused.is_err());
+}

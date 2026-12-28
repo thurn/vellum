@@ -629,6 +629,10 @@ pub enum Rewrite {
     /// "Put it on the bottom of its owner's library instead"
     /// ([`Replacement::THIS_DIES_TO_LIBRARY_BOTTOM`]).
     ToLibraryBottom,
+    /// "You may put it on top of its owner's library instead"
+    /// ([`Replacement::THIS_PUT_INTO_GRAVEYARD_MAY_TOP`]). Of several that one move puts there, the
+    /// owner chooses the order and doesn't reveal it (see CR 401.4).
+    MayToLibraryTop,
     /// The object is revealed and put on the bottom of its owner's library instead
     /// ([`Replacement::put_on_bottom`]). Of several that one move puts there, the owner chooses
     /// the order and doesn't reveal it ([CR 401.4]).

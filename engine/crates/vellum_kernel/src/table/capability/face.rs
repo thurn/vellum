@@ -159,6 +159,7 @@ impl Capability {
         let grants_damage = (face.grants.iter()).any(crate::listener::replaces_own_damage);
         found |= Capabilities::when(grants_damage, Capability::GrantsDamageReplacement);
         found |= Capabilities::when(grants_damage, Capability::GatherDamage);
+        found |= replacements::granted_of_death(face.grants);
         let grants_rule = face.grants.iter().any(|a| a.rule().is_some());
         found |= Capabilities::when(grants_rule, Capability::GrantsRule);
         let grants_player_rule = (face.grants.iter()).any(crate::listener::changes_player_rules);

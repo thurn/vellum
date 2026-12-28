@@ -375,6 +375,7 @@ impl Ability {
                 | Rewrite::Instead
                 | Rewrite::MayInstead
                 | Rewrite::ToLibraryBottom
+                | Rewrite::MayToLibraryTop
                 | Rewrite::Also
                 | Rewrite::Dredge(_)
                 | Rewrite::Choose(..)
@@ -804,6 +805,7 @@ impl crate::RuleChange {
             | Governed::CantSearchLibraryByOpponents
             | Governed::SearchLibraries
             | Governed::CycleCards
+            | Governed::EchoCostZero
             | Governed::Ignored
             | Governed::SpendAsAnyColorForAnything
             | Governed::CantCauseDiscardOrSacrifice

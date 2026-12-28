@@ -6,7 +6,7 @@ use vellum_card::{
     TriggerCause, TriggerSources, Types, Zone,
 };
 
-use super::{Kind, Neighbours, costs, filters, leak, objects_of};
+use super::{Kind, Neighbours, affected, costs, filters, leak};
 
 /// "Loyalty abilities cost an additional [+N]": one more, and the opposite.
 pub(super) fn loyalty_costs(added: i8) -> Neighbours<Governed> {
@@ -727,4 +727,26 @@ pub(super) fn creature_ban(what: Governed) -> Neighbours<Governed> {
         unreachable!("a ban on one thing a permanent does")
     };
     super::objects_of(objects, Governed::BecomeSuspected)
+}
+
+/// `build` of each neighbour of `objects`.
+pub(super) fn objects_of(
+    objects: Objects,
+    build: impl Fn(Objects) -> Governed,
+) -> Neighbours<Governed> {
+    affected(objects)
+        .into_iter()
+        .map(|(name, objects)| (name, build(objects)))
+        .collect()
+}
+
+/// `build` of each neighbour of `filter`.
+pub(super) fn filters_of(
+    filter: Filter,
+    build: impl Fn(Filter) -> Governed,
+) -> Neighbours<Governed> {
+    filters(filter)
+        .into_iter()
+        .map(|(name, f)| (name, build(f)))
+        .collect()
 }

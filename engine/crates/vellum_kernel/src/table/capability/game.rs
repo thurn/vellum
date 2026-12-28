@@ -136,7 +136,7 @@ fn starts_replacement(defs: &[&CardDef], is: fn(&vellum_card::Rewrite) -> bool) 
 }
 
 /// The events whose replacements a player may order (see CR 616.1) though no static ability of
-/// `defs` replaces them: damage, where a permanent may be granted a replacement of it, token
+/// `defs` replaces them: damage and a permanent's death, where a permanent may be granted a replacement of it, token
 /// creation, where effects of several players may each have that player create the tokens
 /// ([`vellum_card::Rewrite::CreateUnder`]), and entering, where such effects may each have an object
 /// enter under that player's control ([`vellum_card::Rewrite::EntersUnder`]).
@@ -147,6 +147,9 @@ pub(in crate::table) fn ordered_replacements(
     let mut found = Replaces::NONE;
     if capabilities.contains(Capability::GrantsDamageReplacement) {
         found = found | ReplacementKind::Damage;
+    }
+    if capabilities.contains(Capability::MayDieOntoLibrary) {
+        found = found | ReplacementKind::Move | ReplacementKind::MoveChoice;
     }
     if starts_replacement(defs, |r| matches!(r, vellum_card::Rewrite::CreateUnder(_))) {
         found = found | ReplacementKind::Tokens;

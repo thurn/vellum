@@ -530,7 +530,7 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     let mut shuffled = None;
     // Those it puts on the bottom of their owners' libraries, held in the same way.
     let mut bottomed = None;
-    // The discarded cards their owners chose to put on top of their libraries ([`topped`]).
+    // Those put on top of their owners' libraries by choice, discarded cards among them ([`topped`]).
     let mut topped: Option<Bitboard<L::Slot>> = None;
     let replaces_discard = discarded::may_replace(t, reasons.ordinary);
     if SHARED {
@@ -567,7 +567,7 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
             entry,
             cast: reasons.ordinary == Reason::Resolve,
             shuffle: false,
-            bottom: false,
+            end: None,
         };
         if replaces_discard && discarded::onto_library_top(s, t, sink, slot, from, to)? {
             proposal.to = Zone::Library;
@@ -591,7 +591,7 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
             ordered,
             auras,
             &mut shuffled,
-            &mut bottomed,
+            [&mut topped, &mut bottomed],
         )?;
         if prepared.is_some() && proposal.from == Zone::Battlefield {
             returning |= s.waiting_for(slot);
@@ -601,6 +601,7 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     if N > 1
         && ordered.len() > 1
         && (replaces_discard
+            || to == Zone::Graveyard && t.can(Capability::MayDieOntoLibrary)
             || to == Zone::Battlefield
                 && entry.controller.is_none()
                 && t.can(Capability::ChoosesAsEnters))

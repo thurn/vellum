@@ -186,6 +186,7 @@ impl Scope<'_> {
                 | Rewrite::Instead
                 | Rewrite::MayInstead
                 | Rewrite::ToLibraryBottom
+                | Rewrite::MayToLibraryTop
                 | Rewrite::Also
                 | Rewrite::Dredge(_)
                 | Rewrite::ReturnToBattlefield

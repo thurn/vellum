@@ -239,6 +239,7 @@ impl Ctx {
             | Governed::CantSearchLibraryByOpponents
             | Governed::SearchLibraries
             | Governed::CycleCards
+            | Governed::EchoCostZero
             | Governed::Ignored
             | Governed::CantCauseDiscardOrSacrifice
             | Governed::CantCauseSacrifice
