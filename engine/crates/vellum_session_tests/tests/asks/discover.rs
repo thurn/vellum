@@ -143,3 +143,33 @@ fn both_seats_see_the_exiles_in_order_before_the_card_goes_to_hand() {
         assert_eq!(shown, [names::ISLAND, names::LIGHTNING_BOLT, "Hand"]);
     }
 }
+
+/// Cards exiled together stay in exile face up, so neither seat has them held up in the
+/// Revealed Cards pile while they are still flying there.
+#[test]
+fn cards_exiled_from_libraries_together_are_not_held_up() {
+    use vellum_protocol::script::Act;
+    use vellum_session::protocol::ZoneName;
+
+    const POOL: Scenario = Scenario::new("each player exiles three cards")
+        .hand(P0, &[names::KNOWLEDGE_POOL])
+        .battlefield(P0, &[names::ISLAND; 6])
+        .library(P0, &[names::ISLAND; 4])
+        .library(P1, &[names::PLAINS; 4])
+        .actions(&[ME.casts(names::KNOWLEDGE_POOL), Resolve, Resolve]);
+    let frames = crate::common::views(&POOL, |_, _, _| {});
+    for seat in [0, 1] {
+        let acts: Vec<_> = frames
+            .iter()
+            .filter_map(|pair| pair[seat].script.as_ref())
+            .flat_map(|script| script.beats.iter().flatten())
+            .map(|step| &step.act)
+            .collect();
+        let exiled = acts.iter().filter(|act| {
+            matches!(act, Act::Fly { from: ZoneName::Library, object, .. }
+                if object.zone == ZoneName::Exile)
+        });
+        assert_eq!(exiled.count(), 6);
+        assert!(!acts.iter().any(|act| matches!(act, Act::Showcase { .. })));
+    }
+}

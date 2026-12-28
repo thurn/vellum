@@ -153,7 +153,7 @@ fn exile_until_cast_one<L: Layout>(
         filter.matches_x(game.state, game.table, slot, you, &words, x)
     };
     let seen = Cell::new(0u8);
-    let (cards, _) = exile::from_top_until(game, player, |game, slot| {
+    let (cards, _) = exile::from_top_until(game, player, Reason::Exile, |game, slot| {
         if passes(game, slot) {
             seen.set(seen.get().saturating_add(1));
         }

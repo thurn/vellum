@@ -536,7 +536,7 @@ impl Lines<'_> {
         reason: Why,
         library_top: Option<bool>,
     ) {
-        use Why::{Airbent, Companion, Effect, Exile, HiddenPick, Mill, Return, StateBased};
+        use Why::{Airbent, Companion, Discover, Effect, Exile, HiddenPick, Mill, Return, StateBased};
         let card = self.name(slot);
         let side = self.owner(slot);
         match reason {
@@ -561,7 +561,7 @@ impl Lines<'_> {
             Why::Discard | Why::RandomDiscard => {
                 return self.say(side, &Msg::log_discarded(who(side), card));
             }
-            StateBased | Exile | Airbent | Return | Effect | Mill | Companion | HiddenPick => {}
+            StateBased | Exile | Airbent | Discover | Return | Effect | Mill | Companion | HiddenPick => {}
         }
         // Otherwise, by where it went. A card the viewer never saw goes unsaid.
         if !self.named(slot) || from == to {

@@ -55,12 +55,14 @@ type ExiledCards<L> = <L as Layout>::Queue<ObjectRef<L>, 128>;
 /// Exiles a library's top cards one at a time, including the first one that matches
 /// `stop` ([CR 702.85a]): "exile cards from the top of your library until you exile a
 /// nonland card whose mana value is less than this spell’s mana value." The cards retain
-/// their new identities in exile so later instructions can recognize them.
+/// their new identities in exile so later instructions can recognize them. `reason` is
+/// what the move is told as.
 ///
 /// [CR 702.85a]: https://yawgatog.com/resources/magic-rules/#R70285a
 pub(crate) fn from_top_until<L: Layout>(
     game: &mut Game<'_, L>,
     player: Seat,
+    reason: Reason,
     stop: impl Fn(&Game<'_, L>, L::Slot) -> bool,
 ) -> Result<(ExiledCards<L>, Option<L::Slot>), Full> {
     let mut cards = ExiledCards::<L>::default();
@@ -69,7 +71,7 @@ pub(crate) fn from_top_until<L: Layout>(
             return Ok((cards, None));
         };
         let card = game.state.object_ref(slot);
-        zones::move_to_by(game, player, card, Zone::Exile, Reason::Exile)?;
+        zones::move_to_by(game, player, card, Zone::Exile, reason)?;
         if game.state.object(slot).zone() == Zone::Exile {
             cards.push(game.state.object_ref(slot))?;
             if stop(game, slot) {
@@ -147,7 +149,7 @@ pub(crate) fn until_instruction<L: Layout>(
             let x = shared.unwrap_or_else(|| {
                 vellum_kernel::UnsignedNumber::to_u32_saturating(resolving.entry.x)
             });
-            from_top_until(game, player, |game, slot| {
+            from_top_until(game, player, Reason::Exile, |game, slot| {
                 below.is_none_or(|below| {
                     i64::try_from(game.state.mana_value(game.table, slot)).unwrap_or(i64::MAX)
                         < below
@@ -163,14 +165,14 @@ pub(crate) fn until_instruction<L: Layout>(
                 .objects
                 .sole()
                 .map(|slot| run.state().object_ref(slot));
-            from_top_until(run.game(), player, |game, slot| {
+            from_top_until(run.game(), player, Reason::Exile, |game, slot| {
                 game.state.types(game.table, slot).intersects(types)
             })?
         }
         ExileMatch::TotalManaValue(least) => {
             // See CR 202.3a: a card with no mana cost, such as a land, adds 0.
             let total = core::cell::Cell::new(0u64);
-            from_top_until(run.game(), player, |game, slot| {
+            from_top_until(run.game(), player, Reason::Exile, |game, slot| {
                 let value = game.state.mana_value(game.table, slot);
                 total.set(total.get().saturating_add(value));
                 total.get() >= u64::from(least)
@@ -223,7 +225,7 @@ pub(crate) fn until_to_hand_instruction<L: Layout>(
     let mut exiled = Bitboard::EMPTY;
     let mut number = 0u32;
     loop {
-        let (cards, found) = from_top_until(game, player, |game, slot| {
+        let (cards, found) = from_top_until(game, player, Reason::Exile, |game, slot| {
             hit.matches_x(game.state, game.table, slot, you, &words, x)
         })?;
         for &card in cards.iter() {
@@ -269,7 +271,7 @@ fn until_counted<L: Layout>(
     let you = resolving.entry.controller();
     let x = vellum_kernel::UnsignedNumber::to_u32_saturating(resolving.entry.x);
     let matched = Cell::new((Bitboard::EMPTY, 0));
-    let (cards, _) = from_top_until(game, player, |game, slot| {
+    let (cards, _) = from_top_until(game, player, Reason::Exile, |game, slot| {
         let (mut slots, mut found) = matched.get();
         if filter.matches_x(game.state, game.table, slot, you, &words, x) {
             slots.insert(slot);
