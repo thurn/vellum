@@ -87,7 +87,8 @@ change needs. Agents never open a window.
 For `tier:light` tickets, let `ignite land` run Pyre. The gate runs it early
 when the change touches its Python inputs. If the ticket requires a separate
 type check or a landing refusal calls for a retest, run `ignite test pyre:tools`
-or `ignite test pyre:efficiency` for the affected project after the relevant edits.
+or `ignite test pyre:efficiency` for the affected project after the relevant
+edits.
 
 1. Logic: `ignite test <names>` runs the Rust tests you name in your tree. A
    bare name builds every family it matches in, so prefix it with its family
