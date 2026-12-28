@@ -57,7 +57,8 @@ def uses(card: str, name: str) -> bool:
 
 def moves_matches_unasked(source: str) -> bool:
     """Whether XMage's class for `source` puts every matching card into its owner's hand itself
-    (`RevealLibraryPutIntoHandEffect`, Merfolk Wayfinder's) and has no effect that picks."""
+    (`RevealLibraryPutIntoHandEffect`, Merfolk Wayfinder's) and has no effect that picks.
+    """
     return uses(source, "RevealLibraryPutIntoHandEffect") and not any(
         uses(source, name)
         for name in (

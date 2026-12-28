@@ -251,7 +251,8 @@ def pick_down_to_the_last(exporter: Exporter, who: str, source: str, card: str) 
 def automatic_take(exporter: Exporter, take: AutomaticTake) -> None:
     """Queues the hand pick XMage asks for even when every card looked at goes to hand. It asks
     for none after the scripted pick of a card to exile (`exiles_one_looked_at`), and none of a
-    class that moves the matching cards itself (`xmage_classes.moves_matches_unasked`)."""
+    class that moves the matching cards itself (`xmage_classes.moves_matches_unasked`).
+    """
     source = take.source
     if xmage_classes.moves_matches_unasked(source):
         return
