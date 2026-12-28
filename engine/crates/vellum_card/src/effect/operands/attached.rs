@@ -27,7 +27,8 @@ const fn either_target(spec: u8) -> (Players, Objects) {
 }
 
 /// The operands of an [`crate::Effect::ReplaceDamage`]: whom the damage it changes is dealt to, or
-/// what is dealt it instead by a [`Rewrite::RedirectNext`], whose damage is to "you", and the
+/// what is dealt it instead by a [`Rewrite::RedirectNext`], whose damage is to "you" or to
+/// the permanent with the ability, and the
 /// filter of its sources. The permanents of the former are the same player's, or of a kind that
 /// asks only what they are, as the definition check requires, so no filter of theirs is listed.
 pub(super) const fn replaced_damage<'a>(

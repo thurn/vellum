@@ -19,7 +19,9 @@ impl Scope<'_> {
     /// ([`crate::Rewrite::PlusAmount`]) is read once, as it resolves (see CR 611.2d). Or it deals
     /// the damage to permanents of a kind to the one chosen just before instead
     /// ([`crate::Rewrite::DealtTo`] of [`Objects::Those`]; see CR 614.9), or the next few damage
-    /// to you and your permanents to one target ([`crate::Rewrite::RedirectNext`]).
+    /// to you and your permanents, or to this permanent, to one target
+    /// ([`crate::Rewrite::RedirectNext`]), or all damage from a chosen source to a target to
+    /// another target or to this permanent ([`crate::Rewrite::RedirectAllFrom`]).
     #[expect(
         clippy::wildcard_enum_match_arm,
         reason = "every other rewrite changes something else than how much damage is dealt"
@@ -61,27 +63,30 @@ impl Scope<'_> {
             };
         }
         // "All damage that would be dealt this turn to target creature you control by a source of
-        // your choice is dealt to another target creature instead."
+        // your choice is dealt to another target creature instead", or "... is dealt to this creature
+        // instead".
         if let crate::Rewrite::RedirectAllFrom { to } = rewrite {
             return if matches!(duration, Duration::EndOfTurn)
                 && matches!(
                     matching.to,
                     Some(Recipients::Permanents(Objects::Target(_)))
                 )
-                && matches!(to, Objects::Target(_))
+                && matches!(to, Objects::Target(_) | Objects::This)
             {
                 Ok(())
             } else {
                 Err(Malformed::NotYet(
-                    "a redirection of all damage from a chosen source other than between two targets this turn",
+                    "a redirection of all damage from a chosen source other than from a target to another or to this permanent this turn",
                 ))
             };
         }
         // "The next 2 damage that a source of your choice would deal to you and/or permanents you
-        // control this turn is dealt to any target instead."
+        // control this turn is dealt to any target instead", or "The next 1 damage that would be dealt
+        // to this creature this turn is dealt to target creature instead."
         if let crate::Rewrite::RedirectNext { amount, to, .. } = rewrite {
             return if *amount > 0
-                && to_you_and_yours(matching)
+                && (to_you_and_yours(matching)
+                    || matches!(matching.to, Some(Recipients::Permanents(Objects::This))))
                 && matches!(
                     to,
                     Recipients::Players(Players::You | Players::Target(_))
@@ -91,7 +96,7 @@ impl Scope<'_> {
                 Ok(())
             } else {
                 Err(Malformed::NotYet(
-                    "a redirection of the next damage other than from you and permanents you control to you or a target",
+                    "a redirection of the next damage other than from you and permanents you control, or this permanent, to you or a target",
                 ))
             };
         }

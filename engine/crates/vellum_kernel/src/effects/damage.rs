@@ -26,31 +26,34 @@ use super::{Affects, Kinds, Payload};
 pub struct DamageEffect<L: Layout = Small> {
     pub face: FaceIx,
     pub ability: Option<FaceAbility>,
-    /// Low 7 bits: `part` (`Ability::damage_change_part`); bit 7: `used_up` (`RedirectNext`).
-    part_and_used: u8,
+    /// Its place among such instructions of the ability.
+    part: u8,
+    /// How much is left of one that deals the next damage to something else
+    /// ([`vellum_card::Rewrite::RedirectNext`]), which ends once nothing is. 0 for any other.
+    left: u8,
     /// How much an instruction that adds an amount adds ([`vellum_card::Rewrite::PlusAmount`]),
     /// as it was when the instruction resolved (see [CR 611.2d]): "the value of that variable
-    /// is determined only once, on resolution." For one that deals the next damage to something
-    /// else ([`vellum_card::Rewrite::RedirectNext`]), how much of it is left. For
-    /// [`vellum_card::Rewrite::RedirectAllFrom`], the incarnation of `protected_slot`. 0 otherwise.
+    /// is determined only once, on resolution." With a `protected_slot`, its incarnation. 0 otherwise.
     ///
     /// [CR 611.2d]: https://yawgatog.com/resources/magic-rules/#R6112d
     pub amount: u16,
-    /// The slot of the permanent whose damage is redirected (see CR 614.9), for
-    /// [`vellum_card::Rewrite::RedirectAllFrom`]; its incarnation is in `amount`. None otherwise.
+    /// The slot of the one permanent whose damage is redirected (see CR 614.9), whose incarnation is
+    /// in `amount` ([`DamageEffect::protected`]).
     protected_slot: Option<L::Slot>,
+    /// The slot and the incarnation of the chosen source ([`DamageEffect::from`]), or none and 0.
+    /// They are laid out singly, which leaves no padding, so that a Small effect stays at 24 bytes.
+    from_slot: Option<L::Slot>,
+    from_incarnation: u16,
     pub controller: Seat,
     pub colors: ColorChanges,
-    /// The source of damage its controller chose (see CR 609.7a), or the permanent it became if
-    /// chosen as a permanent spell (see CR 400.7c). None if the effect names no chosen source.
-    pub from: Option<ObjectRef<L>>,
 }
 
 impl<L: Layout> std::hash::Hash for DamageEffect<L> {
     fn hash<H: std::hash::Hasher>(&self, h: &mut H) {
         self.face.hash(h);
         self.ability.hash(h);
-        self.part_and_used.hash(h);
+        self.part.hash(h);
+        self.left.hash(h);
         if let Some(protected) = self.protected() {
             true.hash(h);
             protected.hash(h);
@@ -60,15 +63,12 @@ impl<L: Layout> std::hash::Hash for DamageEffect<L> {
         }
         self.controller.hash(h);
         self.colors.hash(h);
-        self.from.hash(h);
+        self.from().hash(h);
     }
 }
 
 impl<L: Layout> DamageEffect<L> {
-    const USED_UP_BIT: u8 = 0x80;
-
-    /// Builds a `DamageEffect` for `part` (0..127) with no `used_up` flag and no `protected`
-    /// permanent.
+    /// The effect of the instruction at `part`, about damage from any source.
     pub const fn new(
         face: FaceIx,
         ability: Option<FaceAbility>,
@@ -77,30 +77,30 @@ impl<L: Layout> DamageEffect<L> {
         controller: Seat,
         colors: ColorChanges,
     ) -> Self {
-        debug_assert!(part < Self::USED_UP_BIT);
         Self {
             face,
             ability,
-            part_and_used: part,
+            part,
+            left: 0,
             amount,
             protected_slot: None,
+            from_slot: None,
+            from_incarnation: 0,
             controller,
             colors,
-            from: None,
         }
     }
 
     /// Place among [`vellum_card::Effect::ReplaceDamage`] instructions on the source ability.
     #[inline]
     pub const fn part(self) -> u8 {
-        self.part_and_used & !Self::USED_UP_BIT
+        self.part
     }
 
-    /// Whether `amount` is what is left of a [`vellum_card::Rewrite::RedirectNext`], which damage
-    /// uses up.
+    /// Whether damage uses it up: it is a [`vellum_card::Rewrite::RedirectNext`].
     #[inline]
     pub const fn is_used_up(self) -> bool {
-        self.part_and_used & Self::USED_UP_BIT != 0
+        self.left != 0
     }
 
     /// Sets the color words of this effect.
@@ -111,24 +111,35 @@ impl<L: Layout> DamageEffect<L> {
         self
     }
 
+    /// The source of damage its controller chose (see CR 609.7a), or the permanent it became if
+    /// chosen as a permanent spell (see CR 400.7c). None if the effect names no chosen source.
+    #[inline]
+    pub fn from(self) -> Option<ObjectRef<L>> {
+        self.from_slot.map(|slot| ObjectRef {
+            slot,
+            incarnation: self.from_incarnation,
+        })
+    }
+
     /// Sets the chosen source of damage for this effect.
     #[inline]
     #[must_use]
-    pub const fn with_from(mut self, from: Option<ObjectRef<L>>) -> Self {
-        self.from = from;
+    pub fn with_from(mut self, from: Option<ObjectRef<L>>) -> Self {
+        self.from_slot = from.map(|from| from.slot);
+        self.from_incarnation = from.map_or(0, |from| from.incarnation);
         self
     }
 
-    /// Marks this effect as a consumable [`vellum_card::Rewrite::RedirectNext`].
+    /// Makes this effect a [`vellum_card::Rewrite::RedirectNext`] of the next `left` damage.
     #[inline]
     #[must_use]
-    pub const fn with_used_up(mut self) -> Self {
-        self.part_and_used |= Self::USED_UP_BIT;
+    pub const fn with_left(mut self, left: u8) -> Self {
+        self.left = left;
         self
     }
 
-    /// The permanent whose damage is redirected (see CR 614.9), for
-    /// [`vellum_card::Rewrite::RedirectAllFrom`].
+    /// The one permanent whose damage is redirected (see CR 614.9). None if the effect is about
+    /// damage to a player or to any permanent of a kind.
     #[inline]
     pub fn protected(self) -> Option<ObjectRef<L>> {
         self.protected_slot.map(|slot| ObjectRef {
@@ -137,7 +148,7 @@ impl<L: Layout> DamageEffect<L> {
         })
     }
 
-    /// Sets the permanent whose damage is redirected by [`vellum_card::Rewrite::RedirectAllFrom`].
+    /// Sets the one permanent whose damage is redirected.
     #[inline]
     #[must_use]
     pub fn with_protected(mut self, protected: ObjectRef<L>) -> Self {
@@ -150,15 +161,14 @@ impl<L: Layout> DamageEffect<L> {
         DamageEffect {
             face: self.face,
             ability: self.ability,
-            part_and_used: self.part_and_used,
+            part: self.part,
+            left: self.left,
             amount: self.amount,
             protected_slot: self.protected_slot.map(slot),
+            from_slot: self.from_slot.map(slot),
+            from_incarnation: self.from_incarnation,
             controller: self.controller,
             colors: self.colors,
-            from: self.from.map(|from| ObjectRef {
-                slot: slot(from.slot),
-                incarnation: from.incarnation,
-            }),
         }
     }
 }
@@ -227,10 +237,10 @@ impl<L: Layout> State<L> {
         let Payload::Damage(effect) = &mut self.effects.entries.as_mut_slice()[at].payload else {
             panic!("no change of damage at {at}");
         };
-        let left = u64::from(effect.amount);
+        let left = u64::from(effect.left);
         let moved = amount.to_u64().min(left);
-        effect.amount = u16::try_from(left - moved).expect("less than was left");
-        if effect.amount == 0 {
+        effect.left = u8::try_from(left - moved).expect("less than was left");
+        if effect.left == 0 {
             self.end_entry(at);
         }
         L::Count::try_from_u64(moved).expect("no more than the damage")

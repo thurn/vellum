@@ -52,8 +52,7 @@ fn game(you: fn(&LargeGame) -> Seat, to: fn(&LargeGame) -> Seat) -> (LargeGame, 
     let spell = g.put_card(you, DETOUR.name);
     g.s.move_object(&mut Sink::off(), spell, Zone::Graveyard, Place::Top)
         .unwrap();
-    let effect =
-        DamageEffect::new(FaceIx::FRONT, None, 0, 3, you, ColorChanges::NONE).with_used_up();
+    let effect = DamageEffect::new(FaceIx::FRONT, None, 0, 0, you, ColorChanges::NONE).with_left(3);
     let card = g.t.index_named(DETOUR.name).unwrap();
     let redirect = Continuous::DamageTo(Subject::Player(to), effect);
     g.s.start_effect(card, redirect, Duration::EndOfTurn)

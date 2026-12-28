@@ -12857,6 +12857,14 @@
       "unless"
     ]
   },
+  "Reverse Damage": {
+    "reason": "wording",
+    "note": "The renderer writes \"if damage is prevented this way, you gain that much life\" instead of \"you gain life equal to the damage prevented this way\"; both mean the same.",
+    "missing": [],
+    "extra": [
+      "much"
+    ]
+  },
   "Magus of the Abyss": {
     "reason": "wording",
     "note": "The renderer writes \"at the beginning of each upkeep\" and omits \"of their choice\", while the trigger's target spec still lets that player choose among nonartifact creatures they control.",
