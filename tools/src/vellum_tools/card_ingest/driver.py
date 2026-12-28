@@ -78,7 +78,7 @@ from .. import (
 from . import baseline_cache, checkpoint, format as card_format, marker
 from .checkpoint_files import Files
 from .report import InfrastructureError, Report, summary_path
-from .selection import load_manifest, manifest_sha256, select
+from .selection import load_manifest, manifest_sha256, prepare_manifest, select
 from .steps import agree, build, fuzz, generated, oracles, render, ui, unmutated
 
 Json = card_store.Json
@@ -430,12 +430,6 @@ def ingest(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> 
         return 1
 
 
-def _manifest_crates(names: Sequence[str], sources: card.Sources) -> list[str]:
-    groups = set_groups.SetGroups()
-    by_name = {str(r["name"]): r for r in phase_coverage.all_records(sources.store)}
-    return sorted({groups.group_of(by_name[n]) for n in names if n in by_name})
-
-
 def run(
     args: argparse.Namespace,
     crates: list[str],
@@ -458,33 +452,37 @@ def run(
     stats = baseline_cache.Diagnostics()
     with ExitStack() as setup:
         baseline_future = None
-        if manifest_names and not args.dry_run:
-            progress.say("ingest: snapshotting the clean client corpus baseline")
-            baseline_future = setup.enter_context(
-                ThreadPoolExecutor(max_workers=1)
-            ).submit(ui.timed_baseline, resources, stats)
         with Timer(report, "select"):
+            manifest = (
+                prepare_manifest(manifest_names, sources)
+                if manifest_names is not None
+                else None
+            )
+            if manifest is not None and manifest.records and not args.dry_run:
+                progress.say("ingest: snapshotting the clean client corpus baseline")
+                baseline_future = setup.enter_context(
+                    ThreadPoolExecutor(max_workers=1)
+                ).submit(ui.timed_baseline, resources, stats)
             selection = (
-                resume.drafts(manifest_names, sources)
-                if resume is not None and manifest_names is not None
+                resume.drafts(manifest, sources)
+                if resume is not None and manifest is not None
                 else None
             )
             if selection is None:
-                selection = select(
-                    crates,
-                    sources,
-                    draft.Drafter(sources),
-                    args.limit,
-                    manifest=manifest_names,
+                drafter = draft.Drafter(sources)
+                selection = (
+                    manifest.select(drafter)
+                    if manifest is not None
+                    else select(crates, sources, drafter, args.limit)
                 )
-        if manifest_names is not None and manifest_path is not None:
-            report.crates = _manifest_crates(manifest_names, sources)
+        if manifest is not None and manifest_path is not None:
+            report.crates = manifest.crates
             report.selection = {
                 "mode": "manifest",
                 "manifest": str(manifest_path),
                 "manifest_sha256": manifest_digest,
                 "crates": list(report.crates),
-                "requested": len(manifest_names),
+                "requested": len(manifest.records) + len(manifest.skipped),
                 "selected": len(selection.chosen),
                 "skipped": dict(selection.skipped),
                 "selected_names": {

@@ -607,7 +607,7 @@ def test_filtered_landing_manifest_round_trips_store_names(
     names = selecting.load_manifest(expected)
     shards = []
     for number, batch in enumerate([names[:2], names[2:]]):
-        selected = selecting.select([], faced, drafter, manifest=batch)
+        selected = selecting.prepare_manifest(batch, faced).select(drafter)
         mapping = {
             str(record["name"]): driver.engine_name(record)
             for record, _ in selected.chosen
@@ -655,7 +655,7 @@ def test_filtered_landing_manifest_round_trips_store_names(
     assert args.func(args) == 0
     exported = selecting.load_manifest(landing)
     assert exported == ["Daybreak Bear // Nightfall Bear", KEPT]
-    chosen = selecting.select([], faced, drafter, manifest=exported)
+    chosen = selecting.prepare_manifest(exported, faced).select(drafter)
     assert [record["name"] for record, _ in chosen.chosen] == exported
     assert [driver.engine_name(record) for record, _ in chosen.chosen] == [
         "Daybreak Bear",
@@ -1997,7 +1997,9 @@ def test_manifest_run_overlaps_baseline_acquisition_with_selection(
 
     baseline_entered: threading.Event = threading.Event()
     select_entered: threading.Event = threading.Event()
-    real_select: Callable[..., selecting.Selection] = selecting.select
+    real_select: Callable[[selecting.Manifest, draft.Drafter], selecting.Selection] = (
+        selecting.Manifest.select
+    )
     original_write: Callable[..., driver.Card] = driver.write
     events: list[str] = []
     snapshot: Path = tmp_path / "overlapped-baseline.bin"
@@ -2008,18 +2010,20 @@ def test_manifest_run_overlaps_baseline_acquisition_with_selection(
         events.append("baseline")
         return snapshot
 
-    def overlapping_select(*args: object, **kwargs: object) -> selecting.Selection:
+    def overlapping_select(
+        manifest: selecting.Manifest, drafter: draft.Drafter
+    ) -> selecting.Selection:
         select_entered.set()
         assert baseline_entered.wait(timeout=10), "select did not overlap with baseline"
         events.append("select")
-        return real_select(*args, **kwargs)  # type: ignore[arg-type]
+        return real_select(manifest, drafter)
 
     def tracking_write(*args: object, **kwargs: object) -> driver.Card:
         events.append("write")
         return original_write(*args, **kwargs)  # type: ignore[arg-type]
 
     monkeypatch.setattr(ui, "baseline", overlapping_baseline)
-    monkeypatch.setattr(driver, "select", overlapping_select)
+    monkeypatch.setattr(selecting.Manifest, "select", overlapping_select)
     monkeypatch.setattr(driver, "write", tracking_write)
 
     manifest = tmp_path / "manifest.json"

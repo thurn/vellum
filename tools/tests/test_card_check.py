@@ -1,9 +1,11 @@
-"""`card new` and `card check`, on a small fake store and card tree, with every command they
-would run replaced: nothing is built and no oracle runs."""
+"""Card commands against a small fake store and card tree with builds and oracles stubbed."""
 
 import argparse
 import json
 import subprocess
+from collections.abc import Callable
+from contextlib import ExitStack
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -18,6 +20,8 @@ from vellum_tools import (
     phase_data,
     render_diff,
 )
+from vellum_tools.card_ingest import driver
+from vellum_tools.card_ingest.steps import ui
 
 
 def record(name: str, *faces: dict[str, str]) -> card_store.Json:
@@ -513,3 +517,68 @@ def test_new_writes_a_draft_and_reports_a_render_difference(
     assert "Ability::spell().effect(&draw(you(), 1))" in path.read_text()
     output = capsys.readouterr().out
     assert "[-copy-] {+draw+} a [-spell-] {+card+}" in output
+
+
+def test_ingest_resolves_manifest_once_and_skips_ui_for_ineligible_cards(
+    sources: card.Sources,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    sources = replace(sources, escalations=tmp_path / "escalations.json")
+    sources.escalations.write_text('{"Ancestral Recall": {}}')
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text('["Ancestral Recall", "Counterspell"]')
+    report = tmp_path / "report.json"
+    args = argparse.Namespace(
+        manifest=str(manifest),
+        report=str(report),
+        expect_start_commit=None,
+        measure=False,
+        dry_run=False,
+    )
+    lookups: list[str] = []
+    baseline_calls: list[str] = []
+    entries: Callable[[card_store.Store, str], list[card_store.Json]] = (
+        card_store.Store.entries
+    )
+
+    def lookup(store: card_store.Store, key: str) -> list[card_store.Json]:
+        lookups.append(key)
+        return entries(store, key)
+
+    def full_scan(_: card_store.Store) -> None:
+        pytest.fail("manifest ingest scanned the full card store")
+
+    def baseline(_: ExitStack[None], stats: object) -> str:
+        baseline_calls.append("baseline")
+        return "recorder failed to start"
+
+    def draft_card(_: draft.Drafter, record: card_store.Json) -> draft.Draft:
+        assert record["name"] == "Ancestral Recall"
+        return draft.Draft(COUNTERSPELL)
+
+    monkeypatch.setattr(card_store.Store, "entries", lookup)
+    monkeypatch.setattr(card_store.Store, "__iter__", full_scan)
+    monkeypatch.setattr(ui, "baseline", baseline)
+    monkeypatch.setattr(draft.Drafter, "draft", draft_card)
+
+    assert driver.ingest(args, sources) == 0
+    expected_lookups = ["card:Ancestral Recall", "card:Counterspell"]
+    assert lookups == expected_lookups
+    assert baseline_calls == []
+    data = json.loads(report.read_bytes())
+    assert data["crates"] == ["cards_1993"]
+    assert data["selection"]["skipped_names"] == {
+        "Ancestral Recall": "escalated",
+        "Counterspell": "has a file",
+    }
+
+    sources.escalations.write_text("{}")
+    assert driver.ingest(args, sources) == 1
+    assert lookups == expected_lookups * 2
+    assert baseline_calls == ["baseline"]
+    assert "infrastructure failure in ui (ui:setup): recorder failed to start" in (
+        capsys.readouterr().out
+    )
+    assert not (sources.cards / "cards_1993" / "lea" / "ancestral_recall.rs").exists()

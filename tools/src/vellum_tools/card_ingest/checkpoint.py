@@ -14,13 +14,13 @@ from typing import TYPE_CHECKING
 
 from .. import card, draft, paths, set_groups, system
 from . import checkpoint_inputs as inputs
-from . import marker, selection as selecting
+from . import marker
 from .checkpoint_files import Files, read, safe, save
 from .report import InfrastructureError, Report, summary_path
 
 if TYPE_CHECKING:
     from .driver import Card
-    from .selection import Selection
+    from .selection import Manifest, Selection
 
 
 def lock(path: Path) -> Path:
@@ -191,7 +191,7 @@ class Checkpoint:
         self.executed.append(stage)
         self.previous = inputs.digest(data)
 
-    def drafts(self, names: Sequence[str], sources: card.Sources) -> Selection | None:
+    def drafts(self, manifest: Manifest, sources: card.Sources) -> Selection | None:
         data = self.cached("draft")
         if data is None:
             return None
@@ -200,9 +200,7 @@ class Checkpoint:
             if not isinstance(rows, list):
                 raise ValueError("invalid drafts")
             proposals = {row["store"]: proposal(row["draft"]) for row in rows}
-            selection = selecting.select(
-                [], sources, draft.Drafter(sources), manifest=names, cached=proposals
-            )
+            selection = manifest.select(draft.Drafter(sources), cached=proposals)
             texts: dict[str, str] = {}
             for row in rows:
                 text = row["text"]

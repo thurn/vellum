@@ -85,48 +85,76 @@ def _skip_reason(
     return None
 
 
+@dataclass
+class Manifest:
+    """The eligible records, skips and crate scope resolved before drafting a manifest."""
+
+    records: list[Json]
+    skipped: dict[str, str]
+    crates: list[str]
+
+    def select(
+        self, drafter: draft.Drafter, cached: dict[str, draft.Draft] | None = None
+    ) -> Selection:
+        chosen: list[tuple[Json, draft.Draft]] = []
+        skipped = dict(self.skipped)
+        for record in self.records:
+            name = str(record["name"])
+            proposal = drafter.draft(record) if cached is None else cached.get(name)
+            if proposal is not None and proposal.complete:
+                chosen.append((record, proposal))
+            else:
+                skipped[name] = "incomplete draft"
+        return Selection(
+            chosen, Counter(skipped.values()), dict(sorted(skipped.items()))
+        )
+
+
+def prepare_manifest(names: Sequence[str], sources: card.Sources) -> Manifest:
+    """Look up only the manifest's exact store names, then check which cards can be drafted."""
+    names = _validate_manifest_names(list(names))
+    by_name: dict[str, Json] = {}
+    with card_store.Store(sources.store) as store:
+        for name in names:
+            for record in store.entries(card_store.key("card", name)):
+                if record.get("name") == name and "first_set" in record:
+                    by_name[name] = record
+    unknown = [name for name in names if name not in by_name]
+    if unknown:
+        sample = ", ".join(unknown[:5])
+        raise ValueError(f"unknown card(s) in manifest: {sample}")
+    groups = set_groups.SetGroups()
+    escalations = cast(dict[str, Json], set_plan.read_object(sources.escalations))
+    crates: set[str] = set()
+    eligible: list[Json] = []
+    skipped: dict[str, str] = {}
+    for name in names:
+        record = by_name[name]
+        try:
+            crates.add(groups.group_of(record))
+        except LookupError as error:
+            raise ValueError(f"card {name!r} has no crate") from error
+        reason = _skip_reason(record, groups, sources, escalations)
+        if reason is None:
+            eligible.append(record)
+        else:
+            skipped[name] = reason
+    return Manifest(eligible, skipped, sorted(crates))
+
+
 def select(
     crates: Sequence[str],
     sources: card.Sources,
     drafter: draft.Drafter,
     limit: int | None = None,
-    manifest: Sequence[str] | None = None,
-    cached: dict[str, draft.Draft] | None = None,
 ) -> Selection:
     groups = set_groups.SetGroups()
     escalations = cast(dict[str, Json], set_plan.read_object(sources.escalations))
     skipped: Counter[str] = Counter()
     chosen: list[tuple[Json, draft.Draft]] = []
-    all_records = phase_coverage.all_records(sources.store)
-    if manifest is not None:
-        if crates:
-            raise ValueError("cannot combine --crate and --manifest")
-        if limit is not None:
-            raise ValueError("cannot combine --limit and --manifest")
-        names = _validate_manifest_names(list(manifest))
-        by_name = {str(r["name"]): r for r in all_records}
-        unknown = [n for n in names if n not in by_name]
-        if unknown:
-            sample = ", ".join(unknown[:5])
-            raise ValueError(f"unknown card(s) in manifest: {sample}")
-        skipped_names: dict[str, str] = {}
-        for name in names:
-            record = by_name[name]
-            try:
-                groups.group_of(record)
-            except LookupError as error:
-                raise ValueError(f"card {name!r} has no crate") from error
-            reason = _skip_reason(record, groups, sources, escalations)
-            if reason is None:
-                proposal = drafter.draft(record) if cached is None else cached.get(name)
-                if proposal is not None and proposal.complete:
-                    chosen.append((record, proposal))
-                    continue
-                reason = "incomplete draft"
-            skipped_names[name] = reason
-            skipped[reason] += 1
-        return Selection(chosen, skipped, skipped_names)
-    records = sorted(all_records, key=lambda r: str(r["name"]))
+    records = sorted(
+        phase_coverage.all_records(sources.store), key=lambda r: str(r["name"])
+    )
     for record in records:
         try:
             crate = groups.group_of(record)

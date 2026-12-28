@@ -136,15 +136,13 @@
       "data/card-text-allowlist.json",
       "data/catalogs.json",
       "data/oracle-candidates.json",
+      "data/phase-data.json",
       "data/set-groups.json",
       "engine/crates/vellum_card/src/characteristics.rs",
       "tools/src/vellum_tools/card_diverge.py",
-      "tools/src/vellum_tools/card_ingest/__init__.py",
-      "tools/src/vellum_tools/card_ingest/marker.py",
       "tools/src/vellum_tools/card_recall.py",
       "tools/src/vellum_tools/draft_faces.py",
       "tools/src/vellum_tools/oracle_discovery.py",
-      "tools/src/vellum_tools/phase_coverage.py",
       "tools/src/vellum_tools/phase_pin.py"
     ],
     "tools/tests/test_card_facts.py": [

@@ -1,5 +1,10 @@
 [
   {
+    "label": "Card ingest resolves a manifest once for drafting, checkpoint recovery and reporting, replacing two full store scans with nine indexed lookups and cutting median CPU time from 0.499 to 0.019 seconds across seven dry-run replays of the nine-card Khans of Tarkir manifest whose original ingest used 93.21 CPU-minutes, and it skips the clean client corpus snapshot when every entry is ineligible.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Ignite stops replay checks as soon as Git confirms a conflict with staging and reuses a clean replay on the next pass.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
@@ -4912,11 +4917,6 @@
     "expect": "down"
   },
   {
-    "label": "A landing replay reads Cargo metadata only for families it still has to check, and publishing a passing verdict skips the Cargo graph. In the replay regression a carried check opens no graph, down from one opening, and a subsequent input change still produces a new verdict. Two stage-aware families read current regressions once per replay instead of twice, and the next replay sees changed requirements. Express commands have their own elapsed records, and output waits retain their actual intervals.",
-    "metric": "ignite.cpu-per-work",
-    "expect": "down"
-  },
-  {
     "label": "Switching from a CLI build to the engine or client used to recompile every set because Cargo saw different paths to the same manifest in each build script's watches. Both configurations now use `{workspace-root}/target`, matching the CLI. In paired warm `engine-scenario` builds after touching one file in `cards_2023_h1`, the build compiled 3 units instead of 46 (1 set instead of 44) and took 8.99 CPU-seconds instead of 168.56. All 24,685 rows of `vellum_scenario sources` matched byte for byte.",
     "metric": "ignite.gate-build-seconds",
     "expect": "down"
@@ -4933,6 +4933,11 @@
   },
   {
     "label": "The source gate shares one Git diff across file-local checks in a run and reads the tracked inventory once per listing.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
+    "label": "A landing replay reads Cargo metadata only for families it still has to check, and publishing a passing verdict skips the Cargo graph. In the replay regression a carried check opens no graph, down from one opening, and a subsequent input change still produces a new verdict. Two stage-aware families read current regressions once per replay instead of twice, and the next replay sees changed requirements. Express commands have their own elapsed records, and output waits retain their actual intervals.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
   }
