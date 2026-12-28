@@ -19,6 +19,7 @@ was not found and fixed in the same session. Newest first.
   `Purpose::PayMoreForCounters` in the middle shifted the numbers used to hash
   later purposes. The new purpose is now last. The existing
   `purposes_keep_their_numbers` test checks the order.
+
 - `Perplex`'s question named its destination in the second place of the prompt,
   not the first, so a player holding three cards was asked to exile them, not to
   discard them. Guard: the `counter_unless_hand` rules tests assert the prompt's
@@ -39,6 +40,7 @@ was not found and fixed in the same session. Newest first.
   now holds the permanent beside the count, so a payment can't be recorded
   without it. Guard:
   `the_granted_replicate_whose_source_stayed_is_the_one_that_copies`.
+
 - An instruction that chose its objects by comparing them with what the
   ability's cost took compared them with nothing. `Sanguine Praetor` ("Destroy
   each creature with the same mana value as the sacrificed creature") destroyed
