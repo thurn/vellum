@@ -2,7 +2,10 @@
 //! meter observes each command, including retries, and only the owner's build CPU.
 
 use super::grace::Grace;
-use super::scope_packages::{edited_packages, listed_members, scoped_always_product};
+use super::scope_packages::{
+    add_scoped_packages, edited_packages, listed_members, merge_packages, scoped_always_product,
+    scoped_repair_packages,
+};
 use super::{
     BTreeMap, BTreeSet, CachedResult, CheckName, CheckRun, Checks, Context, Family, GateChanges,
     GatePlan, Item, OpenTree, Outcome, Prepared, RunOptions, TreeId, plan,
@@ -252,19 +255,6 @@ impl Launcher for Meter {
     }
 }
 
-fn merge_packages(
-    packages: &mut BTreeMap<String, Vec<String>>,
-    product: String,
-    selected: Vec<String>,
-) {
-    let built = packages.entry(product).or_default();
-    for package in selected {
-        if !built.contains(&package) {
-            built.push(package);
-        }
-    }
-}
-
 impl Prices {
     pub(in crate::checks) fn new(
         checks: &Checks,
@@ -293,9 +283,13 @@ impl Prices {
                 .chain(family.list_needs.iter().flatten());
             products.extend(all.clone().cloned());
             families.insert(name.to_owned(), all.clone().cloned().collect());
-            let repair = catches.regressions.iter().any(|(check, ticket)| {
-                check.family() == name && Some(ticket) == options.ticket.as_ref()
-            });
+            let repair_checks: Vec<&CheckName> = catches
+                .regressions
+                .iter()
+                .filter(|(c, t)| c.family() == name && Some(*t) == options.ticket.as_ref())
+                .map(|(c, _)| c)
+                .collect();
+            let repair = !repair_checks.is_empty();
             // A family that lists checks from a file the change edits, and must run those
             // checks in the gate, builds what it needs as the always set does.
             // So does a family whose rules the change edits, for its rule sample, and one with
@@ -313,10 +307,20 @@ impl Prices {
                 merge_packages(&mut packages, product, selected);
                 continue;
             }
-            if ((family.always_for(changes.paths) || own) && !family.scheduled(&ctx.config))
-                || repair
-            {
+            if (family.always_for(changes.paths) || own) && !family.scheduled(&ctx.config) {
                 whole.extend(all.cloned());
+                continue;
+            }
+            if repair {
+                let listing = family.list_needs.as_ref().unwrap_or(&family.needs);
+                if let Some(selected) =
+                    scoped_repair_packages(checks, ctx, tree, name, family, &edited, &repair_checks)
+                {
+                    add_scoped_packages(&mut scopes, &mut packages, name, listing, &selected);
+                    whole.extend(all.filter(|need| !listing.contains(need)).cloned());
+                } else {
+                    whole.extend(all.cloned());
+                }
                 continue;
             }
             if family.builds {
@@ -342,12 +346,7 @@ impl Prices {
                     if selected.is_empty() {
                         whole.extend(listing.iter().cloned());
                     } else {
-                        scopes.insert(name.to_owned(), selected.clone());
-                        // Families that share a product each add their packages: one family's
-                        // `scope_dependents` must not take another's edited packages away.
-                        for need in listing {
-                            merge_packages(&mut packages, need.clone(), selected.clone());
-                        }
+                        add_scoped_packages(&mut scopes, &mut packages, name, listing, &selected);
                     }
                 }
             }

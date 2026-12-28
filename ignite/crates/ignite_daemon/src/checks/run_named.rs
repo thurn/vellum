@@ -44,24 +44,31 @@ impl Checks {
     }
 
     /// The packages of the tree that hold `names`, checks of a `nextest` family that can be listed
-    /// for some packages, as the family's newest listing has them. `None` when that listing lacks
-    /// one of them, or the tree lacks its package.
-    fn packages_holding(
+    /// for some packages, from the family's newest listing or from each check's `<package>::`
+    /// prefix when the listing is missing or lacks that check. `None` when `names` is empty, a
+    /// check names no package, or the tree lacks its package.
+    pub(in crate::checks) fn packages_holding(
         &self,
         tree: &OpenTree,
         family: &str,
         names: &[&CheckName],
     ) -> Option<Vec<String>> {
+        if names.is_empty() {
+            return None;
+        }
         let (_, declared) = self.families().find(|(name, _)| *name == family)?;
         if !Self::lists_packages(declared) {
             return None;
         }
-        let listing = self.latest_listing(family)?;
+        let listing = self.latest_listing(family);
         let packages: Option<BTreeSet<String>> = names
             .iter()
             .map(|name| {
-                let listed = listing.checks.iter().find(|c| c.check == **name)?;
-                let package = listed.package.clone()?;
+                let package = listing
+                    .as_ref()
+                    .and_then(|kept| kept.checks.iter().find(|c| c.check == **name))
+                    .and_then(|listed| listed.package.clone())
+                    .or_else(|| nextest_package_of(name))?;
                 let known = tree.graph.packages.iter().any(|p| p.name == package);
                 known.then_some(package)
             })
@@ -358,4 +365,12 @@ impl Checks {
         let (among, _) = checks.scope_with_deletions(ctx, &open, &families, &mut changes);
         Some(among.iter().map(|(name, _)| (*name).to_owned()).collect())
     }
+}
+
+/// The package name in a `nextest` check name (`<family>:<package>::<test>` or
+/// `<family>:<package>::<target>::<test>`), or `None` for a check without `::`.
+fn nextest_package_of(name: &CheckName) -> Option<String> {
+    let (_, rest) = name.as_str().split_once(':')?;
+    let (package, _) = rest.split_once("::")?;
+    (!package.is_empty()).then(|| package.to_owned())
 }

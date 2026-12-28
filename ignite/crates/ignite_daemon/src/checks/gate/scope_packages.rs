@@ -1,7 +1,7 @@
 //! Package scoping for gates that build only the packages a change edits (`zero_extra_builds`),
 //! and for the replays that follow them.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use ignite_core::ids::CheckName;
 use ignite_core::inputs::{self, Area, CrateGraph};
@@ -140,6 +140,65 @@ pub(super) fn listed_members(
         .into_iter()
         .partition(|package| family.lists_none_of(std::slice::from_ref(package), &tree.graph));
     if listed.is_empty() { none } else { listed }
+}
+
+pub(super) fn merge_packages(
+    packages: &mut BTreeMap<String, Vec<String>>,
+    product: String,
+    selected: Vec<String>,
+) {
+    let built = packages.entry(product).or_default();
+    for package in selected {
+        if !built.contains(&package) {
+            built.push(package);
+        }
+    }
+}
+
+pub(super) fn add_scoped_packages(
+    scopes: &mut BTreeMap<String, Vec<String>>,
+    packages: &mut BTreeMap<String, Vec<String>>,
+    name: &str,
+    listing: &[String],
+    selected: &[String],
+) {
+    scopes.insert(name.to_owned(), selected.to_vec());
+    // Families that share a product each add their packages: one family's `scope_dependents`
+    // must not take another's edited packages away.
+    for need in listing {
+        merge_packages(packages, need.clone(), selected.to_vec());
+    }
+}
+
+/// For a `nextest` family whose ticket repairs one or more open regressions, returns the packages
+/// to scope the gate's listing and build to: the regression checks' packages plus any edited
+/// packages that can list tests. Returns `None` when the family cannot be listed by package, a
+/// regression check's package is unknown, or the build manager falls back to a whole build.
+pub(super) fn scoped_repair_packages(
+    checks: &Checks,
+    ctx: &Context,
+    tree: &OpenTree,
+    name: &str,
+    family: &Family,
+    edited: &BTreeSet<String>,
+    repair_checks: &[&CheckName],
+) -> Option<Vec<String>> {
+    if !Checks::lists_packages(family) {
+        return None;
+    }
+    let product = family.list_needs.as_ref().unwrap_or(&family.needs).first()?;
+    let declared = checks.settings.manifest.products.get(product)?;
+    let mut packages: BTreeSet<String> = checks
+        .packages_holding(tree, name, repair_checks)?
+        .into_iter()
+        .collect();
+    let touched = listed_members(tree, declared, edited, family);
+    if !family.lists_none_of(&touched, &tree.graph) {
+        packages.extend(touched);
+    }
+    let merged: Vec<String> = packages.into_iter().collect();
+    let selected = ctx.builds.selected(&tree.id, product, &merged);
+    (!selected.is_empty()).then_some(selected)
 }
 
 /// For an `always` family with `gate_edited_packages = true`, finds the single `{packages}`

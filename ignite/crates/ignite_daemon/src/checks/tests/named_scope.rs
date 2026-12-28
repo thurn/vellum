@@ -398,3 +398,113 @@ fn listed_packages(world: &World, skip: usize) -> Vec<Vec<String>> {
         })
         .collect()
 }
+
+/// On a fresh cloud container with no local `latest_listing`, running a named `nextest` check
+/// (such as an `on_base` comparison or `replay`) parses the package from `<family>:<package>::`
+/// instead of building and listing the whole workspace.
+#[test]
+fn run_checks_scopes_nextest_package_without_latest_listing() {
+    use crate::land::env::{ChecksGate, GateTree, LandGate as _};
+
+    let (world, checks) = tested_world();
+    assert!(checks.latest_listing("rs").is_none());
+    *world.launcher.listing.lock().unwrap() = format!("{CARDS_TEST}\n");
+    *world.launcher.nextest_run.lock().unwrap() =
+        "{\"type\":\"test\",\"event\":\"ok\",\"name\":\"cards::cards$exiles_it\"}\n".to_owned();
+    let check = CheckName::new("rs:cards::exiles_it").unwrap();
+    let gate_tree = GateTree {
+        tree: TreeId::new("tree-01").unwrap(),
+        path: world.dir.clone(),
+    };
+    let gate = ChecksGate { checks };
+    let before = world.builds.requests().len();
+    let listed = list_commands(&world).len();
+
+    let verdicts = gate.run_checks(&world.ctx, &gate_tree, &[check], &options(false));
+    assert_eq!(verdicts.len(), 1, "{verdicts:?}");
+    assert_eq!(verdicts[0].outcome, Outcome::Pass, "{verdicts:?}");
+    let built: Vec<_> = world.builds.requests()[before..]
+        .iter()
+        .filter(|(_, product, _)| product == "deps")
+        .map(|(_, _, packages)| packages.clone())
+        .collect();
+    assert_only_cards(&built);
+    assert_eq!(listed_packages(&world, listed), [["cards"]]);
+}
+
+/// A newly added `nextest` test that is absent from `latest_listing` still scopes to its own
+/// package instead of falling back to a whole-workspace build.
+#[test]
+fn run_checks_scopes_new_nextest_check_missing_from_latest_listing() {
+    use crate::land::env::{ChecksGate, GateTree, LandGate as _};
+
+    let (world, checks) = tested_world();
+    *world.launcher.listing.lock().unwrap() =
+        format!("{{\"check\": \"unit:a\"}}\n{}", both_packages());
+    gate_listing(&world, &checks);
+    assert!(checks.latest_listing("rs").is_some());
+    change_both(&world, "// touched\n#[test]\nfn a() {}\n");
+    let check = CheckName::new("rs:cards::exiles_it").unwrap();
+    let gate_tree = GateTree {
+        tree: TreeId::new("tree-01").unwrap(),
+        path: world.dir.clone(),
+    };
+    let gate = ChecksGate { checks };
+    let before = world.builds.requests().len();
+    let listed = list_commands(&world).len();
+
+    let verdicts = gate.run_checks(&world.ctx, &gate_tree, &[check], &options(false));
+    assert_eq!(verdicts.len(), 1, "{verdicts:?}");
+    assert_eq!(verdicts[0].outcome, Outcome::Pass, "{verdicts:?}");
+    let built: Vec<_> = world.builds.requests()[before..]
+        .iter()
+        .filter(|(_, product, _)| product == "deps")
+        .map(|(_, _, packages)| packages.clone())
+        .collect();
+    assert_only_cards(&built);
+    assert_eq!(listed_packages(&world, listed), [["cards"]]);
+}
+
+/// A landing gate repairing an open regression in a `nextest` family builds only the edited and
+/// regressed packages instead of the whole workspace.
+#[test]
+fn repair_gate_scopes_nextest_build_to_regressed_and_edited_packages() {
+    let (mut world, _) = shared_workspace_world();
+    world.ctx.config.gate.zero_extra_builds = true;
+    world.ctx.config.gate.threshold = 0.0;
+    let ticket: ignite_core::ids::TicketId = "tk.7".parse().unwrap();
+    world
+        .hub
+        .set_open_regressions(vec![ignite_core::protocol::hub::OpenRegression {
+            check: CheckName::new("rs:cards::exiles_it").unwrap(),
+            ticket: ticket.clone(),
+            off: false,
+            retiring: false,
+        }]);
+    let mut trees = workspace_trees(&world, &[]);
+    trees.changed = vec!["game/cards/src/lib.rs".into()];
+    let checks = daemon(
+        &world,
+        ignite_store::local::open_in_memory().unwrap(),
+        trees,
+    );
+    *world.launcher.listing.lock().unwrap() = format!("{{\"check\": \"unit:a\"}}\n{CARDS_TEST}\n");
+    *world.launcher.nextest_run.lock().unwrap() =
+        "{\"type\":\"test\",\"event\":\"ok\",\"name\":\"cards::cards$exiles_it\"}\n".to_owned();
+    let mut opts = options(false);
+    opts.verb = "land".to_owned();
+    opts.class = Class::Land;
+    opts.stage = RunStage::Gate;
+    opts.ticket = Some(ticket);
+    let tree = TreeId::new("tree-01").unwrap();
+    let before = world.builds.requests().len();
+
+    let gated = checks.gate(&world.ctx, &tree, &opts);
+    assert!(gated.run.passed(), "{gated:?}");
+    let built: Vec<_> = world.builds.requests()[before..]
+        .iter()
+        .filter(|(_, product, _)| product == "deps")
+        .map(|(_, _, packages)| packages.clone())
+        .collect();
+    assert_only_cards(&built);
+}
