@@ -5,6 +5,7 @@
 //! Whenever a creature dies, tap all untapped creatures that share a creature type with it or untap
 //! all tapped creatures that share a creature type with it.
 // End of the generated card header.
+// Provisional (proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -27,3 +28,35 @@ pub static CARD: CardDef = Printed::FacesOfThePast
     ))
     .effect(&one_of(&[Effect::Tap(UNTAPPED_KIN), Effect::Untap(TAPPED_KIN)]))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const FACES: &str = Card::FacesOfThePast;
+    const DYING: &str = Card::ElvishMystic;
+    const KIN: &str = Card::LlanowarElves;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Faces of the Past taps every untapped creature that shares a type with the dead one",
+    )
+    .interaction(&[DYING, KIN, Card::Murder])
+    .hand(P0, &[Card::Murder])
+    .battlefield(
+        P0,
+        &[FACES, DYING, KIN, Card::Swamp, Card::Swamp, Card::Swamp],
+    )
+    .battlefield(P1, &[KIN, Prop::Vanilla])
+    .permanents(P1, &[Permanent::new(DYING).tapped()])
+    .actions(&[
+        ME.casts(Card::Murder),
+        ME.targets(DYING),
+        Resolve,
+        Resolve,
+        ME.answers(DecisionKind::Mode, Pick::Number { n: 0 }),
+        ME.tapped(KIN, 1),
+        THEM.tapped(KIN, 1),
+        THEM.tapped(DYING, 1),
+        THEM.tapped(Prop::Vanilla, 0),
+    ])];
+}
