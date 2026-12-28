@@ -163,6 +163,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasFlashback
         | Filter::HasDisguise
+        | Filter::HasMorph
         | Filter::HasUnearth
         | Filter::Modal
         | Filter::CastFromOwnersHand
