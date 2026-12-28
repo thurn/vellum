@@ -2934,5 +2934,27 @@
       "or started to pay a mandatory cost, regardless of what events actually ",
       "occurred.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Frozen in Ice",
+    "scenario": [
+      "A limit of one untap leaves the creature Frozen in Ice holds out of ",
+      "the choice"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "XMage asks the active player which creature to untap under the limit ",
+      "although only one of the two can untap; Vellum untaps that one without ",
+      "asking."
+    ],
+    "cr": [
+      "CR 502.3 (https://yawgatog.com/resources/magic-rules/#R5023): \"Third, ",
+      "the active player determines which permanents they control will untap. ",
+      "Then they untap them all simultaneously. This turn-based action ",
+      "doesn't use the stack. Normally, all of a player's permanents untap, ",
+      "but effects can keep one or more of a player's permanents from ",
+      "untapping.\""
+    ]
   }
 ]
