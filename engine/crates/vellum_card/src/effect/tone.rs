@@ -2,22 +2,23 @@
 
 mod counters;
 
-use counters::{counter_tone, pt_tone};
+use counters::counter_tone;
 
 use super::{Effect, Objects, Players, Recipients};
-use crate::Keywords;
-use crate::continuous::{Governed, Modification, PermanentRule, PtSigns, RuleChange, When};
+use crate::continuous::{Governed, PermanentRule, RuleChange, When};
 use crate::counter::CounterKind;
 use crate::index::SpecIx;
 use crate::target::{TargetKind, TargetTone};
 
 mod attached;
 mod keyword;
+mod modifications;
 mod next_time;
 mod prevention;
 mod targeted;
 pub(crate) use attached::{attached_face_tone, attaches_this_to};
 use keyword::keyword_tone;
+use modifications::modifications_tone;
 use targeted::{is_target_obj, is_target_player, is_target_recipient};
 
 /// Accumulator for combining tone signals across sub-effects or modifications.
@@ -558,77 +559,6 @@ impl Effect {
             | Effect::PhasesAfterSecondMain(_) => ToneAcc::None,
         }
     }
-}
-
-fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
-    let mut acc = ToneAcc::None;
-    for m in modifications {
-        let tone = match *m {
-            Modification::ModifyPt(p, t) => pt_tone(p.into(), t.into()),
-            Modification::ModifyPtLarge(p, t) => pt_tone(p, t),
-            Modification::ModifyPtBy { signs, .. } => match signs {
-                PtSigns::Plus => ToneAcc::One(TargetTone::Beneficial),
-                PtSigns::Minus => ToneAcc::One(TargetTone::Harmful),
-                PtSigns::PlusMinus | PtSigns::MinusPlus => ToneAcc::None,
-            },
-            Modification::AddKeywords(kw) => match kw {
-                Keywords::NONE => ToneAcc::None,
-                Keywords::DEFENDER => ToneAcc::One(TargetTone::Harmful),
-                _ => ToneAcc::One(TargetTone::Beneficial),
-            },
-            Modification::AddProtection(_)
-            | Modification::Grant(_)
-            | Modification::GrantOthers
-            | Modification::MultiplyPt { .. } => ToneAcc::One(TargetTone::Beneficial),
-            Modification::Control
-            | Modification::LoseAllAbilities
-            | Modification::LoseNonManaAbilities
-            | Modification::LoseCreatureTypes
-            | Modification::LoseLandTypes
-            | Modification::LoseAbility(_)
-            | Modification::LoseKeywords(_)
-            | Modification::LoseProtectionFrom(_)
-            | Modification::LoseProtection
-            | Modification::LoseWard
-            | Modification::CantHaveKeywords(_) => ToneAcc::One(TargetTone::Harmful),
-            Modification::AddTypes(_)
-            | Modification::RemoveSubtype(_)
-            | Modification::RemoveTypes(_)
-            | Modification::SetTypes(_)
-            | Modification::AddSubtypeWord(_)
-            | Modification::SetSubtypeWord(_)
-            | Modification::SetLandTypeWords(_)
-            | Modification::DefinePt { .. }
-            | Modification::SetColorWords(_)
-            | Modification::AddColorWords(_)
-            | Modification::Chosen { .. }
-            | Modification::SetBasePt(_, _)
-            | Modification::SwitchPt
-            | Modification::GrantEscape
-            | Modification::HexproofFromChosenColor
-            | Modification::Lend(_)
-            | Modification::BorrowKeywords { .. }
-            | Modification::BorrowProtection(_)
-            | Modification::AddEveryBasicLandType
-            | Modification::AddEveryCreatureType
-            | Modification::GrantRetrace
-            | Modification::GrantJumpStart
-            | Modification::GrantDredge(_)
-            | Modification::GrantMayhem
-            | Modification::GrantFlashback { .. }
-            | Modification::GrantToCards(_)
-            | Modification::SetName(_)
-            | Modification::CopyEntryChoice
-            | Modification::ReadColorWordsAsChosen
-            | Modification::ControlBy(_)
-            | Modification::SetBasePower(_)
-            | Modification::SetBaseToughness(_)
-            | Modification::AddSupertypes(_)
-            | Modification::RemoveSupertypes(_) => ToneAcc::None,
-        };
-        acc = acc.merge(tone);
-    }
-    acc
 }
 
 #[allow(clippy::too_many_lines, reason = "one arm per rule change")]

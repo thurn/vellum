@@ -16,6 +16,7 @@ use crate::trigger::{Dealing, DealtTo, TriggerEvent};
 mod changed;
 pub(in crate::render) mod choose;
 mod control;
+mod damage_from;
 mod may;
 mod payments;
 mod repeat;
@@ -162,41 +163,7 @@ impl Ctx {
                 );
                 clauses
             }
-            Effect::DealDamageFrom { from, to, amount } => {
-                let plural = self.is_plural(from);
-                // "It deals that much damage" after a damage trigger naming the creature.
-                let subject = if matches!(from, Objects::TriggeredOn | Objects::Carried)
-                    && self.trigger.is_some_and(|trigger| {
-                        matches!(
-                            trigger.event,
-                            crate::TriggerEvent::IsDealtDamage { .. }
-                                | crate::TriggerEvent::IsDealtDamageAtLeast(_)
-                        )
-                    }) {
-                    self.naming(from, "it".to_owned())
-                } else {
-                    self.objects(from)
-                };
-                let verb = if plural { "each deal" } else { "deals" };
-                let damage = if amount == Amount::Power(from) {
-                    let whose = self.naming(from, if plural { "their" } else { "its" }.to_owned());
-                    format!("damage equal to {whose} power")
-                } else {
-                    self.quantity(amount, "damage")
-                };
-                if *to == crate::Recipients::Permanents(from)
-                    && amount == Amount::Power(from)
-                    && !plural
-                {
-                    return vec![format!(
-                        "{subject} {verb} damage to itself equal to its power"
-                    )];
-                }
-                vec![format!(
-                    "{subject} {verb} {damage} to {}",
-                    self.recipients(*to)
-                )]
-            }
+            Effect::DealDamageFrom { from, to, amount } => self.damage_from(from, to, amount),
             Effect::DealDamageToThemselves(objects) => vec![self.damage_to_themselves(objects)],
             Effect::Fight(..) | Effect::MutualDamage { .. } => self.fights(effect),
             Effect::Transform(objects) => vec![self.acts(("transform", "transforms"), objects, "")],

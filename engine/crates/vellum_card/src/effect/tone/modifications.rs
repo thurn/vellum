@@ -1,0 +1,78 @@
+//! Whether a list of layer modifications helps or harms what it modifies.
+
+use super::ToneAcc;
+use super::counters::pt_tone;
+use crate::Keywords;
+use crate::continuous::{Modification, PtSigns};
+use crate::target::TargetTone;
+
+pub(super) fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
+    let mut acc = ToneAcc::None;
+    for m in modifications {
+        let tone = match *m {
+            Modification::ModifyPt(p, t) => pt_tone(p.into(), t.into()),
+            Modification::ModifyPtLarge(p, t) => pt_tone(p, t),
+            Modification::ModifyPtBy { signs, .. } => match signs {
+                PtSigns::Plus => ToneAcc::One(TargetTone::Beneficial),
+                PtSigns::Minus => ToneAcc::One(TargetTone::Harmful),
+                PtSigns::PlusMinus | PtSigns::MinusPlus => ToneAcc::None,
+            },
+            Modification::AddKeywords(kw) => match kw {
+                Keywords::NONE => ToneAcc::None,
+                Keywords::DEFENDER => ToneAcc::One(TargetTone::Harmful),
+                _ => ToneAcc::One(TargetTone::Beneficial),
+            },
+            Modification::AddProtection(_)
+            | Modification::Grant(_)
+            | Modification::GrantOthers
+            | Modification::MultiplyPt { .. } => ToneAcc::One(TargetTone::Beneficial),
+            Modification::Control
+            | Modification::LoseAllAbilities
+            | Modification::LoseNonManaAbilities
+            | Modification::LoseCreatureTypes
+            | Modification::LoseLandTypes
+            | Modification::LoseAbility(_)
+            | Modification::LoseKeywords(_)
+            | Modification::LoseProtectionFrom(_)
+            | Modification::LoseProtection
+            | Modification::LoseWard
+            | Modification::CantHaveKeywords(_) => ToneAcc::One(TargetTone::Harmful),
+            Modification::AddTypes(_)
+            | Modification::RemoveSubtype(_)
+            | Modification::RemoveTypes(_)
+            | Modification::SetTypes(_)
+            | Modification::AddSubtypeWord(_)
+            | Modification::SetSubtypeWord(_)
+            | Modification::SetLandTypeWords(_)
+            | Modification::DefinePt { .. }
+            | Modification::SetColorWords(_)
+            | Modification::AddColorWords(_)
+            | Modification::Chosen { .. }
+            | Modification::SetBasePt(_, _)
+            | Modification::SwitchPt
+            | Modification::GrantEscape
+            | Modification::HexproofFromChosenColor
+            | Modification::Lend(_)
+            | Modification::BorrowKeywords { .. }
+            | Modification::BorrowProtection(_)
+            | Modification::AddEveryBasicLandType
+            | Modification::AddEveryCreatureType
+            | Modification::GrantRetrace
+            | Modification::GrantJumpStart
+            | Modification::GrantDredge(_)
+            | Modification::GrantMayhem
+            | Modification::GrantFlashback { .. }
+            | Modification::GrantToCards(_)
+            | Modification::SetName(_)
+            | Modification::CopyEntryChoice
+            | Modification::ReadColorWordsAsChosen
+            | Modification::ControlBy(_)
+            | Modification::SetBasePower(_)
+            | Modification::SetBaseToughness(_)
+            | Modification::AddSupertypes(_)
+            | Modification::RemoveSupertypes(_) => ToneAcc::None,
+        };
+        acc = acc.merge(tone);
+    }
+    acc
+}
