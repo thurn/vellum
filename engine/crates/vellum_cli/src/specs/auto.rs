@@ -248,8 +248,8 @@ struct Recorded {
     conditions: [Vec<String>; 2],
     /// Some decisions are made in a turn step without a source on the stack.
     step_choices: Option<usize>,
-    /// The resolving ability belongs to the host of this card.
-    encoded_offer: bool,
+    /// The question is about this card, though another card's spell or ability is resolving.
+    about_card: bool,
     /// Two looks can ask the same question and offer the same cards but require different
     /// numbers of them, so keep a live picker for each required count.
     split_pick_count: Option<u16>,
@@ -270,12 +270,14 @@ impl Recorded {
     }
 }
 
-/// Cipher grants the trigger to the creature. The offer names the encoded card instead.
-fn offers_encoded_copy(view: &PlayerView, def: &'static CardDef) -> bool {
+/// Whether the open question is this card's though another's spell or ability asks it. Cipher
+/// grants the trigger to the creature, and the offer names the encoded card. Replacements of a
+/// draw that one permanent made are chosen between as the spell that draws resolves.
+fn is_about_card(view: &PlayerView, def: &'static CardDef) -> bool {
     let Status::Deciding { decision } = &view.status else {
         return false;
     };
-    decision.prompt.is(Purpose::CastEncodedCopy)
+    (decision.prompt.is(Purpose::CastEncodedCopy) || decision.prompt.is(Purpose::Replace))
         && view.objects.iter().any(|o| {
             decision.prompt.about.contains(&o.slot)
                 && o.name
@@ -489,8 +491,7 @@ fn record(
                 let theirs = theirs?;
                 Ok(Recorded {
                     step_choices: step_choices(&yours, def).or_else(|| step_choices(&theirs, def)),
-                    encoded_offer: offers_encoded_copy(&yours, def)
-                        || offers_encoded_copy(&theirs, def),
+                    about_card: is_about_card(&yours, def) || is_about_card(&theirs, def),
                     split_pick_count: split_pick_count(&yours),
                     cost_zones: cost_zones(&yours),
                     attached_sacrifices: attached_sacrifices(&yours),
@@ -542,7 +543,7 @@ fn select(
         .collect();
     let asks = |r: &Recorded| {
         r.step_choices.is_some()
-            || r.encoded_offer
+            || r.about_card
             || r.conditions.iter().flatten().any(|c| mine.contains(c))
             || r.conditions.iter().any(|seat| opening_question(seat))
     };

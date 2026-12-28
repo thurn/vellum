@@ -189,7 +189,7 @@ fn review_example(
         d.kind != Decision::Priority
             && (d.resolving.as_ref().is_some_and(card_item)
                 || d.source.and_then(name_of).is_some_and(is_card)
-                || super::offers_encoded_copy(view, def))
+                || super::is_about_card(view, def))
     });
     if c.kind == Kind::Ask && !card_is_asking {
         return None;

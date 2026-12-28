@@ -3,9 +3,9 @@
 
 use vellum_cards::CARDS;
 use vellum_cards::names::{
-    BERG_STRIDER, DANDAN, DOUBLING_SEASON, FOREST, HALIMAR_DEPTHS, HARDENED_SCALES, ISLAND,
-    MAGICAL_HACK, MOUNTAIN, PLAINS, SCUTE_SWARM, SNOW_COVERED_ISLAND, STASIS, SVYELUNITE_TEMPLE,
-    SWAMP, THE_WANDERING_EMPEROR,
+    BERG_STRIDER, DANDAN, DIVINATION, DOUBLING_SEASON, FOREST, GRIZZLY_BEARS, HALIMAR_DEPTHS,
+    HARDENED_SCALES, ISLAND, MAGICAL_HACK, MOUNTAIN, PLAINS, SCUTE_SWARM, SNOW_COVERED_ISLAND,
+    STASIS, SVYELUNITE_TEMPLE, SWAMP, THE_WANDERING_EMPEROR, WORDS_OF_WAR,
 };
 use vellum_engine::card::Purpose;
 use vellum_engine::{CardIx, Seat, TurnStep};
@@ -390,4 +390,49 @@ fn auto_replacement_controls_the_choice_among_replacement_effects() {
         assert!(matches!(counters(&play, swarm), 3 | 4));
         replays(&play);
     }
+}
+
+/// Mana for two activations of Words of War and a Divination, whose first draw both replace.
+const TWO_TARGETS: Scenario = Scenario::new("Choose between two targets")
+    .at(3, P0, TurnStep::Upkeep)
+    .battlefield(P0, &[WORDS_OF_WAR, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND])
+    .battlefield(P1, &[GRIZZLY_BEARS])
+    .hand(P0, &[DIVINATION])
+    .library(P0, &[ISLAND; 8])
+    .library(P1, &[PLAINS; 8]);
+
+/// Passes until the stack is empty or a replacement choice is open.
+fn resolve(play: &mut Play) {
+    while !play.view.stack.is_empty() && !play.decision().prompt.is(Purpose::Replace) {
+        play.choose(|c| *c == Candidate::Pass);
+    }
+}
+
+/// Effects of one permanent with different targets are asked about even while the session
+/// chooses replacement effects itself, and both targets are offered.
+#[test]
+fn auto_replacement_still_asks_which_target() {
+    let mut play = start(&TWO_TARGETS, StopsSetting::SMART);
+    let words = play.named(WORDS_OF_WAR, ZoneName::Battlefield, Side::YOU)[0];
+    let bears = play.named(GRIZZLY_BEARS, ZoneName::Battlefield, Side::OPPONENT)[0];
+    let targets = [
+        Candidate::Player {
+            player: Side::OPPONENT,
+        },
+        Candidate::Object { slot: bears },
+    ];
+    for target in &targets {
+        play.choose(|c| matches!(c, Candidate::Activate { slot, .. } if *slot == words));
+        play.choose(|c| c == target);
+        resolve(&mut play);
+    }
+    let divination = play.named(DIVINATION, ZoneName::Hand, Side::YOU)[0];
+    play.choose(|c| matches!(c, Candidate::Cast { slot, .. } if *slot == divination));
+    resolve(&mut play);
+    assert!(play.decision().prompt.is(Purpose::Replace));
+    let offered: Vec<_> = (play.decision().candidates.iter())
+        .map(|c| c.option.clone())
+        .collect();
+    assert_eq!(offered, targets);
+    replays(&play);
 }

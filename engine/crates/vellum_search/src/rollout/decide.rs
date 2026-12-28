@@ -182,6 +182,24 @@ impl RolloutPolicy {
             // when nothing else is left, so that a pick of six costs six passes and the seat
             // keeps its mana. Its scores are fixed, even in a softmax rollout.
             DecisionKind::ChooseObject if d.prompt.purpose == Purpose::Blight => p.blight(d, pick),
+            // Which activation replaces a draw, by its target: an opponent's best permanent, then
+            // an opponent, then the seat's own.
+            DecisionKind::ChooseObject
+                if d.prompt.purpose == Purpose::Replace && !d.about.is_empty() =>
+            {
+                pick.choose(d, |c| match c {
+                    Candidate::Option(Opt::Player(player)) => {
+                        Some(if player == p.me { -KEEPING } else { 0 })
+                    }
+                    _ => c.object().map(|slot| {
+                        if obs.controller(slot) == p.me {
+                            -p.value(slot)
+                        } else {
+                            p.value(slot)
+                        }
+                    }),
+                })
+            }
             // Which modifier of damage applies next: the order that deals the least damage.
             DecisionKind::ChooseObject if p.orders_damage(d) => p.damage_order(d, pick),
             DecisionKind::ChooseObject if d.prompt.purpose == Purpose::Sacrifice => pick

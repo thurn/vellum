@@ -2856,7 +2856,12 @@ recordings do not show them.
   the player picks the card to dredge, or declines and draws, with the pick
   prompt Vellum uses for choosing up to a number of cards. The title reads
   Choose an effect to apply, and its Decline button lets the draw happen. No
-  card on Arena has dredge (by-bajq.3.2).
+  card on Arena has dredge. When one permanent made several effects that could
+  replace the draw, as two activations of Words of War with different targets
+  do, the player picks among their targets on the table under the same title,
+  and the permanent is what the prompt is about. That question is asked even
+  with Auto Choose Replacement Effects on, because the targets differ
+  (by-bajq.3.2).
 - **Choosing a sideboard card during a game.** The catalog shows eligible card
   names to the player making the choice. Done leaves every card in the
   sideboard. The chosen card is revealed and appears in its owner's hand.

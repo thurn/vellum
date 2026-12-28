@@ -336,11 +336,16 @@ impl Game {
             // affected player chooses one to apply". With "Choose replacement effects" on,
             // the session takes the effect the engine lists first. A replay plays the
             // recorded answer, so it is not chosen again there. Dredge and skipping a turn
-            // ask with `ChooseUpTo`, a choice to decline, and stay asked.
+            // ask with `ChooseUpTo`, a choice to decline, and stay asked. Effects of one object
+            // that are told apart by their targets (the decision is then about that object) stay
+            // asked too: which target is dealt with is the human's to say, not an order.
             //
             // [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
             DecisionKind::ChooseObject
-                if stops.auto_replacement && !replaying && d.prompt.purpose == Purpose::Replace =>
+                if stops.auto_replacement
+                    && !replaying
+                    && d.prompt.purpose == Purpose::Replace
+                    && d.about.is_empty() =>
             {
                 Some(Choice(0))
             }
