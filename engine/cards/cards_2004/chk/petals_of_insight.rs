@@ -15,7 +15,10 @@ const TOP_THREE: Objects = top_of_library(&Players::You, 3);
 pub static CARD: CardDef = Printed::PetalsOfInsight
     .abilities(&[Ability::spell().effect(&sequence(&[
         look_at(you(), TOP_THREE),
-        may(you(), &put_into_library(those(), LibraryPosition::BottomAnyOrder)),
+        may(
+            you(),
+            &put_into_library(those(), LibraryPosition::BottomAnyOrder),
+        ),
         if_else(if_you_do(), &return_to_hand(this()), &draw(you(), 3)),
     ]))])
     .card();

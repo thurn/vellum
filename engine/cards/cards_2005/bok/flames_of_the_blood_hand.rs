@@ -9,8 +9,8 @@
 // Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
-use vellum_card::TargetKind;
 use vellum_card::SpecIx;
+use vellum_card::TargetKind;
 
 pub static CARD: CardDef = Printed::FlamesOfTheBloodHand
     .abilities(&[Ability::spell()
