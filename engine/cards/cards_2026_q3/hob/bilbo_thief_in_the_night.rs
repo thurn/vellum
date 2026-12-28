@@ -11,11 +11,8 @@
 use crate::prelude::*;
 
 /// "An artifact, instant, or sorcery spell."
-const ARTIFACT_INSTANT_OR_SORCERY: Filter = Filter::Types(
-    Types::ARTIFACT
-        .union(Types::INSTANT)
-        .union(Types::SORCERY),
-);
+const ARTIFACT_INSTANT_OR_SORCERY: Filter =
+    Filter::Types(Types::ARTIFACT.union(Types::INSTANT).union(Types::SORCERY));
 
 /// "If an instant or sorcery spell cast this way would be put into your graveyard, exile it
 /// instead."
