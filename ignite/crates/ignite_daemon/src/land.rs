@@ -516,9 +516,9 @@ impl Landing {
                 pass.carried = carried.as_ref();
                 pass.earlier = last_passed.as_ref();
                 pass.turns = Some(&turns);
-                // The checks the last gate refused the change for run alone first, and one that
-                // still fails refuses the landing without the full gate (see `recheck_first`).
+                // Previously failed checks can refuse the landing before the full gate runs.
                 let gate = || {
+                    timeline.start_gate(ctx, &self.records);
                     if let Some(refused) =
                         self.recheck_first(ctx, &gate_tree, &rebased.head, &options, &excused)
                     {

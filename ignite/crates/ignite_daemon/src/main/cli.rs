@@ -220,9 +220,10 @@ fn cloud_launcher(
 
 impl CliMode {
     /// Starts the `ignite-cli`, `ignite-cli-health` and `ignite-cli-dispatch` loops.
-    pub fn spawn(&self, parts: &Parts) {
+    pub fn spawn(&self, parts: &Parts, handles: Arc<crate::handles::Handles>) {
         let daemon = self.daemon.clone();
         parts.start_loop(clid::LOOP, CLI_STALLS_AFTER, move |ticker| {
+            handles.register_cli_loop(thread::current());
             loop {
                 ticker.round(|| {
                     daemon.step().map_err(|error| {
@@ -230,7 +231,7 @@ impl CliMode {
                         format!("CLI turns: {error}")
                     })
                 });
-                thread::sleep(Duration::from_secs_f64(clid::STEP_S));
+                thread::park_timeout(Duration::from_secs_f64(clid::STEP_S));
             }
         });
         let (health, apps, ctx) = (

@@ -298,3 +298,54 @@ fn an_express_command_and_the_waits_between_passes_are_recorded_once() {
     }
     assert_eq!(spans.len(), 6);
 }
+
+#[test]
+fn a_landing_retry_keeps_elapsed_time_and_counts_only_ready_continuation_as_idle() {
+    let (clock, steps) = registry();
+    let first_gate = clock.now();
+    let first = steps.begin(Kind::Verb("land".into()), Work::default());
+    {
+        let _entered = first.enter();
+        step("running the gate");
+        let _gate = uncovered::covered();
+        clock.advance(20.0);
+        let _cores = waiting_for_cores("4 cores for the gate");
+        clock.advance(5.0);
+    }
+    assert_eq!(first.test_snapshot().by, [("cores".into(), 5.0)]);
+    first.finish();
+    let refused = clock.now();
+
+    // Another command from the previous turn is still running after the refusal.
+    let previous_turn_ended = refused.plus_seconds(-2.0);
+    clock.advance(10.0);
+    let command_finished = clock.now();
+    clock.advance(3.0);
+    let resumed = clock.now();
+    assert_eq!(
+        waited::continuation_seconds(command_finished, Some(previous_turn_ended), resumed),
+        3.0
+    );
+
+    // The worker edits and runs two overlapping commands before retrying the gate.
+    clock.advance(8.0);
+    let test = steps.begin(Kind::Verb("test".into()), Work::default());
+    clock.advance(5.0);
+    let run = steps.begin(Kind::Verb("run".into()), Work::default());
+    clock.advance(20.0);
+    test.finish();
+    clock.advance(5.0);
+    run.finish();
+
+    let retry = steps.begin(Kind::Verb("land".into()), Work::default());
+    {
+        let _entered = retry.enter();
+        step("running the gate");
+        let _gate = uncovered::covered();
+        clock.advance(14.0);
+    }
+    let last = retry.test_snapshot();
+    assert!(last.by.is_empty());
+    assert_eq!(last.started.seconds_since(refused), 51.0);
+    assert_eq!(last.at.seconds_since(first_gate), 90.0);
+}

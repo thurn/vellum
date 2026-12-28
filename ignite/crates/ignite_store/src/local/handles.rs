@@ -49,6 +49,33 @@ pub fn get(conn: &Connection, id: &str) -> Result<Option<rows::Handle>> {
         .optional()?)
 }
 
+/// The latest completion that can have delayed the worker after its awaited handle finished.
+pub fn last_finished(
+    conn: &Connection,
+    session: &str,
+    from: &str,
+    through: &str,
+) -> Result<Option<String>> {
+    Ok(conn.query_row(
+        "SELECT MAX(finished_at) FROM handles
+          WHERE state != 'running' AND session = ?1 AND finished_at BETWEEN ?2 AND ?3",
+        params![session, from, through],
+        |row| row.get(0),
+    )?)
+}
+
+/// The durable end of a command, if it finished. The reply can be large, so leave it unread.
+pub fn ending(conn: &Connection, id: &str) -> Result<Option<(String, i64, String)>> {
+    Ok(conn
+        .query_row(
+            "SELECT state, exit, finished_at FROM handles
+              WHERE id = ?1 AND state != 'running' AND exit IS NOT NULL AND finished_at IS NOT NULL",
+            [id],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .optional()?)
+}
+
 /// Inserts the handle or replaces every column of the existing row, as when it finishes.
 pub fn upsert(conn: &Connection, handle: &rows::Handle) -> Result<()> {
     conn.execute(

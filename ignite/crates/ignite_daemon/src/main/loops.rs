@@ -142,7 +142,7 @@ impl Parts {
         self.spawn_delegates();
         self.spawn_fleet_runs();
         if let Some(cli) = &self.cli {
-            cli.spawn(self);
+            cli.spawn(self, server.handles().clone());
         }
     }
 

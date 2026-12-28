@@ -4960,5 +4960,10 @@
     "label": "Oracle listings reuse the constructed deck's game table when tracing scenarios and computing snapshots. Three matched batches produced identical dumps for 3,993 scenarios and used 90.2 CPU-seconds, down from 101.0.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Finished commands wake the CLI worker loop as soon as their replies are available, saving up to one polling interval before a ready continuation. The resume wait begins after the last blocking command, and a retry retains the elapsed time from its first gate while reporting the preceding refusal separately.",
+    "metric": "ignite.cycle-minutes",
+    "expect": "down"
   }
 ]

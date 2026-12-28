@@ -89,6 +89,7 @@ pub struct Handles {
     db: Option<Arc<Mutex<Connection>>>,
     state: Mutex<State>,
     changed: Condvar,
+    cli_loop: std::sync::OnceLock<std::thread::Thread>,
 }
 
 #[derive(Default)]
@@ -163,7 +164,13 @@ impl Handles {
                 ..State::default()
             }),
             changed: Condvar::new(),
+            cli_loop: std::sync::OnceLock::new(),
         }
+    }
+
+    /// Wakes the worker loop for CLI results as soon as they are available.
+    pub(crate) fn register_cli_loop(&self, thread: std::thread::Thread) {
+        let _ = self.cli_loop.set(thread);
     }
 
     /// Handles kept in the daemon's local database. A handle the database lists as running
@@ -438,13 +445,20 @@ impl Handles {
             return;
         }
         self.save_ended(&mut state, handle, &reply, how);
-        if let Some(entry) = state.replies.get_mut(handle) {
+        let wake_cli = state.replies.get_mut(handle).is_some_and(|entry| {
+            let first = entry.reply.is_none();
             entry.reply = Some(reply);
-            entry.finished_at = Some(self.clock.now());
-        }
+            if first {
+                entry.finished_at = Some(self.clock.now());
+            }
+            first && entry.session.as_ref().is_some_and(SessionId::is_cli)
+        });
         self.prune(&mut state);
         drop(state);
         self.changed.notify_all();
+        if wake_cli && let Some(thread) = self.cli_loop.get() {
+            thread.unpark();
+        }
     }
 
     /// Waits at most `wait_s` seconds for the operation to finish. `session` is the session

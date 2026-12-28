@@ -232,7 +232,13 @@ impl CliDaemon {
             return Ok(());
         };
         self.database(|conn| store::record_turn_start(conn, &turn, &deliver, runs))?;
-        self.record_resume(row);
+        if let Some(at) = turn
+            .started_at
+            .as_deref()
+            .and_then(|at| Timestamp::parse(at).ok())
+        {
+            self.record_resume(row, at, runs);
+        }
         let mut row = row.clone();
         row.turn = turn.turn;
         SlotState::Starting.as_str().clone_into(&mut row.state);

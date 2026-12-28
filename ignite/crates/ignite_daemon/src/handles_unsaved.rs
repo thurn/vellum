@@ -89,10 +89,12 @@ impl Handles {
         }) else {
             return;
         };
+        if row.state == "running" || row.finished_at.is_none() {
+            row.finished_at = Some(now);
+        }
         how.clone_into(&mut row.state);
         row.exit = Some(i64::from(reply.exit.code()));
         row.reply = serde_json::to_string(reply).ok();
-        row.finished_at = Some(now);
         if self.save(&row) {
             state.unsaved.remove(handle);
         } else {

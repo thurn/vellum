@@ -2,16 +2,13 @@
 
 use super::{Record, ResultCache};
 use crate::steps::uncovered::{EXPRESS_COMMAND, SHORTEST_S, STEP};
-use crate::steps::waited::between_passes;
+use crate::steps::waited::{FinishedVerb, between_passes};
 
 impl ResultCache {
     /// Records elapsed time for ticket verbs, including interrupted gates, and preserves the
     /// existing wait records. The full spans overlap builds and checks, so keep them outside
     /// command-cost records.
-    pub fn verb_records(
-        self,
-        ignite: String,
-    ) -> Box<dyn Fn(crate::steps::waited::FinishedVerb) + Send + Sync> {
+    pub fn verb_records(self, ignite: String) -> Box<dyn Fn(FinishedVerb) + Send + Sync> {
         Box::new(move |waited| {
             if !waited.goes_on {
                 self.record_verb(&waited, &ignite);
@@ -23,11 +20,42 @@ impl ResultCache {
         })
     }
 
-    pub(crate) fn record_waits_and_disk(
-        &self,
-        waited: &crate::steps::waited::FinishedVerb,
-        ignite: &str,
-    ) {
+    /// Keeps the full span and the command's durable ending. A daemon restart can end an
+    /// activity without ending its command, so the ending is optional.
+    pub(super) fn record_verb(&self, waited: &FinishedVerb, ignite: &str) {
+        if let (Some(ticket), Some(handle)) = (&waited.work.ticket, &waited.handle)
+            && matches!(
+                waited.verb.as_str(),
+                "land" | "check" | "test" | "run" | "sync"
+            )
+        {
+            let ending = ignite_store::local::handles::ending(&self.conn(), handle.as_str())
+                .ok()
+                .flatten()
+                .map(
+                    |(state, exit, at)| serde_json::json!({"state": state, "exit": exit, "at": at}),
+                );
+            self.queue_metrics(
+                "verb-timing",
+                vec![serde_json::json!({
+                    "ticket": ticket,
+                    "operation_id": self.operation_id(Some(ticket), waited.work.session.as_ref()),
+                    "handle": handle,
+                    "session": waited.work.session,
+                    "tree": waited.work.tree,
+                    "verb": waited.verb,
+                    "started": waited.started,
+                    "at": waited.at,
+                    "wall_s": waited.at.seconds_since(waited.started).max(0.0),
+                    "stop_requested": waited.stop_requested,
+                    "ending": ending,
+                    "ignite": ignite,
+                })],
+            );
+        }
+    }
+
+    pub(crate) fn record_waits_and_disk(&self, waited: &FinishedVerb, ignite: &str) {
         use ignite_core::protocol::hub::DiskObservation;
 
         let record = Record {

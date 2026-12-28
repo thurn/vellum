@@ -303,6 +303,7 @@ fn cli_e2e_a_landing_that_ends_during_a_brief_hold_resumes_its_worker_and_record
     let database = Arc::new(Mutex::new(Rig::open(&rig.home)));
     let handles = Handles::open(rig.clock.clone(), database.clone()).unwrap();
     let handle = handles.create("land", Some(&session), None);
+    let overlapping = handles.create("test", Some(&session), None);
     *lock(&rig.host.gate) = Some(Gate {
         verb: "land",
         activity_visible: true,
@@ -328,7 +329,13 @@ fn cli_e2e_a_landing_that_ends_during_a_brief_hold_resumes_its_worker_and_record
         gate.handles.finish(&handle, conflict);
         gate.activity_visible = false;
     }
-    rig.clock.advance(28.0);
+    rig.clock.advance(12.0);
+    lock(&rig.host.gate)
+        .as_ref()
+        .unwrap()
+        .handles
+        .finish(&overlapping, Reply::text(Exit::Success, "passed"));
+    rig.clock.advance(16.0);
     rig.daemon.step().unwrap();
     assert_eq!(rig.invocations(), 1, "no turn starts during the hold");
 
@@ -350,9 +357,9 @@ fn cli_e2e_a_landing_that_ends_during_a_brief_hold_resumes_its_worker_and_record
     assert_eq!(waits[0].family.as_deref(), Some("land:worker-resume"));
     assert_eq!(waits[0].ticket, Some(TicketId::new(TICKET).unwrap()));
     assert_eq!(waits[0].at, rig.clock.now());
-    assert!((waits[0].wall_s - 28.0).abs() < 1e-9);
+    assert_eq!(waits[0].wall_s, 16.0);
     assert_eq!(
         waits[0].waiting_for.as_deref(),
-        Some("28 s: the claude CLI hold (api_error): status 503")
+        Some("16 s: the claude CLI hold (api_error): status 503")
     );
 }

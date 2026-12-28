@@ -379,6 +379,7 @@ impl Landing {
                     &tip,
                     &|| self.frozen_mid_gate(ctx, held, &session, &ticket, &|| false),
                     || {
+                        timeline.start_gate(ctx, &self.records);
                         steps::step(format!("running the gate in {}", held.tree));
                         if let Some(refused) =
                             self.recheck_first(ctx, &tree, &at.head, &options, &excused)

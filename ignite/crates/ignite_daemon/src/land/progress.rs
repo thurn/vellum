@@ -44,6 +44,9 @@ struct Progress {
     handle: Handle,
     /// When the landing's first run began.
     began: Timestamp,
+    /// The first gate of the ticket, including preceding attempts on this machine.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    first_gate: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     gate: Option<SavedGate>,
     /// Only the final refusal of a command, never a question still waiting on the fleet.
@@ -195,14 +198,18 @@ impl Records {
     }
 
     /// Notes that a run of the landing `handle` of `ticket` starts at `now`, and returns what an
-    /// earlier run under the same handle left and the preceding command's refusal, if any.
+    /// earlier run under the same handle left, the preceding refusal and the first gate time.
     pub(super) fn begin_run(
         &self,
         ticket: &TicketId,
         handle: &Handle,
         now: Timestamp,
-    ) -> (Option<Earlier>, Option<Refusal>) {
+    ) -> (Option<Earlier>, Option<Refusal>, Option<Timestamp>) {
         let previous = read(&self.progress_path(ticket));
+        let first_gate = previous
+            .as_ref()
+            .filter(|p| p.handle == *handle || now.seconds_since(p.began) <= KEEP_SECONDS)
+            .and_then(|p| p.first_gate);
         let retry = if let Some(earlier) = previous {
             if earlier.handle == *handle {
                 return (
@@ -211,6 +218,7 @@ impl Records {
                         gate: earlier.gate,
                     }),
                     earlier.retry,
+                    first_gate,
                 );
             }
             earlier
@@ -235,12 +243,24 @@ impl Records {
             &Progress {
                 handle: handle.clone(),
                 began: now,
+                first_gate,
                 gate: None,
                 refusal: None,
                 retry: retry.clone(),
             },
         );
-        (None, retry)
+        (None, retry, first_gate)
+    }
+
+    /// Keeps the first gate's start with the ticket so a retry can include the repair time.
+    pub(super) fn note_first_gate(&self, ticket: &TicketId, at: Timestamp) {
+        let handle = crate::steps::current().and_then(|a| a.handle());
+        if let Some(mut progress) = read(&self.progress_path(ticket))
+            .filter(|p| Some(&p.handle) == handle.as_ref() && p.first_gate.is_none())
+        {
+            progress.first_gate = Some(at);
+            self.write_progress(ticket, &progress);
+        }
     }
 
     /// Record the refusal after fleet polling ends so the next gap starts at command exit.

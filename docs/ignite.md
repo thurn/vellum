@@ -2226,11 +2226,20 @@ Rules for cores:
   part of a step. A verb process tells the daemon at once when a wait starts and
   when it ends, so a short wait is recorded as short.
 
-- A command that finished before its CLI worker's next turn could start has the
-  family `<verb>:worker-resume`, such as `land:worker-resume`, dated from the
-  command's end to the turn's start, when that took 5 seconds or more. Its
-  `waiting_for` names the CLI hold that kept the turn from starting. The time is
-  not part of the landing, which had already ended (`clid_waited.rs`).
+- A CLI worker ready to resume for at least one second has a wait record with
+  family `<verb>:worker-resume`, such as `land:worker-resume`. The wait starts
+  once the previous turn and all its blocking commands have finished. The next
+  turn ends the wait, and `waiting_for` names an observed CLI hold when present.
+  Command completion wakes the worker loop so it can check readiness immediately.
+- A finished landing can leave a repair for the worker. The next landing on the
+  same machine reports the previous refusal and when the next command started.
+  That interval can contain worker resumption, edits and overlapping commands.
+  Each landing measures its own waits. The reply's `first_gate_at` and
+  `since_first_gate_s` keep the full elapsed time, including
+  repairs. Fleet reports can use the durable `ending` in `verb-timing` rows to
+  distinguish a finished refusal from a running or interrupted landing across
+  machines. The completion state, exit code and timestamp are available when
+  the handle recorded an answer.
 
 - A quick command starts at once on one core, without waiting for a grant: one
   whose last five or more runs each used under 2 CPU-seconds, that needs no

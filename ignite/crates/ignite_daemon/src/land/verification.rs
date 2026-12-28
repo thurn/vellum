@@ -208,8 +208,9 @@ impl Landing {
             let reply = landed.unwrap_or_else(|stop| *stop);
             self.note_conflict(ctx, &reply);
             if let ControlFlow::Break(reply) = self.after_fleet(ctx, reply, &mut waits) {
-                self.records.note_refusal(&reply, ctx.clock.now());
-                return super::timeline::with_waits(reply);
+                let now = ctx.clock.now();
+                self.records.note_refusal(&reply, now);
+                return super::timeline::with_waits(reply, now);
             }
         }
     }

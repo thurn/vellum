@@ -1,12 +1,10 @@
 //! Where a command's waiting time went, kept so that a review of slow landings can see it.
 //!
-//! A wait used to exist only while it lasted, as the text `ignite wait` printed. Its time went
-//! into whatever step held it: a landing that waited ten minutes for a shell parked in its tree
-//! before it could clean the tree's build outputs recorded those minutes as listing a family,
-//! and the hub's records showed only a gap. Now each verb charges the time it spends waiting to
-//! the innermost wait at each moment, sorted into a few causes ([`cause`]), and when the verb
-//! finishes, the daemon sends one record per cause or timed interval: verb `wait`, the cause as
-//! its family and the seconds as its wall time, under the verb's ticket, session and tree.
+//! A landing that waited ten minutes for a shell before cleaning its tree's build outputs
+//! recorded those minutes as listing a check family. Now each verb charges its time to the
+//! innermost wait. When it finishes, the daemon sends one record per [cause] or timed interval.
+//! The record has verb `wait`, the cause as its family and the seconds as its wall time, under
+//! the verb's ticket, session and tree.
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
@@ -24,6 +22,16 @@ use crate::build::BuildProgress;
 /// The host's status reply while a managed build is in flight. The host records its
 /// actual waits separately. Time spent compiling must not count as waiting.
 pub(crate) const BUILDING_PREFIX: &str = "building ";
+
+/// Time when the previous turn and every command blocking its continuation were finished.
+pub(crate) fn continuation_seconds(
+    command_finished: Timestamp,
+    turn_ended: Option<Timestamp>,
+    resumed: Timestamp,
+) -> f64 {
+    let ready = turn_ended.map_or(command_finished, |ended| ended.max(command_finished));
+    resumed.seconds_since(ready).max(0.0)
+}
 
 /// The seconds a piece of work has spent in each cause of waiting so far.
 #[derive(Default)]

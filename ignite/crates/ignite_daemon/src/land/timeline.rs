@@ -38,8 +38,10 @@ pub(super) struct Timeline {
     /// The seconds from the start of the landing's first run to the start of this one, when an
     /// earlier run under the same handle was cut off.
     cut_off_s: Option<f64>,
-    /// Time between landing commands. It may include edits and tests.
-    retry: Option<(Refusal, f64)>,
+    /// The first gate's start, including gates of earlier attempts on this machine.
+    first_gate: Option<Timestamp>,
+    /// The previous command's final refusal and the start of this command.
+    retry: Option<(Refusal, Timestamp)>,
     /// The last gate that an earlier run passed, until this run looks at it.
     saved: Option<SavedGate>,
     /// This run used that gate instead of running its own.
@@ -114,12 +116,12 @@ impl Timeline {
             .and_then(|handle| gate.began(handle))
             .filter(|began| *began <= now)
             .unwrap_or(now);
-        let (earlier, previous) =
+        let (earlier, previous, first_gate) =
             handle.map_or_default(|handle| records.begin_run(ticket, &handle, now));
         let first = earlier.as_ref().map_or(now, |run| run.began);
         let retry = previous.map(|r| {
-            let gap = began.min(first).seconds_since(r.at).max(0.0);
-            (r, gap)
+            let restarted = began.min(first).max(r.at);
+            (r, restarted)
         });
         let (cut_off_s, saved) = match earlier {
             Some(Earlier { began, gate }) => {
@@ -133,6 +135,7 @@ impl Timeline {
         Timeline {
             began,
             cut_off_s,
+            first_gate,
             retry,
             saved,
             resumed: false,
@@ -147,6 +150,16 @@ impl Timeline {
     /// When the landing began, in its first run if a later one goes on from it.
     pub(super) fn began(&self) -> Timestamp {
         self.began
+    }
+
+    pub(super) fn start_gate(&mut self, ctx: &Context, records: &Records) {
+        if self.first_gate.is_none() {
+            let now = ctx.clock.now();
+            self.first_gate = Some(now);
+            if let Some(ticket) = &self.ticket {
+                records.note_first_gate(ticket, now);
+            }
+        }
     }
 
     /// The gate that an earlier run of this landing passed for exactly the commit `at`, with the
@@ -260,7 +273,8 @@ impl Timeline {
                 format!("{} took {seconds:.0} s and ended: {cause}", index + 1),
             ));
         }
-        if let Some((prior, gap)) = &self.retry {
+        if let Some((prior, restarted)) = &self.retry {
+            let gap = restarted.seconds_since(prior.at);
             let checks = prior
                 .checks
                 .iter()
@@ -275,7 +289,7 @@ impl Timeline {
             lines.push(line(
                 "retry",
                 format!(
-                    "{} was refused{checks} ({}) {gap:.0} s before this command",
+                    "this command started {gap:.0} s after {} was refused{checks} ({})",
                     prior.handle, prior.reason
                 ),
             ));
@@ -332,7 +346,12 @@ impl Timeline {
             "core_waits": waits.remove("cores").unwrap_or_default(),
             "shared_build_waits": waits.remove("shared-build").unwrap_or_default(),
             "step_times": waits.remove(STEP).unwrap_or_default(),
-            "retry": self.retry.as_ref().map(|(prior, gap)| json!({"refusal": prior, "gap_s": gap})),
+            "first_gate_at": self.first_gate,
+            "retry": self.retry.as_ref().map(|(prior, restarted)| json!({
+                "refusal": prior,
+                "resumed_at": restarted,
+                "gap_s": restarted.seconds_since(prior.at),
+            })),
             "resumed": self.resumed,
             "passes": self.ended.iter().map(|(seconds, cause)| json!({
                 "took_s": seconds, "ended": cause,
@@ -367,12 +386,22 @@ impl Timeline {
 
 /// Fleet polling can finish after the last gate built its reply. Take the actual wait
 /// intervals here, once, whether the fleet answered, timed out or sent the change back.
-pub(super) fn with_waits(mut reply: Reply) -> Reply {
+pub(super) fn with_waits(mut reply: Reply, now: Timestamp) -> Reply {
     if let Some(landing) = reply
         .json
         .as_mut()
         .and_then(|j| j.get_mut("landing")?.as_object_mut())
     {
+        if let Some(first) = landing
+            .get("first_gate_at")
+            .and_then(Value::as_str)
+            .and_then(|at| Timestamp::parse(at).ok())
+        {
+            landing.insert(
+                "since_first_gate_s".into(),
+                json!(now.seconds_since(first).max(0.0)),
+            );
+        }
         let mut waits = steps::current().map_or_default(|a| a.wait_intervals());
         let verification = waits.remove("verification").unwrap_or_default();
         let seconds: f64 = verification
@@ -419,6 +448,7 @@ mod tests {
         let timeline = Timeline {
             began: at(0.0),
             cut_off_s: Some(706.0),
+            first_gate: None,
             retry: None,
             saved: None,
             resumed: false,
@@ -474,6 +504,7 @@ mod tests {
         let timeline = Timeline {
             began: at(0.0),
             cut_off_s: None,
+            first_gate: None,
             retry: None,
             saved: None,
             resumed: false,
@@ -511,6 +542,7 @@ mod tests {
         let timeline = Timeline {
             began: at(0.0),
             cut_off_s: None,
+            first_gate: None,
             retry: None,
             saved: None,
             resumed: false,

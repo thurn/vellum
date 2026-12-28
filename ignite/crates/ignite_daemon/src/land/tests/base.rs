@@ -581,6 +581,20 @@ fn each_retry_reports_only_the_last_refusal_and_keeps_the_gap_out_of_the_gate() 
     }
     assert_eq!(checks_runs(&world).len(), 1);
     assert!(world.git.pushes().is_empty());
+
+    world.clock.advance(45.0);
+    world.git.commit_on(
+        Path::new("/ignite-test-trees/tree-01"),
+        &[("a.txt", "fixed")],
+    );
+    let landed = super::resumed::run(&world, "L-4");
+    assert_eq!(landed.exit, Exit::Success, "{}", landed.text);
+    let landing = &landed.json.unwrap()["landing"];
+    assert_eq!(landing["retry"]["gap_s"], 45.0);
+    assert_eq!(landing["retry"]["refusal"]["handle"], "L-3");
+    assert_eq!(landing["took_s"], 0.0);
+    assert_eq!(landing["since_first_gate_s"], 690.0);
+    assert_eq!(landing["verification_waits"], serde_json::json!([]));
 }
 
 #[test]
