@@ -357,3 +357,55 @@ fn a_compiling_adapter_lint_skips_the_fast_prepass_and_runs_beside_listing() {
         .collect();
     assert!(stages.iter().any(|s| s.contains("linting")), "{stages:?}");
 }
+
+/// The gate of a landing on a base older than the tip is run again on a newer base once a
+/// listing fails, so it waits for no other build and begins none. `deps` is what `unit` needs to
+/// be listed, `compiled` what `lint` needs to run.
+#[test]
+fn a_listing_fault_ends_a_gate_that_will_run_again_and_keeps_the_fault() {
+    for (early, deps, compiled) in [
+        (false, How::UntilLeft, How::Succeeds),
+        (true, How::Succeeds, How::UntilLeft),
+    ] {
+        let broken = "[family.bad]\nkind = \"regression\"\nadapter = \"jsonl\"\n\
+                      platforms = \"any\"\nalways = true\nlist = \"broken\"\n\
+                      run = \"runner {checks}\"\ninputs = [\"src\"]\n";
+        let manifest = manifest(early) + broken;
+        let mut world = world(&manifest, &["src/a.py"], FakeHistory::default());
+        LISTING.clone_into(&mut world.launcher.listing.lock().unwrap());
+        let builds = TwoBuilds::new(deps, compiled, false);
+        world.ctx.builds = builds.clone();
+        world.ctx.config.gate.zero_extra_builds = true;
+        world.ctx.config.gate.stream_fail_fast = true;
+        world.git.set_tree_id(&world.dir, "tree-1");
+
+        let preparation = crate::checks::GatePreparation {
+            history: &Arc::default(),
+            seed: None,
+            ends_at_fault: true,
+        };
+        let gated = world.checks.gate_carrying_with_history(
+            &world.ctx,
+            &tree(),
+            &landing(),
+            None,
+            &crate::checks::Excused::new(),
+            preparation,
+        );
+
+        let unlisted: Vec<_> = gated.run.incomplete_families.iter().map(|f| &f.0).collect();
+        assert_eq!(unlisted, ["bad"], "{gated:?}");
+        // What was ended is no fault of the change.
+        assert!(gated.run.build_failures.is_empty(), "{gated:?}");
+        assert!(gated.run.listing_build_failures.is_empty(), "{gated:?}");
+        assert!(gated.run.failures.is_empty(), "{gated:?}");
+        assert!(!gated.finished.contains("unit"), "{gated:?}");
+        if !early {
+            let asked = builds.asked.lock().unwrap();
+            assert!(
+                asked.iter().all(|(name, _)| name != "compiled"),
+                "{asked:?}"
+            );
+        }
+    }
+}

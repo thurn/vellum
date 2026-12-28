@@ -49,7 +49,7 @@ use super::by_verdict::in_tree::TREE_WAIT_S;
 use super::comparison::left_out_as_known;
 use super::env::{CheckVerdict, GateTree};
 use super::evidence;
-use super::older_base::note_older_base;
+use super::older_base::{note_older_base, on_older_base};
 use super::passes::Passed;
 use super::possibly_fixed::{Doubted, may_have_fixed};
 use super::set_aside::SetAside;
@@ -132,6 +132,7 @@ impl Landing {
                 crate::checks::GatePreparation {
                     history: pass.history,
                     seed: seed.take(),
+                    ends_at_fault: on_older_base(pass, excused),
                 },
             );
             let mut gated = match pass.earlier {

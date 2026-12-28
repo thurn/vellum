@@ -33,6 +33,7 @@ pub(super) mod carried;
 pub(super) mod drain;
 mod economic_shadow;
 pub(super) mod grace;
+mod halt;
 mod incomplete;
 pub(super) mod notes;
 pub(super) mod pricing;
@@ -196,6 +197,7 @@ impl Checks {
             Ok((checks, mut tree)) => {
                 tree.train = self.begin_for_train(ctx, &tree.id, options);
                 tree.share_history(preparation.history);
+                tree.halt = preparation.ends_at_fault.then(Default::default);
                 let mut gated =
                     checks.gate_in(ctx, &mut tree, options, carried, excused, preparation);
                 self.prove_for_train(ctx, &mut tree, options, excused, &mut gated);
@@ -226,7 +228,10 @@ impl Checks {
         let _covered = crate::steps::uncovered::covered();
         let measurement = crate::steps::timing::measure();
         let snapshot = drain::begin(self, ctx, tree, excused);
-        let mut gated = self.gate_stages(ctx, tree, options, carried, excused, preparation);
+        let mut gated = {
+            let (ctx, _left) = halt::enter(ctx, tree);
+            self.gate_stages(&ctx, tree, options, carried, excused, preparation)
+        };
         gated
             .run
             .declared_families
@@ -238,6 +243,9 @@ impl Checks {
             .map(|(check, _)| check.family())
             .collect();
         gated.finished.retain(|f| !unsure.contains(f.as_str()));
+        if tree.halted() {
+            drain::unjudged(&mut gated.run);
+        }
         tree.gate_paths.clear();
         gated.deferred = self.deferred_families(ctx, tree);
         gated.over_budget = self.over_budget(&gated.run.spent, Place::Landing);

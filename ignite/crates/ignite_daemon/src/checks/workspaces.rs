@@ -60,6 +60,7 @@ impl Checks {
         let scope = checks.cargo_scope(ctx, only);
         let graph = self.trees.crate_graph(&path, &tracked, &scope)?;
         let tree = OpenTree {
+            halt: None,
             next_packages: Vec::new(),
             pending: None,
             train: None,

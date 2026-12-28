@@ -437,12 +437,18 @@ pub(super) fn ending_when(ctx: &Context, ended: Arc<dyn Fn() -> bool + Send + Sy
 /// not judge, and counts them as not run. The landing is refused for its failures alone: with an
 /// incomplete check among them, it would not compare them with `staging`.
 fn verdicts_only(run: &mut CheckRun) {
+    unjudged(run);
+    run.build_failures.clear();
+    run.incomplete_families.clear();
+}
+
+/// Takes from `run` the checks that were ended before they had a verdict, and counts them as
+/// not run.
+pub(super) fn unjudged(run: &mut CheckRun) {
     let judged = |outcome: Outcome| outcome != Outcome::Incomplete;
     let before = run.outcomes.len();
     run.outcomes.retain(|(_, outcome)| judged(*outcome));
     run.failures.retain(|failure| judged(failure.outcome));
-    run.build_failures.clear();
-    run.incomplete_families.clear();
     let unjudged = u32::try_from(before - run.outcomes.len()).unwrap_or(u32::MAX);
     run.ran = run.ran.saturating_sub(unjudged);
     run.skipped = run.skipped.saturating_add(unjudged);

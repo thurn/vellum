@@ -16,6 +16,7 @@
 //!
 //! Only a landing's gate does this. `ignite check` reports every failure, so it has nothing to end.
 
+use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -126,7 +127,7 @@ impl Checks {
                     .list_group(ctx, tree, &rest, options, cold, shared, own)
                     .map(FastDone::listed),
             };
-            if found.is_err() && !raised(ends) {
+            if found.is_err() && !raised(ends) && !tree.halted() {
                 other.store(true, Ordering::SeqCst);
             }
             (found, ctx.clock.now())
@@ -146,6 +147,28 @@ impl Checks {
                 .push(Stopwatch::at(lints_ended).ended("listing", listing_ended));
         }
         match (lints, listing) {
+            // A fault ended both parts, so each keeps what it found.
+            (lints, listing) if tree.halted() => {
+                let mut finished = BTreeSet::new();
+                for (part, mut found) in [(lints, lint_run), (listing, listing_run)] {
+                    match part {
+                        Ok(done) => finished.extend(done.finished),
+                        Err(mut ended) => {
+                            finished.append(&mut ended.finished);
+                            found = std::mem::take(&mut ended.run);
+                            found.stages.clear();
+                        }
+                    }
+                    run.absorb(found);
+                }
+                Err(Box::new(GateRun {
+                    run: std::mem::take(run),
+                    scoped: shared.scoped.to_vec(),
+                    carried: shared.carried.to_vec(),
+                    finished,
+                    ..GateRun::default()
+                }))
+            }
             (Ok(lints), Ok(listing)) => {
                 run.absorb(lint_run);
                 run.absorb(listing_run);

@@ -730,6 +730,14 @@ impl Checks {
                 run.leave_whole(name);
                 None
             }
+            // A listing that was ended says nothing about the family.
+            Err(ListError::Build(product, _))
+                if crate::steps::leave::left()
+                    && !run.build_failures.iter().any(|(p, _)| *p == product) =>
+            {
+                None
+            }
+            Err(ListError::Output(_)) if crate::steps::leave::left() => None,
             Err(ListError::Build(product, output)) => {
                 run.listing_build_failures.push(ListingBuildFailure {
                     family: name.to_owned(),
@@ -741,6 +749,7 @@ impl Checks {
             Err(ListError::Output(output)) => {
                 super::gate::drain::listing_failed(tree, name, &output);
                 run.incomplete_families.push((name.to_owned(), output));
+                tree.halt();
                 None
             }
         }

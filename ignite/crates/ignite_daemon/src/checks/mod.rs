@@ -138,6 +138,9 @@ pub type SeedGate<'a> = &'a dyn Fn(&[String]);
 pub struct GatePreparation<'a> {
     pub history: &'a Arc<GateHistory>,
     pub seed: Option<SeedGate<'a>>,
+    /// Whether the gate ends at its first listing or build that fails, because its caller then
+    /// runs it again on a newer base (see `gate::halt`).
+    pub ends_at_fault: bool,
 }
 
 impl<'a> From<&'a Arc<GateHistory>> for GatePreparation<'a> {
@@ -145,6 +148,7 @@ impl<'a> From<&'a Arc<GateHistory>> for GatePreparation<'a> {
         Self {
             history,
             seed: None,
+            ends_at_fault: false,
         }
     }
 }
@@ -437,6 +441,8 @@ pub(crate) struct OpenTree {
     pub path: PathBuf,
     pub tracked: Vec<String>,
     pub graph: CrateGraph,
+    /// Raised to end this gate at a fault (see `gate::halt`).
+    halt: Option<crate::steps::leave::Leave>,
     gate_paths: listings::GatePaths,
     signals: listings::Signals,
     /// Only optional train discovery stops at the deadline.

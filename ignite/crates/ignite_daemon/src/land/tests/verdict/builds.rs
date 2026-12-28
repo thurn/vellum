@@ -669,3 +669,36 @@ fn preserved_verdicts_let_pass_2_complete_within_the_turn_cap() {
     assert_eq!(world.hub.turns_taken(), 1);
     assert_eq!(world.git.pushes().len(), 1);
 }
+
+/// Only a gate on a base older than the tip ends at its first fault. The next pass is on the
+/// tip, so a fault of the change's own is reported there and no third pass begins.
+#[test]
+fn a_gate_ends_at_a_fault_only_while_the_base_is_older_than_the_tip() {
+    for (behind, own, exit, ends) in [
+        (true, false, Exit::Success, vec![true, false]),
+        (true, true, Exit::CheckFailed, vec![true, false]),
+        (false, true, Exit::CheckFailed, vec![false]),
+    ] {
+        let world = in_verdict_mode(super::super::world_with_checks(vec![(
+            "other:ok",
+            vec!["a.txt", "d.txt"],
+        )]));
+        // The listing fails for the change's own edit, or for what staging held at the base.
+        let fault = if own {
+            ("other", "a.txt", "mine")
+        } else {
+            ("other", "d.txt", "unready")
+        };
+        world.gate.incomplete_family_by.lock().unwrap().push(fault);
+        world.git.land_other(&[("d.txt", "unready")]);
+        world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
+        if behind {
+            world.git.land_other(&[("d.txt", "ready")]);
+        }
+
+        let reply = world.land_as("tree-01", "local_a");
+
+        assert_eq!(reply.exit, exit, "{}", reply.text);
+        assert_eq!(*world.gate.ends_at_fault.lock().unwrap(), ends);
+    }
+}

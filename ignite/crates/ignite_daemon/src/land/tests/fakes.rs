@@ -362,6 +362,8 @@ pub type Unbuildable = (&'static str, Vec<(&'static str, &'static str)>);
 /// have a cached pass is a hit; any other runs, passing unless it is in `failing`.
 #[derive(Default)]
 pub struct CacheGate {
+    /// Whether each gate was to end at its first fault (`GatePreparation::ends_at_fault`).
+    pub ends_at_fault: Mutex<Vec<bool>>,
     pub checks: Vec<(&'static str, Vec<&'static str>)>,
     pub failing: Mutex<HashSet<String>>,
     pub displaced: Mutex<Vec<CheckName>>,
@@ -429,6 +431,23 @@ pub struct CacheGate {
 }
 
 impl LandGate for CacheGate {
+    fn run_with_history(
+        &self,
+        ctx: &Context,
+        tree: &GateTree,
+        options: &RunOptions,
+        carried: Option<&Carried>,
+        excused: &Excused,
+        preparation: crate::checks::GatePreparation<'_>,
+    ) -> GateRun {
+        let ends = preparation.ends_at_fault;
+        self.ends_at_fault.lock().unwrap().push(ends);
+        if let Some(seed) = preparation.seed {
+            seed(&[]);
+        }
+        self.run(ctx, tree, options, carried, excused)
+    }
+
     fn compiler(&self, _path: &Path) -> Result<Option<String>> {
         Ok(self.compiler.lock().unwrap().clone())
     }

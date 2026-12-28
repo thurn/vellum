@@ -3887,7 +3887,15 @@ The steps, in order:
    times in one pass, and one that is incomplete on the replay too refuses the
    landing. The landing still rebases and runs its whole gate again when a
    family could not be listed, a build failed or the source changed during the
-   gate, and the comment of that pass names what was incomplete. When a check's
+   gate, and the comment of that pass names what was incomplete. A gate on an
+   older base ends at the first listing or build that fails: the listings,
+   builds and checks still going are ended, which is no fault of theirs, and no
+   other begins. What had passed is reused as usual. The next gate is on the
+   tip, where a fault of the change's own fails again and is reported by a gate
+   that runs as usual, so no landing ends a pass early twice for it. On
+   December 28, 2026 a pass of 941 seconds ended because one family could not be
+   listed, 338 of them spent building one program.
+   When a check's
    inputs change while it runs and are back as they were at the gate's end, only
    that check is incomplete. Until 2026-12-24 the gate then trusted none of its
    results: a check that wrote drafts over card files and restored them cost

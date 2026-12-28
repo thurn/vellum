@@ -166,7 +166,7 @@ impl Landing {
 
 /// Whether the gate of `pass` judges the change on a base that is not the tip: the base is
 /// older, or it left checks to the replay because the tip moved. A stopped landing asks nothing.
-fn on_older_base(pass: &Pass<'_>, excused: &Excused) -> bool {
+pub(super) fn on_older_base(pass: &Pass<'_>, excused: &Excused) -> bool {
     let left = left_to_replay(excused, pass.options.ticket.as_ref(), pass.own);
     (!pass.onto_tip || !left.is_empty()) && !steps::stop_requested()
 }

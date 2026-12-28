@@ -114,6 +114,7 @@ impl Verb for CheckVerb {
                 super::GatePreparation {
                     history: &std::sync::Arc::default(),
                     seed: None,
+                    ends_at_fault: false,
                 },
             );
             let excused = super::Excused::new();
