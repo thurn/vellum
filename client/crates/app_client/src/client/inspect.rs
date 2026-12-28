@@ -69,6 +69,7 @@ impl Client {
             prompt: None,
             decision,
             hovered,
+            finger: self.routes.zoomed_at,
             protected_player,
             until,
             words: &self.words,
