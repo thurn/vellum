@@ -61,6 +61,7 @@ impl Ctx {
             | Players::GiftRecipient
             | Players::Chosen
             | Players::MostLife
+            | Players::LeastLife
             | Players::Who(..)
             | Players::SubgameNonwinners
             | Players::ClashOpponent
@@ -150,6 +151,7 @@ impl Ctx {
             }
             Objects::Matching(objects, filter) => self.one_matching(*objects, filter),
             Objects::Other(_)
+            | Objects::LastExiledCreatureWithThis
             | Objects::RevealedBy(_)
             | Objects::RevealedAsNamed
             | Objects::LibraryTop { .. }

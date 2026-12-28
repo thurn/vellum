@@ -339,6 +339,7 @@ impl Moved {
             | Objects::ExiledThisWay
             | Objects::PutIntoGraveyardThisWay
             | Objects::ExiledWithThis
+            | Objects::LastExiledCreatureWithThis
             | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::LibraryTop { .. }
@@ -392,6 +393,7 @@ impl Moved {
             | Objects::Granter
             | Objects::Creator
             | Objects::ExiledWithThis
+            | Objects::LastExiledCreatureWithThis
             | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::LibraryTop { .. }
@@ -490,6 +492,7 @@ impl super::Scope<'_> {
             | Objects::Granter
             | Objects::Creator
             | Objects::ExiledWithThis
+            | Objects::LastExiledCreatureWithThis
             | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::And(..)
@@ -558,10 +561,8 @@ pub(super) const fn unsayable_search(effect: &Effect) -> bool {
             found: Found::DifferentNamesOpponentSplitToHand,
             ..
         } => !matches!(count, Amount::Fixed(2)),
-        // "A card named [first] and/or a card named [second]", from the zones the searcher
-        // chooses, both put onto the battlefield.
-        // "A card named [first], a card named [second], and a card named [third]" from both
-        // zones, revealed and put into the searcher's hand.
+        // "A card named [first] and/or a card named [second]", put onto the battlefield, and
+        // "a card named [first], [second], and [third]", put into the searcher's hand.
         Effect::SearchZones {
             zones: [Zone::Library, Zone::Graveyard],
             filter: Filter::AnyOf([_, _, _]),
@@ -749,8 +750,7 @@ pub(super) const fn keeps_mana_too_long(effect: &Effect) -> bool {
     )
 }
 
-/// Whether `effect` lasts until its source exiles another card but is no permission to play one:
-/// only a permission to play a card exiled with the source knows which card is "another".
+/// Whether `effect` lasts until its source exiles another card but is no permission to play one.
 pub(super) const fn outlasts_no_exile(effect: &Effect) -> bool {
     matches!(
         effect,

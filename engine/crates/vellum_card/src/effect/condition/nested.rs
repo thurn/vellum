@@ -65,6 +65,8 @@ impl Condition {
                 | Condition::WonClash
                 | Condition::MeldPair(_)
                 | Condition::DrewInDrawStep(_)
+                | Condition::HadNoCardsInHandAtTurnStart(_)
+                | Condition::PlayerCastSameNameThisTurn(..)
                 | Condition::BentAll(_)
                 | Condition::FaceDownPlay(_)
                 | Condition::TurnOf(_)

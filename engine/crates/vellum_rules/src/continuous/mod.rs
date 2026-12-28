@@ -371,7 +371,8 @@ pub(crate) fn instruction<L: Layout>(
             | Modification::SetName(_)
             | Modification::CopyEntryChoice
             | Modification::ReadColorWordsAsChosen
-            | Modification::AddEveryCreatureType) => {
+            | Modification::AddEveryCreatureType
+            | Modification::CopyCreatureTypesFrom(_)) => {
                 let chosen = |_| unreachable!("each chosen value is settled above");
                 match LayerChange::resolve(modification, run.game().table, you, &words, &chosen)? {
                     vellum_kernel::effects::Resolved::Apply(change) => change,

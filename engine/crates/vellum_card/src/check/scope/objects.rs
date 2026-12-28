@@ -12,6 +12,7 @@ impl Scope<'_> {
             | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::ExiledWithThis
+            | Objects::LastExiledCreatureWithThis
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
             | Objects::WasAttachedToThis(_)
@@ -56,6 +57,7 @@ impl Scope<'_> {
             | Objects::PutIntoGraveyardThisWay
             | Objects::Paid(_)
             | Objects::ExiledWithThis
+            | Objects::LastExiledCreatureWithThis
             | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::PutOntoBattlefieldWithThis

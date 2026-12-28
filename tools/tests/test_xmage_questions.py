@@ -290,3 +290,18 @@ def test_a_lone_army_is_not_queued_as_a_choice(monkeypatch: pytest.MonkeyPatch) 
     p = SimpleNamespace(stack=[{"name": "Orcish Bowmasters"}], forced=[answer])
     xmage_forced.forced(cast(Exporter, exporter), answer, cast(Position, p))
     assert lines == []
+
+
+def test_a_player_chosen_with_choose_target_is_scripted_as_a_target(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source = ""
+    monkeypatch.setattr(xmage_classes, "uses", lambda _card, text: text in source)
+    for target in (
+        "TargetOpponent target = new TargetOpponent(true);",
+        "TargetPlayer target = new TargetPlayer(1, 1, true, filter);",
+    ):
+        source = f"{target} controller.chooseTarget(outcome, target, source, game);"
+        assert xmage_classes.targets_chosen_player("Gadget")
+        source = f"{target} controller.choose(outcome, target, source, game);"
+        assert not xmage_classes.targets_chosen_player("Gadget")

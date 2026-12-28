@@ -687,6 +687,7 @@ pub(crate) fn create_copies_instruction<L: Layout>(
         of,
         Objects::Those
             | Objects::ExiledWithThis
+            | Objects::LastExiledCreatureWithThis
             | Objects::Paid(CostAction::Exile)
             | Objects::All {
                 zone: Zone::Exile,

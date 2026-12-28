@@ -111,7 +111,7 @@ pub(super) fn count_spell<L: Layout>(
         s.note_named_cast(t, controller, object.slot)?;
     }
     if t.can(Capability::TracksSpellNamesCastThisTurn) {
-        s.note_spell_names(t, object.slot)?;
+        s.note_spell_names(t, controller, object.slot)?;
     }
     if (t.tally_place(Count::SpellsCastFromHand, vellum_card::Span::ThisTurn)).is_some()
         && !from_elsewhere(s, controller, object.slot, from)

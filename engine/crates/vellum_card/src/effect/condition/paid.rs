@@ -52,7 +52,11 @@ impl Condition {
             Condition::AttackedPlayerThisTurn { attacker, defender } => {
                 attacker.names_paid() || defender.names_paid()
             }
+            Condition::PlayerCastSameNameThisTurn(players, objects) => {
+                players.names_paid() || objects.names_paid()
+            }
             Condition::DrewInDrawStep(players)
+            | Condition::HadNoCardsInHandAtTurnStart(players)
             | Condition::BentAll(players)
             | Condition::FaceDownPlay(players)
             | Condition::DealtExcessDamage(players)

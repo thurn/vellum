@@ -3,6 +3,7 @@
 //!
 //! Implements: none. The interface the rules implement over their layer results.
 
+use crate::query::ExiledCards;
 use vellum_card::Filter;
 
 use super::GraveyardScope;
@@ -94,9 +95,9 @@ pub trait LayerResults {
     /// (see [CR 607.2a](https://yawgatog.com/resources/magic-rules/#R6072a)).
     fn exiled_card_types(&self) -> u32;
 
-    /// The number of cards exiled with the permanent with the ability
+    /// The number of those cards exiled with the permanent with the ability
     /// (see [CR 607.2a](https://yawgatog.com/resources/magic-rules/#R6072a)).
-    fn exiled_with_count(&self) -> u32;
+    fn exiled_with_count(&self, cards: ExiledCards) -> u32;
 
     /// The number of different powers among the permanents that pass `filter`, read for the
     /// controller of the permanent with the ability ([`vellum_card::Amount::Distinct`] of powers).
@@ -198,7 +199,7 @@ impl LayerResults for NoResults {
         unreachable!("exiled cards are counted as the layer applies")
     }
 
-    fn exiled_with_count(&self) -> u32 {
+    fn exiled_with_count(&self, _: ExiledCards) -> u32 {
         unreachable!("exiled cards are counted as the layer applies")
     }
 

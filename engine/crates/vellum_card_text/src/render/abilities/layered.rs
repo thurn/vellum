@@ -282,6 +282,11 @@ impl Ctx {
             if at < said || self.said_by_keyword_grant(modification, layer.modifications) {
                 continue;
             }
+            if let Some((taken, count)) = self.taken_from_exiled(&layer.modifications[at..], has) {
+                predicates.push(taken);
+                (said, after_keywords, after_lose) = (at + count, false, false);
+                continue;
+            }
             let is = if plural { "are" } else { "is" };
             if let Some((types, count)) = self.added_types(&layer.modifications[at..], is, plural) {
                 predicates.push(types);

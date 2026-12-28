@@ -567,6 +567,10 @@ vellum_card::bit_kinds! {
         ///
         /// [CR 701.25a]: https://yawgatog.com/resources/magic-rules/#R70125a
         Surveiled,
+        /// The player had no cards in hand as the turn began, before its first step (see CR 500.1).
+        /// [`crate::State::begin_turn`] notes it. `vellum_card`'s
+        /// `Condition::HadNoCardsInHandAtTurnStart` reads it.
+        BeganEmptyHanded,
     }
     /// The flag's bit in a player's mask.
     pub(crate) const fn bit(self) -> u16;
@@ -587,6 +591,7 @@ impl TurnFlag {
             TurnFlag::SpellWarped => Capability::SpellsWarped,
             TurnFlag::PlayedFromExile => Capability::PlayedFromExile,
             TurnFlag::Surveiled => Capability::Surveiled,
+            TurnFlag::BeganEmptyHanded => Capability::BeganEmptyHanded,
         }
     }
 }

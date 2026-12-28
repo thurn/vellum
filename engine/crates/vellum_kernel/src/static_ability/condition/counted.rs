@@ -2,6 +2,7 @@
 //!
 //! Implements: none. Validates the amounts of static ability conditions.
 
+use crate::query::ExiledCards;
 use vellum_card::{
     Amount, Colors, Condition, CounterKind, Filter, Objects, Players, Span, Tally, Zone,
 };
@@ -82,9 +83,9 @@ pub(super) enum Counted {
     /// refers only to cards in the exile zone that were put there as a result of an
     /// instruction to exile them in the first ability."
     ExiledWithThisTypes,
-    /// The number of cards exiled with the source (see
+    /// The number of those cards exiled with the source (see
     /// [CR 607.2a](https://yawgatog.com/resources/magic-rules/#R6072a)).
-    ExiledWithThis,
+    ExiledWithThis(ExiledCards),
     /// The devotion to the colors of the controller of the permanent with the ability
     /// ([`Amount::Devotion`]): the mana symbols of those colors among the mana costs of the
     /// permanents they control.
@@ -212,7 +213,9 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         Amount::UnspentMana(players @ (Players::You | Players::EachOpponent)) => {
             Some(Counted::UnspentMana(*players))
         }
-        Amount::Count(Objects::ExiledWithThis) => Some(Counted::ExiledWithThis),
+        Amount::Count(objects) if let Some(cards) = ExiledCards::of(objects) => {
+            Some(Counted::ExiledWithThis(cards))
+        }
         Amount::Distinct(vellum_card::Quality::CardType, Objects::ExiledWithThis) => {
             Some(Counted::ExiledWithThisTypes)
         }
@@ -409,6 +412,7 @@ const fn tally_players(players: Players) -> Option<Players> {
         | Players::GiftRecipient
         | Players::Chosen
         | Players::MostLife
+        | Players::LeastLife
         | Players::Who(..)
         | Players::SubgameNonwinners
         | Players::ClashOpponent

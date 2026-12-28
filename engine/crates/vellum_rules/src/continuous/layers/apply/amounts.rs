@@ -270,8 +270,8 @@ pub(super) fn defined<L: Layout>(
             usize::try_from(s.unlocked_doors(t, rooms)).map_err(|_| Full::here())?
         }
         // "The number of cards exiled with it" (see CR 607.2a).
-        Amount::Count(Objects::ExiledWithThis) => {
-            usize::try_from(s.exiled_with_count(t, exiling(s, by, member)))
+        Amount::Count(objects) if let Some(cards) = ExiledCards::of(objects) => {
+            usize::try_from(s.exiled_with_count(t, exiling(s, by, member), cards))
                 .map_err(|_| Full::here())?
         }
         // "For each counter on it", of the permanent that the one with the ability is attached to.
@@ -559,8 +559,38 @@ fn exiled_total<L: Layout>(
     source: ObjectRef<L>,
     cards: (ExiledCards, PtStat),
 ) -> Result<usize, Full> {
+    signed_exiled_total(s, t, source, cards).map(|total| usize::try_from(total).unwrap_or(0))
+}
+
+/// The power or toughness of "the last creature card exiled with it" if `amount` is that. One card's
+/// number is what it is, below zero too (see CR 107.1b).
+pub(super) fn of_last_exiled<L: Layout>(
+    s: &Rederive<'_, L>,
+    t: &GameTable,
+    amount: &Amount,
+    by: Reader,
+    member: Option<L::Slot>,
+) -> Result<Option<i64>, Full> {
+    let stat = if let Amount::Power(Objects::LastExiledCreatureWithThis) = amount {
+        PtStat::Power
+    } else if let Amount::Toughness(Objects::LastExiledCreatureWithThis) = amount {
+        PtStat::Toughness
+    } else {
+        return Ok(None);
+    };
+    let cards = (ExiledCards::LastCreature, stat);
+    signed_exiled_total(s, t, exiling(s, by, member), cards).map(Some)
+}
+
+/// [`exiled_total`] where the number can be below zero.
+fn signed_exiled_total<L: Layout>(
+    s: &Rederive<'_, L>,
+    t: &GameTable,
+    source: ObjectRef<L>,
+    cards: (ExiledCards, PtStat),
+) -> Result<i64, Full> {
     let full = std::cell::Cell::new(None);
-    let total = s.exiled_total_by(t, source, cards, &|card, amount, you, words| {
+    let total = s.signed_exiled_total(t, source, cards, &|card, amount, you, words| {
         of_card(s, t, (card, amount), you, words).unwrap_or_else(|error| {
             full.set(Some(error));
             0

@@ -76,6 +76,7 @@ impl Modification {
             | Modification::SetName(_)
             | Modification::ControlBy(_)
             | Modification::AddEveryCreatureType
+            | Modification::CopyCreatureTypesFrom(_)
             | Modification::GrantOthers
             | Modification::CopyEntryChoice
             | Modification::ReadColorWordsAsChosen

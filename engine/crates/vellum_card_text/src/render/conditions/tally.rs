@@ -230,6 +230,7 @@ impl Ctx {
             | Players::GiftRecipient
             | Players::Chosen
             | Players::MostLife
+            | Players::LeastLife
             | Players::Who(..)) => self.player(other),
         };
         match happened(comparison, n) {
@@ -517,6 +518,7 @@ impl Ctx {
             | Players::GiftRecipient
             | Players::Chosen
             | Players::MostLife
+            | Players::LeastLife
             | Players::Who(..)) => (self.player(other), if positive { "was" } else { "wasn't" }),
         };
         format!("{who} {verb} dealt damage this turn")

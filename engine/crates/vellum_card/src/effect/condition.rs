@@ -693,6 +693,13 @@ pub enum Condition {
     ///
     /// [CR 305.2a]: https://yawgatog.com/resources/magic-rules/#R3052a
     PlayedLandThisTurn,
+    /// "If you had no cards in hand at the beginning of this turn": each of the players had an empty
+    /// hand as the turn began, before its first step ([CR 500.1](https://yawgatog.com/resources/magic-rules/#R5001)). Mindstorm Crown.
+    HadNoCardsInHandAtTurnStart(Players),
+    /// "Who cast a spell this turn with the same name as that card" (see CR 201.2a): each of the
+    /// players cast a spell this turn, whatever became of it, that has a name in common with one of
+    /// the objects. A copy that was not cast does not count (see CR 707.10). Grim Reminder.
+    PlayerCastSameNameThisTurn(Players, &'static Objects),
 }
 
 impl Condition {
@@ -748,7 +755,11 @@ impl Condition {
             Condition::AttackedPlayerThisTurn { attacker, defender } => {
                 attacker.needs_a_resolution() || defender.needs_a_resolution()
             }
+            Condition::PlayerCastSameNameThisTurn(players, objects) => {
+                players.needs_a_resolution() || objects.needs_a_resolution()
+            }
             Condition::DrewInDrawStep(players)
+            | Condition::HadNoCardsInHandAtTurnStart(players)
             | Condition::BentAll(players)
             | Condition::FaceDownPlay(players)
             | Condition::DealtExcessDamage(players)

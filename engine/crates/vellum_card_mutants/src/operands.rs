@@ -100,8 +100,7 @@ fn other_players(player: Players) -> Neighbours<Players> {
         // whichever one a scenario targets. "Each opponent" is the only player "target
         // opponent" can choose, and "you" is no other player where the scenario targets you.
         Players::Target(_) => vec![("Players::EachPlayer".to_owned(), Players::EachPlayer)],
-        // In a two-player game each opponent is the defending player, so that neighbour
-        // would be a mutant no scenario could tell from the card.
+        // In a two-player game no scenario could tell each opponent from the defending player.
         Players::ThatPlayer
         | Players::EachOther(_)
         | Players::Enchanted
@@ -109,6 +108,7 @@ fn other_players(player: Players) -> Neighbours<Players> {
         | Players::GiftRecipient
         | Players::Chosen
         | Players::MostLife
+        | Players::LeastLife
         | Players::Who(..) => Vec::new(),
     }
 }

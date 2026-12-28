@@ -379,6 +379,9 @@ impl<L: Layout> State<L> {
             p.lands_played = 0;
         }
         self.trackers = trackers;
+        if t.can(Capability::BeganEmptyHanded) {
+            self.note_empty_hands(t);
+        }
         self.effects.forget_turn_notes();
         if t.tallies().ranks_last_entries() {
             self.age_first_entries();

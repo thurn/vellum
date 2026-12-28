@@ -118,6 +118,7 @@ pub(in crate::continuous::layers) fn static_members<L: Layout>(
         | Objects::CarriedPart(_)
         | Objects::CarriedYouControl
         | Objects::ExiledWithThis
+        | Objects::LastExiledCreatureWithThis
         | Objects::LibraryTop { .. }
         | Objects::LibraryBottom { .. }
         | Objects::Matching(..)
@@ -592,9 +593,9 @@ impl<L: Layout> LayerResults for SoFar<'_, '_, L> {
         self.s.exiled_card_types(self.t, source)
     }
 
-    fn exiled_with_count(&self) -> u32 {
+    fn exiled_with_count(&self, cards: vellum_kernel::query::ExiledCards) -> u32 {
         let source = self.s.object_ref(self.s.battlefield()[self.at]);
-        self.s.exiled_with_count(self.t, source)
+        self.s.exiled_with_count(self.t, source, cards)
     }
 
     fn any(&self, filter: Filter) -> bool {

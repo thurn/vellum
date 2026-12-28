@@ -234,6 +234,7 @@ impl Objects {
             | Objects::CarriedPart(_)
             | Objects::CarriedYouControl
             | Objects::ExiledWithThis
+            | Objects::LastExiledCreatureWithThis
             | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::PutOntoBattlefieldWithThis
@@ -304,7 +305,8 @@ impl Players {
             | Players::DefendingPlayer
             | Players::GiftRecipient
             | Players::Chosen
-            | Players::MostLife => {}
+            | Players::MostLife
+            | Players::LeastLife => {}
             Players::ControllerOf(objects)
             | Players::OwnerOf(objects)
             | Players::AttackedByThisTurn(objects) => objects.walk(visit),
@@ -499,6 +501,7 @@ impl Condition {
                 ..
             }
             | Condition::DrewInDrawStep(players)
+            | Condition::HadNoCardsInHandAtTurnStart(players)
             | Condition::BentAll(players)
             | Condition::FaceDownPlay(players)
             | Condition::DealtExcessDamage(players)
@@ -586,6 +589,10 @@ impl Condition {
             | Condition::ShareCardType(objects)
             | Condition::ShareColor(objects)
             | Condition::HasChosenName(objects) => {
+                objects.walk(visit);
+            }
+            Condition::PlayerCastSameNameThisTurn(players, objects) => {
+                players.walk(visit);
                 objects.walk(visit);
             }
             Condition::EnteredOrCastFromYour(_) => Objects::TriggeredOn.walk(visit),

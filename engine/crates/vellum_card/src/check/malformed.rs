@@ -300,7 +300,8 @@ pub enum Malformed {
     /// ([`crate::ModeCount::pawprints`]), which each mode must weigh on and repeat within.
     ModeRange,
     /// An [`crate::Effect::ChooseValue`] whose `among` restricts something other than a card
-    /// name, or restricts a card type by more than the types themselves.
+    /// name, or a player by [`crate::Filter::Whose`], or restricts a card type by more than the types
+    /// themselves.
     ChosenAmong,
     /// A [`crate::ChoiceEffect::ChooseSecretly`] of something other than one of two or more
     /// creature types, or a cost that reveals such a choice ([`crate::CostAction::RevealChoice`])

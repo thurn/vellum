@@ -1,9 +1,10 @@
 //! Which names the spells cast this turn had: "if it has the same name as a spell that was cast
 //! this turn".
 //!
-//! Each name is one entry on the game, with the payload [`Payload::SpellCast`] of the copiable
-//! values that the spell had as it was cast, so it outlives the spell, whatever becomes of it. Any
-//! player's spell counts. A copy that was not cast is never noted (see CR 707.10). The entries end
+//! Each name is one entry for each player who cast it, with the payload [`Payload::SpellCast`] of the copiable
+//! values that the spell had as it was cast, so it outlives the spell, whatever becomes of it. The
+//! entry is on the player who cast the spell, so a card can ask about one player's spells or
+//! anyone's. A copy that was not cast is never noted (see CR 707.10). The entries end
 //! as the next turn begins and not in the cleanup step, where a spell may still be cast. They are
 //! written only in a game with [`crate::Capability::TracksSpellNamesCastThisTurn`].
 //!
@@ -11,28 +12,34 @@
 
 use crate::filter::{Names, same_name};
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::State;
 use crate::store::Duration;
 use crate::table::GameTable;
 
-use super::{Continuous, Kinds, Payload};
+use super::{Affects, Continuous, Kinds, Payload};
 
 impl<L: Layout> State<L> {
-    /// Notes the names of the spell in `slot`, which has just become cast (see CR 601.2i). A spell
-    /// with no name, as one cast face down has none, or with names that are noted already, adds
-    /// nothing. [`Full`] if the Effects store has no room for it.
+    /// Notes the names of the spell in `slot`, which `caster` has just cast (see CR 601.2i). A spell
+    /// with no name, as one cast face down has none, or with names that are noted of them already,
+    /// adds nothing. [`Full`] if the Effects store has no room for it.
     #[cold]
     #[inline(never)]
-    pub fn note_spell_names(&mut self, t: &GameTable, slot: L::Slot) -> Result<(), Full> {
+    pub fn note_spell_names(
+        &mut self,
+        t: &GameTable,
+        caster: Seat,
+        slot: L::Slot,
+    ) -> Result<(), Full> {
         let spell = self.copiable(slot);
         let mut names = spell.names(t).into_iter().flatten();
-        if names.all(|name| self.shares_name_with_cast(t, [Some(name), None])) {
+        if names.all(|name| self.player_cast_name(t, caster, [Some(name), None])) {
             return Ok(());
         }
         self.start_effect(
             spell.card(),
-            Continuous::SpellCast(spell),
+            Continuous::SpellCast(caster, spell),
             Duration::Indefinite,
         )
     }
@@ -46,5 +53,17 @@ impl<L: Layout> State<L> {
         (self.effects.of(Kinds::SPELL_CAST).iter()).any(
             |e| matches!(e.payload, Payload::SpellCast(spell) if same_name(names, spell.names(t))),
         )
+    }
+
+    /// [`State::shares_name_with_cast`] of the spells that `player` cast
+    /// ([`vellum_card::Condition::PlayerCastSameNameThisTurn`]).
+    #[cold]
+    #[inline(never)]
+    pub fn player_cast_name(&self, t: &GameTable, player: Seat, names: Names) -> bool {
+        (self.effects.of(Kinds::SPELL_CAST).iter())
+            .filter(|e| e.affected == Affects::Player(player))
+            .any(|e| {
+                matches!(e.payload, Payload::SpellCast(spell) if same_name(names, spell.names(t)))
+            })
     }
 }

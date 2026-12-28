@@ -37,6 +37,8 @@ impl Ctx {
                         Added::TypeProduced => {
                             let singular = noun.singular(Kind::Permanent);
                             let referent = singular.strip_prefix("nonland ").unwrap_or(&singular);
+                            let referent = (referent.split_once(" with the same name"))
+                                .map_or(referent, |(kind, _)| kind);
                             format!("one mana of any type that {referent} produced")
                         }
                         Added::TypeProducedPerNamesake(&filter) => {
@@ -54,6 +56,9 @@ impl Ctx {
                     }
                     if matches!(tapped, Tapped::Your(_)) {
                         format!("whenever you tap {what} for {made}, add {mana}")
+                    } else if filter.is_named_as_exiled() {
+                        // As Extraplanar Lens says it.
+                        format!("whenever {what} is tapped for {made}, its controller adds {mana}")
                     } else {
                         format!("whenever a player taps {what} for {made}, that player adds {mana}")
                     }

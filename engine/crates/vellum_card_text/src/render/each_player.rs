@@ -364,6 +364,7 @@ impl Ctx {
             | Players::GiftRecipient
             | Players::Chosen
             | Players::MostLife
+            | Players::LeastLife
             | Players::Who(..) => return None,
         };
         let card = Kind::Card(Some(Zone::Graveyard));

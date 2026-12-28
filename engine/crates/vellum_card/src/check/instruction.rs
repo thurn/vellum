@@ -497,6 +497,7 @@ impl Scope<'_> {
                                 | Objects::InZoneOf { .. }
                                 | Objects::CardsIn { .. }
                                 | Objects::ExiledWithThis
+                                | Objects::LastExiledCreatureWithThis
                                 | Objects::ChosenPermanent
                                 | Objects::Pair
                                 | Objects::LibraryTop { .. }
@@ -592,6 +593,10 @@ impl Scope<'_> {
                     | (
                         crate::continuous::ChosenKind::CardType,
                         crate::Filter::Types(_) | crate::Filter::Not(&crate::Filter::Types(_))
+                    )
+                    | (
+                        crate::continuous::ChosenKind::Player,
+                        crate::Filter::Whose(_)
                     )
             ) =>
             {

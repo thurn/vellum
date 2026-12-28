@@ -556,6 +556,18 @@ impl<L: Layout> Scene<'_, L> {
             }
             // See CR 102.1: whether the active player is one of `players`.
             Condition::TurnOf(players) => self.players(players).contains(self.s.turn().active()),
+            // Noted as the turn began (`State::begin_turn`).
+            Condition::HadNoCardsInHandAtTurnStart(players) => self.every(players, |s, player| {
+                s.turn_flagged(vellum_kernel::trackers::TurnFlag::BeganEmptyHanded, player)
+            }),
+            // See CR 201.2a: "Two or more objects have the same name if they have at least one name
+            // in common".
+            Condition::PlayerCastSameNameThisTurn(players, objects) => {
+                let objects = self.objects(*objects);
+                self.every(players, |s, player| {
+                    objects.any(|slot| s.player_cast_name(self.t, player, s.names_of(self.t, slot)))
+                })
+            }
             // See CR 305.2a: the lands "you" have played this turn.
             Condition::PlayedLandThisTurn => self.s.player(self.you()).lands_played() > 0,
             // See CR 500.7: whether an effect gave the active player this turn.

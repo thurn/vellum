@@ -245,18 +245,18 @@ pub fn catalog<L: Layout>(
     catalog_among(game, resolution, player, kind, prompt, about, |_| true)
 }
 
-/// Asks `player` for a player of `kind`, a player or an opponent, about the objects `about`:
-/// one pick among the players offered ([`crate::interpret::catalog::player_decision`]), never
+/// Asks `player` for a player of `kind`, a player or an opponent, who is one of `among`, about
+/// the objects `about`: one pick among the players offered ([`crate::interpret::catalog::player_decision`]), never
 /// a catalog. `None` where no player can be chosen.
 pub(crate) fn player<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
     player: Seat,
-    kind: ChosenKind,
+    (kind, among): (ChosenKind, crate::PlayerSet),
     about: Bitboard<L::Slot>,
 ) -> Result<Option<ChosenValue<L>>, Stop> {
-    use crate::interpret::catalog::{player_decision, player_value};
-    let Some(d) = player_decision(game.state, player, kind, about)? else {
+    use crate::interpret::catalog::{player_decision_among, player_value};
+    let Some(d) = player_decision_among(game.state, player, (kind, among), about)? else {
         return Ok(None);
     };
     let c = resolution.answer(game, &d)?;

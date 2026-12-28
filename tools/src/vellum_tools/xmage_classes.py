@@ -111,6 +111,17 @@ def asks_to_bottom(card: str) -> bool:
     return uses(card, ' on bottom of library?"')
 
 
+def targets_chosen_player(card: str) -> bool:
+    """Whether XMage's class for `card` has its controller choose a player with `chooseTarget`
+    as it resolves, as Loxodon Peacekeeper's does among the players tied for the lowest life
+    total. The test player takes such an answer from its targets and not from its choices.
+    """
+    return uses(card, "controller.chooseTarget(outcome, target,") and (
+        uses(card, "new TargetOpponent(true)")
+        or uses(card, "TargetPlayer target = new TargetPlayer(1, 1, true")
+    )
+
+
 def xmage_cards(checkout: Path) -> set[str]:
     """The card names XMage implements: every set file lists its cards as
     `new SetCardInfo("Name", ...`. A set lists a card XMage has not implemented

@@ -607,9 +607,9 @@ impl Ctx {
             Modification::AddEveryCreatureType => format!("{is} every creature type"),
             // "Lands you control are every basic land type in addition to their other types."
             Modification::AddEveryBasicLandType => {
-                let whose = if plural { "their" } else { "its" };
-                format!("{is} every basic land type in addition to {whose} other types")
+                format!("{is} every basic land type in addition to {its} other types")
             }
+            Modification::CopyCreatureTypesFrom(&of) => self.taken_creature_types(has, of),
             Modification::ModifyPt(power, toughness) => {
                 format!("{} {}", verb("gets", "get"), pt_change(power, toughness))
             }

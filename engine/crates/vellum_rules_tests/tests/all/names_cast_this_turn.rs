@@ -158,3 +158,16 @@ fn a_game_whose_cards_do_not_ask_notes_no_name() {
     assert!(!g.s.shares_name_with_cast(&g.t, [Some(NOTHING.name), None]));
     assert!(!g.s.shares_name_with_cast(&g.t, [Some(RENAMER.name), None]));
 }
+
+/// Each name is noted of the player who cast the spell, and it is still the name of a spell cast this
+/// turn once that player has left the game.
+#[test]
+fn a_name_is_the_casters_and_outlasts_their_leaving() {
+    let mut g = copied(1);
+    let opponent = g.s.next_player(g.me);
+    let name = [Some(NOTHING.name), None];
+    assert!(g.s.player_cast_name(&g.t, g.me, name));
+    assert!(!g.s.player_cast_name(&g.t, opponent, name));
+    g.s.end_effects_of_departed(&g.t, g.me);
+    assert!(g.s.shares_name_with_cast(&g.t, name));
+}

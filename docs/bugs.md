@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- The name of a spell cast this turn was forgotten once its caster left the
+  game. Each name is now noted on the player who cast the spell, so that a card
+  can ask about one player's spells, and every effect on a player ends as they
+  leave. In a three-player game `Twinning Glass` then no longer found the spell.
+  `State::end_effects_of_departed` now keeps these notes until the turn ends, as
+  it does the notes of damage. Guard:
+  `a_name_is_the_casters_and_outlasts_their_leaving` in `vellum_rules_tests`.
+
 - A shield on what two or more targets would deal prevented nothing.
   `Soul Parry` with two targets let all the damage through, because a shield on
   what deals the damage was made only when the instruction named exactly one

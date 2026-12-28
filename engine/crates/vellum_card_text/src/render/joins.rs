@@ -477,6 +477,7 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
                         | Objects::Creator
                         | Objects::AttachedToOf(_)
                         | Objects::ExiledWithThis
+                        | Objects::LastExiledCreatureWithThis
                         | Objects::ChosenPermanent
                         | Objects::Pair
                         | Objects::And(..)

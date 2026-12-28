@@ -129,13 +129,11 @@ pub enum Objects {
     /// ([CR 603.2](https://yawgatog.com/resources/magic-rules/#R6032)): "Whenever a game
     /// event or game state matches a triggered ability's trigger event, that ability
     /// automatically triggers." The object as the event left it: one that has changed zones
-    /// since is a new object
-    /// ([CR 400.7](https://yawgatog.com/resources/magic-rules/#R4007)), and this is nothing.
+    /// since is a new object (see CR 400.7), and this is nothing.
     TriggeredOn,
     /// [`Objects::TriggeredOn`] while it is in its owner's `zone`: "that card from your
-    /// graveyard". A discarded card that a replacement effect put somewhere else
-    /// ([CR 614.1a](https://yawgatog.com/resources/magic-rules/#R6141a)) is not in the
-    /// graveyard, and this is nothing.
+    /// graveyard". A discarded card that a replacement effect put somewhere else (see CR 614.1a)
+    /// is not in the graveyard, and this is nothing.
     TriggeredOnIn(Zone),
     /// "That artifact or creature": the permanent the spell that made the ability trigger targeted
     /// then (see CR 603.2), read as it last existed once it has left. Only for a trigger on
@@ -173,6 +171,8 @@ pub enum Objects {
     /// instruction to exile them in the first ability." Known whether or not this is still
     /// where it was.
     ExiledWithThis,
+    /// "The last creature card exiled with it", of [`Objects::ExiledWithThis`]. Duplicant.
+    LastExiledCreatureWithThis,
     /// "Cards exiled this way": those the exile instructions of this resolution have put into
     /// exile that are still there.
     ExiledThisWay,
@@ -417,6 +417,7 @@ impl Objects {
             | Objects::ThisIn(_)
             | Objects::Granter
             | Objects::ExiledWithThis
+            | Objects::LastExiledCreatureWithThis
             | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::PutOntoBattlefieldWithThis
@@ -609,8 +610,7 @@ pub enum Players {
     /// the effect is “The chosen player creates a Food token.”" The opponent chosen as the
     /// gift was promised, which the spell, and the permanent it becomes, remembers. Of a source
     /// whose gift was not promised, such as a permanent put onto the battlefield without
-    /// being cast, nobody. Scrapshooter's "they draw a card" and Octomancer's "they create an
-    /// 8/8 blue Octopus creature token".
+    /// being cast, nobody. Scrapshooter's "they draw a card".
     ///
     /// [CR 702.174d]: https://yawgatog.com/resources/magic-rules/#R702174d
     GiftRecipient,
@@ -618,17 +618,16 @@ pub enum Players {
     /// ([`crate::Replacement::choose_as_enters`] of [`crate::ChosenKind::Player`] or
     /// [`crate::ChosenKind::Opponent`]), which it remembers, or within a resolution that chose
     /// one ([`crate::Effect::ChooseValue`]), the one it chose. Nobody where none was chosen or
-    /// the chosen player has left the game. Stuffy Doll's "it deals that much damage to the
-    /// chosen player", Nyxathid's "the chosen player's hand", True-Name Nemesis's "protection
-    /// from the chosen player".
+    /// the chosen player has left the game. Nyxathid's "the chosen player's hand".
     Chosen,
     /// "The player with the most life or tied for most life" ([CR 702.105a]): every player in
-    /// the game whose life total is equal to the greatest life total among players. Grenzo's
-    /// Cutthroat and Marchesa's Emissary read it through dethrone; Preacher of the Schism and
-    /// Ghazbán Ogre read it directly.
+    /// the game whose life total is equal to the greatest life total among players. Dethrone and
+    /// Preacher of the Schism read it.
     ///
     /// [CR 702.105a]: https://yawgatog.com/resources/magic-rules/#R702105a
     MostLife,
+    /// "The player with the lowest life total", and each player tied for it (see CR 119.1).
+    LeastLife,
     /// Those of `players` for whom `condition` holds, read with each of them as "you" (as
     /// [`crate::Amount::PlayersWho`] and [`Recipients::PlayersWho`] do): "each player with
     /// exactly 13 life".
@@ -757,6 +756,7 @@ impl Objects {
             | Objects::AttachedTo
             | Objects::Creator
             | Objects::ExiledWithThis
+            | Objects::LastExiledCreatureWithThis
             | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::PutOntoBattlefieldWithThis
@@ -827,6 +827,7 @@ impl Players {
             | Players::EachPlayer
             | Players::Enchanted
             | Players::MostLife
+            | Players::LeastLife
             | Players::OpponentsWhoAttackedYou
             | Players::OpponentsWho(_)
             | Players::OpponentsControllingMore(_)

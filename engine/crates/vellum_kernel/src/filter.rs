@@ -720,6 +720,7 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
     let mut bound_casting_player = false;
     let mut that_player = 0;
     let mut enchanted = 0;
+    let mut least_life = 0;
     def.filters(&mut |filter| {
         // The walk visits this comparison before its amount. The supported land count
         // contains one controller filter, which the casting rule reads for the caster.
@@ -745,6 +746,8 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
             | Filter::Owned(Players::ThatPlayer) = filter
         {
             that_player += 1;
+        } else if let Filter::Whose(Players::LeastLife) = filter {
+            least_life += 1;
         } else if let Filter::Whose(players) | Filter::Owned(players) = filter {
             read &= std::mem::take(&mut bound_casting_player)
                 || reads(players)
@@ -762,6 +765,7 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
     });
     read && (that_player == 0 || that_player == that_player_in_targets(def))
         && (enchanted == 0 || enchanted == players::enchanted_in_statics(def))
+        && (least_life == 0 || least_life == players::least_life_choices(def))
 }
 
 /// How many filters of the targets of `def`'s triggered abilities name "that player"

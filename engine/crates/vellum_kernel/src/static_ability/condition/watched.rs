@@ -71,6 +71,8 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::ExiledMatching(_)
         | Condition::HasChosenName(_)
         | Condition::DrewInDrawStep(_)
+        | Condition::HadNoCardsInHandAtTurnStart(_)
+        | Condition::PlayerCastSameNameThisTurn(..)
         | Condition::BentAll(_)
         | Condition::FaceDownPlay(_)
         | Condition::FirstOfTurn(_)
@@ -128,7 +130,7 @@ pub fn shared(condition: &Condition) -> bool {
                     | Counted::OfHostsController(_)
                     | Counted::GraveyardCards(GraveyardScope::AttachedController, _)
                     | Counted::ExiledWithThisTypes
-                    | Counted::ExiledWithThis
+                    | Counted::ExiledWithThis(_)
             )
         })
 }

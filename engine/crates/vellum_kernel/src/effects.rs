@@ -195,8 +195,8 @@ pub enum Continuous<L: Layout = Small> {
     DamageToPlayer(Seat, ObjectRef<L>, L::Count, L::Count),
     /// Changes nothing: notes how much damage the object dealt this turn ([`State::note_damage_by`]).
     DamageBy(ObjectRef<L>, L::Count),
-    /// Changes nothing: notes a spell cast this turn, for its names ([`State::note_spell_names`]).
-    SpellCast(Copiable<L>),
+    /// Changes nothing: names a spell the player cast this turn ([`State::note_spell_names`]).
+    SpellCast(Seat, Copiable<L>),
     /// Replaces the player's next draw, or each of their draws ([`next_draw`]).
     NextDraw(Seat, NextDraw<L>),
     /// Gives a card that is no permanent the activated ability at this place of its
@@ -720,7 +720,7 @@ impl<L: Layout> State<L> {
                 | Continuous::DamageSource(..)
                 | Continuous::DamageToPlayer(..)
                 | Continuous::DamageBy(..)
-                | Continuous::SpellCast(_)
+                | Continuous::SpellCast(..)
                 | Continuous::CardAbility(..)
                 | Continuous::EntryChoice(..)
                 | Continuous::ExtraTurn(..) => {}

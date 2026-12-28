@@ -532,6 +532,13 @@ pub enum Modification {
     ///
     /// [CR 613.1c]: https://yawgatog.com/resources/magic-rules/#R6131c
     ReadColorWordsAsChosen,
+    /// Layer 4: "has the creature types of [object]" ([CR 613.1d]), in place of its own (see CR
+    /// 205.1a), read as the layer applies. "It's still a Shapeshifter" is an
+    /// [`Modification::AddSubtypeWord`] after it. Only a static ability of its own permanent says it, of
+    /// [`Objects::LastExiledCreatureWithThis`], and with none it changes nothing. Duplicant.
+    ///
+    /// [CR 613.1d]: https://yawgatog.com/resources/magic-rules/#R6131d
+    CopyCreatureTypesFrom(&'static Objects),
 }
 
 /// The cost of a flashback an effect grants ([`Modification::GrantFlashback`]).
@@ -626,6 +633,7 @@ impl Modification {
             | Modification::SetBasePower(_)
             | Modification::SetBaseToughness(_)
             | Modification::AddEveryCreatureType
+            | Modification::CopyCreatureTypesFrom(_)
             | Modification::GrantOthers
             | Modification::CopyEntryChoice
             | Modification::ReadColorWordsAsChosen
@@ -689,6 +697,7 @@ impl Modification {
             | Modification::SetBasePower(_)
             | Modification::SetBaseToughness(_)
             | Modification::AddEveryCreatureType
+            | Modification::CopyCreatureTypesFrom(_)
             | Modification::GrantOthers
             | Modification::CopyEntryChoice
             | Modification::ReadColorWordsAsChosen

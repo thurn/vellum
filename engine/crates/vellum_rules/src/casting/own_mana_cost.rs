@@ -137,5 +137,9 @@ fn costs_missing_card<L: Layout>(
 ) -> bool {
     (ability.cost().generic_amounts())
         .any(|amount| matches!(amount, Amount::ManaValue(Objects::ExiledWithThis)))
-        && s.exiled_with_count(t, s.object_ref(slot)) == 0
+        && s.exiled_with_count(
+            t,
+            s.object_ref(slot),
+            vellum_kernel::query::ExiledCards::Every,
+        ) == 0
 }

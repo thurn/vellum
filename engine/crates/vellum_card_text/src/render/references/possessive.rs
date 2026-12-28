@@ -108,6 +108,7 @@ impl Ctx {
             | Objects::ExiledThisWay
             | Objects::PutIntoGraveyardThisWay
             | Objects::ExiledWithThis
+            | Objects::LastExiledCreatureWithThis
             | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::And(..)

@@ -3,8 +3,8 @@
 //! Implements: CR 102.2
 
 use vellum_card::{
-    CardDef, Filter, Governed, LayerSpec, Node, Objects, Players, Replaced, Replacement, Rewrite,
-    Zone,
+    Behavior, CardDef, ChosenKind, Effect, Filter, Governed, LayerSpec, Node, Objects, Players,
+    Replaced, Replacement, Rewrite, Zone,
 };
 
 use crate::ids::Seat;
@@ -153,6 +153,7 @@ pub fn is_for(players: &Players, player: Seat, you: Seat) -> bool {
         | Players::GiftRecipient
         | Players::Chosen
         | Players::MostLife
+        | Players::LeastLife
         | Players::SubgameNonwinners
         | Players::ClashOpponent
         | Players::Unable
@@ -188,6 +189,30 @@ pub fn is_for(players: &Players, player: Seat, you: Seat) -> bool {
 #[inline]
 pub fn is_an_opponent(player: Seat, you: Seat) -> bool {
     player != you
+}
+
+/// How many instructions of `def` have a player choose one of the players with the lowest life total
+/// ([`Effect::ChooseValue`]). The instruction finds those players itself, and no other reader of a
+/// filter compares life totals.
+pub(super) fn least_life_choices(def: &CardDef) -> usize {
+    let found = std::cell::Cell::new(0);
+    let abilities = (def.faces.iter()).flat_map(|face| face.abilities.iter().chain(face.grants));
+    for ability in abilities {
+        if let Behavior::Data(effect) = ability.body() {
+            effect.any(&|instruction| {
+                if let Effect::ChooseValue {
+                    kind: ChosenKind::Player,
+                    among: Some(Filter::Whose(Players::LeastLife)),
+                    ..
+                } = instruction
+                {
+                    found.set(found.get() + 1);
+                }
+                false
+            });
+        }
+    }
+    found.get()
 }
 
 /// How many filters of `def` name "enchanted player" where a reader passes the player the Aura

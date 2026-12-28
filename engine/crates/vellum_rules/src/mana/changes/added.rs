@@ -34,7 +34,7 @@ impl<L: Layout> ActiveChange<L> {
     ) -> u64 {
         let names = s.names_of(t, slot);
         let words = match self.matcher {
-            TapMatcher::Filter(_, words) => words,
+            TapMatcher::Filter(_, words) | TapMatcher::NamedAsExiled(_, words, _) => words,
             TapMatcher::AttachedTo(_) => self.source.map_or(Words::NONE, |from| s.words_of(from)),
         };
         (s.battlefield().iter())
@@ -44,6 +44,28 @@ impl<L: Layout> ActiveChange<L> {
             })
             .map(|&other| s.multiplicity(other) - u64::from(other == slot))
             .sum()
+    }
+}
+
+/// Whether the permanent in `slot` passes `filter`, a [`Filter::is_named_as_exiled`] of an ability of
+/// the permanent in `source`, for the ability's controller `you`.
+#[cold]
+#[inline(never)]
+pub(super) fn named_as_exiled<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    (slot, source): (L::Slot, L::Slot),
+    filter: &Filter,
+    (you, words): (Seat, &Words),
+) -> bool {
+    if let Filter::SameNameAs(vellum_card::Objects::ExiledWithThis) = filter {
+        s.named_as_exiled_with(t, slot, source)
+    } else if let Filter::All(parts) = filter
+        && filter.is_named_as_exiled()
+    {
+        (parts.iter()).all(|part| named_as_exiled(s, t, (slot, source), part, (you, words)))
+    } else {
+        filter.matches(s, t, slot, you, words)
     }
 }
 

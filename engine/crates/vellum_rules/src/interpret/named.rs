@@ -64,10 +64,16 @@ pub(crate) fn instruction<L: Layout>(
     let Some(player) = run.chooser(player) else {
         return Ok(Outcome::NOTHING);
     };
+    // "Choose one of [players]" offers those players alone.
+    let offered = if let Some(Filter::Whose(players)) = among {
+        run.scene().players(**players)
+    } else {
+        run.game().state.players()
+    };
     let (game, resolution) = run.resolving();
-    let value = match among {
+    let value = match among.filter(|among| !matches!(among, Filter::Whose(_))) {
         None if matches!(kind, ChosenKind::Player | ChosenKind::Opponent) => {
-            match choices::player(game, resolution, player, kind, Bitboard::EMPTY)? {
+            match choices::player(game, resolution, player, (kind, offered), Bitboard::EMPTY)? {
                 Some(value) => value,
                 None => return Ok(Outcome::NOTHING),
             }
