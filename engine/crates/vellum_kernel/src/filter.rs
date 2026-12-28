@@ -31,8 +31,8 @@ pub use parity::parity_holds;
 
 pub use vellum_card::Filter;
 use vellum_card::{
-    CardDef, ChosenKind, Colors, Comparison, CostKeyword, Face, FaceIx, Keywords, Players, Stat,
-    StatValue, Types, Words, Zone,
+    CardDef, ChosenKind, Colors, Comparison, CostKeyword, Face, FaceIx, Keywords, Objects, Players,
+    Stat, StatValue, Types, Words, Zone,
 };
 
 pub use self::activated::is_mana as is_mana_ability;
@@ -767,9 +767,26 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
                 || matches!(filter, Filter::Owned(Players::Target(_)));
         }
     });
-    read && (that_player == 0 || that_player == that_player_in_targets(def))
+    read && (that_player == 0
+        || that_player == that_player_in_targets(def) + that_player_among_milled(def))
         && (enchanted == 0 || enchanted == players::enchanted_in_statics(def))
         && (least_life == 0 || least_life == players::least_life_choices(def))
+}
+
+/// How many sets of `def` are "a card that player milled this way" ([`Objects::Milled`] owned by
+/// [`Players::ThatPlayer`]), which only a resolving instruction says: its scene finds the player.
+fn that_player_among_milled(def: &CardDef) -> usize {
+    let mut found = 0;
+    def.walk(&mut |node| {
+        found += usize::from(matches!(
+            node,
+            vellum_card::Node::Objects(Objects::Matching(
+                Objects::Milled,
+                Filter::Owned(Players::ThatPlayer)
+            ))
+        ));
+    });
+    found
 }
 
 /// How many filters of the targets of `def`'s triggered abilities name "that player"

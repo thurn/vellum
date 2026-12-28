@@ -29,7 +29,7 @@ use crate::ability::{Ability, Limit, Timing};
 use crate::cost::{Chosen, Cost, CostAction, CostPart, Measure, Removed};
 use crate::effect::{Amount, Comparison, Condition, Players};
 use crate::ids::Zone;
-use crate::{AbilityKind, CounterKind, Objects, Words, ZoneSet};
+use crate::{AbilityKind, CounterKind, Words, ZoneSet};
 
 impl Ctx {
     /// "Eight cards from your graveyard", as the object of "exile".
@@ -146,37 +146,6 @@ impl Ctx {
             self.reduction_sentence(ability, text);
         }
         self.limit_reminder(ability, text);
-    }
-
-    /// "This ability costs {X} less to activate, where ...", of an ability that has a cost
-    /// reduction.
-    pub(super) fn reduction_sentence(&mut self, ability: &Ability, text: &mut String) {
-        use std::fmt::Write as _;
-        if let Some(Amount::ColorsOf(Objects::Target(spec))) = ability.aimed_cost_reduction()
-            && let Some(target) = ability.targets().get(spec.index())
-        {
-            // "The creature it targets": whose it is goes without saying.
-            let phrase = self.target_phrase(*target);
-            let noun = phrase.strip_prefix("target ").unwrap_or(&phrase);
-            let noun = noun.strip_suffix(" you control").unwrap_or(noun);
-            let _ = write!(
-                text,
-                " This ability costs {{1}} less to activate for each color of the {noun} it targets."
-            );
-            return;
-        }
-        if let Some(amount) = ability.cost_reduction() {
-            let reduction = self.less_by(*amount, "activate");
-            let _ = write!(text, " This ability costs {reduction}.");
-        }
-        if let Some(reduction) = ability.mana_reduction() {
-            let condition = self.condition(reduction.condition);
-            let _ = write!(
-                text,
-                " This ability costs {} less to activate if {condition}.",
-                super::words::mana_text(reduction.mana)
-            );
-        }
     }
 
     /// When a mana ability may be activated and what its mana may be spent on, printed after its

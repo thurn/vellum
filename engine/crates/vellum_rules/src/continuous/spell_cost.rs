@@ -22,10 +22,11 @@ use crate::table::{Capability, GameTable};
 
 mod casters;
 mod changes;
+mod command_zone;
 mod counted;
 mod emblems;
 use counted::count_of;
-use emblems::{add_emblem_changes, add_emblem_rules};
+use emblems::add_emblem_changes;
 mod chosen;
 mod nth;
 mod own;
@@ -225,8 +226,8 @@ impl<L: Layout> SpellCosts<L> {
                 }
             }
         }
-        if t.can(Capability::EmblemStatics)
-            && !add_emblem_rules(s, t, player, rules, &mut any, &mut active, &mut len)
+        if t.can_either(Capability::EmblemStatics, Capability::Eminence)
+            && !command_zone::add_rules(s, t, player, rules, &mut any, &mut active, &mut len)
         {
             return overflow(any, active);
         }
@@ -325,7 +326,8 @@ impl<L: Layout> SpellCosts<L> {
             let Governed::SpellCosts { spells, change, .. } = t.rule(*id).what else {
                 unreachable!("a rule change about what a spell costs");
             };
-            let applies = if !cast_from_its_zone(s, t, player, spell, spells) {
+            // Only a card in the command zone changes costs and is cast itself.
+            let applies = if *source == spell || !cast_from_its_zone(s, t, player, spell, spells) {
                 false
             } else if reads_maker(t, spells) {
                 accepts_with_maker(s, t, *source, spell, face, spells, spelled, x)
@@ -774,6 +776,9 @@ fn changed_cost<L: Layout, S: SymbolCount>(
                 changes.add(change, by);
             }
         }
+    }
+    if t.can(Capability::Eminence) && s.has_command_zone_cards() {
+        command_zone::add_changes(s, t, player, spell, printed, &mut changes);
     }
     if t.can(Capability::EmblemStatics) {
         add_emblem_changes(s, t, player, printed, &mut changes);

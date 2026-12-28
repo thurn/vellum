@@ -317,3 +317,37 @@ fn only_a_casting_ban_or_an_attack_requirement_waits_for_a_players_next_turn() {
         assert_eq!(checked(refused), Err(Malformed::DuringTheirNextTurn));
     }
 }
+
+/// "Until that player's next turn" is said only of a rule change, and of one player that an effect
+/// can find as it begins: a target or "that player".
+#[test]
+fn only_a_rule_change_lasts_until_one_players_next_turn() {
+    const TARGET: Players = Players::Target(crate::SpecIx::new(0));
+    const fn until(players: &'static Players) -> Effect {
+        change_rule(
+            &RuleChange {
+                players: TARGET,
+                what: Governed::Player(crate::PlayerRules::LIFE_CANT_CHANGE),
+                when: When::AsUsual,
+            },
+            Duration::UntilTheirNextTurn(players),
+        )
+    }
+    const CHOSEN: &[Ability] = &[Ability::spell()
+        .targeting(&[crate::TargetSpec::opponent()])
+        .effect(&until(&TARGET))];
+    const EACH: &[Ability] = &[Ability::spell()
+        .targeting(&[crate::TargetSpec::opponent()])
+        .effect(&until(&Players::EachOpponent))];
+    const LARGER: &[Ability] = &[Ability::spell()
+        .targeting(&[crate::TargetSpec::opponent()])
+        .effect(&modify(
+            Objects::This,
+            &[Modification::ModifyPt(1, 1)],
+            Duration::UntilTheirNextTurn(&TARGET),
+        ))];
+    assert_eq!(checked(CHOSEN), Ok(()));
+    for refused in [EACH, LARGER] {
+        assert_eq!(checked(refused), Err(Malformed::UntilTheirNextTurn));
+    }
+}

@@ -64,6 +64,9 @@ impl Ctx {
         if let Some(clauses) = self.cast_from_each_graveyard(players, effect) {
             return clauses;
         }
+        if let Some(clause) = cast_one_milled_by_each(players, effect) {
+            return vec![clause];
+        }
         if let Some(clause) = investigate_for_fuller_hands(players, effect) {
             return vec![clause];
         }
@@ -464,4 +467,26 @@ fn may_draw_up_to(players: Players, starting_with_you: bool, effect: &Effect) ->
         _ => return None,
     };
     (!starting_with_you).then(|| format!("{who} may draw up to {} cards", words::number(*max)))
+}
+
+/// "For each player, you may cast a card that player milled this way without paying its mana
+/// cost": one offer for each player, of the milled cards that player owns.
+fn cast_one_milled_by_each(players: Players, effect: &Effect) -> Option<String> {
+    let Effect::MayCast {
+        player: Players::You,
+        card: Objects::Matching(Objects::Milled, Filter::Owned(Players::ThatPlayer)),
+        terms,
+        free_below: None,
+        copy: false,
+        any_number: false,
+        ..
+    } = *effect
+    else {
+        return None;
+    };
+    (players == Players::EachPlayer && *terms == crate::CastTerms::FREE).then(|| {
+        "for each player, you may cast a card that player milled this way without paying its mana \
+         cost"
+            .to_owned()
+    })
 }

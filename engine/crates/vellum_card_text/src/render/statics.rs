@@ -326,6 +326,15 @@ impl Ctx {
         } else {
             text
         };
+        // "As long as The Ur-Sphinx is in the command zone or on the battlefield, other Sphinx spells
+        // you cast cost {1} less to cast.": the card can't be a spell in either zone.
+        if ability.zones() == ZoneSet::COMMAND_OR_BATTLEFIELD {
+            let here = format!(
+                "as long as {} is in the command zone or on the battlefield",
+                self.this
+            );
+            return vec![format!("{here}, other {text}")];
+        }
         // "As long as this card is in your graveyard and you control an Island, creatures you control
         // have flying.": where the ability works, which no condition of its says.
         if ability.layer().is_some() && ability.zones() == ZoneSet::GRAVEYARD {

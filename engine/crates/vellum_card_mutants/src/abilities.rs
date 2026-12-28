@@ -510,6 +510,7 @@ pub(super) fn preserve(ability: &Ability, mut changed: Ability) -> Ability {
         Designation::Battalion if changed.trigger().is_some() => changed.battalion(),
         Designation::Heroic if changed.trigger().is_some() => changed.heroic(),
         Designation::Lieutenant => changed.lieutenant(),
+        Designation::Eminence => changed.eminence(),
         _ => changed,
     };
     if ability.least_x() > 0
@@ -651,6 +652,7 @@ fn duration(trigger: &Trigger) -> Option<(&'static str, Kind, String, Trigger)> 
         Duration::EndOfTurn | Duration::Indefinite => Duration::UntilYourNextTurn,
         Duration::EndOfYourNextTurn
         | Duration::EndOfTheirNextTurn
+        | Duration::UntilTheirNextTurn(_)
         | Duration::DuringTheirNextTurn
         | Duration::WhileControlled
         | Duration::WhileAttached

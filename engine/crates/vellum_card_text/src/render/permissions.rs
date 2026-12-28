@@ -118,6 +118,7 @@ impl Ctx {
             Duration::UntilNextEndStep => "until the next end step, ".to_owned(),
             Duration::EndOfYourNextTurn => "until the end of your next turn, ".to_owned(),
             Duration::EndOfTheirNextTurn => "until the end of their next turn, ".to_owned(),
+            Duration::UntilTheirNextTurn(_) => "until that player's next turn, ".to_owned(),
             Duration::DuringTheirNextTurn => "during that player's next turn, ".to_owned(),
             Duration::WhileControlled => {
                 "until you lose control of the spell or the permanent it becomes, ".to_owned()
@@ -568,6 +569,7 @@ impl Ctx {
             | Duration::UntilTurnedFaceDown
             | Duration::UntilYourNextEndStep
             | Duration::UntilNextEndStep
+            | Duration::UntilTheirNextTurn(_)
             | Duration::DuringTheirNextTurn => {
                 let suffix = duration_suffix(duration, &self.this);
                 (String::new(), what, suffix)

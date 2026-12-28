@@ -92,6 +92,33 @@ fn an_equipment_names_the_targets_that_lower_its_own_equip_cost() {
     );
 }
 
+/// "Equip abilities you activate that target a creature cost {1} less to activate for each +1/+1
+/// counter on it."
+#[test]
+fn a_reduction_by_the_counters_on_the_target_names_it() {
+    static LESS: RuleChange = RuleChange::ability_costs_less_by(
+        Players::You,
+        AbilityCost {
+            sources: AbilitySources::Any,
+            mana_abilities: false,
+            less: 0,
+            min_mana: 0,
+            more: 0,
+            only: CostedAbilities::Equip,
+            targeting: Some(&creature()),
+        },
+        &crate::Amount::Counters(
+            Objects::Target(crate::SpecIx::new(0)),
+            crate::CounterKind::PlusOne,
+        ),
+    );
+    assert_eq!(
+        render_ability(&Ability::rule_change(&LESS)),
+        "Equip abilities you activate that target a creature cost {1} less to activate for each \
+         +1/+1 counter on it."
+    );
+}
+
 /// A sacrifice of one permanent of each of several kinds names each kind once.
 #[test]
 fn a_sacrifice_of_one_of_each_kind_lists_the_kinds() {

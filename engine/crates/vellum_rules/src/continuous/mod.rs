@@ -544,8 +544,10 @@ pub(crate) fn lasting(duration: vellum_card::Duration, you: Seat) -> Duration {
         // (`casting::start::permit_instruction`).
         // A rule change for each player's own next turn names that player as it starts
         // (`rule_instruction::during_next_turns`).
+        // So does "until that player's next turn" (`rule_instruction::started`).
         // Only a delayed ability lasts while what it carries is exiled.
         vellum_card::Duration::EndOfTheirNextTurn
+        | vellum_card::Duration::UntilTheirNextTurn(_)
         | vellum_card::Duration::DuringTheirNextTurn
         | vellum_card::Duration::WhileAnyCarriedExiled => crate::interpret::no_primitive(&duration),
         vellum_card::Duration::Indefinite => Duration::Indefinite,

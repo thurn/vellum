@@ -318,6 +318,9 @@ pub enum Malformed {
     /// [`crate::Effect::PermitCast`] to one player: only that permission has a player for "their"
     /// to be.
     TheirNextTurn,
+    /// [`crate::Duration::UntilTheirNextTurn`] on an instruction other than an
+    /// [`crate::Effect::ChangeRule`], or of players other than a target or "that player".
+    UntilTheirNextTurn,
     /// [`crate::Duration::DuringTheirNextTurn`] on an instruction other than an
     /// [`crate::Effect::ChangeRule`] that says players can't cast spells or that a creature the
     /// effect names attacks if able.

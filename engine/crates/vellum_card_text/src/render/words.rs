@@ -142,7 +142,7 @@ pub(super) fn plural(noun: &str) -> String {
     {
         return format!("{stem}ies");
     }
-    if noun.ends_with('s') || noun.ends_with("ch") || noun.ends_with("sh") {
+    if noun.ends_with(['s', 'x']) || noun.ends_with("ch") || noun.ends_with("sh") {
         return format!("{noun}es");
     }
     format!("{noun}s")
@@ -647,6 +647,9 @@ pub(super) fn duration_suffix(duration: crate::continuous::Duration, this: &str)
         }
         crate::continuous::Duration::EndOfTheirNextTurn => {
             " until the end of their next turn".to_owned()
+        }
+        crate::continuous::Duration::UntilTheirNextTurn(_) => {
+            " until that player's next turn".to_owned()
         }
         crate::continuous::Duration::DuringTheirNextTurn => {
             " during that player's next turn".to_owned()

@@ -1,11 +1,14 @@
 //! The wording of a change to what activating some abilities costs ([`AbilityCost`]): "enchanted
 //! artifact's activated abilities cost {2} less to activate", "activated abilities of sources
-//! with the chosen name cost {2} more to activate".
+//! with the chosen name cost {2} more to activate". And of what an ability says it costs less
+//! itself.
 
 use super::Ctx;
 use super::filters::Kind;
 use super::words::{mana_text, number};
-use crate::{AbilityCost, AbilitySources, Amount, CostedAbilities, Filter, Objects, Players, Zone};
+use crate::{
+    Ability, AbilityCost, AbilitySources, Amount, CostedAbilities, Filter, Objects, Players, Zone,
+};
 
 /// "Foretelling cards from your hand can be done on any player's turn"
 /// ([`crate::PlayerRules::FORETELL_ANY_TURN`]).
@@ -111,7 +114,7 @@ impl Ctx {
             abilities.push_str(" that aren't mana abilities");
         }
         let mut text = if let Some(amount) = by {
-            format!("{abilities} cost {}", self.less_by(amount, "activate"))
+            format!("{abilities} cost {}", self.less_of(amount, cost.targeting))
         } else {
             let (change, way) = if cost.more > 0 {
                 (cost.more, "more")
@@ -132,6 +135,64 @@ impl Ctx {
             );
         }
         text
+    }
+
+    /// "This ability costs {X} less to activate, where ...", of an ability that has a cost
+    /// reduction.
+    pub(super) fn reduction_sentence(&mut self, ability: &Ability, text: &mut String) {
+        use std::fmt::Write as _;
+        let aimed = match ability.aimed_cost_reduction() {
+            Some(&Amount::ColorsOf(Objects::Target(spec))) => Some((spec, "color of".to_owned())),
+            Some(&Amount::Counters(Objects::Target(spec), kind)) => {
+                Some((spec, format!("{} counter on", kind.name())))
+            }
+            _ => None,
+        };
+        if let Some((spec, each)) = aimed
+            && let Some(target) = ability.targets().get(spec.index())
+        {
+            // "The creature it targets": whose it is goes without saying.
+            let phrase = self.target_phrase(*target);
+            let noun = phrase.strip_prefix("target ").unwrap_or(&phrase);
+            let noun = noun.strip_suffix(" you control").unwrap_or(noun);
+            let _ = write!(
+                text,
+                " This ability costs {{1}} less to activate for each {each} the {noun} it targets."
+            );
+            return;
+        }
+        if let Some(amount) = ability.cost_reduction() {
+            let reduction = self.less_by(*amount, "activate");
+            let _ = write!(text, " This ability costs {reduction}.");
+        }
+        if let Some(reduction) = ability.mana_reduction() {
+            let condition = self.condition(reduction.condition);
+            let _ = write!(
+                text,
+                " This ability costs {} less to activate if {condition}.",
+                super::words::mana_text(reduction.mana)
+            );
+        }
+    }
+
+    /// "{1} less to activate for each Dragon you control", or "for each +1/+1 counter on it": a
+    /// reduction by an amount, which is a number of the target if `targeting` says one
+    /// ([`crate::RuleChange::ability_costs_less_by`]).
+    fn less_of(&mut self, amount: Amount, targeting: Option<&Filter>) -> String {
+        let Some(&filter) = targeting else {
+            return self.less_by(amount, "activate");
+        };
+        if let Amount::Counters(_, kind) = amount {
+            return format!(
+                "{{1}} less to activate for each {} counter on it",
+                kind.name()
+            );
+        }
+        if matches!(amount, Amount::ColorsOf(_)) {
+            return "{1} less to activate for each of its colors".to_owned();
+        }
+        let target = self.noun(filter, Kind::Permanent).singular(Kind::Permanent);
+        format!("{{X}} less to activate, where X is that {target}'s power")
     }
 
     /// "The first activated ability of an artifact you activate each turn costs {2} less to

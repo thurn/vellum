@@ -726,6 +726,15 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                     },
                 );
             }
+            // Its controller's next turn, in place of that of the player it is about.
+            if matches!(duration, vellum_card::Duration::UntilTheirNextTurn(_)) {
+                let duration = vellum_card::Duration::UntilYourNextTurn;
+                add(
+                    Kind::ModifyDuration,
+                    format!("lasting {duration:?}"),
+                    Effect::ChangeRule { rule, duration },
+                );
+            }
             // The turn it is created in, in place of each player's next one.
             if duration == vellum_card::Duration::DuringTheirNextTurn {
                 let duration = vellum_card::Duration::EndOfTurn;

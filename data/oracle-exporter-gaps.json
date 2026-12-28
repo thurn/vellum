@@ -14051,5 +14051,23 @@
     "card": "Blazing Shoal",
     "scenario": "generated 51: cast with options 1 and on to the next upkeep from hand with another red card in hand",
     "gap": "The harness does not announce X or name the card to exile for this alternative cost, so Forge's AI declines to cast the spell."
+  },
+  {
+    "oracle": "forge",
+    "card": "The Ur-Sphinx",
+    "scenario": "The Ur-Sphinx casts a card that each player milled",
+    "gap": "Forge has the controller choose one milled card of every player, which can't be declined, and only then offers to cast them all, where Vellum and XMage offer one player's milled cards at a time, so the script's answers don't fit Forge's questions."
+  },
+  {
+    "oracle": "forge",
+    "card": "The Ur-Sphinx",
+    "scenario": "The Ur-Sphinx offers a card of each of three players",
+    "gap": "Forge has the controller choose one milled card of every player, which can't be declined, and only then offers to cast them all, where Vellum and XMage offer one player's milled cards at a time, so the script's answers don't fit Forge's questions."
+  },
+  {
+    "oracle": "forge",
+    "card": "The Ur-Sphinx",
+    "scenario": "generated 10: attack on the battlefield with filter partners",
+    "gap": "Forge has the controller choose one milled card of every player, which can't be declined, and only then offers to cast them all, where Vellum and XMage offer one player's milled cards at a time, so the script's answers don't fit Forge's questions."
   }
 ]
