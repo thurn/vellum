@@ -17,6 +17,24 @@ fn each_does(seats: &[Seat], act: Act) -> Vec<Recipe> {
     seats.iter().map(|&seat| Recipe::Act(seat, act)).collect()
 }
 
+/// The recipes that put a card matching `filter` into `zone`. `witness::effects` cycles a card,
+/// which `PutIntoNotCycled` leaves alone, so both replacements share these.
+fn put_into(filter: &'static Filter, zone: Zone) -> Vec<Recipe> {
+    match zone {
+        Zone::Graveyard => vec![
+            Recipe::Destroy(P0),
+            Recipe::Discard(P0, *filter),
+            Recipe::Discard(P1, *filter),
+        ],
+        Zone::Library => vec![Recipe::GainLife(P0), Recipe::GainLife(P1)],
+        Zone::Hand => vec![Recipe::RemoveSource, Recipe::Draw(P0)],
+        Zone::Battlefield => vec![Recipe::Cast(P0, *filter, zone, 1), Recipe::ReturnCreature],
+        Zone::Exile => vec![Recipe::ExileCreature],
+        Zone::Stack => vec![Recipe::Cast(P0, *filter, zone, 1)],
+        Zone::Nowhere | Zone::Merged | Zone::Outside | Zone::Ante | Zone::Command => vec![],
+    }
+}
+
 /// Exhaustive for the same reason as `trigger`. There is no event for `Replaced::None`.
 pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
     match event {
@@ -44,20 +62,9 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
         Replaced::Draw(whose, _) | Replaced::DrawOfAny(whose) => {
             players(whose).iter().copied().map(Recipe::Draw).collect()
         }
-        // `witness::effects` cycles a card, which this replacement leaves alone.
-        Replaced::PutInto(filter, zone) | Replaced::PutIntoNotCycled(filter, zone) => match zone {
-            Zone::Graveyard => vec![
-                Recipe::Destroy(P0),
-                Recipe::Discard(P0, *filter),
-                Recipe::Discard(P1, *filter),
-            ],
-            Zone::Library => vec![Recipe::GainLife(P0), Recipe::GainLife(P1)],
-            Zone::Hand => vec![Recipe::RemoveSource, Recipe::Draw(P0)],
-            Zone::Battlefield => vec![Recipe::Cast(P0, *filter, zone, 1), Recipe::ReturnCreature],
-            Zone::Exile => vec![Recipe::ExileCreature],
-            Zone::Stack => vec![Recipe::Cast(P0, *filter, zone, 1)],
-            Zone::Nowhere | Zone::Merged | Zone::Outside | Zone::Ante | Zone::Command => vec![],
-        },
+        Replaced::PutInto(filter, zone) | Replaced::PutIntoNotCycled(filter, zone) => {
+            put_into(filter, zone)
+        }
         // The source deals the damage in combat.
         Replaced::Dies(filter) if filter.reads_damaged_by() => {
             vec![Recipe::Attack(P0), Recipe::Attack(P1)]

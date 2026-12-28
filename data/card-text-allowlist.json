@@ -12688,17 +12688,6 @@
     ],
     "extra": []
   },
-  "Lost Auramancers": {
-    "reason": "wording",
-    "note": "Oracle says it \"had no time counters on it\"; the renderer says it \"didn't have a time counter on it\". Both are true exactly when the creature left with no time counter.",
-    "missing": [
-      "had",
-      "no"
-    ],
-    "extra": [
-      "not"
-    ]
-  },
   "Ravaging Riftwurm": {
     "reason": "wording",
     "note": "Vanishing already gives two time counters, so the kicked replacement's three are on top of them; the renderer leaves out \"additional\".",
@@ -12753,7 +12742,6 @@
     "reason": "wording",
     "note": "The renderer writes \"discard a card named ~\" (matching other Grandeur cards) and spells out each of the four sequential return instructions instead of \"then repeats this process for\".",
     "missing": [
-      "another",
       "process",
       "repeat"
     ],
