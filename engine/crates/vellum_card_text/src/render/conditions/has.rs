@@ -41,7 +41,9 @@ impl Ctx {
         right: Amount,
     ) -> Option<String> {
         let (inner, than) = match (comparison, right) {
-            (Comparison::LessThan, Amount::Fewest(Players::EachOpponent, inner)) => (inner, "fewer"),
+            (Comparison::LessThan, Amount::Fewest(Players::EachOpponent, inner)) => {
+                (inner, "fewer")
+            }
             (Comparison::MoreThan, Amount::Most(Players::EachOpponent, inner)) => (inner, "more"),
             _ => return None,
         };
