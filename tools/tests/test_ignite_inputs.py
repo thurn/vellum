@@ -926,13 +926,16 @@ def test_source_gate_lists_and_checks_only_the_changed_module_files(
     listing = {
         entry["check"]: entry["inputs"] for entry in rules.listing("source", root)
     }
-    assert set(listing) == {"source:conflict-markers", "source:scenario-fixtures"}
-    for inputs in listing.values():
-        assert MODULE_BODY in inputs
-        assert all("*" not in p and p != OTHER_SOURCE for p in inputs)
+    assert "source:scenario-guards" not in listing
+    # Module determinism checks the Cargo dependency graph across the workspace.
+    assert {"modules/**", "Cargo.lock"} <= set(listing["source:module-determinism"])
 
     checks = rules.find("source", ["conflict-markers", "scenario-fixtures"])
-    assert all(rules.result(check, root)["outcome"] == "pass" for check in checks)
+    for check in checks:
+        inputs = listing[check.full]
+        assert MODULE_BODY in inputs
+        assert all("*" not in p and p != OTHER_SOURCE for p in inputs)
+        assert rules.result(check, root)["outcome"] == "pass"
     (root / MODULE_BODY).write_text("<<<<<<< HEAD\n" + TEST_SCENARIO)
     for check in checks:
         result = rules.result(check, root)
