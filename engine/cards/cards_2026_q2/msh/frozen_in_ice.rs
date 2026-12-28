@@ -39,7 +39,10 @@ pub mod scenarios {
         "A limit of one untap leaves the creature Frozen in Ice holds out of the choice",
     )
     .interaction(&[Card::StoicAngel])
-    .battlefield(P0, &[Card::Island, Card::Island, Card::Island, Card::StoicAngel])
+    .battlefield(
+        P0,
+        &[Card::Island, Card::Island, Card::Island, Card::StoicAngel],
+    )
     .hand(P0, &[FROZEN])
     .permanents(
         P1,
