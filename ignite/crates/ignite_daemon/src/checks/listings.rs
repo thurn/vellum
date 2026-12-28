@@ -509,7 +509,7 @@ impl Checks {
                 reads: kept.reads.clone(),
             });
         }
-        let _listing = crate::steps::during(format!("listing family {name} in {}", tree.id));
+        let _listing = crate::steps::listing(name, tree.id.as_str());
         let _charged = crate::steps::listing_family(name);
         // `list` may read what a product builds, so it waits for the products it needs.
         let needs = family.list_needs.as_ref().unwrap_or(&family.needs);
@@ -593,8 +593,10 @@ impl Checks {
             .as_ref()
             .and_then(|s| s.resolve(self, ctx, tree, family, options, &mut time));
         // Without the groups beside the edited files, a train would take the witnesses it asked
-        // for as deleted.
-        let needs_groups = options.class == Class::Tip && gate_subset && selection.is_some();
+        // for as deleted. Listing the whole family instead would hold up the train.
+        let needs_groups = options.class == Class::Tip
+            && selection.is_some()
+            && (gate_subset || tree.gate_paths.names_groups(name));
         if needs_groups && groups.is_none() {
             run.listings.push(time);
             return Err(ListError::Output(output));

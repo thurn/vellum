@@ -5390,5 +5390,10 @@
     "label": "A build over present outputs in a cloud container reserves no more disk than recent builds of its product added, from `warm_gb` in the check manifests, where it reserved up to 10 GB from the size of a directory that every product shares. Clippy and the scenario runner then build together on a disk with 11 GB free, where they took turns.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A release train's round no longer waits for a listing of every card. A repaired generation never makes one, and a first generation makes a due one after its verdicts are posted. A sweep that a train stops finishes its whole listing at the `master` it began with. On December 28, 2026 one round of train 58 waited 37 minutes for such a listing, and stopped sweeps used 8.4 CPU-hours on four that they did not finish.",
+    "metric": "ignite.local-tip-round-minutes",
+    "expect": "down"
   }
 ]

@@ -5,15 +5,19 @@
 //! that held the train was resolved, and stopped the sweep by hand. Until then neither the record
 //! of a round nor its log line said why a sweep had yielded or how much it left.
 
-use std::sync::PoisonError;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, PoisonError};
+use std::thread;
+use std::time::Duration;
 
 use ignite_core::ids::Commit;
 use ignite_core::tipround::shared::train::{Action, Operation, Phase};
 use ignite_core::tipround::{TrainNeed, Yielded};
 use ignite_core::traits::Result;
 
+use super::super::families::TRAIN_POLL;
 use super::super::{TipOutcome, TipVerifier, meter};
-use super::{remote, send};
+use super::{TrainPollSchedule, remote, require_running, send};
 use crate::server::Context;
 
 impl TipVerifier {
@@ -21,8 +25,16 @@ impl TipVerifier {
     /// requires this platform, then to portable batches, even when this canonical host has no
     /// platform checks left. The next round resumes the lease taken here.
     pub(in crate::tip) fn train_waiting(&self, ctx: &Context) -> Option<Commit> {
+        self.train_waiting_for(ctx, true)
+    }
+
+    /// [`TipVerifier::train_waiting`], where only `helps` makes a portable batch or a failure to
+    /// search a reason to yield. Another machine runs those when this one does not, so work that
+    /// loses more by stopping, such as a whole listing, leaves them.
+    pub(in crate::tip) fn train_waiting_for(&self, ctx: &Context, helps: bool) -> Option<Commit> {
         let found = self.train_need(ctx, |_| true).or_else(|| {
-            self.portable_candidate(ctx).map(|selected| Yielded {
+            let selected = helps.then(|| self.portable_candidate(ctx)).flatten()?;
+            Some(Yielded {
                 to: selected.commit,
                 why: TrainNeed::PortableBatch,
             })
@@ -90,6 +102,63 @@ impl TipVerifier {
             eprintln!("ignite: could not ask the hub whether a train needs this machine: {error}");
             None
         })
+    }
+
+    /// Runs `list`, and stops its commands once a train needs this machine (see
+    /// [`TipVerifier::train_waiting_for`]), which it asks every [`TRAIN_POLL`] and at each
+    /// scheduled train boundary. Returns the train's head when it did. An error means that
+    /// someone else stopped the round.
+    pub(super) fn list_unless_needed<T>(
+        &self,
+        ctx: &Context,
+        canonical: bool,
+        helps: bool,
+        list: impl FnOnce() -> T,
+    ) -> Result<std::result::Result<T, Commit>> {
+        let activity = crate::steps::current();
+        let done = AtomicBool::new(false);
+        let own_stopped = AtomicBool::new(false);
+        let yielded: Mutex<Option<Commit>> = Mutex::new(None);
+        let nap = self.renew_every.min(Duration::from_millis(100));
+        // Made before the listing starts. Made by the watcher's thread, it did not see a train
+        // boundary that passed before that thread first ran.
+        let mut schedule = TrainPollSchedule::new(ctx, canonical, TRAIN_POLL);
+        let result = thread::scope(|scope| {
+            let (done, own_stopped) = (&done, &own_stopped);
+            let (yielded, activity) = (&yielded, &activity);
+            let watcher = scope.spawn(move || {
+                while !done.load(Ordering::SeqCst) {
+                    // Unparked when the listing ends, so a short listing does not wait here.
+                    thread::park_timeout(nap);
+                    if done.load(Ordering::SeqCst) || !schedule.due(ctx.clock.now()) {
+                        continue;
+                    }
+                    if let Some(by) = self.train_waiting_for(ctx, helps) {
+                        *yielded.lock().unwrap_or_else(PoisonError::into_inner) = Some(by);
+                        if let Some(activity) = activity.as_ref()
+                            && activity.stop_itself()
+                        {
+                            own_stopped.store(true, Ordering::SeqCst);
+                        }
+                        break;
+                    }
+                }
+            });
+            // A panic must end the watcher too, or the scope would wait for it forever.
+            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(list));
+            done.store(true, Ordering::SeqCst);
+            watcher.thread().unpark();
+            let _ = watcher.join();
+            result.unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+        });
+        if own_stopped.load(Ordering::SeqCst)
+            && let Some(activity) = activity.as_ref()
+        {
+            activity.withdraw_own_stop();
+        }
+        require_running()?;
+        let by = yielded.into_inner().unwrap_or_else(PoisonError::into_inner);
+        Ok(by.map_or(Ok(result), Err))
     }
 
     pub(super) fn take_yielded(&self) -> Option<Yielded> {

@@ -6,7 +6,7 @@
 //! A tip round's is also stored on this machine, because each round is a process of its own.
 //! Until it was, every generation of a release train built the family's program and listed the
 //! same edited files again, even after a repair that changed nothing the listing reads.
-use super::super::{OpenTree, RunOptions, named::group_scopes, scope::GateChanges};
+use super::super::{OpenTree, RunOptions, named::group_scopes_within, scope::GateChanges};
 use super::{
     Adapter, Arc, BTreeMap, BTreeSet, Checks, Class, Family, HashMap, InputHash, Kept, Listing,
     ListingKey, Origin, PoisonError, fs, hash, inputs, remember,
@@ -96,7 +96,8 @@ impl Checks {
                 .map(CheckName::as_str)
                 .collect();
             if !required.is_empty() {
-                let Some(groups) = group_scopes(self, &required).remove(name) else {
+                let mut scopes = group_scopes_within(self, &required, SWEEP_BYTES);
+                let Some(groups) = scopes.remove(name) else {
                     continue;
                 };
                 tree.gate_paths.groups.insert(name.to_owned(), groups);
@@ -170,6 +171,11 @@ impl GatePaths {
         self.paths.clear();
         self.nothing.clear();
         self.groups.clear();
+    }
+
+    /// Whether a train's round lists groups of `name` for the checks it must name.
+    pub(in crate::checks) fn names_groups(&self, name: &str) -> bool {
+        self.groups.contains_key(name)
     }
 
     /// The groups to list of some families beside the edited files.
@@ -335,7 +341,7 @@ impl Checks {
 /// Whether a tip round stores its narrowed listing of the family for later rounds. A `nextest`
 /// listing depends on the build it was read from, and a machine-relative one on a calibration.
 fn stores_narrowed(tree: &OpenTree, name: &str, family: &Family, options: &RunOptions) -> bool {
-    let narrowed = tree.gate_paths.get(name).is_some() || tree.gate_paths.groups.contains_key(name);
+    let narrowed = tree.gate_paths.get(name).is_some() || tree.gate_paths.names_groups(name);
     options.class == Class::Tip
         && narrowed
         && family.adapter == Adapter::Jsonl

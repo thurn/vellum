@@ -74,6 +74,7 @@ mod admission;
 mod failed;
 mod gate;
 pub(crate) mod leave;
+mod listing;
 mod own_stop;
 mod progress;
 pub(crate) mod timing;
@@ -82,6 +83,7 @@ mod view;
 pub mod waited;
 
 pub use failed::{line as failed_line, note_failed};
+pub(crate) use listing::listing;
 pub use progress::progressed;
 pub use view::View;
 pub use waited::Waiting;
@@ -143,6 +145,8 @@ struct State {
     work: Work,
     handle: Option<Handle>,
     step: Option<(String, Timestamp)>,
+    /// The families being listed, oldest first (see [`listing`]).
+    listings: Vec<(u64, StepAt)>,
     /// When the work last recorded that it got further (see [`progressed`]).
     progressed_at: Option<Timestamp>,
     /// What the work waits for, innermost last.
@@ -217,6 +221,7 @@ impl Activity {
                 work,
                 handle: None,
                 step: None,
+                listings: Vec::new(),
                 progressed_at: None,
                 waits: Vec::new(),
                 next_wait: 0,
@@ -578,7 +583,7 @@ impl Activity {
 
     /// The start of the activity and its current step, from the clock that recorded them.
     pub(crate) fn timing(&self) -> (Timestamp, Option<(String, Timestamp)>) {
-        (self.started, lock(&self.state).step.clone())
+        (self.started, lock(&self.state).shown_step().cloned())
     }
 
     /// What the work is doing now.
@@ -599,8 +604,8 @@ impl Activity {
             tree: state.work.tree.as_ref().map(ToString::to_string),
             class: state.work.class.map(Class::as_str),
             age_s: now.seconds_since(self.started),
-            step: state.step.as_ref().map(|(text, _)| text.clone()),
-            step_age_s: state.step.as_ref().map(|(_, at)| now.seconds_since(*at)),
+            step: state.shown_step().map(|(text, _)| text.clone()),
+            step_age_s: state.shown_step().map(|(_, at)| now.seconds_since(*at)),
             progress_age_s: state.progressed_at.map(|at| now.seconds_since(at)),
             waiting_for: wait.map(|wait| wait.what.clone()),
             waiting_s: wait.map(|wait| now.seconds_since(wait.at)),

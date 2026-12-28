@@ -52,12 +52,11 @@
 //!   counted `master` as swept, so it did not sweep that `master` again once the hub granted
 //!   claims, and `client-interface` went more than a day without a verdict there.
 //! - A family whose whole listing is costly is listed whole once in 12 hours by the canonical
-//!   verifier, and otherwise only for the files edited since the last sweep (see `whole`).
+//!   verifier, and otherwise only for the files edited since the last sweep (see `whole`). The
+//!   sweep that makes the whole listing finishes at the `master` it began with, over as many
+//!   rounds as trains leave it, even after `master` has moved.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Mutex, PoisonError};
-use std::thread;
 use std::time::Duration;
 
 use ignite_core::config::Os;
@@ -72,7 +71,7 @@ use ignite_core::traits::{Error, Result};
 
 use super::super::coverage::{Required, Scope};
 use super::super::culprit::BlameEntry;
-use super::super::families::{Elsewhere, FamilyBatches, RunPhase, TRAIN_POLL};
+use super::super::families::{Elsewhere, FamilyBatches, RunPhase};
 use super::super::verify::count;
 use super::super::{
     FamilyFilter, ListingPhase, Narrowed, TipCheck, TipOutcome, TipRun, TipSet, TipVerifier, meter,
@@ -135,8 +134,11 @@ impl TrainPollSchedule {
 impl TipVerifier {
     /// A sweep of the deferred checks at `master`, when `[train] sweep_deferred` is on and this
     /// verifier has not yet swept `master` to the end, or listed a costly family there only in
-    /// part and is due to list it whole.
+    /// part and is due to list it whole. A sweep that began a whole listing at an earlier
+    /// `master` goes on there first.
     pub(in crate::tip) fn sweep_target(&self, ctx: &Context, master: &Commit) -> Option<Selected> {
+        let unfinished = self.unfinished_whole_sweep(ctx, master);
+        let master = unfinished.as_ref().unwrap_or(master);
         let due = self.swept.as_ref() != Some(master) || self.whole_listing_due(ctx);
         (ctx.config.train.sweep_deferred && due).then(|| Selected {
             commit: master.clone(),
@@ -226,59 +228,21 @@ impl TipVerifier {
         master: &Commit,
         canonical: bool,
     ) -> Result<std::result::Result<TipSet, Commit>> {
-        let activity = crate::steps::current();
-        let done = AtomicBool::new(false);
-        let own_stopped = AtomicBool::new(false);
-        let yielded: Mutex<Option<Commit>> = Mutex::new(None);
-        let nap = self.renew_every.min(Duration::from_millis(100));
-        // Made before the listing starts. Made by the watcher's thread, it did not see a train
-        // boundary that passed before that thread first ran.
-        let mut schedule = TrainPollSchedule::new(ctx, canonical, TRAIN_POLL);
         let edited = self.edited_since_swept(ctx, master);
+        let whole = canonical && self.lists_whole(&edited);
+        if whole {
+            self.begin_whole_listing(ctx, master);
+        }
         let filter = FamilyFilter::Edited(Narrowed {
             edited: &edited,
             required: false,
         });
-        let this = &*self;
-        let listing = thread::scope(|scope| {
-            let (done, own_stopped) = (&done, &own_stopped);
-            let (yielded, activity) = (&yielded, &activity);
-            let watcher = scope.spawn(move || {
-                while !done.load(Ordering::SeqCst) {
-                    // Unparked when the listing ends, so a short listing does not wait here.
-                    thread::park_timeout(nap);
-                    if done.load(Ordering::SeqCst) || !schedule.due(ctx.clock.now()) {
-                        continue;
-                    }
-                    if let Some(by) = this.train_waiting(ctx) {
-                        *yielded.lock().unwrap_or_else(PoisonError::into_inner) = Some(by);
-                        if let Some(activity) = activity.as_ref()
-                            && activity.stop_itself()
-                        {
-                            own_stopped.store(true, Ordering::SeqCst);
-                        }
-                        break;
-                    }
-                }
-            });
-            // A panic must end the watcher too, or the scope would wait for it forever.
-            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                this.candidate_checks_for(ctx, master, ListingPhase::All, filter)
-            }));
-            done.store(true, Ordering::SeqCst);
-            watcher.thread().unpark();
-            let _ = watcher.join();
-            result.unwrap_or_else(|panic| std::panic::resume_unwind(panic))
-        });
-        if own_stopped.load(Ordering::SeqCst)
-            && let Some(activity) = activity.as_ref()
-        {
-            activity.withdraw_own_stop();
-        }
-        require_running()?;
-        if let Some(by) = yielded.into_inner().unwrap_or_else(PoisonError::into_inner) {
-            return Ok(Err(by));
-        }
+        let listing = match self.list_unless_needed(ctx, canonical, !whole, || {
+            self.candidate_checks_for(ctx, master, ListingPhase::All, filter)
+        })? {
+            Ok(listing) => listing,
+            Err(by) => return Ok(Err(by)),
+        };
         let listing = listing?;
         self.note_whole_listings(ctx, master, &listing);
         Ok(Ok(listing))
@@ -300,7 +264,8 @@ impl TipVerifier {
             ));
         }
         let current = ctx.git.tip(&ctx.config.repository.master)?;
-        if current != *master {
+        if current != *master && self.unfinished_whole_sweep(ctx, &current).as_ref() != Some(master)
+        {
             return Ok(TipOutcome::Superseded { by: current });
         }
         crate::steps::step(format!("running the deferred checks at master {master}"));

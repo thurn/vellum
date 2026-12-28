@@ -26,11 +26,11 @@ const LATER: &str = "cccc002";
 /// Only ends a test in which nothing stops the work.
 const HANG: Duration = Duration::from_secs(60);
 
-fn activity(fleet: &Fleet) -> Arc<Activity> {
+pub(super) fn activity(fleet: &Fleet) -> Arc<Activity> {
     Steps::new(fleet.world.clock.clone()).begin(Kind::Verb(ROUND_VERB.into()), Work::default())
 }
 
-fn wait_for_the_stop() {
+pub(super) fn wait_for_the_stop() {
     let round = crate::steps::current().expect("the work runs in the round");
     assert!(round.wait_stop_requested(HANG), "nothing ended the work");
 }

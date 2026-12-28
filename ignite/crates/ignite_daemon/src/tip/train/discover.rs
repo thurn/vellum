@@ -181,7 +181,7 @@ impl TipVerifier {
             &self.displaced_catches,
             FamilyFilter::All,
         )?;
-        let edited = self.edited_in_train(ctx, base, &evidence.pin.head);
+        let edited = self.edited_in_train(ctx, base, &evidence.pin.head)?;
         let named = self.named_in_train(evidence, &edited);
         let narrowed = Narrowed {
             edited: &edited,

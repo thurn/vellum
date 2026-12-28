@@ -166,17 +166,15 @@ impl TipVerifier {
             return;
         }
         let base = self.train.as_ref().expect("claimed train").base();
-        let edited = self.edited_in_train(ctx, base, tip);
-        let narrowed = Narrowed {
-            edited: &edited,
-            required: true,
-        };
-        let listing = match self.candidate_checks_for(
-            ctx,
-            tip,
-            ListingPhase::Other,
-            FamilyFilter::Required(&families, Some(narrowed)),
-        ) {
+        let listing = self.edited_in_train(ctx, base, tip).and_then(|edited| {
+            let narrowed = Narrowed {
+                edited: &edited,
+                required: true,
+            };
+            let filter = FamilyFilter::Required(&families, Some(narrowed));
+            self.candidate_checks_for(ctx, tip, ListingPhase::Other, filter)
+        });
+        let listing = match listing {
             Ok(listing) => listing,
             Err(error) => {
                 eprintln!("ignite: the train round could not list its checks again: {error}");

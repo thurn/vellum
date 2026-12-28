@@ -102,6 +102,8 @@ pub(super) struct FakeWork {
     pub(super) proven: Mutex<BTreeSet<CheckName>>,
     /// Called when the round starts listing a phase.
     pub(super) before_listing: Mutex<Option<BeforeListing>>,
+    /// Called before each listing that holds a costly family whole.
+    pub(super) before_whole: Mutex<Option<BeforeBatches>>,
     /// Families listed by each `checks` / `candidate_checks` call, in order.
     pub(super) listed_families: Mutex<Vec<BTreeSet<String>>>,
     pub(super) listing_errors: Mutex<HashMap<MachineId, ignite_core::traits::Error>>,
@@ -421,6 +423,17 @@ impl TipWork for FakeWork {
             return Err(error.clone());
         }
         let listing = self.listing(at, phase, witnesses, filter);
+        let costly = self.costly.lock().unwrap().clone();
+        let whole = |family: &String| listing.authoritative_listings.contains_key(family);
+        let before = self.before_whole.lock().unwrap().clone();
+        if let Some(before) = before.filter(|_| costly.iter().any(whole)) {
+            before();
+            if crate::steps::stop_requested() {
+                return Err(ignite_core::traits::Error::Conflict(
+                    "the listing was stopped".into(),
+                ));
+            }
+        }
         let families: BTreeSet<String> = listing
             .checks
             .iter()

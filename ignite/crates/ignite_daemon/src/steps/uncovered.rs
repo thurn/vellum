@@ -69,9 +69,9 @@ impl State {
     /// Charges the time since the last change to the innermost wait or, in uncovered time with
     /// no wait, to the step. Call it before the waits, the step or the coverage change.
     pub(super) fn charge_tally(&mut self, now: Timestamp) {
-        let step = self.step.as_ref().filter(|_| self.coverage.open());
-        self.waited
-            .charge(&self.waits, step.map(|(text, _)| text.as_str()), now);
+        let step = self.shown_step().filter(|_| self.coverage.open());
+        let step = step.map(|(text, _)| text.clone());
+        self.waited.charge(&self.waits, step.as_deref(), now);
     }
 }
 

@@ -804,6 +804,7 @@ impl TipVerifier {
         self.note_train_spent(ctx, selected, started_at);
         self.note_train_conflict(ctx, selected, &outcome);
         self.note_train_idle(ctx, selected, &tally, &outcome);
+        self.list_whole_after(ctx, selected, &outcome);
         outcome
     }
 

@@ -525,3 +525,26 @@ fn an_interrupted_pass_and_its_resumption_leave_no_interval_unrecorded() {
         ]
     );
 }
+
+/// `client-interface` ended long before `script`, and the step still named it.
+#[test]
+fn the_step_names_the_family_whose_listing_has_run_longest() {
+    let (clock, steps) = registry();
+    let activity = steps.begin(Kind::Verb("tip-round".to_owned()), Work::default());
+    let _entered = activity.enter();
+    step("verifying");
+    let first = listing("oracle", "landing-2");
+    clock.advance(60.0);
+    let script = listing("script", "landing-2");
+    clock.advance(60.0);
+    let last = listing("client-interface", "landing-2");
+    let doing = || activity.view().doing();
+    assert_eq!(doing(), "listing family oracle in landing-2 (2 min)");
+    drop(first);
+    clock.advance(1800.0);
+    assert_eq!(doing(), "listing family script in landing-2 (31 min)");
+    drop(last);
+    assert_eq!(doing(), "listing family script in landing-2 (31 min)");
+    drop(script);
+    assert_eq!(activity.view().step.as_deref(), Some("verifying"));
+}

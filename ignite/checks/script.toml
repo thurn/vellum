@@ -44,8 +44,11 @@ stage = "candidate"
 cpu_minutes = 3.0
 legacy_stage = "gate"
 # A landing and an `ignite check` play only the edited cards, and those whose checks they must
-# name (see `list_cpu_seconds`). A release train lists the cards it
-# edits in the same way, and sweeps of `master` list every moment once in 12 hours.
+# name (see `list_cpu_seconds`). The rounds of a release train list the cards it edits in the
+# same way, and sweeps of `master` list every moment once in 12 hours. When no sweep has for 18
+# hours, a train's first generation lists every moment after its verdicts are posted. A stopped
+# listing goes on where it ended only at the same commit, because the adapter keeps the plays by
+# the hash of the program (`Plays` in script.py).
 gate_list_paths = ["engine/cards/*/*/*.rs"]
 # A selector without a slash can match longer card names. Resolve the live
 # modules in registry order, including split cards, before playing any moments.

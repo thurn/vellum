@@ -204,6 +204,15 @@ fn cheap(family: &Family, kept: bool) -> bool {
 /// retain the slash so that the adapter's current index can distinguish an
 /// exact component from a possible prefix. A glob after the slash stays local.
 pub(super) fn group_scopes(checks: &Checks, words: &[&str]) -> BTreeMap<String, Vec<String>> {
+    group_scopes_within(checks, words, 16_384)
+}
+
+/// [`group_scopes`], with a family left out when its groups take more than `limit` bytes.
+pub(super) fn group_scopes_within(
+    checks: &Checks,
+    words: &[&str],
+    limit: usize,
+) -> BTreeMap<String, Vec<String>> {
     let mut scopes = BTreeMap::new();
     for (name, _) in checks.families().filter(|(_, f)| !f.list_groups.is_empty()) {
         let mut groups = BTreeSet::new();
@@ -227,7 +236,7 @@ pub(super) fn group_scopes(checks: &Checks, words: &[&str]) -> BTreeMap<String, 
             }
             groups.insert(head.to_owned());
         }
-        if !groups.is_empty() && groups.iter().map(String::len).sum::<usize>() <= 16_384 {
+        if !groups.is_empty() && groups.iter().map(String::len).sum::<usize>() <= limit {
             scopes.insert(name.to_owned(), groups.into_iter().collect());
         }
     }

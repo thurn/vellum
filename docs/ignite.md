@@ -6740,23 +6740,49 @@ generation it has passed.
   the whole listing is 12 hours old, and a failure is searched for from the last
   `master` swept whole for the family. The verifier keeps the commit and time of
   each whole listing in its saved state.
+- A sweep that makes such a whole listing finishes at the `master` it began
+  with. The adapter of `script` keeps the plays of each card by the hash of the
+  program, so a listing that was stopped goes on where it ended only at the same
+  commit. When a train stops the sweep, the verifier's later sweeps go on at
+  that `master`, in a new process too, until one has finished. They do so for at
+  most 12 hours after the listing began, and then the next sweep starts at the
+  newest `master`. While the family is listed, the sweep stops for a train that
+  must be cut, verified or recovered on this machine, but not for a portable
+  batch, which another machine runs.
+- On December 28, 2026, between 11:30 AM and 1:25 PM Pacific, trains stopped
+  four whole listings of `script`, which had used 8.4 CPU-hours. One on jarvis
+  stopped for a verification. Of three on cygnus, one stopped while `staging`
+  did not yet contain a new `master`, and two for portable batches. `master` had
+  moved between the first two on cygnus, so the second started again with the
+  first card. The two after it were at one `master`, and the sweep that followed
+  them finished the listing in under 3 minutes.
 - The rounds of a train list such a family for the files the train edits,
   together with the groups (`list_groups`) of the train's witnesses and of open
   regressions. A witness that its group no longer names is dropped as deleted.
-  When the groups cannot be listed, the round waits for the family. A round
-  lists the family whole when this verifier's sweeps have not done so for 18
-  hours, because trains that run back to back leave no time for a sweep. The
-  sweep after that train then uses the listing the round kept.
-- Such a listing also serves the later rounds of trains on that machine for 3
-  hours, whichever round made it. Its time comes from the machine's store of
-  listings, which holds it as soon as the family is listed, so it counts after
-  the daemon restarts and when the round that made it was stopped. A round that
-  reuses it also lists the groups of the checks that failed earlier in the
-  train. It does not count for the sweeps, which still run the checks that the
-  train deferred. Trains without a sweep between them list the family whole
-  again after the 3 hours, before the 24-hour bound. On December 25, 2026, train
-  46 listed every card for 18.3 minutes and 10,340 CPU seconds, 17 minutes after
-  another round had done so, because only a sweep's listing counted.
+  When the groups cannot be listed, the round waits for the family. It also
+  lists the groups of the checks that failed earlier in the train. However old
+  the last whole listing is, no check of a budgeted train waits for a new one.
+  Only full validation lists the family whole before a train ships.
+- Trains that run back to back leave no time for a sweep. So when this
+  verifier's sweeps have not listed the family whole for 18 hours, a train's
+  first generation does so at its head, once its round has passed and posted its
+  evidence. The listing stops when the train needs the machine, and it is not
+  started while the sweep has a whole listing to finish. A generation that a
+  repair, a revert or an undo started makes none. The sweep after the train uses
+  the listing.
+- Until December 28, 2026 the round of any generation made the listing before it
+  ran its checks. The third generation of train 58, which a repair started at
+  1:51 PM Pacific, came 18.4 hours after the last whole listing. Its round
+  played 26,702 cards for 37 minutes, then ran 128 checks, and ended 5 minutes
+  after the train's deadline.
+- A whole listing spares the trains on that machine another one for 3 hours,
+  whichever round made it. Its time comes from the machine's store of listings,
+  which holds it as soon as the family is listed, so it counts after the daemon
+  restarts and when the round that made it was stopped. It does not count for
+  the sweeps, which still run the checks that the train deferred. On December
+  25, 2026, train 46 listed every card for 18.3 minutes and 10,340 CPU seconds,
+  17 minutes after another round had done so, because only a sweep's listing
+  counted.
 - A narrowed listing serves later rounds on the same machine too, while the
   files and groups it was made for and everything the listing reads are the
   same. Each round is a process of its own, and such a listing used to be kept

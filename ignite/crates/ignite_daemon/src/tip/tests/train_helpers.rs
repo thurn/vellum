@@ -290,6 +290,8 @@ fn a_canonical_host_outside_the_roster_yields_its_sweep_to_portable_work() {
     when_the_owner_starts(&fleet, &fleet.windows, |verifier, ctx| {
         let mut peer = TipVerifier::new(verifier.work.clone(), "test").with_host("windows");
         assert_eq!(peer.canonical_platform(ctx), Some(Os::Windows));
+        // A sweep that lists a costly family whole leaves the batch to another machine.
+        assert_eq!(peer.train_waiting_for(ctx, false), None);
         assert_eq!(peer.train_waiting(ctx), Some(commit(CUT)));
         assert_eq!(
             peer.round(ctx, 0).unwrap().unwrap().1,

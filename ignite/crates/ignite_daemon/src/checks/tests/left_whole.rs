@@ -461,17 +461,20 @@ fn a_trains_round_lists_the_edited_cards_and_the_groups_of_the_checks_it_must_na
 /// Without its groups, the listing would take every witness for deleted.
 #[test]
 fn a_trains_round_that_cannot_list_the_groups_waits_for_the_family() {
-    let mut w = fleet(&[]);
-    list(&w, &[RED]);
-    *w.launcher.list_exit.lock().unwrap() = 1;
-    let set = narrowed(&mut w, Some(&["src/cards/red.py"]), true);
-    assert!(set.dropped_witnesses.is_empty());
-    assert_eq!(set.unlisted.len(), 1, "{:?}", set.unlisted);
-    let listers = w.launcher.commands("lister");
-    assert!(listers.iter().all(|args| args.len() > 1), "{listers:?}");
+    // The second train edits no card, and its round once listed the whole family instead.
+    for edited in ["src/cards/red.py", "src/rules.rs"] {
+        let mut w = fleet(&[]);
+        list(&w, &[RED]);
+        *w.launcher.list_exit.lock().unwrap() = 1;
+        let set = narrowed(&mut w, Some(&[edited]), true);
+        assert!(set.dropped_witnesses.is_empty());
+        assert_eq!(set.unlisted.len(), 1, "{:?}", set.unlisted);
+        let listers = w.launcher.commands("lister");
+        assert!(listers.iter().all(|args| args.len() > 1), "{listers:?}");
+    }
 }
 
-/// A family with no recent whole listing is listed whole. The sweep of the `master` that a train
+/// A train's first generation lists a family whole when that is due. The sweep of the `master` that a train
 /// shipped then finds the listing the train kept.
 #[test]
 fn a_whole_listing_a_train_kept_answers_the_sweep_after_it() {
