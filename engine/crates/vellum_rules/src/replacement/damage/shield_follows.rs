@@ -26,6 +26,11 @@ pub(super) fn change<L: Layout>(
             (Follows::GainLife, you)
         }
         (ShieldFollow::GainLife(_), _) => return Ok((Change::PreventAll, None)),
+        // A shield of an amount, which is used up as it prevents.
+        (ShieldFollow::GainLifeBy(by), _) => {
+            let shown = shown_of(s, t, shield.source, Some(by))?;
+            return Ok((Change::PreventLinked, shown));
+        }
     };
     let shown = shown_of(s, t, shield.source, Some(you))?;
     Ok((Change::PreventByShieldAndThen { follows, you }, shown))

@@ -37,18 +37,22 @@ pub(super) const fn replaced_damage<'a>(
     matching: &'a DamageMatch,
     rewrite: &'a Rewrite,
 ) -> Operands<'a> {
-    // The damage to one target that is dealt to another instead names both.
+    // The damage to one target or the enchanted creature that is dealt elsewhere names both.
     let dealt = if let (
-        Rewrite::RedirectNext {
-            to: Recipients::Permanents(to),
-            ..
-        },
-        Some(Recipients::Permanents(from @ Objects::Target(_))),
+        Rewrite::RedirectNext { to, .. },
+        Some(Recipients::Permanents(from @ (Objects::Target(_) | Objects::AttachedTo))),
     ) = (rewrite, &matching.to)
     {
-        Operands {
-            to: Some(to),
-            ..Operands::of_objects(from)
+        if let Recipients::Permanents(to) = to {
+            Operands {
+                to: Some(to),
+                ..Operands::of_objects(from)
+            }
+        } else {
+            Operands {
+                to: Some(from),
+                ..to.operands()
+            }
         }
     } else if let Rewrite::RedirectNext { to, .. } | Rewrite::RedirectNextEvent { to, .. } = rewrite
     {

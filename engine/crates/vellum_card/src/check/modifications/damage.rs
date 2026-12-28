@@ -138,31 +138,32 @@ impl Scope<'_> {
     }
 }
 
-/// "The next 2 damage that a source of your choice would deal to you and/or permanents you control
-/// this turn is dealt to any target instead", or "The next 1 damage that would be dealt to this
-/// creature this turn is dealt to target creature instead", or the same of the damage to one target
-/// creature, dealt to another.
-const fn next_damage(matching: &crate::DamageMatch, amount: u8, to: &Recipients) -> Checked {
-    let from_target = matches!(
-        matching.to,
-        Some(Recipients::Permanents(Objects::Target(_)))
-    );
-    let about = from_target
-        || to_you_and_yours(matching)
-        || matches!(matching.to, Some(Recipients::Permanents(Objects::This)));
+/// "The next 2 damage that a source of your choice would deal to you and/or permanents you
+/// control this turn is dealt to any target instead", or "The next 1 damage that would be dealt to
+/// this creature this turn is dealt to target creature instead."
+const fn next_damage(
+    matching: &crate::DamageMatch,
+    amount: crate::RedirectedAmount,
+    to: &Recipients,
+) -> Checked {
+    let about = to_you_and_yours(matching)
+        || matches!(
+            matching.to,
+            Some(Recipients::Permanents(
+                Objects::This | Objects::Target(_) | Objects::AttachedTo
+            ))
+        );
     let instead = matches!(
         to,
         Recipients::Players(Players::You | Players::Target(_))
             | Recipients::Permanents(Objects::Target(_))
             | Recipients::Both(Players::Target(_), Objects::Target(_))
     );
-    // The damage to one target goes to a permanent, which the effect's operands then list beside
-    // it.
-    if amount > 0 && about && instead && (!from_target || matches!(to, Recipients::Permanents(_))) {
+    if !matches!(amount, crate::RedirectedAmount::Fixed(0)) && about && instead {
         Ok(())
     } else {
         Err(Malformed::NotYet(
-            "a redirection of the next damage other than from you and permanents you control, this permanent or a target, to you or a target",
+            "a redirection of the next damage other than from you and permanents you control, or one permanent, to you or a target",
         ))
     }
 }
@@ -182,6 +183,8 @@ const fn next_event(
             matches!(matching.source, crate::Filter::Any)
         }
         (None, false) => matches!(matching.source, crate::Filter::OneOf(Objects::This)),
+        // "The next time a source of your choice would deal damage this turn".
+        (None, true) => matches!(matching.source, crate::Filter::Any),
         _ => false,
     };
     let instead = matches!(

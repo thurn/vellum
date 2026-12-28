@@ -141,6 +141,13 @@ was not found and fixed in the same session. Newest first.
   quality (CR 701.23b). No type stops this class: the guard is the scenario
   "Gifts Ungiven that finds one card puts it into the graveyard".
 
+- `Candles' Glow`'s shield of 3 damage was never used up, so it prevented all
+  damage to its target for the turn and gained that much life. A shield that
+  does something for what it prevents was built only for shields of all damage,
+  and so skipped the step that uses up an amount. It now goes through that step.
+  Guard: the card's scenario "A second Shock gets only what is left of the 3
+  damage prevented".
+
 - A shield on what two or more targets would deal prevented nothing.
   `Soul Parry` with two targets let all the damage through, because a shield on
   what deals the damage was made only when the instruction named exactly one

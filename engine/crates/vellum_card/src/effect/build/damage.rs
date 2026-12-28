@@ -450,7 +450,7 @@ pub const fn redirect_next_to_any_target(amount: u8) -> Effect {
     Effect::ReplaceDamage {
         matching: TO_YOURS,
         rewrite: Rewrite::RedirectNext {
-            amount,
+            amount: crate::RedirectedAmount::Fixed(amount),
             to: Recipients::target(SpecIx::new(0)),
             choose_source: true,
         },
@@ -471,7 +471,7 @@ pub const fn redirect_next_from_this(amount: u8, to: Objects) -> Effect {
     Effect::ReplaceDamage {
         matching: TO_THIS,
         rewrite: Rewrite::RedirectNext {
-            amount,
+            amount: crate::RedirectedAmount::Fixed(amount),
             to: Recipients::Permanents(to),
             choose_source: false,
         },

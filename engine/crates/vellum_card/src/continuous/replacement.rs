@@ -560,13 +560,12 @@ pub enum Rewrite {
     /// [`DamageMatch::source`] accepts. While damage can't be dealt to `to`, all of it is dealt as
     /// it would have been. [`DamageMatch::to`] is you and permanents of yours, the permanent with
     /// the ability ([`Objects::This`]): "The next 1 damage that would be dealt to this creature this
-    /// turn is dealt to target creature instead", or a target ([`Objects::Target`]): "The next 1
-    /// damage that would be dealt to target creature this turn is dealt to another target creature
-    /// instead." Harm's Way, Zealous Inquisitor, Carom.
+    /// turn is dealt to target creature instead." It may be a target ([`Objects::Target`]) or the
+    /// enchanted creature too. Harm's Way, Zealous Inquisitor, Carom, Vassal's Duty, Ward of Piety.
     ///
     /// [CR 614.9]: https://yawgatog.com/resources/magic-rules/#R6149
     RedirectNext {
-        amount: u8,
+        amount: RedirectedAmount,
         to: Recipients,
         choose_source: bool,
     },
@@ -784,4 +783,12 @@ pub enum Rewrite {
     /// [`Rewrite::PreventAndRemoveUpTo`], and the controller of the permanent creates that many of
     /// this token, however few counters there were ([`Replacement::prevents_damage_for_removal_and_tokens`]).
     PreventRemoveAndCreateTokens(CounterKind, AddedToken),
+}
+
+/// How much damage a [`Rewrite::RedirectNext`] redirects.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum RedirectedAmount {
+    Fixed(u8),
+    /// "The next X damage": the amount as the spell or ability resolves (see CR 608.2h).
+    Of(&'static Amount),
 }

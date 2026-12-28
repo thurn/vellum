@@ -14015,5 +14015,41 @@
     "card": "Thought Dissector",
     "scenario": "Thought Dissector is sacrificed for an artifact that enters as a creature",
     "gap": "The Forge harness does not answer Cursed Mirror's choice of a creature to copy as it enters, so Forge has no copy of Wetland Sambar. XMage and Vellum pass the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Blazing Shoal",
+    "scenario": "generated 37: cast with options 1 from hand with another red card in hand",
+    "gap": "The harness does not announce X or name the card to exile for this alternative cost, so Forge's AI declines to cast the spell."
+  },
+  {
+    "oracle": "forge",
+    "card": "Disrupting Shoal",
+    "scenario": "generated 24: cast with options 1 in response to Wetland Sambar from hand with another blue card in hand",
+    "gap": "The harness does not announce X or name the card to exile for this alternative cost, so Forge's AI declines to cast the spell."
+  },
+  {
+    "oracle": "forge",
+    "card": "Nourishing Shoal",
+    "scenario": "generated 23: cast with options 1 from hand with another green card in hand",
+    "gap": "The harness does not announce X or name the card to exile for this alternative cost, so Forge's AI declines to cast the spell."
+  },
+  {
+    "oracle": "forge",
+    "card": "Shining Shoal",
+    "scenario": "generated 19: cast with options 1 from hand",
+    "gap": "The harness does not announce X or name the card to exile for this alternative cost, so Forge's AI declines to cast the spell."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sickening Shoal",
+    "scenario": "generated 31: cast with options 1 from hand with another black card in hand",
+    "gap": "The harness does not announce X or name the card to exile for this alternative cost, so Forge's AI declines to cast the spell."
+  },
+  {
+    "oracle": "forge",
+    "card": "Blazing Shoal",
+    "scenario": "generated 51: cast with options 1 and on to the next upkeep from hand with another red card in hand",
+    "gap": "The harness does not announce X or name the card to exile for this alternative cost, so Forge's AI declines to cast the spell."
   }
 ]

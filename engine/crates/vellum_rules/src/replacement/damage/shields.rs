@@ -54,7 +54,7 @@ pub(super) fn applies<L: Layout>(
     match shield.shield.filter {
         ShieldFilter::Any
         | ShieldFilter::Then(_)
-        | ShieldFilter::Follows(ShieldFollow::Counters { .. })
+        | ShieldFilter::Follows(ShieldFollow::Counters { .. } | ShieldFollow::GainLifeBy(_))
         | ShieldFilter::DealsTo(_)
         | ShieldFilter::DealsToPlayer(_) => true,
         ShieldFilter::Linked(link) if let Some(filter) = other_than(t, shield.source, link) => {

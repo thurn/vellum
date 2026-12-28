@@ -2,7 +2,7 @@
 
 use vellum_card::{
     AbilityIx, Amount, DamageMatch, Duration, Effect, Filter, Objects, Players, PreventSide,
-    Prevention, Recipients, Rewrite,
+    Prevention, Recipients, RedirectedAmount, Rewrite,
 };
 
 use super::super::super::operands::{self, conditions_matching, objects_in, recipient_players};
@@ -116,6 +116,7 @@ pub(super) fn preventing(
         // Nothing is dealt back.
         Prevention::NextTimeDealtBack => vec![("prevented alone".to_owned(), Prevention::NextTime)],
         Prevention::NextTime => vec![("the next 1".to_owned(), Prevention::Next(1))],
+        Prevention::NextAndGainLife(n) => vec![("prevented alone".to_owned(), Prevention::Next(n))],
         Prevention::Next(n) => {
             let mut near = vec![
                 ("the next time".to_owned(), Prevention::NextTime),
@@ -440,7 +441,10 @@ pub(super) fn lasting(
             to,
             choose_source,
         } => Rewrite::RedirectNext {
-            amount: amount + 1,
+            amount: match amount {
+                RedirectedAmount::Fixed(n) => RedirectedAmount::Fixed(n + 1),
+                RedirectedAmount::Of(amount) => RedirectedAmount::Of(amount),
+            },
             to,
             choose_source,
         },

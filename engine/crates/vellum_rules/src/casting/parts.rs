@@ -316,14 +316,21 @@ fn spell_parts_payable<L: Layout>(
     }
     // The permanent that settles X is compared with its own. It is the face's whole additional
     // cost, so what is left to check is what the casting options add, as escape does.
-    if t.can(Capability::XTargets) && super::x_from_cost::settles(face) {
+    if t.can(Capability::XTargets) && super::x_from_cost::settles(face, costs, t.keyed_grants()) {
         let bare = Face {
             additional_cost: &[],
             ..*face
         };
+        // The part of an alternative cost is the whole of that option, the one its face lists.
+        // What other options add, as retrace does, is still to be paid.
+        let others = if face.additional_cost.is_empty() {
+            costs.without(0)
+        } else {
+            costs
+        };
         return Ok(
-            super::x_from_cost::spell_part_payable(s, t, player, slot, face)
-                && other_parts_payable(s, t, player, slot, &bare, costs)?,
+            super::x_from_cost::spell_part_payable(s, t, player, slot, (face, costs))
+                && other_parts_payable(s, t, player, slot, &bare, others)?,
         );
     }
     if moving::has_moving_parts(s, t, slot, face, costs) {
@@ -623,7 +630,7 @@ pub(super) fn pay<L: Layout>(
                 if t.can(Capability::XTargets)
                     && super::x_from_cost::of_entry(t, top(s))
                     && super::x_from_cost::part_of(t, top(s))
-                        .is_some_and(|(own, _)| own == action) =>
+                        .is_some_and(|(own, part)| own == action && part == chosen) =>
             {
                 super::x_from_cost::pay(s, t, sink, action, chosen)?;
             }

@@ -8,7 +8,7 @@
 //!
 //! [`Rewrite::RedirectNext`]: vellum_card::Rewrite::RedirectNext
 
-use vellum_card::{ColorChanges, DamageMatch, Objects, Recipients};
+use vellum_card::{ColorChanges, DamageMatch, Objects, Recipients, RedirectedAmount};
 
 use super::lasting::stored;
 use super::modifiers::redirected_to;
@@ -36,20 +36,32 @@ use crate::table::{Capability, GameTable};
 pub(super) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     matching: &'static DamageMatch,
-    (amount, to, choose_source): (u8, Recipients, bool),
+    (amount, to, choose_source): (RedirectedAmount, Recipients, bool),
     duration: vellum_card::Duration,
 ) -> Result<Outcome<L>, Stop> {
-    let protected =
-        if let Some(Recipients::Permanents(from @ (Objects::This | Objects::Target(_)))) =
-            matching.to
-        {
-            let Some(from) = run.permanents(from).slots().sole() else {
-                return Ok(Outcome::NOTHING);
-            };
-            Some(run.state().object_ref(from))
-        } else {
-            None
+    let amount = match amount {
+        RedirectedAmount::Fixed(n) => n,
+        // More than 255 damage is redirected as 255: no layout keeps more.
+        RedirectedAmount::Of(amount) => {
+            u8::try_from(run.scene().amount(*amount)?.to_u64()).unwrap_or(u8::MAX)
+        }
+    };
+    if amount == 0 {
+        return Ok(Outcome::NOTHING);
+    }
+    // "This creature", "target creature" or "enchanted creature": the one permanent it names now.
+    let protected = if let Some(Recipients::Permanents(
+        one @ (Objects::This | Objects::Target(_) | Objects::AttachedTo),
+    )) = matching.to
+    {
+        let one = run.permanents(one).slots().sole();
+        let Some(this) = one else {
+            return Ok(Outcome::NOTHING);
         };
+        Some(run.state().object_ref(this))
+    } else {
+        None
+    };
     let Some(to) = named(run, to) else {
         return Ok(Outcome::NOTHING);
     };
