@@ -566,7 +566,7 @@
         "line_height": 1.0,
         "note": "The current frame rate in the native client’s FPS monitor."
       },
-      "FPS_MONITOR_PHONE_NUMBER": {
+      "FPS_MONITOR_COMPACT_NUMBER": {
         "font": "OpenSans",
         "weight": 700,
         "size": 16,
@@ -1228,7 +1228,7 @@
         "value": 45,
         "note": "The desktop FPS monitor leaves room for three digits."
       },
-      "FPS_MONITOR_PHONE_DIGITS": {
+      "FPS_MONITOR_COMPACT_DIGITS": {
         "value": 29,
         "note": "The phone FPS monitor leaves room for three digits at its smaller number size."
       },
