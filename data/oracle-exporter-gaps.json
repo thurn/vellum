@@ -11701,42 +11701,6 @@
     "gap": "XMage targets the only activated ability on the stack without asking, so the script's chosen target goes unused and the test player rejects the run."
   },
   {
-    "oracle": "xmage",
-    "card": "Evangelize",
-    "scenario": "Evangelize has its caster choose which opponent chooses",
-    "gap": "The XMage exporter records targets under the caster (PlayerA) and cannot script an opponent choosing the target of another player's spell, failing with Missing TARGET def for PlayerA."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Evangelize",
-    "scenario": "Evangelize takes the creature its opponent chooses",
-    "gap": "The XMage exporter records targets under the caster (PlayerA) and cannot script an opponent choosing the target of another player's spell, failing with Missing TARGET def for PlayerA."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Evangelize",
-    "scenario": "generated 10: cast with buyback option 0 from hand",
-    "gap": "The XMage exporter records targets under the caster (PlayerA) and cannot script an opponent choosing the target of another player's spell, failing with Missing TARGET def for PlayerA."
-  },
-  {
-    "oracle": "forge",
-    "card": "Evangelize",
-    "scenario": "Evangelize has its caster choose which opponent chooses",
-    "gap": "The Forge harness reports an unscripted target among [] because it does not script an opponent choosing the target of another player's spell."
-  },
-  {
-    "oracle": "forge",
-    "card": "Evangelize",
-    "scenario": "Evangelize takes the creature its opponent chooses",
-    "gap": "The Forge harness reports an unscripted target among [] because it does not script an opponent choosing the target of another player's spell."
-  },
-  {
-    "oracle": "forge",
-    "card": "Evangelize",
-    "scenario": "generated 10: cast with buyback option 0 from hand",
-    "gap": "The Forge harness reports an unscripted target among [] because it does not script an opponent choosing the target of another player's spell."
-  },
-  {
     "oracle": "forge",
     "card": "Return to Dust",
     "scenario": "Return to Dust cast in its caster's main phase exiles two",
@@ -11909,42 +11873,6 @@
     "card": "Aquamorph Entity",
     "scenario": "generated 1: cast from hand",
     "gap": "Forge lists Aquamorph Entity's form choices in reverse order (1/5 at index 0, 5/1 at index 1) compared to Oracle text order, so the Forge exporter's positional index selects the opposite form. XMage plays this scenario."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Magus of the Arena",
-    "scenario": "Magus of the Arena chooses which opponent picks in multiplayer",
-    "gap": "The XMage exporter records targets under the activator (PlayerA) and cannot script an opponent choosing the target of another player's ability, failing with Missing TARGET def for PlayerA."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Magus of the Arena",
-    "scenario": "Magus of the Arena taps both creatures and has them fight",
-    "gap": "The XMage exporter records targets under the activator (PlayerA) and cannot script an opponent choosing the target of another player's ability, failing with Missing TARGET def for PlayerA."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Magus of the Arena",
-    "scenario": "generated 6: activate ability 0 on the battlefield with creatures to fight",
-    "gap": "The XMage exporter records targets under the activator (PlayerA) and cannot script an opponent choosing the target of another player's ability, failing with Missing TARGET def for PlayerA."
-  },
-  {
-    "oracle": "forge",
-    "card": "Magus of the Arena",
-    "scenario": "Magus of the Arena chooses which opponent picks in multiplayer",
-    "gap": "The Forge harness reports an unscripted target among [] because it does not script an opponent choosing the target of another player's ability."
-  },
-  {
-    "oracle": "forge",
-    "card": "Magus of the Arena",
-    "scenario": "Magus of the Arena taps both creatures and has them fight",
-    "gap": "The Forge harness reports an unscripted target among [] because it does not script an opponent choosing the target of another player's ability."
-  },
-  {
-    "oracle": "forge",
-    "card": "Magus of the Arena",
-    "scenario": "generated 6: activate ability 0 on the battlefield with creatures to fight",
-    "gap": "The Forge harness reports an unscripted target among [] because it does not script an opponent choosing the target of another player's ability."
   },
   {
     "oracle": "xmage",

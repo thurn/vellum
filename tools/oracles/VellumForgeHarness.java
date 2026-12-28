@@ -3098,11 +3098,12 @@ public final class VellumForgeHarness {
             return parts;
         }
 
-        void chooseTargets(Player player, SpellAbility sa, Integer divided) {
+        void chooseTargets(Player caster, SpellAbility sa, Integer divided) {
             for (SpellAbility part : partsAsPrinted(sa)) {
                 if (!part.usesTargeting()) {
                     continue;
                 }
+                Player player = sa.isCopied() ? caster : partChooser(caster, part);
                 // A copy keeps the original number of targets and the share at
                 // each position, even if its controller chooses new recipients.
                 boolean divides = part.isDividedAsYouChoose();
@@ -3198,6 +3199,36 @@ public final class VellumForgeHarness {
                     }
                 }
             }
+        }
+
+        /**
+         * Who chooses the targets of one part: `caster`, unless the part names another player, as
+         * "target creature of an opponent's choice" does. Where several opponents could be that
+         * player, Vellum asks the caster which one it is just before the target. The part keeps the
+         * player, because "they control" is read from it.
+         */
+        Player partChooser(Player caster, SpellAbility part) {
+            if (!part.hasParam("TargetingPlayer")) {
+                return caster;
+            }
+            PlayerCollection players = AbilityUtils.getDefinedPlayers(
+                    part.getHostCard(), part.getParam("TargetingPlayer"), part);
+            if (players.size() == 1) {
+                part.setTargetingPlayer(players.get(0));
+                return players.get(0);
+            }
+            if (next < steps.size() && isAnswer(steps.get(next), caster, Set.of("ChooseObject"))
+                    && steps.get(next).getAsJsonObject("pick").has("player")) {
+                int named = steps.get(next).getAsJsonObject("pick").get("player").getAsInt();
+                for (Player each : players) {
+                    if (seat(each) == named) {
+                        next++;
+                        part.setTargetingPlayer(each);
+                        return each;
+                    }
+                }
+            }
+            return caster;
         }
 
         static boolean sameName(List<GameObject> objects) {

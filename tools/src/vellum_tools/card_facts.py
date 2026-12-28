@@ -517,10 +517,10 @@ class Cards:
         )
 
     def targets_abilities(self, card: str, face: int | None = None) -> bool:
-        """Whether a spell targets an activated or triggered ability on the stack, which
-        XMage names by its name's prefix, "stack ability (", in the cast command."""
+        """Whether the cast command names an ability a spell targets, by the prefix "stack ability
+        (". It takes one name for each "target", so several of one "target" are queued."""
         return any(
-            cast(str, t["kind"]).endswith("Ability")
+            cast(str, t["kind"]).endswith("Ability") and cast(int, t["count"]) == 1
             for a in self.abilities(card, face)
             if a["kind"] == "Spell"
             for t in cast(list[Json], a.get("targets", []))

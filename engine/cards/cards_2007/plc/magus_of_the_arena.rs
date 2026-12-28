@@ -5,7 +5,7 @@
 //! {3}, {T}: Tap target creature you control and target creature of an opponent's choice they
 //! control. Those creatures fight each other. (Each deals damage equal to its power to the other.)
 // End of the generated card header.
-// Provisional (proof, no-oracle, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

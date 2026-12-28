@@ -6,7 +6,7 @@
 //! this card into your hand as it resolves.)
 //! Gain control of target creature of an opponent's choice they control.
 // End of the generated card header.
-// Provisional (oracle-gap, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
