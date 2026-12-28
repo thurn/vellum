@@ -16868,5 +16868,58 @@
     "diff": [
       "U.S.S. Enterprise-C, Time-Tossed: whenever ~ enters or [-dies-] {+is put into a graveyard from the battlefield+} , you may discard your hand . if you do , draw [-a card for each card discarded this way-] {+that many cards+} ."
     ]
+  },
+  "Bilbo's Burglaring": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"for each opponent\"; the target is still chosen once for each opponent, up to one artifact that player controls.",
+    "missing": [
+      "every-opponent"
+    ],
+    "extra": []
+  },
+  "Bolg of the North": {
+    "reason": "wording",
+    "note": "\"If that creature is dealt excess damage this way\" is the same test as \"if excess damage was dealt this way\", since it is the only thing dealt damage.",
+    "missing": [
+      "was"
+    ],
+    "extra": []
+  },
+  "Duskwatch Hunter": {
+    "reason": "wording",
+    "note": "Only creatures can block, so \"creature tokens\" are all the tokens that could.",
+    "missing": [],
+    "extra": [
+      "creature"
+    ]
+  },
+  "Galion, Elvenking's Butler": {
+    "reason": "wording",
+    "note": "The renderer says the target \"has base power and toughness\" of Galion's, which is what \"become equal to\" does until end of turn.",
+    "missing": [
+      "become"
+    ],
+    "extra": []
+  },
+  "Gríma, Saruman's Footman": {
+    "reason": "wording",
+    "note": "\"It\" is every card exiled and not cast; each goes to the bottom of its owner's library, which is the library that player exiled it from.",
+    "missing": [
+      "exiled",
+      "weren't"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Ori, Plate Stacker": {
+    "reason": "wording",
+    "note": "The only permanents destroyed are artifacts and enchantments the opponents control, so both count the same objects.",
+    "missing": [
+      "permanent"
+    ],
+    "extra": [
+      "opponent"
+    ]
   }
 }

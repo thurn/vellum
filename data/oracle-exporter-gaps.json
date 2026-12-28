@@ -14341,5 +14341,11 @@
     "card": "Klaw, Sonic Subjugator",
     "scenario": "generated 12: cast from hand with filter partners",
     "gap": "XMage asks the targeted player to choose the cards to reveal through a target prompt that the harness does not script, so it stops with a missing TARGET definition for PlayerB."
+  },
+  {
+    "oracle": "forge",
+    "card": "Thorin, King of Durin's Folk",
+    "scenario": "generated 4: create Treasure Token and spend its mana from hand",
+    "gap": "Forge keeps one mana in its pool after the script spends the Treasure's mana on the spell, so the script's payment does not drive Forge. XMage plays the scenario successfully."
   }
 ]
