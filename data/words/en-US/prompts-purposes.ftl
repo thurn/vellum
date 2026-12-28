@@ -156,6 +156,15 @@ prompt-choose-land-or-nonland =
     .land = Land
     .nonland = Nonland
 
+# Composed: no recording shows a player choosing which of the coins they flipped to ignore. The two
+# buttons name the results: of a flip that is won or lost, or of one where only the face matters.
+prompt-keep-flip =
+    .title = Keep one flip
+    .won = Won
+    .lost = Lost
+    .heads = Heads
+    .tails = Tails
+
 prompt-guess-top-card =
     .land-title = Is the top card of their library a land?
     .nonland-title = Is the top card of their library a nonland card?

@@ -409,6 +409,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::PlayExiledFreeOnceOnYourTurn
         | Governed::PlayLinkedOneSpellPerTurn
         | Governed::PlayExiledWithThis
+        | Governed::PlayOwnExiledWithThis
         | Governed::LookAtExiledWithThis
         | Governed::CastFromLibraryTop { .. }
         | Governed::CastFromLibraryTopOnceEachTurn { .. }

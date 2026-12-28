@@ -318,6 +318,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::EntersWithChoiceOfCounters(_)
             | Rewrite::EntersWithCounterChoice { .. }
             | Rewrite::WinFlips
+            | Rewrite::FlipTwoIgnoreOne
             | Rewrite::ExtraDieIgnoreLowest
             | Rewrite::AttachToChosenPlayer
             | Rewrite::BecomeCopyOf { .. }

@@ -45,6 +45,16 @@ impl Ctx {
                     "all unspent mana".to_owned()
                 })]
             }
+            PlayersEffect::ExileOpponentTopFaceDown(players) => {
+                vec![self.clause(players, ("exile", "exiles"), |_| {
+                    let their = if players == Players::You {
+                        "your"
+                    } else {
+                        "their"
+                    };
+                    format!("the top card of one of {their} opponents' libraries face down")
+                })]
+            }
         }
     }
 }

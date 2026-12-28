@@ -803,4 +803,9 @@ purposes! {
     ReplaceCreatureType = "replace-creature-type" => Catalog,
     /// The creature type that replaces the chosen one.
     NewCreatureType = "new-creature-type" => Catalog,
+    /// Which of the coins a player flipped for one flip they keep, where the coins differ
+    /// ([`crate::Rewrite::FlipTwoIgnoreOne`]). Yes keeps one that won the flip, or that came up heads
+    /// where [`Prompt::most`] is 1 because no player wins or loses that flip (see CR 705.2). No
+    /// keeps the other.
+    KeepFlip = "keep-flip" => YesNo,
 }

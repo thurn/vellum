@@ -152,7 +152,7 @@ pub(super) fn played_once_each_turn(cards: Filter, any_color: bool) -> Neighbour
 
 /// The neighbours of [`Governed::PlayExiledWithThis`]: its cards cast but not played as lands, and
 /// paid for with the mana their costs name.
-pub(super) fn played_for_any_color() -> Vec<(String, Governed)> {
+fn played_for_any_color() -> Vec<(String, Governed)> {
     let with = |any_mana, lands| Governed::CastExiledWithThis {
         flash: false,
         any_mana,
@@ -163,4 +163,30 @@ pub(super) fn played_for_any_color() -> Vec<(String, Governed)> {
         ("cast only".to_owned(), with(true, false)),
         ("for its own colors".to_owned(), with(false, true)),
     ]
+}
+
+/// The neighbours of [`Governed::PlayOwnExiledWithThis`]: its controller plays every card, whoever
+/// exiled it, as lands too or as spells alone.
+fn played_by_its_exiler() -> Vec<(String, Governed)> {
+    let with = |lands| Governed::CastExiledWithThis {
+        flash: false,
+        any_mana: false,
+        lands,
+        pay_life: false,
+    };
+    vec![
+        ("whoever exiled them".to_owned(), with(true)),
+        ("cast only".to_owned(), with(false)),
+    ]
+}
+
+/// The neighbours of a permission to play every card exiled with the permanent
+/// ([`Governed::PlayExiledWithThis`]), or those the player exiled with it
+/// ([`Governed::PlayOwnExiledWithThis`]).
+pub(super) fn played_linked(what: Governed) -> Vec<(String, Governed)> {
+    if let Governed::PlayOwnExiledWithThis = what {
+        played_by_its_exiler()
+    } else {
+        played_for_any_color()
+    }
 }

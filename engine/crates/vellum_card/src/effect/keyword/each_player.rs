@@ -26,6 +26,15 @@ pub enum PlayersEffect {
     /// "Each player loses all unspent mana." It isn't the end of a step or phase, so an effect
     /// that keeps mana as those end doesn't stop it. Worldpurge.
     LoseUnspentMana(Players),
+    /// "That player exiles the top card of one of their opponents' libraries face down." Each player
+    /// chooses the opponent, who is not targeted, and alone may look at the card for as long as it
+    /// stays exiled ([CR 406.3]). The card is linked to the object whose ability it is
+    /// ([CR 607.2a]), and the look tells which player exiled it
+    /// ([`crate::Governed::PlayOwnExiledWithThis`]). Shared Fate.
+    ///
+    /// [CR 406.3]: https://yawgatog.com/resources/magic-rules/#R4063
+    /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
+    ExileOpponentTopFaceDown(Players),
 }
 
 impl PlayersEffect {
@@ -35,7 +44,8 @@ impl PlayersEffect {
             PlayersEffect::ReorderGraveyard(players)
             | PlayersEffect::PayLifeInTurns(players)
             | PlayersEffect::KeepInHandShuffleRest { players, .. }
-            | PlayersEffect::LoseUnspentMana(players) => players,
+            | PlayersEffect::LoseUnspentMana(players)
+            | PlayersEffect::ExileOpponentTopFaceDown(players) => players,
         }
     }
 
@@ -44,7 +54,8 @@ impl PlayersEffect {
         match self {
             PlayersEffect::ReorderGraveyard(_)
             | PlayersEffect::PayLifeInTurns(_)
-            | PlayersEffect::KeepInHandShuffleRest { .. } => true,
+            | PlayersEffect::KeepInHandShuffleRest { .. }
+            | PlayersEffect::ExileOpponentTopFaceDown(_) => true,
             PlayersEffect::LoseUnspentMana(_) => false,
         }
     }

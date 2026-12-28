@@ -1,14 +1,30 @@
 //! Templates for an action from an opening hand ([`crate::Ability::opening_hand`]): "If this
 //! card is in your opening hand, you may begin the game with it on the battlefield" and "You
-//! may reveal this card from your opening hand. If you do, ..." (CR 103.6a, CR 103.6b).
+//! may reveal this card from your opening hand. If you do, ..." (CR 103.6a, CR 103.6b), and for
+//! one taken any time its player could mulligan (CR 103.5b).
 
 use super::Ctx;
 use super::abilities::sentences;
 use super::words::uncapitalized;
-use crate::ability::OpeningHand;
+use crate::ability::{Ability, OpeningHand};
 use crate::effect::{Effect, Objects};
 
 impl Ctx {
+    /// The paragraph of an ability that acts from a hand before the first turn: from the hand a
+    /// player keeps, or any time they could mulligan.
+    pub(super) fn hand_action(&mut self, ability: &Ability) -> Option<String> {
+        if let Some(action) = ability.mulligan_action() {
+            let clauses = self.effect(action);
+            return Some(format!(
+                "Any time you could mulligan and this card is in your hand, you may {}",
+                uncapitalized(&sentences(&clauses))
+            ));
+        }
+        ability
+            .opening_hand_action()
+            .map(|opening| self.opening_hand(opening))
+    }
+
     /// The paragraph of an action from an opening hand. Its first instruction says what the
     /// action is: the card put onto the battlefield, or revealed. The instructions after it
     /// happen only when the player takes the action, and say so with "If you do".

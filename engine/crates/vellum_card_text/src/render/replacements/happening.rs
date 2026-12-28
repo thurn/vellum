@@ -227,6 +227,10 @@ impl Ctx {
                 };
                 format!("{when}, those coins come up heads and {they} win those flips")
             }
+            (Replaced::CoinFlips { players, .. }, Rewrite::FlipTwoIgnoreOne) => {
+                let (who, _) = self.who_would(players);
+                format!("if {who} would flip a coin, instead flip two coins and ignore one")
+            }
             (Replaced::Explore(objects), Rewrite::ScryFirst(n)) => self.scry_first(*objects, n),
             // The callers pass the pairs above.
             _ => String::new(),

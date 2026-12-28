@@ -155,6 +155,21 @@ impl Holes<'_> {
                 no: Msg::prompt_choose_land_or_nonland_nonland(),
                 ..Said::default()
             },
+            // Composed: the two results are the two buttons.
+            Purpose::KeepFlip => Said {
+                title: Msg::prompt_keep_flip_title(),
+                yes: if most == 1 {
+                    Msg::prompt_keep_flip_heads()
+                } else {
+                    Msg::prompt_keep_flip_won()
+                },
+                no: if most == 1 {
+                    Msg::prompt_keep_flip_tails()
+                } else {
+                    Msg::prompt_keep_flip_lost()
+                },
+                ..Said::default()
+            },
             // Composed: the guess, asked of the opponent, names the chosen kind.
             Purpose::GuessTopCardKind => Said {
                 title: if most == 1 {

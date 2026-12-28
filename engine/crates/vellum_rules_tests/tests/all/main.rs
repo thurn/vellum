@@ -362,6 +362,7 @@ mod monstrosity;
 mod morph_rules;
 mod move_all_counters;
 mod mulligan;
+mod mulligan_action;
 mod multiplayer;
 mod named;
 mod named_activation_locks;

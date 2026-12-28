@@ -321,6 +321,7 @@ impl Governed {
             | Governed::PlayExiledFreeOnceOnYourTurn
             | Governed::PlayLinkedOneSpellPerTurn
             | Governed::PlayExiledWithThis
+            | Governed::PlayOwnExiledWithThis
             | Governed::LookAtExiledWithThis
             | Governed::UntapAtMost { .. }
             | Governed::BeAttackedWithPlaneswalkers

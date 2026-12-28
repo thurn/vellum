@@ -639,6 +639,8 @@ def queue_answer(
         exporter.emit(f"setChoice({who}, {'true' if what == 'Yes' else 'false'});")
         other = "PlayerB" if who == "playerA" else "PlayerA"
         exporter.emit(f"setChoice({who}, {java_string(other)});")
+    elif purpose_of(action, p) == "keep-flip":
+        xmage_guards.keep_flip(what)
     elif purpose_of(action, p) == "guess-mana-value" and what == "Number":
         exporter.emit(f"setChoice({who}, {'true' if pick['n'] == 0 else 'false'});")
     elif purpose_of(action, p) == "parity" and what == "Named":
@@ -657,8 +659,7 @@ def queue_answer(
         name = java_string(planeswalker_type(pick["name"]))
         exporter.emit(f"setChoice({who}, {name});")
     elif action.get("purpose", p.purpose) == "mutate" and what in ("Yes", "No"):
-        # XMage asks "UNDER or OVER" (`PermanentImpl.mutate`), yes for under; Vellum's yes
-        # is over.
+        # XMage asks "UNDER or OVER", yes for under (`PermanentImpl.mutate`). Vellum's is over.
         exporter.emit(f"setChoice({who}, {'true' if what == 'No' else 'false'});")
     elif action.get("purpose", p.purpose) == "wish":
         exporter.emit(f"setChoice({who}, {'false' if card is None else 'true'});")

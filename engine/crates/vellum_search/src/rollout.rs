@@ -369,11 +369,13 @@ enum Pick<'s, 'r> {
 }
 
 /// Score for a keep-or-mulligan option: keep when the policy keeps, otherwise prefer a free
-/// mulligan over a regular one whenever it is offered.
+/// mulligan, and then a card that replaces the hand for no card fewer, over a regular one whenever
+/// they are offered.
 fn mulligan_score<L: Layout>(keep: bool, option: Option<Opt<L>>) -> i32 {
     match option {
         Some(Opt::Keep) if keep => 2,
-        Some(Opt::FreeMulligan) if !keep => 2,
+        Some(Opt::FreeMulligan) if !keep => 3,
+        Some(Opt::Object(_)) if !keep => 2,
         Some(Opt::Mulligan) if !keep => 1,
         _ => 0,
     }

@@ -205,6 +205,7 @@ impl Scope<'_> {
                 | Rewrite::ReplaceWithTokens(_)
                 | Rewrite::EntersWithChoiceOfCounters(_)
                 | Rewrite::WinFlips
+                | Rewrite::FlipTwoIgnoreOne
                 | Rewrite::ExtraDieIgnoreLowest
                 | Rewrite::AttachToChosenPlayer
                 | Rewrite::ScryFirst(_)

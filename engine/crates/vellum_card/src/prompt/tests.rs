@@ -217,6 +217,7 @@ const NUMBERED: &[&str] = &[
     "assign-divided",
     "replace-creature-type",
     "new-creature-type",
+    "keep-flip",
 ];
 
 /// A purpose keeps its number. One added in the middle renumbers every later one, which changes

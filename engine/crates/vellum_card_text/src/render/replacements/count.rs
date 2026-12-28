@@ -48,6 +48,7 @@ impl Count {
             | Rewrite::EntersWithChoiceOfCounters(_)
             | Rewrite::EntersWithCounterChoice { .. }
             | Rewrite::WinFlips
+            | Rewrite::FlipTwoIgnoreOne
             | Rewrite::ExtraDieIgnoreLowest
             | Rewrite::AttachToChosenPlayer
             | Rewrite::BecomeCopyOf { .. }

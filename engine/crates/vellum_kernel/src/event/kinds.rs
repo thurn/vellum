@@ -466,6 +466,9 @@ vellum_card::bit_kinds! {
         /// A spell being countered by a spell or ability of the permanent's controller
         /// (`vellum_card`'s `Replaced::CounteredByYou`).
         Countering,
+        /// A player choosing which of the coins they flipped to ignore (`vellum_card`'s
+        /// `Rewrite::FlipTwoIgnoreOne`). Each such card also has [`ReplacementKind::CoinFlips`].
+        CoinChoice,
     }
     /// The kind's bit in a [`Replaces`] mask.
     const fn bit(self) -> u64;

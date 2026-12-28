@@ -683,3 +683,13 @@ def refuse_card_bugs(setup: Json, actions: list[Json]) -> None:
             for a in asserted
         ):
             raise Unsupported(f"XMage's {card} sacrifices nothing as it leaves")
+
+
+def keep_flip(answer: object) -> None:
+    """Which of the coins flipped for one flip a player keeps (Vellum's purpose "keep-flip").
+
+    XMage asks its computer player, not the script. That player answers yes, for heads, which is
+    the coin that wins a flip it called heads.
+    """
+    if answer != "Yes":
+        raise Unsupported("a coin that won the flip ignored for one that lost it")

@@ -46,8 +46,8 @@ mod finality;
 pub(crate) mod lasting;
 mod tokens;
 pub(crate) use amounts::{
-    LifeGain, cards_milled, gains_in_any_order, life_gained, life_lost, life_to_gain,
-    surveil_count, times_proliferating, wins_flips,
+    Flips, LifeGain, cards_milled, flips, gains_in_any_order, life_gained, life_lost, life_to_gain,
+    surveil_count, times_proliferating,
 };
 pub(crate) use counters::{
     Counters, Entering, counters, entering_counters, may_modify_entering_counters,
@@ -605,7 +605,7 @@ fn commanders_may_ask<L: Layout>(t: &GameTable) -> bool {
 
 /// [`may_ask`] for every cause but miracle and dredge, each of which can come up in any run.
 ///
-/// A player may choose a source to replace a loss or order draw replacements.
+/// A player may choose a source to replace a loss, order draw replacements or ignore a coin.
 /// A replacement can enter during the run, so check the table. A card whose
 /// static ability replaces damage, token creation, counters, life gain or loss,
 /// or a zone change (as a madness that another card gives does) can also give the
@@ -624,6 +624,7 @@ fn may_ask_in_any_run(t: &GameTable) -> bool {
         ReplacementKind::LosingGame,
         ReplacementKind::MoveChoice,
         ReplacementKind::Countering,
+        ReplacementKind::CoinChoice,
     ])
 }
 

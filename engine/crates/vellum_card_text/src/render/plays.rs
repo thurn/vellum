@@ -229,6 +229,21 @@ impl Ctx {
         )
     }
 
+    /// "Each player may look at cards they exiled with this enchantment, and they may play lands and
+    /// cast spells from among those cards" ([`Governed::PlayOwnExiledWithThis`]).
+    pub(super) fn own_exiled(&self, who: &str, players: Players) -> String {
+        let they = if players == Players::You {
+            "you"
+        } else {
+            "they"
+        };
+        format!(
+            "{who} may look at cards {they} exiled with {}, and {they} may play lands and cast \
+             spells from among those cards",
+            self.this
+        )
+    }
+
     /// "You may cast Dinosaur creature spells from among cards you own exiled with this creature. If
     /// you cast a spell this way, that creature enters with a finality counter on it"
     /// ([`Governed::CastOwnedExiledWithThis`]).

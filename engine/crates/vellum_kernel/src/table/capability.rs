@@ -743,4 +743,8 @@ with_first_capabilities! {
     /// A card has or grants an ability that may put its permanent on top of its owner's library
     /// rather than into a graveyard ([`vellum_card::Rewrite::MayToLibraryTop`]).
     MayDieOntoLibrary = 311,
+    /// A card has an ability its owner may use any time they could mulligan
+    /// ([`vellum_card::Ability::any_time_you_could_mulligan`]), so each mulligan declaration looks
+    /// for one in the player's hand.
+    ActsInsteadOfMulligan = 312,
 }

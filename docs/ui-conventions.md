@@ -2365,6 +2365,11 @@ recordings do not show them.
   "Face Down Card" at the right, a 2/2 creature with no cost, as the chooser of
   a card with disguise shows it. Only the way up that was chosen is shown to the
   other player.
+- **A card used instead of a mulligan.** While a player may mulligan with Serum
+  Powder in hand, the mulligan prompt has a button with the card's name beside
+  "Mulligan" and "Keep 7". Pressing it exiles the hand and deals as many new
+  cards, and the prompt asks again. After a mulligan, the cards owed to the
+  bottom are put there first, in the prompt that follows a keep.
 - **A card whose art is still loading.** Arena downloads its art before a match,
   so its recordings never show a card waiting for it. Until a card's scan
   arrives, the card shows the stand-in picture with the opponent's thinking
@@ -2376,6 +2381,11 @@ recordings do not show them.
   already there shows none, in the hand, on the stack and on the battlefield
   alike. With Reduce Motion the spinner and the light stand still. A substitute
   card is never drawn in its place.
+- **A coin to ignore.** When Krark's Thumb has a player flip two coins for one
+  and the coins differ, the bar asks "Keep one flip" with the buttons "Won" and
+  "Lost", or "Heads" and "Tails" for a flip that nobody wins or loses. Two coins
+  that agree ask nothing. The table then shows the kept flip as any coin flip,
+  and nothing of the ignored one.
 - **A condition that allows an extra mode.** Flame of Anor uses the modal card
   chooser. With a Wizard, the first pick adds a thumbnail of the chosen mode and
   makes Done available. Done advances to targeting with that mode. Picking a

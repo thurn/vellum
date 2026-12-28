@@ -1,44 +1,122 @@
-//! Flipping a coin for a win-or-lose result.
+//! Flipping a coin for a win-or-lose result, or for the face it lands on.
 //!
 //! Implements: CR 705.2, CR 705.3
 
-use vellum_card::{Amount, ChosenKind, CoinFlips, Effect, Objects, Players};
+use vellum_card::{Amount, ChosenKind, CoinFlips, Effect, Objects, Players, Prompt, Purpose};
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::chance;
+use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, named};
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue};
 use crate::replacement::event::Event;
+use crate::replacement::{self, Flips};
 use crate::state::ObjectRef;
 use crate::zones::tokens::stack::split_one;
 
-/// `player` flips a coin for an effect of `source`. Returns whether they won the flip
-/// ([CR 705.2](https://yawgatog.com/resources/magic-rules/#R7052)): "the player that flips
-/// the coin calls 'heads' or 'tails.' If the call matches the result, the player wins the
-/// flip." A fair coin against any call is a fair win, so one draw from the game's
-/// randomness decides it (architecture §14), or while a save replays, its record
-/// ([`chance`]). With `wins`, an effect says that they win it, and no coin is thrown
-/// ([CR 705.3]): "An effect may state that a coin flip has a certain result and/or that a
-/// certain player wins a coin flip. In that case, ignore the actual results of that flip and
-/// use the indicated results instead."
+/// A coin that has landed, or the several flipped in its place ([`Flips::OneOf`]).
+#[derive(Clone, Copy)]
+enum Landed {
+    /// It came up so: won, or heads where nobody wins or loses the flip.
+    As(bool),
+    /// The coins came up both ways, and the player has yet to ignore all but one.
+    Either,
+}
+
+/// `player` flips a coin, as `flips` says of it. A fair coin against any call is a fair win, so one
+/// draw from the game's randomness decides it (architecture §14), or while a save replays, its
+/// record ([`chance`]). Where an effect says that they win it, no coin is thrown ([CR 705.3]): "An
+/// effect may state that a coin flip has a certain result and/or that a certain player wins a coin
+/// flip. In that case, ignore the actual results of that flip and use the indicated results
+/// instead."
 ///
 /// [CR 705.3]: https://yawgatog.com/resources/magic-rules/#R7053
-pub fn flip<L: Layout>(
+fn throw<L: Layout>(game: &mut Game<'_, L>, player: Seat, flips: Flips) -> Result<Landed, Full> {
+    Ok(match flips {
+        Flips::Won => Landed::As(true),
+        Flips::Fair => Landed::As(chance::flip(game.state, game.sink, player)?),
+        Flips::OneOf(coins) => match chance::flip_several(game.state, game.sink, player, coins)? {
+            Some(all) => Landed::As(all),
+            None => Landed::Either,
+        },
+    })
+}
+
+/// Whether the coin came up as a win, or as heads with `faces_only`, once `player` has ignored the
+/// others flipped in its place. They choose when every coin of the instruction has landed, by a
+/// ruling on "If you would flip a coin, instead flip two coins and ignore one": "You will know the
+/// results of all simultaneous flips before choosing which to ignore." The question is about the
+/// permanent the coin is flipped for, if it is for one.
+fn keep<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    landed: Landed,
+    faces_only: bool,
+    about: Bitboard<L::Slot>,
+) -> Result<bool, Full> {
+    match landed {
+        Landed::As(won) => Ok(won),
+        Landed::Either => keep_either(game, player, faces_only, about),
+    }
+}
+
+/// The coins of one instruction in the order they are told: those with nothing to choose first, so
+/// that a player sees every result that is certain before they ignore a coin.
+fn certain_first<T>(coins: Vec<(T, Landed)>) -> impl Iterator<Item = (T, Landed)> {
+    let (certain, open): (Vec<_>, Vec<_>) =
+        (coins.into_iter()).partition(|(_, landed)| matches!(landed, Landed::As(_)));
+    certain.into_iter().chain(open)
+}
+
+/// Asks `player` which of two results to keep ([`Purpose::KeepFlip`]).
+#[cold]
+#[inline(never)]
+fn keep_either<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    faces_only: bool,
+    about: Bitboard<L::Slot>,
+) -> Result<bool, Full> {
+    let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
+    options.push(Opt::Yes)?;
+    options.push(Opt::No)?;
+    let prompt = Prompt::new(Purpose::KeepFlip).most(u16::from(faces_only));
+    let d = Decision::options(player, DecisionKind::YesNo, options, prompt).about(about);
+    let answered = replacement::answer(game.state, game.sink, &d)?;
+    Ok(d.candidates.option(answered) == Some(Opt::Yes))
+}
+
+/// `player` won or lost a flip for an effect of `source`
+/// ([CR 705.2](https://yawgatog.com/resources/magic-rules/#R7052)): "the player that flips
+/// the coin calls 'heads' or 'tails.' If the call matches the result, the player wins the
+/// flip."
+fn settle<L: Layout>(
     game: &mut Game<'_, L>,
     player: Seat,
     source: ObjectRef<L>,
-    wins: bool,
-) -> Result<bool, Full> {
-    let won = wins || chance::flip(game.state, game.sink, player)?;
+    won: bool,
+) -> Result<(), Full> {
     game.settle(Event::CoinFlip {
         player,
         won,
         source,
-    })?;
+    })
+}
+
+/// `player` flips one coin by itself for an effect of `source`. Returns whether they won the flip.
+pub fn flip<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    source: ObjectRef<L>,
+) -> Result<bool, Full> {
+    let flips = replacement::flips(game, player)?;
+    let landed = throw(game, player, flips)?;
+    let won = keep(game, player, landed, false, Bitboard::EMPTY)?;
+    settle(game, player, source, won)?;
     Ok(won)
 }
 
@@ -53,8 +131,9 @@ pub(crate) fn flip_face<L: Layout>(
     player: Seat,
     source: ObjectRef<L>,
 ) -> Result<bool, Full> {
-    let heads = crate::replacement::wins_flips(game, player)?
-        || chance::flip(game.state, game.sink, player)?;
+    let flips = replacement::flips(game, player)?;
+    let landed = throw(game, player, flips)?;
+    let heads = keep(game, player, landed, true, Bitboard::EMPTY)?;
     game.sink.note(Event::CoinFlip {
         player,
         won: heads,
@@ -77,12 +156,19 @@ pub(crate) fn instruction<L: Layout>(
     let Some(source) = run.resolution().needed_source() else {
         return Ok(Outcome::NOTHING);
     };
-    let mut won = 0;
+    // Every player's coins land before anyone ignores one.
+    let mut landed = Vec::new();
     for player in run.in_turn_order(players) {
-        // Read once for all the coins the instruction has this player flip: "the first time you
-        // flip one or more coins each turn, those coins come up heads".
-        let wins = crate::replacement::wins_flips(run.game(), player)?;
-        won += u32::from(flip(run.game(), player, source, wins)?);
+        let game = run.game();
+        let flips = replacement::flips(game, player)?;
+        landed.push((player, throw(game, player, flips)?));
+    }
+    let mut won = 0;
+    for (player, landed) in certain_first(landed) {
+        let game = run.game();
+        let kept = keep(game, player, landed, false, Bitboard::EMPTY)?;
+        settle(game, player, source, kept)?;
+        won += u32::from(kept);
     }
     Outcome::of(Bitboard::EMPTY, won)
 }
@@ -115,24 +201,26 @@ pub(crate) fn flip_chosen<L: Layout>(
         named::instruction(run, Players::You, ChosenKind::Number { min, max }, None)?;
         u32::from(run.scene().byte_amount(Amount::ChosenNumber)?)
     };
-    let wins = crate::replacement::wins_flips(run.game(), player)?;
+    let game = run.game();
+    let said = replacement::flips(game, player)?;
+    let landed: Vec<((), Landed)> = (0..coins)
+        .map(|_| Ok(((), throw(game, player, said)?)))
+        .collect::<Result<_, Full>>()?;
     let mut won = 0;
-    for _ in 0..coins {
+    for ((), landed) in certain_first(landed) {
+        let kept = keep(game, player, landed, flips.faces_only, Bitboard::EMPTY)?;
         // CR 705.2: "No player wins or loses a coin flip for this kind of effect."
         // Record the face for display without settling a win or loss.
-        let counted = if flips.faces_only {
-            let game = run.game();
-            let heads = wins || chance::flip(game.state, game.sink, player)?;
+        if flips.faces_only {
             game.sink.note(Event::CoinFlip {
                 player,
-                won: heads,
+                won: kept,
                 source,
             });
-            heads
         } else {
-            flip(run.game(), player, source, wins)?
-        };
-        won += u32::from(counted);
+            settle(game, player, source, kept)?;
+        }
+        won += u32::from(kept);
     }
     for (n, effect) in [(won, flips.per_win), (coins - won, flips.per_lose)] {
         if n > 0 {
@@ -167,8 +255,7 @@ pub(crate) fn flip_until_loss<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Out
     };
     let mut won = 0;
     while won < MOST_WINS_IN_A_ROW {
-        let wins = crate::replacement::wins_flips(run.game(), player)?;
-        if !flip(run.game(), player, source, wins)? {
+        if !flip(run.game(), player, source)? {
             break;
         }
         won += 1;
@@ -197,22 +284,27 @@ pub(crate) fn flip_for_each<L: Layout>(
         return Ok(Outcome::NOTHING);
     }
     // All these coins are flipped at once.
-    let heads_for_sure = crate::replacement::wins_flips(run.game(), player)?;
-    let mut tails = Bitboard::EMPTY;
+    let flips = replacement::flips(run.game(), player)?;
+    let mut landed = Vec::new();
     while let Some(permanent) = run.state().next_permanent(&mut left) {
         let slot = permanent.slot();
         for _ in 0..run.state().multiplicity(slot) {
             let game = run.game();
             let one = split_one(game.state, game.sink, slot)?;
-            let won = heads_for_sure || chance::flip(game.state, game.sink, player)?;
-            game.sink.note(Event::CoinFlip {
-                player,
-                won,
-                source,
-            });
-            if !won {
-                tails.insert(one);
-            }
+            landed.push((one, throw(game, player, flips)?));
+        }
+    }
+    let mut tails = Bitboard::EMPTY;
+    for (one, landed) in certain_first(landed) {
+        let game = run.game();
+        let won = keep(game, player, landed, true, Bitboard::single(one))?;
+        game.sink.note(Event::CoinFlip {
+            player,
+            won,
+            source,
+        });
+        if !won {
+            tails.insert(one);
         }
     }
     Ok(Outcome::acted_on(run.state(), tails))
@@ -238,11 +330,15 @@ pub(crate) fn flip_pair<L: Layout>(
     let Some(player) = run.one(Players::You) else {
         return Ok(Outcome::NOTHING);
     };
-    let heads_for_sure = crate::replacement::wins_flips(run.game(), player)?;
+    let game = run.game();
+    let flips = replacement::flips(game, player)?;
+    let landed = vec![
+        ((), throw(game, player, flips)?),
+        ((), throw(game, player, flips)?),
+    ];
     let mut heads = 0;
-    for _ in 0..2 {
-        let game = run.game();
-        let won = heads_for_sure || chance::flip(game.state, game.sink, player)?;
+    for ((), landed) in certain_first(landed) {
+        let won = keep(game, player, landed, true, Bitboard::EMPTY)?;
         game.sink.note(Event::CoinFlip {
             player,
             won,

@@ -5,6 +5,8 @@
 
 use vellum_card::prelude::*;
 
+use vellum_card::Purpose;
+
 use super::LAND;
 use super::cast::Game;
 use crate::facade::card::ObjectAbility;
@@ -141,7 +143,36 @@ static TWO_FORMS: CardDef = card(
         ]))])],
 );
 
+/// "If you would flip a coin, instead flip two coins and ignore one."
+static DOUBLER: CardDef = card(
+    "Test Coin Doubler",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::ARTIFACT)
+        .abilities(&[Ability::replacing(&Replacement::flips_two_ignoring_one(
+            Players::You,
+        ))])],
+);
+
+/// "{0}: Flip a coin until you lose a flip. Draw a card for each flip you won."
+static UNTIL_LOSS: CardDef = card(
+    "Test Flip Until Loss",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::CREATURE)
+        .power_toughness(1, 1)
+        .abilities(&[Ability::activated(Cost::NONE).effect(&sequence(&[
+            Effect::Choice(ChoiceEffect::FlipUntilLoss),
+            Effect::Draw {
+                player: you(),
+                count: Amount::ThatMany,
+            },
+        ]))])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
+    &DOUBLER,
+    &UNTIL_LOSS,
     &LAND,
     &TWO_FORMS,
     &COSTLY,
@@ -154,6 +185,8 @@ static CARDS: CardTable = CardTable::new(&[
 const DECK: &[(u8, &str)] = &[
     (30, LAND.name),
     (1, TWO_FORMS.name),
+    (3, DOUBLER.name),
+    (1, UNTIL_LOSS.name),
     (1, COSTLY.name),
     (1, FLIPPER.name),
     (1, ONE_COIN.name),
@@ -353,4 +386,84 @@ fn a_coin_decides_the_form_a_creature_enters_as() {
         let both = Keywords::HASTE.union(Keywords::DEFENDER);
         assert_eq!(now.keywords.intersection(both), keyword);
     }
+}
+
+/// Which of two flips the player keeps, and whether the question was about coin faces alone.
+fn keep_flip(game: &mut Game, won: bool, faces_only: bool) {
+    let d = game.current();
+    assert!(d.prompt.purpose == Purpose::KeepFlip, "{d:?}");
+    assert_eq!(d.prompt.most, u16::from(faces_only));
+    game.pick(if won { Opt::Yes } else { Opt::No });
+}
+
+/// Two coins that agree leave nothing to choose. Two that differ let their player keep either, and
+/// the flip they keep is the only one that is won or lost.
+#[test]
+fn one_of_two_coins_is_ignored() {
+    for (flips, kept, won) in [
+        ([true, true], None, true),
+        ([false, false], None, false),
+        ([true, false], Some(true), true),
+        ([false, true], Some(false), false),
+    ] {
+        let (mut game, flipper) = game(ONE_COIN.name, &flips);
+        game.give(game.me, DOUBLER.name, Zone::Battlefield);
+        game.give(game.me, WATCHER.name, Zone::Battlefield);
+        let before = life(&game);
+        activate(&mut game, flipper);
+        if let Some(kept) = kept {
+            keep_flip(&mut game, kept, false);
+        }
+        assert_eq!(happened(&mut game).0, [won], "{flips:?}");
+        settle_triggers(&mut game);
+        assert_eq!(life(&game) - before, if won { 10 } else { 0 }, "{flips:?}");
+    }
+}
+
+/// Another player's ability says nothing of a player's coins.
+#[test]
+fn only_its_controllers_coins_are_doubled() {
+    let (mut game, flipper) = game(ONE_COIN.name, &[false, true]);
+    game.give(game.them, DOUBLER.name, Zone::Battlefield);
+    activate(&mut game, flipper);
+    assert_eq!(happened(&mut game).0, [false]);
+}
+
+/// Each coin of "flip three coins" has a pair of its own, and every pair lands before the player
+/// ignores a coin of the first that differs. The pair that agrees is told first.
+#[test]
+fn each_of_several_coins_is_replaced_by_itself() {
+    let pairs = [true, false, false, false, false, true];
+    let (mut game, flipper) = game(COUNT_HEADS.name, &pairs);
+    game.give(game.me, DOUBLER.name, Zone::Battlefield);
+    let hand = hand_size(&game);
+    activate(&mut game, flipper);
+    keep_flip(&mut game, true, true);
+    keep_flip(&mut game, true, true);
+    assert_eq!(happened(&mut game).0, [false, true, true]);
+    assert_eq!(hand_size(&game) - hand, 2);
+}
+
+/// A second such ability replaces each of the two coins again, so one of four is kept.
+#[test]
+fn two_of_them_leave_one_coin_of_four() {
+    let (mut game, flipper) = game(ONE_COIN.name, &[false, false, false, true]);
+    for _ in 0..2 {
+        game.give(game.me, DOUBLER.name, Zone::Battlefield);
+    }
+    activate(&mut game, flipper);
+    keep_flip(&mut game, true, false);
+    assert_eq!(happened(&mut game).0, [true]);
+}
+
+/// "Until you lose a flip" goes on for as long as the player keeps a coin that won.
+#[test]
+fn a_flip_until_a_loss_goes_on_with_the_coin_kept() {
+    let (mut game, flipper) = game(UNTIL_LOSS.name, &[true, false, true, true, false, true]);
+    game.give(game.me, DOUBLER.name, Zone::Battlefield);
+    let hand = hand_size(&game);
+    activate(&mut game, flipper);
+    keep_flip(&mut game, true, false);
+    keep_flip(&mut game, false, false);
+    assert_eq!(hand_size(&game) - hand, 2);
 }

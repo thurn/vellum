@@ -6,10 +6,11 @@ use vellum_card_names::names::{
     JACE_THE_MIND_SCULPTOR, JACE_VRYNS_PRODIGY, KAITO_BANE_OF_NIGHTMARES, LEONIN_SCIMITAR,
     LIGHTNING_GREAVES, LURRUS_OF_THE_DREAM_DEN, MALCOLM_ALLURING_SCOUNDREL, MANA_CRYPT, MANA_DRAIN,
     MYSTIC_SANCTUARY, NO_MORE_LIES, OUST, OVERLORD_OF_THE_MISTMOORS, PALACE_JAILER, PLAINS,
-    PORTABLE_HOLE, REPRIEVE, SEACHROME_COAST, SKULLCLAMP, SNAPCASTER_MAGE, SPARAS_HEADQUARTERS,
-    STAFF_OF_THE_STORYTELLER, STOCK_UP, STRIP_MINE, SUBTLETY, SWIFT_RECONFIGURATION,
-    TEFERI_HERO_OF_DOMINARIA, TEFERI_TIME_RAVELER, THE_WANDERING_EMPEROR, THIEVING_SKYDIVER,
-    THIRST_FOR_DISCOVERY, THUNDERTRAP_TRAINER, TIME_SPIRAL, TRINKET_MAGE, TUNDRA, WINDS_OF_ABANDON,
+    PORTABLE_HOLE, REPRIEVE, SEACHROME_COAST, SERUM_POWDER, SKULLCLAMP, SNAPCASTER_MAGE,
+    SPARAS_HEADQUARTERS, STAFF_OF_THE_STORYTELLER, STOCK_UP, STRIP_MINE, SUBTLETY,
+    SWIFT_RECONFIGURATION, TEFERI_HERO_OF_DOMINARIA, TEFERI_TIME_RAVELER, THE_WANDERING_EMPEROR,
+    THIEVING_SKYDIVER, THIRST_FOR_DISCOVERY, THUNDERTRAP_TRAINER, TIME_SPIRAL, TRINKET_MAGE,
+    TUNDRA, WINDS_OF_ABANDON,
 };
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep};
@@ -727,6 +728,40 @@ pub(super) const TABLE: &[Scenario] = &[
             Action::answer(P0, DecisionKind::KeepOrMulligan, Pick::FreeMulligan),
             Action::answer(P1, DecisionKind::KeepOrMulligan, Pick::Keep),
             Action::answer(P0, DecisionKind::KeepOrMulligan, Pick::Keep),
+        ]),
+    // An opening hand with a card that its player may use any time they could mulligan: the prompt
+    // offers it by name beside the mulligan. Using it exiles the hand, and the prompt asks again.
+    Scenario::new("opening-serum-powder")
+        .pregame(P0)
+        .library(
+            P0,
+            &[
+                SERUM_POWDER,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                STOCK_UP,
+                STOCK_UP,
+                STOCK_UP,
+                REPRIEVE,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+            ],
+        )
+        .library(P1, &[ISLAND; 10])
+        .actions(&[
+            Action::answer(
+                P0,
+                DecisionKind::KeepOrMulligan,
+                Pick::Card { card: SERUM_POWDER },
+            ),
+            Action::answer(P0, DecisionKind::KeepOrMulligan, Pick::Keep),
+            Action::answer(P1, DecisionKind::KeepOrMulligan, Pick::Keep),
         ]),
     // A shared-deck opening where the first seat keeps a normal hand (no free mulligan button)
     // and the opponent takes a free mulligan, revealing their hand before it returns to the

@@ -146,7 +146,7 @@ pub enum Replaced {
     /// "If your life total would be reduced to 0 or less" (see CR 119.3).
     LifeReducedToZeroOrLess,
     /// One of these players flipping one or more coins at the bidding of one instruction
-    /// ([`Replacement::wins_flips`]), "you" being the permanent's controller.
+    /// ([`Replacement::wins_flips`], [`Replacement::flips_two_ignoring_one`]), "you" being the permanent's controller.
     CoinFlips {
         players: Players,
         /// "The first time you flip one or more coins each turn"

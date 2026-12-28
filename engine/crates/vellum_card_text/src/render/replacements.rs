@@ -63,6 +63,7 @@ impl Ctx {
                 | Rewrite::LoseThatMuchLife
                 | Rewrite::GainNoLife
                 | Rewrite::WinFlips
+                | Rewrite::FlipTwoIgnoreOne
                 | Rewrite::ExtraDieIgnoreLowest,
             )
             | (
@@ -682,6 +683,7 @@ impl Ctx {
                 | Rewrite::ReplaceWithTokens(_)
                 | Rewrite::EntersUntapped
                 | Rewrite::WinFlips
+                | Rewrite::FlipTwoIgnoreOne
                 | Rewrite::ExtraDieIgnoreLowest
                 | Rewrite::AttachToChosenPlayer
                 | Rewrite::BecomeCopyOf { .. }

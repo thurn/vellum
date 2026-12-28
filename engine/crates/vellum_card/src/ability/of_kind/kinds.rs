@@ -54,10 +54,11 @@ pub(in crate::ability) enum OfKind {
     /// Companion with a condition on the starting deck as a whole
     /// ([`Ability::companion_rule`]).
     CompanionRule(&'static super::super::companion::DeckRule),
-    /// An action from an opening hand ([`Ability::opening_hand`]). Its action is the ability's
-    /// body and its condition the ability's condition, so that what reads or changes an
-    /// ability's effect and condition reads or changes these.
-    OpeningHand,
+    /// An action from an opening hand ([`Ability::opening_hand`],
+    /// [`Ability::any_time_you_could_mulligan`]). Its action is the ability's body and its condition
+    /// the ability's condition, so that what reads or changes an ability's effect and condition
+    /// reads or changes these.
+    OpeningHand(HandAction),
     /// Static abilities: once during each of its controller's turns, permission to cast a
     /// spell the filter accepts from their graveyard ([`Ability::cast_from_graveyard_each_turn`]).
     CastFromGraveyard(&'static Filter),
@@ -148,4 +149,14 @@ pub(in crate::ability) enum OfKind {
     /// Firebending's triggered ability ([`Ability::firebending`]), whose trigger is always
     /// [`Trigger::ATTACKS`] and whose effect adds the mana.
     Firebending,
+}
+
+/// When a player may take the action of an ability that works in an opening hand.
+#[derive(Clone, Copy, Debug)]
+pub(in crate::ability) enum HandAction {
+    /// Once every player has kept a hand ([`Ability::opening_hand`]).
+    AfterMulligans,
+    /// As the player would declare whether they take a mulligan
+    /// ([`Ability::any_time_you_could_mulligan`]).
+    InsteadOfMulligan,
 }

@@ -755,6 +755,9 @@ pub enum Governed {
     ///
     /// [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
     PlayExiledWithThis,
+    /// "Each player may look at cards they exiled with this, and they may play lands and cast spells
+    /// from among those cards." [Rules](exile_docs#playownexiledwiththis).
+    PlayOwnExiledWithThis,
     /// "You may look at cards exiled with this creature." [Rules](exile_docs#lookatexiledwiththis).
     LookAtExiledWithThis,
     /// "You may cast [spells] from among cards you own exiled with this creature."
@@ -780,14 +783,7 @@ pub enum Governed {
     /// "Once each turn, you may play a card from exile with a collection counter on it if it was
     /// exiled by an ability you controlled". [Rules](exile_docs#playfromexileonceeachturn).
     PlayFromExileOnceEachTurn { cards: Filter, any_color: bool },
-    /// Umbra armor ([CR 702.89a]): "“Umbra armor” means “If enchanted permanent would be
-    /// destroyed, instead remove all damage marked on it and destroy this Aura.”" It is asked
-    /// of each Aura attached to a permanent about to be destroyed, with the ability's
-    /// condition, so Dog Umbra has it only while its controller controls the enchanted
-    /// creature. Made with [`When::AsUsual`] for "you", of the Aura with the ability
-    /// ([`Objects::This`]). Build it with [`crate::Ability::umbra_armor`].
-    ///
-    /// [CR 702.89a]: https://yawgatog.com/resources/magic-rules/#R70289a
+    /// Umbra armor, of the Aura with the ability. [Rules](keyword_docs#umbraarmor).
     UmbraArmor(Objects),
     /// "Players can't untap more than [limit] matching permanents during their untap steps" (see CR 502.3).
     UntapAtMost { permanents: Filter, limit: u8 },

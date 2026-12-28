@@ -4504,6 +4504,19 @@ public final class VellumForgeHarness {
         }
 
         /**
+         * Which of the coins flipped for one flip is kept (Vellum's purpose "keep-flip"). The flip
+         * was called heads ({@link #chooseBinary}), so heads is the coin that won it.
+         */
+        @Override
+        public boolean chooseFlipResult(SpellAbility sa, Player flipper, boolean call) {
+            JsonObject keep = run.takeFollowingFor(player, "keep-flip");
+            if (keep == null) {
+                throw new StepFailed("p" + run.seat(player) + " keeps a coin where Vellum had no choice");
+            }
+            return keep.get("pick").getAsString().equals("Yes");
+        }
+
+        /**
          * Vellum's answer to Forge's "Untap [card]?" for a permanent with "You may choose not to
          * untap [it] during your untap step". Vellum asks the active player once, before anything
          * untaps (CR 502.3): one pick of each permanent kept tapped, then the end, its purpose
@@ -5642,6 +5655,13 @@ public final class VellumForgeHarness {
                 payingChosenEnergy = false;
                 CostPayment pay = new CostPayment(cost, sa);
                 return pay.payComputerCosts(new AiCostDecision(player, sa, true));
+            }
+            // "Each player sacrifices a permanent unless they discard a card" has one thing to give up,
+            // so Forge asks only whether to pay it.
+            if (payingUnless == null && cost.getCostParts().size() == 1
+                    && cost.getCostParts().get(0) instanceof CostDiscard
+                    && run.isAnswerFor(run.peekPastAsserts(), player, "sacrifice-or-discard")) {
+                payingUnless = givesUpNext();
             }
             if (payingUnless != null) {
                 JsonObject pick = payingUnless;

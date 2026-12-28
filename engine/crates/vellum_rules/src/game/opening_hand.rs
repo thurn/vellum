@@ -74,7 +74,7 @@ pub(crate) fn take_actions<L: Layout>(
 /// holds for them.
 fn offered<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bitboard<L::Slot> {
     s.zone(ZoneKey::Of(player, Zone::Hand)).filter(|slot| {
-        opening_ability(s, t, slot).is_some_and(|(index, ability)| {
+        ability_where(s, t, slot, is_opening).is_some_and(|(index, ability)| {
             interpret::condition_holds(s, t, &activation(s, t, player, slot, index), ability)
         })
     })
@@ -118,7 +118,7 @@ fn act<L: Layout>(
     if !s.zone(ZoneKey::Of(player, Zone::Hand)).contains(slot) {
         return Ok(());
     }
-    let Some((index, ability)) = opening_ability(s, t, slot) else {
+    let Some((index, ability)) = ability_where(s, t, slot, is_opening) else {
         return Ok(());
     };
     let activation = activation(s, t, player, slot, index);
@@ -127,7 +127,7 @@ fn act<L: Layout>(
 
 /// The action of the card in `slot` as an ability of it, with the card as its source and
 /// `player` as its controller.
-fn activation<L: Layout>(
+pub(super) fn activation<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
@@ -149,21 +149,23 @@ fn activation<L: Layout>(
     }
 }
 
-/// The index and the ability of the card in `slot` that acts from an opening hand, if its face
-/// has one ([`vellum_card::Ability::opening_hand`]). A card in a hand has its printed
-/// characteristics.
+fn is_opening(ability: &Ability) -> bool {
+    ability.opening_hand_action().is_some()
+}
+
+/// The first ability of the card in `slot` that `is` accepts and its index, if its face has one. A
+/// card in a hand has its printed characteristics.
 #[allow(
     clippy::disallowed_methods,
     reason = "a card in a hand has the abilities of its printed face"
 )]
-fn opening_ability<L: Layout>(
+pub(super) fn ability_where<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
+    is: fn(&Ability) -> bool,
 ) -> Option<(AbilityIx, &'static Ability)> {
     let abilities = s.copiable(slot).face(t).abilities;
-    let index = abilities
-        .iter()
-        .position(|ability| ability.opening_hand_action().is_some())?;
+    let index = abilities.iter().position(is)?;
     Some((AbilityIx::new(u8::try_from(index).ok()?), &abilities[index]))
 }

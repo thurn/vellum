@@ -401,6 +401,44 @@ pub fn flip<L: Layout>(s: &mut State<L>, sink: &mut Sink<L>, player: Seat) -> Re
     Ok(won)
 }
 
+/// Flips `coins` coins for `player` in place of one, and returns the result they all share, or none
+/// where they differ and the player has a result to choose.
+///
+/// All of the coins are one outcome of the body's record, which holds a limited number of them, as
+/// the dice of a [`roll`] are.
+#[cold]
+#[inline(never)]
+pub fn flip_several<L: Layout>(
+    s: &mut State<L>,
+    sink: &mut Sink<L>,
+    player: Seat,
+    coins: u32,
+) -> Result<Option<bool>, Full> {
+    const DIFFER: usize = 2;
+    let recorded = sink.asking.random_outcome().map(Into::<usize>::into);
+    let (mut won, mut lost) = (false, false);
+    for _ in 0..coins {
+        let drawn = s.rng.other.below(2) == 0;
+        if recorded.is_none() {
+            let landed = chance_flip(s, sink, player, drawn);
+            won |= landed;
+            lost |= !landed;
+        }
+    }
+    let outcome = if let Some(recorded) = recorded {
+        recorded
+    } else {
+        let outcome = if won && lost {
+            DIFFER
+        } else {
+            usize::from(won)
+        };
+        sink.asking.note_random(index::<L>(outcome))?;
+        outcome
+    };
+    Ok((outcome != DIFFER).then_some(outcome != 0))
+}
+
 /// [`flip`]'s result as chance records it, or as a save being replayed dictates it.
 fn chance_flip<L: Layout>(s: &State<L>, sink: &mut Sink<L>, player: Seat, drawn: bool) -> bool {
     let Some(chance) = sink.chance.as_deref_mut() else {

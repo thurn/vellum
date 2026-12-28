@@ -32,7 +32,7 @@ use crate::bitboard::Bitboard;
 use crate::card::{Castings, Face, FaceIx};
 use crate::casting::land::face::land_face;
 use crate::continuous::rule_change;
-use crate::filter::Evaluate;
+use crate::filter::{Evaluate, is_for};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -77,11 +77,14 @@ fn any_number<L: Layout>(
     player: Seat,
     face: Option<&Face>,
 ) -> impl Iterator<Item = (Bitboard<L::Slot>, ExiledCasts)> {
-    let linked = rule_change::makers(s, t, RuleKind::CastExiledWithThis)
-        .filter(move |&(_, _, you)| you == player)
-        .filter_map(move |(maker, id, _)| {
-            let terms = (t.rule(id).what.exiled_casts())
+    let linked = rule_change::makers(s, t, RuleKind::CastExiledWithThis).filter_map(
+        move |(maker, id, you)| {
+            let rule = t.rule(id);
+            let terms = (rule.what.exiled_casts())
                 .expect("a rule change of the kind that lets exiled cards be cast");
+            if !is_for(&rule.players, player, you) {
+                return None;
+            }
             if (terms.once_on_your_turn
                 && (s.turn().active() != player
                     || rule_change::unused_ability(s, t, maker, id).is_none()))
@@ -91,6 +94,10 @@ fn any_number<L: Layout>(
                 return None;
             }
             let mut cards = s.linked(LinkKind::ExiledWith, s.object_ref(maker));
+            if terms.own {
+                // The player who exiled a card is the one who may look at it.
+                cards = cards.filter(|slot| s.may_look_in_exile(player, slot));
+            }
             if let Some(spells) = terms.owned {
                 cards = cards.filter(|slot| {
                     s.object(slot).owner() == Some(player)
@@ -104,7 +111,8 @@ fn any_number<L: Layout>(
                 });
             }
             Some((cards, terms))
-        });
+        },
+    );
     OneAtATime(
         linked
             .chain(of_emblems(s, t, player))
@@ -491,6 +499,7 @@ fn best_permission<L: Layout>(
             free: a.free && b.free,
             once_on_your_turn: a.once_on_your_turn && b.once_on_your_turn,
             one_spell_each_turn: a.one_spell_each_turn && b.one_spell_each_turn,
+            own: a.own && b.own,
         })
 }
 

@@ -174,7 +174,7 @@ impl<L: Layout> Policy<'_, L> {
     /// the pick for the bottom ([`Purpose::PutOnBottom`]) takes them.
     pub(crate) fn keep(&self) -> bool {
         let mut kept = self.obs.zone(ZoneKey::Of(self.me, Zone::Hand));
-        for _ in 0..self.obs.counted_mulligans(self.me) {
+        for _ in 0..self.obs.owed_to_bottom(self.me) {
             // Of the least wanted alike, the first in candidate order goes: the policy's pick.
             match kept.min(|slot| (self.in_hand(slot), slot)) {
                 Some((_, least)) => kept.remove(least),

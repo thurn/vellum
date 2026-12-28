@@ -1,6 +1,7 @@
 //! The terms of a permanent's permission to cast the cards it exiled
 //! ([`Governed::CastExiledWithThis`], [`Governed::CastOwnedExiledWithThis`],
-//! [`Governed::PlayExiledFreeOnceOnYourTurn`], [`Governed::PlayLinkedOneSpellPerTurn`]).
+//! [`Governed::PlayExiledFreeOnceOnYourTurn`], [`Governed::PlayLinkedOneSpellPerTurn`],
+//! [`Governed::PlayOwnExiledWithThis`]).
 
 use crate::CounterKind;
 use crate::filter::Filter;
@@ -48,6 +49,9 @@ pub struct ExiledCasts {
     /// "You can't cast more than one spell this way each turn": the permanent lets each player who
     /// controls it cast one spell each turn, and play lands as usual.
     pub one_spell_each_turn: bool,
+    /// "Cards they exiled with this": each player the rule change applies to may play the cards
+    /// that they exiled themselves, and nobody plays another player's.
+    pub own: bool,
 }
 
 impl ExiledCasts {
@@ -64,6 +68,7 @@ impl ExiledCasts {
         free: false,
         once_on_your_turn: false,
         one_spell_each_turn: false,
+        own: false,
     };
 }
 
@@ -113,6 +118,12 @@ impl Governed {
                 one_spell_each_turn: true,
                 ..ExiledCasts::PLAIN
             })
+        } else if let Governed::PlayOwnExiledWithThis = *self {
+            Some(ExiledCasts {
+                lands: true,
+                own: true,
+                ..ExiledCasts::PLAIN
+            })
         } else {
             None
         }
@@ -128,6 +139,8 @@ pub(super) fn from_exile_words(what: Governed) -> String {
         "able to play lands and cast one spell each turn from among the cards a permanent exiled"
     } else if let Governed::PlayExiledWithThis = what {
         "able to play the cards a permanent exiled"
+    } else if let Governed::PlayOwnExiledWithThis = what {
+        "able to play the cards they exiled with a permanent"
     } else if let Governed::LookAtExiledWithThis = what {
         "able to look at cards exiled with a permanent"
     } else if let Governed::PlayFromExile { .. } = what {
