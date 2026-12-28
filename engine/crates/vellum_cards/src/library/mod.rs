@@ -32,6 +32,7 @@ mod barred_counters;
 mod barred_hands;
 pub mod base_power;
 mod battlefield_or_hand;
+mod battlefront;
 mod become_treasures;
 pub mod becoming_attached;
 pub mod behold_and_anchors;
@@ -443,6 +444,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     revealed_copies::BY_CARD,
     reveal_all_matching::BY_CARD,
     battlefield_or_hand::BY_CARD,
+    battlefront::BY_CARD,
     zones_colors_and_counters::BY_CARD,
     chosen_counters_and_x_sacrifices::BY_CARD,
     bending::BY_CARD,

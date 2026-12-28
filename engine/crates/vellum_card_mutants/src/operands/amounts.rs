@@ -572,8 +572,11 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
                 Tally::CardsLeftGraveyard => Some(Tally::Descended),
                 // A creature that was exiled, or left for any zone, and one that died.
                 Tally::CreaturesExiled | Tally::CreaturesLeft => Some(Tally::CreaturesDied),
-                // A creature declared twice, and a creature that attacked and dealt no damage.
-                Tally::CreaturesAttacked => Some(Tally::AttackersDeclared),
+                // A creature declared twice, two that attack one player, and a creature that
+                // attacked and dealt no damage.
+                Tally::CreaturesAttacked | Tally::OpponentsAttacked => {
+                    Some(Tally::AttackersDeclared)
+                }
                 Tally::DamageSources => Some(Tally::CreaturesAttacked),
                 // A card that was exiled from any zone, and a creature that was.
                 Tally::CardsPutIntoExile => Some(Tally::CreaturesExiled),

@@ -302,6 +302,17 @@ pub enum Tally {
     ///
     /// [CR 120.1]: https://yawgatog.com/resources/magic-rules/#R1201
     DistinctCreaturesDealtDamageTo,
+    /// The opponents the player attacked, each once however many combats or creatures it was:
+    /// Battlefront's "the number of opponents you attacked this turn", as Own the Day and Kurn,
+    /// Son of Mogh say ([CR 508.6]): "A player has “attacked [a player]” if the first player
+    /// declared one or more creatures as attackers attacking the second player." So an attack on a
+    /// planeswalker or a battle attacks no player, and a creature put onto the battlefield
+    /// attacking doesn't count (see CR 508.4). An opponent who has left the game since still does.
+    /// [`crate::Amount::PlayersAttacked`] counts the opponents of one combat alone, and only in an
+    /// attack trigger. Kept for [`Span::ThisTurn`] only.
+    ///
+    /// [CR 508.6]: https://yawgatog.com/resources/magic-rules/#R5086
+    OpponentsAttacked,
 }
 
 /// The moves between zones that a [`Tally::ZoneMoves`] counts, for each player.
@@ -472,6 +483,7 @@ impl Tally {
                             | Tally::NoncreatureDestroyedByOpponent
                             | Tally::CreatureSpellCounteredByOpponent
                             | Tally::DistinctCreaturesDealtDamageTo
+                            | Tally::OpponentsAttacked
                     )
             }
             Span::ThisGame => matches!(self, Tally::SpellsCast),

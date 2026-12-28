@@ -264,6 +264,11 @@ impl Ctx {
                     super::super::words::with_article(singular)
                 )
             }
+            // Rite of Ascension's "for each opponent you attacked this turn, create a ... token".
+            Amount::Tally(Players::You, Tally::OpponentsAttacked, Span::ThisTurn) => format!(
+                "{} for each opponent you attacked this turn",
+                super::super::words::with_article(singular)
+            ),
             // Season of Loss's "Draw a card for each creature that died under your control this
             // turn."
             Amount::Tally(Players::You, Tally::CreaturesDied, Span::ThisTurn) => format!(

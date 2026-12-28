@@ -365,7 +365,8 @@ kinds! {
         CombatDamageDealtKinds = "kinds of source they dealt a player combat damage with this turn, one bit each" => None,
         /// [`Count::AttackedPlayers`] without the attacks on planeswalkers: the players themselves
         /// whom this player attacked this turn, one bit for each seat (see CR 508.6).
-        /// `vellum_card`'s `Condition::AttackedPlayerThisTurn` reads it.
+        /// `vellum_card`'s `Condition::AttackedPlayerThisTurn` reads it, and
+        /// `Tally::OpponentsAttacked` counts its bits.
         AttackedPlayersThemselves = "players themselves they attacked this turn, one bit each" => None,
         /// The counters of any kind put on permanents under the player's control this turn
         /// (`vellum_card`'s `Tally::CountersPutOnYourPermanents`).

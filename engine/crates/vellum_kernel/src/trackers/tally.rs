@@ -62,6 +62,8 @@ impl Count {
                 Some(Count::CreatureSpellsCounteredByOpponents)
             }
             Tally::DistinctCreaturesDealtDamageTo => Some(Count::CreaturesDealingDamage),
+            // One bit for each player, which `State::tallied` counts.
+            Tally::OpponentsAttacked => Some(Count::AttackedPlayersThemselves),
             Tally::PermanentsLeft
             | Tally::NonlandsLeft
             | Tally::SpellsWarped
@@ -147,6 +149,7 @@ impl TurnFlag {
             | Tally::NoncreatureDestroyedByOpponent
             | Tally::CreatureSpellCounteredByOpponent
             | Tally::DistinctCreaturesDealtDamageTo
+            | Tally::OpponentsAttacked
             | Tally::ZoneMoves(_)
             | Tally::CountersRemoved(_)
             | Tally::SpellsCastMatching(_)
@@ -194,6 +197,11 @@ impl<L: Layout> State<L> {
             };
         }
         match Count::of_tally(tally) {
+            // The players attacked, one bit each. Only an opponent can be a defending player.
+            Some(count @ Count::AttackedPlayersThemselves) => {
+                let attacked = self.counted(t, count, span, player).to_i64();
+                i64::from(attacked.count_ones())
+            }
             Some(count) => self.counted(t, count, span, player).to_i64(),
             // Of colorless sources, which the definition check refuses.
             None if matches!(tally, Tally::NoncombatDamage(_)) => 0,
