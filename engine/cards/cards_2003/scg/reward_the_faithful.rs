@@ -15,9 +15,6 @@ pub static CARD: CardDef = Printed::RewardTheFaithful
         .target(&TargetSpec::player().range(0, u8::MAX))
         .effect(&Effect::GainLife {
             player: Players::Target(SpecIx::new(0)),
-            amount: Amount::Greatest(
-                Stat::ManaValue,
-                &permanents(Filter::Whose(&Players::You)),
-            ),
+            amount: Amount::Greatest(Stat::ManaValue, &permanents(Filter::Whose(&Players::You))),
         })])
     .card();
