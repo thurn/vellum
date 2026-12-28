@@ -8,15 +8,17 @@
 
 use super::words::duration_suffix;
 use super::{Ctx, conditions::time_of_day};
-use crate::effect::{Amount, Effect, ManaGain, Objects, Players, Taken};
-use crate::filter::Filter;
-use crate::trigger::{Dealing, DealtTo, TriggerEvent};
+use crate::effect::{Amount, Effect, Objects, Players};
 
+mod casting;
 mod changed;
 pub(in crate::render) mod choose;
 mod chosen_exactly;
 mod control;
+mod counters;
 mod damage_from;
+mod gains;
+mod library;
 mod may;
 mod payments;
 mod player_counters;
@@ -239,26 +241,7 @@ impl Ctx {
                 let until = format!(" until {} leaves the battlefield", self.this);
                 vec![self.acts(("exile", "exiles"), objects, &until)]
             }
-            // "That creature's controller sacrifices it": a delayed ability's permanent may be
-            // another player's, who sacrifices it. CR 701.21a: "To sacrifice a permanent, its
-            // controller moves it from the battlefield directly to its owner's graveyard."
-            Effect::Sacrifice(Objects::Carried) => {
-                vec![format!(
-                    "that {}'s controller sacrifices it",
-                    self.carried_noun()
-                )]
-            }
-            Effect::Sacrifice(Objects::Other(&Objects::All {
-                zone: crate::Zone::Battlefield,
-                filter,
-            })) => vec![self.each_sacrifices_others(filter)],
-            Effect::Sacrifice(Objects::Matching(&Objects::AttachedTo, Filter::Any)) => {
-                vec![self.host_controller_sacrifices()]
-            }
-            Effect::Sacrifice(objects) => {
-                self.sacrificed_this = objects == Objects::This;
-                vec![self.acts(("sacrifice", "sacrifices"), objects, "")]
-            }
+            Effect::Sacrifice(objects) => self.sacrifice_clauses(objects),
             // "Each player sacrifices two creatures of their choice", but "you sacrifice two lands".
             Effect::SacrificeChosen {
                 player,
@@ -287,22 +270,24 @@ impl Ctx {
                 counters,
             } => self.return_transformed(cards, tapped, under, counters),
             Effect::ReturnTransformedAttached(how) => self.return_transformed_attached(how),
-            Effect::Search {
-                player,
-                filter,
-                count,
-                found,
-            } => self.search(player, filter, count, found),
-            Effect::SearchZones {
-                searcher,
-                owner,
-                zones,
-                filter,
-                count,
-                found,
-                either,
-            } => self.search_zones(searcher, *owner, zones, filter, count, found, either),
-            Effect::Wish { filter } => self.wish(filter),
+            Effect::Search { .. }
+            | Effect::SearchZones { .. }
+            | Effect::Wish { .. }
+            | Effect::ShuffleInto { .. }
+            | Effect::ShuffleTogether { .. }
+            | Effect::ExileUntil { .. }
+            | Effect::Discover { .. }
+            | Effect::RevealUntil { .. }
+            | Effect::RevealUntilCounted { .. }
+            | Effect::Dig { .. }
+            | Effect::Fateseal { .. }
+            | Effect::LookAt { .. }
+            | Effect::Reveal(..)
+            | Effect::ManifestDread(..)
+            | Effect::Manifest(..)
+            | Effect::Mill { .. }
+            | Effect::Scry { .. }
+            | Effect::Surveil { .. } => self.library_clauses(effect),
             Effect::Bring(bring) => self.bring(&bring),
             // Moves by where an object goes, and looks at hidden cards.
             Effect::PutOntoBattlefield(onto) => self
@@ -317,121 +302,6 @@ impl Ctx {
             Effect::PutAnyOnBottom { player } => self.put_from_hand(player, None),
             Effect::ExchangeZones(exchange) => vec![self.exchange_zones(exchange)],
             Effect::Shuffle { player } => vec![self.shuffle_clause(player)],
-            // "Shuffle Green Sun's Zenith into its owner's library": the owner is named last.
-            Effect::ShuffleInto {
-                player: Players::OwnerOf(owned),
-                cards,
-            } if owned == cards => self.shuffle_into_owners(cards),
-            // "Shuffle all nonland cards from your graveyard into your library."
-            Effect::ShuffleInto {
-                player,
-                cards:
-                    Objects::InZoneOf {
-                        zone: crate::Zone::Graveyard,
-                        players,
-                        filter,
-                    },
-            } if filter != Filter::Any && *players == player => {
-                let whose = self.possessive(player);
-                self.shuffled_this_way = Some(format!(
-                    "the number of cards shuffled into {whose} library this way"
-                ));
-                vec![self.clause(player, ("shuffle", "shuffles"), |c| {
-                    let kind = super::filters::Kind::Card(None);
-                    let cards = c.noun(filter, kind).plural(kind);
-                    format!("all {cards} from {whose} graveyard into {whose} library")
-                })]
-            }
-            Effect::ShuffleInto { player, cards } => {
-                vec![self.clause(player, ("shuffle", "shuffles"), |c| {
-                    let cards =
-                        c.objects(cards)
-                            .replacen(" in your graveyard", " from your graveyard", 1);
-                    format!("{cards} into {} library", c.possessive(player))
-                })]
-            }
-            Effect::ShuffleTogether { players, cards } => self.shuffle_together(players, cards),
-            Effect::ExileUntil {
-                player,
-                matching,
-                when_found,
-            } => self.exile_until_clauses(player, matching, when_found),
-            Effect::Discover {
-                player,
-                value,
-                then,
-            } => self.discover(player, value, then),
-            Effect::RevealUntil {
-                player,
-                filter,
-                then: None,
-            } => vec![self.reveal_until(player, filter, 1)],
-            Effect::RevealUntil {
-                player,
-                filter,
-                then: Some(then),
-            } => self.reveal_until_then(player, filter, *then, None),
-            Effect::RevealUntilCounted {
-                player,
-                filter,
-                count,
-                then,
-            } => self.reveal_until_then(player, filter, *then, Some(count)),
-            Effect::Dig {
-                player,
-                library,
-                look,
-                take: Taken::FaceDown(n),
-                rest,
-                ..
-            } => self.dig_face_down(player, library, look, n, rest),
-            Effect::Dig {
-                player,
-                library,
-                look,
-                take,
-                top,
-                top_optional,
-                rest,
-            } => self.dig(player, library, look, take, top, top_optional, rest),
-            // "Fateseal 2" (CR 701.29a).
-            Effect::Fateseal {
-                player,
-                library: Players::EachOpponent,
-                count,
-            } => vec![self.clause(player, ("fateseal", "fateseals"), |c| c.number_or_x(count))],
-            Effect::Fateseal {
-                player,
-                library,
-                count,
-            } => self.fateseal(player, library, count),
-            Effect::LookAt { player, cards } => vec![self.look_at_clause(player, cards)],
-            // "Target opponent reveals their hand", as Fertile Imagination says.
-            Effect::Reveal(Objects::InZoneOf {
-                zone: crate::ids::Zone::Hand,
-                players,
-                filter: crate::Filter::Any,
-            }) => vec![self.clause(*players, ("reveal", "reveals"), |c| {
-                format!("{} hand", c.possessive(*players))
-            })],
-            Effect::Reveal(objects) => {
-                self.revealed_yours |= matches!(
-                    objects,
-                    Objects::LibraryTop {
-                        players: Players::You,
-                        ..
-                    }
-                );
-                vec![self.acts(("reveal", "reveals"), objects, "")]
-            }
-            Effect::ManifestDread(player) => {
-                vec![
-                    self.clause(player, ("manifest dread", "manifests dread"), |_| {
-                        String::new()
-                    }),
-                ]
-            }
-            Effect::Manifest(manifest) => vec![self.turned_face_down(manifest)],
             Effect::Amass {
                 player,
                 army,
@@ -470,67 +340,6 @@ impl Ctx {
             Effect::DiscardUpTo { player, count } => self.discard_up_to(player, count),
             Effect::DiscardAtRandom { player, count } => self.discard_at_random(player, count),
             Effect::DiscardAnyNumberAtRandom { player } => self.discard_any_number(player),
-            Effect::Mill {
-                player,
-                count:
-                    Amount::Half {
-                        of:
-                            &Amount::Count(&Objects::InZoneOf {
-                                zone: crate::Zone::Library,
-                                players,
-                                filter: Filter::Any,
-                            }),
-                        round_up,
-                    },
-            } if *players == player => {
-                let direction = if round_up { "up" } else { "down" };
-                // The subject names a target first, so the library is "their".
-                let whose = if player == Players::You {
-                    "your"
-                } else {
-                    "their"
-                };
-                vec![self.clause(player, ("mill", "mills"), |_| {
-                    format!("half {whose} library, rounded {direction}")
-                })]
-            }
-            Effect::Mill { player, count } => {
-                // Once the trigger named the damaged player, the mill says who puts cards away.
-                self.state_you |= player == Players::You
-                    && self.trigger.is_some_and(|trigger| {
-                        matches!(
-                            trigger.event,
-                            TriggerEvent::DealsDamage {
-                                dealing: Dealing::Combat,
-                                to: DealtTo::Player,
-                                ..
-                            }
-                        )
-                    });
-                let clause = self.cards(player, ("mill", "mills"), count);
-                self.note_milled(player);
-                self.lost_this_way = None;
-                self.destroyed_this_way = None;
-                vec![clause]
-            }
-            Effect::Scry { player, count } => {
-                vec![self.clause(player, ("scry", "scries"), |c| c.number_or_x(count))]
-            }
-            Effect::Surveil { player, count } => {
-                self.done_this_way = Some("put into your graveyard");
-                let clause = self.clause(player, ("surveil", "surveils"), |c| c.number_or_x(count));
-                vec![match (player, count) {
-                    (Players::You, Amount::Fixed(1)) => format!(
-                        "{clause}. (Look at the top card of your library. You may put it into your graveyard.)"
-                    ),
-                    (Players::You, Amount::Fixed(n @ 2..)) => format!(
-                        "{clause}. (Look at the top {} cards of your library, then put any number of \
-                         them into your graveyard and the rest on top of your library in any order.)",
-                        super::words::number(n)
-                    ),
-                    _ => clause,
-                }]
-            }
             Effect::FlipCoin(player) => {
                 vec![self.clause(player, ("flip", "flips"), |_| "a coin".to_owned())]
             }
@@ -558,50 +367,31 @@ impl Ctx {
             Effect::CreateSizedTokens(sized) => vec![self.create_sized_tokens(sized)],
             Effect::CreateTokensWithCounters(made) => vec![self.create_countered_tokens(made)],
             Effect::CreateTokensBlocking(made) => vec![self.create_blocking_tokens(made)],
-            Effect::AddRandomMissingCounter { objects, kinds } => {
-                self.add_random_missing_counter(objects, kinds)
-            }
-            Effect::AddCounterOfChoice { objects, kinds } => {
-                self.add_counter_of_choice(objects, kinds)
-            }
-            Effect::AddCounters {
-                kind,
-                count: crate::Amount::Divided { spec, total },
-                ..
-            } => self.distribute_counters(kind, spec, total),
-            Effect::AddCounters {
-                objects,
-                kind,
-                count,
-            } => {
-                let said = values::on_each_of(objects, self.counters(objects, kind, count, true));
-                // "Put a +1/+1 counter on each other creature you control. They gain flying."
-                if let Objects::Other(Objects::All { .. }) = objects {
-                    self.plural = true;
-                }
-                said
-            }
-            Effect::DistributeCounters {
-                objects,
-                kind,
-                count,
-            } => self.distribute_among(objects, kind, crate::Amount::Fixed(count)),
-            Effect::DistributeCountersBy {
-                objects,
-                kind,
-                count,
-            } => self.distribute_among(objects, kind, count),
-            Effect::MayCastUpTo {
-                player,
-                cards,
-                terms,
-                max,
-            } => self.cast_up_to(player, cards, *terms, max),
-            Effect::AddPlayerCounters {
-                player,
-                kind,
-                count,
-            } => vec![self.player_gets_counters(player, kind, count)],
+            Effect::AddRandomMissingCounter { .. }
+            | Effect::AddCounterOfChoice { .. }
+            | Effect::AddCounters { .. }
+            | Effect::DistributeCounters { .. }
+            | Effect::DistributeCountersBy { .. }
+            | Effect::AddPlayerCounters { .. }
+            | Effect::RemoveAllCounters(..)
+            | Effect::RemoveAllCountersFrom(..)
+            | Effect::DoubleCounters { .. }
+            | Effect::MoveCounter { .. }
+            | Effect::MoveOneOfEachMissingCounter { .. }
+            | Effect::MoveSomeCounters { .. }
+            | Effect::AddCountersToBoth { .. }
+            | Effect::AddCounterKinds { .. }
+            | Effect::PutCountersOf { .. }
+            | Effect::PutOneOfEachTriggeredCounterKind(..)
+            | Effect::AddCountersUpTo { .. }
+            | Effect::EntersWithAdditional { .. }
+            | Effect::Monstrosity(..)
+            | Effect::Adapt(..) => self.counter_clauses(effect),
+            Effect::PermitCast { .. }
+            | Effect::PermitCastFreeFor { .. }
+            | Effect::MayCast { .. }
+            | Effect::MayCastUpTo { .. }
+            | Effect::GainGraveyardCast { .. } => self.casting_clauses(effect),
             Effect::MayPayAnyCounters { player, kind } => self.pay_any_counters(player, kind),
             Effect::MayPayAnyLife { player } => self.pay_any_life(player),
             Effect::MayPayUpTo { player, cost, most } => self.pay_up_to(player, cost, most),
@@ -613,67 +403,7 @@ impl Ctx {
             Effect::RemoveCounters { .. } | Effect::RemovePlayerCounters { .. } => {
                 self.remove_counters(effect)
             }
-            Effect::RemoveAllCounters(objects) => self.remove_all_counters(objects),
-            Effect::RemoveAllCountersFrom(from) => self.remove_all_counters_from(from),
-            Effect::DoubleCounters { objects, kind } => self.double_counters(objects, kind),
-            Effect::MoveCounter { kind, from, to } => self.move_counter(kind, from, to),
-            Effect::MoveOneOfEachMissingCounter { from, to } => {
-                self.move_one_of_each_missing_counter(from, to)
-            }
-            Effect::MoveSomeCounters { from, to } => self.move_some_counters(from, to),
-            Effect::AddCountersToBoth {
-                first,
-                second,
-                kind,
-                count,
-            } => self.counters_to_both(first, second, kind, count),
-            Effect::AddCounterKinds { objects, kinds } => self.counter_kinds(objects, kinds),
-            Effect::PutCountersOf { from, to } => self.put_counters_of(from, to),
-            Effect::PutOneOfEachTriggeredCounterKind(to) => self.put_triggered_kinds(to),
-            Effect::AddCountersUpTo {
-                objects,
-                kind,
-                most,
-            } => self.counters_up_to(objects, kind, most),
-            Effect::EntersWithAdditional {
-                spells,
-                kind,
-                count,
-            } => self.enters_with_additional(spells, kind, count),
-            Effect::Monstrosity(count) => vec![format!("monstrosity {}", self.amount(count))],
-            Effect::Adapt(n) => vec![format!("adapt {n}")],
-            Effect::Mana(ManaGain::Choice { player, mana }) => self.add_mana(player, mana),
-            Effect::Mana(ManaGain::Product { player }) => self.add_product(player),
-            Effect::Mana(ManaGain::OfKind {
-                player,
-                kind,
-                amount,
-                spent_only,
-            }) => self.add_restricted_mana(player, kind, amount, spent_only),
-            Effect::Mana(ManaGain::Kept {
-                player,
-                color,
-                amount,
-                until,
-            }) => self.add_mana_kept(player, color, amount, until),
-            Effect::Mana(ManaGain::KeptRestricted {
-                player,
-                color,
-                amount,
-                until,
-                spent_only,
-            }) => self.add_mana_kept_restricted(player, color, amount, until, spent_only),
-            Effect::Mana(ManaGain::OfOneColor {
-                player,
-                amount,
-                terms,
-            }) => self.add_mana_of_one_color(player, amount, terms),
-            Effect::Mana(ManaGain::TwoColors(mana)) => self.add_two_colors(mana),
-            Effect::Mana(
-                ManaGain::InAnyCombination { .. } | ManaGain::RestrictedCombination { .. },
-            ) => self.add_combination(*effect),
-            Effect::Mana(ManaGain::InAnyCombinationOf(mana)) => self.add_mana_in_colors_of(mana),
-            Effect::Mana(ManaGain::KeptInColors(mana)) => self.add_mana_kept_in_colors(mana),
+            Effect::Mana(gain) => self.mana_clauses(gain),
             Effect::UntapUpTo {
                 player,
                 count,
@@ -755,43 +485,7 @@ impl Ctx {
                 replacement,
                 duration,
             } => vec![self.lasting_replacement(replacement, duration)],
-            Effect::GainGraveyardCast { objects, keyword } => {
-                self.gain_graveyard_cast(objects, keyword)
-            }
             Effect::GrantCardAbility(grant) => self.grant_card_ability(grant),
-            Effect::PermitCast {
-                player,
-                cards,
-                duration,
-                terms,
-            } => Self::play_those_under_yours(player, cards, duration, terms)
-                .unwrap_or_else(|| self.permit_cast(player, cards, duration, terms)),
-            Effect::PermitCastFreeFor {
-                player,
-                cards,
-                duration,
-                terms,
-                free_for,
-            } => self.permit_play_free_for(player, cards, duration, *terms, *free_for),
-            Effect::MayCast {
-                player,
-                card,
-                instead: Some(by),
-                ..
-            } => self.cast_by(player, card, by),
-            Effect::MayCast {
-                player,
-                card,
-                terms,
-                free_below,
-                copy,
-                face,
-                within_x,
-                any_number,
-                instead: None,
-            } => self.may_cast(
-                player, card, *terms, free_below, copy, face, within_x, any_number,
-            ),
             // Turns, later events and the game.
             Effect::Delay {
                 ability,
