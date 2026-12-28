@@ -790,6 +790,13 @@ prompt-may-return-permanent =
 prompt-may-copy-spell =
     .title = Copy that spell?
 
+# Composed: no recording shows myriad. As `prompt-may-shuffle`, for a token copy of the attacking
+# creature. `.attacking` is the line below the title, asked once for each opponent it could attack,
+# and `$player` is `hud-shortcut-seat`.
+prompt-may-copy-itself =
+    .title = Create a token copy?
+    .attacking = Attacking { $player }
+
 # Composed: Arena has no ante. As `prompt-may-shuffle`, for a "may ante the top card".
 prompt-may-ante =
     .title = Ante the top card of your library?

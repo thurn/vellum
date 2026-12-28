@@ -62,8 +62,8 @@ pub use ability::{
     Ability, AbilityKind, ActivationReduction, Behavior, CommanderKeyword, Custom, DeckCondition,
     DeckRule, Designation, EARTHBEND_BECOMES, EARTHBEND_RETURN, EMBALMED, ETERNALIZED,
     EachTurnCast, ExtraModes, GIVEN_MADNESS_CAST, GraveyardCopy, GraveyardPlay, Limit,
-    MADNESS_CAST, Modal, Mode, ModeCount, ModePicks, OpeningHand, SUSPECTED_KEYWORDS, SUSPEND_CAST,
-    SUSPEND_MOST, SUSPEND_UPKEEP, Says, Timing,
+    MADNESS_CAST, MYRIAD_EXILE, Modal, Mode, ModeCount, ModePicks, OpeningHand, SUSPECTED_KEYWORDS,
+    SUSPEND_CAST, SUSPEND_MOST, SUSPEND_UPKEEP, Says, Timing,
 };
 pub use characteristics::{
     BasicLandTypes, Colors, DistinctTypes, Keywords, Subtype, Subtypes, Supertypes, Types,

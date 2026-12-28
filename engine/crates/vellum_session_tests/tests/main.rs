@@ -88,6 +88,7 @@ mod library_reveals;
 mod mana_prompts;
 mod modes;
 mod multiplayer;
+mod myriad;
 mod named_modes;
 mod object_states;
 mod omens;

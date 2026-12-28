@@ -35,6 +35,7 @@ mod barred;
 mod chooser;
 mod defending;
 mod hosted;
+mod myriad;
 mod one_attacker;
 mod promised;
 mod reselected;
@@ -192,6 +193,9 @@ static CARDS: CardTable = CardTable::new(&[
     &defending::STINGER,
     &defending::LONER,
     &hosted::ENEMY,
+    &myriad::DOUBLER,
+    &myriad::LEGION,
+    &myriad::TOOLBOX,
     &one_attacker::TROVE,
     &one_attacker::NARROWS,
     &reselected::TACTICIAN,

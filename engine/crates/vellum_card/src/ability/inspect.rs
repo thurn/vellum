@@ -102,7 +102,11 @@ impl Ability {
     /// Whether the effect creates a token copy of this ability's own permanent.
     pub fn copies_permanent_source(&self) -> bool {
         matches!(self.body, Behavior::Data(effect) if effect.any(&|instruction| {
-            matches!(instruction, Effect::CreateCopies { of: Objects::This, .. })
+            matches!(
+                instruction,
+                Effect::CreateCopies { of: Objects::This, .. }
+                    | Effect::Keyword(crate::effect::KeywordEffect::Myriad)
+            )
         }))
     }
 

@@ -4,7 +4,8 @@
 //! it puts forward. Where the answers are two places for one card, neither: the top of a
 //! library or its bottom is the player's to weigh. Where yes pays life for a land to enter
 //! untapped, the yes only when the land's mana would let them cast a card this turn that they
-//! otherwise could not, by the engine's own check. Elsewhere the yes, as a "may" is most
+//! otherwise could not, by the engine's own check. Where myriad
+//! offers a token that attacks another player, the no. Elsewhere the yes, as a "may" is most
 //! often taken.
 
 use vellum_engine::card::Purpose;
@@ -48,6 +49,9 @@ impl YesNo {
         let places = yes_place.zip(no_place).map(|(yes, no)| [yes, no]);
         let primary = match purpose {
             _ if places.is_some() => None,
+            // Myriad's offer of a token that attacks one more player: the player declares each such
+            // attack rather than confirming it by default.
+            _ if super::attacked::names(&table.record) => Some(no),
             Purpose::PayLife if !worth_paying(table, yes, no) => Some(no),
             _ => Some(yes),
         };

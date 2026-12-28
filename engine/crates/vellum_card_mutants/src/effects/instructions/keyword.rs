@@ -116,6 +116,7 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         KeywordEffect::NoteManaSpent => {
             add(Kind::Keyword, "notes no mana".to_owned(), Effect::NOTHING);
         }
+        KeywordEffect::Myriad => add(Kind::Keyword, "no myriad".to_owned(), Effect::NOTHING),
         KeywordEffect::Cipher => add(Kind::Keyword, "no cipher".to_owned(), Effect::NOTHING),
         KeywordEffect::AuraSwap => add(Kind::Keyword, "no swap".to_owned(), Effect::NOTHING),
         KeywordEffect::DelayForCountersPut(_) => {

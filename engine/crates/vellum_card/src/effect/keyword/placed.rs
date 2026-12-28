@@ -53,6 +53,7 @@ impl KeywordEffect {
             | KeywordEffect::Harness
             | KeywordEffect::NoteManaSpent
             | KeywordEffect::Cipher
+            | KeywordEffect::Myriad
             | KeywordEffect::AuraSwap
             | KeywordEffect::Haunt
             | KeywordEffect::GainSuspend(_)

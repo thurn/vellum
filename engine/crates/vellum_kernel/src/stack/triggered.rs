@@ -11,12 +11,14 @@ use crate::layout::Small;
 /// A triggered ability's identity in one byte, as the stack and waiting triggers store it.
 /// The face's own abilities occupy 0 through 63. Grants start at 128, as in
 /// [`FaceAbility::number`]. The space between them holds delayed abilities from casting
-/// options, by index in the face's casting options, and, at its top, five abilities that no face
-/// lists: that of a madness a rule change gave the card ([`TriggeredAbility::given_madness`]), and
-/// four delayed ones, the return of a spell exiled as it resolved
+/// options, by index in the face's casting options, and, at its top, seven abilities that no face
+/// lists: that of a madness a rule change gave the card ([`TriggeredAbility::given_madness`]),
+/// that of a replicate one gave the spell ([`TriggeredAbility::given_replicate`]), and five delayed
+/// ones, the return of a spell exiled as it resolved
 /// ([`TriggeredAbility::exiled_spell_return`]), a rebound's that an effect gave the spell
 /// ([`TriggeredAbility::given_rebound`]), a warp's that a rule change gave the card
-/// ([`TriggeredAbility::given_warp`]) and the one earthbend creates
+/// ([`TriggeredAbility::given_warp`]), the exile of myriad's tokens
+/// ([`TriggeredAbility::myriad_exile`]) and the one earthbend creates
 /// ([`TriggeredAbility::earthbend`]).
 /// Two bytes in each record would cost a [`Small`] state 312 bytes.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -24,7 +26,7 @@ pub struct TriggeredAbility(u8);
 
 const _: () = assert!(
     (TriggeredAbility::CASTING_START as usize) + Castings::MOST
-        <= TriggeredAbility::EXILED_SPELL_RETURN as usize
+        <= TriggeredAbility::MYRIAD_EXILE as usize
 );
 
 /// An activated ability is named as a triggered one is, by the number its face gives it, where a
@@ -46,6 +48,7 @@ impl TriggeredAbility {
     const GIVEN_MADNESS: u8 = 124;
     const EXILED_SPELL_RETURN: u8 = 123;
     const GIVEN_REPLICATE: u8 = 122;
+    const MYRIAD_EXILE: u8 = 121;
 
     /// The delayed triggered ability that returns the card of a spell an effect exiled as it
     /// resolved (see CR 603.7). It is [`vellum_card::Ability::exiled_spell_return`], whatever the
@@ -115,6 +118,18 @@ impl TriggeredAbility {
         self.0 == Self::GIVEN_REPLICATE
     }
 
+    /// The delayed triggered ability myriad creates (see CR 702.116a): "exile the tokens at end of
+    /// combat." It is [`vellum_card::MYRIAD_EXILE`], whatever the card that has myriad.
+    pub const fn myriad_exile() -> TriggeredAbility {
+        TriggeredAbility(Self::MYRIAD_EXILE)
+    }
+
+    /// Whether this is [`TriggeredAbility::myriad_exile`].
+    #[inline]
+    pub const fn is_myriad_exile(self) -> bool {
+        self.0 == Self::MYRIAD_EXILE
+    }
+
     /// The ability the face's casting option at `option` supplies: a delayed ability it
     /// creates on resolution, or one that triggers as the spell is cast. Past the options the face
     /// lists, that of an option a rule change gave the spell ([`vellum_card::Castings::granted`]).
@@ -172,6 +187,9 @@ impl TriggeredAbility {
         }
         if self.is_given_replicate() {
             return const { &vellum_card::Ability::replicate() };
+        }
+        if self.is_myriad_exile() {
+            return &vellum_card::MYRIAD_EXILE;
         }
         let option = CastingIx::new(self.0 - Self::CASTING_START);
         match face.casting_option(option).trigger() {
