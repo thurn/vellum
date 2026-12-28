@@ -5,6 +5,7 @@
 //! Affinity for Swamps (This spell costs {1} less to cast for each Swamp you control.)
 //! Fear (This creature can't be blocked except by artifact creatures and/or black creatures.)
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

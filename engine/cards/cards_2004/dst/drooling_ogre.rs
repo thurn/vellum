@@ -5,6 +5,7 @@
 //! Whenever a player casts an artifact spell, that player gains control of this creature. (This
 //! effect lasts indefinitely.)
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

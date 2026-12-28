@@ -5,6 +5,7 @@
 //! {1}, {T}: Target player draws a card, then discards a card. If that player discards an artifact
 //! card this way, untap this creature.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,6 +5,7 @@
 //! First strike
 //! {T}: Destroy target artifact if its mana value is equal to the amount of unspent mana you have.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

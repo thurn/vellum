@@ -6,6 +6,7 @@
 //! As long as this creature is equipped, each creature you control that's a Soldier or a Knight
 //! gets +1/+1.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

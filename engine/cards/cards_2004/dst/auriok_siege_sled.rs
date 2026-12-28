@@ -5,6 +5,7 @@
 //! {1}: Target artifact creature blocks this creature this turn if able.
 //! {1}: Target artifact creature can't block this creature this turn.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

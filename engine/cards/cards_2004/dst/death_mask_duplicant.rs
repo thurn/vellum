@@ -6,6 +6,7 @@
 //! As long as a card exiled with this creature has flying, this creature has flying. The same is
 //! true for fear, first strike, double strike, haste, landwalk, protection, and trample.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

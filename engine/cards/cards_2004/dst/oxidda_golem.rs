@@ -5,6 +5,7 @@
 //! Affinity for Mountains (This spell costs {1} less to cast for each Mountain you control.)
 //! Haste
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
