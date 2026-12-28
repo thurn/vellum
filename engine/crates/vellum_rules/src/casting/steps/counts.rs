@@ -123,6 +123,9 @@ pub(super) fn count_spell<L: Layout>(
     {
         s.count(t, Count::InstantsAndSorceriesCast, controller)?;
     }
+    if (t.tally_place(Count::SpellTypesCast, vellum_card::Span::ThisTurn)).is_some() {
+        s.note_spell_types(t, controller, s.types(t, object.slot))?;
+    }
     if (t.tally_place(Count::SpellsCastManaValue, vellum_card::Span::ThisTurn)).is_some() {
         let value = i64::try_from(s.mana_value(t, object.slot)).ok();
         let value = value.and_then(L::Count::try_from_i64).ok_or(Full::here())?;

@@ -66,6 +66,8 @@ impl Count {
             Tally::OpponentsAttacked => Some(Count::AttackedPlayersThemselves),
             Tally::DilemmasFaced => Some(Count::DilemmasFaced),
             Tally::SpellsCastManaValue => Some(Count::SpellsCastManaValue),
+            // One bit for each card type, which `State::tallied` counts.
+            Tally::SpellCardTypes => Some(Count::SpellTypesCast),
             Tally::PermanentsLeft
             | Tally::NonlandsLeft
             | Tally::SpellsWarped
@@ -154,6 +156,7 @@ impl TurnFlag {
             | Tally::OpponentsAttacked
             | Tally::DilemmasFaced
             | Tally::SpellsCastManaValue
+            | Tally::SpellCardTypes
             | Tally::ZoneMoves(_)
             | Tally::CountersRemoved(_)
             | Tally::SpellsCastMatching(_)
@@ -201,10 +204,11 @@ impl<L: Layout> State<L> {
             };
         }
         match Count::of_tally(tally) {
-            // The players attacked, one bit each. Only an opponent can be a defending player.
-            Some(count @ Count::AttackedPlayersThemselves) => {
-                let attacked = self.counted(t, count, span, player).to_i64();
-                i64::from(attacked.count_ones())
+            // The players attacked, one bit each. Only an opponent can be a defending player. Or
+            // the card types of the spells cast, one bit each.
+            Some(count @ (Count::AttackedPlayersThemselves | Count::SpellTypesCast)) => {
+                let kinds = self.counted(t, count, span, player).to_i64();
+                i64::from(kinds.count_ones())
             }
             Some(count) => self.counted(t, count, span, player).to_i64(),
             // Of colorless sources, which the definition check refuses.

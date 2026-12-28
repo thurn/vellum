@@ -14341,5 +14341,11 @@
     "card": "Klaw, Sonic Subjugator",
     "scenario": "generated 12: cast from hand with filter partners",
     "gap": "XMage asks the targeted player to choose the cards to reveal through a target prompt that the harness does not script, so it stops with a missing TARGET definition for PlayerB."
+  },
+  {
+    "oracle": "forge",
+    "card": "Raph & Leo, Sibling Rivals",
+    "scenario": "generated 26: attack a player with less life beside a smaller creature on the battlefield",
+    "gap": "The scenario starts in the beginning of combat step. Forge counts a turn's combats as each one begins (PhaseHandler.nCombatsThisTurn), and the harness sets that step without beginning it, so Forge takes this combat for none, not the first, and the ability does not trigger. Forge plays the scenarios that reach combat from the main phase."
   }
 ]

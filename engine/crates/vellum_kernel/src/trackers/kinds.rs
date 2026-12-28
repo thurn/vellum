@@ -500,6 +500,13 @@ kinds! {
         /// (`vellum_card`'s `CostedAbilities::FirstTargetingOwnCreature`). Professor Hojo reads
         /// whether there was one.
         OwnCreatureAimed = "activated abilities that targeted a creature of theirs this turn" => None,
+        /// The card types of the spells the player cast this turn, one bit each
+        /// ([`State::note_spell_types`]), noted as each becomes cast (see [CR 601.2i]): "the spell
+        /// becomes cast." April O'Neil, Hacktivist's "for each card type among spells you've cast
+        /// this turn" reads it (`vellum_card`'s `Tally::SpellCardTypes`).
+        ///
+        /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+        SpellTypesCast = "card types of the spells they cast this turn, one bit each" => None,
     }
 }
 

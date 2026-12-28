@@ -131,6 +131,10 @@ impl Ctx {
                 let cast = has_done(you, span, "cast", "cast");
                 format!("the total mana value of spells {who}{cast} {when}")
             }
+            Tally::SpellCardTypes => {
+                let cast = has_done(you, span, "cast", "cast");
+                format!("the number of card types among spells {who}{cast} {when}")
+            }
             Tally::DilemmasFaced => {
                 let faced = has_done(you, span, "faced", "faced");
                 format!("the number of dilemmas {who}{faced} {when}")

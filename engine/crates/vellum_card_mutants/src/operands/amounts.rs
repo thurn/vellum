@@ -567,6 +567,8 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
                 | Tally::InstantsAndSorceriesCast
                 | Tally::SpellsCastMatching(_)
                 | Tally::DilemmasFaced
+                // How many there were, whatever their card types.
+                | Tally::SpellCardTypes
                 // How many there were, whatever their mana values.
                 | Tally::SpellsCastManaValue => Some(Tally::SpellsCast),
                 // A permanent of another kind.

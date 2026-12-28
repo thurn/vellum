@@ -377,6 +377,7 @@ pub mod trigger_events;
 pub mod triggers;
 pub mod turn;
 pub mod turn_facts;
+mod turn_firsts;
 pub mod turn_history;
 pub mod turn_records;
 pub mod turn_totals;
@@ -604,6 +605,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     counted_casts_and_face_up_exiles::BY_CARD,
     counted_reductions::BY_CARD,
     first_of_turn::BY_CARD,
+    turn_firsts::BY_CARD,
     nth_cast::BY_CARD,
     first_time::BY_CARD,
     forage::BY_CARD,

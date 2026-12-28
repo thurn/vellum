@@ -333,6 +333,19 @@ pub enum Tally {
     /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
     /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
     SpellsCastManaValue,
+    /// The different card types among the spells the player cast: April O'Neil, Hacktivist's "for
+    /// each card type among spells you've cast this turn" ([CR 300.1]): "The card types are
+    /// artifact, battle, conspiracy, creature, dungeon, enchantment, instant, kindred, land,
+    /// phenomenon, plane, planeswalker, scheme, sorcery, and vanguard." An artifact creature
+    /// spell counts both of its types, and a type that several spells have counts once. Each spell
+    /// is judged as it becomes cast ([CR 601.2i]): "the spell becomes cast." So one that was
+    /// countered still counts, and a copy of a spell never does ([CR 707.10]): "a copy of a spell
+    /// isn't cast". Kept for [`Span::ThisTurn`] only.
+    ///
+    /// [CR 300.1]: https://yawgatog.com/resources/magic-rules/#R3001
+    /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+    /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+    SpellCardTypes,
 }
 
 /// The moves between zones that a [`Tally::ZoneMoves`] counts, for each player.
@@ -505,6 +518,7 @@ impl Tally {
                             | Tally::DistinctCreaturesDealtDamageTo
                             | Tally::OpponentsAttacked
                             | Tally::SpellsCastManaValue
+                            | Tally::SpellCardTypes
                     )
             }
             Span::ThisGame => matches!(self, Tally::SpellsCast),

@@ -553,6 +553,36 @@ fn dilemmas_faced_render_as_oracle_clauses() {
     );
 }
 
+/// April O'Neil, Hacktivist's count, and comparisons of it with one and with three.
+#[test]
+fn card_types_among_spells_cast_render_as_oracle_clauses() {
+    const TYPES: Amount = Amount::Tally(Players::You, Tally::SpellCardTypes, Span::ThisTurn);
+    static EACH: Effect = Effect::Draw {
+        player: you(),
+        count: TYPES,
+    };
+    static ONE: Effect = if_then(
+        Condition::Compare(TYPES, Comparison::AtLeast, Amount::Fixed(1)),
+        &draw(you(), 1),
+    );
+    static THREE: Effect = if_then(
+        Condition::Compare(TYPES, Comparison::AtLeast, Amount::Fixed(3)),
+        &draw(you(), 1),
+    );
+    assert_eq!(
+        render(&EACH),
+        "Draw a card for each card type among spells you've cast this turn."
+    );
+    assert_eq!(
+        render(&ONE),
+        "If you've cast a spell this turn, draw a card."
+    );
+    assert_eq!(
+        render(&THREE),
+        "If there are three or more card types among spells you've cast this turn, draw a card."
+    );
+}
+
 /// Captain Benjamin Sisko's limit on what is cast is a count, which has to be named: "X or less"
 /// would leave X without a meaning.
 #[test]
