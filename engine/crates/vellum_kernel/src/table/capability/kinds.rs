@@ -1,11 +1,12 @@
-//! The first [`Capability`](super::Capability) variants, which `capability.rs` completes.
+//! The first [`Capability`](super::Capability) variants, which `more_kinds.rs` and `capability.rs` complete.
 //!
 //! Implements: none. Records which game mechanics the current card pool can use.
 
-/// Declares `Capability` from the variants here and then `$later`, those of `capability.rs`.
+/// Declares `Capability` from the variants here and then `$later`, those of `more_kinds.rs` and
+/// `capability.rs`.
 /// An enum's body cannot be assembled from macro calls, so the whole list is one call of
 /// `bit_kinds!`, made from here.
-macro_rules! with_first_capabilities {
+macro_rules! with_opening_capabilities {
     ($($later:tt)*) => {
         vellum_card::bit_kinds! {
             /// Something a game's cards may make the stores keep (architecture §6.4, the crate's
@@ -20,8 +21,9 @@ macro_rules! with_first_capabilities {
             /// which says it of the permanents on the battlefield now.
             ///
             /// Each variant states its number, which is its bit in a [`Capabilities`], so its place in the
-            /// list moves no other. The list is in two files, to keep each within the length limit:
-            /// `capability/kinds.rs` starts it and `capability.rs` ends it. A new capability goes in
+            /// list moves no other. The list is in three files, to keep each within the length limit:
+            /// `capability/kinds.rs` starts it, `capability/more_kinds.rs` continues it and
+            /// `capability.rs` ends it. A new capability goes in
             /// `capability.rs` and takes the number after the highest one there, wherever in that file it
             /// is written. Never change or reuse a number: two variants with one number do not compile,
             /// so when another change has taken yours, take the next. A rebase does that by itself
