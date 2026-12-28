@@ -228,6 +228,7 @@ mod tests {
             Duration::ControllersNextTurn,
             Duration::WhileStaticApplies,
             Duration::WhileMatches,
+            Duration::UntilTurnedFaceDown,
         ];
         for bound in SeatBound::ALL {
             all.push(Duration::Seated(bound));

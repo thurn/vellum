@@ -12385,5 +12385,41 @@
     "card": "Karplusan Minotaur",
     "scenario": "generated 35: flip coins on the battlefield",
     "gap": "The script's Forge run is asked to call a coin flip beyond those Vellum made once a lost flip's target is an opponent's to choose."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vesuvan Shapeshifter",
+    "scenario": "Vesuvan Shapeshifter cast face down copies as it turns face up",
+    "gap": "XMage asks for Vesuvan Shapeshifter's copy choice as a target (TargetPermanent in VesuvanShapeshifterEffect), and the script supplies no target for it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vesuvan Shapeshifter",
+    "scenario": "Vesuvan Shapeshifter enters as a copy, turns face down and copies again",
+    "gap": "XMage asks for Vesuvan Shapeshifter's copy choice as a target (TargetPermanent in VesuvanShapeshifterEffect), and the script supplies no target for it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vesuvan Shapeshifter",
+    "scenario": "Vesuvan Shapeshifter takes the form an Aquamorph Entity it copies is turned up with",
+    "gap": "The script has no answer for the form XMage asks of the Aquamorph Entity it puts on the battlefield before the game starts."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vesuvan Shapeshifter",
+    "scenario": "Vesuvan Shapeshifter that copies nothing is a 0/0 and dies",
+    "gap": "The script cannot decline XMage's optional copy target, so XMage copies a creature and Vesuvan Shapeshifter survives."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vesuvan Shapeshifter",
+    "scenario": "generated 10: cast from hand with a creature of one's own",
+    "gap": "The script answers XMage's copy target with a choice command, which XMage rejects."
+  },
+  {
+    "oracle": "forge",
+    "card": "Vesuvan Shapeshifter",
+    "scenario": "Vesuvan Shapeshifter takes the form an Aquamorph Entity it copies is turned up with",
+    "gap": "The copy stays 5/1 in Forge: the script's form answer does not reach a form choice made as Vesuvan Shapeshifter turns face up, or Forge asks none."
   }
 ]

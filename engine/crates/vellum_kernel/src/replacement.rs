@@ -250,6 +250,7 @@ fn kinds(
             | (
                 Replaced::ThisTurnedFaceUp,
                 Rewrite::EntersAsForm(_)
+                | Rewrite::EnterAsCopy { .. }
                 | Rewrite::EntersWithCounters(
                     _,
                     vellum_card::Amount::Fixed(1..)

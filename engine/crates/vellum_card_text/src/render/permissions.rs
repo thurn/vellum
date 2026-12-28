@@ -108,11 +108,11 @@ impl Ctx {
         ))
     }
 
-    /// How long a resolved effect lasts, ahead of what it does: "until end of turn, ", "for as
-    /// long as this creature remains on the battlefield, ", or nothing for no duration.
+    /// How long a resolved effect lasts, ahead of what it does: "until end of turn, " or "".
     pub(super) fn duration_prefix(&self, duration: Duration) -> String {
         match duration {
             Duration::EndOfTurn => "until end of turn, ".to_owned(),
+            Duration::UntilTurnedFaceDown => "until it is turned face down, ".to_owned(),
             Duration::UntilYourNextTurn => "until your next turn, ".to_owned(),
             Duration::UntilYourNextEndStep => "until your next end step, ".to_owned(),
             Duration::UntilNextEndStep => "until the next end step, ".to_owned(),
@@ -305,8 +305,7 @@ impl Ctx {
         }
     }
 
-    /// A rule change from a resolving spell or ability, with how long it lasts: "until end of
-    /// turn, ..." ahead of it, or "this turn" after a prevention of all damage.
+    /// A rule change from a resolving spell or ability, with how long it lasts.
     pub(super) fn change_rule(&mut self, rule: &RuleChange, duration: Duration) -> Vec<String> {
         if let Some(clause) = self.attack_next_turn(rule, duration) {
             return vec![clause];
@@ -563,6 +562,7 @@ impl Ctx {
                 " until your next end step".to_owned(),
             ),
             Duration::UntilYourNextTurn
+            | Duration::UntilTurnedFaceDown
             | Duration::UntilYourNextEndStep
             | Duration::UntilNextEndStep
             | Duration::DuringTheirNextTurn => {

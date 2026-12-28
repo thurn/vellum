@@ -2,10 +2,12 @@
 //! half of "enters or is turned face up".
 
 use super::super::Ctx;
+use super::super::filters::Kind;
 use crate::ability::Ability;
 use crate::continuous::{Replaced, Rewrite};
 use crate::counter::CounterKind;
 use crate::effect::Amount;
+use crate::filter::Filter;
 use crate::index::ExceptIx;
 
 impl Ctx {
@@ -42,6 +44,59 @@ impl Ctx {
             self.becomes_form_list(forms)
         );
         Some(super::super::abilities::sentences(&[text]))
+    }
+
+    /// "As this creature is turned face up, you may choose another creature on the battlefield.
+    /// If you do, until this creature is turned face down, it becomes a copy of that creature,
+    /// except ...", as two sentences. `when` is "is turned face up", or "enters or is turned
+    /// face up".
+    pub(super) fn turned_up_as_copy(
+        &mut self,
+        when: &str,
+        of: Filter,
+        except: Option<ExceptIx>,
+    ) -> Vec<String> {
+        let this = self.this.clone();
+        let noun = self.noun(of, Kind::Permanent).singular(Kind::Permanent);
+        let changes = except
+            .and_then(|ix| self.face?.excepts.get(ix.index()))
+            .map_or(&[][..], |exception| exception.0);
+        let excepted = self.copy_changes(changes);
+        let excepted = if excepted.is_empty() {
+            String::new()
+        } else {
+            format!(", except {}", excepted.join(" and "))
+        };
+        vec![
+            format!("as {this} {when}, you may choose another {noun} on the battlefield"),
+            format!(
+                "if you do, until {this} is turned face down, it becomes a copy of that \
+                 {noun}{excepted}"
+            ),
+        ]
+    }
+
+    /// "As this creature enters or is turned face up, you may choose another creature ...": two
+    /// replacements of one paragraph that copy the same things.
+    pub(in crate::render) fn enters_or_turned_up_as_copy(
+        &mut self,
+        before: &Ability,
+        ability: &Ability,
+    ) -> Option<String> {
+        let (enters, turned) = (before.replacement()?, ability.replacement()?);
+        let Rewrite::EnterAsCopy { of, except, .. } = turned.rewrite else {
+            return None;
+        };
+        if enters.replaces != Replaced::ThisEnters
+            || turned.replaces != Replaced::ThisTurnedFaceUp
+            || enters.rewrite != turned.rewrite
+            || before.condition().is_some()
+            || ability.condition().is_some()
+        {
+            return None;
+        }
+        let text = self.turned_up_as_copy("enters or is turned face up", *of, except);
+        Some(super::super::abilities::sentences(&text))
     }
 
     /// "As this creature is turned face up, put four +1/+1 counters on it".

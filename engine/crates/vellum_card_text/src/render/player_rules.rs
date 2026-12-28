@@ -361,6 +361,7 @@ fn lasting(clause: String, duration: Option<Duration>) -> String {
     match duration {
         None => clause,
         Some(Duration::EndOfTurn) => format!("{clause} this turn"),
+        Some(Duration::UntilTurnedFaceDown) => format!("until it is turned face down, {clause}"),
         Some(Duration::UntilYourNextTurn) => format!("until your next turn, {clause}"),
         Some(Duration::UntilYourNextEndStep) => format!("until your next end step, {clause}"),
         Some(Duration::UntilNextEndStep) => format!("until the next end step, {clause}"),

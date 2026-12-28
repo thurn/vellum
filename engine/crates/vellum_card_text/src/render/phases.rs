@@ -189,6 +189,9 @@ impl Ctx {
                 "during its controller's next combat phase".to_owned()
             }
             (Some(Duration::EndOfCombat), _) => "until end of combat".to_owned(),
+            (Some(Duration::UntilTurnedFaceDown), _) => {
+                format!("until {} is turned face down", self.this)
+            }
             (Some(Duration::UntilAnotherExiledWithThis), _) => {
                 format!("until you exile another card with {}", self.this)
             }

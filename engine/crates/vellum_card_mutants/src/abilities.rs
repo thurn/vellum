@@ -662,6 +662,7 @@ fn duration(trigger: &Trigger) -> Option<(&'static str, Kind, String, Trigger)> 
         | Duration::WhileAffectedTapped
         | Duration::WhileAffectedMatches(_)
         | Duration::WhileAttachedToIt(_)
+        | Duration::UntilTurnedFaceDown
         | Duration::WhileSource(_) => return None,
     };
     Some((

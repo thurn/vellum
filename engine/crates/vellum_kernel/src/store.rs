@@ -118,6 +118,9 @@ pub enum Duration {
     /// or phases out. The filter is the one the effect's source card names
     /// ([`GameTable::kept_by_filter`]), which has no room in this byte.
     WhileMatches,
+    /// "Until this creature is turned face down" (see CR 611.2a), of a copy effect on one
+    /// permanent: it ends as that permanent is turned face down ([`State::turn_face_down`]).
+    UntilTurnedFaceDown,
 }
 
 const _: () = assert!(size_of::<Duration>() == 1);
@@ -210,7 +213,8 @@ impl Duration {
             | Duration::ControllersNextCombat
             | Duration::ControllersNextTurn
             | Duration::WhileStaticApplies
-            | Duration::WhileMatches => false,
+            | Duration::WhileMatches
+            | Duration::UntilTurnedFaceDown => false,
         }
     }
 
@@ -249,6 +253,7 @@ impl Duration {
             Duration::WhileStaticApplies => 16,
             Duration::ControllersNextTurn => 17,
             Duration::WhileMatches => 18,
+            Duration::UntilTurnedFaceDown => 19,
         }
     }
 
@@ -290,6 +295,7 @@ impl Duration {
             Duration::ControllersNextTurn => "during its controller's next turn".to_owned(),
             Duration::WhileStaticApplies => "while its source is attached to it".to_owned(),
             Duration::WhileMatches => "while it is as its source says".to_owned(),
+            Duration::UntilTurnedFaceDown => "until it is turned face down".to_owned(),
         }
     }
 }

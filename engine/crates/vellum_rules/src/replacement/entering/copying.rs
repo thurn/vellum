@@ -12,7 +12,7 @@ use vellum_kernel::query::Copiable;
 use super::super::{Move, answer};
 use super::{entering_player, entering_values, named_copies};
 use crate::bitboard::Bitboard;
-use crate::card::{Ability, AbilityIx, ExceptIx, FaceIx, Rewrite};
+use crate::card::{Ability, AbilityIx, ExceptIx, FaceIx, Replaced, Rewrite};
 use crate::continuous::layers;
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
 use crate::filter::Evaluate;
@@ -440,7 +440,12 @@ impl<L: Layout> Offer<L> {
         let own = entering_values(s, t, slot, entry, copied);
         let face = own.face(t);
         let found = (0u8..).zip(face.abilities).find_map(|(n, ability)| {
-            let rewrite = ability.replacement()?.rewrite;
+            let replacement = ability.replacement()?;
+            // What it does as it is turned face up is not something it does as it enters.
+            if replacement.replaces == Replaced::ThisTurnedFaceUp {
+                return None;
+            }
+            let rewrite = replacement.rewrite;
             let offer = if let Rewrite::EnterAsCopy {
                 of,
                 zone,

@@ -614,6 +614,9 @@ pub(super) fn how_many(comparison: Comparison, n: u8) -> String {
 pub(super) fn duration_suffix(duration: crate::continuous::Duration, this: &str) -> String {
     match duration {
         crate::continuous::Duration::EndOfTurn => " until end of turn".to_owned(),
+        crate::continuous::Duration::UntilTurnedFaceDown => {
+            format!(" until {this} is turned face down")
+        }
         crate::continuous::Duration::UntilYourNextTurn => " until your next turn".to_owned(),
         crate::continuous::Duration::UntilYourNextEndStep => " until your next end step".to_owned(),
         crate::continuous::Duration::UntilNextEndStep => " until the next end step".to_owned(),

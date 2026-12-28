@@ -152,6 +152,13 @@ pub enum Duration {
     ///
     /// [CR 611.2b]: https://yawgatog.com/resources/magic-rules/#R6112b
     WhileAffectedMatches(&'static Filter),
+    /// "Until this creature is turned face down" ([CR 611.2a]), of the copy effect a permanent
+    /// takes as it enters or is turned face up. It ends as the permanent is turned face down.
+    /// Only the two copy replacements take it
+    /// ([`crate::Replacement::turned_face_up_as_copy`]). Vesuvan Shapeshifter.
+    ///
+    /// [CR 611.2a]: https://yawgatog.com/resources/magic-rules/#R6112a
+    UntilTurnedFaceDown,
     /// "For as long as that Aura is attached to it": it lasts while the one attachment these
     /// objects name, [`Objects::Carried`] of a "becomes attached" trigger or [`Objects::This`],
     /// stays attached to the permanent the effect is on, whoever controls either ([CR 611.2b]):

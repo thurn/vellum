@@ -5,7 +5,8 @@
 //! Implements: CR 701.40g, CR 708.8, CR 708.11
 
 use vellum_card::{
-    Ability, Cost, ExceptIx, ManaCost, Objects, Prompt, Purpose, Replaced, Rewrite, Span,
+    Ability, Cost, ExceptIx, Filter, ManaCost, Objects, Prompt, Purpose, Replaced, Rewrite, Span,
+    Words,
 };
 use vellum_kernel::Number as _;
 use vellum_kernel::copiable::additions::Addition;
@@ -16,7 +17,8 @@ use crate::bitboard::Bitboard;
 use crate::card::{CardDef, Stop};
 use crate::continuous::layers;
 use crate::continuous::rule_change::cant_turn_face_up;
-use crate::decision::{Choice, Decision, DecisionKind, OPTIONS, Opt};
+use crate::decision::{Candidates, Choice, Decision, DecisionKind, OPTIONS, Opt};
+use crate::filter::Evaluate as _;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
@@ -69,6 +71,12 @@ pub(super) fn turned_up<L: Layout>(
 enum TurnUpChoice {
     /// "As this creature is turned face up, it becomes your choice of [forms]" (see CR 707.2).
     Form(&'static [ExceptIx]),
+    /// "You may choose another creature on the battlefield. If you do, until this creature is
+    /// turned face down, it becomes a copy of that creature" (see CR 707.9).
+    Copy {
+        of: &'static Filter,
+        except: Option<ExceptIx>,
+    },
 }
 
 /// The first "as this is turned face up" ability of the face-up permanent in `slot` that asks a
@@ -81,6 +89,9 @@ fn pending_choice<L: Layout>(
     replacement::statics(s, t, slot, |_, r| match (r.replaces, r.rewrite) {
         (Replaced::ThisTurnedFaceUp, Rewrite::EntersAsForm(forms)) => {
             Some(TurnUpChoice::Form(forms))
+        }
+        (Replaced::ThisTurnedFaceUp, Rewrite::EnterAsCopy { of, except, .. }) => {
+            Some(TurnUpChoice::Copy { of, except })
         }
         _ => None,
     })
@@ -114,6 +125,24 @@ pub(super) fn choice_decision<L: Layout>(
             )
             .about(Bitboard::single(slot)))
         }
+        TurnUpChoice::Copy { of, .. } => {
+            let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
+            options.push(Opt::Done)?;
+            // "Another creature": never the permanent itself.
+            let others: Bitboard<L::Slot> = s.battlefield().iter().copied().collect();
+            let eligible =
+                others.filter(|p| p != slot && of.matches(s, t, p, controller, &Words::NONE));
+            Candidates::<L>::extend_options(&mut options, eligible, |out, p| {
+                out.push(Opt::Object(p))
+            })?;
+            Ok(Decision::options(
+                controller,
+                DecisionKind::ChooseUpTo,
+                options,
+                Prompt::new(Purpose::EnterAsCopy).most(1),
+            )
+            .about(Bitboard::single(slot)))
+        }
     }
 }
 
@@ -125,6 +154,12 @@ pub(super) fn choice_decision<L: Layout>(
 /// “as . . . is turned face up” abilities that set power and toughness (and may also set
 /// additional characteristics)."
 ///
+/// Returns whether the permanent became a copy.
+///
+/// For [`TurnUpChoice::Copy`], "the copy acquires the copiable values of the original object's
+/// characteristics" (see CR 707.2), with the exception as part of them (see CR 707.9b), until it
+/// is turned face down.
+///
 /// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
 #[cold]
 #[inline(never)]
@@ -133,10 +168,10 @@ fn apply_choice<L: Layout>(
     t: &GameTable,
     permanent: Permanent<L>,
     option: Opt<L>,
-) -> Result<(), Full> {
+) -> Result<bool, Full> {
     let slot = permanent.slot();
     let Some((ability, choice)) = pending_choice(s, t, slot) else {
-        return Ok(());
+        return Ok(false);
     };
     match choice {
         TurnUpChoice::Form(forms) => {
@@ -155,9 +190,50 @@ fn apply_choice<L: Layout>(
                 .copiable(slot)
                 .recorded(t)
                 .with_addition(Addition::new(card, face_up, form))?;
-            s.become_copy(t, card, permanent, values, Duration::Indefinite)
+            // A form chosen by the abilities of what it copies ends with that copy.
+            let duration = if s.copies_until_turned_face_down(slot) {
+                Duration::UntilTurnedFaceDown
+            } else {
+                Duration::Indefinite
+            };
+            s.become_copy(t, card, permanent, values, duration)?;
+            Ok(false)
+        }
+        TurnUpChoice::Copy { except, .. } => {
+            let Opt::Object(copied) = option else {
+                return Ok(false);
+            };
+            crate::coverage::hit(ability);
+            let (card, face_up) = s.copiable(slot).record(t);
+            let mut values = s.copiable(copied).recorded(t);
+            let kept = crate::zones::tokens::inherited(t, values, s.inherited(copied));
+            if let Some(except) = except {
+                values = values.with_addition(Addition::listed(t, card, face_up, except))?;
+            }
+            s.become_copy(t, card, permanent, values, Duration::UntilTurnedFaceDown)?;
+            s.inherit(slot, kept)?;
+            Ok(true)
         }
     }
+}
+
+/// Whether the permanent in `slot`, which has just become a copy as it turned face up, now has
+/// an ability of what it copies that has it choose a form. The "as this is turned face up"
+/// abilities it gains apply to it ([CR 708.11]). One that would have it copy again is left out,
+/// since that is the ability which made it the copy.
+///
+/// [CR 708.11]: https://yawgatog.com/resources/magic-rules/#R70811
+fn asks_form<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    matches!(pending_choice(s, t, slot), Some((_, TurnUpChoice::Form(_))))
+}
+
+/// Pauses the special action for the turn-up choice of the face-up permanent in `slot`.
+fn ask_turn_up_choice<L: Layout>(s: &mut State<L>, slot: L::Slot) {
+    s.ask(Pending::TurningFaceUp {
+        slot,
+        cost: Cost::mana(ManaCost::default()),
+        payment: FaceUpPayment::Mana(ManaCost::default()),
+    });
 }
 
 /// Finishes turning `permanent` face up once the player answered its paused special-action
@@ -173,8 +249,13 @@ pub(super) fn finish_with_choice<L: Layout>(
     by: Seat,
     option: Opt<L>,
 ) -> Result<(), Full> {
-    apply_choice(s, t, permanent, option)?;
+    let copied = apply_choice(s, t, permanent, option)?;
     layers::refresh(s, t, sink)?;
+    let slot = permanent.slot();
+    if copied && asks_form(s, t, slot) {
+        ask_turn_up_choice(s, slot);
+        return Ok(());
+    }
     apply_turned_up_counters(s, t, sink, permanent)?;
     layers::refresh(s, t, sink)?;
     let turned = Event::TurnedFaceUp {
@@ -203,7 +284,8 @@ fn act_as_turned_up<L: Layout>(
     can_pause_special: bool,
 ) -> Result<bool, Full> {
     let slot = permanent.slot();
-    if pending_choice(s, t, slot).is_some() {
+    let mut asks = pending_choice(s, t, slot).is_some();
+    while asks {
         let d = choice_decision(s, t, slot)?;
         let option = if sink.asking.is_open() {
             let picked = replacement::answer(s, sink, &d)?;
@@ -212,11 +294,7 @@ fn act_as_turned_up<L: Layout>(
                 .or_else(|| d.candidates.object(picked).map(Opt::Object))
                 .expect("a turn-up choice")
         } else if can_pause_special && (d.len() > 1 || s.profile().stops == Stops::Forced) {
-            s.ask(Pending::TurningFaceUp {
-                slot,
-                cost: Cost::mana(ManaCost::default()),
-                payment: FaceUpPayment::Mana(ManaCost::default()),
-            });
+            ask_turn_up_choice(s, slot);
             return Ok(false);
         } else {
             d.candidates
@@ -224,8 +302,9 @@ fn act_as_turned_up<L: Layout>(
                 .or_else(|| d.candidates.object(Choice(0)).map(Opt::Object))
                 .expect("a turn-up choice")
         };
-        apply_choice(s, t, permanent, option)?;
+        let copied = apply_choice(s, t, permanent, option)?;
         layers::refresh(s, t, sink)?;
+        asks = copied && asks_form(s, t, slot);
     }
     apply_turned_up_counters(s, t, sink, permanent)?;
     layers::refresh(s, t, sink)?;
