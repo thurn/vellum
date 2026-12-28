@@ -25,6 +25,7 @@ from . import (
     card_store,
     draft,
     nearest,
+    render_diff,
     set_groups,
     store_cards,
 )
@@ -46,7 +47,12 @@ def definition(
         printed = ", ".join(
             f"Printed::{set_groups.camel(str(f['name']))}" for f in faces
         )
-        card = f"card(\n    Card::{set_groups.camel(str(record['name']))},\n    &[{printed}],\n)"
+        name = set_groups.camel(set_groups.file_name(record))
+        shape = set_groups.camel(str(faces[0]["name"]))
+        card = (
+            f"card_with_shape(\n    Card::{name},\n"
+            f"    PrintedShape::{shape},\n    &[{printed}],\n)"
+        )
     text = (
         "\n"
         "use crate::prelude::*;\n"
@@ -142,23 +148,41 @@ def start(
 
 
 def run(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int:
-    drafter = draft.Drafter(sources)
-    started = [start(name, sources, drafter) for name in args.names]
-    written = [one for one in started if one is not None]
+    render_error: str | None = None
+
+    def render(names: list[str]) -> render_diff.Rendered | str:
+        nonlocal render_error
+        if render_error is not None:
+            return render_error
+        result = render_diff.rendered(names)
+        if isinstance(result, str):
+            render_error = result
+        return result
+
+    drafter = draft.Drafter(sources, renderer=render)
+    written: list[tuple[Json, draft.Draft, Path]] = []
+    for name in args.names:
+        started = start(name, sources, drafter)
+        if started is not None:
+            written.append(started)
+        if render_error is not None:
+            break
     drafted = [
         str(found["name"]) for found, proposal, _ in written if proposal.expression
     ]
     # Rendering compiles the new files, so one build serves every card.
-    rendered = drafter.renderer(drafted) if drafted else ""
+    rendered: render_diff.Rendered | str | None = render_error
+    if rendered is None:
+        rendered = render_diff.rendered(drafted) if drafted else []
+    if isinstance(rendered, str):
+        print("card new: could not render card files.", file=sys.stderr)
+        print(rendered, file=sys.stderr)
+        return 1
     for found, proposal, path in written:
         name = str(found["name"])
         print(f"card new: wrote {card.where(path)}")
         if proposal.expression:
-            mine = (
-                rendered
-                if isinstance(rendered, str)
-                else [one for one in rendered if one[0] == name]
-            )
+            mine = [one for one in rendered if one[0] == name]
             print(draft.render_status(found, mine))
         if proposal.source_note:
             print(proposal.source_note)
@@ -169,7 +193,7 @@ def run(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int
                 f"{card.where(near[1])}"
             )
         print(f'  Next: `just card brief "{name}"`, then `just card check "{name}"`.')
-    return 0 if len(written) == len(started) else 1
+    return 0 if len(written) == len(args.names) else 1
 
 
 def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:

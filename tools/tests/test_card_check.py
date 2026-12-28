@@ -13,6 +13,7 @@ from vellum_tools import (
     card_check,
     card_new,
     card_store,
+    draft,
     paths,
     phase_data,
     render_diff,
@@ -74,7 +75,6 @@ def sources(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> card.Sources:
     (crate / "Cargo.toml").write_text("[package]\n")
     (crate / "lea" / "counterspell.rs").write_text(COUNTERSPELL)
     monkeypatch.setattr(phase_data, "read", lambda: "No Phase data in this fixture.")
-    monkeypatch.setattr(render_diff, "rendered", lambda names: [])
     return card.Sources(store, tmp_path / "vocabulary", tmp_path / "cards")
 
 
@@ -87,6 +87,7 @@ def no_rustfmt(monkeypatch: pytest.MonkeyPatch) -> list[list[str]]:
         return subprocess.CompletedProcess[str](args, 0, "", "")
 
     monkeypatch.setattr(card_new.subprocess, "run", fake)
+    monkeypatch.setattr(render_diff, "rendered", lambda names: [])
     return ran
 
 
@@ -119,7 +120,10 @@ def test_new_gives_each_face_its_printed_constant(
 ) -> None:
     assert new("Fire // Ice", sources=sources) == 0
     text = (sources.cards / "cards_1993" / "lea" / "fire_ice.rs").read_text()
-    assert "card(\n    Card::FireIce,\n    &[Printed::Fire, Printed::Ice],\n)" in text
+    assert (
+        "card_with_shape(\n    Card::FireIce,\n    PrintedShape::Fire,\n"
+        "    &[Printed::Fire, Printed::Ice],\n)" in text
+    )
 
 
 def test_new_starts_several_cards_with_one_render(
@@ -137,6 +141,35 @@ def test_new_starts_several_cards_with_one_render(
     said = capsys.readouterr()
     assert "no card named Counterspel" in said.err
     assert said.out.count("card new: wrote") == 2
+
+
+def test_new_reports_the_failed_build_once(
+    sources: card.Sources,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    builds: list[list[str]] = []
+    diagnostic: str = (
+        "error[E0425]: cannot find value `missing`\n"
+        " --> cards/cards_1993/lea/ancestral_recall.rs:12:34"
+    )
+
+    def run(args: list[str], **_: object) -> subprocess.CompletedProcess[str]:
+        if args[0] == "rustfmt":
+            return subprocess.CompletedProcess[str](args, 0, "", "")
+        builds.append(args)
+        return subprocess.CompletedProcess[str](args, 101, "", diagnostic)
+
+    monkeypatch.setattr(
+        draft.Drafter, "draft", lambda self, record: draft.Draft("missing")
+    )
+    monkeypatch.setattr(card_new.subprocess, "run", run)
+    assert new("Ancestral Recall", "Mana Leak", sources=sources) == 1
+    assert builds == [render_diff.render_command(["Ancestral Recall", "Mana Leak"])]
+    out = capsys.readouterr()
+    assert out.err.count("ancestral_recall.rs") == 1
+    assert "mana_leak.rs" not in out.err
+    assert out.out == ""
 
 
 @pytest.mark.parametrize(
