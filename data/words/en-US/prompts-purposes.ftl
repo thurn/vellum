@@ -366,9 +366,8 @@ prompt-cast-offer-transformed = Cast it transformed without paying its mana cost
 
 # Arena: 92KeSu_ByBg 23:32.5 ("(Hidden Volcano) Cast that card without paying its mana cost?",
 # under "Select Card to Cast", with "Hand"): the offer to cast the card a player discovers, which
-# goes to their hand when they do not cast it.
+# goes to their hand when they do not cast it. The name is left out (UI Conventions 14).
 prompt-discover-offer =
-    .named = ({ $source }) Cast that card without paying its mana cost?
     .subtitle = Cast that card without paying its mana cost?
     .decline = Hand
 

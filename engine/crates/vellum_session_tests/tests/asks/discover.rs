@@ -67,7 +67,7 @@ fn a_discovered_card_is_cast_or_put_into_the_hand() {
         offered(&DISCOVER),
         [
             "Select Card to Cast",
-            "(Monstrous Vortex) Cast that card without paying its mana cost?",
+            "Cast that card without paying its mana cost?",
             "Cast",
             "Hand"
         ]
