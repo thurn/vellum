@@ -1,7 +1,7 @@
-//! Whether an instruction, or one it holds, reads what a cost took.
+//! Whether an instruction, one it holds, or the objects it names read what a cost took.
 
 use super::Operands;
-use crate::effect::{Amount, Branches, Effect};
+use crate::effect::{Amount, Branches, Effect, Objects};
 use crate::filter::Filter;
 
 impl Operands<'_> {
@@ -189,13 +189,69 @@ const fn amount_names_paid(amount: Option<&Amount>) -> bool {
 /// Whether `filter`, if there is one, reads what a cost took.
 pub(in crate::effect) const fn filter_names_paid(filter: Option<&Filter>) -> bool {
     match filter {
-        Some(filter) => {
-            filter.compares_with_paid()
-                || match filter.reads_amount() {
-                    Some(amount) => amount.names_paid(),
-                    None => false,
-                }
-        }
+        Some(filter) => filter.names_paid(),
         None => false,
+    }
+}
+
+impl Objects {
+    /// Whether it is what a cost took ([`Objects::Paid`]), or is chosen by comparing with that.
+    pub const fn names_paid(&self) -> bool {
+        match self {
+            Objects::Paid(_) => true,
+            Objects::Other(objects)
+            | Objects::AttachedToOf(objects)
+            | Objects::ExceptThose(objects)
+            | Objects::BlockedEarlierBy(objects)
+            | Objects::BlockedOrWasBlockedByThisTurn(objects)
+            | Objects::ExceptThoseOf(objects, _) => objects.names_paid(),
+            Objects::Matching(objects, filter) => objects.names_paid() || filter.names_paid(),
+            Objects::All { filter, .. } => filter.names_paid(),
+            Objects::InZoneOf {
+                players, filter, ..
+            } => players.names_paid() || filter.names_paid(),
+            Objects::And(one, other) => one.names_paid() || other.names_paid(),
+            Objects::LibraryTop { players, count } | Objects::LibraryBottom { players, count } => {
+                players.names_paid() || count.names_paid()
+            }
+            Objects::DrawnThisTurn(players)
+            | Objects::RevealedBy(players)
+            | Objects::CardsIn { players, .. }
+            | Objects::DiscardedBy(players) => players.names_paid(),
+            Objects::This
+            | Objects::Target(_)
+            | Objects::AttachedTo
+            | Objects::Creator
+            | Objects::RevealedAsNamed
+            | Objects::Those
+            | Objects::Each
+            | Objects::LastOfThose
+            | Objects::LookedAt
+            | Objects::Sacrificed
+            | Objects::DestroyedBySpell
+            | Objects::CounteredSources
+            | Objects::Tapped
+            | Objects::Milled
+            | Objects::Discarded
+            | Objects::ExiledThisWay
+            | Objects::PutIntoGraveyardThisWay
+            | Objects::TriggeredOn
+            | Objects::TriggeredOnIn(_)
+            | Objects::TriggeringSpellTarget
+            | Objects::TriggeredDealer
+            | Objects::ThisIn(_)
+            | Objects::Granter
+            | Objects::ExiledWithThis
+            | Objects::LastExiledCreatureWithThis
+            | Objects::ChosenPermanent
+            | Objects::Pair
+            | Objects::PutOntoBattlefieldWithThis
+            | Objects::Convoked
+            | Objects::WasAttachedToThis(_)
+            | Objects::Carried
+            | Objects::CarriedPart(_)
+            | Objects::CarriedYouControl
+            | Objects::Everywhere(_) => false,
+        }
     }
 }

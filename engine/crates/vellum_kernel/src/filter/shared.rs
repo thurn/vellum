@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Reads the subtypes of objects for the filters of its parent module.
 
-use vellum_card::{Colors, SharedQuality, Stat, Words};
+use vellum_card::{Colors, SharedQuality, Stat, Types, Words};
 
 use super::{Evaluate, Filter};
 use crate::bitboard::Bitboard;
@@ -66,6 +66,10 @@ pub fn shares_one_of<L: Layout>(
             SharedQuality::Color => s.colors(t, slot).intersects(s.colors(t, other)),
             SharedQuality::ManaValue => {
                 s.filter_stat(t, slot, Stat::ManaValue) == s.filter_stat(t, other, Stat::ManaValue)
+            }
+            SharedQuality::PermanentType => {
+                let shared = s.types(t, slot).0 & s.types(t, other).0;
+                shared & Types::PERMANENT.0 != 0
             }
         })
     })

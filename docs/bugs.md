@@ -39,6 +39,16 @@ was not found and fixed in the same session. Newest first.
   now holds the permanent beside the count, so a payment can't be recorded
   without it. Guard:
   `the_granted_replicate_whose_source_stayed_is_the_one_that_copies`.
+- An instruction that chose its objects by comparing them with what the
+  ability's cost took compared them with nothing. `Sanguine Praetor` ("Destroy
+  each creature with the same mana value as the sacrificed creature") destroyed
+  the creatures of mana value 0. The engine records what a cost took only when
+  `Objects::names_paid` says that the ability reads it, and that function did
+  not look inside the filter of `Objects::All`, `Objects::InZoneOf` or
+  `Objects::Matching`. It now does. Guard:
+  `every_reference_to_what_a_cost_took_is_counted` in
+  `vellum_cards/tests/paid_targets.rs` compares its answer with a walk of every
+  written ability, and the scenario of `Sanguine Praetor` plays the case.
 
 - A shield on what two or more targets would deal prevented nothing.
   `Soul Parry` with two targets let all the damage through, because a shield on

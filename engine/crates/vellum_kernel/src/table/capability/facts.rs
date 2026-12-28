@@ -423,6 +423,10 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             | Filter::CouldBeTargetedBy(_)
             | Filter::SameNameAs(Objects::TriggeredOn),
         ) => Capability::SameName.bit() | Capability::ReadsDepartedTriggeringSpell.bit(),
+        // The types of a permanent that left before the ability resolved (see CR 608.2h).
+        Node::Filter(Filter::SharesOneOf(_, Objects::TriggeredOn)) => {
+            Capability::SameName.bit() | Capability::ReadsTriggeringController.bit()
+        }
         // What a source that left before its ability resolved was (see CR 608.2h).
         Node::Filter(
             Filter::SharesCreatureTypeWithObjects(Objects::This)

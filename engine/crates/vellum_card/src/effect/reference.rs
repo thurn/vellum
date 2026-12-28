@@ -374,64 +374,6 @@ impl Objects {
             }
         )
     }
-
-    /// Whether it is what a cost took ([`Objects::Paid`]).
-    pub const fn names_paid(&self) -> bool {
-        match self {
-            Objects::Paid(_) => true,
-            Objects::Other(objects)
-            | Objects::AttachedToOf(objects)
-            | Objects::ExceptThose(objects)
-            | Objects::BlockedEarlierBy(objects)
-            | Objects::BlockedOrWasBlockedByThisTurn(objects)
-            | Objects::ExceptThoseOf(objects, _)
-            | Objects::Matching(objects, _) => objects.names_paid(),
-            Objects::And(one, other) => one.names_paid() || other.names_paid(),
-            Objects::LibraryTop { players, count } | Objects::LibraryBottom { players, count } => {
-                players.names_paid() || count.names_paid()
-            }
-            Objects::DrawnThisTurn(players)
-            | Objects::RevealedBy(players)
-            | Objects::DiscardedBy(players) => players.names_paid(),
-            Objects::This
-            | Objects::Target(_)
-            | Objects::AttachedTo
-            | Objects::Creator
-            | Objects::RevealedAsNamed
-            | Objects::Those
-            | Objects::Each
-            | Objects::LastOfThose
-            | Objects::LookedAt
-            | Objects::Sacrificed
-            | Objects::DestroyedBySpell
-            | Objects::CounteredSources
-            | Objects::Tapped
-            | Objects::Milled
-            | Objects::Discarded
-            | Objects::ExiledThisWay
-            | Objects::PutIntoGraveyardThisWay
-            | Objects::TriggeredOn
-            | Objects::TriggeredOnIn(_)
-            | Objects::TriggeringSpellTarget
-            | Objects::TriggeredDealer
-            | Objects::ThisIn(_)
-            | Objects::Granter
-            | Objects::ExiledWithThis
-            | Objects::LastExiledCreatureWithThis
-            | Objects::ChosenPermanent
-            | Objects::Pair
-            | Objects::PutOntoBattlefieldWithThis
-            | Objects::Convoked
-            | Objects::WasAttachedToThis(_)
-            | Objects::Carried
-            | Objects::CarriedPart(_)
-            | Objects::CarriedYouControl
-            | Objects::All { .. }
-            | Objects::InZoneOf { .. }
-            | Objects::CardsIn { .. }
-            | Objects::Everywhere(_) => false,
-        }
-    }
 }
 
 /// Which of the objects a delayed triggered ability carries ([`Objects::CarriedPart`]). The effect
