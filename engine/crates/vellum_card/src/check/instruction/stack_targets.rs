@@ -5,7 +5,8 @@ use crate::effect::Objects;
 use crate::ids::Zone;
 
 /// Whether a [`crate::StackEffect::ChangeTargets`] of `of` changes what `ability` targets on
-/// the stack, as [`Malformed::ChangeTargets`] says: `of` is a target spell or ability, and
+/// the stack, as [`Malformed::ChangeTargets`] says: `of` is a target spell or ability, or the
+/// spell that `ability` is of while it works only on the stack, and
 /// "change the target" is said only of one with a single target, which has one target to
 /// change (see CR 115.7a).
 pub(super) const fn change_targets_ok(
@@ -13,6 +14,13 @@ pub(super) const fn change_targets_ok(
     of: &Objects,
     how: &crate::TargetChange,
 ) -> bool {
+    // "You may choose a new target for it", of the spell that has the ability on the stack.
+    if matches!((of, how), (Objects::This, crate::TargetChange::ChooseNew))
+        && matches!(ability.kind(), crate::AbilityKind::Activated)
+        && crate::ZoneSet::STACK.includes(ability.zones())
+    {
+        return true;
+    }
     let Objects::Target(n) = of else {
         // The copies the instruction before made, whose targets are reselected with the spell's.
         return matches!(

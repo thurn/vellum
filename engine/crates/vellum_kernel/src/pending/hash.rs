@@ -138,7 +138,17 @@ impl<L: Layout> std::hash::Hash for Pending<L> {
             } => (36_isize, slot, face, pay_life).hash(state),
             Self::CommandZone { chosen } => (28_isize, chosen).hash(state),
             Self::Exert { attacker } => (29_isize, attacker).hash(state),
-            Self::KeepTapped { kept } => (30_isize, kept).hash(state),
+            Self::KeepTapped { kept, types } => {
+                (30_isize, kept).hash(state);
+                if !types.is_empty() {
+                    types.hash(state);
+                }
+            }
+            Self::UntapOfType {
+                asked,
+                times,
+                types,
+            } => (42_isize, asked, times, types).hash(state),
             Self::LimitUntap { kept, picked } => (33_isize, kept, picked).hash(state),
             Self::ReplaceDestruction { chosen } => (34_isize, chosen).hash(state),
             Self::Enlist { attacker, seen } => (31_isize, attacker, seen).hash(state),

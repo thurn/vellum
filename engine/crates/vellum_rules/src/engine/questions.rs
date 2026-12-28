@@ -142,7 +142,8 @@ fn decision_of<L: Layout>(
         Pending::ChooseProtector { battle } => combat::battles::decision(s, t, battle),
         Pending::Exert { attacker } => combat::attack_choices::decision(s, attacker),
         Pending::Enlist { attacker, .. } => combat::attack_choices::enlist_decision(s, attacker),
-        Pending::KeepTapped { kept } => turn::untap_choice::decision(s, t, kept),
+        Pending::KeepTapped { kept, types } => turn::untap_choice::decision(s, t, kept, types),
+        Pending::UntapOfType { asked, .. } => turn::untap_type::decision(s, t, asked),
         Pending::LimitUntap { kept, picked } => turn::untap_limit::decision(s, t, kept, picked),
         Pending::ReplaceDestruction { chosen } => sba::replaced::decision(s, t, chosen),
         // The active player plays the land (see CR 305.3). A shared graveyard card
@@ -615,12 +616,23 @@ pub(super) fn perform_machine<L: Layout>(
             done
         }
         // A turn-based action's choice, so the game's and no player's action (see CR 502.3).
-        Pending::KeepTapped { kept } => {
+        Pending::UntapOfType {
+            asked,
+            times,
+            types,
+        } => {
+            let picked = match d.candidates.option(c) {
+                Some(Opt::Number(n)) => Some(n),
+                _ => None,
+            };
+            turn::untap_type::answer(s, t, x, a, (asked, times, types), picked)
+        }
+        Pending::KeepTapped { kept, types } => {
             let picked = match d.candidates.option(c) {
                 Some(Opt::Object(slot)) => Some(slot),
                 _ => None,
             };
-            turn::untap_choice::answer(s, t, x, a, kept, picked)
+            turn::untap_choice::answer(s, t, x, a, (kept, types), picked)
         }
         Pending::LimitUntap { kept, picked } => {
             let Some(Opt::Object(slot)) = d.candidates.option(c) else {

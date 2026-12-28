@@ -105,6 +105,7 @@ impl<L: Layout> Before<L> {
             | Pending::Exert { .. }
             | Pending::KeepTapped { .. }
             | Pending::LimitUntap { .. }
+            | Pending::UntapOfType { .. }
             | Pending::ReplaceDestruction { .. }
             | Pending::ChooseProtector { .. }
             | Pending::Enlist { .. } => None,
@@ -176,7 +177,8 @@ pub(super) fn settle<L: Layout>(
         | Pending::Mulligans
         | Pending::Companion { .. }
         | Pending::KeepTapped { .. }
-        | Pending::LimitUntap { .. } => Ok(()),
+        | Pending::LimitUntap { .. }
+        | Pending::UntapOfType { .. } => Ok(()),
         // The state-based action that asked runs again before any player gets priority. It gives
         // the battle the only opponent left, asks again about several, or finds that the battle
         // left too (see CR 704.5x). It finds the permanents with lethal damage again too, and

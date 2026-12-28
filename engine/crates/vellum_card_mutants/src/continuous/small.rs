@@ -750,3 +750,20 @@ pub(super) fn filters_of(
         .map(|(name, f)| (name, build(f)))
         .collect()
 }
+
+/// The neighbours of "chooses artifact, creature, or land during their untap step": the same choice
+/// without one of the types.
+pub(super) fn fewer_types_to_untap(types: &[Types]) -> Neighbours<Governed> {
+    if types.len() < 3 {
+        return Vec::new();
+    }
+    (types.iter())
+        .map(|&left_out| {
+            let kept: Vec<Types> = (types.iter().copied())
+                .filter(|&one| one != left_out)
+                .collect();
+            let name = format!("a choice without {left_out:?}");
+            (name, Governed::UntapOnlyChosenType(kept.leak()))
+        })
+        .collect()
+}

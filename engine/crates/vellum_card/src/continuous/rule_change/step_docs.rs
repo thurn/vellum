@@ -10,3 +10,12 @@
 //! its own. Made with [`crate::When::AsUsual`] for "you", whom the players are read for.
 //!
 //! [CR 504.1]: https://yawgatog.com/resources/magic-rules/#R5041
+//!
+//! # `UntapOnlyChosenType`
+//!
+//! "Each player chooses [one of these types] during their untap step. That player can untap only
+//! permanents of the chosen type this step." Each permanent that says it asks its own question
+//! before anything untaps ([CR 502.3]), and a permanent untaps only if it has every type chosen.
+//! Made with [`crate::When::AsUsual`]. Storage Matrix.
+//!
+//! [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023

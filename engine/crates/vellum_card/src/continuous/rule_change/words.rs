@@ -242,6 +242,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::CantTargetWhenCasting(_)
         | Governed::UmbraArmor(_)
         | Governed::UntapAtMost { .. }
+        | Governed::UntapOnlyChosenType(_)
         | Governed::TurnFaceUp(_)
         | Governed::IgnoreHexproof(_)
         | Governed::TriggerWard(_)
@@ -325,6 +326,9 @@ impl RuleChange {
             (Governed::UmbraArmor(_), _) => "with Auras that have umbra armor".to_owned(),
             (Governed::UntapAtMost { limit, .. }, _) => {
                 format!("untapping at most {limit} of some permanents during their untap step")
+            }
+            (Governed::UntapOnlyChosenType(_), _) => {
+                "untapping only permanents of a type they choose during their untap step".to_owned()
             }
             (Governed::TurnFaceUp(_), _) => {
                 "with permanents that can't be turned face up".to_owned()

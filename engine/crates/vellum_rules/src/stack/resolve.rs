@@ -156,6 +156,7 @@ fn resolve_top<L: Layout>(
         | Pending::Enlist { .. }
         | Pending::KeepTapped { .. }
         | Pending::LimitUntap { .. }
+        | Pending::UntapOfType { .. }
         | Pending::ReplaceDestruction { .. }
         | Pending::ChooseProtector { .. } => (Default::default(), 0),
     };

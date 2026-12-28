@@ -2,11 +2,11 @@
 //!
 //! Implements: CR 502.3
 
-use vellum_card::{Governed, Objects, Words};
+use vellum_card::{Governed, Objects, Types, Words};
 use vellum_kernel::Number as _;
 use vellum_kernel::rule_changes::RuleKind;
 
-use super::{untap_choice, untap_limit};
+use super::{untap_choice, untap_limit, untap_type};
 use crate::bitboard::Bitboard;
 use crate::card::Ability;
 use crate::combat;
@@ -26,9 +26,9 @@ use crate::zones::counters;
 /// ([CR 502.3](https://yawgatog.com/resources/magic-rules/#R5023)): "the active player
 /// determines which permanents they control will untap. Then they untap them all
 /// simultaneously." Their events are kept as one group. The rule also says "effects can
-/// keep one or more of a player's permanents from untapping". Where the active player has a
-/// permanent they may choose not to untap, the choice is asked first
-/// ([`untap_choice`]), and then, where a rule lets them untap only some of their permanents,
+/// keep one or more of a player's permanents from untapping". Where a permanent has the active
+/// player choose the one card type they untap, that is asked first ([`untap_type`]). Where they
+/// have a permanent they may choose not to untap, that choice is next ([`untap_choice`]), and then, where a rule lets them untap only some of their permanents,
 /// which those are ([`untap_limit`]). The untaps wait for the answers: returns whether they do.
 pub(super) fn untap<L: Layout>(
     s: &mut State<L>,
@@ -40,7 +40,10 @@ pub(super) fn untap<L: Layout>(
     if t.can(Capability::SkipsUntap) && !s.kept_tapped(s.turn().active()).is_empty() {
         layers::refresh(s, t, sink)?;
     }
-    if !t.rules_of(RuleKind::MayStayTapped).is_empty() && untap_choice::ask(s, t) {
+    if !t.rules_of(RuleKind::UntapsOneType).is_empty() && untap_type::ask(s, t, sink)? {
+        return Ok(true);
+    }
+    if !t.rules_of(RuleKind::MayStayTapped).is_empty() && untap_choice::ask(s, t, Types::NONE) {
         return Ok(true);
     }
     let Some(kept) = untap_limit::settle(s, t, sink, Bitboard::EMPTY)? else {

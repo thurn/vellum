@@ -3,6 +3,7 @@
 //! Implements: none. Classifies rule changes described by card definitions.
 
 mod counter;
+mod untap;
 
 use vellum_card::{
     AbilitySources, AddedGrant, Assigns, CostPart, EquipRule, Governed, Group, Objects, Players,
@@ -171,25 +172,13 @@ impl RuleKind {
                 }
                 for_controller(RuleKind::CantBlock)
             }
-            // "This creature doesn't untap during your untap step" as a static ability, and
-            // "That creature doesn't untap during its controller's untap step for as long as
-            // ..." as a resolved effect on each permanent it names.
-            // "Islands don't untap during their controllers' untap steps" is read of each
-            // permanent as the step begins, with the type the permanent that says it chose.
-            (what @ Governed::UntapInUntapStep(_), When::Never) => {
-                if (what.group())
-                    .is_some_and(|group| !of_a_permanent_or_the_chosen_type(group.filter))
-                {
-                    return Err(Unchecked::Filter);
-                }
-                for_controller(RuleKind::StaysTapped)
-            }
-            // "You may choose not to untap this artifact during your untap step": the active
-            // player chooses for the permanents they control (see CR 502.3), so the change is
-            // asked of the permanent itself, and is for "you" or for nobody.
-            (Governed::UntapInUntapStep(Objects::This), When::Optionally) => {
-                for_controller(RuleKind::MayStayTapped)
-            }
+            // Which permanents untap in an untap step.
+            (
+                Governed::UntapInUntapStep(_)
+                | Governed::UntapAtMost { .. }
+                | Governed::UntapOnlyChosenType(_),
+                _,
+            ) => untap::of(rule),
             // "Damage isn't removed from this creature during cleanup steps": asked of the
             // permanent itself, whoever's turn it is.
             (Governed::RemoveDamageInCleanup(Objects::This), When::Never) => {
@@ -221,14 +210,6 @@ impl RuleKind {
             // "Umbra armor": asked of the Aura itself as what it enchants would be destroyed.
             (Governed::UmbraArmor(Objects::This), When::AsUsual) => {
                 for_controller(RuleKind::UmbraArmor)
-            }
-            // "Players can't untap more than one nonbasic land during their untap steps": the filter
-            // is of permanents on the battlefield, read for the controller of the one that says it.
-            (Governed::UntapAtMost { permanents, limit }, When::Never) if limit > 0 => {
-                if !of_a_permanent(permanents) {
-                    return Err(Unchecked::Filter);
-                }
-                for_players(RuleKind::UntapLimit)
             }
             // "As long as enchanted creature is face down, it can't be turned face up": asked of
             // the Aura on the permanent, and is for "you" or for nobody.
@@ -739,7 +720,6 @@ impl RuleKind {
             (
                 Governed::ActivateLoyaltyAbilities(_)
                 | Governed::Block(_)
-                | Governed::UntapInUntapStep(_)
                 | Governed::BlockAnyNumber(_)
                 | Governed::BlockAdditional(..)
                 | Governed::BlockAdditionalAmount(..)
@@ -846,7 +826,6 @@ impl RuleKind {
                 | Governed::SpellXAtMost(_)
                 | Governed::CantTargetWhenCasting(_)
                 | Governed::UmbraArmor(_)
-                | Governed::UntapAtMost { .. }
                 | Governed::TurnFaceUp(_)
                 | Governed::BeAttacked(_)
                 | Governed::BeAttackedWithPlaneswalkers

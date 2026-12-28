@@ -345,6 +345,7 @@ impl Ctx {
             | Governed::CantTargetWhenCasting(_)
             | Governed::UmbraArmor(_)
             | Governed::UntapAtMost { .. }
+            | Governed::UntapOnlyChosenType(_)
             | Governed::TurnFaceUp(_)
             | Governed::IgnoreHexproof(_)
             | Governed::TriggerWard(_)

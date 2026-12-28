@@ -43,7 +43,11 @@ pub(crate) fn begin_activate<L: Layout>(
     slot: L::Slot,
     ability: ObjectAbility,
 ) -> Result<(), Full> {
-    let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
+    let mut slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
+    if t.can(Capability::ActivatesOnStack) {
+        // Of several identical copies of a spell, the ability is of one.
+        slot = crate::objects::copy::peel_spell_copy(s, t, sink, slot)?;
+    }
     let (source, index) = activated(s, t, slot, ability).expect("an ability offered");
     let a = source.face(t).ability(index);
     let (card, face) = source.record(t);

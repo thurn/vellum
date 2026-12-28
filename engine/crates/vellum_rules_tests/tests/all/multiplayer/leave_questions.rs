@@ -27,6 +27,7 @@ mod attack_costs;
 mod per_opponent;
 mod returning;
 mod stopping;
+mod untap_type;
 
 static LEGEND: CardDef = CardDef {
     name: "Test Legend",

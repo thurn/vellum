@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Derives which game mechanics the current card pool can use.
 
-use vellum_card::{CardDef, Effect, Face, Governed};
+use vellum_card::{Ability, AbilityKind, CardDef, Effect, Face, Governed, Zone};
 
 use super::super::GameTable;
 use super::{Capabilities, Capability};
@@ -207,4 +207,16 @@ pub(super) fn mana_change_capabilities(change: &vellum_card::ManaChange) -> Capa
         found |= Capability::ManaChangesOne.bit();
     }
     found
+}
+
+/// The zones besides the battlefield and hands where priority looks for the activated ability `a`.
+pub(super) fn activation_zones(a: &Ability) -> Capabilities {
+    if a.kind() != AbilityKind::Activated {
+        return Capabilities::NONE;
+    }
+    let works_in = |zone| a.zones().contains(zone);
+    Capabilities::when(
+        works_in(Zone::Graveyard) || works_in(Zone::Exile),
+        Capability::ActivatesFromGraveyardOrExile,
+    ) | Capabilities::when(works_in(Zone::Stack), Capability::ActivatesOnStack)
 }

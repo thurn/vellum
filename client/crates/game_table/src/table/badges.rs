@@ -443,8 +443,11 @@ impl Badges {
                 let x = -corner.x + self.tuning().counter.left * self.em();
                 let _ = self.copy_label(line, x, (card, on), builder);
             }
-            // Exiled cards keep their counters when the pile or a chooser shows them.
-            if object.zone == ZoneName::Exile && !object.counters.is_empty() {
+            // Exiled cards keep their counters when the pile or a chooser shows them, and a spell
+            // shows those an ability of its own put on it.
+            if matches!(object.zone, ZoneName::Exile | ZoneName::Stack)
+                && !object.counters.is_empty()
+            {
                 self.write_discs(object, copies, corner, (card, on), &mut left, builder);
             }
             return None;

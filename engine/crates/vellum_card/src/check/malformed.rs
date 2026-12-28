@@ -426,7 +426,8 @@ pub enum Malformed {
     /// graveyard alone or with mana, or N of a player's own counters with no mana.
     MayPayCost,
     /// A [`crate::StackEffect::ChangeTargets`] whose spell or ability is not one of its
-    /// ability's targets on the stack, nor the spell whose casting it triggered on, or "change the
+    /// ability's targets on the stack, nor the spell whose casting it triggered on, nor the spell it
+    /// is an ability of while it works only on the stack, or "change the
     /// target" of a target without [`crate::TargetSpec::single_target`].
     ChangeTargets,
     /// A [`crate::StackEffect::GainControl`] or [`crate::StackEffect::CounterThenMayCopy`] whose spell is not one of its ability's target

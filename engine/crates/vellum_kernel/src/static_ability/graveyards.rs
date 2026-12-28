@@ -290,7 +290,7 @@ fn negates(filter: Filter) -> bool {
 
 /// Whether `filter` asks only for card types, supertypes and subtypes, which the layers read
 /// of a card in a graveyard or in exile from its own type line, where it has no layer results, and
-/// for an Adventure or a cycling ability, which is on the card itself. No effect gives cycling to a
+/// for its name, an Adventure or a cycling ability, which are on the card itself. No effect gives cycling to a
 /// card in either zone: the card table refuses one that would.
 #[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub fn reads_printed(filter: Filter) -> bool {
@@ -302,6 +302,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::HasAdventure
         | Filter::HasCycling
         | Filter::DoubleFaced
+        | Filter::Named(_)
         | Filter::SubtypeWord(_) => true,
         Filter::Not(filter) => reads_printed(*filter),
         Filter::All(filters) | Filter::AnyOf(filters) => {
@@ -351,7 +352,6 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::CountersAtLeast(..)
         | Filter::Token
         | Filter::Commander
-        | Filter::Named(_)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX

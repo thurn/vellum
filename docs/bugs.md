@@ -151,6 +151,15 @@ was not found and fixed in the same session. Newest first.
   its mana first. Guard: `a_hidden_card_is_seen_only_once_the_mana_is_paid` in
   `vellum_rules_tests`. No type orders the parts of a cost.
 
+- The game crashed when a player conceded while another player was choosing a
+  card type for the conceding player's `Storage Matrix`. The open question named
+  the permanent that asked by its place in a list, and the permanent had left
+  with its owner. The question now keeps the permanents already answered, asks
+  for the next one still there and closes itself when none is left. Guard: the
+  `untap_type` tests in `leave_questions`, where the asking permanent leaves
+  before, between and after the answers. No type stops a question from naming an
+  object that can leave while it is open.
+
 - A Sliver sacrificed for a cost while `Pulmonic Sliver` was on the battlefield
   went on top of its owner's library without asking its controller. An action
   runs where it can stop for a question only when `payment_may_ask` says that

@@ -717,6 +717,9 @@ pub enum RuleKind {
     ///
     /// [CR 508.1a]: https://yawgatog.com/resources/magic-rules/#R5081a
     ChooseAttackers,
+    /// Some players untap only the permanents of a card type they choose during each of their untap
+    /// steps (see CR 502.3). Asked of the permanents that say it as an untap step begins.
+    UntapsOneType,
 }
 
 impl RuleKind {
@@ -724,5 +727,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::ChooseAttackers as usize + 1;
+    pub(super) const COUNT: usize = Self::UntapsOneType as usize + 1;
 }

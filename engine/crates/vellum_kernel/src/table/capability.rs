@@ -747,4 +747,7 @@ with_first_capabilities! {
     /// ([`vellum_card::Objects::BlockedOrWasBlockedByThisTurn`]), so both creatures of each block
     /// remember the other until the turn ends ([`crate::Memo::InBlockThisTurnWith`]).
     ReadsBlocksThisTurn = 312,
+    /// A card has an activated ability that works while it is a spell on the stack, so priority looks
+    /// for one among the spells there.
+    ActivatesOnStack = 313,
 }

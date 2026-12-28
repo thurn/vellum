@@ -1,8 +1,8 @@
 //! Neighbours of static abilities, replacements and rules.
 
 use vellum_card::{
-    Ability, Draws, Duration, Filter, Governed, LayerSpec, Modification, Objects, Replaced,
-    Replacement, Rewrite, RuleChange, Types, When, Zone,
+    Ability, Duration, Filter, Governed, LayerSpec, Modification, Objects, Replaced, Replacement,
+    Rewrite, RuleChange, Types, When, Zone,
 };
 
 use super::{Kind, Neighbours, costs, here, leak, leak_slice, noted, operands, targets};
@@ -17,6 +17,7 @@ mod graveyard;
 mod keyed;
 mod library_top;
 mod modifications;
+mod other_event;
 mod protections;
 mod same;
 mod small;
@@ -31,6 +32,7 @@ use keyed::{
     granted_emerge_neighbours, granted_payment_neighbours, keyed_cost_neighbours, life_neighbours,
 };
 use modifications::modifications_of;
+use other_event::other_event;
 use same::{loses_what_it_cant_have, only_adds_noncreatures};
 use small::{
     activate_abilities, lands_from_the_other_zone, permanent_rules, player_rule_neighbours,
@@ -250,30 +252,6 @@ pub(super) fn modify_neighbours(
         ));
     }
     out
-}
-
-/// The event that differs from `replaces` in which draws, entries or discards it leaves alone.
-fn other_event(replaces: Replaced) -> Option<Replaced> {
-    match replaces {
-        Replaced::Draw(player, draws) => Some(Replaced::Draw(
-            player,
-            match draws {
-                Draws::Each => Draws::ExceptFirstInDrawStep,
-                Draws::ExceptFirstInDrawStep
-                | Draws::FirstInDrawStep
-                | Draws::Nth(_)
-                | Draws::FirstTo(_)
-                | Draws::FromCyclingOtherNonland => Draws::Each,
-            },
-        )),
-        Replaced::Enters { objects, not_cast } => Some(Replaced::Enters {
-            objects,
-            not_cast: !not_cast,
-        }),
-        // Cycling a card is replaced too.
-        Replaced::PutIntoNotCycled(objects, zone) => Some(Replaced::PutInto(objects, zone)),
-        _ => None,
-    }
 }
 
 fn replacement_events(
@@ -561,6 +539,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::Regenerate(o) => objects_of(o, G::Regenerate),
         G::CantPhaseIn(o) => objects_of(o, G::CantPhaseIn),
         G::BecomeSuspected(_) | G::Crew(_) | G::Transform(_) => small::creature_ban(what),
+        G::UntapOnlyChosenType(types) => small::fewer_types_to_untap(types),
         G::UntapAtMost { permanents, limit } => untap_limit_neighbours(permanents, limit),
         G::TurnFaceUp(o) => objects_of(o, G::TurnFaceUp),
         G::IgnoreHexproof(_) | G::TriggerWard(_) => small::hexproof_or_ward(what),

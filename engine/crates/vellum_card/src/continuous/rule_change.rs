@@ -791,6 +791,8 @@ pub enum Governed {
     UmbraArmor(Objects),
     /// "Players can't untap more than [limit] matching permanents during their untap steps" (see CR 502.3).
     UntapAtMost { permanents: Filter, limit: u8 },
+    /// "Each player chooses [a type] during their untap step". [Rules](step_docs#untaponlychosentype).
+    UntapOnlyChosenType(&'static [crate::Types]),
     /// Hexproof on the permanents the expression names. [Rules](opponent_docs#ignorehexproof).
     IgnoreHexproof(Objects),
     /// The triggering of the ward abilities of the permanents. [Rules](opponent_docs#triggerward).

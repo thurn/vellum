@@ -34,6 +34,8 @@ use super::{Failure, Situation, card_grants, split_second};
 use super::{spare_moved, spent_by_cost};
 use crate::card::{ManaCost, Measure};
 
+mod elsewhere;
+use elsewhere::seldom_used_zones;
 mod exact_total;
 mod paid_card;
 mod phyrexian;
@@ -643,6 +645,7 @@ pub(super) fn activation_options<L: Layout, const TARGETS: bool>(
                 Capability::AbilityUsedThisTurn,
                 Capability::StackStatics,
                 Capability::OpponentsActivate,
+                Capability::ActivatesOnStack,
             ])
         },
     ) {
@@ -670,6 +673,9 @@ fn special_activation_options<L: Layout, const TARGETS: bool>(
     activation_options_for::<L, TARGETS, true>(s, t, now, out)?;
     if t.can(Capability::OpponentsActivate) {
         opponents::options(s, t, now, out)?;
+    }
+    if t.can(Capability::ActivatesOnStack) {
+        elsewhere::on_the_stack(s, t, now, out)?;
     }
     Ok(())
 }
@@ -839,22 +845,4 @@ fn extra_activation_options<L: Layout, const TARGETS: bool>(
         }
     }
     Ok(())
-}
-
-/// The cards `player` owns in the graveyard and exile, in a game with an ability that works in one
-/// of these zones (see [CR 113.6b]): "An ability that states which zones it functions in functions
-/// only from those zones." A game with an effect that gives cards such an ability is one too. And
-/// the top card of their library, where an effect lets them plot it.
-///
-/// [CR 113.6b]: https://yawgatog.com/resources/magic-rules/#R1136b
-#[cold]
-#[inline(never)]
-fn seldom_used_zones<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bitboard<L::Slot> {
-    let mut cards = plot_top::source(s, t, player).map_or(Bitboard::EMPTY, Bitboard::single);
-    if t.can(Capability::ActivatesFromGraveyardOrExile) {
-        cards |= s.zone(ZoneKey::Of(player, Zone::Graveyard));
-        cards |= s.zone(ZoneKey::Of(player, Zone::Exile));
-        cards |= s.emblems_of(player);
-    }
-    cards
 }
