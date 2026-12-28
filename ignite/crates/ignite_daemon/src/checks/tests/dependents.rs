@@ -735,3 +735,5 @@ fn a_replay_keeps_named_checks_and_the_whole_family_for_a_workspace_input() {
     assert!(every.contains(&"inspect".to_owned()), "{every:?}");
     assert_eq!(lint_replayed(&[MENU], &[MENU, manifest], &[]), ["menu"]);
 }
+
+mod module_gate;
