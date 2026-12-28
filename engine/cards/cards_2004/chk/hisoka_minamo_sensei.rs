@@ -10,17 +10,16 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::HisokaMinamoSensei
-    .abilities(&[Ability::activated(Cost::of(
-        mana("{2}{U}"),
-        &[CostPart::discard(Filter::Any)],
-    ))
-    .target(&TargetSpec::one(TargetKind::Spell, Filter::Any))
-    .effect(&if_then(
-        Condition::Compare(
-            Amount::ManaValue(target()),
-            Comparison::Equal,
-            Amount::ManaValue(Objects::Paid(CostAction::Discard)),
-        ),
-        &counter(target()),
-    ))])
+    .abilities(&[
+        Ability::activated(Cost::of(mana("{2}{U}"), &[CostPart::discard(Filter::Any)]))
+            .target(&TargetSpec::one(TargetKind::Spell, Filter::Any))
+            .effect(&if_then(
+                Condition::Compare(
+                    Amount::ManaValue(target()),
+                    Comparison::Equal,
+                    Amount::ManaValue(Objects::Paid(CostAction::Discard)),
+                ),
+                &counter(target()),
+            )),
+    ])
     .card();
