@@ -6,6 +6,44 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- `Graceful Reprieve`, `Saffi Eriksdotter` and `Adarkar Valkyrie` returned
+  nothing when the creature they watched died. A trigger on a creature's death
+  names the creature as it was on the battlefield, so that "its controller" can
+  be read, and `that_card()` then finds the card it became in the graveyard (CR
+  400.7e). `Scene::objects` looked there only for an Aura's "when enchanted
+  creature dies", not for a delayed ability that carries the creature it
+  watches. It now does for both. `Saffi Eriksdotter` also returned a creature
+  put into an opponent's graveyard, because it was written as "dies": a carried
+  creature may now be watched for being "put into your graveyard". Guard: a
+  scenario in each of the three card files, one of them with an opponent's
+  creature. No type tells the dead creature from its card, because one reference
+  names both.
+
+- While `Turncoat Kunoichi` and `Karai, Future of the Foot` were being written,
+  Turncoat cast for her mana cost and killed with her enters trigger on the
+  stack still exiled the target for good, as though her sneak cost had been
+  paid. Karai, killed the same way in the turn she was sneaked, returned a card
+  to a hand and not to the battlefield. `Condition::Paid` answered "yes" of any
+  source that had left, which is right only of an intervening "if", since such
+  an ability triggers only where the cost was paid. `Condition::EnteredThisTurn`
+  answered "no" of one. Both now read the source's last-known row, which keeps
+  the costs paid for its spell. Guard: `Capability::ReadsDepartedCosts` is found
+  from any triggered ability whose instructions ask `Condition::Paid`, so each
+  such card keeps the row, and the scenarios `DEPARTED` and `DEPARTED_THIS_TURN`
+  in `vellum_cards/src/library/casting/sneak_permits.rs`.
+
+- `Targ Wrangler` attacked, was destroyed while its end-step trigger was on the
+  stack, and its controller sacrificed nothing. The trigger asks "if this
+  creature attacked this turn" again as it resolves (CR 603.4), and for a source
+  that has left the answer is its last known information (CR 608.2h). The row
+  kept of a leaving permanent noted an attack only in a game with a card that
+  asks whom it attacked or how often, and the condition did not read the row at
+  all, so it was false. The row now notes the attack wherever a card asks for
+  it, and `reads_characteristics` in `vellum_kernel` accepts
+  `Filter::AttackedThisTurn`, which also makes the game keep the row. Guard: the
+  scenario of `Targ Wrangler` destroyed with its trigger on the stack. No type
+  makes a filter that a row cannot answer an error for a source that can leave.
+
 - With "Frog" changed to "Elf" by `Artificial Evolution`, `Quina, Qu Gourmet`
   still added a Frog token, `Dreadhorde Invasion` still amassed a Zombie Army
   after "Zombie" was changed, and `Mirrorhall Mimic` still entered as a Spirit
@@ -60,6 +98,7 @@ was not found and fixed in the same session. Newest first.
   it (`layers/apply/hone.rs`). Guard: the scenarios in
   `vellum_cards/src/library/hone_counters.rs`. No type says that a kind of
   counter whose meaning is in the rules has code that carries it out.
+
 - While `Professor Hojo` was being written, a discount for what an ability
   targets, such as `Bladegraft Aspirant`'s, was counted before the targets are
   chosen only for an ability with one instance of "target". A modal ability, or
