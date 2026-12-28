@@ -29,7 +29,8 @@ use ignite_core::protocol::client::{Reply, Request};
 use ignite_core::protocol::cloud::{
     CloudGateExit, CloudGateFailure, MAX_GATE_EVIDENCE_BYTES, PROGRESS_INTERVAL_S,
 };
-use ignite_core::traits::Result;
+use ignite_core::time::{SystemClock, Timestamp};
+use ignite_core::traits::{Clock, Result};
 use ignite_hub::routes::cloud::redact_text;
 
 use crate::server::{Context, Verb};
@@ -118,6 +119,32 @@ fn evidence(text: &str) -> String {
 pub trait ProgressSink: Send + Sync {
     /// Reports that `verb` still runs.
     fn progress(&self, verb: &str) -> Result<()>;
+}
+
+/// The CLI updates Ignite before starting the daemon that normally reports progress.
+/// Report each stage with the saved work token and time it for the worker's transcript.
+pub struct CheckoutStep {
+    _beat: Heartbeat,
+    stage: &'static str,
+    since: Timestamp,
+}
+
+impl CheckoutStep {
+    pub fn begin(sink: &Arc<dyn ProgressSink>, stage: &'static str) -> Self {
+        let interval = Duration::from_secs_f64(PROGRESS_INTERVAL_S);
+        Self {
+            _beat: Heartbeat::start(sink.clone(), stage, interval),
+            stage,
+            since: SystemClock.now(),
+        }
+    }
+}
+
+impl Drop for CheckoutStep {
+    fn drop(&mut self) {
+        let elapsed = SystemClock.now().seconds_since(self.since);
+        eprintln!("step     {} took {elapsed:.1} s", self.stage);
+    }
 }
 
 /// A long verb of a cloud session that reports its progress while it runs.

@@ -119,7 +119,7 @@ fn an_open_session_shows_the_progress_reported_with_its_own_work_token() {
     .unwrap();
     assert_eq!(shown(&conn), None);
     conn.execute(
-        "UPDATE cloud_tokens SET progress_at = ?1, progress_verb = 'check', executable_commit='abcdef12'
+        "UPDATE cloud_tokens SET progress_at = ?1, progress_verb = 'checkout-build', executable_commit='abcdef12'
           WHERE hash = 'work-hash'",
         [at(1.0).to_string()],
     )
@@ -127,6 +127,8 @@ fn an_open_session_shows_the_progress_reported_with_its_own_work_token() {
     assert_eq!(shown(&conn), Some(at(1.0)));
     let sessions = crate::routes::dispatch::machines::cloud::open_sessions(&conn, at(2.0)).unwrap();
     let session = sessions.iter().find(|open| open.ticket == engine).unwrap();
+    assert!(session.session.is_none());
+    assert_eq!(session.progress_verb.as_deref(), Some("checkout-build"));
     assert_eq!(
         session.executable_commit.as_ref().unwrap().as_str(),
         "abcdef12"

@@ -263,6 +263,20 @@ fn launched_unclaimed(name: &str) -> Rig {
     rig
 }
 
+#[test]
+fn setup_progress_keeps_a_claim_before_the_checkout_reports_its_tree() {
+    let rig = launched_unclaimed("slow-checkout");
+    lock(&rig.hub.status).sessions[0].contacted_at = Some(at(60.0));
+    for report in 1..=15 {
+        rig.clock.set(at(60.0 + 300.0 * f64::from(report)));
+        report_progress(&rig, rig.clock.now());
+        rig.launcher.round().unwrap();
+    }
+    assert!(rig.released().is_empty());
+    assert_eq!(rig.tried().len(), 1);
+    assert!(rig.launcher.followed()[0].claimed);
+}
+
 /// A thread whose setup failed, which the native client reports as a failed turn, gives its
 /// ticket back in the round that reads it, once.
 #[test]

@@ -348,6 +348,9 @@ fn retry_accepts_a_restored_pack_and_keeps_the_checkout() {
     let retry = run_start(&world, packs.clone(), "T.1");
     assert_eq!(retry.exit, Exit::Success, "{}", retry.text);
     assert!(retry.text.contains("already restored the cloud build pack"));
+    assert_eq!(world.desk.claims.lock().unwrap().len(), 1);
+    assert_eq!(world.trees.leases.lock().unwrap().len(), 1);
+    assert_eq!(packs.unpack_calls(), 2);
     let first = first.json.unwrap();
     let retry = retry.json.unwrap();
     for field in ["tree", "path", "branch", "at"] {

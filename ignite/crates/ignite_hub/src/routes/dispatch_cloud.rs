@@ -592,6 +592,7 @@ pub fn open_sessions(conn: &Connection, now: Timestamp) -> Result<Vec<OpenCloudS
             contacted_at: None,
             last_post: None,
             last_progress: None,
+            progress_verb: None,
             executable_commit: None,
         });
     }
@@ -600,18 +601,17 @@ pub fn open_sessions(conn: &Connection, now: Timestamp) -> Result<Vec<OpenCloudS
                 (SELECT max(l.stored_at) FROM transcript_lines l
                  WHERE l.machine = t.machine AND l.ticket = t.id),
                 t.tree IS NOT NULL,
-                (SELECT max(c.progress_at) FROM cloud_tokens c
-                 WHERE c.scope = 'work' AND c.ticket = t.id
-                   AND c.session = substr(t.machine, length(?1) + 1)),
-                (SELECT c.executable_commit FROM cloud_tokens c
-                 WHERE c.scope = 'work' AND c.ticket = t.id
-                   AND c.session = substr(t.machine, length(?1) + 1)
-                 ORDER BY c.created_at DESC LIMIT 1),
+                work.progress_at, work.executable_commit,
                 (SELECT max(c.used_at) FROM cloud_tokens c
                  WHERE c.scope = 'code' AND c.ticket = t.id
                    AND c.session = substr(t.machine, length(?1) + 1)),
-                t.provider
+                t.provider, work.progress_verb
          FROM tickets t
+         LEFT JOIN cloud_tokens work ON work.hash = (
+             SELECT c.hash FROM cloud_tokens c
+             WHERE c.scope = 'work' AND c.ticket = t.id
+               AND c.session = substr(t.machine, length(?1) + 1)
+             ORDER BY c.progress_at DESC, c.created_at DESC LIMIT 1)
          WHERE t.status = 'in_progress' AND t.machine LIKE ?1 || '%' AND t.claimed_at IS NOT NULL",
     )?;
     let claimed = claimed
@@ -626,11 +626,12 @@ pub fn open_sessions(conn: &Connection, now: Timestamp) -> Result<Vec<OpenCloudS
                 row.get::<_, Option<String>>(6)?,
                 row.get::<_, Option<String>>(7)?,
                 row.get::<_, Option<String>>(8)?,
+                row.get::<_, Option<String>>(9)?,
             ))
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     for row in claimed {
-        let (ticket, machine, claimed_at, last_post, started, progress, version, traded, account) =
+        let (ticket, machine, claimed_at, last_post, started, progress, version, traded, account, progress_verb) =
             row;
         let session = machine.strip_prefix(CLOUD_MACHINE_PREFIX);
         let provider = session
@@ -650,6 +651,7 @@ pub fn open_sessions(conn: &Connection, now: Timestamp) -> Result<Vec<OpenCloudS
             last_post: last_post.as_deref().map(stamp).transpose()?,
             executable_commit: version.and_then(|v| ignite_core::ids::Commit::new(v).ok()),
             last_progress: progress.as_deref().map(stamp).transpose()?,
+            progress_verb,
         });
     }
     sessions.sort_by_key(|session| session.since);

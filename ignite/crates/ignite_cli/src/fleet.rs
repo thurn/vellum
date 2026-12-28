@@ -746,12 +746,15 @@ fn cloud_lines(text: &mut String, policy: CloudPolicy, status: &CloudStatus) {
     );
     for session in &status.sessions {
         let _ = write!(text, "    {} since {}", session.ticket, session.since);
-        match &session.session {
-            Some(id) => {
+        match (&session.session, &session.progress_verb) {
+            (Some(id), _) => {
                 let _ = write!(text, ", {}", session_url(id));
             }
-            None if session.is_working() => text.push_str(", preparing its checkout"),
-            None => text.push_str(", starting"),
+            (None, Some(verb)) => {
+                let _ = write!(text, ", preparing its checkout ({verb})");
+            }
+            _ if session.is_working() => text.push_str(", preparing its checkout"),
+            _ => text.push_str(", starting"),
         }
         if let Some(account) = &session.account
             && !status.accounts.is_empty()

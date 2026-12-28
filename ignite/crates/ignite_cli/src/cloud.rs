@@ -14,12 +14,15 @@
 //! (`crate::cloud_landing`). Any other verb is stopped when its command goes away.
 
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::time::Duration;
 
 use ignite_core::ids::SessionId;
 use ignite_core::protocol::client::{Exit, Reply, Request};
 use ignite_core::protocol::cloud::{CloudProvider, CloudSessionFile};
 use ignite_daemon::cloud::{CloudDir, exchange};
+use ignite_daemon::cloud_hub::CloudHub;
+use ignite_daemon::cloud_progress::{CheckoutStep, ProgressSink};
 use ignite_os::ipc::Ipc as _;
 
 use crate::cloud_daemon::Notes;
@@ -60,7 +63,8 @@ pub fn start(ticket: &str, code: &str, listener: &str, cwd: PathBuf) -> Reply {
         Ok(traded) => traded,
         Err(reply) => return reply,
     };
-    if let Some(reply) = crate::cloud_version::run_newest(&cwd, "start") {
+    let hub: Arc<dyn ProgressSink> = Arc::new(CloudHub::new(traded.0.clone()));
+    if let Some(reply) = crate::cloud_version::run_newest(&cwd, "start", Some(&hub)) {
         return reply;
     }
     claim_with(&dir, &traded, ticket, |id| {
@@ -223,7 +227,7 @@ pub fn send(
     let joined = cloud_landing::to_join(&home);
     // The session may have started hours ago, so each landing starts on the current `ignite`.
     if joined.is_none()
-        && let Some(reply) = crate::cloud_version::run_newest(&request.cwd, "land")
+        && let Some(reply) = crate::cloud_version::run_newest(&request.cwd, "land", None)
     {
         return reply;
     }
@@ -282,6 +286,11 @@ fn deliver(
             // Nobody listens.
             Ok(listener) => {
                 drop(listener);
+                let _step = (request.verb == "start").then(|| {
+                    let hub: Arc<dyn ProgressSink> =
+                        Arc::new(CloudHub::new(session.clone()));
+                    CheckoutStep::begin(&hub, "checkout-daemon")
+                });
                 if let Err(reply) = crate::cloud_daemon::launch(&request.cwd) {
                     return reply;
                 }

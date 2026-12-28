@@ -233,6 +233,7 @@ impl Rig {
             contacted_at: None,
             last_post: Some(Timestamp::from_millis(START).plus_seconds(60.0)),
             last_progress: None,
+            progress_verb: None,
             executable_commit: None,
         }];
     }

@@ -5,8 +5,10 @@
 //! started hours earlier. A shallow clone fetches its history before fetching the release ref.
 
 use std::path::Path;
+use std::sync::Arc;
 
 use ignite_core::protocol::client::{Exit, Reply};
+use ignite_daemon::cloud_progress::{CheckoutStep, ProgressSink};
 use ignite_daemon::cloud_save::refused_fetch_reply;
 use ignite_daemon::cloud_version::{self, Version};
 use ignite_daemon::update::{ExecutableStore, Home};
@@ -22,7 +24,7 @@ const UPDATED_TO: &str = "IGNITE_CLOUD_UPDATED_TO";
 /// this executable is current, is itself that newer one, or its version is unknown, and when
 /// the newer one cannot be built, which is noted on standard error and leaves this one to run.
 /// A refused fetch stops the command before a build or another fetch.
-pub fn run_newest(cwd: &Path, verb: &str) -> Option<Reply> {
+pub fn run_newest(cwd: &Path, verb: &str, progress: Option<&Arc<dyn ProgressSink>>) -> Option<Reply> {
     let own = std::env::current_exe().ok()?;
     let version = ExecutableStore::version_of(&own);
     if let (Some(version), Ok(updated)) = (&version, std::env::var(UPDATED_TO))
@@ -33,6 +35,7 @@ pub fn run_newest(cwd: &Path, verb: &str) -> Option<Reply> {
     let (repo, config) = crate::config_above(cwd).ok()?;
     let release = config.repository.release_branch();
     let remote = &config.repository.remote;
+    let fetch = progress.map(|sink| CheckoutStep::begin(sink, "checkout-fetch"));
     match cloud_version::unshallow(&repo, remote) {
         Ok(true) => eprintln!("step     fetched the whole history: the clone was shallow"),
         Ok(false) => {}
@@ -59,23 +62,16 @@ pub fn run_newest(cwd: &Path, verb: &str) -> Option<Reply> {
         );
     }
     let master = match cloud_version::compare(&repo, remote, release, version.as_ref()) {
-        Ok(Version::Behind { newest, master }) => {
-            if !cloud_version::is_stored(&own, &master) {
-                eprintln!(
-                    "step     building ignite at {master}: {newest} changed Ignite after this \
-                     executable's commit"
-                );
-            }
-            master
-        }
+        Ok(Version::Behind { master, .. }) => master,
         Ok(Version::Current | Version::Unknown) => return None,
         Err(error) => {
             eprintln!("note     ignite's version was not compared with {release}: {error}");
             return None;
         }
     };
+    drop(fetch);
     let work = Home::from_env().update_dir();
-    let newer = match cloud_version::rebuild(&repo, &own, &master, &work) {
+    let newer = match cloud_version::rebuild(&repo, &own, &master, &work, progress) {
         Ok(newer) => newer,
         Err(error) => {
             eprintln!("note     ignite at {master} did not build, so this one runs: {error}");

@@ -61,6 +61,12 @@ fn only_a_newer_change_to_ignite_makes_the_executable_behind() {
     let newer = commit(&dir, "ignite/c.rs");
     let tip = commit(&dir, "engine/d.rs");
     set_release(&tip);
+    // A published staging build can differ elsewhere, but not in the workspace or toolchain.
+    assert_eq!(binary::matching(&dir, &tip, &built.to_string()), None);
+    let recent = format!("{built}\n{newer}");
+    assert_eq!(binary::matching(&dir, &tip, &recent), Some(newer.clone()));
+    let changed = commit(&dir, "rust-toolchain.toml");
+    assert_eq!(binary::matching(&dir, &changed, &recent), None);
     assert_eq!(
         compare(&dir, "origin", "master", Some(&built)).unwrap(),
         Version::Behind {
@@ -142,6 +148,16 @@ fn a_shallow_clone_is_deepened_and_a_full_one_left_alone() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+#[derive(Default)]
+struct Reports(std::sync::Mutex<Vec<String>>);
+
+impl ProgressSink for Reports {
+    fn progress(&self, stage: &str) -> Result<()> {
+        self.0.lock().unwrap().push(stage.to_owned());
+        Ok(())
+    }
+}
+
 /// A session that is behind twice builds both times in the same worktree, so the second build
 /// starts from the first one's output, and each commit's executable is stored under its own name.
 #[test]
@@ -170,10 +186,20 @@ fn a_second_rebuild_uses_the_first_ones_worktree() {
     let mut own = dir.join("bin").join("0".repeat(40)).join("ignite");
     std::fs::create_dir_all(own.parent().unwrap()).unwrap();
     std::fs::write(&own, "").unwrap();
+    let unrelated = repo.join("other/input");
+    std::fs::create_dir_all(unrelated.parent().unwrap()).unwrap();
+    std::fs::write(&unrelated, "ticket").unwrap();
     for says in ["first", "second"] {
         let commit = release(says);
         assert!(!is_stored(&own, &commit));
-        let newer = rebuild(&repo, &own, &commit, &work).unwrap();
+        let reports = Arc::new(Reports::default());
+        let sink: Arc<dyn ProgressSink> = reports.clone();
+        let update = || rebuild(&repo, &own, &commit, &work, Some(&sink)).unwrap();
+        let newer = update();
+        assert_eq!(update(), newer);
+        assert_eq!(*reports.0.lock().unwrap(), ["checkout-binary", "checkout-build"]);
+        assert!(!work.join(BUILD_TREE).join("other/input").exists());
+        assert_eq!(std::fs::read_to_string(&unrelated).unwrap(), "ticket");
         assert!(is_stored(&own, &commit));
         assert_eq!(ExecutableStore::version_of(&newer), Some(commit));
         let output = Command::new(&newer).output().unwrap();

@@ -228,6 +228,19 @@ fn nightly_keeps_pin_across_continuations_and_switches_directly_between_pins() {
     assert_eq!(history(), format!("{expected}{before}"));
 }
 
+/// A retry can keep the restored outputs until the leased head changes. The mirror
+/// holds only the tip, so it cannot supply a pack for the tip's parent.
+#[test]
+fn a_checkout_retry_only_keeps_the_pack_of_the_same_head() {
+    let (fixture, url) = trees::behind_its_mirror();
+    let tree = TreeId::new(trees::CHECKOUT_TREE).unwrap();
+    let restore = || fixture.trees.unpack_cloud_pack(&tree, &url, &["a.txt".to_owned()], None).unwrap();
+    assert!(matches!(restore(), trees::PackOutcome::Unpacked { .. }));
+    assert!(matches!(restore(), trees::PackOutcome::Skipped(reason) if reason.contains("already restored")));
+    git(&fixture.repo, &["checkout", "--quiet", "--detach", "HEAD^"]);
+    assert!(matches!(restore(), trees::PackOutcome::Skipped(reason) if reason.contains("no pack")));
+}
+
 /// A build that goes on without a nearer pack, because another command uses the tree, leaves the
 /// look to the next build. A build that looked and found nothing to wait for does not look again.
 #[test]

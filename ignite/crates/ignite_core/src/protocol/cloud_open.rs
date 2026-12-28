@@ -39,6 +39,9 @@ pub struct OpenCloudSession {
     /// (`POST /cloud/v1/progress`), by the hub's clock.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_progress: Option<Timestamp>,
+    /// The verb or checkout stage that sent the latest progress report.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub progress_verb: Option<String>,
 }
 
 impl CloudStatus {

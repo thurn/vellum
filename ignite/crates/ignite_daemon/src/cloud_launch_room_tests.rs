@@ -48,6 +48,7 @@ fn launch(rig: &Rig, first: usize, tickets: &[&str]) {
             contacted_at: None,
             last_post: None,
             last_progress: None,
+            progress_verb: None,
             executable_commit: None,
         });
     }

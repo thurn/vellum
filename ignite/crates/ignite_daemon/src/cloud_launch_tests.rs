@@ -381,6 +381,7 @@ impl Rig {
             contacted_at: None,
             last_post: post.map(at),
             last_progress: None,
+            progress_verb: None,
             executable_commit: None,
         }];
     }

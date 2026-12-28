@@ -5,6 +5,11 @@
     "expect": "down"
   },
   {
+    "label": "Cloud workers reuse a published Linux executable when its build inputs match the Ignite release and check out only the build sources when they must compile it.",
+    "metric": "ignite.cycle-minutes",
+    "expect": "down"
+  },
+  {
     "label": "Landings that rank by family share can read up to 32,768 check states and costs per hub response, reducing a 16,385-check history fixture from two requests to one under the same response byte limit.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
