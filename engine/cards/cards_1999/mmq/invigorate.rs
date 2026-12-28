@@ -6,6 +6,7 @@
 //! life.
 //! Target creature gets +4/+4 until end of turn.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
