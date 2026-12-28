@@ -509,6 +509,14 @@ def played_in_forge(
     scenario: Json, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> Json:
     """The Forge harness's result for one scenario, or a skip where Forge isn't built."""
+    [result] = all_played_in_forge([scenario], tmp_path, monkeypatch)
+    return result
+
+
+def all_played_in_forge(
+    played: list[Json], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> list[Json]:
+    """The harness's results for several scenarios, which start Forge only once."""
     monkeypatch.setenv("VELLUM_CACHE", str(MACHINE_CACHE))
     try:
         jar, java = oracles.forge_jar(), oracles.java_home()
@@ -516,8 +524,8 @@ def played_in_forge(
         pytest.skip(str(error))
         raise  # Unreachable: `skip` raises.
     scenarios = tmp_path / "scenarios.json"
-    scenarios.write_text(json.dumps([scenario]))
-    [result] = oracle_runner.run_forge_harness(
+    scenarios.write_text(json.dumps(played))
+    return oracle_runner.run_forge_harness(
         java,
         jar,
         tmp_path / "harness",
@@ -527,7 +535,204 @@ def played_in_forge(
         tmp_path / "harness.log",
         tmp_path / "harness.jsa",
     )
-    return result
+
+
+def controls(player: int, card: str, **state: object) -> Json:
+    """An assertion that `player` has one `card` on the battlefield."""
+    return {
+        "op": "assert",
+        "assertion": {
+            "assert": "Controls",
+            "player": player,
+            "card": card,
+            "count": 1,
+            **state,
+        },
+    }
+
+
+def test_forge_replays_recorded_taps_and_entry_choices(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Each scenario once failed in Forge because the harness spent other mana than the trace
+    records, or gave an answer to a question that was not the one it answered."""
+
+    def cast_with(card: str, *tapped: object) -> Json:
+        return {"op": "cast", "player": 0, "card": card, "taps": list(tapped)}
+
+    def pool(amounts: list[int]) -> Json:
+        return {
+            "op": "assert",
+            "assertion": {"assert": "ManaPool", "player": 0, "amounts": amounts},
+        }
+
+    def tap(card: str, color: str, **more: object) -> Json:
+        return {"card": card, "color": color, "restricted": False, **more}
+
+    portal = {"zone": "Battlefield", "player": 0, "name": "Thran Portal", "index": 0}
+    cases: dict[str, tuple[str, list[Json]]] = {
+        # The answer about the land type was once taken as which of the land's two entering
+        # effects (CR 616.1e) applies first, and the AI named the type of the library's Islands.
+        "a land that enters tapped and chooses a type": (
+            "p0hand=Thran Portal\np0library=Island;Island;Island",
+            [
+                {"op": "play_land", "player": 0, "card": "Thran Portal"},
+                {
+                    "op": "answer",
+                    "player": 0,
+                    "kind": "ChooseObject",
+                    "purpose": "basic-land-type",
+                    "pick": {"pick": "Named", "name": "Mountain"},
+                },
+                {
+                    "op": "assert",
+                    "assertion": {
+                        "assert": "PermanentState",
+                        "object": portal,
+                        "state": {
+                            "colors": [],
+                            "types": ["LAND"],
+                            "subtypes": ["Gate", "Mountain"],
+                            "all_creature_types": False,
+                            "keywords": [],
+                            "damage": 0,
+                            "attached_to": None,
+                            "pt": None,
+                        },
+                    },
+                },
+            ],
+        ),
+        "declining to tap or untap as an ability resolves": (
+            "p0battlefield=Puppeteer;Island;Runeclaw Bear",
+            [
+                {
+                    "op": "activate",
+                    "player": 0,
+                    "card": "Puppeteer",
+                    "ability": "You may tap",
+                    "taps": ["Island"],
+                },
+                {
+                    "op": "answer",
+                    "player": 0,
+                    "kind": "Target",
+                    "purpose": "target",
+                    "pick": {"pick": "Card", "card": "Runeclaw Bear"},
+                },
+                {"op": "resolve"},
+                {
+                    "op": "answer",
+                    "player": 0,
+                    "kind": "YesNo",
+                    "purpose": "may",
+                    "pick": {"pick": "No"},
+                },
+                {
+                    "op": "assert",
+                    "assertion": {
+                        "assert": "Tapped",
+                        "player": 0,
+                        "card": "Runeclaw Bear",
+                        "count": 0,
+                    },
+                },
+            ],
+        ),
+        # The {C} that pays for Mossfire Valley is Turtle Lair's, so the Bastion's snow {C} is
+        # left for {S} (CR 107.4h).
+        "snow mana kept for a snow cost": (
+            "p0battlefield=Mossfire Valley;Frostwalk Bastion;Turtle Lair",
+            [
+                {
+                    "op": "activate",
+                    "player": 0,
+                    "card": "Frostwalk Bastion",
+                    "ability": "Until end of",
+                    "taps": [
+                        tap("Frostwalk Bastion", "C"),
+                        tap("Turtle Lair", "C", units=1),
+                        {
+                            "card": "Mossfire Valley",
+                            "ability": "{1}, {T}: Add {R}{G}",
+                            "colors": "R G",
+                            "spent": [0, 0, 0, 0, 0, 1],
+                        },
+                    ],
+                },
+                {"op": "resolve"},
+            ],
+        ),
+        "a land sacrificed for two mana that a grant could make": (
+            "p0hand=Runeclaw Bear\np0battlefield=Havenwood Battleground",
+            [
+                cast_with("Runeclaw Bear", tap("Havenwood Battleground", "G", units=2)),
+                {"op": "resolve"},
+                {
+                    "op": "assert",
+                    "assertion": {
+                        "assert": "Count",
+                        "player": 0,
+                        "zone": "Graveyard",
+                        "card": "Havenwood Battleground",
+                        "count": 1,
+                    },
+                },
+            ],
+        ),
+        # Left to choose, the AI names white, the color of its greatest devotion.
+        "a color chosen as a priced mana ability resolves": (
+            "p0hand=Llanowar Elves\n"
+            "p0battlefield=Nykthos, Shrine to Nyx;Wastes;Wastes;"
+            "White Knight;Runeclaw Bear",
+            [
+                cast_with(
+                    "Llanowar Elves",
+                    "Wastes",
+                    "Wastes",
+                    {
+                        "card": "Nykthos, Shrine to Nyx",
+                        "ability": "{2}, {T}: Choose a color",
+                        "colors": "G",
+                        "spent": [0, 0, 0, 0, 0, 2],
+                    },
+                ),
+                {"op": "resolve"},
+                controls(0, "Llanowar Elves"),
+                pool([0, 0, 0, 0, 0, 0]),
+            ],
+        ),
+        "one mana of each color among permanents": (
+            "p0hand=Selesnya Guildmage\np0battlefield=Bloom Tender;White Knight",
+            [
+                cast_with(
+                    "Selesnya Guildmage",
+                    {
+                        "card": "Bloom Tender",
+                        "ability": "{T}: For each color among",
+                        "colors": "W G",
+                    },
+                ),
+                {"op": "resolve"},
+                controls(0, "Selesnya Guildmage"),
+                pool([0, 0, 0, 0, 0, 0]),
+            ],
+        ),
+    }
+    opening = "turn=3\nactiveplayer=p0\nactivephase=MAIN1\np0life=20\np1life=20"
+    scenarios: list[Json] = [
+        {
+            "card": "Island",
+            "name": name,
+            "seed": 0,
+            "state": f"{opening}\nremovesummoningsickness=true\n{state}",
+            "steps": played,
+        }
+        for name, (state, played) in cases.items()
+    ]
+    results = all_played_in_forge(scenarios, tmp_path, monkeypatch)
+    assert {r["name"]: r["failures"] for r in results} == {name: [] for name in cases}
+    assert {r["status"] for r in results} == {"pass"}
 
 
 def test_a_card_the_forge_build_lacks_makes_the_scenario_unsupported(
@@ -2458,6 +2663,117 @@ def test_a_cast_replays_a_mana_tap_that_pays_life() -> None:
     assert taps(spell, [spell, {"action": "Resolve"}], trace, 0, cards, {name}) == [
         {"card": name, "color": "R", "restricted": False},
     ]
+
+
+TAP: Json = {"action": "Tap", "of": "This"}
+
+
+def mana_of(
+    colors: list[str], amount: int, *more: Json, price: str | None = None
+) -> Json:
+    """A mana ability's facts: its cost is {T}, the parts of `more` and `price`."""
+    cost: Json = {"parts": [TAP, *more]}
+    if price is not None:
+        cost["mana"] = price
+    return {
+        "kind": "Mana",
+        "cost": cost,
+        "produces": {"colors": colors, "amount": amount},
+    }
+
+
+@pytest.mark.parametrize(
+    ("name", "abilities", "text", "made", "spent", "expected"),
+    [
+        pytest.param(
+            "Crypt of Agadeem",
+            [mana_of(["Black"], 1), mana_of([], 0, price="{2}")],
+            "{T}: Add {B}.\n"
+            "{2}, {T}: Add {B} for each black creature card in your graveyard.",
+            [("Black", 1)],
+            None,
+            {"color": "B", "restricted": False},
+            id="no recorded price means the free ability",
+        ),
+        pytest.param(
+            "Nykthos, Shrine to Nyx",
+            [mana_of(["Colorless"], 1), mana_of([], 0, price="{2}")],
+            "{T}: Add {C}.\n{2}, {T}: Choose a color. Add an amount of mana of that color "
+            "equal to your devotion to that color.",
+            [("White", 1)],
+            [0, 1, 0, 0, 0, 1],
+            {
+                "ability": "{2}, {T}: Choose a color",
+                "colors": "W",
+                "spent": [0, 1, 0, 0, 0, 1],
+            },
+            id="a color chosen as the ability resolves",
+        ),
+        pytest.param(
+            "Nyx Lotus",
+            [mana_of([], 0)],
+            "{T}: Choose a color. Add an amount of mana of that color equal to your "
+            "devotion to that color.",
+            [("Blue", 3)],
+            None,
+            {"ability": "{T}: Choose a color", "colors": "U"},
+            id="a color chosen for a free tap",
+        ),
+        pytest.param(
+            "Bloom Tender",
+            [mana_of([], 0)],
+            "Vivid — {T}: For each color among permanents you control, add one mana of "
+            "that color.",
+            [("Black", 1), ("Green", 1)],
+            None,
+            {"ability": "{T}: For each color among", "colors": "B G"},
+            id="one mana of each of several colors",
+        ),
+        pytest.param(
+            "Havenwood Battleground",
+            [
+                mana_of(["Green"], 1),
+                mana_of(["Green"], 2, {"action": "Sacrifice", "of": "This"}),
+            ],
+            "{T}: Add {G}.\n{T}, Sacrifice this land: Add {G}{G}.",
+            [("Green", 2)],
+            None,
+            {"color": "G", "restricted": False, "units": 2},
+            id="an amount that a grant or a sacrifice makes",
+        ),
+    ],
+)
+def test_a_cast_replays_the_ability_that_made_the_recorded_mana(
+    name: str,
+    abilities: list[Json],
+    text: str,
+    made: list[tuple[str, int]],
+    spent: list[int] | None,
+    expected: Json,
+) -> None:
+    grant = {"name": "Find the Path", "grants": [mana_of(["Green"], 2)]}
+    cards = Cards(
+        {
+            name: {"faces": [{"name": name, "abilities": abilities}]},
+            "Find the Path": {"faces": [grant]},
+        },
+        {name: text},
+    )
+    spell: Json = {"action": "Cast", "player": 0, "card": "Spell", "costs": 0}
+    after: Json = {
+        "taps": [name],
+        "mana": [
+            {"source": name, "color": color, "amount": amount, "restricted": False}
+            for color, amount in made
+        ],
+    }
+    if spent is not None:
+        after["tap_payments"] = [{"tap": 0, "spent": spent}]
+        for m in cast(list[Json], after["mana"]):
+            m["tap"] = 0
+    trace: list[Json] = [{}, after]
+    replayed = taps(spell, [spell, {"action": "Resolve"}], trace, 0, cards, {name})
+    assert replayed == [{"card": name, **expected}]
 
 
 def test_a_tap_that_pays_life_comes_before_the_priced_tap_that_spends_it() -> None:

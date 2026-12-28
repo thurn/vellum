@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from collections.abc import Sequence
 from typing import cast
 
@@ -16,6 +15,16 @@ from .card_facts import (
 from .mana_symbols import SELF_REFERENCE, has_variable_mana_tap, made_for_taps
 from .oracle_choices import COPY_ORDER, name_counter, refuse_like_spells
 from .payment_mana import made_by
+from .forge_taps import (
+    adds_all,
+    chosen_color_tap,
+    each_color_tap,
+    exiles_itself_for_mana,
+    life_tap,
+    makes_one_of_several,
+    recorded_tap,
+    sacrificed_for_colors,
+)
 from .payment_trace import (
     paying_position,
     TAPPED_AS_COST,
@@ -574,6 +583,25 @@ def taps(
             # "{1}, {T}: Add one mana of any color", and replaying that spent mana Forge
             # needed for the spell.
             selector = None
+        if (
+            selector is not None
+            and tap_index not in recorded_prices
+            and selector.startswith("{")
+            and not selector.startswith(("{T}", "{Q}"))
+            and len(produced) == 1
+            and cards.made_text(name, produced[0]) is not None
+        ):
+            # The trace records what every priced tap spent, so without a price the land made
+            # the mana with its free ability. Crypt of Agadeem's "{T}: Add {B}" makes the same
+            # {B} as its "{2}, {T}" with one black creature card in the graveyard.
+            selector = None
+        if tap := chosen_color_tap(
+            cards, name, produced, priced=tap_index in recorded_prices
+        ):
+            if tap_index in recorded_prices:
+                tap["spent"] = recorded_prices[tap_index]
+            tapped.append(tap)
+            continue
         if selector is not None:
             colors = " ".join(
                 SYMBOLS[cast(str, m["color"])].strip("{}")
@@ -590,6 +618,9 @@ def taps(
             tapped.append(replay)
             continue
         if tap := sacrificed_for_colors(cards, name, produced):
+            tapped.append(tap)
+            continue
+        if tap := each_color_tap(cards, name, produced):
             tapped.append(tap)
             continue
         if cards.restricted_mana(name):
@@ -691,128 +722,6 @@ def taps(
         ):
             tapped.append(name)
     return tapped
-
-
-def makes_one_of_several(cards: Cards, name: str, made: JsonObject) -> bool:
-    """Whether `made`, more than one mana of one color, is what a tap ability of `name` that
-    offers a choice of colors makes."""
-    amount = cast(int, made.get("amount", 1))
-    return amount > 1 and any(
-        a["kind"] == "Mana"
-        and a.get("cost") == {"parts": [{"action": "Tap", "of": "This"}]}
-        and cast(JsonObject, a["produces"]).get("amount") == amount
-        and len(cast(list[str], cast(JsonObject, a["produces"])["colors"])) > 1
-        and made["color"] in cast(list[str], cast(JsonObject, a["produces"])["colors"])
-        for a in cards.abilities(name)
-    )
-
-
-def adds_all(paragraph: str, mana: list[JsonObject]) -> bool:
-    """Whether `paragraph` is a tap ability that adds several mana, and `mana` is all of it.
-    The trace records one entry for each color of such an ability, as Boros Garrison's "{T}:
-    Add {R}{W}.", so no single entry is what the ability makes."""
-    added = re.fullmatch(r"\{T\}: Add ((?:\{[WUBRGC]\}){2,})\.", paragraph)
-    made = [
-        SYMBOLS[cast(str, m["color"])]
-        for m in mana
-        for _ in range(cast(int, m.get("amount", 1)))
-    ]
-    return added is not None and sorted(re.findall(r"\{.\}", added[1])) == sorted(made)
-
-
-def sacrificed_for_colors(
-    cards: Cards, name: str, mana: list[JsonObject]
-) -> JsonObject | None:
-    """The tap of a source sacrificed for several colors at once, as Irrigation Ditch's
-    "{T}, Sacrifice this land: Add {G}{U}". The trace records one entry per color, so no
-    single color names the ability: the harness takes it by the mana it says it adds."""
-    colors = [SYMBOLS[cast(str, m["color"])] for m in mana]
-    if len(set(colors)) < 2:
-        return None
-    for paragraph in cards.paragraphs(name):
-        found = re.fullmatch(
-            r"\{T\}, Sacrifice [^:]+: Add ((?:\{[WUBRG]\})+)\.", paragraph
-        )
-        if found and sorted(re.findall(r"\{.\}", found[1])) == sorted(colors):
-            return {
-                "card": name,
-                "ability": f": Add {found[1]}",
-                "colors": " ".join(c.strip("{}") for c in colors),
-            }
-    return None
-
-
-def exiles_itself_for_mana(cards: Cards, made: JsonObject) -> bool:
-    """Whether the mana `made` came from a mana ability whose only cost is exiling its own
-    card, which works from its owner's hand, as "Exile this card from your hand: Add {R}."
-    does."""
-    produces = {"colors": [made["color"]], "amount": made.get("amount", 1)}
-    return any(
-        a["kind"] == "Mana"
-        and a.get("cost") == {"parts": [{"action": "Exile", "of": "This"}]}
-        and a.get("produces") == produces
-        for a in cards.abilities(cast(str, made["source"]))
-    )
-
-
-def recorded_tap(
-    cards: Cards, name: str, mana: list[JsonObject], *, gains_types: bool = False
-) -> JsonObject | None:
-    """The recorded ability that tapped the source, with its sacrifice cost if it had one.
-    A land that `gains_types` may have made colored mana through a gained basic land type
-    (CR 305.6), so it is not taken to have been sacrificed."""
-    made = next((made for made in mana if made["source"] == name), None)
-    if made is None:
-        return None
-    color = SYMBOLS[cast(str, made["color"])].strip("{}")
-    tap = {"card": name, "color": color, "restricted": made["restricted"]}
-    if cards.made_text(name, made) is not None:
-        return tap
-    # Replay a tap that sacrificed its source before Forge pays the rest of the spell.
-    # If the only blue source has to make two mana, tapping the other lands alone
-    # can leave Forge's payment solver unable to cast the spell.
-    cost = {
-        "parts": [
-            {"action": "Tap", "of": "This"},
-            {"action": "Sacrifice", "of": "This"},
-        ]
-    }
-    amount = made.get("amount", 1)
-    if gains_types and color != "C":
-        return None
-    if name not in cards.modal_back and any(
-        a["kind"] == "Mana" and a.get("cost") == cost
-        # "Add one mana of any color" lists every color it can make.
-        and made["color"]
-        in cast(list[str], cast(JsonObject, a["produces"]).get("colors", []))
-        and cast(JsonObject, a["produces"]).get("amount") == amount
-        and bool(a.get("restricted")) == made["restricted"]
-        for a in cards.abilities(name)
-    ):
-        return {**tap, "amount": amount, "sacrifice": True}
-    return None
-
-
-def life_tap(cards: Cards, name: str, mana: list[JsonObject]) -> JsonObject | None:
-    """The tap that made the only mana in `mana` with an ability whose cost is {T} and life,
-    such as `{T}, Pay 1 life: Add {R}`."""
-    if len(mana) != 1 or mana[0].get("amount", 1) != 1:
-        return None
-    [made] = mana
-    for ability in cards.abilities(name):
-        if ability["kind"] != "Mana":
-            continue
-        parts = cast(JsonObject, ability.get("cost", {})).get("parts", [])
-        if (
-            [part["action"] for part in cast(list[JsonObject], parts)]
-            == ["Tap", "Life"]
-            and made["color"]
-            in cast(list[str], cast(JsonObject, ability["produces"])["colors"])
-            and bool(ability.get("restricted")) == made["restricted"]
-        ):
-            color = SYMBOLS[cast(str, made["color"])].strip("{}")
-            return {"card": name, "color": color, "restricted": made["restricted"]}
-    return None
 
 
 def payment(
