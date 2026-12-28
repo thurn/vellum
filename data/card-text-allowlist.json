@@ -13548,5 +13548,59 @@
       "choice",
       "your"
     ]
+  },
+  "Balance of Power": {
+    "reason": "wording",
+    "note": "The renderer compares the number of cards in the target opponent's hand with the number in yours, which is the same test as that opponent having more cards in hand than you.",
+    "missing": [
+      "more",
+      "you"
+    ],
+    "extra": [
+      "greater",
+      "your"
+    ]
+  },
+  "Blackmail": {
+    "reason": "wording",
+    "note": "The target player chooses three cards from their own hand and reveals them, you choose one of those, and its owner, who is that player, discards it.",
+    "missing": [
+      "you"
+    ],
+    "extra": [
+      "among",
+      "owner"
+    ]
+  },
+  "Exhaustion": {
+    "reason": "wording",
+    "note": "\"Their\" next untap step is the next untap step of the target opponent, whom the renderer names \"that player\".",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
+  },
+  "Final Punishment": {
+    "reason": "wording",
+    "note": "The amount of damage that player was dealt this turn is the damage already dealt to that player this turn, counted as the spell resolves.",
+    "missing": [
+      "already"
+    ],
+    "extra": [
+      "amount",
+      "was"
+    ]
+  },
+  "Teferi's Puzzle Box": {
+    "reason": "wording",
+    "note": "The definition puts the whole hand on the bottom in an order its player chooses, which the renderer does not say, then draws exactly that many; \"additional\" only marks those draws as besides the draw step's ordinary one.",
+    "missing": [
+      "any",
+      "order"
+    ],
+    "extra": [
+      "additional",
+      "owner"
+    ]
   }
 }
