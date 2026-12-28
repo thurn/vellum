@@ -18,7 +18,7 @@ use super::cost_clauses::{
     CHEAP_CREATURE, CHORUS_RULE, DJINN_RULE, MOUNTAIN, RED_BOLT, cast_spell,
 };
 use crate::facade::state::{Zone, ZoneKey};
-use crate::facade::{CardTable, DecisionKind, Decklist, Opt, Profile};
+use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile};
 
 /// "Creature spells you cast cost {2} less to cast. Instant spells that target a permanent cost
 /// {1} more to cast."
@@ -59,6 +59,50 @@ static PHYREXIAN_CREATURE: CardDef = card(
         colors: Colors::BLUE,
         cost: mana("{1}{U/P}"),
         has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// "Spells that target a player cost an additional 3 life to cast."
+static LIFE_TAX: CardDef = card(
+    "Test Life Tax",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        cost: mana("{2}"),
+        has_mana_cost: true,
+        abilities: &[Ability::rule_change(&RuleChange::spell_costs(
+            Players::EachPlayer,
+            Filter::Targets {
+                what: &Recipients::Players(Players::EachPlayer),
+                only: false,
+            },
+            SpellCost::Life(3),
+        ))],
+        ..Face::EMPTY
+    }],
+);
+
+static PHYREXIAN_BOLT: CardDef = card(
+    "Test Phyrexian Bolt",
+    &[Face {
+        types: Types::INSTANT,
+        colors: Colors::RED,
+        cost: mana("{R/P}"),
+        has_mana_cost: true,
+        abilities: &[Ability::spell()
+            .target(&TargetSpec::any_target())
+            .effect(&deal_damage_to_any_target(1))],
+        ..Face::EMPTY
+    }],
+);
+
+static HYBRID_PHYREXIAN_DRAW: CardDef = card(
+    "Test Hybrid Phyrexian Draw",
+    &[Face {
+        types: Types::INSTANT,
+        cost: mana("{1}{R/G/P}"),
+        has_mana_cost: true,
+        abilities: &[Ability::spell().effect(&draw(you(), 1))],
         ..Face::EMPTY
     }],
 );
@@ -120,6 +164,9 @@ static CARDS: CardTable = CardTable::new(&[
     &DJINN_RULE,
     &PRICE_RULES,
     &PHYREXIAN_CREATURE,
+    &LIFE_TAX,
+    &PHYREXIAN_BOLT,
+    &HYBRID_PHYREXIAN_DRAW,
     &SACRIFICE_BOLT,
     &SPREE,
     &COPY_CREATURE_SPELL,
@@ -133,6 +180,9 @@ const DECK: &Decklist = &[
     (4, DJINN_RULE.name),
     (4, PRICE_RULES.name),
     (4, PHYREXIAN_CREATURE.name),
+    (4, LIFE_TAX.name),
+    (4, PHYREXIAN_BOLT.name),
+    (4, HYBRID_PHYREXIAN_DRAW.name),
     (4, SACRIFICE_BOLT.name),
     (4, SPREE.name),
     (4, COPY_CREATURE_SPELL.name),
@@ -242,6 +292,158 @@ fn granted_replicate_leaves_mana_for_a_spree_mode() {
     game.pass_both();
     let drawn = game.s.zone(ZoneKey::Of(game.me, Zone::Hand)).count() - hand;
     assert_eq!(drawn, 2);
+}
+
+/// A game whose starting player has `life` life, `mountains` red sources and a rule that gives
+/// their instants replicate, as they cast `spell`.
+fn casting_with_replicate(life: i16, mountains: usize, spell: &CardDef) -> Game {
+    let mut game = Game::with(&CARDS, DECK, Profile::EXACT);
+    game.s.board().set_life(game.me, life);
+    game.give(game.me, DJINN_RULE.name, Zone::Battlefield);
+    for _ in 0..mountains {
+        game.give(game.me, MOUNTAIN.name, Zone::Battlefield);
+    }
+    let spell = game.give(game.me, spell.name, Zone::Hand);
+    cast_spell(&mut game, spell);
+    game
+}
+
+/// The answers of the question asked now, which is how many Phyrexian symbols to pay with life.
+fn life_offered(game: &mut Game) -> Vec<Opt> {
+    let asked = game.current();
+    assert_eq!(asked.prompt.purpose, Purpose::PhyrexianCost);
+    asked.candidates.options().collect()
+}
+
+/// With no red mana, 2 life pays for {R/P} and for each replicate payment of it (see CR 107.4f):
+/// 20 life pays for the spell and 9 more. Only life can pay, so it is not asked about.
+#[test]
+fn life_alone_pays_a_granted_replicate_of_a_phyrexian_cost() {
+    let mut game = casting_with_replicate(20, 0, &PHYREXIAN_BOLT);
+    assert_eq!(game.current().prompt.purpose, Purpose::Replicate);
+    assert_eq!(greatest_offered(&mut game), 9);
+    game.pick(Opt::Number(3));
+    game.pick(Opt::Player(game.them));
+    assert_eq!(game.s.player(game.me).life(), 12);
+    assert_eq!(game.s.stack().len(), 2);
+}
+
+/// Life pays for some of the added symbols and mana for the rest: with two red sources and three
+/// payments, at least one symbol is paid with life.
+#[test]
+fn life_and_mana_share_a_granted_replicate() {
+    let mut game = casting_with_replicate(20, 2, &PHYREXIAN_BOLT);
+    assert_eq!(life_offered(&mut game), [0, 1].map(Opt::Number));
+    game.pick(Opt::Number(1));
+    // Two payments with mana, and nine with the 18 life that the spell's own symbol leaves.
+    assert_eq!(game.current().prompt.purpose, Purpose::Replicate);
+    assert_eq!(greatest_offered(&mut game), 11);
+    game.pick(Opt::Number(3));
+    assert_eq!(life_offered(&mut game), [1, 2, 3].map(Opt::Number));
+    let prompt = game.current().prompt;
+    assert_eq!(prompt.cost, mana("{R/P}{R/P}{R/P}"));
+    assert_eq!((prompt.most, prompt.count), (3, 0));
+    game.pick(Opt::Number(2));
+    game.pick(Opt::Player(game.them));
+    assert_eq!(game.s.player(game.me).life(), 14);
+    let battlefield = game.s.zone(ZoneKey::Of(game.me, Zone::Battlefield));
+    let left = (battlefield.sorted(|slot| slot).into_iter())
+        .filter(|&slot| game.s.definition_name(&game.t, slot) == MOUNTAIN.name)
+        .filter(|&slot| !game.s.object(slot).is_tapped())
+        .count();
+    assert_eq!(left, 1);
+}
+
+/// A player pays only life they have (see CR 119.4), and the spell's own symbol takes 2 of it.
+#[test]
+fn too_little_life_limits_a_granted_replicate() {
+    let mut game = casting_with_replicate(5, 0, &PHYREXIAN_BOLT);
+    assert_eq!(game.current().prompt.purpose, Purpose::Replicate);
+    assert_eq!(greatest_offered(&mut game), 1);
+
+    let mut game = casting_with_replicate(3, 0, &PHYREXIAN_BOLT);
+    assert_eq!(game.current().kind, DecisionKind::Target);
+    game.pick(Opt::Player(game.them));
+    assert_eq!(game.s.player(game.me).life(), 1);
+}
+
+/// The life for the replicate payments is owed beside the life that the target adds: after 2 for
+/// the spell and 2 for one payment, 3 of the 5 life left pay for targeting a player.
+#[test]
+fn a_granted_replicate_paid_with_life_leaves_the_life_a_target_costs() {
+    let mut game = Game::with(&CARDS, DECK, Profile::EXACT);
+    game.s.board().set_life(game.me, 9);
+    game.give(game.me, DJINN_RULE.name, Zone::Battlefield);
+    game.give(game.me, LIFE_TAX.name, Zone::Battlefield);
+    let bolt = game.give(game.me, PHYREXIAN_BOLT.name, Zone::Hand);
+    cast_spell(&mut game, bolt);
+    // Three payments leave no life for a player, so their only target would be the creature.
+    assert_eq!(greatest_offered(&mut game), 3);
+    game.pick(Opt::Number(1));
+    game.pick(Opt::Player(game.them));
+    assert_eq!(game.s.player(game.me).life(), 2);
+
+    let mut game = Game::with(&CARDS, DECK, Profile::EXACT);
+    game.s.board().set_life(game.me, 9);
+    let djinn = game.give(game.me, DJINN_RULE.name, Zone::Battlefield);
+    game.give(game.me, LIFE_TAX.name, Zone::Battlefield);
+    let bolt = game.give(game.me, PHYREXIAN_BOLT.name, Zone::Hand);
+    cast_spell(&mut game, bolt);
+    game.pick(Opt::Number(3));
+    // The creature is the only target left, so it is chosen without asking.
+    assert_eq!(game.s.player(game.me).life(), 1);
+    assert_eq!(game.s.object(djinn).zone(), Zone::Battlefield);
+}
+
+/// Each of two granted replicates has its own payments, and one question asks how much of them all
+/// life pays for. Four symbols are more than a cost marks, so the prompt names their color.
+#[test]
+fn one_question_asks_the_life_for_two_granted_replicates() {
+    let mut game = Game::with(&CARDS, DECK, Profile::EXACT);
+    for _ in 0..2 {
+        game.give(game.me, DJINN_RULE.name, Zone::Battlefield);
+    }
+    for _ in 0..3 {
+        game.give(game.me, MOUNTAIN.name, Zone::Battlefield);
+    }
+    let bolt = game.give(game.me, PHYREXIAN_BOLT.name, Zone::Hand);
+    cast_spell(&mut game, bolt);
+    game.pick(Opt::Number(0));
+    // Two payments with mana and ten with life.
+    assert_eq!(greatest_offered(&mut game), 12);
+    game.pick(Opt::Number(3));
+    assert_eq!(game.current().prompt.purpose, Purpose::Replicate);
+    assert_eq!(greatest_offered(&mut game), 9);
+    game.pick(Opt::Number(1));
+    assert_eq!(life_offered(&mut game), [2, 3, 4].map(Opt::Number));
+    let prompt = game.current().prompt;
+    assert_eq!(prompt.cost, mana("{R}{R}{R}{R}"));
+    let red = vellum_card::ManaColor::Red.index() as u16 + 1;
+    assert_eq!((prompt.most, prompt.count), (4, red));
+    game.pick(Opt::Number(2));
+    game.pick(Opt::Player(game.them));
+    assert_eq!(game.s.player(game.me).life(), 16);
+    // The spell and a trigger for each granted replicate, which its caster puts in order.
+    assert_eq!(game.current().kind, DecisionKind::TriggerOrder);
+    game.choose(Choice(0));
+    assert_eq!(game.s.stack().len(), 3);
+}
+
+/// A hybrid Phyrexian symbol is paid with either color or with life: three mana pay for {1}, for
+/// the {1} of a payment, and for one of the two {R/G/P}.
+#[test]
+fn life_pays_a_granted_replicate_of_a_hybrid_phyrexian_symbol() {
+    let mut game = casting_with_replicate(20, 3, &HYBRID_PHYREXIAN_DRAW);
+    assert_eq!(life_offered(&mut game), [0, 1].map(Opt::Number));
+    game.pick(Opt::Number(0));
+    // Each payment takes {1} at least, and one mana is left.
+    assert_eq!(game.current().prompt.purpose, Purpose::Replicate);
+    assert_eq!(greatest_offered(&mut game), 1);
+    game.pick(Opt::Number(1));
+    // Only life can pay for the added symbol.
+    assert_eq!(game.current().kind, DecisionKind::Priority);
+    assert_eq!(game.s.player(game.me).life(), 18);
+    assert_eq!(game.s.stack().len(), 2);
 }
 
 /// A copy of a creature spell copies its additional costs (see CR 707.10).

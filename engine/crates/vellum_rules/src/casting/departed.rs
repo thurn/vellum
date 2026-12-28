@@ -94,7 +94,8 @@ fn goes_on<L: Layout>(
         | CastStep::OpponentTarget(_)
         | CastStep::Reduced
         | CastStep::CostChoice
-        | CastStep::Gift => Ok((c.triggered() || cast_payable(s, t))
+        | CastStep::Gift
+        | CastStep::GrantedReplicateLife => Ok((c.triggered() || cast_payable(s, t))
             && choices_left(s, t, entry, c)
             && !super::decision(s, t, sink, c)?.is_empty()),
         // Part of the cost may be paid, so what is left of it is not checked against what its

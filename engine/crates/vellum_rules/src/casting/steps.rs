@@ -383,7 +383,8 @@ pub(super) fn settle_optional_payment<L: Layout>(
         | CastStep::OpponentTarget(_)
         | CastStep::Reduced
         | CastStep::CostChoice
-        | CastStep::Gift => Ok(()),
+        | CastStep::Gift
+        | CastStep::GrantedReplicateLife => Ok(()),
     }
 }
 
@@ -451,7 +452,8 @@ pub(super) fn advance<L: Layout>(
             | CastStep::OpponentTarget(_)
             | CastStep::Reduced
             | CastStep::CostChoice
-            | CastStep::Gift => {
+            | CastStep::Gift
+            | CastStep::GrantedReplicateLife => {
                 break;
             }
             CastStep::TargetCount | CastStep::Target { .. } => {
@@ -541,7 +543,9 @@ pub(super) fn finish_announcing<L: Layout>(
             super::costs::lock_aimed_reduction(s, t, &mut c)?;
         }
         if super::targets::costs::priced(t) {
-            c.target_life = super::targets::costs::life_added(s, t, &c)?;
+            // The life for a granted replicate is there already.
+            let added = super::targets::costs::life_added(s, t, &c)?;
+            c.target_life = c.target_life.checked_add(added).ok_or_else(Full::here)?;
         }
         // Before the costs are paid, which may sacrifice the permanent whose offer it is.
         if t.can(Capability::KeyedCostRule) {

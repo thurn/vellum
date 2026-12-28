@@ -497,7 +497,7 @@ fn payable_on_stack<L: Layout>(
             x,
             &mut |raise| {
                 let c = &Casting {
-                    target_life: raise.life,
+                    target_life: c.target_life.saturating_add(raise.life),
                     ..*c
                 };
                 let (symbols, cost) = total(picks, raise.mana)?;

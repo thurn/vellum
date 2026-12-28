@@ -578,7 +578,8 @@ impl<L: Layout> Policy<'_, L> {
     }
 
     /// Chooses `min(max_replicates, legal_targets.saturating_sub(1))` so rollouts do not waste
-    /// mana replicating uselessly when only one legal target exists.
+    /// mana replicating uselessly when only one legal target exists, and no more than
+    /// [`Self::replicates_sparing_life`].
     #[cold]
     #[inline(never)]
     pub(super) fn replicate_mode(
@@ -586,11 +587,31 @@ impl<L: Layout> Policy<'_, L> {
         d: &vellum_engine::Decision<L>,
         pick: &mut super::Pick<'_, '_>,
     ) -> vellum_engine::Choice {
-        let want = self.replicate_want();
+        let want = self.replicate_want().min(self.replicates_sparing_life());
         pick.choose_fixed(d, |c| match c.option() {
             Some(Opt::Number(n)) => Some(-(n.quantity() - want).abs()),
             _ => None,
         })
+    }
+
+    /// How often life alone could pay a replicate cost equal to the spell's mana cost for its
+    /// Phyrexian symbols and stay above five, as [`Self::phyrexian_mode`] keeps it: the question
+    /// doesn't say which numbers only life makes payable.
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "reads the mana cost of the top stack entry"
+    )]
+    fn replicates_sparing_life(&self) -> i32 {
+        let Some(entry) = self.obs.stack().last() else {
+            return i32::MAX;
+        };
+        let face = self.t.def(entry.card()).face(entry.face());
+        let symbols = i64::from(face.cost.phyrexian());
+        if symbols == 0 {
+            return i32::MAX;
+        }
+        let spare = self.obs.player(self.me).life().quantity_i64() - 6;
+        i32::try_from(spare.max(0) / (2 * symbols)).unwrap_or(i32::MAX)
     }
 
     #[allow(

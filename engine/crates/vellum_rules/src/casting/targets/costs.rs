@@ -489,7 +489,7 @@ impl<'a, L: Layout> RaiseCheck<'a, L> {
     fn covers(&self, raise: Raise) -> Result<bool, Full> {
         let (s, t, entry) = (self.s, self.t, self.entry);
         let mut c = Casting {
-            target_life: raise.life,
+            target_life: self.c.target_life.saturating_add(raise.life),
             ..self.c
         };
         if let Some(cost) = self.cost {

@@ -125,7 +125,7 @@ pub(super) fn settle<L: Layout>(
     counter: CounterKind,
     left: u8,
 ) -> Result<(), Full> {
-    let max = extra_payments::most(s, t, c, |trial, spell| {
+    let max = extra_payments::most(s, t, c, 0, |trial, spell| {
         trial.add_paid_counters(spell, counter, L::Count::from(1_u8))
     })?;
     if max.is_zero() {

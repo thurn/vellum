@@ -192,6 +192,7 @@ impl<L: Layout> State<L> {
                 | Memo::PhyrexianLife(_)
                 | Memo::PaidCounters(..)
                 | Memo::GrantedReplicate(_)
+                | Memo::GrantedReplicateLife(_)
                 | Memo::FirstCast(..)
                 | Memo::FirstEntry(..)
                 | Memo::FirstEntryLastTurn(..)

@@ -621,6 +621,10 @@ pub enum Memo<L: Layout = Small> {
     GrantedReplicate(L::Count),
     /// This creature and the linked one were in a block with each other this turn.
     InBlockThisTurnWith(Link<L>),
+    /// How many Phyrexian symbols of this spell's granted replicate costs
+    /// ([`Memo::GrantedReplicate`]), all its instances together, are paid with 2 life each (see
+    /// CR 107.4f). Never 0.
+    GrantedReplicateLife(u8),
 }
 
 impl<L: Layout> Memo<L> {
@@ -734,7 +738,8 @@ impl<L: Layout> Memo<L> {
             | Memo::DelvedHexproof(_)
             | Memo::PhyrexianLife(_)
             | Memo::PaidCounters(..)
-            | Memo::GrantedReplicate(_) => Kinds::MANA_SPENT,
+            | Memo::GrantedReplicate(_)
+            | Memo::GrantedReplicateLife(_) => Kinds::MANA_SPENT,
             Memo::Drawn => Kinds::DRAWN,
             Memo::CostAttackedPlayer(_) | Memo::CostAttackedPlaneswalker(_) => Kinds::COST_ATTACKED,
         }

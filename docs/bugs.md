@@ -11897,3 +11897,16 @@ was not found and fixed in the same session. Newest first.
   same fault. Both now go through `combat::block_undeclared`, which spreads the
   block. Guard: the scenario "a token created blocking one member blocks the
   whole band" of `Benalish Hero`.
+
+- **Life could not pay for a granted replicate.** With `Djinn Illuminatus`, a
+  player with no red mana who cast `Gut Shot` ({R/P}) was offered no replicate
+  payments, and one with red mana only as many as that mana paid for, although 2
+  life may pay each {R/P} (CR 107.4f). The spell's own Phyrexian symbols are
+  asked about before the number of payments, and `given_replicate` then added
+  its mana cost with those symbols as plain colored ones. `extra_payments::most`
+  now counts the payments that life makes payable, and
+  `CastStep::GrantedReplicateLife` asks how many of the added symbols life pays
+  for. Guard: `life_alone_pays_a_granted_replicate_of_a_phyrexian_cost`,
+  `life_and_mana_share_a_granted_replicate` and
+  `too_little_life_limits_a_granted_replicate` in
+  `vellum_rules_tests/tests/all/extra_payments.rs`.

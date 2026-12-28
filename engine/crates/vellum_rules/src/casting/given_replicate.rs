@@ -8,6 +8,8 @@
 //! [`Memo::GrantedReplicate`]. The copies are made even if the granting permanent leaves before the
 //! trigger resolves, but not if it left as the spell was paid for.
 
+pub(super) mod life;
+
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_card::{Face, FaceIx, Governed, ManaCost, Prompt, Purpose, Words};
 use vellum_kernel::memos::Memo;
@@ -111,7 +113,8 @@ pub(super) fn replicate_cost(face: &Face, x: u64) -> ManaCost<u64> {
     rep
 }
 
-/// Adds `times` copies of `face`'s mana cost (with `x` substituted) to `cost`.
+/// Adds `times` copies of `face`'s mana cost (with `x` substituted) to `cost`, less the `life`
+/// Phyrexian symbols of them that are paid with life ([`life`]).
 #[cold]
 #[inline(never)]
 pub(super) fn add_mana_cost<S: SymbolCount>(
@@ -119,14 +122,17 @@ pub(super) fn add_mana_cost<S: SymbolCount>(
     x: u64,
     mut cost: ManaCost<u64, S>,
     times: u64,
+    life: u8,
 ) -> Result<ManaCost<u64, S>, Full> {
     let rep = replicate_cost(face, x);
     if times == 0 {
         return Ok(cost);
     }
-    let add = |base: u64, each: u8| {
+    let less = |by_life: bool| if by_life { u64::from(life) } else { 0 };
+    let add = |base: u64, each: u8, less: u64| {
         u64::from(each)
             .checked_mul(times)
+            .map(|scaled| scaled.saturating_sub(less))
             .and_then(|scaled| base.checked_add(scaled))
             .ok_or_else(Full::here)
     };
@@ -135,12 +141,16 @@ pub(super) fn add_mana_cost<S: SymbolCount>(
         .checked_mul(times)
         .and_then(|scaled| cost.generic.checked_add(scaled))
         .ok_or_else(Full::here)?;
-    for (sum, each) in cost.symbols.iter_mut().zip(rep.symbols) {
-        *sum = S::try_from(add((*sum).into(), each)?).map_err(|_| Full::here())?;
+    let color = rep.phyrexian_color();
+    for (at, (sum, each)) in cost.symbols.iter_mut().zip(rep.symbols).enumerate() {
+        let sum_with = add((*sum).into(), each, less(color == Some(at)))?;
+        *sum = S::try_from(sum_with).map_err(|_| Full::here())?;
     }
+    let phyrexian_pair = rep.hybrid.phyrexian_pair().map(usize::from);
     for (pair, _) in rep.hybrid.pairs() {
         let index = vellum_card::Hybrid::pair(pair).expect("a hybrid pair");
-        let sum = add(cost.hybrid.count(index), rep.hybrid.count(index))?;
+        let less = less(phyrexian_pair == Some(index));
+        let sum = add(cost.hybrid.count(index), rep.hybrid.count(index), less)?;
         cost.hybrid = cost
             .hybrid
             .try_with_count(index, sum)
@@ -176,7 +186,7 @@ pub(super) fn add_cost<L: Layout>(
     if total == 0 {
         return Ok(cost);
     }
-    add_mana_cost::<u8>(face, x, cost, total)
+    add_mana_cost::<u8>(face, x, cost, total, s.granted_replicate_life(spell))
 }
 
 /// Settles [`CastStep::GrantedReplicate`] without asking when the player cannot afford even one
@@ -189,7 +199,13 @@ pub(super) fn settle<L: Layout>(
     c: &mut Casting<L>,
     left: u8,
 ) -> Result<(), Full> {
-    let max = extra_payments::most(s, t, c, State::add_granted_replicate)?;
+    let max = extra_payments::most(
+        s,
+        t,
+        c,
+        life::symbols_each(s, t, c),
+        State::add_granted_replicate,
+    )?;
     if max.is_zero() {
         c.step = super::pay_more_for_counters::after_granted_replicate(s, t, top(s));
     } else {
@@ -230,7 +246,8 @@ pub(super) fn decision<L: Layout>(
 }
 
 /// Records the player's answer to [`CastStep::GrantedReplicate`] and advances to the next
-/// instance or to [`super::pay_more_for_counters::after_granted_replicate`].
+/// instance, or after the last to the question of how much of them life pays ([`life`]) and then to
+/// [`super::pay_more_for_counters::after_granted_replicate`].
 #[cold]
 #[inline(never)]
 pub(super) fn answer<L: Layout>(
@@ -246,11 +263,14 @@ pub(super) fn answer<L: Layout>(
         s.remember(spell.slot, Memo::GrantedReplicate(n))?;
     }
     if left > 0 {
-        settle(s, t, c, left - 1)
+        settle(s, t, c, left - 1)?;
+        if matches!(c.step, CastStep::GrantedReplicate { .. }) {
+            return Ok(());
+        }
     } else {
         c.step = super::pay_more_for_counters::after_granted_replicate(s, t, top(s));
-        Ok(())
     }
+    life::settle(s, t, c)
 }
 
 /// Enqueues one separate replicate copy trigger for each granted replicate instance that was paid

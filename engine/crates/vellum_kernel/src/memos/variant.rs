@@ -31,7 +31,7 @@ impl<L: Layout> Memo<L> {
             | Memo::GrantedReplicate(x) => !x.is_zero(),
             Memo::ClassLevel(level) => level > 1,
             Memo::HeldAsCast(held) => held != 0,
-            Memo::PhyrexianLife(symbols) => symbols != 0,
+            Memo::PhyrexianLife(symbols) | Memo::GrantedReplicateLife(symbols) => symbols != 0,
             Memo::CastOrdinal(in_turn, by_caster) => !in_turn.is_zero() && !by_caster.is_zero(),
             Memo::CastRank(first, second) => !first.is_zero() || !second.is_zero(),
             Memo::FirstCast(_, kinds)
@@ -378,6 +378,7 @@ impl<L: Layout> Memo<L> {
             Memo::PhyrexianLife(symbols) => Memo::PhyrexianLife(symbols),
             Memo::PaidCounters(counter, count) => Memo::PaidCounters(counter, number(count)),
             Memo::GrantedReplicate(count) => Memo::GrantedReplicate(number(count)),
+            Memo::GrantedReplicateLife(symbols) => Memo::GrantedReplicateLife(symbols),
             Memo::EnteredFrom(zone) => Memo::EnteredFrom(zone),
             Memo::SecretChoice { number, by } => Memo::SecretChoice { number, by },
             Memo::FaceUnderCopy(face) => Memo::FaceUnderCopy(face),
@@ -510,7 +511,8 @@ impl<L: Layout> Memo<L> {
             | Memo::SoleTarget(_)
             | Memo::ReturnSource(_)
             | Memo::PhyrexianLife(_)
-            | Memo::GrantedReplicate(_) => Zone::Stack,
+            | Memo::GrantedReplicate(_)
+            | Memo::GrantedReplicateLife(_) => Zone::Stack,
             Memo::Drawn | Memo::CostAttackedPlayer(_) | Memo::CostAttackedPlaneswalker(_) => {
                 Zone::Hand
             }

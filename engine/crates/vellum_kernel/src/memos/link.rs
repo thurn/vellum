@@ -281,6 +281,7 @@ impl<L: Layout> Memo<L> {
             | Memo::PhyrexianLife(_)
             | Memo::PaidCounters(..)
             | Memo::GrantedReplicate(_)
+            | Memo::GrantedReplicateLife(_)
             | Memo::Prepared(_)
             | Memo::PartOf(_) => None,
             Memo::ExiledWith(link)

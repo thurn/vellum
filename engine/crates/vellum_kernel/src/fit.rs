@@ -608,7 +608,8 @@ impl<L: Layout> State<L> {
             | CastStep::OpponentTarget(_)
             | CastStep::Reduced
             | CastStep::CostChoice
-            | CastStep::Gift => None,
+            | CastStep::Gift
+            | CastStep::GrantedReplicateLife => None,
         };
         if let Some(cost) = remaining {
             fits_number::<M::Mana>("remaining mana cost", cost.generic.to_i64())?;

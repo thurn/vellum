@@ -107,7 +107,8 @@ pub struct Casting<L: Layout = Small> {
     /// “locked in.”"
     ///
     /// The 2 life for each time its caster pays for it to cost fewer symbols of a color
-    /// ([`CastStep::LifeForLess`]) is added to it.
+    /// ([`CastStep::LifeForLess`]) is added to it, as is the life for the Phyrexian symbols of a
+    /// granted replicate ([`CastStep::GrantedReplicateLife`]), which is chosen before the targets.
     ///
     /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
     pub target_life: u8,

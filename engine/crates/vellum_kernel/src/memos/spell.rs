@@ -355,6 +355,36 @@ impl<L: Layout> State<L> {
         total
     }
 
+    /// Has the spell in `slot` remember that `symbols` Phyrexian symbols of its granted replicate
+    /// costs, at least one, are paid with life ([`Memo::GrantedReplicateLife`]), in place of any
+    /// number it remembers.
+    #[cold]
+    #[inline(never)]
+    pub fn set_granted_replicate_life(&mut self, slot: L::Slot, symbols: u8) -> Result<(), Full> {
+        let memo = Memo::GrantedReplicateLife(symbols);
+        for e in self.memos.entries.as_mut_slice() {
+            if e.slot == slot && matches!(e.memo, Memo::GrantedReplicateLife(_)) {
+                e.memo = memo;
+                return Ok(());
+            }
+        }
+        self.remember(slot, memo)
+    }
+
+    /// How many Phyrexian symbols of the granted replicate costs of the spell in `slot` are paid
+    /// with life ([`Memo::GrantedReplicateLife`]).
+    #[inline]
+    pub fn granted_replicate_life(&self, slot: L::Slot) -> u8 {
+        let symbols = |memo: Memo<L>| {
+            if let Memo::GrantedReplicateLife(symbols) = memo {
+                Some(symbols)
+            } else {
+                None
+            }
+        };
+        (self.memos.find(Kinds::MANA_SPENT, slot, symbols)).unwrap_or(0)
+    }
+
     /// Each separate granted replicate payment count on the spell in `slot`
     /// ([`Memo::GrantedReplicate`]).
     pub fn granted_replicates(&self, slot: L::Slot) -> impl Iterator<Item = L::Count> + '_ {
