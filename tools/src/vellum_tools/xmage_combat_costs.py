@@ -204,8 +204,9 @@ def costs_on(export: Exporter, oracle: Mapping[str, str], creature: str) -> int:
     forced = [t.forced for t in seen]
     before = export.actions[: export.index]
     own = own_combat_costs(oracle, creature)
+    turns = [t.turn for t in seen]
     granted = granted_combat_costs(
-        oracle, before, forced, [t.turn for t in seen], seen[-1].turn, creature
+        oracle, before, forced, turns, turns[-1] if turns else 0, creature
     )
     return own + granted + attached_combat_costs(oracle, before, forced, creature)
 

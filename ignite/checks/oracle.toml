@@ -212,6 +212,7 @@ digest_inputs = [
   "tools/src/vellum_tools/oracle_errors.py",
   "tools/src/vellum_tools/additional_costs.py",
   "tools/src/vellum_tools/moved_counters.py",
+  "tools/src/vellum_tools/player_designations.py",
   # `xmage_java` imports these two inside a function, so only a closure that follows imports
   # in functions finds them (tools/tests/test_ignite_inputs.py).
   # Inputs of `engine-scenario`: they reach XMage and Forge only through `vellum_scenario dump`,
@@ -338,6 +339,7 @@ inputs = [
   "tools/src/vellum_tools/oracle_errors.py",
   "tools/src/vellum_tools/additional_costs.py",
   "tools/src/vellum_tools/moved_counters.py",
+  "tools/src/vellum_tools/player_designations.py",
   "tools/src/vellum_tools/deck_printings.py",
   "tools/src/vellum_tools/outlets.py",
   "tools/src/vellum_tools/random_choices.py",
@@ -424,6 +426,7 @@ digest_inputs = [
   "tools/src/vellum_tools/oracle_errors.py",
   "tools/src/vellum_tools/additional_costs.py",
   "tools/src/vellum_tools/moved_counters.py",
+  "tools/src/vellum_tools/player_designations.py",
   "Cargo.toml",
   "Cargo.lock",
   "engine/.cargo/config.toml",
