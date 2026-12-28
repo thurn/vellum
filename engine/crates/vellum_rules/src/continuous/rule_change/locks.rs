@@ -112,12 +112,27 @@ pub(crate) fn bans_ability<L: Layout>(
                 .is_empty())
 }
 
-/// Whether a rule change in force keeps `player` from activating any activated ability at all, as
-/// "that player can't ... activate abilities" does ([`RuleKind::CantActivateAny`]).
+/// Whether a rule change in force keeps `player` from activating any activated ability at all, mana
+/// abilities among them, as "that player can't ... activate abilities" does
+/// ([`RuleKind::CantActivateAny`]). One that leaves mana abilities, as "players can't ... activate
+/// abilities that aren't mana abilities" does, stops none here (see [CR 101.2]): "When a rule or
+/// effect allows or directs something to happen, and another effect states that it can't happen,
+/// the "can't" effect takes precedence."
+///
+/// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
 #[inline]
 fn all_banned<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
     let of_kind = t.rules_of(RuleKind::CantActivateAny);
-    !of_kind.is_empty() && !s.rules_for(player).common(of_kind).is_empty()
+    !of_kind.is_empty()
+        && s.rules_for(player).common(of_kind).iter().any(|id| {
+            matches!(
+                t.rule(id).what,
+                Governed::ActivateAbilities {
+                    mana_abilities: true,
+                    ..
+                }
+            )
+        })
 }
 
 /// Of `objects`, those with an activated ability other than a mana ability that `player` may

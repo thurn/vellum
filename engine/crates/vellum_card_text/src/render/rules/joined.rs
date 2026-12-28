@@ -6,7 +6,7 @@ use super::super::filters::Kind;
 use crate::ability::Ability;
 use crate::continuous::{Governed, Named, RuleChange};
 use crate::effect::{Effect, Objects};
-use crate::{Duration, When};
+use crate::{Condition, Duration, When};
 
 impl Ctx {
     /// Whose loyalty abilities a rule change is of: "planeswalkers'", of all of them.
@@ -118,7 +118,7 @@ impl Ctx {
 
     /// "During your turn, your opponents can't cast spells or activate abilities of artifacts,
     /// creatures, or enchantments." Both abilities are bans on the same players during your
-    /// turn ([CR 101.2](https://yawgatog.com/resources/magic-rules/#R1012): "the "can't"
+    /// turn, or during combat ([CR 101.2](https://yawgatog.com/resources/magic-rules/#R1012): "the "can't"
     /// effect takes precedence").
     pub(in crate::render) fn joined_prohibitions(
         &mut self,
@@ -134,8 +134,12 @@ impl Ctx {
         } else {
             who
         };
+        let when = match before.condition() {
+            Some(Condition::During { .. }) => "during combat",
+            _ => "during your turn",
+        };
         Some(sentences(&[format!(
-            "during your turn, {who} can't {first} or {second}"
+            "{when}, {who} can't {first} or {second}"
         )]))
     }
 }

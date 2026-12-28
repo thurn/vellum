@@ -195,6 +195,13 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
 /// it costs less, which is read with the reductions that a spell says of itself.
 fn lock_and_hand_facts(rule: &RuleChange) -> Capabilities {
     use crate::rule_changes::RuleKind;
+    let spares_mana = matches!(
+        rule.what,
+        Governed::ActivateAbilities {
+            mana_abilities: false,
+            ..
+        }
+    );
     Capabilities::when(
         matches!(
             RuleKind::of(rule),
@@ -202,7 +209,7 @@ fn lock_and_hand_facts(rule: &RuleChange) -> Capabilities {
                 | RuleKind::CantActivateNamedMana
                 | RuleKind::CantActivateAny
                 | RuleKind::CantActivateOn)
-        ),
+        ) && !spares_mana,
         Capability::ManaLocks,
     ) | Capabilities::when(
         matches!(rule.what, Governed::PlayFromHandOf { .. }),

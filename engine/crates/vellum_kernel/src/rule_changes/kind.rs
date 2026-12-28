@@ -713,8 +713,8 @@ pub enum RuleKind {
     /// [CR 406.3]: https://yawgatog.com/resources/magic-rules/#R4063
     /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
     LookAtExiledWithThis,
-    /// Some players can't activate any activated ability of any source in any zone, mana abilities
-    /// and loyalty abilities among them (see [CR 602.5]): "A player can't begin to activate an
+    /// Some players can't activate any activated ability of any source in any zone, loyalty
+    /// abilities among them, and mana abilities too unless the change leaves them (see [CR 602.5]): "A player can't begin to activate an
     /// ability that's prohibited from being activated." A special action is no activated ability
     /// (see CR 116.2), so it stays allowed. It reads nothing of what made it, so a resolved effect
     /// may start it.

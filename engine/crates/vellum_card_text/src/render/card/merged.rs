@@ -10,7 +10,9 @@ use crate::ability::{Ability, Behavior};
 use crate::continuous::{AbilitySources, Governed, Replaced, Replacement, Rewrite, When};
 use crate::cost::CastingKind;
 use crate::trigger::{Subject, Trigger, TriggerEvent};
-use crate::{ChosenKind, Condition, Keywords, Modification, Objects, Players, ZoneSet};
+use crate::{
+    ChosenKind, Condition, Keywords, Modification, Objects, Players, TurnPhase, TurnPoint, ZoneSet,
+};
 
 /// Two abilities printed as one paragraph: two triggered abilities of the object with one
 /// effect, "Whenever this permanent enters or attacks, create two ...", or "enters tapped" and
@@ -247,27 +249,40 @@ fn tapped_then_chooses_color(before: &Ability, ability: &Ability) -> bool {
     )
 }
 
-/// Whether two abilities are bans on the same players during your turn, which Oracle text says
+const DURING_COMBAT: Condition = Condition::During {
+    turn: None,
+    point: TurnPoint::Phase(TurnPhase::Combat),
+};
+
+/// Whether two abilities are bans on the same players during your turn or during combat, which Oracle text says
 /// in one sentence: "your opponents can't cast spells or activate abilities of ..."
 /// ([CR 101.2](https://yawgatog.com/resources/magic-rules/#R1012)).
 fn prohibitions_join(before: &Ability, ability: &Ability) -> bool {
     let (Some(first), Some(second)) = (before.rule(), ability.rule()) else {
         return false;
     };
-    let your_turn = Some(&Condition::TurnOf(Players::You));
-    matches!(first.what, Governed::CastSpells(_))
+    let your_turn = before.condition() == Some(&Condition::TurnOf(Players::You))
         && matches!(
             second.what,
             Governed::ActivateAbilities {
                 sources: AbilitySources::Matching(_),
                 mana_abilities: true,
             }
-        )
+        );
+    let during_combat = before.condition() == Some(&DURING_COMBAT)
+        && matches!(
+            second.what,
+            Governed::ActivateAbilities {
+                sources: AbilitySources::Any,
+                mana_abilities: false,
+            }
+        );
+    matches!(first.what, Governed::CastSpells(_))
+        && (your_turn || during_combat)
         && first.players == second.players
         && first.when == When::Never
         && second.when == When::Never
-        && before.condition() == your_turn
-        && ability.condition() == your_turn
+        && before.condition() == ability.condition()
 }
 
 /// Adds a third rule change about the object to the sentence that says two: "Alexios attacks each

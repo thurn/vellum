@@ -387,6 +387,12 @@ impl Ctx {
                 mana_abilities: true,
             } if rule.when == When::Never => return format!("{who} can't activate abilities"),
             Governed::ActivateAbilities {
+                sources: AbilitySources::Any,
+                mana_abilities: false,
+            } if rule.when == When::Never => {
+                return format!("{who} can't activate abilities that aren't mana abilities");
+            }
+            Governed::ActivateAbilities {
                 sources:
                     sources @ (AbilitySources::Others(_)
                     | AbilitySources::AttachedTo

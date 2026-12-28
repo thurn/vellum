@@ -431,7 +431,8 @@ impl Player {
     }
 
     /// Whether their priority offers activating an ability, other than a mana ability, of a
-    /// permanent named `card` they control or of a card of that name in their graveyard
+    /// permanent named `card` they control or of a card of that name in their hand or
+    /// graveyard
     /// ([`Assertion::ActivationAvailable`]).
     pub const fn can_activate(self, card: &'static str, available: bool) -> Action {
         Action::assert(Assertion::ActivationAvailable {

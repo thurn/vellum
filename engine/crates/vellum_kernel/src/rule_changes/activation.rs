@@ -39,8 +39,9 @@ pub(super) fn of_ban(
             }
         }
         // "That player can't activate abilities": a resolving effect may say it of the player it
-        // targets or the one an event named.
-        AbilitySources::Any if mana_abilities => {
+        // targets or the one an event named. One that leaves mana abilities ("abilities that
+        // aren't mana abilities") is the same kind, and finding mana sources passes it over.
+        AbilitySources::Any => {
             return (supported || matches!(players, Players::Target(_) | Players::ThatPlayer))
                 .then_some(RuleKind::CantActivateAny)
                 .ok_or(Unchecked::Players);
@@ -51,8 +52,7 @@ pub(super) fn of_ban(
         AbilitySources::PowerUp
         | AbilitySources::Named(_)
         | AbilitySources::Others(_)
-        | AbilitySources::GraveyardMatching(_)
-        | AbilitySources::Any => return Err(Unchecked::Rule),
+        | AbilitySources::GraveyardMatching(_) => return Err(Unchecked::Rule),
     };
     supported.then_some(kind).ok_or(Unchecked::Players)
 }

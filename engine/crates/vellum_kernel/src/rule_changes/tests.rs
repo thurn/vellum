@@ -334,7 +334,7 @@ fn a_prohibition_on_filtered_permanents_applies_to_players() {
 }
 
 /// "That player can't activate abilities" is a kind of its own, which a resolved effect may say of
-/// the player it targets, and it stops mana abilities too.
+/// the player it targets, with or without mana abilities.
 #[test]
 fn a_prohibition_on_every_source_applies_to_a_target_player() {
     let activate = |players, mana_abilities| {
@@ -353,7 +353,7 @@ fn a_prohibition_on_every_source_applies_to_a_target_player() {
         activate(Players::EachOpponent, true),
         Ok(RuleKind::CantActivateAny)
     );
-    assert_eq!(activate(target, false), Err(Unchecked::Rule));
+    assert_eq!(activate(target, false), Ok(RuleKind::CantActivateAny));
     assert!(RuleKind::CantActivateAny.of_players());
 }
 
