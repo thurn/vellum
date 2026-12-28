@@ -148,11 +148,16 @@ fn a_test_run_by_name_builds_only_its_own_package() {
     assert_eq!(listed, 1);
 }
 
-/// The newest listing does not say which package holds a test it lacks, so every changed package
-/// is listed to find it.
+/// A check absent from the newest listing scopes to its `<package>::` prefix when the tree has
+/// that package, and falls back to every changed package when its prefix names no package in the
+/// tree.
 #[test]
 fn a_test_in_no_listing_is_looked_for_in_every_changed_package() {
     let (outcomes, built, _) = recheck_packages(&[name("rs:core::a"), name("rs:core::new")]);
+    assert_eq!(outcomes, [Outcome::Pass]);
+    assert_eq!(built, [["core"]], "the changed cards package is not built");
+
+    let (outcomes, built, _) = recheck_packages(&[name("rs:core::a"), name("rs:missing::new")]);
     assert_eq!(outcomes, [Outcome::Pass]);
     assert!(built.contains(&vec!["cards".to_owned()]), "{built:?}");
 }
