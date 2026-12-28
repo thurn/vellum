@@ -13,6 +13,11 @@ impl Ctx {
         then: &Effect,
         otherwise: Option<&Effect>,
     ) -> Option<Vec<String>> {
+        if otherwise.is_none()
+            && let Some(said) = super::shared_phrases::sacrificed_unless_spent(condition, then)
+        {
+            return Some(vec![said]);
+        }
         let last = (self.wording).is_some_and(|wording| wording.puts_condition_last());
         if !last || otherwise.is_some() || !matches!(condition, Condition::SpentMana(_)) {
             return None;

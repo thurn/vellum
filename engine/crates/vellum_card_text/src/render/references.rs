@@ -739,10 +739,7 @@ impl Ctx {
             Amount::Toughness(objects @ (Objects::All { .. } | Objects::ExiledWithThis)) => {
                 format!("the total toughness of {}", self.counted_objects(objects))
             }
-            Amount::Power(Objects::Sacrificed) if self.sacrificed_by_another() => {
-                self.their_sacrifice_power()
-            }
-            Amount::Power(objects) => format!("{} power", self.objects_possessive(objects)),
+            Amount::Power(objects) => self.power_of(objects),
             Amount::BasePower(objects) => {
                 format!("{} base power", self.objects_possessive(objects))
             }
