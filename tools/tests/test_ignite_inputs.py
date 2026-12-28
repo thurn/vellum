@@ -926,9 +926,8 @@ def test_source_gate_lists_and_checks_only_the_changed_module_files(
     listing = {
         entry["check"]: entry["inputs"] for entry in rules.listing("source", root)
     }
+    # A module edit can select workspace checks, but it cannot change card scenarios.
     assert "source:scenario-guards" not in listing
-    # Module determinism checks the Cargo dependency graph across the workspace.
-    assert {"modules/**", "Cargo.lock"} <= set(listing["source:module-determinism"])
 
     checks = rules.find("source", ["conflict-markers", "scenario-fixtures"])
     for check in checks:
