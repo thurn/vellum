@@ -292,6 +292,21 @@ def priced_ability_text(
         return start
     if not payment and (text := counted_removal_text(ability, cost, parts, paragraphs)):
         return text
+    # A fixed bundle comes from one tap. Match the whole bundle before one of
+    # its colors can be mistaken for the output of a granted ability.
+    if payment and not cost.get("mana") and parts == [tap]:
+        produces = cast(Json, ability["produces"])
+        if produces["amount"] == 0:
+            fixed = [
+                match[1]
+                for paragraph in paragraphs
+                if (
+                    match := re.fullmatch(
+                        r"(\{T\}: Add (?:\{[WUBRGC]\}){2,})\.?", paragraph
+                    )
+                )
+            ]
+            return fixed[0] if len(fixed) == 1 else None
     if not cost.get("mana") and not removes:
         # An explicit activation names the ability. A payment trace names only
         # the mana, which the same land may also produce without sacrificing it.

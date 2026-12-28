@@ -642,6 +642,44 @@ def test_payment_replays_a_tap_for_multiple_mana_of_one_color() -> None:
     ]
 
 
+def test_payment_replays_a_fixed_combination_instead_of_a_granted_tap() -> None:
+    source = "Jungle Basin"
+    cards = facts(
+        source,
+        "{T}: Add {C}{G}.",
+        [
+            {
+                "kind": "Mana",
+                "cost": {"parts": [TAP]},
+                "produces": {"colors": [], "amount": 0},
+            }
+        ],
+    )
+    cards.grants.append(
+        (
+            "Forgotten Monument",
+            [
+                {
+                    "kind": "Mana",
+                    "cost": {"parts": [TAP, {"action": "Life", "amount": 1}]},
+                    "produces": {
+                        "colors": ["White", "Blue", "Black", "Red", "Green"],
+                        "amount": 1,
+                    },
+                }
+            ],
+        )
+    )
+    at = "1, PhaseStep.PRECOMBAT_MAIN"
+    mana = [
+        dict[str, object](source=source, color=color, restricted=False)
+        for color in ("Green", "Colorless")
+    ]
+    assert Payments(cards).pay("playerA", at, False, [source], mana, None) == [
+        f'tapSource({at}, playerA, "{source}", "{{T}}: Add {{C}}{{G}}");'
+    ]
+
+
 def test_payment_uses_the_recorded_color_of_a_dual_land() -> None:
     cards = Cards(
         {
