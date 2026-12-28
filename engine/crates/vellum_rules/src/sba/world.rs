@@ -3,7 +3,7 @@
 //!
 //! Only a game whose table has [`Capability::WorldRule`] comes here.
 //!
-//! Implements: CR 704.5k
+//! Implements: CR 205.4f, CR 704.5k
 //!
 //! [CR 704.5k]: https://yawgatog.com/resources/magic-rules/#R7045k
 //! [`Capability::WorldRule`]: crate::table::Capability::WorldRule
