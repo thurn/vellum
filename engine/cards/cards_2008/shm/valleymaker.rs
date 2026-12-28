@@ -71,5 +71,17 @@ pub mod scenarios {
                 ME.mana(ManaColor::Green, 3),
                 THEM.mana(ManaColor::Green, 0),
             ]),
+        Scenario::new("its controller activates it to pay for a spell")
+            .battlefield(P0, &[MAKER, Card::Forest])
+            .hand(P0, &[Prop::GreenCreature])
+            .actions(&[
+                // The Forest could be tapped for its own mana first.
+                ME.casts(Prop::GreenCreature),
+                ME.chooses(DecisionKind::PaymentPlan, MAKER),
+                ME.has(Zone::Graveyard, Card::Forest, 1),
+                ME.mana(ManaColor::Green, 1),
+                Resolve,
+                ME.controls(Prop::GreenCreature, 1),
+            ]),
     ];
 }

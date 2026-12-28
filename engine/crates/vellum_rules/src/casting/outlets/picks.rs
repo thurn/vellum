@@ -24,7 +24,7 @@ use vellum_kernel::stacks::TokenMultiplicity as _;
 
 use super::{
     Keeps, casting_keeps, choose_color, evidence, kinds, outcome_keeping, paid_whole,
-    paid_with_itself, simulate, ways,
+    paid_with_itself, payees, simulate, ways,
 };
 
 /// Whether outlet `o`, its cost taking the permanents in `paid`, the one in `next` and any
@@ -92,6 +92,9 @@ pub(super) fn adds_enough<L: Layout>(
     cost: PaymentCost<L>,
     keeps: Keeps<'_, L>,
 ) -> Result<bool, Full> {
+    if o.printed.is_for_chosen_player() {
+        return payees::any(s, t, o, paid, cost, keeps);
+    }
     for color in kinds(o) {
         for made in Made::completions(o.printed, FirstColors::NONE, color) {
             if outcome_keeping(s, t, o, paid, made, cost, keeps)?.is_some() {
@@ -104,7 +107,7 @@ pub(super) fn adds_enough<L: Layout>(
 
 /// The objects the outlet with these `ways` to pay its cost may take next, those in `paid`
 /// taken, one for each set of interchangeable ones, with `cost` still payable after.
-pub(in crate::casting) fn takes<L: Layout>(
+pub(super) fn takes<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     ways: &[Outlet<L>],
@@ -125,8 +128,8 @@ pub(in crate::casting) fn takes<L: Layout>(
 
 /// Whether the outlet with these `ways` to pay its cost may take any objects with `cost` still
 /// payable after: [`takes`] not empty, stopping at the first objects and color that keep it
-/// payable.
-pub(super) fn takes_any<L: Layout>(
+/// payable. One that takes none is asked only whether it can add its mana.
+pub(in crate::casting) fn takes_any<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     ways: &[Outlet<L>],
@@ -134,6 +137,9 @@ pub(super) fn takes_any<L: Layout>(
     keeps: Keeps<'_, L>,
 ) -> Result<bool, Full> {
     for o in ways {
+        if o.takes == 0 && adds_enough(s, t, o, Bitboard::EMPTY, cost, keeps)? {
+            return Ok(true);
+        }
         for next in collapse(s, o.fodder).sorted(|slot| slot) {
             if completes(s, t, o, Bitboard::EMPTY, next, cost, keeps)? {
                 return Ok(true);

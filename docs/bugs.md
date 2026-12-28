@@ -50,6 +50,21 @@ was not found and fixed in the same session. Newest first.
   such a question pending. They are now at the end of the list. Guard: the test
   `purposes_keep_their_numbers` already catches this, but the landing left it to
   tip verification, so it did not stop the change.
+- `Spectral Searchlight` and `Valleymaker` could not be activated while a cost
+  was being paid, so a spell that only their mana could pay for was not offered.
+  Their controller chooses who gets the mana, which no payment may decide, and
+  they were left out of payments to keep it from deciding. The payer now
+  activates them as they do any other mana ability with a choice, and is asked
+  even where nothing else can pay. Guard: the payment reference now counts such
+  abilities, so it disagrees with a payment that leaves one out.
+
+- `Goblin Flectomancer` changed no target of a spell with two targets where two
+  identical tokens were the only new targets. The large game layout keeps
+  identical tokens as one object, and the search for a complete change counted
+  it once. It now parts one token from the rest before it looks for the next
+  target, as the choice itself does. Guard:
+  `two_targets_can_move_onto_two_tokens_of_one_stack` in `vellum_rules_tests`.
+  No type stops this class: an object does not say that it stands for several.
 
 - A choice of one land for each basic land type offered one of two identical
   dual lands twice over, so the other could not be chosen and only one was

@@ -62,7 +62,16 @@ pub(in crate::mana) fn pays_through_outlets<L: Layout>(
         let most = (cost.total(0).to_u64())
             .saturating_mul(o.takes.into())
             .min(MOST_PEELED);
-        for slot in o.fodder.sorted(|slot| slot) {
+        // Each token of a stack of outlets that take nothing is activated for one mana or more.
+        let (itself, most) = if o.takes == 0 {
+            (
+                Bitboard::single(o.slot),
+                cost.total(0).to_u64().min(MOST_PEELED),
+            )
+        } else {
+            (Bitboard::EMPTY, most)
+        };
+        for slot in (o.fodder | itself).sorted(|slot| slot) {
             let after = peeled.get_or_insert_with(|| s.clone());
             let held = after.multiplicity(slot);
             // A second outlet that takes the same stack finds what the first left of it.
@@ -102,7 +111,7 @@ impl<L: Layout> Search<'_, L> {
     }
 
     /// Whether the cost is paid after the outlet at `i`, whose cost taps several permanents or
-    /// exiles several cards, or cards that collect evidence, takes some of those it can and what follows. What is left of a stack of tokens
+    /// exiles several cards, or cards that collect evidence, or takes no object, takes some of those it can and what follows. What is left of a stack of tokens
     /// ([`pays_through_outlets`]) counts for as many as it holds, and is used no further once
     /// one of them is tapped.
     #[allow(clippy::too_many_arguments)]

@@ -602,7 +602,8 @@ pub(super) fn options<L: Layout>(
 /// lets tap for one mana, was tapped and untapped as the first option without end beside an
 /// outlet that could pay, and the stack overflowed. With only such options, `None`: the payer
 /// is asked. A mana ability that can be activated any number of times for mana
-/// ([`is_unlimited`]), as "{1}: Add one mana of any color.", would run without end too.
+/// ([`is_unlimited`]), as "{1}: Add one mana of any color.", would run without end too. An option
+/// that may give the mana to another player ([`outlets::gives_mana`]) is never taken unasked either.
 ///
 /// [CR 107.6]: https://yawgatog.com/resources/magic-rules/#R1076
 pub(super) fn taken_alone<L: Layout>(
@@ -621,5 +622,5 @@ pub(super) fn taken_alone<L: Layout>(
     };
     (options.as_slice().iter().copied())
         .filter(|_| alone)
-        .find(|&option| !repeats(option))
+        .find(|&option| !repeats(option) && !outlets::gives_mana(s, t, option))
 }

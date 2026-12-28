@@ -253,7 +253,9 @@ impl FaceFacts {
             if a.is_start_your_engines() {
                 facts.mana_flags |= STARTS_ENGINES;
             }
-            if a.kind() == AbilityKind::Mana && a.cost().parts() != [vellum_card::CostPart::TAP] {
+            if a.kind() == AbilityKind::Mana
+                && (a.cost().parts() != [vellum_card::CostPart::TAP] || a.is_for_chosen_player())
+            {
                 facts.mana_flags |= MANA_BEYOND_TAP;
             }
             if super::is_untap_with_mana_price(a) {

@@ -12,7 +12,8 @@
 //! of answers ends with the cost paid. Choosing an outlet asks which permanent it takes, one
 //! for each set of interchangeable permanents, and then which color it adds where it adds any
 //! color; a question with one answer is not asked. An outlet that adds mana in any
-//! combination of colors asks for each color. An outlet with a mana cost of its own is activated at
+//! combination of colors asks for each color. An outlet whose mana goes to a chosen player asks who
+//! that is and is never activated unasked ([`payees`]). An outlet with a mana cost of its own is activated at
 //! priority alone.
 //!
 //! Implements: none. Offers and carries out outlet activations during a payment (CR 605.3a).
@@ -44,10 +45,12 @@ use super::steps::{after_mana, ask_plan, pay_mana as pay_again, top};
 use super::{owed, spent};
 
 mod evidence;
+mod payees;
 mod picks;
 mod resolving;
-pub(super) use picks::{begin_outlet, takes};
-use picks::{perform_pick, takes_any};
+pub(crate) use payees::{asks_to_give, gives_mana};
+pub(super) use picks::{begin_outlet, takes_any};
+use picks::{perform_pick, takes};
 use resolving::activate_resolving;
 
 /// Whether the rest of a cost, `ManaCost`, is still payable in a state a step of the payment
@@ -483,6 +486,11 @@ fn choose_color<L: Layout>(
     let exclude = paid_with_itself(s, t);
     let ways = ways(s, t, c.player, slot, ability, paid, exclude, paying);
     let o = paid_whole(&ways, paid, true).expect("every object chosen");
+    if o.printed.is_for_chosen_player() {
+        let cost = payment.remaining();
+        let made = payees::choose(s, t, sink, c.player, o, paid, cost, &casting_keeps(t, &c))?;
+        return activate(s, t, sink, c, o, paid, made, payment);
+    }
     loop {
         let cost = payment.remaining();
         let colors = colors(s, t, o, paid, first, cost, &casting_keeps(t, &c))?;

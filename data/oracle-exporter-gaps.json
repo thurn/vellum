@@ -14108,5 +14108,29 @@
     "card": "Kindle the Carnage",
     "scenario": "generated 2: cast from hand",
     "gap": "Kindle the Carnage discards a card at random, and Vellum and XMage use independent random number generators, so this hand of different cards can't be compared. XMage also asks before the first discard, a fault recorded in the divergences of the hand-written scenarios."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Spectral Searchlight",
+    "scenario": "its controller activates it to pay for a spell",
+    "gap": "The exporter names the ability by the mana it makes, \"{T}: Add one mana of any color\", and XMage words it as the card does, \"{T}: Choose a player. ...\", so the script finds no such ability to pay with."
+  },
+  {
+    "oracle": "forge",
+    "card": "Spectral Searchlight",
+    "scenario": "its controller activates it to pay for a spell",
+    "gap": "The harness looks for a mana ability that adds mana for the payer, and Forge's ability has its controller choose a player first, so the harness finds none to pay with."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Spectral Searchlight",
+    "scenario": "its controller activates it to pay as an effect asks for mana",
+    "gap": "The exporter has no step that pays Mana Tithe's cost with an ability whose controller chooses who gets the mana, so XMage makes no such payment and the script stops there."
+  },
+  {
+    "oracle": "forge",
+    "card": "Spectral Searchlight",
+    "scenario": "its controller activates it to pay as an effect asks for mana",
+    "gap": "The exporter has no step that pays Mana Tithe's cost with an ability whose controller chooses who gets the mana, so Forge makes no such payment and the script stops there."
   }
 ]

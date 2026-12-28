@@ -1,6 +1,6 @@
 //! The payment plan Auto Pay takes for the player, chosen by what each plan leaves behind.
 
-use vellum_engine::{Choice, Decision, GameTable, Layout, Replay, Scratch, State, apply_each};
+use vellum_engine::{Choice, Decision, GameTable, Layout, Opt, Replay, Scratch, State, apply_each};
 
 use crate::prompt::forced;
 
@@ -38,6 +38,14 @@ pub fn plain_plan<L: Layout>(
     scratch: &mut Scratch<L>,
     d: &Decision<L>,
 ) -> Option<Choice> {
+    // A mana ability whose controller chooses who gets its mana is no plan, and theirs to activate.
+    let gives_mana = |choice: Choice| {
+        matches!(d.candidates.option(choice), Some(Opt::Activate { slot, ability })
+            if s.abilities(t, slot).any(|(id, a)| id == ability && a.is_for_chosen_player()))
+    };
+    if gives_mana(Choice(0)) {
+        return None;
+    }
     let player = s.player(d.player);
     if !player.remembered_mana().is_empty() || (d.len() > 1 && counts_colors(s, t)) {
         return None;
@@ -52,6 +60,9 @@ pub fn plain_plan<L: Layout>(
     let mut sacrifices = false;
     let mut least: Option<(u32, Choice)> = None;
     let each = &mut |choice, paid: State<L>, _: &mut Scratch<L>| {
+        if gives_mana(choice) {
+            return true;
+        }
         if !(s.battlefield().iter()).all(|&slot| paid.is_current(s.object_ref(slot))) {
             sacrifices = true;
         } else if paid.player(d.player).life() == life {

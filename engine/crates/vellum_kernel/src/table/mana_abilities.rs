@@ -79,12 +79,15 @@ pub fn has_dynamic_kinds(a: &Ability) -> bool {
 }
 
 /// Whether an ability is a mana ability whose whole cost is {T}: [`is_simple`], or one whose
-/// mana is restricted, which the solver taps only for a payment the restriction accepts.
+/// mana is restricted, which the solver taps only for a payment the restriction accepts. Not one
+/// whose controller chooses who gets the mana, which is an outlet
+/// ([`crate::table::OutletCost::NoObject`]).
 #[inline]
 pub fn is_tap_for_mana(a: &Ability) -> bool {
     a.kind() == AbilityKind::Mana
         && a.cost().mana.is_zero()
         && matches!(a.cost().parts(), [CostPart::This(CostAction::Tap)])
+        && !a.is_for_chosen_player()
 }
 
 /// Whether an ability is a priced mana ability: one whose cost has a mana part, as "{1}, {T}:
@@ -92,7 +95,8 @@ pub fn is_tap_for_mana(a: &Ability) -> bool {
 /// such parts, as
 /// "Sacrifice an artifact: Add {C}{C}." does, a part that removes counters from its source
 /// ([`removed_counter`], [`super::counted_removal`]), a part that exerts its source ([`is_exert_price`]), or a part that pays life ([`mana_life`]) or energy ([`mana_energy`]), as
-/// "{T}, Pay 1 life: Add one mana of any color." does. Paying such a cost may take the mana or the permanents of other
+/// "{T}, Pay 1 life: Add one mana of any color." does, or one whose mana goes to a player its
+/// controller chooses ([`Ability::is_for_chosen_player`]). Paying such a cost may take the mana or the permanents of other
 /// sources, or may be possible only as many times as the source has counters or its controller
 /// has life or energy, so the plain
 /// solver, which taps each source once for nothing more, plans none: they are planned in
@@ -116,6 +120,7 @@ pub fn is_priced(a: &Ability) -> bool {
                             | CostPart::This(CostAction::Exert)
                     )
                 })
+            || a.is_for_chosen_player()
             || removed_counter(a).is_some()
             || super::counted_removal(a).is_some()
             || mana_life(a) != 0

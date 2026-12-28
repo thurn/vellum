@@ -18,7 +18,7 @@ mod fight;
 mod instead;
 mod keyword;
 mod mana_for_chosen;
-pub(crate) use mana_for_chosen::mana_for_chosen;
+pub(crate) use mana_for_chosen::{ManaGiven, mana_for_chosen};
 mod may;
 mod modal;
 pub(crate) mod named;

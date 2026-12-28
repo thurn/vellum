@@ -498,9 +498,7 @@ fn activate_unpriced<L: Layout>(
         return activate_product(s, t, sink, permanent, ability, printed, 0);
     }
     let (kinds, consume) = (printed.produces().colors, is_consumed(printed));
-    // The mana of a player its controller chooses is that player's color to choose, asked as
-    // the ability resolves, so the color passed here is not read.
-    if kinds.is_power_of_two() || printed.is_for_chosen_player() {
+    if kinds.is_power_of_two() {
         let color = ManaColor::ALL[lowest_kind(kinds)];
         return activate_consuming(s, t, sink, permanent, color, consume);
     }

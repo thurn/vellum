@@ -11,7 +11,7 @@ use vellum_card::{
 
 use super::LAND;
 use super::cast::{Game, cast, index_of, object_index};
-use crate::facade::ids::{Seat, Slot};
+use crate::facade::ids::{Seat, Slot, SlotId as _};
 use crate::facade::layout::Queue as _;
 use crate::facade::state::Zone;
 use crate::facade::{CardTable, Choice, DecisionKind, Opt, Profile};
@@ -223,7 +223,27 @@ static TORCHLING: CardDef = card(
     },
 );
 
+/// "{0}: Change the targets of target instant spell.", on a permanent that no other test card can
+/// target.
+static CHANGER: CardDef = card(
+    "Test Retarget Changer",
+    &Face {
+        types: Types::ARTIFACT,
+        abilities: &[Ability::activated(Cost::mana(vellum_card::mana("{0}")))
+            .target(&TargetSpec::one(
+                TargetKind::Spell,
+                Filter::Types(Types::INSTANT),
+            ))
+            .effect(&Effect::OnStack(StackEffect::ChangeTargets {
+                of: target(),
+                how: TargetChange::ChangeEveryTarget,
+            }))],
+        ..Face::EMPTY
+    },
+);
+
 static CARDS: CardTable = CardTable::new(&[
+    &CHANGER,
     &LAND,
     &REDIRECT,
     &SWERVE,
@@ -248,7 +268,8 @@ fn game() -> Game {
     let mut g = Game::with(
         &CARDS,
         &[
-            (10, LAND.name),
+            (9, LAND.name),
+            (1, CHANGER.name),
             (1, REDIRECT.name),
             (1, SWERVE.name),
             (1, SKITE.name),
@@ -688,4 +709,66 @@ fn change_the_target_moves_repeated_targets_of_the_same_creature_together() {
     assert!(offers(&d, other));
     aim(&mut g, &[other]);
     assert_eq!(targets(&g, 0), [Some(other), Some(other)]);
+}
+
+/// Two identical tokens are one stack in the large layout, and both can become targets: choosing one
+/// leaves the other for the later target.
+#[test]
+fn two_targets_can_move_onto_two_tokens_of_one_stack() {
+    use crate::facade::{Large, Replay, Scratch, Step, apply, next};
+    for (tokens, changes) in [(1, false), (2, true), (3, true)] {
+        let mut g = game();
+        let (me, them) = (g.me, g.them);
+        let changer = creature(&mut g, them, &CHANGER);
+        let old = [creature(&mut g, them, &ONE), creature(&mut g, them, &TWO)];
+        let kill = g.give(me, DOUBLE_KILL.name, Zone::Hand);
+        cast_at(&mut g, kill, &old);
+        pass(&mut g);
+        // Neither old target can be chosen again, so only the tokens are left.
+        for slot in old {
+            g.s.move_object(
+                &mut crate::facade::replacement::event::Sink::off(),
+                slot,
+                Zone::Graveyard,
+                crate::facade::zone::Place::Top,
+            )
+            .unwrap();
+        }
+        let mut large = g.s.widen();
+        super::mana_stacks::token_stack(&g.t, &mut large, them, &THREE, tokens);
+        let mut x = Scratch::<Large>::new();
+        let mut asked = 0;
+        let mut activated = false;
+        loop {
+            let Step::Decide(d) = next(&mut large, &g.t, &mut x, &mut Replay) else {
+                panic!("the game goes on");
+            };
+            if d.kind == DecisionKind::Priority && activated && large.stack().len() == 1 {
+                break;
+            }
+            asked += usize::from(d.prompt.purpose == Purpose::ChangeTarget);
+            let ability = (0..d.len() as u16).map(Choice).find(|&c| {
+                !activated
+                    && matches!(d.candidates.option(c), Some(Opt::Activate { slot, .. })
+                        if slot == changer.to().unwrap())
+            });
+            activated |= ability.is_some();
+            apply(
+                &mut large,
+                &g.t,
+                &mut x,
+                &mut Replay,
+                ability.unwrap_or(Choice(0)),
+            );
+        }
+        let entry = &large.stack()[0];
+        let slots: Vec<_> = (entry.targets.iter())
+            .map(|target| target.as_object().unwrap().slot)
+            .collect();
+        assert_ne!(slots[0], slots[1]);
+        let moved = (slots.iter()).all(|&slot| {
+            large.object(slot).zone() == Zone::Battlefield && large.multiplicity(slot) == 1
+        });
+        assert_eq!(moved, changes, "{tokens} tokens, asked {asked} times");
+    }
 }

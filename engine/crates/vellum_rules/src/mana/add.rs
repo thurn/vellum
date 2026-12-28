@@ -479,10 +479,7 @@ pub(crate) fn add_of_one_color_instruction<L: Layout>(
         .filter(|&object| run.state().is_current(object))
         .map_or(Bitboard::EMPTY, |object| Bitboard::single(object.slot));
     let total = u16::try_from(count.to_u64()).unwrap_or(u16::MAX);
-    // A single mana has the same prompt as a one-mana combination.
-    let prompt = Prompt::new(Purpose::ManaColor)
-        .count(total)
-        .most(u16::from(total == 1));
+    let prompt = one_color_prompt(total);
     let mut picks = L::Queue::<(Seat, usize), 32>::default();
     let mut added = L::Count::ZERO;
     let mut yours = None;
@@ -540,6 +537,36 @@ pub(crate) fn add_of_one_color_instruction<L: Layout>(
         add_restricted(run, player, color, count, restriction, false)?;
     }
     Ok(Outcome::of_count(Bitboard::EMPTY, added))
+}
+
+/// Has `player` choose the color of the `amount` of mana they add, while an ability that lets them
+/// choose it resolves (see CR 608.2d), and returns it.
+pub(crate) fn choose_color<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    amount: L::Mana,
+) -> Result<ManaColor, Stop> {
+    let source = run.resolution().entry.object();
+    let about = source
+        .filter(|&object| run.state().is_current(object))
+        .map_or(Bitboard::EMPTY, |object| Bitboard::single(object.slot));
+    let total = u16::try_from(amount.to_u64()).unwrap_or(u16::MAX);
+    let prompt = one_color_prompt(total);
+    let (game, resolution) = run.resolving();
+    let kind = ChosenKind::Color;
+    let chosen = choices::catalog_among(game, resolution, player, kind, prompt, about, |_| true)?;
+    let ChosenValue::Color(color) = chosen else {
+        unreachable!("an answer among the five colors");
+    };
+    Ok(ManaColor::ALL[color.0.trailing_zeros() as usize])
+}
+
+/// The question which color `total` mana of one color is. A single mana has the same prompt as a
+/// one-mana combination.
+fn one_color_prompt(total: u16) -> Prompt {
+    Prompt::new(Purpose::ManaColor)
+        .count(total)
+        .most(u16::from(total == 1))
 }
 
 /// [`Effect::AddManaTwoColors`](vellum_card::Effect::AddManaTwoColors): the player chooses a

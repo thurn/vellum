@@ -1,10 +1,11 @@
-//! Outlet mana abilities: those whose cost takes objects their controller chooses.
+//! Outlet mana abilities: those whose controller makes a choice that a payment never makes by
+//! itself, of the objects their cost takes or of the player who gets their mana.
 //!
-//! Implements: none. Recognizes the mana abilities whose cost takes chosen objects.
+//! Implements: none. Recognizes the mana abilities that a payment activates only as its player says.
 
 use vellum_card::{
-    Ability, AbilityKind, Amount, Chosen, Cost, CostAction, CostPart, Kinds, Measure, Objects,
-    Term, Zone,
+    Ability, AbilityKind, Amount, Chosen, Cost, CostAction, CostPart, Filter, Kinds, Measure,
+    Objects, Term, Zone,
 };
 
 use super::ANY_COLOR;
@@ -24,7 +25,19 @@ pub enum OutletCost {
     /// or more ([`Measure::TotalManaValue`]). The player ends the choice themselves, once the
     /// cards reach it.
     Evidence(Chosen),
+    /// No object: the cost is `{T}` alone, and what the player chooses is who gets the mana, as
+    /// "{T}: Choose a player. That player adds one mana of any color they choose." says
+    /// ([`Ability::is_for_chosen_player`]).
+    NoObject,
 }
+
+/// [`OutletCost::NoObject`] as a way to pay that takes none of the permanents.
+const NO_OBJECT: Chosen = Chosen {
+    zone: Zone::Battlefield,
+    filter: Filter::Not(&Filter::Any),
+    other: true,
+    measure: Measure::Count(0),
+};
 
 impl OutletCost {
     /// Every way to pay it, in the order printed.
@@ -33,6 +46,7 @@ impl OutletCost {
             Self::One(action, chosen) => (Some((action, chosen)), &[][..]),
             Self::Forage(costs) => (None, costs),
             Self::Evidence(chosen) => (Some((CostAction::Exile, chosen)), &[][..]),
+            Self::NoObject => (Some((CostAction::Tap, NO_OBJECT)), &[][..]),
         };
         one.into_iter()
             .chain(costs.iter().filter_map(|cost| match cost.parts() {
@@ -69,14 +83,15 @@ pub enum OutletMana {
 /// [`MOST_OUTLET_PAID`], discards one card or exiles one from a hand, or `{T}` and one of these:
 /// forage, one card exiled from a graveyard, as Molt Tender's "{T}, Exile a card from your
 /// graveyard: Add one mana of any color" has, or collecting evidence of at most
-/// [`MOST_OUTLET_CARDS`], which cards of mana value 1 reach in that many.
+/// [`MOST_OUTLET_CARDS`], which cards of mana value 1 reach in that many. An ability whose mana
+/// goes to a player its controller chooses is an outlet too where its cost is `{T}` alone.
 ///
 /// The cost may also have `{T}`, mana without {X} ([`has_price`]) and the sacrifice of its source.
 /// The ability adds mana that [`outlet_mana`] can say.
 /// [`outlet_takes`] says how many objects each way takes.
 #[inline]
 pub fn outlet_part(a: &Ability) -> Option<OutletCost> {
-    if a.kind() != AbilityKind::Mana || !a.cost().may_choose() {
+    if a.kind() != AbilityKind::Mana || !(a.cost().may_choose() || a.is_for_chosen_player()) {
         return None;
     }
     cost_of(a)
@@ -89,7 +104,7 @@ pub fn has_price(a: &Ability) -> bool {
     !a.cost().mana.is_zero()
 }
 
-/// [`outlet_part`] of a mana ability whose cost chooses something. Out of line, so that the
+/// [`outlet_part`] of a mana ability that asks for a choice. Out of line, so that the
 /// callers that ask it of every ability are small.
 #[cold]
 #[inline(never)]
@@ -112,7 +127,10 @@ fn cost_of(a: &Ability) -> Option<OutletCost> {
             return None;
         }
     }
-    let part = taken?;
+    let Some(part) = taken else {
+        let no_object = taps && !sacrifices_itself && a.is_for_chosen_player();
+        return (no_object && outlet_mana(a).is_some()).then_some(OutletCost::NoObject);
+    };
     let cost = if let CostPart::Chosen(action, chosen) = part {
         if part.evidence().is_some() {
             OutletCost::Evidence(*chosen)
@@ -144,7 +162,7 @@ fn cost_of(a: &Ability) -> Option<OutletCost> {
                         | (CostAction::Tap, Measure::Count(2..=MOST_OUTLET_PAID))
                 )
         }
-        OutletCost::Forage(_) => taps && !sacrifices_itself,
+        OutletCost::Forage(_) | OutletCost::NoObject => taps && !sacrifices_itself,
         OutletCost::Evidence(chosen) => {
             taps && !sacrifices_itself
                 && evidence_taken(&chosen).is_some_and(|n| (1..=MOST_OUTLET_CARDS).contains(&n))
@@ -204,7 +222,8 @@ pub fn outlet_mana(a: &Ability) -> Option<OutletMana> {
 
 /// How many objects an activation of an outlet mana ability takes, by the way `part` of paying
 /// it ([`OutletCost::ways`]): two for "Tap two untapped creatures you control: Add one mana of
-/// any color." For evidence, the fewest it may take, 1 ([`evidence_taken`]).
+/// any color." For evidence, the fewest it may take, 1 ([`evidence_taken`]), and 0 for
+/// [`OutletCost::NoObject`].
 #[inline]
 pub fn outlet_takes(part: &Chosen) -> u32 {
     if evidence_taken(part).is_some() {

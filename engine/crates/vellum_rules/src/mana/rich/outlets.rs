@@ -16,7 +16,8 @@
 //! A card taken from a hand or graveyard is gone as a permanent sacrificed is. Of the objects that
 //! lead to the same payment only one is tried ([`Search::plain_groups`]), so a hand of cards that
 //! make no mana counts as one card taken some number of times. An outlet with a choice
-//! of costs, as "{T}, Forage" has, is one [`Outlet`] for each way to pay it.
+//! of costs, as "{T}, Forage" has, is one [`Outlet`] for each way to pay it. An outlet whose
+//! controller chooses who gets its mana counts as though the payer chose themselves.
 //!
 //! Implements: none. Counts outlet mana in the payability check of CR 605.3a.
 //!
@@ -77,7 +78,8 @@ pub(crate) struct Outlet<L: Layout> {
     /// What its cost takes.
     pub(crate) chosen: Chosen,
     /// How many objects its cost takes ([`outlet_takes`]): more than one only to tap or exile
-    /// them, and the fewest where it collects evidence ([`Outlet::evidence`]).
+    /// them, the fewest where it collects evidence ([`Outlet::evidence`]), and none where the
+    /// payer chooses only who gets its mana.
     pub(crate) takes: u32,
     /// The objects its cost may take now.
     pub(crate) fodder: Bitboard<L::Slot>,
@@ -161,11 +163,6 @@ pub(crate) fn outlets<L: Layout>(
             let Some(cost) = outlet_part(a) else {
                 continue;
             };
-            // Whoever wants the mana of "Choose a player. That player adds {G}{G}{G}." for a spell
-            // activates the ability before they cast it.
-            if a.is_for_chosen_player() {
-                continue;
-            }
             let taps_self = a.cost().does(CostAction::Tap);
             // One with a mana price, of its own or that a static ability gives it, is activated at
             // priority alone, where the price is paid first.
@@ -648,7 +645,7 @@ impl<L: Layout> Search<'_, L> {
                 continue;
             }
             self.used.set(used | used_with);
-            let found = if o.takes > 1 || o.evidence().is_some() {
+            let found = if o.takes != 1 || o.evidence().is_some() {
                 self.take_several(i, gone, tapped, pool, restricted, seen)?
             } else {
                 self.take_one(i, gone, tapped, pool, restricted, seen)?

@@ -20,7 +20,7 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::replacement::answer;
 use crate::replacement::event::{self, Sink};
-use crate::state::{Pending, State};
+use crate::state::{CastStep, Pending, State};
 use crate::table::{Capability, GameTable, RevealMana, counted_removal, reveal_mana};
 use vellum_kernel::reference::Permanent;
 
@@ -224,10 +224,18 @@ pub(crate) fn asks<L: Layout>(s: &State<L>, t: &GameTable, option: Option<Opt<L>
     if super::announced::asks(s, t, option) {
         return true;
     }
-    let ((&(Pending::ManaPrice { slot, ability, .. } | Pending::Outlet { slot, ability, .. }), _)
-    | (_, Some(Opt::Activate { slot, ability }))) = (s.pending(), option)
-    else {
-        return false;
+    let (slot, ability) = match (s.pending(), option) {
+        (
+            &(Pending::ManaPrice { slot, ability, .. } | Pending::Outlet { slot, ability, .. }),
+            _,
+        )
+        | (_, Some(Opt::Activate { slot, ability })) => (slot, ability),
+        (Pending::Casting(casting), _)
+            if let CastStep::Outlet { slot, ability, .. } = casting.step =>
+        {
+            (slot, ability)
+        }
+        _ => return false,
     };
     s.abilities(t, slot).any(|(id, a)| {
         id == ability

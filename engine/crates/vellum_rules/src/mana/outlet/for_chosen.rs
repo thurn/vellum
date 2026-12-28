@@ -1,10 +1,12 @@
 //! The mana of "[Cost]: Choose a player. That player adds {G}{G}{G}."
-//! ([`Ability::mana_for_chosen_player`]), once its cost is paid.
+//! ([`Ability::mana_for_chosen_player`]) or "... one mana of any color they choose."
+//! ([`Ability::mana_of_any_color_for_chosen_player`]), once its cost is paid.
 //!
 //! Implements: none. Carries out one kind of outlet activation of CR 605.3b.
 
 use crate::card::{Ability, CostAction, ManaColor, Words};
 use crate::fixed::Full;
+use crate::interpret::ManaGiven;
 use crate::layout::{Layout, Number as _};
 use crate::replacement::event::{EventKind, Sink};
 use crate::state::{PendingTrigger, State};
@@ -13,9 +15,10 @@ use crate::table::GameTable;
 use super::super::changes::{self, MatchingChanges, Product};
 use super::super::resolved::Resolving;
 use super::super::solver::lowest_kind;
+use super::{Made, kinds};
 
-/// Asks the controller of the ability for a player, and adds the mana `made`, of one kind and how
-/// much of it, to that player's pool.
+/// Asks the controller of the ability for a player, and that player for a color where the ability
+/// lets them choose it, unless `made` names both. Then adds that much mana to that player's pool.
 ///
 /// An effect that has a permanent tapped for mana produce more or other mana changes what the
 /// chosen player adds (see [CR 106.12b]): it "modifies the mana production event while such an
@@ -33,18 +36,20 @@ pub(super) fn add<L: Layout>(
     activation: PendingTrigger<L>,
     printed: &'static Ability,
     words: Words,
-    (color, amount): (ManaColor, u64),
+    (made, amount): (Made, u64),
     changed: Option<(MatchingChanges<L::Slot>, Product)>,
     watched: Option<Box<Resolving<L>>>,
 ) -> Result<(), Full> {
     let source = activation.of.source.expect("a mana source");
     let player = activation.of.controller.seat();
+    // Where the player is still to choose the color, it is asked for as the mana is added.
+    let color = (made.to.is_some() || kinds(printed).is_power_of_two()).then_some(made.color);
     let (color, amount) = match changed.as_ref().map(|(_, product)| product) {
         None => (color, amount),
         Some(product) => {
             let (color, amount) = product.mana.map_or((color, amount), |mana| {
                 (
-                    ManaColor::ALL[lowest_kind(mana.colors)],
+                    Some(ManaColor::ALL[lowest_kind(mana.colors)]),
                     u64::from(mana.amount),
                 )
             });
@@ -54,7 +59,17 @@ pub(super) fn add<L: Layout>(
     };
     crate::coverage::hit(printed);
     let added = L::Mana::try_from_u64(amount).ok_or(Full::here())?;
-    crate::interpret::mana_for_chosen(s, t, sink, activation, printed, words, (color, added))?;
+    let given = ManaGiven {
+        to: made.to,
+        color,
+        amount: added,
+    };
+    let Some(color) =
+        crate::interpret::mana_for_chosen(s, t, sink, activation, printed, words, &given)?
+    else {
+        // The game ended before anyone was asked.
+        return Ok(());
+    };
     if let Some((changes, _)) = changed {
         let extra = changes.add_for_single_color(color)?;
         changes::add_extra(s, sink, source, player, extra)?;
