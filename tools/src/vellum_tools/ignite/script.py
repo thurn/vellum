@@ -369,8 +369,9 @@ def generate(
             text=True,
         ) as child:
             try:
-                assert child.stdout is not None
-                for line in child.stdout:
+                stdout = child.stdout
+                assert stdout is not None
+                for line in stdout:
                     output.append(line)
                     if found := DIGEST.match(line.rstrip("\n")) or PANIC.match(
                         line.rstrip("\n")
