@@ -357,10 +357,18 @@ impl<'a> FlightGuard<'a> {
         self.manager.ended.notify_all();
     }
 
-    /// Reserves the outputs again if no command reads them and no other build has them.
+    /// Marks the outputs as claimed once this build holds their locks.
+    pub(super) fn claim_outputs(&self) {
+        let mut state = lock(&self.manager.state);
+        state.waiting_for_room.remove(&self.key());
+        self.flight.aside.store(false, Ordering::SeqCst);
+    }
+
+    /// Checks whether the outputs are free for this build again, leaving the flight standing
+    /// aside until [`Self::claim_outputs`] runs after the output locks are actually acquired.
     pub(super) fn take_turn(&self, plan: &Plan) -> Turn {
         let key = self.key();
-        let mut state = lock(&self.manager.state);
+        let state = lock(&self.manager.state);
         let ahead = state.flights.iter().find(|(other, flight)| {
             **other != key
                 && other.0.tree == key.0.tree
@@ -373,8 +381,6 @@ impl<'a> FlightGuard<'a> {
         if !state.outputs_free(&plan.path, &plan.product.outputs) {
             return Turn::Readers;
         }
-        state.waiting_for_room.remove(&key);
-        self.flight.aside.store(false, Ordering::SeqCst);
         Turn::Ours
     }
 

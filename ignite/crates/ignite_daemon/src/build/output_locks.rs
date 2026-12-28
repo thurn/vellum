@@ -427,6 +427,7 @@ impl BuildManager {
         loop {
             let taken = self.try_plan(plan);
             if let Some(locks) = taken.map_err(|error| failed(&error))? {
+                guard.claim_outputs();
                 return Ok(Some(locks));
             }
             *prepared = None;

@@ -111,6 +111,7 @@ impl Yields for Queued<'_, '_> {
         let Ok(Some(locks)) = taken else {
             return false;
         };
+        self.guard.claim_outputs();
         **self.outputs.borrow_mut() = Some(locks);
         self.make_ready()
             .map_err(|failed| *self.failed.borrow_mut() = Some(failed))

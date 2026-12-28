@@ -760,3 +760,29 @@ fn a_retest_reader_of_shared_crates_runs_beside_another_products_build() {
         "12 s: fixed waited for test T-1 (the build of fixed)"
     );
 }
+
+/// A build that stood aside keeps standing aside when `take_turn` sees the outputs free, until
+/// `claim_outputs` runs after its locks are acquired.
+#[test]
+fn a_build_stays_aside_until_it_claims_its_outputs() {
+    let (f, _, _) = sharing_units("stay-aside");
+    let plan = f.manager.plan(&tree(), "tests", &[]).unwrap();
+    let flight = Arc::new(Flight::new(plan.product.outputs.clone(), None, None));
+    let key = (plan.request.clone(), plan.hash.clone());
+    lock(&f.manager.state)
+        .flights
+        .insert(key, Arc::clone(&flight));
+    let guard = crate::build::flight::FlightGuard::new(
+        &f.manager,
+        plan.request.clone(),
+        plan.hash.clone(),
+        flight,
+    );
+    guard.stand_aside();
+    assert!(guard.flight.stands_aside());
+    assert!(matches!(guard.take_turn(&plan), crate::build::flight::Turn::Ours));
+    assert!(guard.flight.stands_aside());
+    guard.claim_outputs();
+    assert!(!guard.flight.stands_aside());
+    guard.finish(&BuildResult::Current, false);
+}
