@@ -3,44 +3,12 @@ use super::*;
 #[test]
 fn a_repair_that_would_invalidate_most_cached_verdicts_is_refused_past_the_deadline() {
     use ignite_core::protocol::hub::TrainRepairTarget;
-    use ignite_core::tipround::shared::Policy;
     use ignite_core::tipround::shared::train::{
-        Append, OwedAdaptation, OwedState, Settings, TrainId,
+        Append, OwedAdaptation, OwedState, TrainId,
     };
 
     let clock = start();
-    let conn = open_in_memory().unwrap();
-    register(&conn, "m-1", clock.now());
-    conn.execute(
-        "UPDATE machines SET train_version=?1",
-        [ignite_core::tipround::shared::train::VERSION],
-    )
-    .unwrap();
-    candidate_round::publish(
-        &conn,
-        &Policy {
-            candidate: ignite_core::config::Candidate {
-                enabled: true,
-                canonical_hosts: [(Os::Linux, "m-1".into())].into(),
-                ..ignite_core::config::Candidate::default()
-            },
-            train_version: Some(ignite_core::tipround::shared::train::VERSION),
-            train: Some(Settings {
-                reference: "refs/builds/cut".into(),
-                interval_hours: 6,
-                defer_after_minutes: 30,
-                switch_off_unattributed: true,
-                repair_after_verdicts: false,
-                repair_silent_minutes: 0,
-                deadline_minutes: 150,
-                helpers: Vec::new(),
-            }),
-            protected: Some(["guarded".into(), "unit:important".into()].into()),
-            builds: ["compile".into()].into(),
-            ..Policy::default()
-        },
-    )
-    .unwrap();
+    let conn = with_deadline(clock.now());
     let (mut conn, train, _) = setup_on(conn, clock.now());
     let mut keys = verdicts(
         &mut conn,
@@ -116,4 +84,41 @@ fn a_repair_that_would_invalidate_most_cached_verdicts_is_refused_past_the_deadl
         refuse(&conn, &["ui"], past).is_ok(),
         "a repair of a check with a product catch is accepted"
     );
+}
+
+fn with_deadline(now: ignite_core::time::Timestamp) -> Connection {
+    use ignite_core::tipround::shared::{Policy, train::Settings};
+    let conn = open_in_memory().unwrap();
+    register(&conn, "m-1", now);
+    conn.execute(
+        "UPDATE machines SET train_version=?1",
+        [ignite_core::tipround::shared::train::VERSION],
+    )
+    .unwrap();
+    candidate_round::publish(
+        &conn,
+        &Policy {
+            candidate: ignite_core::config::Candidate {
+                enabled: true,
+                canonical_hosts: [(Os::Linux, "m-1".into())].into(),
+                ..ignite_core::config::Candidate::default()
+            },
+            train_version: Some(ignite_core::tipround::shared::train::VERSION),
+            train: Some(Settings {
+                reference: "refs/builds/cut".into(),
+                interval_hours: 6,
+                defer_after_minutes: 30,
+                switch_off_unattributed: true,
+                repair_after_verdicts: false,
+                repair_silent_minutes: 0,
+                deadline_minutes: 150,
+                helpers: Vec::new(),
+            }),
+            protected: Some(["guarded".into(), "unit:important".into()].into()),
+            builds: ["compile".into()].into(),
+            ..Policy::default()
+        },
+    )
+    .unwrap();
+    conn
 }
