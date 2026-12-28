@@ -1,10 +1,12 @@
 """Small locked Cargo graphs exercise the boundary without building a workspace."""
 
+import subprocess
 from pathlib import Path
 
 import pytest
 
-from vellum_tools.modules import graph, manifest
+from vellum_tools import paths
+from vellum_tools.modules import determinism, graph, manifest, sync
 
 API = "vellum_module_client"
 MODULE = "vellum_module_sample_client"
@@ -236,8 +238,15 @@ def test_rules_reviews_include_the_transitive_closure(tmp_path: Path) -> None:
     lock = LOCK + extra(RULES) + 'dependencies = ["paint"]\n' + ISOLATED
     lock += 'dependencies = ["ink"]\n' + extra("ink") + f'source = "{SOURCE}"\n'
     root = workspace(tmp_path / "root", lock)
-    paint = (("paint", "1", SOURCE), ())
-    ink = (("ink", "1", SOURCE), ())
+    review = root / graph.REVIEW_FILE
+    review.parent.mkdir()
+    for package in ("paint", "ink"):
+        with review.open("a", encoding="utf-8") as out:
+            out.write(
+                f'[[package]]\nname = "{package}"\nversion = "1"\n'
+                f'source = "{SOURCE}"\nfeatures = []\n'
+            )
+    ink, paint = graph.reviews(root)
     for approvals, missing in [((), "paint"), ((paint,), "ink")]:
         with pytest.raises(
             ValueError, match=f"unreviewed rules dependency .*{missing}"
@@ -258,6 +267,82 @@ def test_rules_reviews_include_the_transitive_closure(tmp_path: Path) -> None:
         reader=fixture_graph,
         policy=graph.Policy(reviewed=(paint, ink)),
     )
+
+
+@pytest.fixture
+def lint_workspace(tmp_path: Path) -> Path:
+    toolchain = paths.REPO / "rust-toolchain.toml"
+    (tmp_path / toolchain.name).write_bytes(toolchain.read_bytes())
+    modules = tmp_path / "modules"
+    modules.mkdir()
+    (tmp_path / "Cargo.toml").write_text(
+        '[workspace]\nmembers = ["modules/demo/*"]\nresolver = "3"\n'
+        '[workspace.lints.rust]\nunsafe_code = "deny"\n'
+    )
+    for role in manifest.ROLES:
+        crate = modules / "demo" / role
+        (crate / "src").mkdir(parents=True)
+        (crate / "src/lib.rs").touch()
+        (crate / "Cargo.toml").write_text(
+            f'[package]\nname = "{role}_demo"\nversion = "0.1.0"\nedition = "2024"\n'
+            + sync.scaffold_lints(role, modules)
+        )
+    subprocess.run(
+        ["cargo", "generate-lockfile", "--offline"], cwd=tmp_path, check=True
+    )
+    return tmp_path
+
+
+@pytest.mark.parametrize(
+    "imported, expression, diagnostic",
+    [
+        ("std::time::Instant", "Api::now()", "method `std::time::Instant::now`"),
+        ("std::fs", 'Api::read(".")', "method `std::fs::read`"),
+        (
+            "std::net::TcpStream",
+            'Api::connect("127.0.0.1:0")',
+            "method `std::net::TcpStream::connect`",
+        ),
+        (
+            "std::hash::RandomState",
+            "Api::new()",
+            "method `std::hash::RandomState::new`",
+        ),
+        (
+            "std::collections::HashMap",
+            "Api::<u8, u8>::new().keys().count()",
+            "type `std::collections::HashMap`",
+        ),
+    ],
+)
+def test_rules_lint_resolves_aliases(
+    lint_workspace: Path, imported: str, expression: str, diagnostic: str
+) -> None:
+    source = f"use {imported} as Api;\n"
+    source += f"pub fn probe() {{ let _ = {expression}; }}\n"
+    for role in manifest.ROLES:
+        (lint_workspace / f"modules/demo/{role}/src/lib.rs").write_text(source)
+    config = paths.REPO / "modules/clippy.toml"
+    result = determinism.lint(lint_workspace, ["rules_demo"], config)
+    assert result.returncode != 0
+    assert f"use of a disallowed {diagnostic}" in result.stderr, result.stderr
+    client = determinism.lint(lint_workspace, ["client_demo"], config)
+    assert client.returncode == 0, client.stderr
+
+
+def test_rules_lint_cannot_be_relaxed(lint_workspace: Path) -> None:
+    source = lint_workspace / "modules/demo/rules/src/lib.rs"
+    config = paths.REPO / "modules/clippy.toml"
+    source.write_text("pub fn ordered() -> u8 { 1 }\n")
+    clean = determinism.lint(lint_workspace, ["rules_demo"], config)
+    assert clean.returncode == 0, clean.stderr
+    source.write_text(
+        "#![cfg_attr(all(), allow(clippy::disallowed_methods))]\n"
+        "pub fn clock() { let _ = std::time::Instant::now(); }\n"
+    )
+    relaxed = determinism.lint(lint_workspace, ["rules_demo"], config)
+    assert relaxed.returncode != 0
+    assert "E0453" in relaxed.stderr, relaxed.stderr
 
 
 @pytest.mark.parametrize("change", ["host", "target", "profile", "missing unit"])

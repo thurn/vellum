@@ -67,6 +67,7 @@ from .. import (
     two_player,
 )
 
+from ..modules import determinism, graph
 from .rule_files import Incomplete, RuleFiles, SELF, SOURCE_MANIFEST, git
 from .rule_files import landing_changes as landing_changes
 
@@ -443,6 +444,19 @@ def scenario_fixtures_check(files: RuleFiles) -> list[str]:
 
 CHECKS: tuple[Check, ...] = (
     whole("commit-subject", "commit", commit_subject, ()),
+    whole(
+        "module-determinism",
+        "source",
+        determinism.check,
+        (
+            "modules/**",
+            graph.REVIEW_FILE,
+            "Cargo.lock",
+            "Cargo.toml",
+            "rust-toolchain.toml",
+            ".cargo/**",
+        ),
+    ),
     Check(
         "conflict-markers",
         "source",

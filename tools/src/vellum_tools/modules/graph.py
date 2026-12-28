@@ -25,6 +25,7 @@ Row = dict[str, Any]
 Package = tuple[str, str, str]  # name, version, source (empty for a path)
 Lock = dict[Package, Row]
 Units = dict[cargo_units.UnitKey, set[cargo_units.Settings]]
+REVIEW_FILE = "data/module-rules-dependencies.toml"
 REGISTRIES: set[str] = {manifest.package_name("registry", r) for r in manifest.ROLES}
 
 
@@ -41,6 +42,32 @@ class Policy:
     assemblies: tuple[str, ...] = ("client/crates/vellum_client_cdylib",)
 
 
+def reviews(root: Path) -> tuple[tuple[Package, tuple[str, ...]], ...]:
+    path = root / REVIEW_FILE
+    records = manifest.table(path).get("package", [])
+    if not isinstance(records, list):
+        raise ValueError(f"{path}: expected package records")
+    approved: dict[Package, tuple[str, ...]] = {}
+    for record in records:
+        if not isinstance(record, dict) or record.keys() != {
+            "name",
+            "version",
+            "source",
+            "features",
+        }:
+            raise ValueError(
+                f"{path}: a review requires name, version, source and features"
+            )
+        key = identity(record)
+        if any(not isinstance(value, str) or not value for value in key):
+            raise ValueError(f"{path}: invalid package identity {key}")
+        features = manifest.strings(record, "features", path)
+        if key in approved or len(features) != len(set(features)):
+            raise ValueError(f"{path}: duplicate package or feature in {key}")
+        approved[key] = tuple(sorted(features))
+    return tuple(sorted(approved.items()))
+
+
 @dataclass
 class Graph:
     metadata: Row
@@ -51,13 +78,17 @@ class Graph:
 Reader = Callable[[Path, Policy], Graph]
 
 
-def read_graph(root: Path, policy: Policy) -> Graph:
-    metadata = json.loads(
+def read_metadata(root: Path) -> Row:
+    return json.loads(
         subprocess.check_output(
             ["cargo", "metadata", "--format-version=1", "--locked", "--all-features"],
             cwd=root,
         )
     )
+
+
+def read_graph(root: Path, policy: Policy) -> Graph:
+    metadata = read_metadata(root)
     selection = ["--workspace"]
     if policy.features:
         selection.extend(["--features", ",".join(policy.features)])
@@ -180,6 +211,8 @@ def check_local(owner: str, dest: str, kind: str | None, policy: Policy) -> None
                 and dest.endswith("/" + role)
             ):
                 return
+        elif kind == "build" and dest == manifest.BUILD_PATH:
+            return
         elif kind == "dev" and dest in (
             manifest.API_PATHS[api],
             manifest.API_PATHS[api + "_testing"],
@@ -205,17 +238,8 @@ def check_metadata(root: Path, metadata: Row, lock: Lock, policy: Policy) -> Non
     ):
         raise ValueError("incomplete locked Cargo resolution")
     by_path = {root / path: i for i, path in local.items()}
-    approvals = dict(policy.reviewed)
-    reviewed = {
-        identity(p)
-        for i, p in packages.items()
-        if i not in local
-        and approvals.get(identity(p)) == tuple(sorted(nodes[i]["features"]))
-    }
     for pkg_id, node in nodes.items():
         owner = local.get(pkg_id, "")
-        is_module = owner.startswith("modules/")
-        rules = is_module and owner.endswith("/rules")
         registry = owner.startswith("modules/registry/")
         # Metadata declarations include inactive and inherited path dependencies.
         # Resolve every one as well as the actual edges, including aliases.
@@ -238,15 +262,38 @@ def check_metadata(root: Path, metadata: Row, lock: Lock, policy: Policy) -> Non
                     check_local(owner, local[child], info["kind"], policy)
             elif registry:
                 raise ValueError(f"{owner}: unexpected registry dependency")
-            elif rules:
-                direct = identity(packages[child])
-                missing = reachable(lock, {direct}) - reviewed
-                if missing:
-                    key = direct if direct in missing else min(missing)
-                    raise ValueError(f"{owner}: unreviewed rules dependency {key}")
         key = identity(packages[pkg_id])
         if resolved != set(lock[key]["dependencies"]):
             raise ValueError(f"{key[0]}: incomplete locked dependencies")
+
+    check_rules_reviews(root, metadata, lock, policy)
+
+
+def check_rules_reviews(root: Path, metadata: Row, lock: Lock, policy: Policy) -> None:
+    """Match external rules dependencies and their closure to reviewed Cargo facts."""
+    packages = {p["id"]: p for p in metadata["packages"]}
+    nodes = {n["id"]: n for n in metadata["resolve"]["nodes"]}
+    reviewed_features = dict(policy.reviewed)
+    reviewed = {
+        identity(p)
+        for i, p in packages.items()
+        if p["source"] is not None
+        and reviewed_features.get(identity(p)) == tuple(sorted(nodes[i]["features"]))
+    }
+    for pkg_id, package in packages.items():
+        if package["source"] is not None or package["name"] in REGISTRIES:
+            continue
+        directory = Path(package["manifest_path"]).parent.relative_to(root)
+        if len(directory.parts) != 3 or directory.parts[0::2] != ("modules", "rules"):
+            continue
+        planned = {identity(packages[edge["pkg"]]) for edge in nodes[pkg_id]["deps"]}
+        if planned != set(lock[identity(package)]["dependencies"]):
+            raise ValueError(f"{directory}: incomplete locked dependencies")
+        for direct in sorted(key for key in planned if key[2]):
+            missing = reachable(lock, {direct}) - reviewed
+            if missing:
+                key = direct if direct in missing else min(missing)
+                raise ValueError(f"{directory}: unreviewed rules dependency {key}")
 
 
 def cache_key(root: Path, policy: Policy) -> str:

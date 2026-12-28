@@ -155,7 +155,9 @@ def check(
             lock = root / LOCK
             if lock.is_symlink() or lock.is_junction():
                 raise ValueError("Cargo.lock must be a regular file")
-            graph.check(old, root, module_id)
+            graph.check(
+                old, root, module_id, policy=graph.Policy(reviewed=graph.reviews(root))
+            )
         return Classification("module", (module_id,))
 
     if declared != ids:

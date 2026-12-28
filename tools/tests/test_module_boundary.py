@@ -52,6 +52,7 @@ version = "0.1.0"
 dependencies = ["vellum_module"]
 """,
     )
+    put(root, "data/module-rules-dependencies.toml", "package = []\n")
     (root / "modules").mkdir()
     sync.scaffold(root / "modules", "demo", ("rules",))
     git(root, "add", ".")
@@ -82,7 +83,8 @@ def test_rename_outside_module(trees: Trees) -> None:
 @pytest.mark.parametrize(
     ("path", "message"),
     [
-        ("modules/demo/rules/build.rs", "own build script"),
+        ("modules/demo/rules/build.rs", "differs from the generated template"),
+        ("modules/demo/rules/.clippy.toml", "local Cargo or Clippy configuration"),
         ("modules/demo/rules/.agents/example/SKILL.md", "module instructions"),
         ("modules/registry/rules/src/lib.rs", "stale generated registry"),
         ("misc.txt", "must name exactly"),
