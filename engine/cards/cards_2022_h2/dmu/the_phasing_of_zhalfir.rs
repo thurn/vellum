@@ -86,7 +86,10 @@ pub mod scenarios {
             ]),
         Scenario::new("chapter I phases out a permanent that stays out over its untap step")
             .hand(P0, &[ZHALFIR])
-            .battlefield(P0, &[Card::Island, Card::Island, Card::Island, Card::Island])
+            .battlefield(
+                P0,
+                &[Card::Island, Card::Island, Card::Island, Card::Island],
+            )
             .library(P0, &[Card::Island; 3])
             .battlefield(P1, &[Prop::Vanilla])
             .library(P1, &[Card::Island; 3])
