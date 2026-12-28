@@ -68,6 +68,7 @@ fn static_target<L: Layout>(
         | Objects::Sacrificed
         | Objects::DestroyedBySpell
         | Objects::CounteredSources
+        | Objects::SourcesToCounter
         | Objects::Tapped
         | Objects::Milled
         | Objects::Discarded

@@ -101,6 +101,7 @@ impl Ctx {
             | Objects::Sacrificed
             | Objects::DestroyedBySpell
             | Objects::CounteredSources
+            | Objects::SourcesToCounter
             | Objects::Tapped
             | Objects::Milled
             | Objects::Discarded

@@ -18,7 +18,7 @@ pub static CARD: CardDef = Printed::OupheVandals
             ))
             .effect(&sequence(&[
                 counter(target()),
-                destroy(Objects::CounteredSources),
+                destroy(Objects::SourcesToCounter),
             ])),
     ])
     .card();

@@ -486,6 +486,10 @@ impl<L: Layout> Scene<'_, L> {
                 .registers
                 .countered_sources
                 .filter(|slot| s.object(slot).zone() == Zone::Battlefield),
+            Objects::SourcesToCounter => self
+                .registers
+                .sources_to_counter
+                .filter(|slot| s.object(slot).zone() == Zone::Battlefield),
             Objects::DestroyedBySpell => self
                 .registers
                 .destroyed

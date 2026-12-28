@@ -232,6 +232,7 @@ pub(crate) fn into_instruction<L: Layout>(
     run.remember(spells)?;
     let mut countered = Bitboard::EMPTY;
     let mut sources = Bitboard::EMPTY;
+    let mut named = Bitboard::EMPTY;
     // The topmost first: an entry leaving moves the places of those above it, and none of
     // those still to counter is above it.
     while let Some((place, spell)) = topmost(run.state(), spells, abilities) {
@@ -250,22 +251,24 @@ pub(crate) fn into_instruction<L: Layout>(
             let entry = &run.state().stack()[place];
             let (controller, source) = (entry.controller(), entry.source());
             let table = run.game().table;
-            if !rule_change::protects_abilities(run.state(), table, controller)
-                && counter_ability(run.game(), place)?
-                && let Some(source) = source.and_then(|source| run.state().current(source))
-            {
+            let was_countered = !rule_change::protects_abilities(run.state(), table, controller)
+                && counter_ability(run.game(), place)?;
+            if let Some(source) = source.and_then(|source| run.state().current(source)) {
                 // Read before anything else moves: a card elsewhere is no permanent.
                 let slot = source.reference().slot;
                 if run.state().object(slot).zone() == Zone::Battlefield {
-                    // One token of a stack of them had the ability: it alone loses any.
+                    // One token of a stack of them had the ability: it alone is affected.
                     let game = run.game();
                     let one = crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?;
-                    sources.insert(one);
+                    named.insert(one);
+                    if was_countered {
+                        sources.insert(one);
+                    }
                 }
             }
         }
     }
-    run.keep_countered_sources(sources);
+    run.keep_counter_sources(sources, named);
     Ok(Outcome::acted_on(run.state(), countered))
 }
 

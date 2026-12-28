@@ -345,6 +345,7 @@ impl Moved {
             | Objects::Sacrificed
             | Objects::DestroyedBySpell
             | Objects::CounteredSources
+            | Objects::SourcesToCounter
             | Objects::Tapped
             | Objects::Milled
             | Objects::Discarded
@@ -396,6 +397,7 @@ impl Moved {
             | Objects::Sacrificed
             | Objects::DestroyedBySpell
             | Objects::CounteredSources
+            | Objects::SourcesToCounter
             | Objects::Tapped
             | Objects::Milled
             | Objects::Discarded
@@ -502,6 +504,7 @@ impl super::Scope<'_> {
             | Objects::Sacrificed
             | Objects::DestroyedBySpell
             | Objects::CounteredSources
+            | Objects::SourcesToCounter
             | Objects::Tapped
             | Objects::Milled
             | Objects::Discarded

@@ -39,6 +39,7 @@ mod exiled;
 mod exiled_source;
 mod first_to_pay;
 mod instructions;
+mod kept;
 mod paid;
 mod power_before;
 mod rolls;
@@ -762,62 +763,6 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         let current = looked.iter().filter(|&&card| s.is_current(card));
         let current: Bitboard<L::Slot> = current.map(|card| card.slot).collect();
         current & s.zone(ZoneKey::Of(owner, Zone::Library))
-    }
-
-    /// Keeps what an instruction sacrificed for the rest of the effect.
-    pub(crate) fn keep_sacrificed(&mut self, sacrificed: Sacrificed<L>) {
-        self.registers.sacrificed = Some(Box::new(sacrificed));
-    }
-
-    /// Keeps the permanents whose abilities an instruction countered
-    /// ([`Objects::CounteredSources`]).
-    pub(crate) fn keep_countered_sources(&mut self, sources: Bitboard<L::Slot>) {
-        self.registers.countered_sources = sources;
-    }
-
-    /// Keeps the players who did not pay what an instruction offered each of them, for the rest of
-    /// the effect ([`Players::Unpaid`]).
-    pub(crate) fn keep_unpaid(&mut self, unpaid: PlayerSet) {
-        self.registers.unpaid = unpaid;
-    }
-
-    /// Keeps the players an instruction to sacrifice or to discard found nothing for, for the
-    /// rest of the effect ([`Players::Unable`]).
-    pub(crate) fn keep_unable(&mut self, unable: PlayerSet) {
-        self.registers.unable = unable;
-    }
-
-    /// Adds `tapped`, which an instruction to tap has just tapped, to what the effect has
-    /// tapped ([`Objects::Tapped`]).
-    pub(crate) fn keep_tapped(&mut self, tapped: L::Slot) {
-        let tapped = self.game.state.object_ref(tapped);
-        self.registers.tapped.push(tapped);
-    }
-
-    /// Keeps `milled`, where they are now, as what the last instruction to mill milled
-    /// ([`Objects::Milled`]).
-    pub(crate) fn keep_milled(&mut self, milled: Bitboard<L::Slot>) {
-        let s = &*self.game.state;
-        self.registers.milled = milled.fold(Vec::new(), |mut kept, slot| {
-            kept.push(s.object_ref(slot));
-            kept
-        });
-    }
-
-    /// Keeps how many cards a surveil left on top of a library, for the rest of the effect
-    /// ([`vellum_card::Amount::KeptOnTop`]).
-    pub(crate) fn keep_kept_on_top(&mut self, kept: L::Count) {
-        self.registers.kept_on_top = kept;
-    }
-
-    /// Keeps cards among `destroyed` in a graveyard and pre-move refs that left (see CR 608.2h).
-    pub(crate) fn keep_destroyed(
-        &mut self,
-        destroyed: Bitboard<L::Slot>,
-        refs: &[(crate::state::ObjectRef<L>, u64)],
-    ) {
-        self.registers
-            .keep_destroyed(self.game.state, destroyed, refs);
     }
 
     /// [`State::with_piles`](crate::state::State::with_piles), read before the move.

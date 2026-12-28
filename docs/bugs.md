@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- `Ouphe Vandals` left the artifact on the battlefield when its ability couldn't
+  be countered (`Spider-Punk`). The card destroyed `Objects::CounteredSources`,
+  which names only the sources of abilities that were countered, so the separate
+  instruction to destroy did nothing. It now names `Objects::SourcesToCounter`.
+  Guard: `an_uncounterable_abilitys_artifact_is_still_destroyed` in
+  `vellum_cards/tests/uncounterable_source.rs`.
+
 - With `Swirl the Mists` on the battlefield and white chosen, mana from a
   permanent that says "Spend this mana only to cast black spells" still paid for
   black spells and not for white ones, and an effect of such mana on "a black
@@ -12174,6 +12181,7 @@ was not found and fixed in the same session. Newest first.
   so it counted as always possible. A discard at random from an empty hand now
   ends a repeat whose other instructions are all "if you do". Guard:
   `the_loop_ends_without_a_question_when_the_hand_runs_out`.
+
 - A card exiled by one instruction could not then deal damage:
   `Selfless Exorcist`'s "that card deals damage equal to its power" dealt none,
   because a damage source that is no permanent was only found when it had left

@@ -199,6 +199,7 @@ fn described_filter(among: Objects, purpose: Purpose) -> Filter {
         | Objects::Sacrificed
         | Objects::DestroyedBySpell
         | Objects::CounteredSources
+        | Objects::SourcesToCounter
         | Objects::Tapped
         | Objects::Milled
         | Objects::Discarded
