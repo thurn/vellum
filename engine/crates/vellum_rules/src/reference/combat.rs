@@ -25,8 +25,8 @@ use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::card::ManaCost;
 use crate::card::{Keywords, Types};
-use crate::combat;
 use crate::casting::color_for_life;
+use crate::combat;
 use crate::continuous::combat_rules::phyrexian::{attack_life_symbols, attack_life_symbols_of};
 use crate::continuous::combat_rules::{
     add_checked, attack_cost, attack_cost_of, attacks_for_free, combat_cost_on, combat_rules_for,
