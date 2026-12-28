@@ -755,7 +755,10 @@ pub fn castable_from_graveyard<L: Layout>(
         cards |= land::rule_lands(s, t, player, None) & graveyard;
     }
     if t.changes_land_plays() {
-        cards |= land::self_permitted_lands(s, t, player) & graveyard;
+        // Those a permanent lets them play from another player's graveyard too, but not those outside
+        // the game.
+        cards |= land::self_permitted_lands(s, t, player)
+            .filter(|slot| s.object(slot).zone() == Zone::Graveyard);
     }
     cards
 }

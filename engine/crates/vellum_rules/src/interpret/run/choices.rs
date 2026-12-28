@@ -266,6 +266,7 @@ pub(super) fn instruction<L: Layout>(
         } => each_of::put_chosen_counter_kind(run, *objects, kinds, *count),
         ChoiceEffect::BidLife => bid::life(run),
         ChoiceEffect::Vote { options, then } => vote::instruction(run, options, then),
+        ChoiceEffect::VoteForOne { among } => vote::for_one(run, among),
         ChoiceEffect::RedistributeLifeTotals => redistribute::life_totals(run),
         ChoiceEffect::AlternateExileFromHand { player } => alternate::exile_from_hand(run, player),
     }

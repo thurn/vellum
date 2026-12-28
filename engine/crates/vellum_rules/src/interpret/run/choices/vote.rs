@@ -1,12 +1,14 @@
 //! "Starting with you, each player votes for [one] or [other]"
-//! ([`vellum_card::ChoiceEffect::Vote`]).
+//! ([`vellum_card::ChoiceEffect::Vote`]), or for an object ([`vellum_card::ChoiceEffect::VoteForOne`]).
 //!
 //! Implements: CR 701.38
 
-use vellum_card::{ChoiceEffect, Effect, Players, Prompt, Purpose};
+use vellum_card::{ChoiceEffect, Effect, Filter, Objects, Players, Prompt, Purpose};
 use vellum_kernel::event::Event;
 
+use crate::bitboard::Bitboard;
 use crate::card::Stop;
+use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
 
@@ -29,13 +31,9 @@ pub(super) fn instruction<L: Layout>(
     options: &'static [&'static str],
     then: &'static Effect,
 ) -> Result<Outcome<L>, Stop> {
-    let Some(mut first) = run.one(Players::You) else {
+    let Some(first) = first_voter(run) else {
         return Ok(Outcome::NOTHING);
     };
-    // A player who has left the game casts no vote.
-    if !run.state().players().contains(first) {
-        first = run.state().next_player(first);
-    }
     let mut tallies = [0; ChoiceEffect::MOST_VOTE_OPTIONS];
     let mut voter = first;
     loop {
@@ -60,4 +58,87 @@ pub(super) fn instruction<L: Layout>(
     run.registers.votes = outer;
     done?;
     Ok(run.registers.outcome)
+}
+
+/// The player whose vote is the first: the controller, or the next player in turn order where they
+/// have left the game, since a player who has left casts no vote.
+fn first_voter<L: Layout>(run: &Run<'_, '_, L>) -> Option<Seat> {
+    let first = run.one(Players::You)?;
+    if run.state().players().contains(first) {
+        Some(first)
+    } else {
+        Some(run.state().next_player(first))
+    }
+}
+
+/// Has each player vote for one of the objects `among` names, the controller first and then the
+/// others in turn order (see [CR 701.38a] at [`instruction`]). The outcome is each object with the
+/// most votes or tied for most votes. Where there is no such object nobody votes.
+///
+/// Tokens that are otherwise alike are told apart by the votes they have, so that a player may add
+/// to the votes of one or vote for its twin.
+///
+/// [CR 701.38a]: https://yawgatog.com/resources/magic-rules/#R70138a
+#[cold]
+#[inline(never)]
+pub(super) fn for_one<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    among: Objects,
+) -> Result<Outcome<L>, Stop> {
+    let Some(first) = first_voter(run) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let described = if let Objects::All { filter, .. } | Objects::InZoneOf { filter, .. } = among {
+        filter
+    } else {
+        Filter::Any
+    };
+    let candidates = run.scene().objects(among);
+    if candidates.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    let mut tallies: Vec<(L::Slot, u8)> = Vec::new();
+    let mut voter = first;
+    loop {
+        let (game, resolution) = run.resolving();
+        let mut unvoted = candidates;
+        let mut distinct = Bitboard::EMPTY;
+        for tally in 1..=tallies.iter().map(|&(_, n)| n).max().unwrap_or(0) {
+            let alike: Bitboard<L::Slot> = (tallies.iter())
+                .filter(|&&(_, n)| n == tally)
+                .map(|&(slot, _)| slot)
+                .collect();
+            distinct |= crate::engine::collapse(game.state, candidates & alike);
+            unvoted &= !alike;
+        }
+        distinct |= crate::engine::collapse(game.state, unvoted);
+        let prompt = Prompt::new(Purpose::Choose).most(1);
+        let picked = resolution.described_by(described, |resolution| {
+            choices::pick_prepared(game, resolution, voter, distinct, prompt, Bitboard::EMPTY)
+        })?;
+        if let Some((_, n)) = tallies.iter_mut().find(|&&mut (slot, _)| slot == picked) {
+            *n += 1;
+        } else {
+            tallies.push((picked, 1));
+        }
+        // Every player learns the vote before the next is cast.
+        if game.state.permanents().slots().contains(picked) {
+            game.sink.note(Event::PermanentAffected {
+                object: game.state.object_ref(picked),
+                controller: game.state.controller(picked),
+                source_controller: resolution.entry.controller(),
+                impact: None,
+            });
+        }
+        voter = run.state().next_player(voter);
+        if voter == first {
+            break;
+        }
+    }
+    let most = tallies.iter().map(|&(_, n)| n).max().unwrap_or(0);
+    let winners = (tallies.iter())
+        .filter(|&&(_, n)| n == most)
+        .map(|&(slot, _)| slot)
+        .collect();
+    Ok(Outcome::acted_on(run.state(), winners))
 }

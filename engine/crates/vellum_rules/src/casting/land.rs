@@ -383,7 +383,7 @@ fn use_permanents_permission<L: Layout>(
         && !rule_lands(s, t, player, Some(face)).contains(slot)
         && own_permission(s, t, player, slot, face).is_none()
     {
-        return super::graveyard::play_land(s, t, player);
+        return super::graveyard::play_land(s, t, player, slot);
     }
     Ok(None)
 }

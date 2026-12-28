@@ -68,7 +68,8 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         return Operands::of_players(between).filter(Some(among));
     }
     if let ChoiceEffect::CreateCopiesForControllers { of }
-    | ChoiceEffect::CreateCopyOfOne { among: of } = choice
+    | ChoiceEffect::CreateCopyOfOne { among: of }
+    | ChoiceEffect::VoteForOne { among: of } = choice
     {
         return Operands::of_objects(of);
     }

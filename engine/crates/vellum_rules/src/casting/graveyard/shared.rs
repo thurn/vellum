@@ -14,7 +14,7 @@
 use vellum_card::{Face, FaceIx, GraveyardPlay, Modification, ObjectAbility, Words};
 use vellum_kernel::reference::Spell;
 
-use super::{each_type, outside, permitter};
+use super::{among_all, each_type, outside, permitter};
 use crate::bitboard::Bitboard;
 use crate::casting::costs::x_range_start;
 use crate::casting::land::face::land_face;
@@ -60,7 +60,7 @@ fn land_permitter<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Optio
 
 /// The land cards that a permanent lets `player` play from their graveyard now: under this
 /// permission, or as a card of one permanent type ([`each_type::lands`]). And those that it lets them
-/// play from outside the game ([`outside::lands`]). The caller asks whether
+/// play from outside the game ([`outside::lands`]) or from any graveyard ([`among_all::lands`]). The caller asks whether
 /// they have a land play left.
 #[cold]
 #[inline(never)]
@@ -69,28 +69,31 @@ pub(in crate::casting) fn lands<L: Layout>(
     t: &GameTable,
     player: Seat,
 ) -> Bitboard<L::Slot> {
+    let among_all = among_all::lands(s, t, player);
     if land_permitter(s, t, player).is_none() {
-        return each_type::lands(s, t, player);
+        return among_all | each_type::lands(s, t, player);
     }
     let zone = Zone::Graveyard;
     let buried = rule_change::graveyard_to_play(s, t, player).filter(|slot| {
         land_face(s, t, slot).is_some()
             && !rule_change::prohibits_land_from_zone(s, t, slot, zone, player)
     });
-    buried | outside::lands(s, t, player)
+    among_all | buried | outside::lands(s, t, player)
 }
 
-/// Uses a permanent's permission, for a land that `player` plays from their graveyard and that
-/// nothing else lets them play from there, and says what the land enters with: the allowance for
-/// a land alone first, which says nothing of it, and so leaves this one for a spell.
+/// Uses a permanent's permission, for the land in `slot` that `player` plays from a graveyard and that
+/// nothing else lets them play from there, and says what the land enters with: an allowance for
+/// a land alone first, which says nothing of it, and so leaves this one for a spell. Of those, the
+/// one for only some cards ([`among_all`]) comes first.
 #[cold]
 #[inline(never)]
 pub(in crate::casting) fn play_land<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     player: Seat,
+    slot: L::Slot,
 ) -> Result<Option<EntryChange<L>>, Full> {
-    if each_type::play_land(s, t, player)? {
+    if among_all::play_land(s, t, player, slot)? || each_type::play_land(s, t, player)? {
         return Ok(None);
     }
     let Some(permitter) = land_permitter(s, t, player) else {

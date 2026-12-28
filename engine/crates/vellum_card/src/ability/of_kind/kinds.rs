@@ -68,7 +68,8 @@ pub(in crate::ability) enum OfKind {
     CastFromGraveyard(&'static Filter, Option<super::each_turn::Entering>),
     /// The same with a cost beside the spell's other costs, or with the spell exiled afterwards
     /// ([`Ability::cast_from_graveyard_each_turn_paying`]), or for only some of the cards there
-    /// ([`Ability::cast_from_graveyard_each_turn_among`]).
+    /// ([`Ability::cast_from_graveyard_each_turn_among`]), or for a land too and in every graveyard
+    /// ([`Ability::play_from_graveyards_each_turn_among`]).
     CastFromGraveyardPaying(super::each_turn::OnTerms),
     /// Static abilities: during each of its controller's turns, permission to play a land and
     /// cast a spell of each permanent type from their graveyard

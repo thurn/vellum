@@ -1,9 +1,10 @@
 //! "Starting with you, each player votes for past or present" ([`crate::ChoiceEffect::Vote`]), and
-//! what is done for each vote ([`crate::Amount::Votes`]).
+//! what is done for each vote ([`crate::Amount::Votes`]). And "each player votes for a nonland
+//! permanent you don't control" ([`crate::ChoiceEffect::VoteForOne`]).
 
 use super::Ctx;
 use super::words::{capitalized, list};
-use crate::effect::{Amount, Effect, Objects, Players};
+use crate::effect::{Amount, ChoiceEffect, Effect, Objects, Players};
 
 impl Ctx {
     /// "Starting with you, each player votes for past or present. [What the votes do]."
@@ -27,6 +28,38 @@ impl Ctx {
             *sentence = capitalized(sentence);
         }
         sentences.join(". ")
+    }
+
+    /// "Starting with you, each player votes for a nonland permanent you don't control".
+    pub(super) fn votes_for_one(&mut self, among: Objects) -> String {
+        format!(
+            "starting with you, each player votes for {}",
+            self.one_of(among)
+        )
+    }
+
+    /// "Starting with you, each player votes for [an object]. Exile each permanent with the most
+    /// votes or tied for most votes."
+    pub(super) fn most_voted_exiled(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let &[
+            Effect::Choice(ChoiceEffect::VoteForOne { among }),
+            Effect::Exile(Objects::Those),
+        ] = effects
+        else {
+            return None;
+        };
+        let noun = match among {
+            Objects::InZoneOf { zone, .. } | Objects::All { zone, .. }
+                if zone != crate::Zone::Battlefield =>
+            {
+                "card"
+            }
+            _ => "permanent",
+        };
+        Some(vec![
+            self.votes_for_one(among),
+            format!("exile each {noun} with the most votes or tied for most votes"),
+        ])
     }
 
     /// "You mill a card for each past vote, then [this] deals damage to each opponent equal to the

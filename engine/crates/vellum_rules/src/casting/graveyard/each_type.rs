@@ -45,6 +45,11 @@ fn is_one_of(card_type: u8, types: Types) -> bool {
     types.intersects(CARD_TYPES[usize::from(card_type)].0)
 }
 
+/// The number of the land type, which a use of the allowance for a land is remembered by.
+pub(super) fn land_number() -> Option<u8> {
+    numbers(Types::LAND).next()
+}
+
 /// The numbers of the card types of [`CARD_TYPES`] that are among `types`.
 fn numbers(types: Types) -> impl Iterator<Item = u8> {
     (0u8..)
@@ -234,7 +239,7 @@ pub(super) fn play_land<L: Layout>(
     if open_among(s, t, player, Types::LAND).is_empty() {
         return Ok(false);
     }
-    if let Some(land) = numbers(Types::LAND).next() {
+    if let Some(land) = land_number() {
         use_type(s, t, player, land)?;
     }
     Ok(true)

@@ -131,6 +131,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     phasing_in::BY_CARD,
     graveyard_permits::BY_CARD,
     graveyard_plays::BY_CARD,
+    graveyards_among::BY_CARD,
     legendary_spells::BY_CARD,
     survival_instructions::BY_CARD,
     swaps_and_mana_value_searches::BY_CARD,

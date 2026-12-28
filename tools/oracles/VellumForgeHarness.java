@@ -1757,7 +1757,7 @@ public final class VellumForgeHarness {
 
         SpellAbility landPlay(Player player, JsonObject step) {
             // A permission can allow a land play from exile, including from another player's exile.
-            // A static rule change can also allow a land play from a graveyard or the top of a
+            // A static rule change can also allow a land play from any player's graveyard or the top of a
             // library. Check every matching card across zones so an unplayable copy in an earlier
             // zone (such as an Island surveiled into the graveyard while Glarb plays one from the
             // library) does not hide a playable one.
@@ -1772,7 +1772,7 @@ public final class VellumForgeHarness {
                         continue;
                     }
                     Player holder = zone == ZoneType.Battlefield ? card.getController() : card.getOwner();
-                    if (holder != player && zone != ZoneType.Exile) {
+                    if (holder != player && zone != ZoneType.Exile && zone != ZoneType.Graveyard) {
                         continue;
                     }
                     if (found == null && holder == player) {
@@ -6003,11 +6003,22 @@ public final class VellumForgeHarness {
 
         /**
          * "Starting with you, each player votes for past or present" (Vellum's purpose "vote"):
-         * the option by its place among those the card lists, which Forge gives in that order.
+         * the option by its place among those the card lists, which Forge gives in that order. Or
+         * a permanent to vote for.
          */
         @Override
         public Object vote(SpellAbility sa, String prompt, List<Object> options,
                 ListMultimap<Object, Player> votes, Player forPlayer, boolean optional) {
+            // "Each player votes for a nonland permanent you don't control" (its purpose "choose"): the
+            // permanent by its name, and one that has a vote before its twin.
+            JsonObject object = run.takeFollowingFor(player, "choose");
+            if (object != null && object.has("card")) {
+                String name = object.get("card").getAsString();
+                return java.util.stream.Stream.concat(votes.keySet().stream(), options.stream())
+                        .filter(option -> option instanceof Card card && Run.named(card, name))
+                        .findFirst()
+                        .orElseThrow(() -> new StepFailed("vote for " + name + " among " + options));
+            }
             JsonObject pick = run.takeFollowingFor(player, "vote");
             if (pick == null) {
                 return super.vote(sa, prompt, options, votes, forPlayer, optional);

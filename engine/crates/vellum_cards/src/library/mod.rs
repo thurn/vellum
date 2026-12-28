@@ -189,6 +189,7 @@ mod graveyard_mana;
 mod graveyard_permits;
 mod graveyard_plays;
 mod graveyard_triggers;
+mod graveyards_among;
 pub mod group_bans;
 mod hand_limits_and_untap_emblem;
 mod haunt;

@@ -35,6 +35,7 @@ impl Ctx {
                      wrong, draw a card"
                 )
             }
+            ChoiceEffect::VoteForOne { among } => self.votes_for_one(among),
             ChoiceEffect::FlipUntilLossOrStop { rewards } => self.flip_or_stop(rewards),
             ChoiceEffect::PutChosenCounterKind {
                 objects,

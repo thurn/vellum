@@ -204,6 +204,24 @@ impl Ctx {
         )
     }
 
+    /// "During each of your turns, you may play a land and cast a spell from among cards in graveyards
+    /// that were put there from libraries this turn"
+    /// ([`Ability::play_from_graveyards_each_turn_among`]).
+    pub(super) fn play_among_graveyards(&mut self, among: &crate::EachTurnAmong) -> String {
+        let spell = with_article(&self.noun(among.spells, Kind::Spell).singular(Kind::Spell));
+        let kind = Kind::Card(Some(Zone::Graveyard));
+        let cards = self.noun(among.cards, kind).plural(kind);
+        // The cards of several graveyards came from several libraries.
+        let there = super::zone_moves::put_there(among.cards, true)
+            .map_or_else(String::new, |there| {
+                format!(" {}", there.replace("their library", "libraries"))
+            });
+        format!(
+            "during each of your turns, you may play a land and cast {spell} from among {cards} in \
+             graveyards{there}"
+        )
+    }
+
     /// "You may cast artifact spells from your graveyard", with what a cast this way costs beside
     /// the spell's other costs and the counter its permanent enters with.
     pub(super) fn cast_from_graveyard(

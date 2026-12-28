@@ -2643,7 +2643,9 @@ recordings do not show them.
   player in turn order from its controller reads "Choose One" in the chooser of
   a modal spell, with a button for each word the card lists, such as "Past" and
   "Present". Nobody can decline. Each vote is announced to every player as a
-  chosen value is, before the next player votes.
+  chosen value is, before the next player votes. A vote for a permanent is
+  chosen on the table as any permanent an effect has a player choose is, and the
+  permanent is marked for every player before the next one votes.
 - **A werewolf transforming at upkeep.** The upkeep trigger and the
   transformation use the usual trigger and transform animations. The table omits
   the previous turn’s spell count.

@@ -191,6 +191,7 @@ impl Ctx {
             c @ (ChoiceEffect::ChooseOneOfEach { .. }
             | ChoiceEffect::NameCardOpponentGuessesInHand { .. }
             | ChoiceEffect::FlipUntilLossOrStop { .. }
+            | ChoiceEffect::VoteForOne { .. }
             | ChoiceEffect::PutChosenCounterKind { .. }) => self.later_choice(c),
             c @ (ChoiceEffect::KeepAmountSacrificeRest { .. }
             | ChoiceEffect::KeepInHandDiscardRest { .. }

@@ -224,6 +224,11 @@ pub(super) fn each_turn_saying(
     spells: Filter,
     ability: &Ability,
 ) -> Vec<(&'static str, Kind, String, Ability)> {
+    let play_or_cast = if ability.plays_among_graveyards().is_some() {
+        Ability::play_from_graveyards_each_turn_among
+    } else {
+        Ability::cast_from_graveyard_each_turn_among
+    };
     let on = |spells: &'static Filter| match ability.graveyard_cast_says() {
         EachTurnSays::Nothing => None,
         EachTurnSays::EntersWith(kind) => Some(Ability::cast_from_graveyard_each_turn_entering(
@@ -235,7 +240,7 @@ pub(super) fn each_turn_saying(
                 spells: *spells,
                 cards: *cards,
             };
-            Some(Ability::cast_from_graveyard_each_turn_among(leak(among)))
+            Some(play_or_cast(leak(among)))
         }
     };
     let without = match ability.graveyard_cast_says() {
@@ -255,13 +260,21 @@ pub(super) fn each_turn_saying(
         for left_out in 0..cards.len() {
             let mut rest = cards.to_vec();
             rest.remove(left_out);
-            let ability = Ability::cast_from_graveyard_each_turn_among(leak(EachTurnAmong {
+            let ability = play_or_cast(leak(EachTurnAmong {
                 spells,
                 cards: Filter::All(leak_slice(rest)),
             }));
             let name = format!("for cards without {:?}", cards[left_out]);
             out.push(("graveyard cast", Kind::RuleGoverned, name, ability));
         }
+    }
+    if let Some(among) = ability.plays_among_graveyards() {
+        out.push((
+            "graveyard cast",
+            Kind::RuleGoverned,
+            "a spell alone, from your graveyard".to_owned(),
+            Ability::cast_from_graveyard_each_turn_among(among),
+        ));
     }
     out.push((
         "graveyard cast",

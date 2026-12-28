@@ -4,7 +4,7 @@
 
 use vellum_card::{
     Amount, ChoiceEffect, CoinFlips, Effect, Filter, KeywordEffect, Modification, Objects, Players,
-    Prompt, ZoneSet,
+    Prompt, Purpose, ZoneSet,
 };
 
 use super::super::super::operands::{chooser, objects};
@@ -453,6 +453,17 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         ChoiceEffect::CreateCopyOfOne { among } => {
             let each = vellum_card::effect::build::create_copy(Players::You, among);
             add(Kind::EffectObjects, "each of them".to_owned(), each);
+        }
+        // One that the controller alone chooses.
+        ChoiceEffect::VoteForOne { among } => {
+            let each = Effect::Choose {
+                player: Players::You,
+                among,
+                prompt: Prompt::new(Purpose::Choose).most(1),
+                optional: false,
+                hidden: false,
+            };
+            add(Kind::EffectObjects, "chosen by you alone".to_owned(), each);
         }
         // Each way up without the choice, and the choice for other cards.
         ChoiceEffect::ReturnEitherFace(cards) => {

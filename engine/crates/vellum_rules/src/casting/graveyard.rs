@@ -35,7 +35,7 @@
 //!
 //! Another permission is for a land and a spell of each permanent type each turn ([`each_type`]),
 //! and another for either a land or a spell ([`shared`]), which may come from outside the game too
-//! ([`outside`]).
+//! ([`outside`]). One more is for a land and for a spell from any graveyard ([`among_all`]).
 //!
 //! Implements: none. Finds the permissions a static ability gives for casting legality.
 
@@ -61,6 +61,7 @@ use crate::table::{Capability, GameTable};
 
 use super::steps::top;
 
+mod among_all;
 mod each_type;
 pub(super) use each_type::{asks, choose, decision};
 pub(super) mod keyed;
@@ -287,7 +288,8 @@ fn life_in<'a>(parts: impl Iterator<Item = &'a CostPart>) -> u8 {
 
 /// Whether a permanent's permission for each turn lets `player` cast `face` from their graveyard
 /// with `x` as the value of X: one for a spell ([`permitter`]), or one for a spell of each
-/// permanent type ([`each_type::open_types`]).
+/// permanent type ([`each_type::open_types`]). Of a card in a graveyard they don't play as their own, only
+/// one for every graveyard ([`among_all`]).
 fn by_permanent<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -296,6 +298,10 @@ fn by_permanent<L: Layout>(
     face: &Face,
     x: u8,
 ) -> bool {
+    if among_all::is_foreign(s, t, player, card) {
+        return t.can(Capability::MarksGraveyardCasts)
+            && permitter(s, t, player, card, face, x).is_some();
+    }
     permitter(s, t, player, card, face, x).is_some()
         || !each_type::open_types(s, t, player, face).is_empty()
 }
@@ -312,12 +318,9 @@ pub(super) fn allows<L: Layout>(
     x: u8,
 ) -> bool {
     let own = rule_change::plays_as_held(s, t, player, slot);
-    if !own {
-        return rule(s, t, player, slot, face, x, false).is_some();
-    }
     by_permanent(s, t, player, slot, face, x)
-        || rule(s, t, player, slot, face, x, true).is_some()
-        || paid_with_objects(s, t, player, face)
+        || rule(s, t, player, slot, face, x, own).is_some()
+        || own && paid_with_objects(s, t, player, face)
 }
 
 /// The rule change that casting `face` of the card in `slot` from its graveyard relies on, if one
@@ -337,7 +340,7 @@ pub(super) fn relied_on<L: Layout>(
 ) -> Option<(RuleId, u8)> {
     let own = rule_change::plays_as_held(s, t, player, slot);
     rule(s, t, player, slot, face, x, own).filter(|&(id, life)| {
-        !own || (life == 0 && !terms(t, id).once) || !by_permanent(s, t, player, slot, face, x)
+        (life == 0 && !terms(t, id).once) || !by_permanent(s, t, player, slot, face, x)
     })
 }
 
@@ -361,8 +364,7 @@ pub(super) fn permits<L: Layout>(
     x: u8,
 ) -> bool {
     let Some((_, asked)) = relied_on(s, t, player, slot, face, x) else {
-        return rule_change::plays_as_held(s, t, player, slot)
-            && by_permanent(s, t, player, slot, face, x);
+        return by_permanent(s, t, player, slot, face, x);
     };
     asked == 0 || {
         let parts = life_in(face.cost_parts(costs, t.keyed_grants()));
@@ -671,12 +673,8 @@ pub(super) fn sources<L: Layout>(
     player: Seat,
 ) -> crate::bitboard::Bitboard<L::Slot> {
     let rules = rule_change::permissions(s, t, player, RuleKind::CastFromGraveyard);
-    if rules.iter().any(|id| terms(t, id).any_graveyard) {
-        let mut cards = crate::bitboard::Bitboard::EMPTY;
-        for seat in s.zone_owners(Zone::Graveyard).in_seat_order() {
-            cards |= s.zone(crate::state::ZoneKey::Of(seat, Zone::Graveyard));
-        }
-        return cards;
+    if rules.iter().any(|id| terms(t, id).any_graveyard) || among_all::spell_open(s, t, player) {
+        return among_all::every_graveyard(s);
     }
     let any_unused = s.turn().active() == player
         && s.battlefield().iter().any(|&slot| {

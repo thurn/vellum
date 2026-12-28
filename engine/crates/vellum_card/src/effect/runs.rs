@@ -196,6 +196,16 @@ impl Ability {
         found.get()
     }
 
+    /// Whether it has the players vote for objects as it resolves
+    /// ([`ChoiceEffect::VoteForOne`](super::ChoiceEffect::VoteForOne)).
+    pub fn votes_for_objects(&self) -> bool {
+        self.data_effects().any(|effect| {
+            effect.any(&|instruction| {
+                matches!(instruction, Effect::Choice(ChoiceEffect::VoteForOne { .. }))
+            })
+        })
+    }
+
     /// The cards its controller chooses to return face up or face down as it resolves
     /// ([`ChoiceEffect::ReturnEitherFace`](super::ChoiceEffect::ReturnEitherFace)), if it has such
     /// a choice.

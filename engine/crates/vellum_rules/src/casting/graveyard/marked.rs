@@ -8,6 +8,7 @@ use vellum_card::{Ability, EachTurnSays, Face, Words};
 use vellum_kernel::reference::Spell;
 
 use crate::card::ObjectAbility;
+use crate::continuous::rule_change;
 use crate::decision::Opt;
 use crate::filter::Evaluate as _;
 use crate::fixed::Full;
@@ -18,8 +19,8 @@ use crate::table::{Capability, GameTable};
 
 /// Whether the permission `ability` of `player`'s is for the card in `card`: any card, or one in the
 /// graveyard that its filter accepts ([`EachTurnSays::Among`]), as "cards in your graveyard that were
-/// put there from anywhere other than the battlefield this turn" says. Which spells it is for is
-/// asked apart.
+/// put there from anywhere other than the battlefield this turn" says. The graveyard is `player`'s own
+/// unless the permission is for every one ([`super::among_all`]). Which spells it is for is asked apart.
 pub(super) fn may_take<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -30,9 +31,14 @@ pub(super) fn may_take<L: Layout>(
 ) -> bool {
     match ability.graveyard_cast_says() {
         EachTurnSays::Among(cards) => {
-            s.object(card).zone() == Zone::Graveyard && cards.matches(s, t, card, player, words)
+            s.object(card).zone() == Zone::Graveyard
+                && (ability.plays_among_graveyards().is_some()
+                    || rule_change::plays_as_held(s, t, player, card))
+                && cards.matches(s, t, card, player, words)
         }
-        EachTurnSays::Nothing | EachTurnSays::EntersWith(_) | EachTurnSays::EntersTapped => true,
+        EachTurnSays::Nothing | EachTurnSays::EntersWith(_) | EachTurnSays::EntersTapped => {
+            !super::among_all::is_foreign(s, t, player, card)
+        }
     }
 }
 

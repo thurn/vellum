@@ -22,11 +22,12 @@ pub(crate) fn number(def: &CardDef, rules: &mut RuleChanges) -> Result<Replaces,
         for ability in face.abilities.iter().chain(face.grants) {
             mask |= named_by(ability, rules)?;
             // A land card's permission to be played from another zone, and a permanent's to play
-            // a card of each permanent type from a graveyard, is no rule change, but
+            // a card from a graveyard, is no rule change, but
             // the land plays read it in the same place (see CR 116.2a).
             rules.changes_land_plays |= ability.self_play_zone().is_some()
                 || ability.grants_each_type_from_graveyard()
-                || ability.graveyard_play().is_some();
+                || ability.graveyard_play().is_some()
+                || ability.plays_among_graveyards().is_some();
             if let Some(rule) = ability.spend().and_then(|r| r.rider?.rule()) {
                 number_rider(rule, rules)?;
             }

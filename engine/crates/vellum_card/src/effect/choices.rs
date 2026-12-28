@@ -641,6 +641,15 @@ pub enum ChoiceEffect {
         options: &'static [&'static str],
         then: &'static super::Effect,
     },
+    /// "Starting with you, each player votes for a [one of `among`]": each player in turn order,
+    /// starting with the ability's controller, votes for one of the objects ([CR 701.38a]), and
+    /// every player learns each vote before the next. `among` is read for the controller, whoever
+    /// votes, so "a permanent you don't control" may be the voter's own. Nobody votes where there is
+    /// no such object. The outcome is each object with the most votes or tied for most votes, which
+    /// the next instruction acts on. Council's Judgment.
+    ///
+    /// [CR 701.38a]: https://yawgatog.com/resources/magic-rules/#R70138a
+    VoteForOne { among: Objects },
     /// "Redistribute any number of players' life totals": as the instruction is reached
     /// ([CR 608.2d]), the ability's controller chooses for each player whose life total that
     /// player gets, each total going to one player, and then every total changes at once. A

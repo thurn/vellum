@@ -122,6 +122,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::KeepInHandDiscardRest { .. }
         | ChoiceEffect::ExchangeChosenControl { .. }
         | ChoiceEffect::CreateCopiesForControllers { .. }
+        | ChoiceEffect::VoteForOne { .. }
         // Only the permanents an ability carries keep what they were once they have left.
         | ChoiceEffect::CreateCopyOfOne {
             among: crate::Objects::Carried,

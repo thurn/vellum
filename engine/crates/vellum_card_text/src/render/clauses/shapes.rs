@@ -37,6 +37,7 @@ impl Ctx {
             .or_else(|| self.sacrifice_for_top_cards(effects))
             .or_else(|| self.chosen_player_until_their_turn(effects))
             .or_else(|| self.sector_of_your_choice(effects))
+            .or_else(|| self.most_voted_exiled(effects))
     }
 
     /// "Choose target opponent. Until that player's next turn, they gain protection from everything

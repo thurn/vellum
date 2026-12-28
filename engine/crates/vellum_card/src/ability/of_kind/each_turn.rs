@@ -37,7 +37,8 @@ pub enum EachTurnSays {
     /// ([`Ability::cast_from_graveyard_each_turn_tapped`]).
     EntersTapped,
     /// Only cards in the graveyard that this filter accepts may be cast
-    /// ([`Ability::cast_from_graveyard_each_turn_among`]).
+    /// ([`Ability::cast_from_graveyard_each_turn_among`],
+    /// [`Ability::play_from_graveyards_each_turn_among`]).
     Among(&'static Filter),
 }
 
@@ -49,7 +50,8 @@ pub(in crate::ability) enum Entering {
 }
 
 /// The cards a permission to cast one spell from your graveyard each turn is for
-/// ([`Ability::cast_from_graveyard_each_turn_among`]).
+/// ([`Ability::cast_from_graveyard_each_turn_among`]), or one to play a land and cast a spell from
+/// any graveyard ([`Ability::play_from_graveyards_each_turn_among`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct EachTurnAmong {
     /// The spells that may be cast so, read of what the spell itself is. Nothing in it may turn on
@@ -64,6 +66,8 @@ pub struct EachTurnAmong {
 pub(in crate::ability) enum OnTerms {
     Cast(&'static EachTurnCast),
     Among(&'static EachTurnAmong),
+    /// A land as well as a spell, and from every graveyard.
+    PlayAmongAll(&'static EachTurnAmong),
 }
 
 impl OnTerms {
@@ -72,7 +76,7 @@ impl OnTerms {
         match self {
             OnTerms::Cast(terms) if terms.parts.is_empty() => Some(&terms.spells),
             OnTerms::Cast(_) => None,
-            OnTerms::Among(among) => Some(&among.spells),
+            OnTerms::Among(among) | OnTerms::PlayAmongAll(among) => Some(&among.spells),
         }
     }
 }
@@ -137,6 +141,32 @@ impl Ability {
         }
     }
 
+    /// "During each of your turns, you may play a land and cast a spell from among cards in graveyards
+    /// that were put there from libraries this turn.": the cards are those of every graveyard that
+    /// [`EachTurnAmong::cards`] accepts, read of the card there as it is played ([CR 601.3]): "A player
+    /// can begin to cast a spell only if a rule or effect allows that player to cast it". The land and
+    /// the spell are each once a turn, and using one leaves the other. A land played this way uses a
+    /// land play, whatever [`EachTurnAmong::spells`] says. A static ability of a permanent, so a second
+    /// one allows another land and another spell. Coram, the Undertaker.
+    ///
+    /// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
+    pub const fn play_from_graveyards_each_turn_among(among: &'static EachTurnAmong) -> Ability {
+        Ability {
+            of_kind: OfKind::CastFromGraveyardPaying(OnTerms::PlayAmongAll(among)),
+            ..Ability::of(AbilityKind::Static)
+        }
+    }
+
+    /// The terms of [`Ability::play_from_graveyards_each_turn_among`], if this is one.
+    #[inline]
+    pub const fn plays_among_graveyards(&self) -> Option<&'static EachTurnAmong> {
+        if let OfKind::CastFromGraveyardPaying(OnTerms::PlayAmongAll(among)) = self.of_kind {
+            Some(among)
+        } else {
+            None
+        }
+    }
+
     /// What a permission to cast a spell from a graveyard once each turn for its own costs says
     /// besides which spells it is for.
     #[inline]
@@ -146,7 +176,10 @@ impl Ability {
                 Entering::WithCounter(kind) => EachTurnSays::EntersWith(kind),
                 Entering::Tapped => EachTurnSays::EntersTapped,
             }
-        } else if let OfKind::CastFromGraveyardPaying(OnTerms::Among(among)) = self.of_kind {
+        } else if let OfKind::CastFromGraveyardPaying(
+            OnTerms::Among(among) | OnTerms::PlayAmongAll(among),
+        ) = self.of_kind
+        {
             EachTurnSays::Among(&among.cards)
         } else {
             EachTurnSays::Nothing
