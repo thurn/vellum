@@ -13985,5 +13985,38 @@
       "word 'card,' 'spell,' 'source,' or 'scheme,' it means a permanent of ",
       "that card type or subtype on the battlefield.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ambush Commander",
+    "scenario": [
+      "generated 87: beside permanents its filter tells apart on the ",
+      "battlefield"
+    ],
+    "reason": [
+      "It removes a land's creature types when the effect says the lands are ",
+      "still lands, so Dryad Arbor stops being a Dryad under Ambush ",
+      "Commander. The rule has an effect that says something is still a land ",
+      "keep all its prior types and subtypes."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/continuous/",
+      "BecomesCreatureAllEffect.java#apply"
+    ],
+    "cr": [
+      "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some ",
+      "effects change an object's card type, supertype, or subtype but ",
+      "specify that the object retains a prior card type, supertype, or ",
+      "subtype. In such cases, all the object's prior card types, supertypes, ",
+      "and subtypes are retained. This rule applies to effects that use ",
+      "phrases such as 'in addition to its other types' or that state that ",
+      "something is 'still a [type, supertype, or subtype].' Some effects ",
+      "state that an object becomes an 'artifact creature'; these effects ",
+      "also allow the object to retain all of its prior card types and ",
+      "subtypes. Some effects state that an object becomes a '[creature type ",
+      "or types] artifact creature'; these effects also allow the object to ",
+      "retain all of its prior card types and subtypes other than creature ",
+      "types, but replace any existing creature types.\""
+    ]
   }
 ]

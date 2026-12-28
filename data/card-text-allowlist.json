@@ -15158,5 +15158,51 @@
       "you"
     ],
     "order": "reveal, shuffle -> reveal, reveal, shuffle"
+  },
+  "Ambush Commander": {
+    "reason": "wording",
+    "note": "\"Are 1/1 green Elf creatures that are still lands\" adds the creature type and Elf, sets the color and the base power and toughness, and keeps the land type. The renderer names each change.",
+    "missing": [
+      "land",
+      "still"
+    ],
+    "extra": [
+      "addition",
+      "base",
+      "creature",
+      "other",
+      "power",
+      "toughness",
+      "type"
+    ]
+  },
+  "Syphon Mind": {
+    "reason": "wording",
+    "note": "You draw as many cards as the other players discarded this way, which the renderer calls \"that many\".",
+    "missing": [
+      "discarded",
+      "you"
+    ],
+    "extra": [
+      "many"
+    ]
+  },
+  "Tribal Unity": {
+    "reason": "wording",
+    "note": "The creature type is chosen as the spell resolves and then every creature of that type gets +X/+X.",
+    "missing": [
+      "choice",
+      "your"
+    ],
+    "extra": []
+  },
+  "Wheel and Deal": {
+    "reason": "wording",
+    "note": "Each targeted opponent discards the cards of the hand that player owns, then each of them draws seven cards.",
+    "missing": [],
+    "extra": [
+      "owner",
+      "player"
+    ]
   }
 }
