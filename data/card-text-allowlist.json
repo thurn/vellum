@@ -15579,5 +15579,71 @@
     "extra": [
       "control"
     ]
+  },
+  "Grave Consequences": {
+    "reason": "wording",
+    "note": "Choosing any number includes choosing none, and losing life equal to the number of cards in the graveyard is losing 1 life for each.",
+    "diff": [
+      "Grave Consequences: each player [-may exile-] {+chooses+} any number of [-cards from-] their graveyard . [-then-] {+exile them .+} each player loses [-1-] life [-for each card-] {+equal to the number of cards+} in their graveyard . draw a card ."
+    ]
+  },
+  "Gravestorm": {
+    "reason": "wording",
+    "note": "The target opponent pays from their own graveyard, which the render calls 'your' as the payer's, and 'they don't' is 'that player doesn't'.",
+    "missing": [
+      "player"
+    ],
+    "extra": []
+  },
+  "Infectious Rage": {
+    "reason": "wording",
+    "note": "The creature is chosen at random from those the Aura could enchant, and the Aura returns attached to the one chosen.",
+    "missing": [
+      "can"
+    ],
+    "extra": [
+      "among",
+      "could",
+      "permanent"
+    ]
+  },
+  "New Frontiers": {
+    "reason": "wording",
+    "note": "A search for basic land cards may find fewer than X, so it is 'up to X', and each player who searches shuffles as part of that search.",
+    "missing": [
+      "searched"
+    ],
+    "extra": []
+  },
+  "Retraced Image": {
+    "reason": "wording",
+    "note": "Choosing a card and revealing it is revealing a card, and a card from your hand returns under your control.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "control",
+      "owner"
+    ]
+  },
+  "Spiritualize": {
+    "reason": "wording",
+    "note": "A delayed trigger that lasts until end of turn triggers on damage the chosen creature deals this turn.",
+    "missing": [
+      "end",
+      "until"
+    ],
+    "extra": []
+  },
+  "Standstill": {
+    "reason": "wording",
+    "note": "There are no teams, so each player other than the spell's controller is each of that player's opponents.",
+    "missing": [
+      "every-opponent"
+    ],
+    "extra": [
+      "controller",
+      "other"
+    ]
   }
 }
