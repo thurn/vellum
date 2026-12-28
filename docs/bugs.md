@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- An Aura's "target creature other than enchanted creature" could target the
+  enchanted creature (`Due Diligence`, `Kjeldoran Pride`). The target search
+  applied that filter only to "any target" specs, because a filter alone can't
+  tell what the source is attached to and only the first card to need it was of
+  that kind. The search now applies it to every kind of spec. Guard: the
+  scenario on `Due Diligence`. No type stops another spec kind or filter being
+  left out, since filter evaluation is not given the source.
+
 - `Burn Together` costs {R}, but a copy on the stack was black, the color of the
   creature it is printed on. The inset spells of 41 Adventure, Omen and
   preparation cards had their creature's colors, so protection, hexproof from a

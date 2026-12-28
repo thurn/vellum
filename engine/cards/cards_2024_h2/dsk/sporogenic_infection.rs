@@ -43,17 +43,19 @@ pub mod scenarios {
     const GIANT: &str = Card::HillGiant;
 
     pub const SCENARIOS: &[Scenario] =
-        &[Scenario::new("Sporogenic Infection spares the enchanted creature")
-            .battlefield(P0, &[Card::Swamp, Card::Swamp])
-            .battlefield(P1, &[BEARS, GIANT])
-            .hand(P0, &[INFECTION])
-            .actions(&[
-                ME.casts(INFECTION),
-                ME.targets(BEARS),
-                Resolve,
-                ME.targets_player(THEM),
-                Resolve,
-                THEM.controls(BEARS, 1),
-                THEM.controls(GIANT, 0),
-            ])];
+        &[
+            Scenario::new("Sporogenic Infection spares the enchanted creature")
+                .battlefield(P0, &[Card::Swamp, Card::Swamp])
+                .battlefield(P1, &[BEARS, GIANT])
+                .hand(P0, &[INFECTION])
+                .actions(&[
+                    ME.casts(INFECTION),
+                    ME.targets(BEARS),
+                    Resolve,
+                    ME.targets_player(THEM),
+                    Resolve,
+                    THEM.controls(BEARS, 1),
+                    THEM.controls(GIANT, 0),
+                ]),
+        ];
 }

@@ -51,16 +51,28 @@ pub mod scenarios {
     const GIANT: &str = Card::HillGiant;
 
     pub const SCENARIOS: &[Scenario] =
-        &[Scenario::new("Due Diligence's trigger can't target the enchanted creature")
-            .battlefield(P0, &[BEARS, GIANT, Card::PearledUnicorn, Card::Plains, Card::Plains, Card::Plains])
-            .hand(P0, &[DILIGENCE])
-            .actions(&[
-                ME.casts(DILIGENCE),
-                ME.targets(BEARS),
-                Resolve,
-                ME.deciding(DecisionKind::Target, 2),
-                ME.targets(GIANT),
-                Resolve,
-                ME.pt(BEARS, 4, 4),
-            ])];
+        &[
+            Scenario::new("Due Diligence's trigger can't target the enchanted creature")
+                .battlefield(
+                    P0,
+                    &[
+                        BEARS,
+                        GIANT,
+                        Card::PearledUnicorn,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                    ],
+                )
+                .hand(P0, &[DILIGENCE])
+                .actions(&[
+                    ME.casts(DILIGENCE),
+                    ME.targets(BEARS),
+                    Resolve,
+                    ME.deciding(DecisionKind::Target, 2),
+                    ME.targets(GIANT),
+                    Resolve,
+                    ME.pt(BEARS, 4, 4),
+                ]),
+        ];
 }
