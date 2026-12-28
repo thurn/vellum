@@ -53,6 +53,20 @@ pub(super) fn instruction<L: Layout>(
             }
             Ok(outcome)
         }
+        NextTime::SkipUntapOf { objects, player } => {
+            let mut left = run.permanents(objects);
+            let named = run.scene().players(player);
+            let mut marked = Bitboard::EMPTY;
+            while let Some(permanent) = run.state().next_permanent(&mut left) {
+                let (game, resolution) = run.resolving();
+                for player in game.state.players_in_turn_order(named) {
+                    let keep = Continuous::KeepObjectTapped(permanent, player);
+                    start(game, resolution, keep, Duration::Indefinite)?;
+                }
+                marked.insert(permanent.slot());
+            }
+            Ok(Outcome::acted_on(run.state(), marked))
+        }
         NextTime::AdaptAsBare(objects) => {
             let mut left = run.permanents(objects);
             let mut named = Bitboard::EMPTY;

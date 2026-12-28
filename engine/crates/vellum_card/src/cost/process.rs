@@ -28,6 +28,22 @@ impl CostPart {
         )
     }
 
+    /// "Exile a [filter] card from a graveyard" (any player's graveyard, see [CR 701.13a]).
+    /// Thelon of Havenwood.
+    ///
+    /// [CR 701.13a]: https://yawgatog.com/resources/magic-rules/#R70113a
+    pub const fn exile_from_any_graveyard(filter: Filter) -> CostPart {
+        CostPart::Chosen(
+            CostAction::ExileAny,
+            Chosen {
+                zone: Zone::Graveyard,
+                filter,
+                other: false,
+                measure: Measure::Count(1),
+            },
+        )
+    }
+
     /// Whether it puts cards opponents own from exile into their graveyards
     /// ([`CostPart::process`]), alone or as one of a choice of costs.
     pub fn processes(&self) -> bool {

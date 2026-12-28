@@ -279,7 +279,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     let least = least.map(|least| rule_change::raised_least_x(s, t, player, face, least));
     // A permission may ask for a larger X than the spell's own text allows.
     let within_max =
-        |x| super::costs::within_x_max(s, t, player, Some(slot), face, x).unwrap_or(true);
+        |x| super::costs::within_x_max(s, t, player, Some(slot), face, costs, x).unwrap_or(true);
     if least.is_some_and(|least| least > 0 && !within_max(least.into())) {
         return Some(Refusal::Timing { by: None });
     }

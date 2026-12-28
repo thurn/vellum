@@ -156,6 +156,15 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
                 ..
             },
         )
+        // "Exile a Fungus card from a graveyard" (any player's graveyard).
+        | CostPart::Chosen(
+            CostAction::ExileAny,
+            Chosen {
+                zone: Zone::Graveyard,
+                measure: Measure::Count(1..),
+                ..
+            },
+        )
         // Station's "Tap another untapped creature you control" and conspire's "tap two
         // untapped creatures you control" (see CR 702.78a) take a count.
         | CostPart::Chosen(
@@ -766,15 +775,20 @@ pub(crate) fn check(def: &CardDef) -> Result<(), Unpayable> {
 }
 
 /// Whether a part of `face` that takes the announced X of its caster's cards or
-/// permanents ([`CostPart::moves_x_objects`]) is the whole additional cost, and no casting option
-/// has such a part or takes anything beside it. X is bounded by the objects that could pay that
-/// part alone, so no other part may take some of them.
+/// permanents ([`CostPart::moves_x_objects`]) is the sole non-mana part paid for the spell:
+/// either the whole additional cost with no option parts beside it, or the sole part of one
+/// casting option when `face` has no additional cost. X is bounded by the objects that could
+/// pay that part alone, so no other part may take some of them.
 fn x_objects(face: &vellum_card::Face) -> Result<(), Unpayable> {
     let moves_x = |part: &&CostPart| part.moves_x_objects();
-    let mut options = face.casting.iter().flat_map(|option| option.parts());
-    if let Some(part) = options.clone().find(moves_x) {
-        return Err(Unpayable::Part(*part));
+    for option in face.casting {
+        if let Some(part) = option.parts().iter().find(moves_x)
+            && (option.parts().len() > 1 || !face.additional_cost.is_empty())
+        {
+            return Err(Unpayable::Part(*part));
+        }
     }
+    let mut options = face.casting.iter().flat_map(|option| option.parts());
     match face.additional_cost.iter().find(moves_x) {
         Some(part) if face.additional_cost.len() > 1 || options.next().is_some() => {
             Err(Unpayable::Part(*part))

@@ -2,18 +2,25 @@
 //! ([`crate::Objects::Everywhere`]): the changes it may make and the condition it may have.
 
 use super::Scope;
+use crate::characteristics::Keywords;
 use crate::continuous::{LayerSpec, Modification};
 use crate::effect::{Condition, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 
+/// The keywords the rules read from continuous effects that reach other zones (`State::elsewhere`):
+/// lifelink and deathtouch on spells, and flash on cards cast from outside the battlefield.
+const ELSEWHERE_KEYWORDS: Keywords = Keywords::LIFELINK
+    .union(Keywords::DEATHTOUCH)
+    .union(Keywords::FLASH);
+
 /// Whether every one of `modifications` changes card types, subtypes or colors, grants
-/// keywords, grants escape, retrace, dredge, mayhem or flashback to cards in a graveyard, or an
+/// keywords the rules read off the battlefield, grants escape, retrace, dredge, mayhem or flashback to cards in a graveyard, or an
 /// activated ability to cards there or in a hand, or a cast trigger to spells: the changes an effect on objects in every zone may make ([`Malformed::Everywhere`]).
 const fn reaches_every_zone(modifications: &[Modification]) -> bool {
     let mut i = 0;
     while i < modifications.len() {
-        if !matches!(
+        let ok = matches!(
             modifications[i],
             Modification::AddTypes(_)
                 | Modification::RemoveSubtype(_)
@@ -31,7 +38,6 @@ const fn reaches_every_zone(modifications: &[Modification]) -> bool {
                     kind: crate::ChosenKind::BasicLandType,
                     set: false,
                 }
-                | Modification::AddKeywords(_)
                 | Modification::GrantEscape
                 | Modification::GrantRetrace
                 | Modification::GrantJumpStart
@@ -41,7 +47,11 @@ const fn reaches_every_zone(modifications: &[Modification]) -> bool {
                 | Modification::GrantToCards(_)
                 | Modification::AddEveryCreatureType
                 | Modification::GrantOthers
-        ) {
+        ) || matches!(
+            modifications[i],
+            Modification::AddKeywords(keys) if (keys.0 & !ELSEWHERE_KEYWORDS.0) == 0
+        );
+        if !ok {
             return false;
         }
         i += 1;

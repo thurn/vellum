@@ -351,6 +351,26 @@ impl Ctx {
                     format!("those creatures don't untap during {possessive} next untap step"),
                 ]
             }
+            KeywordEffect::NextTime(NextTime::SkipUntapOf { objects, player }) => {
+                let plural = self.is_plural(objects);
+                let verb = if plural { "don't" } else { "doesn't" };
+                let subject = if objects == Objects::This {
+                    "it".to_owned()
+                } else {
+                    self.objects(objects)
+                };
+                let whose = self.player(player);
+                let possessive = if player == Players::You {
+                    "your".to_owned()
+                } else if whose.starts_with("target ") {
+                    "that player's".to_owned()
+                } else {
+                    format!("{whose}'s")
+                };
+                vec![format!(
+                    "{subject} {verb} untap during {possessive} next untap step"
+                )]
+            }
             KeywordEffect::NextTime(NextTime::AdaptAsBare(objects)) => {
                 let what = self.objects(objects);
                 vec![format!(

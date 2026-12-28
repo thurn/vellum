@@ -119,12 +119,16 @@ impl<L: Layout> PermanentCost<L> {
 
     /// A probe of a different X reuses the payment's other parts.
     pub(super) fn with_x(&self, entry: &StackEntry<L>) -> Self {
-        let mut additional = self.face.additional_cost.iter();
-        let x_objects = if additional.any(CostPart::moves_x_objects) {
-            entry.x.to_u64()
-        } else {
-            0
-        };
+        let takes_x = self
+            .face
+            .additional_cost
+            .iter()
+            .any(CostPart::moves_x_objects)
+            || self
+                .costs
+                .listed(self.face)
+                .any(|option| option.parts().iter().any(CostPart::moves_x_objects));
+        let x_objects = if takes_x { entry.x.to_u64() } else { 0 };
         Self { x_objects, ..*self }
     }
 

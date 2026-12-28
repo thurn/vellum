@@ -121,9 +121,24 @@ fn instant_speed_unpaid<L: Layout>(
 ) -> bool {
     face.types.intersects(Types::INSTANT)
         || face.keywords.contains(Keywords::FLASH)
+        || (t.can(Capability::ReachesElsewhere)
+            && s.reaches_elsewhere()
+            && elsewhere_flash(s, t, slot))
         || rule_change::cast_as_instant(s, t, player, face)
         || (t.can_either(Capability::FlashConditions, Capability::CastsExiled)
             && flash_of_its_own(s, t, slot, face, player))
+}
+
+/// Whether a continuous effect reaching other zones grants flash to the card in `slot`
+/// ([CR 601.3b], see CR 613.1f). Checks only keywords added beyond the card's copiable face so
+/// printed flash on a front face does not leak onto another face being cast.
+///
+/// [CR 601.3b]: https://yawgatog.com/resources/magic-rules/#R6013b
+#[cold]
+#[inline(never)]
+fn elsewhere_flash<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    s.keywords(t, slot).contains(Keywords::FLASH)
+        && !s.copiable(slot).keywords(t).contains(Keywords::FLASH)
 }
 
 /// Whether `player` has what it takes to pay a cost that lets them cast the card in `slot` as
@@ -203,6 +218,7 @@ pub(crate) fn others_give_instant_speed<L: Layout>(
     let rules = t.rules_of(RuleKind::CastAsInstant);
     !s.rules_for(player).common(rules).is_empty()
         || t.can_either(Capability::FlashConditions, Capability::CastsExiled)
+        || (t.can(Capability::ReachesElsewhere) && s.reaches_elsewhere())
 }
 
 /// Whether the card in `slot` may be cast as `face` as though it had flash, for what the face
@@ -278,10 +294,13 @@ pub(super) fn flash_x_max<L: Layout>(
             TurnStep::PrecombatMain | TurnStep::PostcombatMain
         )
         && s.stack().len() <= 1;
-    (!sorcery
-        && !face.types.intersects(Types::INSTANT)
-        && !face.keywords.contains(Keywords::FLASH)
-        && !rule_change::cast_as_instant(s, t, player, face)
-        && !flash_of_its_abilities(s, t, slot, face, player))
-    .then_some(max)
+    let instant = sorcery
+        || face.types.intersects(Types::INSTANT)
+        || face.keywords.contains(Keywords::FLASH)
+        || (t.can(Capability::ReachesElsewhere)
+            && s.reaches_elsewhere()
+            && elsewhere_flash(s, t, slot))
+        || rule_change::cast_as_instant(s, t, player, face)
+        || flash_of_its_abilities(s, t, slot, face, player);
+    (!instant).then_some(max)
 }

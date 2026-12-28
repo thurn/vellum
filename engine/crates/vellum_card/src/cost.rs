@@ -456,6 +456,7 @@ impl Cost {
             CostAction::Discard => self.kinds & kinds::DISCARD != 0,
             CostAction::Untap
             | CostAction::Exile
+            | CostAction::ExileAny
             | CostAction::Reveal
             | CostAction::RevealChoice
             | CostAction::RemoveCounter(_)
@@ -605,7 +606,8 @@ impl Cost {
                     | CostAction::Exert
                     | CostAction::Unattach
                     | CostAction::Bottom
-                    | CostAction::Process => false,
+                    | CostAction::Process
+                    | CostAction::ExileAny => false,
                 },
                 CostPart::Materials(_) => true,
                 CostPart::OneOf(costs) => Self::some_moves_chosen(costs),

@@ -42,8 +42,8 @@ pub(in crate::casting) struct XTargets<'a, L: Layout> {
 /// Whose targets they are.
 #[derive(Clone, Copy)]
 enum Of<'a> {
-    /// A spell, cast as this face.
-    Spell(&'a Face),
+    /// A spell, cast as this face with these casting options.
+    Spell(&'a Face, Castings),
     /// An activated ability, whose text is read with these words.
     Ability(Words),
 }
@@ -67,7 +67,7 @@ impl<'a, L: Layout> XTargets<'a, L> {
             .then(|| Self {
                 s,
                 t,
-                of: Of::Spell(face),
+                of: Of::Spell(face, costs),
                 ability,
                 modes: None,
                 player,
@@ -96,7 +96,7 @@ impl<'a, L: Layout> XTargets<'a, L> {
         Some(Self {
             s,
             t,
-            of: Of::Spell(face),
+            of: Of::Spell(face, costs),
             ability,
             modes: Some((modal, picks)),
             player,
@@ -179,14 +179,14 @@ impl<'a, L: Layout> XTargets<'a, L> {
             }
         }
         if self.t.rules_can_change_x_options()
-            && let Of::Spell(face) = self.of
+            && let Of::Spell(face, _) = self.of
             && let Some(last) =
                 SpellCosts::of(self.s, self.t, self.player).last_x_cost_drop(self.t, face)
         {
             starts.extend(least + 1..=last);
         }
         if self.t.can(Capability::DynamicCastLimit)
-            && let Of::Spell(face) = self.of
+            && let Of::Spell(face, _) = self.of
         {
             let barred = rule_change::prohibited_x_values(self.s, self.t, self.player, face);
             for &x in barred.single() {
@@ -208,10 +208,10 @@ impl<'a, L: Layout> XTargets<'a, L> {
     /// rule stops every second one.
     pub(in crate::casting) fn stride(&self) -> u8 {
         match self.of {
-            Of::Spell(face) if self.t.can(Capability::DynamicCastLimit) => {
+            Of::Spell(face, _) if self.t.can(Capability::DynamicCastLimit) => {
                 rule_change::prohibited_x_values(self.s, self.t, self.player, face).stride()
             }
-            Of::Spell(_) | Of::Ability(_) => 1,
+            Of::Spell(..) | Of::Ability(_) => 1,
         }
     }
 
@@ -279,8 +279,8 @@ impl<'a, L: Layout> XTargets<'a, L> {
             }
             return Ok(false);
         }
-        let face = match of {
-            Of::Spell(face) => face,
+        let (face, cast_costs) = match of {
+            Of::Spell(face, cast_costs) => (face, cast_costs),
             Of::Ability(words) => {
                 let words = || words;
                 let ability = Some(ability);
@@ -290,7 +290,7 @@ impl<'a, L: Layout> XTargets<'a, L> {
         };
         if (t.can(Capability::DynamicCastLimit)
             && rule_change::prohibits_cast_at_x(s, t, player, face, x, probe))
-            || !within_x_max(s, t, player, itself.spell, face, x)?
+            || !within_x_max(s, t, player, itself.spell, face, cast_costs, x)?
             || !match modes {
                 Some((modal, picks)) => (modal.chosen(picks))
                     .all(|mode| specs_fillable(s, t, mode.targets, player, itself, x, None)),

@@ -106,6 +106,14 @@ fn eligible<L: Layout, const CAST_OR_ACTIVATE: bool>(
             super::process::candidates(s, player, Some(itself))
                 .filter(|slot| chosen.filter.matches_x(s, t, slot, player, &words, x))
         }
+        Zone::Graveyard if action == CostAction::ExileAny => {
+            let mut cards = s.in_zone(Zone::Graveyard);
+            cards.remove(itself);
+            cards.filter(|slot| {
+                s.card_behind(slot).is_some()
+                    && chosen.filter.matches_x(s, t, slot, player, &words, x)
+            })
+        }
         // "A permanent you control or suspended card you own".
         Zone::Exile if let Some(Taken(kind)) = super::among::removes(action) => {
             let permanents = Chosen {
@@ -184,6 +192,7 @@ pub(crate) fn beside_source(action: CostAction, chosen: &Chosen, parts: &[CostPa
         CostAction::Untap
         | CostAction::Discard
         | CostAction::Exile
+        | CostAction::ExileAny
         | CostAction::Reveal
         | CostAction::RevealChoice
         | CostAction::RemoveCounter(_)
@@ -321,9 +330,16 @@ pub(in crate::casting) fn x_objects_fit<L: Layout>(
     player: Seat,
     slot: L::Slot,
     face: &Face,
+    costs: crate::card::Castings,
     x: u64,
 ) -> bool {
-    let mut taking_x = (face.additional_cost.iter()).filter(|part| part.moves_x_objects());
+    let mut taking_x = (face.additional_cost.iter())
+        .chain(
+            costs
+                .paid(face, t.keyed_grants())
+                .flat_map(|option| option.parts().iter()),
+        )
+        .filter(|part| part.moves_x_objects());
     taking_x.all(|part| {
         let CostPart::Chosen(action, chosen) = part else {
             unreachable!("a part that takes X objects chooses them");
@@ -417,7 +433,8 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
             | Measure::AtLeast(_)
             | Measure::TotalManaValue(_)
             | Measure::TotalManaValueX,
-        ) => Purpose::ExileCost,
+        )
+        | (CostAction::ExileAny, Measure::Count(_)) => Purpose::ExileCost,
         (CostAction::ReturnToHand, Measure::Count(_)) => Purpose::ReturnToHandCost,
         (
             CostAction::Sacrifice,

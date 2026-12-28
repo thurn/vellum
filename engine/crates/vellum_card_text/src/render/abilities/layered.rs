@@ -200,7 +200,19 @@ impl Ctx {
                 self.layered(&permanents)
             );
         }
-        let (who, plural) = self.layered_subject(layer);
+        let off_battlefield = crate::Filter::All(&[
+            crate::Filter::Types(crate::Types::CREATURE),
+            crate::Filter::Whose(&crate::effect::Players::You),
+            crate::Filter::Not(&crate::Filter::InZone(crate::ids::Zone::Battlefield)),
+        ]);
+        let (who, plural) = if layer.affected == Objects::Everywhere(off_battlefield) {
+            (
+                "creature cards you own that aren't on the battlefield".to_owned(),
+                true,
+            )
+        } else {
+            self.layered_subject(layer)
+        };
         // A static ability reads back the name its permanent chose as it entered: "lands your
         // opponents control with the chosen name". An instruction says "with that name" instead.
         let that_name = crate::render::chosen::filter(crate::ChosenKind::CardName);

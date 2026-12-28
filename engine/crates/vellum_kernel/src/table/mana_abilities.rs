@@ -405,13 +405,13 @@ fn makes_fixed_terms(a: &Ability) -> bool {
         })
 }
 
-/// Whether the mana solver reads `a`, a mana ability that taps and sacrifices its source
-/// ([`is_consumed`]), from the abilities a permanent has when a continuous effect grants it: "It's
-/// a Treasure artifact with "{T}, Sacrifice this artifact: Add one mana of any color."" Its mana
-/// is unrestricted, it has no condition or limit, and it does nothing more than add the mana.
+/// Whether the mana solver reads `a`, a mana ability that sacrifices or exiles its source
+/// ([`is_consumed`]), from the abilities a permanent has when a continuous effect grants it:
+/// "It's a Treasure artifact with "{T}, Sacrifice this artifact: Add one mana of any color."" or
+/// "All Slivers have "Sacrifice this permanent: Add {B}{B}."" Its mana is unrestricted, it has no
+/// condition or limit, and it does nothing more than add the mana.
 pub fn is_granted_consumed(a: &Ability) -> bool {
     is_consumed(a)
-        && a.cost().does(CostAction::Tap)
         && a.produces() != vellum_card::ManaSet::NONE
         && a.spend().is_none()
         && a.after_mana().is_empty()

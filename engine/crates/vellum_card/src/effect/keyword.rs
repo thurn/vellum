@@ -593,10 +593,16 @@ impl KeywordEffect {
                 amount: Some(times),
                 ..Operands::NONE
             },
-            KeywordEffect::NextTime(NextTime::TapAndSkipUntapOf {
-                objects: cards,
-                player: viewer,
-            })
+            KeywordEffect::NextTime(
+                NextTime::TapAndSkipUntapOf {
+                    objects: cards,
+                    player: viewer,
+                }
+                | NextTime::SkipUntapOf {
+                    objects: cards,
+                    player: viewer,
+                },
+            )
             | KeywordEffect::ExileFaceDownSeenBy { cards, viewer }
             | KeywordEffect::ExileFaceDownLinkedSeenBy { cards, viewer } => Operands {
                 players: Some(viewer),
@@ -782,7 +788,8 @@ impl KeywordEffect {
             | KeywordEffect::NextTime(
                 NextTime::AdaptAsBare(_)
                 | NextTime::KeepTapped(..)
-                | NextTime::TapAndSkipUntapOf { .. },
+                | NextTime::TapAndSkipUntapOf { .. }
+                | NextTime::SkipUntapOf { .. },
             ) => None,
         }
     }

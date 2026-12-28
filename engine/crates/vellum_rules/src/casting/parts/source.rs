@@ -69,6 +69,7 @@ pub(super) fn removes<L: Layout>(s: &State<L>, t: &GameTable, action: CostAction
         | CostAction::Choose
         | CostAction::Exert
         | CostAction::Process
+        | CostAction::ExileAny
         | CostAction::Unattach => false,
     }
 }
@@ -290,7 +291,7 @@ pub(super) fn pay_with_source<L: Layout>(
         }
         // Only the Equipment that granted an ability is unattached ([`pay_with_granter`]), and only
         // chosen cards in exile are processed.
-        CostAction::Choose | CostAction::Unattach | CostAction::Process => {
+        CostAction::Choose | CostAction::Unattach | CostAction::Process | CostAction::ExileAny => {
             unreachable!("the card table refuses a cost the engine cannot pay")
         }
     }

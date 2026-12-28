@@ -450,7 +450,9 @@ impl Ctx {
             CostPart::Chosen(action, chosen) => return self.chosen(action, chosen),
             CostPart::Materials(chosen) => return self.materials(chosen),
             CostPart::Choose(objects) => return self.chooses(*objects),
-            CostPart::Loyalty(_) | CostPart::LoyaltyX | CostPart::This(CostAction::Process) => {
+            CostPart::Loyalty(_)
+            | CostPart::LoyaltyX
+            | CostPart::This(CostAction::Process | CostAction::ExileAny) => {
                 return None;
             }
             CostPart::Life(n) => format!("pay {n} life"),
@@ -524,7 +526,7 @@ impl Ctx {
             CostAction::ReturnToHand => "return",
             CostAction::Bottom => "put",
             CostAction::Discard => "discard",
-            CostAction::Exile => "exile",
+            CostAction::Exile | CostAction::ExileAny => "exile",
             CostAction::Reveal | CostAction::RevealChoice => "reveal",
             CostAction::Choose => "choose",
             CostAction::Exert => "exert",
@@ -547,6 +549,7 @@ impl Ctx {
             | Zone::Command => Kind::Card(None),
         };
         let from = match chosen.zone {
+            Zone::Graveyard if action == CostAction::ExileAny => " from a graveyard".to_owned(),
             Zone::Library | Zone::Graveyard | Zone::Exile => {
                 format!(" from your {}", zone_name(chosen.zone))
             }

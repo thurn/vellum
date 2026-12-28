@@ -224,6 +224,10 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
                 Effect::Tap(objects),
             );
         }
+        KeywordEffect::NextTime(NextTime::SkipUntapOf { objects, player }) => {
+            let skips = |player| KeywordEffect::NextTime(NextTime::SkipUntapOf { objects, player });
+            other_players(player, skips, add);
+        }
         KeywordEffect::NextResolveToHand {
             player,
             spells,

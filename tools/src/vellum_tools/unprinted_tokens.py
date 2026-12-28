@@ -4,11 +4,36 @@ from __future__ import annotations
 
 Json = dict[str, object]
 
+_CAMARID_TOKEN: Json = {
+    "name": "Camarid Token",
+    "oracle_id": "85a92546-0b35-5e45-ab15-2948c03934e7",
+    "scryfall_id": "f78617d8-f2ac-597b-892c-a97b9965ebd4",
+    "set": "tsp",
+    "collector_number": "",
+    "layout": "token",
+    "artist": "",
+    "keywords": [],
+    "faces": [
+        {
+            "name": "Camarid Token",
+            "mana_cost": "",
+            "type_line": "Token Creature — Camarid",
+            "oracle_text": "",
+            "power": "1",
+            "toughness": "1",
+            "colors": ["U"],
+            "side": "front",
+        }
+    ],
+}
+
 # Tokens and emblems that were never printed, so Scryfall has no record of them, by the name of the card
 # that makes them. Each is the record a printing would give, read from the maker's Oracle
 # text, under fixed ids of its own (uuid5 of its name), which name no Scryfall image, so the
 # app draws it without art.
 UNPRINTED_TOKENS: dict[str, list[Json]] = {
+    "Sarpadian Empires, Vol. VII": [_CAMARID_TOKEN],
+    "Homarid Spawning Bed": [_CAMARID_TOKEN],
     "Master of the Hunt": [
         {
             "name": "Wolves of the Hunt",

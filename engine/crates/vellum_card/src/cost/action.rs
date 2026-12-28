@@ -62,6 +62,12 @@ pub enum CostAction {
     /// [CR 701.13a](https://yawgatog.com/resources/magic-rules/#R70113a): "To exile an
     /// object, move it to the exile zone from wherever it is."
     Exile,
+    /// Exile chosen cards from any player's graveyard (see [CR 701.13a]). Unlike
+    /// [`CostAction::Exile`] with `Zone::Graveyard`, which takes only from the payer's own
+    /// graveyard, this accepts cards in any graveyard. Thelon of Havenwood.
+    ///
+    /// [CR 701.13a]: https://yawgatog.com/resources/magic-rules/#R70113a
+    ExileAny,
     /// [CR 701.20a](https://yawgatog.com/resources/magic-rules/#R70120a): "To reveal a card,
     /// show that card to all players for a brief time."
     Reveal,

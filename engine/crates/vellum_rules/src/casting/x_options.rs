@@ -97,13 +97,19 @@ pub(super) fn x_options_with<L: Layout>(
     let resources = resources_taking_x(t, entry);
     let spell_life = spell_life_beside_x(s, t, c, entry);
     let spell = match entry.item {
-        StackItem::Spell { card, face, .. } => {
-            Some((t.def(card).face(face), entry.object().map(|o| o.slot)))
-        }
+        StackItem::Spell {
+            card, face, costs, ..
+        } => Some((
+            t.def(card).face(face),
+            entry.object().map(|o| o.slot),
+            costs,
+        )),
         StackItem::Activated { .. } | StackItem::Triggered { .. } => None,
     };
     let flash_max = match (spell, entry.object()) {
-        (Some((face, _)), Some(object)) if t.can(Capability::FlashConditions) && !c.resolving() => {
+        (Some((face, _, _)), Some(object))
+            if t.can(Capability::FlashConditions) && !c.resolving() =>
+        {
             super::timing::flash_x_max(s, t, c.player, object.slot, face)
         }
         _ => None,
@@ -115,8 +121,8 @@ pub(super) fn x_options_with<L: Layout>(
         if flash_max.is_some_and(|max| x > u64::from(max)) {
             return Ok(false);
         }
-        if let Some((face, slot)) = spell
-            && !within_x_max(s, t, c.player, slot, face, x)?
+        if let Some((face, slot, costs)) = spell
+            && !within_x_max(s, t, c.player, slot, face, costs, x)?
         {
             return Ok(false);
         }

@@ -146,7 +146,11 @@ pub(in crate::casting) fn x_payable<L: Layout>(
     costs: Castings,
     x: u64,
 ) -> Result<bool, Full> {
-    if !face.additional_cost.iter().any(CostPart::moves_x_objects) {
+    let takes_x = face.additional_cost.iter().any(CostPart::moves_x_objects)
+        || costs
+            .paid(face, t.keyed_grants())
+            .any(|option| option.parts().iter().any(CostPart::moves_x_objects));
+    if !takes_x {
         return Ok(true);
     }
     // The steps count the objects a part takes in a byte ([`super::step_count`]).
@@ -705,6 +709,11 @@ pub(crate) fn pay_with_all<L: Layout>(
             let cards = game.state().cards_in(player, Hand).intersect(objects);
             assert_eq!(cards.slots(), objects, "every exile pick is a card in hand");
             crate::zones::exile_cards_for_cost(&mut game, player, cards)
+        }
+        (CostAction::ExileAny, Zone::Graveyard) => {
+            let cards = game.state().in_zone(Zone::Graveyard) & objects;
+            assert_eq!(cards, objects, "every exile pick is a graveyard card");
+            crate::zones::move_all_by(&mut game, player, objects, Zone::Exile, Reason::Exile)
         }
         (CostAction::Process, Zone::Exile) => super::process::pay(&mut game, player, objects),
         // Blight (see CR 701.68a): every counter on the one creature chosen. A cost puts

@@ -39,6 +39,13 @@ pub enum NextTime {
     /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
     /// [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
     TapAndSkipUntapOf { objects: Objects, player: Players },
+    /// "[Objects] doesn't/don't untap during [player]'s next untap step", without tapping them
+    /// (see [CR 502.3]). The set and the named player are fixed as this is carried out, so a
+    /// permanent that changes controller still untaps in its new controller's untap step, and
+    /// skips only the named player's next untap step if they control it then. Spectral Force.
+    ///
+    /// [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
+    SkipUntapOf { objects: Objects, player: Players },
     /// "[Permanents of these types] [player] controls don't untap during that player's next untap
     /// step" (see [CR 502.3]). Unlike [`crate::Effect::SkipNextUntap`], it names no objects: a
     /// permanent that arrives or changes controller before the step stays tapped too. One step

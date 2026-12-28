@@ -132,7 +132,9 @@ pub(super) fn choices<L: Layout>(
         return super::process::offered(s, t, c.player, completable, left);
     }
     Ok(match (chosen.measure, chosen.zone) {
-        (Measure::Count(_) | Measure::ExactlyX, Zone::Graveyard) => {
+        (Measure::Count(_) | Measure::ExactlyX, Zone::Graveyard)
+            if action != CostAction::ExileAny =>
+        {
             let graveyard = s.graveyard(c.player);
             let last = graveyard
                 .iter()
@@ -390,6 +392,7 @@ pub(super) fn pay_with<L: Layout>(
         | CostAction::Sacrifice
         | CostAction::Discard
         | CostAction::Exile
+        | CostAction::ExileAny
         | CostAction::Reveal
         | CostAction::RevealChoice
         | CostAction::RemoveCounter(_)

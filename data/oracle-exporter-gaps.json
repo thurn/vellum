@@ -12001,5 +12001,47 @@
     "card": "Razia's Purification",
     "scenario": "generated 10: cast from hand with several permanents of the same type",
     "gap": "XMage's Razia's Purification asks each player to choose three permanents to keep through a target prompt that the harness does not script, so it stops with a missing TARGET definition. Forge plays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Conflagrate",
+    "scenario": "generated 125: cast with options 1 from the graveyard with filter partners",
+    "gap": "XMage's exporter fails on casting a spell for its flashback cost with divided X targets ('Must be target amount, but found unknown target: targetPlayer=PlayerA'). Forge plays this scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Conflagrate",
+    "scenario": "Conflagrate cast with flashback discards X cards, deals X damage, and exiles itself",
+    "gap": "XMage's exporter fails on casting a spell for its flashback cost with divided X targets. Forge plays this scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sarpadian Empires, Vol. VII",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage capitalizes the anchor choices ('White Citizen', etc.) while Oracle text and Vellum use lowercase color words ('white Citizen'), so XMage's test player rejects the choice key."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sarpadian Empires, Vol. VII",
+    "scenario": "generated 10: cannot activate ability 5 while tapped on the battlefield",
+    "gap": "XMage requires an entry CHOICE definition even when Sarpadian Empires, Vol. VII starts on the battlefield in setup, which the exporter does not emit."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sarpadian Empires, Vol. VII",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Forge's harness does not handle the 'anchor' choice purpose when Sarpadian Empires, Vol. VII enters the battlefield."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sarpadian Empires, Vol. VII",
+    "scenario": "Choosing blue Camarid lets Sarpadian Empires create a Camarid token",
+    "gap": "XMage capitalizes the anchor choices ('Blue Camarid') while Oracle text and Vellum use lowercase color words ('blue Camarid')."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sarpadian Empires, Vol. VII",
+    "scenario": "Choosing blue Camarid lets Sarpadian Empires create a Camarid token",
+    "gap": "Forge's harness does not handle the 'anchor' choice purpose when Sarpadian Empires, Vol. VII enters the battlefield."
   }
 ]

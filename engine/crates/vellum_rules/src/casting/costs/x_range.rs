@@ -68,16 +68,17 @@ fn x_range_with_costs(
     for o in costs.paid(face, grants) {
         let has_x = o.cost().x > 0
             || o.parts().iter().any(|part| {
-                matches!(
-                    part,
-                    crate::card::CostPart::Chosen(
-                        crate::card::CostAction::RemoveCounter(_),
-                        crate::card::Chosen {
-                            measure: crate::card::Measure::ExactlyX,
-                            ..
-                        }
+                part.moves_x_objects()
+                    || matches!(
+                        part,
+                        crate::card::CostPart::Chosen(
+                            crate::card::CostAction::RemoveCounter(_),
+                            crate::card::Chosen {
+                                measure: crate::card::Measure::ExactlyX,
+                                ..
+                            }
+                        )
                     )
-                )
             });
         if has_x {
             let least = match o {
@@ -155,11 +156,12 @@ pub(crate) fn within_x_max<L: Layout>(
     player: Seat,
     slot: Option<L::Slot>,
     face: &Face,
+    costs: Castings,
     x: u64,
 ) -> Result<bool, Full> {
-    if !face.additional_cost.is_empty()
+    if (!face.additional_cost.is_empty() || !costs.is_empty())
         && let Some(slot) = slot
-        && !crate::casting::parts::x_objects_fit(s, t, player, slot, face, x)
+        && !crate::casting::parts::x_objects_fit(s, t, player, slot, face, costs, x)
     {
         return Ok(false);
     }

@@ -13160,5 +13160,59 @@
     "extra": [
       "difference"
     ]
+  },
+  "Chameleon Blur": {
+    "reason": "wording",
+    "note": "The renderer writes passive voice (\"damage that would be dealt to each player this turn by creatures\") for Oracle's active voice (\"damage that creatures would deal to players this turn\").",
+    "missing": [
+      "deal"
+    ],
+    "extra": [
+      "creature",
+      "dealt"
+    ],
+    "order": "deal -> "
+  },
+  "Sarpadian Empires, Vol. VII": {
+    "reason": "wording",
+    "note": "The five anchored token-creation abilities enumerate the five color-and-type choices instead of summarizing them as \"of the chosen color and type\".",
+    "missing": [
+      "chosen",
+      "color",
+      "type"
+    ],
+    "extra": [
+      "1/1",
+      "1/1",
+      "1/1",
+      "1/1",
+      "black",
+      "blue",
+      "camarid",
+      "citizen",
+      "goblin",
+      "green",
+      "red",
+      "saproling",
+      "thrull",
+      "white",
+      "{3}",
+      "{3}",
+      "{3}",
+      "{3}",
+      "{t}",
+      "{t}",
+      "{t}",
+      "{t}"
+    ],
+    "order": "create -> create, create, create, create, create"
+  },
+  "Thelon of Havenwood": {
+    "reason": "wording",
+    "note": "The renderer says \"each Fungus\" for \"each Fungus on the battlefield\"; permanents are on the battlefield.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": []
   }
 }

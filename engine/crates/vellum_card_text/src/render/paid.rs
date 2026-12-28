@@ -268,7 +268,7 @@ pub(super) fn paid_object(action: CostAction) -> &'static str {
         CostAction::ReturnToHand => "the returned permanent",
         CostAction::Bottom => "the permanent put into a library",
         CostAction::Discard => "the discarded card",
-        CostAction::Exile => "the exiled card",
+        CostAction::Exile | CostAction::ExileAny => "the exiled card",
         CostAction::Reveal => "the revealed card",
         CostAction::RevealChoice => "the creature type you chose",
         CostAction::Choose => "the chosen creature or card",

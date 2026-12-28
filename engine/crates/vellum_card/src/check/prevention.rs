@@ -59,9 +59,10 @@ pub(super) const fn damage(effect: &Effect) -> Checked {
 const fn names_only_a_type(filter: &Filter) -> bool {
     matches!(
         filter,
-        Filter::SubtypeWord(_)
+        Filter::Types(_)
+            | Filter::SubtypeWord(_)
             | Filter::ColorWords(_)
-            | Filter::Not(Filter::SubtypeWord(_) | Filter::ColorWords(_))
+            | Filter::Not(Filter::Types(_) | Filter::SubtypeWord(_) | Filter::ColorWords(_))
     )
 }
 
@@ -275,8 +276,15 @@ const fn all_from_sources(effect: &Effect) -> Checked {
         && to.are_everything()
         && matches!(to, Recipients::Both(_, Objects::InZoneOf { .. }))
         && matches!(from, Some(from) if names_only_a_type(from));
+    // "Prevent all damage that creatures would deal to players this turn": a shield on each
+    // player. As above, the filter must not say "you".
+    let all_players = matches!(
+        prevention,
+        Prevention::AllFromSources | Prevention::AllFromAnySource
+    ) && matches!(to, Recipients::Players(Players::EachPlayer))
+        && matches!(from, Some(from) if names_only_a_type(from));
     match from {
-        Some(from) if (yours || everyone) && to_them => {
+        Some(from) if (yours || everyone || all_players) && to_them => {
             // Only a shield on a target keeps what was chosen.
             if from.needs_a_resolution() || from.reads_chosen() {
                 Err(Malformed::ShieldFilter)
