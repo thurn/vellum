@@ -408,10 +408,8 @@ fn failed_combined_programs_retry_alone_without_publishing_the_other() {
     assert_eq!(f.launcher.builds().len(), 3);
 }
 
-/// Two workspaces, as `a` with `b` in one and `other` in the next, and a build of `a` with `b`.
-/// Returns how many builds and feature trees a request for `a` alone starts after each path
-/// of `edited` changed.
-fn after_edits(name: &str, edited: &[&str]) -> (usize, usize) {
+/// Packages `a` and `b` share a workspace. Only `b` depends on `c` in another workspace.
+fn workspace_fixture(name: &str) -> Fixture {
     let mut f = fixture(name, false);
     f.launcher.with(|s| {
         s.whole_tree.push_str("b v0.1.0 (/t/b)|\n");
@@ -429,6 +427,7 @@ fn after_edits(name: &str, edited: &[&str]) -> (usize, usize) {
     let tracked = [
         ".cargo/config.toml",
         "game/Cargo.lock",
+        "game/rust-toolchain.toml",
         "game/a/Cargo.toml",
         "game/b/Cargo.toml",
         "linked/Cargo.lock",
@@ -464,6 +463,36 @@ fn after_edits(name: &str, edited: &[&str]) -> (usize, usize) {
     });
     fs::create_dir_all(f.dir.join("target")).unwrap();
     fs::write(f.dir.join("target/tests"), "binary").unwrap();
+    f
+}
+
+#[test]
+fn a_focused_test_build_stays_current_until_its_dependency_or_toolchain_changes() {
+    let f = workspace_fixture("focused-test");
+    let packages = names(&["b"]);
+    let ensure = || f.manager.ensure(&tree(), "tests", &packages);
+    assert!(matches!(ensure(), BuildResult::Built { .. }));
+    assert_eq!(f.launcher.builds().len(), 1);
+    for (path, rebuilds) in [
+        ("game/a", 0),
+        ("linked/c", 1),
+        ("game/rust-toolchain.toml", 1),
+    ] {
+        let before = f.launcher.builds().len();
+        f.git.set_object(path, oid('2'));
+        assert_eq!(
+            f.manager.current(&tree(), "tests", &packages),
+            rebuilds == 0,
+            "{path}"
+        );
+        ensure();
+        assert_eq!(f.launcher.builds().len() - before, rebuilds, "{path}");
+    }
+}
+
+/// How many builds and feature trees a request for `a` alone starts after the edits.
+fn after_edits(name: &str, edited: &[&str]) -> (usize, usize) {
+    let f = workspace_fixture(name);
     let pair = f.manager.ensure(&tree(), "tests", &names(&["a", "b"]));
     assert!(matches!(pair, BuildResult::Built { .. }), "{pair:?}");
     f.manager.ensure(&tree(), "tests", &names(&["a"]));

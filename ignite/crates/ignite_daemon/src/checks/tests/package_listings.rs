@@ -9,6 +9,12 @@ use crate::checks::package_listings::Reuse;
 
 mod moved_tip;
 
+#[test]
+fn a_gate_reuses_a_focused_test_listing_only_while_the_dependency_is_current() {
+    assert_eq!(moved_tip::after_focused_test(false), [0, 0]);
+    assert_eq!(moved_tip::after_focused_test(true), [1, 1]);
+}
+
 pub(super) const PACKAGES: &str = r#"
 [product.deps]
 build = "make deps"

@@ -185,7 +185,17 @@ impl Checks {
         let before = remembers
             .then(|| self.recent_hashes(ctx, tree, (name, family), &BTreeMap::new()))
             .flatten();
-        let fresh = self.list(ctx, tree, name, family, options, run, key, None, scope)?;
+        // Only the freshly discovered packages can supply the gate's scoped listing.
+        let fresh = self.list_remembering_foreign(
+            ctx,
+            tree,
+            (name, family),
+            options,
+            run,
+            key,
+            None,
+            scope,
+        )?;
         let scoped = matches!(fresh.origin, Origin::Scoped);
         if let Some(before) = before.filter(|_| scoped) {
             self.remember_recent(ctx, tree, (name, family), &changed, &fresh, &before);

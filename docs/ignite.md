@@ -2791,11 +2791,13 @@ The fields:
   still recompiles what depends on the edit. A machine with no newest listing
   has nothing to hash against and lists each name's packages afresh.
 - The gate of a landing lists a `nextest` family for the packages the change
-  edits. The daemon remembers the last such listing of each family in each tree.
-  When the tip moves and the landing gates again, the listing is used again if
-  the packages, the family's listing hash and the files its builds were observed
-  to read are the same, and the tree still holds the packages' build. The checks
-  are keyed at the new tip, so each still needs a verdict for the tip's inputs.
+  edits. A focused `ignite test` saves the last package listing for that family
+  and tree in the local database so the gate can read it in a separate process.
+  The gate also remembers its own listing in memory for the next pass if the tip
+  moves. It reuses either listing only when the packages, the family's listing
+  hash and the files the builds were observed to read are unchanged and the tree
+  still holds the packages' build. The gate keys each check again at the new tip
+  and requires a verdict for those inputs.
 - In the landing gate and in `ignite check`, a family that misses its kept
   listing and needs a product that is not current in order to be listed is first
   answered from its newest listing on the machine, without building. The gate

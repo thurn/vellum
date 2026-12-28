@@ -25,6 +25,11 @@
     "expect": "down"
   },
   {
+    "label": "A landing gate reuses a focused Rust test’s local listing when the same packages are current. In a paired test the unchanged gate skips one nextest listing and its wait for build outputs. Editing a dependency still triggers one build and one listing.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
+  },
+  {
     "label": "Tip and idle checks reuse verified headless client executables across landing trees on the same machine. In a paired replay on two trees, unchanged inputs take one build instead of two, and editing a build input runs a fresh build.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
