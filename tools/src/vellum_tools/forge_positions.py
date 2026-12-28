@@ -240,7 +240,15 @@ def resolve_cast_before(
             return
         if trace[index - 1].get("purpose") == "unless-pays":
             return
-        steps.append({"op": "resolve", "stack": remaining + 1})
+        resolution: JsonObject = {"op": "resolve", "stack": remaining + 1}
+        if any(
+            pick.get("kind") == "TriggerOrder"
+            for pick in cast(list[JsonObject], trace[index].get("forced", []))
+        ):
+            # CR 117.5 puts triggers on the stack before priority. Vellum also
+            # passed on these triggers before it checked the assertion.
+            resolution["remaining_stack"] = remaining
+        steps.append(resolution)
     elif (
         converted["op"] == "resolve"
         and index + 1 < len(trace)

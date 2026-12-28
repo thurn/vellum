@@ -3503,6 +3503,35 @@ def test_resolve_cast_before_assert_resolves_silent_cast() -> None:
     assert advanced == [{"op": "advance", "stack": 0}]
 
 
+@pytest.mark.parametrize(
+    ("choice", "purpose", "expected"),
+    [
+        ("Target", "target", [{"op": "resolve", "stack": 1, "remaining_stack": 0}]),
+        ("ChooseUpTo", "look", []),
+    ],
+)
+def test_assertion_after_a_spell_resolves_silently(
+    choice: str, purpose: str, expected: list[dict[str, object]]
+) -> None:
+    replay: list[dict[str, object]] = []
+    actions: list[dict[str, object]] = [
+        {"action": "Cast"},
+        {"action": "Answer", "kind": choice},
+        {"action": "Assert"},
+    ]
+    trace: list[dict[str, object]] = [
+        {"kind": "Priority", "stack": []},
+        {"kind": choice, "purpose": purpose, "stack": [{"name": "Spell"}]},
+        {
+            "kind": "Priority",
+            "stack": [],
+            "forced": [{"kind": "TriggerOrder"}] if choice == "Target" else [],
+        },
+    ]
+    forge_positions.resolve_cast_before(replay, {"op": "assert"}, actions, trace, 2)
+    assert replay == expected
+
+
 def test_refuse_sacrifice_x_cast_rejects_mana_value_x_sacrifice() -> None:
     from vellum_tools import card_facts, forge_casting
 
