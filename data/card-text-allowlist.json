@@ -17772,5 +17772,25 @@
       "reveal"
     ],
     "order": "exile, exile -> reveal, reveal, exile"
+  },
+  "Storm, Windrider": {
+    "reason": "wording",
+    "note": "Creatures with flying can't block creatures you control where creatures you control can't be blocked by creatures with flying, so the printed ban is two rules.",
+    "missing": [
+      "block"
+    ],
+    "extra": [
+      "blocked"
+    ]
+  },
+  "Vision Quest": {
+    "reason": "wording",
+    "note": "X that is 4 or more is 4 or greater, and the library is shuffled at once, which nothing after it reads.",
+    "missing": [
+      "greater"
+    ],
+    "extra": [
+      "least"
+    ]
   }
 }

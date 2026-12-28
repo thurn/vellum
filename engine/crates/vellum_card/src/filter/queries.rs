@@ -155,6 +155,7 @@ impl Filter {
             | Filter::Chosen(_)
             | Filter::ManaCostIs(_)
             | Filter::ManaCostHasX
+            | Filter::ManaCostHasColor(_)
             | Filter::HasPhyrexianMana
             | Filter::Keywords(_)
             | Filter::HasWarp
@@ -323,6 +324,7 @@ impl Filter {
             | Filter::ChosenNumberIs(_)
             | Filter::ManaCostIs(_)
             | Filter::ManaCostHasX
+            | Filter::ManaCostHasColor(_)
             | Filter::HasPhyrexianMana
             | Filter::Keywords(_)
             | Filter::HasWarp
@@ -470,6 +472,7 @@ impl Filter {
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::ManaCostHasX
+            | Filter::ManaCostHasColor(_)
             | Filter::HasPhyrexianMana
             | Filter::Keywords(_)
             | Filter::Not(_)
@@ -639,6 +642,7 @@ impl Filter {
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::ManaCostHasX
+            | Filter::ManaCostHasColor(_)
             | Filter::HasPhyrexianMana
             | Filter::Keywords(_)
             | Filter::HasWarp

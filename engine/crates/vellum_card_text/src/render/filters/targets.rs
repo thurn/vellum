@@ -8,6 +8,20 @@ use crate::filter::Filter;
 use crate::ids::Zone;
 
 impl Ctx {
+    /// Whether the ability triggers on casting a spell that targets something and names those
+    /// targets together ([`Objects::Carried`]).
+    fn names_every_target_of_the_cast(&self) -> bool {
+        let mut named = false;
+        if (self.trigger).is_some_and(crate::Trigger::reads_targets_of_a_cast)
+            && let Some(ability) = self.ability
+        {
+            ability.walk(&mut |node| {
+                named |= matches!(node, crate::Node::Objects(Objects::Carried));
+            });
+        }
+        named
+    }
+
     /// Adds "that targets [what]" to `noun`, or "that targets only a single [what]" with
     /// `only`, agreeing with the noun's number.
     pub(super) fn add_targets(&mut self, noun: &mut Noun, what: Recipients, only: bool) {
@@ -35,6 +49,11 @@ impl Ctx {
                 let noun = self.noun(filter, Kind::Permanent);
                 if only {
                     return format!("only a single {}", noun.singular(Kind::Permanent));
+                }
+                // "Whenever you cast a spell that targets one or more creatures, those creatures
+                // gain flying": the ability names all of them.
+                if self.names_every_target_of_the_cast() {
+                    return format!("one or more {}", noun.plural(Kind::Permanent));
                 }
                 noun.indefinite(Kind::Permanent)
             }

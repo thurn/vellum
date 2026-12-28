@@ -133,10 +133,11 @@ fn choices_left<L: Layout>(
     if let CastStep::Modes(picks) = c.step {
         return picks.is_empty();
     }
-    // A spell with a budget of pawprints may have chosen no mode (see CR 700.2i).
+    // A spell that chooses "up to" a number of modes, or modes within a budget of pawprints, may
+    // have chosen none (see CR 700.2i).
     let must_choose = (entry.ability_in(t))
         .and_then(vellum_card::Ability::modes)
-        .is_some_and(|modal| modal.choose.budget == 0);
+        .is_some_and(|modal| modal.choose.min != 0);
     if must_choose && s.entry_modes(entry).is_empty() {
         return false;
     }

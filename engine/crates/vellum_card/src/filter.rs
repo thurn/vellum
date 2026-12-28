@@ -111,8 +111,7 @@ pub enum Filter {
     WithCounter(Option<CounterKind>),
     /// Has this many counters of this kind, or more ([`with_counters_at_least`]).
     CountersAtLeast(CounterKind, u8),
-    /// Is a token ([CR 111.1](https://yawgatog.com/resources/magic-rules/#R1111)): "Some
-    /// effects put tokens onto the battlefield." Not a token is "nontoken".
+    /// Is a token (see CR 111.1). Not a token is "nontoken".
     Token,
     /// Is a commander ([CR 903.3]): "This designation is not a characteristic of the object
     /// represented by the card; rather, it is an attribute of the card itself." A copy of a
@@ -241,6 +240,8 @@ pub enum Filter {
     ManaCostHasX,
     /// "With {H} in its mana cost": a Phyrexian mana symbol (see CR 107.4f), however it was paid.
     HasPhyrexianMana,
+    /// "With one or more [color] mana symbols in its mana cost" ([`Filter::with_mana_symbol`]).
+    ManaCostHasColor(ColorWords),
     Not(&'static Filter),
     All(&'static [Filter]),
     AnyOf(&'static [Filter]),

@@ -79,6 +79,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::EnchantsCreature
         | Filter::DoubleFaced
         | Filter::ManaCostHasX
+        | Filter::ManaCostHasColor(_)
         | Filter::HasPhyrexianMana
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility

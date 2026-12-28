@@ -424,6 +424,12 @@ impl Ctx {
             }
             // "Draw cards equal to the difference".
             Amount::Difference(..) => format!("{plural} equal to {}", self.amount(amount)),
+            // "Whenever you cast a spell with one or more blue mana symbols in its mana cost,
+            // create that many tokens".
+            Amount::ManaSymbols {
+                objects: Objects::TriggeredOn,
+                colors,
+            } if self.triggered_on_symbols_of(colors) => format!("that many {plural}"),
             // "Create a Goat token for each white mana symbol in the mana costs of permanents you
             // control".
             Amount::ManaSymbols { objects, colors } => format!(

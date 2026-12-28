@@ -112,6 +112,7 @@ pub(super) fn passes<L: Layout>(
         Filter::Greatest(Stat::ManaValue, types) => has_greatest_mana_value(s, t, types, i),
         Filter::ManaCostIs(costs) => filter::mana_cost_is(s, t, s.battlefield()[i], costs),
         Filter::ManaCostHasX => filter::mana_cost_has_x(s, t, s.battlefield()[i]),
+        Filter::ManaCostHasColor(colors) => super::symbols::has_symbol(s, t, i, colors, by),
         Filter::HasPhyrexianMana => filter::mana_cost_has_phyrexian(s, t, s.battlefield()[i]),
         Filter::HasForetell => s.has_foretell(t, s.battlefield()[i]),
         // Which card a permanent is, or is a copy of, is settled in layer 1.
@@ -440,6 +441,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::Foretold
         | Filter::Suspended
         | Filter::ManaCostHasX
+        | Filter::ManaCostHasColor(_)
         | Filter::HasPhyrexianMana
         | Filter::Goaded
         | Filter::Renowned
@@ -653,8 +655,7 @@ pub(super) fn count_permanents<L: Layout>(
     } else {
         passing.count()
     };
-    let left_out = other && by.at.is_some_and(|at| passes(s, t, filter, at, by));
-    count - usize::from(left_out)
+    count - usize::from(other && by.at.is_some_and(|at| passes(s, t, filter, at, by)))
 }
 
 /// "Other [permanents] with the same name as that [permanent]": the permanents that every other of

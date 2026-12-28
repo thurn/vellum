@@ -241,6 +241,7 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
         | Filter::SharesLandTypeWith(_)
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX
+        | Filter::ManaCostHasColor(_)
         | Filter::HasPhyrexianMana
         | Filter::InZone(_)
         | Filter::HasWarp

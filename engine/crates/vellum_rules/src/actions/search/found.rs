@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Applies the parent module's rules to some of its destinations.
 
-use vellum_card::{Found, Players, Quality};
+use vellum_card::{Amount, CounterKind, Found, Players, Quality};
 use vellum_kernel::Attachment;
 
 use crate::actions::reveal;
@@ -65,8 +65,22 @@ pub(super) const fn purpose(found: Found) -> Purpose {
         | Found::ExileCounting { .. }
         | Found::ExileFaceDown
         | Found::TappedWithCounters { .. }
+        | Found::OntoBattlefieldWithCounted { .. }
         | Found::OntoBattlefieldWithCounters { .. } => Purpose::Search,
     }
+}
+
+/// [`Found::OntoBattlefieldWithCounted`]: `player` puts `cards` onto the battlefield under their
+/// control with `count` counters of `kind`, counted before any of them moves.
+pub(super) fn enter_with_counted<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    cards: Bitboard<L::Slot>,
+    kind: CounterKind,
+    count: Amount,
+) -> Result<(), Full> {
+    let count = run.scene().amount(count)?;
+    zones::put_onto_battlefield_under_with(run.game(), player, cards, (kind, count))
 }
 
 /// [`Found::OntoBattlefieldAttachedToPlayer`]: the Aura cards found enter attached to the

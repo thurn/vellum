@@ -223,6 +223,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::OneOf(_)
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX
+        | Filter::ManaCostHasColor(_)
         | Filter::HasPhyrexianMana
         | Filter::Keywords(_)
         | Filter::HasWarp

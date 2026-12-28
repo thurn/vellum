@@ -655,13 +655,12 @@ impl Scope<'_> {
             Amount::Counters(objects @ Objects::This, _) if self.works_in_exile_alone() => {
                 self.objects(objects)
             }
-            // A resolution keeps only the numbers of what it sacrificed, and no capability asks the
-            // kernel to keep the mana cost of a spell that has left the stack.
+            // A resolution keeps only the numbers of what it sacrificed.
             Amount::ManaSymbols {
-                objects: Objects::Sacrificed | Objects::TriggeredOn,
+                objects: Objects::Sacrificed,
                 ..
             } => Err(Malformed::NotYet(
-                "Amount::ManaSymbols of Objects::Sacrificed or Objects::TriggeredOn",
+                "Amount::ManaSymbols of Objects::Sacrificed",
             )),
             Amount::Power(objects)
             | Amount::Toughness(objects)

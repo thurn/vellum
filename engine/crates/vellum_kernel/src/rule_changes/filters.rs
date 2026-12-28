@@ -61,6 +61,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::Named(_)
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX
+        | Filter::ManaCostHasColor(_)
         | Filter::HasPhyrexianMana
         | Filter::Whose(_)
         | Filter::Owned(_)
@@ -277,6 +278,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::Foretold
         | Filter::Suspended
         | Filter::ManaCostHasX
+        | Filter::ManaCostHasColor(_)
         | Filter::HasPhyrexianMana
         | Filter::Goaded
         | Filter::Renowned

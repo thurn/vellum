@@ -653,6 +653,9 @@ pub(in crate::derive) fn printed(
         }
         Filter::ManaCostIs(costs) => face.has_mana_cost && costs.contains(&face.cost),
         Filter::ManaCostHasX => face.has_mana_cost && face.cost.x > 0,
+        Filter::ManaCostHasColor(colors) => {
+            vellum_kernel::filter::face_cost_has_color(face, colors.read(&Words::NONE))
+        }
         Filter::HasPhyrexianMana => face.has_mana_cost && face.cost.phyrexian() > 0,
         Filter::InZone(expected) => zone == expected,
         Filter::Keywords(keywords) => face.keywords.contains(keywords),

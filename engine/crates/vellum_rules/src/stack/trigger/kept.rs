@@ -589,6 +589,10 @@ fn reads_triggering_object(ability: &Ability) -> bool {
                 Amount::Power(Objects::TriggeredOn | Objects::Carried)
                     | Amount::Toughness(Objects::TriggeredOn)
                     | Amount::ManaValue(Objects::TriggeredOn | Objects::Carried)
+                    | Amount::ManaSymbols {
+                        objects: Objects::TriggeredOn,
+                        ..
+                    }
                     | Amount::AllCounters(Objects::TriggeredOn)
                     | Amount::Counters(Objects::TriggeredOn, _)
             )

@@ -5,7 +5,9 @@
 
 use vellum_card::{Amount, Found, Objects, Players, prompt};
 
-use super::found::{attach_to_target, exile_face_down_with_source, exile_with_source};
+use super::found::{
+    attach_to_target, enter_with_counted, exile_face_down_with_source, exile_with_source,
+};
 use super::placed::{exile_counting, shuffle_then_put_on_top, split};
 use super::{each_fills_a_place, opponent_shuffles_in, searched, with_different_names, within};
 use crate::actions::{reveal, shuffle};
@@ -150,6 +152,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::Split { .. }
         | Found::SplitMany { .. }
         | Found::IntoGraveyard
+        | Found::OntoBattlefieldWithCounted { .. }
         | Found::OnTopAfterShuffle
         | Found::RevealOnTopAfterShuffle => prompt::Place::None,
     };
@@ -187,13 +190,17 @@ pub(crate) fn zones_instruction<L: Layout>(
     if found == Found::OntoBattlefieldAttachedToTarget {
         attach_to_target(run, searcher, cards)?;
     }
+    if let Found::OntoBattlefieldWithCounted { kind, count } = found {
+        enter_with_counted(run, searcher, cards, kind, *count)?;
+    }
     let (game, resolution) = run.resolving();
     match found {
-        // The first and the last were done above, before the library is shuffled below. With
+        // All but `KeepWithoutShuffle` were done above, before the library is shuffled below. With
         // `KeepWithoutShuffle` the cards stay where they were found, and the instructions after
         // move them and shuffle, as Sphinx Ambassador's "Then that player shuffles" does.
         Found::DifferentNamesOpponentShuffle { .. }
         | Found::KeepWithoutShuffle
+        | Found::OntoBattlefieldWithCounted { .. }
         | Found::OntoBattlefieldAttachedToTarget => {}
         Found::DifferentNamesOpponentSplit { .. }
         | Found::DifferentNamesOpponentSplitRestToHand { .. }

@@ -13,7 +13,8 @@ impl<L: Layout> Scene<'_, L> {
     /// The mana symbols of `colors` in the mana costs of `objects`, each token of a stack counted.
     /// A mana cost is a copiable value (see CR 707.2), so a token that is a copy has the one it
     /// copied. What a cost took and the source are read as they last were once they have left (see CR 608.2h): Fiery Bombardment's "the number of red mana
-    /// symbols in the sacrificed creature's mana cost".
+    /// symbols in the sacrificed creature's mana cost". So is what the ability triggered on, as a
+    /// spell that was countered before Namor the Sub-Mariner's ability resolved.
     #[cold]
     #[inline(never)]
     pub(super) fn mana_symbols(&self, objects: Objects, colors: Colors) -> i64 {
@@ -23,6 +24,9 @@ impl<L: Layout> Scene<'_, L> {
         };
         if matches!(objects, Objects::Paid(_)) && self.paid_gone() {
             return self.departed_paid(|row| of(row.copiable));
+        }
+        if objects == Objects::TriggeredOn && self.triggered_on().is_none() {
+            return self.departed_triggered_on_copiable().map_or(0, of);
         }
         if objects == Objects::This && self.objects(objects).is_empty() {
             return self.departed_this(|row| of(row.copiable));

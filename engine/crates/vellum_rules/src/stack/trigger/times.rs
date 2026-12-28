@@ -522,6 +522,10 @@ pub(super) fn batch<L: Layout>(
             combat,
             ..
         } => {
+            // "One or more" sources or players are one event, however many tokens deal the damage.
+            if trigger.batched {
+                return L::Batch::of(ms.saturating_mul(base), ms > 1);
+            }
             if let TriggerEvent::IsDealtDamage { to: taker, .. } = trigger.event
                 && taker.names_the_sources_controller()
                 && let Recipient::Permanent(object) = to

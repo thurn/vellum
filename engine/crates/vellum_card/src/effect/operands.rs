@@ -750,6 +750,7 @@ impl Effect {
                 found,
             } => Operands {
                 condition: found.condition(),
+                size: found.counters(),
                 others: found.attached_to(),
                 ..Operands::of_players(player)
                     .amount(count)
@@ -760,9 +761,11 @@ impl Effect {
                 owner,
                 filter,
                 count,
+                found,
                 ..
             } => Operands {
                 others: Some(owner),
+                size: found.counters(),
                 ..Operands::of_players(searcher)
                     .amount(count)
                     .filter(Some(filter))

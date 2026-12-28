@@ -663,6 +663,7 @@ impl Ctx {
                 "with {X} in its mana cost".to_owned(),
                 "with {X} in their mana costs".to_owned(),
             ),
+            Filter::ManaCostHasColor(set) => noun.with_mana_symbols(set.read(&self.words)),
             Filter::HasPhyrexianMana => noun.numbered_suffix(
                 "with {H} in its mana cost".to_owned(),
                 "with {H} in their mana costs".to_owned(),

@@ -2,6 +2,7 @@
 //! permanent" where permanents are counted.
 
 use super::{Ctx, Kind, Noun};
+use crate::characteristics::Colors;
 use crate::filter::Filter;
 use crate::render::words::{colors, list};
 use crate::words::Words;
@@ -33,6 +34,15 @@ impl Ctx {
 }
 
 impl Noun {
+    /// "With one or more blue mana symbols in its mana cost".
+    pub(super) fn with_mana_symbols(&mut self, of: Colors) {
+        let symbols = list(&colors(of), "or");
+        self.numbered_suffix(
+            format!("with one or more {symbols} mana symbols in its mana cost"),
+            format!("with one or more {symbols} mana symbols in their mana costs"),
+        );
+    }
+
     /// Joins the alternative colors of `filter` with "and/or", as Oracle text does where it
     /// counts what has either: "for each black and/or red permanent".
     pub(in crate::render) fn count_either_color(&mut self, filter: Filter, words: &Words) {

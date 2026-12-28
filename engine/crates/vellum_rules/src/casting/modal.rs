@@ -149,13 +149,16 @@ pub(super) fn choosing_trigger<L: Layout>(s: &State<L>) -> Option<PendingTrigger
     })
 }
 
-/// The most modes the triggered ability on top of the stack may choose where it says "choose up
-/// to" an amount ([`vellum_card::ModeCount::up_to`]): the amount, read of the ability as its
+/// The most modes the spell or triggered ability on top of the stack may choose where it says
+/// "choose up to" a number or an amount ([`vellum_card::ModeCount::up_to`]): the amount, read of the ability as its
 /// modes are chosen, and never more than it has modes, since none is chosen twice (see
 /// CR 700.2d).
 #[cold]
 #[inline(never)]
 fn most_up_to<L: Layout>(s: &State<L>, t: &GameTable, modal: &Modal) -> u8 {
+    if let Some(number) = modal.choose.up_to_number() {
+        return number;
+    }
     let (Some(&amount), Some(trigger)) = (modal.choose.up_to, choosing_trigger(s)) else {
         return modal.choose.max;
     };
@@ -234,7 +237,8 @@ pub(super) fn of_trigger<L: Layout>(
 }
 
 /// Whether a player can announce a complete set of legal modes (see CR 601.2b). A spell with a
-/// budget of pawprints can be cast with no mode, so with none legal too (see CR 700.2i).
+/// budget of pawprints can be cast with no mode, so with none legal too (see CR 700.2i), and so can
+/// one that says "choose up to" a number.
 #[cold]
 #[inline(never)]
 pub(super) fn can_choose<L: Layout>(

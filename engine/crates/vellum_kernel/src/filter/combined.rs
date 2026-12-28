@@ -371,6 +371,7 @@ pub(super) fn combined<L: Layout>(
         | Filter::Named(_)
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX
+        | Filter::ManaCostHasColor(_)
         | Filter::HasPhyrexianMana
         | Filter::Keywords(_)
         | Filter::SameNameAs(_)

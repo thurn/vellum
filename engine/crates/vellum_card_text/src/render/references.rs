@@ -99,6 +99,13 @@ impl Ctx {
             Objects::DestroyedBySpell => "the cards put into a graveyard this way".to_owned(),
             Objects::CounteredSources | Objects::SourcesToCounter => "that permanent".to_owned(),
             // The condition stands before the permanent it is about.
+            // "Those creatures", of the permanents that the spell cast targets.
+            Objects::Matching(&Objects::Carried, filter)
+                if (self.trigger).is_some_and(crate::Trigger::reads_targets_of_a_cast) =>
+            {
+                let targets = self.noun(filter, Kind::Permanent);
+                format!("those {}", targets.plural(Kind::Permanent))
+            }
             Objects::Matching(&Objects::CounteredSources, filter) => {
                 let kind = Kind::Permanent;
                 let of = self.noun(filter, kind).indefinite(kind);

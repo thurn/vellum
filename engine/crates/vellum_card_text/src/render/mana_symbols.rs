@@ -6,6 +6,7 @@ use super::words::{colors_in_pair_order, list};
 use crate::effect::{Amount, Effect, LibraryPosition, Objects, PickLimit, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
+use crate::trigger::Subject;
 
 impl Ctx {
     /// "The number of red mana symbols in the mana costs of permanents you control", "the number
@@ -20,6 +21,21 @@ impl Ctx {
     pub(super) fn one_mana_symbol(&mut self, objects: Objects, colors: crate::Colors) -> String {
         let colors = list(&colors_in_pair_order(colors), "or");
         format!("{colors} mana symbol in {}", self.mana_costs(objects))
+    }
+
+    /// Whether the ability triggers on a spell "with one or more [color] mana symbols in its mana
+    /// cost", whose symbols of `colors` are then "that many".
+    pub(super) fn triggered_on_symbols_of(&self, colors: crate::Colors) -> bool {
+        let words = &self.words;
+        let says = |filter: &Filter| match filter {
+            Filter::ManaCostHasColor(set) => set.read(words) == colors,
+            _ => false,
+        };
+        self.trigger.is_some_and(|trigger| match &trigger.subject {
+            Subject::A(Filter::All(parts)) => parts.iter().any(says),
+            Subject::A(filter) => says(filter),
+            _ => false,
+        })
     }
 
     /// The mana costs of a set of objects, or the mana cost of one: "the mana costs of cards in

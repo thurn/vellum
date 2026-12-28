@@ -306,6 +306,7 @@ impl Ctx {
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::ManaCostHasX
+            | Filter::ManaCostHasColor(_)
             | Filter::HasPhyrexianMana
             | Filter::Keywords(_)
             | Filter::HasWarp

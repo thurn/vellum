@@ -213,6 +213,13 @@ impl Ctx {
         dealing: Dealing,
     ) -> String {
         let damage = super::damage::damage_phrase(dealing);
+        // "Whenever one or more Heroes you control deal damage to a player".
+        if trigger.is_batched_by_source()
+            && let Some(sources) = self.batched_subject(trigger, Kind::Permanent)
+        {
+            let (whom, _) = self.trigger_player(trigger.whose);
+            return format!("whenever {sources} deal {damage} to {whom}");
+        }
         if trigger.batched {
             let whom = match trigger.whose {
                 Players::EachOpponent => "opponents",

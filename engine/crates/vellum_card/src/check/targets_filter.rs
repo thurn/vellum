@@ -115,6 +115,7 @@ impl Scope<'_> {
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::ManaCostHasX
+            | Filter::ManaCostHasColor(_)
             | Filter::HasPhyrexianMana
             | Filter::Keywords(_)
             | Filter::HasWarp
@@ -447,6 +448,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX
+        | Filter::ManaCostHasColor(_)
         | Filter::HasPhyrexianMana
         | Filter::Keywords(_)
         | Filter::HasWarp

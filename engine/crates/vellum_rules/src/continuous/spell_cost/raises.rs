@@ -634,6 +634,7 @@ fn verdict(
         | Filter::NoAbilities
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX
+        | Filter::ManaCostHasColor(_)
         | Filter::HasPhyrexianMana
         | Filter::InZone(_)
         | Filter::Attacking

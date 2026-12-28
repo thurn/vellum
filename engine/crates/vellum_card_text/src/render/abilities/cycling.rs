@@ -123,6 +123,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::Foretold
         | Filter::Suspended
         | Filter::ManaCostHasX
+        | Filter::ManaCostHasColor(_)
         | Filter::HasPhyrexianMana
         | Filter::Goaded
         | Filter::Renowned

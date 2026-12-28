@@ -145,6 +145,30 @@ impl Ctx {
         Some(super::sentences(&clauses))
     }
 
+    /// "Return those cards from your graveyard to your hand.", the one instruction that modes
+    /// carried out together say ([`crate::Modal::together`]).
+    pub(in crate::render) fn returned_together(&mut self, modal: &crate::Modal) -> String {
+        let Some(mode) = modal.modes.first() else {
+            return String::new();
+        };
+        let said = self.paragraph_here(&mode.ability());
+        let Some(card) = self.target_alone(mode) else {
+            return said;
+        };
+        said.replacen(&uncapitalized(card.trim_end_matches('.')), "those cards", 1)
+    }
+
+    /// "Target artifact card.", all that such a mode says for itself: its instruction and the zone
+    /// it takes the card from are said before the list.
+    pub(in crate::render) fn target_alone(&mut self, mode: &crate::Mode) -> Option<String> {
+        let phrase = self.target_phrase(*mode.targets.first()?);
+        let card = (phrase
+            .split_once(" from ")
+            .or_else(|| phrase.split_once(" in ")))
+        .map_or(phrase.as_str(), |(card, _)| card);
+        Some(format!("{}.", capitalized(card)))
+    }
+
     /// A modal triggered ability's paragraph after its trigger condition, `lead`.
     pub(in crate::render) fn modal_after(
         &mut self,

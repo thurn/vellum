@@ -169,6 +169,7 @@ mod cycling_triggers;
 mod damage_additions;
 mod damage_after_mana;
 mod damage_as_wither;
+mod damage_by_one_or_more;
 mod damage_counters;
 mod damage_dealer;
 mod damage_dealt_to;

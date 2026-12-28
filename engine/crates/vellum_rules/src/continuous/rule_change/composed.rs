@@ -74,6 +74,9 @@ pub(super) fn accepts_composed(
         }
         // See CR 107.3: the printed mana cost says {X}, whatever value X was given.
         Filter::ManaCostHasX => face.has_mana_cost && face.cost.x > 0,
+        Filter::ManaCostHasColor(colors) => {
+            vellum_kernel::filter::face_cost_has_color(face, colors.read(words))
+        }
         Filter::HasPhyrexianMana => face.has_mana_cost && face.cost.phyrexian() > 0,
         Filter::ManaCostIs(costs) => face.has_mana_cost && costs.contains(&face.cost),
         Filter::Named(name) => face.name == name,

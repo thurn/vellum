@@ -624,6 +624,8 @@ fn deal_keeping<L: Layout>(
     assigned: &[Assignment<L>],
     tally: &mut impl Tally<L>,
 ) -> Result<(), Full> {
+    // All of it is one event to an ability that says "one or more" (see CR 510.2).
+    s.end_event();
     // Only a game with a card that listens for the batch keeps who was dealt damage by whom.
     let batches = t.listens_anywhere().hears(EventKind::CombatDamageBatch);
     let keeps_lifelink = tally.keeps_lifelink();

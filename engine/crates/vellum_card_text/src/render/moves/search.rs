@@ -60,6 +60,18 @@ impl Ctx {
         format!("{put} {it} {first} if it's {card}. Otherwise, {put} {it} {second}")
     }
 
+    /// "Put it onto the battlefield with X additional +1/+1 counters on it"
+    /// ([`Found::OntoBattlefieldWithCounted`]).
+    pub(super) fn found_with_counted(
+        &mut self,
+        (put, it): (&str, &str),
+        kind: crate::counter::CounterKind,
+        count: Amount,
+    ) -> String {
+        let counters = self.additional_counter(kind, count, &[]);
+        format!("{put} {it} onto the battlefield with {counters}")
+    }
+
     /// "If it's an artifact card, you may put it onto the battlefield. Otherwise, put that card into
     /// your hand", of a card found ([`Found::MayEnterElseHand`]).
     pub(super) fn may_enter_else_hand(
@@ -193,6 +205,7 @@ impl Ctx {
             | Found::ExileCounting { .. }
             | Found::ExileFaceDown
             | Found::TappedWithCounters { .. }
+            | Found::OntoBattlefieldWithCounted { .. }
             | Found::OntoBattlefieldWithCounters { .. } => return None,
         };
         let cards: Vec<String> = (kinds.iter())
@@ -319,6 +332,10 @@ impl Ctx {
                 | Found::MayEnterInsteadOfHandIf(_)
                 | Found::TappedWithCounters { .. }
                 | Found::OntoBattlefieldWithCounters { .. } => unreachable!("library search only"),
+                Found::OntoBattlefieldWithCounted { kind, count } => {
+                    let put = c.verb("put", "puts");
+                    c.found_with_counted((put, it), kind, *count)
+                }
                 Found::DifferentNamesOpponentShuffle { .. } | Found::KeepWithoutShuffle => {
                     unreachable!("worded above")
                 }

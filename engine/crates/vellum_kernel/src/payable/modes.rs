@@ -10,7 +10,7 @@ use super::Unpayable;
 /// sorcery's spell ability, or an activated or triggered ability with neither mode costs nor
 /// an X to announce (see CR 700.2a and see CR 700.2b). A triggered ability may choose more modes
 /// on a condition, as "choose one. If it was kicked, choose both instead" says, but an activated
-/// one may not. Only a triggered ability may choose "up to" an amount, and it may not repeat a
+/// one may not. Only a triggered ability may choose "up to" an amount, and a spell up to a number, and it may not repeat a
 /// mode, since its stack entry keeps a bit for each ([`crate::stack::TriggerModes`]). A triggered
 /// or an activated ability, whose source remembers its modes
 /// ([`crate::State::modes_chosen_before`]), may choose among those that haven't been chosen. Only
@@ -25,7 +25,15 @@ fn modal_kind_supported(
     let uncosted =
         !modal.tiered && !modal.spree && !modal.has_mode_costs() && ability.cost().mana.x == 0;
     match ability.kind() {
-        AbilityKind::Spell => plain && face.is_instant_or_sorcery(),
+        // "Choose up to two": a spell reads no amount, and one that chose no mode remembers none,
+        // so its modes would be asked for again after its X.
+        AbilityKind::Spell => {
+            let up_to_number = modal.choose.up_to_number().is_some()
+                && modal.extra.is_none()
+                && !modal.has_mode_costs()
+                && face.cost.x == 0;
+            (plain || up_to_number) && face.is_instant_or_sorcery()
+        }
         AbilityKind::Activated => {
             counted
                 && uncosted

@@ -5,7 +5,8 @@
 //! ([`crate::card::TriggerEvent::DealtExcessNoncombatDamage`]) are matched as each one is, and an
 //! ability that already triggered on the event is passed over ([`match_once`]). So are players
 //! who each lose exactly so much life ([`crate::card::TriggerEvent::LosesExactLife`]), and players
-//! who are dealt damage together ([`crate::card::TriggerEvent::IsDealtDamage`] with `batched`).
+//! who are dealt damage together ([`crate::card::TriggerEvent::IsDealtDamage`] with `batched`), and
+//! the sources that deal damage to one player together, which are one event for each player.
 //!
 //! Batched discard triggers ([`crate::card::TriggerEvent::Discards`] with `batched`):
 //! "Whenever you discard one or more cards". Raised once per discarding player per
@@ -23,13 +24,14 @@ use super::subject::MatchSubject;
 use super::zone_batch::names_the_batch;
 use super::{fire_through, fires, match_built, match_kind, visit_kind};
 use crate::bitboard::Bitboard;
-use crate::card::{Trigger, Words};
+use crate::card::{Trigger, TriggerEvent, Words};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::replacement::event::{EventKind, MatchedEvent};
+use crate::replacement::event::{EventKind, MatchedEvent, Recipient};
 use crate::state::{AbilityRef, ObjectRef, PendingTrigger, State, TriggeredAbility};
 use crate::table::GameTable;
+use vellum_card::DamageTaker;
 use vellum_kernel::stacks::TriggerBatch as _;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
@@ -210,12 +212,33 @@ pub(super) fn fire_once<L: Layout>(
 ) -> Result<(), Full> {
     visited.push(of);
     let alike = visited.iter().filter(|&seen| *seen == of).count();
-    if s.fired_together(&of) >= alike || fires(s, t, trigger, &mut of.clone(), e, words)?.is_none()
+    let player = players_part(trigger, e);
+    if s.fired_together(&of, player) >= alike
+        || fires(s, t, trigger, &mut of.clone(), e, words)?.is_none()
     {
         return Ok(());
     }
-    s.note_fired_together(of)?;
+    s.note_fired_together(of, player)?;
     fire_through(s, t, trigger, of, e, words)
+}
+
+/// The player dealt damage by `e`, for an ability that triggers once for each player dealt damage by
+/// "one or more" sources ([`Trigger::deals_damage_to`] with `batched`). `None` for an ability that
+/// triggers once for the whole event.
+fn players_part<L: Layout>(trigger: &Trigger, e: &MatchedEvent<L>) -> Option<Seat> {
+    match (trigger.event, e) {
+        (
+            TriggerEvent::IsDealtDamage {
+                to: DamageTaker::PlayerBySource,
+                ..
+            },
+            &MatchedEvent::DealtDamage {
+                to: Recipient::Player(player),
+                ..
+            },
+        ) => Some(player),
+        _ => None,
+    }
 }
 
 /// Matches each of the `tokens` that `controller` created together by itself, for an ability that

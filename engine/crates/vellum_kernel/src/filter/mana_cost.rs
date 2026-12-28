@@ -4,7 +4,8 @@
 
 #[cfg(doc)]
 use vellum_card::Filter;
-use vellum_card::{FaceIx, Zone};
+use vellum_card::mana::devotion_symbols;
+use vellum_card::{Colors, FaceIx, Zone};
 
 use crate::layout::Layout;
 use crate::state::{Flag, State};
@@ -37,7 +38,7 @@ pub fn mana_cost_is<L: Layout>(
 #[cold]
 #[inline(never)]
 pub fn mana_cost_has_x<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    mana_cost_has(s, t, slot, |cost| cost.x > 0)
+    mana_cost_has(s, t, slot, &|cost| cost.x > 0)
 }
 
 /// Whether the object in `slot` has a Phyrexian mana symbol in its mana cost
@@ -48,14 +49,43 @@ pub fn mana_cost_has_x<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) ->
 #[cold]
 #[inline(never)]
 pub fn mana_cost_has_phyrexian<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    mana_cost_has(s, t, slot, |cost| cost.phyrexian() > 0)
+    mana_cost_has(s, t, slot, &|cost| cost.phyrexian() > 0)
+}
+
+/// Whether the object in `slot` has a mana symbol of one of `colors` in its mana cost
+/// ([`Filter::ManaCostHasColor`]), read as [`mana_cost_has_x`] reads it. The symbols are those
+/// that devotion counts.
+#[cold]
+#[inline(never)]
+pub fn mana_cost_has_color<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    colors: Colors,
+) -> bool {
+    mana_cost_has(s, t, slot, &|cost| devotion_symbols(*cost, colors) > 0)
+}
+
+/// Whether the mana cost of `face` has a mana symbol of one of `colors`
+/// ([`Filter::ManaCostHasColor`]).
+pub fn face_cost_has_color(face: &vellum_card::Face, colors: Colors) -> bool {
+    face.has_mana_cost && devotion_symbols(face.cost, colors) > 0
+}
+
+/// [`face_cost_has_color`] of either half of a split card (see CR 709.4b), or of a card's one face.
+pub(super) fn either_cost_has_color(
+    front: &vellum_card::Face,
+    back: Option<&vellum_card::Face>,
+    colors: Colors,
+) -> bool {
+    face_cost_has_color(front, colors) || back.is_some_and(|back| face_cost_has_color(back, colors))
 }
 
 fn mana_cost_has<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
-    has: fn(&vellum_card::ManaCost) -> bool,
+    has: &dyn Fn(&vellum_card::ManaCost) -> bool,
 ) -> bool {
     let has_it = |face: &vellum_card::Face| face.has_mana_cost && has(&face.cost);
     let object = s.object(slot);

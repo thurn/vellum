@@ -9,6 +9,7 @@ use vellum_kernel::last_known::asks_of_attackers;
 
 use super::{Layout, Scene, color_count, known_mana_value};
 use crate::departed::departed_matches_x;
+use crate::query::Copiable;
 use crate::table::Capability;
 
 impl<L: Layout> Scene<'_, L> {
@@ -193,6 +194,17 @@ impl<L: Layout> Scene<'_, L> {
         self.s
             .last_known(object)
             .map_or(Colors::NONE, |row| row.derived.colors)
+    }
+
+    /// The copiable values of the object the ability triggered on, which has left its zone, as it
+    /// last existed: a spell's from the row kept as it left the stack, and a permanent's from its
+    /// last-known row (see CR 608.2h).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn departed_triggered_on_copiable(&self) -> Option<Copiable<L>> {
+        let object = self.subject.info.object?;
+        (self.s.departed_spell(object).map(|spell| spell.copiable))
+            .or_else(|| self.s.last_known(object).map(|row| row.copiable))
     }
 
     /// Whether the one object the ability carries is a spell that has left the stack.

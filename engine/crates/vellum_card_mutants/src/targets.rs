@@ -8,15 +8,17 @@
 use std::cell::Cell;
 use vellum_card::{CastNumber, PerPlayer};
 
-use vellum_card::words::{ColorWords, SubtypeWord, Words};
+use vellum_card::words::{SubtypeWord, Words};
 use vellum_card::{
-    Ability, Colors, CombatSide, Comparison, CounterKind, Filter, Keywords, Players, Recipients,
-    StatValue, Subtype, Supertypes, TargetKind, TargetSpec, TriggerEvent, Types, Zone,
+    Ability, CombatSide, Comparison, CounterKind, Filter, Keywords, Players, Recipients, StatValue,
+    Subtype, Supertypes, TargetKind, TargetSpec, TriggerEvent, Types, Zone,
 };
 
+mod colors;
 mod compound;
 mod met;
 mod subject;
+use colors::{color_parts, symbol_parts};
 use compound::{compound_parts, not_parts, shared_parts};
 pub(super) use subject::subject_only_flips;
 
@@ -513,6 +515,7 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
             .collect(),
         Filter::SubtypeWord(word) => subtype_parts(word),
         Filter::ColorWords(words) => color_parts(words),
+        Filter::ManaCostHasColor(words) => symbol_parts(words),
         Filter::Colorless => vec![("filter colored".to_owned(), Filter::Colored)],
         Filter::Colored | Filter::SharesColorWithThis => {
             vec![("filter colorless".to_owned(), Filter::Colorless)]
@@ -764,18 +767,6 @@ fn subtype_parts(word: SubtypeWord) -> Neighbours<Filter> {
     vec![(
         format!("filter subtype {other:?}"),
         Filter::SubtypeWord(SubtypeWord::new(other)),
-    )]
-}
-
-fn color_parts(words: ColorWords) -> Neighbours<Filter> {
-    let current = words.read(&Words::NONE);
-    let other = Colors::EACH
-        .into_iter()
-        .find(|&color| !current.contains(color))
-        .unwrap_or(Colors::WHITE);
-    vec![(
-        format!("filter colors {other:?}"),
-        Filter::ColorWords(ColorWords::new(other)),
     )]
 }
 

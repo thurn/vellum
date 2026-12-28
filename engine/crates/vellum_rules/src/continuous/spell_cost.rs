@@ -579,6 +579,7 @@ fn last_drop_in_filter(
         | Filter::Targets { .. }
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX
+        | Filter::ManaCostHasColor(_)
         | Filter::HasPhyrexianMana
         | Filter::InZone(_)
         | Filter::Attacking
