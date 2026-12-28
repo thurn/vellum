@@ -384,6 +384,9 @@ fn the_trains_pages_name_the_adaptation_a_train_owes() {
     assert!(page(&conn, "/trains").contains("owes ADAPT"));
     let body = page(&conn, "/trains/1");
     assert!(body.contains("Owes adaptation ADAPT of train 7"), "{body}");
-    assert!(body.contains("The train can repair failures independently."), "{body}");
+    assert!(
+        body.contains("The train can repair failures independently."),
+        "{body}"
+    );
     assert!(body.contains("It must pass unit:fixed."), "{body}");
 }
