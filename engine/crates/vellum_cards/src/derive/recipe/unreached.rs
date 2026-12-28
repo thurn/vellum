@@ -2,8 +2,8 @@
 //! target or its count, several objects for a target that takes more than one, lands for its
 //! hybrid mana, permanents for a condition on casting it, a spell for it to answer, a spell that
 //! resolved this turn, two blocking creatures, a creature that was dealt damage this turn or
-//! dealt damage this turn, a blue instant to counter, the nth spell cast in a turn to
-//! counter, a card in exile to target, and a card in hand to reveal for a cost.
+//! dealt damage this turn, a blue instant to counter, a spell cast from a graveyard to counter,
+//! the nth spell cast in a turn to counter, a card in exile to target, and a card in hand to reveal for a cost.
 //! Only a card with no scenario yet gets
 //! these, so no other card's scenario numbers move.
 
@@ -33,6 +33,7 @@ pub(in crate::derive) fn openings(def: &'static CardDef) -> Vec<Opening> {
     out.extend(damage_dealer_targeted(def));
     out.extend(power_at_least_life_target(def));
     out.extend(blue_instant_to_answer(def));
+    out.extend(flashback_spell_to_answer(def));
     out.extend(numbered_spell_to_answer(def));
     out.extend(exiled_card_target(def));
     out.extend(card_to_reveal(def));
@@ -618,6 +619,38 @@ fn blue_instant_to_answer(def: &'static CardDef) -> Option<Opening> {
     opening
         .stimuli
         .push(Stimulus::TryRespond(P0, Action::cast(P0, def.name)));
+    Some(opening)
+}
+
+/// For a spell that targets a spell cast from a graveyard, which the other openings' leads are
+/// not: player 1 casts Think Twice with flashback, and player 0 casts this spell at it.
+fn flashback_spell_to_answer(def: &'static CardDef) -> Option<Opening> {
+    let mut wanted = false;
+    for spec in (def.front().spell_ability().into_iter())
+        .flat_map(vellum_card::Ability::targets)
+        .filter(|spec| spec.kind == TargetKind::Spell)
+    {
+        spec.filter.walk(&mut |node| {
+            wanted |= matches!(node, Node::Filter(Filter::CastFrom(Zone::Graveyard)));
+        });
+    }
+    if !wanted {
+        return None;
+    }
+    let lead = names::THINK_TWICE;
+    let mut opening = stack::opponent_lead(def, "respond to a spell cast from a graveyard", lead);
+    opening.stimuli.clear();
+    opening.admit(def, lead);
+    for _ in 0..3 {
+        opening.permanent(P1, names::ISLAND);
+    }
+    let setup = &mut opening.start.setup.players[P1.index()];
+    setup.graveyard = Vec::leak(vec![lead]);
+    setup.hand = Vec::leak(setup.hand.iter().copied().filter(|&c| c != lead).collect());
+    opening.stimuli.extend([
+        Stimulus::CastFrom(P1, lead, Zone::Graveyard),
+        Stimulus::TryRespond(P0, Action::cast(P0, def.name)),
+    ]);
     Some(opening)
 }
 
