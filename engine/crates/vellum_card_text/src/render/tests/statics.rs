@@ -165,3 +165,31 @@ fn bans_for_further_types_say_that_the_same_is_true() {
          play lands."
     );
 }
+
+/// Species 8472's ban names the sources of the abilities, and Quark's is about what you control.
+#[test]
+fn bans_on_abilities_of_some_sources_and_on_sacrifices_say_whose() {
+    static SHIELD: Ability = Ability::rule_change(&RuleChange {
+        players: Players::You,
+        what: Governed::CantBeTargetedByOpponentsAbilities {
+            objects: Objects::This,
+            sources: Filter::Types(Types::ARTIFACT),
+        },
+        when: When::Never,
+    });
+    static KEPT: Ability =
+        Ability::rule_change(&vellum_card::prelude::you_cant_sacrifice(Filter::All(&[
+            Filter::Subtype(Subtype::Treasure),
+            Filter::Token,
+            Filter::Whose(&Players::You),
+        ])));
+    assert_eq!(
+        render_ability(&SHIELD),
+        "This permanent can't be the target of abilities from artifact sources your opponents \
+         control."
+    );
+    assert_eq!(
+        render_ability(&KEPT),
+        "You can't sacrifice Treasure tokens."
+    );
+}

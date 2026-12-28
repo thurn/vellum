@@ -512,6 +512,7 @@ mod sneak;
 mod sole_target;
 mod soulbond;
 mod source_durations;
+mod source_shield;
 mod special_actions;
 mod speed;
 mod spell_costs;

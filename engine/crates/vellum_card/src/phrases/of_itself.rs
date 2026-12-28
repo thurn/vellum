@@ -1,7 +1,7 @@
 //! The rule changes a permanent's static ability makes about itself, or about what it is attached
 //! to, that have no number to say: "This token can't be sacrificed."
 
-use crate::{Governed, Objects, Players, RuleChange, When};
+use crate::{Filter, Governed, Objects, Players, RuleChange, When, Zone};
 
 /// "You may choose not to untap this artifact during your untap step.": the rule change of
 /// Amber Prison, Rubinia Soulsinger, Rust Tick and Old Man of the Sea, a static ability of
@@ -27,6 +27,21 @@ pub const CANT_BE_SACRIFICED: RuleChange = RuleChange {
     what: Governed::BeSacrificed(Objects::This),
     when: When::Never,
 };
+
+/// "You can't sacrifice [permanents].": a ban on sacrificing the permanents on the battlefield that
+/// `yours` accepts ([`Governed::BeSacrificed`]), which must say that you control them
+/// (`Filter::Whose(&Players::You)`), because only its controller sacrifices a permanent. A static
+/// ability of any permanent. Quark, Humble Proprietor.
+pub const fn you_cant_sacrifice(yours: Filter) -> RuleChange {
+    RuleChange {
+        players: Players::You,
+        what: Governed::BeSacrificed(Objects::All {
+            zone: Zone::Battlefield,
+            filter: yours,
+        }),
+        when: When::Never,
+    }
+}
 
 /// "Enchanted creature ... can't become suspected." ([`Governed::BecomeSuspected`]): Airtight
 /// Alibi's, a static ability of the Aura.

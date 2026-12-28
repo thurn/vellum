@@ -2,6 +2,14 @@
 //! does something in a turn, one section for each variant. The module holds no code: the variants'
 //! doc comments link here so that the enum stays short.
 //!
+//! # `CastNamed`
+//!
+//! Casting the spells with the card name the permanent with the ability chose as it entered, as
+//! Meddling Mage's "Spells with the chosen name can't be cast." and Nevermore's say
+//! (see CR 601.3): "A player can begin to cast a spell only if a rule or effect allows that player
+//! to cast it and no rule or effect prohibits that player from casting it." The name is read of
+//! the face being cast.
+//!
 //! # `MoreSpellsThisTurn`
 //!
 //! "You can cast only one more spell this turn.": this many more spells from when the effect

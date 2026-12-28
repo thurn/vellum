@@ -722,6 +722,10 @@ impl crate::RuleChange {
             Governed::CantBeTargetedByOpponents(objects)
             | Governed::CantTargetWithAbilities(objects) => objects.walk(visit),
             Governed::CantBeTargetedByOpponentsSpells { objects, spells }
+            | Governed::CantBeTargetedByOpponentsAbilities {
+                objects,
+                sources: spells,
+            }
             | Governed::CantBeTargetedBySpells { objects, spells }
             | Governed::CounterBy {
                 objects,

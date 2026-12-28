@@ -1,5 +1,5 @@
-//! The permanents that can't be sacrificed, as "This token can't be sacrificed." says, and those
-//! that can't be turned face up.
+//! The permanents that can't be sacrificed, as "This token can't be sacrificed." and "You can't
+//! sacrifice Treasure tokens." say, and those that can't be turned face up.
 //!
 //! Implements: none. The sacrifice module declares sacrifice (see CR 701.21).
 
@@ -12,7 +12,8 @@ use crate::layout::Layout;
 use crate::state::{RuleKind, Rules, State};
 use crate::table::GameTable;
 
-/// Whether an ability of the permanent in `slot` says that it can't be sacrificed (see
+/// Whether an ability of the permanent in `slot`, or of one whose filter accepts it, says that it
+/// can't be sacrificed (see
 /// [CR 101.2]): "When a rule or effect allows or directs something to happen, and another effect
 /// states that it can't happen, the "can't" effect takes precedence." So no effect sacrifices
 /// it or offers it for a sacrifice, and a cost that sacrifices it can't be paid. One test while
@@ -22,7 +23,29 @@ use crate::table::GameTable;
 #[inline]
 pub(crate) fn cant_be_sacrificed<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     let of_kind = t.rules_of(RuleKind::CantBeSacrificed);
-    !of_kind.is_empty() && says_of_itself(s, t, slot, of_kind)
+    !of_kind.is_empty() && kept(s, t, slot, of_kind)
+}
+
+/// [`cant_be_sacrificed`] in a game whose cards say it.
+#[cold]
+#[inline(never)]
+fn kept<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, of_kind: Rules) -> bool {
+    // A permanent that says it of others may itself be sacrificed.
+    let (mut of_itself, mut of_others) = (Rules::NONE, false);
+    for id in of_kind.iter() {
+        if t.rule(id).what.about() == Some(Objects::This) {
+            of_itself = of_itself.with(id);
+        } else {
+            of_others = true;
+        }
+    }
+    says_of_itself(s, t, slot, of_itself)
+        || (of_others
+            && s.object(slot).on_battlefield()
+            && makers(s, t, RuleKind::CantBeSacrificed).any(|(maker, id, you)| {
+                matches!(t.rule(id).what, Governed::BeSacrificed(Objects::All { filter, .. })
+                    if filter.matches(s, t, slot, you, &s.words_of(maker)))
+            }))
 }
 
 /// The restriction on positive life payments, and on the sacrifices [`cant_sacrifice_to_pay`]
@@ -75,8 +98,7 @@ fn banned_from_paying<L: Layout>(
     })
 }
 
-/// Those of `objects` that can be sacrificed as far as their own abilities say
-/// ([`cant_be_sacrificed`]).
+/// Those of `objects` that no ability keeps from being sacrificed ([`cant_be_sacrificed`]).
 #[inline]
 pub(crate) fn sacrificable<L: Layout>(
     s: &State<L>,
@@ -87,7 +109,7 @@ pub(crate) fn sacrificable<L: Layout>(
     if of_kind.is_empty() {
         objects
     } else {
-        objects.filter(|slot| !says_of_itself(s, t, slot, of_kind))
+        objects.filter(|slot| !kept(s, t, slot, of_kind))
     }
 }
 

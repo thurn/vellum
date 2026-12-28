@@ -265,6 +265,7 @@ impl Ctx {
             | Governed::CantCauseSacrifice
             | Governed::CantBeTargetedByOpponents(_)
             | Governed::CantBeTargetedByOpponentsSpells { .. }
+            | Governed::CantBeTargetedByOpponentsAbilities { .. }
             | Governed::CantBeTargetedBySpells { .. }
             | Governed::TargetedBySource(..)
             | Governed::CantTargetWithAbilities(_)

@@ -92,6 +92,11 @@ pub(super) fn instruction<L: Layout>(
         } => modify_one_of(run, objects, duration, options),
         ChoiceEffect::ReturnEitherFace(cards) => return_either_face(run, cards),
         ChoiceEffect::ReturnOneOf { player, among } => own::return_one(run, player, among),
+        ChoiceEffect::ChooseOwnedFrom {
+            from,
+            owners,
+            filter,
+        } => own::choose_for_each_owner(run, from, owners, filter),
         ChoiceEffect::NoteUnnotedCreatureType => note_type(run),
         ChoiceEffect::PutEachKindAmong { among, onto } => {
             counters::each_kind::instruction(run, among, onto)

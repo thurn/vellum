@@ -68,6 +68,19 @@ pub enum ChoiceEffect {
         among: Filter,
         prompt: Prompt,
     },
+    /// "For each opponent, choose a [card `filter` accepts] that player owns exiled this way": the
+    /// ability's controller chooses, for each of `owners` in turn order from the active player,
+    /// one of the objects `from` that player owns and `filter` accepts, as the instruction is
+    /// reached ([CR 608.2d]). A player who owns none is passed over. These are no targets. The
+    /// next instruction acts on every card chosen as [`Objects::Those`](super::Objects::Those).
+    /// Ensign Pavel Chekov.
+    ///
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    ChooseOwnedFrom {
+        from: Objects,
+        owners: Players,
+        filter: Filter,
+    },
     /// "[Chooser] chooses one of `among`. You may pay `cost`. If you do, repeat this process
     /// except that they can't choose a card already chosen." The next instruction acts on the
     /// last card chosen, as [`Objects::Those`](super::Objects::Those). Shrouded Lore.

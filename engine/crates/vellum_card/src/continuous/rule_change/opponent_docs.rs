@@ -123,6 +123,20 @@
 //! that player comes to control later in the turn, and none that they lose ([CR 611.2c]). Display of
 //! Dominance says it.
 //!
+//! # `CantBeTargetedByOpponentsAbilities`
+//!
+//! "This creature can't be the target of abilities from artifact sources your opponents control."
+//! ([CR 115.1c], [CR 115.1d], [CR 101.2]). Made with [`crate::When::Never`] for
+//! [`crate::Players::You`] by a static ability. The objects are the permanent with the ability
+//! ([`crate::Objects::This`]) or those `CantBeTargetedByOpponents` takes from a filter. It stops
+//! each activated and triggered ability whose source `sources` accepts and an opponent of the
+//! rule's controller controls, as its targets are chosen, changed ([CR 115.7a]) and checked again
+//! as it resolves ([CR 608.2b]). The source's controller is asked then, who may no longer be the
+//! ability's. The filter asks only for the source's colors and card types
+//! ([`crate::Filter::accepts_qualities`]), and a source that has left the zone it was in is read as
+//! it last existed there. Spells, artifact spells included, may still target the objects. It is
+//! not hexproof, so effects that ignore hexproof do not bypass it. Species 8472 says it.
+//!
 //! # `TargetedBySource`
 //!
 //! "This creature can't be the target of nongreen spells or abilities from nongreen sources."

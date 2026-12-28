@@ -204,10 +204,6 @@ impl RuleKind {
             (Governed::Regenerate(Objects::This | Objects::Target(_) | Objects::Those), When::Never) => {
                 for_controller(RuleKind::CantBeRegenerated)
             }
-            // "This token can't be sacrificed": asked of the permanent wherever one is sacrificed.
-            (Governed::BeSacrificed(Objects::This), When::Never) => {
-                for_controller(RuleKind::CantBeSacrificed)
-            }
             // "Enchanted creature ... can't become suspected": asked of the creature, or of the
             // Aura on it, as an instruction would suspect it, and is for "you" or for nobody.
             (Governed::BecomeSuspected(Objects::This | Objects::AttachedTo), When::Never) => {
@@ -216,8 +212,8 @@ impl RuleKind {
             (Governed::Crew(Objects::This | Objects::AttachedTo), When::Never) => {
                 for_controller(RuleKind::CantCrew)
             }
-            (Governed::Transform(permanents), When::Never) => {
-                super::permanents::of_transforming(permanents).and_then(for_controller)
+            (Governed::Transform(_) | Governed::BeSacrificed(_), When::Never) => {
+                super::permanents::of_transform_or_sacrifice(rule.what).and_then(for_controller)
             }
             // "Umbra armor": asked of the Aura itself as what it enchants would be destroyed.
             (Governed::UmbraArmor(Objects::This), When::AsUsual) => {
@@ -563,6 +559,7 @@ impl RuleKind {
                 | Governed::TriggerWard(_)
                 | Governed::CantBeTargetedByOpponents(_)
                 | Governed::CantBeTargetedByOpponentsSpells { .. }
+                | Governed::CantBeTargetedByOpponentsAbilities { .. }
                 | Governed::CantBeTargetedBySpells { .. }
                 | Governed::IgnoreOpponentHexproof
                 | Governed::IgnoreOpponentHexproofFor(_),

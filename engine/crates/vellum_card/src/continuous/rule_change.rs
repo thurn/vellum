@@ -74,13 +74,7 @@ pub enum Governed {
     MoreSpellsThisTurn(u8),
     /// "Can't venture into the dungeon more than once each turn." [Rules](cap_docs#venturecap).
     VentureCap(u8),
-    /// Casting the spells with the card name the permanent with the ability chose as it
-    /// entered, as Meddling Mage's "Spells with the chosen name can't be cast." and
-    /// Nevermore's say ([CR 601.3]): "A player can begin to cast a spell only if a rule or
-    /// effect allows that player to cast it and no rule or effect prohibits that player from
-    /// casting it." The name is read of the face being cast.
-    ///
-    /// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
+    /// "Spells with the chosen name can't be cast." [Rules](cap_docs#castnamed).
     CastNamed(Named),
     /// Taking a named step. With [`When::Never`], each affected player skips that step.
     TakeStep(crate::TurnStep),
@@ -93,12 +87,8 @@ pub enum Governed {
     Block(Objects),
     /// Untapping these permanents, or a [`Group`], during their controller's untap step.
     UntapInUntapStep(Objects),
-    /// "Untap this artifact during each other player's untap step.": the permanents untap in
-    /// the untap step of each of these players, together with that player's own permanents
-    /// (see CR 502.3): "Then they untap them all simultaneously." It is no choice, and an effect
-    /// that keeps a permanent tapped during its controller's untap step says nothing of another
-    /// player's. Made with [`When::AsUsual`] for "you", whom `players` is read for. Bender's
-    /// Waterskin says it of itself.
+    /// "Untap this artifact during each other player's untap step."
+    /// [Rules](step_docs#untapduringuntapstepof).
     UntapDuringUntapStepOf { objects: Objects, players: Players },
     /// "You draw a card during each opponent's draw step." [Rules](step_docs#drawduringdrawstepof).
     DrawDuringDrawStepOf(Players),
@@ -835,6 +825,8 @@ pub enum Governed {
     CantBeTargetedByOpponents(Objects),
     /// Objects can't be the targets of matching spells your opponents control ([rules](opponent_docs#cantbetargetedbyopponentsspells)).
     CantBeTargetedByOpponentsSpells { objects: Objects, spells: Filter },
+    /// The same of abilities from matching sources your opponents control ([rules](opponent_docs#cantbetargetedbyopponentsabilities)).
+    CantBeTargetedByOpponentsAbilities { objects: Objects, sources: Filter },
     /// Objects can't be the targets of matching spells, whoever controls them ([rules](opponent_docs#cantbetargetedbyspells)).
     CantBeTargetedBySpells { objects: Objects, spells: Filter },
     /// A source matching the filter cannot target these objects ([rules](opponent_docs#targetedbysource)).

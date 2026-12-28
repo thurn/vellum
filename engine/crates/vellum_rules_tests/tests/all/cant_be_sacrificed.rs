@@ -1,14 +1,15 @@
 //! "This permanent can't be sacrificed." (`Governed::BeSacrificed`): no effect sacrifices the
 //! permanent or offers it, and no cost that sacrifices it can be paid ([CR 101.2]): "When a rule
 //! or effect allows or directs something to happen, and another effect states that it can't
-//! happen, the "can't" effect takes precedence."
+//! happen, the "can't" effect takes precedence." So of "You can't sacrifice artifact creatures.",
+//! which is about the permanents its filter accepts and not about the one that says it.
 //!
 //! [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
 
 use vellum_card::effect::build::{
     gain_life, if_then, lose_life, may_pay_cost, sacrifice_chosen, sequence, this, you,
 };
-use vellum_card::prelude::CANT_BE_SACRIFICED;
+use vellum_card::prelude::{CANT_BE_SACRIFICED, you_cant_sacrifice};
 
 use super::LAND;
 use super::cast::{Game, cast, index_of};
@@ -137,12 +138,44 @@ static MARTYR: CardDef = vellum_card::definition::card(
     }],
 );
 
+/// A creature with "You can't sacrifice artifact creatures."
+static KEEPER: CardDef = vellum_card::definition::card(
+    "Test Keeper",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
+        abilities: &[Ability::rule_change(&you_cant_sacrifice(Filter::All(&[
+            CREATURE,
+            Filter::Types(Types::ARTIFACT),
+            Filter::Whose(&Players::You),
+        ])))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+/// An artifact creature with "Sacrifice this creature: Add {R}."
+static GOLEM: CardDef = vellum_card::definition::card(
+    "Test Golem",
+    &[Face {
+        types: Types::ARTIFACT.union(Types::CREATURE),
+        power: Some(2),
+        toughness: Some(2),
+        abilities: &[Ability::mana(
+            Cost::of_parts(&[CostPart::SACRIFICE]),
+            ManaSet::one(ManaColor::Red),
+        )],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 fn game() -> Game {
     static CARDS: CardTable = CardTable::new(&[
-        &LAND, &IDOL, &BEAR, &EATER, &EDICT, &RED, &MARTYR, &HERALD, &CHOOSER,
+        &LAND, &IDOL, &BEAR, &EATER, &EDICT, &RED, &MARTYR, &HERALD, &CHOOSER, &KEEPER, &GOLEM,
     ]);
     let deck = &[
-        (28, LAND.name),
+        (25, LAND.name),
         (2, IDOL.name),
         (1, HERALD.name),
         (1, CHOOSER.name),
@@ -151,6 +184,8 @@ fn game() -> Game {
         (1, EDICT.name),
         (1, RED.name),
         (1, MARTYR.name),
+        (1, KEEPER.name),
+        (2, GOLEM.name),
     ];
     Game::with(
         &CARDS,
@@ -243,4 +278,39 @@ fn an_offered_sacrifice_does_not_offer_it() {
         assert_eq!(g.s.object(idol).zone(), Zone::Battlefield, "{name}");
         assert_eq!(g.s.player(g.me).life(), life, "{name}");
     }
+}
+
+/// The ban stops no opponent, and the creature that says it is no artifact.
+#[test]
+fn a_ban_on_your_artifact_creatures_leaves_the_rest() {
+    let mut g = game();
+    let keeper = g.give(g.me, KEEPER.name, Zone::Battlefield);
+    let golem = g.give(g.me, GOLEM.name, Zone::Battlefield);
+    let theirs = g.give(g.them, GOLEM.name, Zone::Battlefield);
+    let edict = g.give(g.me, EDICT.name, Zone::Hand);
+    g.pick(cast(edict));
+    g.pass_both();
+    assert_eq!(g.s.object(golem).zone(), Zone::Battlefield);
+    assert_eq!(g.s.object(theirs).zone(), Zone::Graveyard);
+    assert_eq!(g.s.object(keeper).zone(), Zone::Graveyard);
+}
+
+/// Its own mana ability is stopped too, until the creature that says so has left.
+#[test]
+fn a_ban_on_others_ends_as_what_says_it_leaves() {
+    let mut g = game();
+    let keeper = g.give(g.me, KEEPER.name, Zone::Battlefield);
+    let golem = g.give(g.me, GOLEM.name, Zone::Battlefield);
+    let eater = g.give(g.me, EATER.name, Zone::Battlefield);
+    let red = g.give(g.me, RED.name, Zone::Hand);
+    assert!(!g.offers_cast(red), "the golem can't make its mana");
+    // The only creature the cost can take.
+    g.pick(Opt::Activate {
+        slot: eater,
+        ability: own(0),
+    });
+    assert_eq!(g.s.object(keeper).zone(), Zone::Graveyard);
+    assert_eq!(g.s.object(golem).zone(), Zone::Battlefield);
+    g.pass_both();
+    assert!(g.offers_cast(red));
 }

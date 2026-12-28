@@ -69,7 +69,8 @@ fn discard_of_choice(
 impl Ctx {
     /// The clauses of `effects` when they are one of the passages of this module.
     pub(super) fn whole_passage(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
-        self.controller_sacrifices_and_draws(effects)
+        self.owned_chosen_then_played(effects)
+            .or_else(|| self.controller_sacrifices_and_draws(effects))
             .or_else(|| self.play_or_cast_top_card(effects))
             .or_else(|| self.pays_mana_value_of_target(effects))
             .or_else(|| self.tails_destroyed(effects))

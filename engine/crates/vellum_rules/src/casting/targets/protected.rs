@@ -220,6 +220,23 @@ pub(super) fn targeting<L: Layout>(
         ability: itself.is_ability(),
         colors,
         types,
+        source_controller: source_controller(s, source),
+    }
+}
+
+/// Who controls the ability's source, or last controlled it where it was (see [CR 608.2b]), if
+/// that is known. The player who controls the ability may be another one by then.
+///
+/// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+#[cold]
+#[inline(never)]
+fn source_controller<L: Layout>(s: &State<L>, source: Option<ObjectRef<L>>) -> Option<Seat> {
+    let source = source?;
+    let object = s.object(source.slot);
+    if s.is_current(source) && object.zone() != Zone::Nowhere && !object.is_phased_out() {
+        s.controller_or_owner(source.slot)
+    } else {
+        s.last_known(source).map(|row| row.derived.controller)
     }
 }
 

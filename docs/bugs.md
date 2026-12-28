@@ -21,6 +21,15 @@ was not found and fixed in the same session. Newest first.
   `vellum_rules_tests/tests/all/unattached_from.rs`. No type tells a question
   about the moment a cost was paid from one about now.
 
+- A draft of `Species 8472`'s "can't be the target of abilities from artifact
+  sources your opponents control" asked who controlled the ability, not who
+  controlled its source. An artifact whose control had changed after its ability
+  was activated was judged by the wrong player as the ability resolved. What is
+  choosing or checking targets now names the controller of the ability's source
+  (`Targeting::source_controller`), read as it last existed if it has left.
+  Guard: `it_asks_who_controls_the_source_as_the_ability_resolves` in
+  `vellum_rules_tests`. No type tells the two players apart.
+
 - With `Swirl the Mists` on the battlefield and white chosen, mana from a
   permanent that says "Spend this mana only to cast black spells" still paid for
   black spells and not for white ones, and an effect of such mana on "a black

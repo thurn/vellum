@@ -1,5 +1,14 @@
 //! Documentation for the rule changes about what happens in a step ([`super::Governed`]).
 //!
+//! # `UntapDuringUntapStepOf`
+//!
+//! "Untap this artifact during each other player's untap step.": the permanents untap in the untap
+//! step of each of these players, together with that player's own permanents (see CR 502.3): "Then
+//! they untap them all simultaneously." It is no choice, and an effect that keeps a permanent
+//! tapped during its controller's untap step says nothing of another player's. Made with
+//! [`crate::When::AsUsual`] for "you", whom `players` is read for. Bender's Waterskin says it of
+//! itself.
+//!
 //! # `DrawDuringDrawStepOf`
 //!
 //! "You draw a card during each opponent's draw step.": the player draws one card in the draw

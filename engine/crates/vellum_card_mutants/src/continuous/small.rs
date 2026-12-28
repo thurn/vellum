@@ -36,6 +36,21 @@ pub(super) fn untargetable(objects: Objects, spells: Filter) -> Neighbours<Gover
     out
 }
 
+/// "[Objects] can't be the target of abilities from [sources] your opponents control": other
+/// objects and other sources.
+pub(super) fn untargetable_by_abilities(objects: Objects, sources: Filter) -> Neighbours<Governed> {
+    let mut out = objects_of(objects, |objects| {
+        Governed::CantBeTargetedByOpponentsAbilities { objects, sources }
+    });
+    out.extend(filters(sources).into_iter().map(|(name, sources)| {
+        (
+            name,
+            Governed::CantBeTargetedByOpponentsAbilities { objects, sources },
+        )
+    }));
+    out
+}
+
 /// "[Objects] can't be the target of [quality] spells or abilities from [quality] sources": other
 /// objects and other sources.
 pub(super) fn untargetable_by_source(objects: Objects, sources: Filter) -> Neighbours<Governed> {

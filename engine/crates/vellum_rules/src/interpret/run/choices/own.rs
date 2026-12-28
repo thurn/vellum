@@ -1,10 +1,12 @@
 //! "Exile a permanent you control or a card from your hand or graveyard"
-//! ([`vellum_card::ChoiceEffect::ExileOneOfOwn`]), and "that player returns one of the exiled cards
-//! they own to the battlefield" ([`vellum_card::ChoiceEffect::ReturnOneOf`]).
+//! ([`vellum_card::ChoiceEffect::ExileOneOfOwn`]), "that player returns one of the exiled cards
+//! they own to the battlefield" ([`vellum_card::ChoiceEffect::ReturnOneOf`]), and "for each opponent,
+//! choose a land card that player owns exiled this way"
+//! ([`vellum_card::ChoiceEffect::ChooseOwnedFrom`]).
 //!
 //! Implements: none. The rules on these choices and on exile belong to other modules.
 
-use vellum_card::{Objects, Place, Players, Prompt, Purpose, Types, ZoneSet};
+use vellum_card::{Filter, Objects, Place, Players, Prompt, Purpose, Types, ZoneSet};
 
 use crate::actions::exile::exile;
 use crate::bitboard::Bitboard;
@@ -81,6 +83,37 @@ pub(super) fn return_one<L: Layout>(
         .places(Place::Battlefield, Place::None);
     let picked = choices::pick(game, resolution, player, able, prompt)?;
     Ok(crate::zones::return_cards(run, Bitboard::single(picked))?)
+}
+
+/// "For each opponent, choose a land card that player owns exiled this way." The ability's
+/// controller makes every choice as the instruction is reached (see [CR 608.2d]), in turn order
+/// from the active player, and a sole candidate is chosen without a question. An owner of none of
+/// them is passed over (see CR 609.3). The outcome is every card chosen, for the next instruction
+/// to act on at once.
+///
+/// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+pub(super) fn choose_for_each_owner<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    from: Objects,
+    owners: Players,
+    filter: Filter,
+) -> Result<Outcome<L>, Stop> {
+    let you = run.you();
+    let scene = run.scene();
+    let candidates = scene.passing(scene.objects(from), filter);
+    let mut chosen = Bitboard::EMPTY;
+    for owner in run.in_turn_order(owners) {
+        let theirs = candidates.filter(|slot| run.state().object(slot).owner() == Some(owner));
+        if theirs.is_empty() {
+            continue;
+        }
+        let (game, resolution) = run.resolving();
+        let prompt = Prompt::new(Purpose::Choose).most(1);
+        chosen.insert(resolution.described_by(filter, |resolution| {
+            choices::pick(game, resolution, you, theirs, prompt)
+        })?);
+    }
+    Ok(Outcome::acted_on(run.state(), chosen))
 }
 
 /// The most objects a player is still asked about one at a time when all of them must be exiled.

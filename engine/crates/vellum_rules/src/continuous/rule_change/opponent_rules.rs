@@ -80,13 +80,15 @@ pub(crate) struct Targeting {
     pub(crate) colors: Colors,
     /// The card types of the same.
     pub(crate) types: Types,
+    /// Who controls the source of the ability, where that is known.
+    pub(crate) source_controller: Option<Seat>,
 }
 
 /// Removes battlefield permanents and graveyard cards that the spell or ability `you` control
 /// can't target because of a [`Governed::CantBeTargetedByOpponents`] or a
 /// [`Governed::TargetedBySource`] rule, if it is an ability a
-/// [`Governed::CantTargetWithAbilities`] rule, or if it is a spell a
-/// [`Governed::CantBeTargetedByOpponentsSpells`] rule. `source` gives the colors and card types of
+/// [`Governed::CantTargetWithAbilities`] or a [`Governed::CantBeTargetedByOpponentsAbilities`]
+/// rule, or if it is a spell a [`Governed::CantBeTargetedByOpponentsSpells`] rule. `source` gives the colors and card types of
 /// the spell or of the ability's source (see [CR 101.2], see [CR 115.1]). Targets are
 /// chosen, changed and checked again through this, so a permanent that comes under such a rule
 /// is an illegal target from then on (see [CR 608.2b]). Not hexproof, so effects that ignore
@@ -137,6 +139,7 @@ fn filter_untargetable<L: Layout>(
         ability,
         colors,
         types,
+        source_controller,
     } = by;
     for (maker, id, controller) in makers(s, t, RuleKind::CantBeTargeted) {
         let rule = t.rule(id);
@@ -149,6 +152,11 @@ fn filter_untargetable<L: Layout>(
             (spec, s.opponents_of(controller).contains(you))
         } else if let Governed::CantBeTargetedByOpponentsSpells { objects, spells } = rule.what {
             let stopped = !ability && s.opponents_of(controller).contains(you) && accepts(spells);
+            (objects, stopped)
+        } else if let Governed::CantBeTargetedByOpponentsAbilities { objects, sources } = rule.what
+        {
+            let whose = source_controller.unwrap_or(you);
+            let stopped = ability && s.opponents_of(controller).contains(whose) && accepts(sources);
             (objects, stopped)
         } else if let Governed::CantBeTargetedBySpells { objects, spells } = rule.what {
             (objects, !ability && accepts(spells))

@@ -3,14 +3,25 @@
 //!
 //! Implements: none. Classifies rule changes described by card definitions.
 
-use vellum_card::{Filter, Objects, PermanentRule, Players, Zone};
+use vellum_card::{Filter, Governed, Objects, PermanentRule, Players, Zone};
 
 use super::{RuleKind, Unchecked, of_a_permanent};
+
+/// The kind of a ban on transforming or on sacrificing permanents.
+pub(super) fn of_transform_or_sacrifice(what: Governed) -> Result<RuleKind, Unchecked> {
+    if let Governed::Transform(permanents) = what {
+        of_transforming(permanents)
+    } else if let Governed::BeSacrificed(permanents) = what {
+        of_sacrificing(permanents)
+    } else {
+        Err(Unchecked::Rule)
+    }
+}
 
 /// The kind of "can't transform": of the permanent that says it, of the one that is attached to, or
 /// of those on the battlefield a filter accepts, read for the controller of the one that says it
 /// ("Non-Human Werewolves you control can't transform").
-pub(super) fn of_transforming(permanents: Objects) -> Result<RuleKind, Unchecked> {
+fn of_transforming(permanents: Objects) -> Result<RuleKind, Unchecked> {
     if let Objects::All {
         zone: Zone::Battlefield,
         filter,
@@ -29,6 +40,27 @@ pub(super) fn of_transforming(permanents: Objects) -> Result<RuleKind, Unchecked
             }
     ) {
         Ok(RuleKind::CantTransform)
+    } else {
+        Err(Unchecked::Rule)
+    }
+}
+
+/// The kind of "can't be sacrificed": of the permanent that says it, or of those on the battlefield
+/// a filter accepts, read for the controller of the one that says it ("You can't sacrifice Treasure
+/// tokens").
+fn of_sacrificing(permanents: Objects) -> Result<RuleKind, Unchecked> {
+    if let Objects::All {
+        zone: Zone::Battlefield,
+        filter,
+    } = permanents
+    {
+        if of_a_permanent(filter) {
+            Ok(RuleKind::CantBeSacrificed)
+        } else {
+            Err(Unchecked::Filter)
+        }
+    } else if permanents == Objects::This {
+        Ok(RuleKind::CantBeSacrificed)
     } else {
         Err(Unchecked::Rule)
     }
