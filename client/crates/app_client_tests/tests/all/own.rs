@@ -5,7 +5,7 @@ use app_client::Input;
 use app_client::driver::{Page, Recording};
 use app_client::{Client, Config};
 use game_probe::story::{Body, Story};
-use glam::{Affine3A, Vec3};
+use glam::{Affine3A, Vec2, Vec3};
 use kit_base::palette::Palette;
 use kit_base::tokens::color;
 use kit_frame::frame::{
@@ -281,10 +281,10 @@ fn card(frame: &Frame) -> Draw {
     *cards[0]
 }
 
-/// The one card-space draw that shows summoning sickness in either tier.
+/// A draw that marks summoning sickness on the single creature under test.
 fn is_sickness(draw: &Draw) -> bool {
     (draw.is_vfx() && draw.uv[0] == Vfx::SicknessSmoke as u16)
-        || (draw.material == Material::Icon as u8 && draw.uv == sprites::HALO.rect)
+        || (draw.material == Material::Icon as u8 && draw.uv == sprites::RING.rect)
 }
 
 #[test]
@@ -307,7 +307,7 @@ fn the_sickness_smoke_rings_the_card_and_clears_with_the_state() {
                 .enumerate()
                 .filter(|(_, draw)| is_sickness(draw));
             let (index, effect) = effects.next().expect("a creature in play has the effect");
-            // Enhanced draws one smoke quad, Baseline a near and a far halo.
+            // Enhanced draws one smoke quad, Baseline the two rims of the oval.
             let draws = match tier {
                 Tier::Baseline => 2,
                 Tier::Enhanced => 1,
@@ -317,21 +317,28 @@ fn the_sickness_smoke_rings_the_card_and_clears_with_the_state() {
             assert!(sick.ambient_motion);
             assert_ne!(client.display_wake(), client.wake());
 
-            // The smoke is centred on the card and reaches past its edges on every side, as
-            // Arena's smoke lies round the card rather than over its art.
-            let on_card = transform(&card(&sick)).inverse() * transform(effect);
+            // Hit regions omit ambient effects. Measure their draws in card space so a
+            // wide halo cannot cover the healthy neighbor on a crowded phone table.
+            let to_card = transform(&card(&sick)).inverse();
             let card_size = crate::test_data::data().card;
-            let center = on_card.translation;
-            let width_share = on_card.matrix3.x_axis.length() / card_size.width;
-            let height_share = on_card.matrix3.y_axis.length() / card_size.height;
-            assert!(
-                width_share > 1.2 && height_share > 1.15,
-                "{width_share} {height_share}"
-            );
-            assert!(
-                center.truncate().length() < 0.01 && center.z > 0.0,
-                "{center}"
-            );
+            let size = Vec2::new(card_size.width, card_size.height);
+            for draw in sick.draws.iter().filter(|draw| is_sickness(draw)) {
+                let local = to_card * transform(draw);
+                let center = local.translation;
+                let share =
+                    Vec2::new(local.matrix3.x_axis.length(), local.matrix3.y_axis.length()) / size;
+                assert!(center.z > 0.0);
+                if tier == Tier::Enhanced {
+                    assert!(share.x > 1.2 && share.y > 1.15);
+                    assert!(center.truncate().length() < 0.01);
+                } else {
+                    // The ring fades to zero at radius 0.93 in the atlas's unit disc.
+                    // Include the entire orbit even when the sampled offset is diagonal.
+                    let orbit = (center.truncate() / size).length();
+                    assert!(share.min_element() >= 0.9);
+                    assert!(orbit + 0.93 * share.max_element() / 2.0 <= 0.5);
+                }
+            }
 
             let moved = client
                 .frame(600 * MS)
@@ -343,9 +350,9 @@ fn the_sickness_smoke_rings_the_card_and_clears_with_the_state() {
                 assert!(moved.params[0] > effect.params[0]);
                 assert_eq!(moved.params[2].to_bits(), effect.params[2].to_bits());
             } else {
-                let before = transform(effect).matrix3.x_axis.length();
-                let after = transform(moved).matrix3.x_axis.length();
-                assert!((before - after).abs() > 1e-4, "the halo breathes");
+                let before = transform(effect).translation;
+                let after = transform(moved).translation;
+                assert!(before.distance(after) > 1e-4, "the rim orbits");
             }
 
             let well = show(

@@ -447,12 +447,12 @@ fn a_badged_table_allocates_nothing(tier: Tier) {
         .iter()
         .filter(|draw| match tier {
             Tier::Baseline => {
-                draw.material == Material::Icon as u8 && draw.uv == sprites::HALO.rect
+                draw.material == Material::Icon as u8 && draw.uv == sprites::RING.rect
             }
             Tier::Enhanced => draw.is_vfx() && draw.uv[0] == Vfx::SicknessSmoke as u16,
         })
         .count();
-    // Baseline draws a near and a far halo round each card, Enhanced one smoke quad.
+    // Baseline draws two rims on each card, Enhanced one smoke quad.
     let per_card = if tier == Tier::Baseline { 2 } else { 1 };
     assert_eq!(
         sickness,

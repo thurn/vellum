@@ -95,9 +95,9 @@ pub mod color {
     pub const COMBAT_SPARK: [u8; 4] = [255, 206, 108, 255];
     /// Golden sparks drifting off a blocked attacker's Enhanced chevron.
     pub const COMBAT_SPARK_BLOCKED: [u8; 4] = [255, 232, 132, 220];
-    /// The smoke round a summoning-sick card, which lies on the table round the card rather
-    /// than over its art. Arena's smoke is dark on a light table; on Vellum's dark table it is
-    /// a pale cool slate so that it stands out.
+    /// The shadow behind the pale rim on Baseline keeps it visible on bright art.
+    pub const SICKNESS_SHADE: [u8; 4] = [26, 40, 62, 255];
+    /// Pale slate stands out against the dark table and dark art.
     pub const SICKNESS_SMOKE: [u8; 4] = [170, 184, 204, 255];
     /// The water round a stack item with a waterbend cost.
     pub const WATER: [u8; 4] = [104, 168, 226, 255];

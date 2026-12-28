@@ -455,25 +455,20 @@ pub struct BlockerFx {
 
 /// The pale smoke round a summoning-sick card. The Enhanced tier draws it with
 /// `fx/summoning_sickness.wgsl` on the card grown by `SICKNESS_SMOKE_PAD`; the Baseline tier
-/// draws two pale `HALO`s round the card that breathe in turn.
+/// draws a shaded oval over the art.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct SicknessSmoke {
-    /// Each Baseline halo's size over the size of the halo that fits the card exactly. Below 1,
-    /// the halo's opaque inner rim lies on the card's black frame.
+    /// The size of the Baseline ring sprite as a share of the card.
     #[serde(deserialize_with = "positive")]
     pub baseline_reach: f32,
-    /// How much each Baseline halo grows and shrinks, as a share of its size.
+    /// The radius of each rim's orbit as a share of the corresponding card dimension.
     #[serde(deserialize_with = "interior")]
-    pub baseline_breath: f32,
-    /// Each Baseline halo's middle opacity.
+    pub baseline_orbit: f32,
+    /// The opacity at the crest of each rim.
     #[serde(deserialize_with = "interior")]
     pub baseline_opacity: f32,
-    /// How far each Baseline halo's opacity rises and falls round `baseline_opacity` as it
-    /// breathes, as a share of it.
-    #[serde(deserialize_with = "interior")]
-    pub baseline_fade: f32,
-    /// Seconds per breath of the Baseline halos.
+    /// Seconds per orbit on Baseline.
     #[serde(deserialize_with = "positive")]
     pub period_s: f32,
 }

@@ -557,25 +557,25 @@ impl<'b, 'f> Marks<'b, 'f> {
             };
             write_state_loop(self.builder, self.place(Vec2::ZERO, size, 0.0), &fx);
         } else {
-            // Two pale halos breathe in turn, so the smoke thickens and thins round the card
-            // rather than reading as a printed border. Each starts just inside the card's black
-            // frame, where its opaque inner rim does not show.
+            // The bright and shaded rims orbit on opposite sides of the art. Keep both
+            // inside the frame so a healthy creature beside this one stays clear.
             let time_s = if self.builder.reduced_motion() {
                 0.0
             } else {
                 loop_time_s(now)
             };
             let phase = TAU * (time_s / tuning.period_s + seed);
-            for offset in [0.0, PI] {
-                let breath = (phase + offset).sin();
-                let reach = tuning.baseline_reach * (1.0 + tuning.baseline_breath * breath);
-                let half = card / 2.0 * reach;
-                let opacity =
-                    self.opacity * tuning.baseline_opacity * (1.0 + tuning.baseline_fade * breath);
+            let drift = Vec2::from_angle(phase) * card * tuning.baseline_orbit;
+            let size = card * tuning.baseline_reach;
+            let opacity = self.opacity * tuning.baseline_opacity;
+            for (at, tint) in [
+                (-drift, color::SICKNESS_SHADE),
+                (drift, color::SICKNESS_SMOKE),
+            ] {
                 let draw = Draw::icon(
-                    self.place(Vec2::ZERO, sprites::halo_size(half), 0.0),
-                    with_opacity(color::SICKNESS_SMOKE, opacity),
-                    sprites::HALO,
+                    self.place(at, size, 0.0),
+                    with_opacity(tint, opacity),
+                    sprites::RING,
                 );
                 self.builder.draw_tier_only(self.band, draw);
             }
