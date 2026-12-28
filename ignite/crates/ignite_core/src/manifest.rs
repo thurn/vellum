@@ -442,6 +442,10 @@ pub struct Family {
     /// Add this family only while the budget policy is active.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub family_shares_only: bool,
+    /// A family whose checks of the same name run the same tests. `ignite test` leaves out a
+    /// check that family also selected, unless a name asks for this family by its prefix.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repeats: Option<String>,
     /// A structured harness fault may be advisory for this candidate family.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub harness_advisories: bool,

@@ -2631,6 +2631,9 @@ inputs = [
 stage = "nightly"
 cpu_minutes = 160.0
 family_shares_only = true
+# A bare name in `ignite test` matches this family and `client-interface`, which
+# runs the same checks, so it runs them only there.
+repeats = "client-interface"
 native_tier = "scheduled"
 schedule_hours = 24
 kind = "regression"

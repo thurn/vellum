@@ -512,6 +512,9 @@ inputs = ["src"]
 "#
     );
     let world = world(&manifest, &[], FakeHistory::default());
+    // A listing ignores the lines of other families.
+    *world.launcher.listing.lock().unwrap() =
+        "{\"check\":\"matrix:cast\"}\n{\"check\":\"sweep:cast\"}\n".to_owned();
     *world.launcher.listing.lock().unwrap() = format!(
         r#"{{"check":"unit:smoke"}}
 {{"check":"unit:fmt::read"}}
@@ -779,4 +782,40 @@ fn a_bare_word_matching_two_families_names_each_family_alone() {
     let one = verb.run(&world.ctx, &request(&["b"]));
     assert!(one.text.contains("matched "), "{}", one.text);
     assert!(!one.text.contains("narrow "), "{}", one.text);
+}
+
+/// A sweep family that lists some of another family's checks runs the same tests, so a bare
+/// name runs each once. Naming the sweep still runs its check, to reproduce its failure.
+#[test]
+fn a_bare_name_runs_a_repeated_check_once() {
+    let family = |name: &str, more: &str| {
+        format!(
+            "[family.{name}]\n{more}kind = \"regression\"\nadapter = \"jsonl\"\n\
+             platforms = \"any\"\nlist = \"lister\"\n\
+             run = \"runner {{checks}}\"\ninputs = [\"src\"]\n"
+        )
+    };
+    let manifest = family("matrix", "") + &family("sweep", "repeats = \"matrix\"\n");
+    let world = world(&manifest, &[], FakeHistory::default());
+    // A listing ignores the lines of other families.
+    *world.launcher.listing.lock().unwrap() =
+        "{\"check\":\"matrix:cast\"}\n{\"check\":\"sweep:cast\"}\n".to_owned();
+    let verb = TestVerb {
+        checks: world.checks.clone(),
+        express: None,
+    };
+    let ran = |name: &str| {
+        let reply = verb.run(&world.ctx, &test_request(&world, &[name, "--rerun"]));
+        assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+        reply.text
+    };
+    let bare = ran("cast");
+    assert!(bare.contains("Left out 1 sweep checks"), "{bare}");
+    assert!(bare.contains("ran      1 checks"), "{bare}");
+    let named = ran("sweep:cast");
+    assert!(named.contains("ran      1 checks"), "{named}");
+    assert_eq!(
+        world.launcher.commands("runner"),
+        [vec!["runner", "matrix:cast"], vec!["runner", "sweep:cast"]]
+    );
 }

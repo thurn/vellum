@@ -3068,6 +3068,12 @@ The fields:
 - `covered_by` names a family whose checks find every fault this family's checks
   find. Tip verification then runs the covering family only. See
   [How long a round takes](#how-long-a-round-takes).
+- `repeats` names a family whose checks of the same name run the same tests.
+  `ignite test` leaves out a check that the named family also selected, and says
+  how many it left out in a `repeated` line. A name with the repeating family's
+  prefix (`<family>:<name>`) still runs it. Gates, tip rounds and scheduled
+  sweeps are not affected. Vellum's `client-interface-nightly` repeats
+  `client-interface`.
 - `grows = true` marks a family whose `run` rereads the file `IGNITE_CORES_FILE`
   names and starts more threads when it rises, so its grant grows as cores free
   up. A build product takes the same field, and `ignite run --grows` does the

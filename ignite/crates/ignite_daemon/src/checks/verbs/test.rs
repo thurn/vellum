@@ -1,6 +1,6 @@
 //! Running the checks an agent named in a leased tree.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use ignite_core::ids::TreeId;
@@ -124,6 +124,7 @@ impl Verb for TestVerb {
                 &mut run,
             );
         }
+        hints.extend(leave_out_repeats(&checks, &words, &mut prepared));
         for line in selection_lines(&checks, &words, &prepared) {
             crate::steps::step(&line.1);
             hints.push(line);
@@ -151,6 +152,54 @@ impl Verb for TestVerb {
         }
         explain(answered(reply(&run, render(&lines)), &unmatched), &hints)
     }
+}
+
+/// Drops each check of a family that `repeats` another when that family selected a check of
+/// the same name, so one test does not run twice. A word with the repeating family's prefix
+/// keeps it. Vellum's daily client interface sweep lists a seventh of the interface family's
+/// checks, so a bare name ran those twice, about 20 minutes each in December 2026.
+fn leave_out_repeats(
+    checks: &Checks,
+    words: &[&str],
+    prepared: &mut [Prepared],
+) -> Vec<(String, String)> {
+    fn local(check: &str) -> &str {
+        check.split_once(':').map_or(check, |(_, name)| name)
+    }
+    let mut hints = Vec::new();
+    for (name, family) in checks.families() {
+        let Some(other) = &family.repeats else {
+            continue;
+        };
+        let covered: BTreeSet<String> = prepared
+            .iter()
+            .filter(|p| p.family == *other)
+            .flat_map(|p| &p.keyed)
+            .map(|k| local(k.listed.check.as_str()).to_owned())
+            .collect();
+        let mut left_out = 0;
+        for repeating in prepared.iter_mut().filter(|p| p.family == name) {
+            let before = repeating.keyed.len();
+            repeating.keyed.retain(|k| {
+                let check = k.listed.check.as_str();
+                !covered.contains(local(check))
+                    || words
+                        .iter()
+                        .any(|w| family_named(checks, w) == Some(name) && matches(w, check))
+            });
+            left_out += before - repeating.keyed.len();
+        }
+        if left_out > 0 {
+            hints.push((
+                "repeated".to_owned(),
+                format!(
+                    "Left out {left_out} {name} checks that {other} runs under the same names. \
+                     `ignite test {name}:<name>` runs them in {name}."
+                ),
+            ));
+        }
+    }
+    hints
 }
 
 /// A name that only a family left unlisted could hold did not run, so it did not pass.

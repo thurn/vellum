@@ -5315,5 +5315,10 @@
     "label": "A release train's join with staging no longer waits 20 minutes for an open staging adaptation, so the next train can be cut at once. The joins of trains 54 and 56 took 22 minutes each, 20 of them in that wait. The hub also records when each step of a join began.",
     "metric": "ignite.master-lag-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A bare name in `ignite test` runs a check once when `client-interface-nightly` also lists it under `client-interface`. Before, tickets ran the daily sweep's copy as well, about 20 minutes a run.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]
