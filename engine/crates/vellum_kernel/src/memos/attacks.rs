@@ -13,6 +13,7 @@ use crate::layout::{Layout, Number as _, Queue as _};
 use crate::object::ObjectRef;
 use crate::player_set::CombatHistory;
 use crate::state::State;
+use crate::trackers::Tracker;
 
 impl<L: Layout> State<L> {
     /// Counts one more attack of the permanent in `slot` this turn ([`Memo::Attacks`]), as it is
@@ -116,11 +117,18 @@ impl<L: Layout> State<L> {
         })
     }
 
-    /// What a last-known row keeps of the attacks of the permanent in `slot` this turn.
+    /// What a last-known row keeps of the attacks of the permanent in `slot` this turn. A game
+    /// whose cards ask only whether a permanent attacked ([`vellum_card::Filter::AttackedThisTurn`])
+    /// tracks that and has no memo of whom it attacked, so the row then names no player.
     #[inline]
     pub(crate) fn combat_history(&self, slot: L::Slot) -> CombatHistory {
-        self.attacks(slot)
-            .map_or_default(|(players, _)| CombatHistory::attacking(players))
+        if let Some((players, _)) = self.attacks(slot) {
+            CombatHistory::attacking(players)
+        } else if self.tracked(Tracker::AttackedThisTurn, slot) {
+            CombatHistory::attacking(PlayerSet::NOBODY)
+        } else {
+            CombatHistory::default()
+        }
     }
 
     /// How many times the permanent in `slot` was declared as an attacker this turn

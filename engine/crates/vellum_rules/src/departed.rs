@@ -55,6 +55,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         Filter::Not(filter) => !each(filter),
         Filter::EnteredThisTurn => row.entered_this_turn(),
         Filter::Token => row.is_token(),
+        Filter::AttackedThisTurn => row.attacked_this_turn(),
         // The record names the source as it was when it dealt the damage.
         Filter::DealtDamageAsSourceThisTurn => s.was_damage_source(row.object()),
         // "It", which the caller passes as X, remembers what it was in a block with.
@@ -96,7 +97,6 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
         | Filter::BlockedThisTurn
-        | Filter::AttackedThisTurn
         | Filter::AttackedOrBlockedSinceYourLastUpkeep
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn

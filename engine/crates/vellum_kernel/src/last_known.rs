@@ -788,8 +788,8 @@ impl<L: Layout> State<L> {
     }
 }
 
-/// A condition about characteristics the snapshot keeps, including a combination
-/// of those tests. Other filters may require a live object (see CR 608.2h).
+/// A condition about what the snapshot keeps, its characteristics or whether it attacked this
+/// turn, including a combination of those tests. Other filters may require a live object (see CR 608.2h).
 pub fn reads_characteristics(filter: &vellum_card::Filter) -> bool {
     use vellum_card::Filter;
     if let Filter::Not(inner) = filter {
@@ -811,5 +811,6 @@ pub fn reads_characteristics(filter: &vellum_card::Filter) -> bool {
             | Filter::Multicolored
             | Filter::ColorCount(_)
             | Filter::Token
+            | Filter::AttackedThisTurn
     )
 }

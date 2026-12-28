@@ -30,6 +30,17 @@ was not found and fixed in the same session. Newest first.
   from any triggered ability whose instructions ask `Condition::Paid`, so each
   such card keeps the row, and the scenarios `DEPARTED` and `DEPARTED_THIS_TURN`
   in `vellum_cards/src/library/casting/sneak_permits.rs`.
+- `Targ Wrangler` attacked, was destroyed while its end-step trigger was on the
+  stack, and its controller sacrificed nothing. The trigger asks "if this
+  creature attacked this turn" again as it resolves (CR 603.4), and for a source
+  that has left the answer is its last known information (CR 608.2h). The row
+  kept of a leaving permanent noted an attack only in a game with a card that
+  asks whom it attacked or how often, and the condition did not read the row at
+  all, so it was false. The row now notes the attack wherever a card asks for
+  it, and `reads_characteristics` in `vellum_kernel` accepts
+  `Filter::AttackedThisTurn`, which also makes the game keep the row. Guard: the
+  scenario of `Targ Wrangler` destroyed with its trigger on the stack. No type
+  makes a filter that a row cannot answer an error for a source that can leave.
 
 - With "Frog" changed to "Elf" by `Artificial Evolution`, `Quina, Qu Gourmet`
   still added a Frog token, `Dreadhorde Invasion` still amassed a Zombie Army

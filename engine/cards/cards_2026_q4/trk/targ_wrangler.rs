@@ -30,16 +30,38 @@ pub mod scenarios {
     const SELF: &str = Card::TargWrangler;
     const BEARS: &str = Prop::Vanilla;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::setup()
-        .titled("after it attacks, its controller sacrifices a nonland permanent")
-        .battlefield(P0, &[SELF, BEARS])
-        .actions(&[
-            ME.attacks_with(SELF),
-            ME.done_attacking(),
-            advance_to(1, TurnStep::End),
-            Resolve,
-            ME.chooses(DecisionKind::ChooseObject, BEARS),
-            ME.controls(BEARS, 0),
-            ME.controls(SELF, 1),
-        ])];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::setup()
+            .titled("after it attacks, its controller sacrifices a nonland permanent")
+            .battlefield(P0, &[SELF, BEARS])
+            .actions(&[
+                ME.attacks_with(SELF),
+                ME.done_attacking(),
+                advance_to(1, TurnStep::End),
+                Resolve,
+                ME.chooses(DecisionKind::ChooseObject, BEARS),
+                ME.controls(BEARS, 0),
+                ME.controls(SELF, 1),
+            ]),
+        // See CR 608.2h: the condition is checked again with its last known information.
+        Scenario::setup()
+            .titled("destroyed with its trigger on the stack, it still attacked this turn")
+            .interaction(&[Card::LightningBolt])
+            .battlefield(P0, &[SELF, BEARS, Card::Mountain])
+            .hand(P0, &[Card::LightningBolt])
+            .actions(&[
+                ME.passes(),
+                ME.passes(),
+                ME.attacks_with(SELF),
+                ME.done_attacking(),
+                advance_to(1, TurnStep::End),
+                ME.casts(Card::LightningBolt),
+                ME.targets(SELF),
+                Resolve,
+                ME.has(Zone::Graveyard, SELF, 1),
+                ME.controls(BEARS, 1),
+                Resolve,
+                ME.controls(BEARS, 0),
+            ]),
+    ];
 }
