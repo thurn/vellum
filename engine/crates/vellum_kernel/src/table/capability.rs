@@ -787,4 +787,8 @@ with_first_capabilities! {
     /// controls three or more permanents that are artifacts, Sagas or legendary gets an enduring
     /// story.
     Storied = 321,
+    /// A card gives a player rad counters, so the table holds the triggered ability they cause
+    /// ([`vellum_card::designations::RADIATION`]), which is matched as the active player's
+    /// where those of the designations are ([`Capability::PlayerMarks`]).
+    Radiation = 322,
 }

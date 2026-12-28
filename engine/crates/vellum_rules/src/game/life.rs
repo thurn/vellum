@@ -10,6 +10,7 @@ use crate::bitboard::Bitboard;
 use crate::continuous::rule_change;
 use crate::fixed::Full;
 use crate::game::Game;
+use crate::game::radiation::{self, LifeLossCause};
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue as _};
@@ -194,6 +195,18 @@ pub(crate) fn gain_apart<L: Layout>(
 /// [CR 119.8]: https://yawgatog.com/resources/magic-rules/#R1198
 #[inline]
 pub fn lose<L: Layout>(game: &mut Game<'_, L>, player: Seat, amount: L::Life) -> Result<(), Full> {
+    lose_from(game, player, amount, LifeLossCause::Ordinary)
+}
+
+/// [`lose`], with what has the player lose the life, which an effect that replaces the loss may
+/// ask.
+#[inline]
+fn lose_from<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    amount: L::Life,
+    cause: LifeLossCause,
+) -> Result<(), Full> {
     if !game.table.rules_of(RuleKind::Player).is_empty() {
         crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
         if !rule_change::life_can_change(game.state, game.table, player) {
@@ -202,7 +215,7 @@ pub fn lose<L: Layout>(game: &mut Game<'_, L>, player: Seat, amount: L::Life) ->
     }
     // "If an opponent would lose life, they lose twice that much life instead", after the test of
     // whether the player can lose life at all.
-    let amount = crate::replacement::life_lost(game, player, amount, false)?;
+    let amount = crate::replacement::life_lost(game, player, amount, false, cause)?;
     lose_replaced(game, player, amount)
 }
 
@@ -517,10 +530,12 @@ pub(crate) fn lose_instruction<L: Layout>(
     amount: Amount,
 ) -> Result<Outcome<L>, Full> {
     let amount = L::Life::try_from_i64(run.scene().value(amount)?.max(0)).ok_or(Full::here())?;
+    let table = run.game().table;
+    let cause = radiation::cause_of(run, table);
     change(
         run,
         players,
-        |game, player| lose(game, player, amount),
+        |game, player| lose_from(game, player, amount, cause),
         amount.is_zero(),
     )
 }

@@ -17,7 +17,9 @@ pub(super) fn counter_capabilities(kind: CounterKind) -> Capabilities {
         | Capabilities::when(
             kind == CounterKind::MinusOne,
             Capability::CounterAnnihilation,
-        );
+        )
+        | Capabilities::when(kind == CounterKind::Rad, Capability::Radiation)
+        | Capabilities::when(kind == CounterKind::Rad, Capability::PlayerMarks);
     if !kind.is_keyword() {
         return stun;
     }

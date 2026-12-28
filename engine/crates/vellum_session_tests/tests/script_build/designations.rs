@@ -2,8 +2,10 @@
 //! designations that move between players, such as the monarch, and each player's speed.
 
 use common::scripts;
+use vellum_card::CounterKind;
 use vellum_cards::names;
 use vellum_cards::props::Prop;
+use vellum_scenario::Counters;
 use vellum_scenario::prelude::{
     DecisionKind, ME, P0, P1, Resolve, Scenario, THEM, TurnStep, advance_to, stack,
 };
@@ -202,4 +204,58 @@ fn the_return_shows_the_land_face_and_the_original_controller() {
             )
         }));
     }
+}
+
+/// The active player has two rad counters, and their main phase begins.
+const RADIATION: &Scenario = &Scenario::new("radiation")
+    .at(3, P0, TurnStep::Upkeep)
+    .hand(P0, &[names::CONTAMINATED_DRINK])
+    // With these the instant can be cast in upkeep, so a view precedes the main phase.
+    .battlefield(P0, &[names::ISLAND, names::SWAMP])
+    .player_counters(
+        P0,
+        &[Counters {
+            kind: CounterKind::Rad,
+            count: 2,
+        }],
+    )
+    .library(
+        P0,
+        &[names::PLAINS, names::CONTAMINATED_DRINK, names::PLAINS],
+    )
+    .actions(&[
+        advance_to(3, TurnStep::PrecombatMain),
+        Resolve,
+        ME.player_counters(CounterKind::Rad, 1),
+    ]);
+
+/// The ability of rad counters stands on the stack as "Radiation", with no source to point from,
+/// and says what it does, which no card of the game prints.
+#[test]
+fn radiation_stands_on_the_stack_under_its_own_name() {
+    let mut shown: Vec<_> = common::views(RADIATION, |_, _, _| {})
+        .into_iter()
+        .flatten()
+        .flat_map(|view| view.script.expect("a view's script").beats)
+        .flatten()
+        .filter_map(|step| match step.act {
+            Act::Emerge {
+                item:
+                    StackItem::Ability {
+                        source,
+                        title,
+                        text,
+                        ..
+                    },
+                ..
+            } => Some((
+                source.is_some(),
+                title,
+                text.is_some_and(|t| t.contains("mill")),
+            )),
+            _ => None,
+        })
+        .collect();
+    shown.dedup();
+    assert_eq!(shown, [(false, Some("Radiation".to_owned()), true)]);
 }

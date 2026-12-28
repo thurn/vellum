@@ -8,6 +8,7 @@ use vellum_engine::card::{
 use vellum_engine::layout::Queue;
 use vellum_engine::stacks::TriggerBatch as _;
 use vellum_engine::state::{AbilityTarget, Pending, StackEntry};
+use vellum_engine::table::Capability;
 use vellum_engine::{GameTable, Layout, Observation, SlotId, UnsignedNumber as _};
 
 use super::build::{ability_order, name};
@@ -330,6 +331,7 @@ pub(super) fn stack_item_cast<L: Layout>(
         |(land, name, words)| (land, name, Some("Earthbend".to_owned()), Some(words)),
     );
     let (speed, (title, text)) = speed_plate(t, obs, e, (title, text));
+    let (title, text) = radiation_plate(t, e, (title, text));
     StackItem::Ability {
         source,
         ability: index,
@@ -380,6 +382,30 @@ fn speed_plate<L: Layout>(
     let speed = obs.shown().speed(e.controller()).saturating_add(1).min(4);
     let said = (Some(SPEED_TITLE.to_owned()), Some(SPEED_TEXT.to_owned()));
     (Some(speed), said)
+}
+
+/// The title and words of the triggered ability of rad counters on the stack. No card of the game
+/// prints it, and no recording shows it, so they are its name and those of the rules (CR 729.1),
+/// said to the player who has the counters.
+const RADIATION_TITLE: &str = "Radiation";
+const RADIATION_TEXT: &str = "At the beginning of your precombat main phase, if you have one or more rad counters, \
+                              mill that many cards. For each nonland card milled this way, you lose 1 life and \
+                              remove one rad counter from yourself.";
+
+/// The title and text of the plate of `e`, if it is the triggered ability of rad counters
+/// (`GameTable::radiation_card`), and else `plate`.
+fn radiation_plate<L: Layout>(
+    t: &GameTable,
+    e: &StackEntry<L>,
+    plate: (Option<String>, Option<String>),
+) -> (Option<String>, Option<String>) {
+    if !t.can(Capability::Radiation) || t.radiation_card() != Some(e.card()) {
+        return plate;
+    }
+    (
+        Some(RADIATION_TITLE.to_owned()),
+        Some(RADIATION_TEXT.to_owned()),
+    )
 }
 
 /// The number of the chapter that `ability` of `face` triggered for, and the final chapter number

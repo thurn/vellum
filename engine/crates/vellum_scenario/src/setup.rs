@@ -360,12 +360,7 @@ fn arrange<L: Layout>(
         leave_command_zone(&mut s, t, scenario, p, player)?;
         s.board().set_life(p, L::Life::from(player.life));
         set_speed(&mut s, t, scenario, p, player.speed)?;
-        for counter in player.counters {
-            s.add_player_counters(p, counter.kind, L::Count::from(counter.count))
-                .map_err(|_| {
-                    setup_failure(scenario, "starting player counters do not fit".into())
-                })?;
-        }
+        give_counters(&mut s, t, scenario, p, player)?;
         for &name in player.hand {
             let slot = library_slot(&s, t, p, name);
             if shared {
@@ -465,6 +460,28 @@ fn set_speed<L: Layout>(
             ));
         }
         s.set_speed(t, player, speed);
+    }
+    Ok(())
+}
+
+/// Gives `player` the counters the setup names. Only a game with a card that gives rad counters
+/// has their triggered ability (`Capability::Radiation`), so no other can start with one.
+fn give_counters<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    scenario: &Scenario,
+    player: Seat,
+    setup: &PlayerSetup,
+) -> Result<(), Failure> {
+    for counter in setup.counters {
+        if counter.kind == CounterKind::Rad && !t.can(Capability::Radiation) {
+            return Err(setup_failure(
+                scenario,
+                "rad counters in a game with no card that gives them".to_owned(),
+            ));
+        }
+        s.add_player_counters(player, counter.kind, L::Count::from(counter.count))
+            .map_err(|_| setup_failure(scenario, "starting player counters do not fit".into()))?;
     }
     Ok(())
 }

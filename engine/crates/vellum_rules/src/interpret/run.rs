@@ -168,6 +168,11 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         self.subject.of.controller.seat()
     }
 
+    /// The definition whose spell or ability this is.
+    pub(crate) fn ability_card(&self) -> L::Card {
+        self.subject.of.card
+    }
+
     /// The player performing the current instruction: "that player" inside
     /// [`Effect::ForEachPlayer`] or a draw replacement, and otherwise [`Run::you`]. An
     /// instruction that takes a card out of a shared library or graveyard names this player
