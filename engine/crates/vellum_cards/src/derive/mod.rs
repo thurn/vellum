@@ -36,6 +36,7 @@ use vellum_scenario::{Counters, Scenario};
 
 use crate::CARDS;
 
+mod candidates;
 mod dice;
 pub mod digest;
 mod passes;

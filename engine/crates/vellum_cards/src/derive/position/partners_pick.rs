@@ -2,19 +2,18 @@
 
 use vellum_card::words::Words;
 use vellum_card::{
-    CardDef, Comparison, CounterKind, Face, FaceIx, Filter, Seat, Stat, StatValue, Subtype, Types,
-    Zone,
+    CardDef, Comparison, CounterKind, Face, FaceIx, Filter, Node, Seat, Stat, StatValue, Subtype,
+    Types, Zone,
 };
 use vellum_scenario::Permanent;
 
 use super::super::is_permanent;
 use super::{matches, printed};
-use crate::derive::searches::Searches;
+use crate::derive::candidates::{Candidates, Question, Reading};
 use crate::{CARDS, props};
 
-/// What a permanent must be when the scenario starts. It says nothing about the card that
-/// wants it, so that every card that wants the same shares one search ([`Searches`]).
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+/// What a permanent must be when the scenario starts.
+#[derive(Clone, Copy)]
 pub(super) struct Wanted {
     /// The filter it meets.
     pub meets: Option<Filter>,
@@ -39,14 +38,51 @@ impl Wanted {
             && self.meets.is_none_or(|f| applies(f) == Some(true))
             && self.misses.is_none_or(|f| applies(f) == Some(false))
     }
+
+    /// What [`Wanted::accepts`] asks, of the cards of `pool`.
+    fn question(&self, pool: &Candidates, tapped: bool) -> Question {
+        let ask = |filter| ask(pool, filter, self.seat, self.zone, tapped);
+        let mut parts = Vec::new();
+        if let Some(types) = self.types {
+            let others = ask(Filter::Types(Types(!types.0)));
+            parts.push(Question::Not(Box::new(others)));
+            parts.extend(
+                (0..u16::BITS)
+                    .map(|bit| Types(1 << bit))
+                    .filter(|&one| types.contains(one))
+                    .map(|one| ask(Filter::Types(one))),
+            );
+        }
+        parts.extend(self.meets.map(ask));
+        parts.extend(self.misses.map(|f| Question::Not(Box::new(ask(f)))));
+        Question::All(parts)
+    }
+}
+
+/// What [`matches`] answers with [`printed`], of the cards of `pool`.
+pub(in crate::derive) fn ask(
+    pool: &Candidates,
+    filter: Filter,
+    seat: Seat,
+    zone: Zone,
+    tapped: bool,
+) -> Question {
+    let alike = |part| {
+        matches!(part, Filter::Whose(_) | Filter::Owned(_)).then(|| matches(part, seat, &|_| None))
+    };
+    let reading = Reading {
+        zone,
+        tapped,
+        alike: &alike,
+        unknown_is_no: false,
+    };
+    pool.ask(filter, reading)
 }
 
 /// The cards a position may start with on the battlefield, but the Auras, which need something
-/// to enchant: those with the fewest abilities first, then the cheapest, then by name. The
-/// list is made once, because [`pick`] and [`pick_wanted`] look for a card in it several times
-/// for each card that scenarios are generated for.
-fn simplest_permanents() -> &'static [&'static CardDef] {
-    static SIMPLEST: std::sync::OnceLock<Vec<&'static CardDef>> = std::sync::OnceLock::new();
+/// to enchant: those with the fewest abilities first, then the cheapest, then by name.
+fn simplest_permanents() -> &'static Candidates {
+    static SIMPLEST: std::sync::OnceLock<Candidates> = std::sync::OnceLock::new();
     SIMPLEST.get_or_init(|| {
         let mut cards: Vec<_> = crate::derive::partner_cards()
             .iter()
@@ -58,7 +94,7 @@ fn simplest_permanents() -> &'static [&'static CardDef] {
             let face = card.face(FaceIx::FRONT);
             (face.abilities.len(), face.cost.mana_value(), card.name)
         });
-        cards
+        Candidates::new(cards)
     })
 }
 
@@ -116,7 +152,7 @@ fn raised_power(
 
 /// The plainest permanent that `matches` accepts, tapped if it must be and `can_tap` lets it,
 /// and whose name neither is `source`'s nor `used` refuses. It reads every card when none fits,
-/// so a search that [`Wanted`] can describe goes through [`pick_wanted`].
+/// so a search that [`Wanted`] can describe goes through [`pick_printed`].
 pub(super) fn pick(
     source: &CardDef,
     used: &impl Fn(&str) -> bool,
@@ -124,36 +160,39 @@ pub(super) fn pick(
     matches: impl Fn(&(Permanent, &Face)) -> bool,
 ) -> Option<(Permanent, &'static Face)> {
     pick_among(source, used, can_tap, &matches, || {
-        simplest_permanents()
-            .iter()
+        (simplest_permanents().cards().iter())
             .find_map(|card| eligible(source, used, can_tap, &matches, card, false))
     })
 }
 
-/// [`pick`] for what `wanted` says, reading each card once however many cards want the same.
+/// [`pick_printed`], or else a creature prop with the counters that give it the wanted power.
 pub(super) fn pick_wanted(
     source: &CardDef,
     used: &impl Fn(&str) -> bool,
     can_tap: bool,
     wanted: Wanted,
 ) -> Option<(Permanent, &'static Face)> {
-    static SEARCHES: Searches<(Wanted, bool), (Permanent, &'static Face)> = Searches::new();
-    let accepts = |&(permanent, face): &(Permanent, &Face)| wanted.accepts(permanent, face);
-    pick_among(source, used, can_tap, &accepts, || {
-        SEARCHES.first(
-            (wanted, can_tap),
-            simplest_permanents(),
-            |card| as_permanent(card, false, can_tap, &accepts),
-            |(permanent, _)| permanent.card != source.name && !used(permanent.card),
-        )
-    })
-    .or_else(|| raised_power(source, used, wanted))
+    pick_printed(source, used, can_tap, wanted).or_else(|| raised_power(source, used, wanted))
 }
 
-type NearMissKey = (Filter, Vec<Filter>, Seat, Zone, bool);
+/// [`pick`] for what `wanted` says, reading only the cards that meet it.
+pub(super) fn pick_printed(
+    source: &CardDef,
+    used: &impl Fn(&str) -> bool,
+    can_tap: bool,
+    wanted: Wanted,
+) -> Option<(Permanent, &'static Face)> {
+    let accepts = |&(permanent, face): &(Permanent, &Face)| wanted.accepts(permanent, face);
+    let can_tap = can_tap
+        && (wanted.meets.into_iter())
+            .chain(wanted.misses)
+            .any(reads_tapped);
+    let ask = |tapped| wanted.question(simplest_permanents(), tapped);
+    pick_asked(source, used, can_tap, &accepts, &ask)
+}
 
 /// [`pick`] for a near-miss permanent: matches `miss` while missing every filter in `others`
-/// in `zone`, shared across cards via [`Searches`].
+/// in `zone`.
 pub(super) fn pick_near_miss(
     source: &CardDef,
     used: &impl Fn(&str) -> bool,
@@ -163,20 +202,47 @@ pub(super) fn pick_near_miss(
     seat: Seat,
     zone: Zone,
 ) -> Option<(Permanent, &'static Face)> {
-    static SEARCHES: Searches<NearMissKey, (Permanent, &'static Face)> = Searches::new();
     let accepts = |&(permanent, face): &(Permanent, &Face)| {
         matches(miss, seat, &|part| printed(part, permanent, face, zone)) == Some(true)
             && !others.iter().any(|&other| {
                 matches(other, seat, &|part| printed(part, permanent, face, zone)) != Some(false)
             })
     };
-    pick_among(source, used, can_tap, &accepts, || {
-        SEARCHES.first(
-            (miss, others.to_vec(), seat, zone, can_tap),
-            simplest_permanents(),
-            |card| as_permanent(card, false, can_tap, &accepts),
-            |(permanent, _)| permanent.card != source.name && !used(permanent.card),
-        )
+    let can_tap = can_tap && (reads_tapped(miss) || others.iter().copied().any(reads_tapped));
+    let question = |tapped| {
+        let ask = |filter| ask(simplest_permanents(), filter, seat, zone, tapped);
+        let missed = others.iter().map(|&f| Question::Not(Box::new(ask(f))));
+        Question::All(std::iter::once(ask(miss)).chain(missed).collect())
+    };
+    pick_asked(source, used, can_tap, &accepts, &question)
+}
+
+/// Whether `filter` can tell a tapped permanent from an untapped one.
+fn reads_tapped(filter: Filter) -> bool {
+    let mut found = false;
+    filter.walk(&mut |node| found |= matches!(node, Node::Filter(Filter::Tapped)));
+    found
+}
+
+/// [`pick`] among the cards that answer "yes" to what `question` asks of them, tapped or not.
+/// It asks exactly what `accepts` does.
+fn pick_asked(
+    source: &CardDef,
+    used: &impl Fn(&str) -> bool,
+    can_tap: bool,
+    accepts: &impl Fn(&(Permanent, &Face)) -> bool,
+    question: &dyn Fn(bool) -> Question,
+) -> Option<(Permanent, &'static Face)> {
+    pick_among(source, used, can_tap, accepts, || {
+        let asked = if can_tap {
+            Question::AnyOf(vec![question(false), question(true)])
+        } else {
+            question(false)
+        };
+        simplest_permanents()
+            .accepted(asked)
+            .filter(|card| card.name != source.name && !used(card.name))
+            .find_map(|card| as_permanent(card, false, can_tap, accepts))
     })
 }
 

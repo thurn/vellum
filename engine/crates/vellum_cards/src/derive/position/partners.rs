@@ -842,7 +842,8 @@ pub(super) use casting_costs::{
 
 #[path = "partners_pick.rs"]
 mod pick;
-use pick::{Wanted, pick, pick_near_miss, pick_wanted};
+pub(in crate::derive) use pick::ask;
+use pick::{Wanted, pick, pick_near_miss, pick_printed, pick_wanted};
 
 #[path = "partners_search.rs"]
 mod search;

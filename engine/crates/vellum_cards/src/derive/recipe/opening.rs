@@ -1,5 +1,6 @@
 //! Setup and legal game actions for each event recipe.
 
+pub(super) use partner::matching_partners;
 pub(in crate::derive) use partner::{cast_partner, needs_no_target, unaimed_partner};
 use vellum_card::{
     Behavior, CardDef, CastingOption, Castings, DamageTaker, Effect, FaceIx, Filter, Seat, Subject,

@@ -18,8 +18,9 @@ use vellum_scenario_types::{ME, THEM};
 
 use super::apart::{IN_PLAY, bare, place_of, play};
 use super::has_effect;
-use super::sequences::{add_mana_lands, find_safe_permanent};
+use super::sequences::{add_mana_lands, find_safe_among, safe_permanents};
 use super::sequences_board::ensure_tapped;
+use crate::derive::candidates::Reading;
 use crate::derive::play::Stimulus;
 use crate::derive::position::{LAST_TURN, Place, TURN, partners};
 use crate::derive::recipe::{Opening, cast_partner, matches, players};
@@ -374,9 +375,24 @@ fn combatant(
     // such as "attacks each combat if able".
     let plain = |card: &CardDef| card.front().abilities.is_empty();
     let unruled = |card: &CardDef| card.front().abilities.iter().all(|a| a.rule().is_none());
-    find_safe_permanent(def, |card| plain(card) && fits(card))
-        .or_else(|| find_safe_permanent(def, |card| unruled(card) && fits(card)))
-        .or_else(|| find_safe_permanent(def, fits))
+    let cards = safe_permanents();
+    let accepted = || {
+        let alike = |part| match part {
+            Filter::Attacking | Filter::Blocking => Some(Some(true)),
+            Filter::Whose(_) | Filter::Owned(_) => Some(partners::matches(part, seat, &|_| None)),
+            _ => None,
+        };
+        let reading = Reading {
+            zone: Zone::Battlefield,
+            tapped: false,
+            alike: &alike,
+            unknown_is_no: false,
+        };
+        cards.accepted(cards.ask(filter, reading))
+    };
+    find_safe_among(def, accepted(), |card| plain(card) && fits(card))
+        .or_else(|| find_safe_among(def, accepted(), |card| unruled(card) && fits(card)))
+        .or_else(|| find_safe_among(def, accepted(), fits))
 }
 
 fn mentions(filter: Filter, wanted: Filter) -> bool {

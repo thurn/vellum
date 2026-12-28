@@ -9,17 +9,43 @@
 
 use std::collections::BTreeMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
-use std::sync::{Arc, LazyLock, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use vellum_card::CardDef;
 
+/// Values that are made once, each under a `K` that says all that decides it. They are found by a
+/// hash of their keys, which not every part of a key could be ordered by. The hasher has fixed
+/// keys, so no run differs from another. Keys with one hash share a list.
+pub(super) struct Kept<K, V>(Mutex<BTreeMap<u64, Alike<K, V>>>);
+
+/// The values whose keys have one hash.
+type Alike<K, V> = Vec<(K, Arc<V>)>;
+
+impl<K: Eq + Hash, V> Kept<K, V> {
+    pub const fn new() -> Self {
+        Self(Mutex::new(BTreeMap::new()))
+    }
+
+    /// The value under `key`, which `make` makes the first time. The lock is held only to find
+    /// the value, so that threads with other values do not wait.
+    pub fn get(&self, key: K, make: impl FnOnce() -> V) -> Arc<V> {
+        let mut hasher = DefaultHasher::new();
+        key.hash(&mut hasher);
+        let hash = hasher.finish();
+        let mut kept = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let alike = kept.entry(hash).or_default();
+        if let Some((_, value)) = alike.iter().find(|(known, _)| *known == key) {
+            return Arc::clone(value);
+        }
+        let value = Arc::new(make());
+        alike.push((key, Arc::clone(&value)));
+        value
+    }
+}
+
 /// Kept searches, each under a `K` that says all that decides what it finds. Meant for a
 /// `static`: the cards do not change while the program runs.
-pub(super) struct Searches<K, T>(LazyLock<Kept<K, T>>);
-
-/// The searches by a hash of their keys, which not every part of a key could be ordered by.
-/// The hasher has fixed keys, so no run differs from another. Keys with one hash share a list.
-type Kept<K, T> = Mutex<BTreeMap<u64, Vec<(K, Arc<Mutex<Search<T>>>)>>>;
+pub(super) struct Searches<K, T>(Kept<K, Mutex<Search<T>>>);
 
 /// One search: what it has found so far, in the order of the cards, and the index of the first
 /// card it has not read.
@@ -30,7 +56,7 @@ struct Search<T> {
 
 impl<K: Eq + Hash, T: Copy> Searches<K, T> {
     pub const fn new() -> Self {
-        Self(LazyLock::new(Kept::default))
+        Self(Kept::new())
     }
 
     /// What `accepts` makes of the first of `cards` for which it is something that `allowed`
@@ -44,23 +70,12 @@ impl<K: Eq + Hash, T: Copy> Searches<K, T> {
         accepts: impl Fn(&'static CardDef) -> Option<T>,
         allowed: impl Fn(&T) -> bool,
     ) -> Option<T> {
-        // Held only to find the search, so that threads with other searches do not wait.
-        let search = {
-            let mut kept = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-            let mut hasher = DefaultHasher::new();
-            key.hash(&mut hasher);
-            let alike = kept.entry(hasher.finish()).or_default();
-            if let Some((_, search)) = alike.iter().find(|(known, _)| *known == key) {
-                Arc::clone(search)
-            } else {
-                let search = Arc::new(Mutex::new(Search {
-                    found: Vec::new(),
-                    next: 0,
-                }));
-                alike.push((key, Arc::clone(&search)));
-                search
-            }
-        };
+        let search = self.0.get(key, || {
+            Mutex::new(Search {
+                found: Vec::new(),
+                next: 0,
+            })
+        });
         let mut search = search.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(&known) = search.found.iter().find(|found| allowed(found)) {
             return Some(known);
