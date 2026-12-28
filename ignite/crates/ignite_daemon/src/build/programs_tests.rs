@@ -670,7 +670,91 @@ pub(crate) fn paired_program_trees(share: bool) -> (Fixture, TreeId, PathBuf, Tr
             ProgramScope::Tree
         },
     );
+    // Landings compare failures and gate their later passes in landing trees.
+    lock(&fixture.landing).extend([first.clone(), second.clone()]);
     (fixture, first, first_path, second, second_path)
+}
+
+/// A landing's first pass gated in one tree and then built the base there to compare a failure.
+/// Its next pass took another tree and built the unchanged programs a second time.
+#[test]
+fn a_landing_reuses_the_programs_its_last_pass_built_in_another_tree() {
+    use ignite_core::protocol::Class;
+
+    use crate::steps::{Kind, Steps, Work};
+
+    let steps = Steps::new(Arc::new(ignite_core::time::SystemClock));
+    let land = steps.begin(
+        Kind::Loop("landing".to_owned()),
+        Work {
+            class: Some(Class::Land),
+            ..Work::default()
+        },
+    );
+    for (case, share, landing_tree, shared) in [
+        ("landing tree", true, true, true),
+        ("a ticket's tree", true, false, false),
+        ("programs of one tree", false, true, false),
+    ] {
+        let (f, first, first_path, second, second_path) = paired_program_trees(share);
+        if !landing_tree {
+            lock(&f.landing).clear();
+        }
+        let build = |tree: &TreeId, path: &Path, text: &str| {
+            write_tool(path, text);
+            let before = f.launched_builds();
+            f.manager.ensure(tree, "programs", &[]);
+            (f.launched_builds() - before, tool_contents_for_check(path))
+        };
+        let _land = land.enter();
+        for (version, text) in [('2', "change"), ('3', "base")] {
+            f.git.set_object("a", oid(version));
+            assert_eq!(build(&first, &first_path, text), (1, text.into()));
+        }
+        f.git.set_object("a", oid('2'));
+        let expected = if shared { (0, "change") } else { (1, "again") };
+        let (builds, text) = build(&second, &second_path, "again");
+        assert_eq!((builds, text.as_str()), expected, "{case}");
+        // The program's own source, a dependency and a manifest, which selects features.
+        for edited in ["b", "a", "Cargo.toml"] {
+            f.git.set_object(edited, oid('4'));
+            assert_eq!(
+                build(&second, &second_path, edited),
+                (1, edited.into()),
+                "{case}"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_store_tells_a_landing_tree_from_a_tickets() {
+    let db = ignite_store::local::open_in_memory().unwrap();
+    for (id, kind) in [("tree-01", "ticket"), ("landing-01", "landing")] {
+        let row = ignite_store::local::rows::Tree {
+            id: id.to_owned(),
+            path: format!("/trees/{id}"),
+            kind: kind.to_owned(),
+            state: "free".to_owned(),
+            ticket: None,
+            session: None,
+            branch: None,
+            built_commit: None,
+            leased_at: None,
+            last_used: None,
+            owner: None,
+            landing_refused_by_freeze: false,
+            verifies_staging: false,
+        };
+        ignite_store::local::trees::upsert(&db, &row).unwrap();
+    }
+    let trees = crate::build::DirectoryTrees {
+        db: Arc::new(std::sync::Mutex::new(db)),
+    };
+    let landing = |id| trees.is_landing(&TreeId::new(id).unwrap());
+    assert!(landing("landing-01"));
+    assert!(!landing("tree-01"));
+    assert!(!landing("tree-09"));
 }
 
 impl Fixture {

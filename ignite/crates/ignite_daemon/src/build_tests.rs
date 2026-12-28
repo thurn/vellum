@@ -195,6 +195,7 @@ impl Launcher for TestLauncher {
 
 struct TestTrees {
     paths: std::collections::BTreeMap<TreeId, PathBuf>,
+    landing: Arc<Mutex<Vec<TreeId>>>,
     graph: CrateGraph,
 }
 
@@ -213,6 +214,9 @@ impl TreeFacts for TestTrees {
     ) -> Result<CrateGraph> {
         Ok(self.graph.clone())
     }
+    fn is_landing(&self, tree: &TreeId) -> bool {
+        lock(&self.landing).contains(tree)
+    }
 }
 
 const TRACKED: &[&str] = &[
@@ -230,6 +234,8 @@ pub(crate) struct Fixture {
     pub(crate) manager: Arc<BuildManager>,
     launcher: Arc<TestLauncher>,
     git: Arc<FakeGit>,
+    /// The trees that are landing trees.
+    landing: Arc<Mutex<Vec<TreeId>>>,
     dir: PathBuf,
 }
 
@@ -341,8 +347,10 @@ fn manager_in_trees(
         workspace: String::new(),
         root: String::new(),
     };
+    let landing = Arc::default();
     let trees = Arc::new(TestTrees {
         paths: std::iter::once((id, dir.clone())).chain(peer).collect(),
+        landing: Arc::clone(&landing),
         graph: CrateGraph {
             packages: vec![package("a", &[]), package("b", &["a"])],
             ..CrateGraph::default()
@@ -371,6 +379,7 @@ fn manager_in_trees(
         manager,
         launcher,
         git,
+        landing,
         dir,
     }
 }

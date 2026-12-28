@@ -469,13 +469,17 @@ impl super::BuildManager {
     /// A tree that has since built other inputs, or failed to, still keeps the snapshot as an
     /// earlier one, so every tree that has asked for the product may have it. An agent's own
     /// build runs Cargo, because its next edit compiles from what that leaves in the tree.
+    ///
+    /// A landing shares only into a landing tree. In a ticket's tree, a worker's tools may run
+    /// the program Cargo left in the output directory, which sharing does not replace.
     pub(super) fn shares_programs(&self, plan: &Plan) -> bool {
         if plan.product.program_scope != ProgramScope::Machine
             || plan.measurement.is_some()
-            || !matches!(
-                crate::steps::class(),
-                Some(Class::Land | Class::Tip | Class::Idle)
-            )
+            || !match crate::steps::class() {
+                Some(Class::Tip | Class::Idle) => true,
+                Some(Class::Land) => self.trees.is_landing(&plan.request.tree),
+                _ => false,
+            }
         {
             return false;
         }

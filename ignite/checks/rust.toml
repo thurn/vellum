@@ -618,6 +618,9 @@ inputs = [
 outputs = ["target", "engine/target/debug"]
 used_outputs = ["engine/target/debug"]
 programs = ["engine/target/debug/vellum_scenario"]
+# The program holds no path of the checkout it was built in, so a landing or a tip round in one
+# tree can run the copy that another tree built from the same inputs.
+program_scope = "machine"
 
 [product.engine-cli]
 build = "cargo build --locked --quiet --profile test -p vellum_cli_main -p vellum_cards -p vellum_workspace_hack -p vellum_card_build --bin vellum_cli"
@@ -644,3 +647,4 @@ inputs = [
 outputs = ["target", "engine/target/debug"]
 used_outputs = ["engine/target/debug"]
 programs = ["engine/target/debug/vellum_cli"]
+program_scope = "machine" # As in `engine-scenario`.
