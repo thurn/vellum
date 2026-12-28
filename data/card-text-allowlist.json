@@ -14318,5 +14318,54 @@
       "control",
       "owner"
     ]
+  },
+  "Bloodletter Quill": {
+    "reason": "wording",
+    "note": "\"Equal to the number of blood counters\" is the same number as 1 life for each blood counter.",
+    "missing": [
+      "1"
+    ],
+    "extra": [],
+    "order": "draw, lose 1 -> draw, lose"
+  },
+  "Instill Furor": {
+    "reason": "wording",
+    "note": "\"Sacrifice it unless it attacked this turn\" and \"if it didn't attack this turn, sacrifice it\" both check the attack as the ability resolves.",
+    "missing": [
+      "attacked",
+      "unless"
+    ],
+    "extra": [
+      "attack",
+      "not"
+    ]
+  },
+  "Plague Boiler": {
+    "reason": "wording",
+    "note": "With no plague counter on it, only putting one can be chosen, which the \"otherwise\" branch says.",
+    "diff": [
+      "Plague Boiler: {1} {B} {G} : {+if ~ has a plague counter on it ,+} put a plague counter on [-~-] {+it+} or remove a plague counter from it . {+otherwise , put a plague counter on ~ .+}"
+    ]
+  },
+  "Muse Vessel": {
+    "reason": "wording",
+    "note": "The target player chooses the card from their hand and it is exiled, and \"until end of turn\" is \"this turn\".",
+    "missing": [],
+    "extra": [
+      "among",
+      "end",
+      "until"
+    ]
+  },
+  "Mindmoil": {
+    "reason": "wording",
+    "note": "The definition puts the whole hand on the bottom in an order its player chooses, which the renderer does not say; each card in the hand goes to its owner's library, which is that player's.",
+    "missing": [
+      "any",
+      "order"
+    ],
+    "extra": [
+      "owner"
+    ]
   }
 }

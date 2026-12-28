@@ -13066,5 +13066,53 @@
     "card": "Sun Droplet",
     "scenario": "generated 35: reach P0's upkeep before drawing on the battlefield",
     "gap": "Forge puts no question to the player when Sun Droplet has no charge counter to remove, so the harness has no matching stack step to resolve."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Plague Boiler",
+    "scenario": "generated 61: pay exactly for ability 1 on the battlefield",
+    "gap": "The script cannot answer XMage's choice between putting and removing a plague counter in the form XMage asks it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Plague Boiler",
+    "scenario": "generated 61: pay exactly for ability 1 on the battlefield",
+    "gap": "Vellum answers a one-of choice between putting and removing a counter that the Forge harness never matches to Forge's AddOrRemoveCounter question."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Plague Boiler",
+    "scenario": "generated 62: pay exactly for ability 1 on the battlefield",
+    "gap": "The script cannot answer XMage's choice between putting and removing a plague counter in the form XMage asks it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Plague Boiler",
+    "scenario": "generated 62: pay exactly for ability 1 on the battlefield",
+    "gap": "Vellum answers a one-of choice between putting and removing a counter that the Forge harness never matches to Forge's AddOrRemoveCounter question."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sword of the Paruns",
+    "scenario": "generated 14: activate ability 2 on the battlefield with exclusive partners",
+    "gap": "With nothing equipped XMage asks no may question, so the script's Yes is left over."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sword of the Paruns",
+    "scenario": "generated 14: activate ability 2 on the battlefield with exclusive partners",
+    "gap": "Forge offers the tap-or-untap ability only while the Sword equips a creature, so the harness activates equip, which also costs {3}."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Plague Boiler",
+    "scenario": "Plague Boiler removes its last counter, then can only add one",
+    "gap": "The script cannot answer XMage's choice between putting and removing a plague counter in the form XMage asks it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Plague Boiler",
+    "scenario": "Plague Boiler removes its last counter, then can only add one",
+    "gap": "Vellum answers a one-of choice between putting and removing a counter that the Forge harness never matches to Forge's AddOrRemoveCounter question."
   }
 ]
