@@ -3,6 +3,9 @@
 from types import SimpleNamespace
 from typing import Any, cast
 
+import pytest
+
+from vellum_tools import xmage_classes
 from vellum_tools.xmage_gives_up import queue_exiles_own, queue_gives_up
 from vellum_tools.xmage_stack import ward_triggers
 
@@ -129,3 +132,22 @@ def test_another_choice_is_left_to_the_other_answers() -> None:
     assert not queue_exiles_own(
         cast(Any, exporter), cast(Any, position), "choose", pick, "playerA"
     )
+
+
+def test_up_to_one_of_each_is_answered_by_a_skip_and_a_name(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Polygraph Orb's class asks for a card to discard, then for a creature, with no yes or
+    no before either."""
+    source = "new TargetDiscard(0, 1, filter) new TargetSacrifice(0, 1, filter)"
+    monkeypatch.setattr(xmage_classes, "uses", lambda _, text: text in source)
+    skip = "TestPlayer.CHOICE_SKIP"
+    both = (["Grizzly Bears"], ["Forest"])
+    assert queued("Unless", "Forest", *both, 1) == ['"Forest"']
+    assert queued("Unless", "Grizzly Bears", *both, 1) == [skip, '"Grizzly Bears"']
+    assert queued("Unless", None, *both, 1) == [skip, skip]
+    # XMage asks nothing of a player with no card or no creature.
+    assert queued("Unless", "Grizzly Bears", ["Grizzly Bears"], [], 1) == [
+        '"Grizzly Bears"'
+    ]
+    assert queued("Unless", None, [], ["Forest"], 1) == [skip]

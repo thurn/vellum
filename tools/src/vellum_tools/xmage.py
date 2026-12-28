@@ -45,6 +45,7 @@ from . import (
     xmage_division,
     xmage_exile,
     xmage_forced,
+    xmage_gift,
     xmage_guards,
     xmage_java,
     xmage_mana_choice,
@@ -694,11 +695,9 @@ class Exporter:
                 cost_face,
                 at=self.at(p),
                 asks_replicate=bool(following and following[0].purpose in REPEATED),
-                asks_recipient=bool(
-                    following and following[0].purpose == "choose-player"
-                ),
             )
         )
+        xmage_gift.promise(self, who, card, chosen.costs, cost_face)
         xmage_counters.starts_paying(
             self,
             xmage_counters.cast_option_parts(self, card, cost_face, chosen.costs),

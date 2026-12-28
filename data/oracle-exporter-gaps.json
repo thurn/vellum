@@ -2391,12 +2391,6 @@
   {
     "oracle": "xmage",
     "card": "Summoner's Grimoire",
-    "scenario": "Summoner's Grimoire puts an enchantment creature onto the battlefield attacking",
-    "gap": "The attack ability that picks the card is granted to the equipped creature, so the exporter reads the creature's own instructions and cannot queue the hidden pick from the hand."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Summoner's Grimoire",
     "scenario": "generated 21: attack a player with less life on the battlefield",
     "gap": "The attack ability that picks the card is granted to the equipped creature, so the exporter reads the creature's own instructions and cannot queue the hidden pick from the hand."
   },
@@ -2431,12 +2425,6 @@
     "gap": "XMage asks which Samurai before which Equipment, and nothing about the Equipment when there is one. The exporter cannot reorder Vellum's two picks into that."
   },
   {
-    "oracle": "xmage",
-    "card": "Summoner's Grimoire",
-    "scenario": "Summoner's Grimoire puts another creature onto the battlefield untapped and not attacking",
-    "gap": "The attack ability that picks the card is granted to the equipped creature, so the exporter reads the creature's own instructions and cannot queue the hidden pick from the hand."
-  },
-  {
     "oracle": "forge",
     "card": "Summoner's Grimoire",
     "scenario": "Summoner's Grimoire puts another creature onto the battlefield untapped and not attacking",
@@ -2453,18 +2441,6 @@
     "card": "Mind Spiral",
     "scenario": "generated 5: cast with options 1 from hand",
     "gap": "Forge never asks the script for the creature that a promised gift makes the spell target, so the game runs on past that answer."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Sazacap's Brew",
-    "scenario": "generated 13: cast with options 1 from hand with filter partners",
-    "gap": "XMage's test player rejects a choice command of the script for a promised gift on this spell, which also discards a card as a cost and gets its creature target from a target adjuster."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Sazacap's Brew",
-    "scenario": "generated 23: cast with options 1 and on to the next upkeep from hand with filter partners",
-    "gap": "XMage's test player rejects a choice command of the script for a promised gift on this spell, which also discards a card as a cost and gets its creature target from a target adjuster."
   },
   {
     "oracle": "xmage",
@@ -3031,12 +3007,6 @@
     "card": "Arcanis the Omnipotent",
     "scenario": "generated 3: activate ability 1 on the battlefield",
     "gap": "Arcanis's text calls itself by its short name, but Forge describes the ability with the full name, so the script's ability lookup finds nothing. XMage plays the scenario."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Painful Quandary",
-    "scenario": "generated 3: cast a matching spell on the battlefield",
-    "gap": "XMage never asks the caster to choose whether to discard here, so the exporter's queued decline is left unused. Forge plays the scenario."
   },
   {
     "oracle": "xmage",
@@ -3609,12 +3579,6 @@
     "gap": "The legendary creature's entry triggers 'any number of target players' and Vellum chooses none. The exporter writes no answer for that empty choice, so XMage stops with a missing target."
   },
   {
-    "oracle": "xmage",
-    "card": "Oviya, Automech Artisan",
-    "scenario": "generated 11: activate ability 1 with matching card in hand on the battlefield",
-    "gap": "XMage asks for one target card from the hand, up to one, with no yes or no before it. The exporter answers a hidden pick from the hand as a yes or no and then a target. Forge plays the scenario."
-  },
-  {
     "oracle": "forge",
     "card": "Neutralize the Guards",
     "scenario": "Neutralize the Guards shrinks only the opponent's creatures, then surveils",
@@ -3691,12 +3655,6 @@
     "card": "Asinine Antics",
     "scenario": "Asinine Antics curses the creatures of every opponent",
     "gap": "XMage creates the Cursed Roles of several creatures in another order than Vellum, and the exporter matches tokens of one name by their order, so it compares each Role with another creature's."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Polygraph Orb",
-    "scenario": "generated 37: activate ability 1 on the battlefield with exactly the evidence it collects",
-    "gap": "XMage does not take the choice command the script gives for collecting exactly the evidence the cost asks for."
   },
   {
     "oracle": "forge",
@@ -4890,18 +4848,6 @@
     "gap": "XMage asks the opponent yes or no whether to discard, and picks a card only after a yes. Vellum asks for the card and lets the opponent decline, and the exporter writes that as a skipped pick, which XMage leaves unused. Forge plays the scenario."
   },
   {
-    "oracle": "xmage",
-    "card": "Ob Nixilis, the Adversary",
-    "scenario": "generated 20: pay exactly for ability 0 on the battlefield",
-    "gap": "XMage asks the opponent yes or no whether to discard, and picks a card only after a yes. Vellum asks for the card and lets the opponent decline, and the exporter writes that as a skipped pick, which XMage leaves unused. Forge plays the scenario."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Ob Nixilis, the Adversary",
-    "scenario": "generated 38: play with matching permanent for conditional effect on the battlefield",
-    "gap": "XMage asks the opponent yes or no whether to discard, and picks a card only after a yes. Vellum asks for the card and lets the opponent decline, and the exporter writes that as a skipped pick, which XMage leaves unused. Forge plays the scenario."
-  },
-  {
     "oracle": "forge",
     "card": "Thran Portal",
     "scenario": "Karn's Sylex lets Thran Portal's mana cost its life",
@@ -5974,12 +5920,6 @@
     "card": "Cultivator Colossus",
     "scenario": "generated 10: cast from hand with contrasting creatures of your own",
     "gap": "XMage asks for the optional land only while the hand holds one, and takes it as a card target. The exporter's scripted answer doesn't match the choices XMage asks for, so XMage reports a wrong choice command."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Howlpack Piper",
-    "scenario": "generated 30: put a permanent from hand with only P0 holding a match on the battlefield",
-    "gap": "XMage asks for the creature card as an optional card target and only while the hand holds one. The exporter's scripted answer doesn't match that choice, so XMage reports a wrong choice command."
   },
   {
     "oracle": "xmage",
@@ -7508,12 +7448,6 @@
   {
     "oracle": "xmage",
     "card": "Generated",
-    "scenario": "Generated 1456170803964931",
-    "gap": "The exporter queues an opponent for Sazacap's Brew's gift. With one opponent XMage does not ask for it, so the next choice is refused."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Generated",
     "scenario": "Generated 1456170803965045",
     "gap": "Lotus Field has no single mana ability text, so the exporter does not tap it and XMage chooses the color left floating."
   },
@@ -7859,18 +7793,6 @@
     "scenario": "generated 30: attack a player with less life",
     "failure": "Life amounts are not equal for player PlayerA expected:<23> but was:<20>",
     "gap": "XMage asks whether to use the attack trigger and then whether to cast Oust. The exporter supplies one yes for the single cast offer, so the test player declines the second question. Forge casts Oust on the attacker and its controller gains 3 life."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Specter's Shriek",
-    "scenario": "generated 12: choose from hand with only P1 holding permanent cards from hand",
-    "gap": "The scenario answers yes and then names a card in the opponent's hand, but XMage exiles no card from that hand. The exporter's answers do not reach this optional choice of up to one card."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Specter's Shriek",
-    "scenario": "generated 17: choose among two matching cards in opponent's hand from hand",
-    "gap": "The scenario names a card in the caster's hand to exile after the opponent's nonblack card, but XMage leaves the caster's hand unchanged. The exporter's answers do not reach this second choice."
   },
   {
     "oracle": "xmage",
@@ -8781,18 +8703,6 @@
     "card": "Expel from Orazca",
     "scenario": "generated 4: cast from hand",
     "gap": "Forge resolves the optional city's blessing library replacement with the opposite answer from Vellum (hand 3/library 7 vs hand 4/library 6). XMage plays the scenario successfully."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Protean Raider",
-    "scenario": "generated 10: cast from hand with filter partners",
-    "gap": "XMage fails to find Geist of the Moors on the battlefield at index 0 when replaying the generated scenario."
-  },
-  {
-    "oracle": "forge",
-    "card": "Protean Raider",
-    "scenario": "generated 10: cast from hand with filter partners",
-    "gap": "Forge never asks for the \"enter-as-copy\" choice that Vellum answers; the harness does not handle this purpose."
   },
   {
     "oracle": "xmage",

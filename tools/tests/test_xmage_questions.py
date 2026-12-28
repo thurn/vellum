@@ -14,6 +14,7 @@ from vellum_tools import (
     xmage_commander,
     xmage_devour,
     xmage_forced,
+    xmage_gift,
 )
 from vellum_tools.card_facts import Cards, Unsupported
 from vellum_tools.mana_symbols import typecycling_line
@@ -491,3 +492,135 @@ def test_the_controller_names_the_opponent_who_chooses_a_type() -> None:
     xmage_commander.queue_opponent_who_chooses(exporter, "playerB", "Callous Oppressor")
 
     assert lines == ["addTarget(playerA, playerB);"]
+
+
+def unless_discard(answer: str) -> list[str]:
+    source = "Painful Quandary"
+    instructions: list[Json] = [
+        {"kind": "Unless", "cost": {"parts": [{"action": "Discard"}]}},
+        {"kind": "LoseLife"},
+    ]
+    exporter = choice_exporter(
+        source, [{"kind": "Triggered", "instructions": instructions}], []
+    )
+    position = choice_position(source, "YesNo", "discard")
+    exporter.answer({"player": 0, "kind": "YesNo", "pick": {"pick": answer}}, position)
+    return exporter.lines
+
+
+def test_a_discard_that_prevents_life_loss_follows_the_class_prompt(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source = "player.chooseUse("
+    monkeypatch.setattr(xmage_classes, "uses", lambda _, code: code in source)
+    assert unless_discard("No") == ["setChoice(playerA, false);"]
+    assert unless_discard("Yes") == ["setChoice(playerA, true);"]
+    # Professor Onyx's class asks for up to one card instead.
+    source = "player.choose(Outcome.Discard, target, source, game)"
+    assert unless_discard("No") == ["setChoice(playerA, TestPlayer.CHOICE_SKIP);"]
+
+
+@pytest.mark.parametrize(("answer", "command"), [("No", "false"), ("Yes", "true")])
+def test_an_exile_from_a_revealed_hand_is_a_yes_or_no_first(
+    monkeypatch: pytest.MonkeyPatch, answer: str, command: str
+) -> None:
+    """Specter's Shriek asks "Exile a card from PlayerB's hand?" before which card."""
+    code = "controller.chooseUse(...) new TargetCard(0, 1, Zone.HAND, filter)"
+    monkeypatch.setattr(xmage_classes, "uses", lambda _, text: text in code)
+    source = "Specter's Shriek"
+    instructions: list[Json] = [
+        {"kind": "Choose", "optional": True, "objects": "InZoneOf Hand"},
+        {"kind": "Exile", "objects": "Those"},
+    ]
+    exporter = choice_exporter(
+        source, [{"kind": "Spell", "instructions": instructions}], []
+    )
+    exporter.answer(
+        {"player": 0, "kind": "YesNo", "pick": {"pick": answer}},
+        choice_position(source, "YesNo", "choose"),
+    )
+    assert exporter.lines == [f"setChoice(playerA, {command});"]
+    assert exporter.may_choose == ("setChoice" if answer == "Yes" else None)
+
+
+@pytest.mark.parametrize("asks", [False, True])
+def test_a_creature_put_from_hand_is_one_choice_unless_the_class_asks(
+    monkeypatch: pytest.MonkeyPatch, asks: bool
+) -> None:
+    """Howlpack Piper's class chooses up to one card with no yes or no."""
+    code = (
+        "new TargetCardInHand(0, 1, filter) "
+        "player.choose(outcome, player.getHand(), target, source, game)"
+    ) + (" player.chooseUse(" if asks else "")
+    monkeypatch.setattr(xmage_classes, "uses", lambda _, text: text in code)
+    source = "Howlpack Piper"
+    instructions: list[Json] = [
+        {
+            "kind": "Choose",
+            "hidden": True,
+            "optional": True,
+            "objects": "InZoneOf Hand",
+        },
+        {"kind": "PutOntoBattlefield", "objects": "Those"},
+    ]
+    exporter = choice_exporter(
+        source, [{"kind": "Activated", "instructions": instructions}], []
+    )
+    pick: Json = {"pick": "Card", "card": "Requiem Angel"}
+    exporter.answer(
+        {"player": 0, "kind": "ChooseUpTo", "pick": pick},
+        choice_position(source, "ChooseUpTo", "look"),
+    )
+    named = 'setChoice(playerA, "Requiem Angel");'
+    assert (exporter.lines == [named]) is not asks
+
+
+@pytest.mark.parametrize("forced", [False, True], ids=["picked", "last card"])
+def test_a_promised_gift_names_the_opponent_after_the_other_costs(
+    monkeypatch: pytest.MonkeyPatch, forced: bool
+) -> None:
+    """Sazacap's Brew discards a card as a cost, which XMage pays before the gift's."""
+    monkeypatch.setattr(xmage_classes, "uses", lambda *_: False)
+    source = "Sazacap's Brew"
+    pick: Json = {
+        "player": 0,
+        "kind": "ChooseObject",
+        "purpose": "discard",
+        "pick": {"pick": "Card", "card": "Dismal Backwater"},
+    }
+    cast_it: Json = {"action": "Cast", "player": 0, "card": source, "face": 0}
+    resolve: Json = {"action": "Resolve"}
+    actions = [cast_it, resolve] if forced else [cast_it, pick, resolve]
+    gift: Json = {"bit": 0, "keyword": "Gift", "alternative": False}
+    exporter = choice_exporter(source, [], actions, [gift])
+    exporter.actions = actions
+    cost = choice_position(source, "ChooseObject", "discard")
+    done = choice_position(
+        source, "Priority", "priority", forced=[pick] if forced else []
+    )
+    exporter.trace = [cost, done] if forced else [cost, cost, done]
+    exporter.index = 0
+    xmage_gift.promise(exporter, "playerA", source, 1, 0)
+    assert len(exporter.lines) == 2
+    assert '"Dismal Backwater"' in exporter.lines[0]
+    assert exporter.lines[1] == 'setChoice(playerA, "PlayerB");'
+    # The pick is not queued again when the exporter reaches it.
+    exporter.answer(pick, done)
+    assert len(exporter.lines) == 2
+
+
+def test_a_gift_vellum_asks_the_recipient_of_is_left_to_its_answer() -> None:
+    source = "Maw"
+    gift: Json = {"bit": 0, "keyword": "Gift", "alternative": False}
+    exporter = choice_exporter(source, [], [], [gift])
+    exporter.index = 0
+    exporter.trace = [choice_position(source, "Priority", "priority")] * 2
+    xmage_gift.promise(exporter, "playerA", source, 0, 0)
+    assert exporter.lines == []
+    xmage_gift.promise(exporter, "playerA", source, 1, 0)
+    assert exporter.lines == ['setChoice(playerA, "PlayerB");']
+    # With several opponents Vellum asks which, and its answer queues the name.
+    asks = choice_position(source, "ChooseObject", "choose-player")
+    exporter.trace = [exporter.trace[0], asks]
+    xmage_gift.promise(exporter, "playerA", source, 1, 0)
+    assert len(exporter.lines) == 1
