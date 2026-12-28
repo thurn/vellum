@@ -26,9 +26,9 @@ class SetupError(ValueError):
     """The measurement has no compatible calibration and cannot yield a verdict."""
 
 
-# The verifier name of every Claude Code cloud container. A container is new in every session,
-# so it has no registration of its own: Ignite names its pseudo-machine `cloud-<session>`, and a
-# command run by hand sees only `CLAUDE_CODE_REMOTE=true`.
+# A cloud container has no machine registration. Ignite check adapters get the pseudo-machine
+# name `cloud-<session>`. Commands run by hand or through `ignite run` can see the session file
+# that `ignite start` created, or `CLAUDE_CODE_REMOTE=true` in Claude Code.
 CLOUD = "cloud"
 PACKAGE_PREFIX = "dpkg:"
 
@@ -39,9 +39,11 @@ def verifier() -> str:
     machine = os.environ.get("IGNITE_MACHINE")
     if machine and machine.startswith(f"{CLOUD}-"):
         return CLOUD
-    if not machine and os.environ.get("CLAUDE_CODE_REMOTE") == "true":
-        return CLOUD
     if not machine:
+        cloud_dir = Path(os.environ.get("IGNITE_CLOUD_DIR", "/run/ignite-cloud"))
+        cloud_session = cloud_dir / "session.json"
+        if os.environ.get("CLAUDE_CODE_REMOTE") == "true" or cloud_session.is_file():
+            return CLOUD
         home = os.environ.get("IGNITE_HOME")
         directory = Path(home) if home else Path.home() / ".config" / "ignite"
         try:

@@ -55,12 +55,13 @@ VM_OWNER = ".vellum-checkout"
 GATE_NAME = "count-gate"
 COUNT_BENCHES = ["--bench", "*_counts"]
 # Cargo loads every workspace member's manifest and checks its targets even when the VM
-# builds only the engine benchmark. Include the client crates so it can resolve them.
+# builds only the engine benchmark. Include the client and module crates it resolves.
 COUNT_SOURCES = (
     "Cargo.toml",
     "Cargo.lock",
     "engine",
     "client/crates",
+    "modules",
     "rust-toolchain.toml",
     ".cargo",
     "data",

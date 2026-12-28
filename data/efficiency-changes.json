@@ -4875,5 +4875,10 @@
     "label": "When all remaining checks can pass on any replay, a landing keeps its replay if staging moves while it waits for a tree or resets one. With three changes to staging in the daemon test, replay checkouts fell from four to one and landing passes from four to two.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "Ignite batch commands in a calibrated Codex session count the checkout once. The gate reuses completed counts across commits with identical streamed inputs. On two cores with a warm target, the paired count gate took 64.1 s wall and 99.3 CPU-s, down from 153.7 s wall and 244.6 CPU-s, with identical champion and Dandân counts and every bar unchanged.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

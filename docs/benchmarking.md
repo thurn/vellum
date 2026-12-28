@@ -88,9 +88,9 @@ just bench -p vellum_bench --bench example_timing
   sharers use Cygnus's limits. Counts can differ by a few hundred instructions
   because of the checkout path and environment strings.
 
-  Ignite recognizes a cloud worker when `IGNITE_MACHINE` is `cloud-<session>`.
-  For manual Claude Code runs, `CLAUDE_CODE_REMOTE=true` also enables cloud
-  profile selection. The build pack from `vl cloud-pack` supplies the count
+  Ignite check adapters set `IGNITE_MACHINE` to `cloud-<session>`. Batch and
+  manual commands can identify a cloud worker from Ignite's active session file.
+  `CLAUDE_CODE_REMOTE=true` also enables cloud profile selection. The build pack from `vl cloud-pack` supplies the count
   build from a recent green commit at `$HOME/targets/count-gate` when that
   target fits. Cargo rebuilds units whose inputs differ. The calibrated gate
   counts the checkout once and looks up or counts its base only when needed. A
@@ -359,13 +359,13 @@ The VM:
   count gate's build takes about 3.5 GiB, so two builds at once do not fit in
   the VM's 6 GiB. Each worktree keeps its own Gungraun results, so "No change"
   compares with that worktree's previous run, not another's.
-- The VM keeps what `just count-gate` counted for each commit, in
-  `$HOME/bench-counts`, for 30 days. A second run on the same commit, with the
-  same tools and the same calibration, prints the stored count without waiting
-  for its turn. A checkout with uncommitted edits or new files is always counted
-  and never stored. A worker whose count exceeds the tolerance can reuse a base
-  measured by another checkout on this verifier. On a miss, the worker counts a
-  detached worktree of the base and saves that result too.
+- The VM keeps what `just count-gate` counted for committed inputs, in
+  `$HOME/bench-counts`, for 30 days. A later commit with identical benchmark
+  inputs, counting commands, tools and calibration prints the stored count
+  without waiting for its turn. A checkout with uncommitted edits or new files
+  is always counted. A worker whose count exceeds the tolerance can reuse a
+  base measured by another checkout on this verifier. On a miss, the worker
+  counts a detached worktree of the base and saves that result too.
 - It keeps running between uses. `limactl stop vellum-bench` frees its memory;
   `limactl delete vellum-bench` removes it (the next `just bench-count`
   recreates it).

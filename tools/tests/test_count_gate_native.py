@@ -487,6 +487,15 @@ def test_a_cloud_container_judges_against_the_profile_it_shares(
     monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
     assert count_gate.load_gate(tmp_path).profile.sharer == "cloud"
 
+    # A Codex worker's batch command sees the active Ignite cloud session.
+    monkeypatch.delenv("CLAUDE_CODE_REMOTE")
+    monkeypatch.setenv("IGNITE_CLOUD_DIR", str(tmp_path / "session"))
+    with pytest.raises(calibration.SetupError, match="no registered Ignite verifier"):
+        count_gate.load_gate(tmp_path)
+    (tmp_path / "session").mkdir()
+    (tmp_path / "session/session.json").touch()
+    assert count_gate.load_gate(tmp_path).profile.sharer == "cloud"
+
     # An Ubuntu update to a shared package leaves the container without a calibration.
     updated = {**CLOUD_RUNTIME, "dpkg:valgrind": "1:3.22.0-0ubuntu4"}
     monkeypatch.setattr(count_gate, "observe_runtime", lambda root: updated)
