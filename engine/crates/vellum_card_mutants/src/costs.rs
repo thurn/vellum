@@ -263,6 +263,21 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
             }));
             out
         }
+        // "Blight X": one counter whatever X is, another kind of counter, and filter changes.
+        CostPart::Chosen(CostAction::PutXCounters(kind), chosen) => {
+            let one = CostPart::Chosen(CostAction::PutCounters(kind, 1), chosen);
+            let mut out = vec![("1 counter".to_owned(), one)];
+            out.extend(operands::counters(kind).into_iter().map(|(name, kind)| {
+                (
+                    name,
+                    CostPart::Chosen(CostAction::PutXCounters(kind), chosen),
+                )
+            }));
+            out.extend(chosen_filters(chosen, |chosen| {
+                CostPart::Chosen(CostAction::PutXCounters(kind), chosen)
+            }));
+            out
+        }
         // "Remove two +1/+1 counters from among": the kind too.
         CostPart::Chosen(action @ CostAction::RemoveCounter(Some(kind)), chosen) => {
             let mut out = chosen_changes(action, chosen);

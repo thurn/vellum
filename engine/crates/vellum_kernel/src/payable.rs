@@ -331,8 +331,13 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
         | CostPart::BeholdAndExile(_)
         // Splice costs alone ask for it (see CR 702.47a).
         | CostPart::OpponentGainsLife(_)
-        // "Discard X cards at random" is only a spell's additional cost (see CR 107.3a).
+        // "Discard X cards at random" is only a spell's additional cost (see CR 107.3a), and so is
+        // "blight X", which puts X counters on one creature (see CR 701.68a).
         | CostPart::DiscardAtRandomX
+        | CostPart::Chosen(
+            CostAction::PutXCounters(_),
+            Chosen { zone: Zone::Battlefield, measure: Measure::Count(1), .. },
+        )
         | CostPart::ManaForOthersInGraveyard(_)
         // Harmonize's "tapping up to one untapped creature you control", which its own
         // casting step chooses and taps, and "tap any number of untapped creatures you control",

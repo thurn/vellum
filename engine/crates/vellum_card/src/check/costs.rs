@@ -793,6 +793,7 @@ impl Scope<'_> {
             || self.ability.cost().exactly_x().is_some()
             || crate::Cost::of_parts(self.face.additional_cost).pays_x_life()
             || crate::Cost::of_parts(self.face.additional_cost).discards_x_at_random()
+            || crate::Cost::of_parts(self.face.additional_cost).puts_x_counters()
             || self.ability.takes_x_from_cost()
     }
 }

@@ -45,7 +45,8 @@ pub(super) struct PermanentCost<L: Layout> {
     /// The alternative of the face's choice of costs that is paid, once chosen.
     chosen: Option<&'static Cost>,
     /// The cards in hand or permanents a mana ability must leave for "discard X cards" or
-    /// "sacrifice X creatures" (see CR 601.2h).
+    /// "sacrifice X creatures" (see CR 601.2h), or the counters that "blight X" puts on a
+    /// creature it must leave.
     x_objects: u64,
 }
 
@@ -120,15 +121,7 @@ impl<L: Layout> PermanentCost<L> {
 
     /// A probe of a different X reuses the payment's other parts.
     pub(super) fn with_x(&self, entry: &StackEntry<L>) -> Self {
-        let takes_x = self
-            .face
-            .additional_cost
-            .iter()
-            .any(CostPart::moves_x_objects)
-            || self
-                .face
-                .additional_cost
-                .contains(&CostPart::DiscardAtRandomX)
+        let takes_x = self.face.additional_cost.iter().any(CostPart::bounds_x)
             || self
                 .costs
                 .listed(self.face)

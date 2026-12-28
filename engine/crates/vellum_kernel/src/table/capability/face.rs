@@ -589,7 +589,10 @@ fn cost_choice_capabilities(face: &Face) -> Capabilities {
         for part in
             core::iter::once(part).chain(alternatives.iter().flat_map(vellum_card::Cost::parts))
         {
-            if let CostPart::Chosen(CostAction::PutCounters(kind, _), _)
+            if let CostPart::Chosen(
+                CostAction::PutCounters(kind, _) | CostAction::PutXCounters(kind),
+                _,
+            )
             | CostPart::This(CostAction::PutCounters(kind, _)) = part
             {
                 found |= counter_capabilities(*kind);

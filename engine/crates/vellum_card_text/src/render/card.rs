@@ -170,6 +170,7 @@ fn render_face_with(def: &CardDef, face: FaceIx, words: &Words, costs: Option<Ca
             || combined && ability.forbids_spending_mana()
             || super::block_keywords::said_by_keywords(face, ability)
             || super::abilities::counters::said_by_counter_keyword(face, ability)
+            || super::costs::says_blight_limit(face, ability)
         {
             continue;
         }
@@ -403,8 +404,9 @@ fn opening_paragraphs(
     if !actions.is_empty() {
         let reminder = super::costs::blight_reminder(face.additional_cost)
             .map_or_else(String::new, |reminder| format!(" {reminder}"));
+        let limit = ctx.blight_limit(face);
         lines.push(format!(
-            "As an additional cost to cast this spell, {}.{reminder}",
+            "As an additional cost to cast this spell, {}.{limit}{reminder}",
             list(&actions, "and")
         ));
     }

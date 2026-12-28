@@ -36,6 +36,39 @@ impl CostPart {
         )
     }
 
+    /// "Blight X" ([CR 701.68a]): the X -1/-1 counters its caster announces, all on one creature they
+    /// control, which need not survive them. It is only a spell's additional cost. What the card says
+    /// X can't be greater than is a rule change beside it ([`crate::RuleChange::spell_x_at_most`]).
+    /// Soul Immolation.
+    ///
+    /// [CR 701.68a]: https://yawgatog.com/resources/magic-rules/#R70168a
+    pub const fn blight_x() -> CostPart {
+        CostPart::Chosen(
+            CostAction::PutXCounters(CounterKind::MinusOne),
+            Chosen {
+                zone: Zone::Battlefield,
+                filter: Filter::Types(crate::Types::CREATURE),
+                other: false,
+                measure: Measure::Count(1),
+            },
+        )
+    }
+
+    /// Whether it puts the announced X counters on one permanent, as [`CostPart::blight_x`] does.
+    #[inline]
+    pub const fn puts_x_counters(&self) -> bool {
+        matches!(self, CostPart::Chosen(CostAction::PutXCounters(_), _))
+    }
+
+    /// Whether what its payer controls or has in hand bounds the X announced for it: X objects
+    /// ([`CostPart::moves_x_objects`]), X cards at random, or X counters on one permanent.
+    #[inline]
+    pub const fn bounds_x(&self) -> bool {
+        self.moves_x_objects()
+            || self.puts_x_counters()
+            || matches!(self, CostPart::DiscardAtRandomX)
+    }
+
     /// Whether it needs cards of the player's hand that a mana ability of the same payment could
     /// take first: it discards cards the player chooses, exiles them from their hand or reveals X of
     /// them.
@@ -137,6 +170,18 @@ impl Cost {
         let mut i = 0;
         while i < self.parts.len() {
             if matches!(self.parts[i], CostPart::DiscardAtRandomX) {
+                return true;
+            }
+            i += 1;
+        }
+        false
+    }
+
+    /// Whether a part puts X counters on one permanent ([`CostPart::puts_x_counters`]).
+    pub const fn puts_x_counters(&self) -> bool {
+        let mut i = 0;
+        while i < self.parts.len() {
+            if self.parts[i].puts_x_counters() {
                 return true;
             }
             i += 1;

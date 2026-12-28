@@ -7,7 +7,7 @@
 //! [CR 701.68b]: https://yawgatog.com/resources/magic-rules/#R70168b
 
 use vellum_card::prelude::*;
-use vellum_card::{CostPart, KeywordEffect};
+use vellum_card::{CostPart, KeywordEffect, PermanentRule, RuleChange, Stat, When};
 
 use super::LAND;
 use super::cast::Game;
@@ -172,8 +172,65 @@ static STRIKE: CardDef = card(
     }],
 );
 
+/// {1}{W} sorcery: "As an additional cost to cast this spell, blight X. X can't be greater than the
+/// greatest toughness among creatures you control. This spell deals X damage to each opponent and
+/// each creature they control.", as Soul Immolation.
+static IMMOLATE: CardDef = card(
+    "Test Blight Immolate",
+    &[Face {
+        types: Types::SORCERY,
+        cost: ManaCost::new(1, [1, 0, 0, 0, 0, 0]),
+        additional_cost: &[CostPart::blight_x()],
+        abilities: &[
+            Ability::rule_change(&RuleChange::spell_x_at_most(&Amount::Greatest(
+                Stat::Toughness,
+                &permanents(Filter::All(&[
+                    Filter::Types(Types::CREATURE),
+                    Filter::Whose(&Players::You),
+                ])),
+            )))
+            .on_the_stack(),
+            Ability::spell().effect(&Effect::DealDamage {
+                to: Recipients::Both(
+                    each_opponent(),
+                    permanents(Filter::All(&[
+                        Filter::Types(Types::CREATURE),
+                        Filter::Whose(&Players::EachOpponent),
+                    ])),
+                ),
+                amount: Amount::X,
+            }),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// A 4/4 creature.
+static FOUR: CardDef = card("Test Blight Four Four", &[creature(4, 4)]);
+
+/// A 4/4 artifact creature: "Artifacts can't have -1/-1 counters put on them."
+static SHIELDED: CardDef = card(
+    "Test Blight Shielded",
+    &[Face {
+        types: Types::ARTIFACT.union(Types::CREATURE),
+        abilities: &[Ability::rule_change(&RuleChange {
+            players: Players::You,
+            what: Governed::OfPermanents {
+                permanents: permanents(Filter::Types(Types::ARTIFACT)),
+                rule: PermanentRule::CantGetCounters(CounterKind::MinusOne),
+            },
+            when: When::AsUsual,
+        })],
+        ..creature(4, 4)
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
+    &IMMOLATE,
+    &FOUR,
+    &SHIELDED,
     &GOLEM,
     &STRIKE,
     &SMALL,
@@ -188,6 +245,9 @@ static CARDS: CardTable = CardTable::new(&[
 ]);
 const DECK: &Decklist = &[
     (30, "Test Land"),
+    (1, "Test Blight Immolate"),
+    (1, "Test Blight Four Four"),
+    (1, "Test Blight Shielded"),
     (2, "Test Blight Golem"),
     (1, "Test Blight Strike"),
     (2, "Test Blight One One"),
@@ -594,4 +654,124 @@ fn a_blight_that_cannot_be_paid_or_used_is_not_offered() {
     g.give(g.them, LARGE.name, Zone::Battlefield);
     let spell = g.give(g.me, STRIKE.name, Zone::Hand);
     assert_eq!(strike_offers(&mut g, spell), [true, false]);
+}
+
+/// The values of X that the open decision offers.
+fn x_offered(g: &mut Game) -> Vec<u8> {
+    let d = g.current();
+    assert_eq!(d.kind, DecisionKind::X, "{d:?}");
+    (0..d.len())
+        .filter_map(|i| match d.candidates.option(Choice(i as u16)) {
+            Some(Opt::Number(n)) => Some(n),
+            _ => None,
+        })
+        .collect()
+}
+
+/// X is at most the greatest toughness among the caster's creatures, whichever creature then gets
+/// the counters: beside a 4/4, a 1/1 gets all four, and five is not offered. The X announced is the
+/// damage ([CR 107.3a]), though the greatest toughness is the same or less by then.
+///
+/// [CR 107.3a]: https://yawgatog.com/resources/magic-rules/#R1073a
+#[test]
+fn blight_x_puts_up_to_the_greatest_toughness_on_any_one_creature() {
+    let mut g = game(2);
+    let small = g.give(g.me, SMALL.name, Zone::Battlefield);
+    let four = g.give(g.me, FOUR.name, Zone::Battlefield);
+    // The opponent's 5/5 does not count.
+    let theirs = g.give(g.them, FOUR.name, Zone::Battlefield);
+    g.s.board()
+        .set_counters(theirs, CounterKind::PlusOne, 1)
+        .unwrap();
+    let life = g.s.player(g.them).life();
+    let spell = cast(&mut g, IMMOLATE.name);
+    assert_eq!(x_offered(&mut g), [0, 1, 2, 3, 4]);
+    g.pick(Opt::Number(4));
+    let d = g.decide();
+    assert_eq!(
+        (d.prompt.purpose, d.prompt.count, d.len()),
+        (Purpose::Blight, 4, 2)
+    );
+    g.pick_object(small);
+    assert_eq!(g.s.object(spell).zone(), Zone::Stack);
+    assert_eq!(untapped_lands(&g), 0);
+    resolve(&mut g);
+    assert_eq!(in_graveyard(&g, SMALL.name), 1);
+    assert_eq!(minus_ones(&g, four), 0);
+    assert_eq!(g.s.player(g.them).life(), life - 4);
+    // Four damage does not destroy a 5/5.
+    assert_eq!(g.s.object(theirs).zone(), Zone::Battlefield);
+    assert_eq!(u32::from(g.s.object(theirs).damage()), 4);
+    assert_eq!(u32::from(g.s.object(four).damage()), 0);
+}
+
+/// X may be 0. No creature then gets a counter, so the caster is not asked for one, and no damage
+/// is dealt.
+#[test]
+fn blight_zero_is_paid_without_asking_for_a_creature() {
+    let mut g = game(2);
+    let small = g.give(g.me, SMALL.name, Zone::Battlefield);
+    let four = g.give(g.me, FOUR.name, Zone::Battlefield);
+    let theirs = g.give(g.them, SMALL.name, Zone::Battlefield);
+    let spell = cast(&mut g, IMMOLATE.name);
+    g.pick(Opt::Number(0));
+    assert_eq!(g.s.object(spell).zone(), Zone::Stack);
+    resolve(&mut g);
+    assert_eq!((minus_ones(&g, small), minus_ones(&g, four)), (0, 0));
+    assert_eq!(g.s.object(theirs).zone(), Zone::Battlefield);
+}
+
+/// "Blight X" puts its counters on a creature its caster controls (CR 701.68a), so with none the
+/// spell can't be cast, not even for an X of 0.
+#[test]
+fn blight_x_needs_a_creature() {
+    let mut g = game(2);
+    g.give(g.them, FOUR.name, Zone::Battlefield);
+    let spell = g.give(g.me, IMMOLATE.name, Zone::Hand);
+    assert!(!g.offers_cast(spell));
+    g.give(g.me, SMALL.name, Zone::Battlefield);
+    assert!(g.offers_cast(spell));
+}
+
+/// A creature that can't have -1/-1 counters put on it can't pay an X above 0 (see CR 118.3), but
+/// its toughness still counts toward the most X can be. Alone it leaves 0, which is not asked.
+#[test]
+fn a_creature_that_refuses_the_counters_pays_only_an_x_of_zero() {
+    let mut g = game(2);
+    let shielded = g.give(g.me, SHIELDED.name, Zone::Battlefield);
+    let spell = cast(&mut g, IMMOLATE.name);
+    assert_eq!(g.s.object(spell).zone(), Zone::Stack);
+    assert_eq!(minus_ones(&g, shielded), 0);
+
+    let mut g = game(2);
+    let shielded = g.give(g.me, SHIELDED.name, Zone::Battlefield);
+    let small = g.give(g.me, SMALL.name, Zone::Battlefield);
+    let spell = cast(&mut g, IMMOLATE.name);
+    assert_eq!(x_offered(&mut g), [0, 1, 2, 3, 4]);
+    // The other creature is the only one that can get them, so it is not asked for.
+    g.pick(Opt::Number(4));
+    assert_eq!(g.s.object(spell).zone(), Zone::Stack);
+    assert_eq!(minus_ones(&g, shielded), 0);
+    g.decide();
+    assert_eq!(g.s.object(small).zone(), Zone::Graveyard);
+}
+
+/// Mana abilities are activated before the blight is paid (see CR 601.2g). A creature sacrificed for
+/// the spell's mana can't get its counters, so where the other creature refuses them, X is 0.
+#[test]
+fn a_creature_sacrificed_for_mana_does_not_get_the_x_counters() {
+    let mut g = game(1);
+    let shielded = g.give(g.me, SHIELDED.name, Zone::Battlefield);
+    let spawn = g.give(g.me, SPAWN.name, Zone::Battlefield);
+    let spell = cast(&mut g, IMMOLATE.name);
+    assert_eq!(g.s.object(spell).zone(), Zone::Stack);
+    assert_eq!(g.s.object(spawn).zone(), Zone::Graveyard);
+    assert_eq!(minus_ones(&g, shielded), 0);
+
+    // With the mana to spare the creature is kept, and X may be up to the greatest toughness.
+    let mut g = game(2);
+    g.give(g.me, SHIELDED.name, Zone::Battlefield);
+    g.give(g.me, SPAWN.name, Zone::Battlefield);
+    cast(&mut g, IMMOLATE.name);
+    assert_eq!(x_offered(&mut g), [0, 1, 2, 3, 4]);
 }

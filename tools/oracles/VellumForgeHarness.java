@@ -2113,6 +2113,20 @@ public final class VellumForgeHarness {
                 Cost payment = chosen.getPayCosts().copy();
                 payment.getCostParts().replaceAll(part -> part instanceof CostBlight cost
                         ? new ScriptedBlight(cost, blight) : part);
+                // "As an additional cost to cast this spell, blight X": a static ability of the card
+                // adds the blight as the cost is paid. Pay it as the spell's own cost instead
+                // (`withoutPrintedCost`).
+                for (var raised : chosen.getHostCard().getStaticAbilities()) {
+                    if (!raised.checkMode(forge.game.staticability.StaticAbilityMode.RaiseCost)
+                            || !raised.getParamOrDefault("Cost", "").startsWith("Blight<")) {
+                        continue;
+                    }
+                    for (CostPart part : new Cost(raised.getParam("Cost"), false).getCostParts()) {
+                        if (part instanceof CostBlight cost) {
+                            payment.getCostParts().add(new ScriptedBlight(cost, blight));
+                        }
+                    }
+                }
                 chosen.setPayCosts(payment);
             }
             return chosen;
@@ -2295,7 +2309,7 @@ public final class VellumForgeHarness {
             if (hasBehold) {
                 // "Behold an Elf and exile it": a static ability of the card adds the cost as it is
                 // paid, and the AI would exile the worst creature. Pay the same cost as the spell's
-                // own instead, with the script's choice (`withoutPrintedBehold`).
+                // own instead, with the script's choice (`withoutPrintedCost`).
                 ArrayDeque<JsonObject> picks = costPicks(step, "behold");
                 boolean found = false;
                 for (var raised : ability.getHostCard().getStaticAbilities()) {
@@ -2319,21 +2333,23 @@ public final class VellumForgeHarness {
         }
 
         /**
-         * Takes away the static ability that adds "behold an Elf and exile it" to the cost of
-         * `spell`, whose own cost says it by now (`withCostPayments`). The card on the stack is a
+         * Takes away the static ability that adds "behold an Elf and exile it" or "blight X" to the
+         * cost of `spell`, whose own cost says it by now (`withCostPayments`,
+         * `withAdditionalCostChoice`). The card on the stack is a
          * new object with the ability its script lists, so this waits until Forge has moved it.
          */
-        static void withoutPrintedBehold(SpellAbility spell) {
+        static void withoutPrintedCost(SpellAbility spell) {
             for (var raised : spell.getHostCard().getStaticAbilities()) {
-                if (raised.getParamOrDefault("Cost", "").startsWith("BeholdExile<")) {
+                String cost = raised.getParamOrDefault("Cost", "");
+                if (cost.startsWith("BeholdExile<") || cost.startsWith("Blight<")) {
                     raised.putParam("Cost", "0");
                 }
             }
         }
 
-        static boolean beholdsAsScripted(SpellAbility spell) {
+        static boolean paysPrintedCostAsScripted(SpellAbility spell) {
             return spell.getPayCosts() != null && spell.getPayCosts().getCostParts().stream()
-                    .anyMatch(part -> part instanceof ScriptedBeholdExile);
+                    .anyMatch(part -> part instanceof ScriptedBeholdExile || part instanceof ScriptedBlight);
         }
 
         /** The object an additional cost beholds and exiles, which Vellum's player picked. */
@@ -4028,7 +4044,7 @@ public final class VellumForgeHarness {
                                 : run.splicedCast ? spell -> run.chooseUnchosenTargets(player, spell)
                                 : Run.announcesCreatureType(sa)
                                         ? spell -> spell.getHostCard().setChosenType(run.announcedType)
-                                : Run.beholdsAsScripted(sa) ? Run::withoutPrintedBehold : null);
+                                : Run.paysPrintedCostAsScripted(sa) ? Run::withoutPrintedCost : null);
                 if (played && run.exilePayment != null && !run.exilePayment.exile().isEmpty()) {
                     throw new StepFailed("unused exile picks for " + sa);
                 }

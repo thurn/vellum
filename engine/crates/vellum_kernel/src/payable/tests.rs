@@ -840,8 +840,13 @@ fn a_spell_sacrifices_x_permanents_beside_nothing_else() {
     static IN_AN_OPTION: [Face; 1] = [spell(&[], &[flashback(&[SACRIFICE_X])])];
     const MIXED: &[CostPart] = &[SACRIFICE_X, SACRIFICE_A_CREATURE];
     static MIXED_OPTION: [Face; 1] = [spell(&[], &[flashback(MIXED)])];
+    // "Blight X" is an additional cost, and no option's.
+    const BLIGHT_X: CostPart = CostPart::blight_x();
+    static BLIGHTS: [Face; 1] = [spell(&[BLIGHT_X], &[])];
+    static BLIGHTS_IN_OPTION: [Face; 1] = [spell(&[], &[flashback(&[BLIGHT_X])])];
     let of = |faces| check(&CardDef { faces, ..FILLER });
-    for allowed in [&ALONE, &FOR_MANA, &IN_AN_OPTION] {
+    assert_eq!(of(&BLIGHTS_IN_OPTION), Err(Unpayable::Part(BLIGHT_X)));
+    for allowed in [&ALONE, &FOR_MANA, &IN_AN_OPTION, &BLIGHTS] {
         assert_eq!(of(allowed), Ok(()));
     }
     for refused in [&BESIDE_ANOTHER, &BESIDE_AN_OPTION, &MIXED_OPTION] {

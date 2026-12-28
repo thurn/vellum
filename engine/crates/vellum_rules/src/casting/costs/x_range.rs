@@ -195,15 +195,13 @@ fn chooses_number(face: &Face) -> bool {
 
 /// Whether `face`'s additional cost has an X: a waterbend cost's {X}
 /// ([`crate::card::CostPart::spell_waterbend`]), "pay X life", "discard X cards", "sacrifice X
-/// creatures" or "exile X cards from your graveyard".
+/// creatures", "exile X cards from your graveyard" or "blight X".
 #[cold]
 #[inline(never)]
 fn additional_x(face: &Face) -> bool {
     face.additional_cost.iter().any(|part| {
-        matches!(
-            part,
-            crate::card::CostPart::LifeX | crate::card::CostPart::DiscardAtRandomX
-        ) || part.moves_x_objects()
+        matches!(part, crate::card::CostPart::LifeX)
+            || part.bounds_x()
             || part.spell_waterbend().is_some_and(|cost| cost.mana.x > 0)
     })
 }

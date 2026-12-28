@@ -91,7 +91,7 @@ mod unspendable;
 
 pub(in crate::casting) use eligibility::payable_through;
 pub(super) use eligibility::{
-    SourceStatus, power_purpose, tap_beside_mana, untap_payable, x_objects_fit,
+    SourceStatus, announced, power_purpose, tap_beside_mana, untap_payable, x_objects_fit,
 };
 pub(crate) use eligibility::{
     beside_source, candidates, candidates_through, outside_casting, payable, purpose,
@@ -235,7 +235,9 @@ pub(super) fn part_being_paid<L: Layout>(
     c: &Casting<L>,
 ) -> (CostAction, &'static Chosen) {
     match part_paid(s, t, entry, c, step(c).part) {
-        Some(Paid::Part(CostPart::Chosen(action, chosen))) => (*action, chosen),
+        Some(Paid::Part(CostPart::Chosen(action, chosen))) => {
+            (announced(*action, entry.x.to_u8_saturating()), chosen)
+        }
         Some(Paid::Part(CostPart::Materials(chosen))) => (CostAction::Exile, chosen),
         Some(Paid::Part(CostPart::Choose(_))) => (CostAction::Choose, &choose::ONE),
         _ => unreachable!("a part paid with objects"),
@@ -634,6 +636,8 @@ pub(super) fn pay<L: Layout>(
             CostPart::Chosen(action, ref chosen) if paid_card::of_entry(t, top(s)) => {
                 paid_card::pay(s, t, sink, action, chosen)?;
             }
+            // "Blight 0" changes nothing, whichever creature is chosen, so none is asked for.
+            CostPart::Chosen(CostAction::PutXCounters(_), _) if top(s).x.to_u64() == 0 => {}
             // The object was chosen as X was announced ([`super::x_from_cost`]).
             CostPart::Chosen(action, ref chosen)
                 if t.can(Capability::XTargets)

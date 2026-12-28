@@ -32,7 +32,7 @@ impl CostPart {
             | CostPart::GenericMana(amount)
             | CostPart::PayCountersFor(_, amount) => amount.walk(visit),
             CostPart::Chosen(action, chosen) => {
-                if let CostAction::PutCounters(kind, _) = action {
+                if let CostAction::PutCounters(kind, _) | CostAction::PutXCounters(kind) = action {
                     visit(Node::PlacedCounter(*kind));
                 }
                 if *action == CostAction::PutExiledWithThis {

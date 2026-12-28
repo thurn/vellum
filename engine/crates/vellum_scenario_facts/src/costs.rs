@@ -125,6 +125,8 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
         CostAction::RemoveCounter(kind) => ("RemoveCounter".to_owned(), kind.map(|k| variant(&k))),
         // Blight's: the kind here, and how many in `amount`.
         CostAction::PutCounters(kind, _) => ("PutCounters".to_owned(), Some(variant(&kind))),
+        // Blight X's, whose number is the X announced.
+        CostAction::PutXCounters(kind) => ("PutXCounters".to_owned(), Some(variant(&kind))),
         _ => (variant(&done), None),
     };
     match *part {

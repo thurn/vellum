@@ -511,6 +511,7 @@ impl Cost {
             | CostAction::RemoveCounters(..)
             | CostAction::RemoveCountersFromOne
             | CostAction::PutCounters(..)
+            | CostAction::PutXCounters(_)
             | CostAction::Choose
             | CostAction::Exert
             | CostAction::Unattach
@@ -641,6 +642,7 @@ impl Cost {
                     | CostAction::RevealChoice
                     | CostAction::RemoveCounters(..)
                     | CostAction::PutCounters(..)
+                    | CostAction::PutXCounters(_)
                     | CostAction::Choose
                     | CostAction::Exert
                     | CostAction::Unattach

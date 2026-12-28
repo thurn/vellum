@@ -11,7 +11,7 @@ pub(super) mod prompts;
 mod total_power;
 
 use blight::blight_chosen;
-pub(super) use blight::blight_reminder;
+pub(super) use blight::{blight_reminder, says_blight_limit};
 pub(super) use counters::paid;
 pub use counters::{counter_payment, own_counters_paid, render_counters_taken};
 use counters::{removed_words, removes_one_or_more, x_counter_payment};
@@ -455,6 +455,7 @@ impl Ctx {
                 CostAction::Process
                 | CostAction::PutExiledWithThis
                 | CostAction::RemoveCountersFromOne
+                | CostAction::PutXCounters(_)
                 | CostAction::ExileAny
                 | CostAction::BeamUp { .. },
             ) => {
@@ -522,6 +523,9 @@ impl Ctx {
         if let CostAction::PutCounters(kind, n) = action {
             return self.put_counters(kind, n, chosen);
         }
+        if let CostAction::PutXCounters(kind) = action {
+            return self.put_x_counters(kind, chosen);
+        }
         if let CostAction::RemoveCounter(kind) = action {
             return Some(format!("remove {}", self.counters_among(kind, chosen)?));
         }
@@ -550,6 +554,7 @@ impl Ctx {
             CostAction::RemoveCounter(_)
             | CostAction::RemoveCountersFromOne
             | CostAction::PutCounters(..)
+            | CostAction::PutXCounters(_)
             | CostAction::Process
             | CostAction::PutExiledWithThis => {
                 unreachable!("said by `counters_among`, `put_counters` or `exiles`")

@@ -7,12 +7,15 @@
 //!
 //! Pyrrhic Strike's "you may blight 2" is an optional cost that is chosen with the cast, and a
 //! spell that pays it chooses both of its modes.
+//!
+//! Soul Immolation's "blight X" puts the X its caster announces on one creature. X can't be greater
+//! than the greatest toughness among their creatures, whichever of them gets the counters.
 
 use vellum_card::{Castings, DecisionKind, FaceIx};
 use vellum_engine::Zone;
 use vellum_engine::state::CounterKind;
-use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Pick, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM};
+use vellum_scenario::{Action, Assertion, GameFormat, P0, P1, P2, Permanent, Pick, Scenario};
+use vellum_scenario_types::{ME, Player, Resolve, THEM};
 
 use crate::{names, props};
 
@@ -225,7 +228,137 @@ pub const STRIKES: &[Scenario] = &[
         ]),
 ];
 
+const IMMOLATION: &str = names::SOUL_IMMOLATION;
+const ANGEL: &str = names::SERRA_ANGEL;
+
+/// Player 0 has the mana for Soul Immolation, and player 1 has a 3/1 and a 4/4.
+const fn immolation(title: &'static str, mine: &'static [&'static str]) -> Scenario {
+    Scenario::new(title)
+        .battlefield(P0, mine)
+        .hand(P0, &[IMMOLATION])
+        .battlefield(P1, &[props::FLIER.card, ANGEL])
+}
+
+const MOUNTAIN: &str = names::MOUNTAIN;
+
+/// "Blight X", with X at most the greatest toughness among the caster's creatures.
+pub const IMMOLATIONS: &[Scenario] = &[
+    immolation(
+        "Soul Immolation puts four counters on a creature with toughness 1",
+        &[
+            props::VANILLA.card,
+            ANGEL,
+            MOUNTAIN,
+            MOUNTAIN,
+            MOUNTAIN,
+            MOUNTAIN,
+            MOUNTAIN,
+        ],
+    )
+    .actions(&[
+        ME.casts(IMMOLATION),
+        // From 0 to the Angel's toughness.
+        ME.deciding(DecisionKind::X, 5),
+        ME.x(4),
+        ME.picks(props::VANILLA.card),
+        ME.has(Zone::Graveyard, props::VANILLA.card, 1),
+        ME.counters(ANGEL, CounterKind::MinusOne, 0),
+        Resolve,
+        THEM.life(16),
+        THEM.has(Zone::Graveyard, props::FLIER.card, 1),
+        THEM.has(Zone::Graveyard, ANGEL, 1),
+        ME.life(20),
+        ME.pt(ANGEL, 4, 4),
+    ]),
+    immolation(
+        "Soul Immolation puts its counters on the only creature",
+        &[ANGEL, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN],
+    )
+    .actions(&[
+        ME.casts(IMMOLATION),
+        ME.x(1),
+        ME.pt(ANGEL, 3, 3),
+        Resolve,
+        THEM.life(19),
+        THEM.has(Zone::Graveyard, props::FLIER.card, 1),
+        THEM.controls(ANGEL, 1),
+        ME.counters(ANGEL, CounterKind::MinusOne, 1),
+    ]),
+    immolation(
+        "Soul Immolation can't be cast without a creature to blight",
+        &[MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN],
+    )
+    // The land gives player 0 something to do, so that they have priority.
+    .hand(P0, &[IMMOLATION, MOUNTAIN])
+    .actions(&[Action::assert(Assertion::CastAvailable {
+        player: P0,
+        zone: Zone::Hand,
+        card: IMMOLATION,
+        available: false,
+    })]),
+    immolation(
+        "Soul Immolation with X 0 blights and damages nothing",
+        &[ANGEL, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN],
+    )
+    .actions(&[
+        ME.casts(IMMOLATION),
+        ME.x(0),
+        Resolve,
+        ME.counters(ANGEL, CounterKind::MinusOne, 0),
+        THEM.life(20),
+        THEM.controls(props::FLIER.card, 1),
+    ]),
+];
+
+/// X damage to each of two opponents and to the creatures of both, and none to the caster's.
+pub const EACH_OPPONENT: &[Scenario] =
+    &[
+        Scenario::new("Soul Immolation damages both opponents and the creatures of each")
+            .seats(3)
+            .format(GameFormat::Commander)
+            .interaction(&[
+                names::ADELINE_RESPLENDENT_CATHAR,
+                names::URZA_LORD_HIGH_ARTIFICER,
+                names::REKI_THE_HISTORY_OF_KAMIGAWA,
+            ])
+            .command_zone(P0, &[names::ADELINE_RESPLENDENT_CATHAR])
+            .command_zone(P1, &[names::URZA_LORD_HIGH_ARTIFICER])
+            .command_zone(P2, &[names::REKI_THE_HISTORY_OF_KAMIGAWA])
+            .battlefield(
+                P0,
+                &[
+                    props::VANILLA.card,
+                    ANGEL,
+                    MOUNTAIN,
+                    MOUNTAIN,
+                    MOUNTAIN,
+                    MOUNTAIN,
+                    MOUNTAIN,
+                ],
+            )
+            .hand(P0, &[IMMOLATION])
+            .battlefield(P1, &[props::FLIER.card])
+            .battlefield(P2, &[props::GREEN_CREATURE.card])
+            .actions(&[
+                ME.casts(IMMOLATION),
+                ME.x(2),
+                ME.picks(ANGEL),
+                ME.pt(ANGEL, 2, 2),
+                Resolve,
+                THEM.life(38),
+                Player(P2).life(38),
+                THEM.has(Zone::Graveyard, props::FLIER.card, 1),
+                Player(P2).has(Zone::Graveyard, props::GREEN_CREATURE.card, 1),
+                ME.life(40),
+                ME.controls(props::VANILLA.card, 1),
+            ]),
+    ];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
-    &[(names::BOGSLITHERS_EMBRACE, SCENARIOS), (STRIKE, STRIKES)];
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::BOGSLITHERS_EMBRACE, SCENARIOS),
+    (STRIKE, STRIKES),
+    (IMMOLATION, IMMOLATIONS),
+    (IMMOLATION, EACH_OPPONENT),
+];

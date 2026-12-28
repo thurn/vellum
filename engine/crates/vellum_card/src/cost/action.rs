@@ -135,6 +135,10 @@ pub enum CostAction {
     /// means to put N -1/-1 counters on a creature you control." Wild Unraveling and
     /// Bogslither's Embrace both offer blight as a cost.
     PutCounters(CounterKind, u8),
+    /// Put the announced X counters on one chosen permanent, as "blight X" does
+    /// ([`CostPart::blight_x`]). An X of 0 changes nothing, whichever permanent is chosen. Soul
+    /// Immolation.
+    PutXCounters(CounterKind),
     /// "Choose" it, and nothing more ([`CostPart::Choose`]).
     Choose,
     /// "Exert [this]" ([CR 701.43a]): "To exert a permanent, you choose to have it not untap

@@ -116,7 +116,8 @@ fn eligible<L: Layout, const CAST_OR_ACTIVATE: bool>(
                     } else {
                         cant_be_sacrificed(s, t, slot)
                     })
-                    && !matches!(action, CostAction::PutCounters(kind, _)
+                    // Any permanent takes no counters, as blight X with an X of 0 asks.
+                    && !matches!(action, CostAction::PutCounters(kind, 1..)
                         if crate::continuous::rule_change::permanent_cant_get_counters(s, t, slot, kind))
                     && super::among::removes(action)
                         .is_none_or(|taken| any::on(s, slot, taken.kind) > 0)
@@ -281,6 +282,7 @@ pub(crate) fn beside_source(action: CostAction, chosen: &Chosen, parts: &[CostPa
         | CostAction::RemoveCounters(..)
         | CostAction::RemoveCountersFromOne
         | CostAction::PutCounters(..)
+        | CostAction::PutXCounters(_)
         | CostAction::Choose
         | CostAction::Exert
         | CostAction::Process
@@ -290,6 +292,19 @@ pub(crate) fn beside_source(action: CostAction, chosen: &Chosen, parts: &[CostPa
     Chosen {
         other: chosen.other || source_pays,
         ..*chosen
+    }
+}
+
+/// What a part does with `x` announced: "blight X" puts that many counters
+/// ([`CostPart::puts_x_counters`]). See CR 107.3a: "While a spell is on the stack, any X in its mana
+/// cost or in any alternative cost or additional cost it has equals the announced value." Before X
+/// is announced the part keeps its own action, which any permanent its filter accepts can pay.
+#[inline]
+pub(in crate::casting) const fn announced(action: CostAction, x: u8) -> CostAction {
+    if let CostAction::PutXCounters(kind) = action {
+        CostAction::PutCounters(kind, x)
+    } else {
+        action
     }
 }
 
@@ -446,6 +461,9 @@ pub(in crate::casting) fn x_objects_fit<L: Layout>(
     {
         return false;
     }
+    if x > 0 && !x_counters_fit(s, t, player, slot, face, x) {
+        return false;
+    }
     let mut taking_x = (face.additional_cost.iter())
         .chain(
             costs
@@ -458,6 +476,31 @@ pub(in crate::casting) fn x_objects_fit<L: Layout>(
             unreachable!("a part that takes X objects chooses them");
         };
         s.count_objects(candidates(s, t, player, slot, *action, chosen)) >= x
+    })
+}
+
+/// Whether `player` controls a permanent that can get the `x` counters, one or more, that a part of
+/// the additional cost of `face` puts on it ([`CostPart::puts_x_counters`]). It need not survive
+/// them. See [CR 118.3]: "A player can't pay a cost without having the necessary resources to pay it
+/// fully."
+///
+/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+fn x_counters_fit<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+    x: u64,
+) -> bool {
+    (face.additional_cost.iter()).all(|part| {
+        let CostPart::Chosen(action @ CostAction::PutXCounters(_), chosen) = part else {
+            return true;
+        };
+        // The counters a part puts are counted in a byte.
+        u8::try_from(x).is_ok_and(|x| {
+            !candidates(s, t, player, slot, announced(*action, x), chosen).is_empty()
+        })
     })
 }
 
@@ -573,10 +616,15 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
         }
         (CostAction::RemoveCounter(_), Measure::Count(_) | Measure::ExactlyX)
         | (CostAction::RemoveCountersFromOne, Measure::ExactlyX) => Purpose::RemoveCountersAmong,
-        (CostAction::PutCounters(CounterKind::MinusOne, _), Measure::Count(_)) => Purpose::Blight,
+        (
+            CostAction::PutCounters(CounterKind::MinusOne, _)
+            | CostAction::PutXCounters(CounterKind::MinusOne),
+            Measure::Count(_),
+        ) => Purpose::Blight,
         (
             CostAction::Tap
             | CostAction::PutCounters(..)
+            | CostAction::PutXCounters(_)
             | CostAction::Choose
             | CostAction::Reveal
             | CostAction::Bottom,

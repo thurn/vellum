@@ -416,6 +416,7 @@ pub(super) fn pay_with<L: Layout>(
         | CostAction::RemoveCounters(..)
         | CostAction::RemoveCountersFromOne
         | CostAction::PutCounters(..)
+        | CostAction::PutXCounters(_)
         | CostAction::Choose
         | CostAction::Exert
         | CostAction::Unattach

@@ -22,7 +22,7 @@ use vellum_card::Act;
 use super::super::splice;
 use super::super::steps::top;
 use super::graveyard::Share;
-use super::{Chosen, candidates, graveyard_start, itself, remember_cost_pick};
+use super::{Chosen, announced, candidates, graveyard_start, itself, remember_cost_pick};
 
 const INLINE_COST_PARTS: usize = 8;
 
@@ -120,7 +120,7 @@ pub(super) fn collect_parts<L: Layout>(
 }
 
 /// Whether the parts can be paid together, with `x` announced for one that takes X cards or
-/// permanents ([`CostPart::moves_x_objects`]). Before X is announced it is 0, the least it can be.
+/// permanents or puts X counters on one ([`CostPart::bounds_x`]). Before X is announced it is 0, the least it can be.
 pub(super) fn payable<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -141,7 +141,7 @@ pub(super) fn payable<L: Layout>(
 }
 
 /// Whether the parts of casting `face` can be paid together with `x` as the X that one of them
-/// takes cards or permanents for ([`CostPart::moves_x_objects`]), if one does. A permission to
+/// takes cards or permanents for, or puts counters for ([`CostPart::bounds_x`]), if one does. A permission to
 /// cast the spell may ask for a counter from a creature, say, which is then not there to be
 /// sacrificed too.
 pub(in crate::casting) fn x_payable<L: Layout>(
@@ -153,8 +153,7 @@ pub(in crate::casting) fn x_payable<L: Layout>(
     costs: Castings,
     x: u64,
 ) -> Result<bool, Full> {
-    let takes_x = face.additional_cost.iter().any(CostPart::moves_x_objects)
-        || face.additional_cost.contains(&CostPart::DiscardAtRandomX)
+    let takes_x = face.additional_cost.iter().any(CostPart::bounds_x)
         || costs
             .paid(face, t.keyed_grants())
             .any(|option| option.parts().iter().any(CostPart::moves_x_objects));
@@ -446,8 +445,9 @@ impl<L: Layout> Payment<'_, L> {
                     } else {
                         unreachable!("a spell's chosen costs are counted or take X objects");
                     };
+                    let action = announced(*action, self.x);
                     let able =
-                        candidates(s, self.t, self.player, self.spell, *action, chosen) & !picked;
+                        candidates(s, self.t, self.player, self.spell, action, chosen) & !picked;
                     counted.push((chosen.zone, u32::from(n), able))?;
                 }
                 CostPart::Life(n) if !life::can_pay_to_cast(s, self.t, self.player, *n) => {
