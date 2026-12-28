@@ -151,18 +151,12 @@ const ARCANIST_SCENARIOS: &[Scenario] = &[
         .hand(P0, &[OPT])
         .permanents(P0, &[Permanent::new(ARCANIST).exiled_with(&[SPEAR])])
         .actions(&[ME.can_activate(ARCANIST, false)]),
-    Scenario::new("Elite Arcanist with no exiled card costs nothing and does nothing")
+    // With no card exiled, X is undefined rather than 0, so the cost can't be paid (see CR 607.2a).
+    Scenario::new("Elite Arcanist with no exiled card can't be activated")
         .battlefield(P0, &[ARCANIST])
-        // A land to play: an activation that does nothing does not earn priority on its own.
+        // A land to play, so that there is a priority at which to look.
         .hand(P0, &[ISLAND])
-        .actions(&[
-            COPY,
-            stack(1),
-            Resolve,
-            stack(0),
-            ME.tapped(ARCANIST, 1),
-            ME.has_cards(Zone::Exile, 0),
-        ]),
+        .actions(&[ME.can_activate(ARCANIST, false)]),
     Scenario::new("the X of a card Elite Arcanist copies is 0")
         .interaction(&[GEYSER])
         .battlefield(P0, &[MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN])
