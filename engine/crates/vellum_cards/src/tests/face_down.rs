@@ -1,9 +1,9 @@
 //! Who knows a card that was cloaked from a look, exiled face down or turned face up in exile. The oracles compare no
 //! knowledge, so these are tests here and not scenarios of the rules library.
 
-use vellum_engine::{Seat, Slot, State, TurnStep, Zone};
+use vellum_engine::{Decision, DecisionKind, GameTable, Layout, Seat, Slot, State, TurnStep, Zone};
 use vellum_scenario::prelude::{ME, Resolve, THEM, advance_to};
-use vellum_scenario::{P0, P1, Permanent, Scenario};
+use vellum_scenario::{Action, DecisionVisitor, P0, P1, Permanent, Pick, Scenario};
 
 use crate::{CARDS, names, props};
 
@@ -68,6 +68,81 @@ fn only_its_caster_knows_the_cards_outrageous_robbery_exiled() {
     let s = before_the_last_action(&SCENARIO);
     let exiled = in_zone(&s, Zone::Exile);
     assert_eq!(known(&s, &exiled), [(true, false); 2]);
+}
+
+/// Only the player whose Dream-Thief's Bandana exiled a card may look at it: neither its owner nor,
+/// later, the player who took the Bandana ([CR 406.3]): "once a player is allowed to look at a card
+/// exiled face down, that player may continue to look at that card until it leaves the exile zone".
+///
+/// [CR 406.3]: https://yawgatog.com/resources/magic-rules/#R4063
+#[test]
+fn only_the_player_who_hit_knows_the_card_dream_thiefs_bandana_exiled() {
+    const SCENARIO: Scenario =
+        Scenario::new("Dream-Thief's Bandana changes hands after it exiled a card")
+            .battlefield(P0, &[names::DREAM_THIEFS_BANDANA, CREATURE, names::SWAMP])
+            .battlefield(P1, &[names::ISLAND; 4])
+            .hand(P1, &[names::STEAL_ARTIFACT])
+            .library(P1, &[CREATURE, names::PLAINS, names::PLAINS])
+            .actions(&[
+                ME.activates(names::DREAM_THIEFS_BANDANA, 1),
+                Resolve,
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(CREATURE),
+                advance_to(1, TurnStep::CombatDamage),
+                Resolve,
+                advance_to(2, TurnStep::PrecombatMain),
+                THEM.casts(names::STEAL_ARTIFACT),
+                Resolve,
+                THEM.controls(names::DREAM_THIEFS_BANDANA, 1),
+                THEM.passes(),
+            ]);
+    let s = before_the_last_action(&SCENARIO);
+    assert_eq!(known(&s, &in_zone(&s, Zone::Exile)), [(true, false)]);
+}
+
+/// Once the player who may look at it has left the game, no player may look at the card, which stays
+/// exiled, because its owner is still in the game ([CR 800.4a]): "all objects (see rule 109) owned
+/// by that player leave the game".
+///
+/// [CR 800.4a]: https://yawgatog.com/resources/magic-rules/#R8004a
+#[test]
+fn a_card_dream_thiefs_bandana_exiled_stays_when_the_player_who_hit_leaves() {
+    const SCENARIO: Scenario =
+        Scenario::new("The controller of Dream-Thief's Bandana leaves a game of three")
+            .seats(3)
+            .battlefield(P0, &[names::DREAM_THIEFS_BANDANA, CREATURE, names::SWAMP])
+            .library(P1, &[CREATURE, names::PLAINS])
+            .actions(&[
+                ME.activates(names::DREAM_THIEFS_BANDANA, 1),
+                Resolve,
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(CREATURE),
+                ME.answers(DecisionKind::AttackTarget, Pick::Player { player: P1 }),
+                advance_to(1, TurnStep::CombatDamage),
+                Resolve,
+                Action::Concede { player: P0 },
+                advance_to(2, TurnStep::PrecombatMain),
+                THEM.has_cards(Zone::Exile, 1),
+                THEM.passes(),
+            ]);
+    let mut seen = KnownInExile::default();
+    vellum_scenario::visit_with_layout(&CARDS, &SCENARIO, &mut seen).unwrap();
+    assert_eq!(seen.0, [[false; 2]]);
+}
+
+/// Which of players 1 and 2 know each card in exile, as the last action begins.
+#[derive(Default)]
+struct KnownInExile(Vec<[bool; 2]>);
+
+impl DecisionVisitor for KnownInExile {
+    fn decision<L: Layout>(&mut self, _: &GameTable, s: &State<L>, _: &Decision<L>) {
+        self.0 = s.in_zone(Zone::Exile).fold(Vec::new(), |mut known, card| {
+            known.push([Seat::P1, Seat::P2].map(|seat| s.knows(seat, card)));
+            known
+        });
+    }
 }
 
 /// A player who looked at cards and cloaked two may look at those, and no one else saw them.

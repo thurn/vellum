@@ -335,6 +335,7 @@ mod second_draws_and_other_deaths;
 pub mod second_halves;
 mod secrets_and_piles;
 pub mod sectors;
+mod seen_and_stolen;
 pub mod shared;
 pub mod shared_qualities;
 pub mod shields;
@@ -618,6 +619,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     face_down_looked::BY_CARD,
     face_up_costs::BY_CARD,
     cloaks_and_exiles::BY_CARD,
+    seen_and_stolen::BY_CARD,
     counted_casts_and_face_up_exiles::BY_CARD,
     counted_reductions::BY_CARD,
     first_of_turn::BY_CARD,

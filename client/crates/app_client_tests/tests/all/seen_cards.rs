@@ -6,7 +6,9 @@ use kit_base::atlas::Tier;
 use kit_frame::frame::{Role, Wake};
 use kit_ui::input::{Input as DeviceInput, Insets, Size};
 use vellum_messages::Msg;
-use vellum_protocol::protocol::{ObjectId, ObjectView, SeenCard, Side, Why, ZoneName};
+use vellum_protocol::protocol::{
+    LossReason, ObjectId, ObjectView, OutcomeView, SeenCard, Side, Status, Why, ZoneName,
+};
 use vellum_protocol::script::{Act, Fact, SeenCards, Table};
 use vellum_protocol::testing::{ScriptBuilder, ViewBuilder};
 
@@ -112,6 +114,62 @@ fn done_resumes_a_private_look_in_each_layout_and_tier() {
                 "Done is not a game command"
             );
         }
+    }
+}
+
+/// One update can hold both a private look and the end of the game, as when the player whose last
+/// card was looked at then has to draw. The result waits until the look is acknowledged and the
+/// script has played out: shown over the look, it covered Done, so the script could not go on.
+#[test]
+fn the_result_waits_for_a_private_look() {
+    for size in [
+        Size {
+            width: 1600.0,
+            height: 900.0,
+        },
+        Size {
+            width: 393.0,
+            height: 852.0,
+        },
+    ] {
+        let mut builder = ViewBuilder::sample();
+        builder.script(ScriptBuilder::reset().build());
+        let start = builder.update();
+        let seen = *start
+            .view
+            .players
+            .at(Side::OPPONENT)
+            .library
+            .last()
+            .unwrap();
+        let later = builder
+            .card(ZoneName::Graveyard, Side::OPPONENT, "Island")
+            .clone();
+        let mut script = ScriptBuilder::default();
+        script.beat([look_at(seen)]);
+        script.beat([appear(later)]);
+        builder.script(script.build().timed(&Table::of(&start.view)));
+        let mut last = builder.update();
+        last.view.status = Status::Over {
+            outcome: OutcomeView::Win {
+                winner: Side::YOU,
+                reason: LossReason::Library,
+                by: None,
+            },
+        };
+        let mut client = client_in(start, size, Insets::default());
+        client.handle(Input::Update(Box::new(last)));
+        client.frame(MS);
+        client.frame(2 * MS);
+        let frame = client.frame(2_000 * MS);
+        assert!(!has(frame, Role::Text, "Victory"));
+        let at = centre(frame, find(frame, Role::Button, "Done"));
+        tap(&mut client, 0, at);
+        client.frame(2_001 * MS);
+        client.frame(10_000 * MS);
+        let frame = client.frame(10_001 * MS);
+        assert!(!has(frame, Role::Text, "Seen Cards"));
+        assert!(has(frame, Role::Text, "Victory"));
     }
 }
 
