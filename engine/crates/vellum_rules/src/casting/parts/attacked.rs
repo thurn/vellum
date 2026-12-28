@@ -1,5 +1,5 @@
 //! What a creature returned to pay a cost was attacking, which the permanent its cost puts onto
-//! the battlefield attacks (see CR 702.49c, ninjutsu, and CR 702.190b, sneak).
+//! the battlefield attacks (see CR 702.49c, ninjutsu, and see CR 702.190b, sneak).
 //!
 //! Implements: none. Records a fact of a payment for `moving`, its sibling module.
 
