@@ -2,12 +2,16 @@
 //! the mana a mana ability makes ([`ManaRestriction`]).
 
 pub(super) mod again;
+mod bans;
 mod cast_from;
 mod clauses;
 mod combat;
 mod costs;
 mod equip;
 mod joined;
+mod limits;
+use limits::{morph_cost, unlock_costs};
+mod objects;
 mod opposing;
 mod parity;
 pub(in crate::render) mod requirements;
@@ -17,11 +21,10 @@ mod untap;
 
 use super::Ctx;
 use super::filters::Kind;
-use super::words::{mana_text, number};
-use crate::continuous::{AbilitySources, Governed, HandSize, RuleChange, SpellCost, When};
+use crate::continuous::{Governed, RuleChange, When};
 use crate::effect::{Objects, Players};
 use crate::filter::Filter;
-use crate::ids::{Zone, ZoneSet};
+use crate::ids::ZoneSet;
 use clauses::{abilities_of, cast_named, zone_list};
 
 impl Ctx {
@@ -42,18 +45,7 @@ impl Ctx {
         let what = match rule.what {
             Governed::VentureCap(limit) => return super::designations::venture_cap(&who, limit),
             Governed::MoreSpellsThisTurn(more) => return clauses::only_more_spells(&who, more),
-            Governed::SpellCap { spells, limit } => {
-                let noun = self.noun(spells, Kind::Spell);
-                let name = if limit == 1 {
-                    noun.singular(Kind::Spell)
-                } else {
-                    noun.plural(Kind::Spell)
-                };
-                return format!(
-                    "{who} can't cast more than {} {name} each turn",
-                    number(limit)
-                );
-            }
+            Governed::SpellCap { spells, limit } => return self.spell_cap(&who, spells, limit),
             Governed::CastSpells(filter) => {
                 if filter.is_mana_value_of_that_spell() {
                     "cast spells with the same mana value as that spell".to_owned()
@@ -168,25 +160,7 @@ impl Ctx {
                     self.objects(objects)
                 );
             }
-            Governed::UntapInUntapStep(objects) => {
-                // "Islands don't untap during their controllers' untap steps."
-                if rule.what.group().is_some() {
-                    let permanents = self.banned_creatures(objects);
-                    return format!(
-                        "{permanents} don't untap during their controllers' untap steps"
-                    );
-                }
-                // An Aura may be on another player's permanent, "this creature" is always yours.
-                let whose = if objects == Objects::AttachedTo {
-                    "its controller's"
-                } else {
-                    "your"
-                };
-                return format!(
-                    "{} doesn't untap during {whose} untap step",
-                    self.objects(objects)
-                );
-            }
+            Governed::UntapInUntapStep(objects) => return self.stays_tapped(rule.what, objects),
             Governed::RemoveDamageInCleanup(objects) => {
                 return format!(
                     "damage isn't removed from {} during cleanup steps",
@@ -219,23 +193,8 @@ impl Ctx {
             // Umbra armor alone is the keyword, which `static_clauses` words with a condition.
             Governed::UmbraArmor(_) => return "umbra armor".to_owned(),
             Governed::UntapOnlyChosenType(types) => return self.untaps_one_type(rule, types),
-            // "Players can't untap more than one nonbasic land during their untap steps."
             Governed::UntapAtMost { permanents, limit } => {
-                let noun = self.noun(permanents, Kind::Permanent);
-                let name = if limit == 1 {
-                    noun.singular(Kind::Permanent)
-                } else {
-                    noun.plural(Kind::Permanent)
-                };
-                let who = match rule.players {
-                    Players::EachPlayer => "players".to_owned(),
-                    Players::EachOpponent => "your opponents".to_owned(),
-                    _ => who,
-                };
-                return format!(
-                    "{who} can't untap more than {} {name} during their untap steps",
-                    number(limit)
-                );
+                return self.untap_at_most(rule.players, who, permanents, limit);
             }
             // "Permanents your opponents control can't be turned face up."
             Governed::TurnFaceUp(objects @ Objects::All { .. }) => {
@@ -357,67 +316,14 @@ impl Ctx {
             Governed::Attack(attackers) => {
                 return self.attack_restriction(rule.players, attackers, rule.when);
             }
-            // Of the abilities, not of who would activate them.
             Governed::ActivateAbilities {
-                sources: AbilitySources::Named(_),
+                sources,
                 mana_abilities,
-            } => {
-                let sources = "activated abilities of sources with the chosen name";
-                return abilities_of(sources, rule.when, mana_abilities);
-            }
+            } => return self.activation_ban(rule, sources, mana_abilities, &who),
             // "Its activated abilities can't be activated", of the permanents an effect named.
             Governed::ActivateAbilitiesOf(objects) => {
                 let whose = self.objects_possessive(objects);
                 return abilities_of(&format!("{whose} activated abilities"), rule.when, true);
-            }
-            // "Activated abilities of artifacts can't be activated."
-            Governed::ActivateAbilities {
-                sources: AbilitySources::Matching(filter),
-                mana_abilities,
-            } => {
-                let permanents = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
-                // "Your opponents can't ... activate abilities of artifacts, creatures, or
-                // enchantments": the ban is on those players, whoever controls the source.
-                if rule.players == Players::EachOpponent
-                    && rule.when == When::Never
-                    && mana_abilities
-                {
-                    let permanents = permanents.replace(", and ", ", or ");
-                    return format!("{who} can't activate abilities of {permanents}");
-                }
-                let sources = format!("activated abilities of {permanents}");
-                return abilities_of(&sources, rule.when, mana_abilities);
-            }
-            Governed::ActivateAbilities {
-                sources: AbilitySources::InZone(zone),
-                mana_abilities: true,
-            } if rule.when == When::Never => {
-                let zone = crate::render::ability_costs::cards_in(zone);
-                return format!("{who} can't activate abilities of {zone}");
-            }
-            Governed::ActivateAbilities {
-                sources: AbilitySources::Any,
-                mana_abilities: true,
-            } if rule.when == When::Never => return format!("{who} can't activate abilities"),
-            Governed::ActivateAbilities {
-                sources: AbilitySources::Any,
-                mana_abilities: false,
-            } if rule.when == When::Never => {
-                return format!("{who} can't activate abilities that aren't mana abilities");
-            }
-            Governed::ActivateAbilities {
-                sources:
-                    sources @ (AbilitySources::Others(_)
-                    | AbilitySources::AttachedTo
-                    | AbilitySources::GraveyardMatching(_)
-                    | AbilitySources::InZone(_)
-                    | AbilitySources::ChosenPermanent
-                    | AbilitySources::Any
-                    | AbilitySources::PowerUp),
-                mana_abilities,
-            } => {
-                let sources = self.activated_abilities_of(sources, &who);
-                return abilities_of(&sources, rule.when, mana_abilities);
             }
             Governed::CastNamed(named) => {
                 return cast_named(named, rule, &who, &self.exiled_namesake());
@@ -427,65 +333,7 @@ impl Ctx {
             }
             // "This spell can't be countered": of the spells, not of who would counter them.
             Governed::Counter(objects) | Governed::CounterBy { objects, .. } => {
-                let spells = if let Objects::All {
-                    zone: Zone::Stack,
-                    filter,
-                } = objects
-                {
-                    let noun = self.noun(filter, Kind::Spell).plural(Kind::Spell);
-                    match rule.players {
-                        Players::You => format!("{noun} you control"),
-                        Players::EachPlayer => noun,
-                        Players::EachOpponent => format!("{noun} your opponents control"),
-                        Players::Target(_)
-                        | Players::ControllerOf(_)
-                        | Players::OwnerOf(_)
-                        | Players::ThatPlayer
-                        | Players::SubgameNonwinners
-                        | Players::ClashOpponent
-                        | Players::Unable
-                        | Players::OpponentsUnable
-                        | Players::SacrificedThisWay
-                        | Players::LostLifeThisTurn
-                        | Players::TargetOrController(_)
-                        | Players::DamagedThisWay
-                        | Players::Unpaid
-                        | Players::WithNumber(_)
-                        | Players::DidntDiscard(_)
-                        | Players::DidntDiscardCount { .. }
-                        | Players::DealtCombatDamageByThisThisTurn
-                        | Players::AttackedByThisTurn(_)
-                        | Players::OpponentsWhoAttackedYou
-                        | Players::OpponentsWho(_)
-                        | Players::OpponentsControllingMore(_)
-                        | Players::EachOther(_)
-                        | Players::Enchanted
-                        | Players::DefendingPlayer
-                        | Players::GiftRecipient
-                        | Players::Chosen
-                        | Players::MostLife
-                        | Players::LeastLife
-                        | Players::Who(..) => format!("{noun} {who} controls"),
-                    }
-                } else {
-                    self.objects(objects)
-                };
-                let by = if let Governed::CounterBy { by, .. } = rule.what {
-                    let noun = self.noun(by, Kind::Spell).plural(Kind::Spell);
-                    format!(" by {noun}")
-                } else {
-                    String::new()
-                };
-                return match rule.when {
-                    When::Never => format!("{spells} can't be countered{by}"),
-                    When::OnlyAsSorcery
-                    | When::OnlyOnOwnTurn
-                    | When::AsInstant
-                    | When::AsUsual
-                    | When::Optionally => {
-                        format!("{spells} can be countered only at a changed time")
-                    }
-                };
+                return self.uncounterable(rule, objects, &who);
             }
             Governed::CounterAny => return "spells and abilities can't be countered".to_owned(),
             Governed::PreventDamageBy {
@@ -502,23 +350,7 @@ impl Ctx {
             Governed::PreventDamage { combat_only } => {
                 return self.unpreventable(combat_only, None);
             }
-            Governed::TakeStep(_) | Governed::TakePhase(_) => {
-                let step = super::words::skipped_noun(rule.what);
-                if rule.players == Players::EachPlayer {
-                    return format!("players skip their {step}s");
-                }
-                let whose = self.possessive(rule.players);
-                let verb = if rule.players == Players::You {
-                    "skip"
-                } else {
-                    "skips"
-                };
-                // "Skip your draw step." is an instruction to you, with no subject.
-                if rule.players == Players::You {
-                    return format!("skip your {step}");
-                }
-                return format!("{who} {verb} {whose} {step}s");
-            }
+            Governed::TakeStep(_) | Governed::TakePhase(_) => return self.skipped(rule, &who),
             Governed::Player(changes) => return self.player_rules(rule.players, changes, false),
             Governed::PlayerProtection(from) => return self.player_protection(from, &who),
             Governed::SpellCosts {
@@ -532,49 +364,9 @@ impl Ctx {
             Governed::AbilityCostsBy { cost, less } => {
                 return self.ability_cost_change(cost, Some(*less), &who);
             }
-            // "Unlock costs you pay cost {1} less."
-            Governed::UnlockCosts(change) => {
-                let pay = if rule.players == Players::You {
-                    "pay"
-                } else {
-                    "pays"
-                };
-                let change = if let SpellCost::Less(n) = change {
-                    format!("{{{n}}} less")
-                } else if let SpellCost::More(n) = change {
-                    format!("{{{n}}} more")
-                } else {
-                    unreachable!("the check accepts a fixed change")
-                };
-                return format!("Unlock costs {who} {pay} cost {change}");
-            }
-            // "All morph costs cost {2} more."
-            Governed::MorphCost(cost) => {
-                if rule.players == Players::EachPlayer {
-                    return format!("All morph costs cost {} more", mana_text(cost));
-                }
-                let pay = if rule.players == Players::You {
-                    "pay"
-                } else {
-                    "pays"
-                };
-                return format!("Morph costs {who} {pay} cost {} more", mana_text(cost));
-            }
-            Governed::MaximumHandSize(size) => {
-                let whose = self.possessive(rule.players);
-                let change = match size {
-                    HandSize::Set(n) => number(n),
-                    HandSize::Plus(n) => {
-                        let verb = if n < 0 { "reduced" } else { "increased" };
-                        format!("{verb} by {}", number(n.unsigned_abs()))
-                    }
-                    HandSize::SetTo(&amount) => format!("equal to {}", self.amount(amount)),
-                    HandSize::SevenMinus(&amount) => {
-                        format!("equal to seven minus {}", self.amount(amount))
-                    }
-                };
-                return format!("{whose} maximum hand size is {change}");
-            }
+            Governed::UnlockCosts(change) => return unlock_costs(rule.players, &who, change),
+            Governed::MorphCost(cost) => return morph_cost(rule.players, &who, cost),
+            Governed::MaximumHandSize(size) => return self.hand_size(rule.players, size),
             Governed::SearchLibraries | Governed::Ignored => return steps::search_ban(rule, &who),
             // "Creatures in each sector can be blocked only by creatures in the same sector."
             Governed::BlockSameSector => return super::sectors::same_sector_blocks(""),
@@ -599,23 +391,8 @@ impl Ctx {
                 }
                 "play lands".to_owned()
             }
-            // "You may play an additional land on each of your turns."
-            Governed::ExtraLandPlays(n) => {
-                let lands = if n == 1 {
-                    "an additional land".to_owned()
-                } else {
-                    format!("{} additional lands", number(n))
-                };
-                let whose = self.possessive(rule.players);
-                return format!("{who} may play {lands} on each of {whose} turns");
-            }
-            Governed::PayLifeFromLibrary => {
-                let whose = self.possessive(rule.players);
-                return format!(
-                    "if {who} would pay life while {whose} library has at least that many cards \
-                     in it, exile that many cards from the top of {whose} library instead"
-                );
-            }
+            Governed::ExtraLandPlays(n) => return self.extra_lands(rule.players, &who, n),
+            Governed::PayLifeFromLibrary => return self.life_from_library(rule.players, &who),
             Governed::PlayLandsFrom(zone) | Governed::PlayMatchingLandsFrom { zone, .. } => {
                 return steps::play_lands_from(self, &who, rule, zone);
             }
@@ -697,21 +474,9 @@ impl Ctx {
                 return self.granted_replicate(spells, cost);
             }
             Governed::PayMoreForCounters { spells, counter } => {
-                let spells = self.noun(spells, Kind::Spell).plural(Kind::Spell);
-                let kind = counter.name();
-                return format!(
-                    "as an additional cost to cast {spells}, you may pay any amount of mana. \
-                     If you do, that permanent enters with that many additional {kind} counters \
-                     on it"
-                );
+                return self.pays_more_for_counters(spells, counter);
             }
-            Governed::GrantReplicate(spells) => {
-                let spell = self.noun(spells, Kind::Spell).singular(Kind::Spell);
-                return format!(
-                    "each {spell} you cast has replicate. The replicate cost is equal to its \
-                     mana cost"
-                );
-            }
+            Governed::GrantReplicate(spells) => return self.granted_replicate_at_mana_cost(spells),
             // "You can spend mana of any type to cast creature spells."
             Governed::SpendAnyTypeToCast(filter) => {
                 let spells = self.noun(filter, Kind::Spell).plural(Kind::Spell);
@@ -801,52 +566,5 @@ impl Ctx {
             (When::AsUsual, _) => format!("{who} {what} as usual"),
             (When::Optionally, _) => format!("{who} may choose not to {what}"),
         }
-    }
-
-    /// A group of permanents without its "all": "creatures your opponents control".
-    fn group(&mut self, objects: Objects) -> String {
-        let objects = self.objects(objects);
-        (objects.strip_prefix("all ").map(str::to_owned)).unwrap_or(objects)
-    }
-
-    /// "[Creature] can attack[when] as though it didn't have defender": `when` is `""` of a
-    /// static ability ("Each creature you control can attack as though it didn't have
-    /// defender.") and `" this turn"` of a one-shot rule change ("This creature can attack
-    /// this turn as though it didn't have defender.").
-    pub(super) fn attack_despite_defender(&mut self, objects: Objects, when: &str) -> String {
-        let (subject, pronoun) = if let Objects::All { zone, filter } = objects {
-            let kind = super::filters::Kind::of_zone(zone);
-            // "Modified creatures you control can attack as though they didn't have
-            // defender": a creature quality in front of the noun is worded as a plural
-            // group, while "each creature you control" has none.
-            if matches!(filter, Filter::All(parts) if parts.contains(&Filter::Modified)) {
-                (self.noun(filter, kind).plural(kind), "they")
-            } else {
-                (
-                    format!("each {}", self.noun(filter, kind).singular(kind)),
-                    "it",
-                )
-            }
-        } else {
-            let pronoun = if self.is_plural(objects) {
-                "they"
-            } else {
-                "it"
-            };
-            (self.objects(objects), pronoun)
-        };
-        format!("{subject} can attack{when} as though {pronoun} didn't have defender")
-    }
-
-    /// Renders goading ([`Effect::Goad`](crate::Effect::Goad)): "goad target creature".
-    pub(super) fn goad(&mut self, objects: Objects) -> String {
-        format!("goad {}", self.objects(objects))
-    }
-
-    /// Renders a change to a permanent's prepared designation.
-    pub(super) fn set_prepared(&mut self, objects: Objects, prepared: bool) -> String {
-        let verb = ["becomes", "become"][usize::from(self.is_plural(objects))];
-        let designation = if prepared { "prepared" } else { "unprepared" };
-        format!("{} {verb} {designation}", self.objects(objects))
     }
 }

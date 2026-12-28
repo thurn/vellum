@@ -1,0 +1,59 @@
+//! The words of what an effect says of a group of permanents or one of them: that it can attack
+//! despite defender, is goaded or becomes prepared.
+
+use super::super::Ctx;
+use crate::effect::Objects;
+use crate::filter::Filter;
+
+impl Ctx {
+    /// A group of permanents without its "all": "creatures your opponents control".
+    pub(super) fn group(&mut self, objects: Objects) -> String {
+        let objects = self.objects(objects);
+        (objects.strip_prefix("all ").map(str::to_owned)).unwrap_or(objects)
+    }
+
+    /// "[Creature] can attack[when] as though it didn't have defender": `when` is `""` of a
+    /// static ability ("Each creature you control can attack as though it didn't have
+    /// defender.") and `" this turn"` of a one-shot rule change ("This creature can attack
+    /// this turn as though it didn't have defender.").
+    pub(in crate::render) fn attack_despite_defender(
+        &mut self,
+        objects: Objects,
+        when: &str,
+    ) -> String {
+        let (subject, pronoun) = if let Objects::All { zone, filter } = objects {
+            let kind = super::super::filters::Kind::of_zone(zone);
+            // "Modified creatures you control can attack as though they didn't have
+            // defender": a creature quality in front of the noun is worded as a plural
+            // group, while "each creature you control" has none.
+            if matches!(filter, Filter::All(parts) if parts.contains(&Filter::Modified)) {
+                (self.noun(filter, kind).plural(kind), "they")
+            } else {
+                (
+                    format!("each {}", self.noun(filter, kind).singular(kind)),
+                    "it",
+                )
+            }
+        } else {
+            let pronoun = if self.is_plural(objects) {
+                "they"
+            } else {
+                "it"
+            };
+            (self.objects(objects), pronoun)
+        };
+        format!("{subject} can attack{when} as though {pronoun} didn't have defender")
+    }
+
+    /// Renders goading ([`Effect::Goad`](crate::Effect::Goad)): "goad target creature".
+    pub(in crate::render) fn goad(&mut self, objects: Objects) -> String {
+        format!("goad {}", self.objects(objects))
+    }
+
+    /// Renders a change to a permanent's prepared designation.
+    pub(in crate::render) fn set_prepared(&mut self, objects: Objects, prepared: bool) -> String {
+        let verb = ["becomes", "become"][usize::from(self.is_plural(objects))];
+        let designation = if prepared { "prepared" } else { "unprepared" };
+        format!("{} {verb} {designation}", self.objects(objects))
+    }
+}
