@@ -83,14 +83,14 @@ impl Card {
             space::L + space::S
         };
         let vertical = if self.compact { space::S } else { edge };
+        let balanced_title_width = self.width - 2.0 * (edge + spacer);
         let mut header = row()
             .align_items(Align::Center)
             .min_height(size::HEADER * self.scale)
             .gap(gap)
             .children(
-                // A narrow card drops the spacer so the title keeps legible type.
-                (buttons > 0
-                    && self.width - 2.0 * spacer >= size::TITLE_ROOM - 2.0 * size::ICON_BUTTON)
+                // Count the padding and both button groups when reserving room for the title.
+                (buttons > 0 && balanced_title_width >= size::TITLE_ROOM - 2.0 * size::ICON_BUTTON)
                     .then(|| row().width(spacer).shrink(0.0)),
             )
             .child(
