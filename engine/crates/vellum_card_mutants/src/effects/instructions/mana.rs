@@ -19,21 +19,7 @@ use super::{Kind, player_count};
 /// Change the recipient or the amount, keeping the kind of mana and any spending deadline.
 pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Effect)) {
     match *effect {
-        Effect::Mana(ManaGain::TwoColors(mana)) => {
-            let with = |changed| Effect::Mana(ManaGain::TwoColors(leak(changed)));
-            let more = TwoColorMana {
-                second: mana.second + 1,
-                ..*mana
-            };
-            add(Kind::Amount, "one more of the other".to_owned(), with(more));
-            if mana.spent_only.is_some() {
-                let free = TwoColorMana {
-                    spent_only: None,
-                    ..*mana
-                };
-                add(Kind::ManaProduct, "unrestricted".to_owned(), with(free));
-            }
-        }
+        Effect::Mana(ManaGain::TwoColors(mana)) => two_colors(mana, add),
         Effect::Mana(ManaGain::OfKind {
             player,
             kind,
@@ -123,6 +109,22 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
         Effect::Mana(ManaGain::KeptInColors(mana)) => kept_in_colors(mana, add),
         Effect::Mana(ManaGain::RestrictedCombination { .. }) => restricted_combination(effect, add),
         _ => unreachable!("only instructions that add an amount of mana"),
+    }
+}
+
+fn two_colors(mana: &TwoColorMana, add: &mut impl FnMut(Kind, String, Effect)) {
+    let with = |changed| Effect::Mana(ManaGain::TwoColors(leak(changed)));
+    let more = TwoColorMana {
+        second: mana.second + 1,
+        ..*mana
+    };
+    add(Kind::Amount, "one more of the other".to_owned(), with(more));
+    if mana.spent_only.is_some() {
+        let free = TwoColorMana {
+            spent_only: None,
+            ..*mana
+        };
+        add(Kind::ManaProduct, "unrestricted".to_owned(), with(free));
     }
 }
 

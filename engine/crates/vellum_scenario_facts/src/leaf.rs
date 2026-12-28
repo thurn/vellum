@@ -21,11 +21,9 @@ fn rest_name(rest: vellum_card::LibraryRest) -> String {
     }
 }
 
-/// An instruction with nothing inside it: its operands, and what its kind says besides.
-pub(super) fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
-    let operands = effect.operands();
-    // Preserve the instruction names in dumps used by scenario exporters.
-    let kind = match effect {
+/// Preserve the instruction names in dumps used by scenario exporters.
+fn instruction_kind(effect: &Effect) -> String {
+    match effect {
         Effect::ReturnTransformed { under: Some(_), .. } => "ReturnTransformedUnder".to_owned(),
         // A keyword-defined instruction by its keyword's name, as "Bolster".
         Effect::Keyword(keyword) => variant(keyword),
@@ -55,13 +53,18 @@ pub(super) fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
         }
         .to_owned(),
         _ => variant(effect),
-    };
+    }
+}
+
+/// An instruction with nothing inside it: its operands, and what its kind says besides.
+pub(super) fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
+    let operands = effect.operands();
     let mut out = Instruction {
         player: operands.players.map(|p| players_name(p, shape)),
         others: operands.others.map(|p| players_name(p, shape)),
         objects: operands.objects.map(objects_name),
         count: operands.amount.map(amount_value),
-        kind,
+        kind: instruction_kind(effect),
         may: shape.may,
         arrival: arrival::fact(effect),
         pick_limit: pick_limit::fact(effect),
