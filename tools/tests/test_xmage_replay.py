@@ -580,6 +580,38 @@ def test_a_response_after_a_cast_trigger_waits_for_it_to_resolve() -> None:
     ]
 
 
+def test_payment_replays_a_tap_for_multiple_mana_of_one_color() -> None:
+    source = "Lotus Field"
+    text = "{T}: Add three mana of any one color"
+    cards = facts(
+        source,
+        text + ".",
+        [
+            {
+                "kind": "Mana",
+                "cost": {"parts": [TAP]},
+                "produces": {
+                    "colors": ["White", "Blue", "Black", "Red", "Green"],
+                    "amount": 3,
+                },
+            }
+        ],
+    )
+    at = "1, PhaseStep.PRECOMBAT_MAIN"
+    lines = Payments(cards).pay(
+        "playerA",
+        at,
+        False,
+        [source],
+        [{"source": source, "color": "White", "amount": 3, "restricted": False}],
+        None,
+    )
+    assert lines == [
+        f'tapSource({at}, playerA, "{source}", "{text}");',
+        'setChoice(playerA, "White");',
+    ]
+
+
 def test_payment_uses_the_recorded_color_of_a_dual_land() -> None:
     cards = Cards(
         {

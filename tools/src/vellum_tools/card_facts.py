@@ -18,6 +18,7 @@ from .casting_facts import FREE as FREE
 from .casting_facts import FACE_DOWN_WARD, cards_taken, casting_bit, casting_options
 from .xmage_rule_text import EFFECT_WORDS as EFFECT_WORDS, rule_text
 from .mana_symbols import (
+    NUMBER_WORDS,
     STATION_SYMBOL,
     before_short_name,
     granted_life_text,
@@ -431,7 +432,7 @@ class Cards:
         self, source: str, made: Json, *, grants_first: bool = False
     ) -> str | None:
         """Start of the `{T}`-only ability text that made `made`, including grants in the
-        scenario. It matches the restriction and makes one color or one mana of any color.
+        scenario. It matches the mana's color, amount, and spending restriction.
         """
         color = cast(str, made["color"])
         made_amount = cast(int, made.get("amount", 1))
@@ -445,15 +446,19 @@ class Cards:
             produces = cast(Json, a["produces"])
             colors = cast(list[str], produces["colors"])
             amount = cast(int, produces["amount"])
-            if amount != made_amount:
+            if amount != made_amount or color not in colors:
                 continue
             if colors == [color]:
                 return "{T}: Add " + SYMBOLS[color] * amount
-            if color in colors and amount == 1:
-                if len(colors) == len(SYMBOLS) - 1:
+            if len(colors) == len(SYMBOLS) - 1:
+                if amount == 1:
                     return "{T}: Add one mana of any color"
-                if split_color_tap(self.paragraphs(source), colors):
-                    return "{T}: Add " + SYMBOLS[color]
+                if 1 < amount < len(NUMBER_WORDS):
+                    text = f"{{T}}: Add {NUMBER_WORDS[amount]} mana of any one color"
+                    if any(p.startswith(text) for p in self.paragraphs(source)):
+                        return text
+            if amount == 1 and split_color_tap(self.paragraphs(source), colors):
+                return "{T}: Add " + SYMBOLS[color]
         return granted_life_text(granted, made)
 
     def printed_name(self, card: str) -> str:
