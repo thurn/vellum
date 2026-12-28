@@ -15,6 +15,8 @@
 use std::fmt::Debug;
 use std::hash::{Hash, Hasher};
 
+use vellum_card::Colors;
+
 use crate::bitboard::Bitboard;
 use crate::fit::Misfit;
 use crate::ids::{Seat, SlotId, SlotPlace};
@@ -46,6 +48,24 @@ impl GameTable {
         self.commander_identities
             .get(player.index())
             .map_or(0, |identity| identity.0)
+    }
+
+    /// The colors outside the color identity of `player`'s commanders, and none for a player
+    /// with no commander, whose identity is undefined ([CR 903.4f]): "That part of the ability
+    /// won't do anything."
+    ///
+    /// [CR 903.4f]: https://yawgatog.com/resources/magic-rules/#R9034f
+    #[cold]
+    #[inline(never)]
+    pub fn colors_outside_commander_identity(&self, player: Seat) -> Colors {
+        if self
+            .commanders
+            .get(player.index())
+            .is_none_or(Vec::is_empty)
+        {
+            return Colors::NONE;
+        }
+        Colors::ALL.minus(Colors(self.commander_identity(player)))
     }
 }
 

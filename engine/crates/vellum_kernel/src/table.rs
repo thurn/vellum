@@ -169,7 +169,7 @@ pub struct GameTable {
     /// Each seat's sideboard, as `decks` holds the decks.
     sideboards: Vec<Vec<usize>>,
     /// Each seat's commander, as `decks` holds the decks: empty in a format without commanders.
-    commanders: Vec<Vec<usize>>,
+    pub(crate) commanders: Vec<Vec<usize>>,
     /// Each seat's commander's color identity, as a bit per color in [`vellum_card::Colors`]'
     /// order, established before the game begins ([`GameTable::commander_identity`]): empty in
     /// a format without commanders.

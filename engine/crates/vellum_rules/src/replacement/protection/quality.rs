@@ -158,6 +158,9 @@ impl<L: Layout> Qualities<L> {
             Protection::ColorlessOrChosenColor
             | Protection::ArtifactOrChosenColor
             | Protection::SourceChosenColor => false,
+            Protection::OutsideCommanderIdentity => {
+                self.has_one_of(t.colors_outside_commander_identity(reader.you), reader)
+            }
             Protection::From(filter) => self.pass(s, t, filter, reader),
             Protection::PermanentsCastThisTurn => self.cast_this_turn,
             Protection::ColorsOf(objects) => {
@@ -288,6 +291,7 @@ pub(super) fn is_from_player<L: Layout>(
         | Protection::ColorlessOrChosenColor
         | Protection::ArtifactOrChosenColor
         | Protection::SourceChosenColor
+        | Protection::OutsideCommanderIdentity
         | Protection::PermanentsCastThisTurn
         | Protection::ColorsOf(_)
         | Protection::CardTypesOf(_)

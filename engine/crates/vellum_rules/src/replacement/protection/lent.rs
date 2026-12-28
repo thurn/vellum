@@ -83,6 +83,7 @@ fn settled<L: Layout>(
             }
         }
         Protection::ColorsOf(&objects) => colors_among(s, t, objects, reader),
+        Protection::OutsideCommanderIdentity => t.colors_outside_commander_identity(reader.you),
         Protection::CardTypesOf(&objects) => {
             return Ok(Protections::from_types(types_among(s, t, objects, reader)));
         }

@@ -334,7 +334,10 @@ impl<L: Layout> State<L> {
 fn is_from_colors(from: Protection) -> bool {
     matches!(
         from.sparing().0,
-        Protection::ColorWords(_) | Protection::ChosenColor | Protection::ColorsOf(_)
+        Protection::ColorWords(_)
+            | Protection::ChosenColor
+            | Protection::ColorsOf(_)
+            | Protection::OutsideCommanderIdentity
     )
 }
 
@@ -488,6 +491,7 @@ pub fn borrowed<L: Layout>(
                 | Protection::ColorlessOrChosenColor
                 | Protection::ArtifactOrChosenColor
                 | Protection::SourceChosenColor
+                | Protection::OutsideCommanderIdentity
                 | Protection::From(_)
                 | Protection::PermanentsCastThisTurn
                 | Protection::ColorsOf(_)
@@ -513,6 +517,7 @@ pub(crate) fn needs_a_row(from: Protection) -> bool {
         | Protection::PermanentsCastThisTurn
         | Protection::ColorsOf(_)
         | Protection::CardTypesOf(_)
+        | Protection::OutsideCommanderIdentity
         | Protection::Sparing(..) => true,
     }
 }
@@ -538,6 +543,7 @@ impl<L: Layout> LayerChange<L> {
             | Protection::ColorlessOrChosenColor
             | Protection::ArtifactOrChosenColor
             | Protection::SourceChosenColor
+            | Protection::OutsideCommanderIdentity
             | Protection::PermanentsCastThisTurn
             | Protection::ColorsOf(_)
             | Protection::CardTypesOf(_)

@@ -23,6 +23,7 @@ pub(super) const fn is_settled(from: Protection) -> bool {
             | Protection::ArtifactOrChosenColor
             | Protection::ColorsOf(_)
             | Protection::SourceChosenColor
+            | Protection::OutsideCommanderIdentity
             | Protection::From(Filter::Chosen(ChosenKind::CardType))
     )
 }
@@ -51,6 +52,11 @@ pub(super) fn colors<L: Layout>(
     let chosen = run.chosen_value();
     let you = run.resolution().entry.controller();
     let (game, resolution) = run.resolving();
+    if from == Protection::OutsideCommanderIdentity {
+        return Ok(Protections::from_colors(
+            game.table.colors_outside_commander_identity(you),
+        ));
+    }
     if matches!(from, Protection::From(Filter::Chosen(ChosenKind::CardType))) {
         let ChosenValue::CardType(n) = choices::catalog(
             game,

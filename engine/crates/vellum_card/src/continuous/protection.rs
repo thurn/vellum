@@ -110,6 +110,15 @@ pub enum Protection {
     ///
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     SourceChosenColor,
+    /// "Protection from each color that's not in your commander's color identity": every color
+    /// outside the union of the controller's commanders' identities, read as the layers apply
+    /// ([CR 903.4]). A colorless identity gives all five colors. A player with no commander has
+    /// no identity, so this gives nothing ([CR 903.4f]): "That part of the ability won't do
+    /// anything." Commander's Plate.
+    ///
+    /// [CR 903.4]: https://yawgatog.com/resources/magic-rules/#R9034
+    /// [CR 903.4f]: https://yawgatog.com/resources/magic-rules/#R9034f
+    OutsideCommanderIdentity,
 }
 
 /// The Auras that an effect that gives protection doesn't remove ([`Protection::Sparing`]).
@@ -169,7 +178,8 @@ impl Protection {
             | Protection::ArtifactOrChosenColor
             | Protection::CardTypesOf(_)
             | Protection::ColorsOf(_)
-            | Protection::SourceChosenColor => true,
+            | Protection::SourceChosenColor
+            | Protection::OutsideCommanderIdentity => true,
             Protection::From(filter) => filter.reads_chosen(),
             Protection::Sparing(from, _) => from.is_read_from_the_game(),
             Protection::ColorWords(_) | Protection::PermanentsCastThisTurn => false,
@@ -189,7 +199,8 @@ impl Protection {
             | Protection::PermanentsCastThisTurn
             | Protection::CardTypesOf(_)
             | Protection::ColorsOf(_)
-            | Protection::SourceChosenColor => (self, None),
+            | Protection::SourceChosenColor
+            | Protection::OutsideCommanderIdentity => (self, None),
         }
     }
 }

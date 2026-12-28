@@ -133,14 +133,20 @@ impl Ability {
     }
 
     /// The quality an equip ability names (see CR 702.6c): `Some(None)` for "Equip [cost]",
-    /// `Some(Some(quality))` for "Equip Human" or "Equip legendary creature", and `None` for
+    /// `Some(Some(quality))` for "Equip Human", "Equip legendary creature" or "Equip commander",
+    /// and `None` for
     /// an ability that is no equip ability, or names a quality its line can't say.
     pub const fn equip_quality_filter(&self) -> Option<Option<&'static Filter>> {
         match self.equip_qualities() {
             Some([]) => Some(None),
-            Some([quality @ (Filter::SubtypeWord(_) | Filter::Supertypes(_) | Filter::Token)]) => {
-                Some(Some(quality))
-            }
+            Some(
+                [
+                    quality @ (Filter::SubtypeWord(_)
+                    | Filter::Supertypes(_)
+                    | Filter::Token
+                    | Filter::Commander),
+                ],
+            ) => Some(Some(quality)),
             Some([quality @ Filter::All(parts)]) if is_worthy(parts) => Some(Some(quality)),
             Some(_) | None => None,
         }

@@ -17,6 +17,7 @@ impl Scope<'_> {
             | Protection::ChosenColor
             | Protection::ChosenName
             | Protection::PermanentsCastThisTurn
+            | Protection::OutsideCommanderIdentity
             | Protection::ColorsOf(Objects::Those)
             | Protection::CardTypesOf(Objects::ExiledWithThis) => Ok(()),
             Protection::SourceChosenColor => Err(Malformed::NotYet(
@@ -83,6 +84,7 @@ impl Scope<'_> {
             | Protection::ColorlessOrChosenColor
             | Protection::ArtifactOrChosenColor
             | Protection::SourceChosenColor
+            | Protection::OutsideCommanderIdentity
             | Protection::From(Filter::Chosen(crate::ChosenKind::CardType))
             | Protection::PermanentsCastThisTurn => Ok(()),
             Protection::ChosenName => Err(Malformed::NotYet(

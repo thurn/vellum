@@ -17854,5 +17854,32 @@
     "extra": [
       "least"
     ]
+  },
+  "Brilliance Unleashed": {
+    "reason": "wording",
+    "note": "The renderer asks whether the card is a creature card before either return, and says the other branch returns it and it becomes a 3/3 Robot artifact creature with flying; the card is an artifact card already, so both return the same permanent.",
+    "missing": [],
+    "extra": [
+      "become"
+    ]
+  },
+  "Conqueror's Flail": {
+    "reason": "wording",
+    "note": "\"Each opponent can't cast spells as long as it's your turn and this is attached to a creature\" is the same restriction as \"your opponents can't cast spells during your turn\" while it is attached.",
+    "missing": [
+      "during"
+    ],
+    "extra": []
+  },
+  "Mondo Gecko": {
+    "reason": "wording",
+    "note": "\"Choose a color. This becomes the chosen color and gains hexproof from that color\" is one pick for both changes, as \"becomes the color of your choice\" is.",
+    "missing": [
+      "choice",
+      "your"
+    ],
+    "extra": [
+      "chosen"
+    ]
   }
 }

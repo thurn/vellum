@@ -31,6 +31,7 @@ fn changes_protection(words: &Words, protection: &Protection) -> bool {
         | Protection::CardTypesOf(_)
         | Protection::ChosenColor
         | Protection::SourceChosenColor
+        | Protection::OutsideCommanderIdentity
         | Protection::ChosenName
         | Protection::ColorlessOrChosenColor
         | Protection::ArtifactOrChosenColor

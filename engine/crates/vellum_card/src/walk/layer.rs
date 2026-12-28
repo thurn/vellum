@@ -40,6 +40,7 @@ impl crate::Protection {
             | crate::Protection::ChosenColor
             | crate::Protection::ChosenName
             | crate::Protection::SourceChosenColor
+            | crate::Protection::OutsideCommanderIdentity
             | crate::Protection::ColorlessOrChosenColor
             | crate::Protection::ArtifactOrChosenColor
             | crate::Protection::PermanentsCastThisTurn => {}

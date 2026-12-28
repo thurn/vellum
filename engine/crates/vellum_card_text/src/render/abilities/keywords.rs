@@ -224,6 +224,7 @@ impl Ctx {
                     format!("Equip {} creature {mana}", supertypes(set).join(" "))
                 }
                 Some(&Filter::Token) => format!("Equip creature token {mana}"),
+                Some(&Filter::Commander) => format!("Equip commander {mana}"),
                 Some(&Filter::All(_)) => format!("Equip worthy {mana}"),
                 _ => format!("Equip {mana}"),
             };

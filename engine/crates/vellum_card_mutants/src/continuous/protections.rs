@@ -44,6 +44,7 @@ pub(super) fn other_qualities(from: Protection) -> Vec<Protection> {
             vec![Protection::EVERYTHING]
         }
         Protection::SourceChosenColor => vec![Protection::ChosenColor],
+        Protection::OutsideCommanderIdentity => vec![Protection::EVERYTHING],
         // Colorless alone, and a color alone.
         Protection::ColorlessOrChosenColor => {
             vec![Protection::COLORLESS, Protection::ChosenColor]

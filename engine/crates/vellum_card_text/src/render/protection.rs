@@ -51,6 +51,9 @@ impl Ctx {
             }
             Protection::ChosenName => "the chosen card name".to_owned(),
             Protection::SourceChosenColor => "the chosen color".to_owned(),
+            Protection::OutsideCommanderIdentity => {
+                "each color that's not in your commander's color identity".to_owned()
+            }
             Protection::ChosenColor => match by {
                 SaidBy::Static => "the chosen color".to_owned(),
                 // "Choose a color. ... gain protection from the chosen color".
