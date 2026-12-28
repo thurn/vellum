@@ -7,7 +7,7 @@ use crate::build::programs::{self, PROGRAMS_ENV};
 
 const TOOL: &str = "target/debug/tool";
 
-fn write_tool(tree: &Path, text: &str) {
+pub(crate) fn write_tool(tree: &Path, text: &str) {
     let live = tree.join(format!("{TOOL}{}", std::env::consts::EXE_SUFFIX));
     fs::create_dir_all(live.parent().unwrap()).unwrap();
     // As Cargo does, put a new file in the old one's place.
@@ -29,6 +29,11 @@ fn read_tool(snapshot: &Path) -> String {
 
 fn hold(tree: &Path) -> Option<programs::Snapshot> {
     programs::hold(tree, "programs").unwrap()
+}
+
+pub(crate) fn tool_contents_for_check(tree: &Path) -> String {
+    let _check = programs::enter(vec![hold(tree).unwrap()]);
+    read_tool(&told()[0])
 }
 
 /// On December 24, 2026, a check that ran one product's programs kept another product of the
@@ -495,5 +500,37 @@ fn only_cargo_files_the_build_can_read_expire_its_packages() {
         let (builds, trees) = after_edits("cargo-read", &[read]);
         assert_eq!(builds, 1, "{read}");
         assert!(trees > 0, "{read}");
+    }
+}
+
+pub(crate) fn paired_program_trees(share: bool) -> (Fixture, TreeId, PathBuf, TreeId, PathBuf) {
+    let original = fixture(&format!("paired-program-trees-{share}"), false);
+    let first = tree();
+    let second = TreeId::new("tree-02").unwrap();
+    let first_path = original.dir.join("first");
+    let second_path = original.dir.join("second");
+    fs::create_dir_all(&second_path).unwrap();
+    let fixture = manager_in_trees(
+        first.clone(),
+        first_path.clone(),
+        original.git,
+        false,
+        Some((second.clone(), second_path.clone())),
+        if share {
+            ProgramScope::Machine
+        } else {
+            ProgramScope::Tree
+        },
+    );
+    (fixture, first, first_path, second, second_path)
+}
+
+impl Fixture {
+    pub(crate) fn launched_builds(&self) -> usize {
+        self.launcher.builds().len()
+    }
+
+    pub(crate) fn edit_program_input(&self) {
+        self.git.set_object("a", oid('2'));
     }
 }

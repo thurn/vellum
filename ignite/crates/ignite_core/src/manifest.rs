@@ -19,7 +19,7 @@ mod native;
 mod product;
 mod shares;
 pub use native::NativeTier;
-pub use product::Product;
+pub use product::{Product, ProgramScope};
 pub use shares::{CpuMinutes, Severity};
 
 /// Whether a family's checks verify commits or search for new bugs.

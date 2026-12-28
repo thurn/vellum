@@ -49,6 +49,8 @@ inputs = [
   "crate-lib:vellum_inspect",
   "crate-lib:vellum_record",
   "crate-lib:client_workspace_hack",
+  # The inspector embeds this font in its headless locale checks.
+  "client/crates/kit_text/tests/fonts/TestJapanese.otf",
   "data/client/*.json",
   "data/client/conventions/**",
   "data/client/corpus.txt",
@@ -83,6 +85,8 @@ programs = [
   "client/target/debug/gate",
   "client/target/debug/record",
 ]
+# These programs find the active checkout from their working directory.
+program_scope = "machine"
 
 # Autoplay also needs the native app. Neither product generates recordings. The
 # recorder locks the source hash when a replay or a corpus check requests a pack.

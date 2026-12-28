@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 use ignite_core::ids::{InputHash, TreeId};
 use ignite_core::inputs::{self, CrateGraph};
-use ignite_core::manifest::{InputPattern, Product};
+use ignite_core::manifest::{InputPattern, Product, ProgramScope};
 use ignite_core::traits::{Error, Result};
 
 use super::{BuildManager, CARGO_FILES, PACKAGES, Plan, Request, coverage, file_name, hash_of};
@@ -41,7 +41,10 @@ pub(super) fn product_hash(
     cargo_ids: &[(String, ignite_core::ids::Oid)],
 ) -> InputHash {
     let mut command = vec![args.join(" ")];
-    if product.reuse_packages || args.first().is_some_and(|arg| arg == "cargo") {
+    if product.reuse_packages
+        || product.program_scope == ProgramScope::Machine
+        || args.first().is_some_and(|arg| arg == "cargo")
+    {
         let dir = product.dir.as_deref().unwrap_or_default();
         let settings: Vec<_> = cargo_ids
             .iter()
@@ -52,6 +55,9 @@ pub(super) fn product_hash(
             .collect();
         command.push(super::hash_of(&settings, &product.outputs).to_string());
         command.push(dir.to_owned());
+    }
+    if product.program_scope == ProgramScope::Machine {
+        command.extend(product.programs.iter().cloned());
     }
     super::hash_of(ids, &command)
 }

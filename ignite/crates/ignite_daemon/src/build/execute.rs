@@ -180,7 +180,7 @@ impl BuildManager {
         // The owner can finish before a host-build thread has dropped its reservation.
         let activity = crate::steps::current();
         let cancelled = crate::steps::leave::canceller();
-        if self.restores_programs(plan) {
+        if self.restores_programs(plan) || self.shares_programs(plan) {
             return BuildResult::Current;
         }
         let mut state = lock(&self.state);

@@ -63,6 +63,73 @@ fn the_build_checks_run_first_and_only_master_moves() {
     );
 }
 
+#[test]
+fn tip_and_idle_checks_share_programs_when_their_build_inputs_match() {
+    use ignite_core::protocol::Class;
+    use ignite_core::traits::{BuildResult, Builds};
+
+    use crate::build::tests::programs_tests::{
+        paired_program_trees, tool_contents_for_check, write_tool,
+    };
+    use crate::steps::{Kind, Steps, Work};
+
+    let steps = Steps::new(Arc::new(ignite_core::time::SystemClock));
+    let tip = steps.begin(
+        Kind::Loop("tip".to_owned()),
+        Work {
+            class: Some(Class::Tip),
+            ..Work::default()
+        },
+    );
+    let idle = steps.begin(
+        Kind::Loop("idle".to_owned()),
+        Work {
+            class: Some(Class::Idle),
+            ..Work::default()
+        },
+    );
+
+    for (sharing, paired_builds) in [(false, 2), (true, 1)] {
+        let (f, first, first_path, second, second_path) = paired_program_trees(sharing);
+        {
+            let _tip = tip.enter();
+            write_tool(&first_path, "first build");
+            assert!(matches!(
+                f.manager.ensure(&first, "programs", &[]),
+                BuildResult::Built { .. }
+            ));
+            assert_eq!(tool_contents_for_check(&first_path), "first build");
+        }
+        {
+            let _idle = idle.enter();
+            write_tool(&second_path, "second build");
+            let result = f.manager.ensure(&second, "programs", &[]);
+            assert_eq!(matches!(result, BuildResult::Current), sharing);
+            assert!(f.manager.current(&second, "programs", &[]));
+            assert_eq!(
+                tool_contents_for_check(&second_path),
+                if sharing {
+                    "first build"
+                } else {
+                    "second build"
+                },
+            );
+            assert_eq!(f.launched_builds(), paired_builds);
+        }
+        {
+            let _tip = tip.enter();
+            f.edit_program_input();
+            write_tool(&second_path, "edited build");
+            assert!(matches!(
+                f.manager.ensure(&second, "programs", &[]),
+                BuildResult::Built { .. }
+            ));
+            assert_eq!(tool_contents_for_check(&second_path), "edited build");
+            assert_eq!(f.launched_builds(), paired_builds + 1);
+        }
+    }
+}
+
 /// Passing build checks say the tip compiles, and a failing test does not take that back: the
 /// verifier remembers the tip as built, which its next poll tells the hub.
 #[test]

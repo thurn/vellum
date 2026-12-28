@@ -32,6 +32,8 @@ use std::marker::PhantomData;
 use std::path::{Path, PathBuf};
 
 use ignite_core::ids::InputHash;
+use ignite_core::manifest::ProgramScope;
+use ignite_core::protocol::Class;
 use ignite_os::Native;
 use ignite_os::clones::Clones as _;
 
@@ -182,8 +184,24 @@ pub(crate) fn publish(
     let _ordered = ordered(tree)?;
     let all = directory(tree).join(product);
     fs::create_dir_all(&all)?;
-    set_aside(&all)?;
     let clones = Native.copies_are_clones(&all.join(LATEST));
+    publish_from(&all, tree, hash, programs, verified, |from, to| {
+        copy(from, to, clones)
+    })?;
+    sweep(&all)
+}
+
+/// The caller holds the destination's snapshot lock. The newest pointer is set only when
+/// every program is in the new snapshot.
+fn publish_from(
+    all: &Path,
+    source: &Path,
+    hash: &InputHash,
+    programs: &[String],
+    verified: bool,
+    copy_program: impl Fn(&Path, &Path) -> io::Result<()>,
+) -> io::Result<()> {
+    set_aside(all)?;
     let name = (0..=u32::MAX)
         .map(|n| format!("{hash}-{n}"))
         .find(|name| !all.join(name).exists())
@@ -194,7 +212,7 @@ pub(crate) fn publish(
             let program = format!("{program}{}", std::env::consts::EXE_SUFFIX);
             let to = snapshot.join(&program);
             fs::create_dir_all(to.parent().unwrap_or(&snapshot))?;
-            copy(&tree.join(&program), &to, clones)?;
+            copy_program(&source.join(&program), &to)?;
         }
         File::create(snapshot.join(IN_USE))?;
         if verified {
@@ -206,8 +224,7 @@ pub(crate) fn publish(
         let _ = fs::remove_file(all.join(LATEST));
         let _ = fs::remove_dir_all(&snapshot);
     }
-    made?;
-    sweep(&all)
+    made
 }
 
 /// Leaves `product` without a newest snapshot while it is built again. Commands that hold an
@@ -253,7 +270,10 @@ pub(crate) fn hold(tree: &Path, product: &str) -> io::Result<Option<Snapshot>> {
     let Some(name) = named(&all, LATEST)? else {
         return Ok(None);
     };
-    let path = all.join(name);
+    pin(tree, all.join(name))
+}
+
+fn pin(tree: &Path, path: PathBuf) -> io::Result<Option<Snapshot>> {
     let lock = match File::open(path.join(IN_USE)) {
         Ok(lock) => lock,
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
@@ -425,6 +445,90 @@ impl super::BuildManager {
             );
             false
         })
+    }
+
+    /// A tip or idle check may run in a different tree from the build that made its programs.
+    /// Reuse the exact build's verified snapshot without copying its Cargo intermediates.
+    pub(super) fn shares_programs(&self, plan: &Plan) -> bool {
+        if plan.product.program_scope != ProgramScope::Machine
+            || plan.measurement.is_some()
+            || !matches!(crate::steps::class(), Some(Class::Tip | Class::Idle))
+        {
+            return false;
+        }
+        let request = &plan.request;
+        let donors = {
+            let state = super::lock(&self.state);
+            if state.held.get(request) == Some(&plan.hash) {
+                return true;
+            }
+            state
+                .held
+                .iter()
+                .filter(|(other, hash)| {
+                    other.tree != request.tree
+                        && other.product == request.product
+                        && **hash == plan.hash
+                })
+                .map(|(other, _)| other.tree.clone())
+                .collect::<Vec<_>>()
+        };
+        donors.iter().any(|tree| {
+            self.trees.path(tree).is_some_and(|path| {
+                path != plan.path && self.share_from(plan, &path).unwrap_or(false)
+            })
+        })
+    }
+
+    fn share_from(&self, plan: &Plan, donor: &Path) -> io::Result<bool> {
+        let donor_cleanup = crate::trees::command_lock(donor)?;
+        let local_cleanup = crate::trees::command_lock(&plan.path)?;
+        donor_cleanup.try_lock_shared()?;
+        local_cleanup.try_lock_shared()?;
+        let request = &plan.request;
+        let snapshot = {
+            let _ordered = ordered(donor)?;
+            let all = directory(donor).join(&request.product);
+            let Some(name) = named(&all, LATEST)? else {
+                return Ok(false);
+            };
+            let path = all.join(&name);
+            if hash_in(&name) != Some(plan.hash.as_str()) || !path.join(VERIFIED).is_file() {
+                return Ok(false);
+            }
+            pin(donor, path)?
+        };
+        let Some(snapshot) = snapshot else {
+            return Ok(false);
+        };
+        let _ordered = ordered(&plan.path)?;
+        let all = directory(&plan.path).join(&request.product);
+        fs::create_dir_all(&all)?;
+        let mut state = super::lock(&self.state);
+        if state.held.get(request) == Some(&plan.hash) {
+            return Ok(true);
+        }
+        if state.flights.keys().any(|(other, _)| other == request) {
+            return Ok(false);
+        }
+        // Both snapshots are immutable. Hard links keep this operation short while the build
+        // state is locked. A different volume or a missing program leaves the build to Cargo.
+        state.held.remove(request);
+        self.store_change(request, &plan.hash, &super::store::Change::NotHeld);
+        publish_from(
+            &all,
+            &snapshot.path,
+            &plan.hash,
+            &plan.product.programs,
+            true,
+            |from, to| fs::hard_link(from, to),
+        )?;
+        state.failed.remove(request);
+        state.hold(request.clone(), plan.hash.clone());
+        self.store_change(request, &plan.hash, &super::store::Change::Held);
+        drop(state);
+        let _ = sweep(&all);
+        Ok(true)
     }
 
     fn restore_earlier(&self, plan: &Plan, all: &Path) -> io::Result<bool> {

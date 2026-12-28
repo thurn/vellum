@@ -33,6 +33,9 @@ pub struct Product {
     /// directories.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub programs: Vec<String>,
+    /// Where tip and idle checks may reuse a verified snapshot of the programs.
+    #[serde(default, skip_serializing_if = "ProgramScope::is_tree")]
+    pub program_scope: ProgramScope,
     /// Program product to Cargo package whose integration tests build the same executable.
     /// The repository guarantees that the features and profile match. Only a program actually
     /// replaced by a successful test build can supply a snapshot of the named product.
@@ -59,6 +62,21 @@ pub struct Product {
     /// exist. It caps what a machine that has not measured the product reserves for a build.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cold_gb: Option<u32>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ProgramScope {
+    #[default]
+    Tree,
+    /// Checks only need the programs, which can run from another checkout on the same machine.
+    Machine,
+}
+
+impl ProgramScope {
+    fn is_tree(&self) -> bool {
+        *self == Self::Tree
+    }
 }
 
 impl Product {
@@ -121,6 +139,14 @@ impl Product {
         if !self.programs.is_empty() && self.build.split_whitespace().any(|w| w == "{packages}") {
             // One name stands for the product's newest snapshot, whatever packages were asked for.
             return Err(("programs", "cannot be used with `{packages}`".to_owned()));
+        }
+        if self.program_scope == ProgramScope::Machine
+            && (!self.uses_build_slot() || self.programs.is_empty())
+        {
+            return Err((
+                "program_scope",
+                "machine scope requires a compiling product with programs".to_owned(),
+            ));
         }
         let read = |program: &String| {
             let path = std::path::Path::new(program);
