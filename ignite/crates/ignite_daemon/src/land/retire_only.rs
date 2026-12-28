@@ -162,7 +162,9 @@ impl Landing {
                 run,
                 ..GateRun::default()
             };
-            return Err(Box::new(failed_gate(staging, &at, &gated, &held.path)));
+            return Err(Box::new(failed_gate(
+                staging, &at, &gated, &held.path, false,
+            )));
         }
         Ok((tip, run))
     }

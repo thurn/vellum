@@ -36,7 +36,7 @@ pub(super) fn retry_regression_filing<'a>(
 /// The `next` line of a refused landing. When the hub could not file a regression, another
 /// landing attempt retries the write. The worker fixes any failures that passed at the base
 /// before retrying.
-fn refused_next(gated: &GateRun) -> String {
+fn refused_next(gated: &GateRun, recheck_on_retry: bool) -> String {
     if not_started(gated) {
         "a build could not start because the machine failed, not because of your change: \
          land again; if it repeats, `ignite release` with a note naming the build and its \
@@ -65,6 +65,11 @@ fn refused_next(gated: &GateRun) -> String {
         "run the failing check once with `ignite test <check>`; if it passes, land again, \
          otherwise `ignite release` with a note naming the check, the tip commit and the first \
          lines of its output; see `ignite guide blocked`"
+            .to_owned()
+    } else if recheck_on_retry {
+        "the failure is yours, even if it looks unrelated: fix it in your tree and commit before \
+         running `ignite land` again. Keep your current base. Landing checks the recorded failures \
+         first. If you cannot fix them, `ignite release` with a note naming the checks and why"
             .to_owned()
     } else {
         "the failure is yours, even if it looks unrelated: fix it in your tree, commit \
@@ -146,6 +151,7 @@ pub(super) fn failed_gate(
     rebased: &Rebased,
     gated: &GateRun,
     gate_path: &Path,
+    recheck_on_retry: bool,
 ) -> Reply {
     let mut lines = vec![line(
         "rebased",
@@ -153,12 +159,12 @@ pub(super) fn failed_gate(
     )];
     lines.extend(built_lines(&gated.run));
     lines.extend(gate_lines(gated));
-    if gated.unfiled_regressions.is_empty() {
+    if !recheck_on_retry && gated.unfiled_regressions.is_empty() {
         let rerun = crate::checks::verbs::rerun_command(&gated.run)
             .unwrap_or_else(|| "ignite check".to_owned());
         lines.push(line("rerun", rerun));
     }
-    let next = refused_next(gated);
+    let next = refused_next(gated, recheck_on_retry);
     lines.push(line("next", &next));
     let prefix = format!("{}/", gate_path.display());
     let text = render(&lines).replace(&prefix, "");

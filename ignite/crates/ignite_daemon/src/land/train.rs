@@ -136,7 +136,7 @@ impl Landing {
                 continue;
             }
             if !gated.run.passed() {
-                let failed = failed_gate(&reference, &rebased, &gated, &held.path);
+                let failed = failed_gate(&reference, &rebased, &gated, &held.path, false);
                 return Err(Box::new(match formatted {
                     Some(done) => done.onto(failed),
                     None => failed,

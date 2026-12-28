@@ -26,6 +26,8 @@ use crate::server::{Context, Verb};
 use crate::trees::TreeLease;
 use crate::trees::tests::{Fixture, git, refuse_remote};
 
+mod retry;
+
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
 /// A container: a checkout holding the ticket's branch, and a landing over it.

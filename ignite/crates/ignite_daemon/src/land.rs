@@ -490,7 +490,8 @@ impl Landing {
                             continue;
                         }
                         Judged::Refused(gated) => {
-                            let failed = failed_gate(&staging, &rebased, &gated, &gate_tree.path);
+                            let failed =
+                                failed_gate(&staging, &rebased, &gated, &gate_tree.path, false);
                             return Err(format_onto(timeline.onto(
                                 ctx.clock.now(),
                                 failed,
@@ -586,17 +587,12 @@ impl Landing {
             }
             self.observe_gate(&options, &gated, &excused);
             if expressed.is_none() {
-                self.note_gate(ctx, &ticket, &rebased.head, &gated);
-            }
-            if !gated.run.passed() {
-                let failed = failed_gate(&staging, &rebased, &gated, &gate_tree.path);
-                return Err(format_onto(timeline.onto(
-                    ctx.clock.now(),
-                    failed,
-                    gated.seconds,
-                )));
-            }
-            if expressed.is_none() {
+                if let Some(failed) =
+                    self.gate_refusal(ctx, &ticket, &rebased, &gated, &gate_tree.path)
+                {
+                    let failed = timeline.onto(ctx.clock.now(), failed, gated.seconds);
+                    return Err(format_onto(failed));
+                }
                 let saved = SavedGate::new(ctx, &rebased, off, &gated, &excused, None);
                 self.records.save_gate(&ticket, saved);
             }

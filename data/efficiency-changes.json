@@ -5,6 +5,11 @@
     "expect": "down"
   },
   {
+    "label": "After a cloud gate records a named failure caused by a change, the worker commits a fix and runs one Ignite command. The next landing rechecks the failure before the full gate, without a separate test command.",
+    "metric": "ignite.cycle-minutes",
+    "expect": "down"
+  },
+  {
     "label": "A landing retry with the same failing check inputs and baseline commit can reuse a complete local comparison when the hub has no answer.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"

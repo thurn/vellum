@@ -17,20 +17,25 @@
 //! own is left out, because its failure is staging's, and so is one the landing found failing
 //! at its base. The row is forgotten once the ticket's gate passes, the ticket lands, or its
 //! claim ends (release or close).
+//! Cloud workers can commit a fix and run the next landing directly, saving a separate test
+//! command. A refusal that offers this path requires a new fix before the worker retries.
 //!
 //! The express lane is left out: it runs a fixed list of commands, which cannot be named or
 //! run one check at a time.
 //!
 //! [`LandGate::recheck`]: super::env::LandGate::recheck
 
+use std::path::Path;
+
 use ignite_core::ids::{CheckName, Commit, TicketId};
 use ignite_core::protocol::Outcome;
+use ignite_core::protocol::client::Reply;
 use ignite_core::protocol::hub::IncompleteReason;
 use ignite_store::local::land_refusals;
 
-use super::Landing;
 use super::env::{CheckVerdict, GateTree};
-use super::replies::failure_is_yours;
+use super::replies::{failed_gate, failure_is_yours};
+use super::{Landing, Rebased};
 use crate::checks::{CheckRun, Excused, Failure, GateRun, RunOptions};
 use crate::server::Context;
 use crate::steps;
@@ -67,27 +72,44 @@ pub(super) fn run_of(verdicts: &[CheckVerdict]) -> CheckRun {
 }
 
 impl Landing {
-    /// Records what `gated`, the gate of `ticket` on `head`, says for its next landing: the
-    /// checks it failed when it refused the change for its own failures, or nothing once it
-    /// passed. Any other refusal keeps what was recorded.
-    pub(super) fn note_gate(
+    /// Records the ordinary gate's result and builds a refusal if it failed.
+    pub(super) fn gate_refusal(
         &self,
         ctx: &Context,
         ticket: &TicketId,
-        head: &Commit,
+        rebased: &Rebased,
         gated: &GateRun,
-    ) {
+        gate_path: &Path,
+    ) -> Option<Reply> {
+        let recorded = self.note_gate(ctx, ticket, &rebased.head, gated);
+        let recheck_on_retry =
+            recorded && ctx.config.land.recheck_failures_first && super::publish::is_cloud(ctx);
+        (!gated.run.passed()).then(|| {
+            failed_gate(
+                &ctx.config.repository.staging,
+                rebased,
+                gated,
+                gate_path,
+                recheck_on_retry,
+            )
+        })
+    }
+
+    /// Records what `gated`, the gate of `ticket` on `head`, says for its next landing: the
+    /// checks it failed when it refused the change for its own failures, or nothing once it
+    /// passed. Returns whether this refusal recorded checks that the next landing can recheck.
+    fn note_gate(&self, ctx: &Context, ticket: &TicketId, head: &Commit, gated: &GateRun) -> bool {
         if !gated.run.passed() {
             self.forget_lost_passes(ticket);
         }
         let Some(db) = &self.emergency_db else {
-            return;
+            return false;
         };
         let conn = db.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         // A refusal without a comparison may be wrong, so the next landing must reach the
         // comparison and not be refused here first.
         let written = if gated.run.passed() || gated.not_compared {
-            land_refusals::forget(&conn, ticket.as_str())
+            land_refusals::forget(&conn, ticket.as_str()).map(|()| false)
         } else if failure_is_yours(gated) {
             let mut checks: Vec<&str> = gated
                 .run
@@ -99,7 +121,7 @@ impl Landing {
             checks.sort_unstable();
             checks.dedup();
             if checks.is_empty() {
-                return;
+                return false;
             }
             let at = ctx.clock.now().millis();
             land_refusals::record(
@@ -109,11 +131,16 @@ impl Landing {
                 head.as_str(),
                 at,
             )
+            .map(|()| true)
         } else {
-            return;
+            return false;
         };
-        if let Err(error) = written {
-            eprintln!("ignite: the gate's failures of {ticket} were not recorded: {error}");
+        match written {
+            Ok(recorded) => recorded,
+            Err(error) => {
+                eprintln!("ignite: the gate's failures of {ticket} were not recorded: {error}");
+                false
+            }
         }
     }
 
@@ -151,9 +178,9 @@ impl Landing {
         if last_head == head.as_str() {
             return None;
         }
-        // Without the hub's open regressions, a failure staging caused cannot be told from the
-        // change's, so the full gate decides.
-        let regressions = ctx.hub.open_regressions().ok()?;
+        // Use the gate's ticket-scoped lookup, which cloud work tokens can read. If the
+        // read fails, leave attribution to the full gate.
+        let regressions = ctx.hub.gate_regressions(ticket).ok()?;
         let checks: Vec<CheckName> = checks
             .lines()
             .filter_map(|name| name.parse().ok())

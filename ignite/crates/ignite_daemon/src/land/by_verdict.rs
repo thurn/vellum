@@ -63,7 +63,7 @@ use super::passes::Passed;
 use super::possibly_fixed::Doubted;
 use super::progress::SavedGate;
 use super::records::{LandingRecord, RecordState};
-use super::replies::{failed_gate, nothing_to_land, stopped};
+use super::replies::{nothing_to_land, stopped};
 use super::staging_tip::Stage;
 use super::timeline::{Mode, Timeline};
 use super::{Landing, Rebased, Stop, line, older_base, short, stop, turn};
@@ -467,9 +467,7 @@ impl Landing {
                 }
             };
             self.observe_gate(&options, &gated, &excused);
-            self.note_gate(ctx, &ticket, &at.head, &gated);
-            if !gated.run.passed() {
-                let failed = failed_gate(&staging, &at, &gated, &held.path);
+            if let Some(failed) = self.gate_refusal(ctx, &ticket, &at, &gated, &held.path) {
                 let failed = timeline.onto(ctx.clock.now(), failed, gated.seconds);
                 return Err(Box::new(match &formatted {
                     Some(done) => done.onto(failed),

@@ -21,7 +21,7 @@ Rules, and why:
   not ignite wait emergency, which holds a cloud slot until the freeze ends.
 - Do not run ignite check before ignite land: land runs the same gate, and
   once staging moves it runs a check's passes again. Follow a refused landing's
-  next line and pass ignite test on each check it names before landing again.
+  next line, which says when a separate ignite test is required.
 - A landing outlives its command. If ignite land is stopped at 2 hours, run it
   again in the background: it joins that landing. Only ignite stop ends it.
 - When a tool is missing, comment the setup record (RECORD in
