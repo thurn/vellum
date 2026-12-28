@@ -114,6 +114,7 @@ mod destroyed_reveals;
 mod detain_and_piles;
 pub mod devotion;
 mod different_names_exiled;
+pub mod dilemmas;
 mod discard_counts;
 mod discarded_by;
 mod discards_and_named_casts;
@@ -520,6 +521,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     delayed_triggers::BY_CARD,
     owners_choice::BY_CARD,
     departed_values::BY_CARD,
+    dilemmas::BY_CARD,
     instructions::BY_CARD,
     watched_player::BY_CARD,
     enchanted_players_and_origins::BY_CARD,
