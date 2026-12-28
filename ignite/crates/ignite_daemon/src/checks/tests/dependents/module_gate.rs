@@ -325,3 +325,65 @@ fn module_gate_replay_requires_both_sides_to_touch_the_check() {
         assert_work(&world, listed, packages, checks);
     }
 }
+
+/// Replays `change` after a commit gives `landed` new contents, as the landing of `land` does
+/// when staging moves.
+fn replay(world: &World, change: &str, landed: &str, version: &str) -> Vec<String> {
+    // As in git, a new file also gives its package's directory a new object.
+    let package = landed.splitn(3, '/').take(2).collect::<Vec<_>>().join("/");
+    for path in [landed, &package] {
+        world
+            .git
+            .set_object(path, Oid::new(version.repeat(40)).unwrap());
+    }
+    let gate = ChecksGate {
+        checks: world.checks.clone(),
+    };
+    let tree = GateTree {
+        tree: TreeId::new("tree-01").unwrap(),
+        path: world.dir.clone(),
+    };
+    let sides = Sides {
+        change: vec![change.to_owned()],
+        landed: vec![landed.to_owned()],
+        ..Sides::default()
+    };
+    let families = gate.replayed_gate_families(&sides.change);
+    let mut run = options(false);
+    run.verb = "replay".to_owned();
+    run.class = Class::Land;
+    run.stage = RunStage::Gate;
+    run.ticket = Some("tk.7".parse().unwrap());
+    let verdicts =
+        gate.run_checks_and_families(&world.ctx, &tree, &[], &families, Some(&sides), &run);
+    assert!(
+        verdicts.iter().all(|v| v.outcome == Outcome::Pass),
+        "{verdicts:?}"
+    );
+    verdicts.iter().map(|v| v.check.to_string()).collect()
+}
+
+#[test]
+fn module_gate_replay_lists_again_only_after_a_module_input_changes() {
+    let world = module_workspace(&[ALPHA], &[], false, false);
+    assert_landing(&world, &["alpha"], &["alpha"], &["alpha:check"]);
+    let listings = || world.launcher.commands("lister").len();
+
+    // Another module's source and manifest are no input of `alpha`.
+    for landed in [BETA, "modules/beta/Cargo.toml"] {
+        assert!(replay(&world, ALPHA, landed, "b").is_empty(), "{landed}");
+        assert_eq!(listings(), 1, "{landed}");
+    }
+    // The module's own manifest and a shared API are inputs, so each edit lists it once more
+    // and runs its check again. A further pass over the same files does neither.
+    let runs = || world.launcher.commands("runner").len();
+    for (count, landed, version) in [(2, DEPENDENCY, "c"), (3, API, "d")] {
+        for pass in ["first", "second"] {
+            assert_eq!(replay(&world, ALPHA, landed, version), ["alpha:check"]);
+            assert_eq!(listings(), count, "{landed}, {pass} pass");
+            assert_eq!(runs(), count, "{landed}, {pass} pass");
+        }
+    }
+    let listed = world.launcher.commands("lister");
+    assert!(listed.iter().all(|args| args[1] == "alpha"), "{listed:?}");
+}
