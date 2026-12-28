@@ -264,6 +264,31 @@ fn a_queued_program_uses_the_binary_linked_for_integration_tests() {
     assert!(!f.manager.current(&tree(), "programs", &[]));
 }
 
+/// A program's build that waits for cores lends its outputs to the tests, which link the same
+/// program. The program is not built a second time.
+#[test]
+fn a_program_waiting_for_cores_uses_the_binary_the_tests_linked_meanwhile() {
+    let f = integration_fixture("tests-link-aside");
+    write_tool(&f.dir, "stale");
+    f.launcher.with(|s| s.cores_busy = true);
+    let manager = Arc::clone(&f.manager);
+    let program = thread::spawn(move || manager.ensure(&tree(), "programs", &[]));
+    f.launcher.wait_for(|s| s.queued == 1);
+    f.launcher.with(|s| s.cores_busy = false);
+    let manager = Arc::clone(&f.manager);
+    let tests = thread::spawn(move || manager.ensure(&tree(), "tests", &names(&["b"])));
+    f.launcher.wait_for(|s| s.active == 1);
+    write_tool(&f.dir, "integration build");
+    f.launcher.release_one();
+    assert!(matches!(tests.join().unwrap(), BuildResult::Built { .. }));
+    f.launcher.with(|s| s.granted = 1);
+    f.launcher.release_one(); // Let a redundant build finish and fail the assertion.
+    assert_eq!(program.join().unwrap(), BuildResult::Current);
+    assert_eq!(f.launcher.builds().len(), 1);
+    let _check = programs::enter(vec![hold(&f.dir).unwrap()]);
+    assert_eq!(read_tool(&told()[0]), "integration build");
+}
+
 #[test]
 fn only_a_successful_build_that_replaces_the_selected_program_can_supply_it() {
     for (name, packages, replace, fail, current) in [

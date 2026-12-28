@@ -100,3 +100,98 @@ fn a_landing_build_waits_for_its_writer_and_proceeds_when_it_releases_outputs() 
     assert_eq!(land.waited_for("build-slot"), None);
     drop(unrelated);
 }
+
+/// Asks for `platform` while every core is taken, and builds the whole workspace's
+/// `test-targets` meanwhile. The cores for `platform` come before that build ends when
+/// `cores_first`, and after it otherwise. `changed` runs while that build compiles. Returns the answer for `platform`.
+fn platform_passed_by_the_whole_build(
+    f: &Fixture,
+    cores_first: bool,
+    changed: impl FnOnce(),
+) -> BuildResult {
+    let steps = Steps::new(Arc::new(FakeClock::new(Timestamp::EPOCH)));
+    let land = steps.begin(Kind::Verb("land".to_owned()), Work::default());
+    f.launcher.with(|s| s.cores_busy = true);
+    let platform = {
+        let (manager, land) = (Arc::clone(&f.manager), Arc::clone(&land));
+        thread::spawn(move || {
+            let _entered = land.enter();
+            manager.ensure(&tree(), "platform", &[])
+        })
+    };
+    f.launcher.wait_for(|s| s.queued == 1);
+    f.launcher.with(|s| s.cores_busy = false);
+    let manager = Arc::clone(&f.manager);
+    let whole = thread::spawn(move || manager.ensure(&tree(), "test-targets", &[]));
+    f.launcher.wait_for(|s| s.active == 1);
+    changed();
+    if cores_first {
+        f.launcher.with(|s| s.granted = 1);
+        // The writer still has the outputs, so nothing answers the request before it ends.
+        while !land
+            .waits()
+            .iter()
+            .any(|wait| wait.contains("the build of test-targets in tree-01"))
+        {
+            thread::yield_now();
+        }
+        assert!(!platform.is_finished());
+        assert_eq!(f.launcher.builds().len(), 1);
+    }
+    f.launcher.release_one();
+    assert!(matches!(whole.join().unwrap(), BuildResult::Built { .. }));
+    if !cores_first {
+        f.launcher.with(|s| s.granted = 1);
+    }
+    f.launcher.release_one(); // Lets a second build finish and fail the caller's assertion.
+    platform.join().unwrap()
+}
+
+/// `ignite-platform-tests` waited for cores and lent its outputs to `ignite-tests`, which made
+/// the same binaries. It then took the outputs and cores for a Cargo that compiled nothing.
+#[test]
+fn a_build_that_stood_aside_uses_what_the_build_that_went_first_made() {
+    for cores_first in [true, false] {
+        let name = format!("passed-{cores_first}");
+        let f = named_packages(&name, "cargo test --no-run -p b --lib");
+        let result = platform_passed_by_the_whole_build(&f, cores_first, || {});
+        assert_eq!(result, BuildResult::Current, "{name}");
+        assert_eq!(f.launcher.builds().len(), 1, "{name}");
+        assert!(f.manager.current(&tree(), "platform", &[]), "{name}");
+        // The outputs are free again for the next writer.
+        assert!(
+            crate::build::try_outputs(
+                &f.dir,
+                Some(&names(&["target"])),
+                &crate::build::Use::Replace
+            )
+            .unwrap()
+            .is_some(),
+            "{name}"
+        );
+    }
+}
+
+/// The build that went first wrote the same directory for another profile, or an edit came
+/// while it compiled, so the one that stood aside waits for it and then runs.
+#[test]
+fn a_build_that_stood_aside_still_runs_after_an_incompatible_writer() {
+    for (case, command) in [
+        ("profile", "cargo test --no-run --release -p b --lib"),
+        ("input", "cargo test --no-run -p b --lib"),
+    ] {
+        for cores_first in [true, false] {
+            let name = format!("passed-{case}-{cores_first}");
+            let f = named_packages(&name, command);
+            let edit = || {
+                if case == "input" {
+                    f.git.set_object("b", oid('2'));
+                }
+            };
+            let result = platform_passed_by_the_whole_build(&f, cores_first, edit);
+            assert!(matches!(result, BuildResult::Built { .. }), "{name}");
+            assert_eq!(f.launcher.builds().len(), 2, "{name}");
+            assert_eq!(f.launcher.with(|s| s.max_active), 1, "{name}");
+        }
+    }
+}

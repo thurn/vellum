@@ -38,6 +38,9 @@ pub(super) struct Flight {
     /// The build waits for commands that read its outputs, or for cores (`queued`), so it
     /// reserves none of its outputs. It changes only under the manager's state lock.
     aside: AtomicBool,
+    /// Another build of the tree that shares a directory has succeeded while this one stood
+    /// aside, so it may have made this build's product too.
+    passed: AtomicBool,
     /// The program this build makes, when it can also make the programs that later requests ask
     /// for while it waits for cores.
     pub(super) program: Option<Waiting>,
@@ -83,6 +86,7 @@ impl Flight {
             waiters: AtomicU32::new(0),
             abandoned: AtomicBool::new(false),
             aside: AtomicBool::new(false),
+            passed: AtomicBool::new(false),
             program: None,
         }
     }
@@ -111,6 +115,11 @@ impl Flight {
     /// Whether the build waits for readers or cores and lets others have its outputs meanwhile.
     pub(super) fn stands_aside(&self) -> bool {
         self.aside.load(Ordering::SeqCst)
+    }
+
+    /// Whether a build that went first has succeeded since the last call.
+    pub(super) fn take_passed(&self) -> bool {
+        self.passed.swap(false, Ordering::SeqCst)
     }
 
     pub(super) fn overlaps(&self, outputs: &[String]) -> bool {
@@ -399,6 +408,16 @@ impl<'a> FlightGuard<'a> {
         let key = (self.request.clone(), self.hash.clone());
         if state.flights.remove(&key).is_some() {
             state.room_epoch = state.room_epoch.wrapping_add(1);
+        }
+        if built {
+            for ((request, _), other) in &state.flights {
+                if request.tree == self.request.tree
+                    && other.stands_aside()
+                    && other.overlaps(&self.flight.outputs)
+                {
+                    other.passed.store(true, Ordering::SeqCst);
+                }
+            }
         }
         state.release_room(&key, built)
     }

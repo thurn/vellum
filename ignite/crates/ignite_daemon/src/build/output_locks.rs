@@ -427,9 +427,7 @@ impl BuildManager {
             && matches!(self.try_writer(&plan.path, &plan.product.outputs), Ok(None))
         {
             guard.stand_aside();
-            if !self.wait_for_turn(plan, guard, stopped) {
-                return Err(self.stopped_waiting(plan, Some("published products")));
-            }
+            self.wait_for_turn(plan, guard, stopped)?;
         }
         *prepared = self.prepare_space(plan, guard, stopped)?;
         self.writer(plan, guard, prepared, stopped)
@@ -462,27 +460,30 @@ impl BuildManager {
             }
             *prepared = None;
             guard.stand_aside();
-            if !self.wait_for_turn(plan, guard, stopped) {
-                return Err(failed(&"stopped waiting for published products"));
-            }
+            self.wait_for_turn(plan, guard, stopped)?;
             *prepared = self.prepare_space(plan, guard, stopped)?;
         }
     }
 
     /// Waits until the flight of `guard`, which stands aside, can try claiming its outputs again.
-    /// Returns `false` once `stopped`.
+    /// The error is the build's result when it is not to run: a failure once `stopped`, or
+    /// [`BuildResult::Current`] when a build that went first also made this product. That answer
+    /// does not wait for the commands that read the outputs.
     pub(super) fn wait_for_turn(
         &self,
         plan: &Plan,
         guard: &FlightGuard<'_>,
         stopped: &dyn Fn() -> bool,
-    ) -> bool {
+    ) -> Result<(), BuildResult> {
         let files = || self.git.tree_id(&plan.path).ok();
         let mut readers = None;
         let mut build = None;
         while !stopped() {
+            if self.made_while_aside(plan, guard) {
+                return Err(BuildResult::Current);
+            }
             let waiting_on_build = match guard.take_turn(plan) {
-                Turn::Ours => return true,
+                Turn::Ours => return Ok(()),
                 Turn::Build(flight, request) => {
                     readers = None;
                     record_output_wait(&mut build, &flight, &request, &plan.request);
@@ -515,7 +516,18 @@ impl BuildManager {
                 std::thread::sleep(STOP_RECHECK);
             }
         }
-        false
+        Err(self.stopped_waiting(plan, Some("published products")))
+    }
+
+    /// Whether a build that went first while the flight of `guard` stood aside made the product
+    /// of `plan`. `Self::build` asks the same after it waits for another build's outputs, but a
+    /// build that has a flight of its own is past that. It used to take the outputs, a build
+    /// slot, disk space and cores for a command that had nothing left to compile. The tree is
+    /// read only after another build has succeeded there.
+    pub(super) fn made_while_aside(&self, plan: &Plan, guard: &FlightGuard<'_>) -> bool {
+        guard.flight.take_passed()
+            && plan.measurement.is_none()
+            && (self.is_current(plan) || self.covered_by_other_product(plan))
     }
 }
 

@@ -10,6 +10,9 @@
 //! its outputs back before it starts. If another command has them by then, the build gives the
 //! cores back, waits for the outputs and asks again from its first place in the queue. So it
 //! never holds cores while it waits for outputs, nor outputs while it waits for cores.
+//!
+//! A build that ran meanwhile can have made this one's product too. The command then does not
+//! start, and its cores go back at once.
 
 use std::cell::RefCell;
 
@@ -31,8 +34,9 @@ pub(super) struct Queued<'a, 'g> {
     outputs: RefCell<&'a mut Option<OutputLocks>>,
     late: Option<&'a Late<'a>>,
     stopped: &'a dyn Fn() -> bool,
-    /// Why the build cannot have its outputs back.
-    failed: RefCell<Option<BuildResult>>,
+    /// The build's result when its command is not to run: why it cannot have its outputs back,
+    /// or that another build made its product meanwhile.
+    ended: RefCell<Option<BuildResult>>,
 }
 
 impl<'a, 'g> Queued<'a, 'g> {
@@ -53,15 +57,15 @@ impl<'a, 'g> Queued<'a, 'g> {
             outputs: RefCell::new(outputs),
             late,
             stopped,
-            failed: RefCell::new(None),
+            ended: RefCell::new(None),
         }
     }
 
     /// The build's result when its command never started. Another command may have the outputs
     /// then, so nothing may be concluded about them.
     pub(super) fn not_started(&self) -> Option<BuildResult> {
-        if let Some(failed) = self.failed.take() {
-            return Some(failed);
+        if let Some(ended) = self.ended.take() {
+            return Some(ended);
         }
         let aside = self.outputs.borrow().is_none();
         aside.then(|| self.manager.stopped_waiting(self.plan, None))
@@ -84,9 +88,7 @@ impl<'a, 'g> Queued<'a, 'g> {
         // The command that has the outputs may need the room or the tree to itself for a cleanup.
         **prepared = None;
         self.guard.stand_aside();
-        if !manager.wait_for_turn(plan, self.guard, self.stopped) {
-            return Err(manager.stopped_waiting(plan, None));
-        }
+        manager.wait_for_turn(plan, self.guard, self.stopped)?;
         **prepared = manager.prepare_space(plan, self.guard, self.stopped)?;
         let locks = manager.writer(plan, self.guard, &mut prepared, self.stopped)?;
         **self.outputs.borrow_mut() = locks;
@@ -103,6 +105,10 @@ impl Yields for Queued<'_, '_> {
     }
 
     fn take_back(&self) -> bool {
+        if self.manager.made_while_aside(self.plan, self.guard) {
+            *self.ended.borrow_mut() = Some(BuildResult::Current);
+            return false;
+        }
         if !matches!(self.guard.take_turn(self.plan), Turn::Ours) {
             return false;
         }
@@ -113,16 +119,16 @@ impl Yields for Queued<'_, '_> {
         };
         **self.outputs.borrow_mut() = Some(locks);
         self.make_ready()
-            .map_err(|failed| *self.failed.borrow_mut() = Some(failed))
+            .map_err(|ended| *self.ended.borrow_mut() = Some(ended))
             .is_ok()
     }
 
     fn wait_for_turn(&self) -> bool {
-        if self.failed.borrow().is_some() {
+        if self.ended.borrow().is_some() {
             return false;
         }
         self.reserve_again()
-            .map_err(|failed| *self.failed.borrow_mut() = Some(failed))
+            .map_err(|ended| *self.ended.borrow_mut() = Some(ended))
             .is_ok()
     }
 
