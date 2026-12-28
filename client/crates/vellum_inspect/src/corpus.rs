@@ -38,7 +38,7 @@ pub fn names(root: &Path) -> Result<BTreeSet<String>, String> {
 /// The card of a generated recording's name: `<card>/generated-<number>...`. The number and the
 /// words change when the card's scenarios change, so such a name in the list goes stale without
 /// anything being wrong with the card.
-fn generated_card(name: &str) -> Option<&str> {
+pub(crate) fn generated_card(name: &str) -> Option<&str> {
     let (card, moment) = name.split_once('/')?;
     let number = moment.strip_prefix("generated-")?;
     number

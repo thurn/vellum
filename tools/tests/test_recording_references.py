@@ -97,7 +97,9 @@ def test_broken_card_and_fixture_references_fail_before_recording(
     assert client.SOURCE_RULES["corpus-references"](root) == expected
     # None appears in the verified manifest, so the corpus check fails them too.
     monkeypatch.setattr(
-        client_validation, "recording_manifest", lambda _: {("opening-hand", 0)}
+        client_validation,
+        "recording_manifest",
+        lambda _, **_options: {("opening-hand", 0)},
     )
     results = client_validation.run(tmp_path, ["client-validation:corpus"])
     assert len(results) == 1 and results[0].outcome == "fail"
@@ -117,7 +119,7 @@ def test_only_a_stale_generated_name_passes_both_validators(
     monkeypatch.setattr(
         client_validation,
         "recording_manifest",
-        lambda _: {(current, 0), ("opening-hand", 0)},
+        lambda _, **_options: {(current, 0), ("opening-hand", 0)},
     )
     monkeypatch.setattr(refs, "generated_names", lambda *_: {current, "opening-hand"})
 
