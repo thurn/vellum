@@ -755,11 +755,27 @@ def test_a_command_that_names_checks_records_and_lists_only_their_groups(
     assert played == ["part-pack", None, "full-pack"]
     assert pack.PACK_ENV not in os.environ
 
-    # An ungrouped listing also knows the full pack's path before it calls the inspector.
+    # An ungrouped listing reads `record --manifest` without building the full pack.
+    manifests: list[Path] = []
+    seen_manifest: list[str | None] = []
+
+    def fake_manifest(binary: Path) -> str:
+        manifests.append(binary)
+        return "spec/moment\t0\t2\n"
+
+    def manifest_names(*groups: str) -> list[str]:
+        seen_manifest.append(os.environ.get(pack.MANIFEST_ENV))
+        return list(INTERFACE_TESTS)
+
+    monkeypatch.setattr(pack, "manifest", fake_manifest)
+    monkeypatch.setattr(adapter, "test_names", manifest_names)
+    monkeypatch.setattr(adapter, "card_names", lambda: {})
+    monkeypatch.setattr(adapter, "fixture_deck_cards", lambda _: {})
     assert adapter.main(["client-interface", "list", "--stage", "author"]) == 0
-    assert recorded[4:] == [()]
-    assert asked[4:] == [((), "full-pack")] * 2
-    assert pack.PACK_ENV not in os.environ
+    assert recorded[4:] == []
+    assert len(manifests) == 1
+    assert seen_manifest[0] is not None
+    assert pack.MANIFEST_ENV not in os.environ
 
 
 def test_the_interface_groups_cover_every_list_of_the_full_pack(tmp_path: Path) -> None:

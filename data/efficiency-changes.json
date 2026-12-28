@@ -4845,5 +4845,10 @@
     "label": "After a card edit, the `engine-scenario` build reuses the commands compiled in `vellum_card_checks` and links them to the current registry. Over four paired edits to a scenario in `cards_2023_h1` on two cloud cores with dependencies built and no incremental cache for the rebuilt crates, the mean fell from 17.72 to 14.04 seconds on the clock and from 18.63 to 14.90 CPU-seconds. The executable alone fell from 5.21 to 0.66 seconds. The listing looks up each definition by name instead of scanning every scenario entry per card, with identical `vellum_scenario sources` output.",
     "metric": "ignite.gate-seconds",
     "expect": "down"
+  },
+  {
+    "label": "Ungrouped `client-interface` and `client-interface-nightly` listings read `record --manifest` with static card inputs on every stage (`author`, `candidate`, `legacy`, `nightly`, and `nightly --all`) instead of only `gate`, and `[family.client-interface]` drops `list_cores = 4` so single-threaded manifest listing uses 1 core. Release trains run `client-interface list --stage author` (`ignite/crates/ignite_core/src/manifest/shares.rs`), so every train listing after an engine, card or fixture change previously built the full 160 MB recordings pack (240 to 305 s on one core, 500 to 800 s on a 4-core cloud container, about 40 s warm). Measured in `tree-07` on macOS, `record --manifest` took 0.05 s warm (5.11 s cold binary start), `client test --list --variants doubled,japanese,@150` took 1.99 s for 443,064 checks, and `interface_list('author', ...)` took 8.70 s total (0.87 s to emit), matching `gate`'s static card inputs.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

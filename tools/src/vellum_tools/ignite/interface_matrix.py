@@ -284,9 +284,15 @@ def static_cards_by_recording(
 
 def uses_manifest(args: list[str]) -> bool:
     """Whether an interface listing can read `record --manifest` instead of building a full
-    recordings pack: ungrouped gate listings only (tip, candidate and nightly build the pack).
+    recordings pack: ungrouped listings for `client-interface` and `client-interface-nightly`.
     """
-    return args == ["client-interface", "list", "--stage", "gate"]
+    return (
+        len(args) >= 4
+        and args[0] in ("client-interface", "client-interface-nightly")
+        and args[1] == "list"
+        and args[2] == "--stage"
+        and not requested_groups(args)
+    )
 
 
 def requested_recordings(

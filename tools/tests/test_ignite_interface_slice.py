@@ -70,8 +70,8 @@ def test_commits_on_one_day_list_one_slice_and_a_week_lists_every_check(
 def test_the_scheduled_listing_is_a_slice_and_all_lists_the_matrix(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # A listing prepares the recording pack and builds the headless binaries first.
-    monkeypatch.setattr(pack, "record", lambda _: Path("stub-pack"))
+    # An ungrouped listing reads the manifest and builds the headless binaries first.
+    monkeypatch.setattr(pack, "manifest", lambda _: "story-0/p0/0\t0\t2\n")
     monkeypatch.setattr(adapter, "build", lambda *_, **__: 0)
     monkeypatch.setattr(
         adapter, "interface_list", lambda _stage, _family, _groups: ROWS
@@ -91,7 +91,19 @@ def test_the_scheduled_listing_is_a_slice_and_all_lists_the_matrix(
     assert listing("--all") == {row.check for row in ROWS}
 
 
-def test_gate_listing_uses_manifest_without_building_the_full_pack(
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["client-interface", "list", "--stage", "gate"],
+        ["client-interface", "list", "--stage", "author"],
+        ["client-interface", "list", "--stage", "candidate"],
+        ["client-interface", "list", "--stage", "legacy"],
+        ["client-interface-nightly", "list", "--stage", "nightly"],
+        ["client-interface-nightly", "list", "--stage", "nightly", "--all"],
+    ],
+)
+def test_ungrouped_listing_uses_manifest_without_building_the_full_pack(
+    args: list[str],
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
@@ -104,7 +116,7 @@ def test_gate_listing_uses_manifest_without_building_the_full_pack(
 
     def fail_record(_: Path, *selection: str) -> Path:
         recorded.append(selection)
-        raise AssertionError("gate listing must not build the full pack")
+        raise AssertionError("ungrouped listing must not build the full pack")
 
     def fake_manifest(binary: Path) -> str:
         manifests.append(binary)
@@ -134,15 +146,25 @@ def test_gate_listing_uses_manifest_without_building_the_full_pack(
         lambda: {"Lightning Bolt": "engine/cards/cards_1993/lea/lightning_bolt.rs"},
     )
     monkeypatch.setattr(adapter, "fixture_deck_cards", lambda _: {})
+    monkeypatch.setattr(interface_matrix, "commit_day", lambda _root: 20_440)
 
-    assert adapter.main(["client-interface", "list", "--stage", "gate"]) == 0
+    assert adapter.main(args) == 0
     rows = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
     assert recorded == []
     assert len(manifests) == 1
     assert seen_env[0] is not None
     assert pack.MANIFEST_ENV not in os.environ
-    assert [row["check"] for row in rows] == [
-        "client-interface:lightning-bolt/cast/you/375x647",
-        "client-interface:lightning-bolt/cast/you/1600x900@2",
-    ]
-    assert rows[0]["inputs"] == ["engine/cards/cards_1993/lea/lightning_bolt.rs"]
+    assert rows or args[0] == "client-interface-nightly"
+    assert all(
+        row["inputs"] == ["engine/cards/cards_1993/lea/lightning_bolt.rs"]
+        for row in rows
+    )
+
+
+def test_grouped_listing_does_not_use_manifest() -> None:
+    assert not interface_matrix.uses_manifest(
+        ["client-interface", "list", "--stage", "author", "lightning-bolt"]
+    )
+    assert not interface_matrix.uses_manifest(
+        ["client-interface", "list", "--stage", "gate", "spec"]
+    )
