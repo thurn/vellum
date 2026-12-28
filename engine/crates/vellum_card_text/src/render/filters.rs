@@ -661,6 +661,8 @@ impl Ctx {
                 "with {H} in its mana cost".to_owned(),
                 "with {H} in their mana costs".to_owned(),
             ),
+            // Said after "you cast", as a zone is.
+            Filter::Not(_) if kind == Kind::Spell && filter.is_cast_from_outside_hand() => {}
             Filter::Not(inner) => self.add_negated(noun, *inner, kind),
             Filter::All(filters) => {
                 if self.said_as_one(noun, filters, kind)

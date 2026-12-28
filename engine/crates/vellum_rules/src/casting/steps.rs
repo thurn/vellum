@@ -241,7 +241,7 @@ pub(crate) fn begin_cast<L: Layout>(
         s.withdraw_offered()?;
     }
     if let Some(offered) = resolving {
-        offered.begin_on_spell(s, spell)?;
+        offered.begin_on_spell(s, t, spell, face)?;
     }
     spends.begin_on_spell(s, spell, card)?;
     if let Some(counters) = counters {

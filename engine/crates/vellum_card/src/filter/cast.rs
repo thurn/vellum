@@ -9,6 +9,17 @@ impl Filter {
     #[allow(non_upper_case_globals)]
     pub const CastFromOwnersHand: Filter = Filter::CastFrom(Zone::Hand);
 
+    /// A spell cast from anywhere other than its caster's hand, in the `spells` of a
+    /// [`crate::Governed::SpellCosts`]: Bilbo, Thief in the Night's "Spells you cast from anywhere
+    /// other than your hand". Another player's hand is not your hand.
+    #[allow(non_upper_case_globals)]
+    pub const CastFromOutsideHand: Filter = Filter::Not(&Filter::InZone(Zone::Hand));
+
+    /// Whether this is [`Filter::CastFromOutsideHand`].
+    pub const fn is_cast_from_outside_hand(&self) -> bool {
+        matches!(*self, Filter::Not(&Filter::InZone(Zone::Hand)))
+    }
+
     /// Whether this filter includes a comparison that can rule out values of the X of a spell
     /// being cast: an upper limit, one mana value ([`Filter::is_mana_value_of_that_spell`],
     /// [`Filter::is_of_chosen_mana_value`]), or every odd or every even one
@@ -86,7 +97,21 @@ impl Filter {
     /// player's, as in "from graveyards".
     pub fn for_each_cast_zone(&self, visit: &mut dyn FnMut(crate::Zone, bool)) {
         fn walk(filter: &Filter, anyones: bool, visit: &mut dyn FnMut(crate::Zone, bool)) {
-            if let Filter::InZone(zone) = filter {
+            if filter.is_cast_from_outside_hand() {
+                // Every zone but a hand a spell can be cast from, whoever's. A card in another
+                // player's hand reads as [`Zone::Outside`], and a copy of a card defined by name
+                // is cast from [`Zone::Nowhere`].
+                for zone in [
+                    Zone::Library,
+                    Zone::Graveyard,
+                    Zone::Exile,
+                    Zone::Command,
+                    Zone::Outside,
+                    Zone::Nowhere,
+                ] {
+                    visit(zone, true);
+                }
+            } else if let Filter::InZone(zone) = filter {
                 visit(*zone, anyones);
             } else if let Filter::All(filters) = filter {
                 let anyones = anyones || filters.iter().any(Filter::is_owned_by_anyone);
@@ -145,7 +170,7 @@ impl Filter {
         } else if let Filter::AnyOf(filters) = self {
             !filters.is_empty() && filters.iter().all(Filter::is_cast_zone)
         } else {
-            matches!(self, Filter::InZone(_))
+            matches!(self, Filter::InZone(_)) || self.is_cast_from_outside_hand()
         }
     }
 

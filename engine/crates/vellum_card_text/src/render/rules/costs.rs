@@ -810,6 +810,14 @@ impl Ctx {
     /// "from your graveyard or from exile", "from graveyards", or nothing where it asks for no
     /// zone ([`Filter::for_each_cast_zone`]).
     pub(in crate::render) fn cast_from(&mut self, spells: Filter, players: Players) -> String {
+        let parts = match spells {
+            Filter::All(parts) => parts,
+            _ => std::slice::from_ref(&spells),
+        };
+        if parts.iter().any(Filter::is_cast_from_outside_hand) {
+            let whose = self.possessive(players);
+            return format!("from anywhere other than {whose} hand");
+        }
         let mut zones = Vec::new();
         spells.for_each_cast_zone(&mut |zone, anyones| zones.push((zone, anyones)));
         let zones: Vec<String> = (zones.into_iter())

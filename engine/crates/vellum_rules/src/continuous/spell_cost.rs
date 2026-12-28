@@ -14,6 +14,7 @@ use vellum_kernel::trackers::Count;
 use super::rule_change::{
     Spelled, accepts_through, any_maker_holds, in_a_scene, maker_of, merged_rules,
 };
+use crate::continuous::rule_change::played_from;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::interpret;
@@ -611,9 +612,17 @@ fn cast_from_zone<L: Layout>(s: &State<L>, player: Seat, spell: L::Slot, spells:
     }
     let object = s.object(spell);
     let (from, own) = if object.zone() == Zone::Stack {
-        (s.cast_from(spell), object.owner() == Some(player))
+        let own = object.owner() == Some(player);
+        // Another player's hand is not "your hand" ([`played_from`]).
+        let from = s.cast_from(spell);
+        let from = if from == Some(Zone::Hand) && !own {
+            Some(Zone::Outside)
+        } else {
+            from
+        };
+        (from, own)
     } else {
-        (Some(object.zone()), s.holds(player, spell))
+        (Some(played_from(s, player, spell)), s.holds(player, spell))
     };
     let mut accepted = false;
     spells.for_each_cast_zone(&mut |zone, anyones| {

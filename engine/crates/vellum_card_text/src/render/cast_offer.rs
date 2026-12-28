@@ -97,8 +97,15 @@ impl Ctx {
             } else {
                 "a"
             };
+            let spell = match terms.exiled_if {
+                Some(&kind) => {
+                    let spell = self.noun(kind, Kind::Spell).indefinite(Kind::Spell);
+                    format!("{spell} cast this way")
+                }
+                None => "that spell".to_owned(),
+            };
             clauses.push(format!(
-                "if that spell would be put into {graveyard} graveyard, exile it instead"
+                "if {spell} would be put into {graveyard} graveyard, exile it instead"
             ));
         }
         if terms.bottomed_instead {
@@ -340,6 +347,15 @@ impl Ctx {
     /// into yours too, rather than one in any graveyard.
     fn is_in_your_graveyard(&self, card: Objects) -> bool {
         const YOURS: Filter = Filter::Whose(&Players::You);
+        // "A spell from your graveyard", none of which is a target.
+        if let Objects::InZoneOf {
+            zone: Zone::Graveyard,
+            players: Players::You,
+            ..
+        } = card
+        {
+            return true;
+        }
         let Objects::Target(spec) = card else {
             return false;
         };
