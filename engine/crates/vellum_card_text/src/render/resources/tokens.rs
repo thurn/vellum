@@ -313,6 +313,7 @@ impl Ctx {
         // creature".
         if let Amount::Counters(objects, kind) = count
             && !self.where_x
+            && !self.says_number_of()
         {
             return format!(
                 "{} for each {} counter on {}",

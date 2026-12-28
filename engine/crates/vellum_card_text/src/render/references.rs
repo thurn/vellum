@@ -49,6 +49,7 @@ impl Ctx {
         }
         *said = true;
         let phrase = (self.counted_target(n)).unwrap_or_else(|| self.target_phrase(spec));
+        let phrase = self.each_of_the_targets(spec.several(), phrase);
         Some(self.naming(Objects::Target(n), phrase))
     }
 
@@ -246,7 +247,8 @@ impl Ctx {
             Objects::All { zone, filter } => {
                 // "Its" would now mean one of these.
                 self.this_named.set(false);
-                self.all_objects(zone, filter)
+                let said = self.all_objects(zone, filter);
+                self.said_one_at_a_time(filter, said)
             }
             Objects::InZoneOf {
                 zone,

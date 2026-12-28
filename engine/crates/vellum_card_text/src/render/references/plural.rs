@@ -32,6 +32,7 @@ impl Ctx {
             {
                 true
             }
+            Objects::All { .. } if self.says_each() => false,
             Objects::All { .. }
             | Objects::InZoneOf { .. }
             | Objects::CardsIn { .. }

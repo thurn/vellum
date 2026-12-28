@@ -464,7 +464,9 @@ impl Ctx {
                  and take an extra turn after this one"
             )],
             (Replaced::Damage(matching), Rewrite::Multiply(n)) => {
-                vec![self.replaced_damage(*matching, super::prevention::Dealt::Times(n))]
+                vec![self.doubles_all_damage(*matching, n).unwrap_or_else(|| {
+                    self.replaced_damage(*matching, super::prevention::Dealt::Times(n))
+                })]
             }
             (Replaced::Damage(matching), Rewrite::Plus(n)) => {
                 vec![self.replaced_damage(*matching, super::prevention::Dealt::Plus(n))]

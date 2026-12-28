@@ -61,7 +61,7 @@ impl Ctx {
     /// artifact, creature, and enchantment with mana value less than or equal to the amount of
     /// {E} paid this way".
     pub(super) fn all_objects(&mut self, zone: Zone, filter: Filter) -> String {
-        if zone == Zone::Battlefield && filter.reads_amount().is_some() {
+        if zone == Zone::Battlefield && (filter.reads_amount().is_some() || self.says_each()) {
             return format!("each {}", self.every_object(zone, filter, false));
         }
         format!("all {}", self.every_object(zone, filter, true))
@@ -84,6 +84,7 @@ impl Ctx {
             filter,
         } = objects
             && filter.reads_amount().is_none()
+            && !self.says_each()
             && (super::filters::is_bare_subject(filter) || names_creature_type(filter))
         {
             return self.every_object(Zone::Battlefield, filter, true);

@@ -152,8 +152,9 @@ impl Ctx {
                 Some(TriggerEvent::Dies | TriggerEvent::Leaves)
             )
         {
+            let any = self.any_counter_had();
             let counters = kind.map_or_else(
-                || "counters".to_owned(),
+                || any.to_owned(),
                 |kind| with_article(&format!("{} counter", kind.name())),
             );
             let it = self.naming(objects, "it".to_owned());

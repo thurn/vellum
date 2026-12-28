@@ -114,6 +114,11 @@ pub struct Wording {
     condition_last: bool,
     says_colorless: bool,
     assembles_twice: bool,
+    each: bool,
+    a_counter: bool,
+    number_of: bool,
+    your_hand: bool,
+    double_all: bool,
     you_at: &'static [u8],
     joins: &'static [Join],
     references: &'static [(u8, Reference)],
@@ -152,6 +157,11 @@ impl Wording {
             condition_last: false,
             says_colorless: false,
             assembles_twice: false,
+            each: false,
+            a_counter: false,
+            number_of: false,
+            your_hand: false,
+            double_all: false,
             you_at: &[],
             joins: &[],
             references: &[],
@@ -382,6 +392,76 @@ impl Wording {
 
     pub const fn names_owner_shuffling(&self) -> bool {
         self.owner_shuffles
+    }
+
+    /// The text speaks of a group one member at a time: "each creature you control with a
+    /// counter on it gains flying", "target creature cards each with mana value 3 or less".
+    #[must_use]
+    pub const fn says_each(self) -> Wording {
+        Wording { each: true, ..self }
+    }
+
+    /// Whether the card records [`Wording::says_each`].
+    pub const fn names_each(&self) -> bool {
+        self.each
+    }
+
+    /// "If it had a counter on it", where another card says "counters".
+    #[must_use]
+    pub const fn says_a_counter(self) -> Wording {
+        Wording {
+            a_counter: true,
+            ..self
+        }
+    }
+
+    /// Whether the card records [`Wording::says_a_counter`].
+    pub const fn names_a_counter(&self) -> bool {
+        self.a_counter
+    }
+
+    /// "Create a number of tokens equal to the number of +1/+1 counters on this creature",
+    /// where another card says "create a token for each".
+    #[must_use]
+    pub const fn says_number_of(self) -> Wording {
+        Wording {
+            number_of: true,
+            ..self
+        }
+    }
+
+    /// Whether the card records [`Wording::says_number_of`].
+    pub const fn names_the_number(&self) -> bool {
+        self.number_of
+    }
+
+    /// "Return this card to your hand", where another card says "to its owner's hand".
+    #[must_use]
+    pub const fn says_your_hand(self) -> Wording {
+        Wording {
+            your_hand: true,
+            ..self
+        }
+    }
+
+    /// Whether the card records [`Wording::says_your_hand`].
+    pub const fn names_your_hand(&self) -> bool {
+        self.your_hand
+    }
+
+    /// "Double all damage that creatures you control would deal", where another card says
+    /// "if a creature you control would deal damage".
+    #[must_use]
+    pub const fn says_double_all(self) -> Wording {
+        Wording {
+            double_all: true,
+            ..self
+        }
+    }
+
+    /// Whether the card records [`Wording::says_double_all`].
+    pub const fn names_double_all(&self) -> bool {
+        self.double_all
     }
 
     /// The text names "you" where the controller carries out an instruction, as "you draw a

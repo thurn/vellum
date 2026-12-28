@@ -98,6 +98,7 @@ mod lent;
 mod mana_changes;
 mod mana_symbols;
 mod mandatory;
+mod marked;
 mod mobilize;
 mod modify;
 mod moves;
