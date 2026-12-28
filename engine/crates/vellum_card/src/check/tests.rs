@@ -341,6 +341,25 @@ fn a_delay_of_no_delayed_trigger_of_the_face_is_refused() {
     assert_eq!(checked(WELL_FORMED), Ok(()));
 }
 
+/// "Destroy that creature at end of combat": the delayed ability has no object it triggered
+/// on, only the one its creator carries to it.
+#[test]
+fn a_delayed_step_ability_names_no_triggered_on_object() {
+    const DAMAGE: Ability = Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_CREATURE)
+        .effect(&delay_with(1, Objects::TriggeredOn));
+    const AT_END: Trigger = Trigger::step(TurnStep::EndOfCombat, Players::EachPlayer).next();
+    const FORGOTTEN: &[Ability] = &[
+        DAMAGE,
+        Ability::triggered(&AT_END).effect(&destroy(that_card())),
+    ];
+    const CARRIED: &[Ability] = &[
+        DAMAGE,
+        Ability::triggered(&AT_END).effect(&destroy(carried_object())),
+    ];
+    assert_eq!(checked(FORGOTTEN), Err(Malformed::TriggeredOn));
+    assert_eq!(checked(CARRIED), Ok(()));
+}
+
 /// "Exile target creature. When a creature is exiled this way, draw a card": an
 /// `Effect::Reflexive` names a `Trigger::REFLEXIVE` ability of its face, and no
 /// `Effect::Delay` names one.

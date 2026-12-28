@@ -128,6 +128,14 @@ impl Scope<'_> {
                 {
                     Err(Malformed::TriggeredOn)
                 }
+                // A delayed ability that waits for a step has no event object of its own: the
+                // ability that creates it hands the object over (`Effect::Delay`), and it
+                // reads it as [`Objects::Carried`].
+                Some(trigger)
+                    if trigger.delayed && matches!(trigger.event, crate::TriggerEvent::Step(_)) =>
+                {
+                    Err(Malformed::TriggeredOn)
+                }
                 Some(_) => Ok(()),
                 // "Then that land deals 1 damage to that player": the permanent tapped for mana.
                 None if self.ability.after_added_mana().is_some() => Ok(()),
