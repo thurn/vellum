@@ -200,6 +200,13 @@ impl Ctx {
                 &Objects::Those,
                 Filter::All(&[Filter::InZone(Zone::Hand), Filter::Owned(&Players::You)]),
             ) => "card returned to your hand this way".to_owned(),
+            // "For each creature dealt damage this way": those the instruction before
+            // damaged.
+            Objects::Matching(&Objects::Those, Filter::Types(Types::CREATURE))
+                if self.dealt_damage_this_way =>
+            {
+                "creature dealt damage this way".to_owned()
+            }
             Objects::Matching(&Objects::Those, filter) => {
                 let card = Kind::Card(None);
                 let how = self

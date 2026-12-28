@@ -11,6 +11,7 @@ pub mod actions;
 pub mod adventures;
 pub mod again;
 pub mod aggregates;
+mod agreed_shuffles;
 pub mod amount_costs;
 pub mod amount_into_hand;
 pub mod amounts;
@@ -428,6 +429,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     once_names_and_searches::BY_CARD,
     own_subtypes::BY_CARD,
     again::BY_CARD,
+    agreed_shuffles::BY_CARD,
     second_draws_and_other_deaths::BY_CARD,
     actions::airbend::BY_CARD,
     actions::assimilate::BY_CARD,

@@ -14326,5 +14326,65 @@
     "card": "Hulk's Thunderclap",
     "scenario": "Hulk's Thunderclap that beheld nothing has no artifact to target",
     "gap": "XMage has no class for the card, so no divergence can be confirmed. Forge asks for the artifact or enchantment even when no Gamma creature was beheld (CR 601.2c), because SpellAbility.setupTargets doesn't read the instruction's OptionalCost condition. The answer changes nothing, since nothing is then destroyed, and the script has none to give."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Manhole Missile",
+    "scenario": "generated 14: cast from hand with a creature of toughness 10",
+    "gap": "The exporter answers the card to put on the bottom as a choice, and XMage's class asks for it as a target, so the queued choice is never used (\"Count are not equal\")."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Manhole Missile",
+    "scenario": "with an empty library, the card put on the bottom is drawn again",
+    "gap": "The exporter answers the card to put on the bottom as a choice, and XMage's class asks for it as a target, so the queued choice is never used (\"Count are not equal\")."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Manhole Missile",
+    "scenario": "with no card put on the bottom, nothing is drawn",
+    "gap": "The exporter answers the card to put on the bottom as a choice, and XMage's class asks for it as a target, so the queued choice is never used (\"Count are not equal\")."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Manhole Missile",
+    "scenario": "a card put on the bottom draws the top card",
+    "gap": "The exporter answers the card to put on the bottom as a choice, and XMage's class asks for it as a target, so the queued choice is never used (\"Count are not equal\")."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Michelangelo's Technique",
+    "scenario": "choosing no creature puts every card back",
+    "gap": "XMage asks for the creature cards among the looked-at cards through a choice the script queues no answer for, so XMage stops with a missing choice definition."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Michelangelo's Technique",
+    "scenario": "generated 4: cast with an unblocked attacker from hand",
+    "gap": "XMage asks for the creature cards among the looked-at cards through a choice the script queues no answer for, so XMage stops with a missing choice definition."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Michelangelo's Technique",
+    "scenario": "two creatures within total mana value 6 enter from the top eight",
+    "gap": "XMage asks for the creature cards among the looked-at cards through a choice the script queues no answer for, so XMage stops with a missing choice definition."
+  },
+  {
+    "oracle": "forge",
+    "card": "Michelangelo, Improviser",
+    "scenario": "a land creature takes one of the two places",
+    "gap": "Forge does not ask the choice of a creature card and a land card as the script answers it, so it takes its own default and its game no longer matches the script."
+  },
+  {
+    "oracle": "forge",
+    "card": "Michelangelo, Improviser",
+    "scenario": "generated 32: deal combat damage with a different creature on the battlefield",
+    "gap": "Forge does not ask the choice of a creature card and a land card as the script answers it, so it takes its own default and its game no longer matches the script."
+  },
+  {
+    "oracle": "forge",
+    "card": "Michelangelo, Improviser",
+    "scenario": "no card need be put onto the battlefield",
+    "gap": "Forge does not ask the choice of a creature card and a land card as the script answers it, so it takes its own default and its game no longer matches the script."
   }
 ]

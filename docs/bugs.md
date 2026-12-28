@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- "Each player may shuffle their hand and graveyard into their library. Each
+  player who does draws seven cards" (`Step Between Worlds`, `Turtles in Time`)
+  shuffled and drew for one player before the next had shuffled, so with a
+  shared library a player could draw from an empty one while another still held
+  the cards due to go back. Shuffles now all happen first. Guard: the
+  shared-library scenario on `Turtles in Time`. No type says which instructions
+  of an "each player may" happen together.
+
 - An Aura's "target creature other than enchanted creature" could target the
   enchanted creature (`Due Diligence`, `Kjeldoran Pride`). The target search
   applied that filter only to "any target" specs, because a filter alone can't
@@ -13,6 +21,7 @@ was not found and fixed in the same session. Newest first.
   that kind. The search now applies it to every kind of spec. Guard: the
   scenario on `Due Diligence`. No type stops another spec kind or filter being
   left out, since filter evaluation is not given the source.
+
 - Declining to cast the creature card `Descendants' Path` revealed left it on
   top of the library, so its controller drew it. The instruction that puts it on
   the bottom read `those()`, which after a cast offer means the spell cast, and
@@ -12725,6 +12734,7 @@ was not found and fixed in the same session. Newest first.
   the creature's copiable values without clearing it, as every other instruction
   that creates copies does. Both places that make such tokens now call
   `as_copied`. Guard: `copies_of_a_flipped_creature_are_not_flipped`.
+
 - While writing `The Black Gate`, a creature that "can't be blocked by creatures
   that player controls" could still be blocked by the chosen player's creatures.
   The effect did not keep which player its resolution chose, so the blockers
