@@ -1,7 +1,7 @@
 //! The revealed cards outside the game that a player is asked to choose among.
 
-use vellum_engine::state::Zone;
 use vellum_engine::Layout;
+use vellum_engine::state::Zone;
 use vellum_protocol::protocol::{ObjectId, ObjectView, ZoneName};
 
 use super::Moment;
