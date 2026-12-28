@@ -5105,5 +5105,10 @@
     "label": "A build that waits for cores or readers checks whether a build that went first already made its product, such as `engine-scenario` linked by `rust-tests`, and then takes no outputs, disk space or cores.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "Release trains reuse the no-default-features client boundary result after replay-only edits or unrelated lockfile updates. Two candidate checks with equivalent compile inputs request one preparation instead of two.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

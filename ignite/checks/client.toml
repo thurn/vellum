@@ -134,8 +134,7 @@ used_outputs = ["client/target/debug"]
 # checks run `record` too, so it is copied beside `vellum`.
 programs = ["client/target/debug/record", "client/target/debug/vellum"]
 
-# Check the client library against changes to the shared interfaces. This
-# Cargo product shares the workspace writer and has its own input fingerprint.
+# Type-check the client library with its default features disabled.
 [product.client-boundary]
 # It keeps a target and build directory of its own: no other build uses the units of this
 # `cargo check`, and in the shared `target` it made every test build of a train's round wait.
@@ -145,17 +144,40 @@ build = "cargo check --locked -p vellum_client --no-default-features --target-di
 inputs = [
   ".cargo/config.toml",
   "Cargo.toml",
-  "Cargo.lock",
   "rust-toolchain.toml",
   "client/.cargo/config.toml",
+  # This also hashes the reachable resolutions in Cargo.lock. A whole lockfile input
+  # would rebuild the boundary when only another package's dependencies change.
   "crate-lib:vellum_client",
-  "data/client/*.json",
-  "data/client/conventions/**",
-  "data/client/corpus.txt",
+  # Unlike an ordinary Rust integration test, the desktop C header test is compiled
+  # by vellum_client/build.rs even during cargo check.
+  "client/crates/vellum_client/tests/c/**",
+  # vellum_client/src/data.rs embeds these files. Replay inventories, fixtures and
+  # sample decks are runtime inputs to other checks.
+  "data/client/audit.json",
+  "data/client/badges.json",
+  "data/client/card.json",
+  "data/client/catch-up.json",
+  "data/client/flat.json",
+  "data/client/frame-rate.json",
+  "data/client/hud.json",
+  "data/client/input.json",
+  "data/client/light.json",
+  "data/client/lighting.json",
+  "data/client/notices.json",
+  "data/client/own.json",
+  "data/client/pointer.json",
+  "data/client/revealed.json",
+  "data/client/shown.json",
+  "data/client/slide.json",
+  "data/client/tier-probe.json",
+  "data/client/verbs.json",
   "data/client/effects/**",
   "data/client/profiles/**",
   "data/design-tokens.json",
   "data/card-store.tsv",
+  "data/deck-printings.csv",
+  "data/fonts.json",
   "data/catalogs.json",
   "data/set-groups.json",
   "data/save-breaks.json",
@@ -163,10 +185,6 @@ inputs = [
   "data/words/**",
   "data/audio/manifest.json",
   "data/audio/loops.json",
-  "docs/sample-decks/**",
-  "tools/src/vellum_tools/ignite/client.py",
-  "tools/src/vellum_tools/ignite/client_build.py",
-  "tools/src/vellum_tools/system.py",
 ]
 outputs = ["client/target/boundary"]
 # From nothing it added 5.1 GB in a cloud container on 2026-12-25; this is that plus a quarter.
@@ -191,9 +209,7 @@ always_unless = ["client/**"]
 # this 700 CPU-second build, which ran past the gate's 720 CPU-second limit. Path patterns have no
 # exclusion, so every other file of the two crates is named here. A new source file needs a `mod`
 # line in a file named below (or in a test file, where it is test-only too), so it still triggers
-# the check. The crates' own test binaries are listed and run by the Rust test families, which hash
-# the whole crates, and `inputs` below still hashes them too, so a test-only edit still changes
-# the keys of the checks that read it.
+# the check. The Rust test families hash and run the crates' tests.
 zero_extra_builds_always_when = [
   "engine/crates/vellum_protocol/Cargo.toml",
   "engine/crates/vellum_protocol/build.rs",
@@ -227,6 +243,7 @@ list_inputs = ["tools/src/vellum_tools/ignite/client.py"]
 list_inputs_complete = true
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-boundary list"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-boundary run {checks}"
+# The check inherits its Cargo inputs from the product. This list holds the adapter imports.
 inputs = [
   "tools/src/vellum_tools/__init__.py",
   "tools/src/vellum_tools/cache_prune.py",
@@ -246,9 +263,6 @@ inputs = [
   "tools/src/vellum_tools/workspace.py",
   "tools/src/vellum_tools/ignite/client.py",
   "tools/src/vellum_tools/ignite/client_build.py",
-  "engine/crates/vellum_protocol/**",
-  "engine/crates/vellum_messages/**",
-  "engine/crates/vellum_messages_build/**",
 ]
 
 # The test binaries of the client packages named, in the `test` profile. With no packages named,

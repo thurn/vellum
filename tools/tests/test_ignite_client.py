@@ -463,6 +463,32 @@ def test_format_results_blame_the_package_that_holds_the_file() -> None:
     ]
 
 
+def test_boundary_adapter_leaves_compilation_to_the_required_product(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    name = "client-boundary"
+    check = f"{name}:typecheck"
+    checks = manifest()
+    family = checks["family"][name]
+    assert family["list_needs"] == ["python-env"]
+    assert family["needs"] == ["python-env", name]
+    assert family["builds"] and checks["product"][name]["compiles"]
+
+    def unexpected_command(*args: object, **kwargs: object) -> None:
+        pytest.fail("listing or reporting the boundary check started a command")
+
+    monkeypatch.setattr(subprocess, "run", unexpected_command)
+    monkeypatch.delenv(RESULTS_ENV, raising=False)
+    assert adapter.main([name, "list"]) == 0
+    assert [json.loads(line) for line in capsys.readouterr().out.splitlines()] == [
+        {"check": check}
+    ]
+    assert adapter.main([name, "run", check]) == 0
+    assert [json.loads(line) for line in capsys.readouterr().out.splitlines()] == [
+        {"check": check, "outcome": "pass"}
+    ]
+
+
 def test_client_build_products_and_windows_suites_hash_embedded_audio() -> None:
     audio = {"data/audio/manifest.json", "data/audio/loops.json"}
     products = manifest()["product"]

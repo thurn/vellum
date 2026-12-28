@@ -797,13 +797,34 @@ def test_boundary_check_skips_only_files_the_boundary_build_never_compiles() -> 
         "engine/crates/vellum_protocol/Cargo.toml",
     ):
         assert triggers(path), path
-    # The family still hashes the whole crates, so a test-only edit is not lost.
-    inputs = checks["family"]["client-boundary"]["inputs"]
-    assert {
-        "engine/crates/vellum_protocol/**",
-        "engine/crates/vellum_messages/**",
-        "engine/crates/vellum_messages_build/**",
-    } <= set(inputs)
+
+
+@pytest.mark.parametrize(
+    ("path", "prepares_boundary"),
+    [
+        ("data/client/corpus.txt", False),
+        ("data/client/fixtures.json", False),
+        ("data/client/conventions/exception.json", False),
+        ("docs/sample-decks/dimir-hogaak.txt", False),
+        ("engine/crates/vellum_protocol/tests/all/main.rs", False),
+        ("client/crates/vellum_client/src/lib.rs", True),
+        ("engine/crates/vellum_protocol/src/lib.rs", True),
+        ("engine/crates/vellum_messages_build/src/generate.rs", True),
+        ("client/crates/vellum_client/tests/c/header.c", True),
+        ("data/client/card.json", True),
+        ("data/deck-printings.csv", True),
+        ("data/fonts.json", True),
+    ],
+)
+def test_boundary_inputs_distinguish_replay_edits_from_compile_inputs(
+    path: str, prepares_boundary: bool
+) -> None:
+    checks = tomllib.loads((REPO / "ignite/checks/client.toml").read_text())
+    product = checks["product"]["client-boundary"]["inputs"]
+    families = checks["family"]["client-boundary"]["inputs"]
+    assert read_by(path, product) == prepares_boundary
+    assert read_by(path, [*product, *families]) == prepares_boundary
+    assert "Cargo.lock" not in product
 
 
 def test_warm_python_does_not_make_a_compiling_adapter_free() -> None:
