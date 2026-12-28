@@ -1,5 +1,5 @@
 //! The prompts of the filmed M6 mechanics, in Arena's words (the messages cite each
-//! recording): connive's discard, modular's question, the play of a hidden card and
+//! recording): the discards of connive and recruit, modular's question, the play of a hidden card and
 //! landcycling's search.
 
 use super::*;
@@ -31,6 +31,18 @@ const CONNIVE: Scenario = Scenario::new("Ledger Shredder connives for the second
         THEM.targets(names::LEDGER_SHREDDER),
         Resolve,
         ME.has(Zone::Graveyard, names::LEDGER_SHREDDER, 1),
+        Resolve,
+        ME.picks(Prop::Vanilla),
+    ]);
+
+/// Patient Instructor enters and its controller recruits.
+const RECRUIT: Scenario = Scenario::new("Patient Instructor recruits")
+    .battlefield(P0, &[names::PLAINS; 3])
+    .hand(P0, &[names::PATIENT_INSTRUCTOR, Prop::Vanilla])
+    .library(P0, &[names::ISLAND, names::ISLAND])
+    .actions(&[
+        ME.casts(names::PATIENT_INSTRUCTOR),
+        Resolve,
         Resolve,
         ME.picks(Prop::Vanilla),
     ]);
@@ -134,6 +146,19 @@ fn a_connive_discard_says_what_a_nonland_card_gets() {
         [(
             "Discard a card. (If you discard a nonland card, put a +1/+1 counter on the \
              conniving creature.)"
+                .to_owned(),
+            String::new()
+        )]
+    );
+}
+
+#[test]
+fn a_recruit_discard_says_what_a_nonland_card_creates() {
+    assert_eq!(
+        said(&RECRUIT, Purpose::Discard),
+        [(
+            "Discard a card. (If you discard a nonland card, create a 1/1 white Human Soldier \
+             creature token.)"
                 .to_owned(),
             String::new()
         )]

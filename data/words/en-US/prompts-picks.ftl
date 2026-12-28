@@ -336,6 +336,8 @@ prompt-discard-up-to =
 # counted Submit): `.whether-unnamed`, whose several cards are composed.
 # Arena: _IBqPx0gcag 7:59.5 ("Discard a card. (If you discard a nonland card, put a +1/+1
 # counter on the conniving creature.)", over Submit 0): `.connive`, connive's discard.
+# Composed: no recruit is recorded. `.recruit`, recruit's discard, puts the reminder of recruit in
+# the words of connive's.
 # Arena: IEXcjBn3BXk 32:07.5, RwKoGGUmw2k 40:02.0 ("Discard a land card.", the cost of a retrace
 # cast): `.named`.
 prompt-discard =
@@ -353,6 +355,7 @@ prompt-discard =
            *[other] Discard { prompt-number-word } cards?
         }
     .connive = Discard a card. (If you discard a nonland card, put a +1/+1 counter on the conniving creature.)
+    .recruit = Discard a card. (If you discard a nonland card, create a 1/1 white Human Soldier creature token.)
 
 # Composed: no cleanup discard is recorded. Arena uses figures for calculated counts
 # (WCknTZNbraE 24:09.0 "Discard 2 cards.", sMpAJ0HKDdg 36:38.5 "Discard 3 cards."). One card is

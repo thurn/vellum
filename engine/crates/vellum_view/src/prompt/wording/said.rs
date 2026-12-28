@@ -163,7 +163,7 @@ pub fn mode_subtitle(multiple: bool, repeat: bool, most: u16) -> Msg {
 }
 
 /// `named` of what the decision's filter describes, or `unnamed` where it names nothing.
-fn named(what: Option<&str>, named: impl FnOnce(&str) -> Msg, unnamed: Msg) -> Msg {
+pub(super) fn named(what: Option<&str>, named: impl FnOnce(&str) -> Msg, unnamed: Msg) -> Msg {
     what.map_or(unnamed, named)
 }
 
@@ -379,42 +379,7 @@ impl Holes<'_> {
                 self.source
                     .map_or_else(Msg::prompt_attach_unnamed, Msg::prompt_attach_title),
             ),
-            Purpose::Discard if matches!(to, Place::Top) => {
-                Said::picks(Msg::prompt_put_on_top_title())
-            }
-            Purpose::Discard if count != 0 => {
-                Said::picks(Msg::prompt_discard_up_to_title(most)).declining()
-            }
-            // Fold the yes-or-no question into a hand pick with Decline and Submit 0.
-            // A discard with no filter reads "Discard a card?" (3sEoP_s4DQE 35:54.2,
-            // IEXcjBn3BXk 45:46.0). A cost to enter names its filter.
-            Purpose::Discard if part == Part::Whether => {
-                Said::picks(what.filter(|_| most <= 1).map_or_else(
-                    || Msg::prompt_discard_whether_unnamed(most),
-                    Msg::prompt_discard_whether,
-                ))
-                .declining()
-            }
-            // Connive's discard says what a nonland card gets (`_IBqPx0gcag 7:59.5`).
-            Purpose::Discard if self.does == Does::Connive => {
-                Said::picks(Msg::prompt_discard_connive())
-            }
-            // A cost that names its cards, retrace's "Discard a land card." (`IEXcjBn3BXk 32:07.5`).
-            Purpose::Discard if part == Part::Pick && most <= 1 && what.is_some() => {
-                Said::picks(named(
-                    what,
-                    |what| Msg::prompt_discard_named(what),
-                    Msg::prompt_discard_title(one),
-                ))
-            }
-            // "Discard two cards unless you discard an artifact card": one of those the
-            // filter names alone, or the cards the effect discards.
-            Purpose::Discard if part == Part::Instead => Said::picks(named(
-                what,
-                |what| Msg::prompt_discard_instead(what, most),
-                Msg::prompt_discard_title(one),
-            )),
-            Purpose::Discard => Said::picks(Msg::prompt_discard_title(one)),
+            Purpose::Discard => self.discards(prompt),
             Purpose::Cleanup => Said::picks(Msg::prompt_cleanup_title(one)),
             Purpose::PutOnBottom => Said {
                 counted: Msg::prompt_done(),

@@ -45,13 +45,14 @@ pub(in crate::prompt) fn others<L: Layout>(
 }
 
 /// What the ability that asks does, for the prompts Arena words after it: the discard of
-/// connive says what a nonland card gets, modular's question what it moves, the play of a
+/// connive or recruit says what a nonland card gets, modular's question what it moves, the play of a
 /// hidden card is its own offer, and a defeated Siege offers to cast its back face.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Does {
     #[default]
     Nothing,
     Connive,
+    Recruit,
     Modular,
     /// The optional effect puts counters on the permanent whose ability asks.
     PutCountersOnIt,

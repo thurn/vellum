@@ -158,6 +158,8 @@ fn asker_does<L: Layout>(t: &GameTable, resolving: Option<&StackEntry<L>>) -> Do
     };
     if ability.connives() {
         Does::Connive
+    } else if ability.recruits() {
+        Does::Recruit
     } else if ability.is_modular_dies() {
         Does::Modular
     } else if ability.plays_a_card() {

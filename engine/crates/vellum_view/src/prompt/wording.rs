@@ -55,6 +55,7 @@ use vellum_engine::{Layout, Opt, UnsignedNumber};
 use vellum_messages::Msg;
 
 mod chooser;
+mod discards;
 mod holes;
 mod looks;
 mod piles;

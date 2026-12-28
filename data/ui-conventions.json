@@ -6585,6 +6585,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Words: recruit's discard",
+      "rule": "No recording shows recruit, the instruction to draw a card, then discard a card, and create a Human Soldier if the discarded card is a nonland card. Its discard says what a nonland card gets, in the words Arena uses for connive's: \"Discard a card. (If you discard a nonland card, create a 1/1 white Human Soldier creature token.)\", with Submit 0 until a card is picked."
+    },
+    {
+      "kind": "not-seen",
       "name": "Words: ripple",
       "rule": "As the ability resolves, the player is asked \"Reveal the top {most:words} cards?\" with \"Take Action\" and \"Decline\", even when no revealed card could be cast, because the reveal also changes the order of the library. The revealed cards are shown to every player. Those with the spell's name are then offered one after another in the usual offer to cast a card, and the rest go to the bottom of the library through \"Order Cards\"."
     },
