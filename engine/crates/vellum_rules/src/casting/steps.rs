@@ -469,7 +469,7 @@ pub(super) fn advance<L: Layout>(
                 {
                     c.step = CastStep::Target { left };
                 }
-                if spec.chosen_by_opponent && c.step == CastStep::TargetCount {
+                if spec.chosen_by_opponent.is_some() && c.step == CastStep::TargetCount {
                     super::targets::chooser::hand_over(s, t, &mut c);
                     if c.step != CastStep::TargetCount {
                         break;

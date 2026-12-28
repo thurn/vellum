@@ -164,7 +164,7 @@ impl Ctx {
                 let who = ["that player", "defending player"][usize::from(attacks)];
                 noun.suffix(format!("{who} controls"));
             }
-            if spec.chosen_by_opponent {
+            if spec.chosen_by_opponent == Some(crate::OpponentsChoice::TheyControl) {
                 noun.suffix("of an opponent's choice they control".to_owned());
             }
             if spec.with_this && spec.kind == TargetKind::ExiledCard {
@@ -311,6 +311,9 @@ impl Ctx {
         };
         if spec == TargetSpec::any_target() {
             return Some("any target".to_owned());
+        }
+        if spec == TargetSpec::any_target_of_opponents_choice() {
+            return Some("any target of an opponent's choice".to_owned());
         }
         if spec == TargetSpec::any_target_dealt_damage() {
             return Some("any target that was dealt damage this turn".to_owned());

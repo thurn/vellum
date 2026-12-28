@@ -43,7 +43,8 @@ fn chosen_for_player<L: Layout>(
     // "Creature of an opponent's choice they control" stays that opponent's (see CR 608.2b).
     let apart = |spec: &vellum_card::TargetSpec| {
         told_apart(spec.per)
-            || spec.chosen_by_opponent && s.opponents_of(entry.controller()).count() > 1
+            || spec.chosen_by_opponent == Some(vellum_card::OpponentsChoice::TheyControl)
+                && s.opponents_of(entry.controller()).count() > 1
     };
     if target_spec(s, t, entry, c.spec).is_some_and(apart) {
         target.for_opponent(s.controller(slot))

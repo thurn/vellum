@@ -96,7 +96,7 @@ pub(crate) fn new_targets<L: Layout>(
         );
     }
     // "Of an opponent's choice they control": a new target is one that same opponent controls.
-    if spec.chosen_by_opponent
+    if spec.chosen_by_opponent == Some(vellum_card::OpponentsChoice::TheyControl)
         && let Some(of) = entry.targets.as_slice()[place.index()].chosen_for()
     {
         set.objects = set.objects.filter(|slot| s.controller(slot) == of);

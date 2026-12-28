@@ -254,7 +254,11 @@ pub fn render_optional_target_subject(
     if let Some(face) = source {
         ctx.this = super::self_reference(face, face.name);
     }
-    (spec != TargetSpec::any_target()).then(|| ctx.target_noun(spec))
+    let unnamed = [
+        TargetSpec::any_target(),
+        TargetSpec::any_target_of_opponents_choice(),
+    ];
+    (!unnamed.contains(&spec)).then(|| ctx.target_noun(spec))
 }
 
 /// What a divided-damage or variable-target prompt names, as

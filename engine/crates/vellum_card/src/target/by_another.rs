@@ -2,6 +2,15 @@
 
 use super::TargetSpec;
 
+/// What an opponent who chooses a target "of an opponent's choice" may choose among.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum OpponentsChoice {
+    /// Only the permanents that opponent controls: "... they control".
+    TheyControl,
+    /// Whatever the spec's kind and filter allow: "any target of an opponent's choice".
+    Any,
+}
+
 impl TargetSpec {
     /// "[That player] chooses target creature one of their opponents controls": the player the
     /// triggered ability carries chooses the target, among the creatures their opponents control
@@ -43,8 +52,22 @@ impl TargetSpec {
     #[must_use]
     pub const fn creature_of_opponents_choice_they_control() -> TargetSpec {
         TargetSpec {
-            chosen_by_opponent: true,
+            chosen_by_opponent: Some(OpponentsChoice::TheyControl),
             ..TargetSpec::creature()
+        }
+    }
+
+    /// "Any target of an opponent's choice": as the ability is put on the stack, its controller
+    /// chooses an opponent and that player chooses the target ([CR 603.3d]), which may be any
+    /// target, their own side included. The ability stays its controller's, so hexproof and
+    /// protection are read for them. Karplusan Minotaur.
+    ///
+    /// [CR 603.3d]: https://yawgatog.com/resources/magic-rules/#R6033d
+    #[must_use]
+    pub const fn any_target_of_opponents_choice() -> TargetSpec {
+        TargetSpec {
+            chosen_by_opponent: Some(OpponentsChoice::Any),
+            ..TargetSpec::any_target()
         }
     }
 }

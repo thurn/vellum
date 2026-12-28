@@ -17,7 +17,7 @@ use crate::state::{
     AbilityTarget, CastKind, CastStep, Casting, ObjectRef, StackEntry, StackItem, State, Target,
 };
 use crate::table::{Capability, GameTable};
-use vellum_card::PerPlayer;
+use vellum_card::{OpponentsChoice, PerPlayer};
 
 pub(super) mod aimed;
 mod amounts;
@@ -777,7 +777,7 @@ pub(super) fn options_with_limit<L: Layout>(
         };
         restricted::narrow(s, t, entry, spec, c.spec, None, 0, left, &mut set);
     }
-    if spec.chosen_by_opponent {
+    if spec.chosen_by_opponent == Some(OpponentsChoice::TheyControl) {
         chooser::narrow(s, c.player, entry.controller(), &mut set);
     }
     // The caster pays, whoever chooses the target.

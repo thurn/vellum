@@ -1,5 +1,5 @@
-//! A target that an opponent of the spell's controller chooses: "of an opponent's choice they
-//! control" ([`vellum_card::TargetSpec::chosen_by_opponent`]).
+//! A target that an opponent of the spell or ability's controller chooses: "of an opponent's
+//! choice" ([`vellum_card::TargetSpec::chosen_by_opponent`]).
 //!
 //! Implements: none. Says who chooses; the parent module owns the rules.
 
@@ -7,19 +7,33 @@ use super::{TargetSet, target_options};
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::card::Prompt;
+use crate::casting::steps::{target_spec, top};
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::state::{CastStep, Casting, State};
 use crate::table::GameTable;
+use vellum_card::OpponentsChoice;
 use vellum_card::prompt::Purpose;
 
-/// The opponents who control a permanent that `c` could choose for its current spec.
+/// The opponents who could choose the target of `c`'s current spec: those who control a
+/// permanent it could be, where the text says "they control", and otherwise every opponent
+/// while there is anything to choose.
 fn choosers<L: Layout>(s: &State<L>, t: &GameTable, c: &Casting<L>) -> PlayerSet {
-    let objects = target_options(s, t, c).objects;
-    s.opponents_of(c.player)
-        .filter(|of| !objects.filter(|slot| s.controller(slot) == of).is_empty())
+    let set = target_options(s, t, c);
+    let theirs = target_spec(s, t, top(s), c.spec)
+        .is_some_and(|spec| spec.chosen_by_opponent == Some(OpponentsChoice::TheyControl));
+    let none = set.objects.is_empty() && set.players.is_empty();
+    s.opponents_of(c.player).filter(|of| {
+        if theirs {
+            !set.objects
+                .filter(|slot| s.controller(slot) == of)
+                .is_empty()
+        } else {
+            !none
+        }
+    })
 }
 
 /// Has the opponent who is to choose the current target choose it, first asking the caster
@@ -54,7 +68,7 @@ pub(in crate::casting) fn decision<L: Layout>(
     for opponent in choosers(s, t, c).in_seat_order() {
         options.push(Opt::Player(opponent))?;
     }
-    let entry = crate::casting::steps::top(s);
+    let entry = top(s);
     let about = entry
         .object()
         .or_else(|| entry.source())
@@ -80,7 +94,8 @@ pub(in crate::casting) fn asked<L: Layout>(c: &Casting<L>, chooser: Seat) -> Cas
     }
 }
 
-/// Keeps, once an opponent is the one choosing, only the permanents that player controls.
+/// Keeps, once an opponent is the one choosing among what they control, only the permanents that
+/// player controls.
 #[cold]
 #[inline(never)]
 pub(super) fn narrow<L: Layout>(s: &State<L>, chooser: Seat, caster: Seat, set: &mut TargetSet<L>) {

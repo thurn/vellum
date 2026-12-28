@@ -12361,5 +12361,29 @@
     "card": "Eye of the Storm",
     "scenario": "Eye of the Storm lets the player who cast a card cast every copy",
     "gap": "Forge asks \"Do you want to play [card]?\" for each copy. The harness's confirmAction answers that from the script's cast offer only for a land, a card cast transformed and discover, so Forge's AI answers it and declines, and the copy is not cast."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Karplusan Minotaur",
+    "scenario": "Karplusan Minotaur's controller chooses which opponent chooses",
+    "gap": "XMage asks the controller for the opponent as a target, and the script answers with a choice, which XMage never takes."
+  },
+  {
+    "oracle": "forge",
+    "card": "Karplusan Minotaur",
+    "scenario": "Karplusan Minotaur's controller chooses which opponent chooses",
+    "gap": "Forge never asks the controller which opponent chooses, so the script's answer goes unused."
+  },
+  {
+    "oracle": "forge",
+    "card": "Karplusan Minotaur",
+    "scenario": "Karplusan Minotaur's lost flip has the opponent choose the target",
+    "gap": "The script's Forge run is asked to call a coin flip beyond those Vellum made once a lost flip's target is an opponent's to choose."
+  },
+  {
+    "oracle": "forge",
+    "card": "Karplusan Minotaur",
+    "scenario": "generated 35: flip coins on the battlefield",
+    "gap": "The script's Forge run is asked to call a coin flip beyond those Vellum made once a lost flip's target is an opponent's to choose."
   }
 ]

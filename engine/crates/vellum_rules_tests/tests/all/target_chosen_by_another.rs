@@ -8,11 +8,12 @@
 //! [CR 603.3a]: https://yawgatog.com/resources/magic-rules/#R6033a
 
 use vellum_card::effect::build::{
-    destroy, onto_battlefield_under, put_onto_attached, target, this_card_in_graveyard, you,
+    deal_damage_to_any_target, destroy, onto_battlefield_under, put_onto_attached, target,
+    this_card_in_graveyard, you,
 };
 use vellum_card::{
-    Ability, CardDef, Colors, Cost, Face, Filter, LayerSpec, Modification, Objects, Protection,
-    Subject, Subtype, SubtypeWords, Subtypes, TargetSpec, Trigger, TriggerEvent, Types,
+    Ability, CardDef, Colors, Cost, Face, Filter, Keywords, LayerSpec, Modification, Objects,
+    Protection, Subject, Subtype, SubtypeWords, Subtypes, TargetSpec, Trigger, TriggerEvent, Types,
 };
 use vellum_kernel::format::Format;
 
@@ -85,13 +86,37 @@ static KILLER: CardDef = vellum_card::card(
     }],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &KNIGHT, &PLAGUE, &KILLER]);
+/// "When this creature dies, it deals 1 damage to any target of an opponent's choice."
+static GRUDGE: CardDef = vellum_card::card(
+    "Test Grudge",
+    &[Face {
+        abilities: &[
+            Ability::triggered(&const { Trigger::of(TriggerEvent::Dies, Subject::This) })
+                .target(&TargetSpec::any_target_of_opponents_choice())
+                .effect(&deal_damage_to_any_target(1)),
+        ],
+        ..CREATURE
+    }],
+);
+
+static WARDED: CardDef = vellum_card::card(
+    "Test Warded",
+    &[Face {
+        keywords: Keywords::HEXPROOF,
+        ..CREATURE
+    }],
+);
+
+static CARDS: CardTable =
+    CardTable::new(&[&LAND, &BEAR, &KNIGHT, &PLAGUE, &KILLER, &GRUDGE, &WARDED]);
 const DECK: &Decklist = &[
     (20, LAND.name),
     (8, BEAR.name),
     (4, KNIGHT.name),
     (4, PLAGUE.name),
     (4, KILLER.name),
+    (4, GRUDGE.name),
+    (4, WARDED.name),
 ];
 
 /// A game of two or more players, set up position by position.
@@ -310,4 +335,33 @@ fn another_opponent_chooses_once_the_player_who_was_choosing_leaves() {
     choose_object(&mut g, &d, mine);
     g.settle();
     assert_eq!(g.s.object(plague).attached_to(), Some(mine));
+}
+
+/// CR 603.3d: the opponent chooses, but what is legal is read for the ability's controller, so
+/// their own hexproof creature is offered and the chooser's is not (see CR 702.11b).
+#[test]
+fn any_target_of_an_opponents_choice_reads_hexproof_for_the_controller() {
+    for seats in [2, 3] {
+        let mut g = Pod::of(&CARDS, DECK, seats);
+        let grudge = g.put(Seat::P0, GRUDGE.name);
+        let mine = g.put(Seat::P0, WARDED.name);
+        let theirs = g.put(Seat::P1, WARDED.name);
+        let killer = g.put(Seat::P0, KILLER.name);
+        g.activate(killer);
+        let d = g.decide();
+        if d.kind == DecisionKind::Target {
+            choose_object(&mut g, &d, grudge);
+        }
+        let mut d = g.settle();
+        if seats > 2 {
+            assert_eq!((d.kind, d.player), (DecisionKind::ChooseObject, Seat::P0));
+            g.pick(&d, Opt::Player(Seat::P1));
+            d = g.decide();
+        }
+        assert_eq!((d.kind, d.player), (DecisionKind::Target, Seat::P1));
+        let has = |opt| (0..d.len() as u16).any(|i| d.candidates.option(Choice(i)) == Some(opt));
+        assert!(has(Opt::Object(mine)) && !has(Opt::Object(theirs)));
+        // Its controller and the chooser are both targets too.
+        assert!(has(Opt::Player(Seat::P0)) && has(Opt::Player(Seat::P1)));
+    }
 }

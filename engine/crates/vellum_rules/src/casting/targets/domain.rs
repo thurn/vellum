@@ -15,6 +15,7 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{ObjectRef, State, Zone};
 use crate::table::{Capabilities, Capability, GameTable};
+use vellum_card::OpponentsChoice;
 
 /// What [`candidates`] chooses from: the players and abilities a spec can choose, and the
 /// objects its filter is still to pass on. This excludes permanents with shroud or protection
@@ -175,7 +176,7 @@ fn domain_of_kind<L: Layout>(
     if spec.chosen_by_carried && !spec.whose_carried {
         within = carried::controlled_by_opponents(s, within, itself.carried);
     }
-    if spec.chosen_by_opponent {
+    if spec.chosen_by_opponent == Some(OpponentsChoice::TheyControl) {
         within = carried::controlled_by_opponents(s, within, Some(you));
     }
     if spec.per == vellum_card::PerPlayer::Opponent {
