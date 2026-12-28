@@ -11,14 +11,14 @@ use kit_ui::input::Input as DeviceInput;
 use kit_ui::input::{Insets, PointerKind, Rect, Size};
 use vellum_messages::Msg;
 use vellum_protocol::prompt::{
-    Click, ClickRequest, Marked, Pile, PlaceName, PromptView, Purpose, ShapeBody,
+    ButtonId, Click, ClickRequest, Marked, Pile, PlaceName, PromptView, Purpose, ShapeBody,
 };
 use vellum_protocol::protocol::{ObjectId, Side, ZoneName};
-use vellum_protocol::script::{Mark, Subject};
-use vellum_protocol::testing::{ScriptBuilder, ViewBuilder};
+use vellum_protocol::script::{Act, Mark, Subject};
+use vellum_protocol::testing::{self, ScriptBuilder, ViewBuilder};
 
 use super::flat_layer::client;
-use super::prompts::{deciding, drag_tray_card, prompt};
+use super::prompts::{button, deciding, drag_tray_card, prompt};
 
 const MS: u64 = 1_000_000;
 
@@ -159,4 +159,48 @@ fn a_surveil_keeps_its_graveyard_inside_the_safe_area() {
             "the drop queued {command:?} with {case}"
         );
     }
+}
+
+/// Check the frame when playback opens the shade, before the next frame places the tray cards.
+#[test]
+fn the_first_frame_of_a_tray_shade_blocks_hand_presses() {
+    let mut builder = ViewBuilder::sample();
+    builder.script(ScriptBuilder::reset().build());
+    let hand = builder.card(ZoneName::Hand, Side::YOU, "Plains").slot;
+    let mut land = builder
+        .card(ZoneName::Battlefield, Side::YOU, "Swamp")
+        .clone();
+    let (mut surveil, _) = surveil_prompt(&mut builder, 2);
+    surveil
+        .buttons
+        .push(button(ButtonId::Confirm, "Done", true, true));
+    let mut client = client();
+    client.handle(Input::Update(Box::new(builder.update())));
+    client.frame(0);
+    land.tapped = true;
+    builder.script(testing::script(
+        None,
+        vec![vec![testing::step(Act::Tap { object: land })]],
+        vec![testing::timing(200.0)],
+    ));
+    client.handle(deciding(&builder, surveil, Vec::new()));
+    client.frame(MS);
+    let covered = |frame: &kit_frame::frame::Frame| {
+        frame.resolved.iter().any(|node| {
+            node.role == Role::Button && frame.name(node.name) == "Done" && node.interactive
+        })
+    };
+    let still_playing = client.frame(50 * MS);
+    assert!(!covered(still_playing), "the tray waits for playback");
+    let opening = client.frame(5_000 * MS);
+    assert!(covered(opening), "the tray opens as the script ends");
+    let hand = opening
+        .resolved
+        .iter()
+        .find(|node| node.role == Role::Card && node.id.0 == u32::from(hand.0))
+        .expect("the hand remains visible under the shade");
+    assert!(
+        !hand.interactive,
+        "the shade blocks the hand as soon as it opens"
+    );
 }

@@ -280,8 +280,10 @@ impl Table {
     pub fn hoverable(&self, slot: usize) -> bool {
         self.in_box(slot)
             || (!self.covered()
-                && !self.prompt_covers
-                && self.held.as_ref().is_none_or(|_| self.in_tray(slot)))
+                && match self.held {
+                    Some(_) => !self.prompt_covers && self.in_tray(slot),
+                    None => !self.prompt_shades(),
+                })
     }
 
     /// Whether a press may reach the card in `slot`, resting at `place`: one where the pointer
@@ -317,7 +319,9 @@ impl Table {
             // A card tucked in the stack at an end of a scrolling fan is pressed once it is
             // scrolled out; a press on the stack goes to its top card.
             Some(_) => self.in_tray(slot) && !self.tray_tucked(slot),
-            None => !waiting && !self.prompt_covers && takes,
+            // The shade opens in the frame playback ends. Its cards enter the tray on the
+            // next frame, but the hand and table already lie under the shade.
+            None => !waiting && !self.prompt_shades() && takes,
         }
     }
 
@@ -327,7 +331,7 @@ impl Table {
         self.held.is_none()
             && !self.covered()
             && !self.hand_away()
-            && !self.prompt_covers
+            && !self.prompt_shades()
             && super::takes_pointer(place)
     }
 
