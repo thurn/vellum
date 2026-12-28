@@ -29,7 +29,11 @@ pub static CARD: CardDef = Printed::DainIronfoot
             reflexive_carrying_objects(Condition::Did, 2, &Objects::Those),
         ])),
         whenever_attacks(&modify(
-            permanents(Filter::All(&[creature(), Filter::Attacking, Filter::Equipped])),
+            permanents(Filter::All(&[
+                creature(),
+                Filter::Attacking,
+                Filter::Equipped,
+            ])),
             &[Modification::AddKeywords(Keywords::DOUBLE_STRIKE)],
             Duration::EndOfTurn,
         )),

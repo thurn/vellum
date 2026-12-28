@@ -11,8 +11,8 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::FiliAndKiliJoyous
     .keywords(Keywords::HASTE)
-    .abilities(&[Ability::tap_for_mana(ManaSet::of(ManaColor::Red, 2))
-        .spent_only(&ManaRestriction {
+    .abilities(&[
+        Ability::tap_for_mana(ManaSet::of(ManaColor::Red, 2)).spent_only(&ManaRestriction {
             cast: Filter::AnyOf(&[
                 Filter::Subtype(Subtype::Dwarf),
                 Filter::Subtype(Subtype::Equipment),
@@ -21,5 +21,6 @@ pub static CARD: CardDef = Printed::FiliAndKiliJoyous
             from: ZoneSet::ALL,
             also: AlsoPays::Nothing,
             rider: None,
-        })])
+        }),
+    ])
     .card();

@@ -12,9 +12,7 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::DarksteelMonolith
     .keywords(Keywords::INDESTRUCTIBLE)
-    .abilities(&[Ability::rule_change(&RuleChange::pay_instead_once_each_turn(
-        Filter::Colorless,
-        Zone::Hand,
-        mana("{0}"),
-    ))])
+    .abilities(&[Ability::rule_change(
+        &RuleChange::pay_instead_once_each_turn(Filter::Colorless, Zone::Hand, mana("{0}")),
+    )])
     .card();
