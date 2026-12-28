@@ -15679,5 +15679,17 @@
       "rest"
     ],
     "order": "reveal, reveal, exile, lose 1 -> reveal, reveal, exile, lose"
+  },
+  "Whipgrass Entangler": {
+    "reason": "wording",
+    "note": "In the granted ability \"you\" is the creature's controller, and {X}, where X is the number of Clerics, is {1} for each Cleric.",
+    "missing": [
+      "controller",
+      "{1}"
+    ],
+    "extra": [
+      "you",
+      "{x}"
+    ]
   }
 }
