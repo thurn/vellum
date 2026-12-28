@@ -15,17 +15,34 @@ use ignite_core::inputs;
 
 use super::named::{family_named, group_scopes};
 use super::verbs::{changed_paths, matches};
-use super::{CheckRun, Checks, OpenTree};
+use super::{CheckRun, Checks, OpenTree, Prepared, RunOptions};
 use crate::server::Context;
 
 /// The most groups of edited files a cost line suggests.
 const SUGGESTED: usize = 8;
 
 impl Checks {
+    /// Lists `families` for `ignite test`, the costly ones only for the groups that `words`
+    /// name, and adds to `hints` what [`Checks::narrow_costly`] says of the rest.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn prepare_named(
+        &self,
+        ctx: &Context,
+        tree: &OpenTree,
+        words: &[&str],
+        (mut families, mut scopes): (Vec<&str>, BTreeMap<String, Vec<String>>),
+        options: &RunOptions,
+        run: &mut CheckRun,
+        hints: &mut Vec<(String, String)>,
+    ) -> Vec<Prepared> {
+        hints.extend(self.narrow_costly(ctx, tree, words, &mut families, &mut scopes, run));
+        self.prepare_scoped(ctx, tree, &families, &scopes, options, run)
+    }
+
     /// Narrows each costly family of `families` to the groups that `words` name, taking out
     /// one of which no word names a check, and returns a line for each that is still to be
     /// listed whole. A family with a listing kept for the tree's inputs costs nothing to list.
-    pub(super) fn narrow_costly(
+    fn narrow_costly(
         &self,
         ctx: &Context,
         tree: &OpenTree,
@@ -121,27 +138,27 @@ fn names_one_group(word: &str, checks: &[&str]) -> bool {
 
 /// What is printed before a family is listed whole.
 fn cost_line(name: &str, cpu_s: u32, edited: &[String]) -> String {
-    let mut line = format!(
-        "listing all of {name} runs every one of its checks: about {} CPU-minutes. ",
-        cpu_s.div_ceil(60)
-    );
-    if edited.is_empty() {
-        line.push_str(&format!(
+    let next = if edited.is_empty() {
+        format!(
             "`ignite test {name}:<group>/` lists one group alone; tip verification runs them all"
-        ));
-        return line;
-    }
-    let names: Vec<String> = edited
-        .iter()
-        .take(SUGGESTED)
-        .map(|group| format!("{name}:{group}/"))
-        .collect();
-    line.push_str(&format!(
-        "For the files your branch edits, `ignite test {}` lists only theirs",
-        names.join(" ")
-    ));
-    if edited.len() > SUGGESTED {
-        line.push_str(&format!(" ({} more groups)", edited.len() - SUGGESTED));
-    }
-    line
+        )
+    } else {
+        let names: Vec<String> = edited
+            .iter()
+            .take(SUGGESTED)
+            .map(|group| format!("{name}:{group}/"))
+            .collect();
+        let more = match edited.len().saturating_sub(SUGGESTED) {
+            0 => String::new(),
+            more => format!(" ({more} more groups)"),
+        };
+        format!(
+            "For the files your branch edits, `ignite test {}` lists only theirs{more}",
+            names.join(" ")
+        )
+    };
+    format!(
+        "listing all of {name} runs every one of its checks: about {} CPU-minutes. {next}",
+        cpu_s.div_ceil(60)
+    )
 }

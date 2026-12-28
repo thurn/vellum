@@ -2758,7 +2758,8 @@ The fields:
   the normal listing inputs. Keep groups in listing order.
   `ignite test family:red/` can then list just `red`. A request for `family:red`
   still lists the whole family because it also matches `red-fox`. Reserved
-  groups, bare words and globs in the group name also use full discovery. Only
+  groups and globs in the group name also use full discovery, and so does a
+  name without a prefix in a family that declares no `list_cpu_seconds`. Only
   the local machine remembers partial listings. A landing's recheck does the
   same for a check it runs by name, unless it rechecks the whole family. A
   listing with a `{stage}` can have groups, because the key of a partial listing
@@ -2773,7 +2774,13 @@ The fields:
   (`list_groups`). A command whose names only that family could hold exits 1, as
   nothing ran for them. Vellum's `script` family sets it: in the 48 hours to
   2:37 PM Pacific on 2026-12-23, containers started its whole listing 11 times
-  and each was stopped at 30 minutes without a verdict. On every machine,
+  and each was stopped at 30 minutes without a verdict. `ignite test` of a
+  family that declares it lists, for a name without a prefix, only the groups of
+  the checks that the name matches in the family's newest listing. A name that
+  matches none lists nothing of the family and gets the `left` line, and a group
+  that the tree lacks is skipped. Before it lists such a family whole, for a
+  glob or a name that several groups begin with, it prints the CPU cost and the
+  groups named after the files that the branch edits. On every machine,
   `ignite land` and `ignite check` leave the family in the same way when the
   declared cost is more than `[gate] total_cpu_minutes`, the CPU that a whole
   gate may spend. They then list the files the change edits together with the

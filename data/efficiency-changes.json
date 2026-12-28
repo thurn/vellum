@@ -5375,5 +5375,10 @@
     "label": "Skipping splice costs and rare mana abilities where no card has them, testing filter groups' types and controllers without a call, and copying funds and scores less reduced the champion benchmark on the cloud verifier from 839,177,655 to 816,452,191 instructions.",
     "metric": "ignite.gate-instructions",
     "expect": "down"
+  },
+  {
+    "label": "`ignite test` lists a family whose listing plays every check (`script`) only for the groups of the checks that its names match, also for names without a `<family>:` prefix, and prints the cost before a whole listing. Five such runs in the 24 hours to 1 PM Pacific on December 28, 2026 used 67,300 CPU-seconds.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
