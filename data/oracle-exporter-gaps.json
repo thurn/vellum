@@ -12139,5 +12139,53 @@
     "card": "Jodah's Avenger",
     "scenario": "generated 11: activate ability 0 and on to the next upkeep on the battlefield",
     "gap": "When ModifyByChoice mixes keywords with a non-keyword choice like protection from red, Vellum sends the choice's list index under purpose choose-keyword, but the Forge exporter decodes choose-keyword values as keyword bit indices (so index 2 becomes haste)."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Jhoira's Timebug",
+    "scenario": "It puts another time counter on a suspended card you own",
+    "gap": "XMage's JhoirasTimebugEffect asks one yes/no, whether to add a time counter rather than remove one, while Vellum asks \"may\" and then which of the two instructions to follow, and the XMage exporter cannot turn those two answers into one."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Jhoira's Timebug",
+    "scenario": "It removes a time counter from a permanent you control",
+    "gap": "XMage's JhoirasTimebugEffect asks one yes/no, whether to add a time counter rather than remove one, while Vellum asks \"may\" and then which of the two instructions to follow, and the XMage exporter cannot turn those two answers into one."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Jhoira's Timebug",
+    "scenario": "generated 7: activate ability 0 on the battlefield with a time counter on a creature",
+    "gap": "XMage's JhoirasTimebugEffect asks one yes/no, whether to add a time counter rather than remove one, while Vellum asks \"may\" and then which of the two instructions to follow, and the XMage exporter cannot turn those two answers into one."
+  },
+  {
+    "oracle": "forge",
+    "card": "Jhoira's Timebug",
+    "scenario": "It puts another time counter on a suspended card you own",
+    "gap": "Forge's AddOrRemoveCounter asks a binary add-or-remove choice, while Vellum asks \"may\" and then which of the two instructions to follow, and the Forge exporter cannot answer the one with the other."
+  },
+  {
+    "oracle": "forge",
+    "card": "Jhoira's Timebug",
+    "scenario": "It removes a time counter from a permanent you control",
+    "gap": "Forge's AddOrRemoveCounter asks a binary add-or-remove choice, while Vellum asks \"may\" and then which of the two instructions to follow, and the Forge exporter cannot answer the one with the other."
+  },
+  {
+    "oracle": "forge",
+    "card": "Jhoira's Timebug",
+    "scenario": "generated 7: activate ability 0 on the battlefield with a time counter on a creature",
+    "gap": "Forge's AddOrRemoveCounter asks a binary add-or-remove choice, while Vellum asks \"may\" and then which of the two instructions to follow, and the Forge exporter cannot answer the one with the other."
+  },
+  {
+    "oracle": "forge",
+    "card": "Jhoira's Timebug",
+    "scenario": "You may leave the time counters as they are",
+    "gap": "Forge's script for the card has no Optional parameter, so Forge never asks the \"may\" question this scenario declines, and its script cannot make Forge leave the counters alone."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Jhoira's Timebug",
+    "scenario": "You may leave the time counters as they are",
+    "gap": "XMage's JhoirasTimebugEffect.apply makes the controller add or remove a time counter and never offers to do neither, so the script cannot make it decline. This looks like an XMage fault, but Forge never asks either, so no oracle confirms it and it cannot be recorded as a divergence."
   }
 ]
