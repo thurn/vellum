@@ -20,8 +20,6 @@ pub(in crate::check) const fn ward_cost_ok(ability: &crate::Ability) -> bool {
         && match cost.parts() {
             [] => !no_mana,
             [CostPart::Life(n)] => *n > 0,
-            // "Ward—Get five poison counters."
-            [CostPart::GetPoison(n)] => no_mana && *n > 0,
             // "Ward—Discard a card or pay {2}."
             [CostPart::OneOf(_)] => cost.discard_or_mana().is_some(),
             // "Ward—Pay life equal to Raubahn's power", or a discard.
@@ -38,7 +36,9 @@ pub(in crate::check) const fn ward_cost_ok(ability: &crate::Ability) -> bool {
                     },
                 ),
             ] => no_mana,
-            [
+            // A sacrifice, or "Ward—Get five poison counters."
+            [CostPart::GetPoison(n)]
+            | [
                 CostPart::Chosen(
                     CostAction::Sacrifice,
                     Chosen {
