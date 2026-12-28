@@ -97,6 +97,7 @@ was not found and fixed in the same session. Newest first.
   the two `Flickerform` scenarios with a response and with two activations. No
   type tells an object this effect moved from one that something else moved the
   same way.
+
 - "The next time that creature would deal damage this turn, prevent that damage"
   (`Dazzling Reflection`) prevented what the creature dealt to only one
   recipient. The rest of what it dealt at that time, as with trample or an
