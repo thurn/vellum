@@ -310,6 +310,7 @@ impl Players {
             | Players::TargetOrController(_)
             | Players::DamagedThisWay
             | Players::Unpaid
+            | Players::WithNumber(_)
             | Players::DealtCombatDamageByThisThisTurn
             | Players::OpponentsWhoAttackedYou
             | Players::OpponentsWho(_)

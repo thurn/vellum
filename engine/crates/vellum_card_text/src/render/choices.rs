@@ -509,6 +509,7 @@ impl Ctx {
                  player with the highest number loses that much life"
                     .to_owned()
             }
+            ChoiceEffect::EachPlayerRevealsSecretNumber => super::turns::revealing_numbers(),
             ChoiceEffect::ChooseLandOrNonlandOpponentGuesses => {
                 "choose land or nonland. An opponent guesses whether the top card of your \
                  library is the chosen kind. Reveal that card"

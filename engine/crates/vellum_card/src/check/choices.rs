@@ -83,6 +83,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::EachPlayerChoosesCreatureType { .. }
         | ChoiceEffect::EachPlayerChoosesCreatureTypeSparing { .. }
         | ChoiceEffect::EachPlayerSecretlyChoosesNumber
+        | ChoiceEffect::EachPlayerRevealsSecretNumber
         | ChoiceEffect::RemoveAnyCountersAmong { .. }
         | ChoiceEffect::MoveCountersAmong { .. }
         | ChoiceEffect::DistributeMovedCounters { .. }

@@ -53,6 +53,7 @@ impl Scope<'_> {
             | Players::SacrificedThisWay
             | Players::DamagedThisWay
             | Players::Unpaid
+            | Players::WithNumber(_)
             | Players::DidntDiscard(_)
             | Players::DidntDiscardCount { .. }
             | Players::GiftRecipient

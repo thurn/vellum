@@ -112,7 +112,7 @@ pub use effect::{
     TwoColorMana, UpkeepAction, UpkeepLimit, ZoneMoves,
 };
 pub use effect::{
-    ByType, CastBudget, Choose, ChooseTotal, PutTo, RevealCapped, Revealed, fraction,
+    ByType, CastBudget, Choose, ChooseTotal, NumberRank, PutTo, RevealCapped, Revealed, fraction,
 };
 pub use effect::{EMPOWER_JACE_MOST, JACE_TOKEN, empower_jace};
 pub use facts::Quantities;
@@ -208,16 +208,16 @@ pub mod prelude {
         KeywordEffect, Keywords, Kinds, LayerSpec, Lends, Lent, LentFrom, LibraryOrder,
         LibraryPosition, LibraryRest, ManaChange, ManaColor, ManaCost, ManaGain, ManaRestriction,
         ManaSet, Measure, Modal, Mode, ModeCount, Modification, Named, NextSpellFlash, NextTime,
-        Objects, OpeningHand, OptionKind, PerPlayer, PickLimit, Place, PlayerDesignation,
-        PlayerRules, Players, PreventSide, Prevention, Prompt, Protection, PtSigns, Purpose,
-        PutOnto, PutTo, Quality, Recipients, RedirectedAmount, Reference, ReferenceNoun,
-        Replacement, RevealCapped, Revealed, Rewrite, Room, RuleChange, SUSPEND_CAST,
-        SUSPEND_UPKEEP, ShortcutAlternative, ShortcutAnswer, ShortcutDef, ShortcutOption,
-        ShortcutOutcome, ShortcutPick, ShortcutStep, SizedTokens, Span, SparedAuras, SpellCost,
-        StackEffect, Stat, StatValue, Stop, Subtype, Subtypes, Supertypes, Taken, Tally, Tapped,
-        TargetChange, TargetKind, TargetSpec, Term, TextWord, TextWords, TimeOfDay, Trigger,
-        TriggerCause, TriggerEvent, TriggerSources, TurnDeed, TurnPhase, TurnPoint, TurnStep,
-        TwoColorMana, Types, UpkeepAction, UpkeepLimit, When, Wording, Zone, ZoneMoves, ZoneSet,
-        card, card_with_shape, mana,
+        NumberRank, Objects, OpeningHand, OptionKind, PerPlayer, PickLimit, Place,
+        PlayerDesignation, PlayerRules, Players, PreventSide, Prevention, Prompt, Protection,
+        PtSigns, Purpose, PutOnto, PutTo, Quality, Recipients, RedirectedAmount, Reference,
+        ReferenceNoun, Replacement, RevealCapped, Revealed, Rewrite, Room, RuleChange,
+        SUSPEND_CAST, SUSPEND_UPKEEP, ShortcutAlternative, ShortcutAnswer, ShortcutDef,
+        ShortcutOption, ShortcutOutcome, ShortcutPick, ShortcutStep, SizedTokens, Span,
+        SparedAuras, SpellCost, StackEffect, Stat, StatValue, Stop, Subtype, Subtypes, Supertypes,
+        Taken, Tally, Tapped, TargetChange, TargetKind, TargetSpec, Term, TextWord, TextWords,
+        TimeOfDay, Trigger, TriggerCause, TriggerEvent, TriggerSources, TurnDeed, TurnPhase,
+        TurnPoint, TurnStep, TwoColorMana, Types, UpkeepAction, UpkeepLimit, When, Wording, Zone,
+        ZoneMoves, ZoneSet, card, card_with_shape, mana,
     };
 }

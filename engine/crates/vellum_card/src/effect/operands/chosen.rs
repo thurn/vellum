@@ -32,6 +32,18 @@ const fn chosen_among(costs: &[Cost]) -> Option<&Filter> {
     None
 }
 
+/// Whether each player takes part in a choice that holds nothing else.
+const fn asks_each_player(choice: &ChoiceEffect) -> bool {
+    matches!(
+        choice,
+        ChoiceEffect::BalanceToFewest
+            | ChoiceEffect::BidLife
+            | ChoiceEffect::RedistributeLifeTotals
+            | ChoiceEffect::EachPlayerSecretlyChoosesNumber
+            | ChoiceEffect::EachPlayerRevealsSecretNumber
+    )
+}
+
 /// The operands of a choice that holds more than one list of them reads: one that ends in a
 /// sacrifice and reads two filters, [`ChoiceEffect::SacrificeByFilters`] and
 /// [`ChoiceEffect::ChooseByTypeSacrificeRest`], [`ChoiceEffect::DealDividedDamage`],
@@ -87,11 +99,7 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
     {
         return Operands::of_players(players);
     }
-    if let ChoiceEffect::BalanceToFewest
-    | ChoiceEffect::BidLife
-    | ChoiceEffect::RedistributeLifeTotals
-    | ChoiceEffect::EachPlayerSecretlyChoosesNumber = choice
-    {
+    if asks_each_player(choice) {
         return Operands::of_players(&Players::EachPlayer);
     }
     if let ChoiceEffect::SeparatePermanentsRandom { among, .. } = choice {

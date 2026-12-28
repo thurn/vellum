@@ -1,9 +1,11 @@
-//! A number a player chose in secret ([`ChoiceEffect::EachPlayerSecretlyChoosesNumber`]), as
-//! Menacing Ogre asks for, stays out of a state dealt for the player who chooses after them.
+//! A number a player chose in secret ([`ChoiceEffect::asks_secret_numbers`]), as Menacing
+//! Ogre asks for, stays out of a state dealt for the player who chooses after them.
 
 use std::collections::BTreeSet;
 
-use vellum_engine::card::{Ability, CardDef, CardShape, ChoiceEffect, Effect, Face, Types};
+use vellum_engine::card::{
+    Ability, CardDef, CardShape, ChoiceEffect, Effect, Face, Players, Types,
+};
 use vellum_engine::event::Sink;
 use vellum_engine::rng::SplitMix64;
 use vellum_engine::state::Pending;
@@ -15,18 +17,37 @@ use vellum_engine::{
 
 use crate::Other as _;
 
-/// "Each player secretly chooses a number ...", as a sorcery with no cost.
-static BIDDING: CardDef = CardDef {
-    name: "Test Bidding",
-    shape: CardShape::Single,
-    tokens: &[],
-    faces: &[Face::EMPTY
-        .cost(vellum_engine::card::ManaCost::NONE)
-        .types(Types::SORCERY)
-        .abilities(&[Ability::spell().effect(&Effect::Choice(
-            ChoiceEffect::EachPlayerSecretlyChoosesNumber,
-        ))])],
-};
+/// A sorcery with no cost and this effect.
+const fn sorcery(faces: &'static [Face]) -> CardDef {
+    CardDef {
+        name: "Test Bidding",
+        shape: CardShape::Single,
+        tokens: &[],
+        faces,
+    }
+}
+
+const BLANK: Face = Face::EMPTY
+    .cost(vellum_engine::card::ManaCost::NONE)
+    .types(Types::SORCERY);
+
+/// "Each player secretly chooses a number ..."
+static BIDDING: CardDef = sorcery(&[BLANK.abilities(&[Ability::spell().effect(&Effect::Choice(
+    ChoiceEffect::EachPlayerSecretlyChoosesNumber,
+))])]);
+
+/// "Each player secretly chooses a number 0 or greater, then all players reveal those numbers ...
+/// Each player may draw up to three cards", which asks each of them for another number.
+static REVEALING: CardDef =
+    sorcery(&[
+        BLANK.abilities(&[Ability::spell().effect(&Effect::Sequence(&[
+            Effect::Choice(ChoiceEffect::EachPlayerRevealsSecretNumber),
+            Effect::DrawUpTo {
+                player: Players::EachPlayer,
+                max: 3,
+            },
+        ]))]),
+    ]);
 
 static LAND: CardDef = CardDef {
     name: "Test Bidding Land",
@@ -36,6 +57,7 @@ static LAND: CardDef = CardDef {
 };
 
 static CARDS: CardTable = CardTable::new(&[&BIDDING, &LAND]);
+static REVEALING_CARDS: CardTable = CardTable::new(&[&REVEALING, &LAND]);
 const DECK: &Decklist = &[(4, BIDDING.name), (16, LAND.name)];
 
 /// The number the first player chooses.
@@ -98,10 +120,33 @@ fn dealt(s: &State, t: &GameTable, viewer: Seat) -> BTreeSet<Vec<usize>> {
 
 #[test]
 fn a_number_chosen_in_secret_is_dealt_anew_for_the_next_player() {
-    let t = GameTable::new(Format::CONSTRUCTED, &CARDS, [DECK; 2]).unwrap();
-    let (s, me) = second_question(&t, &mut Scratch::new());
-    let own = BTreeSet::from([vec![usize::from(CHOSEN)]]);
-    assert_eq!(dealt(&s, &t, me), own, "the player who chose it knows it");
-    let theirs = dealt(&s, &t, me.other());
-    assert!(theirs.len() > 3, "the other player's is drawn: {theirs:?}");
+    for cards in [&CARDS, &REVEALING_CARDS] {
+        let t = GameTable::new(Format::CONSTRUCTED, cards, [DECK; 2]).unwrap();
+        let (s, me) = second_question(&t, &mut Scratch::new());
+        let own = BTreeSet::from([vec![usize::from(CHOSEN)]]);
+        assert_eq!(dealt(&s, &t, me), own, "the player who chose it knows it");
+        let theirs = dealt(&s, &t, me.other());
+        assert!(theirs.len() > 3, "the other player's is drawn: {theirs:?}");
+    }
+}
+
+/// Every number is revealed by the time a later instruction asks for one, so none is drawn anew.
+#[test]
+fn numbers_already_revealed_are_dealt_as_they_are() {
+    let t = GameTable::new(Format::CONSTRUCTED, &REVEALING_CARDS, [DECK; 2]).unwrap();
+    let x = &mut Scratch::new();
+    let (mut s, me) = second_question(&t, x);
+    let mut known = vec![usize::from(CHOSEN)];
+    for (answer, drawer) in [(3, me), (1, me.other())] {
+        apply(&mut s, &t, x, &mut Replay, Choice(answer));
+        known.push(usize::from(answer));
+        let Step::Decide(d) = next(&mut s, &t, x, &mut Replay) else {
+            panic!("the game ended");
+        };
+        assert_eq!((d.kind, d.player), (DecisionKind::Mode, drawer));
+        for viewer in [me, me.other()] {
+            let dealt = dealt(&s, &t, viewer);
+            assert_eq!(dealt, BTreeSet::from([known.clone()]));
+        }
+    }
 }

@@ -80,6 +80,12 @@ pub(crate) struct Registers<L: Layout> {
     /// The players the last [`vellum_card::Effect::EachMayPay`] asked who did not pay
     /// ([`vellum_card::Players::Unpaid`]).
     pub(crate) unpaid: PlayerSet,
+    /// The players who revealed the highest of the numbers chosen in secret
+    /// ([`vellum_card::NumberRank::Highest`]).
+    pub(crate) highest_number: PlayerSet,
+    /// The players who revealed any but the lowest of them
+    /// ([`vellum_card::NumberRank::NotLowest`]).
+    pub(crate) not_lowest_number: PlayerSet,
     /// The cards the destroy instructions of this resolution have put into a graveyard
     /// ([`vellum_card::Objects::DestroyedBySpell`]), kept in a game with a card that reads them.
     pub(crate) destroyed: Bitboard<L::Slot>,
@@ -185,6 +191,8 @@ impl<L: Layout> Default for Registers<L> {
             sacrificed: None,
             unable: PlayerSet::NOBODY,
             unpaid: PlayerSet::NOBODY,
+            highest_number: PlayerSet::NOBODY,
+            not_lowest_number: PlayerSet::NOBODY,
             destroyed: Bitboard::EMPTY,
             destroyed_refs: Vec::new(),
             destroyed_count: 0,

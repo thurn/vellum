@@ -3,10 +3,8 @@
 use super::taken_filters::{first_taken_of, taken_of};
 use crate::effect::{
     Amount, Arrival, Attacking, ChoiceEffect, Condition, Effect, Objects, Players, Recipients,
-    Taken,
 };
-use crate::{KeepEffect, ManaGain};
-use crate::{PutOnto, cost::CostPart, filter::Filter};
+use crate::{KeepEffect, ManaGain, PutOnto, cost::CostPart, effect::Taken, filter::Filter};
 
 mod attached;
 mod chosen;
@@ -561,6 +559,7 @@ impl Effect {
                 | ChoiceEffect::OneOfBy { .. }
                 | ChoiceEffect::SeparatePermanentsRandom { .. }
                 | ChoiceEffect::EachPlayerSecretlyChoosesNumber
+                | ChoiceEffect::EachPlayerRevealsSecretNumber
                 | ChoiceEffect::ReturnOneOf { .. }
                 | ChoiceEffect::EachPlayerChoosesCreatureType { .. }
                 | ChoiceEffect::EachPlayerChoosesCreatureTypeSparing { .. }),

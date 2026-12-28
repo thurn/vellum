@@ -1,11 +1,11 @@
 //! Choices made as a spell or ability resolves, and permissions that last: a creature type chosen in
 //! secret (A Killer Among Us), a search of several zones (Agency Outfitter), up to one permanent
 //! for each player (Krenko's Buzzcrusher), cards their exiler may play until the end of their next
-//! turn (Expedited Inheritance), additional land plays from a spell (Tail the Suspect) and two
-//! revealed piles (Intrude on the Mind). See [CR 608.2d]: "If an effect of a spell or ability
-//! offers any choices other than choices already made as part of casting the spell, activating the
-//! ability, or otherwise putting the spell or ability on the stack, the player announces these
-//! while applying the effect."
+//! turn (Expedited Inheritance), additional land plays from a spell (Tail the Suspect), two
+//! revealed piles (Intrude on the Mind) and numbers that all players reveal (Wheel of Misfortune).
+//! See [CR 608.2d]: "If an effect of a spell or ability offers any choices other than choices
+//! already made as part of casting the spell, activating the ability, or otherwise putting the
+//! spell or ability on the stack, the player announces these while applying the effect."
 //!
 //! [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
 
@@ -26,6 +26,7 @@ const BUZZCRUSHER: &str = names::KRENKOS_BUZZCRUSHER;
 const INHERITANCE: &str = names::EXPEDITED_INHERITANCE;
 const KELLAN: &str = names::KELLAN_INQUISITIVE_PRODIGY;
 const INTRUDE: &str = names::INTRUDE_ON_THE_MIND;
+const WHEEL: &str = names::WHEEL_OF_MISFORTUNE;
 const HUMAN: &str = "Human Token";
 const MERFOLK: &str = "Merfolk Token";
 const THOPTER: &str = "Thopter Token";
@@ -539,6 +540,72 @@ const REVEALED_PILES: &[Scenario] = &[
         ]),
 ];
 
+/// Three players each choose a number, P0's Wheel first in turn order. The Wheel's own hand and
+/// library cards differ, so a new hand is told from the old one.
+const WHEEL_OF_THREE: Scenario = POD
+    .interaction(&[ADELINE, URZA, REKI])
+    .battlefield(P0, &[names::MOUNTAIN; 3])
+    .hand(P0, &[WHEEL, names::SWAMP])
+    .hand(P1, &[names::SWAMP; 2])
+    .hand(P2, &[names::SWAMP; 3])
+    .library(P0, &[names::ISLAND; 8])
+    .library(P1, &[names::ISLAND; 8])
+    .library(P2, &[names::ISLAND; 8]);
+
+/// "Each player secretly chooses a number 0 or greater, then all players reveal those numbers
+/// simultaneously and determine the highest and lowest numbers revealed this way. Wheel of
+/// Misfortune deals damage equal to the highest number to each player who chose that number. Each
+/// player who didn't choose the lowest number discards their hand, then draws seven cards."
+const NUMBERS_OF_THREE: &[Scenario] = &[
+    WHEEL_OF_THREE
+        .titled("Wheel of Misfortune damages both players tied for the highest of three numbers")
+        .actions(&[
+            Player(P0).casts(WHEEL),
+            Resolve,
+            Player(P0).chooses_number(4),
+            Player(P1).chooses_number(7),
+            Player(P2).chooses_number(7),
+            Player(P0).life(40),
+            Player(P1).life(33),
+            Player(P2).life(33),
+            Player(P0).has_cards(Zone::Hand, 1),
+            Player(P1).has(Zone::Hand, names::ISLAND, 7),
+            Player(P1).has(Zone::Graveyard, names::SWAMP, 2),
+            Player(P2).has(Zone::Hand, names::ISLAND, 7),
+            Player(P2).has(Zone::Graveyard, names::SWAMP, 3),
+        ]),
+    WHEEL_OF_THREE
+        .titled("Wheel of Misfortune leaves both players tied for the lowest number their hands")
+        .actions(&[
+            Player(P0).casts(WHEEL),
+            Resolve,
+            Player(P0).chooses_number(5),
+            Player(P1).chooses_number(0),
+            Player(P2).chooses_number(0),
+            Player(P0).life(35),
+            Player(P1).life(40),
+            Player(P2).life(40),
+            Player(P0).has(Zone::Hand, names::ISLAND, 7),
+            Player(P1).has(Zone::Hand, names::SWAMP, 2),
+            Player(P2).has(Zone::Hand, names::SWAMP, 3),
+        ]),
+    WHEEL_OF_THREE
+        .titled("Wheel of Misfortune gives the middle of three numbers a new hand and no damage")
+        .actions(&[
+            Player(P0).casts(WHEEL),
+            Resolve,
+            Player(P0).chooses_number(2),
+            Player(P1).chooses_number(9),
+            Player(P2).chooses_number(1),
+            Player(P0).life(40),
+            Player(P1).life(31),
+            Player(P2).life(40),
+            Player(P0).has(Zone::Hand, names::ISLAND, 7),
+            Player(P1).has(Zone::Hand, names::ISLAND, 7),
+            Player(P2).has(Zone::Hand, names::SWAMP, 3),
+        ]),
+];
+
 /// The scenarios of each card, by its name.
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (KILLER, SECRETS),
@@ -550,4 +617,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (KELLAN, LAND_PLAYS),
     (KELLAN, CONTROLLED),
     (INTRUDE, REVEALED_PILES),
+    (WHEEL, NUMBERS_OF_THREE),
 ];

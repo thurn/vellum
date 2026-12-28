@@ -88,6 +88,7 @@ impl Ctx {
             .or_else(|| self.divided_then_struck_back(effects))
             .or_else(|| self.dug_card_gains_first(effects))
             .or_else(|| self.one_deals_none_another_is_dealt_none(effects))
+            .or_else(|| self.highest_number_damaged(effects))
     }
 
     /// "Look at the top five cards of your library. For each card, put that card into your

@@ -75,6 +75,7 @@ fn other_players(player: Players) -> Neighbours<Players> {
         | Players::TargetOrController(_)
         | Players::DamagedThisWay
         | Players::Unpaid
+        | Players::WithNumber(_)
         | Players::DidntDiscard(_)
         | Players::DidntDiscardCount { .. } => SIMPLE
             .into_iter()

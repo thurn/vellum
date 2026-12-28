@@ -511,9 +511,7 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
                     | Capability::RemembersCastZone.bit(),
             );
         }
-        if let Effect::Choice(vellum_card::ChoiceEffect::EachPlayerSecretlyChoosesNumber) =
-            instruction
-        {
+        if matches!(instruction, Effect::Choice(choice) if choice.asks_secret_numbers()) {
             walked.set(walked.get() | Capability::SecretNumbers.bit());
         }
         if let Effect::Bring(vellum_card::Bring::SizedTokensOfChosen(_)) = instruction {

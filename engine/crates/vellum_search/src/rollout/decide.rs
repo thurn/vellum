@@ -600,23 +600,18 @@ fn choose_number_for_damage<L: Layout>(
 }
 
 /// The most that `player` chooses in secret where the highest number costs that much life
-/// ([`vellum_engine::card::ChoiceEffect::EachPlayerSecretlyChoosesNumber`]):
+/// ([`vellum_engine::card::ChoiceEffect::asks_secret_numbers`]):
 /// a quarter of their life. None when the resolving ability asks no such number.
 fn secret_number_cap<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
     player: Seat,
 ) -> Option<i64> {
-    use vellum_engine::card::{Behavior, ChoiceEffect, Effect};
+    use vellum_engine::card::{Behavior, Effect};
     let Behavior::Data(body) = obs.resolving_ability(t)?.body() else {
         return None;
     };
-    let secret = |e: &Effect| {
-        matches!(
-            e,
-            Effect::Choice(ChoiceEffect::EachPlayerSecretlyChoosesNumber)
-        )
-    };
+    let secret = |e: &Effect| matches!(e, Effect::Choice(choice) if choice.asks_secret_numbers());
     (body.any(&secret)).then_some(obs.player(player).life().quantity_i64() / 4)
 }
 

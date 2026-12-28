@@ -3,7 +3,7 @@
 use super::super::Ctx;
 use super::super::filters::Kind;
 use crate::Types;
-use crate::effect::{Objects, Players, TurnDeed};
+use crate::effect::{NumberRank, Objects, Players, TurnDeed};
 use crate::filter::Filter;
 use crate::index::SpecIx;
 use crate::trigger::{Subject, TriggerEvent};
@@ -48,6 +48,12 @@ impl Ctx {
                 Some(who) => who.clone(),
                 None => "each player who didn't".to_owned(),
             },
+            Players::WithNumber(NumberRank::Highest) => {
+                "each player who chose that number".to_owned()
+            }
+            Players::WithNumber(NumberRank::NotLowest) => {
+                "each player who didn't choose the lowest number".to_owned()
+            }
             Players::DidntDiscard(filter) => format!(
                 "each opponent who didn't discard {} this way",
                 if *filter == Filter::Not(&Filter::Types(Types::LAND)) {
@@ -152,6 +158,7 @@ impl Ctx {
                 | Players::TargetOrController(_)
                 | Players::DamagedThisWay
                 | Players::Unpaid
+                | Players::WithNumber(_)
                 | Players::DidntDiscard(_)
                 | Players::DidntDiscardCount { .. }
                 | Players::DealtCombatDamageByThisThisTurn
@@ -242,6 +249,7 @@ impl Ctx {
             | Players::TargetOrController(_)
             | Players::DamagedThisWay
             | Players::Unpaid
+            | Players::WithNumber(_)
             | Players::DidntDiscard(_)
             | Players::DidntDiscardCount { .. }
             | Players::DealtCombatDamageByThisThisTurn

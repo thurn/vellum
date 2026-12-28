@@ -508,6 +508,11 @@ pub enum Players {
     /// did not pay it, because they declined or could not. Nobody before one. Osseous
     /// Sticktwister.
     Unpaid,
+    /// "Each player who chose that number", "each player who didn't choose the lowest number":
+    /// those whose number has this rank among the ones that the last
+    /// [`super::ChoiceEffect::EachPlayerRevealsSecretNumber`] of the resolution revealed. Nobody
+    /// before one. Wheel of Misfortune.
+    WithNumber(super::NumberRank),
     /// "Each opponent who didn't discard a [filter] card this way": the opponents of the
     /// effect's controller who own none of the cards that the last instruction to discard
     /// discarded and that pass the filter, because they had no card or discarded something
@@ -835,6 +840,7 @@ impl Players {
             | Players::TargetOrController(_)
             | Players::DamagedThisWay
             | Players::Unpaid
+            | Players::WithNumber(_)
             | Players::DidntDiscard(_)
             | Players::DidntDiscardCount { .. }
             | Players::DealtCombatDamageByThisThisTurn

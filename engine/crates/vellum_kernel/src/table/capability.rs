@@ -779,7 +779,7 @@ with_first_capabilities! {
     /// ([`crate::trackers::TurnFlag::BeganEmptyHanded`]).
     BeganEmptyHanded = 317,
     /// Each player secretly chooses a number
-    /// ([`vellum_card::ChoiceEffect::EachPlayerSecretlyChoosesNumber`]), so a state dealt for one
+    /// ([`vellum_card::ChoiceEffect::asks_secret_numbers`]), so a state dealt for one
     /// player draws the others' numbers anew ([`crate::observation::Observation::determinize`]).
     SecretNumbers = 318,
     /// A delayed ability lasts "for as long as any of those cards remain exiled"
