@@ -17405,5 +17405,31 @@
       "end",
       "until"
     ]
+  },
+  "Theorist's Sanctum": {
+    "reason": "wording",
+    "note": "Beholding a Jace is choosing a Jace you control or revealing a Jace card from your hand, so the land enters tapped unless you do either.",
+    "missing": [
+      "behold",
+      "not"
+    ],
+    "extra": [
+      "card",
+      "control",
+      "hand",
+      "reveal",
+      "revealed",
+      "unless",
+      "your"
+    ],
+    "order": "behold -> reveal"
+  },
+  "Violent Echoes": {
+    "reason": "wording",
+    "note": "\"If it is dealt excess damage this way\" is Oracle's \"if excess damage was dealt to that permanent this way\": the spell deals damage to its one target alone.",
+    "missing": [
+      "was"
+    ],
+    "extra": []
   }
 }
