@@ -125,8 +125,6 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::CastSpellOfColor(..)
         | Condition::CastSpellThisTurn(..)
         | Condition::AttackedWith(..)
-        | Condition::AttackedWithAtLeast(..)
-        | Condition::PutCounterOnThisTurn(..)
         | Condition::AttackedWithThisCombat(..)
         | Condition::AttackedWithTotalPower(..)
         | Condition::AttackedWithThis(..)
@@ -244,8 +242,6 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::CastSpellOfColor(..)
         | Condition::CastSpellThisTurn(..)
         | Condition::AttackedWith(..)
-        | Condition::AttackedWithAtLeast(..)
-        | Condition::PutCounterOnThisTurn(..)
         | Condition::AttackedWithThisCombat(..)
         | Condition::AttackedWithTotalPower(..)
         | Condition::AttackedWithThis(..)
@@ -411,12 +407,9 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         Condition::All(conditions) | Condition::Any(conditions) => conditions.iter().all(supported),
         // "As long as you've cast an instant or sorcery spell this turn", noted as each spell
         // becomes cast. "As long as another Knight entered the battlefield under your control
-        // this turn", noted as each permanent enters. "As long as you attacked with three or more
-        // Merfolk this turn", noted as the attack is declared.
+        // this turn", noted as each permanent enters.
         Condition::TurnOf(players)
         | Condition::CastSpellThisTurn(players, _)
-        | Condition::AttackedWithAtLeast(players, _, _)
-        | Condition::PutCounterOnThisTurn(players, _)
         | Condition::EnteredThisTurnUnder { players, .. } => turn_of(*players).is_some(),
         Condition::During { turn, .. } => during_supported(*turn),
         // "As long as the top card of your library is black".
@@ -700,12 +693,6 @@ pub fn holds<L: Layout>(
         Condition::TurnOf(players) => is_turn_of(s, *players, results),
         Condition::IsExtraTurn => s.turn().is_extra_turn(),
         Condition::CastSpellThisTurn(players, filter) => results.cast_spell_kind(*players, filter),
-        Condition::AttackedWithAtLeast(players, filter, n) => {
-            results.attacked_with_at_least(*players, filter, *n)
-        }
-        Condition::PutCounterOnThisTurn(players, filter) => {
-            results.put_counter_on_kind(*players, filter)
-        }
         Condition::EnteredThisTurnUnder {
             players,
             filter,

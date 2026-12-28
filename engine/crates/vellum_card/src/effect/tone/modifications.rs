@@ -60,7 +60,6 @@ pub(super) fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
             | Modification::GrantRetrace
             | Modification::GrantJumpStart
             | Modification::GrantBeamMeUp { .. }
-            | Modification::GrantMiracle(_)
             | Modification::GrantDredge(_)
             | Modification::GrantMayhem
             | Modification::GrantFlashback { .. }

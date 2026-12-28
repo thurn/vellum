@@ -411,16 +411,6 @@ pub enum Condition {
     ///
     /// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
     AttackedWith(Players, &'static Filter),
-    /// "As long as you attacked with three or more Merfolk this turn" (Deepway Navigator):
-    /// at least one of the named players attacked this turn with this many different creatures
-    /// that the filter accepted as they became attacking creatures ([CR 508.1k]). One that attacks
-    /// in two combats is one creature, and one that has left the battlefield since still counts,
-    /// but the new object it returns as is another one ([CR 400.7]). The filter is read as
-    /// [`Condition::AttackedWith`] reads its own.
-    ///
-    /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
-    /// [CR 508.1k]: https://yawgatog.com/resources/magic-rules/#R5081k
-    AttackedWithAtLeast(Players, &'static Filter, u8),
     /// "If a Pirate and a Vehicle attacked this combat" (Fearless Swashbuckler), which is two of
     /// these in [`Condition::All`]: [`Condition::AttackedWith`], asked of the current combat
     /// phase alone. One creature that both filters accept satisfies both, and one that has left
@@ -660,14 +650,6 @@ pub enum Condition {
     ///
     /// [CR 701.21a]: https://yawgatog.com/resources/magic-rules/#R70121a
     SacrificedThisTurn(Players, &'static Filter),
-    /// "If you put a counter on a creature this turn" (Lasting Tarfire): at least one of the
-    /// named players put a counter of any kind on a permanent that the filter accepted as the
-    /// counter was put, whoever controls it and whatever became of either since. Counters it was
-    /// given as it entered count for the player who put them ([CR 122.6a]). The filter is read
-    /// for the player who put the counter and as the card prints it.
-    ///
-    /// [CR 122.6a]: https://yawgatog.com/resources/magic-rules/#R1226a
-    PutCounterOnThisTurn(Players, &'static Filter),
     /// "If a creature or planeswalker an opponent controlled was dealt excess damage this turn"
     /// (Rith, Liberated Primeval): one that any of these players controlled as it was dealt the
     /// damage, by one source or by several at once, in combat or not ([CR 120.10]): "If those

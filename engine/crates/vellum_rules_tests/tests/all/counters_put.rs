@@ -191,16 +191,6 @@ static RALLY: CardDef = vellum_card::definition::card(
     }],
 );
 
-/// "This creature has double strike as long as you've put a counter on a creature this turn."
-static PUTTER: CardDef = creature!(
-    "Test Counter Putter",
-    &[Ability::static_ability(&LayerSpec {
-        affected: Objects::This,
-        condition: Some(Condition::PutCounterOnThisTurn(Players::You, &CREATURE)),
-        modifications: &[Modification::AddKeywords(Keywords::DOUBLE_STRIKE)],
-    })],
-);
-
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &ADAPTER,
@@ -214,7 +204,6 @@ static CARDS: CardTable = CardTable::new(&[
     &SAGA,
     &SCORER,
     &RALLY,
-    &PUTTER,
 ]);
 
 const DECK: &Decklist = &[
@@ -230,7 +219,6 @@ const DECK: &Decklist = &[
     (1, SAGA.name),
     (2, SCORER.name),
     (1, RALLY.name),
-    (1, PUTTER.name),
 ];
 
 fn game() -> Game {
@@ -510,39 +498,4 @@ fn an_instruction_after_counters_are_put_reads_a_static_ability_that_counts_them
         assert!(keywords.contains(Keywords::VIGILANCE));
         assert!(keywords.contains(Keywords::DOUBLE_STRIKE));
     }
-}
-
-/// Puts a flying counter by an effect of `by`'s on the permanent in `slot`.
-fn put_by(g: &mut Game, slot: Slot, by: crate::facade::ids::Seat) {
-    let permanent = g.s.permanent_at(slot).expect("a permanent");
-    let mut game = crate::facade::game::Game::new(&mut g.s, &g.t, &mut g.x.events);
-    crate::facade::zones::counters::add(
-        &mut game,
-        permanent,
-        CounterKind::Flying,
-        1,
-        crate::facade::zones::counters::Putter::effect(by),
-    )
-    .unwrap();
-}
-
-#[test]
-fn a_counter_counts_for_the_player_who_put_it_on_a_permanent_of_the_kind_asked_about() {
-    let mut g = game();
-    let asks = mine(&mut g, PUTTER.name);
-    let land = mine(&mut g, LAND.name);
-    let theirs = g.give(g.them, TALLY.name, Zone::Battlefield);
-    let (me, them) = (g.me, g.them);
-    let doubled = |g: &mut Game| {
-        crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
-        g.s.derived(asks).keywords.contains(Keywords::DOUBLE_STRIKE)
-    };
-    put_by(&mut g, asks, them);
-    assert!(!doubled(&mut g), "an opponent put it on your creature");
-    put_by(&mut g, land, me);
-    assert!(!doubled(&mut g), "you put it on a land");
-    put_by(&mut g, theirs, me);
-    assert!(doubled(&mut g), "you put it on an opponent's creature");
-    g.s.begin_turn(&g.t).unwrap();
-    assert!(!doubled(&mut g), "a new turn");
 }

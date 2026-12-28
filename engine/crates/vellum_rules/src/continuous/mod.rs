@@ -371,7 +371,6 @@ pub(crate) fn instruction<L: Layout>(
             | Modification::GrantRetrace
             | Modification::GrantJumpStart
             | Modification::GrantBeamMeUp { .. }
-            | Modification::GrantMiracle(_)
             | Modification::GrantDredge(_)
             | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType

@@ -52,23 +52,6 @@ was not found and fixed in the same session. Newest first.
   `Kaya's Ghostform` making the same mistake for "dies or is put into exile", so
   it returned nothing either. It now has a scenario for each of the two zones.
 
-- `Protean Raider` offered to enter as a copy of a creature in a turn in which its
-  controller had not attacked, although its raid ability says "if you attacked
-  this turn". The other replacements of entering read their ability's condition,
-  but the search for an ability that has the permanent enter as a copy
-  (`Offer::of` in `vellum_rules/src/replacement/entering/copying.rs`) did not. It
-  now asks the same `condition::holds`. Guard: two scenarios in the card's file,
-  one without an attack and one after an attack. No type tells an ability whose
-  condition was read from one whose condition was not.
-- `Protean Raider` offered to enter as a copy of a creature in a turn in which
-  its controller had not attacked, although its raid ability says "if you
-  attacked this turn". The other replacements of entering read their ability's
-  condition, but the search for an ability that has the permanent enter as a
-  copy (`Offer::of` in `vellum_rules/src/replacement/entering/copying.rs`) did
-  not. It now asks the same `condition::holds`. Guard: two scenarios in the
-  card's file, one without an attack and one after an attack. No type tells an
-  ability whose condition was read from one whose condition was not.
-
 - While `Seifer, Balamb Rival` was being written, review found that attacking
   two players with `Bitter Work` would have asked for the order of two identical
   draws. A trigger that fires once for each attacked player had begun to record

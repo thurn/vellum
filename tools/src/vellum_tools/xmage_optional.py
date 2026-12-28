@@ -151,18 +151,6 @@ def optional_pick(exporter: Exporter, card: str) -> tuple[bool, str] | None:
             if (
                 choose["kind"] == "Choose"
                 and choose.get("optional")
-                and choose.get("objects") == "InZoneOf Hand"
-                and move["kind"] == "Exile"
-                and move.get("objects") == "Those"
-                and xmage_classes.uses(card, "chooseUse(")
-                and xmage_classes.uses(card, "new TargetCard(0, 1, Zone.HAND,")
-            ):
-                # "You may choose a nonland card from it. If you do, that player exiles that
-                # card" (Specter's Shriek): a yes or no comes before the choice of the card.
-                return (True, "setChoice")
-            if (
-                choose["kind"] == "Choose"
-                and choose.get("optional")
                 and move["kind"] == "ReturnToHand"
                 and move.get("objects") == "Those"
             ):

@@ -5,7 +5,6 @@
 
 use super::{attack_agreement, attack_cost, has, stacks};
 use vellum_card::Span;
-use vellum_kernel::memos::Met;
 use vellum_kernel::reference::Permanent;
 
 use crate::PlayerSet;
@@ -222,13 +221,6 @@ pub(super) fn announce_attack<L: Layout>(
     if (t.tally_place(Count::AttackedPowerThisCombat, Span::ThisTurn)).is_some() {
         layers::refresh(s, t, sink)?;
         s.note_attacked_power(t, s.turn().active(), attackers)?;
-    }
-    // Each creature becomes an attacking one at the same time (see CR 508.1k), and the layers are
-    // brought up to date again before the attack triggers, for a static ability that counts them.
-    if (t.tallies().met_counts().iter()).any(|(met, _)| matches!(met, Met::Attacked(_))) {
-        layers::refresh(s, t, sink)?;
-        s.note_attackers_matching(t, s.turn().active(), attackers)?;
-        layers::refresh(s, t, sink)?;
     }
     if t.can(Capability::CombatDeclarations) {
         for i in 0..s.battlefield().len() {

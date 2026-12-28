@@ -662,8 +662,6 @@ impl Scope<'_> {
             | Condition::EnteredLastTurnUnder {
                 players, filter, ..
             }
-            | Condition::AttackedWithAtLeast(players, filter, _)
-            | Condition::PutCounterOnThisTurn(players, filter)
             | Condition::SacrificedThisTurn(players, filter) => self.history(players, filter),
             // Asked of the ability's source, and noted with no source for the filter to name.
             Condition::CrewedThisTurnBy(filter) => both(

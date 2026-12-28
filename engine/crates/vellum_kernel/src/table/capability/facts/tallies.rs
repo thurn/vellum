@@ -51,13 +51,6 @@ pub(super) fn tally_reader<'a>(
             if another {
                 read_last_turn(reads, Count::EnteredKindsAgain);
             }
-        } else if let Node::Condition(Condition::AttackedWithAtLeast(..)) = node {
-            // Counted at a place of its own (`Tallies::met_counts`). A static ability that asks may
-            // begin to apply with the attack.
-            *seen = true;
-        } else if let Node::Condition(Condition::PutCounterOnThisTurn(..)) = node {
-            *seen = true;
-            read_this_turn(reads, Count::CounteredKinds);
         } else if let Node::Condition(Condition::AttackedWithThisCombat(..)) = node {
             read_this_turn(reads, Count::AttackerKindsThisCombat);
         } else if let Node::Condition(Condition::AttackedWithTotalPower(..)) = node {

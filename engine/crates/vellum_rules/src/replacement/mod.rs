@@ -83,8 +83,8 @@ pub mod turns;
 pub(crate) use damage::ability_of;
 pub use draws::dredges;
 pub(crate) use draws::{
-    CycledDraw, DrawReplacement, DrawnInstead, ability_card, counts_would_draw, draw, draw_count,
-    dredge, next_instruction,
+    CycledDraw, DrawReplacement, DrawnInstead, ability_card, draw, draw_count, dredge,
+    next_instruction,
 };
 pub(crate) use enchant::{
     Attaches, Enchants, could_enchant, could_have_enchanted, enchants, has_nothing_to_enchant,

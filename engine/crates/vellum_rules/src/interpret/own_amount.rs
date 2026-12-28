@@ -288,8 +288,6 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::CastSpellOfColor(..)
         | Condition::CastSpellThisTurn(..)
         | Condition::AttackedWith(..)
-        | Condition::AttackedWithAtLeast(..)
-        | Condition::PutCounterOnThisTurn(..)
         | Condition::AttackedWithThisCombat(..)
         | Condition::AttackedWithTotalPower(..)
         | Condition::AttackedWithThis(..)

@@ -558,12 +558,6 @@ impl<L: Layout> Offer<L> {
         let Some((n, offer)) = found else {
             return Ok(None);
         };
-        // "Raid — If you attacked this turn, you may have this creature enter as a copy": with
-        // the condition false, nothing is offered (see CR 614.12).
-        let controller = entering_player(s, slot, entry.controller);
-        if !super::condition::holds(s, t, slot, controller, &entry, offer.ability) {
-            return Ok(None);
-        }
         let lost = layers::lost_entering(s, t, slot, entry, face, copied)?;
         Ok((!lost.contains(n)).then_some(offer))
     }

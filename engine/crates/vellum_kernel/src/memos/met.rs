@@ -10,9 +10,9 @@
 //! permanent remembers the players whose filter accepted it ([`Memo::Met`]). The other object may
 //! leave or change afterward, and so may the controller of a permanent that entered.
 //!
-//! Two questions are about the permanent itself: to which players it dealt combat damage as a source
-//! that a filter accepted, and which players attacked with it as a creature that one accepted. They
-//! keep a permanent from being counted twice ([`crate::trackers::Tallies::met_counts`]).
+//! One question is about the permanent itself: to which players it dealt combat damage as a source
+//! that a filter accepted. It keeps a source from being counted twice
+//! ([`State::combat_damagers`]).
 //!
 //! Implements: none. Stores what the combat and damage rules of `vellum_rules` note.
 
@@ -42,9 +42,6 @@ pub enum Met {
     /// ([`Filter::ControlledByDealtCombatDamageBy`]). The players it is remembered for are those
     /// dealt the damage.
     DealtCombatDamage(&'static Filter),
-    /// The player attacked with it as a creature this filter accepts
-    /// ([`Condition::AttackedWithAtLeast`]).
-    Attacked(&'static Filter),
     /// It entered the battlefield under the player's control ([`Filter::EnteredUnderYouThisTurn`]).
     EnteredUnder,
     /// The player put a counter on it, also as it entered ([`Filter::PutCounterOnThisTurn`]).

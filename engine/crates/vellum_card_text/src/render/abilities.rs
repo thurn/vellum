@@ -583,7 +583,6 @@ impl Ctx {
             Modification::GrantMayhem => format!("{has} {GRANTED_MAYHEM}"),
             // "Land cards in your graveyard have dredge 2", as The Necrobloom says.
             Modification::GrantDredge(n) => format!("{has} dredge {n}"),
-            Modification::GrantMiracle(cost) => format!("{has} miracle {}", mana_text(cost)),
             Modification::GrantOthers => format!("{has} this card's other abilities"),
             Modification::GrantFlashback { cost } => {
                 format!("{has} {}", super::lent::flashback(cost))

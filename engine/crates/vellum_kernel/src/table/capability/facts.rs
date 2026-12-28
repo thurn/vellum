@@ -5,7 +5,7 @@
 use vellum_card::{
     Ability, AbilityKind, Amount, CardDef, Condition, CostKeyword, CostPart, CostedAbilities,
     EquipRule, Filter, Governed, Limit, Node, Objects, Players, Replacement, Span, Stat, StatValue,
-    Tally, TargetSpec, Trigger, TriggerEvent, Zone,
+    Subject, Tally, TargetSpec, Trigger, TriggerEvent, Zone, trigger::CastNumber,
 };
 
 mod departed;
@@ -662,13 +662,11 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
 /// ([`Condition::CrewedThisTurnBy`]), the moves between zones that a tally
 /// counts ([`Tally::ZoneMoves`]), the kinds of counter removed from permanents
 /// ([`Tally::CountersRemoved`]), the filters by which a card counts the sources that dealt a
-/// player combat damage ([`Filter::ControlledByDealtCombatDamageBy`]) or the creatures a player
-/// attacked with ([`Condition::AttackedWithAtLeast`]), the permanents a player put a counter on
-/// ([`Condition::PutCounterOnThisTurn`]), and those by which one
+/// player combat damage ([`Filter::ControlledByDealtCombatDamageBy`]), and those by which one
 /// counts the permanents a player sacrificed ([`Tally::SacrificedMatching`]), each once, in the
 /// order the cards name them. No game is played with more of the last four than there are places
 /// for ([`crate::trackers::MOVE_PLACES`], [`crate::trackers::REMOVED_KIND_PLACES`],
-/// [`crate::trackers::MET_PLACES`], [`crate::trackers::SACRIFICED_FILTER_PLACES`]). What each
+/// [`crate::trackers::DAMAGER_PLACES`], [`crate::trackers::SACRIFICED_FILTER_PLACES`]). What each
 /// face asks as its spell becomes cast ([`crate::trackers::AskedAsCast`]) is found with them.
 #[allow(clippy::too_many_lines, reason = "one arm per kind of filter")]
 pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilters, TableError> {
@@ -714,12 +712,6 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
             Node::Condition(&Condition::SacrificedThisTurn(_, filter)) => {
                 add(&mut found.sacrifice, filter);
             }
-            Node::Condition(&Condition::PutCounterOnThisTurn(_, filter)) => {
-                add(&mut found.countered, filter);
-            }
-            Node::Condition(&Condition::AttackedWithAtLeast(_, filter, _)) => {
-                found.count_once(Met::Attacked(filter));
-            }
             Node::Condition(&Condition::CrewedThisTurnBy(filter)) => {
                 add(&mut found.crewer, filter);
             }
@@ -731,7 +723,7 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
             Node::Filter(&filter) => {
                 Met::add_asked(filter, &mut found.met);
                 if let Filter::ControlledByDealtCombatDamageBy { sources, .. } = filter {
-                    found.count_once(Met::DealtCombatDamage(sources));
+                    add(&mut found.damager_counts, sources);
                 }
             }
             Node::Amount(&Amount::Tally(_, Tally::ZoneMoves(moves), _))
@@ -773,7 +765,7 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
         super::rule_facts::add_first_arrivals(def, &mut found.moves);
         if found.moves.len() > crate::trackers::MOVE_PLACES
             || found.removed.len() > crate::trackers::REMOVED_KIND_PLACES
-            || found.met_counts.len() > crate::trackers::MET_PLACES
+            || found.damager_counts.len() > crate::trackers::DAMAGER_PLACES
             || found.sacrificed.len() > crate::trackers::SACRIFICED_FILTER_PLACES
         {
             return Err(TableError::Rule {
@@ -783,6 +775,41 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
         }
     }
     Ok(found)
+}
+
+/// The filter of each trigger on the nth matching spell ([`CastNumber::counts_matching`]),
+/// each count of matching spells ([`super::turn_facts::casts_counted_by`]), and each filtered
+/// [`Governed::SpellCap`] counted by filter, each once (at most
+/// [`crate::trackers::CAST_FILTER_PLACES`]).
+pub(in crate::table) fn counted_casts(defs: &[&CardDef]) -> Result<Vec<Filter>, TableError> {
+    let mut filters = Vec::new();
+    for def in defs {
+        for face in def.faces {
+            for trigger in (face.abilities.iter().chain(face.grants)).filter_map(Ability::trigger) {
+                if (trigger.cast_number).is_some_and(CastNumber::counts_matching)
+                    && let Subject::A(filter) = trigger.subject
+                    && !filters.contains(&filter)
+                {
+                    filters.push(filter);
+                }
+            }
+            super::rule_facts::push_spell_cap_filters(face, &mut filters);
+        }
+        def.walk(&mut |node| {
+            if let Some(filter) = super::turn_facts::casts_counted_by(node)
+                && !filters.contains(filter)
+            {
+                filters.push(*filter);
+            }
+        });
+        if filters.len() > crate::trackers::CAST_FILTER_PLACES {
+            return Err(TableError::Rule {
+                card: def.name,
+                unchecked: Unchecked::Rules,
+            });
+        }
+    }
+    Ok(filters)
 }
 
 /// The filter of each [`Tally::EnteredMatching`] tally, each once, up to

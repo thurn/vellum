@@ -34,15 +34,8 @@ def hidden_pick_directly(cards: Cards, source: str | None) -> bool:
     """Whether XMage asks for one optional choice with no confirmation first."""
     if source is None:
         return False
-    if cards.puts_chosen_hand_card_onto_battlefield(source) and (
-        xmage_classes.uses(
-            source, "controller.choose(Outcome.PutLandInPlay, target, source, game)"
-        )
-        or (
-            xmage_classes.uses(source, "new TargetCardInHand(0, 1,")
-            and xmage_classes.uses(source, "player.choose(outcome, player.getHand(),")
-            and not xmage_classes.uses(source, "chooseUse(")
-        )
+    if cards.puts_chosen_hand_card_onto_battlefield(source) and xmage_classes.uses(
+        source, "controller.choose(Outcome.PutLandInPlay, target, source, game)"
     ):
         # The optional TargetCardInHand takes the card or a skip from the choice queue.
         return True

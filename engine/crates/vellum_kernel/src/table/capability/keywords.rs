@@ -135,14 +135,6 @@ pub(super) fn keyword_grants(modifications: &[Modification]) -> Capabilities {
                 found | Capability::Mayhem.bit()
             } else if let Modification::GrantDredge(_) = modification {
                 found | Capability::Dredge.bit()
-            } else if let Modification::GrantMiracle(cost) = modification {
-                // A draw asks as it does of a card that prints miracle, and counts the cards drawn.
-                found
-                    | Capability::Miracle.bit()
-                    | Capability::CardsDrawn.bit()
-                    | Capabilities::when(cost.phyrexian() > 0, Capability::Phyrexian)
-                    | super::body::body_capabilities(vellum_card::GIVEN_MIRACLE_CAST.body())
-                    | super::facts::facts_read_by(&vellum_card::GIVEN_MIRACLE_CAST)
             } else if let Modification::GrantToCards(_) = modification {
                 // The scan for activations in seldom used zones is where these are looked for,
                 // in a hand too.

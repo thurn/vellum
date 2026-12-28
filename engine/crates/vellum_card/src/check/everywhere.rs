@@ -15,8 +15,8 @@ const ELSEWHERE_KEYWORDS: Keywords = Keywords::LIFELINK
     .union(Keywords::FLASH);
 
 /// Whether every one of `modifications` changes card types, subtypes or colors, grants
-/// keywords the rules read off the battlefield, grants escape, retrace, dredge, mayhem or flashback to cards in a graveyard, miracle to cards in a hand, or an
-/// activated ability to cards in either, or a cast trigger to spells: the changes an effect on objects in every zone may make ([`Malformed::Everywhere`]).
+/// keywords the rules read off the battlefield, grants escape, retrace, dredge, mayhem or flashback to cards in a graveyard, or an
+/// activated ability to cards there or in a hand, or a cast trigger to spells: the changes an effect on objects in every zone may make ([`Malformed::Everywhere`]).
 const fn reaches_every_zone(modifications: &[Modification]) -> bool {
     let mut i = 0;
     while i < modifications.len() {
@@ -42,7 +42,6 @@ const fn reaches_every_zone(modifications: &[Modification]) -> bool {
                 | Modification::GrantRetrace
                 | Modification::GrantJumpStart
                 | Modification::GrantBeamMeUp { .. }
-                | Modification::GrantMiracle(_)
                 | Modification::GrantDredge(_)
                 | Modification::GrantMayhem
                 | Modification::GrantFlashback { .. }

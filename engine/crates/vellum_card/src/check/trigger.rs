@@ -24,12 +24,10 @@ pub(super) const fn check(ability: &Ability) -> Checked {
     };
     if matches!(
         trigger.event,
-        TriggerEvent::Draws(
-            crate::Draws::FromCyclingOtherNonland | crate::Draws::FirstExceptDrawStepFirst
-        )
+        TriggerEvent::Draws(crate::Draws::FromCyclingOtherNonland)
     ) {
         return Err(Malformed::NotYet(
-            "a trigger on draws that only a replacement names",
+            "a trigger on draws from a cycling ability",
         ));
     }
     if matches!(ability.limit(), Limit::FirstTimeEachTurn) && !trigger.takes_first_time() {

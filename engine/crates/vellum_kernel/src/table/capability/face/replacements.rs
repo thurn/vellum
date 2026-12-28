@@ -75,8 +75,17 @@ pub(super) fn replacement_capabilities(
             | Capability::SpellsCast.bit()
             | Capability::PlayerMarks.bit();
     }
-    if let Replaced::Draw(_, draws) = replacement.replaces {
-        found |= draw_counts(draws);
+    if matches!(
+        replacement.replaces,
+        Replaced::Draw(_, Draws::ExceptFirstInDrawStep | Draws::FirstInDrawStep)
+    ) {
+        found |= Capability::DrewInDrawStep.bit();
+    }
+    if matches!(
+        replacement.replaces,
+        Replaced::Draw(_, Draws::Nth(_) | Draws::FirstTo(_))
+    ) {
+        found |= Capability::CardsDrawn.bit();
     }
     if matches!(
         replacement.replaces,
@@ -156,18 +165,5 @@ pub(super) fn granted_of_death(grants: &[vellum_card::Ability]) -> Capabilities 
         ON_TOP
     } else {
         Capabilities::NONE
-    }
-}
-
-/// What a replacement of `draws` counts: the cards drawn this turn or in the draw step, and the
-/// draws that would have happened.
-fn draw_counts(draws: Draws) -> Capabilities {
-    match draws {
-        Draws::ExceptFirstInDrawStep | Draws::FirstInDrawStep => Capability::DrewInDrawStep.bit(),
-        Draws::FirstExceptDrawStepFirst => {
-            Capability::DrewInDrawStep.bit() | Capability::FirstDrawsEachTurn.bit()
-        }
-        Draws::Nth(_) | Draws::FirstTo(_) => Capability::CardsDrawn.bit(),
-        Draws::Each | Draws::FromCyclingOtherNonland => Capabilities::NONE,
     }
 }

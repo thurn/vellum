@@ -307,9 +307,6 @@ impl Ctx {
             Condition::AttackedWithThisCombat(_, filter) => {
                 self.attacked_this_combat(&[*filter], true)
             }
-            Condition::AttackedWithAtLeast(..) | Condition::PutCounterOnThisTurn(..) => {
-                self.done_this_turn(condition, true)
-            }
             Condition::AttackedWithThis(players) => self.attacked_with_this(players, true),
             Condition::AttackedWithTotalPower(who, n) => self.attacked_with_power(who, n, true),
             Condition::DealtCombatDamageBy { .. }
@@ -619,9 +616,6 @@ impl Ctx {
             Condition::AttackedWith(players, filter) => self.attacked_with(players, *filter, false),
             Condition::AttackedWithThisCombat(_, filter) => {
                 self.attacked_this_combat(&[*filter], false)
-            }
-            Condition::AttackedWithAtLeast(..) | Condition::PutCounterOnThisTurn(..) => {
-                self.done_this_turn(condition, false)
             }
             Condition::AttackedWithThis(players) => self.attacked_with_this(players, false),
             Condition::AttackedWithTotalPower(who, n) => self.attacked_with_power(who, n, false),

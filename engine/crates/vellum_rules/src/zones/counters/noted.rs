@@ -21,8 +21,7 @@ use crate::table::{Capability, GameTable};
 /// ([`Count::CountersPut`]). +1/+1 counters put on a creature are counted for the player who put
 /// them, too ([`Count::PlusOnePutOnCreatures`]): the permanent's controller, for a placement that
 /// names nobody (see CR 122.6a). Those among them that the player put on a creature they control are
-/// counted once more ([`Count::PlusOnePutOnOwnCreatures`]). The kinds of permanent the counters
-/// were put on are noted of the player who put them ([`Count::CounteredKinds`]). Each permanent remembers the player who
+/// counted once more ([`Count::PlusOnePutOnOwnCreatures`]). Each permanent remembers the player who
 /// put them ([`note_putters`]). Each is written only in a game with a
 /// card that asks. Nothing is noted of an object that has left the battlefield. Each token of a
 /// stack is given its amount.
@@ -54,7 +53,6 @@ pub(crate) fn note_put<L: Layout>(
         || asked(Count::PlusOneCountersPut)
         || asked(Count::PlusOnePutOnCreatures)
         || asked(Count::PlusOnePutOnOwnCreatures)
-        || asked(Count::CounteredKinds)
     {
         count_put(s, t, placed)?;
     }
@@ -94,7 +92,6 @@ fn count_put<L: Layout>(
     placed: &[Option<Placement<L>>],
 ) -> Result<(), Full> {
     let mut put = Vec::new();
-    let mut kinds = Vec::new();
     for &(object, kind, amount, by) in placed.iter().flatten() {
         let slot = object.slot;
         if !s.is_current(object) || !s.object(slot).on_battlefield() {
@@ -104,10 +101,6 @@ fn count_put<L: Layout>(
         let all = L::Count::try_from_u64(all).ok_or(Full::here())?;
         let controller = s.controller(slot);
         put.push((Count::CountersPut, controller, all));
-        if !t.tallies().countered_filters().is_empty() && !amount.is_zero() {
-            let putter = by.unwrap_or(controller);
-            kinds.push((putter, s.countered_kinds_of(t, putter, slot)?));
-        }
         if kind == CounterKind::PlusOne {
             put.push((Count::PlusOneCountersPut, controller, all));
             if s.derived(slot).types.contains(Types::CREATURE) {
@@ -121,9 +114,6 @@ fn count_put<L: Layout>(
     }
     for (count, player, all) in put {
         s.count_by(t, count, player, all)?;
-    }
-    for (putter, kinds) in kinds {
-        s.note_countered_kinds(t, putter, kinds)?;
     }
     layers::rederive(s, t)
 }

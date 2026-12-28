@@ -25,13 +25,9 @@ use crate::game::Game;
 use crate::ids::{CardId, Seat};
 use crate::layout::{Layout, Queue};
 use crate::replacement;
-use crate::resolution::Resolution;
-use crate::state::{
-    AbilityRef, Count, PendingTrigger, StackItem, State, TriggerInfo, TriggeredAbility,
-};
+use crate::state::{AbilityRef, Count, PendingTrigger, State, TriggerInfo, TriggeredAbility};
 use crate::table::Capability;
 use crate::table::GameTable;
-use vellum_kernel::query::zone_characteristics::{ELSEWHERE, Reach};
 
 /// Offers `player`, who has just drawn the card in `slot`, to reveal it for its miracle cost
 /// ([CR 702.94a]): "'Miracle [cost]' means 'You may reveal this card from your hand as you
@@ -78,88 +74,9 @@ pub(crate) fn as_drawn<L: Layout>(
     if game.table.can(Capability::RevealFirstDraw) {
         reveal_for_permanents(game, player, slot)?;
     }
-    if let Some(ability) = miracle_ability(game.state, game.table, slot) {
-        let ability = TriggeredAbility::own(ability);
-        offer(game, player, slot, ability, TriggerInfo::default())?;
-    }
-    if is_given(game.table) {
-        offer_given(game, player, slot)?;
-    }
-    Ok(())
-}
-
-/// Offers `player` to reveal the card they drew for each miracle that an effect gives it in their
-/// hand now ([`vellum_card::Modification::GrantMiracle`]). The effect is read with the card already
-/// in the hand, since only there does it reach the card. Each gives an ability of its own, with a
-/// reveal of its own. The ability that triggers carries which cost it lets the card be cast for, so
-/// the card may still be cast for it once the source of the effect has left.
-#[cold]
-#[inline(never)]
-fn offer_given<L: Layout>(game: &mut Game<'_, L>, player: Seat, slot: L::Slot) -> Result<(), Full> {
-    // The instruction that drew the card may have changed which effects there are.
-    crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
-    let mut costs: L::Queue<u8, ELSEWHERE> = Default::default();
-    for (reach, number) in given(game.state, game.table, slot) {
-        hit_giver(game.state, game.table, reach);
-        costs.push(number)?;
-    }
-    for &number in costs.iter() {
-        let info = TriggerInfo::new(None, player, L::Count::from(number));
-        offer(game, player, slot, TriggeredAbility::given_miracle(), info)?;
-    }
-    Ok(())
-}
-
-/// Notes that the static ability at `reach` applied, for the coverage of card definitions.
-#[allow(
-    clippy::disallowed_methods,
-    reason = "names the granting ability by its place on the granting permanent's face"
-)]
-fn hit_giver<L: Layout>(s: &State<L>, t: &GameTable, reach: Reach<L>) {
-    let face = s.definition(reach.source).face(t);
-    crate::coverage::hit(&face.abilities[usize::from(reach.ability)]);
-}
-
-/// Whether a card of the game gives cards in a hand miracle.
-#[inline]
-fn is_given(t: &GameTable) -> bool {
-    t.keyed_grants().miracles().next().is_some()
-}
-
-/// Each miracle that an effect gives the card in `slot` in a hand, with the number of its cost among
-/// the game's grants.
-pub(crate) fn given<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    slot: L::Slot,
-) -> impl Iterator<Item = (Reach<L>, u8)> {
-    s.miracles_given(t, slot).filter_map(|(reach, cost)| {
-        let mut costs = t.keyed_grants().miracles();
-        costs.find_map(|(number, given)| (given == cost).then_some((reach, number)))
-    })
-}
-
-/// The number among the game's grants of the cost that the resolving miracle ability lets its card be
-/// cast for, if an effect gave the card that miracle ([`offer_given`]) and its face does not list it.
-#[cold]
-#[inline(never)]
-pub(crate) fn given_cost<L: Layout>(resolution: &Resolution<'_, L>) -> Option<u8> {
-    let StackItem::Triggered { of, info } = resolution.entry.item else {
-        return None;
+    let Some(ability) = miracle_ability(game.state, game.table, slot) else {
+        return Ok(());
     };
-    (of.ability.is_given_miracle())
-        .then(|| u8::try_from(info.amount.to_i64()).expect("the number of a grant"))
-}
-
-/// Asks `player` whether to reveal the card in `slot` for its miracle `ability`, and has the ability
-/// trigger if they do.
-fn offer<L: Layout>(
-    game: &mut Game<'_, L>,
-    player: Seat,
-    slot: L::Slot,
-    ability: TriggeredAbility,
-    info: TriggerInfo<L>,
-) -> Result<(), Full> {
     if !reveal(game, player, slot, Purpose::Miracle)? {
         return Ok(());
     }
@@ -170,10 +87,10 @@ fn offer<L: Layout>(
             source: Some(s.object_ref(slot)),
             card,
             face,
-            ability,
+            ability: TriggeredAbility::own(ability),
             controller: player.into(),
         },
-        info,
+        info: TriggerInfo::default(),
         words: None,
         batch: Default::default(),
     };
@@ -187,8 +104,7 @@ fn offer<L: Layout>(
 ///
 /// This reads which card is on top, which no player knows. The answer only chooses whether a
 /// run is made on a copy of the state, and a run that meets no question does the same on
-/// either, so nothing a player could not know changes what happens. In a game with a card that gives
-/// cards in a hand miracle, any card may ask. It holds only while that
+/// either, so nothing a player could not know changes what happens. It holds only while that
 /// card stays the one drawn: the caller makes sure nothing replaces the draw and no replay of
 /// a save binds another card to the slot as it is drawn ([`crate::chance::replaying`]).
 pub(crate) fn may_ask_on_next_draw<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
@@ -196,7 +112,6 @@ pub(crate) fn may_ask_on_next_draw<L: Layout>(s: &State<L>, t: &GameTable, playe
         .to_i64()
         == 0
         && (t.can(Capability::RevealFirstDraw)
-            || is_given(t)
             || s.library_cards_from_top(player)
                 .next()
                 .is_some_and(|slot| miracle_ability(s, t, slot).is_some()))

@@ -32,7 +32,6 @@ pub mod freerunning;
 pub mod frenzy;
 pub mod gift;
 pub mod given_madness;
-pub mod given_miracle;
 pub mod hexproof;
 pub mod hideaway;
 pub mod indestructible;
@@ -93,7 +92,6 @@ pub(super) static MODULES: &[&[(&str, &[Scenario])]] = &[
     frenzy::BY_CARD,
     gift::BY_CARD,
     given_madness::BY_CARD,
-    given_miracle::BY_CARD,
     hexproof::BY_CARD,
     hideaway::BY_CARD,
     indestructible::BY_CARD,

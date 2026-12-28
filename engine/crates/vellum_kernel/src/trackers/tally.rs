@@ -254,7 +254,7 @@ impl<L: Layout> State<L> {
     /// The players a static ability's tally names, for the controller `you` of its permanent:
     /// "you", each opponent or each player, the only ones the layers read
     /// ([`crate::static_ability`]).
-    pub(super) fn tally_players(&self, you: Seat, players: Players) -> PlayerSet {
+    fn tally_players(&self, you: Seat, players: Players) -> PlayerSet {
         match players {
             Players::You => PlayerSet::only(you),
             Players::EachOpponent => self.opponents_of(you),

@@ -202,28 +202,20 @@ pub struct KeyedFacts {
 }
 
 /// The beam me up that `face`'s static abilities give cards in a graveyard, its mana left empty as
-/// the mana cost of the face cast, and the miracle they give cards in a hand.
-fn card_keyword_facts(face: &Face) -> impl Iterator<Item = KeyedFacts> {
+/// the mana cost of the face cast.
+fn graveyard_keyword_facts(face: &Face) -> impl Iterator<Item = KeyedFacts> {
     (face.abilities.iter())
         .filter_map(vellum_card::Ability::layer)
         .flat_map(|spec| spec.modifications)
-        .filter_map(|part| {
-            let (keyword, mana) = if let vellum_card::Modification::GrantBeamMeUp { .. } = part {
-                ("BeamMeUp", String::new())
-            } else if let vellum_card::Modification::GrantMiracle(cost) = part {
-                ("Miracle", mana_text(*cost).unwrap_or_default())
-            } else {
-                return None;
-            };
-            Some(KeyedFacts {
-                keyword: keyword.to_owned(),
-                mana,
-            })
+        .filter(|part| matches!(part, vellum_card::Modification::GrantBeamMeUp { .. }))
+        .map(|_| KeyedFacts {
+            keyword: "BeamMeUp".to_owned(),
+            mana: String::new(),
         })
 }
 
-/// The costs of mana `face`'s rule changes give spells or cards in a hand, the beam me up its
-/// static abilities give cards in a graveyard, and the miracle they give cards in a hand.
+/// The costs of mana `face`'s rule changes give spells or cards in a hand, and the beam me up its
+/// static abilities give cards in a graveyard.
 pub(crate) fn keyed_facts(face: &Face) -> Vec<KeyedFacts> {
     let rules = face.abilities.iter().filter_map(vellum_card::Ability::rule);
     rules
@@ -240,13 +232,12 @@ pub(crate) fn keyed_facts(face: &Face) -> Vec<KeyedFacts> {
                     | GrantedKeyword::Foretell
                     | GrantedKeyword::BeamMeUp { .. }
                     | GrantedKeyword::Madness
-                    | GrantedKeyword::Miracle
                     | GrantedKeyword::ManaValue => variant(&grant.keyword),
                 },
                 mana: mana_text(grant.cost).unwrap_or_default(),
             })
         })
-        .chain(card_keyword_facts(face))
+        .chain(graveyard_keyword_facts(face))
         .collect()
 }
 

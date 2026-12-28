@@ -92,8 +92,6 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::CastSpellOfColor(..)
         | Condition::CastSpellThisTurn(..)
         | Condition::AttackedWith(..)
-        | Condition::AttackedWithAtLeast(..)
-        | Condition::PutCounterOnThisTurn(..)
         | Condition::AttackedWithThisCombat(..)
         | Condition::AttackedWithTotalPower(..)
         | Condition::AttackedWithThis(..)

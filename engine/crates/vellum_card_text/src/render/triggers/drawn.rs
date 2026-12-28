@@ -32,9 +32,6 @@ pub(in crate::render) fn drawn_card(draws: Draws, whose: Players) -> String {
             let places: Vec<String> = (1..=n).map(ordinal).collect();
             format!("{their} {} card each turn", places.join(" or "))
         }
-        (Draws::FirstExceptDrawStepFirst, _) => {
-            "the first card that would be drawn each turn outside a draw step".to_owned()
-        }
         (Draws::FromCyclingOtherNonland, _) => {
             "a card from a cycling ability of another nonland card".to_owned()
         }

@@ -2,14 +2,9 @@
 //!
 //! Implements: none. Names the capabilities that readers of the turn's history need.
 
-use vellum_card::trigger::CastNumber;
-use vellum_card::{
-    Ability, Amount, CardDef, Condition, Filter, Node, Objects, Span, Subject, Tally,
-};
+use vellum_card::{Amount, CardDef, Condition, Filter, Node, Objects, Span, Tally};
 
-use super::super::TableError;
 use super::{Capabilities, Capability};
-use crate::rule_changes::Unchecked;
 use crate::trackers::{Count, TurnFlag};
 
 /// The facts a condition about what happened earlier in the turn needs a game to keep: the spells
@@ -196,39 +191,4 @@ pub(super) fn departed_costs(ability: &vellum_card::Ability) -> Capabilities {
         ability.kind() == vellum_card::AbilityKind::Triggered && (instructions || modes()),
         Capability::ReadsDepartedCosts,
     )
-}
-
-/// The filter of each trigger on the nth matching spell ([`CastNumber::counts_matching`]),
-/// each count of matching spells ([`casts_counted_by`]), and each filtered
-/// [`vellum_card::Governed::SpellCap`] counted by filter, each once (at most
-/// [`crate::trackers::CAST_FILTER_PLACES`]).
-pub(in crate::table) fn counted_casts(defs: &[&CardDef]) -> Result<Vec<Filter>, TableError> {
-    let mut filters = Vec::new();
-    for def in defs {
-        for face in def.faces {
-            for trigger in (face.abilities.iter().chain(face.grants)).filter_map(Ability::trigger) {
-                if (trigger.cast_number).is_some_and(CastNumber::counts_matching)
-                    && let Subject::A(filter) = trigger.subject
-                    && !filters.contains(&filter)
-                {
-                    filters.push(filter);
-                }
-            }
-            super::rule_facts::push_spell_cap_filters(face, &mut filters);
-        }
-        def.walk(&mut |node| {
-            if let Some(filter) = casts_counted_by(node)
-                && !filters.contains(filter)
-            {
-                filters.push(*filter);
-            }
-        });
-        if filters.len() > crate::trackers::CAST_FILTER_PLACES {
-            return Err(TableError::Rule {
-                card: def.name,
-                unchecked: Unchecked::Rules,
-            });
-        }
-    }
-    Ok(filters)
 }

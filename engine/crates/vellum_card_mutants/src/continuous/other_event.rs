@@ -8,8 +8,7 @@ pub(super) fn other_event(replaces: Replaced) -> Option<Replaced> {
         Replaced::Draw(player, draws) => Some(Replaced::Draw(
             player,
             match draws {
-                // For the first extra draw, every later one is replaced too.
-                Draws::Each | Draws::FirstExceptDrawStepFirst => Draws::ExceptFirstInDrawStep,
+                Draws::Each => Draws::ExceptFirstInDrawStep,
                 Draws::ExceptFirstInDrawStep
                 | Draws::FirstInDrawStep
                 | Draws::Nth(_)

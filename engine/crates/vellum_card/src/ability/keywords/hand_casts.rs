@@ -76,12 +76,6 @@ pub static GIVEN_MADNESS_CAST: Ability = Ability::triggered(&EXILED_THIS_WAY)
     .in_zones(ZoneSet::of(Zone::Exile))
     .effect(&MADNESS_CAST_EFFECT);
 
-/// Miracle's triggered ability ([`Ability::miracle`]) of a card to which an effect gives miracle
-/// ([`crate::Modification::GrantMiracle`]). It is a value of its own because the cost of its cast
-/// is what the effect says and not a [`crate::CastingOption::Miracle`] of the card's face, which
-/// the rules tell by which of the two abilities is resolving.
-pub static GIVEN_MIRACLE_CAST: Ability = Ability::miracle();
-
 /// "If a spell or ability an opponent controls causes you to discard this card, put it onto the
 /// battlefield instead of putting it into your graveyard" ([CR 614.1a]): "Effects that use the
 /// word “instead” are replacement effects."

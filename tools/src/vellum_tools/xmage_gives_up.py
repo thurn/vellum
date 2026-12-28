@@ -6,7 +6,6 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING, cast
 
-from . import xmage_classes
 from .card_facts import Json
 from .xmage_java import java_string
 from .xmage_take import chooses_to_exile, exiles_as_target
@@ -58,17 +57,6 @@ def queue_gives_up(
             if picks_another(exporter):
                 names(card)
         return True
-    if chooses_up_to_one_of_each(resolving):
-        # `PolygraphOrbEffect` asks for up to one card to discard of a player with a hand, and
-        # after a skip for up to one creature to sacrifice of a player with one.
-        skip = f"setChoice({who}, TestPlayer.CHOICE_SKIP);"
-        if cards and (card is None or sacrifices):
-            exporter.emit(skip)
-        if card is not None:
-            names(card)
-        elif permanents:
-            exporter.emit(skip)
-        return True
     if any(
         i["kind"] == "LoseLifeUnlessEach"
         for i in exporter.cards.instructions(resolving)
@@ -97,16 +85,6 @@ def queue_gives_up(
             says(sacrifices != discard_first(exporter, resolving))
         names(card)
     return True
-
-
-def chooses_up_to_one_of_each(card: str) -> bool:
-    """Whether XMage's class for `card` offers the discard and then the sacrifice as choices of
-    up to one object each, with no yes or no."""
-    return (
-        xmage_classes.uses(card, "new TargetDiscard(0, 1,")
-        and xmage_classes.uses(card, "new TargetSacrifice(0, 1,")
-        and not xmage_classes.uses(card, "chooseUse(")
-    )
 
 
 def queue_exiles_own(

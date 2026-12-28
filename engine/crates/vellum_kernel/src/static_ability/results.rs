@@ -152,25 +152,6 @@ pub trait LayerResults {
         unreachable!("what was cast this turn is read as the layer applies")
     }
 
-    /// Whether any of `players` (you or each opponent) attacked this turn with `least` different
-    /// creatures that `filter` accepted ([`vellum_card::Condition::AttackedWithAtLeast`]), as
-    /// [`LayerResults::tally`] reads them.
-    fn attacked_with_at_least(
-        &self,
-        _players: vellum_card::Players,
-        _filter: &'static Filter,
-        _least: u8,
-    ) -> bool {
-        unreachable!("what attacked this turn is read as the layer applies")
-    }
-
-    /// Whether any of `players` (you or each opponent) put a counter this turn on a permanent that
-    /// `filter` accepted ([`vellum_card::Condition::PutCounterOnThisTurn`]), as
-    /// [`LayerResults::tally`] reads them.
-    fn put_counter_on_kind(&self, _players: vellum_card::Players, _filter: &Filter) -> bool {
-        unreachable!("the counters put this turn are read as the layer applies")
-    }
-
     /// Whether a permanent that `filter` accepted entered under one of `players`' control
     /// this turn, with `another` one that is not the ability's source
     /// ([`vellum_card::Condition::EnteredThisTurnUnder`]). Only the layers' own results,

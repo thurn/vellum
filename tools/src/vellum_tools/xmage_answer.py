@@ -414,7 +414,6 @@ def queue_answer(
         or (
             purpose == "discard"
             and exporter.cards.discards_to_prevent_life_loss(resolving)
-            and not xmage_classes.uses(resolving, "chooseUse(")
         )
     ):
         # XMage asks for zero or one cards directly. Vellum first asks whether to pay.

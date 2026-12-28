@@ -8,10 +8,6 @@ use super::super::targets::{self, Scope};
 use super::super::{Neighbours, here, leak, leak_slice, noted};
 use super::{amounts_matching, chooser_matching, objects_matching};
 
-mod history;
-
-use history::{attacked_with_at_least_parts, history_parts};
-
 /// Negation and one-at-a-time inner operand substitutions for `condition`, keeping and
 /// counting only candidates that satisfy `valid`.
 pub(in super::super) fn conditions_matching(
@@ -447,17 +443,6 @@ fn player_condition_parts(
             };
             history_parts(who, filter, build, Scope::Battlefield, rebuild, valid)
         }
-        Condition::AttackedWithAtLeast(who, filter, least) => {
-            attacked_with_at_least_parts(who, filter, least, rebuild, valid)
-        }
-        Condition::PutCounterOnThisTurn(who, filter) => history_parts(
-            who,
-            filter,
-            Condition::PutCounterOnThisTurn,
-            Scope::Battlefield,
-            rebuild,
-            valid,
-        ),
         // Another player's attack, or one point of power more or less.
         Condition::AttackedWithThis(who) => {
             let any = Condition::AttackedWith(who, &vellum_card::Filter::Any);
@@ -782,6 +767,28 @@ fn is_parts(
         objects_matching(which, &|o| valid(rebuild(Condition::Is(o, filter))))
             .into_iter()
             .map(|(name, o)| (name, Condition::Is(o, filter))),
+    );
+    out
+}
+
+/// The neighbours of "[who] cast a spell [filter] this turn" and "[who] attacked with a
+/// [filter] this turn", which `condition` builds: its players and its filter, whose objects are
+/// in `scope`.
+fn history_parts(
+    who: Players,
+    filter: &'static Filter,
+    condition: impl Fn(Players, &'static Filter) -> Condition,
+    scope: Scope,
+    rebuild: &dyn Fn(Condition) -> Condition,
+    valid: &dyn Fn(Condition) -> bool,
+) -> Neighbours<Condition> {
+    let players = |p| condition(p, filter);
+    let spell = |f| condition(who, leak(f));
+    let mut out = player_condition(who, players, rebuild, valid);
+    out.extend(
+        targets::filters_matching(*filter, scope, &|f| valid(rebuild(spell(f))))
+            .into_iter()
+            .map(|(name, f)| (name, spell(f))),
     );
     out
 }

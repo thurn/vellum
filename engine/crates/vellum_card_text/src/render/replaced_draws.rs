@@ -55,9 +55,6 @@ impl Ctx {
                 return instead;
             }
         }
-        if draws == Draws::FirstExceptDrawStepFirst {
-            return self.replaced_first_extra_draw(ability, players, &condition);
-        }
         let card = match draws {
             Draws::Each => "a card".to_owned(),
             Draws::ExceptFirstInDrawStep => {
@@ -84,9 +81,9 @@ impl Ctx {
                 };
                 format!("{their} {} card each turn", ordinal(n))
             }
-            Draws::FirstTo(_)
-            | Draws::FromCyclingOtherNonland
-            | Draws::FirstExceptDrawStepFirst => super::triggers::drawn_card(draws, players),
+            Draws::FirstTo(_) | Draws::FromCyclingOtherNonland => {
+                super::triggers::drawn_card(draws, players)
+            }
         };
         let who = self.would_draw(players);
         let mut instead = self.body(ability.body());
@@ -130,36 +127,6 @@ impl Ctx {
         vec![format!(
             "if {who} would draw {card}{condition}, {skip} that draw instead"
         )]
-    }
-
-    /// "The first time [player] would draw a card each turn except the first card they draw during
-    /// each of their draw steps, [the body] instead" ([`Draws::FirstExceptDrawStepFirst`]).
-    fn replaced_first_extra_draw(
-        &mut self,
-        ability: &Ability,
-        players: Players,
-        condition: &str,
-    ) -> Vec<String> {
-        let who = self.would_draw(players);
-        let (they, their) = if players == Players::You {
-            ("you", "your")
-        } else {
-            ("they", "their")
-        };
-        let mut instead = self.body(ability.body());
-        if instead.is_empty() {
-            instead.push("skip that draw".to_owned());
-        }
-        let first = &instead[0];
-        let you = if first.starts_with("draw ") {
-            "you "
-        } else {
-            ""
-        };
-        instead[0] = format!(
-            "the first time {who} would draw a card each turn except the first card {they} draw during each of {their} draw steps{condition}, {you}{first} instead"
-        );
-        instead
     }
 
     /// "The next time they would draw a card this turn, instead they exile the top card of their

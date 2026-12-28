@@ -9,7 +9,7 @@ use vellum_card::{Amount, Condition, Draws, Effect, Modification, Objects};
 mod body;
 mod face;
 mod facts;
-pub(in crate::table) use facts::{entered_filters, history_filters, tallies_read};
+pub(in crate::table) use facts::{counted_casts, entered_filters, history_filters, tallies_read};
 mod game;
 mod given_costs;
 mod keywords;
@@ -25,7 +25,6 @@ mod set;
 mod targets;
 mod turn_facts;
 pub use set::Capabilities;
-pub(in crate::table) use turn_facts::counted_casts;
 with_first_capabilities! {
     /// State triggers, Ascend, storied, static control changes, completed dungeons, effects that end
     /// on a change of control, day and night, or a player's first speed must be checked before

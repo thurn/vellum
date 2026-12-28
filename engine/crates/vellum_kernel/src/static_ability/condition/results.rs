@@ -28,8 +28,6 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::CardIs(..)
         | Condition::TurnOf(_)
         | Condition::CastSpellThisTurn(..)
-        | Condition::AttackedWithAtLeast(..)
-        | Condition::PutCounterOnThisTurn(..)
         | Condition::EnteredThisTurnUnder { .. }
         | Condition::During { .. }
         | Condition::Paired(_)

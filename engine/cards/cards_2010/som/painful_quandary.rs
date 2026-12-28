@@ -22,21 +22,5 @@ pub static CARD: CardDef = Printed::PainfulQuandary
 pub mod scenarios {
     use crate::prelude::*;
 
-    const QUANDARY: &str = Card::PainfulQuandary;
-
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "The caster discards the last card of their hand and loses no life to Painful Quandary",
-    )
-    .hand(P0, &[Card::GrizzlyBears, Card::Island])
-    .battlefield(P0, &[Card::Forest, Card::Forest])
-    .battlefield(P1, &[QUANDARY])
-    .actions(&[
-        ME.casts(Card::GrizzlyBears),
-        Resolve,
-        ME.answers(DecisionKind::YesNo, Pick::Yes),
-        ME.has(Zone::Graveyard, Card::Island, 1),
-        ME.life(20),
-        Resolve,
-        ME.has(Zone::Battlefield, Card::GrizzlyBears, 1),
-    ])];
+    pub const SCENARIOS: &[Scenario] = &[];
 }

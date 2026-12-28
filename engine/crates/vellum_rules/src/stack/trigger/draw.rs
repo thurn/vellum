@@ -32,8 +32,7 @@ pub(super) fn times<L: Layout>(
         Draws::FirstInDrawStep => cards - extra_draws(s, t, player, cards),
         Draws::Nth(n) => nth_among(s, t, player, cards, n),
         Draws::FirstTo(n) => first_among(s, t, player, cards, n),
-        // The definition check refuses a trigger on either.
-        Draws::FirstExceptDrawStepFirst | Draws::FromCyclingOtherNonland => 0,
+        Draws::FromCyclingOtherNonland => 0,
     }
 }
 
