@@ -573,8 +573,12 @@ bootstrap_image_ignite() {
 
 install_ignite() {
   [ -f "$REPO/ignite/Cargo.toml" ] || die "$REPO has no ignite/Cargo.toml"
-  if bootstrap_image_ignite; then return 0; fi
+  if bootstrap_image_ignite; then
+    stage_done ignite-lookup
+    return 0
+  fi
   local release base=refs/remotes/origin/master commit store source
+  local -a inputs=(ignite rust-toolchain.toml)
   release=$(sed -n 's/^release *= *"\(.*\)"/\1/p' "$REPO/ignite.toml" | head -n 1)
   if [ -n "$release" ] && git -C "$REPO" fetch --quiet --no-tags origin \
     "+$release:refs/remotes/origin/ignite-release" 2> "$WORK/fetch.log"; then
@@ -584,16 +588,21 @@ install_ignite() {
   fi
   commit=$(git -C "$REPO" rev-parse "$base") || die "no commit at $base in $REPO"
   store=$IGNITE_HOME/bin/$commit
-  if [ ! -x "$store/ignite" ] && ! reuse_image_ignite "$commit" "$store" \
-    && ! fetch_ignite "$commit" "$store"; then
-    log "ignite $commit"
+  if [ -x "$store/ignite" ] || reuse_image_ignite "$commit" "$store" \
+    || fetch_ignite "$commit" "$store"; then
+    stage_done ignite-lookup
+  else
+    stage_done ignite-lookup
+    log "building ignite at $commit"
     source=$WORK/ignite-source
     rm -rf "$source" && mkdir -p "$source"
-    git -C "$REPO" archive "$commit" ignite rust-toolchain.toml | tar -x -C "$source" \
-      || die "cannot export ignite/ at $commit from $REPO"
-    (cd "$source" && PATH="$CARGO_HOME/bin:$PATH" cargo build --quiet --release \
+    if git -C "$REPO" cat-file -e "$commit:.cargo" 2> /dev/null; then inputs+=(.cargo); fi
+    git -C "$REPO" archive "$commit" "${inputs[@]}" | tar -x -C "$source" \
+      || die "cannot export Ignite's build inputs at $commit from $REPO"
+    (cd "$source" && PATH="$CARGO_HOME/bin:$PATH" cargo build --quiet --locked --release \
       --manifest-path ignite/Cargo.toml -p ignite_cli --target-dir "$STATE/ignite-target") \
       || die "building ignite at $commit failed"
+    stage_done ignite-build
     mkdir -p "$store" || die "cannot create $store"
     cp "$STATE/ignite-target/release/ignite" "$store/ignite.new" \
       && mv "$store/ignite.new" "$store/ignite" || die "cannot store ignite in $store"
@@ -862,8 +871,6 @@ fetch_oracles() {
   rm -f "$archive" "$archive.downloaded"
 }
 
-# What a worker session sources, so that it finds the same tools and writes only to these
-# folders. Written through a temporary file so that a reader never sees half of it.
 publish_source() {
   [ "${VELLUM_CODEX_SKIP_SOURCE:-0}" = 1 ] && return 0
   local dest=$STATE/source.git head origin tmp has_setup=0
@@ -906,8 +913,8 @@ publish_source() {
   mv "$tmp" "$dest" || die "cannot install published source at $dest"
 }
 
+# Set the same paths for the count preflight and for the worker that uses the finished setup.
 write_env() {
-  local env=$STATE/env.sh
   {
     echo "# Written by tools/cloud/setup_codex.sh."
     echo "export VELLUM_CODEX_HOME='$STATE'"
@@ -1010,8 +1017,7 @@ EOF
     echo 'export CARGO_PROFILE_TEST_DEBUG=${CARGO_PROFILE_TEST_DEBUG:-line-tables-only}'
     echo 'export CARGO_PROFILE_TEST_BUILD_OVERRIDE_DEBUG=${CARGO_PROFILE_TEST_BUILD_OVERRIDE_DEBUG:-line-tables-only}'
     echo "export PKG_CONFIG_PATH='$PKGCONFIG'\"\${PKG_CONFIG_PATH:+:\$PKG_CONFIG_PATH}\""
-  } > "$env.new"
-  if cmp -s "$env.new" "$env"; then rm -f "$env.new"; else mv "$env.new" "$env"; fi
+  } > "$1"
 }
 
 stage_done prerequisites
@@ -1039,23 +1045,25 @@ if [ -f "$REPO/tools/src/vellum_tools/oracle_pack.py" ]; then
   fetch_oracles
 fi
 stage_done reference-engines
-# The archive can take minutes to download. Select the executable after it is ready.
-# Snapshot provisioning installs the current release. A worker with a prepared
-# executable can let `ignite start` exchange its code before checking for updates.
-install_ignite
-stage_done ignite-install
 publish_source
-write_env
+write_env "$WORK/env.sh"
 # The scratch clone needs its own Git config for the drivers named in `.gitattributes`.
 (cd "$REPO" && PYTHONPATH=tools/src python3 -B -m vellum_tools.merge_drivers) \
   || die "cannot register Git merge drivers in $REPO"
 # A worker can still run its other checks when its image cannot share the count calibration.
 if [ -f "$REPO/tools/src/vellum_tools/cloud_count_setup.py" ]; then
   (
-    . "$STATE/env.sh"
+    . "$WORK/env.sh"
     cd "$REPO"
     PYTHONPATH="$REPO/tools/src" python3 -B -m vellum_tools.cloud_count_setup
   ) || log "count preflight incomplete; the worker setup is available"
+  stage_done count-preflight
 fi
+# Provisioning the reference engines and count tools can take minutes. Select the
+# release after both so a cold build targets the release the worker is about to use.
+install_ignite
+stage_done ignite-install
+# Publish only after `ignite` is usable, so a retry cannot pick up a partial setup.
+if cmp -s "$WORK/env.sh" "$STATE/env.sh"; then rm -f "$WORK/env.sh"; else mv "$WORK/env.sh" "$STATE/env.sh"; fi
 stage_done environment-ready
 log "done; source $STATE/env.sh in the worker session"

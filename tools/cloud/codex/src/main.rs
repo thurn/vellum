@@ -309,6 +309,9 @@ fn last_setup_stage(output: &str) -> Option<Value> {
                 | "rust-and-cargo"
                 | "build-tools"
                 | "reference-engines"
+                | "count-preflight"
+                | "ignite-lookup"
+                | "ignite-build"
                 | "ignite-install"
                 | "environment-ready"
                 | "worker-ready"
@@ -545,6 +548,21 @@ mod tests {
             last_setup_stage(&output),
             Some(serde_json::json!({"stage": "rust-and-cargo", "seconds": 600}))
         );
+    }
+
+    #[test]
+    fn progress_distinguishes_count_provisioning_and_ignite_install_steps() {
+        for (stage, seconds) in [
+            ("count-preflight", 610),
+            ("ignite-lookup", 615),
+            ("ignite-build", 725),
+        ] {
+            let output = format!("setup_codex: completed {stage} (+{seconds}s)");
+            assert_eq!(
+                last_setup_stage(&output),
+                Some(serde_json::json!({"stage": stage, "seconds": seconds}))
+            );
+        }
     }
 
     #[test]

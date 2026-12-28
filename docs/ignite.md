@@ -10213,9 +10213,12 @@ pinned XMage and Forge archive as the Claude environment—trying the R2 mirror
 (`fetch_mirrored`) first and resuming interrupted hub transfers from the partial
 file—as well as `ignite-linux-<commit>.tar.zst` from the R2 mirror when
 available and compatible with the image's dynamic libraries
-(`ignite --version`). It ensures `zstd` is installed in `bin/` even when the
-oracle archive was already unpacked so that build-pack extraction always has
-`zstd` available, writes the container Cargo profile settings
+(`ignite --version`). Setup selects the release after provisioning the count
+runtime, so a release published during provisioning is available before Cargo
+starts. The setup log reports elapsed times for the count preflight, binary
+lookup and any local compilation. The script ensures `zstd` is installed in
+`bin/` even when the oracle archive was already unpacked so that build-pack
+extraction always has `zstd` available, writes the container Cargo profile settings
 (`debug = "line-tables-only"`) into `$CARGO_HOME/config.toml`, prefetches the
 dependencies locked in the root `Cargo.lock`, and links
 `/workspace/scratch/ignite-cloud-cargo-home` to `$CARGO_HOME` so Cargo reuses

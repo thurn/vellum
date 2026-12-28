@@ -62,6 +62,12 @@ if [ "$1" = fetch ]; then
   [ -z "$FAKE_CARGO_FETCH_CWD" ] || pwd > "$FAKE_CARGO_FETCH_CWD"
   exit 0
 fi
+if [ -n "$FAKE_IGNITE_BUILD_LOG" ]; then
+  {
+    printf '%s\\n' "$*"
+    cat ignite/Cargo.toml ignite/Cargo.lock rust-toolchain.toml .cargo/config.toml
+  } >> "$FAKE_IGNITE_BUILD_LOG"
+fi
 dir=
 while [ $# -gt 0 ]; do
   [ "$1" = --target-dir ] && dir=$2
@@ -635,7 +641,7 @@ def test_worker_setup_survives_a_count_preflight_mismatch(fixture: Fixture) -> N
         fixture.shims / "python3",
         f"""#!/bin/sh
 [ "$*" = "-B -m vellum_tools.cloud_count_setup" ] || exec "{sys.executable}" "$@"
-[ -x "$CARGO_HOME/bin/cargo" ] && command -v ignite >/dev/null || exit 2
+[ -x "$CARGO_HOME/bin/cargo" ] || exit 2
 echo 'count preflight: incompatible calibration for debian 13'
 exit 125
 """,
@@ -645,6 +651,67 @@ exit 125
     assert "incompatible calibration for debian 13" in result.stdout
     assert "count preflight incomplete" in result.stdout
     assert (fixture.state / "env.sh").is_file()
+
+
+def test_builds_only_the_ignite_release_current_after_count_preflight(
+    fixture: Fixture,
+) -> None:
+    # A release moves while the worker is still preparing the count tools. Keep
+    # the setup checkout on the old revision so it cannot supply the new inputs.
+    (fixture.repo / "ignite/Cargo.toml").write_text("[workspace]\n# new Ignite\n")
+    (fixture.repo / "ignite/Cargo.lock").write_text("# new lock\nversion = 4\n")
+    (fixture.repo / "rust-toolchain.toml").write_text(
+        '[toolchain]\nchannel = "1.98.2"\n'
+    )
+    (fixture.repo / ".cargo").mkdir()
+    (fixture.repo / ".cargo/config.toml").write_text("[net]\nretry = 4\n")
+    fixture.git("add", ".")
+    fixture.git("commit", "-qm", "change Ignite release inputs")
+    release = fixture.git("rev-parse", "HEAD")
+    fixture.git("reset", "--hard", fixture.commit)
+    build_log = fixture.root / "ignite-builds"
+    (fixture.repo / "tools/src/vellum_tools/cloud_count_setup.py").touch()
+    executable(
+        fixture.shims / "python3",
+        f"""#!/bin/sh
+[ "$*" = "-B -m vellum_tools.cloud_count_setup" ] || exec "{sys.executable}" "$@"
+git update-ref refs/ignite/release {release}
+""",
+    )
+
+    result = fixture.run(FAKE_IGNITE_BUILD_LOG=str(build_log))
+    assert result.returncode == 0, result.stderr + result.stdout
+    builds = build_log.read_text().splitlines()
+    assert sum(line.startswith("build ") for line in builds) == 1
+    assert "--locked" in builds[0].split()
+    assert builds[1:] == [
+        "[workspace]",
+        "# new Ignite",
+        "# new lock",
+        "version = 4",
+        "[toolchain]",
+        'channel = "1.98.2"',
+        "[net]",
+        "retry = 4",
+    ]
+    store = fixture.state / "ignite/bin"
+    assert (fixture.state / "bin/ignite").resolve() == store / release / "ignite"
+    assert not (store / fixture.commit).exists()
+    assert re.findall(
+        r"^setup_codex: completed ([\w-]+) \(\+\d+s\)$", result.stdout, re.M
+    )[-5:] == [
+        "count-preflight",
+        "ignite-lookup",
+        "ignite-build",
+        "ignite-install",
+        "environment-ready",
+    ]
+
+    retry = fixture.run(FAKE_IGNITE_BUILD_LOG=str(build_log))
+    assert retry.returncode == 0, retry.stderr + retry.stdout
+    assert "completed ignite-lookup" in retry.stdout
+    assert "completed ignite-build" not in retry.stdout
+    assert build_log.read_text().splitlines() == builds
 
 
 def test_worker_counts_find_the_prepared_rust_target(fixture: Fixture) -> None:

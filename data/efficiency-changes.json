@@ -5145,5 +5145,10 @@
     "label": "An edit to a unit test module of an engine crate no longer builds `vellum_scenario` or `vellum_cli` again, because neither build compiles one. 13 of the 955 commits, among the latest 1,500, that touched the inputs of `engine-scenario` changed only such files.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Codex Cloud selects the Ignite release after provisioning the count runtime, so when a release moves during that stage the startup fixture builds just the new release and can reuse that executable on retry.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
