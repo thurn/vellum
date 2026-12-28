@@ -5900,9 +5900,9 @@ public final class VellumForgeHarness {
                     }
                 }
                 if (run.paymentDoubt != null && options.isEmpty()) {
-                throw new Unsupported("Forge's AI could not make " + run.paymentDoubt);
-            }
-            throw new StepFailed("no " + pick + " among " + options);
+                    throw new Unsupported("Forge's AI could not make " + run.paymentDoubt);
+                }
+                throw new StepFailed("no " + pick + " among " + options);
             }
             // The permanent a copy effect copies is Vellum's one pick of it, whatever the count.
             boolean copying = sa != null && sa.getApi() == ApiType.Clone;
