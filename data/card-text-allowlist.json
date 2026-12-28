@@ -17393,5 +17393,33 @@
       "1",
       "least"
     ]
+  },
+  "Bloodline Recollector // Ancestral Craving": {
+    "reason": "wording",
+    "note": "Both make the one target player draw three cards and then lose 3 life.",
+    "diff": [
+      "Ancestral Craving: target player draws three cards [-and-] {+. that player+} loses 3 life ."
+    ]
+  },
+  "Carnivorous Cultivator // Enroot": {
+    "reason": "wording",
+    "note": "\"It\" and \"that card\" both mean the land card found by the search.",
+    "diff": [
+      "Enroot: search your library for a land card , put [-it-] {+that card+} into your graveyard , then shuffle ."
+    ]
+  },
+  "Heartwood Crafter // Soul Tether": {
+    "reason": "wording",
+    "note": "The renderer words the mana restriction without its zone; the definition lets the mana pay for anything but a spell cast from hand, which a scenario on the card shows.",
+    "diff": [
+      "Heartwood Crafter: {T} : add {C} . this mana can't be spent to cast [-spells from your hand-] {+a spell that isn't a spell+} ."
+    ]
+  },
+  "Prudent Fateseer // Peer Review": {
+    "reason": "wording",
+    "note": "The order of the token's two creature types changes nothing.",
+    "diff": [
+      "Peer Review: create a 2/2 colorless {+Soldier+} Wizard [-Soldier-] creature token named Cadet . surveil 1 ."
+    ]
   }
 }
