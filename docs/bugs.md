@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- With `Master Warcraft` cast by another player, its caster was offered the
+  picks that put the chosen creatures in attacking bands, and the active player,
+  who declares the attack and so its bands (CR 702.22c), was never asked. The
+  whole list of picks went to the player who chooses the attackers. That player
+  now chooses creatures only, and the active player is offered the bands
+  together with what each creature attacks. Guard: the tests about bands in
+  `attack_chooser.rs` in `vellum_rules_tests`.
+
 - The name of a spell cast this turn was forgotten once its caster left the
   game. Each name is now noted on the player who cast the spell, so that a card
   can ask about one player's spells, and every effect on a player ends as they

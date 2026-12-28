@@ -258,3 +258,120 @@ fn a_player_leaves_while_the_payment_is_agreed_to() {
         assert_ne!(d.decider, leaver);
     }
 }
+
+fn in_band(slot: Slot, first: Slot) -> Opt<Large> {
+    Opt::Attack {
+        slot,
+        band: Some(first),
+    }
+}
+
+/// P1 chooses `creature`, and what P0 is then asked about it.
+fn chosen(g: &mut Pod, creature: Slot) -> Decision<Large> {
+    let d = g.pass_until(DecisionKind::Attacker);
+    assert_eq!(who(&d), (DecisionKind::Attacker, Seat::P0, Seat::P1));
+    g.pick(&d, Opt::attack(creature));
+    let aim = g.decide();
+    assert_eq!(who(&aim), (DecisionKind::AttackTarget, Seat::P0, Seat::P0));
+    aim
+}
+
+const PLAYERS: [Opt<Large>; 2] = [Opt::AttackPlayer(Seat::P1), Opt::AttackPlayer(Seat::P2)];
+
+/// CR 702.22c: P1 chooses only the creatures, and P0, who declares them, says which are in a band.
+/// The bear joins the band and attacks what it does (CR 702.22d), with no question.
+#[test]
+fn the_active_player_declares_the_bands() {
+    let mut g = pod_with(CHOSEN_DECK, 3, Seat::P0);
+    let warlord = g.put(Seat::P1, "Test Warlord");
+    let bander = g.put(Seat::P0, "Test Bander");
+    let bear = g.put(Seat::P0, "Test Bear");
+    let raider = g.put(Seat::P0, "Test Raider");
+    g.resolve(warlord, &COMMAND, None);
+    let d = g.pass_until(DecisionKind::Attacker);
+    assert!(offers_only(&d, &[bander, bear, raider]), "{d:?}");
+    verify_all_paths(&g.s, &g.t);
+    let aim = chosen(&mut g, bander);
+    let [p1, p2] = PLAYERS;
+    assert_eq!(options(&aim), [p1, p2, in_band(bander, bander)]);
+    g.pick(&aim, in_band(bander, bander));
+    let aim = g.decide();
+    assert_eq!(who(&aim), (DecisionKind::AttackTarget, Seat::P0, Seat::P0));
+    assert_eq!(options(&aim), PLAYERS);
+    g.pick(&aim, p2);
+    let d = g.pass_until(DecisionKind::Attacker);
+    assert!(offers_only(&d, &[bear, raider]), "{d:?}");
+    let aim = chosen(&mut g, bear);
+    assert_eq!(options(&aim), [p1, p2, in_band(bear, bander)]);
+    g.pick(&aim, in_band(bear, bander));
+    // A band has at most one creature without banding, so the raider can't join.
+    let aim = chosen(&mut g, raider);
+    assert_eq!(options(&aim), PLAYERS);
+    g.pick(&aim, p1);
+    g.decide();
+    for (creature, band, player) in [
+        (bander, Some(bander), Seat::P2),
+        (bear, Some(bander), Seat::P2),
+        (raider, None, Seat::P1),
+    ] {
+        assert_eq!(g.s.combat_band(creature), band);
+        assert_eq!(g.s.defending_player(creature), Some(player));
+        assert!(attacked_this_turn(&g, creature));
+    }
+}
+
+/// P1 may choose the creature without banding first. The one with banding then forms a band with it.
+#[test]
+fn a_band_does_not_depend_on_the_order_the_creatures_were_chosen_in() {
+    let mut g = pod_with(CHOSEN_DECK, 3, Seat::P0);
+    let warlord = g.put(Seat::P1, "Test Warlord");
+    let bear = g.put(Seat::P0, "Test Bear");
+    let bander = g.put(Seat::P0, "Test Bander");
+    g.resolve(warlord, &COMMAND, None);
+    let aim = chosen(&mut g, bear);
+    assert_eq!(options(&aim), PLAYERS);
+    g.pick(&aim, Opt::AttackPlayer(Seat::P2));
+    let aim = chosen(&mut g, bander);
+    assert!(options(&aim).contains(&in_band(bander, bear)), "{aim:?}");
+    g.pick(&aim, in_band(bander, bear));
+    g.decide();
+    for creature in [bear, bander] {
+        assert_eq!(g.s.combat_band(creature), Some(bear));
+        assert_eq!(g.s.defending_player(creature), Some(Seat::P2));
+    }
+}
+
+/// A band that attacks a player whom P0 can't pay to attack with one more creature is not offered,
+/// and an attack that P0 refuses to pay for leaves no band behind.
+#[test]
+fn a_band_is_offered_only_where_the_creature_could_attack() {
+    for lands in [2, 4] {
+        let mut g = pod_with(CHOSEN_DECK, 3, Seat::P0);
+        let warlord = g.put(Seat::P1, "Test Warlord");
+        let bander = g.put(Seat::P0, "Test Bander");
+        let bear = g.put(Seat::P0, "Test Bear");
+        g.put(Seat::P2, "Test Toll");
+        for _ in 0..lands {
+            g.put(Seat::P0, "Test Land");
+        }
+        g.resolve(warlord, &COMMAND, None);
+        let aim = chosen(&mut g, bander);
+        g.pick(&aim, in_band(bander, bander));
+        let aim = g.decide();
+        g.pick(&aim, Opt::AttackPlayer(Seat::P2));
+        let d = g.pass_until(DecisionKind::Attacker);
+        g.pick(&d, Opt::attack(bear));
+        let d = g.decide();
+        if lands == 2 {
+            // One player is left for the bear to attack, so P0 is not asked, and no band attacks them.
+            assert_eq!(g.s.defending_player(bear), Some(Seat::P1));
+            assert_eq!(g.s.combat_band(bear), None);
+            continue;
+        }
+        g.pick(&d, in_band(bear, bander));
+        let d = g.decide();
+        assert_eq!(who(&d), (DecisionKind::YesNo, Seat::P0, Seat::P0));
+        g.pick(&d, Opt::No);
+        assert_eq!(g.s.band_members().count(), 0);
+    }
+}

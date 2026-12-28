@@ -2,7 +2,7 @@
 //!
 //! Implements: CR 702.22b, CR 702.22c, CR 702.22d, CR 702.22g, CR 702.22h, CR 702.22j, CR 702.22k
 
-use super::{declare_attacker, has};
+use super::{attack_cost, declare_attacker, defenders, has};
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, Keywords};
 use crate::decision::{OPTIONS, Opt};
@@ -10,7 +10,7 @@ use crate::filter::{Evaluate, Filter};
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::Sink;
-use crate::state::{Memo, State};
+use crate::state::{Memo, Pending, State};
 use crate::table::GameTable;
 use vellum_kernel::reference::Permanent;
 
@@ -72,6 +72,84 @@ pub(super) fn append_attack_options<L: Layout>(
     Ok(())
 }
 
+/// Takes out of `list`, the creatures another player may choose to attack
+/// ([`defenders::attack_chooser`]), what is the active player's to say: which attackers are in a
+/// band (see [CR 702.22c]: "As a player declares attackers, they may declare that"). The active player says it of each creature once it is
+/// chosen ([`append_bands_of_chosen`]). So that they are asked about every creature, a group is not
+/// offered as one pick while the active player controls a creature that could form a band.
+///
+/// [CR 702.22c]: https://yawgatog.com/resources/magic-rules/#R70222c
+#[cold]
+#[inline(never)]
+pub(super) fn leave_to_active_player<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    list: &mut L::Queue<Opt<L>, OPTIONS>,
+) {
+    let active = s.turn().active();
+    let one_by_one = (s.battlefield().iter()).any(|&slot| {
+        s.controller(slot) == active
+            && (has(s, slot, Keywords::BANDING) || bands_with(s, t, slot).next().is_some())
+    });
+    list.retain(|opt| match opt {
+        Opt::Attack { band, .. } => band.is_none(),
+        Opt::AttackAll(_) => !one_by_one,
+        _ => true,
+    });
+}
+
+/// Appends to `list`, what the creature in `chosen` may attack, the bands the active player may put
+/// it in when another player chose it: a new band, or one with a creature declared before it. That
+/// creature need not be in a band yet, since the other player may have chosen it before the
+/// creature with banding. A creature that joins a band attacks what the band does (see
+/// [CR 702.22d]), so only a band that attacks one of the targets in `list` is offered, and those
+/// already obey every restriction, requirement and cost.
+///
+/// [CR 702.22d]: https://yawgatog.com/resources/magic-rules/#R70222d
+#[cold]
+#[inline(never)]
+pub(super) fn append_bands_of_chosen<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    chosen: L::Slot,
+    list: &mut L::Queue<Opt<L>, OPTIONS>,
+) -> Result<(), Full> {
+    // With nothing left to attack, the creature can't attack in a band either. One that has just
+    // started a band is asked only what it attacks.
+    if list.is_empty() || s.combat_band(chosen).is_some() {
+        return Ok(());
+    }
+    let joined = |band| Opt::Attack {
+        slot: chosen,
+        band: Some(band),
+    };
+    let mut bands: L::Queue<Opt<L>, OPTIONS> = Default::default();
+    if is_band(s, t, Bitboard::single(chosen)) {
+        bands.push(joined(chosen))?;
+    }
+    for &first in s.battlefield() {
+        let Some(target) = s.object(first).attack_target() else {
+            continue;
+        };
+        // A band is named by its first member.
+        if first == chosen || s.combat_band(first).is_some_and(|band| band != first) {
+            continue;
+        }
+        let mut group = members(s, first);
+        group.insert(first);
+        group.insert(chosen);
+        if (list.iter()).any(|&opt| attack_cost::target_of(s, opt) == target)
+            && is_band(s, t, group)
+        {
+            bands.push(joined(first))?;
+        }
+    }
+    for &band in bands.iter() {
+        list.push(band)?;
+    }
+    Ok(())
+}
+
 /// The declared members of the band whose first member is `first`.
 fn members<L: Layout>(s: &State<L>, first: L::Slot) -> Bitboard<L::Slot> {
     s.band_members()
@@ -129,7 +207,9 @@ fn has_quality<L: Layout>(
     quality.matches(s, t, other, s.controller(holder), &s.words_of(holder))
 }
 
-/// Joins the band and attacks its target. A new band's first member chooses its target.
+/// Joins the band and attacks its target. A new band's first member chooses its target. The creature
+/// in `slot` becomes an attacker, unless it is one that another player chose and the active player
+/// now puts in a band ([`append_bands_of_chosen`]).
 ///
 /// Under [CR 702.22d], "All creatures in an attacking band must attack the same player, planeswalker,
 /// or battle."
@@ -141,12 +221,33 @@ pub(super) fn attack<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    attacker: Permanent<L>,
+    slot: L::Slot,
     first: L::Slot,
 ) -> Result<(), Full> {
-    s.remember(attacker.slot(), Memo::CombatBand(first))?;
-    declare_attacker(s, t, sink, attacker)?;
-    let aiming = if first == attacker.slot() {
+    let starting = slot == first;
+    let chosen = matches!(
+        *s.pending(),
+        Pending::DeclareAttackers {
+            attacker: Some(_),
+            ..
+        }
+    );
+    let slot = if chosen {
+        slot
+    } else {
+        crate::zones::tokens::stack::split_one(s, sink, slot)?
+    };
+    let first = if starting { slot } else { first };
+    let attacker = s.permanent_at(slot).expect("a declared attacker");
+    s.remember(slot, Memo::CombatBand(first))?;
+    if s.combat_band(first).is_none() {
+        // It was declared on its own, and the two are now a band.
+        s.remember(first, Memo::CombatBand(first))?;
+    }
+    if !chosen {
+        declare_attacker(s, t, sink, attacker)?;
+    }
+    let aiming = if first == slot {
         Some(first)
     } else {
         let target = s
@@ -156,7 +257,7 @@ pub(super) fn attack<L: Layout>(
         s.choose_attacked(attacker, target);
         None
     };
-    super::defenders::ask_attackers(s, aiming);
+    defenders::ask_attackers(s, aiming);
     Ok(())
 }
 
