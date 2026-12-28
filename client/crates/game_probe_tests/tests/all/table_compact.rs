@@ -556,7 +556,7 @@ fn opponent_lands_clear_the_graveyard_and_accept_presses() {
             assert_eq!(lands.len(), count);
             for land in &lands {
                 assert!(
-                    bounds(pile)[3] < bounds(land)[1],
+                    bounds(pile)[3] < bounds(land)[1] || bounds(pile)[2] < bounds(land)[0],
                     "{width}x{height}: graveyard {:?}, land {:?}",
                     bounds(pile),
                     bounds(land)

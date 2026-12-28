@@ -102,7 +102,7 @@
     },
     "bands": {
       "side": 8,
-      "opponent_strip": 60,
+      "opponent_strip": 48,
       "you_strip": 60,
       "hand_width": 100,
       "hand_share": 0.25,
@@ -279,7 +279,7 @@
     "opening": {
       "region": "safe_area",
       "inset": [
-        94,
+        88,
         0,
         0,
         0
