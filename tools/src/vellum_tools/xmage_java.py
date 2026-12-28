@@ -631,12 +631,20 @@ def battlefield_card(
 
     oracle = cards.oracle.get(name, "")
     lines += xmage_start.reveal_skip(oracle, who)
-    if "enters, look at an opponent's hand" in oracle:
-        # XMage asks which opponent, then for an OK once their hand is seen.
+    looks_at_hand = "enters, look at an opponent's hand" in oracle
+    choose_type_after_look = (
+        looks_at_hand and "then choose a card type other than creature" in oracle
+    )
+    if looks_at_hand:
         opponent = "PlayerB" if who == "playerA" else "PlayerA"
         lines.append(f"setChoice({who}, {java_string(opponent)});")
-        lines.append(f"setChoice({who}, true);")
-    if cards.chooses_as_it_enters(name, "card name", "nonland card name"):
+        if not choose_type_after_look:
+            lines.append(f"setChoice({who}, true);")
+    if choose_type_after_look:
+        # XMage's card-type chooser asks no confirmation. Land is a neutral choice
+        # for a setup permanent that would otherwise tax spells of its chosen type.
+        lines.append(f'setChoice({who}, "Land");')
+    elif cards.chooses_as_it_enters(name, "card name", "nonland card name"):
         lines.append(f"setChoice({who}, {java_string(ANOTHER_CARD)});")
     elif "cast a creature spell of the chosen type" in oracle:
         # Vellum's setup chooses no type, which pays as a type no card names does: changelings.

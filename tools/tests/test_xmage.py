@@ -21,7 +21,6 @@ from vellum_tools import (
     payment_trace,
     xmage_answer,
     xmage_classes,
-    xmage_commander,
     xmage_costs,
     xmage_devour,
     xmage_exile,
@@ -5530,32 +5529,6 @@ def test_a_room_is_chosen_by_its_unlocked_doors(face: int, name: str) -> None:
     permanent: card_facts.Json = {"card": "Attic // Cellar", "face": face}
     setup: card_facts.Json = {"players": [{"battlefield": [permanent]}]}
     assert xmage_rooms.chosen_name(setup, 0, "Attic // Cellar") == name
-
-
-def test_a_setup_permanent_choosing_a_card_type_is_answered_with_land() -> None:
-    entry: card_facts.Json = {
-        "setup": {
-            "turn": 3,
-            "active": 0,
-            "step": "PrecombatMain",
-            "players": [{"battlefield": []}, {"battlefield": []}],
-        },
-        "actions": [],
-        "cards": {},
-    }
-    export = xmage_java.Export(card="Arachne", scenario="types", method="types")
-    writer = xmage.Exporter(entry, fixture_faces(), export)
-    writer.cards.oracle["Arachne, Psionic Weaver"] = (
-        "As Arachne enters, look at an opponent's hand, then choose a card type other"
-        " than creature."
-    )
-    xmage_commander.choose_type_at_setup(
-        writer, "playerB", {"card": "Arachne, Psionic Weaver"}
-    )
-    assert writer.lines == [
-        'setChoice(playerB, "PlayerA");',
-        'setChoice(playerB, "Land");',
-    ]
 
 
 @pytest.mark.parametrize(("costs", "picks"), [(0, "Island"), (1, "Island^Island")])

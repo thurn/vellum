@@ -683,6 +683,12 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 target.addTarget(cards.iterator().next(), null, game);
                 return true;
             }
+            if (game.getTurnStepType() == null
+                    && "nonland card from an opponents hand".equals(target.getTargetName())) {
+                // The permanent was already on the battlefield in Vellum's setup.
+                // There is no chosen name to replay, so leave the live target queue alone.
+                return false;
+            }
             if (target instanceof mage.target.common.TargetCardInLibrary) {
                 if (target.possibleTargets(target.getAffectedAbilityControllerId(getId()), source, game, cards).isEmpty()) {
                     return false;
@@ -850,6 +856,10 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         public boolean choose(Outcome outcome, Choice choice, Game game) {
             // Some of XMage's choices have no message, such as Fertile Imagination's card type.
             String message = choice.getMessage() == null ? "" : choice.getMessage();
+            if (game.getTurnStepType() == null && "Choose counter type".equals(message)) {
+                // The fixture supplies the counters on a setup permanent directly.
+                return false;
+            }
             // XMage asks how much of a reduction of "up to" some generic mana to take, where
             // Vellum always takes all of it.
             if (message.startsWith("Reduce cost of ")) {
@@ -937,6 +947,16 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 if (sources == 1 || effectsMap.values().stream().allMatch(
                         text -> text.endsWith(" enters tapped.") || text.endsWith(" enter tapped."))) {
                     return 0;
+                }
+                if (game.getTurnStepType() == null) {
+                    // Apply a battlefield-wide tap effect before the card's own
+                    // replacement so the setup color stays queued for that card.
+                    for (int i = 0; i < keys.size(); i++) {
+                        String rule = effectsMap.get(keys.get(i));
+                        if (rule.endsWith(" enter tapped") || rule.endsWith(" enter tapped.")) {
+                            return i;
+                        }
+                    }
                 }
                 // The order of two effects that both only tap an entering land changes
                 // nothing, and Vellum does not ask it.
