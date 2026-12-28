@@ -268,6 +268,16 @@ impl Ctx {
         )
     }
 
+    /// "You may play cards exiled with Urianger Augurelt. Spells you cast this way cost {2} less to
+    /// cast" ([`Governed::PlayExiledWithThisForLess`]).
+    pub(super) fn exiled_for_less(&self, who: &str, less: u8) -> String {
+        format!(
+            "{who} may play cards exiled with {}. Spells {who} cast this way cost {{{less}}} less to \
+             cast",
+            self.this
+        )
+    }
+
     /// "You may play lands from among cards exiled with this enchantment." and, in a second
     /// paragraph, "You may cast spells from among cards exiled with this enchantment. You can't
     /// cast more than one spell this way each turn" ([`Governed::PlayLinkedOneSpellPerTurn`]).

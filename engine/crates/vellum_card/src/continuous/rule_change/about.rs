@@ -347,6 +347,7 @@ impl Governed {
             | Governed::PlayExiledFreeOnceOnYourTurn
             | Governed::PlayLinkedOneSpellPerTurn
             | Governed::PlayExiledWithThis
+            | Governed::PlayExiledWithThisForLess(_)
             | Governed::PlayOwnExiledWithThis
             | Governed::PlayOwnExiledThisTurn
             | Governed::LookAtExiledWithThis

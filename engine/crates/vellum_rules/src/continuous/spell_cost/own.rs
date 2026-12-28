@@ -16,7 +16,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::interpret;
 use crate::state::State;
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
 /// Whether the condition of `ability`, a static ability of `spell` that changes its cost, holds
 /// for a cast of `face` with the options `costs`. "If it's bargained" is read of the options:
@@ -72,6 +72,10 @@ pub(super) fn own_changes<L: Layout>(
     x: u64,
     changes: &mut CostChanges,
 ) -> Result<(), Full> {
+    // What the permission it is cast under from exile takes off.
+    if t.can(Capability::CastsExiled) {
+        changes.less += u64::from(casting::exiled_discount(s, t, player, spell, face));
+    }
     // The spell's own text, as the spell the card would be while it is not on the stack yet.
     let words = s.words_as_spell(spell);
     let this = (spell, player, &words);

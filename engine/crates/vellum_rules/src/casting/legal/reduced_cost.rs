@@ -139,7 +139,7 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
     s: &State<L>,
     t: &GameTable,
     now: &Situation<L, TARGETS>,
-    (slot, face_index, face, costs): (L::Slot, FaceIx, &'static Face, Castings),
+    (slot, face_index, face, costs, itself): (L::Slot, FaceIx, &'static Face, Castings, Itself<L>),
     base: &dyn Fn(u64) -> ManaCost<u64>,
     increase: u8,
     free: bool,
@@ -283,7 +283,6 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
     let after = now.for_targets(s, t, slot, face, costs);
     let s = after.as_deref().unwrap_or(s);
     let ability = face.spell_ability_with(costs);
-    let itself = Itself::casting(slot, face_index, costs).costing_more(increase);
     if TARGETS
         && let Some(least) = least
         && t.can(Capability::XTargets)

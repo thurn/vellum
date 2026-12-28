@@ -184,6 +184,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::PlayExiledFreeOnceOnYourTurn
         | Governed::PlayLinkedOneSpellPerTurn
         | Governed::PlayExiledWithThis
+        | Governed::PlayExiledWithThisForLess(_)
         | Governed::PlayOwnExiledWithThis
         | Governed::PlayOwnExiledThisTurn
         | Governed::LookAtExiledWithThis

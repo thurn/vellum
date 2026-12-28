@@ -738,6 +738,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::PlayExiledFreeOnceOnYourTurn
         | Governed::PlayLinkedOneSpellPerTurn
         | Governed::PlayExiledWithThis
+        | Governed::PlayExiledWithThisForLess(_)
         | Governed::PlayOwnExiledWithThis
         | Governed::PlayOwnExiledThisTurn
         | Governed::LookAtExiledWithThis

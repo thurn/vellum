@@ -247,13 +247,29 @@ fn flash_of_its_own<L: Layout>(
     face: &Face,
     player: Seat,
 ) -> bool {
-    face.flash_if
-        .is_some_and(|condition| crate::interpret::holds_for(s, t, slot, player, condition))
+    // The target is chosen later, among those that give it flash ([`needs_flash_target`]).
+    face.flash_if_targeting().is_some()
+        || face
+            .flash_if
+            .is_some_and(|condition| crate::interpret::holds_for(s, t, slot, player, condition))
         || flash_of_its_abilities(s, t, slot, face, player)
 }
 
 /// [`flash_of_its_own`] but for [`Face::flash_if`].
 fn flash_of_its_abilities<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    face: &Face,
+    player: Seat,
+) -> bool {
+    adds_flash_to_itself(s, t, slot, face, player)
+        || super::exiled::permission(s, t, player, slot).is_some_and(|p| p.flash)
+}
+
+/// Whether a static ability of `face` gives it flash now ("Colossal Rattlewurm has flash as long as
+/// you control a Desert.").
+fn adds_flash_to_itself<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
@@ -275,7 +291,7 @@ fn flash_of_its_abilities<L: Layout>(
                 .condition
                 .as_ref()
                 .is_none_or(|condition| crate::interpret::holds_for(s, t, slot, player, condition))
-    }) || super::exiled::permission(s, t, player, slot).is_some_and(|p| p.flash)
+    })
 }
 
 /// The largest X that may be announced for the spell in `slot`, on the stack and cast as
@@ -299,19 +315,58 @@ pub(super) fn flash_x_max<L: Layout>(
         return None;
     };
     // The spell itself is on the stack by now (see CR 601.2a).
+    (!in_time_without_its_condition(s, t, player, slot, face, 1)).then_some(max)
+}
+
+/// Whether only "you may cast this spell as though it had flash if it targets a permanent you
+/// control" lets `player` cast the card in `slot` as `face` now, so that its target must be one that
+/// gives it flash ([CR 601.3b]): "If an effect allows a player to cast a spell with certain qualities
+/// as though it had flash, that player may consider any choices to be made during that spell’s
+/// proposal that may cause that spell’s qualities to change." `itself` is 1 once the spell is on the
+/// stack and 0 before.
+///
+/// Flash that comes with a cost or with a permission to cast it from exile is not read, before the
+/// cast or during it, so such a cast is held to the same targets.
+///
+/// [CR 601.3b]: https://yawgatog.com/resources/magic-rules/#R6013b
+#[inline]
+pub(super) fn needs_flash_target<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+    itself: usize,
+) -> bool {
+    t.can(Capability::FlashConditions)
+        && face.flash_if_targeting().is_some()
+        && !in_time_without_its_condition(s, t, player, slot, face, itself)
+}
+
+/// Whether `player` may cast the card in `slot` as `face` now without [`Face::flash_if`], with
+/// `itself` 1 once the spell is on the stack and 0 before.
+#[cold]
+#[inline(never)]
+fn in_time_without_its_condition<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+    itself: usize,
+) -> bool {
     let sorcery = player == s.turn().active()
         && matches!(
             s.turn().step(),
             TurnStep::PrecombatMain | TurnStep::PostcombatMain
         )
-        && s.stack().len() <= 1;
-    let instant = sorcery
+        && s.stack().len() <= itself;
+    sorcery
         || face.types.intersects(Types::INSTANT)
         || face.keywords.contains(Keywords::FLASH)
         || (t.can(Capability::ReachesElsewhere)
             && s.reaches_elsewhere()
             && elsewhere_flash(s, t, slot))
         || rule_change::cast_as_instant(s, t, player, face)
-        || flash_of_its_abilities(s, t, slot, face, player);
-    (!instant).then_some(max)
+        || adds_flash_to_itself(s, t, slot, face, player)
 }

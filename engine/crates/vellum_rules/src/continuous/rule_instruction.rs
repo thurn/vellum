@@ -80,6 +80,9 @@ fn started<L: Layout>(
     {
         return paired_rule(run, rule, attackers, blockers, duration);
     }
+    if rule.what.exiled_casts().is_some() {
+        return play_exiled(run, rule, duration);
+    }
     let about = run.game().table.rule_id(rule).and_then(|id| {
         // A rule of a set of permanents is kept for the player who made it, and its filter is
         // read as the rule is applied (see CR 611.2c).
@@ -189,6 +192,29 @@ fn beside_target<L: Layout>(
         let change = spared.map_or(Continuous::Rule(Subject::Player(player), id), |spared| {
             Continuous::PlayerRuleWith(player, id, spared.into())
         });
+        start(game, resolution, change, duration)?;
+    }
+    Outcome::of(Bitboard::EMPTY, 1)
+}
+
+/// "Until end of turn, you may play cards exiled with [this]": the effect names the object whose
+/// ability it is, which may have left, and `casting::exiled` reads the cards it exiled whenever the
+/// player may play one (see CR 611.2c at [`beside_target`]). An ability with no source exiled none.
+#[cold]
+#[inline(never)]
+fn play_exiled<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    rule: &'static RuleChange,
+    duration: Duration,
+) -> Result<Outcome<L>, Full> {
+    let Some(source) = run.resolution().source() else {
+        return Ok(Outcome::NOTHING);
+    };
+    let id = (run.game().table.rule_id(rule)).expect("a rule change its ability names");
+    let players = players_of(run, rule);
+    let (game, resolution) = run.resolving();
+    for player in game.state.players_in_turn_order(players) {
+        let change = Continuous::PlayerRuleWith(player, id, source);
         start(game, resolution, change, duration)?;
     }
     Outcome::of(Bitboard::EMPTY, 1)

@@ -4,7 +4,7 @@ use super::Ctx;
 use super::words::{number, step_name, step_noun};
 use crate::ability::Behavior;
 use crate::effect::{Comparison, Condition, Effect, Objects, Players, TurnPoint};
-use crate::{Ability, TurnPhase, TurnStep};
+use crate::{Ability, Filter, TurnPhase, TurnStep};
 
 /// The casting restriction on this face, for the oracle exporters.
 pub fn render_cast_condition(face: &'static crate::Face, name: &str) -> Option<String> {
@@ -22,10 +22,14 @@ impl Ctx {
     /// "If there are three or more Lesson cards in your graveyard, you may cast this spell as
     /// though it had flash." ([`crate::Face::flash_if`]).
     pub(super) fn flash_permission(&mut self, condition: Condition) -> String {
-        format!(
-            "If {}, you may cast this spell as though it had flash.",
-            self.condition(condition)
-        )
+        // "... if it targets a permanent you control."
+        let condition =
+            if let Condition::Is(Objects::This, Filter::Targets { what, only }) = condition {
+                format!("it targets {}", self.targeted_by_spell(*what, only))
+            } else {
+                self.condition(condition)
+            };
+        format!("If {condition}, you may cast this spell as though it had flash.")
     }
 
     /// The restriction printed before a spell's instructions. A turn point follows

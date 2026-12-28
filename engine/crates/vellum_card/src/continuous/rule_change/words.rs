@@ -215,6 +215,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::PlayExiledFreeOnceOnYourTurn
         | Governed::PlayLinkedOneSpellPerTurn
         | Governed::PlayExiledWithThis
+        | Governed::PlayExiledWithThisForLess(_)
         | Governed::PlayOwnExiledWithThis
         | Governed::PlayOwnExiledThisTurn
         | Governed::LookAtExiledWithThis
@@ -799,6 +800,7 @@ impl RuleChange {
                 | Governed::PlayExiledFreeOnceOnYourTurn
                 | Governed::PlayLinkedOneSpellPerTurn
                 | Governed::PlayExiledWithThis
+                | Governed::PlayExiledWithThisForLess(_)
                 | Governed::PlayOwnExiledWithThis
                 | Governed::PlayOwnExiledThisTurn
                 | Governed::LookAtExiledWithThis

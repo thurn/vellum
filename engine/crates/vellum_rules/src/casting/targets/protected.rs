@@ -12,9 +12,10 @@ use crate::filter::Evaluate;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::protection::{self, Threat};
-use crate::state::{ObjectRef, State, Zone};
+use crate::state::{Casting, ObjectRef, StackEntry, StackItem, State, Zone};
 use crate::table::{Capability, GameTable};
 
+use super::super::timing::needs_flash_target;
 use super::{Itself, SpellPreview, player_matches};
 
 /// Removes permanents with protection from the source (see CR 702.16b), with shroud
@@ -92,7 +93,8 @@ pub(super) fn targetable_objects<L: Layout>(
 /// Removes what the spell being cast says it can't target as it is cast
 /// ([`vellum_card::Governed::CantTargetWhenCasting`], see CR 601.2c). A copy of a spell and a
 /// spell whose target an effect changes are not being cast, and neither is one that resolves, so
-/// they choose or keep any other legal target.
+/// they choose or keep any other legal target. Also what doesn't give the spell the flash it needs to
+/// be cast now ([`vellum_card::Face::flash_if_targeting`]).
 #[cold]
 #[inline(never)]
 #[allow(
@@ -112,10 +114,40 @@ fn as_cast<L: Layout>(
     };
     let face = s.copiable(spell).turned(t, face).face(t);
     let words = s.words_as_spell(spell);
+    let objects = match face.flash_if_targeting() {
+        Some(needed) if itself.flash_target => {
+            objects.filter(|slot| needed.matches(s, t, slot, you, &words))
+        }
+        Some(_) | None => objects,
+    };
     face.cant_target_when_casting()
         .fold(objects, |left, refused| {
             left.filter(|slot| !refused.matches(s, t, slot, you, &words))
         })
+}
+
+/// Whether the spell `entry` that `c` casts must have a target that gives it flash
+/// ([`needs_flash_target`]). One cast as another spell or ability resolves needs no flash (see
+/// CR 608.2g). One test in a game with no limit on what a spell targets as it is cast.
+#[inline]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face being cast (see CR 709.3b)"
+)]
+pub(super) fn announces_for_flash<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    c: &Casting<L>,
+    entry: &StackEntry<L>,
+) -> bool {
+    if !t.can(Capability::LimitsCastTargets) || c.resolving() {
+        return false;
+    }
+    let StackItem::Spell { object, face, .. } = entry.item else {
+        return false;
+    };
+    let face = s.copiable(object.slot).turned(t, face).face(t);
+    needs_flash_target(s, t, entry.controller(), object.slot, face, 1)
 }
 
 /// Whether a "hexproof from [quality]" in `keywords` refuses the spell or ability that is

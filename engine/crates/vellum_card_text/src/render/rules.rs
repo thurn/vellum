@@ -330,6 +330,7 @@ impl Ctx {
             what @ (Governed::PlayExiledWithThis | Governed::PlayOpponentLibraryTop { .. }) => {
                 return self.plays_for_any_color(&who, what);
             }
+            Governed::PlayExiledWithThisForLess(less) => return self.exiled_for_less(&who, less),
             Governed::PlayFromHandOf { opponent } => {
                 let whose = self.possessive(opponent);
                 return format!("{who} may play lands and cast spells from {whose} hand");

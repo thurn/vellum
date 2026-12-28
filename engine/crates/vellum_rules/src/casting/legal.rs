@@ -27,6 +27,7 @@ use super::mana_payment;
 use super::parts;
 use super::targets::costs as target_costs;
 use super::targets::{Itself, targetable, x as by_x};
+use super::timing::needs_flash_target;
 use super::{convoke, waterbend};
 use cast_condition::{CAST_LIMITS, cast_condition_holds, in_time, zone_allowed};
 use vellum_kernel::layout::PaymentCost;
@@ -431,6 +432,12 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
         refusal
     };
     let raised_refusal = |x, raise| raised_base_refusal(x, base(x), raise);
+    let itself = || {
+        let timed = matches!(from, From::Priority | From::PriorityFree);
+        Itself::casting(slot, face_index, costs)
+            .costing_more(increase)
+            .for_flash(timed && needs_flash_target(s, t, player, slot, face, 0))
+    };
     // An emerge, harmonize or offering cost is paid with some permanent's reduction (see CR
     // 702.119a, see CR 702.180a and see CR 702.48a).
     // So is a spell whose caster may give up any number of objects for a lower cost.
@@ -448,7 +455,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
         {
             return Some(Refusal::Cost);
         }
-        let at = (slot, face_index, face, costs);
+        let at = (slot, face_index, face, costs, itself());
         return reduced_cost::refused(s, t, now, at, &base, increase, free, least, reduces);
     }
     let after = now.for_targets(s, t, slot, face, costs);
@@ -525,7 +532,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
         return None;
     }
     let ability = face.spell_ability_with(costs);
-    let itself = Itself::casting(slot, face_index, costs).costing_more(increase);
+    let itself = itself();
     if !targetable(view, t, ability, player, itself, 0, None)
         || (!costs.is_empty()
             && t.can(Capability::ModalSpells)

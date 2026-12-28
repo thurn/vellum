@@ -329,6 +329,17 @@
       "blocked"
     ]
   },
+  "Urianger Augurelt": {
+    "reason": "wording",
+    "note": "A player who looks at a card and then exiles it face down may go on looking at it (CR 406.3). The Oracle text leaves that to the rule, and the renderer says it.",
+    "missing": [],
+    "extra": [
+      "exiled",
+      "long",
+      "remain"
+    ],
+    "order": "draw, look, exile -> draw, look, exile, look"
+  },
   "Uro, Titan of Nature's Wrath": {
     "reason": "wording",
     "note": "\"If it didn't escape\" is \"unless it escaped\", and a card returned or put onto the battlefield from your hand is yours, under your control.",

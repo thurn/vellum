@@ -645,6 +645,10 @@ fn timing_capabilities(face: &Face) -> Capabilities {
     legendary
         | read(face.cast_condition, Capability::CastConditions)
         | read(face.flash_if, Capability::FlashConditions)
+        | Capabilities::when(
+            face.flash_if_targeting().is_some(),
+            Capability::LimitsCastTargets,
+        )
         | static_flash
 }
 

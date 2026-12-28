@@ -18,6 +18,9 @@ use crate::state::State;
 pub enum CostChange {
     /// It costs this much generic mana more.
     Increase(u8),
+    /// It costs this much generic mana less, as the permission it was cast under from exile says
+    /// ([`Governed::PlayExiledWithThisForLess`](vellum_card::Governed)).
+    Decrease(u8),
     /// Its cost includes "waterbend" of this much generic mana, which its caster pays rather than
     /// its mana cost: it costs this much more than the mana cost they do not pay, and they may
     /// tap an artifact or creature rather than pay each of it (see CR 701.67a).
@@ -75,6 +78,23 @@ impl<L: Layout> State<L> {
                     total
                 }
             })
+    }
+
+    /// The generic mana that the permission the spell `object` was cast under takes off its cost
+    /// ([`CostChange::Decrease`]). With no cost change live on any object, one AND.
+    #[inline]
+    pub fn cost_decrease(&self, object: ObjectRef<L>) -> u8 {
+        let affected = Affects::object(object);
+        (self.effects.of(Kinds::COST).iter())
+            .filter(|e| e.affected == affected)
+            .find_map(|e| {
+                if let Payload::Cost(CostChange::Decrease(n)) = e.payload {
+                    Some(n)
+                } else {
+                    None
+                }
+            })
+            .unwrap_or(0)
     }
 
     /// The colors that the caster of the spell `object` paid life for fewer symbols of, each with how

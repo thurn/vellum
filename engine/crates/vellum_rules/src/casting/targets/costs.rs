@@ -101,7 +101,8 @@ pub(super) fn affordable<L: Layout>(
     }
     let face = t.def(entry.card()).face(entry.face());
     let x = entry.x.to_u64();
-    let itself = Itself::top(entry);
+    let itself =
+        Itself::top(entry).for_flash(super::protected::announces_for_flash(s, t, c, entry));
     let prices = TargetPrices::of(
         s,
         t,

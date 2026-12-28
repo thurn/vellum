@@ -37,6 +37,8 @@ pub(super) const fn conditions(face: &Face, has_source: bool) -> Checked {
         if let Some(condition) = as_it_is_cast[i]
             // "As though it had flash if X is 3 or less" bounds the X announced later.
             && !(i == 1 && bounds_x(face, condition))
+            // "... if it targets a permanent you control" limits the target chosen later.
+            && !(i == 1 && face.flash_if_targeting().is_some() && has_one_target(face))
         {
             if condition.needs_a_resolution() || condition.names_paid() {
                 return Err(Malformed::CastCondition);
@@ -102,6 +104,27 @@ const fn bounds_x(face: &Face, condition: &Condition) -> bool {
             condition,
             Condition::Compare(Amount::X, Comparison::AtMost, Amount::Fixed(_))
         )
+}
+
+/// Whether the spell of `face` has exactly one target, so that a flash permission for some targets
+/// is a limit on that one ([`Face::flash_if_targeting`]).
+const fn has_one_target(face: &Face) -> bool {
+    let (mut targets, mut i) = (0, 0);
+    while i < face.abilities.len() {
+        let ability = &face.abilities[i];
+        if matches!(ability.kind(), crate::AbilityKind::Spell) {
+            if ability.modes().is_some() {
+                return false;
+            }
+            let specs = ability.targets();
+            targets += specs.len();
+            if specs.len() == 1 && (specs[0].count != 1 || specs[0].optional) {
+                return false;
+            }
+        }
+        i += 1;
+    }
+    targets == 1
 }
 
 /// Whether a face's casting options are within the vocabulary's limits: at most

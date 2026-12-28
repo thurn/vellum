@@ -99,7 +99,10 @@ pub(crate) use divide::announced_total;
 pub use divide::divides_among;
 pub(crate) use exile_return::exile_and_return_as_resolves;
 pub use exiled::castable_from_exile;
-pub(crate) use exiled::{lands as exiled_lands, snow_as_any_color_from_exile, spells_in_exile};
+pub(crate) use exiled::{
+    discount as exiled_discount, lands as exiled_lands, snow_as_any_color_from_exile,
+    spells_in_exile,
+};
 pub(crate) use graveyard::counter_entering;
 pub use graveyard::graveyard_life_cost;
 pub(crate) use graveyard::outside::offer as offer_outside;
