@@ -217,7 +217,9 @@ def test_wordings_of_a_set_of_cards(name: str, oracle: str, rendered: str) -> No
         ),
     ],
 )
-def test_a_different_clause_still_differs(name: str, oracle: str, rendered: str) -> None:
+def test_a_different_clause_still_differs(
+    name: str, oracle: str, rendered: str
+) -> None:
     context = render_diff.context_of(name, [name], legendary=True)
     assert render_diff.normalize(oracle, context, compared=True) != (
         render_diff.normalize(rendered, context, compared=True)
