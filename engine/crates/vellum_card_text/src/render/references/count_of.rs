@@ -4,9 +4,9 @@
 use super::super::Ctx;
 use super::super::filters::Kind;
 use super::super::words::counted;
+use crate::Zone;
 use crate::effect::{Amount, Objects, Players, Span, Tally};
 use crate::filter::Filter;
-use crate::Zone;
 
 impl Ctx {
     /// The cards of `filter` where all of them are meant: all of two kinds are "creature and
