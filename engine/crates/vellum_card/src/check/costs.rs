@@ -534,6 +534,7 @@ pub(super) const fn face_generic_x(face: &Face) -> Checked {
 }
 
 /// Zone prohibitions need a source zone and a prohibition timing.
+#[allow(clippy::too_many_lines, reason = "one arm per rule change")]
 pub(super) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bool {
     if let Some(rule) = rule
         && let crate::Governed::CastFromZone { zones, .. }
