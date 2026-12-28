@@ -197,6 +197,7 @@ was not found and fixed in the same session. Newest first.
   that deal 1 more apart from the others. Guard: the test
   `each_token_of_a_stack_halves_what_it_still_deals`. No type can stop it, since
   a stack's damage is one number once a shield has taken some of it.
+
 - `Pardic Firecat` and `Diligent Farmhand` in a graveyard were never counted by
   `Flame Burst` and `Muscle Burst`. The rules look for such cards only in a game
   with `Capability::CountsAsNamed`, and nothing gave a game that capability, so
