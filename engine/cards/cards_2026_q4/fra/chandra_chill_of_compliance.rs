@@ -8,6 +8,7 @@
 //! −X: Tap target artifact or creature. Put X stun counters on it.
 //! −6: You get an emblem with "Whenever you cast a spell, draw a card."
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
