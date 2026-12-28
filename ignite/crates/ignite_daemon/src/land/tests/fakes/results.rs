@@ -99,6 +99,7 @@ impl CacheGate {
                     failed_key: None,
                     platform: None,
                     inputs: paths.iter().map(|path| (*path).to_owned()).collect(),
+                    comparison_patterns: None,
                     output: format!("{name} does not compile at {}", tree.path.display()),
                     build_failed: true,
                     seen_at: None,
@@ -128,6 +129,8 @@ impl CacheGate {
                 failed_key: (outcome == Outcome::Fail).then_some(key),
                 platform: None,
                 inputs: paths.iter().map(|path| (*path).to_owned()).collect(),
+                comparison_patterns: (!self.unproven_inputs.lock().unwrap().contains(name))
+                    .then_some([].into()),
                 output: format!("{name} at {}", tree.path.display()),
                 build_failed: false,
                 seen_at: None,

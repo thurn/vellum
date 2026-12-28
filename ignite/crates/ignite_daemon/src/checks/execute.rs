@@ -499,7 +499,7 @@ impl Checks {
                 // A check whose hash does not cover what it opened says nothing about it either.
                 Outcome::Pass | Outcome::Fail if unkeyed.contains(&keyed.listed.check) => {}
                 Outcome::Pass | Outcome::Fail => {
-                    run.note_key(&keyed, outcome, class);
+                    run.note_key(&keyed, family, outcome, class);
                     stored.push(NewResult {
                         key: keyed.key.clone(),
                         outcome,

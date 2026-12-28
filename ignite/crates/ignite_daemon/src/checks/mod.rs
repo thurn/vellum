@@ -79,6 +79,7 @@ mod regression;
 mod rekeyed;
 mod replay_selection;
 mod results;
+pub(crate) use results::VerifiedInputs;
 pub(crate) mod run_reads;
 mod scope;
 pub mod sources;
@@ -297,8 +298,8 @@ pub struct CheckRun {
     pub(crate) input_hashes: HashMap<CheckName, InputHash>,
     /// Exact passes the landing gate can attach to a repair.
     pub(crate) passed_keys: Vec<ResultKey>,
-    /// What the key of each passed check hashed, unless the check read something it leaves out.
-    pub(crate) passed_inputs: HashMap<CheckName, Arc<[(String, Oid)]>>,
+    /// The inputs of a completed result whose key covers what the check read.
+    pub(crate) verified_inputs: HashMap<CheckName, VerifiedInputs>,
     /// Keys of failed checks whose inputs match the cached result or the completed run.
     pub(crate) failed_keys: Vec<ResultKey>,
     pub from_cache: u32,

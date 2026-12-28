@@ -23,8 +23,15 @@ fn glob_names(pattern: &InputPattern, landed: &[String]) -> bool {
 
 impl Checks {
     /// Whether the edits of `landed` may give `check` another result key without touching a path
-    /// that its last key hashed. A family that no manifest declares may be any other.
-    pub(crate) fn may_rekey(&self, ctx: &Context, check: &CheckName, landed: &[String]) -> bool {
+    /// that its last key hashed. A baseline comparison also needs to rule out changes to
+    /// how the baseline listing or crate inputs were resolved.
+    pub(crate) fn may_rekey(
+        &self,
+        ctx: &Context,
+        check: &CheckName,
+        landed: &[String],
+        comparison: bool,
+    ) -> bool {
         let declared_in = self.command_files(ctx, check.family());
         if landed
             .iter()
@@ -52,12 +59,48 @@ impl Checks {
         } else {
             hash::product_patterns(family, manifest)
         };
-        digested
-            || family
-                .inputs
-                .iter()
-                .chain(family.package_patterns(package))
-                .chain(&products)
-                .any(|pattern| glob_names(pattern, landed))
+        let mut inputs = family
+            .inputs
+            .iter()
+            .chain(family.package_patterns(package))
+            .chain(&products);
+        if digested || inputs.clone().any(|pattern| glob_names(pattern, landed)) {
+            return true;
+        }
+        if !comparison {
+            return false;
+        }
+        let listing_changed = family
+            .list_inputs
+            .iter()
+            .any(|pattern| landed.iter().any(|path| path_matches(pattern, path)));
+        let mut listing_products = family
+            .list_needs
+            .iter()
+            .flatten()
+            .filter_map(|name| manifest.products.get(name))
+            .flat_map(|product| &product.inputs);
+        // A new manifest, lockfile, build script or Cargo configuration may enter a crate
+        // input's resolved paths even though the last key did not hash it.
+        let cargo = (recorded || inputs.any(|p| !matches!(p, InputPattern::Path(_))))
+            && landed.iter().any(|path| {
+                let name = path.rsplit('/').next().unwrap_or(path);
+                matches!(
+                    name,
+                    "Cargo.toml"
+                        | "Cargo.lock"
+                        | "build.rs"
+                        | "rust-toolchain"
+                        | "rust-toolchain.toml"
+                ) || path.split('/').any(|part| part == ".cargo")
+            });
+        cargo
+            || listing_changed
+            || listing_products.any(|input| match input {
+                InputPattern::Path(pattern) => {
+                    landed.iter().any(|path| path_matches(pattern, path))
+                }
+                _ => !landed.is_empty(),
+            })
     }
 }

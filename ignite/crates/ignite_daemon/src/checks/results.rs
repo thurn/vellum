@@ -1,6 +1,17 @@
 //! Evidence kept from an executed check.
 
+use std::sync::Arc;
+
+use ignite_core::ids::Oid;
+
 use super::{CheckName, CheckRun, Class, Failure, Family, Keyed, Outcome};
+
+/// The paths a completed check hashed and the extra listing patterns that can change them.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct VerifiedInputs {
+    pub(crate) paths: Arc<[(String, Oid)]>,
+    pub(crate) comparison_patterns: Option<Arc<[String]>>,
+}
 
 impl CheckRun {
     /// Every check passed (or was flaky), and every family and build could be used.
@@ -31,11 +42,31 @@ impl CheckRun {
         self.failures.extend(failure);
     }
 
-    pub(super) fn note_key(&mut self, keyed: &Keyed, outcome: Outcome, class: Class) {
+    pub(super) fn note_key(
+        &mut self,
+        keyed: &Keyed,
+        family: &Family,
+        outcome: Outcome,
+        class: Class,
+    ) {
         let key = &keyed.key;
-        if outcome == Outcome::Pass && keyed.reads.may_hit() {
-            self.passed_inputs
-                .insert(key.check.clone(), keyed.inputs.clone());
+        if matches!(outcome, Outcome::Pass | Outcome::Fail) && keyed.reads.may_hit() {
+            let listed = &keyed.listed;
+            // A digest with no path declaration can depend on history or other state. A
+            // per-check crate expression also cannot be checked against paths alone.
+            let declared = !family.machine_relative
+                && (listed.digest.is_none() || !family.digest_inputs.is_empty())
+                && listed
+                    .inputs
+                    .iter()
+                    .all(|path| !path.contains(':') && path != "crate-closure");
+            self.verified_inputs.insert(
+                key.check.clone(),
+                VerifiedInputs {
+                    paths: keyed.inputs.clone(),
+                    comparison_patterns: declared.then(|| listed.inputs.clone()),
+                },
+            );
         }
         match outcome {
             Outcome::Pass if matches!(class, Class::Land | Class::Idle) => {
@@ -63,7 +94,7 @@ impl CheckRun {
             output: hit.output,
             reason: None,
         });
-        self.note_key(keyed, hit.outcome, class);
+        self.note_key(keyed, family, hit.outcome, class);
         self.finish_keyed(keyed, family, train, hit.outcome, failure);
     }
 

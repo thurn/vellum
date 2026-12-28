@@ -242,6 +242,9 @@ pub struct CheckVerdict {
     pub platform: Option<Os>,
     /// The paths the check reads, for selecting candidate landings.
     pub inputs: Vec<String>,
+    /// Extra patterns from the check's listing, when its completed result can prove that it
+    /// reads the same inputs on a newer base. An empty list means it has no extra patterns.
+    pub comparison_patterns: Option<Arc<[String]>>,
     /// What a failure said: where, its message and the end of its output.
     pub output: String,
     /// The check is incomplete because a product it needs failed to build: for a family
@@ -412,6 +415,10 @@ pub trait LandGate: Send + Sync {
     /// a path it hashed (see `crate::checks::rekeyed`): not from a gate without real manifests.
     fn may_rekey(&self, _ctx: &Context, _check: &CheckName, _landed: &[String]) -> bool {
         false
+    }
+    /// Whether the baseline comparison needs a new input proof after these edits.
+    fn comparison_may_rekey(&self, ctx: &Context, check: &CheckName, landed: &[String]) -> bool {
+        self.may_rekey(ctx, check, landed)
     }
     /// The verdict stored under `key`: the hub's, or with the default body only the hub's; the
     /// machine's gate also looks in its local database (see [`crate::verdicts::find`]).

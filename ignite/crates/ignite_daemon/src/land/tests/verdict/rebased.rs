@@ -348,7 +348,7 @@ fn landing_retry_reuses_a_complete_comparison_at_the_same_base() {
 }
 
 #[test]
-fn landing_retry_compares_again_when_the_baseline_changes() {
+fn landing_retry_reuses_a_comparison_after_an_unrelated_baseline_change() {
     let world = breaks_two_checks();
     refuse(&world);
     // This edit changes the base but neither failing check's inputs.
@@ -358,7 +358,7 @@ fn landing_retry_compares_again_when_the_baseline_changes() {
 
     refuse(&world);
 
-    assert_eq!(comparisons(&world), 2);
+    assert_eq!(comparisons(&world), 1);
 }
 
 #[test]

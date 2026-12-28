@@ -223,12 +223,15 @@ impl ChecksGate {
             .iter()
             .map(|(check, outcome)| {
                 let (platform, mut inputs) = keyed_checks.remove(check).unwrap_or_default();
-                if *outcome == Outcome::Pass {
-                    // The run may have read files that no earlier one did. A pass whose key does
-                    // not cover what it read names no inputs, so no later commit can keep it.
-                    let hashed = run.passed_inputs.get(check);
-                    inputs = hashed.map_or_else(Vec::new, |inputs| {
-                        inputs.iter().map(|(path, _)| path.clone()).collect()
+                let verified = run.verified_inputs.get(check);
+                if matches!(outcome, Outcome::Pass | Outcome::Fail) {
+                    // Use what the final key hashed, including reads learned during the run.
+                    inputs = verified.map_or_else(Vec::new, |evidence| {
+                        evidence
+                            .paths
+                            .iter()
+                            .map(|(path, _)| path.clone())
+                            .collect()
                     });
                 }
                 let failure = run.failures.iter().find(|failure| failure.check == *check);
@@ -244,6 +247,8 @@ impl ChecksGate {
                         .cloned(),
                     platform,
                     inputs,
+                    comparison_patterns: verified
+                        .and_then(|evidence| evidence.comparison_patterns.clone()),
                     output: match failure {
                         // The check's own output only says that a build failed; the build's
                         // output says what does not compile.
@@ -362,7 +367,11 @@ impl LandGate for ChecksGate {
     }
 
     fn may_rekey(&self, ctx: &Context, check: &CheckName, landed: &[String]) -> bool {
-        self.checks.may_rekey(ctx, check, landed)
+        self.checks.may_rekey(ctx, check, landed, false)
+    }
+
+    fn comparison_may_rekey(&self, ctx: &Context, check: &CheckName, landed: &[String]) -> bool {
+        self.checks.may_rekey(ctx, check, landed, true)
     }
 
     fn began(&self, handle: &Handle) -> Option<Timestamp> {

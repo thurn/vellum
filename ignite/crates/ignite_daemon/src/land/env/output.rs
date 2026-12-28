@@ -19,6 +19,7 @@ pub(super) fn unfinished(check: &CheckName, reason: String) -> CheckVerdict {
         failed_key: None,
         platform: None,
         inputs: Vec::new(),
+        comparison_patterns: None,
         output: reason,
         build_failed: false,
         seen_at: None,
