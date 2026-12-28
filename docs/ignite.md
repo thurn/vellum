@@ -2855,11 +2855,11 @@ The fields:
   Each build left out this way is sent to the hub as a record of verb
   `build-skipped`, with no usage and the `build_reason` the build would have
   had. The build report (`/checks/builds`) counts them under `skipped`, priced
-  at the mean CPU of the product's builds for the same reason in the window.
-  A build has the reason `repeated-inputs` when another tree on the machine
-  already holds the product built from the same inputs. The builds of a tip round
-  and of an audit keep their own reasons. Any other reason stands for a build
-  that no other tree holds from the same inputs.
+  at the mean CPU of the product's builds for the same reason in the window. A
+  build has the reason `repeated-inputs` when another tree on the machine
+  already holds the product built from the same inputs. The builds of a tip
+  round and of an audit keep their own reasons. Any other reason stands for a
+  build that no other tree holds from the same inputs.
 - `listing_uses_compile_inputs = true` lets a nextest family compare package
   listings using package sources, Cargo and nextest configuration, and observed
   compile reads. Use it when the family's declared inputs and package inputs
@@ -2942,10 +2942,10 @@ The fields:
   otherwise not run on a replay. Vellum's `pytest` family sets it for the tests
   of the translator of card data: on 2026-12-24 a landing's tests passed on its
   gated base and failed on `staging`, where another change to the translator had
-  landed 19 minutes earlier, and the next landing was refused for them.
-  Before the replay lists such a family, it asks the family's newest listing
-  which of those checks it would run. When the answer is none, it neither lists
-  the family nor builds what a listing needs, and records each build left out as
+  landed 19 minutes earlier, and the next landing was refused for them. Before
+  the replay lists such a family, it asks the family's newest listing which of
+  those checks it would run. When the answer is none, it neither lists the
+  family nor builds what a listing needs, and records each build left out as
   `build-skipped`. It uses that listing only when the checks' own files were the
   same at the gated commit, no edit since can add a check, and neither side
   touches what the listing or its programs are made from, apart from
