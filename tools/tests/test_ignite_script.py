@@ -16,7 +16,7 @@ from typing import Any
 
 import pytest
 
-from vellum_tools import android_sdk, card_store, paths
+from vellum_tools import android_sdk, card_files, card_store, paths
 from vellum_tools.client import recovery_smoke
 from vellum_tools.ignite import native_app
 from vellum_tools.ignite import script as adapter
@@ -387,6 +387,7 @@ def repository(root: Path) -> None:
 @pytest.fixture
 def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.delenv("CARGO_TARGET_DIR", raising=False)
+    monkeypatch.setenv("VELLUM_CACHE", str(tmp_path / "cache"))
     repository(tmp_path)
     binary: str = str(adapter.binary(tmp_path))
     run: Callable[..., subprocess.CompletedProcess[Any]] = subprocess.run
@@ -429,6 +430,34 @@ def test_an_engine_edit_that_changes_no_play_keeps_every_checks_line(
     after = adapter.script_checks(repo, [])
     changed = [c["check"] for c, b in zip(after, before, strict=True) if c != b]
     assert changed == ["script:beta/start/yours", "script:beta/start/theirs"]
+
+
+def test_full_inventory_reuses_store_lookups_until_the_paths_or_store_change(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls: list[Path] = []
+    resolve = card_files.record_of
+
+    def record_of(
+        path: Path, store: card_store.Store, modules: dict[str, tuple[str, ...]]
+    ) -> tuple[str, card_store.Json] | None:
+        calls.append(path)
+        return resolve(path, store, modules)
+
+    monkeypatch.setattr(card_files, "record_of", record_of)
+    assert adapter.every_card(repo) == ["alpha", "beta"]
+    assert len(calls) == 2
+    calls.clear()
+    assert adapter.every_card(repo) == ["alpha", "beta"]
+    assert calls == []
+
+    (repo / "engine/cards/cards_1/set/beta.rs").unlink()
+    assert adapter.every_card(repo) == ["alpha"]
+    assert len(calls) == 1
+    # The path stays put when the store changes a card's spelling.
+    store_cards(repo, "Álpha")
+    assert adapter.every_card(repo) == ["lpha"]
+    assert len(calls) == 2
 
 
 def test_a_split_card_slug_maps_to_its_card_file(repo: Path) -> None:
@@ -690,7 +719,9 @@ def test_fixture_listing_uses_the_checkout_without_the_cli(
     assert all(row["inputs"] == [adapter.CARDS] and row["digest"] for row in checks)
 
 
-def test_fixture_rechecks_use_card_inputs_on_the_new_tip(repo: Path) -> None:
+def test_fixture_rechecks_use_card_inputs_on_the_new_tip(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     definitions: Path = repo / adapter.FIXTURES
     definitions.write_text(
         json.dumps(
@@ -763,6 +794,15 @@ def test_fixture_rechecks_use_card_inputs_on_the_new_tip(repo: Path) -> None:
     assert checks[fixed]["inputs"] == [alpha, gamma]
     assert all(checks[name]["inputs"] == [adapter.CARDS] for name in (fuzz, board))
     assert all("digest" in check for check in checks.values())
+
+    def unexpected_scan(*_args: Any) -> dict[str, tuple[str, ...]]:
+        pytest.fail("fixture discovery rebuilt the store spelling inventory")
+
+    # A new discovery request shares the spellings, while evaluating the live cards.
+    with monkeypatch.context() as patch:
+        patch.setattr(card_files, "names_by_module", unexpected_scan)
+        assert {c["check"]: c for c in adapter.fixture_checks(repo)} == checks
+
     base = keys()
     (repo / beta).write_text(card("Beta", "{1}"))
     tip = keys()

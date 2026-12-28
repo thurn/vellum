@@ -328,6 +328,27 @@ def test_fixture_definitions_key_discovery_and_individual_replays() -> None:
     )
 
 
+def test_fixture_listing_keeps_its_selection_after_replay_only_edits() -> None:
+    family = tomllib.loads((REPO / "ignite/checks/script.toml").read_text())["family"]
+    fixture = family["script-fixtures"]
+    listing = fixture["list_inputs"] + fixture["digest_inputs"]
+    for path in (
+        "data/client/fixtures.json",
+        "engine/cards/cards_2018/dom/damping_sphere.rs",
+        "engine/crates/vellum_card_names/src/lib.rs",
+        "data/card-store.tsv",
+        "data/set-groups.json",
+        "tools/src/vellum_tools/ignite/script.py",
+        "tools/src/vellum_tools/card_files.py",
+    ):
+        assert any(pattern(rule).fullmatch(path) for rule in listing), path
+    for path in (
+        "engine/crates/vellum_rules/src/lib.rs",
+        "docs/sample-decks/legacy-jeskai-control.txt",
+    ):
+        assert not any(pattern(rule).fullmatch(path) for rule in listing), path
+
+
 def test_scenario_names_are_checked_on_linux_without_a_native_client() -> None:
     config = tomllib.loads((REPO / "ignite.toml").read_text())
     families = tomllib.loads((REPO / "ignite/checks/client.toml").read_text())["family"]

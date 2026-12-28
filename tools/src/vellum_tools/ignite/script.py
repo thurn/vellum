@@ -446,7 +446,7 @@ def fixed_fixture_cards(
     fixed: dict[str, list[str]] = {}
     store: card_store.Store = card_store.Store(root / STORE)
     with store:
-        constants: dict[str, tuple[str, ...]] = registry.spelled(store.path)
+        constants: dict[str, tuple[str, ...]] = registry.Inventory(store).spellings()
 
         # Share the lookup and source scan only within this checkout listing.
         @memoize
@@ -667,31 +667,41 @@ def replay(
 
 def every_card(root: Path) -> list[str]:
     """Every card with a file, in the order of the registry the build generates from them."""
-    files = sorted((root / CARDS).glob("*/*/*.rs"))
-    return edited_cards(
-        root, json.dumps([f.relative_to(root).as_posix() for f in files])
-    )
+    from .. import card_files as registry
+
+    files = [file.relative_to(root) for file in registry.files(root / CARDS)]
+    if any(not registry.FILE.fullmatch(file.as_posix()) for file in files):
+        raise ValueError("card inventory must list card paths")
+    return resolved_cards(root, files, whole=True)
 
 
 def edited_cards(root: Path, encoded: str) -> list[str]:
     """Resolve the gate's edited modules just as the build does, including split cards."""
-    from .. import card_files as registry, card_store
+    from .. import card_files as registry
 
     edited = json.loads(encoded)
     if not isinstance(edited, list) or any(
         not isinstance(p, str) or not registry.FILE.fullmatch(p) for p in edited
     ):
         raise ValueError("IGNITE_GATE_PATHS must list card paths")
-    if not edited:
+    return resolved_cards(root, [Path(path) for path in dict.fromkeys(edited)])
+
+
+def resolved_cards(root: Path, files: list[Path], *, whole: bool = False) -> list[str]:
+    from .. import card_files as registry, card_store
+
+    if not files:
         return []
+    for file in files:
+        if not (root / file).is_file():
+            raise ValueError(f"cannot identify the edited card {file.as_posix()}")
+    with card_store.Store(root / STORE) as store:
+        names = registry.Inventory(store).names(files, whole=whole)
     cards: list[str] = []
-    with card_store.Store(root / "data/card-store.tsv") as store:
-        for path in dict.fromkeys(edited):
-            file = root / path
-            name = registry.name_of(file, store)
-            if not name or not file.is_file():
-                raise ValueError(f"cannot identify the edited card {path}")
-            cards.append(slug(name))
+    for file, name in zip(files, names, strict=True):
+        if not name:
+            raise ValueError(f"cannot identify the edited card {file.as_posix()}")
+        cards.append(slug(name))
     return cards
 
 

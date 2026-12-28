@@ -55,10 +55,8 @@ test_list_groups = [
   """
 import json
 from pathlib import Path
-from vellum_tools.ignite.script import edited_cards
-paths = sorted(p.as_posix() for p in Path("engine/cards").glob("*/*/*.rs"))
-groups = edited_cards(Path.cwd(), json.dumps(paths))
-print(json.dumps({"groups": groups, "reserved": []}))
+from vellum_tools.ignite.script import every_card
+print(json.dumps({"groups": every_card(Path.cwd()), "reserved": []}))
 """,
 ]
 kind = "regression"
@@ -166,6 +164,21 @@ run = "uv run --quiet --project tools python -m vellum_tools.ignite.script run s
 # fixed deck or the whole card registry for an open fixture. Shared engine inputs still come
 # from the product. A change to any fixture definition relists the family.
 digest_inputs = ["data/client/fixtures.json", "engine/cards/*/*/*.rs"]
+# Discovery only needs the definitions, deck sources, store, set groups and card
+# files. Keep the listing after changes to other engine-cli inputs. The replay
+# still keys its result by the engine inputs it uses.
+list_inputs = [
+  "engine/crates/vellum_card_names/src/lib.rs",
+  "data/card-store.tsv",
+  "data/set-groups.json",
+  "tools/src/vellum_tools/__init__.py",
+  "tools/src/vellum_tools/ignite/__init__.py",
+  "tools/src/vellum_tools/ignite/script.py",
+  "tools/src/vellum_tools/card_files.py",
+  "tools/src/vellum_tools/card_store.py",
+  "tools/src/vellum_tools/set_groups.py",
+  "tools/src/vellum_tools/paths.py",
+]
 inputs = [
   "docs/sample-decks",
   "tools/src/vellum_tools/__init__.py",

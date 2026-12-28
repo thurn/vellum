@@ -10,9 +10,14 @@ path, as the set crates' build scripts do (`vellum_card_build`), and gives the c
 from __future__ import annotations
 
 import functools
+import hashlib
+import json
 import re
+import tempfile
 from collections.abc import Iterable, Iterator
+from io import BufferedReader
 from pathlib import Path
+from typing import cast
 
 from . import card_store, paths, set_groups
 
@@ -47,6 +52,89 @@ def names_by_module(
         if wanted is None or module in wanted:
             found.setdefault(module, []).append(name)
     return {module: tuple(names) for module, names in found.items()}
+
+
+def read_cached_body(name: str, key: str) -> bytes | None:
+    try:
+        cache = paths.cache_root() / "ignite" / name
+        header, _, body = cache.read_bytes().partition(b"\n")
+        if header == f"{key} {hashlib.sha256(body).hexdigest()}".encode():
+            return body
+    except OSError:
+        pass
+    return None
+
+
+def write_cached_body(name: str, key: str, body: bytes) -> None:
+    # Publish the key and output together. Concurrent listings can evict one another.
+    try:
+        cache = paths.cache_root() / "ignite" / name
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=cache.parent) as directory:
+            pending = Path(directory) / cache.name
+            pending.write_bytes(
+                f"{key} {hashlib.sha256(body).hexdigest()}\n".encode() + body
+            )
+            pending.replace(cache)
+    except OSError:
+        pass
+
+
+def store_digest(store: card_store.Store) -> bytes:
+    store.file.seek(0)
+    return hashlib.file_digest(cast(BufferedReader, store.file), "sha256").digest()
+
+
+class Inventory:
+    """Keep card-store lookups across processes and checkouts with identical store contents."""
+
+    def __init__(self, store: card_store.Store) -> None:
+        self.store: card_store.Store = store
+        self.content: bytes = store_digest(store)
+        key = hashlib.sha256(self.content)
+        for module in (__file__, card_store.__file__, set_groups.__file__):
+            key.update(hashlib.sha256(Path(module).read_bytes()).digest())
+        self.key: str = key.hexdigest()
+
+    def spellings(self) -> dict[str, tuple[str, ...]]:
+        cache = "card-spellings-v1"
+        if (body := read_cached_body(cache, self.key)) is not None:
+            kept = cast(dict[str, list[str]], json.loads(body))
+            return {module: tuple(names) for module, names in kept.items()}
+
+        spellings = names_by_module(self.store)
+        self._save(cache, self.key, spellings)
+        return spellings
+
+    def names(self, selected: list[Path], *, whole: bool) -> list[str | None]:
+        """Resolve live paths supplied by the caller, keeping complete inventories.
+
+        Card source is unnecessary for this lookup. A file's set and module come from its
+        path, and the store supplies the name, including both halves of a split card.
+        """
+        cache = "card-inventory-v1"
+        key: str | None = None
+        if whole:
+            paths_json = json.dumps([path.as_posix() for path in selected]).encode()
+            key = hashlib.sha256(self.key.encode() + paths_json).hexdigest()
+            if (body := read_cached_body(cache, key)) is not None:
+                return cast(list[str | None], json.loads(body))
+
+        spellings = self.spellings()
+        names = [
+            record[0] if (record := record_of(path, self.store, spellings)) else None
+            for path in selected
+        ]
+        if key is not None:
+            self._save(cache, key, names)
+        return names
+
+    def _save(self, cache: str, key: str, value: object) -> None:
+        # Use the same open store throughout and avoid publishing after an in-place rewrite.
+        if store_digest(self.store) == self.content:
+            write_cached_body(
+                cache, key, json.dumps(value, separators=(",", ":")).encode()
+            )
 
 
 def record_of(
