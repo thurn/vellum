@@ -13228,5 +13228,17 @@
     "card": "Toils of Night and Day",
     "scenario": "generated 30: untap a tapped permanent from hand",
     "gap": "XMage asks whether to tap and then, on a no, whether to untap, and the script's one yes taps the permanent that Vellum untaps."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sabertooth Alley Cat",
+    "scenario": "generated 3: activate ability 1 on the battlefield",
+    "gap": "XMage words the activated ability from its effect, as the Cat being unable to be blocked by creatures without defender, not as the card prints it, so the script's activation command, which starts with the printed words, finds no ability."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rise // Fall",
+    "scenario": "generated 11: cast back face from hand with exclusive partners",
+    "gap": "Fall reveals two cards at random and discards the nonland ones. Vellum and XMage use independent random number generators, so they can reveal different cards, and the hands then hold different numbers of cards."
   }
 ]

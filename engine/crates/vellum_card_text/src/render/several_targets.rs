@@ -21,6 +21,9 @@ impl Ctx {
         if !matches!(objects, Objects::And(..)) {
             return None;
         }
+        if let Some(said) = self.return_from_graveyard_and_battlefield(objects) {
+            return Some(said);
+        }
         if self.one_of_each_color() {
             return Some(
                 "for each color, return up to one target creature card of that color from your \
@@ -49,6 +52,32 @@ impl Ctx {
         Some(format!(
             "return {} from your graveyard to your hand",
             list(&named, "and")
+        ))
+    }
+
+    /// "Return target creature card from a graveyard and target creature on the battlefield to
+    /// their owners' hands": two targets that differ in where they are, so each says so.
+    fn return_from_graveyard_and_battlefield(&mut self, objects: Objects) -> Option<String> {
+        let Objects::And(&card @ Objects::Target(first), &permanent @ Objects::Target(second)) =
+            objects
+        else {
+            return None;
+        };
+        if self.targets.get(first.index())?.kind != TargetKind::GraveyardCard
+            || self.targets.get(second.index())?.kind != TargetKind::Permanent
+        {
+            return None;
+        }
+        let card = self.objects(card);
+        // A card in one player's graveyard has said whose it is.
+        let from = if card.contains("graveyard") {
+            ""
+        } else {
+            " from a graveyard"
+        };
+        let permanent = self.objects(permanent);
+        Some(format!(
+            "return {card}{from} and {permanent} on the battlefield to their owners' hands"
         ))
     }
 

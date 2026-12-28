@@ -54,6 +54,9 @@ impl Ctx {
         otherwise: Option<&Effect>,
         previous: Option<&Effect>,
     ) -> Vec<String> {
+        if let Some(clauses) = self.unpreventable_by_rider(condition, then, otherwise) {
+            return clauses;
+        }
         if let Some(clauses) = self.spent_mana_said_last(condition, then, otherwise) {
             return clauses;
         }
