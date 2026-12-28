@@ -46,8 +46,14 @@ pub mod scenarios {
         P0,
         &[FACES, DYING, KIN, Card::Swamp, Card::Swamp, Card::Swamp],
     )
-    .battlefield(P1, &[KIN, Prop::Vanilla])
-    .permanents(P1, &[Permanent::new(DYING).tapped()])
+    .permanents(
+        P1,
+        &[
+            Permanent::new(KIN),
+            Permanent::new(Prop::Vanilla),
+            Permanent::new(DYING).tapped(),
+        ],
+    )
     .actions(&[
         ME.casts(Card::Murder),
         ME.targets(DYING),
