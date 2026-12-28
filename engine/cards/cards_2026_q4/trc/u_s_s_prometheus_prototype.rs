@@ -13,7 +13,7 @@ use crate::prelude::*;
 
 /// The opponents other than the one dealt combat damage.
 const OTHER_OPPONENTS: Players = Players::Who(
-    &Players::EachOpponent,
+    &Players::EachOther(&Players::You),
     &Condition::Not(&Condition::IsPlayer(Players::You, Players::ThatPlayer)),
 );
 
@@ -38,5 +38,21 @@ pub static CARD: CardDef = Printed::USSPrometheusPrototype
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const SHIP: &str = Card::USSPrometheusPrototype;
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Only the opponent who was not dealt combat damage is dealt it again",
+    )
+    .seats(3)
+    .permanents(P0, &[Permanent::new(SHIP).counters(CounterKind::Charge, 8)])
+    .actions(&[
+        ME.attacks_with(SHIP),
+        ME.answers(
+            DecisionKind::AttackTarget,
+            Pick::Player { player: THEM.seat() },
+        ),
+        advance_to(1, TurnStep::PostcombatMain),
+        ME.life(20),
+        THEM.life(14),
+        Player(P2).life(14),
+    ])];
 }

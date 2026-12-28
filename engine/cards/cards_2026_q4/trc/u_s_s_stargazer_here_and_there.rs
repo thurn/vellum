@@ -22,16 +22,16 @@ pub static CARD: CardDef = Printed::USSStargazerHereAndThere
             Modification::AddTypes(Types::CREATURE),
             Modification::SetBasePt(&Amount::Fixed(4), &Amount::Fixed(3)),
             Modification::AddKeywords(Keywords::FLYING),
-        ])),
-        whenever_attacks(&sequence(&[
-            create_attacking_tokens(you(), &SPACECRAFT_ILLUSION, 1, each_opponent()),
-            delay_with(3, those()),
+            Modification::grant(0),
         ])),
         Ability::triggered(&Trigger::step(TurnStep::EndOfCombat, Players::EachPlayer).next())
             .effect(&exile(carried_object())),
     ])
+    .grants(&[whenever_attacks(&sequence(&[
+        create_attacking_tokens(you(), &SPACECRAFT_ILLUSION, 1, each_opponent()),
+        delay_with(2, those()),
+    ]))])
     .wordings(&[Wording::of(2).refers(&[(1, Reference::That(ReferenceNoun::Token))])])
-    .flavor_words(&[FlavorWord::new(2, "Picard Maneuver")])
     .card()
     .creating(&[&SPACECRAFT_ILLUSION]);
 
@@ -39,5 +39,16 @@ pub static CARD: CardDef = Printed::USSStargazerHereAndThere
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const SHIP: &str = Card::USSStargazerHereAndThere;
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "The attacking token is exiled at end of combat",
+    )
+    .permanents(P0, &[Permanent::new(SHIP).counters(CounterKind::Charge, 6)])
+    .actions(&[
+        ME.attacks_with(SHIP),
+        Resolve,
+        advance_to(1, TurnStep::PostcombatMain),
+        THEM.life(12),
+        ME.controls(Token::SpacecraftIllusionToken.name, 0),
+    ])];
 }

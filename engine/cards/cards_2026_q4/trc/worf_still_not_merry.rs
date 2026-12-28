@@ -5,6 +5,7 @@
 //! Whenever Worf attacks, for each attacking non-Faerie creature, create a tapped and attacking 1/1
 //! blue Faerie creature token with flying.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Worf, Still Not Merry

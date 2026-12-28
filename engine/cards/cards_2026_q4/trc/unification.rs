@@ -44,5 +44,36 @@ pub static CARD: CardDef = Printed::Unification
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const SAGA: &str = Card::Unification;
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "The owner draws two and shuffles the creature away, then a Spacecraft returns",
+    )
+    .hand(P0, &[SAGA])
+    .battlefield(
+        P0,
+        &[
+            Card::Island,
+            Card::Island,
+            Card::Plains,
+            Card::Plains,
+            Card::Plains,
+        ],
+    )
+    .battlefield(P1, &[Prop::Vanilla])
+    .graveyard(P0, &[Card::TranswarpHub])
+    .library(P0, &[Card::Island; 8])
+    .library(P1, &[Card::Island; 8])
+    .interaction(&[Card::TranswarpHub])
+    .actions(&[
+        ME.casts(SAGA),
+        Resolve,
+        ME.target_count(1),
+        Resolve,
+        THEM.has_cards(Zone::Hand, 2),
+        THEM.controls(Prop::Vanilla, 0),
+        advance_to(3, TurnStep::PrecombatMain),
+        Resolve,
+        ME.picks_up_to(Card::TranswarpHub),
+        ME.controls(Card::TranswarpHub, 1),
+    ])];
 }

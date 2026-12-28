@@ -7,6 +7,7 @@
 //! Spacecraft. Station only as a sorcery. It's an artifact creature at 6+.)
 //! 6+ | Artifact creatures you control have flying.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

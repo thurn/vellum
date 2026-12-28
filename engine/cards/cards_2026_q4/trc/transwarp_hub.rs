@@ -43,5 +43,45 @@ pub static CARD: CardDef = Printed::TranswarpHub
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const HUB: &str = Card::TranswarpHub;
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Two of the milled artifacts go to hand")
+            .hand(P0, &[HUB])
+            .battlefield(P0, &[Card::Island, Card::Island, Card::Island])
+            .library(
+                P0,
+                &[
+                    Prop::Artifact,
+                    Prop::Equipment,
+                    Prop::Vanilla,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .actions(&[
+                ME.casts(HUB),
+                Resolve,
+                Resolve,
+                ME.picks_up_to(Prop::Artifact),
+                ME.picks_up_to(Prop::Equipment),
+                ME.has(Zone::Hand, Prop::Artifact, 1),
+                ME.has(Zone::Hand, Prop::Equipment, 1),
+                ME.has(Zone::Graveyard, Prop::Vanilla, 1),
+                ME.has(Zone::Graveyard, Card::Island, 2),
+            ]),
+        Scenario::new("At three charge counters a creature can't be blocked")
+            .permanents(P0, &[Permanent::new(HUB).counters(CounterKind::Charge, 3)])
+            .battlefield(P0, &[Prop::Vanilla])
+            .battlefield(P1, &[Prop::GreenCreature])
+            .actions(&[
+                ME.activates_granted(HUB, 0),
+                ME.targets(Prop::Vanilla),
+                Resolve,
+                ME.passes(),
+                ME.attacks_with(Prop::Vanilla),
+                advance_to(1, TurnStep::PostcombatMain),
+                ME.controls(Prop::Vanilla, 1),
+                THEM.controls(Prop::GreenCreature, 1),
+            ]),
+    ];
 }

@@ -16004,11 +16004,13 @@
     "reason": "wording",
     "note": "The renderer counts the exiled cards with the same number of differently named lands without naming X, offers the one instant or sorcery cast among the exiled cards, and puts the other exiled cards on the bottom of their owner's library, who is the targeted opponent.",
     "missing": [
+      "among",
       "player",
       "rest",
       "spell"
     ],
     "extra": [
+      "exiled",
       "owner"
     ]
   },
@@ -16031,18 +16033,25 @@
   },
   "U.S.S. Prometheus, Prototype": {
     "reason": "wording",
-    "note": "Each other opponent is each opponent who is not the player dealt combat damage. The renderer cannot put a flavor word on an ability that a station symbol grants.",
+    "note": "Each other opponent is each player other than you who is not the player dealt combat damage. The renderer cannot put a flavor word on an ability that a station symbol grants.",
     "missing": [
       "assault",
       "mode",
-      "multivector",
-      "other"
+      "multivector"
     ],
     "extra": [
-      "every-opponent",
       "not",
       "player",
       "you"
     ]
+  },
+  "U.S.S. Stargazer, Here and There": {
+    "reason": "wording",
+    "note": "The token arrives tapped and attacking and is exiled at end of combat. The renderer cannot put a flavor word on an ability that a station symbol grants.",
+    "missing": [
+      "maneuver",
+      "picard"
+    ],
+    "extra": []
   }
 }

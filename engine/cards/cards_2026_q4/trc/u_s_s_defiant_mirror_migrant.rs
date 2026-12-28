@@ -8,6 +8,7 @@
 //! Station
 //! 8+ | Flying
 // End of the generated card header.
+// Provisional (no-oracle, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -34,5 +35,23 @@ pub static CARD: CardDef = Printed::USSDefiantMirrorMigrant
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const DEFIANT: &str = Card::USSDefiantMirrorMigrant;
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Defiant and its target phase out until your next untap step",
+    )
+    .hand(P0, &[DEFIANT])
+    .battlefield(P0, &[Card::Island, Card::Island, Prop::Vanilla])
+    .library(P0, &[Card::Island, Card::Island])
+    .library(P1, &[Card::Island, Card::Island])
+    .actions(&[
+        ME.casts(DEFIANT),
+        Resolve,
+        ME.target_count(1),
+        Resolve,
+        ME.controls(DEFIANT, 0),
+        ME.controls(Prop::Vanilla, 0),
+        advance_to(3, TurnStep::Upkeep),
+        ME.controls(DEFIANT, 1),
+        ME.controls(Prop::Vanilla, 1),
+    ])];
 }

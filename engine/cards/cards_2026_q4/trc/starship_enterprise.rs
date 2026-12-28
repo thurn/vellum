@@ -8,6 +8,7 @@
 //! 16+ | Flying
 //! Whenever Starship Enterprise deals combat damage to a player, draw that many cards.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

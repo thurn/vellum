@@ -21,10 +21,10 @@ pub static CARD: CardDef = Printed::LieutenantNyotaUhura
             exile(top_of_library_amount(&target_player(), &LAND_NAMES)),
             may_cast_on(
                 you(),
-                Objects::Matching(&those(), INSTANT_OR_SORCERY),
+                matching(&Objects::ExiledThisWay, INSTANT_OR_SORCERY),
                 &CastTerms::FREE,
             ),
-            put_into_library(those(), LibraryPosition::BottomRandom),
+            put_into_library(Objects::ExiledThisWay, LibraryPosition::BottomRandom),
         ]))])
     .flavor_words(&[FlavorWord::new(0, "Strange new worlds")])
     .card();
@@ -33,5 +33,42 @@ pub static CARD: CardDef = Printed::LieutenantNyotaUhura
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const UHURA: &str = Card::LieutenantNyotaUhura;
+    const BOARD: Scenario = Scenario::new("Uhura")
+        .battlefield(
+            P0,
+            &[
+                UHURA,
+                Card::Island,
+                Card::Forest,
+                Card::Plains,
+                Card::Mountain,
+            ],
+        )
+        .battlefield(P1, &[Prop::GreenCreature])
+        .library(P1, &[Prop::Removal, Prop::Vanilla, Card::Island]);
+    pub const SCENARIOS: &[Scenario] = &[
+        BOARD
+            .titled("The cast spell resolves and the rest go to the bottom")
+            .actions(&[
+                ME.activates(UHURA, 0),
+                Resolve,
+                ME.chooses(DecisionKind::CastOffer, Prop::Removal),
+                Resolve,
+                THEM.has(Zone::Hand, Prop::GreenCreature, 1),
+                THEM.has(Zone::Graveyard, Prop::Removal, 1),
+                THEM.has_cards(Zone::Exile, 0),
+                THEM.has_cards(Zone::Library, 2),
+            ]),
+        BOARD.titled("Declining puts every card on the bottom").actions(&[
+            ME.activates(UHURA, 0),
+            Resolve,
+            ME.answers(DecisionKind::CastOffer, Pick::Pass),
+            THEM.has_cards(Zone::Exile, 0),
+            THEM.has_cards(Zone::Graveyard, 0),
+            // Nothing is left to do on your turn, so they have drawn for theirs.
+            THEM.has_cards(Zone::Hand, 1),
+            THEM.has_cards(Zone::Library, 2),
+        ]),
+    ];
 }
