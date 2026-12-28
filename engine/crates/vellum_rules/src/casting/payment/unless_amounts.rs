@@ -5,7 +5,7 @@
 //!
 //! Implements: none. The amounts are those of the parent module's instructions.
 
-use vellum_card::{Amount, Cost, CostAction, CostPart, Players, Removed};
+use vellum_card::{Amount, CounterKind, Cost, CostAction, CostPart, Players, Removed};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::super::own_mana_cost;
@@ -16,8 +16,10 @@ use super::{UNLESS, may_pay, may_pay_for, may_pay_life, unless_about, unless_lif
 use crate::bitboard::Bitboard;
 use crate::card::{ManaCost, Prompt, Purpose, Stop};
 use crate::ids::Seat;
-use crate::interpret::Run;
+use crate::continuous::rule_change;
+use crate::interpret::{Run, choices};
 use crate::layout::Layout;
+use crate::zones::counters;
 use vellum_card::Effect;
 
 /// Whether the words of `cost` have {X} in them: "{X}", or "{X}, where X is this creature's power" for
@@ -197,6 +199,42 @@ pub(super) fn unless_counters<L: Layout>(
         unreachable!("the instruction asks only for a payment of counters");
     };
     Ok(outcome.did)
+}
+
+/// "Ward—Get five poison counters.": `player` is asked whether to get `count` poison counters,
+/// which pays the cost (see [CR 122.1]): "A counter is a marker placed on an object or player".
+/// A player who can't get poison counters is not asked, since "a player can't pay a cost
+/// without having the necessary resources to pay it fully" (see [CR 118.3]). Returns whether
+/// `player` paid.
+///
+/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+/// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
+#[cold]
+#[inline(never)]
+pub(super) fn unless_poison<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    effect: &'static Effect,
+    player: Seat,
+    count: u8,
+) -> Result<bool, Stop> {
+    let about = unless_about(run, effect);
+    let (game, resolution) = run.resolving();
+    crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
+    if rule_change::cant_get_counters(game.state, game.table, player, CounterKind::Poison)
+        || !choices::yes_no(
+            game,
+            resolution,
+            player,
+            Prompt::pay_counters(CounterKind::Poison, count),
+            about,
+        )?
+    {
+        return Ok(false);
+    }
+    // The payer pays the cost, so the payer is who puts these counters.
+    let count = L::Count::from(count);
+    counters::give_player_counters(game, player, player, CounterKind::Poison, count)?;
+    Ok(true)
 }
 
 #[cfg(test)]

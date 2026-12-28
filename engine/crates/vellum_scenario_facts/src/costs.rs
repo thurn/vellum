@@ -318,6 +318,11 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
             action: "RevealHand".to_owned(),
             ..PartFacts::default()
         },
+        CostPart::GetPoison(n) => PartFacts {
+            action: "GetPoison".to_owned(),
+            count: Some(n),
+            ..PartFacts::default()
+        },
         CostPart::DiscardHand => PartFacts {
             action: "DiscardHand".to_owned(),
             ..PartFacts::default()

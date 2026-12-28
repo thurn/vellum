@@ -167,6 +167,7 @@ impl Ability {
             | OfKind::None
             | OfKind::CostLessBy(_)
             | OfKind::CostLessIf(_)
+            | OfKind::CostLessIfTarget(..)
             | OfKind::Channel(_)
             | OfKind::Cycling
             | OfKind::Keyword(_)

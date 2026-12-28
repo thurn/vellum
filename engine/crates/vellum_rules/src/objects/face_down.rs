@@ -749,6 +749,7 @@ fn other_parts_payable<L: Layout>(
         | CostPart::OneOf(_)
         | CostPart::DiscardHand
         | CostPart::RevealHand
+        | CostPart::GetPoison(_)
         | CostPart::Mill(_)
         | CostPart::ExileTop(_)
         | CostPart::Choose(_)
@@ -814,6 +815,7 @@ fn pay_other_parts<L: Layout>(
             | CostPart::OneOf(_)
             | CostPart::DiscardHand
             | CostPart::RevealHand
+            | CostPart::GetPoison(_)
             | CostPart::Mill(_)
             | CostPart::ExileTop(_)
             | CostPart::Choose(_)

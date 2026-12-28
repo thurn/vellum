@@ -377,6 +377,7 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
         | CostPart::LifeFor(_)
         | CostPart::GenericFor(_)
         | CostPart::PayCountersFor(..)
+        | CostPart::GetPoison(_)
         | CostPart::Materials(_)
         | CostPart::Granter(_) => false,
     }
@@ -469,6 +470,7 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
     let paid_by_effect = |part: &&CostPart| {
         matches!(part, CostPart::LifeFor(_) | CostPart::DiscardAtRandom(_))
             && (a.ward_cost().is_some() || a.is_recover())
+            || matches!(part, CostPart::GetPoison(_)) && a.ward_cost().is_some()
     };
     if let Some(part) = cost.parts().iter().find(|part| {
         !(supports(part, CostContext::Activation)
@@ -605,6 +607,7 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
         | CostPart::ExileTop(_)
         | CostPart::DiscardHand
         | CostPart::RevealHand
+        | CostPart::GetPoison(_)
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
         | CostPart::OpponentGainsLife(_)

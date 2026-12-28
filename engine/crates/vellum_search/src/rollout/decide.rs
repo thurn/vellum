@@ -112,6 +112,17 @@ impl RolloutPolicy {
                         vellum_engine::state::Pending::AgreeToBlock { .. }
                             | vellum_engine::state::Pending::AgreeToAttack
                     ),
+                    // Poison paid for ward is taken only while it leaves the player in the game.
+                    Purpose::PayCounters
+                        if d.prompt.most == vellum_engine::state::CounterKind::Poison as u16 =>
+                    {
+                        let poison = obs
+                            .shown()
+                            .player_counters_of(p.me, vellum_engine::state::CounterKind::Poison)
+                            .quantity_i64();
+                        let lethal = vellum_engine::Format::CONSTRUCTED.losses().poison;
+                        poison + i64::from(d.prompt.count) < i64::from(lethal)
+                    }
                     Purpose::Exert => exert_worth(t, obs, d),
                     Purpose::EntryCounter | Purpose::Riot => {
                         policy::entry::take_counter(t, obs, d, p.me)

@@ -21,6 +21,11 @@ fn check(ability: Ability) -> Result<(), Malformed> {
     .check()
 }
 
+const DISCARD_OR_PAY: CostPart = CostPart::OneOf(&[
+    Cost::part(&const { CostPart::discard(Filter::Any) }),
+    Cost::mana(ManaCost::generic(2)),
+]);
+
 #[test]
 fn ward_takes_mana_life_both_a_discard_or_sacrifices() {
     let allowed = [
@@ -30,6 +35,8 @@ fn ward_takes_mana_life_both_a_discard_or_sacrifices() {
         Cost::part(&const { CostPart::discard(Filter::Any) }),
         Cost::part(&const { CostPart::sacrifice(Filter::Any) }),
         Cost::part(&const { CostPart::sacrifice_n(Filter::Any, 2) }),
+        Cost::part(&CostPart::GetPoison(5)),
+        Cost::part(&DISCARD_OR_PAY),
     ];
     for cost in allowed {
         assert_eq!(check(Ability::ward(cost)), Ok(()), "{cost:?}");
@@ -50,6 +57,7 @@ fn ward_refuses_other_costs_and_an_effect_outside_ward() {
             &const { [CostPart::discard(Filter::Any)] },
         ),
         Cost::part(&CostPart::Life(0)),
+        Cost::part(&CostPart::GetPoison(0)),
     ];
     for cost in refused {
         assert_eq!(

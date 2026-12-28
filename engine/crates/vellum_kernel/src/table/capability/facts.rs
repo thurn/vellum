@@ -146,7 +146,9 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
 
 /// What `ability` asks about its own cost: whether something reduces it, and what it took.
 fn cost_facts(ability: &Ability) -> Capabilities {
-    let reduced = ability.cost_reduction().is_some() || ability.mana_reduction().is_some();
+    let reduced = ability.cost_reduction().is_some()
+        || ability.mana_reduction().is_some()
+        || ability.target_reduction().is_some();
     // Each of several permanents a cost tapped is carried as an entrant is, so its last known
     // information is kept too.
     Capabilities::when(reduced, Capability::AbilityCostReduction)
@@ -832,7 +834,10 @@ pub(in crate::table) fn entered_filters(
 pub(super) fn is_counter_payment(part: &CostPart) -> bool {
     matches!(
         part,
-        CostPart::PayCounters(..) | CostPart::PayCountersFor(..) | CostPart::PayCountersX(_)
+        CostPart::PayCounters(..)
+            | CostPart::PayCountersFor(..)
+            | CostPart::PayCountersX(_)
+            | CostPart::GetPoison(_)
     )
 }
 

@@ -7,7 +7,8 @@ use super::Ctx;
 use super::filters::Kind;
 use super::words::{mana_text, number};
 use crate::{
-    Ability, AbilityCost, AbilitySources, Amount, CostedAbilities, Filter, Objects, Players, Zone,
+    Ability, AbilityCost, AbilitySources, Amount, CostedAbilities, Filter, Objects, Players,
+    Recipients, Zone,
 };
 
 /// "Foretelling cards from your hand can be done on any player's turn"
@@ -170,6 +171,17 @@ impl Ctx {
                 " This ability costs {{1}} less to activate for each {each} the {noun} it targets."
             );
             return;
+        }
+        if let Some((generic, filter)) = ability.target_reduction() {
+            let creature = Recipients::Permanents(Objects::All {
+                zone: Zone::Battlefield,
+                filter: *filter,
+            });
+            let targeted = self.targeted_by_spell(creature, false);
+            let _ = write!(
+                text,
+                " This ability costs {{{generic}}} less to activate if it targets {targeted}."
+            );
         }
         if let Some(amount) = ability.cost_reduction() {
             let reduction = self.less_by(*amount, "activate");

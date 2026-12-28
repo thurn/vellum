@@ -330,6 +330,12 @@
     "gap": "XMage asks for odd or even as a named choice, and the script answers it with Yes or No, which XMage does not find."
   },
   {
+    "oracle": "xmage",
+    "card": "The Serpent Society",
+    "scenario": "The Serpent Society's poison is put by the player who pays it",
+    "gap": "With Vorinclex, Monstrous Raider on the battlefield, XMage's harness performs none of the scripted actions, and its log does not say why. Forge and Vellum agree, and XMage's GetPoisonCountersCost names the payer as the player putting the counters."
+  },
+  {
     "oracle": "forge",
     "card": "The Wrath of Khan",
     "scenario": "generated 28: reach chapter 2 on the battlefield",
