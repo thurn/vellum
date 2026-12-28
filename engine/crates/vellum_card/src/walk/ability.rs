@@ -146,6 +146,9 @@ impl Ability {
             for filter in change.filter().into_iter().chain(change.namesakes()) {
                 filter.walk(visit);
             }
+            if let Some(amount) = change.counted() {
+                amount.walk(visit);
+            }
         }
         match self.replacement().map(|r| &r.replaces) {
             Some(

@@ -55,6 +55,10 @@ impl Scope<'_> {
                     added: crate::Added::TypeProducedPerNamesake(filter),
                     ..
                 } => self.filter(filter),
+                ManaChange::Adds {
+                    added: crate::Added::Counted(_, amount),
+                    ..
+                } => self.amount(amount),
                 ManaChange::Adds { .. } | ManaChange::Multiplies { .. } => Ok(()),
             };
         }

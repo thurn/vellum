@@ -77,6 +77,17 @@ was not found and fixed in the same session. Newest first.
   the next red or green creature be cast free" casts one free creature and finds
   no offer for a second. No type can hold this, because the list is a `matches!`
   that a new variant does not have to join.
+- With `Sasaya's Essence` in play, a spell that two basic lands and a permanent
+  sacrificed for mana could pay for together was not offered. A payment that
+  sacrifices something is tried on a copy of the game, where the mana of each
+  land that counts other permanents is worked out again. That looked up the
+  land's printed mana ability, and a land that makes mana by its basic land type
+  has none, so the land was taken to make no mana. `recount::settle` now works
+  out what the additions to such a land's mana have changed by. Guard:
+  `a_basic_land_type_makes_its_mana_beside_a_sacrifice` in
+  `vellum_rules_tests/tests/all/namesakes/mana.rs`, whose land has a land type
+  and no printed ability. No type can hold this, because the test `ISLAND` used
+  elsewhere has a printed ability and hid it.
 
 - With `Swirl the Mists` on the battlefield and white chosen, mana from a
   permanent that says "Spend this mana only to cast black spells" still paid for

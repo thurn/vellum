@@ -333,6 +333,26 @@ pub(super) fn mana_changes(change: &ManaChange) -> Vec<(&'static str, Kind, Stri
                     );
                 }
             }
+            if let Added::Counted(color, amount) = added {
+                let other = match color {
+                    ManaColor::Green => ManaColor::Blue,
+                    _ => ManaColor::Green,
+                };
+                let mut counted = |name, color, amount| {
+                    push(
+                        name,
+                        ManaChange::Adds {
+                            tapped,
+                            added: Added::Counted(color, amount),
+                            produced,
+                        },
+                    );
+                };
+                counted(format!("counted mana is {other:?}"), other, amount);
+                for (name, neighbour) in crate::operands::amounts(*amount) {
+                    counted(format!("counted: {name}"), color, leak(neighbour));
+                }
+            }
             if let Added::AnyColor(n) = added {
                 for v in costs::unsigned(n).filter(|&v| v > 0) {
                     push(

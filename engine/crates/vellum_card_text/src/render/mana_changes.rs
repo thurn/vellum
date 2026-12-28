@@ -25,6 +25,7 @@ impl Ctx {
                             let noun = what.strip_prefix("enchanted ").unwrap_or("permanent");
                             self.per_namesake(noun, filter)
                         }
+                        Added::Counted(color, &amount) => self.counted_mana(color, amount),
                         Added::Of(_) | Added::ChosenColor | Added::AnyColor(_) => fixed_mana(added),
                     };
                     let made = produced_mana(produced);
@@ -45,6 +46,7 @@ impl Ctx {
                             let tapped = noun.singular(Kind::Permanent);
                             self.per_namesake(&tapped, filter)
                         }
+                        Added::Counted(color, &amount) => self.counted_mana(color, amount),
                         Added::Of(_) | Added::ChosenColor | Added::AnyColor(_) => fixed_mana(added),
                     };
                     let made = produced_mana(produced);
@@ -118,6 +120,23 @@ impl Ctx {
              with the same name as it"
         )
     }
+
+    /// "An additional {G} for each Elf on the battlefield": what [`Added::Counted`] adds.
+    fn counted_mana(&mut self, color: crate::ManaColor, amount: crate::Amount) -> String {
+        let one = super::words::mana_set(crate::ManaSet::one(color));
+        match amount {
+            crate::Amount::Count(objects) => {
+                format!(
+                    "an additional {one} for each {}",
+                    self.one_of_counted(*objects)
+                )
+            }
+            other => format!(
+                "an additional amount of {one} equal to {}",
+                self.amount(other)
+            ),
+        }
+    }
 }
 
 /// "An additional {G}", "an additional one mana of any color": what a mana change adds, for mana that
@@ -131,8 +150,8 @@ fn fixed_mana(added: Added) -> String {
             "an additional {} mana in any combination of colors",
             super::words::number(n)
         ),
-        Added::TypeProduced | Added::TypeProducedPerNamesake(_) => {
-            unreachable!("said with the permanent whose type of mana it is")
+        Added::TypeProduced | Added::TypeProducedPerNamesake(_) | Added::Counted(..) => {
+            unreachable!("said with what it depends on")
         }
     }
 }

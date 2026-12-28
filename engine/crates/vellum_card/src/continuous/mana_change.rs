@@ -6,6 +6,7 @@
 //! without using the stack ([CR 605.1b](https://yawgatog.com/resources/magic-rules/#R6051b),
 //! [CR 605.4a](https://yawgatog.com/resources/magic-rules/#R6054a)).
 
+use crate::effect::Amount;
 use crate::filter::Filter;
 use crate::mana::{ManaColor, ManaSet};
 
@@ -124,6 +125,28 @@ impl ManaChange {
         }
     }
 
+    /// The amount that an [`Added::Counted`] reads.
+    pub const fn counted(&self) -> Option<&'static Amount> {
+        match self {
+            ManaChange::Adds {
+                added: Added::Counted(_, amount),
+                ..
+            } => Some(amount),
+            ManaChange::Adds { .. }
+            | ManaChange::AddsChosenColor { .. }
+            | ManaChange::AddsWhenTappedForChosenColor { .. }
+            | ManaChange::Multiplies { .. }
+            | ManaChange::ReplaceIfAtLeast { .. } => None,
+        }
+    }
+
+    /// Whether an [`Effect::ChangeMana`](crate::Effect::ChangeMana) can make the change: one that
+    /// [`adds_what_it_asks`](Self::adds_what_it_asks) and counts nothing, since no permanent is
+    /// there to count for ([`Added::Counted`]).
+    pub const fn fits_an_effect(&self) -> bool {
+        self.adds_what_it_asks() && self.counted().is_none()
+    }
+
     /// Whether an addition that asks for a type of mana produced adds mana of that type alone,
     /// the only kind the mana solver reads.
     pub const fn adds_what_it_asks(&self) -> bool {
@@ -157,6 +180,12 @@ pub enum Added {
     ///
     /// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
     TypeProducedPerNamesake(&'static Filter),
+    /// "An additional {G} for each Elf on the battlefield": as much mana of the color as the amount
+    /// says, counted as the triggered mana ability resolves and read for the permanent that has the
+    /// ability as "this" and its controller as "you", whoever tapped the land. Only a permanent's
+    /// ability can add it, not an [`Effect::ChangeMana`](crate::Effect::ChangeMana). Elvish
+    /// Guidance.
+    Counted(ManaColor, &'static Amount),
     /// One mana of the color chosen for the mana change's source as it entered
     /// (Utopia Sprawl, Shimmerwilds Growth).
     ChosenColor,

@@ -562,7 +562,8 @@ pub enum Malformed {
     /// Or a [`crate::SpellCost::LessColoredMana`] with a symbol of no color, or read from a target.
     ReductionSymbols,
     /// A [`crate::ManaChange::Adds`] with [`crate::Added::AnyColor`] of zero mana, or one that
-    /// asks for a type of mana produced and adds any other.
+    /// asks for a type of mana produced and adds any other, or an [`crate::Effect::ChangeMana`] that
+    /// adds [`crate::Added::Counted`].
     ManaChange,
     /// More than one of [`crate::CastTerms::instead`], [`crate::CastTerms::free`] and
     /// [`crate::CastTerms::waterbends_mana_value`], or an `instead` of a cost that is not

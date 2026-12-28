@@ -21,7 +21,7 @@ pub(in crate::reference) struct ReferenceChanges {
     terms: Vec<(u8, u8, bool)>,
     type_produced: u8,
     /// Whether that counts other permanents, fewer once one is sacrificed.
-    pub(super) counts_namesakes: bool,
+    pub(super) counts_others: bool,
     /// By kind, what is added once if the tap made some of it.
     if_produced: [u8; 6],
     replacements: Vec<ReferenceReplacement>,
@@ -47,7 +47,7 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
 ) -> Option<ReferenceChanges> {
     let mut terms = Vec::new();
     let mut type_produced = 0u8;
-    let mut counts_namesakes = false;
+    let mut counts_others = false;
     let mut if_produced = [0u8; 6];
     let mut replacements = Vec::new();
     let is_land = s.derived(slot).types.intersects(Types::LAND);
@@ -64,7 +64,7 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
             Added::Of(mana) => terms.push((mana.colors, mana.amount, false)),
             Added::TypeProduced => type_produced = type_produced.checked_add(1)?,
             Added::TypeProducedPerNamesake(filter) => {
-                counts_namesakes = true;
+                counts_others = true;
                 let (you, words) = by;
                 let names = s.names_of(t, slot);
                 for &other in s.battlefield() {
@@ -74,6 +74,14 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
                         let others = several - u8::from(other == slot);
                         type_produced = type_produced.checked_add(others)?;
                     }
+                }
+            }
+            Added::Counted(color, &amount) => {
+                counts_others = true;
+                let (source, words) = (source_slot?, Some(by.1));
+                let n = crate::interpret::amount_through(s, t, source, amount, words).ok()?;
+                if n > 0 {
+                    terms.push((1 << color.index(), n, false));
                 }
             }
             Added::ChosenColor => {
@@ -224,7 +232,7 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
     Some(ReferenceChanges {
         terms,
         type_produced,
-        counts_namesakes,
+        counts_others,
         if_produced,
         replacements,
     })
