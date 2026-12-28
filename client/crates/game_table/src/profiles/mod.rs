@@ -537,12 +537,13 @@ impl<'a> Profile<'a> {
         Some(self.player_slot(PlayerSlot::Companion, side)?.rect)
     }
 
-    /// Where the viewer's library stands on a banded layout (the phone's), in logical points.
+    /// Where the library of `side` stands on a banded layout (the phone's), in logical points.
     #[must_use]
-    pub fn your_library(self) -> Option<Rect> {
+    pub fn library(self, side: Side) -> Option<Rect> {
         let table = &self.data.table;
         let banded = table.banded?;
-        Some(phone::your_library(
+        Some(phone::library(
+            side,
             self.window,
             &self.bands()?,
             &banded,

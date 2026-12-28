@@ -83,9 +83,9 @@ mod speed;
 
 pub use speed::{on_pager, speeds, spots, write_pulse};
 
-/// The designations that have a badge. Protection from everything is drawn on the life orb
-/// instead (`avatar_glow::protection`). The initiative's badge stands where the monarch's does,
-/// after it when one player holds both, and the city's blessing's after those.
+/// The parent of the badge plates, including those that pass presses through to the table.
+pub const NAME: &str = "designations";
+
 /// The name of the Ring's emblem (CR 701.54a: "The Ring tempts you").
 const RING: &str = "The Ring";
 
@@ -93,6 +93,9 @@ const RING: &str = "The Ring";
 /// at 21).
 const WARN_DAMAGE: u8 = 15;
 
+/// The designations that have a badge. Protection from everything is drawn on the life orb
+/// instead (`avatar_glow::protection`). The initiative's badge stands where the monarch's does,
+/// after it when one player holds both, and the city's blessing's after those.
 const SHOWN: [PlayerDesignation; 5] = [
     PlayerDesignation::Monarch,
     PlayerDesignation::Initiative,
@@ -375,7 +378,7 @@ pub fn furniture(input: &HudIn<'_>) -> Option<Element> {
         badge.style.passes = badge.press.is_none();
     }
     let mut stage = holder()
-        .name("designations")
+        .name(NAME)
         .width(window.width)
         .height(window.height)
         .children(badges);

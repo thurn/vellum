@@ -197,14 +197,32 @@ fn stack_height(camera: &Camera, middle: f32, (width, row_y, target): (f32, f32,
         .max(least)
 }
 
-/// Where the viewer's library stands in their strip, in logical points: the first of the piles
-/// that `piles` places, centred on the strip's middle and as tall as a card of its width.
-pub(super) fn your_library(window: Window, bands: &TableBands, data: &Banded, card: Card) -> Rect {
-    let width = data.piles.you.width;
+/// The centre of the opponent's piles stays clear of the top safe inset.
+fn opponent_pile_y(window: Window, bands: &TableBands, data: &Banded) -> f32 {
+    bands
+        .opponent_strip
+        .middle()
+        .max(window.safe_area.top + data.piles.opponent.below_safe)
+}
+
+/// The first pile in the player's strip, in logical points.
+pub(super) fn library(
+    side: Side,
+    window: Window,
+    bands: &TableBands,
+    data: &Banded,
+    card: Card,
+) -> Rect {
+    let (pile, y) = if side == Side::YOU {
+        (data.piles.you, bands.your_strip.middle())
+    } else {
+        (data.piles.opponent, opponent_pile_y(window, bands, data))
+    };
+    let width = pile.width;
     let height = width / ratio(card);
     Rect {
-        x: window.safe_area.left + data.piles.you.x.x - width / 2.0,
-        y: bands.your_strip.middle() - height / 2.0,
+        x: window.safe_area.left + pile.x.x - width / 2.0,
+        y: y - height / 2.0,
         width,
         height,
     }
@@ -218,10 +236,7 @@ fn piles(camera: &Camera, bands: &TableBands, data: &Banded) -> ([[Vec2; 3]; 2],
     let inset = window.safe_area;
     let pile_y = [
         bands.your_strip.middle(),
-        bands
-            .opponent_strip
-            .middle()
-            .max(inset.top + data.piles.opponent.below_safe),
+        opponent_pile_y(window, bands, data),
     ];
     let pile_x = [data.piles.you.x, data.piles.opponent.x];
     let pile_width = [data.piles.you.width, data.piles.opponent.width];

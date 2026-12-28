@@ -1,5 +1,6 @@
-//! Checks that no control of a prompt hides how many cards the opponent holds.
+//! Checks that no prompt control or badge hides how many cards the opponent holds.
 
+use game_hud::hud::badges;
 use game_hud::prompts::bar::NAME as PROMPT;
 use kit_base::data::profiles::SizeClass;
 use kit_frame::frame::{Frame, Role, StateBits};
@@ -11,7 +12,7 @@ use kit_scene::hit::{bounds, intersection, visible_bounds};
 /// over the feet of the cards, which leaves the backs, and so their number, in sight.
 const FOOT: f32 = 0.25;
 
-/// No control of the open prompt covers the backs of the opponent's hand, which show how many
+/// No prompt control or badge covers the backs of the opponent's hand, which show how many
 /// cards they hold. The generic check "covers nothing" (`kit_probe::agent::covers`) lets a
 /// control lie over a card that the prompt does not mark, so it passed while the phone's
 /// "Lands" and "View Battlefield" buttons hid the whole hand. Only the phone's layouts are
@@ -42,9 +43,20 @@ pub fn hand_covered(frame: &Frame, context: &Context) -> Vec<Fault> {
         })
     };
     let mut faults = Vec::new();
-    let controls =
-        flat_controls(frame).filter(|&index| opaque(frame, context, index) && in_prompt(index));
-    for control in controls {
+    let controls = flat_controls(frame).filter(|&index| in_prompt(index));
+    // Most badge plates pass presses through to the table, so they are absent from flat_controls.
+    let plates = (0..frame.resolved.len() as u32).filter(|&index| {
+        let plate = &frame.resolved[index as usize];
+        matches!(plate.role, Role::Region | Role::Button)
+            && frame
+                .resolved
+                .get(plate.parent as usize)
+                .is_some_and(|parent| frame.name(parent.name) == badges::NAME)
+    });
+    for control in controls
+        .chain(plates)
+        .filter(|&index| opaque(frame, context, index))
+    {
         let Some(over) = visible_bounds(&frame.resolved[control as usize]) else {
             continue;
         };

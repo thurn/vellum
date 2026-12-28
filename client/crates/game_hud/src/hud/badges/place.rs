@@ -44,35 +44,43 @@ fn prompt_bar(input: &HudIn<'_>) -> Rect {
     }
 }
 
-/// The badge's place in the row and whether it shares its place with the browser toggle, so that
-/// it moves clear of it while that is up.
+/// The opponent's hand and the browser toggle share the right of the phone's top strip.
+/// Put as many badges as fit between the revealed cards and the life total, then stack the
+/// rest down the left edge below the library, clear of the hand even when the browser closes.
+fn opponent_badge(input: &HudIn<'_>, side: Side, mut area: Rect, along: usize) -> Option<Rect> {
+    let life = super::super::players::face_centre(side, input.profile);
+    let right = life.x - size::ICON_BUTTON / 2.0 - space::M;
+    let mut left = input.profile.slot(SlotName::RevealedPile)?.rect.right();
+    if let Some(line) = input.profile.companion(side)
+        && line.x < right
+        && input
+            .played
+            .or(input.view)
+            .is_some_and(|view| view.players.at(side).companion.is_some())
+    {
+        left = left.max(line.right());
+    }
+    let stride = area.width + space::S;
+    let fits = ((right - left) / stride).floor() as usize;
+    if along < fits {
+        area.x = right - area.width - along as f32 * stride;
+    } else {
+        let library = input.profile.library(side)?;
+        area.x = (library.centre().x - area.width / 2.0).max(input.window.safe_area.left);
+        area.y = library.bottom() + space::S + (along - fits) as f32 * (area.height + space::S);
+    }
+    Some(area)
+}
+
+/// The badge's place in the row and whether it snaps into place when it moves.
 pub(super) fn badge_area(input: &HudIn<'_>, side: Side, along: usize) -> Option<(Rect, bool)> {
     let mut area = input.profile.designation(side)?;
     let step = (area.width + space::S) * along as f32;
     let compact = input.profile.data().hud.floating_prompt.is_some();
-    // The phone's browser toggle occupies the opponent's usual badge slot. While the toggle
-    // is present, start on the other side of their life total and continue away from it.
-    let shares_browser_spot = compact
-        && side != Side::YOU
-        && input
-            .profile
-            .slot(SlotName::PromptBrowser)
-            .is_some_and(|slot| kit_scene::hit::intersection(area, slot.rect).is_some());
-    let beside_browser =
-        shares_browser_spot && input.prompt.is_some_and(crate::prompts::has_browser);
-    if beside_browser {
-        let life = super::super::players::face_centre(side, input.profile);
-        area.x = life.x - size::ICON_BUTTON / 2.0 - space::M - area.width - step;
-        // The pile button for revealed cards stands on that side of the life total, so while
-        // cards are revealed the row goes under the strip instead of over the button.
-        if let Some(pile) = input
-            .profile
-            .slot(SlotName::RevealedPile)
-            .filter(|slot| kit_scene::hit::intersection(area, slot.rect).is_some())
-        {
-            area.y = pile.rect.bottom() + space::S;
-        }
-    } else if area.x + area.width / 2.0 < input.window.size.width / 2.0 {
+    if compact && side != Side::YOU {
+        return Some((opponent_badge(input, side, area, along)?, true));
+    }
+    if area.x + area.width / 2.0 < input.window.size.width / 2.0 {
         area.x += step;
     } else {
         area.x -= step;
@@ -88,9 +96,9 @@ pub(super) fn badge_area(input: &HudIn<'_>, side: Side, along: usize) -> Option<
         // The prompt dock stands at the right end of the same strip and grows leftwards with
         // the font scale, so a badge on the right of the life total would be drawn under the
         // dock's buttons. While a prompt is up, the row starts on the left of the life total
-        // and continues away from it, the way the opponent's row does beside the browser. It
-        // stands flush with the column under the life orb, where life loss drifts: on the
-        // narrowest phone (375 points) any gap there puts the badge over your graveyard.
+        // and continues away from it. It stands flush with the column under the life orb,
+        // where life loss drifts. On the narrowest phone (375 points) any gap there puts
+        // the badge over your graveyard.
         let life = super::super::players::face_centre(side, input.profile);
         if along == 0 {
             area.x = life.x - size::ICON_BUTTON / 2.0 - area.width;
@@ -137,11 +145,8 @@ pub(super) fn badge_area(input: &HudIn<'_>, side: Side, along: usize) -> Option<
             area.x = area.x.min(bar.x - space::S - area.width);
         }
     }
-    // The badge crosses the life total when the toggle appears or goes, so it never glides on
-    // a layout where it can: a glide would carry it over the opponent's portrait. The viewer's
-    // later badges leave the table's edge when a prompt goes (see above), and snap back too.
-    let leaves_edge = compact && side == Side::YOU && along > 0;
-    Some((area, shares_browser_spot || leaves_edge))
+    // The viewer's later badges leave the table's edge when a prompt goes, and snap back too.
+    Some((area, compact && along > 0))
 }
 
 /// Where the viewer's badge `along` badges from the first stands on a banded layout while a
@@ -151,7 +156,7 @@ pub(super) fn badge_area(input: &HudIn<'_>, side: Side, along: usize) -> Option<
 /// the viewer's piles free, so the other badges stack up that edge from the library, where Arena
 /// keeps the monarch's badge on the desktop. A revealed companion's line stands there first.
 fn edge_column(input: &HudIn<'_>, area: Rect, along: usize) -> Option<Rect> {
-    let library = input.profile.your_library()?;
+    let library = input.profile.library(Side::YOU)?;
     let mut floor = library.y;
     if let Some(line) = input.profile.companion(Side::YOU).filter(|_| {
         (input.played.or(input.view))
