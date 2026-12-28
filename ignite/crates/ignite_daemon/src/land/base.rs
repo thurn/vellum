@@ -166,14 +166,15 @@ impl Landing {
                 continue;
             }
             let compared_at = ctx.clock.now();
-            let mut compared = match self.compared_at_base(ctx, pass, &failed) {
-                Ok(compared) => compared,
-                Err(why) => {
-                    self.gate.tip_unknown(&failed, pass.options);
-                    gated.base = Some(format!("not compared with the tip: {why}"));
-                    return Ok(gated);
-                }
-            };
+            let mut compared =
+                match self.compared_at_base(ctx, pass, &failed, &gated.run.failed_keys) {
+                    Ok(compared) => compared,
+                    Err(why) => {
+                        self.gate.tip_unknown(&failed, pass.options);
+                        gated.base = Some(format!("not compared with the tip: {why}"));
+                        return Ok(gated);
+                    }
+                };
             // An open regression holds these, so they were not run at the base. The replay of a
             // landing on an older base asks again, by what has landed since.
             let known = std::mem::take(&mut compared.known);

@@ -80,6 +80,7 @@ impl Landing {
             refuses_regression: &|_| false,
             waits: true,
             passes: Passes::AtBase,
+            retry: None,
         };
         let compared = self.compare_once(ctx, &question, |left| {
             self.checks_in_landing_tree(ctx, &holder, onto, left, options)

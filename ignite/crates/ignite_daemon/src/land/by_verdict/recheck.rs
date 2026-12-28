@@ -11,7 +11,7 @@ use ignite_core::protocol::hub::ResultKey;
 use ignite_core::traits::Error;
 
 use super::super::base::{ConfirmError, file_confirmed_failures, verify_superseded};
-use super::super::comparison::{Compared, Question, fails_by_regression};
+use super::super::comparison::{Compared, Question, Retry, fails_by_regression};
 use super::super::env::CheckVerdict;
 use super::super::evidence::{self, Passes};
 use super::super::kept_tree::KeptTree;
@@ -382,6 +382,7 @@ impl Landing {
         } else {
             steps::step(format!("comparing with staging {}", short(&candidate.onto)));
             // A check that does not compile with the change is not excused by a regression.
+            let inputs: Vec<_> = replay.iter().filter_map(|v| v.failed_key.clone()).collect();
             let question = Question {
                 onto: &candidate.onto,
                 ticket,
@@ -389,6 +390,10 @@ impl Landing {
                 refuses_regression: &|check| build_failed(&replay, check),
                 waits: true,
                 passes: Passes::After(recheck.gated_on),
+                retry: Some(Retry {
+                    options,
+                    inputs: &inputs,
+                }),
             };
             self.compare_once(ctx, &question, |left| {
                 let holder = format!("{holder}:replay");

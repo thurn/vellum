@@ -294,3 +294,172 @@ fn a_gate_that_a_conflict_ends_keeps_the_families_it_had() {
     let gates = judged(&world);
     assert_eq!(gates[gates.len() - 2..], [["docs"], ["docs"]], "{gates:?}");
 }
+
+/// Each call to the fake gate's baseline runner counts, even if its result cache can answer.
+fn comparisons(world: &World) -> usize {
+    world.gate.checks_runs.lock().unwrap().len()
+}
+
+fn breaks_two_checks() -> World {
+    let world = in_verdict_mode(world_with_checks(vec![
+        ("unit:a", vec!["a.txt"]),
+        ("unit:both", vec!["a.txt", "b.txt"]),
+    ]));
+    world
+        .gate
+        .broken_by
+        .lock()
+        .unwrap()
+        .extend([("unit:a", "a.txt", "bad"), ("unit:both", "a.txt", "bad")]);
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "bad")]);
+    world
+}
+
+fn refuse(world: &World) -> Reply {
+    let reply = world.land_as("tree-01", "local_a");
+    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+    reply
+}
+
+#[test]
+fn landing_retry_reuses_a_complete_comparison_at_the_same_base() {
+    let world = breaks_two_checks();
+    let first = refuse(&world);
+    assert_eq!(comparisons(&world), 1);
+
+    let retry = refuse(&world);
+
+    assert_eq!(comparisons(&world), 1, "{}", retry.text);
+    assert!(
+        first.text.contains("the failure is this change's"),
+        "{}",
+        first.text
+    );
+    assert!(
+        retry.text.contains("the failure is this change's"),
+        "{}",
+        retry.text
+    );
+    for reply in [first, retry] {
+        let account = &reply.json.unwrap()["landing"];
+        assert_eq!(account["passes"].as_array().unwrap().len(), 1);
+    }
+    assert!(world.git.pushes().is_empty());
+}
+
+#[test]
+fn landing_retry_compares_again_when_the_baseline_changes() {
+    let world = breaks_two_checks();
+    refuse(&world);
+    // This edit changes the base but neither failing check's inputs.
+    world.git.land_other(&[("c.txt", "new baseline")]);
+    let synced = sync(&world);
+    assert_eq!(synced.exit, Exit::Success, "{}", synced.text);
+
+    refuse(&world);
+
+    assert_eq!(comparisons(&world), 2);
+}
+
+#[test]
+fn landing_retry_compares_again_when_a_failure_has_new_inputs() {
+    let world = breaks_two_checks();
+    refuse(&world);
+    world.hold(
+        "tree-01",
+        "t.1",
+        "local_a",
+        &[("a.txt", "bad"), ("b.txt", "changed with the patch")],
+    );
+
+    refuse(&world);
+
+    assert_eq!(comparisons(&world), 2);
+}
+
+#[test]
+fn landing_retry_compares_again_when_one_check_had_no_conclusive_result() {
+    let world = breaks_two_checks();
+    world
+        .gate
+        .incomplete_by
+        .lock()
+        .unwrap()
+        .push(("unit:both", "a.txt", "a"));
+    let first = refuse(&world);
+    assert!(
+        first
+            .text
+            .contains("unit:both has no conclusive result at the base"),
+        "{}",
+        first.text
+    );
+    assert_eq!(comparisons(&world), 1);
+    world.gate.incomplete_by.lock().unwrap().clear();
+
+    let retry = refuse(&world);
+
+    assert_eq!(comparisons(&world), 2, "{}", retry.text);
+    let json = retry.json.unwrap();
+    let baseline = json["base"].as_str().unwrap();
+    assert!(baseline.contains("unit:a, unit:both"), "{baseline}");
+    assert!(
+        baseline.contains("the failure is this change's"),
+        "{baseline}"
+    );
+}
+
+#[test]
+fn landing_retry_attributes_a_saved_failure_again() {
+    use ignite_core::protocol::hub::BaselineResolution;
+
+    let world = super::broken_b();
+    world.git.land_other(&[("b.txt", "broken")]);
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
+    *world.hub.cloud_baselines.lock().unwrap() = Some(
+        ["Tfirst", "Tsecond"]
+            .map(|name| BaselineResolution::Verification {
+                ticket: name.parse().unwrap(),
+            })
+            .into(),
+    );
+
+    let first = refuse(&world);
+    let retry = refuse(&world);
+
+    assert_eq!(comparisons(&world), 1, "{}", retry.text);
+    assert!(first.text.contains("Tfirst"), "{}", first.text);
+    assert!(retry.text.contains("Tsecond"), "{}", retry.text);
+    let reports = world.hub.baseline_reports.lock().unwrap();
+    assert_eq!(reports.len(), 2);
+    assert_eq!(reports[0].key, reports[1].key);
+    assert_eq!(reports[0].candidate_hash, reports[1].candidate_hash);
+}
+
+#[test]
+fn landing_retry_compares_a_failed_replay_without_running_its_baseline_again() {
+    let mut world = in_verdict_mode(world());
+    world.ctx.config.land.recheck_on_overlap = vec!["unit:both".parse().unwrap()];
+    world
+        .gate
+        .broken_by
+        .lock()
+        .unwrap()
+        .push(("unit:both", "a.txt", "both"));
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
+    super::store_verdict(&world, &base_of(&world));
+    world.git.land_other(&[("a.txt", "theirs")]);
+    let merged = super::super::fakes::edits(&[("a.txt", "both")]);
+    world.git.repo.lock().unwrap().replay_merges = [merged.clone(), merged].into();
+
+    let first = refuse(&world);
+    assert_eq!(comparisons(&world), 2, "{}", first.text);
+    let retry = refuse(&world);
+
+    assert_eq!(comparisons(&world), 3, "{}", retry.text);
+    for reply in [first, retry] {
+        let account = &reply.json.unwrap()["landing"];
+        assert_eq!(account["passes"].as_array().unwrap().len(), 1);
+    }
+    assert!(world.git.pushes().is_empty());
+}

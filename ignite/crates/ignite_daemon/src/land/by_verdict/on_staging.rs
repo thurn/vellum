@@ -101,6 +101,7 @@ impl Landing {
             refuses_regression: &|_| true,
             waits,
             passes: Passes::Ignored,
+            retry: None,
         };
         let compared = self.compare_once(ctx, &question, run);
         let verdicts = match compared {

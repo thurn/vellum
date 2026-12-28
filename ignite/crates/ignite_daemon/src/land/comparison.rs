@@ -22,6 +22,8 @@
 //!
 //! A hub that cannot answer leaves the landing to compare the checks itself.
 
+mod retry;
+
 use std::collections::BTreeSet;
 
 use ignite_core::config::Os;
@@ -30,14 +32,14 @@ use ignite_core::inputs::ChangedPaths;
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::{
     ComparedCheck, ComparisonReply, ComparisonRequest, ComparisonRun, ComparisonStep, KnownCheck,
-    KnownRegression, StagingPass, VerifiedRun,
+    KnownRegression, ResultKey, StagingPass, VerifiedRun,
 };
 
 use super::base::Pass;
 use super::env::CheckVerdict;
 use super::evidence::{PassedBefore, Passes};
 use super::{Landing, Rebased, short};
-use crate::checks::Excused;
+use crate::checks::{Excused, RunOptions};
 use crate::server::Context;
 use crate::steps;
 
@@ -70,6 +72,13 @@ pub(super) struct Question<'a> {
     pub waits: bool,
     /// Which earlier passes on `staging` refuse the landing without a comparison.
     pub passes: Passes<'a>,
+    /// The check inputs that failed with the change, when a retry can identify them exactly.
+    pub retry: Option<Retry<'a>>,
+}
+
+pub(super) struct Retry<'a> {
+    pub options: &'a RunOptions,
+    pub inputs: &'a [ResultKey],
 }
 
 /// The comparison of one or more checks that this landing has begun. Dropped before it ended,
@@ -80,6 +89,37 @@ struct Begun<'a> {
     commit: &'a Commit,
     checks: Vec<CheckName>,
     verdicts: Vec<ComparedCheck>,
+}
+
+impl<'a> Begun<'a> {
+    /// Claims the checks the hub offers and returns those this landing will run.
+    /// A landing that cannot wait runs the whole request even if some are held elsewhere.
+    fn claim(
+        ctx: &'a Context,
+        ticket: &'a TicketId,
+        commit: &'a Commit,
+        requested: Vec<CheckName>,
+        waits: bool,
+    ) -> (Self, Vec<CheckName>) {
+        let step = ComparisonStep::Begin {
+            commit: commit.clone(),
+            checks: requested.clone(),
+        };
+        let granted = ask(ctx, ticket, step).map(names);
+        let begun = Self {
+            ctx,
+            ticket,
+            commit,
+            checks: granted.clone().unwrap_or_default(),
+            verdicts: Vec::new(),
+        };
+        let mine = if waits {
+            granted.unwrap_or(requested)
+        } else {
+            requested
+        };
+        (begun, mine)
+    }
 }
 
 impl Drop for Begun<'_> {
@@ -150,6 +190,7 @@ impl Landing {
         ctx: &Context,
         pass: &Pass<'_>,
         failed: &[CheckName],
+        inputs: &[ResultKey],
     ) -> Result<Compared, String> {
         let onto = &pass.rebased.onto;
         let ticket = pass.options.ticket.as_ref();
@@ -161,6 +202,10 @@ impl Landing {
             refuses_regression: &own,
             waits: true,
             passes: Passes::AtBase,
+            retry: pass.replays.then_some(Retry {
+                options: pass.options,
+                inputs,
+            }),
         };
         self.compare_once(ctx, &question, |left| self.at_base(ctx, pass, onto, left))
     }
@@ -182,7 +227,10 @@ impl Landing {
             refuses_regression,
             waits,
             passes,
+            ..
         } = *question;
+        let mut run =
+            |checks: &[CheckName]| retry::run(ctx, &self.records, question, checks, &mut run);
         let mut compared = Compared::default();
         let mut left: Vec<CheckName> = checks.to_vec();
         let started = ctx.clock.now();
@@ -232,23 +280,7 @@ impl Landing {
                 mine.retain(|c| !others.iter().any(|(other, _)| other == c));
             }
             if !mine.is_empty() {
-                let step = ComparisonStep::Begin {
-                    commit: onto.clone(),
-                    checks: mine.clone(),
-                };
-                let granted = ask(ctx, ticket, step).map(names);
-                let mut begun = Begun {
-                    ctx,
-                    ticket,
-                    commit: onto,
-                    checks: granted.clone().unwrap_or_default(),
-                    verdicts: Vec::new(),
-                };
-                // Another landing may have begun one since the hub was asked. It is waited for
-                // like the others, unless this landing may not wait.
-                if let (true, Some(granted)) = (waits, granted) {
-                    mine = granted;
-                }
+                let (mut begun, mine) = Begun::claim(ctx, ticket, onto, mine, waits);
                 if !mine.is_empty() {
                     waiting = None;
                     let verdicts = run(&mine)?;
@@ -436,6 +468,10 @@ fn answered(run: &ComparisonRun, verdict: ComparedCheck) -> CheckVerdict {
         short(&run.commit),
         run.ticket
     ));
+    from_shared(verdict)
+}
+
+fn from_shared(verdict: ComparedCheck) -> CheckVerdict {
     CheckVerdict {
         check: verdict.check,
         outcome: verdict.outcome,
@@ -451,10 +487,19 @@ fn answered(run: &ComparisonRun, verdict: ComparedCheck) -> CheckVerdict {
 
 /// `verdict` as other landings may read it, when it is conclusive.
 fn shared(verdict: &CheckVerdict) -> Option<ComparedCheck> {
+    if verdict.build_failed || verdict.seen_at.is_some() {
+        return None;
+    }
     let outcome = match verdict.outcome {
         Outcome::Pass | Outcome::Flaky => Outcome::Pass,
-        Outcome::Fail => Outcome::Fail,
-        Outcome::Incomplete => return None,
+        Outcome::Fail
+            if verdict.failed_key.as_ref().is_some_and(|key| {
+                key.check == verdict.check && key.platform == verdict.platform
+            }) =>
+        {
+            Outcome::Fail
+        }
+        Outcome::Fail | Outcome::Incomplete => return None,
     };
     Some(ComparedCheck {
         check: verdict.check.clone(),

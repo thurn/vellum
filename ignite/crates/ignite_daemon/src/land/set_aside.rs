@@ -191,6 +191,7 @@ impl Landing {
             refuses_regression: &own,
             waits: !turns.has_turn(),
             passes: Passes::Ignored,
+            retry: None,
         };
         let compared = self
             .compare_once(ctx, &question, |left| self.at_base(ctx, pass, onto, left))

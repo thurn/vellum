@@ -102,6 +102,11 @@ impl Records {
         self.dir.join("verdicts")
     }
 
+    /// The folder where landings keep completed baseline comparisons for retries.
+    pub(super) fn comparisons_dir(&self) -> PathBuf {
+        self.dir.join("comparisons")
+    }
+
     /// The folder, beside the records, where each running landing keeps what it has reached (see
     /// [`super::progress`]).
     pub(super) fn progress_dir(&self) -> PathBuf {

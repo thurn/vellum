@@ -1,5 +1,10 @@
 [
   {
+    "label": "A landing retry with the same failing check inputs and baseline commit can reuse a complete local comparison when the hub has no answer.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
+  },
+  {
     "label": "Calibrated Legacy and Dandân count runs read and hash their shared executable once per measurement request, down from twice.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
