@@ -303,16 +303,27 @@ pub fn commits_apart(repo: &Path, a: &Commit, b: &Commit) -> Result<usize> {
         .map_err(|_| Error::Io(format!("git rev-list --count {range} printed {out:?}")))
 }
 
-/// The commits the checkout at `tree` holds that `base` (a ref such as the integration branch's
-/// remote-tracking ref) lacks, oldest first, each as its short hash and subject line.
-pub fn unlanded(tree: &Path, base: &str) -> Result<Vec<String>> {
-    let range = format!("{base}..HEAD");
-    Ok(
-        cmd::run(tree, ["log", "--reverse", "--format=%h %s", &range])?
-            .lines()
-            .map(str::to_owned)
-            .collect(),
-    )
+/// The commits reachable from HEAD or `branch` that `base` and `promoted` both lack. A nightly
+/// audit may leave HEAD detached while the ticket branch still holds the worker's commits.
+pub fn unlanded(
+    tree: &Path,
+    branch: &str,
+    base: &str,
+    promoted: Option<&Commit>,
+) -> Result<Vec<String>> {
+    let branch = format!("refs/heads/{branch}");
+    let mut args = vec![
+        "log",
+        "--reverse",
+        "--format=%h %s",
+        "HEAD",
+        &branch,
+        "--not",
+        base,
+    ];
+    args.extend(promoted.map(Commit::as_str));
+    args.push("--");
+    Ok(cmd::run(tree, args)?.lines().map(str::to_owned).collect())
 }
 
 /// The subject lines of the commits after `from` up to and including `to`, oldest first.

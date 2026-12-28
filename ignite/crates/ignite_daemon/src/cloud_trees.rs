@@ -107,13 +107,22 @@ impl TreeDesk for CloudTreeDesk {
         Ok(())
     }
 
-    fn unlanded(&self, tree: &TreeId) -> Result<Vec<String>> {
+    fn uncommitted(&self, tree: &TreeId) -> Result<Vec<String>> {
+        self.inner.uncommitted(tree)
+    }
+
+    fn unlanded(
+        &self,
+        tree: &TreeId,
+        branch: &str,
+        promoted: Option<&Commit>,
+    ) -> Result<Vec<String>> {
         let path = self
             .trees
             .path(tree)
             .ok_or_else(|| Error::NotFound(format!("tree {tree}")))?;
         let base = ignite_core::refname::tracking_ref(&self.trees.config().remote, &self.staging);
-        ignite_git::refs::unlanded(&path, &base)
+        ignite_git::refs::unlanded(&path, branch, &base, promoted)
     }
 
     fn set_ticket(&self, tree: &TreeId, ticket: &TicketId) -> Result<()> {

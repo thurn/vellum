@@ -416,10 +416,20 @@ impl Claims {
         if let Err(error) = self.check_transfer(&held) {
             return failure(&error, "The stack remains in your checkout");
         }
-        if !discard && let Some(refused) = self.refuse_unlanded(&held) {
-            return refused;
+        let detail = self.desk.detail(&held.ticket).ok();
+        let ticket = detail
+            .as_ref()
+            .map(|detail| &detail.ticket)
+            .or_else(|| held.brief.as_ref().map(|brief| &brief.ticket));
+        if !discard {
+            match self.refuse_close_work(ctx, &held, ticket) {
+                Ok(None) => {}
+                Ok(Some(refused)) => return refused,
+                Err(error) => return failure(&error, &format!("{} is still open", held.ticket)),
+            }
         }
-        let reason = match self.reverted_close(&held, reason, abandon_reverted.as_deref()) {
+        let reason = match Self::reverted_close(&held, ticket, reason, abandon_reverted.as_deref())
+        {
             Ok(reason) => reason,
             Err(refused) => return refused,
         };
@@ -474,51 +484,18 @@ impl Claims {
         }
     }
 
-    /// The refusal of a close whose tree holds commits the integration branch lacks. A close
-    /// resets the tree and deletes the ticket's saved branch, so it would delete them.
-    ///
-    /// On 2026-12-10 a worker resumed a regression ticket whose saved branch held an earlier
-    /// worker's fix. Its checks passed in the tree, so it closed the ticket as "already fixed by"
-    /// that commit, which had never landed. The close deleted the fix, the next tip failed the
-    /// same checks, and the stall lasted until another worker landed the fix again.
-    ///
-    /// When the commits cannot be read, the close goes ahead as it did before this check.
-    fn refuse_unlanded(&self, held: &Held) -> Option<Reply> {
-        let commits = self.trees.unlanded(&held.tree).ok()?;
-        if commits.is_empty() {
-            return None;
-        }
-        let ticket = &held.ticket;
-        Some(Reply::text(
-            Exit::Conflict,
-            format!(
-                "refused  {} holds {} commit(s) that the integration branch lacks: {}. Closing \
-                 {ticket} would delete them. If they fix {ticket}, run `ignite land`; if they are \
-                 not needed, run `ignite close -m \"<reason>\" --discard`.",
-                held.tree,
-                commits.len(),
-                commits.join("; ")
-            ),
-        ))
-    }
-
     /// The close reason for a ticket a tip round reverted, or the refusal of its close. Closing
     /// such a ticket leaves its work reverted on the tip, so it needs `--abandon-reverted
     /// "<why>"`, and the reason recorded on the ticket says so. A landing that does not apply
     /// the work again leaves the ticket open for the same reason (see `routes::dispatch` in the
     /// hub). When the ticket cannot be read, the close goes ahead as it did before this check.
     fn reverted_close(
-        &self,
         held: &Held,
+        ticket: Option<&Ticket>,
         reason: String,
         abandon: Option<&str>,
     ) -> std::result::Result<String, Reply> {
-        let Some(mark) = self
-            .desk
-            .detail(&held.ticket)
-            .ok()
-            .and_then(|detail| Mark::of(&detail.ticket.metadata))
-        else {
+        let Some(mark) = ticket.and_then(|ticket| Mark::of(&ticket.metadata)) else {
             return Ok(reason);
         };
         let ticket = &held.ticket;

@@ -344,6 +344,8 @@ pub struct FakeTrees {
     pub renamed: Mutex<Vec<(TreeId, TicketId)>>,
     /// Commits each tree holds that the integration branch lacks.
     pub unlanded: Mutex<BTreeMap<TreeId, Vec<String>>>,
+    /// Commits each tree holds that both the integration branch and a promoted commit lack.
+    pub unlanded_beyond_promotion: Mutex<BTreeMap<(TreeId, Commit), Vec<String>>>,
     /// When set, each lease also writes the leased tree's row to these claims' database, as the
     /// real tree store does, so that a CLI worker's claim by reservation can protect it.
     pub rows: std::sync::OnceLock<std::sync::Weak<Claims>>,
@@ -462,7 +464,23 @@ impl TreeDesk for FakeTrees {
         }
     }
 
-    fn unlanded(&self, tree: &TreeId) -> Result<Vec<String>> {
+    fn uncommitted(&self, tree: &TreeId) -> Result<Vec<String>> {
+        Ok(lock(&self.files).get(tree).cloned().unwrap_or_default())
+    }
+
+    fn unlanded(
+        &self,
+        tree: &TreeId,
+        _branch: &str,
+        promoted: Option<&Commit>,
+    ) -> Result<Vec<String>> {
+        if let Some(commits) = promoted.and_then(|commit| {
+            lock(&self.unlanded_beyond_promotion)
+                .get(&(tree.clone(), commit.clone()))
+                .cloned()
+        }) {
+            return Ok(commits);
+        }
         Ok(lock(&self.unlanded).get(tree).cloned().unwrap_or_default())
     }
 

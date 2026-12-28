@@ -24,6 +24,7 @@
 mod activity;
 pub(crate) mod base;
 pub(crate) mod brief;
+mod close_guard;
 mod finish;
 pub use finish::{CloseVerb, HeldInfo, ReleaseVerb};
 pub(crate) mod off_checks;
@@ -215,10 +216,16 @@ pub trait TreeDesk: Send + Sync {
     fn reset(&self, tree: &TreeId, caller: Option<u32>) -> Result<()>;
     /// Deletes the ticket's saved branch, once the ticket is closed.
     fn drop_saved(&self, ticket: &TicketId) -> Result<()>;
-    /// The commits the tree holds that the integration branch lacks, oldest first, each as its
-    /// short hash and subject. A close resets the tree and deletes the saved branch, so these
-    /// would be lost.
-    fn unlanded(&self, tree: &TreeId) -> Result<Vec<String>>;
+    /// The uncommitted paths a close would discard.
+    fn uncommitted(&self, tree: &TreeId) -> Result<Vec<String>>;
+    /// Commits on HEAD or the leased branch that the integration branch and any verified audit
+    /// history lack, oldest first, each as its short hash and subject.
+    fn unlanded(
+        &self,
+        tree: &TreeId,
+        branch: &str,
+        promoted: Option<&Commit>,
+    ) -> Result<Vec<String>>;
 
     /// Names the ticket a leased tree holds, keeping its branch.
     fn set_ticket(&self, tree: &TreeId, ticket: &TicketId) -> Result<()>;

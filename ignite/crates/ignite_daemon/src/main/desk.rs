@@ -387,9 +387,18 @@ impl TreeDesk for TreeDeskOver {
         self.trees.release_unsaved(tree, &tip, caller).map(|_| ())
     }
 
-    fn unlanded(&self, tree: &TreeId) -> Result<Vec<String>> {
+    fn uncommitted(&self, tree: &TreeId) -> Result<Vec<String>> {
+        save::uncommitted(&self.path(tree))
+    }
+
+    fn unlanded(
+        &self,
+        tree: &TreeId,
+        branch: &str,
+        promoted: Option<&Commit>,
+    ) -> Result<Vec<String>> {
         let base = self.work_base(tree)?;
-        refs::unlanded(&self.path(tree), &base)
+        refs::unlanded(&self.path(tree), branch, &base, promoted)
     }
 
     fn drop_saved(&self, ticket: &TicketId) -> Result<()> {
