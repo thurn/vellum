@@ -20,9 +20,16 @@ pub static CARD: CardDef = Printed::ZeroIncorporealSensate
             may_choose(
                 you(),
                 cards_in(Zone::Hand, &target_player(), nonland()),
-                Prompt::new(Purpose::Look).most(1).places(Place::Exile, Place::None),
+                Prompt::new(Purpose::Look)
+                    .most(1)
+                    .places(Place::Exile, Place::None),
             ),
             exile(those()),
-            permit_cast(owner_of(those()), those(), Duration::Indefinite, CastTerms::PLAIN.costing_more(2).played()),
+            permit_cast(
+                owner_of(those()),
+                those(),
+                Duration::Indefinite,
+                CastTerms::PLAIN.costing_more(2).played(),
+            ),
         ]))])
     .card();

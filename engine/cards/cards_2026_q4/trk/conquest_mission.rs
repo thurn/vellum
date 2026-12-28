@@ -14,12 +14,20 @@ static BORG: CardDef = Token::BorgToken.card();
 pub static CARD: CardDef = Printed::ConquestMission
     .abilities(&[Ability::triggered(&Trigger::of(
         TriggerEvent::Enters,
-        vellum_card::Subject::A(Filter::All(&[Filter::Types(Types::ARTIFACT), nontoken(), yours()])),
+        vellum_card::Subject::A(Filter::All(&[
+            Filter::Types(Types::ARTIFACT),
+            nontoken(),
+            yours(),
+        ])),
     ))
     .effect(&sequence(&[
         add_counters(this(), CounterKind::Quest, 1),
         if_else(
-            Condition::Compare(Amount::Counters(this(), CounterKind::Quest), Comparison::AtLeast, Amount::Fixed(6)),
+            Condition::Compare(
+                Amount::Counters(this(), CounterKind::Quest),
+                Comparison::AtLeast,
+                Amount::Fixed(6),
+            ),
             &create_tokens(you(), &BORG, 2),
             &create_tokens(you(), &BORG, 1),
         ),

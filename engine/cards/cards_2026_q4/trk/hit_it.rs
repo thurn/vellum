@@ -43,19 +43,29 @@ pub static CARD: CardDef = Printed::HitIt
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Hit It! puts its one land onto the battlefield and bins the rest")
-            .hand(P0, &[Card::HitIt])
-            .battlefield(P0, &[Card::Forest, Card::Mountain, Card::Forest])
-            .library(P0, &[Prop::Vanilla, Card::Island, Prop::Instant, Prop::Artifact, Prop::Vanilla])
-            .actions(&[
-                ME.casts(Card::HitIt),
-                Resolve,
-                Resolve,
-                ME.tapped(Card::Island, 1),
-                ME.has(Zone::Graveyard, Prop::Vanilla, 2),
-                ME.has(Zone::Graveyard, Prop::Instant, 1),
-                ME.has(Zone::Graveyard, Prop::Artifact, 1),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Hit It! puts its one land onto the battlefield and bins the rest")
+                .hand(P0, &[Card::HitIt])
+                .battlefield(P0, &[Card::Forest, Card::Mountain, Card::Forest])
+                .library(
+                    P0,
+                    &[
+                        Prop::Vanilla,
+                        Card::Island,
+                        Prop::Instant,
+                        Prop::Artifact,
+                        Prop::Vanilla,
+                    ],
+                )
+                .actions(&[
+                    ME.casts(Card::HitIt),
+                    Resolve,
+                    Resolve,
+                    ME.tapped(Card::Island, 1),
+                    ME.has(Zone::Graveyard, Prop::Vanilla, 2),
+                    ME.has(Zone::Graveyard, Prop::Instant, 1),
+                    ME.has(Zone::Graveyard, Prop::Artifact, 1),
+                ]),
+        ];
 }

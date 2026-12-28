@@ -12,7 +12,8 @@
 
 use crate::prelude::*;
 
-const ENTERS_AND_UPKEEP: Trigger = Trigger::ENTERS.also(&Trigger::step(TurnStep::Upkeep, Players::You));
+const ENTERS_AND_UPKEEP: Trigger =
+    Trigger::ENTERS.also(&Trigger::step(TurnStep::Upkeep, Players::You));
 pub static CARD: CardDef = Printed::DeepSpace9
     .abilities(&[
         Ability::triggered(&ENTERS_AND_UPKEEP).effect(&sequence(&[
@@ -43,18 +44,28 @@ pub static CARD: CardDef = Printed::DeepSpace9
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Deep Space 9 keeps only the permanent cards it exiles")
-            .hand(P0, &[Card::DeepSpace9])
-            .battlefield(P0, &[Card::Plains; 9])
-            .library(P0, &[Prop::Vanilla, Card::Island, Prop::Instant, Card::Island, Card::Island])
-            .actions(&[
-                ME.casts(Card::DeepSpace9),
-                Resolve,
-                Resolve,
-                ME.controls(Prop::Vanilla, 1),
-                ME.controls(Card::Island, 2),
-                ME.has(Zone::Exile, Prop::Instant, 1),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Deep Space 9 keeps only the permanent cards it exiles")
+                .hand(P0, &[Card::DeepSpace9])
+                .battlefield(P0, &[Card::Plains; 9])
+                .library(
+                    P0,
+                    &[
+                        Prop::Vanilla,
+                        Card::Island,
+                        Prop::Instant,
+                        Card::Island,
+                        Card::Island,
+                    ],
+                )
+                .actions(&[
+                    ME.casts(Card::DeepSpace9),
+                    Resolve,
+                    Resolve,
+                    ME.controls(Prop::Vanilla, 1),
+                    ME.controls(Card::Island, 2),
+                    ME.has(Zone::Exile, Prop::Instant, 1),
+                ]),
+        ];
 }

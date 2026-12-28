@@ -14,12 +14,20 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::USSEnterpriseDGalaxyClass
     .abilities(&[
-        Ability::triggered(&Trigger::counters_put(Some(CounterKind::Charge), vellum_card::Subject::This))
-            .first_time_each_turn()
-            .effect(&sequence(&[
-                exile(top_of_library(&you(), 1)),
-                permit_cast(you(), those(), Duration::EndOfTurn, CastTerms::PLAIN.played().worded_this_turn()),
-            ])),
+        Ability::triggered(&Trigger::counters_put(
+            Some(CounterKind::Charge),
+            vellum_card::Subject::This,
+        ))
+        .first_time_each_turn()
+        .effect(&sequence(&[
+            exile(top_of_library(&you(), 1)),
+            permit_cast(
+                you(),
+                those(),
+                Duration::EndOfTurn,
+                CastTerms::PLAIN.played().worded_this_turn(),
+            ),
+        ])),
         Ability::station(),
         Ability::static_ability(&LayerSpec::stationed::<7>(&[
             Modification::AddTypes(Types::CREATURE),

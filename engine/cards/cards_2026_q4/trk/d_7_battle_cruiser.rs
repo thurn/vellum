@@ -25,7 +25,13 @@ pub static CARD: CardDef = Printed::D7BattleCruiser
         Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer).next())
             .effect(&sacrifice(carried_objects_you_control())),
     ])
-    .grants(&[Ability::triggered(&Trigger::step(TurnStep::BeginningOfCombat, Players::You))
-        .effect(&sequence(&[create_tokens(you(), &KLINGON_WARRIOR, 1), delay_with(3, those())]))])
+    .grants(&[
+        Ability::triggered(&Trigger::step(TurnStep::BeginningOfCombat, Players::You)).effect(
+            &sequence(&[
+                create_tokens(you(), &KLINGON_WARRIOR, 1),
+                delay_with(3, those()),
+            ]),
+        ),
+    ])
     .card()
     .creating(&[&KLINGON_WARRIOR]);

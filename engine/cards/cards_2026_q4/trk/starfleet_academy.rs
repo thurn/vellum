@@ -15,11 +15,13 @@ pub static CARD: CardDef = Printed::StarfleetAcademy
         Ability::tap_for_mana(ManaSet::one(ManaColor::Colorless)),
         Ability::mana_of(
             Cost::of(mana("{5}"), &[CostPart::TAP]),
-            &[Term::counted_of_one_color(Amount::CreatureTypesOf(permanents(Filter::All(&[
-                creature(),
-                yours(),
-                Filter::Not(&Filter::Subtype(Subtype::Borg)),
-            ]))))],
+            &[Term::counted_of_one_color(Amount::CreatureTypesOf(
+                permanents(Filter::All(&[
+                    creature(),
+                    yours(),
+                    Filter::Not(&Filter::Subtype(Subtype::Borg)),
+                ])),
+            ))],
         ),
     ])
     .wordings(&[Wording::of(1).chooses_the_color()])

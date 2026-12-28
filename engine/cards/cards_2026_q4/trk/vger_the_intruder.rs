@@ -19,7 +19,10 @@ static CHOICES: Modal = Modal::choose_one(&[
     ),
     Mode::new(
         &modify(
-            permanents(Filter::All(&[creature(), Filter::Whose(&Players::EachOpponent)])),
+            permanents(Filter::All(&[
+                creature(),
+                Filter::Whose(&Players::EachOpponent),
+            ])),
             &[Modification::ModifyPt(-1, 0)],
             Duration::UntilYourNextTurn,
         ),

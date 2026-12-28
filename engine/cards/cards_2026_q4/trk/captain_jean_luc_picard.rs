@@ -19,10 +19,26 @@ pub static CARD: CardDef = Printed::CaptainJeanLucPicard
             condition: None,
             modifications: &[Modification::ModifyPt(1, 1)],
         }),
-        Ability::triggered(&Trigger::casts(Players::You, Filter::AnyOf(&[Filter::Types(Types::CREATURE), Filter::Subtype(Subtype::Spacecraft)])))
-            .effect(&create_tokens(you(), &OFFICER, 1)),
-        Ability::activated(Cost::of_parts(&[CostPart::tap_n(Filter::All(&[Filter::Subtype(Subtype::Officer), yours()]), 7)]))
-            .effect(&search(you(), Filter::Subtype(Subtype::Spacecraft), Found::OntoBattlefieldWithCounters { kind: CounterKind::Charge, count: 7 })),
+        Ability::triggered(&Trigger::casts(
+            Players::You,
+            Filter::AnyOf(&[
+                Filter::Types(Types::CREATURE),
+                Filter::Subtype(Subtype::Spacecraft),
+            ]),
+        ))
+        .effect(&create_tokens(you(), &OFFICER, 1)),
+        Ability::activated(Cost::of_parts(&[CostPart::tap_n(
+            Filter::All(&[Filter::Subtype(Subtype::Officer), yours()]),
+            7,
+        )]))
+        .effect(&search(
+            you(),
+            Filter::Subtype(Subtype::Spacecraft),
+            Found::OntoBattlefieldWithCounters {
+                kind: CounterKind::Charge,
+                count: 7,
+            },
+        )),
     ])
     .card()
     .creating(&[&OFFICER]);

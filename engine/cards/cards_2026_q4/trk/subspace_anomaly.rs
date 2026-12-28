@@ -17,7 +17,11 @@ static NEW_PLANET: CardDef = Token::NewPlanet
 pub static CARD: CardDef = Printed::SubspaceAnomaly
     .abilities(&[
         Ability::tap_for_mana(ManaSet::one(ManaColor::Colorless)),
-        Ability::activated(Cost::of(mana("{4}{W}"), &[CostPart::TAP, CostPart::SACRIFICE])).effect(&sequence(&[
+        Ability::activated(Cost::of(
+            mana("{4}{W}"),
+            &[CostPart::TAP, CostPart::SACRIFICE],
+        ))
+        .effect(&sequence(&[
             create_tokens(you(), &OFFICER, 2),
             create_tapped_tokens(you(), &NEW_PLANET, 1),
         ])),

@@ -20,11 +20,23 @@ pub static CARD: CardDef = Printed::ExploratoryMission
         add_counters(this(), CounterKind::Quest, 1),
         Effect::ExileUntil {
             player: Players::You,
-            matching: ExileMatch::Card { filter: nonland(), below: None },
-            when_found: &permit_cast(you(), those(), Duration::EndOfTurn, CastTerms::PLAIN.played().worded_this_turn()),
+            matching: ExileMatch::Card {
+                filter: nonland(),
+                below: None,
+            },
+            when_found: &permit_cast(
+                you(),
+                those(),
+                Duration::EndOfTurn,
+                CastTerms::PLAIN.played().worded_this_turn(),
+            ),
         },
         if_then(
-            Condition::Compare(Amount::Counters(this(), CounterKind::Quest), Comparison::AtLeast, Amount::Fixed(5)),
+            Condition::Compare(
+                Amount::Counters(this(), CounterKind::Quest),
+                Comparison::AtLeast,
+                Amount::Fixed(5),
+            ),
             &add_mana_of_kind(you(), ManaColor::Red, Amount::Fixed(2)),
         ),
     ]))])
@@ -34,18 +46,22 @@ pub static CARD: CardDef = Printed::ExploratoryMission
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Exploratory Mission's fifth quest counter adds two red mana")
-            .permanents(P0, &[Permanent::new(Card::ExploratoryMission).counters(CounterKind::Quest, 4)])
-            .hand(P0, &[Card::Mountain])
-            .library(P0, &[Card::Island, Prop::Vanilla])
-            .actions(&[
-                ME.plays(Card::Mountain),
-                Resolve,
-                ME.counters(Card::ExploratoryMission, CounterKind::Quest, 5),
-                ME.has(Zone::Exile, Card::Island, 1),
-                ME.has(Zone::Exile, Prop::Vanilla, 1),
-                ME.mana(ManaColor::Red, 2),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Exploratory Mission's fifth quest counter adds two red mana")
+                .permanents(
+                    P0,
+                    &[Permanent::new(Card::ExploratoryMission).counters(CounterKind::Quest, 4)],
+                )
+                .hand(P0, &[Card::Mountain])
+                .library(P0, &[Card::Island, Prop::Vanilla])
+                .actions(&[
+                    ME.plays(Card::Mountain),
+                    Resolve,
+                    ME.counters(Card::ExploratoryMission, CounterKind::Quest, 5),
+                    ME.has(Zone::Exile, Card::Island, 1),
+                    ME.has(Zone::Exile, Prop::Vanilla, 1),
+                    ME.mana(ManaColor::Red, 2),
+                ]),
+        ];
 }

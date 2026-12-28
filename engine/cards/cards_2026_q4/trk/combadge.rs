@@ -33,30 +33,33 @@ pub static CARD: CardDef = Printed::Combadge
         Ability::equip(mana("{2}")),
     ])
     .wordings(&[Wording::of(0).refers(&[(0, Reference::It)])])
-    .grants(&[Trigger::ATTACKS.while_(&ANOTHER_LINKED).effect(&change_rule(
-        &RuleChange {
-            players: Players::You,
-            what: Governed::BeBlocked(this()),
-            when: When::AsUsual,
-        },
-        Duration::EndOfTurn,
-    ))])
+    .grants(&[Trigger::ATTACKS
+        .while_(&ANOTHER_LINKED)
+        .effect(&change_rule(
+            &RuleChange {
+                players: Players::You,
+                what: Governed::BeBlocked(this()),
+                when: When::AsUsual,
+            },
+            Duration::EndOfTurn,
+        ))])
     .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Combadge copies itself and the copy stays as a token")
-            .hand(P0, &[Card::Combadge])
-            .battlefield(P0, &[Card::Plains, Card::Plains, Card::Plains])
-            .actions(&[
-                ME.casts(Card::Combadge),
-                Resolve,
-                Resolve,
-                Resolve,
-                ME.controls(Card::Combadge, 2),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Combadge copies itself and the copy stays as a token")
+                .hand(P0, &[Card::Combadge])
+                .battlefield(P0, &[Card::Plains, Card::Plains, Card::Plains])
+                .actions(&[
+                    ME.casts(Card::Combadge),
+                    Resolve,
+                    Resolve,
+                    Resolve,
+                    ME.controls(Card::Combadge, 2),
+                ]),
+        ];
 }

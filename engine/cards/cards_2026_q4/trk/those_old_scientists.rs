@@ -28,7 +28,11 @@ pub static CARD: CardDef = Printed::ThoseOldScientists
             ))
             .effect(&return_to_hand(target())),
         Ability::chapter(3)
-            .target(&TargetSpec::up_to(2, TargetKind::GraveyardCard, Filter::Any))
+            .target(&TargetSpec::up_to(
+                2,
+                TargetKind::GraveyardCard,
+                Filter::Any,
+            ))
             .effect(&shuffle_into(Players::OwnerOf(target()), target())),
     ])
     .wordings(&[Wording::of(0).joined(&[Join::Then])])
@@ -38,21 +42,25 @@ pub static CARD: CardDef = Printed::ThoseOldScientists
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Those Old Scientists shuffles cards from both graveyards away")
-            .permanents(P0, &[Permanent::new(Card::ThoseOldScientists).counters(CounterKind::Lore, 2)])
-            .graveyard(P0, &[Prop::Vanilla])
-            .graveyard(P1, &[Prop::Artifact])
-            .library(P0, &[Card::Island, Card::Island, Card::Island])
-            .library(P1, &[Card::Island, Card::Island, Card::Island])
-            .actions(&[
-                advance_to(3, TurnStep::Draw),
-                ME.passes(),
-                ME.target_count(2),
-                ME.targets(Prop::Vanilla),
-                Resolve,
-                THEM.has(Zone::Graveyard, Prop::Artifact, 0),
-                ME.has(Zone::Graveyard, Prop::Vanilla, 0),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Those Old Scientists shuffles cards from both graveyards away")
+                .permanents(
+                    P0,
+                    &[Permanent::new(Card::ThoseOldScientists).counters(CounterKind::Lore, 2)],
+                )
+                .graveyard(P0, &[Prop::Vanilla])
+                .graveyard(P1, &[Prop::Artifact])
+                .library(P0, &[Card::Island, Card::Island, Card::Island])
+                .library(P1, &[Card::Island, Card::Island, Card::Island])
+                .actions(&[
+                    advance_to(3, TurnStep::Draw),
+                    ME.passes(),
+                    ME.target_count(2),
+                    ME.targets(Prop::Vanilla),
+                    Resolve,
+                    THEM.has(Zone::Graveyard, Prop::Artifact, 0),
+                    ME.has(Zone::Graveyard, Prop::Vanilla, 0),
+                ]),
+        ];
 }

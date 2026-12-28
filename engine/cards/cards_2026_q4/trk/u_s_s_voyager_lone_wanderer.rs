@@ -18,7 +18,11 @@ pub static CARD: CardDef = Printed::USSVoyagerLoneWanderer
         when_enters(&reveal_until_then(
             you(),
             land(),
-            &Revealed::new(PutTo::Battlefield { tapped: true }, LibraryRest::Bottom(LibraryOrder::Random)).matching(2),
+            &Revealed::new(
+                PutTo::Battlefield { tapped: true },
+                LibraryRest::Bottom(LibraryOrder::Random),
+            )
+            .matching(2),
         )),
         Ability::station(),
         Ability::static_ability(&LayerSpec::stationed::<8>(&[
@@ -33,18 +37,28 @@ pub static CARD: CardDef = Printed::USSVoyagerLoneWanderer
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Voyager puts the first two lands onto the battlefield tapped")
-            .hand(P0, &[Card::USSVoyagerLoneWanderer])
-            .battlefield(P0, &[Card::Forest; 4])
-            .library(P0, &[Prop::Vanilla, Card::Mountain, Prop::Instant, Card::Mountain, Card::Island])
-            .actions(&[
-                ME.casts(Card::USSVoyagerLoneWanderer),
-                Resolve,
-                Resolve,
-                ME.tapped(Card::Mountain, 2),
-                ME.has(Zone::Library, Prop::Vanilla, 1),
-                ME.has(Zone::Library, Card::Island, 1),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Voyager puts the first two lands onto the battlefield tapped")
+                .hand(P0, &[Card::USSVoyagerLoneWanderer])
+                .battlefield(P0, &[Card::Forest; 4])
+                .library(
+                    P0,
+                    &[
+                        Prop::Vanilla,
+                        Card::Mountain,
+                        Prop::Instant,
+                        Card::Mountain,
+                        Card::Island,
+                    ],
+                )
+                .actions(&[
+                    ME.casts(Card::USSVoyagerLoneWanderer),
+                    Resolve,
+                    Resolve,
+                    ME.tapped(Card::Mountain, 2),
+                    ME.has(Zone::Library, Prop::Vanilla, 1),
+                    ME.has(Zone::Library, Card::Island, 1),
+                ]),
+        ];
 }
