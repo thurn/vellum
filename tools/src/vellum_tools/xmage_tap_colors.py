@@ -19,7 +19,7 @@ MANA_SYMBOLS = {
 }
 
 
-_REFLECTED_TAP = re.compile(
+_REFLECTED_TAP: re.Pattern[str] = re.compile(
     r"^\{T\}: Add one mana of any (?:color|type) that .+ could produce"
 )
 
