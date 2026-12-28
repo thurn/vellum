@@ -79,6 +79,7 @@ was not found and fixed in the same session. Newest first.
   asks it every time. Guard: the test
   `a_copy_that_stopped_being_a_creature_becomes_one_again`. No type tells a
   conditional exception from one whose second application changes nothing.
+
 - While `Seifer, Balamb Rival` was being written, review found that attacking
   two players with `Bitter Work` would have asked for the order of two identical
   draws. A trigger that fires once for each attacked player had begun to record
