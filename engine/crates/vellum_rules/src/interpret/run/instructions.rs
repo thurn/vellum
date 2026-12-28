@@ -536,7 +536,9 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::MoveOneOfEachMissingCounter { from, to } => {
                 counters::moved::one_of_each_missing(self, from, to)?
             }
-            Effect::MoveSomeCounters { from, to } => counters::moved::some(self, from, to)?,
+            Effect::MoveSomeCounters { from, to } => {
+                counters::moved::some(self, from, to, counters::moved::Least::One)?
+            }
             Effect::PutCountersOf { from, to } => counters::put_all_of(self, from, to)?,
             Effect::PutOneOfEachTriggeredCounterKind(to) => {
                 counters::put_triggered_kinds(self, to)?

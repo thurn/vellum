@@ -386,6 +386,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             | Amount::ManaValue(Objects::This)
             | Amount::Counters(Objects::This, _)
             | Amount::AllCounters(Objects::This)
+            | Amount::Distinct(vellum_card::Quality::CounterKind, Objects::This)
             | Amount::TimesMutated(_),
         ) => Capability::ReadsSourceStats.bit(),
         Node::Filter(

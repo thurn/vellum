@@ -37,6 +37,7 @@ pub(super) mod pairs;
 mod players;
 mod plays;
 mod plot_one;
+mod proliferated;
 mod riders;
 mod shapes;
 use shapes::greatest_power_of_all;
@@ -268,15 +269,9 @@ impl Ctx {
         {
             return self.sequence(ordinary);
         }
-        if let [Effect::Proliferate, Effect::Proliferate] = effects {
-            let instruction = match self.next_join() {
-                Some(Join::Then) => "proliferate, then proliferate again",
-                _ => "proliferate twice",
-            };
-            return vec![instruction.to_owned()];
-        }
         if let Some(clauses) = self
-            .whole_shape(effects)
+            .proliferated(effects)
+            .or_else(|| self.whole_shape(effects))
             .or_else(|| self.whole_passage(effects))
             .or_else(|| self.return_after_last_counter(effects))
             .or_else(|| self.optional_cost(effects))

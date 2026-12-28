@@ -103,6 +103,26 @@ impl<L: Layout> Policy<'_, L> {
         })
     }
 
+    /// The answer to a pick of permanents that lose all their counters, which the card rewards
+    /// ([`vellum_engine::card::Prompt::remove_all_counters_each`]): each of the decider's own, and
+    /// each of an opponent's but one whose counters on the whole hurt it.
+    pub(super) fn remove_all_counters_each(
+        &self,
+        d: &Decision<L>,
+        pick: &mut Pick<'_, '_>,
+    ) -> Choice {
+        let s = self.obs.shown();
+        pick.choose_fixed(d, |c| match c.option() {
+            Some(Opt::Done) => Some(0),
+            Some(Opt::Object(slot)) => {
+                let helped: i32 = s.counters(slot).iter().map(|(kind, _)| worth(kind)).sum();
+                let take = self.obs.controller(slot) == self.me || helped >= 0;
+                take.then_some(1)
+            }
+            _ => None,
+        })
+    }
+
     /// The answer to a [`Purpose::PayAnyLife`] choice: enough to fill a hand of seven, keeping
     /// 10 life and drawing no more than the library holds.
     ///

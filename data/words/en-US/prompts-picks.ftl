@@ -612,6 +612,8 @@ prompt-any-number =
     .tap = Tap any number of { $what }.
     .attach = Attach any number of { $what }.
     .counter = Remove a { $kind } counter from any number of { $what }.
+    .all-counters = Remove all counters from any number of { $what }.
+    .all-counters-unnamed = Remove all counters from any number of permanents.
 
 # Arena: yL8aHeztXdY 16:34.0 to 16:40.0 (Rottenmouth Viper with one counter): the line over the
 # table and the one button that declines, `.lose`, which gives the life all the picks not made

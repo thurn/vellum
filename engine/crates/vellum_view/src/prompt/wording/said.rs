@@ -612,6 +612,11 @@ impl Holes<'_> {
             Purpose::AttachEach => {
                 Said::picks(Msg::prompt_any_number_attach(what.unwrap_or_default()))
             }
+            Purpose::RemoveCounterEach if prompt.removes_all_counters() => Said::picks(named(
+                what,
+                |what| Msg::prompt_any_number_all_counters(what),
+                Msg::prompt_any_number_all_counters_unnamed(),
+            )),
             Purpose::RemoveCounterEach => Said::picks(Msg::prompt_any_number_counter(
                 super::purposes::counter_name(count),
                 what.unwrap_or_default(),

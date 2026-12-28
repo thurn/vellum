@@ -60,18 +60,31 @@ pub(crate) fn one_of_each_missing<L: Layout>(
     transfer(run, source, onto, &moved)
 }
 
+/// The fewest counters that [`some`] may move.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Least {
+    /// "Any number of counters", which may be none (see CR 107.1c).
+    None,
+    /// "One or more counters".
+    One,
+}
+
 /// [`Effect::MoveSomeCounters`](vellum_card::Effect::MoveSomeCounters): "Move one or more
 /// counters from [from] onto [to]". The controller of the spell or ability chooses the counters
 /// as the instruction is reached (see CR 608.2d), one at a time by their kind, and may stop after
 /// the first ([`Prompt::move_counter_kind`]). A first counter that could only be of one kind is
 /// not asked about. The outcome is the permanent given the counters, and how many moved, so "If
 /// you do" after it fails when there was no counter to move.
+///
+/// With [`Least::None`] it is [`ChoiceEffect::MoveAnyNumber`](vellum_card::ChoiceEffect::MoveAnyNumber)
+/// of counters of every kind, and the player may also stop before the first.
 #[cold]
 #[inline(never)]
 pub(crate) fn some<L: Layout>(
     run: &mut Run<'_, '_, L>,
     from: Objects,
     to: Objects,
+    least: Least,
 ) -> Result<Outcome<L>, Stop> {
     let Some((source, onto)) = ends(run, from, to) else {
         return Ok(Outcome::NOTHING);
@@ -85,14 +98,14 @@ pub(crate) fn some<L: Layout>(
         .map(|&kind| (kind, any::on(run.state(), slot, Some(kind)), 0))
         .filter(|&(_, there, _)| there > 0)
         .collect();
-    let mut first = true;
+    let mut must = least == Least::One;
     loop {
         let left = (kinds.iter())
             .filter(|(_, there, chosen)| chosen < there)
             .map(|&(kind, ..)| kind);
         let only = left.clone().next();
         let prompt = Prompt::move_counter_kind();
-        let next = match any::asking(player, left, !first, prompt)? {
+        let next = match any::asking(player, left, !must, prompt)? {
             Some(question) => {
                 let question = question.about(Bitboard::single(slot));
                 let (game, resolution) = run.resolving();
@@ -110,7 +123,7 @@ pub(crate) fn some<L: Layout>(
                 *chosen += 1;
             }
         }
-        first = false;
+        must = false;
     }
     let moved: Vec<(CounterKind, u64)> = (kinds.iter())
         .filter(|&&(_, _, chosen)| chosen > 0)

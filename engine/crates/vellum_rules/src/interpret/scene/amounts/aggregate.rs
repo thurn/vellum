@@ -287,6 +287,14 @@ impl<L: Layout> Scene<'_, L> {
             //
             // [CR 202.1]: https://yawgatog.com/resources/magic-rules/#R2021
             Quality::ManaCost => self.different_mana_costs(slots),
+            // See CR 608.2h: "if it's no longer in that zone ... the effect uses the object's
+            // last known information."
+            Quality::CounterKind if objects == Objects::This && slots.is_empty() => self
+                .departed_this(|row| {
+                    let kinds = (vellum_card::CounterKind::ALL.iter())
+                        .filter(|&&kind| row.counters.get(kind) > L::Count::default());
+                    i64::try_from(kinds.count()).unwrap_or(i64::MAX)
+                }),
             Quality::CounterKind => {
                 i64::try_from(distinct::kinds_of_counters(self.s, slots)).unwrap_or(i64::MAX)
             }

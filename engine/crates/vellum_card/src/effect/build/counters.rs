@@ -587,7 +587,23 @@ pub const fn add_each_counter_kind(to: Recipients) -> Effect {
 /// [CR 122.5]: https://yawgatog.com/resources/magic-rules/#R1225
 /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
 pub const fn move_any_number_counters(from: Objects, to: Objects, kind: CounterKind) -> Effect {
-    Effect::Choice(crate::ChoiceEffect::MoveAnyNumber { from, to, kind })
+    Effect::Choice(crate::ChoiceEffect::MoveAnyNumber {
+        from,
+        to,
+        kind: Some(kind),
+    })
+}
+
+/// [`crate::ChoiceEffect::MoveAnyNumber`] of counters of every kind: "move any number of counters
+/// from [from] onto [to]", none and a mix of kinds included ([CR 122.5]). Resourceful Defense.
+///
+/// [CR 122.5]: https://yawgatog.com/resources/magic-rules/#R1225
+pub const fn move_any_number_of_counters(from: Objects, to: Objects) -> Effect {
+    Effect::Choice(crate::ChoiceEffect::MoveAnyNumber {
+        from,
+        to,
+        kind: None,
+    })
 }
 
 /// [`crate::ChoiceEffect::MoveCountersAmong`]: "Move any number of [kind] counters from [from]

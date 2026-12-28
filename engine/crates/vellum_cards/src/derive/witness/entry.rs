@@ -92,6 +92,20 @@ pub(super) fn entry_witnesses(def: &CardDef) -> &'static [&'static Witness] {
     if reveals {
         return &[&TWO_TO_REVEAL];
     }
+    let uncounters = abilities().any(|ability| {
+        ability.replacement().is_some_and(|r| {
+            matches!(
+                r.rewrite,
+                Rewrite::ForEach {
+                    action: EntryAction::RemoveAllCounters,
+                    ..
+                }
+            )
+        })
+    });
+    if uncounters {
+        return &[&super::COUNTERS];
+    }
     let sacrifices = abilities().any(|ability| {
         let devours = ability.replacement().is_some_and(|r| {
             matches!(

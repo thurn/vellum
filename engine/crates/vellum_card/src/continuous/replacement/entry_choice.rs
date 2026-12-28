@@ -80,6 +80,15 @@ pub enum EntryAction {
     /// counters are added once and not for each card. A card that a replacement keeps in exile
     /// counts as put into the graveyard.
     Process(u8),
+    /// "As Sin enters, remove all counters from any number of artifacts, creatures, and
+    /// enchantments" (Sin, Unending Cataclysm): remove every counter of every kind from each
+    /// chosen permanent, whoever controls it. The choice is among the permanents already on the
+    /// battlefield that have a counter, made before the permanent enters (see [CR 614.12a]), and is
+    /// no target. Unlike the other actions, `per` counters are added for each counter removed and
+    /// not for each object chosen. A counter that stays is not counted.
+    ///
+    /// [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
+    RemoveAllCounters,
 }
 
 impl Replacement {
@@ -255,6 +264,17 @@ impl Replacement {
             action: EntryAction::Process(n),
             per: counters,
             filter: &Filter::Any,
+        })
+    }
+
+    /// "As this enters, remove all counters from any number of [permanents `filter` accepts]. This
+    /// enters with X +1/+1 counters on it, where X is `per` times the number of counters removed
+    /// this way" ([`EntryAction::RemoveAllCounters`]). The permanents may be anyone's.
+    pub const fn remove_counters_as_enters(per: u8, filter: &'static Filter) -> Replacement {
+        Replacement::this_enters(Rewrite::ForEach {
+            action: EntryAction::RemoveAllCounters,
+            per,
+            filter,
         })
     }
 

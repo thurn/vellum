@@ -388,9 +388,12 @@ impl RolloutPolicy {
                         | Purpose::RevealForMana
                         | Purpose::AttachEach
                         | Purpose::RemoveCounterEach
-                ) =>
+                ) && !d.prompt.removes_all_counters() =>
             {
                 pick.choose_fixed(d, |c| Some(i32::from(c.object().is_some())))
+            }
+            DecisionKind::ChooseUpTo if d.prompt.removes_all_counters() => {
+                p.remove_all_counters_each(d, pick)
             }
             // A proliferate's end comes first, so the default would never proliferate.
             DecisionKind::ChooseUpTo if d.prompt.purpose == Purpose::Proliferate => {

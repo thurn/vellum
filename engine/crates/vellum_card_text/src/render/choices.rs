@@ -489,10 +489,8 @@ impl Ctx {
             &ChoiceEffect::MoveAnyNumber { from, to, kind } => {
                 let from = self.objects(from);
                 let to = self.objects(to);
-                format!(
-                    "move any number of {} counters from {from} onto {to}",
-                    kind.name()
-                )
+                let kind = kind.map_or_else(String::new, |kind| format!("{} ", kind.name()));
+                format!("move any number of {kind}counters from {from} onto {to}")
             }
             ChoiceEffect::ChooseLandOrNonlandRevealUntil => {
                 "choose land or nonland. Reveal cards from the top of your library until you \

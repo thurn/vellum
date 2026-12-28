@@ -667,7 +667,7 @@ pub enum Rewrite {
     /// "As this enters, [take `action`] with any number of [objects `filter` accepts]. It
     /// enters with `per` +1/+1 counters on it for each one": devour sacrifices permanents and
     /// amplify reveals cards from the hand ([`EntryAction`]). [`EntryAction::Process`] adds the
-    /// counters once.
+    /// counters once, and [`EntryAction::RemoveAllCounters`] for each counter removed.
     ForEach {
         action: EntryAction,
         per: u8,

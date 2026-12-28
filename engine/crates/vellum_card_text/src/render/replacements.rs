@@ -137,6 +137,9 @@ impl Ctx {
                     self.exiled_as_it_enters(&this, action, per, *filter)
                 }
                 crate::EntryAction::ReturnToHand => self.returns_as_it_enters(&this, per, *filter),
+                crate::EntryAction::RemoveAllCounters => {
+                    self.removes_counters_as_it_enters(&this, per, filter)
+                }
                 crate::EntryAction::Process(n) => {
                     super::abilities::processes_as_it_enters(&this, n, per)
                 }

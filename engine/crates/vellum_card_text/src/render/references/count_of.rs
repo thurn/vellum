@@ -400,6 +400,12 @@ impl Ctx {
                 super::super::words::with_article(singular),
                 self.counted_objects(*objects)
             ),
+            // Blitzball Stadium's "draw a card for each kind of counter on it".
+            Amount::Distinct(crate::Quality::CounterKind, on @ Objects::This) => format!(
+                "{} for each kind of counter on {}",
+                super::super::words::with_article(singular),
+                self.naming(*on, "it".to_owned())
+            ),
             // Fungal Sprouting's "create X 1/1 green Saproling creature tokens, where X is the
             // greatest power among creatures you control".
             // "Draw cards equal to the greatest mana value among permanents you control".

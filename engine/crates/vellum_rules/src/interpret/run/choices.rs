@@ -107,9 +107,10 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::AddEachCounterKind { to } => {
             Ok(crate::zones::proliferate::add_each_kind(run, to)?)
         }
-        ChoiceEffect::MoveAnyNumber { from, to, kind } => {
-            counters::moved::any_number(run, from, to, kind)
-        }
+        ChoiceEffect::MoveAnyNumber { from, to, kind } => match kind {
+            Some(kind) => counters::moved::any_number(run, from, to, kind),
+            None => counters::moved::some(run, from, to, counters::moved::Least::None),
+        },
         ChoiceEffect::SeparatePermanents {
             separator,
             whose,

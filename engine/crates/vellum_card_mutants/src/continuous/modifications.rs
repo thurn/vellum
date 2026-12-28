@@ -751,7 +751,9 @@ pub(super) fn for_each_rewrite(
         return out;
     }
     let scope = match action {
-        EntryAction::Sacrifice | EntryAction::ReturnToHand => targets::Scope::Battlefield,
+        EntryAction::Sacrifice | EntryAction::ReturnToHand | EntryAction::RemoveAllCounters => {
+            targets::Scope::Battlefield
+        }
         EntryAction::RevealFromHand
         | EntryAction::ExileFromGraveyard
         | EntryAction::ExileOneFromAnyGraveyard

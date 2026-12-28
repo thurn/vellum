@@ -424,6 +424,17 @@ impl Prompt {
         Self::new(Purpose::RemoveCounterEach).count(kind as u16)
     }
 
+    /// A pick of the permanents that each lose all their counters, of every kind
+    /// ([`Purpose::RemoveCounterEach`]): the count is no kind's place.
+    pub const fn remove_all_counters_each() -> Prompt {
+        Self::new(Purpose::RemoveCounterEach).count(u16::MAX)
+    }
+
+    /// Whether this is [`Prompt::remove_all_counters_each`].
+    pub fn removes_all_counters(self) -> bool {
+        self.purpose == Purpose::RemoveCounterEach && self.count == u16::MAX
+    }
+
     /// The choice of which kind of counter to remove next from `player`
     /// ([`Purpose::RemoveCounterKind`]): the count is one more than their seat, since a prompt
     /// about a player has no object to be about.

@@ -21,6 +21,7 @@
 //! [CR 702.98a]: https://yawgatog.com/resources/magic-rules/#R70298a
 //! [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
 
+mod all_counters;
 mod devoured;
 mod moves;
 mod processing;
@@ -201,12 +202,16 @@ pub(crate) fn for_each<L: Layout>(
             Bitboard::single(m.slot),
         ),
         EntryAction::Process(_) => (Prompt::new(Purpose::Process), Bitboard::single(m.slot)),
+        EntryAction::RemoveAllCounters => {
+            (Prompt::remove_all_counters_each(), Bitboard::single(m.slot))
+        }
     };
     // How many it may choose in all.
     let limit = match action {
         EntryAction::Sacrifice
         | EntryAction::RevealFromHand
-        | EntryAction::ExileAnyFromYourGraveyard => u32::MAX,
+        | EntryAction::ExileAnyFromYourGraveyard
+        | EntryAction::RemoveAllCounters => u32::MAX,
         EntryAction::ExileFromGraveyard => m.entry.x.to_u32_saturating(),
         EntryAction::ExileOneFromAnyGraveyard
         | EntryAction::ExileOneFromYourGraveyard
@@ -286,6 +291,10 @@ pub(crate) fn for_each<L: Layout>(
         EntryAction::Process(_) => {
             processing::pay(s, t, sink, m.slot, player, picked, able)?;
             chosen = 1;
+        }
+        // One for each counter removed, not for each permanent.
+        EntryAction::RemoveAllCounters => {
+            chosen = all_counters::remove(s, t, sink, m.slot, picked)?;
         }
         EntryAction::Sacrifice => {
             m.entry.devoured_matching = devoured::matching(s, t, sink, &m, (player, picked))?;
@@ -489,6 +498,7 @@ fn candidates<L: Layout>(
             })
             .collect(),
         EntryAction::Process(n) => processing::candidates(s, slot, player, n, batch),
+        EntryAction::RemoveAllCounters => all_counters::candidates(s, t, slot, player, filter),
         EntryAction::ExileFromGraveyard
         | EntryAction::ExileOneFromYourGraveyard
         | EntryAction::ExileAnyFromYourGraveyard => {

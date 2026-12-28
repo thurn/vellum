@@ -87,6 +87,22 @@ was not found and fixed in the same session. Newest first.
   `rust:vellum_rules_tests::world_rule` and the scenario on
   `Concordant Crossroads`, which the oracles play too. No check finds a rule
   that a printed supertype needs and the engine lacks.
+- While writing `Blitzball Stadium`, "draw a card for each kind of counter on
+  it" drew nothing once the creature that dealt the damage had left the
+  battlefield. The count of different kinds of counter read only objects that
+  are still in play, although the total of an object's counters already fell
+  back to what the object last had. The count of kinds now does the same for the
+  ability's own source. Guard: the scenario on the card in which the creature is
+  destroyed in response. No type makes each amount say what it reads of an
+  object that left.
+
+- While writing `Ripples of Potential`, "permanents that had a counter put on
+  them this way" would have named every permanent chosen to proliferate, also
+  one that got no counter because `Vorinclex, Monstrous Raider` halves one
+  counter to none. A proliferate now reports the permanents that have more
+  counters than before. Guard: the card's scenario with
+  `Vorinclex, Monstrous Raider`. No type separates what an instruction chose
+  from what it changed.
 
 - A target limited by "the number of counters among permanents you control"
   (`Dimension X Pizzasaur`) counted a stack of identical tokens once, so the

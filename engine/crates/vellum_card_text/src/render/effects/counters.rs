@@ -74,7 +74,12 @@ impl Ctx {
                 kind,
                 count,
             } => self.enters_with_additional(spells, kind, count),
-            Effect::Monstrosity(count) => vec![format!("monstrosity {}", self.amount(count))],
+            Effect::Monstrosity(count @ (crate::Amount::Fixed(_) | crate::Amount::X)) => {
+                vec![format!("monstrosity {}", self.amount(count))]
+            }
+            Effect::Monstrosity(count) => {
+                vec![format!("monstrosity X, where X is {}", self.amount(count))]
+            }
             Effect::Adapt(n) => vec![format!("adapt {n}")],
             _ => unreachable!("`effect_clauses` sends no other instruction here"),
         }

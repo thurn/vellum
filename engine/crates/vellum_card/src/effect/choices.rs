@@ -443,12 +443,16 @@ pub enum ChoiceEffect {
     /// If either permanent is no longer on the battlefield, both are the same object, or `to`
     /// cannot receive counters of `kind`, neither half happens. Scrounging Bandar.
     ///
+    /// With no `kind`, "move any number of counters from [from] onto [to]": the controller
+    /// chooses the counters one at a time by their kind, none included, as
+    /// [`crate::Effect::MoveSomeCounters`] has them choose at least one. Resourceful Defense.
+    ///
     /// [CR 122.5]: https://yawgatog.com/resources/magic-rules/#R1225
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     MoveAnyNumber {
         from: Objects,
         to: Objects,
-        kind: CounterKind,
+        kind: Option<CounterKind>,
     },
     /// "For each permanent destroyed this way, its controller reveals cards from the top of their
     /// library until [a `matching` card] is revealed and exiles that card. Those players put the

@@ -4,7 +4,7 @@
 
 use super::{Ability, Behavior, Ctx, Effect, Filter, TriggerEvent};
 use crate::ability::{EntryKeyword, devour_of, entry_choice_of};
-use crate::continuous::Replacement;
+use crate::continuous::{Replacement, Rewrite};
 use crate::cost::CostPart;
 use crate::effect::KeywordEffect;
 use crate::render::filters::Kind;
@@ -315,12 +315,63 @@ impl Ctx {
         ]
     }
 
+    /// "As this creature enters, remove all counters from any number of artifacts, creatures, and
+    /// enchantments. It enters with X +1/+1 counters on it, where X is twice the number of counters
+    /// removed this way" ([`crate::EntryAction::RemoveAllCounters`]).
+    pub(in crate::render) fn removes_counters_as_it_enters(
+        &mut self,
+        this: &str,
+        per: u8,
+        filter: &Filter,
+    ) -> Vec<String> {
+        let those = self.uncountered_nouns(*filter);
+        let times = match per {
+            1 => String::new(),
+            2 => "twice ".to_owned(),
+            n => format!("{} times ", crate::render::words::number(n)),
+        };
+        vec![
+            format!("as {this} enters, remove all counters from any number of {those}"),
+            format!(
+                "{this} enters with X +1/+1 counters on it, where X is {times}the number of \
+                 counters removed this way"
+            ),
+        ]
+    }
+
+    /// The permanents any number of which lose their counters: each may be of any of the types, so
+    /// Oracle text joins those with "and".
+    fn uncountered_nouns(&mut self, filter: Filter) -> String {
+        let either = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
+        either.replacen(" or ", " and ", 1)
+    }
+
     fn devoured_nouns(&mut self, filter: &Filter) -> (Option<String>, String) {
         let noun = self.noun(*filter, Kind::Permanent);
         let creatures = matches!(filter, Filter::Types(crate::Types::CREATURE));
         let quality = (!creatures).then(|| noun.singular(Kind::Permanent));
         (quality, noun.plural(Kind::Permanent))
     }
+}
+
+/// The permanents whose counters `face` removes as it enters
+/// ([`crate::EntryAction::RemoveAllCounters`]), in the plural for its prompt: "artifacts, creatures,
+/// and enchantments". `None` for a face that removes none.
+pub fn render_uncountered(face: &crate::Face) -> Option<String> {
+    let filter = face.abilities.iter().find_map(|ability| {
+        if let Rewrite::ForEach {
+            action: crate::EntryAction::RemoveAllCounters,
+            filter,
+            ..
+        } = ability.replacement()?.rewrite
+        {
+            Some(*filter)
+        } else {
+            None
+        }
+    })?;
+    let mut ctx = Ctx::bare(crate::ability::AbilityKind::Replacement);
+    Some(ctx.uncountered_nouns(filter))
 }
 
 /// The keyword line of riot, unleash or ravenous, recognized by the address of the keyword's

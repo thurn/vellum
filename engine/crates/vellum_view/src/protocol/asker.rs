@@ -267,6 +267,12 @@ pub(super) fn any_number_what<L: Layout>(
     if let Some((given, words)) = vellum_engine::giving_up_any_number(obs.shown(), t) {
         return vellum_card_text::render_given_up(given, &words);
     }
+    // The entering permanent's own words say what loses its counters.
+    if d.prompt.removes_all_counters() {
+        let slot = d.about.sole()?;
+        let face = t.def(obs.card(slot)?).face(obs.object(slot).face());
+        return vellum_card_text::render_uncountered(face);
+    }
     let any_number = d.kind == DecisionKind::ChooseUpTo
         && matches!(
             d.prompt.purpose,

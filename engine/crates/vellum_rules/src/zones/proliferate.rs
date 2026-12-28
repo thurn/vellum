@@ -37,11 +37,13 @@ const KINDS: usize = 8;
 /// each pick leaving the list, until they end the choice; with no candidate nothing is asked.
 /// Then each chosen permanent gets its counters, in battlefield order, by an effect (so the
 /// replacement effects of counters apply), and then each chosen player, in seat order. The
-/// outcome is the permanents chosen.
+/// outcome is the permanents that had a counter put on them, "permanents that had a counter put on
+/// them this way". A permanent chosen that got none is not among them, because it can't have
+/// counters put on it or a replacement effect put none.
 ///
 /// Where a replacement effect has them proliferate twice instead
 /// ([`replacement::times_proliferating`]), the whole is done again, with choices of its own, and
-/// the outcome is what either time chose.
+/// the outcome is what got a counter either time.
 ///
 /// [CR 701.34a]: https://yawgatog.com/resources/magic-rules/#R70134a
 #[cold]
@@ -49,11 +51,11 @@ const KINDS: usize = 8;
 pub(crate) fn instruction<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome<L>, Stop> {
     let player = run.you();
     let times = replacement::times_proliferating(run.game(), player)?.to_u64();
-    let mut chosen = Bitboard::EMPTY;
+    let mut given = Bitboard::EMPTY;
     for _ in 0..times {
-        chosen |= once(run)?;
+        given |= once(run)?;
     }
-    Ok(Outcome::acted_on(run.state(), chosen))
+    Ok(Outcome::acted_on(run.state(), given))
 }
 
 /// [`ChoiceEffect::AddEachCounterKind`](vellum_card::ChoiceEffect::AddEachCounterKind): gives
@@ -94,7 +96,7 @@ pub(crate) fn add_each_kind<L: Layout>(
     Ok(Outcome::acted_on(run.state(), permanents))
 }
 
-/// Proliferates one time, and returns the permanents chosen. Then the abilities that trigger on
+/// Proliferates one time, and returns the permanents that got a counter. Then the abilities that trigger on
 /// proliferating do ([`Act::Proliferates`]), also when nothing was chosen, since "any number"
 /// (see CR 701.34a) may be none.
 fn once<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Bitboard<L::Slot>, Stop> {
@@ -104,27 +106,29 @@ fn once<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Bitboard<L::Slot>, Stop> 
     // CR 701.34a gives "each one additional counter of each kind" in one event.
     // Group only this choice so a second proliferation has its own counter changes.
     game.sink.together();
-    let given = give_permanents(game, permanents, by).and_then(|()| {
+    let given = give_permanents(game, permanents, by).and_then(|given| {
         counters::at_once::begin(game.table, game.sink);
         let players_given = give_players(game, players, by);
-        counters::at_once::finish(game, players_given)
+        counters::at_once::finish(game, players_given).map(|()| given)
     });
     game.sink.apart();
-    given?;
+    let given = given?;
     if game.table.listens_anywhere().hears(EventKind::Acted) {
         trigger::player_acted(game.state, game.table, by, Act::Proliferates)?;
     }
-    Ok(permanents)
+    Ok(given)
 }
 
 /// Has `by` give each permanent in `permanents`, in battlefield order, one more counter of each
 /// kind it already has. The kinds are read once per permanent before placing any, so a
-/// replacement effect that adds another kind does not count as already present.
+/// replacement effect that adds another kind does not count as already present. Returns the
+/// permanents that have more counters than before.
 fn give_permanents<L: Layout>(
     game: &mut Game<'_, L>,
     permanents: Bitboard<L::Slot>,
     by: Seat,
-) -> Result<(), Full> {
+) -> Result<Bitboard<L::Slot>, Full> {
+    let mut given = Bitboard::EMPTY;
     let mut left = game.state.permanents_in(permanents);
     let by = counters::Putter::effect(by);
     // One proliferation puts all its counters at once.
@@ -138,6 +142,7 @@ fn give_permanents<L: Layout>(
                 .iter()
                 .map(|(kind, _)| kind),
         )?;
+        let before = game.state.counters(object.slot()).total();
         for &kind in kinds.as_slice() {
             let kind = CounterKind::ALL[usize::from(kind)];
             match &mut together {
@@ -147,11 +152,14 @@ fn give_permanents<L: Layout>(
                 None => counters::add(game, object, kind, L::Count::ONE, by)?,
             }
         }
+        if game.state.counters(object.slot()).total() > before {
+            given.insert(object.slot());
+        }
     }
     if let Some(together) = together {
         together.finish(game.state, game.table)?;
     }
-    Ok(())
+    Ok(given)
 }
 
 /// Has `by` give each of `players`, in seat order, one more counter of each kind they have.

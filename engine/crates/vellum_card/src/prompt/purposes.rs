@@ -575,7 +575,8 @@ purposes! {
     AttachEach = "attach-each" => Pick,
     /// Which permanents to remove a counter from, one from each, as "you may remove a lore counter
     /// from each of any number of Sagas you control". The prompt's count is the kind of counter's
-    /// place in [`crate::CounterKind::ALL`] ([`super::Prompt::remove_counter_each`]).
+    /// place in [`crate::CounterKind::ALL`] ([`super::Prompt::remove_counter_each`]), or no kind's
+    /// where each loses all its counters ([`super::Prompt::remove_all_counters_each`]).
     RemoveCounterEach = "remove-counter-each" => Pick,
     /// How many counters of one kind, from none to a stated number, to put on a permanent, as
     /// "put up to three lore counters on it" (see CR 608.2d). The prompt's count is the most
