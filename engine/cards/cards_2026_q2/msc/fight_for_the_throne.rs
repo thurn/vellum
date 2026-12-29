@@ -48,8 +48,11 @@ pub static CARD: CardDef = Printed::FightForTheThrone
             ])),
         Ability::triggered(
             &const {
-                Trigger::of(TriggerEvent::Dies, vellum_card::Subject::Carried(Filter::Any))
-                    .until(Duration::EndOfTurn)
+                Trigger::of(
+                    TriggerEvent::Dies,
+                    vellum_card::Subject::Carried(Filter::Any),
+                )
+                .until(Duration::EndOfTurn)
             },
         )
         .only_if(&COMMANDER_YOU_CONTROL)

@@ -19,12 +19,11 @@ static MODAL: Modal = Modal::choose_one(&[
 
 pub static CARD: CardDef = Printed::VisionSynthezoidAvenger
     .keywords(Keywords::FLYING)
-    .abilities(&[Ability::triggered(&Trigger::casts(
-        Players::EachPlayer,
-        Filter::Any,
-    ))
-    .only_if(&Condition::Not(&Condition::TurnOf(Players::ThatPlayer)))
-    .choosing(&MODAL)])
+    .abilities(&[
+        Ability::triggered(&Trigger::casts(Players::EachPlayer, Filter::Any))
+            .only_if(&Condition::Not(&Condition::TurnOf(Players::ThatPlayer)))
+            .choosing(&MODAL),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

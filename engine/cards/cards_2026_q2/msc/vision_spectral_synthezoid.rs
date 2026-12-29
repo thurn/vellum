@@ -17,10 +17,12 @@ const NONCREATURE_OR_ROBOT: Filter = Filter::AnyOf(&[
 
 pub static CARD: CardDef = Printed::VisionSpectralSynthezoid
     .keywords(Keywords::FLYING)
-    .abilities(&[Ability::rule_change(&RuleChange::cast_free_once_each_turn(
-        NONCREATURE_OR_ROBOT,
-        ZoneSet::HAND,
-    ))])
+    .abilities(
+        &[Ability::rule_change(&RuleChange::cast_free_once_each_turn(
+            NONCREATURE_OR_ROBOT,
+            ZoneSet::HAND,
+        ))],
+    )
     .card();
 
 #[cfg(feature = "scenarios")]

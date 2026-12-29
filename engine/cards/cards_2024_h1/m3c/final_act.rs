@@ -18,7 +18,10 @@ pub static CARD: CardDef = Printed::FinalAct
         ModeCount::range(1, 5),
         &[
             Mode::new(&destroy(permanents(Filter::Types(Types::CREATURE))), &[]),
-            Mode::new(&destroy(permanents(Filter::Types(Types::PLANESWALKER))), &[]),
+            Mode::new(
+                &destroy(permanents(Filter::Types(Types::PLANESWALKER))),
+                &[],
+            ),
             Mode::new(&destroy(permanents(Filter::Types(Types::BATTLE))), &[]),
             Mode::new(
                 &exile(Objects::All {
