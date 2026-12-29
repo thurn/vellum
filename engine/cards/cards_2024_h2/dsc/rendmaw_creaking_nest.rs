@@ -11,7 +11,7 @@
 
 use crate::prelude::*;
 
-static BIRD: CardDef = Token::BirdToken.keywords(Keywords::FLYING).card();
+static BIRD: CardDef = Token::BirdTokenB.keywords(Keywords::FLYING).card();
 
 const fn both(one: &'static [Filter; 2]) -> Filter {
     Filter::All(one)
