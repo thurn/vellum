@@ -2469,12 +2469,12 @@ card when the exporters or harnesses changed (`oracle_selection.py`).
   the card that tests it. The same runner plays the rest of the turn. Seeds
   without a legal opening or a replayable script are skipped.
 - `vellum_scenario dump --windows N --seed S` tries N consecutive pool games
-  starting at S. Each `Window <seed>` under "Generated" starts from a quiet
-  main phase on turns 3 through 8, as in `just exhaust --pool`. All engines
-  start again on turn 3 with the active player in seat 0, the top ten cards
-  of each library and at most one kind of counter per permanent. Auras, copies,
-  permanents that trigger before the main phase, attachments, damage, links
-  and temporary effects are left out. The dump keeps positions with a nonland
+  starting at S. Each `Window <seed>` under "Generated" starts from a quiet main
+  phase on turns 3 through 8, as in `just exhaust --pool`. All engines start
+  again on turn 3 with the active player in seat 0, the top ten cards of each
+  library and at most one kind of counter per permanent. Auras, copies,
+  permanents that trigger before the main phase, attachments, damage, links and
+  temporary effects are left out. The dump keeps positions with a nonland
   permanent and a replayable script of three to six actions.
 - The Rust outcome tests try 50 generated seeds by default. They replay the same
   script with the seats swapped, with a sideboard card that enables an unused
