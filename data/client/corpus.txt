@@ -7116,10 +7116,17 @@ palace-jailer/exiles-a-creature-and-its-controller-draws-at-each-of-their-end-st
 palace-jailer/exiles-a-creature-and-its-controller-draws-at-each-of-their-end-steps-0
 palace-jailer/exiling-a-token-leaves-nothing-to-return
 palace-jailer/the-monarchs-draw-is-replaced-by-an-opponents-notion-thief
+panglacial-wurm/a-cost-increase-counts-toward-casting-the-wurm-during-a-search
+panglacial-wurm/cast-the-wurm-during-a-search-for-an-alternative-cost
 panglacial-wurm/cast-the-wurm-then-find-an-artifact
 panglacial-wurm/cast-the-wurm-then-find-nothing
 panglacial-wurm/cast-the-wurm-while-searching-for-an-opponents-spell
 panglacial-wurm/cast-two-wurms-in-a-search-with-no-artifact-to-find
+panglacial-wurm/creatures-convoke-the-wurm-during-a-search
+panglacial-wurm/pay-an-optional-additional-cost-for-the-wurm-during-a-search
+panglacial-wurm/sacrifice-a-creature-to-cast-the-wurm-with-emerge-during-a-search
+panglacial-wurm/selvala-cannot-help-pay-for-the-wurm-during-the-search
+panglacial-wurm/seven-mana-cannot-cast-a-wurm-that-costs-one-more-during-the-search
 panglacial-wurm/six-mana-cannot-cast-the-wurm-during-the-search
 panglacial-wurm/the-wurm-tramples-over-a-blocker
 paradox-haze/protection-from-everything-sends-the-attached-aura-to-the-graveyard
