@@ -91,8 +91,8 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
                 | Objects::LastExiledCreatureWithThis
                 | Objects::Matching(&Objects::ExiledWithThis, _)),
             )
-            // The counters on the permanent that the one with the ability is attached to.
-            | Amount::AllCounters(Objects::AttachedTo)
+            // The counters on the permanent with the ability or the one it is attached to.
+            | Amount::AllCounters(Objects::This | Objects::AttachedTo)
             | Amount::AttacksThisTurn(Objects::Those)
             | Amount::Devoured(Objects::This)
             | Amount::ManaSymbols { objects: Objects::Those, .. }

@@ -132,10 +132,10 @@ pub(super) fn read_as_the_layer_applies(
         // those are marks the results stale while a permanent reads them ([`Inputs::LINKED`]), as
         // "the exiled card's mana value" does above.
         | Amount::Distinct(vellum_card::Quality::Color, Objects::ExiledWithThis)
-        // "For each counter on it", of the permanent that the one with the ability is attached
+        // "For each counter on it", of the permanent with the ability or the one it is attached
         // to: no layer changes its counters, and a change of them or of the attachment marks the
         // results stale ([`Inputs::ANY_COUNTERS`]).
-        | Amount::AllCounters(Objects::AttachedTo)
+        | Amount::AllCounters(Objects::This | Objects::AttachedTo)
         // "For each of its colors", of that permanent or of each one the ability affects: layer 5
         // has settled them by layer 7, and the attachment marks the results stale.
         | Amount::ColorsOf(Objects::AttachedTo | Objects::Those)

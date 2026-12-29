@@ -19570,5 +19570,44 @@
     "extra": [
       "not"
     ]
+  },
+  "Cloud's Limit Break": {
+    "reason": "wording",
+    "note": "\"Controlled by different players\" and \"with different controllers\" mean the same thing: no two targeted creatures may have the same controller.",
+    "missing": [
+      "controller"
+    ],
+    "extra": [
+      "controlled",
+      "player"
+    ]
+  },
+  "Mega Flare": {
+    "reason": "wording",
+    "note": "Targeting up to one creature each opponent controls is the same as targeting any number of creatures opponents control with different controllers. The kicker token enters before the damage amount is computed.",
+    "missing": [
+      "1",
+      "chosen",
+      "every-opponent",
+      "up"
+    ],
+    "extra": [
+      "any",
+      "controlled",
+      "different",
+      "opponent"
+    ]
+  },
+  "Windgrace's Judgment": {
+    "reason": "wording",
+    "note": "Targeting any number of opponents' nonland permanents controlled by different players chooses at most one nonland permanent each opponent controls.",
+    "missing": [
+      "every-opponent"
+    ],
+    "extra": [
+      "controlled",
+      "different",
+      "opponent"
+    ]
   }
 }

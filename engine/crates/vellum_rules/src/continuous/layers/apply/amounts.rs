@@ -281,6 +281,10 @@ pub(super) fn defined<L: Layout>(
             usize::try_from(s.exiled_with_count(t, exiling(s, by, member), cards))
                 .map_err(|_| Full::here())?
         }
+        // "For each counter on it", of the permanent with the ability.
+        Amount::AllCounters(Objects::This) => by
+            .at
+            .map_or(0, |at| s.all_counters_on_each(s.battlefield()[at])),
         // "For each counter on it", of the permanent that the one with the ability is attached to.
         Amount::AllCounters(Objects::AttachedTo) => (by.at)
             .and_then(|at| s.object(s.battlefield()[at]).attached_to())

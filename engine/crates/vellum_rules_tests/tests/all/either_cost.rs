@@ -147,3 +147,41 @@ fn a_counter_of_either_kind_pays() {
         assert_eq!(g.s.player(g.me).life(), 21);
     }
 }
+
+/// "Pay {3} or remove a counter from this permanent" inside `CostPart::OneOf` asks which kind
+/// when the source holds two kinds of counters, and removes only the chosen kind.
+#[test]
+fn removing_any_counter_in_a_choice_asks_which_kind_when_several_exist() {
+    static ANY_OR_MANA: CardDef = card(
+        "Test Any Or Mana",
+        &[Face::EMPTY
+            .types(Types::ARTIFACT)
+            .abilities(&[Ability::activated(Cost::of_parts(&[CostPart::OneOf(&[
+                Cost::mana(mana("{3}")),
+                Cost::of_parts(&[CostPart::remove_any()]),
+            ])]))
+            .effect(&gain_life(you(), 1))])],
+    );
+    static TABLE: CardTable = CardTable::new(&[&ANY_OR_MANA, &COLORLESS]);
+    const DECK: &Decklist = &[(12, COLORLESS.name), (2, ANY_OR_MANA.name)];
+    let mut g = Game::with(&TABLE, DECK, Profile::EXACT);
+    let source = g.give(g.me, ANY_OR_MANA.name, Zone::Battlefield);
+    assert!(!offered(&mut g, source), "no mana and no counters");
+    g.s.board()
+        .set_counters(source, CounterKind::Charge, 1)
+        .unwrap();
+    g.s.board()
+        .set_counters(source, CounterKind::Oil, 1)
+        .unwrap();
+    assert!(offered(&mut g, source));
+    g.pick(activate(source));
+    let d = g.current();
+    assert_eq!(d.prompt.purpose, Purpose::RemoveCounterKind);
+    assert_eq!(d.len(), 2);
+    g.choose(Choice(1));
+    finish(&mut g);
+    let left = u32::from(g.s.counters_of(source, CounterKind::Charge))
+        + u32::from(g.s.counters_of(source, CounterKind::Oil));
+    assert_eq!(left, 1);
+    assert_eq!(g.s.player(g.me).life(), 21);
+}

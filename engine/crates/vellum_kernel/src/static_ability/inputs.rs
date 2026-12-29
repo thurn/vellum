@@ -307,6 +307,7 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
     fn counts(amount: &Amount, kind: Option<CounterKind>) -> bool {
         match *amount {
             Amount::Counters(Objects::This, k) => kind.is_none_or(|kind| kind == k),
+            Amount::AllCounters(Objects::This) => true,
             Amount::Times(_, amount)
             | Amount::Plus(_, amount)
             | Amount::AtMost(_, amount)

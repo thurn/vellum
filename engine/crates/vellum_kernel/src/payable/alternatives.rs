@@ -59,13 +59,12 @@ pub(super) fn one_of_supported(costs: &[Cost], context: CostContext) -> bool {
                 && cost.mana.phyrexian() == 0
                 && match cost.parts() {
                     [] => true,
-                    // A counter of any kind asks which as it is paid, which an alternative's
-                    // payment never does. An untap step skips exerted permanents only in a game
-                    // where a cost's own part exerts. No X is announced for an
-                    // alternative. Several counters taken from among permanents, or one for a
-                    // spell, are read from the cost's own part, and a permanent that granted the ability is kept from
-                    // its mana only for one. Whether enough permanents will be tapped once the
-                    // mana is made is asked only of the cost's own part.
+                    // An untap step skips exerted permanents only in a game where a cost's own
+                    // part exerts. No X is announced for an alternative. Several counters taken
+                    // from among permanents, or one for a spell, are read from the cost's own
+                    // part, and a permanent that granted the ability is kept from its mana only
+                    // for one. Whether enough permanents will be tapped once the mana is made is
+                    // asked only of the cost's own part.
                     [
                         CostPart::OneOf(_)
                         // A counted mana cost belongs to a spell's total before this choice.
@@ -82,9 +81,7 @@ pub(super) fn one_of_supported(costs: &[Cost], context: CostContext) -> bool {
                         | CostPart::RevealHand
                         | CostPart::GetPoison(_)
                         | CostPart::This(
-                            CostAction::RemoveCounter(None)
-                            | CostAction::RemoveCounters(None, _)
-                            | CostAction::RemoveCounters(
+                            CostAction::RemoveCounters(
                                 _,
                                 Removed::X | Removed::AnyNumber | Removed::All,
                             )

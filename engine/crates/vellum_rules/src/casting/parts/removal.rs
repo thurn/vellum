@@ -8,8 +8,8 @@
 //! Implements: none. Pays a part as the enclosing module does (CR 601.2h).
 
 use super::{
-    CastStep, Casting, CostAction, CostPart, Decision, Full, GameTable, Layout, Opt, PayingObjects,
-    Pending, Sink, StackEntry, State, part_at, step, top,
+    CastStep, Casting, CostAction, CostPart, Decision, Full, GameTable, Layout, Opt, Paid,
+    PayingObjects, Pending, Sink, StackEntry, State, part_paid, step, top,
 };
 use crate::game::Game;
 use crate::zones::counters::any;
@@ -21,9 +21,13 @@ pub(super) fn removes<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     entry: &StackEntry<L>,
+    c: &Casting<L>,
     index: u8,
 ) -> Option<u8> {
-    match part_at(s, t, entry, index)? {
+    let Paid::Part(part) = part_paid(s, t, entry, c, index)? else {
+        return None;
+    };
+    match part {
         CostPart::This(CostAction::RemoveCounter(None)) => Some(1),
         CostPart::This(CostAction::RemoveCounters(None, Removed::Exactly(n))) => Some(*n),
         CostPart::This(_)
@@ -68,7 +72,7 @@ pub(super) fn paying<L: Layout>(
     entry: &StackEntry<L>,
     c: &Casting<L>,
 ) -> bool {
-    matches!(c.step, CastStep::Objects(paying) if removes(s, t, entry, paying.part).is_some())
+    matches!(c.step, CastStep::Objects(paying) if removes(s, t, entry, c, paying.part).is_some())
 }
 
 /// Starts paying the part at `index`, which removes `n` counters of any kind: it asks which

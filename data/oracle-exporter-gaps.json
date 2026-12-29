@@ -14073,5 +14073,47 @@
     "card": "Myriad Landscape",
     "scenario": "generated 27: search with 3 distinct matching cards in library on the battlefield",
     "gap": "The Forge harness ends the game before step 3 when answering Card(Island) for Myriad Landscape's ChooseUpTo search prompt; Vellum passes."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Windgrace's Judgment",
+    "scenario": "generated 8: cast from hand with regeneration shields",
+    "gap": "XMage expects a target_skip entry when zero targets are chosen for Windgrace's Judgment's ForEachPlayerTargetsAdjuster target, and the exporter queues none."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Cloud's Limit Break",
+    "scenario": "generated 26: cast from hand with a regeneration shield on a filter partner",
+    "gap": "XMage expects a target_skip entry when zero targets are chosen for Blade Beam's optional multi-target, and the exporter queues none."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Gavel of the Righteous",
+    "scenario": "With counters and mana, choosing mana leaves the counter",
+    "gap": "XMage names the equip ability whose cost is \"{3} or remove a counter from this Equipment\" `Equip\u2014OneOf`, and the exporter's activate command does not find it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Gavel of the Righteous",
+    "scenario": "With counters and mana, choosing remove leaves mana untapped",
+    "gap": "XMage names the equip ability whose cost is \"{3} or remove a counter from this Equipment\" `Equip\u2014OneOf`, and the exporter's activate command does not find it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Gavel of the Righteous",
+    "scenario": "With one counter and no mana, equips by removing the counter",
+    "gap": "XMage names the equip ability whose cost is \"{3} or remove a counter from this Equipment\" `Equip\u2014OneOf`, and the exporter's activate command does not find it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Gavel of the Righteous",
+    "scenario": "Zero counters equips by paying three mana without a choice",
+    "gap": "XMage names the equip ability whose cost is \"{3} or remove a counter from this Equipment\" `Equip\u2014OneOf`, and the exporter's activate command does not find it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Gavel of the Righteous",
+    "scenario": "With one counter and no mana, equips by removing the counter",
+    "gap": "Forge names the equip ability as `Equip\u2014 {3}` and the harness does not activate the alternate remove-a-counter payment when no mana is available."
   }
 ]

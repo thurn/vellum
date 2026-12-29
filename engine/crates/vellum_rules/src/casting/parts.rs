@@ -535,7 +535,7 @@ pub(super) fn pay<L: Layout>(
             // Counters of any kind ask which kind where the source has more than one.
             CostPart::This(
                 CostAction::RemoveCounter(None) | CostAction::RemoveCounters(None, _),
-            ) if removal::removes(s, t, top(s), index)
+            ) if removal::removes(s, t, top(s), &c, index)
                 .is_some_and(|n| removal::start(s, c, index, n)) =>
             {
                 return Ok(());
