@@ -20028,5 +20028,13 @@
     "extra": [
       "another"
     ]
+  },
+  "Selenia, the Cursed Heart": {
+    "reason": "wording",
+    "note": "create_tokens prints the token name before its characteristics and quotes enchant player, while Oracle writes named Selenia's Curse attached to target opponent.",
+    "missing": [
+      "named"
+    ],
+    "extra": []
   }
 }

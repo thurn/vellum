@@ -120,8 +120,10 @@ pub(super) fn visit<L: Layout>(
         let found: Vec<_> = rule_change::makers(s, t, RuleKind::GrantCastAbility)
             .filter_map(|(maker, id, you)| {
                 let rule = t.rule(id);
-                let Governed::GrantCastAbility { spells, grant } = rule.what else {
-                    return None;
+                let (spells, grant, first_only) = match rule.what {
+                    Governed::GrantCastAbility { spells, grant } => (spells, grant, false),
+                    Governed::GrantFirstCastAbility { spells, grant } => (spells, grant, true),
+                    _ => return None,
                 };
                 if !crate::filter::is_for(&rule.players, player, you)
                     || !rule_change::accepts_through(
@@ -132,6 +134,7 @@ pub(super) fn visit<L: Layout>(
                         &s.words_of(maker),
                     )
                     || !cast_from_its_zone(s, t, player, slot, spells)
+                    || (first_only && s.casts_matching(t, &spells, player) != L::Count::from(1u8))
                 {
                     return None;
                 }

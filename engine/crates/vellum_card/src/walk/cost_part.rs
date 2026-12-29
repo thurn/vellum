@@ -14,6 +14,7 @@ impl CostPart {
             | CostPart::Life(_)
             | CostPart::LifeX
             | CostPart::OpponentGainsLife(_)
+            | CostPart::TargetOpponentDraws(_)
             | CostPart::PayCounters(..)
             | CostPart::PayCountersX(_)
             | CostPart::Mill(_)

@@ -175,6 +175,7 @@ impl Effect {
                 | Effect::CreateSizedTokens(_)
                 | Effect::CreateTokensWithCounters(_)
                 | Effect::CreateTokensBlocking(_)
+                | Effect::CreateTokensAttachedToPlayer { .. }
                 | Effect::CreateCopies { .. }
                 | Effect::BecomeCopy { .. }
                 | Effect::Mutate(_)
@@ -504,6 +505,7 @@ impl Effect {
             | Effect::CreateTokens { .. }
             | Effect::CreateTokensTogether(..)
             | Effect::CreateTokensBlocking(_)
+            | Effect::CreateTokensAttachedToPlayer { .. }
             | Effect::CreateCopies { .. }
             | Effect::GrantTrigger { .. }
             | Effect::Reflexive { .. }

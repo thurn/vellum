@@ -122,6 +122,7 @@ pub(in crate::render) fn paid(cost: Cost) -> String {
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
             | CostPart::OpponentGainsLife(_)
+            | CostPart::TargetOpponentDraws(_)
             | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)
             | CostPart::Granter(_)

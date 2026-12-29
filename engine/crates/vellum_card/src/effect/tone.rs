@@ -469,6 +469,7 @@ impl Effect {
             | Effect::CreateSizedTokens(_)
             | Effect::CreateTokensWithCounters(_)
             | Effect::CreateTokensBlocking(_)
+            | Effect::CreateTokensAttachedToPlayer { .. }
             | Effect::CreateCopies { .. }
             | Effect::BecomeCopy { .. }
             | Effect::MayPayAnyLife { .. }
@@ -692,6 +693,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::KeyedCost { .. }
         | Governed::GrantPayment { .. }
         | Governed::GrantCastAbility { .. }
+        | Governed::GrantFirstCastAbility { .. }
         | Governed::LifeForMana(_)
         | Governed::PayLifeForMana { .. }
         | Governed::LifeForLess { .. }

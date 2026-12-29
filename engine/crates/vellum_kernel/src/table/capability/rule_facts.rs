@@ -170,6 +170,7 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
                 rule.what,
                 Governed::SpellCosts { nth: Some(_), .. }
                     | Governed::AlternativeCost { nth: Some(_), .. }
+                    | Governed::GrantFirstCastAbility { .. }
             ),
             Capability::TracksSpellCasts,
         );

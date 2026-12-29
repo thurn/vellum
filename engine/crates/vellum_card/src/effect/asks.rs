@@ -338,6 +338,7 @@ impl Effect {
             | Effect::CreateSizedTokens(_)
             | Effect::CreateTokensWithCounters(_)
             | Effect::CreateTokensBlocking(_)
+            | Effect::CreateTokensAttachedToPlayer { .. }
             | Effect::CreateCopies { .. }
             | Effect::BecomeCopy { .. }
             | Effect::AddRandomMissingCounter { .. }
@@ -583,6 +584,7 @@ impl Effect {
             | Effect::CreateSizedTokens(_)
             | Effect::CreateTokensWithCounters(_)
             | Effect::CreateTokensBlocking(_)
+            | Effect::CreateTokensAttachedToPlayer { .. }
             | Effect::CreateCopies { .. }
             | Effect::BecomeCopy { .. }
             | Effect::Mutate(_)

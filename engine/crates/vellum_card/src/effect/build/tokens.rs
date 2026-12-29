@@ -88,6 +88,22 @@ pub const fn create_tokens_blocking(
     })
 }
 
+/// [`Effect::CreateTokensAttachedToPlayer`]: "[controller] creates [amount] [token] tokens
+/// attached to [attached_to]" (CR 303.4i, CR 701.7a).
+pub const fn create_tokens_attached_to_player(
+    controller: Players,
+    token: &'static CardDef,
+    amount: Amount,
+    attached_to: Players,
+) -> Effect {
+    Effect::CreateTokensAttachedToPlayer {
+        controller,
+        token,
+        amount,
+        attached_to,
+    }
+}
+
 /// [`Effect::CreateCopies`] of one exact copy: "[player] creates a token that's a copy of
 /// [object]"
 /// ([CR 707.2](https://yawgatog.com/resources/magic-rules/#R7072)): "When copying an object,

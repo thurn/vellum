@@ -323,6 +323,7 @@ impl Effect {
             | Effect::CreateSizedTokens(_)
             | Effect::CreateTokensWithCounters(_)
             | Effect::CreateTokensBlocking(_)
+            | Effect::CreateTokensAttachedToPlayer { .. }
             | Effect::BecomeCopy { .. }
             | Effect::Mutate(_)
             | Effect::AddCounters { .. }

@@ -73,6 +73,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::CreateSizedTokens(_)
             | Effect::CreateTokensWithCounters(_)
             | Effect::CreateTokensBlocking(_)
+            | Effect::CreateTokensAttachedToPlayer { .. }
             | Effect::CreateCopies { .. }
             | Effect::AddCounters { .. }
             | Effect::AddPlayerCounters { .. }

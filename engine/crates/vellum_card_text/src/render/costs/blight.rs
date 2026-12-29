@@ -71,6 +71,7 @@ pub(super) fn blight_chosen() -> Chosen {
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
         | CostPart::OpponentGainsLife(_)
+        | CostPart::TargetOpponentDraws(_)
         | CostPart::PaidCardManaCost
         | CostPart::GenericMana(_)
         | CostPart::Granter(_)
@@ -128,6 +129,7 @@ pub(in crate::render) fn blight_reminder(parts: &[CostPart]) -> Option<String> {
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
         | CostPart::OpponentGainsLife(_)
+        | CostPart::TargetOpponentDraws(_)
         | CostPart::PaidCardManaCost
         | CostPart::GenericMana(_)
         | CostPart::Granter(_)

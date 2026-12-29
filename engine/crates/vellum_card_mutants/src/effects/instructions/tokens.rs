@@ -108,6 +108,24 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
             );
             add(Kind::EffectObjects, "blocking nothing".to_owned(), idle);
         }
+        Effect::CreateTokensAttachedToPlayer {
+            controller,
+            token,
+            amount,
+            attached_to,
+        } => {
+            player_count(
+                controller,
+                amount,
+                |controller, amount| Effect::CreateTokensAttachedToPlayer {
+                    controller,
+                    token,
+                    amount,
+                    attached_to,
+                },
+                add,
+            );
+        }
         _ => {}
     }
 }

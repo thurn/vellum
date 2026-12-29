@@ -630,6 +630,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::CreateSizedTokens(_)
         | Effect::CreateTokensWithCounters(_)
         | Effect::CreateTokensBlocking(_)
+        | Effect::CreateTokensAttachedToPlayer { .. }
         | Effect::CreateCopies { .. }
         | Effect::Mutate(_)
         | Effect::AddCounters { .. }

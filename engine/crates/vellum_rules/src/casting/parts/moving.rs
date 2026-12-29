@@ -473,6 +473,7 @@ impl<L: Layout> Payment<'_, L> {
                         return Ok(false);
                     }
                 }
+                CostPart::TargetOpponentDraws(_) => {}
                 // A choice was made before the parts that share objects ([`ordered_parts`]).
                 // X life may be 0 life.
                 CostPart::Life(_)

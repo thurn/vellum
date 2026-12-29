@@ -191,6 +191,7 @@ impl Ctx {
             | Replaced::Dies(_)
             | Replaced::OtherDies(_)
             | Replaced::Enters { .. }
+            | Replaced::EntersNotCastFromHand(_)
             | Replaced::Discarded
             | Replaced::DiscardedByOpponent
             | Replaced::ControllerDiscardsByOpponent

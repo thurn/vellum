@@ -792,6 +792,13 @@ pub enum Effect {
     CreateTokensWithCounters(&'static super::CounteredTokens),
     /// "Create a [token] that's blocking [an attacker]" ([`super::BlockingTokens`]).
     CreateTokensBlocking(super::BlockingTokens),
+    /// "Create [amount] [token] tokens attached to [attached_to]" (CR 303.4i, CR 701.7a).
+    CreateTokensAttachedToPlayer {
+        controller: Players,
+        token: &'static CardDef,
+        amount: Amount,
+        attached_to: Players,
+    },
     /// "Manifest" or "cloak" cards ([`super::face_down::Manifest`]; see CR 701.40, CR 701.58).
     Manifest(super::face_down::Manifest),
     /// Two zones' cards change places ([`super::ExchangeZones`]).

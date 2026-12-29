@@ -67,7 +67,14 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
             ability.trigger().map(|trigger| trigger.event),
         );
     }
-    let origin = (ability.trigger()).is_some_and(Trigger::reads_cast_zone);
+    let origin = (ability.trigger()).is_some_and(Trigger::reads_cast_zone)
+        || matches!(
+            ability.replacement(),
+            Some(vellum_card::Replacement {
+                replaces: vellum_card::Replaced::EntersNotCastFromHand(_),
+                ..
+            })
+        );
     found |= Capabilities::when(origin, Capability::RemembersCastZone);
     if (ability.trigger()).is_some_and(counts_a_zone_change_once) {
         found |= Capability::BatchedZoneTriggers.bit();

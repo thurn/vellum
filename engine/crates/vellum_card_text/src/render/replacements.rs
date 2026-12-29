@@ -196,6 +196,19 @@ impl Ctx {
             (Replaced::Enters { objects, .. }, Rewrite::EntersWithCounters(kind, n)) => {
                 vec![self.others_enter_with_counters(*objects, kind, *n)]
             }
+            (Replaced::EntersNotCastFromHand(objects), Rewrite::EntersWithCounters(kind, n)) => {
+                let mut text = self.each_enters_with_counters(*objects, kind, *n);
+                if let Some(rest) = text.strip_prefix("each ") {
+                    if let Some((subj, tail)) = rest.split_once(" enters with ") {
+                        text = format!(
+                            "each {subj} that wasn't cast from your hand enters with {tail}"
+                        );
+                    }
+                } else if let Some((subj, tail)) = text.split_once(" enters with ") {
+                    text = format!("{subj} that wasn't cast from your hand enters with {tail}");
+                }
+                vec![text]
+            }
             (Replaced::Enters { objects, .. }, Rewrite::EntersWithCountersAs(kind, n, subtype)) => {
                 vec![self.others_enter_as(*objects, kind, *n, subtype)]
             }
@@ -644,6 +657,7 @@ impl Ctx {
                 | Replaced::Dies(_)
                 | Replaced::OtherDies(_)
                 | Replaced::Enters { .. }
+                | Replaced::EntersNotCastFromHand(_)
                 | Replaced::Discarded
                 | Replaced::DiscardedByOpponent
                 | Replaced::ControllerDiscardsByOpponent

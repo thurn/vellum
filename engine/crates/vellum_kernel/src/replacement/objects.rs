@@ -223,6 +223,7 @@ pub(super) fn with_objects(
             | Replaced::Dies(_)
             | Replaced::OtherDies(_)
             | Replaced::Enters { .. }
+            | Replaced::EntersNotCastFromHand(_)
             | Replaced::Discarded
             | Replaced::DiscardedByOpponent
             | Replaced::ControllerDiscardsByOpponent

@@ -419,6 +419,17 @@ impl Effect {
             Effect::CreateTokensBlocking(made) => Operands::of_players(&made.player)
                 .objects(&made.blocking)
                 .amount(&made.count),
+            Effect::CreateTokensAttachedToPlayer {
+                controller,
+                amount,
+                attached_to,
+                ..
+            } => Operands {
+                players: Some(controller),
+                others: Some(attached_to),
+                amount: Some(amount),
+                ..Operands::NONE
+            },
             Effect::CreateTokens { .. }
             | Effect::CreateCopies { .. } => tokens::held(self),
             Effect::ShuffleInto {

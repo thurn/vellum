@@ -762,6 +762,7 @@ fn other_parts_payable<L: Layout>(
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
         | CostPart::OpponentGainsLife(_)
+        | CostPart::TargetOpponentDraws(_)
         | CostPart::PaidCardManaCost
         | CostPart::GenericMana(_)
         | CostPart::Granter(_)
@@ -830,6 +831,7 @@ fn pay_other_parts<L: Layout>(
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
             | CostPart::OpponentGainsLife(_)
+            | CostPart::TargetOpponentDraws(_)
             | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)
             | CostPart::Granter(_)

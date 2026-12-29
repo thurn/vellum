@@ -576,6 +576,51 @@ pub(crate) fn create_countered<L: Layout>(
     Ok(created)
 }
 
+/// [`Effect::CreateTokensAttachedToPlayer`](vellum_card::Effect::CreateTokensAttachedToPlayer):
+/// creates `amount` tokens of `token` under `controller`'s control attached to `attached_to`.
+/// If the Aura token cannot legally enchant that player, it is not created (CR 303.4i).
+#[cold]
+#[inline(never)]
+pub(crate) fn create_attached_to_player<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    controller: Players,
+    token: &'static CardDef,
+    amount: Amount,
+    attached_to: Players,
+) -> Result<Outcome<L>, Stop> {
+    let Some(target) = run.one(attached_to) else {
+        return Ok(Outcome::NOTHING);
+    };
+    if !run.state().players().contains(target) {
+        return Ok(Outcome::NOTHING);
+    }
+    let created = create_instruction(run, controller, token, amount, Arrival::NONE)?;
+    if created.objects.is_empty() {
+        return Ok(created);
+    }
+    let slots: Vec<L::Slot> = run
+        .in_game_order(created.objects)?
+        .iter()
+        .copied()
+        .collect();
+    let game = run.game();
+    let mut moved = false;
+    let mut kept = Bitboard::EMPTY;
+    for slot in slots {
+        let can = crate::actions::attach::may_enchant_player(game.state, game.table, slot, target);
+        if can && let Some(attachment) = game.state.permanent_at(slot) {
+            game.state.attach_to_player(attachment, target);
+            kept.insert(slot);
+            moved = true;
+        }
+    }
+    if moved {
+        crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
+        crate::continuous::bound::settle_unmatched(game.state, game.table, game.sink)?;
+    }
+    Ok(Outcome::acted_on(game.state, kept))
+}
+
 /// Creates `count` tokens with the copiable values `what`, each remembering `x` as the X its
 /// characteristic-defining ability reads (`Ability::sized_by_x`). With no X, the tokens are
 /// created as any are.

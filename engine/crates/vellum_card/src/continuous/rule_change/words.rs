@@ -279,6 +279,12 @@ impl RuleChange {
             (Governed::GrantCastAbility { spells: filter, .. }, _) => {
                 format!("casting {} with a triggered ability", spells(filter))
             }
+            (Governed::GrantFirstCastAbility { spells: filter, .. }, _) => {
+                format!(
+                    "casting your first {} each turn with a triggered ability",
+                    spells(filter)
+                )
+            }
             (
                 what @ (Governed::LifeForMana(_)
                 | Governed::PayLifeForMana { .. }

@@ -387,7 +387,13 @@ impl Scope<'_> {
                         Quality::CreatureType,
                         Objects::All { zone: Zone::Battlefield, .. },
                     ),
-                ) if matches!(replacement.replaces, Replaced::Enters { not_cast: false, .. }) => {
+                ) if matches!(
+                    replacement.replaces,
+                    Replaced::Enters {
+                        not_cast: false,
+                        ..
+                    } | Replaced::EntersNotCastFromHand(_)
+                ) => {
                     self.amount(amount)
                 }
                 // "For each opponent who lost life this turn": its players and condition.
@@ -590,6 +596,7 @@ const fn damaged_by_this(replaces: Replaced) -> Checked {
         | Replaced::Enters {
             objects: filter, ..
         }
+        | Replaced::EntersNotCastFromHand(filter)
         | Replaced::Counters {
             objects: filter, ..
         }

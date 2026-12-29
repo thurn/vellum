@@ -21,6 +21,19 @@ impl Replacement {
         }
     }
 
+    /// "Each [objects] that wasn't cast from your hand enters with [count] additional [kind]
+    /// counters on it" ([CR 614.1c], [CR 614.12]).
+    pub const fn enters_not_cast_with_counters(
+        objects: &'static Filter,
+        kind: CounterKind,
+        count: &'static Amount,
+    ) -> Replacement {
+        Replacement {
+            replaces: Replaced::EntersNotCastFromHand(objects),
+            rewrite: Rewrite::EntersWithCounters(kind, count),
+        }
+    }
+
     /// "The next time one or more [objects] enter this turn, each enters with [n] additional [kind]
     /// counters on it" ([CR 614.1c]): "Effects that read “[This permanent] enters with . . . ,”
     /// “As [this permanent] enters . . . ,” or “[This permanent] enters as . . . ” are replacement

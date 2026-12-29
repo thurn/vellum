@@ -70,6 +70,7 @@ pub(super) fn ability_payable<L: Layout>(
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
         | CostPart::OpponentGainsLife(_)
+        | CostPart::TargetOpponentDraws(_)
         | CostPart::PaidCardManaCost
         | CostPart::GenericMana(_)
         | CostPart::Granter(_)
@@ -176,6 +177,7 @@ pub(super) fn player_resources_payable<L: Layout>(
         }
         CostPart::Mill(n) | CostPart::ExileTop(n) => parts::can_mill(s, player, *n),
         CostPart::OpponentGainsLife(_) => splice::gainers(s, t, player).next().is_some(),
+        CostPart::TargetOpponentDraws(_) => true,
         CostPart::DiscardAtRandom(n) => s.cards_in(player, Hand).slots().count() >= u32::from(*n),
         // [`least_paid_x`] says whether the player has the life for an amount. X of a random
         // discard may be 0.

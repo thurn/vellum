@@ -228,6 +228,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::CreateSizedTokens(_)
         | Effect::CreateTokensWithCounters(_)
         | Effect::CreateTokensBlocking(_)
+        | Effect::CreateTokensAttachedToPlayer { .. }
         | Effect::CreateCopies { .. }
         | Effect::BecomeCopy { .. }
         | Effect::Mutate(_)

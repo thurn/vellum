@@ -122,6 +122,9 @@ fn others_entering<L: Layout>(
     // One that says its card is in a graveyard does nothing here (see CR 113.6b).
     let permanent_has =
         |a: &Ability| a.kind() == AbilityKind::Replacement && a.zones().contains(Zone::Battlefield);
+    let cast_from_hand = t.can(crate::table::Capability::RemembersCastZone)
+        && s.object(slot).zone() == Zone::Stack
+        && s.cast_from_own(slot) == Some(Zone::Hand);
     let enters = |_, a: &Ability, r: &Replacement| match *r {
         Replacement {
             replaces:
@@ -150,6 +153,29 @@ fn others_entering<L: Layout>(
                     | Amount::Count(_)),
                 ),
         } if permanent_has(a) => Some((objects, Given::Counters(kind, amount))),
+        Replacement {
+            replaces: Replaced::EntersNotCastFromHand(objects),
+            rewrite:
+                Rewrite::EntersWithCounters(
+                    kind,
+                    amount @ (Amount::Fixed(_)
+                    | Amount::Tally(..)
+                    | Amount::Distinct(vellum_card::Quality::CreatureType, _)
+                    | Amount::PlayersWithMore(..)
+                    | Amount::PlayersWho(..)
+                    | Amount::Power(Objects::This)
+                    | Amount::Toughness(Objects::This)
+                    | Amount::ManaSpentFrom {
+                        objects: Objects::Those,
+                        ..
+                    }
+                    | Amount::ManaSpentFromType {
+                        objects: Objects::Those,
+                        ..
+                    }
+                    | Amount::Count(_)),
+                ),
+        } if permanent_has(a) && !cast_from_hand => Some((objects, Given::Counters(kind, amount))),
         Replacement {
             replaces:
                 Replaced::Enters {

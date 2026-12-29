@@ -204,6 +204,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::CreateSizedTokens(_)
         | Effect::CreateTokensWithCounters(_)
         | Effect::CreateTokensBlocking(_)
+        | Effect::CreateTokensAttachedToPlayer { .. }
         | Effect::CreateCopies { .. }
         | Effect::BecomeCopy { .. }
         | Effect::Mutate(_)

@@ -42,6 +42,7 @@ mod discards;
 mod either;
 mod optional;
 mod remove_counter;
+mod sac_life_draw;
 use discards::discards_of;
 mod together;
 mod unless_amounts;
@@ -489,6 +490,30 @@ fn offer_unless<L: Layout>(
             let (game, resolution) = run.resolving();
             waterbend::may_pay(game, resolution, player, cost.mana, UNLESS, about)?
         }
+        // "Unless you sacrifice N creatures, pay M life, and have target opponent draw K cards."
+        (
+            Some(player),
+            [
+                CostPart::Chosen(
+                    CostAction::Sacrifice,
+                    Chosen {
+                        zone: Zone::Battlefield,
+                        filter,
+                        other: false,
+                        measure: Measure::Count(sac),
+                    },
+                ),
+                CostPart::Life(life_cost),
+                CostPart::TargetOpponentDraws(draw_count),
+            ],
+        ) if cost.mana.is_zero() && *sac > 0 => sac_life_draw::unless_sac_life_draw(
+            run,
+            player,
+            *filter,
+            *sac,
+            *life_cost,
+            *draw_count,
+        )?,
         _ => no_primitive(&cost),
     };
     Ok(paid)

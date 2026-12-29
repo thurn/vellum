@@ -385,6 +385,7 @@ fn spell_parts_payable<L: Layout>(
             CostPart::Choose(objects) => choose::payable(s, t, player, slot, objects),
             CostPart::DiscardAtRandom(n) => random_discard::covers(s, player, slot, (*n).into()),
             CostPart::OpponentGainsLife(_) => splice::gainers(s, t, player).next().is_some(),
+            CostPart::TargetOpponentDraws(_) => true,
             // Some alternative's parts can be paid: its mana is the total cost's
             // ([`super::cost_choice::spell_refusal`]).
             CostPart::OneOf(alternatives) => (alternatives.iter())
@@ -692,6 +693,9 @@ pub(super) fn pay<L: Layout>(
                 if opponent::pay_or_ask(s, t, sink, c, index, n)? {
                     return Ok(());
                 }
+            }
+            CostPart::TargetOpponentDraws(_) => {
+                unreachable!("TargetOpponentDraws is paid only as part of an unless cost")
             }
             // Paid after every other part, its mana too ([`mill::pay_last`],
             // [`random_discard::pay_last`]), and paid with the mana of the total cost

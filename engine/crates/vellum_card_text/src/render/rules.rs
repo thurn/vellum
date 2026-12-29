@@ -509,6 +509,15 @@ impl Ctx {
                 let spells = self.noun(spells, Kind::Spell).plural(Kind::Spell);
                 return format!("{spells} {who} cast have {keyword}");
             }
+            Governed::GrantFirstCastAbility { spells, grant } => {
+                let keyword = self
+                    .face
+                    .and_then(|face| face.grants.get(grant.index()))
+                    .filter(|ability| ability.is_demonstrate())
+                    .map_or("a triggered ability", |_| "demonstrate");
+                let spells = self.noun(spells, Kind::Spell).singular(Kind::Spell);
+                return format!("the first {spells} {who} cast each turn has {keyword}");
+            }
             Governed::LifeForMana(_)
             | Governed::PayLifeForMana { .. }
             | Governed::LifeForLess { .. }

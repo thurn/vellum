@@ -87,6 +87,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::KeyedCost { .. }
         | Governed::GrantPayment { .. }
         | Governed::GrantCastAbility { .. }
+        | Governed::GrantFirstCastAbility { .. }
         | Governed::LifeForMana(_)
         | Governed::PayLifeForMana { .. }
         | Governed::LifeForLess { .. }

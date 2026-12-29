@@ -465,6 +465,12 @@ impl Ctx {
             }
             CostPart::Life(n) => format!("pay {n} life"),
             CostPart::OpponentGainsLife(n) => format!("an opponent gains {n} life"),
+            CostPart::TargetOpponentDraws(n) => {
+                format!(
+                    "have target opponent draw {} cards",
+                    super::words::number(n)
+                )
+            }
             CostPart::LifeX => "pay X life".to_owned(),
             CostPart::LifeFor(&amount) => format!("pay {}", self.quantity(amount, "life")),
             CostPart::ManaForOthersInGraveyard(&filter) => self.graveyard_payment(filter),

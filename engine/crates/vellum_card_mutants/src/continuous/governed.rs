@@ -251,6 +251,9 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::GrantCastAbility { spells, grant } => {
             filters_of(spells, |spells| G::GrantCastAbility { spells, grant })
         }
+        G::GrantFirstCastAbility { spells, grant } => {
+            filters_of(spells, |spells| G::GrantFirstCastAbility { spells, grant })
+        }
         G::LifeForMana(_)
         | G::PayLifeForMana { .. }
         | G::LifeForLess { .. }

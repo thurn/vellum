@@ -557,6 +557,7 @@ impl Scope<'_> {
             Effect::Sequence(_)
             | Effect::CreateTokensWithCounters(_)
             | Effect::CreateTokensBlocking(_)
+            | Effect::CreateTokensAttachedToPlayer { .. }
             | Effect::If { .. }
             | Effect::FirstWilling(..)
             | Effect::May { .. }

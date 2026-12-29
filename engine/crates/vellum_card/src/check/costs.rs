@@ -452,6 +452,7 @@ pub(super) const fn generic_x(mana: ManaCost, parts: &[CostPart]) -> Checked {
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
             | CostPart::OpponentGainsLife(_)
+            | CostPart::TargetOpponentDraws(_)
             | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)
             | CostPart::Granter(_)
@@ -560,7 +561,8 @@ pub(super) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bool {
                 Keywords::DELVE | Keywords::CONVOKE | Keywords::IMPROVISE
             )
     } else if let Some(rule) = rule
-        && let crate::Governed::GrantCastAbility { .. } = rule.what
+        && let crate::Governed::GrantCastAbility { .. }
+        | crate::Governed::GrantFirstCastAbility { .. } = rule.what
     {
         matches!(rule.when, crate::When::AsUsual)
     } else if let Some(rule) = rule
@@ -674,6 +676,20 @@ impl Scope<'_> {
             }
             // "Unless they sacrifice a nonland permanent or discard a card".
             [CostPart::OneOf(alternatives)] if no_mana(cost) => self.either_cost(alternatives),
+            // "Unless you sacrifice N creatures, pay M life, and have target opponent draw K cards."
+            [
+                CostPart::Chosen(
+                    CostAction::Sacrifice,
+                    Chosen {
+                        zone: Zone::Battlefield,
+                        filter,
+                        other: false,
+                        measure: Measure::Count(1..),
+                    },
+                ),
+                CostPart::Life(life),
+                CostPart::TargetOpponentDraws(draw),
+            ] if no_mana(cost) && *life > 0 && *draw > 0 => self.battlefield_filter(filter),
             // "Unless you waterbend {2}".
             _ if cost.waterbends().is_some() => Ok(()),
             _ => Err(Malformed::Cost),

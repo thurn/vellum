@@ -457,6 +457,12 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::Bring(bring) => bring::instruction(self, bring)?,
             Effect::CreateTokensWithCounters(made) => tokens::create_countered(self, made)?,
             Effect::CreateTokensBlocking(made) => zones::blocking::create(self, &made)?,
+            Effect::CreateTokensAttachedToPlayer {
+                controller,
+                token,
+                amount,
+                attached_to,
+            } => tokens::create_attached_to_player(self, controller, token, amount, attached_to)?,
             Effect::CreateCopies {
                 player,
                 of,

@@ -105,7 +105,12 @@ pub(crate) fn given_to_spells(face: &Face, grant: usize) -> bool {
             .any(|m| matches!(m, Modification::GrantToCards(ix) if ix.index() == grant))
     });
     let by_rule = (face.abilities.iter().filter_map(Ability::rule)).any(|rule| {
-        matches!(rule.what, Governed::GrantCastAbility { grant: ix, .. } if ix.index() == grant)
+        matches!(
+            rule.what,
+            Governed::GrantCastAbility { grant: ix, .. }
+                | Governed::GrantFirstCastAbility { grant: ix, .. }
+                if ix.index() == grant
+        )
     });
     by_layer || by_rule
 }

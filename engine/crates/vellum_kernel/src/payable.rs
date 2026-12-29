@@ -333,6 +333,7 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
         | CostPart::BeholdMany { .. }
         // Splice costs alone ask for it (see CR 702.47a).
         | CostPart::OpponentGainsLife(_)
+        | CostPart::TargetOpponentDraws(_)
         // "Discard X cards at random" is only a spell's additional cost (see CR 107.3a), and so is
         // "blight X", which puts X counters on one creature (see CR 701.68a).
         | CostPart::DiscardAtRandomX
@@ -634,6 +635,7 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
         | CostPart::OpponentGainsLife(_)
+        | CostPart::TargetOpponentDraws(_)
         | CostPart::PaidCardManaCost
         | CostPart::GenericMana(_)
         | CostPart::Granter(_)

@@ -11,7 +11,9 @@ use super::{RuleKind, Unchecked, of_a_spells_characteristics, of_cast_zone_and_c
 pub(super) fn of_payment(what: Governed) -> Result<RuleKind, Unchecked> {
     let (spells, kind) = if let Governed::GrantPayment { spells, .. } = what {
         (spells, RuleKind::GrantPayment)
-    } else if let Governed::GrantCastAbility { spells, .. } = what {
+    } else if let Governed::GrantCastAbility { spells, .. }
+    | Governed::GrantFirstCastAbility { spells, .. } = what
+    {
         (spells, RuleKind::GrantCastAbility)
     } else {
         return Err(Unchecked::Rule);

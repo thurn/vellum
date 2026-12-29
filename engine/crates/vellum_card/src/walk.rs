@@ -3,6 +3,7 @@
 //! [`Subtype`](crate::Subtype) it names.
 
 mod ability;
+mod rule_change;
 mod cost_part;
 mod effect;
 mod expr;
@@ -232,6 +233,10 @@ impl CardDef {
                     } else if !emblems_only && let Effect::CreateTokensBlocking(made) = *instruction
                     {
                         (visit.borrow_mut())(made.token);
+                    } else if !emblems_only
+                        && let Effect::CreateTokensAttachedToPlayer { token, .. } = *instruction
+                    {
+                        (visit.borrow_mut())(token);
                     } else if !emblems_only
                         && let Effect::Keyword(keyword) = *instruction
                         && let Some(made) = keyword.token()

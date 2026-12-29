@@ -73,6 +73,9 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::CreateSizedTokens(&crate::SizedTokens { player, .. })
         | Effect::CreateTokensWithCounters(&crate::CounteredTokens { player, .. })
         | Effect::CreateTokensBlocking(crate::BlockingTokens { player, .. })
+        | Effect::CreateTokensAttachedToPlayer {
+            controller: player, ..
+        }
         | Effect::Mana(
             ManaGain::Choice { player, .. }
             | ManaGain::OfKind { player, .. }

@@ -182,6 +182,8 @@ pub enum Governed {
     GrantPayment { spells: Filter, keyword: Keywords },
     /// Give matching spells the indexed ability as they are cast.
     GrantCastAbility { spells: Filter, grant: GrantIx },
+    /// Give the first matching spell a player casts each turn the indexed ability as it is cast.
+    GrantFirstCastAbility { spells: Filter, grant: GrantIx },
     /// "For each {B} in a cost, you may pay 2 life." [Rules](cost_docs#lifeformana).
     LifeForMana(ManaColor),
     /// "You may pay 1 life. If you do, add {C}." [Rules](life_docs#paylifeformana).

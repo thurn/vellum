@@ -441,7 +441,11 @@ fn replaced_loss<L: Layout>(
         let now = s.player(player).life().to_i64();
         let pick = |slot, _: &Ability, r: &Replacement| match (r.replaces, r.rewrite) {
             (Replaced::LoseLife(players), Rewrite::Multiply(n))
-                if is_for(&players, player, s.controller(slot)) =>
+                if if matches!(players, Players::Enchanted) {
+                    s.object(slot).enchanted_player() == Some(player)
+                } else {
+                    is_for(&players, player, s.controller(slot))
+                } =>
             {
                 Some(Change::Multiply(n))
             }

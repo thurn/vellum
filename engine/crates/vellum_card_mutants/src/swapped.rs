@@ -97,6 +97,17 @@ pub(super) fn replaced(
                 ..created
             }))
         }
+        Effect::CreateTokensAttachedToPlayer {
+            controller,
+            token,
+            amount,
+            attached_to,
+        } if std::ptr::eq(token, old) => Some(Effect::CreateTokensAttachedToPlayer {
+            controller,
+            token: made,
+            amount,
+            attached_to,
+        }),
         Effect::Amass {
             player,
             army,

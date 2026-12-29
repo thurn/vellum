@@ -59,6 +59,9 @@ pub enum Replaced {
         objects: &'static Filter,
         not_cast: bool,
     },
+    /// An object the filter accepts entering the battlefield from any zone, other than the
+    /// permanent with the ability, that wasn't cast from its controller's hand (CR 614.12).
+    EntersNotCastFromHand(&'static Filter),
     /// The controller of this permanent beginning their turn.
     BeginTurn,
     /// One of these players beginning an extra turn ([`Replacement::skips_extra_turns`]).

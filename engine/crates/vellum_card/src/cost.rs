@@ -117,6 +117,8 @@ pub enum CostPart {
     /// ([CR 119.7](https://yawgatog.com/resources/magic-rules/#R1197)): "a cost that involves
     /// having that player gain life can't be paid".
     OpponentGainsLife(u8),
+    /// "Have target opponent draw N cards": the targeted opponent draws that many cards.
+    TargetOpponentDraws(u8),
     /// "Pay {1} for each [counted object]": as much generic mana as the amount says when the
     /// cost is asked for, as Swallowed by Leviathan's "unless its controller pays {1} for each
     /// card in your graveyard" counts after its surveil. Only an effect asks for it, as it
@@ -405,6 +407,7 @@ impl Cost {
                 | CostPart::SpendOnlyOnX(_)
                 | CostPart::ItsManaCost
                 | CostPart::OpponentGainsLife(_)
+                | CostPart::TargetOpponentDraws(_)
                 | CostPart::PaidCardManaCost
                 | CostPart::GenericMana(_)
                 | CostPart::Granter(_)
@@ -692,6 +695,7 @@ impl Cost {
                 | CostPart::SpendOnlyOnX(_)
                 | CostPart::ItsManaCost
                 | CostPart::OpponentGainsLife(_)
+                | CostPart::TargetOpponentDraws(_)
                 | CostPart::PaidCardManaCost
                 | CostPart::GenericMana(_)
                 | CostPart::Granter(_)
@@ -780,6 +784,7 @@ impl Cost {
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
             | CostPart::OpponentGainsLife(_)
+            | CostPart::TargetOpponentDraws(_)
             | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)
             | CostPart::Granter(_)
@@ -822,6 +827,7 @@ impl Cost {
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
             | CostPart::OpponentGainsLife(_)
+            | CostPart::TargetOpponentDraws(_)
             | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)
             | CostPart::Granter(_)

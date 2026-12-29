@@ -355,7 +355,8 @@ fn kinds(
             (
                 Replaced::Enters {
                     not_cast: false, ..
-                },
+                }
+                | Replaced::EntersNotCastFromHand(_),
                 Rewrite::EntersWithCounters(
                     _,
                     &vellum_card::Amount::Fixed(1..)
@@ -454,7 +455,9 @@ fn kinds(
                 mask = mask | ReplacementKind::LifeLoss | ReplacementKind::LethalLifeLoss;
             }
             (Replaced::LoseLife(players), Rewrite::Multiply(n)) if n > 1 => {
-                reads_players(players)?;
+                if !matches!(players, Players::Enchanted) {
+                    reads_players(players)?;
+                }
                 mask = mask | ReplacementKind::LifeLoss;
             }
             (Replaced::CoinFlips { players, .. }, Rewrite::WinFlips) => {

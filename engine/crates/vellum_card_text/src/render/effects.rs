@@ -378,6 +378,16 @@ impl Ctx {
             Effect::CreateSizedTokens(sized) => vec![self.create_sized_tokens(sized)],
             Effect::CreateTokensWithCounters(made) => vec![self.create_countered_tokens(made)],
             Effect::CreateTokensBlocking(made) => vec![self.create_blocking_tokens(made)],
+            Effect::CreateTokensAttachedToPlayer {
+                controller,
+                token,
+                amount,
+                attached_to,
+            } => {
+                let create = self.create_tokens(controller, token, amount, crate::Arrival::NONE);
+                let player = self.player(attached_to);
+                vec![format!("{create} attached to {player}")]
+            }
             Effect::AddRandomMissingCounter { .. }
             | Effect::AddCounterOfChoice { .. }
             | Effect::AddCounters { .. }

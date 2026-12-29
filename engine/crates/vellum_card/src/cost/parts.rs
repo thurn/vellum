@@ -148,6 +148,7 @@ impl CostPart {
             | Self::SpendOnlyOnX(_)
             | Self::ItsManaCost
             | Self::OpponentGainsLife(_)
+            | Self::TargetOpponentDraws(_)
             | Self::PaidCardManaCost
             | Self::GenericMana(_)
             | Self::Granter(_) => false,
@@ -188,6 +189,7 @@ impl CostPart {
             | Self::SpendOnlyOnX(_)
             | Self::ItsManaCost
             | Self::OpponentGainsLife(_)
+            | Self::TargetOpponentDraws(_)
             | Self::PaidCardManaCost
             | Self::GenericMana(_)
             | Self::Granter(_)
@@ -259,6 +261,7 @@ impl CostPart {
             | Self::SpendOnlyOnX(_)
             | Self::ItsManaCost
             | Self::OpponentGainsLife(_)
+            | Self::TargetOpponentDraws(_)
             | Self::PaidCardManaCost
             | Self::GenericMana(_)
             | Self::Granter(_)

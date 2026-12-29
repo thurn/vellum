@@ -433,7 +433,8 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         | Effect::CreateTokensTogether(..)
         | Effect::CreateSizedTokens(_)
         | Effect::CreateTokensWithCounters(_)
-        | Effect::CreateTokensBlocking(_) => tokens::neighbours(*effect, &mut add),
+        | Effect::CreateTokensBlocking(_)
+        | Effect::CreateTokensAttachedToPlayer { .. } => tokens::neighbours(*effect, &mut add),
         Effect::CreateCopies {
             player,
             of,
