@@ -434,7 +434,8 @@ impl RuleKind {
                     Objects::Target(_) | Objects::Those | Objects::AttachedTo,
                 )
                 | Governed::AttackItsOwner(Objects::This)
-                | Governed::AttackItsOwnerOrPlaneswalkers(Objects::This),
+                | Governed::AttackItsOwnerOrPlaneswalkers(Objects::This)
+                | Governed::CannotRepeatDefender,
                 When::Never,
             ) => {
                 for_controller(RuleKind::CantAttackYou)
@@ -665,6 +666,7 @@ impl RuleKind {
                 | Governed::AttackYou(_)
                 | Governed::AttackItsOwner(_)
                 | Governed::AttackItsOwnerOrPlaneswalkers(_)
+                | Governed::CannotRepeatDefender
                 | Governed::ActivateAbilities { .. }
                 | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)
                 | Governed::ActivateAbilitiesOf(_)

@@ -150,7 +150,8 @@ impl RuleChange {
                 Governed::AttackYouOrYourPlaneswalkers(_)
                 | Governed::AttackYou(_)
                 | Governed::AttackItsOwner(_)
-                | Governed::AttackItsOwnerOrPlaneswalkers(_),
+                | Governed::AttackItsOwnerOrPlaneswalkers(_)
+                | Governed::CannotRepeatDefender,
                 When::Never | When::OnlyAsSorcery | When::OnlyOnOwnTurn | When::AsInstant,
             ) => "with creatures that can't always attack some players".to_owned(),
             (Governed::AttackOrBlock(_), When::Never) => {

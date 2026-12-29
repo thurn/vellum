@@ -22,6 +22,13 @@ use crate::{
     SpecIx, Subtype, SubtypeWord, Supertypes, Tally, TargetSpec, Trigger, Types, When, Zone,
 };
 
+mod attacked;
+pub use attacked::{
+    IS_BEING_ATTACKED, OPPONENTS_BEING_ATTACKED, PLAYERS_BEING_ATTACKED,
+    THAT_PLAYER_HAS_AN_UNATTACKED_OPPONENT,
+};
+mod low_life;
+pub use low_life::{AN_OPPONENT_IS_BELOW_HALF_LIFE, IS_BELOW_HALF_LIFE, OPPONENTS_BELOW_HALF_LIFE};
 mod attacking_player;
 pub use attacking_player::ATTACKING_PLAYER;
 mod damage;

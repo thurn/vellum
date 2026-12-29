@@ -31,6 +31,20 @@ pub enum CarriedChoice {
 }
 
 impl TargetSpec {
+    /// The same spec for "[target creature] that's attacking that player": only a creature attacking
+    /// the player its triggered ability carries, as the targets are chosen and as the ability
+    /// resolves (see CR 608.2b), so a target that has left combat is illegal by then. A creature
+    /// attacking a planeswalker or a battle attacks no player (see CR 508.1b). Only an ability about
+    /// the player attacked ([`crate::Trigger::is_about_the_attacked_player`]) carries that player.
+    /// Ordruun Mentor.
+    #[must_use]
+    pub const fn attacking_that_player(self) -> TargetSpec {
+        TargetSpec {
+            attacking_carried: true,
+            ..self
+        }
+    }
+
     /// "[That player] chooses target creature one of their opponents controls": the player the
     /// triggered ability carries chooses the target, among the creatures their opponents control
     /// ([CR 115.1]): "Some spells and abilities require their controller to choose one or more

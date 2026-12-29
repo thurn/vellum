@@ -496,6 +496,7 @@ fn shield_you<L: Layout>(run: &mut Run<'_, '_, L>, shield: Shield<L>) -> Result<
 fn durations(prevention: Prevention, controller: Seat) -> (Duration, Duration) {
     match prevention {
         Prevention::NextTimeThisCombat => (Duration::EndOfCombat, Duration::EndOfTurn),
+        Prevention::AllThisCombat => (Duration::EndOfCombat, Duration::EndOfCombat),
         Prevention::AllUntilYourNextTurn => {
             let until = Duration::until_your_next_turn(controller);
             (until, until)
@@ -722,6 +723,7 @@ fn limit_of<L: Layout>(
         | Prevention::AllFromAnySource
         | Prevention::AllFromOthersToYouAndYours
         | Prevention::AllThen(_)
+        | Prevention::AllThisCombat
         | Prevention::AllUntilYourNextTurn
         | Prevention::AllWhileSourceRemains => ShieldLimit::All,
         Prevention::NextTime

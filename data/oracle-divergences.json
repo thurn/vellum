@@ -17480,5 +17480,49 @@
       "effect attempts to do something impossible, it does only as much as ",
       "possible.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Frontier Warmonger",
+    "scenario": [
+      "Frontier Warmonger triggers once for an opponent and their planeswalker"
+    ],
+    "reason": [
+      "Forge raises its one-target attack event once for each player and each ",
+      "planeswalker attacked, so a declaration against an opponent and that ",
+      "opponent's planeswalker triggers the ability twice. The text names one ",
+      "event, creatures attacking one of your opponents or a planeswalker ",
+      "they control, so that opponent makes it trigger once (XMage and Vellum ",
+      "agree). The same creatures gain menace either way."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/phase/PhaseHandler.java#PhaseHandl ",
+      "er.declareAttackersTurnBasedAction"
+    ],
+    "cr": [
+      "CR 603.2c (https://yawgatog.com/resources/magic-rules/#R6032c): \"An ",
+      "ability triggers only once each time its trigger event occurs.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Dimir Strandcatcher",
+    "scenario": [
+      "Dimir Strandcatcher counts no card of a merged permanent that died"
+    ],
+    "reason": [
+      "Forge moves each card under a merged permanent on its own and notes ",
+      "the zone that card was in, which is never the battlefield, so ",
+      "Strandcatcher counts it beside the two spells and draws. Each ",
+      "component was put there from the battlefield, so only the two spells ",
+      "count."
+    ],
+    "code": "forge-game/src/main/java/forge/game/zone/Zone.java#Zone.add",
+    "cr": [
+      "CR 731.3 (https://yawgatog.com/resources/magic-rules/#R7313): \"If a ",
+      "merged permanent leaves the battlefield, one permanent leaves the ",
+      "battlefield and each of the individual components are put into the ",
+      "appropriate zone.\""
+    ]
   }
 ]

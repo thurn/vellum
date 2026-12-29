@@ -301,6 +301,11 @@ pub(super) fn defined<L: Layout>(
         Amount::Count(objects) if let Some(quality) = static_ability::exiled_you_own(objects) => {
             s.owned_exiled_cards(t, Some(by.you), quality, &by.words)
         }
+        // "For each opponent whose life total is less than half their starting life total", of the
+        // controller as layer 2 left the permanent.
+        ref counted if let Some(threshold) = static_ability::LifeThreshold::of(counted) => {
+            threshold.count(s, by.you, i64::from(t.format().starting_life()))
+        }
         // "Each foretold card you own in exile".
         Amount::Count(objects) if crate::filter::foretold_you_own(objects) => {
             s.foretold_cards_owned(Some(by.you))

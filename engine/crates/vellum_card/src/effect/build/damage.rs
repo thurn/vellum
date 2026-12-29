@@ -751,6 +751,19 @@ pub const fn prevent_all_damage_from(sources: &'static Filter, to: Recipients) -
     }
 }
 
+/// "Prevent all combat damage that would be dealt to you this combat"
+/// ([`Prevention::AllThisCombat`]): a later combat phase of the turn is not covered. Damage to
+/// planeswalkers you control is dealt as usual. Suppressor Skyguard.
+pub const fn prevent_combat_damage_to_you_this_combat() -> Effect {
+    prevent_damage(
+        Recipients::Players(Players::You),
+        Prevention::AllThisCombat,
+        None,
+        PreventSide::To,
+        true,
+    )
+}
+
 /// "Until your next turn, prevent all damage [permanent] would deal" (`side`
 /// [`PreventSide::By`]), or that would be dealt to it. The shield
 /// ([`Prevention::AllUntilYourNextTurn`], [CR 615.1]) outlasts both the turn and the ability's

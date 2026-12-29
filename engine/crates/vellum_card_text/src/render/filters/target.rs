@@ -141,6 +141,9 @@ impl Ctx {
                 let who = ["that player", "defending player"][usize::from(attacks)];
                 noun.before_with(format!("{who} controls"));
             }
+            if spec.attacking_carried {
+                noun.suffix("that's attacking that player".to_owned());
+            }
             if spec.chosen_by_opponent == Some(crate::OpponentsChoice::TheyControl) {
                 noun.suffix("of an opponent's choice they control".to_owned());
             } else if spec.chosen_by_opponent.is_some() && spec.kind == TargetKind::GraveyardCard {

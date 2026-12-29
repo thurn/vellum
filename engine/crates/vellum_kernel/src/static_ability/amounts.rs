@@ -10,7 +10,7 @@ use super::graveyards::{
 use super::namesakes::{
     counted_for_each, counts_named_as_exiled, others_than_it, permanents_or_others,
 };
-use super::{Settled, Unapplied};
+use super::{LifeThreshold, Settled, Unapplied};
 use crate::filter::foretold_you_own;
 use crate::query::ExiledCards;
 use vellum_card::{Amount, Objects, Stat, Zone};
@@ -181,6 +181,9 @@ pub(super) fn read_as_the_layer_applies(
         ref most if most_in_an_opponents_hand(most) => Ok(()),
         // "For each graveyard with seven or more cards in it", stale as a count of cards there is.
         ref graveyards if graveyards_with(graveyards).is_some() => Ok(()),
+        // "For each opponent whose life total is less than half their starting life total": a life
+        // change marks the results stale ([`Inputs::LIFE`]).
+        ref counted if LifeThreshold::of(counted).is_some() => Ok(()),
         // The cards you own in exile: a move into or out of exile marks the results stale while
         // a permanent counts them ([`Inputs::EXILE`]).
         Amount::Count(objects)

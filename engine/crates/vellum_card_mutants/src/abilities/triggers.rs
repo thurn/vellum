@@ -143,6 +143,7 @@ fn attackers_declared(trigger: &Trigger) -> Vec<(&'static str, Kind, String, Tri
     // "One or more creatures attack you" is no count either: any player's attack, instead.
     if declared == Declared::ANY.at_you()
         || declared == Declared::ANY.at_an_opponent()
+        || declared.is_with_planeswalkers()
         || declared.is_at_your_planeswalkers()
         || declared.is_at_your_opponents()
         || declared.is_at_enchanted_player()
@@ -152,6 +153,10 @@ fn attackers_declared(trigger: &Trigger) -> Vec<(&'static str, Kind, String, Tri
         if declared.per_planeswalker() {
             let once = Declared::ANY.at_your_planeswalkers();
             near.push(changed("once for all planeswalkers".to_owned(), once));
+        }
+        if declared.is_with_planeswalkers() {
+            let alone = Declared::ANY.at_an_opponent();
+            near.push(changed("opponents alone".to_owned(), alone));
         }
         return near;
     }

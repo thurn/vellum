@@ -100,6 +100,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         } => combat::alone_instead(attack, block, creatures),
         G::AttackItsOwner(o) => combat::ban_on_attacking_its_owner(o),
         G::AttackItsOwnerOrPlaneswalkers(o) => combat::ban_on_owner_and_planeswalkers(o),
+        G::CannotRepeatDefender => combat::ban_on_attacking_its_owner(Objects::This),
         G::BlockAnyNumber(o) => objects_of(o, G::BlockAnyNumber),
         G::BlockThoughTapped(o) => objects_of(o, G::BlockThoughTapped),
         G::BlockAdditional(o, more) => combat::blocks_more(o, more),

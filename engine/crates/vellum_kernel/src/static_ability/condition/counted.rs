@@ -9,7 +9,9 @@ use vellum_card::{
 
 use crate::layout::Layout;
 use crate::state::State;
-use crate::static_ability::{GraveyardScope, exiled_owned, read_by_the_layers, reads_printed};
+use crate::static_ability::{
+    GraveyardScope, LifeThreshold, exiled_owned, read_by_the_layers, reads_printed,
+};
 
 /// A player, not "you", whose permanents a static ability's condition counts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -45,6 +47,9 @@ pub(super) enum Counted {
     /// less life". The opponents' life totals are never added together, because no card asks
     /// for their sum.
     LowestOpposingLife,
+    /// The number of players whose life total compares so with their starting life total: "as long
+    /// as an opponent's life total is less than half their starting life total".
+    AtLife(LifeThreshold),
     /// The counters of a kind that the controller of the permanent with the ability has
     /// ([`Amount::PlayerCounters`]).
     PlayerCounters(CounterKind),
@@ -217,6 +222,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
             Some(Counted::MostOpposingCounters(*kind))
         }
         Amount::StartingLife(Players::You) => Some(Counted::StartingLife),
+        Amount::PlayersWho(..) => LifeThreshold::of(amount).map(Counted::AtLife),
         Amount::Plus(more, amount) => counted_plus(*more, amount),
         Amount::Fewest(Players::EachOpponent, Amount::Life(Players::You)) => {
             Some(Counted::LowestOpposingLife)
@@ -329,7 +335,6 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::Most(..)
         | Amount::Fewest(..)
         | Amount::PlayersWithMore(..)
-        | Amount::PlayersWho(..)
         | Amount::Devotion { .. }
         | Amount::ManaSymbols { .. }
         | Amount::If { .. }

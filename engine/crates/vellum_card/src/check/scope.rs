@@ -129,6 +129,13 @@ impl Scope<'_> {
             {
                 return Err(malformed);
             }
+            if targets[i].attacking_carried
+                && !matches!(self.ability.trigger(), Some(t) if t.is_about_the_attacked_player())
+            {
+                return Err(Malformed::NotYet(
+                    "a target attacking that player, outside a trigger on an attack on a player",
+                ));
+            }
             let filter = if matches!(targets[i].kind, TargetKind::Player)
                 && matches!(
                     targets[i].filter,

@@ -751,7 +751,8 @@ pub(crate) struct Barring {
     /// The controllers of the permanents that say it can't attack them or their planeswalkers, and
     /// its owner, if it says that it can't attack them or theirs.
     pub(crate) with_planeswalkers: crate::PlayerSet,
-    /// Its owner, if it says that it can't attack its owner.
+    /// Its owner, if it says that it can't attack its owner, and the players it attacked this turn,
+    /// if it says that it can't attack them again.
     pub(crate) alone: crate::PlayerSet,
 }
 
@@ -807,6 +808,12 @@ pub(crate) fn players_barring<L: Layout>(
                     && let Some(owner) = s.object(slot).owner()
                 {
                     with_planeswalkers.insert(owner);
+                }
+            } else if matches!(what, Governed::CannotRepeatDefender) {
+                // See CR 508.6: the players it was declared attacking this turn, of whom a
+                // planeswalker's controller is none.
+                if maker == slot && holds() {
+                    alone = alone.union(s.players_attacked(slot));
                 }
             } else {
                 unreachable!("a rule change of the kind that keeps creatures from attacking you");

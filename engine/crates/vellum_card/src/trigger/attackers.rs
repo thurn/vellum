@@ -15,8 +15,9 @@ use crate::filter::Filter;
 /// "exactly" rather than "at least", the ninth counts only attackers of planeswalkers the
 /// ability's controller controls, the tenth counts each attacked planeswalker separately, the
 /// eleventh counts only attackers of opponents of the ability's controller, the twelfth counts
-/// only attackers of the player the ability's source enchants, and the thirteenth counts only the
-/// attacks between that player and the ability's controller.
+/// only attackers of the player the ability's source enchants, the thirteenth counts only the
+/// attacks between that player and the ability's controller, and the fourteenth counts an attack on
+/// a planeswalker with those on the player who controls it.
 ///
 /// The number is part of the trigger event, not an intervening "if" clause, so it is read
 /// once, as the attackers are declared: a creature removed from combat before the ability
@@ -139,6 +140,29 @@ impl Declared {
     /// separately for each of those opponents.
     pub const fn is_at_an_opponent(self) -> bool {
         self.0 & Self::OPPONENT != 0 && self.per_player()
+    }
+
+    /// Count the attackers of a player's planeswalkers with those of the player.
+    const WITH_PLANESWALKERS: u16 = 0x2000;
+
+    /// "Attack one of your opponents or a planeswalker they control": as
+    /// [`Declared::at_an_opponent`], but the creatures that attack a planeswalker an opponent
+    /// controls are in the group of that opponent, so each opponent makes it trigger at most once
+    /// for a declaration ([CR 508.3b]): such an ability "triggers if one or more creatures are
+    /// declared as attackers attacking that player or permanent." The planeswalker is its
+    /// controller's, whoever owns it, and an attack on a battle is never counted. Frontier
+    /// Warmonger.
+    ///
+    /// [CR 508.3b]: https://yawgatog.com/resources/magic-rules/#R5083b
+    #[must_use]
+    pub const fn at_an_opponent_or_their_planeswalkers(self) -> Self {
+        let declared = self.at_an_opponent();
+        Self(declared.0 | Self::WITH_PLANESWALKERS)
+    }
+
+    /// Whether the attackers of a player's planeswalkers are counted with those of the player.
+    pub const fn is_with_planeswalkers(self) -> bool {
+        self.0 & Self::WITH_PLANESWALKERS != 0
     }
 
     /// "One or more of your opponents are attacked" ([CR 508.3b]): such an ability "triggers if
@@ -309,6 +333,15 @@ impl Trigger {
     /// and the group's `attackers` as [`crate::Objects::Carried`]. Squall, Gunblade Duelist.
     pub const fn attack_group_at_opponent(attackers: Filter) -> Trigger {
         let declared = Declared::ANY.at_an_opponent();
+        Trigger::attack_with(Players::EachPlayer, attackers, declared)
+    }
+
+    /// "Whenever one or more [attackers] attack one of your opponents or a planeswalker they control":
+    /// [`Trigger::attack_group_at_opponent`], with the attackers of that opponent's planeswalkers in
+    /// the group ([`Declared::at_an_opponent_or_their_planeswalkers`]). Batch attackers declared
+    /// against opponents or their planeswalkers. Frontier Warmonger.
+    pub const fn attack_group_at_opponent_or_planeswalkers(attackers: Filter) -> Trigger {
+        let declared = Declared::ANY.at_an_opponent_or_their_planeswalkers();
         Trigger::attack_with(Players::EachPlayer, attackers, declared)
     }
 

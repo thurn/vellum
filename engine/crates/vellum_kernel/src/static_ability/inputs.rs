@@ -17,7 +17,7 @@ use super::mentions::{
     affected_mentions, mentions_attacking, mentions_block, mentions_counter, mentions_entered,
     mentions_library_top, mentions_tapped,
 };
-use super::{exiled_you_own, reads_counters, state_condition};
+use super::{LifeThreshold, exiled_you_own, reads_counters, state_condition};
 use linked::linked_inputs;
 use player_rules::player_rule_condition;
 use zones::{reads_graveyards, reads_hand};
@@ -462,6 +462,7 @@ fn reads_exile(amount: &Amount) -> bool {
 fn reads_life(amount: &Amount) -> bool {
     match amount {
         Amount::Life(_) => true,
+        Amount::PlayersWho(..) => LifeThreshold::of(amount).is_some(),
         Amount::Times(_, amount)
         | Amount::Plus(_, amount)
         | Amount::AtMost(_, amount)
@@ -517,7 +518,6 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::PlayerCounters(..)
         | Amount::Fewest(..)
         | Amount::PlayersWithMore(..)
-        | Amount::PlayersWho(..)
         | Amount::Devotion { .. }
         | Amount::ManaSymbols { .. }
         | Amount::If { .. }

@@ -174,6 +174,10 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             ref most if static_ability::most_in_an_opponents_hand(most) => {
                 Characteristics::CONTROLLER
             }
+            // Whose opponents those players are.
+            ref counted if static_ability::LifeThreshold::of(counted).is_some() => {
+                Characteristics::CONTROLLER
+            }
             // Whose opponents' graveyards those are.
             ref graveyards if static_ability::graveyards_with(graveyards).is_some() => {
                 Characteristics::CONTROLLER

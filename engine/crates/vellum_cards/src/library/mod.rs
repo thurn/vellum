@@ -24,6 +24,7 @@ mod attack_permissions;
 mod attacked_players;
 pub mod attackers_count;
 pub mod attacking;
+mod attacking_groups;
 mod awaken;
 mod bans_and_partial_prevention;
 pub mod barred_attacks;

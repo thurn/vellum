@@ -297,6 +297,8 @@ pub struct TargetSpec {
     /// "[Target permanent] that player controls": only one the player its triggered ability
     /// carries controls ([`TargetSpec::that_player_controls`]).
     pub whose_carried: bool,
+    /// "That's attacking that player" ([`TargetSpec::attacking_that_player`]).
+    pub attacking_carried: bool,
     /// Chosen by that player ([`TargetSpec::creature_chosen_by_that_player`]).
     pub chosen_by_carried: Option<CarriedChoice>,
     /// "Of an opponent's choice", and among which targets ([`OpponentsChoice`]).
@@ -371,6 +373,7 @@ impl TargetSpec {
             up_to_carried: false,
             single_target: false,
             whose_carried: false,
+            attacking_carried: false,
             chosen_by_carried: None,
             chosen_by_opponent: None,
             sharing: None,

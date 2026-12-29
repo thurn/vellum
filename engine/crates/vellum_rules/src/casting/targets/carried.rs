@@ -31,6 +31,24 @@ pub(super) fn controlled_by_carried<L: Layout>(
     }
 }
 
+/// The members of `within` that are attacking `carried`, the player a triggered ability carries:
+/// "target creature that's attacking that player". A creature attacking that player's planeswalker
+/// or a battle they protect attacks no player (see CR 508.1b).
+#[cold]
+#[inline(never)]
+pub(super) fn attacking_carried<L: Layout>(
+    s: &State<L>,
+    within: Bitboard<L::Slot>,
+    carried: Option<Seat>,
+) -> Bitboard<L::Slot> {
+    let Some(player) = carried else {
+        return Bitboard::EMPTY;
+    };
+    within.filter(|slot| {
+        s.object(slot).attack_target() == Some(crate::state::AttackTarget::Player(player))
+    })
+}
+
 /// The members of `within` that an opponent of `carried`, the player a triggered ability carries,
 /// controls: "target creature one of their opponents controls".
 #[cold]

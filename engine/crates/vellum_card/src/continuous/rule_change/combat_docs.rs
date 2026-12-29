@@ -66,6 +66,18 @@
 //! player who created it, whoever controls it (see CR 111.2). Made with [`When::Never`] for "you",
 //! of [`Objects::This`].
 //!
+//! # `CannotRepeatDefender`
+//!
+//! This creature cannot attack a player it already attacked this turn, as Port Razer's "can't
+//! attack a player it has already attacked this turn" says ([CR 508.1c]). The players are those it
+//! was declared attacking ([CR 508.6]), whether or not its damage got through. A planeswalker of
+//! such a player and a battle they protect can still be attacked, and attacking one never counts as
+//! attacking the player. A creature put onto the battlefield attacking never attacked (see
+//! CR 508.4), and one that has left the battlefield and returned is a new object that has attacked
+//! nobody (see CR 400.7). Made with [`When::Never`] for "you". Port Razer.
+//!
+//! [CR 508.6]: https://yawgatog.com/resources/magic-rules/#R5086
+//!
 //! # `AttackYouOrYourPlaneswalkers`
 //!
 //! Attacking "you" or a planeswalker you control with these creatures, as Eriette of the

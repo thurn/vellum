@@ -144,6 +144,7 @@ impl Governed {
             self,
             Governed::Attack(Objects::This)
                 | Governed::AttackDespiteDefenderAgainst(_)
+                | Governed::CannotRepeatDefender
                 | Governed::BeBlocked(Objects::This)
                 | Governed::BlockedBy {
                     attackers: Objects::This,
@@ -256,7 +257,9 @@ impl Governed {
                 ..
             }
             | Governed::TriggerWard(objects) => Some(objects),
-            Governed::AttackDespiteDefenderAgainst(_) => Some(Objects::This),
+            Governed::AttackDespiteDefenderAgainst(_) | Governed::CannotRepeatDefender => {
+                Some(Objects::This)
+            }
             Governed::CastSpells(_)
             | Governed::SpellCap { .. }
             | Governed::CastNamed(_)
