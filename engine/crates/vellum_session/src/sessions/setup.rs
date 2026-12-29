@@ -25,7 +25,7 @@ impl Sessions {
         answer: &mut dyn FnMut(Seat, &Msg, &[Msg]) -> Choice,
     ) -> Result<SessionId, SessionError> {
         with_deal(self.cards, request, mode, |start, input| {
-            self.start_seeded(&start, None, None, |game| {
+            self.start_seeded(&start, request.match_length, None, None, |game| {
                 if let Some(prepare) = mode.prepare {
                     game.prepare_position(input, prepare, mode.policy, answer)?;
                 }
@@ -44,6 +44,9 @@ impl Game {
         session: SessionId,
         answer: &mut dyn FnMut(Seat, &Msg, &[Msg]) -> Choice,
     ) -> Result<Self, SessionError> {
+        if request.match_length == MatchLength::BestOfThree {
+            return Err(Sessions::match_unavailable());
+        }
         with_deal(cards, request, mode, |start, input| {
             let mut game = Game::new(cards, &start, session)?;
             if let Some(prepare) = mode.prepare {
@@ -60,7 +63,7 @@ fn with_deal<T>(
     mode: &Mode,
     finish: impl FnOnce(StartGame, SetupInput<'_>) -> Result<T, SessionError>,
 ) -> Result<T, SessionError> {
-    if request.match_length == MatchLength::BestOfThree {
+    if request.match_length == MatchLength::BestOfThree && mode.prepare.is_some() {
         return Err(Sessions::match_unavailable());
     }
     StartGame::assigned_request(cards, mode, request, |mut start, mut input| {

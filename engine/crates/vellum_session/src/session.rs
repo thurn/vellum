@@ -15,7 +15,8 @@ use std::panic::{self, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+use std::thread::{self, ThreadId};
 use std::time::Duration;
 
 use serde_json::json;
@@ -54,6 +55,7 @@ pub(crate) struct GameSession {
     local: Seat,
     /// The game's thread, if it plays on one.
     thread: Option<Handle<()>>,
+    thread_id: Arc<OnceLock<ThreadId>>,
     /// The writer of the game's replay file, if it has one, which dropping the session flushes.
     writer: Option<ReplayWriter>,
     /// Where the writer writes the game's replay file, if anywhere.
@@ -66,6 +68,7 @@ pub(crate) struct GameSession {
 pub(crate) struct Retired {
     stop: Arc<AtomicBool>,
     thread: Handle<()>,
+    thread_id: Arc<OnceLock<ThreadId>>,
 }
 
 impl Retired {
@@ -80,7 +83,9 @@ impl Retired {
     pub(crate) fn join(self) {
         self.stop.store(true, Ordering::Relaxed);
         // The thread catches its game's panic itself, so joining it never fails.
-        let _ = self.thread.join();
+        if self.thread_id.get() != Some(&thread::current().id()) {
+            let _ = self.thread.join();
+        }
     }
 }
 
@@ -255,6 +260,7 @@ impl GameSession {
         stopped: Stopped,
         status: Arc<StatusTracker>,
         inline: bool,
+        series: Option<crate::sessions::LiveMatch>,
         emit: impl FnMut(PlayerView) + Send + 'static,
     ) -> GameSession {
         let stop = game.stop_flag();
@@ -271,6 +277,7 @@ impl GameSession {
         status.on_start(session, replay.clone(), inline);
         let status_for_thread = Arc::clone(&status);
         let shared = Shared {
+            series,
             writer: writer.clone(),
             open: Arc::clone(&open),
             conceded: Arc::clone(&conceded),
@@ -285,18 +292,13 @@ impl GameSession {
         };
         let path = replay.clone();
         let mut thread = None;
+        let thread_id = Arc::new(OnceLock::new());
         let driver = if inline {
             // A panic reaches the caller, which is a test that wants to see it: the game is
             // not forgotten and `stopped` is not called.
             drop(stopped);
             let emit: Emit = Box::new(emit);
-            let mut play = Play {
-                game,
-                shared,
-                replay,
-                emit,
-                recent_events: RecentEvents::default(),
-            };
+            let mut play = Play::new(game, shared, replay, emit);
             let playing = match play.begin(first) {
                 Some(end) => {
                     ended(session, end);
@@ -309,14 +311,10 @@ impl GameSession {
             let (commands, received) = channel();
             let faults = fault::Armed::take();
             let detached = Arc::clone(&detached);
+            let id = thread_id.clone();
             thread = Some(spawn_named(THREAD, move || {
-                let play = Play {
-                    game,
-                    shared,
-                    replay,
-                    emit,
-                    recent_events: RecentEvents::default(),
-                };
+                let _ = id.set(thread::current().id());
+                let play = Play::new(game, shared, replay, emit);
                 // A panic must not end the thread unseen: the session forgets the dead
                 // game and tells its caller, who can resume the game from its saved file.
                 let played = panic::catch_unwind(AssertUnwindSafe(|| {
@@ -358,6 +356,7 @@ impl GameSession {
             humans,
             local,
             thread,
+            thread_id,
             writer,
             path,
         }
@@ -373,19 +372,21 @@ impl GameSession {
     pub(crate) fn retire(mut self) -> Option<Retired> {
         let thread = self.thread.take()?;
         let stop = Arc::clone(&self.stop);
+        let thread_id = self.thread_id.clone();
         drop(self);
-        Some(Retired { stop, thread })
+        Some(Retired {
+            stop,
+            thread,
+            thread_id,
+        })
     }
 
     /// Stops and detaches this game immediately (even if a concession was pending), flushing any
     /// already-submitted save, and returns its thread handle if it plays on one.
-    pub(crate) fn abandon(mut self) -> Option<Retired> {
+    pub(crate) fn abandon(self) -> Option<Retired> {
         self.conceded.store(0, Ordering::Relaxed);
         self.stop.store(true, Ordering::Relaxed);
-        let thread = self.thread.take();
-        let stop = Arc::clone(&self.stop);
-        drop(self);
-        thread.map(|thread| Retired { stop, thread })
+        self.retire()
     }
 
     /// Clones the command channel sender when this game plays on its own thread.
@@ -469,6 +470,7 @@ fn ended(session: SessionId, why: &'static str) {
 
 /// What the session shares with its game.
 pub(super) struct Shared {
+    pub(super) series: Option<crate::sessions::LiveMatch>,
     pub(super) open: Arc<Mutex<Option<OpenDecision>>>,
     /// The seats whose concessions are pending, one bit each ([`GameSession::concede_as`]).
     pub(super) conceded: Arc<AtomicU32>,
@@ -582,6 +584,16 @@ impl<E> Drop for Play<E> {
 }
 
 impl<E: FnMut(PlayerView)> Play<E> {
+    fn new(game: Game, shared: Shared, replay: Option<PathBuf>, emit: E) -> Self {
+        Self {
+            game,
+            shared,
+            replay,
+            emit,
+            recent_events: RecentEvents::default(),
+        }
+    }
+
     fn publish(&mut self, view: PlayerView, reopen: bool) -> bool {
         let replay = self.replay.as_deref();
         publish_view(

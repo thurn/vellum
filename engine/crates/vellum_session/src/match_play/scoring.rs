@@ -1,7 +1,7 @@
 //! A match counts wins by seat, independently of the viewer and the game worker.
 
 use vellum_engine::Outcome;
-use vellum_protocol::match_play::{DeckSplit, MatchId, MatchPhase};
+use vellum_protocol::match_play::{CardCounts, DeckSplit, MatchId, MatchPhase};
 
 use super::{MatchState, OwnershipTransfer, SettledPools};
 use crate::{ReplayFile, Seat, SessionId, StartGame};
@@ -13,6 +13,8 @@ pub struct GameResult {
     pub chooser: Seat,
     pub outcome: Outcome,
     pub transfers: Vec<OwnershipTransfer>,
+    /// Match-only basics accepted at the break following this result, by absolute seat.
+    pub basic_additions: [CardCounts; 2],
 }
 
 impl MatchState {
@@ -109,6 +111,7 @@ impl MatchState {
             chooser,
             outcome,
             transfers: Vec::new(),
+            basic_additions: Default::default(),
         })
     }
 

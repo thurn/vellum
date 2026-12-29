@@ -29,6 +29,13 @@ impl Sessions {
             .unwrap_or_else(PoisonError::into_inner) = Some(Arc::from(views));
     }
 
+    pub(super) fn seat_callback(&self) -> Option<Arc<SeatEmit>> {
+        self.seat_views
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
     /// Sends `game`'s views of the seats other than the first human's where these sessions
     /// send them: the seat across the table's ([`Sessions::with_across`]) and each other human
     /// seat's ([`Sessions::set_seat_views`]).
@@ -37,10 +44,7 @@ impl Sessions {
             let across = Arc::clone(across);
             game.watch_across(Box::new(move |view| across(GameUpdate { session, view })));
         }
-        let seats: Option<Arc<SeatEmit>> = (self.seat_views.lock())
-            .unwrap_or_else(PoisonError::into_inner)
-            .clone();
-        if let Some(seats) = seats {
+        if let Some(seats) = self.seat_callback() {
             game.watch_seats(Box::new(move |seat, view| {
                 seats(seat, GameUpdate { session, view });
             }));
