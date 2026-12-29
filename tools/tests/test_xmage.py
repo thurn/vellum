@@ -5157,6 +5157,31 @@ def test_a_response_only_passes_an_earlier_matching_ability_once(
     assert lines == ([wait] if passed_trigger else [resolve, wait])
 
 
+def test_a_response_after_a_resolve_replaces_an_ability_of_the_same_source() -> None:
+    # Dark Depths activates {3} to remove its last ice counter, Resolve pops that ability,
+    # and the state trigger goes straight on the stack with the same source name and
+    # spell=False. PlayerB must let the first ability resolve before responding to the trigger.
+    top = at_priority(stacked("Dark Depths"))
+    lines: list[str] = []
+    exporter = SimpleNamespace(
+        index=3,
+        actions=[
+            {"action": "Activate", "player": 0},
+            {"action": "Resolve"},
+            {"action": "Answer", "kind": "Priority", "player": 0},
+            {"action": "Cast", "player": 1},
+        ],
+        trace=[at_priority(), top, top, top],
+        emit=lines.append,
+        at=lambda _: "1, PhaseStep.PRECOMBAT_MAIN",
+    )
+    xmage_stack.wait_for_top(cast(Any, exporter), "playerB", top)
+    assert lines == [
+        "resolveTop(1, PhaseStep.PRECOMBAT_MAIN, playerB);",
+        'waitStackTop(1, PhaseStep.PRECOMBAT_MAIN, playerB, 0, 1, "Dark Depths");',
+    ]
+
+
 @pytest.mark.parametrize("activated", [0, 1])
 def test_trigger_order_and_activation_identify_each_copy(activated: int) -> None:
     card = "Connecting the Dots"

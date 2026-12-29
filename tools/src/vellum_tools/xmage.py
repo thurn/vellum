@@ -281,7 +281,8 @@ class Exporter:
         if (
             trace
             and trace[0].stack
-            and trace[0].step == self.setup["step"] == "PrecombatMain"
+            and trace[0].step == self.setup["step"]
+            and ORDER.index(trace[0].step) >= ORDER.index("PrecombatMain")
         ):
             # XMage starts at the beginning of the turn and processes setup triggers
             # before the first main phase, where Vellum's script expects them to resolve.

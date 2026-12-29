@@ -33,6 +33,7 @@ def wait_for_top(
     seat = exporter.actions[exporter.index].get("player")
     objects = [(item["name"], item["spell"]) for item in p.stack]
     cleared = False
+    saw_other_pass = False
     reused = False
     passes_earlier_match = False
     for i in range(exporter.index - 1, -1, -1):
@@ -41,15 +42,29 @@ def wait_for_top(
             return
         if action["action"] in _COMMANDS and action.get("player") == seat:
             return
+        if (
+            action["action"] == "Answer"
+            and action.get("kind") == "Priority"
+            and action.get("player") != seat
+        ):
+            saw_other_pass = True
         if not q.stack:
             cleared = True
-        elif cleared and [(item["name"], item["spell"]) for item in q.stack] == objects:
+        elif (
+            cleared
+            or (
+                saw_other_pass
+                and action["action"] == "Resolve"
+                and q.decider != seat
+            )
+        ) and [(item["name"], item["spell"]) for item in q.stack] == objects:
             reused = True
             passes_earlier_match |= i in missed_passes
         if q.stack and [(item["name"], item["spell"]) for item in q.stack] != objects:
             break
     else:
-        return
+        if not reused:
+            return
     if reused and not passes_earlier_match:
         # If prepare already passes the earlier objects, an extra resolve would pass
         # over the ability this command is meant to answer.
