@@ -3,8 +3,9 @@
 //!
 //! Implements: none. The rules module that asks for the numbers says who chooses when.
 
-use vellum_card::{Behavior, ChoiceEffect, Effect, Purpose};
+use vellum_card::{Behavior, ChoiceEffect, Effect, Players, Purpose};
 
+use crate::PlayerSet;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::profile::Stops;
@@ -104,8 +105,8 @@ pub(super) fn redraw<L: Layout>(
 /// While a resolution waits for one player's secret vote or choice
 /// ([`vellum_card::ChoiceEffect::asks_in_secret`]), replaces each recorded answer of a player
 /// other than `viewer` with one drawn uniformly from `rng` among those that answer had (abstention
-/// or any candidate creature, any other player, or any of the words), so the dealt state reveals
-/// nothing of earlier answers.
+/// or any candidate creature, any other player, any of the words, or any of a few numbers), so
+/// the dealt state reveals nothing of earlier answers.
 ///
 /// The question is the first instruction of its ability. Every player votes in turn order, all the
 /// votes of one before the next player's, and answers one question for each vote they may cast
@@ -149,7 +150,10 @@ pub(super) fn redraw_secret_votes<L: Layout>(
     };
     let question = &paused.question;
     let purpose = question.prompt.purpose;
-    let asks_it = if matches!(choice, ChoiceEffect::SecretBinary { .. }) {
+    let asks_it = if matches!(
+        choice,
+        ChoiceEffect::SecretBinary { .. } | ChoiceEffect::SecretNumbers { .. }
+    ) {
         purpose == Purpose::OneOf
     } else if matches!(choice, ChoiceEffect::SecretVote { .. }) {
         purpose == Purpose::Vote
@@ -195,10 +199,15 @@ fn secret_answers<L: Layout>(
     controller: Seat,
     offered: u64,
 ) -> Vec<(Seat, u64)> {
-    // Opponents choose in turn order from the active player, and players vote in turn order from
-    // the ability's controller.
-    if matches!(choice, ChoiceEffect::SecretBinary { .. }) {
-        return (s.players_in_turn_order(s.opponents_of(controller)))
+    // Those who choose without voting do so in turn order from the active player, and players vote
+    // in turn order from the ability's controller.
+    let choosers = if let ChoiceEffect::SecretNumbers { players, .. } = *choice {
+        Some(number_choosers(s, controller, players))
+    } else {
+        matches!(choice, ChoiceEffect::SecretBinary { .. }).then(|| s.opponents_of(controller))
+    };
+    if let Some(choosers) = choosers {
+        return (s.players_in_turn_order(choosers))
             .map(|player| (player, offered))
             .collect();
     }
@@ -225,4 +234,23 @@ fn secret_answers<L: Layout>(
         }
     }
     answers
+}
+
+/// The `players` that a [`ChoiceEffect::SecretNumbers`] of the resolving ability of `controller`
+/// asks. The definition check allows it only these.
+fn number_choosers<L: Layout>(s: &State<L>, controller: Seat, players: Players) -> PlayerSet {
+    if let Players::YouAndTarget(spec) = players {
+        let mut both = PlayerSet::only(controller);
+        let targets = s.stack().last().into_iter().flat_map(|e| e.targets.iter());
+        for target in targets.filter(|target| target.spec() == spec) {
+            if let Some(player) = target.as_player() {
+                both.insert(player);
+            }
+        }
+        both
+    } else if players == Players::EachOpponent {
+        s.opponents_of(controller)
+    } else {
+        s.players()
+    }
 }

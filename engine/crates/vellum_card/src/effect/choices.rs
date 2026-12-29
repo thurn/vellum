@@ -3,7 +3,6 @@
 //! ([`Effect::Choose`](super::Effect::Choose)) nor a value every player learns.
 
 use super::{Amount, Objects, Players, Recipients};
-use crate::Types;
 use crate::characteristics::Subtype;
 use crate::continuous::{ChosenKind, Duration, Modification};
 use crate::counter::CounterKind;
@@ -11,7 +10,7 @@ use crate::definition::CardDef;
 use crate::filter::Filter;
 use crate::mana::ManaCost;
 use crate::prompt::Prompt;
-use crate::{Zone, ZoneSet};
+use crate::{Types, Zone, ZoneSet};
 
 /// A choice made as an instruction is reached ([CR 608.2d]): "If an effect of a spell or ability
 /// offers any choices other than choices already made as part of casting the spell, activating
@@ -840,6 +839,8 @@ pub enum ChoiceEffect {
     Joint(super::JointChoice),
     /// "Starting with you, each player may pay any amount of mana" ([`super::Effect::join_mana`]).
     JoinMana { then: &'static super::Effect },
+    /// "[Players] each secretly choose 1, 2, or 3" ([`super::Effect::secret_numbers`]).
+    SecretNumbers { players: Players, max: u8 },
 }
 
 mod types;

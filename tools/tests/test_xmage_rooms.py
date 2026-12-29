@@ -56,6 +56,24 @@ def test_an_optional_branch_answers_whether_to_act_first() -> None:
     assert queued("one-of", {"pick": "Done"}, offer) == ["setChoice(playerA, false);"]
 
 
+def test_a_number_chosen_in_secret_is_queued_as_the_number(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        xmage_rooms.xmage_classes,
+        "uses",
+        lambda _card, text: text == xmage_rooms.SECRET_NUMBER,
+    )
+    position: Any = SimpleNamespace(offer={"count": 3})
+    lines: list[str] = []
+    exporter: Any = SimpleNamespace(emit=lines.append)
+    pick: card_facts.Json = {"pick": "Number", "n": 3}
+    assert xmage_rooms.answered(
+        exporter, "playerB", pick, position, "one-of", "Expert-Level Safe"
+    )
+    assert lines == ['setChoice(playerB, "X=3");']
+
+
 @pytest.mark.parametrize(
     ("source", "marker", "optional"),
     [

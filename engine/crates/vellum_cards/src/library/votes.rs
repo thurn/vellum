@@ -18,6 +18,8 @@ const ORNITHOPTER: &str = names::ORNITHOPTER;
 const TEMPEST: &str = names::FATEFUL_TEMPEST;
 const VERDICT: &str = names::MOB_VERDICT;
 const DILEMMA: &str = names::PRISONERS_DILEMMA;
+const SAFE: &str = names::EXPERT_LEVEL_SAFE;
+const DISENCHANT: &str = names::DISENCHANT;
 const PAST: u8 = 0;
 const PRESENT: u8 = 1;
 const SILENCE: u8 = 0;
@@ -442,6 +444,107 @@ const TRIAL_SCENARIOS: &[Scenario] = &[
         ]),
 ];
 
+/// Three cards that the abilities of Expert-Level Safe may exile, and one that stays.
+const HOARD: &[&str] = &[names::FOREST, names::ISLAND, names::SWAMP, names::PLAINS];
+
+/// A game in which P0 casts Expert-Level Safe and exiles the top two cards of `HOARD` with it.
+const fn safe(title: &'static str) -> Scenario {
+    Scenario::new(title)
+        .battlefield(P0, &[names::PLAINS; 3])
+        .hand(P0, &[SAFE])
+        .library(P0, HOARD)
+}
+
+/// "You and target opponent each secretly choose 1, 2, or 3. Then those choices are revealed. If
+/// they match, sacrifice this artifact and put all cards exiled with it into their owners' hands.
+/// Otherwise, exile the top card of your library face down."
+const SECRET_NUMBERS: &[Scenario] = &[
+    safe("Expert-Level Safe opens when both players choose the same number").actions(&[
+        Player(P0).casts(SAFE),
+        Resolve,
+        Resolve,
+        Player(P0).has_cards(Zone::Exile, 2),
+        Player(P0).activates(SAFE, 1),
+        Resolve,
+        Player(P0).deciding(DecisionKind::Mode, 3),
+        Player(P0).chooses_number(3),
+        Player(P1).deciding(DecisionKind::Mode, 3),
+        Player(P1).chooses_number(3),
+        Player(P0).has(Zone::Graveyard, SAFE, 1),
+        Player(P0).has(Zone::Hand, names::FOREST, 1),
+        Player(P0).has(Zone::Hand, names::ISLAND, 1),
+        Player(P0).has_cards(Zone::Exile, 0),
+        Player(P0).has_cards(Zone::Library, 2),
+    ]),
+    safe("Expert-Level Safe takes another card when the numbers differ").actions(&[
+        Player(P0).casts(SAFE),
+        Resolve,
+        Resolve,
+        Player(P0).activates(SAFE, 1),
+        Resolve,
+        Player(P0).chooses_number(1),
+        Player(P1).chooses_number(2),
+        Player(P0).controls(SAFE, 1),
+        Player(P0).tapped(SAFE, 1),
+        Player(P0).has_cards(Zone::Exile, 3),
+        Player(P0).has(Zone::Exile, names::SWAMP, 1),
+        Player(P0).has_cards(Zone::Hand, 0),
+    ]),
+    Scenario::new("Expert-Level Safe returns a card that it took when the numbers differed")
+        .battlefield(P0, &[SAFE, names::PLAINS])
+        .library(P0, HOARD)
+        .library(P1, &[names::ISLAND; 2])
+        .actions(&[
+            Player(P0).activates(SAFE, 1),
+            Resolve,
+            Player(P0).chooses_number(1),
+            Player(P1).chooses_number(3),
+            Player(P0).has(Zone::Exile, names::FOREST, 1),
+            advance_to(3, TurnStep::PrecombatMain),
+            Player(P0).activates(SAFE, 1),
+            Resolve,
+            Player(P0).chooses_number(1),
+            Player(P1).chooses_number(1),
+            Player(P0).has(Zone::Graveyard, SAFE, 1),
+            Player(P0).has(Zone::Hand, names::FOREST, 1),
+            Player(P0).has_cards(Zone::Exile, 0),
+        ]),
+    safe("Expert-Level Safe destroyed in response still returns the cards exiled with it")
+        .battlefield(P1, &[names::PLAINS; 2])
+        .hand(P1, &[DISENCHANT])
+        .interaction(&[DISENCHANT])
+        .actions(&[
+            Player(P0).casts(SAFE),
+            Resolve,
+            Resolve,
+            Player(P0).activates(SAFE, 1),
+            Player(P1).casts(DISENCHANT),
+            // The Safe is the only target. Then nobody can act, so both objects resolve.
+            Player(P0).chooses_number(2),
+            Player(P1).chooses_number(2),
+            Player(P1).has(Zone::Graveyard, DISENCHANT, 1),
+            Player(P0).has(Zone::Graveyard, SAFE, 1),
+            Player(P0).has(Zone::Hand, names::FOREST, 1),
+            Player(P0).has(Zone::Hand, names::ISLAND, 1),
+            Player(P0).has_cards(Zone::Exile, 0),
+        ]),
+    safe("Expert-Level Safe asks only the opponent it targets of two")
+        .seats(3)
+        .actions(&[
+            Player(P0).casts(SAFE),
+            Resolve,
+            Resolve,
+            Player(P0).activates(SAFE, 1),
+            Player(P0).targets_player(Player(P2)),
+            Resolve,
+            Player(P0).chooses_number(2),
+            Player(P2).chooses_number(2),
+            // P1 was not asked, and the numbers of the other two match.
+            Player(P0).has(Zone::Graveyard, SAFE, 1),
+            Player(P0).has_cards(Zone::Hand, 2),
+        ]),
+];
+
 /// This module's scenarios by the card that has the ability, which the oracles play as that
 /// card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -453,4 +556,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (VALEYARD, VOTES_AGAIN),
     (TRUTH_SPELL, TRUTH_SCENARIOS),
     (TRIAL, TRIAL_SCENARIOS),
+    (SAFE, SECRET_NUMBERS),
 ];

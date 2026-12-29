@@ -216,6 +216,19 @@ impl Ability {
         found.get()
     }
 
+    /// Whether it has players secretly choose one of a few numbers as it resolves
+    /// ([`ChoiceEffect::SecretNumbers`](super::ChoiceEffect::SecretNumbers)).
+    pub fn chooses_secret_numbers(&self) -> bool {
+        self.data_effects().any(|effect| {
+            effect.any(&|instruction| {
+                matches!(
+                    instruction,
+                    Effect::Choice(ChoiceEffect::SecretNumbers { .. })
+                )
+            })
+        })
+    }
+
     /// Whether the players vote in secret as it resolves ([`ChoiceEffect::asks_in_secret`]), for
     /// words, creatures or players. A secret choice that is no vote doesn't count.
     pub fn votes_in_secret(&self) -> bool {

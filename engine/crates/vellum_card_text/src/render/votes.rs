@@ -161,6 +161,45 @@ impl Ctx {
         )
     }
 
+    /// "You and target opponent each secretly choose 1, 2, or 3. Then those choices are revealed".
+    pub(super) fn secret_numbers(&mut self, players: Players, max: u8) -> String {
+        let who = self.player(players);
+        let numbers: Vec<String> = (1..=max).map(|n| n.to_string()).collect();
+        let (each, choose) = match players {
+            Players::YouAndTarget(_) => (" each", "choose"),
+            _ => ("", "chooses"),
+        };
+        let numbers = list(&numbers, "or");
+        format!("{who}{each} secretly {choose} {numbers}. Then those choices are revealed")
+    }
+
+    /// The numbers chosen in secret ([`Ctx::secret_numbers`]), then "if they match, [then].
+    /// Otherwise, [otherwise]."
+    pub(super) fn secret_numbers_result(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let &[
+            Effect::Choice(ChoiceEffect::SecretNumbers { players, max }),
+            Effect::If {
+                condition: crate::Condition::Did,
+                then,
+                otherwise: Some(otherwise),
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let numbers = self.secret_numbers(players, max);
+        // However many cards an ability of the source has exiled, all of them go.
+        let matched = self.effect(then).join(" and ").replace(
+            "return the exiled card to its owner's hand",
+            "put all cards exiled with it into their owners' hands",
+        );
+        Some(vec![
+            numbers,
+            format!("if they match, {matched}"),
+            format!("otherwise, {}", self.effect(otherwise).join(". ")),
+        ])
+    }
+
     /// "Each player secretly votes for up to one creature, then those votes are revealed. If no
     /// creature got votes, [then]. Otherwise, destroy each creature with the most votes or tied
     /// for most votes."
