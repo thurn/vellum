@@ -133,8 +133,9 @@ pub(super) fn members<L: Layout>(
     t: &GameTable,
     a: &Apply<L>,
     player: Seat,
+    at: u8,
 ) -> Bitboard<L::Slot> {
-    apply::members_for_player(s, t, player, Words::NONE, ability_of(t, a))
+    apply::members_for_player(s, t, player, Some(at), Words::NONE, ability_of(t, a))
 }
 
 /// Adds to `rules` the rules the static abilities of each player's emblems change, for the

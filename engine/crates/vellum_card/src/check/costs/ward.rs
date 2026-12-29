@@ -2,7 +2,9 @@
 
 use super::no_mana;
 use crate::cost::{Chosen, CostAction, CostPart, Measure};
+use crate::filter::Filter;
 use crate::ids::Zone;
+use crate::{CounterKind, Types};
 
 /// Whether `ability` is ward with a cost its effect can ask for ([`Malformed::WardCost`]).
 pub(in crate::check) const fn ward_cost_ok(ability: &crate::Ability) -> bool {
@@ -36,7 +38,7 @@ pub(in crate::check) const fn ward_cost_ok(ability: &crate::Ability) -> bool {
                     },
                 ),
             ] => no_mana,
-            // A sacrifice, or "Ward—Get five poison counters."
+            // A sacrifice, "Ward—Get five poison counters.", or "Ward—Blight 2."
             [
                 CostPart::GetPoison(n)
                 | CostPart::Chosen(
@@ -46,6 +48,15 @@ pub(in crate::check) const fn ward_cost_ok(ability: &crate::Ability) -> bool {
                         other: false,
                         measure: Measure::Count(n),
                         ..
+                    },
+                )
+                | CostPart::Chosen(
+                    CostAction::PutCounters(CounterKind::MinusOne, n),
+                    Chosen {
+                        zone: Zone::Battlefield,
+                        filter: Filter::Types(Types::CREATURE),
+                        other: false,
+                        measure: Measure::Count(1),
                     },
                 ),
             ] => no_mana && *n > 0,

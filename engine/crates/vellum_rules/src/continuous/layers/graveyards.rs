@@ -140,5 +140,5 @@ pub(super) fn members<L: Layout>(
     you: Seat,
     slot: L::Slot,
 ) -> Bitboard<L::Slot> {
-    apply::members_for_player(s, t, you, s.words_of(slot), ability_of(s, t, a, slot))
+    apply::members_for_player(s, t, you, None, s.words_of(slot), ability_of(s, t, a, slot))
 }

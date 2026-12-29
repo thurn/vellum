@@ -64,6 +64,7 @@ pub(in crate::continuous::layers) fn static_members<L: Layout>(
             you: s.rows()[at].controller,
             words,
             at: Some(at),
+            emblem: None,
         },
     };
     if spec
@@ -165,6 +166,7 @@ pub(in crate::continuous::layers) fn members_for_player<L: Layout>(
     s: &Rederive<'_, L>,
     t: &GameTable,
     you: Seat,
+    emblem: Option<u8>,
     words: Words,
     ability: &'static vellum_card::Ability,
 ) -> Bitboard<L::Slot> {
@@ -186,6 +188,7 @@ pub(in crate::continuous::layers) fn members_for_player<L: Layout>(
             you,
             words,
             at: None,
+            emblem,
         },
     };
     if (condition.as_ref()).is_some_and(|c| !static_ability::holds(s, NOWHERE, c, &so_far)) {
@@ -219,6 +222,7 @@ pub(in crate::continuous::layers) fn holds_for_player<L: Layout>(
             you,
             words: Words::NONE,
             at: None,
+            emblem: None,
         },
     };
     static_ability::holds(s, NOWHERE, condition, &results)
@@ -252,9 +256,21 @@ pub(in crate::continuous::layers) fn holds_after_layers<L: Layout>(
             you: s.rows()[at].controller,
             words: s.words_of(s.battlefield()[at]),
             at: Some(at),
+            emblem: None,
         },
     };
     static_ability::holds(s, at, condition, &results)
+}
+
+/// The slot of the permanent or emblem whose static ability `by` is reading.
+pub(super) fn source_slot<L: Layout>(s: &Rederive<'_, L>, by: Reader) -> Option<L::Slot> {
+    if let Some(at) = by.at {
+        Some(s.battlefield()[at])
+    } else {
+        by.emblem
+            .and_then(|at| s.emblem_object(by.you, usize::from(at)))
+            .map(|object| object.slot)
+    }
 }
 
 /// The layer results so far, read for the static ability of the permanent at position `at`

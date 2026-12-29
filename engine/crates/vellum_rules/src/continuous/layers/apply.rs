@@ -44,8 +44,7 @@ pub(super) use reads::{amount_reads, existence_reads};
 /// Who reads a static ability as its layer applies: the controller of its permanent as the
 /// layers so far left it ("you", see [CR 109.5]: "For a static ability, this is the current
 /// controller of the object it's on"), and the text changes its color words and subtypes are
-/// read through ([`vellum_kernel::State::words_of`]), and where that permanent is on the
-/// battlefield, for the counters on it that an amount counts (none for an emblem's ability).
+/// read through ([`vellum_kernel::State::words_of`]), and its battlefield or emblem index.
 ///
 /// [CR 109.5]: https://yawgatog.com/resources/magic-rules/#R1095
 #[derive(Clone, Copy)]
@@ -53,6 +52,7 @@ pub(super) struct Reader {
     pub(super) you: Seat,
     pub(super) words: Words,
     pub(super) at: Option<usize>,
+    pub(super) emblem: Option<u8>,
 }
 
 /// Applies `change` to each permanent in `members`, in battlefield order. One change to

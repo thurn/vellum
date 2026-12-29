@@ -68,8 +68,16 @@ pub(crate) fn instruction<L: Layout>(
 ) -> Result<Outcome<L>, Full> {
     let card = run.game().table.index_of(emblem);
     let card = card.expect("an emblem missing from its card's tokens");
+    let chosen = run.chosen_value();
     for player in run.in_turn_order(players) {
-        create(run.game(), player, card)?;
+        if let Some(value) = chosen {
+            make_room(run.game())?;
+            run.game()
+                .state
+                .add_emblem_with_chosen(player, card, value)?;
+        } else {
+            create(run.game(), player, card)?;
+        }
     }
     Ok(Outcome::NOTHING)
 }

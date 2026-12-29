@@ -13037,3 +13037,13 @@ was not found and fixed in the same session. Newest first.
   {W/P} with mana only, and the block and convoke references counted a stack of
   like tokens as one creature. Both are fixed; the references are themselves the
   guard, and the fuzzers compare them on every decision.
+
+- When a creature died to state-based actions from `-1/-1` counters before a
+  trigger checking
+  `Condition::Is(Objects::TriggeredOn, Filter::Whose(&Players::You))` resolved,
+  `reads_characteristics` in `vellum_kernel::last_known` omitted
+  `Filter::Whose`, so the condition missed the last-known controller snapshot
+  and took the else branch. `reads_characteristics` now includes non-chosen
+  `Filter::Whose` filters. Guard: the `Auntie Ool, Cursewretch` scenario
+  "Putting -1/-1 counters on a creature you control draws a card with Auntie
+  Ool".

@@ -46,6 +46,27 @@ impl<L: Layout> State<L> {
         self.new_emblem(player, card).map(|_| ())
     }
 
+    /// [`State::add_emblem`] of an emblem that remembers a choice made as the ability that
+    /// created it resolved (see [CR 607.2d]), such as "Choose a creature type. You get an
+    /// emblem with 'Creatures you control of the chosen type get +3/+3...'".
+    ///
+    /// # Errors
+    ///
+    /// As [`State::add_emblem`], and if the memo store has no room.
+    ///
+    /// [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
+    #[cold]
+    #[inline(never)]
+    pub fn add_emblem_with_chosen(
+        &mut self,
+        player: Seat,
+        card: L::Card,
+        chosen: crate::chosen::ChosenValue<L>,
+    ) -> Result<(), Full> {
+        let slot = self.new_emblem(player, card)?;
+        self.remember(slot, Memo::Chosen(chosen))
+    }
+
     /// [`State::add_emblem`] of an emblem that `giver`, a permanent, gives as it enters, and which
     /// speaks of the cards exiled with that permanent ([`State::exiled_with_giver`]).
     ///

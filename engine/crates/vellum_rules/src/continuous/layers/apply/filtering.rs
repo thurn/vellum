@@ -128,25 +128,19 @@ pub(super) fn passes<L: Layout>(
                 && s.ring_bearer_memo(s.battlefield()[i]) == Some(d.controller)
         }
         // "With the chosen name": names are settled in layers 1 and 3, before these layers.
-        Filter::Chosen(ChosenKind::CardName) => by
-            .at
-            .and_then(|at| {
-                s.chosen_of(s.battlefield()[at], ChosenKind::CardName)?
-                    .card_name(t)
-            })
+        Filter::Chosen(ChosenKind::CardName) => super::members::source_slot(s, by)
+            .and_then(|slot| s.chosen_of(slot, ChosenKind::CardName)?.card_name(t))
             .is_some_and(|name| s.has_name(t, s.battlefield()[i], name)),
         // "Each creature with mana value of the chosen quality": the mana value is of the mana
         // cost, a copiable value that no layer after the first changes.
-        Filter::Chosen(ChosenKind::Parity) => by
-            .at
-            .and_then(|at| s.chosen_of(s.battlefield()[at], ChosenKind::Parity))
+        Filter::Chosen(ChosenKind::Parity) => super::members::source_slot(s, by)
+            .and_then(|slot| s.chosen_of(slot, ChosenKind::Parity))
             .is_some_and(|value| value.is_parity_of(s.mana_value(t, s.battlefield()[i]))),
-        // The value the ability's permanent chose as it entered (see CR 607.2d: "The second
+        // The value the ability's permanent or emblem chose (see CR 607.2d: "The second
         // ability refers only to a choice made as a result of the first ability."), compared
-        // with the layer results so far. An effect of a resolved spell has no such permanent.
-        Filter::Chosen(kind) => by
-            .at
-            .and_then(|at| s.chosen_of(s.battlefield()[at], kind))
+        // with the layer results so far. An effect of a resolved spell has no such object.
+        Filter::Chosen(kind) => super::members::source_slot(s, by)
+            .and_then(|slot| s.chosen_of(slot, kind))
             .is_some_and(|value| value.is_of(t, d.types, d.colors, d.subtypes)),
         Filter::HasDealtDamage => s.has_dealt_damage(s.battlefield()[i]),
         Filter::HasDealtCombatDamage => s.has_dealt_combat_damage(s.battlefield()[i]),

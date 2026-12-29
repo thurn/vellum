@@ -352,6 +352,10 @@ impl Ctx {
         {
             return said;
         }
+        // "If you control that creature": controller check on the triggered object.
+        if let (Objects::TriggeredOn, Filter::Whose(&crate::Players::You)) = (objects, filter) {
+            return format!("you control {}", self.objects(objects));
+        }
         // "If that spell targets only this creature".
         if let (Objects::TriggeredOn, Filter::Targets { .. }) = (objects, filter) {
             let card = Kind::Card(None);

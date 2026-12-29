@@ -800,6 +800,9 @@ pub fn reads_characteristics(filter: &vellum_card::Filter) -> bool {
     if let Filter::All(parts) | Filter::AnyOf(parts) = filter {
         return parts.iter().all(reads_characteristics);
     }
+    if let Filter::Whose(players) = filter {
+        return !matches!(players, vellum_card::Players::Chosen);
+    }
     matches!(
         filter,
         Filter::Types(_)

@@ -49,13 +49,14 @@ pub(super) fn reader<L: Layout>(s: &Rederive<'_, L>, a: &Apply<L>) -> Option<app
                 you: s.rows()[i].controller,
                 words: words_for(s, s.battlefield()[i], a.grant_source),
                 at: Some(i),
+                emblem: None,
             }
         })
         .or_else(|| {
-            let (you, words) = if let Target::Emblem { player, .. } = a.target {
-                (player, Words::NONE)
+            let (you, words, emblem) = if let Target::Emblem { player, at } = a.target {
+                (player, Words::NONE, Some(at))
             } else if let Target::Graveyard { you, slot } = a.target {
-                (you, s.words_of(slot))
+                (you, s.words_of(slot), None)
             } else {
                 return None;
             };
@@ -63,6 +64,7 @@ pub(super) fn reader<L: Layout>(s: &Rederive<'_, L>, a: &Apply<L>) -> Option<app
                 you,
                 words,
                 at: None,
+                emblem,
             })
         })
 }

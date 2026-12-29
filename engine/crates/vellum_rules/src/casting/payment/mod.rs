@@ -11,7 +11,8 @@
 //! ([`waterbend::may_pay`]).
 
 use vellum_card::{
-    Amount, Chosen, Cost, CostAction, CostPart, Effect, LibraryPosition, Measure, Objects, Place,
+    Amount, Chosen, Cost, CostAction, CostPart, CounterKind, Effect, Filter, LibraryPosition,
+    Measure, Objects, Place, Types,
 };
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
@@ -54,8 +55,8 @@ pub(crate) use optional::{
 pub(crate) use optional::{
     may_pay_any_counters, may_pay_any_life, may_pay_instruction, may_pay_repeated, pay_any_life,
 };
-use together::unless_sacrifices;
 pub(crate) use together::{Given, choose_consequence};
+use together::{unless_blights, unless_sacrifices};
 use unless_amounts::{unless_counters, unless_generic, unless_life_for};
 
 /// Whether `player` has left the game, so that a cost they would pay is not paid (see
@@ -460,6 +461,21 @@ fn offer_unless<L: Layout>(
         (Some(player), [CostPart::OneOf(alternatives)]) if cost.mana.is_zero() => {
             either::unless_either(run, effect, player, alternatives)?
         }
+        // "Ward—Blight 2."
+        (
+            Some(player),
+            [
+                CostPart::Chosen(
+                    CostAction::PutCounters(CounterKind::MinusOne, n),
+                    Chosen {
+                        zone: Zone::Battlefield,
+                        filter: Filter::Types(Types::CREATURE),
+                        other: false,
+                        measure: Measure::Count(1),
+                    },
+                ),
+            ],
+        ) if cost.mana.is_zero() && *n > 0 => unless_blights(run, player, *n)?,
         // "Ward—Collect evidence 4": the payer picks the cards, or ends at the first pick.
         (Some(player), [part])
             if cost.mana.is_zero()

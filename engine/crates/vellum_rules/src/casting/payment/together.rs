@@ -167,6 +167,60 @@ pub(super) fn unless_sacrifices<L: Layout>(
     Ok(true)
 }
 
+/// Offers and immediately performs a blight cost of an [`Effect::Unless`] or ward trigger
+/// (see [CR 701.68a]): "To 'blight N' means to put N -1/-1 counters on a creature you control."
+/// A player who controls no creature that can receive -1/-1 counters can't pay the cost
+/// (see [CR 702.21a], see [CR 118.3]).
+///
+/// [CR 701.68a]: https://yawgatog.com/resources/magic-rules/#R70168a
+/// [CR 702.21a]: https://yawgatog.com/resources/magic-rules/#R70221a
+/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+#[cold]
+#[inline(never)]
+pub(super) fn unless_blights<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    n: u8,
+) -> Result<bool, Stop> {
+    if has_left(run.state(), player) {
+        return Ok(false);
+    }
+    let (game, resolution) = run.resolving();
+    let (s, t) = (game.state(), game.table());
+    let candidates: Bitboard<L::Slot> = s.permanents().slots().filter(|slot| {
+        s.controller(slot) == player
+            && s.types(t, slot).contains(vellum_card::Types::CREATURE)
+            && !rule_change::permanent_cant_get_counters(
+                s,
+                t,
+                slot,
+                crate::state::CounterKind::MinusOne,
+            )
+    });
+    let prompt = Prompt::new(Purpose::Blight).count(u16::from(n)).most(1);
+    let Some(slot) = choices::may_pick(game, resolution, player, candidates, prompt)? else {
+        return Ok(false);
+    };
+    let slot = if candidates.count() == 1 {
+        crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?
+    } else {
+        slot
+    };
+    let creature = game
+        .state
+        .permanent_at(slot)
+        .expect("a creature on the battlefield");
+    // Blighting to pay ward is a cost, not an effect (see CR 701.68a).
+    crate::zones::counters::add(
+        game,
+        creature,
+        crate::state::CounterKind::MinusOne,
+        n.into(),
+        crate::zones::counters::Putter::other(player),
+    )?;
+    Ok(true)
+}
+
 /// Chooses `n` of `candidates`, more than one, to sacrifice all at once as one cost
 /// (see CR 701.21a): asked only when `player` has that many (CR 118.3), as a yes or no about
 /// the candidates, then a pick of each.

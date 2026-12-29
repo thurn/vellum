@@ -662,7 +662,7 @@ fn members<L: Layout>(
     match (a.from, a.target) {
         (None, Target::Position(i)) => Some(Bitboard::single(s.battlefield()[position::<L>(i)])),
         (None, Target::Set(set)) => Some(s.locked_in(set)),
-        (None, Target::Emblem { player, .. }) => Some(emblems::members(s, t, a, player)),
+        (None, Target::Emblem { player, at }) => Some(emblems::members(s, t, a, player, at)),
         (None, Target::Graveyard { you, slot }) => {
             if s.lost_abilities_in_graveyard(t, slot) {
                 None

@@ -10829,9 +10829,8 @@
     "note": "The condition spells out that you sacrifice that permanent only if you control it, which CR 701.21a already requires of the printed instruction.",
     "missing": [],
     "extra": [
-      "card",
-      "your",
-      "zone"
+      "control",
+      "you"
     ]
   },
   "Myr Battlesphere": {
@@ -18860,5 +18859,15 @@
       "until"
     ],
     "extra": []
+  },
+  "Auntie Ool, Cursewretch": {
+    "reason": "wording",
+    "note": "Saying \"Otherwise\" after \"if you control it\" states the same else branch as \"If you don't control it\".",
+    "missing": [
+      "not"
+    ],
+    "extra": [
+      "otherwise"
+    ]
   }
 }

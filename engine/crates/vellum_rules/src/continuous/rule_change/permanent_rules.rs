@@ -322,6 +322,8 @@ fn permanent_blocked_from_counters<L: Layout>(
         };
         let about_it = if let Objects::All { filter, .. } = permanents {
             filter.matches(s, t, slot, you, &s.words_of(maker))
+        } else if permanents == Objects::AttachedTo {
+            s.object(maker).attached_to() == Some(slot)
         } else {
             permanents == Objects::This && maker == slot
         };

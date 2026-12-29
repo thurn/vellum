@@ -601,6 +601,7 @@ fn of_card<L: Layout>(
         you: you.unwrap_or(Seat::P0),
         words: *words,
         at: None,
+        emblem: None,
     };
     defined(s, t, amount, owner, Some(card))
 }

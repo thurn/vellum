@@ -203,9 +203,10 @@ pub(super) fn of_permanents(
                 Err(Unchecked::Filter)
             }
         }
-        // "This creature can't have counters put on it.": asked of the permanent itself, as counters
-        // are put on it and as it enters with them.
-        (PermanentRule::CantGetAnyCounters, Objects::This) => {
+        // "This creature can't have counters put on it." or "Enchanted creature can't have
+        // counters put on it.": asked of the permanent itself, as counters are put on it and as
+        // it enters with them.
+        (PermanentRule::CantGetAnyCounters, Objects::This | Objects::AttachedTo) => {
             Ok(RuleKind::PermanentCantGetCounters)
         }
         (PermanentRule::CantGetAnyCounters, Objects::Target(_) | Objects::Those) => {
