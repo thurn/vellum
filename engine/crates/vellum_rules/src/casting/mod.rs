@@ -127,11 +127,11 @@ pub use parts::{choosing_materials, exact_total_being_paid, shared_type::share_c
 pub use payment::{forage_objects, offered_costs};
 pub(crate) use plotted_spell::plot_as_resolves;
 pub(crate) use replicate::{cast_amount, entering_kicks, kicks, times_kicked};
-pub use spent::converge_x;
 pub(crate) use spent::{
     carry_mana_spent, copies_as_it_enters, mana_sources, pays as spent_pays, remember_mana_sources,
     remember_mana_spent,
 };
+pub use spent::{converge_x, sacrifice_x};
 pub(crate) use stack::{finish_inset, finish_resolving, gain_rebound, leave_stack, unstack};
 pub use start::permission_met;
 pub(crate) use start::{increased_by_permission, search_cast_options};
