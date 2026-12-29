@@ -20259,5 +20259,11 @@
     "extra": [
       "opponent"
     ]
+  },
+  "Jihad": {
+    "reason": "wording",
+    "note": "\"There are one or more nontoken permanents of the chosen color the chosen player controls\" is the chosen player controlling such a permanent, and \"there are no\" is that player controlling none.",
+    "missing": [],
+    "extra": []
   }
 }
