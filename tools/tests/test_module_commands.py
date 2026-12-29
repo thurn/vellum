@@ -243,7 +243,7 @@ def outside_module(module_root: Path) -> Path:
 
 
 def test_outside_tests_report_one_regression_for_both_roles(
-    outside_module: Path, monkeypatch: pytest.MonkeyPatch
+    outside_module: Path,
 ) -> None:
     root = outside_module
     inventory = module_checks.outside_listing(root)
@@ -269,15 +269,8 @@ def test_outside_tests_report_one_regression_for_both_roles(
         "module:sample:rules:lint",
         "module:sample:client:lint",
     ]
-    test_module = commands.test_module
-
-    def run_tests(worktree: Path, module_id: str) -> None:
-        test_module(worktree, module_id, runner)
-
     recording = RecordingRunner()
-    runner: commands.Runner = recording
-    monkeypatch.setattr(commands, "test_module", run_tests)
-    assert module_checks.run_outside(root, check.check).outcome == "pass"
+    assert module_checks.run_outside(root, check.check, recording).outcome == "pass"
     assert [command[-1] for command, _, _ in recording.calls] == [
         "vellum_module_sample_rules",
         "vellum_module_sample_client",
@@ -288,22 +281,21 @@ def test_outside_tests_report_one_regression_for_both_roles(
         command: list[str], _: Path, __: dict[str, str]
     ) -> subprocess.CompletedProcess[str]:
         if command[-1].endswith("_client"):
-            return subprocess.CompletedProcess(
+            return subprocess.CompletedProcess[str](
                 command, 101, "test result: FAILED. 0 passed; 1 failed\n", ""
             )
-        return subprocess.CompletedProcess(
+        return subprocess.CompletedProcess[str](
             command, 0, "test result: ok. 1 passed; 0 failed\n", ""
         )
 
-    runner = fail_test
-    result = module_checks.run_outside(root, check.check)
+    result = module_checks.run_outside(root, check.check, fail_test)
     assert result.outcome == "fail"
     assert "vellum_module_sample_client" in result.message
     assert "just module switch-off sample" in result.message
     assert "just module restore sample" in result.message
 
-    runner = RecordingRunner(missing="test")
-    assert module_checks.run_outside(root, check.check).outcome == "incomplete"
+    missing = RecordingRunner(missing="test")
+    assert module_checks.run_outside(root, check.check, missing).outcome == "incomplete"
 
 
 def test_switch_off_and_restore_only_change_the_module_policy(
@@ -311,7 +303,7 @@ def test_switch_off_and_restore_only_change_the_module_policy(
 ) -> None:
     root = outside_module
     monkeypatch.setattr(sync, "ROOT", root / "modules")
-    parser = argparse.ArgumentParser()
+    parser: argparse.ArgumentParser = argparse.ArgumentParser()
     modules.register(parser.add_subparsers())
 
     def switch(verb: str, name: str) -> int:
@@ -362,18 +354,18 @@ def test_switch_off_and_restore_only_change_the_module_policy(
 
 
 def test_pending_outside_regression_schedules_one_checked_policy_edit() -> None:
-    initial = datetime(2026, 12, 1, 12, tzinfo=UTC)
+    initial: datetime = datetime(2026, 12, 1, 12, tzinfo=UTC)
     check = "module-outside:sample"
-    ticket_id = "B1234"
-    row = {"check": check, "ticket": ticket_id, "off": False}
-    ticket = {
+    ticket_id: str = "B1234"
+    row: dict[str, object] = {"check": check, "ticket": ticket_id, "off": False}
+    ticket: dict[str, object] = {
         "created_at": initial.isoformat(),
         "status": "in_progress",
         "version": 42,
         "history": [],
         "comments": [],
     }
-    opened = [row]
+    opened: list[dict[str, object]] = [row]
 
     def read(path: str) -> dict[str, object]:
         if path == "/regressions/open":

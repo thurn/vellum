@@ -208,10 +208,15 @@ def outside_listing(root: Path) -> list[Listed]:
     return checks
 
 
-def run_outside(root: Path, check: str) -> Result:
+def run_outside(
+    root: Path, check: str, runner: commands.Runner = commands.run_cargo
+) -> Result:
     try:
         module_id = regressions.module_id(check)
-        commands.test_module(root, module_id)
+    except ValueError as error:
+        return Result(check, "incomplete", str(error))
+    try:
+        commands.test_module(root, module_id, runner)
     except commands.TestFailure as error:
         message = (
             f"{error}\nOutside module: {module_id}\n"

@@ -115,7 +115,7 @@ def switch_off_ticket(
 
 def hub_reader(root: Path) -> Read:
     hub = manifest.table(root / "ignite.toml")["hub"]
-    base = f"{hub['url'].rstrip('/')}/{hub['project']}/api"
+    base: str = f"{hub['url'].rstrip('/')}/{hub['project']}/api"
 
     def read(route: str) -> dict[str, Any]:
         with urlopen(base + route, timeout=20) as response:
