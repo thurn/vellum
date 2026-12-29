@@ -277,6 +277,13 @@ impl<L: Layout> Scene<'_, L> {
                 }
                 who
             }
+            // "You and target opponent": the controller and the chosen target player (see CR
+            // 109.5, see CR 115.1).
+            Players::YouAndTarget(spec) => {
+                let mut who = self.players(Players::Target(spec));
+                who.insert(self.you());
+                who
+            }
             // See CR 119.3: damage dealt to a player and life paid are life lost too, and one
             // tally holds them all.
             Players::LostLifeThisTurn => {

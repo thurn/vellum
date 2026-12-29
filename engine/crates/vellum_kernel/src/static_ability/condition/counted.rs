@@ -416,6 +416,7 @@ const fn tally_players(players: Players) -> Option<Players> {
     match players {
         Players::You | Players::EachOpponent | Players::EachPlayer => Some(players),
         Players::Target(_)
+        | Players::YouAndTarget(_)
         | Players::ControllerOf(_)
         | Players::OwnerOf(_)
         | Players::Enchanted

@@ -82,6 +82,7 @@ impl Ctx {
                 Players::EachPlayer => noun,
                 Players::EachOpponent => format!("{noun} your opponents control"),
                 Players::Target(_)
+                | Players::YouAndTarget(_)
                 | Players::ControllerOf(_)
                 | Players::OwnerOf(_)
                 | Players::ThatPlayer

@@ -111,6 +111,10 @@ impl Ctx {
             }
             Players::Who(players, condition) => self.players_with(*players, condition),
             Players::Target(n) => self.target(n).unwrap_or_else(|| "that player".to_owned()),
+            Players::YouAndTarget(n) => format!(
+                "you and {}",
+                self.target(n).unwrap_or_else(|| "that player".to_owned())
+            ),
             Players::LostLifeThisTurn => "each player who lost life this turn".to_owned(),
             Players::TargetOrController(_) => {
                 "that player or that planeswalker's controller".to_owned()
@@ -148,6 +152,7 @@ impl Ctx {
                 Players::EachPlayer => "each of your teammates".to_owned(),
                 other @ (Players::EachOpponent
                 | Players::Target(_)
+                | Players::YouAndTarget(_)
                 | Players::ControllerOf(_)
                 | Players::OwnerOf(_)
                 | Players::Enchanted
@@ -251,6 +256,7 @@ impl Ctx {
             other @ (Players::EachOpponent
             | Players::EachPlayer
             | Players::Target(_)
+            | Players::YouAndTarget(_)
             | Players::ControllerOf(_)
             | Players::OwnerOf(_)
             | Players::Enchanted

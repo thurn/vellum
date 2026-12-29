@@ -151,7 +151,11 @@ fn started<L: Layout>(
 /// which creatures those are is read as attackers are declared, so one that arrives later can't
 /// attack either (see CR 611.2c at [`beside_target`]).
 fn keeps_from_attacking_you(rule: &RuleChange) -> bool {
-    matches!(rule.what, Governed::AttackYou(Objects::All { .. }))
+    matches!(
+        rule.what,
+        Governed::AttackYou(Objects::All { .. })
+            | Governed::AttackYouOrYourPlaneswalkers(Objects::All { .. })
+    )
 }
 
 /// The players `rule` is for as its effect begins. Those read for the controller are found without
@@ -281,7 +285,12 @@ fn during_next_turns<L: Layout>(
     rule: &'static RuleChange,
 ) -> Result<Outcome<L>, Full> {
     let players = players_of(run, rule);
-    let by = spell_cost::started::amount(run, rule)?;
+    let by = if keeps_from_attacking_you(rule) {
+        // Who "you" is, whom the declaration of attackers protects.
+        u32::try_from(run.resolution().entry.controller().index()).ok()
+    } else {
+        spell_cost::started::amount(run, rule)?
+    };
     let (game, resolution) = run.resolving();
     for player in game.state.players_in_turn_order(players) {
         let duration = Duration::during_next_turn(player);

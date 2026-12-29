@@ -306,6 +306,7 @@ impl Players {
             | Players::EachOpponent
             | Players::EachPlayer
             | Players::Target(_)
+            | Players::YouAndTarget(_)
             | Players::ThatPlayer
             | Players::SubgameNonwinners
             | Players::ClashOpponent

@@ -479,7 +479,8 @@ pub(in crate::derive) fn matches(
             | Players::EachOther(_)
             | Players::ControllerOf(_)
             | Players::OwnerOf(_)
-            | Players::Target(_) => None,
+            | Players::Target(_)
+            | Players::YouAndTarget(_) => None,
         },
         part => printed(part),
     }

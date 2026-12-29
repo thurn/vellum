@@ -447,11 +447,16 @@ pub(super) fn candidate<L: Layout>(
         ShieldFilter::ByObject(rider) => {
             (Change::PreventLinked, card_of(s, &shield, rider.spell()))
         }
-        // "For each 1 damage prevented this way, put a +1/+1 counter on that creature".
-        ShieldFilter::Then(rider) if shield.shield.scope == ShieldScope::To => (
-            Change::PreventLinked,
-            rider.by.and_then(|by| card_of(s, &shield, by)),
-        ),
+        // "For each 1 damage prevented this way, put a +1/+1 counter on that creature", or
+        // create tokens for combat damage prevented to you.
+        ShieldFilter::Then(rider)
+            if matches!(shield.shield.scope, ShieldScope::To | ShieldScope::CombatTo) =>
+        {
+            (
+                Change::PreventLinked,
+                rider.by.and_then(|by| card_of(s, &shield, by)),
+            )
+        }
         ShieldFilter::Follows(follow) => shield_follows::change(s, t, &shield, follow)?,
         ShieldFilter::Any
         | ShieldFilter::Source(_)

@@ -1,6 +1,8 @@
 //! The ability of a card that deals the damage its shield prevents.
 
-use crate::check::{deals_to_spells_target, gains_prevented_life, puts_prevented_counters};
+use crate::check::{
+    creates_prevented_tokens, deals_to_spells_target, gains_prevented_life, puts_prevented_counters,
+};
 use crate::index::AbilityIx;
 
 use super::{CardDef, Face, FaceIx};
@@ -39,6 +41,14 @@ impl CardDef {
         (self.faces.get(usize::from(face.0)))
             .and_then(|face| face.abilities.get(ability.index()))
             .is_some_and(puts_prevented_counters)
+    }
+
+    /// Whether the ability at `ability` of that face creates tokens for each 1 damage a shield
+    /// prevents (`Ability::replacing(&Replacement::IF_PREVENTED).effect(&create_tokens_arriving(you(), token, Amount::Carried, Arrival::NONE))`).
+    pub fn creates_prevented(&self, face: FaceIx, ability: AbilityIx) -> bool {
+        (self.faces.get(usize::from(face.0)))
+            .and_then(|face| face.abilities.get(ability.index()))
+            .is_some_and(creates_prevented_tokens)
     }
 
     /// The ability of the card that gains life equal to the damage a shield prevents:

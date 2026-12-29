@@ -134,6 +134,19 @@ impl Ctx {
                 };
             }
             Governed::AttackYouOrYourPlaneswalkers(attackers) => {
+                if rule.when == When::Never
+                    && rule.players != Players::You
+                    && matches!(
+                        attackers,
+                        Objects::All {
+                            zone: crate::Zone::Battlefield,
+                            filter: Filter::Any,
+                        }
+                    )
+                {
+                    let player = self.player(rule.players);
+                    return format!("{player} can't attack you or planeswalkers you control");
+                }
                 return self.attack_you_restriction(attackers, &who, rule.when);
             }
             Governed::AttackYou(attackers) => {

@@ -75,6 +75,7 @@ impl Defenders {
             Players::You
             | Players::EachPlayer
             | Players::Target(_)
+            | Players::YouAndTarget(_)
             | Players::ControllerOf(_)
             | Players::OwnerOf(_)
             | Players::SubgameNonwinners

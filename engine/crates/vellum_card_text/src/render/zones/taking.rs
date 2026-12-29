@@ -225,6 +225,25 @@ impl Ctx {
                 format!("put all revealed cards not cast this way {rest}"),
             ]);
         }
+        if matches!(then.found, PutTo::BattlefieldOrHand { tapped: false, .. }) {
+            let offer = if player == Players::You {
+                "you may put that card onto the battlefield".to_owned()
+            } else {
+                self.clause(player, ("may put", "may put"), |_| {
+                    "that card onto the battlefield".to_owned()
+                })
+            };
+            let hand = if player == Players::You {
+                format!("if you don't, put it into {library} hand")
+            } else {
+                let otherwise = self.clause(player, ("put", "puts"), |_| {
+                    format!("it into {library} hand")
+                });
+                format!("if they don't, {otherwise}")
+            };
+            let others = self.clause(player, ("put", "puts"), |_| format!("the rest {rest}"));
+            return Some(vec![reveal.to_owned(), offer, hand, others]);
+        }
         let kind = Kind::Card(None);
         let noun = self.noun(*then.sorting()?, kind);
         let which = match noun.singular(kind).strip_prefix("card with mana value ") {

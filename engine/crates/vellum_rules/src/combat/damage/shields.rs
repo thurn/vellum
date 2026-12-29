@@ -144,19 +144,24 @@ pub(crate) fn prevent_instruction<L: Layout>(
     }
     let (duration, players_duration) = durations(prevention, run.resolution().controller());
     // "If damage is prevented this way, ..." is kept with the shield, which carries it out. The
-    // card table lets only a shield on what would deal the damage have one, or one that puts
-    // counters on the permanent it is on. A reflexive ability waits by itself, below.
-    let puts_counters = then.is_some_and(|ability| {
+    // card table lets only a shield on what would deal the damage have one, one that puts
+    // counters on the permanent it is on, or one that creates tokens for the damage it prevents.
+    // A reflexive ability waits by itself, below.
+    let (puts_counters, creates_prevented) = then.map_or((false, false), |ability| {
         let (game, resolution) = run.resolving();
         let (card, face, _) = resolution.text();
-        (game.table.def(card)).puts_prevented(face, ability)
+        let def = game.table.def(card);
+        (
+            def.puts_prevented(face, ability),
+            def.creates_prevented(face, ability),
+        )
     });
     let rider = then
-        .filter(|_| side == PreventSide::ByToPlayers || puts_counters)
+        .filter(|_| side == PreventSide::ByToPlayers || puts_counters || creates_prevented)
         .map(|ability| {
             let entry = &run.resolution().entry;
             ShieldRider {
-                by: entry.object(),
+                by: entry.object().or_else(|| entry.spell()),
                 face: run.resolution().text().1,
                 ability,
                 you: entry.controller(),
@@ -212,7 +217,10 @@ pub(crate) fn prevent_instruction<L: Layout>(
         // wait for it.
         if let Some(then) = then
             && !matches!(limit, ShieldLimit::Next(_))
-            && !matches!(shield.filter, ShieldFilter::SourceDealsToPlayer(_))
+            && !matches!(
+                shield.filter,
+                ShieldFilter::SourceDealsToPlayer(_) | ShieldFilter::Then(_)
+            )
         {
             wait_for_prevention(run, then)?;
         }

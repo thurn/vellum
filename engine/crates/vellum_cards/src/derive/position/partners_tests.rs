@@ -121,7 +121,8 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
             | Players::MostLife
             | Players::LeastLife
             | Players::Who(..)
-            | Players::Target(_) => (false, false),
+            | Players::Target(_)
+            | Players::YouAndTarget(_) => (false, false),
         },
         Filter::Token
         | Filter::Attacking

@@ -343,6 +343,7 @@ impl Ctx {
             Players::EachOpponent => "each opponent",
             Players::You
             | Players::Target(_)
+            | Players::YouAndTarget(_)
             | Players::ControllerOf(_)
             | Players::OwnerOf(_)
             | Players::ThatPlayer

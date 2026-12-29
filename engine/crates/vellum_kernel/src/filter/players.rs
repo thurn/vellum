@@ -145,6 +145,7 @@ pub fn is_for(players: &Players, player: Seat, you: Seat) -> bool {
         // See CR 102.1: "A player is one of the people in the game."
         Players::EachPlayer => true,
         Players::Target(_)
+        | Players::YouAndTarget(_)
         | Players::ControllerOf(_)
         | Players::OwnerOf(_)
         | Players::Enchanted

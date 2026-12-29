@@ -208,9 +208,10 @@ impl Scope<'_> {
             },
             Some(Duration::ControllersNextCombat) => next_combat(effect),
             Some(Duration::ThatCombat) => that_combat(effect),
-            // Its waiting part is only read of a ban on casting and a skipped step or phase that a
-            // resolved effect makes, and of a requirement on creatures the effect names.
-            Some(Duration::DuringTheirNextTurn) if !matches!(effect, Effect::ChangeRule { rule, .. } if (matches!(rule.what, Governed::CastSpells(_)) || rule.what.takes_part_of_turn()) && matches!(rule.when, When::Never) || matches!(rule.what, Governed::PlayersCreaturesAttackPermanentIfAble(_)) || rule.what.awaits_controllers_turn()) => {
+            // Its waiting part is only read of a ban on casting, a skipped step or phase, a ban
+            // on attacking you that a resolved effect makes for a named player, and a requirement
+            // on creatures the effect names.
+            Some(Duration::DuringTheirNextTurn) if !matches!(effect, Effect::ChangeRule { rule, .. } if (matches!(rule.what, Governed::CastSpells(_)) || rule.what.takes_part_of_turn()) && matches!(rule.when, When::Never) || matches!(rule.what, Governed::PlayersCreaturesAttackPermanentIfAble(_)) || matches!((rule.what, rule.players, rule.when), (Governed::AttackYou(Objects::All { zone: crate::Zone::Battlefield, .. }) | Governed::AttackYouOrYourPlaneswalkers(Objects::All { zone: crate::Zone::Battlefield, .. }), Players::ThatPlayer, When::Never)) || rule.what.awaits_controllers_turn()) => {
                 Err(Malformed::DuringTheirNextTurn)
             }
             Some(Duration::EndOfTheirNextTurn | Duration::UntilTheirNextEndStep) => match effect {

@@ -515,6 +515,7 @@ pub const fn cant_gain_life(players: Players, duration: Duration) -> Effect {
         Players::ThatPlayer => &THAT_PLAYER,
         Players::Target(n) if (n.get() as usize) < TARGETS.len() => &TARGETS[n.get() as usize],
         Players::Target(_)
+        | Players::YouAndTarget(_)
         | Players::ControllerOf(_)
         | Players::OwnerOf(_)
         | Players::SubgameNonwinners

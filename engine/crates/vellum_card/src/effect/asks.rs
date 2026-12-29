@@ -55,7 +55,10 @@ impl Effect {
                 then:
                     Some(
                         &crate::Revealed {
-                            found: crate::PutTo::CastFreeOrBottom | crate::PutTo::BattlefieldAttacking,
+                            found:
+                                crate::PutTo::CastFreeOrBottom
+                                | crate::PutTo::BattlefieldAttacking
+                                | crate::PutTo::BattlefieldOrHand { .. },
                             ..
                         }
                         | &crate::Revealed {
@@ -68,7 +71,10 @@ impl Effect {
             | Effect::RevealUntilCounted {
                 then:
                     &crate::Revealed {
-                        found: crate::PutTo::CastFreeOrBottom | crate::PutTo::BattlefieldAttacking,
+                        found:
+                            crate::PutTo::CastFreeOrBottom
+                            | crate::PutTo::BattlefieldAttacking
+                            | crate::PutTo::BattlefieldOrHand { .. },
                         ..
                     }
                     | &crate::Revealed {

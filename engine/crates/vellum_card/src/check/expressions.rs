@@ -85,7 +85,7 @@ impl Scope<'_> {
             Players::OpponentsControllingMore(_) => Err(Malformed::NotYet(
                 "the opponents who control more than you other than in a static rule change",
             )),
-            Players::Target(target) => match self.target(*target) {
+            Players::Target(target) | Players::YouAndTarget(target) => match self.target(*target) {
                 Some(
                     TargetKind::Player
                     | TargetKind::PermanentOrPlayer

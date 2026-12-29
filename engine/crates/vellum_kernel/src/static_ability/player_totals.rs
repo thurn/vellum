@@ -36,6 +36,7 @@ pub(super) fn each_total<L: Layout>(
         Players::EachOpponent
         | Players::EachPlayer
         | Players::Target(_)
+        | Players::YouAndTarget(_)
         | Players::ControllerOf(_)
         | Players::OwnerOf(_)
         | Players::Enchanted

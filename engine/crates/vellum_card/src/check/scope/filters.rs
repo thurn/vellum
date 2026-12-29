@@ -13,7 +13,8 @@ const DAMAGED_PLAYERS: Malformed =
     Malformed::NotYet("the players dealt combat damage by this outside an instruction's set");
 
 /// Why a filter outside a resolving instruction or a trigger's condition can't ask who attacks "that
-/// player" or the player with the most life ([`Filter::attacks_a_player_an_ability_finds`]).
+/// player", the defending player, or the player with the most life
+/// ([`Filter::attacks_a_player_an_ability_finds`]).
 pub(in crate::check) const FOUND_BY_A_RESOLUTION: Malformed = Malformed::NotYet(
     "a creature attacking a player that only a resolution finds, outside its instructions",
 );
@@ -21,8 +22,8 @@ pub(in crate::check) const FOUND_BY_A_RESOLUTION: Malformed = Malformed::NotYet(
 /// Checks the players of [`Filter::AttackingPlayer`], whose readers compare the player attacked
 /// with the filter's "you", with the player the Aura a static ability is on enchants, which the
 /// card table admits only there (`vellum_kernel::filter::reads_players_of`), or, in the set of
-/// objects an instruction or condition names, with "that player" or the player with the most life
-/// ([`Filter::attacks_a_player_an_ability_finds`]).
+/// objects an instruction or condition names, with "that player", the defending player, or the
+/// player with the most life ([`Filter::attacks_a_player_an_ability_finds`]).
 const fn attacked(players: &Players) -> Checked {
     if matches!(
         players,
@@ -31,6 +32,7 @@ const fn attacked(players: &Players) -> Checked {
             | Players::EachPlayer
             | Players::Enchanted
             | Players::ThatPlayer
+            | Players::DefendingPlayer
             | Players::MostLife
     ) {
         Ok(())
@@ -223,9 +225,9 @@ impl Scope<'_> {
             | Filter::ProtectedBy(players)
             | Filter::AttachedToPlayer(players) => self.players(players),
             // No resolution finds the player for a static ability.
-            Filter::AttackingPlayer(Players::ThatPlayer | Players::MostLife)
-                if matches!(self.ability.kind(), crate::AbilityKind::Static) =>
-            {
+            Filter::AttackingPlayer(
+                Players::ThatPlayer | Players::DefendingPlayer | Players::MostLife,
+            ) if matches!(self.ability.kind(), crate::AbilityKind::Static) => {
                 Err(FOUND_BY_A_RESOLUTION)
             }
             Filter::AttackingPlayer(players) => both(attacked(players), self.players(players)),

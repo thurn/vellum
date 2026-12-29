@@ -617,13 +617,21 @@ pub(super) const fn misplaced_destination(effect: &Effect) -> bool {
     } = effect
     {
         // The card found may enter under the control of the one who had it revealed, enter
-        // attacking, or be cast.
-        !matches!(
+        // attacking, be offered for the battlefield or hand, or be cast.
+        let allowed = matches!(
             found,
             PutTo::BattlefieldUnderYours { .. }
                 | PutTo::BattlefieldAttacking
                 | PutTo::CastFreeOrBottom
-        ) && only_a_look(*found)
+        ) || matches!(
+            found,
+            PutTo::BattlefieldOrHand {
+                only,
+                your_turn: false,
+                ..
+            } if only.is_empty()
+        );
+        !allowed && only_a_look(*found)
     } else {
         false
     }

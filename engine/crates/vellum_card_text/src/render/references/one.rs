@@ -54,6 +54,7 @@ impl Ctx {
             Players::EachPlayer => format!("{noun} a player controls"),
             Players::EachOpponent => format!("{noun} an opponent controls"),
             other @ (Players::Target(_)
+            | Players::YouAndTarget(_)
             | Players::ControllerOf(_)
             | Players::OwnerOf(_)
             | Players::Enchanted

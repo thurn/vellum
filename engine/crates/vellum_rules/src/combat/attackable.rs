@@ -128,7 +128,7 @@ pub(crate) fn barred_by_permanents<L: Layout>(
         barred.players = barring.with_planeswalkers;
         barred.alone = barring.alone;
         barred_by_effects(s, slot, of_kind, &mut barred.players);
-        barred_by_effects_on_controller(s, t, slot, of_kind, &mut barred.alone);
+        barred_by_effects_on_controller(s, t, slot, of_kind, &mut barred);
     }
     let protecting = t.rules_of(RuleKind::PlayerCantBeAttacked);
     if !protecting.is_empty() {
@@ -173,9 +173,10 @@ fn seated<L: Layout>(s: &State<L>, seat: u32) -> Option<Seat> {
         .find(|player| u32::try_from(player.index()).is_ok_and(|index| index == seat))
 }
 
-/// Adds to `alone` those whom resolved effects on the controller of the creature in `slot` keep it
-/// from attacking, as "creatures they control can't attack you this turn" does: that player, and
-/// none of their planeswalkers. It is read of whoever controls the creature now (see CR 611.2c).
+/// Adds to `barred` those whom resolved effects on the controller of the creature in `slot` keep
+/// it from attacking: `AttackYou` bars the player alone in `barred.alone`, while
+/// `AttackYouOrYourPlaneswalkers` also bars planeswalkers they control in `barred.players`. It is
+/// read of whoever controls the creature now (see CR 611.2c).
 #[cold]
 #[inline(never)]
 fn barred_by_effects_on_controller<L: Layout>(
@@ -183,14 +184,20 @@ fn barred_by_effects_on_controller<L: Layout>(
     t: &GameTable,
     slot: L::Slot,
     of_kind: Rules,
-    alone: &mut PlayerSet,
+    barred: &mut Barred,
 ) {
     for (id, seat, words) in s.started_rules_worded(s.controller(slot), of_kind) {
         if let Governed::AttackYou(Objects::All { filter, .. }) = t.rule(id).what
             && let Some(you) = seated(s, seat)
             && filter.matches(s, t, slot, you, &words)
         {
-            alone.insert(you);
+            barred.alone.insert(you);
+        } else if let Governed::AttackYouOrYourPlaneswalkers(Objects::All { filter, .. }) =
+            t.rule(id).what
+            && let Some(you) = seated(s, seat)
+            && filter.matches(s, t, slot, you, &words)
+        {
+            barred.players.insert(you);
         }
     }
 }

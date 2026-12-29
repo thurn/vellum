@@ -470,6 +470,9 @@ pub enum Players {
     /// players may be chosen: any for "target player", and for "target opponent" those a
     /// [`Filter::Whose`] of [`Players::EachOpponent`] accepts.
     Target(SpecIx),
+    /// "You and target opponent" or "you and target player": you (see CR 109.5) and the players
+    /// chosen for the `n`th instance of the word "target", counting from 0 (see CR 115.1).
+    YouAndTarget(SpecIx),
     /// "Its controller", "their controllers"
     /// ([CR 110.2](https://yawgatog.com/resources/magic-rules/#R1102)): "A permanent's
     /// controller is, by default, the player under whose control it entered the battlefield."

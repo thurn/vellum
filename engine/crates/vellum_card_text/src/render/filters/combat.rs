@@ -75,17 +75,18 @@ pub(in crate::render) fn attacked(players: Players) -> &'static str {
         Players::EachOpponent => "one of your opponents",
         Players::Enchanted => "enchanted player",
         Players::ThatPlayer => "them",
+        Players::DefendingPlayer => "that player",
         Players::MostLife => "the player with the most life or tied for most life",
         _ => "a player",
     }
 }
 
-/// "That's attacking [players]" of one creature, and of several "attacking them", as Within Range
-/// says of each opponent.
+/// "That's attacking [players]" of one creature, and of several "attacking them" or "attacking
+/// that player", as Within Range says of each opponent.
 pub(super) fn add_attacked(noun: &mut Noun, players: Players) {
     let whom = attacked(players);
     let one = format!("that's attacking {whom}");
-    if players == Players::ThatPlayer {
+    if matches!(players, Players::ThatPlayer | Players::DefendingPlayer) {
         noun.numbered_suffix(one, format!("attacking {whom}"));
     } else {
         noun.suffix(one);

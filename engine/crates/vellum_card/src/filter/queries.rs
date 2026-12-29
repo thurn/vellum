@@ -574,7 +574,11 @@ impl Filter {
             | Filter::AttachedTo(_)
             | Filter::AttachedToPlayer(_)
             | Filter::InCombatWith(..)
-            | Filter::AttackingPlayer(crate::Players::ThatPlayer | crate::Players::MostLife)
+            | Filter::AttackingPlayer(
+                crate::Players::ThatPlayer
+                | crate::Players::DefendingPlayer
+                | crate::Players::MostLife,
+            )
             | Filter::Chosen(ChosenKind::CardName) => true,
             Filter::Not(filter) => filter.compares_names(),
             Filter::All(filters) | Filter::AnyOf(filters) => {

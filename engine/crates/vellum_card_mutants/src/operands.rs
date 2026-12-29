@@ -100,7 +100,9 @@ fn other_players(player: Players) -> Neighbours<Players> {
         Players::OwnerOf(o) => vec![("Players::ControllerOf".to_owned(), Players::ControllerOf(o))],
         // "Each player" for "target player": in a two-player game the other player acts too. "Each
         // opponent" is all "target opponent" can choose, and "you" may be whom a scenario targets.
-        Players::Target(_) => vec![("Players::EachPlayer".to_owned(), Players::EachPlayer)],
+        Players::Target(_) | Players::YouAndTarget(_) => {
+            vec![("Players::EachPlayer".to_owned(), Players::EachPlayer)]
+        }
         // In a two-player game no scenario could tell each opponent from the defending player.
         Players::ThatPlayer
         | Players::EachOther(_)
@@ -290,6 +292,7 @@ fn other_chooser(player: Players) -> Neighbours<Players> {
         // A card outside the battlefield often has no controller distinct from its owner.
         Players::EachOpponent
         | Players::Target(_)
+        | Players::YouAndTarget(_)
         | Players::SubgameNonwinners
         | Players::ClashOpponent
         | Players::Unable

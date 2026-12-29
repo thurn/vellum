@@ -206,6 +206,7 @@ impl Ctx {
             Players::EachPlayer => "a player".to_owned(),
             Players::EachOpponent => "an opponent".to_owned(),
             other @ (Players::Target(_)
+            | Players::YouAndTarget(_)
             | Players::ControllerOf(_)
             | Players::OwnerOf(_)
             | Players::ThatPlayer
@@ -507,6 +508,7 @@ impl Ctx {
             ),
             Players::You => ("you".to_owned(), if positive { "were" } else { "weren't" }),
             other @ (Players::Target(_)
+            | Players::YouAndTarget(_)
             | Players::ControllerOf(_)
             | Players::OwnerOf(_)
             | Players::ThatPlayer

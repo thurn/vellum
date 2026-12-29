@@ -207,7 +207,11 @@ pub(super) fn match_delayed<L: Layout>(
                 if d.info.carries_group() {
                     info
                 } else {
+                    // Keep the player from the damage event so effects naming "each other opponent"
+                    // exclude the player who was dealt the damage rather than the player carried by
+                    // the delaying event.
                     TriggerInfo {
+                        subject: info.subject,
                         amount: info.amount,
                         ..d.info
                     }

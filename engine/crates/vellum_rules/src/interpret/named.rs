@@ -369,7 +369,9 @@ impl<L: Layout> Scene<'_, L> {
                 .is_some_and(|host| self.players(*players).contains(host)),
             // "Attacking that player": a creature attacking a planeswalker or a battle attacks no
             // player (see CR 508.1b).
-            Filter::AttackingPlayer(&players @ (Players::ThatPlayer | Players::MostLife)) => {
+            Filter::AttackingPlayer(
+                &players @ (Players::ThatPlayer | Players::DefendingPlayer | Players::MostLife),
+            ) => {
                 matches!(self.s.object(slot).attack_target(), Some(AttackTarget::Player(attacked))
                     if self.players(players).contains(attacked))
             }

@@ -64,7 +64,10 @@ pub(super) fn of_creatures_cant_attack(
 pub(super) fn of_creatures_cant_attack_you(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
     let named = matches!(
         (rule.what, rule.players),
-        (Governed::AttackYou(_), Players::ThatPlayer)
+        (
+            Governed::AttackYou(_) | Governed::AttackYouOrYourPlaneswalkers(_),
+            Players::ThatPlayer
+        )
     );
     if named {
         Ok(RuleKind::CantAttackYou)

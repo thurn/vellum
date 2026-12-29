@@ -111,6 +111,7 @@ impl Ctx {
             }
             other @ (Players::You
             | Players::Target(_)
+            | Players::YouAndTarget(_)
             | Players::ControllerOf(_)
             | Players::OwnerOf(_)
             | Players::Enchanted

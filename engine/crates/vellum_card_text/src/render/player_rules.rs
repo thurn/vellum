@@ -139,6 +139,7 @@ impl Ctx {
                     "your opponents play with the top card of their libraries revealed".to_owned()
                 }
                 other @ (Players::Target(_)
+                | Players::YouAndTarget(_)
                 | Players::ControllerOf(_)
                 | Players::OwnerOf(_)
                 | Players::ThatPlayer
@@ -320,6 +321,7 @@ impl Ctx {
             Players::EachOpponent => "your opponents can't gain life".to_owned(),
             other @ (Players::You
             | Players::Target(_)
+            | Players::YouAndTarget(_)
             | Players::ControllerOf(_)
             | Players::OwnerOf(_)
             | Players::ThatPlayer

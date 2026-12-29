@@ -81,6 +81,7 @@ impl Ctx {
             Players::EachPlayer => ("a player".to_owned(), true),
             Players::DefendingPlayer if self.defender_named => ("that player".to_owned(), true),
             other @ (Players::Target(_)
+            | Players::YouAndTarget(_)
             | Players::ControllerOf(_)
             | Players::OwnerOf(_)
             | Players::Enchanted
@@ -125,6 +126,7 @@ impl Ctx {
             Players::EachPlayer => "a".to_owned(),
             other @ (Players::You
             | Players::Target(_)
+            | Players::YouAndTarget(_)
             | Players::ControllerOf(_)
             | Players::OwnerOf(_)
             | Players::Enchanted

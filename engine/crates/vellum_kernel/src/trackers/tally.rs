@@ -270,6 +270,7 @@ impl<L: Layout> State<L> {
             Players::EachOpponent => self.opponents_of(you),
             Players::EachPlayer
             | Players::Target(_)
+            | Players::YouAndTarget(_)
             | Players::ControllerOf(_)
             | Players::OwnerOf(_)
             | Players::Enchanted

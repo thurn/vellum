@@ -97,6 +97,7 @@ impl Players {
             | Players::OpponentsControllingMore(_)
             | Players::Chosen => false,
             Players::Target(_)
+            | Players::YouAndTarget(_)
             | Players::ThatPlayer
             | Players::SubgameNonwinners
             | Players::ClashOpponent

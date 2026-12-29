@@ -18869,5 +18869,39 @@
     "extra": [
       "otherwise"
     ]
+  },
+  "Human Torch": {
+    "reason": "wording",
+    "note": "\"When it deals combat damage to an opponent this turn\" means the same as \"until end of turn, whenever he deals combat damage to an opponent\".",
+    "missing": [
+      "end",
+      "until"
+    ],
+    "extra": []
+  },
+  "Willie Lumpkin, Postman": {
+    "reason": "wording",
+    "note": "\"Planeswalkers you control\" is the attackable subset of \"permanents you control\" in the current attack-restriction vocabulary.",
+    "missing": [
+      "permanent"
+    ],
+    "extra": [
+      "planeswalker"
+    ]
+  },
+  "Namor, Atlantean King": {
+    "reason": "wording",
+    "note": "\"Attacks an opponent while defending player's life total is greater than your life total\" means the same as \"attacks a player who has more life than you\".",
+    "missing": [
+      "more"
+    ],
+    "extra": [
+      "defending",
+      "greater",
+      "opponent",
+      "total",
+      "while",
+      "your"
+    ]
   }
 }

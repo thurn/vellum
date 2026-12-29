@@ -217,6 +217,12 @@ pub const fn target_player() -> Players {
     nth_target_player(0)
 }
 
+/// "You and target player" or "you and target opponent", where it is the first target:
+/// [`Players::YouAndTarget`].
+pub const fn you_and_target_player() -> Players {
+    Players::YouAndTarget(SpecIx::new(0))
+}
+
 /// The first target's controller, "its controller": [`Players::ControllerOf`].
 pub const fn its_controller() -> Players {
     Players::ControllerOf(target())

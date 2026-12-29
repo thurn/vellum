@@ -541,6 +541,7 @@ impl Ctx {
             Players::You if positive => (self.player(players), "have"),
             Players::You => (self.player(players), "haven't"),
             other @ (Players::Target(_)
+            | Players::YouAndTarget(_)
             | Players::ControllerOf(_)
             | Players::OwnerOf(_)
             | Players::ThatPlayer

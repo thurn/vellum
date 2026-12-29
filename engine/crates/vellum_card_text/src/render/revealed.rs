@@ -41,7 +41,7 @@ impl Ctx {
     pub(super) fn revealed_by_each(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
         let [
             Effect::Reveal(Objects::LibraryTop {
-                players: revealing @ Players::Target(_),
+                players: revealing @ (Players::Target(_) | Players::YouAndTarget(_)),
                 count: Amount::Fixed(1),
             }),
             Effect::ForEachPlayer {
@@ -66,11 +66,19 @@ impl Ctx {
         }
         let who = self.player(**revealing);
         let card = self.objects(*card);
-        Some(vec![
-            format!("{who} each reveal the top card of their library"),
-            format!("they each lose life equal to the mana value of {card}"),
-            "then they each put the card they revealed into their hand".to_owned(),
-        ])
+        if matches!(revealing, Players::YouAndTarget(_)) {
+            Some(vec![
+                format!("{who} each reveal the top card of your library"),
+                format!("you each lose life equal to the mana value of {card}"),
+                "you each put the card you revealed into your hand".to_owned(),
+            ])
+        } else {
+            Some(vec![
+                format!("{who} each reveal the top card of their library"),
+                format!("they each lose life equal to the mana value of {card}"),
+                "then they each put the card they revealed into their hand".to_owned(),
+            ])
+        }
     }
 
     /// "Reveal the top seven cards of your library. Put all enchantment cards from among them

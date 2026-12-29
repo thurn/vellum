@@ -39,6 +39,7 @@ impl Ctx {
             Players::You => "you cast".to_owned(),
             Players::EachOpponent => "your opponents cast".to_owned(),
             Players::Target(_)
+            | Players::YouAndTarget(_)
             | Players::ControllerOf(_)
             | Players::OwnerOf(_)
             | Players::Enchanted

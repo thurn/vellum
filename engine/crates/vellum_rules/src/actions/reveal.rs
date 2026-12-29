@@ -217,6 +217,18 @@ pub(crate) fn until_instruction<L: Layout>(
                 // library (see CR 400.7).
                 others = shown & game.state.in_zone(Zone::Library);
             }
+            PutTo::BattlefieldOrHand { tapped, .. } => {
+                if !matched.is_empty() {
+                    library::battlefield_or_hand(
+                        game,
+                        resolving,
+                        revealer,
+                        matched,
+                        tapped,
+                        Some(Filter::Any),
+                    )?;
+                }
+            }
             PutTo::Hand { .. }
             | PutTo::Battlefield { .. }
             | PutTo::BattlefieldMayTransform
@@ -226,7 +238,6 @@ pub(crate) fn until_instruction<L: Layout>(
             | PutTo::Exile
             | PutTo::LibraryBottom
             | PutTo::RevealOnTop
-            | PutTo::BattlefieldOrHand { .. }
             | PutTo::BattlefieldOrHandIf { .. }
             | PutTo::MayEnterMatchingElseHand(_)
             | PutTo::BattlefieldLandsTapped => {

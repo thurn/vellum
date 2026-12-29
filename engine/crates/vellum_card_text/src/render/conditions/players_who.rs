@@ -117,6 +117,7 @@ impl Ctx {
             Players::EachPlayer => ("player".to_owned(), "players".to_owned()),
             other @ (Players::You
             | Players::Target(_)
+            | Players::YouAndTarget(_)
             | Players::ControllerOf(_)
             | Players::OwnerOf(_)
             | Players::Enchanted

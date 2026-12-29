@@ -33,6 +33,7 @@ pub fn instead_of_drawing(ability: &Ability) -> Result<Instead, Unreplaced> {
     match players {
         Players::You | Players::EachOpponent | Players::EachPlayer => Ok(instead),
         Players::Target(_)
+        | Players::YouAndTarget(_)
         | Players::ControllerOf(_)
         | Players::OwnerOf(_)
         | Players::Enchanted

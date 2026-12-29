@@ -153,12 +153,13 @@ pub(super) const fn rider(scope: super::Scope<'_>, effect: &Effect) -> Checked {
             let yours = matches!(to, Recipients::Players(Players::You))
                 && matches!(prevention, Prevention::NextTime)
                 && matches!(side, PreventSide::To);
-            if yours
-                && (reflexive(face, *then)
-                    || matches!(from, Some(Filter::Any))
-                        && !*combat_only
-                        && then.index() < face.abilities.len()
-                        && gains_prevented_life(&face.abilities[then.index()]))
+            if super::prevention_tokens::all_to_you_creates_tokens(face, effect)
+                || yours
+                    && (reflexive(face, *then)
+                        || matches!(from, Some(Filter::Any))
+                            && !*combat_only
+                            && then.index() < face.abilities.len()
+                            && gains_prevented_life(&face.abilities[then.index()]))
             {
                 Ok(())
             } else {

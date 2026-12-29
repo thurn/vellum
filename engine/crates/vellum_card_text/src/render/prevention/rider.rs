@@ -32,6 +32,25 @@ impl Ctx {
             }
             _ => {}
         }
+        if prevention == Prevention::All
+            && let Some(ability) = then
+            && let Some(rider) = self
+                .face
+                .and_then(|face| face.abilities.get(ability.index()))
+                .filter(|rider| rider.replacement() == Some(&crate::Replacement::IF_PREVENTED))
+            && let crate::Behavior::Data(crate::Effect::CreateTokens {
+                player: crate::Players::You,
+                token,
+                count: Amount::Carried,
+                arrival,
+            }) = rider.body()
+            && *arrival == crate::effect::Arrival::NONE
+        {
+            let created = self.tokens(token, Amount::Fixed(1));
+            return vec![format!(
+                "for each 1 damage prevented this way, create {created}"
+            )];
+        }
         then.map_or_else(Vec::new, |then| self.when_prevented(then))
     }
 
