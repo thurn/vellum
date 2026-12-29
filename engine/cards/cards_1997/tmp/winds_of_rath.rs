@@ -9,10 +9,10 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::WindsOfRath
-    .abilities(&[Ability::spell().effect(&destroy_without_regeneration(permanents(
-        Filter::All(&[
+    .abilities(&[
+        Ability::spell().effect(&destroy_without_regeneration(permanents(Filter::All(&[
             Filter::Types(Types::CREATURE),
             Filter::Not(&Filter::Enchanted { ours: false }),
-        ]),
-    )))])
+        ])))),
+    ])
     .card();

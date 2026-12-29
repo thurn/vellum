@@ -11,18 +11,20 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::LokiLordOfMisrule
-    .abilities(&[Ability::activated(Cost::of(mana("{U}"), &[CostPart::TAP]))
-        .as_a_sorcery()
-        .target(&TargetSpec::permanent(creature_you_control()))
-        .effect(&Effect::BecomeCopy {
-            objects: permanents(Filter::All(&[
-                creature_you_control(),
-                Filter::Not(&Filter::OneOf(&target())),
-            ])),
-            of: target(),
-            except: Some(ExceptIx::new(0)),
-            duration: Duration::EndOfTurn,
-        })])
+    .abilities(
+        &[Ability::activated(Cost::of(mana("{U}"), &[CostPart::TAP]))
+            .as_a_sorcery()
+            .target(&TargetSpec::permanent(creature_you_control()))
+            .effect(&Effect::BecomeCopy {
+                objects: permanents(Filter::All(&[
+                    creature_you_control(),
+                    Filter::Not(&Filter::OneOf(&target())),
+                ])),
+                of: target(),
+                except: Some(ExceptIx::new(0)),
+                duration: Duration::EndOfTurn,
+            })],
+    )
     .excepts(&[CopyException(&[CopyChange::WithoutSupertypes(
         Supertypes::LEGENDARY,
     )])])
