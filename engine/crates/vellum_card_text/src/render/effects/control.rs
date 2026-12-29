@@ -80,6 +80,10 @@ impl Ctx {
                  as it resolves",
                 super::super::words::with_article(kind.name())
             ),
+            StackEffect::MayExileLinkedAsResolves(spells) => format!(
+                "you may exile {} instead of putting it into its owner's graveyard as it resolves",
+                self.objects(spells)
+            ),
             StackEffect::GainsRebound(spells) => format!("{} gains rebound", self.objects(spells)),
             // "Whenever you cast ... with a mana cost that contains {X}, double the value of X."
             StackEffect::DoubleX(_) => "double the value of X".to_owned(),

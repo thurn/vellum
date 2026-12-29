@@ -14385,5 +14385,23 @@
     "card": "Silverquill, the Disputant",
     "scenario": "a printed and a given casualty are paid for separately and copy twice",
     "gap": "The harness answers one keyword cost for each cast, and this cast pays for casualty twice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sunken Palace",
+    "scenario": "Two mana of Sunken Palace spent on one spell copy it twice",
+    "gap": "XMage asks which seven of the fourteen cards in the graveyard the mana ability exiles, and the exporter does not supply that choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sunken Palace",
+    "scenario": "Two mana of Sunken Palace spent on one spell copy it twice",
+    "gap": "Forge's AI pays the mana cost of the second Sunken Palace's ability with the first one's mana, where Vellum's player pays it with two Islands, so only one of the two mana that copy is left for the spell."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Forger's Foundry",
+    "scenario": "Two mana of two Foundries on one spell ask which one exiles it",
+    "gap": "XMage exiles the spell with one of its two replacement effects without asking its controller, and the exporter does not say which Forger's Foundry Vellum's player picked."
   }
 ]

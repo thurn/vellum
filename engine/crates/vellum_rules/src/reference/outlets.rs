@@ -175,7 +175,10 @@ pub fn reference_outlets<L: Layout>(
     }
     let board = collect_permanents(s, t, player, paying)?;
     let pool = pool_units(s, t, player, Bitboard::EMPTY)?;
-    if !ample::could_pay(&board.permanents, &pool, cost) {
+    // Mana already in the pool whose spending is restricted, or that does something to what it is
+    // spent on, pays the cost and no other ability's price.
+    let spare = spare_units(s, t, player, paying)?;
+    if !ample::could_pay(&board.permanents, &[pool.as_slice(), &spare].concat(), cost) {
         return Some(false);
     }
     let status: Vec<u8> = (board.permanents.iter())
@@ -192,7 +195,7 @@ pub fn reference_outlets<L: Layout>(
         target: None,
         seen: BTreeSet::new(),
     };
-    search.search(&status, &board.counters, pool, Vec::new())
+    search.search(&status, &board.counters, pool, spare)
 }
 
 /// Whether `after` is a legal end state (permanent states, counter counts, and remaining mana

@@ -108,6 +108,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
             | crate::StackEffect::PlotAsResolves(_)
             | crate::StackEffect::ExileAndReturnAtEndStep(_)
             | crate::StackEffect::ExileOnResolveWith(..)
+            | crate::StackEffect::MayExileLinkedAsResolves(_)
             | crate::StackEffect::CounterOpposingEntries
             | crate::StackEffect::DoubleX(_)
             | crate::StackEffect::SetX { .. }

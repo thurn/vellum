@@ -3,7 +3,7 @@
 //! Implements: none. The module above declares the rules of restricted mana.
 
 use vellum_card::ManaGain;
-use vellum_card::{Behavior, Effect, Players};
+use vellum_card::{Behavior, Effect, Players, Rider};
 use vellum_kernel::mana_memory::RememberedMana;
 use vellum_kernel::mana_memory::marks::maker;
 use vellum_kernel::reference::Permanent;
@@ -50,7 +50,7 @@ pub(in crate::mana) fn add_amount<L: Layout>(
     let mana = RememberedMana {
         color,
         marks,
-        maker: maker(marks, source.into()),
+        maker: made_by_permanent(ability, marks, source.into()),
         ..made_by(s, t, source.slot(), ability, words)?.expect("a restricted mana ability")
     };
     let player = s.controller(source.slot());
@@ -78,9 +78,24 @@ pub(in crate::mana) fn made_by<L: Layout>(
         chosen_type: chosen_type(s, slot),
         marks,
         source: s.definition(slot).record(t).0,
-        maker: maker(marks, s.object_ref(slot)),
+        maker: made_by_permanent(ability, marks, s.object_ref(slot)),
         words: kept_words(s, words)?,
     }))
+}
+
+/// The permanent that the mana `ability` of `source` makes remembers: one that asks about its mana
+/// ([`maker`]), or one that a spell the mana pays for may be linked to
+/// ([`Rider::OfferExileOnResolution`]).
+fn made_by_permanent<L: Layout>(
+    ability: &vellum_card::Ability,
+    marks: u8,
+    source: ObjectRef<L>,
+) -> Option<ObjectRef<L>> {
+    let links = matches!(
+        ability.spend().and_then(|restriction| restriction.rider),
+        Some(Rider::OfferExileOnResolution { .. })
+    );
+    maker(marks, source).or(links.then_some(source))
 }
 
 /// The index by which mana names `words`, those its source has as it makes the mana
@@ -111,7 +126,8 @@ pub(in crate::mana) fn add_units<L: Layout>(
 }
 
 /// Spends the mana that remembers at `index` in `player`'s pool on what `paying` is for. Its
-/// rider, if it has one, does what it says to the spell ([`rider::ride`]).
+/// rider, if it has one, does what it says to the spell ([`rider::ride`]) or to the activated ability
+/// ([`rider::ride_activation`]).
 pub(in crate::mana) fn spend<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -125,8 +141,14 @@ pub(in crate::mana) fn spend<L: Layout>(
         "mana spent on what its restriction refuses"
     );
     let restriction = t.restriction(mana.restriction);
-    if let (Some(rider), Some(spell)) = (restriction.rider, paying.object) {
-        rider::ride(s, t, player, &mana, spell, restriction, rider)?;
+    match (restriction.rider, paying.object) {
+        (Some(rider), Some(spell)) => {
+            rider::ride(s, t, player, &mana, spell, restriction, rider)?;
+        }
+        (Some(Rider::CopyPaidAction { ability }), None) if paying.activates => {
+            rider::ride_activation(s, t, player, &mana, restriction, ability)?;
+        }
+        _ => {}
     }
     remember_one(s, t, player, &paying, &mana)?;
     Ok(mana.color)

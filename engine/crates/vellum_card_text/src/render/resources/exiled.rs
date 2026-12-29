@@ -19,6 +19,16 @@ impl Ctx {
         }
     }
 
+    /// The cards that spells may be cast from among: "cards exiled with this artifact", said with no
+    /// "the" there, and any others as [`Ctx::objects`] says them.
+    pub(in crate::render) fn offered(&mut self, cards: Objects) -> String {
+        let said = self.objects(cards);
+        match (cards, said.strip_prefix("the cards ")) {
+            (Objects::ExiledWithThis, Some(rest)) => format!("cards {rest}"),
+            _ => said,
+        }
+    }
+
     /// Whether one card at most is exiled with the object, which its abilities call "the exiled
     /// card": one a search or a cost of it exiles, or one it exiles as it enters.
     pub(in crate::render) fn exiles_one_card(&self) -> bool {

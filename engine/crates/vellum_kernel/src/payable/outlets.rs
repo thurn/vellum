@@ -14,8 +14,8 @@ use crate::pending::{MOST_OUTLET_CARDS, MOST_OUTLET_COLORS, MOST_OUTLET_PAID};
 /// What an outlet mana ability's cost takes besides mana, `{T}` and its source.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OutletCost {
-    /// One permanent sacrificed or exiled, up to [`MOST_OUTLET_PAID`] tapped, one card exiled from
-    /// a graveyard or a hand, or one discarded.
+    /// One permanent sacrificed or exiled, up to [`MOST_OUTLET_PAID`] tapped, one card exiled from a
+    /// hand or discarded, or up to [`MOST_OUTLET_CARDS`] exiled from a graveyard.
     One(CostAction, Chosen),
     /// Forage's two ways to pay (see CR 701.61a): three cards exiled from a graveyard, or a
     /// Food sacrificed. They take objects of different zones, so the first object chosen says
@@ -83,7 +83,8 @@ pub enum OutletMana {
 /// [`CostPart::Chosen`] part that sacrifices or exiles one permanent on the battlefield, taps up to
 /// [`MOST_OUTLET_PAID`], discards one card or exiles one from a hand, or `{T}` and one of these:
 /// forage, one card exiled from a graveyard, as Molt Tender's "{T}, Exile a card from your
-/// graveyard: Add one mana of any color" has, or collecting evidence of at most
+/// graveyard: Add one mana of any color" has, several, as Sunken Palace's "{1}{U}, {T}, Exile seven
+/// cards from your graveyard: Add {U}" has, up to [`MOST_OUTLET_CARDS`], or collecting evidence of at most
 /// [`MOST_OUTLET_CARDS`], which cards of mana value 1 reach in that many. An ability whose mana
 /// goes to a player its controller chooses is an outlet too where its cost is `{T}` alone.
 ///
@@ -150,6 +151,9 @@ fn cost_of(a: &Ability) -> Option<OutletCost> {
         // Even without {T}, each activation consumes a distinct graveyard card.
         OutletCost::One(CostAction::Exile, chosen) if chosen.zone == Zone::Graveyard => {
             chosen.measure == Measure::Count(1)
+                || matches!(chosen.measure, Measure::Count(2..=MOST_OUTLET_CARDS))
+                    && taps
+                    && !sacrifices_itself
         }
         OutletCost::One(action @ (CostAction::Exile | CostAction::Discard), chosen) => {
             (chosen.zone == Zone::Hand

@@ -75,6 +75,15 @@ pub enum StackEffect {
     ///
     /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
     ExileOnResolveWith(Objects, CounterKind),
+    /// "You may exile that spell instead of putting it into its owner's graveyard as it resolves"
+    /// ([CR 614.1a]): "Effects that use the word “instead” are replacement effects." As
+    /// [`StackEffect::PlotAsResolves`] does, it replaces only where the spell goes as it resolves,
+    /// so one that is countered or has no legal target goes where it would. The controller of the
+    /// ability chooses as the spell resolves. The card is then exiled with the ability's source,
+    /// whose other abilities find it ([`Objects::ExiledWithThis`]). Forger's Foundry.
+    ///
+    /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+    MayExileLinkedAsResolves(Objects),
     /// "Copy that spell. The copy targets [this]", as Ivy, Gleeful Spellthief says
     /// ([CR 707.10c]). The copy's targets become the permanent `to` names. No copy is made if
     /// that permanent can't be targeted by it.

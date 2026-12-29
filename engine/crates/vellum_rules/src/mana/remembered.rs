@@ -102,6 +102,9 @@ pub struct Paying<L: Layout = Small> {
     /// Whether it is for the ability being activated, the top of the stack, which `marks` are read
     /// for and which remembers the mana spent ([`marked`]).
     activation: bool,
+    /// Whether it is for the activated ability on top of the stack, which mana may copy as it is
+    /// spent ([`vellum_card::Rider::CopyPaidAction`]).
+    activates: bool,
     /// Whether tapping a creature for its mana differs from tapping a land for the same mana, since
     /// the cost untaps tapped permanents ([`Paying::setting_permanents_apart`]).
     untaps: bool,
@@ -146,6 +149,7 @@ impl<L: Layout> Paying<L> {
         of_colors: OfColors::NONE,
         snow_owed: 0,
         activation: false,
+        activates: false,
         untaps: false,
         from: None,
         tap_cost: None,
@@ -358,12 +362,16 @@ impl<L: Layout> Paying<L> {
                     ..Paying::card(card, face)
                 }
             }
-            StackItem::Activated { of, .. } => (of.source)
-                .filter(|&source| s.is_current(source))
-                .map_or(Paying::NOTHING, |source| {
-                    let keyworded = entry.ability_in(t).map_or(Keyworded::No, Keyworded::of);
-                    abilities_of(s, t, source.slot, keyworded)
-                }),
+            StackItem::Activated { of, .. } => Paying {
+                activates: true,
+                ..(of.source).filter(|&source| s.is_current(source)).map_or(
+                    Paying::NOTHING,
+                    |source| {
+                        let keyworded = entry.ability_in(t).map_or(Keyworded::No, Keyworded::of);
+                        abilities_of(s, t, source.slot, keyworded)
+                    },
+                )
+            },
             StackItem::Triggered { .. } => Paying::NOTHING,
         };
         let snow_any_color = t.can(Capability::MarksMana)

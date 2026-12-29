@@ -1902,6 +1902,9 @@
     "tools/tests/test_xmage_crew.py": [
       "data/oracle-token-names.json"
     ],
+    "tools/tests/test_xmage_exile_offers.py": [
+      "data/oracle-xmage-card-bugs.json"
+    ],
     "tools/tests/test_xmage_forced_replay.py": [
       "data/oracle-token-names.json"
     ],

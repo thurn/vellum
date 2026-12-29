@@ -164,7 +164,7 @@ impl Ctx {
                     ),
                     _ => (
                         "spells".to_owned(),
-                        format!("from among {}", c.objects(cards)),
+                        format!("from among {}", c.offered(cards)),
                     ),
                 },
             };

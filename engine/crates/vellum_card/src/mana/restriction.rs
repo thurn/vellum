@@ -110,6 +110,26 @@ pub enum Rider {
     ///
     /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
     WheneverCast { spells: Filter, ability: AbilityIx },
+    /// "When spent to cast or activate, copy that spell or nonmana ability": the face's own ability
+    /// `ability`, written with [`crate::Trigger::REFLEXIVE`], triggers on any spell or activated
+    /// ability that the mana is spent on, which the ability finds as
+    /// [`crate::Objects::TriggeredOn`]. "When you spend this mana to cast a spell or activate an
+    /// ability, copy that spell or ability." It is a delayed triggered ability that the mana makes,
+    /// as [`Rider::Triggers`] is. A mana ability can't be copied ([CR 605.3b]): "An activated mana
+    /// ability doesn't go on the stack". So the ability doesn't trigger for one. Sunken Palace.
+    ///
+    /// [CR 605.3b]: https://yawgatog.com/resources/magic-rules/#R6053b
+    CopyPaidAction { ability: AbilityIx },
+    /// "You may exile the qualifying resolving spell linked to this mana source": the face's own
+    /// ability `ability`, written with [`crate::Trigger::REFLEXIVE`], triggers on a spell that
+    /// `spells` accepts, as with [`Rider::Triggers`], and carries out
+    /// [`crate::StackEffect::MayExileLinkedAsResolves`]. The mana remembers the very permanent that
+    /// made it, which the exiled card is then linked to ([CR 607.2a]): another permanent of the
+    /// same card, or this one after it has left and returned, doesn't find the card. Forger's
+    /// Foundry.
+    ///
+    /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
+    OfferExileOnResolution { spells: Filter, ability: AbilityIx },
     /// "If that mana is spent on a multicolored creature spell, that creature enters with an
     /// additional +1/+1 counter on it." (Guildmages' Forum): the permanent the spell becomes
     /// enters with `amount` additional `counter` counters on it if `spells` accepts the spell as
@@ -143,6 +163,24 @@ impl Rider {
             | Rider::Triggers { .. }
             | Rider::TriggersThisTurn { .. }
             | Rider::WheneverCast { .. }
+            | Rider::CopyPaidAction { .. }
+            | Rider::OfferExileOnResolution { .. }
+            | Rider::EntersWithCounters { .. }
+            | Rider::EntersWithCountersBy { .. } => None,
+        }
+    }
+
+    /// The face's own ability that triggers as the mana is spent, or as a spell is cast with it.
+    pub const fn triggers(self) -> Option<AbilityIx> {
+        match self {
+            Rider::Triggers { ability, .. }
+            | Rider::TriggersThisTurn { ability, .. }
+            | Rider::WheneverCast { ability, .. }
+            | Rider::CopyPaidAction { ability }
+            | Rider::OfferExileOnResolution { ability, .. } => Some(ability),
+            Rider::Rule(_)
+            | Rider::RuleFor { .. }
+            | Rider::Gains { .. }
             | Rider::EntersWithCounters { .. }
             | Rider::EntersWithCountersBy { .. } => None,
         }
@@ -151,12 +189,13 @@ impl Rider {
     /// The spells it does something to, for a rider that names them.
     pub const fn spells(self) -> Option<Filter> {
         match self {
-            Rider::Rule(_) => None,
+            Rider::Rule(_) | Rider::CopyPaidAction { .. } => None,
             Rider::RuleFor { spells, .. }
             | Rider::Gains { spells, .. }
             | Rider::Triggers { spells, .. }
             | Rider::TriggersThisTurn { spells, .. }
             | Rider::WheneverCast { spells, .. }
+            | Rider::OfferExileOnResolution { spells, .. }
             | Rider::EntersWithCounters { spells, .. }
             | Rider::EntersWithCountersBy { spells, .. } => Some(spells),
         }

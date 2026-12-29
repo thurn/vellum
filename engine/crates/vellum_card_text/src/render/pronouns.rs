@@ -123,8 +123,10 @@ impl Ctx {
     /// ([CR 603.2](https://yawgatog.com/resources/magic-rules/#R6032)).
     pub(super) fn triggered_on(&self) -> String {
         // "When that mana is spent to cast a red instant or sorcery spell, copy that spell".
-        if self.triggering_mana().is_some() {
-            return "that spell".to_owned();
+        match self.triggering_mana() {
+            Some(crate::Rider::CopyPaidAction { .. }) => return "that spell or ability".to_owned(),
+            Some(_) => return "that spell".to_owned(),
+            None => {}
         }
         let said = self.triggered_noun();
         // "Whenever you cast your second spell each turn, copy it". A spell of a named kind

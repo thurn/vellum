@@ -105,6 +105,9 @@ pub(crate) fn of_a_spell<L: crate::layout::Layout>(
         StackEffect::ExileOnResolveWith(spells, kind) => {
             crate::casting::exile_with_counter_as_resolves(run, spells, kind)?;
         }
+        StackEffect::MayExileLinkedAsResolves(spells) => {
+            crate::casting::offer_exile_as_resolves(run, spells)?;
+        }
         StackEffect::CounterOpposingEntries => {
             return crate::actions::counter::opposing_instruction(run).map(Some);
         }

@@ -267,6 +267,7 @@ pub mod mana_colors;
 mod mana_priced_riders;
 mod mana_riders;
 mod mana_sources;
+mod mana_spent_actions;
 pub mod mana_triggers;
 mod mana_value_parity;
 pub mod manifested_piles;

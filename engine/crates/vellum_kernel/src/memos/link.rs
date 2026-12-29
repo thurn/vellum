@@ -294,6 +294,7 @@ impl<L: Layout> Memo<L> {
             | Memo::AmountAsCast(..)
             | Memo::CrewedByKinds(_)
             | Memo::SpellTakenFrom(_)
+            | Memo::ExileOfferedTo(_)
             | Memo::ExiledBy(_)
             | Memo::ExiledThisTurnBy(_)
             | Memo::SurveilledBy(_)
@@ -326,6 +327,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Crewed(link)
             | Memo::DamagedBy(link)
             | Memo::ReturnSource(link)
+            | Memo::ExileOfferedBy(link)
             | Memo::SoleTarget(link)
             | Memo::EmblemOf(link)
             | Memo::WasBlocking(link)
@@ -375,11 +377,47 @@ impl<L: Layout> crate::state::State<L> {
             let Memo::ReturnSource(link) = memo else {
                 return None;
             };
-            let mut source = self.object_ref(link.slot);
-            let age = generation(source.incarnation).wrapping_sub(link.generation);
-            source.incarnation -= u16::from(age);
-            Some(source)
+            Some(self.object_linked(link))
         })
+    }
+
+    /// The player whom an effect lets exile `spell` as it resolves ([`Memo::ExileOfferedTo`]), or
+    /// none.
+    #[inline]
+    pub fn exile_offered_to(&self, spell: ObjectRef<L>) -> Option<crate::ids::Seat> {
+        if !self.is_current(spell) {
+            return None;
+        }
+        self.memos(spell.slot).iter().find_map(|memo| {
+            if let Memo::ExileOfferedTo(player) = memo {
+                Some(player)
+            } else {
+                None
+            }
+        })
+    }
+
+    /// The objects that offer to exile `spell` as it resolves ([`Memo::ExileOfferedBy`]), in the
+    /// order their effects began. One may have left since.
+    pub fn exile_offered_by(&self, spell: L::Slot) -> impl Iterator<Item = ObjectRef<L>> {
+        let entries = self.memos.entries.as_slice().iter();
+        entries.filter_map(move |e| {
+            if let Memo::ExileOfferedBy(link) = e.memo
+                && e.slot == spell
+            {
+                Some(self.object_linked(link))
+            } else {
+                None
+            }
+        })
+    }
+
+    /// The object that `link` was made to, even after it has left its slot.
+    fn object_linked(&self, link: Link<L>) -> ObjectRef<L> {
+        let mut object = self.object_ref(link.slot);
+        let age = generation(object.incarnation).wrapping_sub(link.generation);
+        object.incarnation -= u16::from(age);
+        object
     }
 
     /// The permanent chosen as `maker` entered, if still present (see CR 607.2d).

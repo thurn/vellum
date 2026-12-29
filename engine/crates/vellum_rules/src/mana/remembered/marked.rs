@@ -509,12 +509,14 @@ fn some_ability_asks<L: Layout>(
     })
 }
 
-/// What a payment for an activated ability reads of the mana spent on it.
+/// What a payment for an activated ability reads of the mana spent on it, and whether the ability
+/// is on the stack.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct MarksRead {
     marks: u8,
     snow: u8,
     colors: bool,
+    activates: bool,
 }
 
 /// The marks of the mana that `ability` asks about or counts among that spent to activate it, a bit
@@ -642,6 +644,7 @@ impl<L: Layout> Paying<L> {
             marks: other.marks,
             snow: other.snow,
             activation: other.marks != 0,
+            activates: other.activates,
             colors: other.colors,
             ..self
         }
@@ -654,6 +657,7 @@ impl<L: Layout> Paying<L> {
             marks: self.marks,
             snow: self.snow,
             colors: self.colors,
+            activates: self.activates,
         }
     }
 }

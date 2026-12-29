@@ -18,6 +18,7 @@ from .random_choices import (
 )
 from .xmage import Exporter
 from .xmage_guards import refuse_card_bugs
+from .xmage_optional import leave_out_exile_offers
 from .xmage_java import (
     Export,
     Faces,
@@ -75,6 +76,7 @@ def _export_one(
         refuse_random_discard_plays(cast(list[Json], entry["actions"]), trace)
         random_trace = trace if export.card == "Generated" else []
         refuse_card_bugs(writer.setup, cast(list[Json], entry["actions"]), random_trace)
+        leave_out_exile_offers(writer)
         writer.run()
     except Unsupported as e:
         export.unsupported = str(e)
