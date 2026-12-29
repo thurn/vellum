@@ -3,6 +3,8 @@
 Run as a standalone script from ignite/. Keep the exact package arguments that
 Ignite checked against the workspace's unified features, including its fallback
 to --workspace. Cargo discovers new test files even without a manifest edit.
+Express spells out the wrapped command after -- so the daemon can account for
+it as nextest.
 """
 
 from __future__ import annotations
@@ -48,6 +50,8 @@ def targets(args: list[str], packages: list[dict[str, Any]]) -> list[str]:
 
 
 def command(args: list[str]) -> list[str]:
+    if args[:3] == ["--", "cargo", "nextest"]:
+        args = args[3:]
     metadata = subprocess.check_output(
         ["cargo", "metadata", "--locked", "--no-deps", "--format-version", "1"]
     )

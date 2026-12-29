@@ -151,11 +151,12 @@ def test_ignite_gate_and_tip_select_the_same_packages_but_different_targets() ->
     # A daemon edit also selects the CLI for its features. An integration edit
     # selects just the CLI. When features differ, Ignite selects the workspace.
     cli = "-p ignite_cli"
-    for scope, targets in (
+    scopes = (
         (f"-p ignite_daemon {cli}", "--bin ignite --lib"),
         (cli, "--bin ignite"),
         ("--workspace", "--bin ignite --lib --test trees"),
-    ):
+    )
+    for scope, targets in scopes:
         for verb in ("build", "list", "run"):
             ordinary = args(gate, verb, scope)
             full = args(tip, verb, scope)
@@ -168,6 +169,12 @@ def test_ignite_gate_and_tip_select_the_same_packages_but_different_targets() ->
             expected = full[:3] + targets.split() + full[3:]
             expected.remove("--tests")
             assert actual == expected
+
+    # Express keeps workspace feature resolution for both CLI and daemon edits.
+    wrapped = ["--", "cargo", "nextest", "run", "--workspace", "--profile", "express"]
+    with patch("subprocess.check_output", return_value=metadata):
+        actual = gate_targets.command(wrapped)
+    assert actual == wrapped[1:4] + scopes[-1][1].split() + wrapped[4:]
 
 
 def test_ignite_builds_discard_the_games_outputs_before_their_own_caches() -> None:
