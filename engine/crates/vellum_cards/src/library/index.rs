@@ -294,6 +294,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     revealed_names::BY_CARD,
     revealed_power::BY_CARD,
     no_abilities::BY_CARD,
+    numbered_examples::BY_CARD,
     nonmana_abilities::BY_CARD,
     throws::BY_CARD,
     toxic::BY_CARD,

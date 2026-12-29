@@ -3066,6 +3066,8 @@ dimir-spybug/generated-5-surveil-on-the-battlefield
 dimir-spybug/generated-6-surveil-on-the-battlefield
 dimir-spybug/gets-a-counter-for-a-surveil-that-keeps-the-card-on-top
 dimir-spybug/hedge-mazes-surveil-puts-a-11-counter-on-dimir-spybug
+disa-the-restless/disa-puts-a-milled-lhurgoyf-onto-the-battlefield-but-leaves-a-dead-one-in-the-graveyard
+disa-the-restless/two-attackers-hitting-one-player-make-a-single-tarmogoyf-that-counts-both-graveyards
 disdainful-stroke/cannot-target-a-face-down-exalted-angel
 disdainful-stroke/cannot-target-a-spell-with-mana-value-three
 disdainful-stroke/counters-a-spell-with-mana-value-four
@@ -7409,6 +7411,11 @@ psychic-frog/loses-flying-at-the-end-of-the-turn-0
 psychic-frog/loses-flying-at-the-end-of-the-turn-pass
 psychic-frog/stops-main
 psychic-frog/stops-their-end
+psychic-vortex/draws-for-each-age-counter-before-costing-a-land-and-the-whole-hand
+psychic-vortex/paying-for-two-age-counters-with-one-card-left-loses-the-game
+psychic-vortex/stays-after-obstinate-familiar-replaces-both-upkeep-draws
+psychic-vortex/stays-after-obstinate-familiar-replaces-both-upkeep-draws-ask-1
+psychic-vortex/stays-after-obstinate-familiar-replaces-both-upkeep-draws-no-1
 purphoros-god-of-the-forge/purphoros-at-devotion-4-is-no-creature-and-a-fifth-red-symbol-makes-it-attack
 purphoros-god-of-the-forge/purphoros-at-devotion-4-is-no-creature-and-a-fifth-red-symbol-makes-it-attack-pass
 purphoros-god-of-the-forge/purphoross-bonus-lasts-until-end-of-turn

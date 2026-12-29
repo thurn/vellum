@@ -108,6 +108,29 @@
       ]
     }
   ],
+  "111.11": [
+    {
+      "hash": "068f75794fac",
+      "cards": [
+        "Disa the Restless",
+        "Tarmogoyf"
+      ],
+      "scenario": [
+        "Two attackers hitting one player make a single Tarmogoyf that counts both graveyards"
+      ]
+    }
+  ],
+  "111.12": [
+    {
+      "hash": "f07475167f12",
+      "cards": [
+        "Mimic Vat"
+      ],
+      "scenario": [
+        "Mimic Vat taps but makes no token before its first imprint"
+      ]
+    }
+  ],
   "111.3": [
     {
       "hash": "91cf658da4ff",
@@ -146,6 +169,145 @@
       ],
       "waiting": [
         "Spitting Image"
+      ]
+    }
+  ],
+  "112.4": [
+    {
+      "hash": "7407a9146d8e",
+      "cards": [],
+      "scenario": [
+        "Purelace turns a black creature spell white through resolution"
+      ]
+    }
+  ],
+  "113.12": [
+    {
+      "hash": "080989bc5635",
+      "cards": [
+        "Muraganda Petroglyphs",
+        "Runeclaw Bear"
+      ],
+      "scenario": [
+        "Runeclaw Bear keeps the bonus through color and blocking changes until it gains flying"
+      ]
+    }
+  ],
+  "113.2a": [
+    {
+      "hash": "0cd6faba75ab",
+      "cards": [],
+      "scenario": [
+        "Goblin Raider's own blocking restriction keeps it from getting the bonus"
+      ]
+    }
+  ],
+  "113.6k": [
+    {
+      "hash": "746bb3a91d03",
+      "cards": [
+        "Absolver Thrull"
+      ],
+      "scenario": [
+        "Absolver Thrull destroys an enchantment as its enters trigger resolves",
+        "Absolver Thrull triggers from exile when the creature it haunts dies"
+      ]
+    }
+  ],
+  "113.6m": [
+    {
+      "hash": "e6e47b324d26",
+      "cards": [
+        "Reassembling Skeleton"
+      ],
+      "scenario": [
+        "Reassembling Skeleton stops offering its return once it enters tapped"
+      ]
+    }
+  ],
+  "115.1a": [
+    {
+      "hash": "8e628220f42c",
+      "cards": [],
+      "scenario": [
+        "Only cycling Dirge of Dread asks which creature gains fear"
+      ]
+    }
+  ],
+  "115.7e": [
+    {
+      "hash": "cad6ce285643",
+      "cards": [
+        "Arc Trail",
+        "Llanowar Elves",
+        "Redirect",
+        "Runeclaw Bear"
+      ],
+      "failing": "Vellum excludes Llanowar Elves from Arc Trail’s first new target while it is still the second target, but Redirect must allow swapping the two targets."
+    }
+  ],
+  "118.11": [
+    {
+      "hash": "979f192b7708",
+      "cards": [
+        "Obstinate Familiar",
+        "Psychic Vortex"
+      ],
+      "scenario": [
+        "Psychic Vortex stays after Obstinate Familiar replaces both upkeep draws"
+      ]
+    }
+  ],
+  "118.12": [
+    {
+      "hash": "d802b11d0a90",
+      "cards": [
+        "Standstill"
+      ],
+      "scenario": [
+        "Exiling Standstill before its controller can sacrifice it leaves both hands empty"
+      ]
+    },
+    {
+      "hash": "5d86aa14d7ce",
+      "cards": [
+        "Dermoplasm",
+        "Gather Specimens"
+      ],
+      "scenario": [
+        "Dermoplasm returns to hand even though the opponent gets Exalted Angel"
+      ]
+    }
+  ],
+  "120.4d": [
+    {
+      "hash": "f36ec06ca1cd",
+      "cards": [
+        "Boon Reflection"
+      ],
+      "scenario": [
+        "Boon Reflection doubles only the lifelink from unprevented wither damage"
+      ]
+    },
+    {
+      "hash": "406ff9fee370",
+      "cards": [
+        "Awe Strike",
+        "Worship"
+      ],
+      "scenario": [
+        "Worship sees the life gained from Awe Strike alongside the other attacker's damage"
+      ]
+    }
+  ],
+  "120.5": [
+    {
+      "hash": "546129deb0c6",
+      "cards": [
+        "Lightning Bolt"
+      ],
+      "scenario": [
+        "Taii Wakeen draws nothing for 3 damage to a creature with toughness 2"
       ]
     }
   ]

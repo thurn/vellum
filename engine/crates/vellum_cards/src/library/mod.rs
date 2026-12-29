@@ -261,6 +261,7 @@ mod next_resolves;
 mod no_abilities;
 mod nonmana_abilities;
 pub mod nth_cast;
+mod numbered_examples;
 mod observed_transforms;
 pub mod odd_costs;
 mod once_names_and_searches;

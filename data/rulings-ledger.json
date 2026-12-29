@@ -5263,6 +5263,15 @@
       "covered": "TriggerEvent::Acts"
     }
   ],
+  "Disa the Restless": [
+    {
+      "published_at": "2024-06-07",
+      "hash": "a8d9f18e2110",
+      "scenario": [
+        "Two attackers hitting one player make a single Tarmogoyf that counts both graveyards"
+      ]
+    }
+  ],
   "Disdainful Stroke": [
     {
       "published_at": "2021-02-05",
@@ -13674,6 +13683,23 @@
     }
   ],
   "Psychic Frog": [],
+  "Psychic Vortex": [
+    {
+      "published_at": "2008-04-01",
+      "hash": "26cdce03f7db",
+      "scenario": [
+        "Paying for two age counters with one card left loses the game",
+        "Psychic Vortex stays after Obstinate Familiar replaces both upkeep draws"
+      ]
+    },
+    {
+      "published_at": "2008-04-01",
+      "hash": "36f22a63cc62",
+      "scenario": [
+        "Psychic Vortex stays after Obstinate Familiar replaces both upkeep draws"
+      ]
+    }
+  ],
   "Purphoros, God of the Forge": [
     {
       "published_at": "2013-09-15",

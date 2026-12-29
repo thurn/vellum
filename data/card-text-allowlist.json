@@ -18934,5 +18934,21 @@
     "diff": [
       "Dragon Man, Reformed Robot: ~'s power is equal to the greatest mana value among {+all+} noncreature permanents you control and noncreature cards in your graveyard ."
     ]
+  },
+  "Disa the Restless": {
+    "reason": "wording",
+    "note": "The renderer spells out Tarmogoyf’s characteristics and names the owner, who is the player whose graveyard the Lhurgoyf entered.",
+    "missing": [],
+    "extra": [
+      "1",
+      "among",
+      "green",
+      "named",
+      "owner",
+      "plu",
+      "power",
+      "toughness",
+      "type"
+    ]
   }
 }

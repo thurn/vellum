@@ -16204,5 +16204,30 @@
       "effect attempts to do something impossible, it does only as much as ",
       "possible.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dermoplasm",
+    "scenario": [
+      "Dermoplasm returns to hand even though the opponent gets Exalted Angel"
+    ],
+    "reason": [
+      "XMage leaves Dermoplasm on the battlefield after Gather Specimens ",
+      "gives Exalted Angel to the opponent. DermoplasmEffect.apply passes the ",
+      "ability ID from source.getId() to game.getPermanent, so the lookup ",
+      "finds no creature to return when the player pays the cost."
+    ],
+    "code": "Mage.Sets/src/mage/cards/d/Dermoplasm.java#DermoplasmEffect.apply",
+    "cr": [
+      "CR 118.12 (https://yawgatog.com/resources/magic-rules/#R11812): \"Some ",
+      "spells, activated abilities, and triggered abilities read, '[Do ",
+      "something]. If [a player] [does, doesn't, or can't], [effect].' Or '[A ",
+      "player] may [do something]. If [that player] [does, doesn't, or ",
+      "can't], [effect].' The action [do something] is a cost, paid when the ",
+      "spell or ability resolves. The 'If [a player] [does, doesn't, or ",
+      "can't]' clause checks whether the player chose to pay an optional cost ",
+      "or started to pay a mandatory cost, regardless of what events actually ",
+      "occurred.\""
+    ]
   }
 ]
