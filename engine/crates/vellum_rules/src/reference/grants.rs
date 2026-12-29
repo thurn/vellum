@@ -365,10 +365,8 @@ fn passes<L: Layout>(
     } else if let Filter::AnyOf(filters) = filter {
         filters.iter().any(|&filter| inner(filter))
     } else if filter == Filter::Chosen(ChosenKind::CardName) {
-        // The name `from` chose (see CR 607.2d), which the filter alone cannot read.
-        (s.chosen_of(from, ChosenKind::CardName))
-            .and_then(|value| value.card_name(t))
-            .is_some_and(|name| s.has_name(t, slot, name))
+        // A name `from` chose (see CR 607.2d), which the filter alone cannot read.
+        s.has_chosen_name(t, from, slot)
     } else {
         filter.matches(s, t, slot, s.controller(from), words)
     }

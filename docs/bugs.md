@@ -31,6 +31,7 @@ was not found and fixed in the same session. Newest first.
   permanent, and dispatches it via `pay::activate_as::<_, true>`. Guard:
   `Tablet of Discovery`'s generated differential scenario activates its second
   mana ability and checks the mana pool against XMage and Forge.
+
 - A card with More Than Meets the Eye that was given miracle {0} could be cast
   with its back face up for {0}, though that face is cast only for its own cost.
   `only_sets` in `vellum_rules/src/casting/costs/only.rs`, which lists the ways
@@ -13282,3 +13283,11 @@ was not found and fixed in the same session. Newest first.
   `vellum_rules::replacement::damage::prevented::follow_ups` dealt it without
   calling `dealt_in_all`. It now does. Guard: the scenario "damage dealt by a
   prevention shield triggers Matoc" in the file of `Matoc, Lavamancer`.
+
+- A player who controlled `Yarok, the Desecrated` and played `Petrified Hamlet`
+  named two lands, but only the second name applied. A doubled or copied enter
+  trigger resolves twice, and `State::link_chosen` replaced the first card name
+  with the second. A permanent now keeps every card name it chose, and the
+  readers of "the chosen name" ask about each with `State::has_chosen_name` or
+  `State::card_names_chosen`. Guard: the two Yarok scenarios in
+  `engine/cards/cards_2026_q2/sos/petrified_hamlet.rs`.

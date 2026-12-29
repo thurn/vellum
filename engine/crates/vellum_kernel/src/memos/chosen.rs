@@ -44,7 +44,10 @@ impl<L: Layout> State<L> {
     }
 
     /// Has the permanent in `slot` keep `value`, which an ability chose as it resolved, for its
-    /// linked abilities to read, in place of an earlier value of the same kind. The layers may
+    /// linked abilities to read. A card name is kept beside the names chosen before it, since an
+    /// ability that triggered twice made both choices, and its linked ability refers to each (see
+    /// CR 607.2d: "The second ability refers only to a choice made as a result of the first
+    /// ability."). A value of another kind replaces the earlier one of its kind. The layers may
     /// affect different objects now, so their results are stale.
     ///
     /// # Errors
@@ -53,10 +56,17 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     pub fn link_chosen(&mut self, slot: L::Slot, value: ChosenValue<L>) -> Result<(), Full> {
-        let done = self.memos.end(|e| {
-            !(e.slot == slot && matches!(e.memo, Memo::Chosen(old) if old.kind() == value.kind()))
-        });
-        self.settle_ended(done);
+        if value.kind() == ChosenKind::CardName {
+            if self.all_chosen(slot).any(|old| old == value) {
+                return Ok(());
+            }
+        } else {
+            let done = self.memos.end(|e| {
+                !(e.slot == slot
+                    && matches!(e.memo, Memo::Chosen(old) if old.kind() == value.kind()))
+            });
+            self.settle_ended(done);
+        }
         self.remember(slot, Memo::Chosen(value))?;
         self.flags.derived_dirty = true;
         Ok(())
@@ -73,6 +83,23 @@ impl<L: Layout> State<L> {
                 None
             }
         })
+    }
+
+    /// The card names the permanent in `slot` chose. A reader of "the chosen name" asks about
+    /// each: an ability that triggered twice chose two (see
+    /// [`State::link_chosen`]). The choice of a card outside this game has no name.
+    pub fn card_names_chosen<'a>(
+        &'a self,
+        t: &'a GameTable,
+        slot: L::Slot,
+    ) -> impl Iterator<Item = &'static str> + 'a {
+        self.all_chosen(slot)
+            .filter_map(move |value| value.card_name(t).filter(|name| !name.is_empty()))
+    }
+
+    /// Whether the object in `object` has a card name that the permanent in `chooser` chose.
+    pub fn has_chosen_name(&self, t: &GameTable, chooser: L::Slot, object: L::Slot) -> bool {
+        (self.card_names_chosen(t, chooser)).any(|name| self.has_name(t, object, name))
     }
 
     /// The value of `kind` that `object` chose as it entered, also once it has left the

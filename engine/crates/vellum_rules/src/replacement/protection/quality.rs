@@ -64,6 +64,22 @@ impl<L: Layout> Reader<L> {
             .filter(|value| value.kind() == kind)
             .or_else(|| s.chosen_of(self.giver?, kind))
     }
+
+    /// The card name the effect giving the protection settled on, or else each that the
+    /// permanent giving it chose.
+    fn card_names<'a>(
+        &self,
+        s: &'a State<L>,
+        t: &'a GameTable,
+    ) -> impl Iterator<Item = &'static str> + 'a {
+        let settled = (self.settled)
+            .filter(|value| value.kind() == ChosenKind::CardName)
+            .and_then(|value| value.card_name(t));
+        let giver = self.giver.filter(|_| settled.is_none());
+        settled
+            .into_iter()
+            .chain((giver.into_iter()).flat_map(move |giver| s.card_names_chosen(t, giver)))
+    }
 }
 
 impl<L: Layout> Source<L> {
@@ -147,9 +163,8 @@ impl<L: Layout> Qualities<L> {
         match from {
             Protection::ColorWords(colors) => self.has_one_of(colors.read(&reader.words), reader),
             Protection::ChosenName => reader
-                .chosen(s, ChosenKind::CardName)
-                .and_then(|chosen| chosen.card_name(t))
-                .is_some_and(|name| self.source.has_name(s, t, name)),
+                .card_names(s, t)
+                .any(|name| self.source.has_name(s, t, name)),
             Protection::ChosenColor => {
                 matches!(reader.chosen(s, ChosenKind::Color), Some(ChosenValue::Color(color)) if self.has_one_of(color, reader))
             }

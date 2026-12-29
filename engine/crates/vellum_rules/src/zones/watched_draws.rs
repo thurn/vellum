@@ -4,7 +4,7 @@
 //!
 //! Implements: none. Reads each draw that its caller makes (see CR 121.2).
 
-use vellum_card::{ChosenKind, Governed, PlayerRules, TriggerEvent};
+use vellum_card::{Governed, PlayerRules, TriggerEvent};
 use vellum_kernel::Number as _;
 
 use crate::continuous::layers;
@@ -47,10 +47,7 @@ pub(super) fn as_drawn<L: Layout>(
         if s.chosen_player(source) != Some(player) {
             continue;
         }
-        let named = (s.chosen_of(source, ChosenKind::CardName))
-            .and_then(|value| value.card_name(t))
-            .is_some_and(|name| s.has_name(t, slot, name));
-        if !named {
+        if !s.has_chosen_name(t, source, slot) {
             continue;
         }
         for (index, ability) in s.abilities(t, source) {

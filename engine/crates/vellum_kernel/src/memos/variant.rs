@@ -7,6 +7,7 @@ use super::{Layout, Memo, ObjectMarks, Zone};
 use crate::chosen::ChosenValue;
 use crate::layout::Number;
 use crate::relayout::{number, slot};
+use vellum_card::ChosenKind;
 
 impl<L: Layout> Memo<L> {
     /// Whether it says something, and of an exiler that is where such a memo needs it:
@@ -258,8 +259,11 @@ impl<L: Layout> Memo<L> {
             | (Memo::WasBlockedBy(a), Memo::WasBlockedBy(b))
             | (Memo::ChosenAsEntered(a), Memo::ChosenAsEntered(b))
             | (Memo::WasAttachedTo(a), Memo::WasAttachedTo(b)) => a == b,
-            // One permanent may choose values of different kinds as it enters.
-            (Memo::Chosen(a), Memo::Chosen(b)) => a.kind() == b.kind(),
+            // One permanent may choose values of different kinds as it enters, and a trigger
+            // that resolves twice gives it two card names.
+            (Memo::Chosen(a), Memo::Chosen(b)) => {
+                a.kind() == b.kind() && (a.kind() != ChosenKind::CardName || a == b)
+            }
             (Memo::ColorSpent(a, _), Memo::ColorSpent(b, _)) => a == b,
             (Memo::PaidCounters(a, _), Memo::PaidCounters(b, _)) => a == b,
             (Memo::LorePutBy(a), Memo::LorePutBy(b))

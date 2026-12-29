@@ -179,19 +179,18 @@ impl<L: Layout> MatchSubject<'_, L> {
     #[inline(never)]
     pub(super) fn matches_named(&self, source: ObjectRef<L>) -> bool {
         let (s, t) = (self.state, self.table);
-        let Some(name) = (self.source)
-            .and_then(|chooser| s.chosen_of(chooser, ChosenKind::CardName))
-            .and_then(|chosen| chosen.card_name(t))
-        else {
+        let Some(chooser) = self.source else {
             return false;
         };
-        if s.is_current(source) {
-            return s.has_name(t, source.slot, name);
-        }
-        s.last_known(source).map_or_else(
-            || s.has_name(t, source.slot, name),
-            |row| row.copiable.has_name(t, name),
-        )
+        let left = (!s.is_current(source))
+            .then(|| s.last_known(source))
+            .flatten();
+        s.card_names_chosen(t, chooser).any(|name| {
+            left.map_or_else(
+                || s.has_name(t, source.slot, name),
+                |row| row.copiable.has_name(t, name),
+            )
+        })
     }
 
     /// [`MatchSubject::matches`] for a permanent that explored or connived under the control of `player`, which
@@ -300,11 +299,8 @@ impl<L: Layout> MatchSubject<'_, L> {
             // "A spell with the chosen name": the name the source chose as it entered (see CR
             // 607.2d), which no number X stands for.
             if let Filter::Chosen(ChosenKind::CardName) = filter {
-                return (self
-                    .source
-                    .and_then(|source| s.chosen_of(source, ChosenKind::CardName)))
-                .and_then(|value| value.card_name(t))
-                .is_some_and(|name| s.has_name(t, spell.slot, name));
+                return (self.source)
+                    .is_some_and(|source| s.has_chosen_name(t, source, spell.slot));
             }
             if matches!(filter, Filter::SameNameAs(Objects::ExiledWithThis)) {
                 return self.names_an_exiled_card(spell.slot);

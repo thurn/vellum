@@ -125,15 +125,13 @@ fn has_chosen_name<L: Layout>(
     spell: L::Slot,
     face: &Face,
 ) -> bool {
-    s.chosen_of(source, ChosenKind::CardName)
-        .and_then(|chosen| chosen.card_name(t))
-        .is_some_and(|name| {
-            if s.object(spell).zone() == Zone::Stack {
-                s.has_name(t, spell, name)
-            } else {
-                s.copiable(spell).has_name_as_spell(t, face, name)
-            }
-        })
+    s.card_names_chosen(t, source).any(|name| {
+        if s.object(spell).zone() == Zone::Stack {
+            s.has_name(t, spell, name)
+        } else {
+            s.copiable(spell).has_name_as_spell(t, face, name)
+        }
+    })
 }
 
 /// Whether the spell with `face` and the permanent `source` have a creature type in common, each

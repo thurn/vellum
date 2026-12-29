@@ -63,11 +63,12 @@ impl KnownChoices {
                 known.number = value.number();
                 continue;
             }
-            debug_assert_eq!(
-                known.kind_and_player & 0xf,
-                0,
-                "one value that is no player"
-            );
+            // Of several card names only the first is kept: no ability reads the others of a
+            // permanent that has left.
+            if known.kind_and_player & 0xf != 0 {
+                debug_assert_eq!(value.kind(), ChosenKind::CardName, "one value of a kind");
+                continue;
+            }
             if let ChosenValue::ColorAndCreatureType {
                 color,
                 creature_type,

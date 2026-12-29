@@ -8,7 +8,7 @@
 //! Lands with the chosen name have "{T}: Add {C}."
 //! {T}: Add {C}.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -50,6 +50,10 @@ pub mod scenarios {
     use crate::prelude::*;
 
     const HAMLET: &str = Card::PetrifiedHamlet;
+    const YAROK: &str = Card::YarokTheDesecrated;
+    const FOREST: &str = Card::Forest;
+    const WASTELAND: &str = Card::Wasteland;
+    const ENDBRINGER: &str = Card::Endbringer;
     const ISLAND: &str = Card::Island;
     const STRIP: &str = Card::StripMine;
     const SANDBAR: &str = Card::LonelySandbar;
@@ -119,6 +123,35 @@ pub mod scenarios {
                 Resolve,
                 THEM.controls(Prop::Vanilla, 0),
                 THEM.controls(Prop::Flier, 0),
+            ]),
+        // Yarok has the enter trigger resolve twice, and both names apply (see CR 607.2d).
+        // Endbringer's {C}{C} can come only from P1's two named lands.
+        hamlet("a doubled enter trigger grants both named lands the colorless ability")
+            .interaction(&[YAROK, ENDBRINGER])
+            .battlefield(P0, &[YAROK])
+            .battlefield(P1, &[ENDBRINGER, ISLAND, FOREST])
+            .actions(&[
+                ME.plays(HAMLET),
+                Resolve,
+                ME.names(ISLAND),
+                Resolve,
+                ME.names(FOREST),
+                THEM.activates(ENDBRINGER, 3),
+            ]),
+        hamlet("a doubled enter trigger stops both named lands")
+            .interaction(&[YAROK, STRIP, WASTELAND])
+            .battlefield(P0, &[YAROK])
+            .battlefield(P1, &[STRIP, WASTELAND, ISLAND])
+            .actions(&[
+                ME.plays(HAMLET),
+                Resolve,
+                ME.names(STRIP),
+                Resolve,
+                ME.names(WASTELAND),
+                ME.answers(DecisionKind::Attacker, Pick::Done),
+                advance_to(2, TurnStep::PrecombatMain),
+                THEM.can_activate(STRIP, false),
+                THEM.can_activate(WASTELAND, false),
             ]),
         // A second Hamlet naming Island leaves the first name in force. Mother of Runes keeps
         // P1's priority a decision.

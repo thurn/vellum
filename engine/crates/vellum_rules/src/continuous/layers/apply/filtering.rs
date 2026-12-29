@@ -138,8 +138,7 @@ pub(super) fn passes<L: Layout>(
         }
         // "With the chosen name": names are settled in layers 1 and 3, before these layers.
         Filter::Chosen(ChosenKind::CardName) => super::members::source_slot(s, by)
-            .and_then(|slot| s.chosen_of(slot, ChosenKind::CardName)?.card_name(t))
-            .is_some_and(|name| s.has_name(t, s.battlefield()[i], name)),
+            .is_some_and(|slot| s.has_chosen_name(t, slot, s.battlefield()[i])),
         // "Each creature with mana value of the chosen quality": the mana value is of the mana
         // cost, a copiable value that no layer after the first changes.
         Filter::Chosen(ChosenKind::Parity) => super::members::source_slot(s, by)
