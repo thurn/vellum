@@ -19343,5 +19343,14 @@
       "battlefield"
     ],
     "extra": []
+  },
+  "Unfinished Business": {
+    "reason": "wording",
+    "note": "The preceding instruction returns one creature card, so \"a permanent among them\" names that same returned creature.",
+    "missing": [],
+    "extra": [
+      "among",
+      "permanent"
+    ]
   }
 }
