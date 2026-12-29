@@ -980,7 +980,9 @@ def test_exploration_classifies_reported_messages(
     other = "Forge" if engine == "xmage" else "XMage"
     prefix = f"disagreement, {other} has no verdict" if kind == "disagreement" else kind
     monkeypatch.setattr(adapter.oracles, "apply_gaps", lambda *_: [])
-    reports = {"scenarios": [{**entry, "status": "fail", "failure": message}]}
+    reports: dict[str, object] = {
+        "scenarios": [{**entry, "status": "fail", "failure": message}]
+    }
     found = adapter.report(
         "oracle-generated", engine, reports, {"Generated / Generated 41": {engine}}
     )
