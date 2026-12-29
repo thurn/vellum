@@ -170,24 +170,9 @@ impl Ctx {
             }
             return clauses;
         }
-        let saved_player = self.that_player.replace("that source's controller");
-        let is_each = self
-            .face
-            .and_then(|face| face.abilities.get(ability.index()))
-            .is_some_and(|a| {
-                a.kind() == crate::AbilityKind::Triggered
-                    && matches!(
-                        a.trigger(),
-                        Some(t) if matches!(t.event, crate::TriggerEvent::Reflexive)
-                    )
-            });
-        let lead = if is_each {
-            "damage from a creature is prevented this way"
-        } else {
-            "damage is prevented this way"
-        };
-        let clauses = self.reflexive_led(lead, ability, false);
-        self.that_player = saved_player;
+        let saved = self.that_player.replace("that source's controller");
+        let clauses = self.reflexive_led("damage is prevented this way", ability, false);
+        self.that_player = saved;
         clauses
     }
 }
