@@ -39,9 +39,11 @@ pub mod scenarios {
         ],
     )
     .library(P0, &[FOREST, BEARS, FOREST, BEARS, BEARS, BEARS])
-    .interaction(&[BEARS])
     .actions(&[
         ME.casts(APEX),
+        ME.chooses(DecisionKind::TriggerOrder, APEX),
+        ME.chooses(DecisionKind::TriggerOrder, APEX),
+        ME.chooses(DecisionKind::TriggerOrder, APEX),
         Resolve,
         ME.chooses(DecisionKind::CastOffer, BEARS),
         Resolve,
