@@ -213,9 +213,11 @@ def test_exploration_reports_each_requested_batch_as_it_finishes(
 
 
 def test_exploration_skips_recording_an_unsampled_draft_batch(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     check = "client-corpus:cards_a/0001"
+    results = tmp_path / "results.jsonl"
+    monkeypatch.setenv("IGNITE_RESULTS", str(results))
     monkeypatch.setattr(corpus, "parts", lambda _: [corpus.Part("cards_a", "digest")])
     monkeypatch.setattr(
         corpus,
@@ -226,7 +228,7 @@ def test_exploration_skips_recording_an_unsampled_draft_batch(
     with patch.object(pack, "record") as record:
         assert client_corpus.main(["run", check], tmp_path) == 0
         record.assert_not_called()
-    assert json.loads(capsys.readouterr().out) == {"check": check, "outcome": "pass"}
+    assert json.loads(results.read_text()) == {"check": check, "outcome": "pass"}
 
 
 def test_a_missing_signature_fails_the_sweep_only_where_nothing_else_reports_it(
@@ -978,12 +980,16 @@ def test_interrupted_sweep_reuses_only_matching_chunks(
 
 
 @pytest.mark.parametrize("old", ["client", "record"])
+@pytest.mark.parametrize("use_snapshot", [False, True])
 def test_a_program_older_than_its_sources_stops_the_sweep(
     old: str,
+    use_snapshot: bool,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
+    snapshot = tmp_path / "snapshot"
+    monkeypatch.setenv("IGNITE_PROGRAMS", str(snapshot))
     source: Path = tmp_path / "a source.rs"
     source.write_text("fn main() {}", encoding="utf-8")
     os.utime(source, (2000, 2000))
@@ -1017,6 +1023,11 @@ def test_a_program_older_than_its_sources_stops_the_sweep(
     ]
     assert not list(tmp_path.glob("corpus-*.json"))
 
-    os.utime(exe(tmp_path / old), (3000, 3000))
-    assert client_corpus.main(run, tmp_path) == 0
+    if use_snapshot:
+        snapshot.mkdir()
+        for name in ("client", "record"):
+            exe(snapshot / name).write_bytes(b"program without a Cargo dependency file")
+    else:
+        os.utime(exe(tmp_path / old), (3000, 3000))
+    assert client_corpus.main(run, snapshot if use_snapshot else tmp_path) == 0
     assert len(list(tmp_path.glob("corpus-*.json"))) == 1

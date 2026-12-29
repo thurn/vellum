@@ -575,10 +575,14 @@ def _inspect_part(
 
 
 def _older_than_sources(program: Path) -> bool:
-    """Whether a source `program` was built from changed after it was written, or its sources
-    cannot be told. Cargo lists them in the `.d` file beside each program it builds. Files that
-    build scripts generate under `target` are left out: another build can rewrite them without
-    relinking this program."""
+    """Whether a local Cargo program predates its sources or lacks their `.d` file."""
+    # Ignite selects published programs by their build input hash. Their Cargo dependency
+    # files can refer to another checkout, and the snapshot may contain only the program.
+    if any(
+        snapshot and program.is_relative_to(snapshot)
+        for snapshot in os.environ.get("IGNITE_PROGRAMS", "").split(os.pathsep)
+    ):
+        return False
     try:
         listed = program.with_suffix(".d").read_text(encoding="utf-8")
     except FileNotFoundError:
@@ -587,6 +591,7 @@ def _older_than_sources(program: Path) -> bool:
     found = False
     for name in re.split(r"(?<!\\) ", listed.partition(": ")[2].strip()):
         source = Path(os.path.normpath(name.replace("\\ ", " ")))
+        # Another build can rewrite generated sources without relinking this program.
         if source.is_relative_to(paths.REPO / "target"):
             continue
         try:
