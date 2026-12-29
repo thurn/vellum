@@ -1,0 +1,51 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Emeritus of Ideation {3}{U}{U}
+//! Creature — Human Wizard, 5/5
+//!
+//! Flying, ward {2}
+//! This creature enters prepared.
+//! Whenever this creature attacks, you may exile eight cards from your graveyard. If you do, this
+//! creature becomes prepared.
+//!
+//! Ancestral Recall {U}
+//! Instant
+//!
+//! Target player draws three cards.
+// End of the generated card header.
+
+use crate::prelude::*;
+
+const PREPARE: Effect = Effect::SetPrepared {
+    objects: this(),
+    prepared: true,
+};
+
+pub static CARD: CardDef = card_with_shape(
+    Card::EmeritusOfIdeationAncestralRecall,
+    PrintedShape::EmeritusOfIdeation,
+    &[
+        Printed::EmeritusOfIdeation
+            .keywords(Keywords::FLYING)
+            .abilities(&[
+                Ability::ward(Cost::mana(mana("{2}"))),
+                Ability::replacing(&Replacement::ENTERS_PREPARED),
+                Ability::triggered(&Trigger::ATTACKS).effect(&sequence(&[
+                    may_pay_cost(
+                        you(),
+                        Cost::part(&CostPart::exile(8, Zone::Graveyard, Filter::Any)),
+                    ),
+                    if_then(if_you_do(), &PREPARE),
+                ])),
+            ]),
+        Printed::AncestralRecall.abilities(&[Ability::spell()
+            .target(&TargetSpec::player())
+            .effect(&draw(target_player(), 3))]),
+    ],
+);
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[];
+}
