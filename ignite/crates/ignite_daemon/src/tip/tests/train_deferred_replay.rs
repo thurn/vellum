@@ -27,6 +27,7 @@ fn a_sweep_defers_and_yields_when_a_replay_waits_for_a_landing_tree() {
         pin: None,
         recovery: None,
         portable: false,
+        held: false,
     };
     assert_eq!(
         verifier

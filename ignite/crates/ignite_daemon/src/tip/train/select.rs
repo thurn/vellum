@@ -353,7 +353,7 @@ impl TipVerifier {
 
     /// Why `check` is required whatever the budget before the deadline, the first reason that
     /// applies, or `None`.
-    fn forced_reason(
+    pub(super) fn forced_reason(
         &self,
         ctx: &Context,
         scores: &Scores,

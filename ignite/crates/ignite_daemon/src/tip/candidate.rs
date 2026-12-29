@@ -28,24 +28,28 @@ pub(super) struct Selected {
     /// The round runs the train's portable batches as a helper (see `train::portable`)
     /// instead of verifying the pin as its platform's canonical host.
     pub portable: bool,
+    /// The round only fills the results cache with checks of a train that an exclusion conflict
+    /// holds (see `train::held`).
+    pub held: bool,
 }
 
 impl Selected {
     /// The train generation the round verifies as its platform's canonical host. A recovery
-    /// or a helper's portable batches answer to their own leases.
+    /// or a helper's portable batches answer to their own leases, and a held train has none.
     pub(super) fn verified_pin(&self) -> Option<&Pin> {
         self.pin
             .as_ref()
-            .filter(|_| self.recovery.is_none() && !self.portable)
+            .filter(|_| self.recovery.is_none() && !self.portable && !self.held)
     }
 
     /// The train generation the round answers for, which ends the round when the hub moves the
-    /// train off it: a verification, or a search for the culprits of its failures. The other
-    /// recoveries push to a ref, and end by their own rules.
+    /// train off it: a verification, a search for the culprits of its failures, or the checks
+    /// of a held train. The other recoveries push to a ref, and end by their own rules.
     pub(super) fn watched_pin(&self) -> Option<&Pin> {
         use ignite_core::tipround::shared::train::Operation;
         match self.recovery {
             Some(Operation::Attribute(_)) => self.pin.as_ref(),
+            None if self.held => self.pin.as_ref(),
             _ => self.verified_pin(),
         }
     }
@@ -61,6 +65,15 @@ impl Selected {
             pin: Some(pin),
             recovery,
             portable: false,
+            held: false,
+        }
+    }
+
+    /// A round that runs checks of the held train at `pin`'s head into the results cache.
+    pub(super) fn held_train(pin: Pin) -> Self {
+        Self {
+            held: true,
+            ..Self::train(pin, None)
         }
     }
 }
@@ -73,6 +86,7 @@ impl From<TipCandidate> for Selected {
             pin: None,
             recovery: None,
             portable: false,
+            held: false,
         }
     }
 }

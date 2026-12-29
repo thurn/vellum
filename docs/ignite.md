@@ -7422,6 +7422,17 @@ machine and the reason in the journal.
   deleted or renamed the check, needs no pass once no verifier lists it. Use it
   when a later landing under another ticket fixed the failure.
 
+  While the conflict holds the train, each canonical verifier runs its
+  platform's part of the held head into the results cache, in the order the
+  train would choose, without a train lease and without reporting evidence. It
+  leaves out the checks that read a file the deferred landings change, because
+  resolving the conflict will probably change their verdicts. The round after
+  the hold lists the head it finds and reuses each verdict whose input hash is
+  the same. The runs yield to a train and to a waiting replay as the sweep of
+  `master` does, and the sweep gets the time once nothing is left to run. Until
+  December 29 the verifiers only swept `master`, and train 63, held from 9:02 AM
+  to 12:39 PM Pacific, began its verification 67 minutes past its deadline.
+
   The same command names the landing that replaced an adaptation closed without
   one: `<source>` is the repair on the train that shipped it, and `--owner` is
   the adaptation ticket. This works while that train is reconciling, and while a

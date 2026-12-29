@@ -40,6 +40,7 @@ pub(super) struct Memory {
     searched: Option<super::train::Searched>,
     train_idle: Option<super::train::IdleBackoff>,
     train_spent: Option<super::train::Spent>,
+    held_checks: Option<super::train::HeldChecks>,
     swept: Option<Commit>,
     whole: super::train::WholeListings,
     built: Option<Commit>,
@@ -154,6 +155,7 @@ impl TipVerifier {
         self.searched = memory.searched;
         self.train_idle = memory.train_idle;
         self.train_spent = memory.train_spent;
+        self.held_checks = memory.held_checks;
         self.swept = memory.swept;
         self.whole = memory.whole;
         self.built = memory.built;
@@ -188,6 +190,7 @@ impl TipVerifier {
             searched: self.searched.clone(),
             train_idle: self.train_idle.clone(),
             train_spent: self.train_spent.clone(),
+            held_checks: self.held_checks.clone(),
             swept: self.swept.clone(),
             whole: self.whole.clone(),
             built: self.built.clone(),

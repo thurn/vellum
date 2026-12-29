@@ -146,7 +146,9 @@ fn relist(tx: &Transaction<'_>, pin: &Pin, platform: Os, now: Timestamp) -> Resu
 
 /// Fill `response` with what `ignite train show` prints: the report `ignite fleet` shows, every
 /// platform's evidence counts for the latest train's pin, and that train's landings and journal. A helper
-/// searches a verifying train's failures from the counts and the landings.
+/// searches a verifying train's failures from the counts and the landings. While an exclusion
+/// that conflicted holds the train, `exclusions` names every landing it still has to exclude, so
+/// that a verifier can run the checks those landings do not affect.
 pub fn show(
     conn: &Connection,
     policy: &Policy,
@@ -155,6 +157,12 @@ pub fn show(
 ) -> Result<()> {
     response.status = super::status(conn)?;
     response.report = super::report(conn, Some(policy), now)?.map(Box::new);
+    if let Some(record) = &response.status.active
+        && let Some(conflict) = &record.exclusion_conflict
+        && conflict.head == record.pin.head
+    {
+        response.exclusions = super::restoration::plan(conn, record.pin.train)?.undo;
+    }
     if let Some(last) = latest(conn)? {
         response.groups = super::groups(conn, last.record.pin.train)?;
         response.evidence_counts = progress::evidence_counts(conn, &last.record.pin)?;

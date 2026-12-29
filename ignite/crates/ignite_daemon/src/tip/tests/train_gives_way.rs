@@ -221,6 +221,11 @@ fn a_nomination_during_a_sweep_gives_the_next_batch_to_the_train() {
     let mut verifier = fleet.local();
     let before = work.runs().len();
 
+    // The held train's only check reads a file of the deferred landing, so none of it can run
+    // yet, and the sweep gets the time.
+    let failed = vec![];
+    let nothing = TipOutcome::Swept { ran: 0, failed };
+    assert_eq!(round(&fleet, &mut verifier), nothing);
     let outcome = round(&fleet, &mut verifier);
 
     assert_eq!(outcome, TipOutcome::Superseded { by: commit(FIX) });

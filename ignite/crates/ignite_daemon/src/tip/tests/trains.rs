@@ -550,6 +550,8 @@ mod undo;
 #[path = "train_nomination.rs"]
 mod nomination;
 
+#[path = "train_held.rs"]
+mod held;
 #[path = "train_replaced.rs"]
 mod replaced;
 

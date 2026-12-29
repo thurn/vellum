@@ -550,7 +550,8 @@ pub enum TipOutcome {
     /// A newer tip arrived during the round; the next round verifies it.
     Superseded { by: Commit },
     /// In train mode, the sweep at the shipped `master` ran the checks without a verdict there
-    /// that it could claim, and these failed (see `train::after`). `master` and every train are
+    /// that it could claim, and these failed (see `train::after`). Or a round ran checks of a
+    /// held train into the results cache (see `train::held`). `master` and every train are
     /// untouched.
     Swept { ran: u32, failed: Vec<CheckName> },
 }
@@ -622,6 +623,8 @@ pub struct TipVerifier {
     yielded: std::sync::Mutex<Option<ignite_core::tipround::Yielded>>,
     /// The wall time of the current train generation's rounds on this platform.
     train_spent: Option<train::Spent>,
+    /// The hold of a train during which this verifier has nothing left to run at its head.
+    held_checks: Option<train::HeldChecks>,
     /// The last `master` at which this verifier ran every deferred check to the end (see
     /// `train::after`). No sweep runs there again, and the next one searches from it.
     swept: Option<Commit>,
@@ -719,6 +722,7 @@ impl TipVerifier {
             train_idle: None,
             yielded: std::sync::Mutex::default(),
             train_spent: None,
+            held_checks: None,
             swept: None,
             whole: train::WholeListings::default(),
             built: None,

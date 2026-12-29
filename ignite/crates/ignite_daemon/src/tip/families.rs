@@ -128,6 +128,11 @@ pub(super) enum RunPhase {
     /// `master` (see `train::after`). It yields between batches once a train needs this
     /// platform, and runs its families in the order of their checks' oldest newest result.
     Deferred,
+    /// The checks of a train that an exclusion conflict holds (see `train::held`). It yields as
+    /// [`RunPhase::Deferred`] does and runs its families in the caller's order. Only this host
+    /// verifies them, so it takes its batches without asking the hub, which grants none at a
+    /// train's head without the train's lease.
+    Held,
 }
 
 impl RunPhase {
@@ -136,8 +141,14 @@ impl RunPhase {
     fn after_master(self) -> bool {
         matches!(
             self,
-            Self::AfterMaster | Self::Owed | Self::Sweep | Self::Deferred
+            Self::AfterMaster | Self::Owed | Self::Sweep | Self::Deferred | Self::Held
         )
+    }
+
+    /// Whether nothing waits for the phase, so it stops for a train that needs this machine and
+    /// for a landing's replay that needs its tree.
+    fn yields(self) -> bool {
+        matches!(self, Self::Deferred | Self::Held)
     }
 }
 
@@ -228,7 +239,7 @@ impl Round<'_> {
             let has_independent = queue.iter().any(|(f, _)| !self.exclusive.contains(f));
             has_exclusive && has_independent
         };
-        let yields = self.phase == RunPhase::Deferred;
+        let yields = self.phase.yields();
         let canonical = yields && self.verifier.canonical_platform(self.ctx).is_some();
         // Made before any batch starts. The renewer once made it when its thread began to run, and
         // a train boundary that had passed by then went unseen until the next poll.
@@ -366,7 +377,7 @@ impl Round<'_> {
         for stop in lock(&self.failing).stops.values() {
             stop.store(true, Ordering::SeqCst);
         }
-        if self.phase == RunPhase::Deferred
+        if self.phase.yields()
             && let Some(activity) = self.activity.as_ref()
             && activity.stop_itself()
         {
@@ -390,7 +401,7 @@ impl Round<'_> {
     /// batches and ends, leaving the remaining checks to the next sweep once landings are clear.
     /// No other phase gives up its tree: a train waits on them.
     fn gives_tree_to_replay(&self) -> bool {
-        if self.phase != RunPhase::Deferred {
+        if !self.phase.yields() {
             return false;
         }
         if self.gave_tree.load(Ordering::SeqCst) {
@@ -437,7 +448,7 @@ impl Round<'_> {
         }
         let ended = if self.phase == RunPhase::Owed && !self.owed_cap_reached() {
             None
-        } else if self.phase == RunPhase::Deferred {
+        } else if self.phase.yields() {
             self.verifier.train_waiting(self.ctx).map(Ok)
         } else if self.phase == RunPhase::Sweep {
             // `master` reaches the tip only by moving from where the round found it.
@@ -460,7 +471,7 @@ impl Round<'_> {
             }
             state.is_some()
         };
-        if yielded && self.phase == RunPhase::Deferred {
+        if yielded && self.phase.yields() {
             self.stop_for_train();
         }
         yielded
@@ -686,7 +697,7 @@ impl Round<'_> {
     fn lookup(&self, family: &str, batches: &[(u32, Vec<CheckName>)]) -> Lookup {
         // Only one canonical host owns each train key. Its generation's
         // evidence and the exact lookup during planning decide what remains.
-        if self.phase == RunPhase::Train {
+        if matches!(self.phase, RunPhase::Train | RunPhase::Held) {
             return Lookup::Unknown;
         }
         let ask = TipUnclaimed {
@@ -745,6 +756,13 @@ impl Round<'_> {
         sole: bool,
         next: Option<u32>,
     ) -> Option<TipClaimReply> {
+        if self.phase == RunPhase::Held {
+            return Some(TipClaimReply {
+                granted: true,
+                expires_at: None,
+                builder: None,
+            });
+        }
         let claim = TipClaim {
             commit: self.tip.clone(),
             family: self.claim_name(family),
@@ -781,7 +799,7 @@ impl Round<'_> {
         };
         let mut last = Instant::now();
         let mut last_replay = Instant::now();
-        let yields = self.phase == RunPhase::Deferred;
+        let yields = self.phase.yields();
         while !done.load(Ordering::SeqCst) {
             // The round unparks this thread when it is done. Sleeping the nap out made every
             // round, and so every test that runs one, last at least 0.1 seconds.
@@ -867,7 +885,7 @@ impl TipVerifier {
             self.rank_train_queue(ctx, to_run, tip, &mut queue);
         }
         self.carried_first(&mut queue);
-        if phase == RunPhase::Deferred {
+        if phase.yields() {
             super::train::oldest_first(&mut queue, to_run);
         }
         if phase == RunPhase::Train {

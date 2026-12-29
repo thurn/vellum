@@ -64,9 +64,9 @@ use ignite_core::ids::{CheckName, Commit, InputHash};
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::{FoundBy, RegressionReport, ResultKey};
 use ignite_core::time::{Timestamp, next_pacific_boundary};
-use ignite_core::tipround::CulpritSearch;
 use ignite_core::tipround::shared::Reply;
 use ignite_core::tipround::shared::train::{Phase, Pin, Response, VERDICT_BOUND_HOURS};
+use ignite_core::tipround::{CulpritSearch, TipCandidate};
 use ignite_core::traits::{Error, Result};
 
 use super::super::coverage::{Required, Scope};
@@ -144,13 +144,8 @@ impl TipVerifier {
         let unfinished = self.unfinished_whole_sweep(ctx, master);
         let master = unfinished.as_ref().unwrap_or(master);
         let due = self.swept.as_ref() != Some(master) || self.whole_listing_due(ctx);
-        (ctx.config.train.sweep_deferred && due).then(|| Selected {
-            commit: master.clone(),
-            descendant: None,
-            pin: None,
-            recovery: None,
-            portable: false,
-        })
+        (ctx.config.train.sweep_deferred && due)
+            .then(|| TipCandidate::staging(master.clone()).into())
     }
 
     /// The sweep of `master`'s portable and own-platform checks on a `[train] helpers` machine that is not a
@@ -194,10 +189,7 @@ impl TipVerifier {
             record.phase == Phase::Verifying
                 && response.status.rollback.is_none()
                 && reply.selected.as_ref() == Some(&record.pin.head)
-                && record
-                    .exclusion_conflict
-                    .as_ref()
-                    .is_none_or(|c| c.head != record.pin.head)
+                && super::held::conflict(record).is_none()
                 && !(respect_idle && self.train_idle_for(record, response, ctx.clock.now()))
         })
     }
@@ -210,16 +202,29 @@ impl TipVerifier {
         master: &Commit,
         tally: &mut meter::Tally,
     ) -> Result<TipOutcome> {
+        self.metered_deferred(ctx, master, tally, |this, ctx, tally| {
+            this.sweep_deferred(ctx, master, tally)
+        })
+    }
+
+    /// Runs `work`, which yields to a train, and records it as a round at `at`.
+    pub(super) fn metered_deferred(
+        &mut self,
+        ctx: &Context,
+        at: &Commit,
+        tally: &mut meter::Tally,
+        work: impl FnOnce(&mut Self, &Context, &mut meter::Tally) -> Result<TipOutcome>,
+    ) -> Result<TipOutcome> {
         // Drops any wait for a tree left over from before the round.
         self.work.take_tree_wait_s();
         self.take_yielded();
         let (meter, metered) = meter::Meter::start(ctx, self.clocks.clone());
-        let outcome = self.sweep_deferred(&metered, master, tally);
-        self.note_yield(master, tally, &outcome);
+        let outcome = work(self, &metered, tally);
+        self.note_yield(at, tally, &outcome);
         self.save(ctx);
         let budgets = self.work.family_budgets();
         meter.waited_for_tree(self.work.take_tree_wait_s());
-        meter::send(ctx, &meter.finish(ctx, master, tally, &budgets));
+        meter::send(ctx, &meter.finish(ctx, at, tally, &budgets));
         outcome
     }
 

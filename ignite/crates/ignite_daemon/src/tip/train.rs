@@ -7,6 +7,7 @@ use std::sync::Arc;
 use ignite_core::config::Os;
 use ignite_core::ids::{CheckName, Commit};
 use ignite_core::protocol::hub::{TipClaim, TipClaimReply};
+use ignite_core::tipround::TipCandidate;
 use ignite_core::tipround::shared::train::{
     Action, Effect, Evidence, Lease, Mutation, Operation, Phase, Pin, Record, Request, Response,
     RoundOutcome, VERSION,
@@ -27,6 +28,7 @@ mod already;
 mod delivery;
 mod discover;
 mod early;
+mod held;
 mod idle;
 mod incomplete;
 mod interim;
@@ -52,6 +54,7 @@ mod yields;
 
 pub(super) use after::{TrainPollSchedule, oldest_first};
 pub(super) use early::Searched;
+pub(super) use held::HeldChecks;
 pub(super) use idle::IdleBackoff;
 use idle::RepairState;
 use lease::VerifyNotice;
@@ -213,13 +216,7 @@ impl TipVerifier {
     /// original selection and must never reselect it under a later generation.
     pub(super) fn select_tip(&self, ctx: &Context, tip: &Commit) -> Result<Selected> {
         if ctx.config.effective_train().is_none() {
-            return Ok(Selected {
-                commit: tip.clone(),
-                descendant: None,
-                pin: None,
-                recovery: None,
-                portable: false,
-            });
+            return Ok(TipCandidate::staging(tip.clone()).into());
         }
         let selected = match self.canonical_platform(ctx) {
             Some(platform) => {
@@ -326,14 +323,9 @@ impl TipVerifier {
             }
             _ => return Ok(None),
         }
-        // An exclusion that conflicted at this head holds verification until its owner resolves
-        // it. Verifying would only be refused, so the sweep may use the time.
-        if record
-            .exclusion_conflict
-            .as_ref()
-            .is_some_and(|c| c.head == record.pin.head)
-        {
-            return Ok(self.sweep_target(ctx, &master));
+        // An exclusion that conflicted at this head holds verification until its owner resolves it.
+        if let Some(conflict) = held::conflict(record) {
+            return Ok(self.held_or_sweep(ctx, &record.pin, conflict, &master));
         }
         super::work::check_cut(ctx, &response, &master, &history)?;
         let pin = &record.pin;

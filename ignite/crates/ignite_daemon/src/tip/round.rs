@@ -68,6 +68,9 @@ pub const ROUND_VERB: &str = "tip-round";
 /// train ID and generation.
 const PORTABLE_ARG: &str = "portable";
 
+/// The last argument, in the same place, of a round that runs checks of a held train.
+const HELD_ARG: &str = "held";
+
 /// How long the loop waits on a round's handle between checks for supersession or recovery.
 const WAIT_S: u32 = 60;
 
@@ -208,6 +211,8 @@ impl TipRoundVerb {
                     .push(serde_json::to_string(operation).expect("train operation"));
             } else if selected.portable {
                 request.args.push(PORTABLE_ARG.to_owned());
+            } else if selected.held {
+                request.args.push(HELD_ARG.to_owned());
             }
         } else if let Some(descendant) = &selected.descendant {
             request.args.push(descendant.to_string());
@@ -226,8 +231,10 @@ impl TipRoundVerb {
         };
         let tip = Commit::new(tip).map_err(|_| invalid())?;
         let since = since.parse::<u64>().map_err(|_| invalid())?;
+        let held = matches!(tail, [_, _, op] if op == HELD_ARG);
         let (tail, recovery, portable) = match tail {
             [_, _, op] if op == PORTABLE_ARG => (&tail[..2], None, true),
+            [_, _, _] if held => (&tail[..2], None, false),
             [_, _, op] => (
                 &tail[..2],
                 Some(serde_json::from_str(op).map_err(|_| invalid())?),
@@ -255,6 +262,7 @@ impl TipRoundVerb {
                 pin,
                 recovery,
                 portable,
+                held,
             },
             Seq(since),
         ))
@@ -796,6 +804,9 @@ impl TipVerifier {
         self.train = None;
         if selected.portable {
             return self.help_train(ctx, selected);
+        }
+        if selected.held {
+            return self.run_held(ctx, selected);
         }
         let started_at = ctx.clock.now();
         let mut tally = meter::Tally::default();
