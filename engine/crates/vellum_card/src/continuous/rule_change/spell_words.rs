@@ -19,6 +19,8 @@ pub(super) fn keyword_words(what: Governed) -> String {
         (filter, "replicate")
     } else if let Governed::GrantEvoke { filter, .. } = what {
         (filter, "evoke")
+    } else if let Governed::GrantOffspring { spells: filter, .. } = what {
+        (filter, "offspring")
     } else if let Governed::GrantWarp { cards, .. } = what {
         return format!("casting {} from their hand with warp", spells(cards));
     } else {

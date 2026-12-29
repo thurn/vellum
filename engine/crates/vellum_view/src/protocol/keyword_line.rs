@@ -126,7 +126,10 @@ pub(super) fn declined<L: Layout>(
     let def = t.def(entry.card());
     let cast_face = def.face(entry.face());
     let used: Vec<CastingName> = (entry.costs().listed(cast_face))
-        .chain((entry.costs().granted(cast_face)).map(|index| cast_face.casting_option(index)))
+        .chain(
+            (entry.costs().granted(cast_face))
+                .map(|index| cast_face.casting_option_with(index, t.keyed_grants())),
+        )
         .map(CastingName::from)
         .collect();
     // An escape that an effect grants pays another cost than the printed line's, but the spell

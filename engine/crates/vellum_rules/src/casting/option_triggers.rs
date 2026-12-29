@@ -61,14 +61,20 @@ pub(super) fn trigger_on_cast<L: Layout>(
     }
     let cast_face = t.def(card).face(face);
     super::given_evoke::keep(s, t, object, cast_face, costs)?;
-    let mut given = if costs.granted_count(cast_face) == 0 {
+    super::given_offspring::keep(s, t, object, cast_face, costs)?;
+    let has_given_conspire = !t.rules_of(RuleKind::GrantConspire).is_empty()
+        && matches!(
+            t.keyed_grants().past_list_option(cast_face),
+            CastingOption::Conspire
+        );
+    let mut given = if costs.granted_count(cast_face) == 0 || !has_given_conspire {
         0
     } else {
         crate::continuous::layers::refresh(s, t, sink)?;
         given_conspire::instances(s, t, controller, object.slot)
     };
     for index in costs.indices() {
-        let option = cast_face.casting_option(index);
+        let option = cast_face.casting_option_with(index, t.keyed_grants());
         if !matches!(option.trigger(), Some((OptionTrigger::Cast, _))) {
             continue;
         }

@@ -470,6 +470,9 @@ impl Ctx {
             Governed::GrantEvoke { filter, from, cost } => {
                 return self.granted_evoke(filter, from, cost);
             }
+            Governed::GrantOffspring { spells, cost } => {
+                return self.granted_offspring(spells, cost);
+            }
             Governed::CastFreeOnceEachTurn { spells, from } => {
                 return self.free_once_each_turn(spells, from);
             }

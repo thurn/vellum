@@ -302,3 +302,22 @@ pub(super) fn written_replicate_neighbours(
     ));
     out
 }
+
+/// Other spells given offspring and an offspring cost of one generic mana more or less.
+pub(super) fn granted_offspring_neighbours(
+    spells: Filter,
+    cost: vellum_card::ManaCost,
+) -> Neighbours<Governed> {
+    let mut out: Neighbours<Governed> = filters(spells)
+        .into_iter()
+        .map(|(name, spells)| (name, G::GrantOffspring { spells, cost }))
+        .collect();
+    out.extend(crate::costs::unsigned(cost.generic).map(|generic| {
+        let cost = vellum_card::ManaCost { generic, ..cost };
+        (
+            format!("offspring with {generic} generic mana"),
+            G::GrantOffspring { spells, cost },
+        )
+    }));
+    out
+}

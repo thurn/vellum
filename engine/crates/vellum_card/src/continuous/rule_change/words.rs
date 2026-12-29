@@ -340,7 +340,8 @@ impl RuleChange {
                 | Governed::GrantReplicate(_)
                 | Governed::GrantReplicateCost { .. }
                 | Governed::GrantWarp { .. }
-                | Governed::GrantEvoke { .. }),
+                | Governed::GrantEvoke { .. }
+                | Governed::GrantOffspring { .. }),
                 _,
             ) => keyword_words(what),
             (Governed::GraveyardKeyed { cards, .. }, _) => {

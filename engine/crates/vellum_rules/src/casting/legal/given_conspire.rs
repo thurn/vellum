@@ -37,10 +37,13 @@ pub(super) fn push<L: Layout, const TARGETS: bool>(
     out: &mut L::Queue<Opt<L>, OPTIONS>,
 ) -> Result<(), Full> {
     out.push(Opt::Cast { slot, face, costs })?;
-    if t.rules_of(RuleKind::GrantConspire).is_empty() {
-        return Ok(());
+    if !t.rules_of(RuleKind::GrantConspire).is_empty() {
+        push_conspired(s, t, now, slot, face, costs, from, increase, out)?;
     }
-    push_conspired(s, t, now, slot, face, costs, from, increase, out)
+    if !t.rules_of(RuleKind::GrantOffspring).is_empty() {
+        super::given_offspring::push(s, t, now, slot, face, costs, from, increase, out)?;
+    }
+    Ok(())
 }
 
 /// [`push`]'s casts that pay for a given conspire, out of line: only a game with a card that gives

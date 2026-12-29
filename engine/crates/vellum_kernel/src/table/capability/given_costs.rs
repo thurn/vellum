@@ -60,6 +60,15 @@ pub(super) fn facts(rule: &RuleChange) -> Capabilities {
             | super::facts::facts_read_by(&EVOKE);
         found |= Capabilities::when(cost.phyrexian() > 0, Capability::Phyrexian);
     }
+    // A spell cast for granted offspring is given its own enters trigger as it becomes cast
+    // (see CR 702.175a–b).
+    if let Governed::GrantOffspring { cost, .. } = rule.what {
+        const OFFSPRING: Ability = Ability::offspring();
+        found |= Capability::CastResolutionTriggers.bit()
+            | super::body::body_capabilities(OFFSPRING.body())
+            | super::facts::facts_read_by(&OFFSPRING);
+        found |= Capabilities::when(cost.phyrexian() > 0, Capability::Phyrexian);
+    }
     // A discard reads the grant where it reads a printed madness, and the card's trigger is the same.
     // The payment that discards a card with a madness of its own too asks which applies.
     if let Governed::GrantMadness(_) = rule.what {

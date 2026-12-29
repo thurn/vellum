@@ -80,6 +80,9 @@ pub(super) fn openings(def: &'static CardDef, out: &mut Vec<Opening>) {
                     Governed::GrantConspire(spells) => {
                         given_conspire_openings(def, place, spells, out);
                     }
+                    Governed::GrantOffspring { spells, cost } => {
+                        given_offspring_openings(def, place, spells, cost, out);
+                    }
                     _ => {}
                 }
             }
@@ -244,6 +247,44 @@ fn given_conspire_openings(
         opening.stimuli.push(Stimulus::Keep);
         out.push(opening);
     }
+}
+
+/// Exercise `Governed::GrantOffspring { spells, cost }`: player 0 casts a creature spell with the
+/// granted offspring cost paid.
+fn given_offspring_openings(
+    def: &'static CardDef,
+    place: Place,
+    spells: Filter,
+    cost: vellum_card::ManaCost,
+    out: &mut Vec<Opening>,
+) {
+    let Some(card) = cost_partner(def, P0, spells, 0) else {
+        return;
+    };
+    let Some(face) = crate::CARDS.get(card).map(CardDef::front) else {
+        return;
+    };
+    if Castings::room(face) == 0 {
+        return;
+    }
+    let label = format!("cast {card} for a given offspring");
+    let mut opening = Opening::new(def, place, label);
+    add_lands_for(&mut opening, P0, card, 1);
+    let extra =
+        usize::from(cost.generic) + cost.symbols.iter().map(|&n| usize::from(n)).sum::<usize>();
+    for _ in 0..extra {
+        opening.permanent(P0, names::FOREST);
+    }
+    opening.hand(P0, card);
+    opening.admit(def, card);
+    opening.stimuli.push(Stimulus::Try(Action::Cast {
+        player: P0,
+        card,
+        face: FaceIx::FRONT,
+        costs: Castings::NONE.with_granted(face, 1),
+    }));
+    opening.stimuli.push(Stimulus::Keep);
+    out.push(opening);
 }
 
 /// Exercise `Governed::CantTargetWithAbilities(Objects::This)`: each player activates Master

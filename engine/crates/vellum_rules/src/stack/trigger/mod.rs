@@ -9,7 +9,7 @@ use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
-use crate::card::{Ability, AbilityIx, CastingKind, FaceIx, Trigger, TriggerEvent, Words};
+use crate::card::{Ability, AbilityIx, FaceIx, Trigger, TriggerEvent, Words};
 use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
@@ -839,21 +839,4 @@ pub(crate) fn queue<L: Layout>(
     s.queue_trigger(pending)
 }
 
-/// Whether a cost of `kind` was paid for a permanent's spell, for an ability of the permanent. The
-/// permanent remembers it from the moment it enters and never otherwise while it stays. Once it has
-/// left, its last-known row says it, in a game with an ability that asks as it resolves (see
-/// [CR 608.2h]): "the effect uses the object's last known information." Without a row, only an
-/// intervening "if" asks (see CR 603.4), and the ability triggered only if the cost was paid.
-///
-/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
-pub(crate) fn entered_with<L: Layout>(
-    s: &State<L>,
-    tr: &PendingTrigger<L>,
-    kind: CastingKind,
-) -> bool {
-    match tr.of.source {
-        Some(r) if s.is_current(r) => s.paid(r.slot, kind),
-        Some(r) => s.last_known(r).is_none_or(|row| row.paid(kind)),
-        None => true,
-    }
-}
+pub(crate) use paid_kinds::entered_with;

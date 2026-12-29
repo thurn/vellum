@@ -17,6 +17,8 @@ impl RuleKind {
             RuleKind::GrantSplitSecond
         } else if matches!(what, Governed::GrantConspire(_)) {
             RuleKind::GrantConspire
+        } else if matches!(what, Governed::GrantOffspring { .. }) {
+            RuleKind::GrantOffspring
         } else if matches!(what, Governed::GrantMadness(_)) {
             RuleKind::GrantMadness
         } else if matches!(
@@ -83,6 +85,7 @@ impl RuleKind {
                 | RuleKind::GrantRebound
                 | RuleKind::GrantSplitSecond
                 | RuleKind::GrantConspire
+                | RuleKind::GrantOffspring
                 | RuleKind::PayMoreForCounters
                 | RuleKind::GrantReplicate
                 | RuleKind::Player

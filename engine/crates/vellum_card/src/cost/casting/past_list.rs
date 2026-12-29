@@ -62,6 +62,52 @@ impl Face {
             .copied()
             .unwrap_or(Castings::GRANTED_OPTION)
     }
+
+    /// Like [`Face::casting_option`], reading past-list granted options from `grants` (so granted
+    /// offspring carries its mana cost).
+    pub fn casting_option_with(
+        &self,
+        index: CastingIx,
+        grants: &super::KeyedGrants,
+    ) -> CastingOption {
+        (self.casting.get(index.index()))
+            .copied()
+            .unwrap_or_else(|| grants.past_list_option(self))
+    }
+}
+
+impl super::KeyedGrants {
+    /// Records the offspring cost that a rule change of this game gives spells
+    /// ([`crate::Governed::GrantOffspring`]); whether there was room for it.
+    #[must_use]
+    pub fn add_offspring(&mut self, cost: crate::mana::ManaCost) -> bool {
+        match self.2 {
+            None => {
+                self.2 = Some(cost);
+                true
+            }
+            Some(existing) => existing == cost,
+        }
+    }
+
+    /// The offspring cost that a rule change of this game gives spells, if any.
+    #[inline]
+    pub const fn offspring(&self) -> Option<crate::mana::ManaCost> {
+        self.2
+    }
+
+    /// The casting option that a past-list bit of [`Castings`] names for `face`: granted
+    /// offspring for a permanent spell in a game with [`crate::Governed::GrantOffspring`], and
+    /// otherwise granted conspire.
+    #[inline]
+    pub fn past_list_option(&self, face: &Face) -> CastingOption {
+        if let Some(cost) = self.2
+            && !face.is_instant_or_sorcery()
+        {
+            return CastingOption::Offspring(cost);
+        }
+        CastingOption::Conspire
+    }
 }
 
 #[cfg(test)]

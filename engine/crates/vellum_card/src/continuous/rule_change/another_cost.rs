@@ -473,6 +473,19 @@ impl RuleChange {
         }
     }
 
+    /// "[Spells] you cast gain offspring [cost] as you cast them" ([`Governed::GrantOffspring`]),
+    /// as "Creature spells you cast gain offspring {2} as you cast them." The face lists
+    /// [`Ability::offspring`](crate::Ability::offspring) in its
+    /// [`Face::grants`](crate::Face::grants) and [`CopyException::ONE_ONE`](crate::CopyException::ONE_ONE)
+    /// first among its [`Face::excepts`](crate::Face::excepts).
+    pub const fn spells_gain_offspring(spells: Filter, cost: ManaCost) -> RuleChange {
+        RuleChange {
+            players: Players::You,
+            what: Governed::GrantOffspring { spells, cost },
+            when: When::AsUsual,
+        }
+    }
+
     /// "As an additional cost to cast [spells], you may pay any amount of mana. If you do, that
     /// permanent enters with that many additional [counter] counters on it"
     /// ([`Governed::PayMoreForCounters`]).

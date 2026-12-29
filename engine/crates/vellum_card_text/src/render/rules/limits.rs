@@ -149,6 +149,14 @@ impl Ctx {
                      mana cost"
         )
     }
+
+    /// "creature spells you cast gain offspring {2} as you cast them"
+    /// ([`crate::Governed::GrantOffspring`]).
+    pub(super) fn granted_offspring(&mut self, spells: Filter, cost: crate::ManaCost) -> String {
+        let spells = self.noun(spells, Kind::Spell).plural(Kind::Spell);
+        let cost = super::super::words::mana_text(cost);
+        format!("{spells} you cast gain offspring {cost} as you cast them")
+    }
 }
 
 /// "Unlock costs you pay cost {1} less."

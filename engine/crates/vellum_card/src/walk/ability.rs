@@ -587,6 +587,7 @@ impl crate::RuleChange {
             | Governed::KeyedCost { spells: filter, .. }
             | Governed::GrantWarp { cards: filter, .. }
             | Governed::GrantEvoke { filter, .. }
+            | Governed::GrantOffspring { spells: filter, .. }
             | Governed::CastFreeOnceEachTurn { spells: filter, .. }
             | Governed::LifeForManaValueOnce { spells: filter, .. }
             | Governed::CollectEvidenceInstead { spells: filter, .. }

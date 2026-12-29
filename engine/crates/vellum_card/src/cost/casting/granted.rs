@@ -331,6 +331,7 @@ impl AddedGrant {
 pub struct KeyedGrants(
     [Option<KeyedGrant>; KeyedGrants::MOST],
     [Option<AddedGrant>; AddedGrant::MOST_WAYS as usize],
+    pub(super) Option<ManaCost>,
 );
 
 impl KeyedGrants {
@@ -340,6 +341,7 @@ impl KeyedGrants {
     pub const NONE: KeyedGrants = KeyedGrants(
         [None; KeyedGrants::MOST],
         [None; AddedGrant::MOST_WAYS as usize],
+        None,
     );
 
     /// Adds `grant` unless it is there already; whether there was room for it.

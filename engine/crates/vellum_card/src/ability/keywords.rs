@@ -271,6 +271,21 @@ impl Ability {
             .effect(&COPY)
     }
 
+    /// Whether this ability is offspring's enters trigger ([`Ability::offspring`]).
+    pub const fn is_offspring(&self) -> bool {
+        matches!(
+            (self.trigger(), self.condition()),
+            (
+                Some(Trigger {
+                    event: TriggerEvent::Enters,
+                    subject: Subject::This,
+                    ..
+                }),
+                Some(&Condition::Paid(CastingKind::Offspring))
+            )
+        )
+    }
+
     /// Replicate's triggered ability ([CR 702.56a]): "When you cast this spell, if a replicate
     /// cost was paid for it, copy it for each time its replicate cost was paid. If the spell
     /// has any targets, you may choose new targets for any of the copies." The face lists

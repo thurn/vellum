@@ -40,6 +40,7 @@ mod copies;
 mod costed;
 pub(super) mod free;
 pub(super) mod given_conspire;
+mod given_offspring;
 pub(super) mod granted;
 mod kicked;
 mod library_top;

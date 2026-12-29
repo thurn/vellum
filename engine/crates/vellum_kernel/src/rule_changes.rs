@@ -264,6 +264,11 @@ impl RuleChanges {
         {
             return Err(Unchecked::KeyedGrants);
         }
+        if let Governed::GrantOffspring { cost, .. } = rule.what
+            && !self.keyed_grants.add_offspring(cost)
+        {
+            return Err(Unchecked::KeyedGrants);
+        }
         let id = RuleId(u8::try_from(self.list.len()).expect("fewer than 64 rule changes"));
         self.list.push(rule);
         self.conditions.push(None);

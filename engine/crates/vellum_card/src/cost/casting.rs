@@ -352,7 +352,7 @@ impl Castings {
     #[inline(never)]
     fn given(self, place: u8, face: &Face, grants: &KeyedGrants) -> Option<CastingOption> {
         if place >= Castings::WAYS {
-            Some(Castings::GRANTED_OPTION)
+            Some(grants.past_list_option(face))
         } else if place == 1 {
             if self.has_granted_emerge() {
                 Some(CastingOption::emerge(face.cost, GRANTED_EMERGE_PARTS))
