@@ -15,6 +15,7 @@ use crate::ids::Zone;
 use crate::index::{ExceptIx, GrantIx};
 
 mod conditional;
+mod other_abilities;
 mod spells;
 use conditional::given_supertypes;
 pub(in crate::render) use conditional::with_type_counters;
@@ -124,6 +125,7 @@ impl Ctx {
             let pt = changes.iter().rev().find_map(|change| match *change {
                 CopyChange::PowerToughness(p, t) => Some((p, t)),
                 CopyChange::SourcePowerToughness
+                | CopyChange::HalfLastPowerToughnessUp
                 | CopyChange::Colors(_)
                 | CopyChange::AddColors(_)
                 | CopyChange::AddSubtype(_)
@@ -358,6 +360,10 @@ impl Ctx {
                 "{possessive} power and toughness are equal to {}'s power and toughness",
                 self.this
             ),
+            CopyChange::HalfLastPowerToughnessUp => format!(
+                "{possessive} power is half that creature's power and {possessive} toughness is \
+                 half that creature's toughness. Round up each time"
+            ),
             CopyChange::AddSubtype(subtype) => format!(
                 "{is} {} in addition to {possessive} other types",
                 with_article(subtype.name())
@@ -474,6 +480,9 @@ impl Ctx {
     /// and toughness and the subtypes right after it are one: "its name is Superior Spider-Man",
     /// "it's a 4/4 Spider Human Hero in addition to its other types".
     pub(super) fn copy_changes(&mut self, changes: &[CopyChange]) -> Vec<String> {
+        if self.has_other_abilities(changes) {
+            return vec![format!("it has {}'s other abilities", self.this)];
+        }
         let mut clauses = Vec::new();
         let mut rest = changes;
         while let [first, after @ ..] = rest {
@@ -496,6 +505,7 @@ impl Ctx {
                     CopyChange::AddSubtype(subtype) => Some(subtype.name()),
                     CopyChange::PowerToughness(..)
                     | CopyChange::SourcePowerToughness
+                    | CopyChange::HalfLastPowerToughnessUp
                     | CopyChange::AddCardTypes(_)
                     | CopyChange::SetCardTypes(_)
                     | CopyChange::Colors(_)
@@ -552,10 +562,17 @@ impl Ctx {
         };
         let mut noun = self.noun(of, kind);
         let plain = noun.singular(kind);
+        let changes = except
+            .and_then(|ix| self.face?.excepts.get(ix.index()))
+            .map_or(&[][..], |exception| exception.0);
         // "A creature you control" and "any permanent that entered this turn" already say
         // where the permanent is.
         let what = if plain.contains(" control") {
-            with_article(&plain)
+            if self.has_other_abilities(changes) {
+                format!("another {plain}")
+            } else {
+                with_article(&plain)
+            }
         } else if plain.contains(" entered ") {
             format!("any {plain}")
         } else {
@@ -571,9 +588,6 @@ impl Ctx {
             let until = super::words::duration_suffix(duration, &this);
             format!("as {this} enters, you may have it become a copy of {what}{until}")
         };
-        let changes = except
-            .and_then(|ix| self.face?.excepts.get(ix.index()))
-            .map_or(&[][..], |exception| exception.0);
         let excepted = self.copy_changes(changes);
         if excepted.is_empty() {
             clause

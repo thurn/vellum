@@ -24,6 +24,8 @@ pub fn kept_with_grants(ability: &Ability) -> bool {
         || ability.layer().is_some()
         || ability.toxic_value().is_some()
         || changes_ability_costs(ability)
+        || exempts_legend_rule(ability)
+        || ability.commander_keyword_of().is_some()
 }
 
 /// Whether `ability` is a static ability that changes what activating abilities costs, as
@@ -37,4 +39,17 @@ pub(crate) fn changes_ability_costs(ability: &Ability) -> bool {
         && ability
             .rule()
             .is_some_and(|rule| rule.what.ability_cost().is_some())
+}
+
+/// Whether `ability` is a static ability that exempts permanents from the legend rule, as
+/// "The 'legend rule' doesn't apply to permanents you control." does. A copy exception may
+/// give one (see [CR 707.9a]): it is kept with the permanent's granted abilities
+/// ([`crate::State::copy_grants`]), whose rule changes are read with the permanent's own.
+///
+/// [CR 707.9a]: https://yawgatog.com/resources/magic-rules/#R7079a
+pub(crate) fn exempts_legend_rule(ability: &Ability) -> bool {
+    ability.kind() == AbilityKind::Static
+        && ability
+            .rule()
+            .is_some_and(|rule| matches!(rule.what, vellum_card::Governed::LegendRule(_)))
 }

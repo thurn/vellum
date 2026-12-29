@@ -291,7 +291,9 @@ pub(super) fn found_where_they_work(def: &CardDef) -> Result<(), TableError> {
                     || granted_to_lands(f, i)
                     || granted_to_itself(f, i)))
                 || ((ability.kind() == AbilityKind::Triggered
-                    || listener::changes_ability_costs(ability))
+                    || listener::changes_ability_costs(ability)
+                    || listener::exempts_legend_rule(ability)
+                    || ability.commander_keyword_of().is_some())
                     && listener::given_by_exception(f, i))
                 || given_to_cards(f, i)
                 || given_to_entering_spell(f, i)

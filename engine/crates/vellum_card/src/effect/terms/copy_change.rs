@@ -17,6 +17,8 @@ pub enum CopyChange {
     ///
     /// [CR 707.9b]: https://yawgatog.com/resources/magic-rules/#R7079b
     SourcePowerToughness,
+    /// Set the copy’s base power and toughness to half the last values, rounded up separately.
+    HalfLastPowerToughnessUp,
     /// "Except that the copy is [colors]", as Fork's copy is red (CR 707.9b): the copy's
     /// colors are these, whatever its mana cost says. They are color words of the copier's
     /// text, which a text-changing effect on the spell or ability that makes the copy

@@ -347,6 +347,7 @@ impl<L: Layout> Copiable<L> {
             | CopyChange::StartingLoyaltyOfSacrificed
             | CopyChange::PowerToughness(..)
             | CopyChange::SourcePowerToughness
+            | CopyChange::HalfLastPowerToughnessUp
             | CopyChange::Name(_)
             | CopyChange::CreatureType(_)
             | CopyChange::SetCardTypes(_) => last,
@@ -459,6 +460,7 @@ impl<L: Layout> Copiable<L> {
                             }
                             CopyChange::PowerToughness(..)
                             | CopyChange::SourcePowerToughness
+                            | CopyChange::HalfLastPowerToughnessUp
                             | CopyChange::Colors(_)
                             | CopyChange::AddColors(_)
                             | CopyChange::WithoutSupertypes(_)
@@ -735,7 +737,8 @@ impl<L: Layout> Copiable<L> {
                             (face.power.unwrap_or(0), face.toughness.unwrap_or(0)),
                         ))
                     }
-                    CopyChange::Colors(_)
+                    CopyChange::HalfLastPowerToughnessUp
+                    | CopyChange::Colors(_)
                     | CopyChange::AddColors(_)
                     | CopyChange::AddSubtype(_)
                     | CopyChange::AddCardTypes(_)

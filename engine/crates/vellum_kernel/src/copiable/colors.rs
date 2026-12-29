@@ -64,6 +64,7 @@ impl<L: Layout> Copiable<L> {
                 }
                 CopyChange::PowerToughness(..)
                 | CopyChange::SourcePowerToughness
+                | CopyChange::HalfLastPowerToughnessUp
                 | CopyChange::AddSubtype(_)
                 | CopyChange::AddCardTypes(_)
                 | CopyChange::SetCardTypes(_)

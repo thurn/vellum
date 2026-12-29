@@ -430,6 +430,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     life_gain_loss::BY_CARD,
     paid_arrivals::BY_CARD,
     copy_exceptions::BY_CARD,
+    halved_and_legend_copies::BY_CARD,
     search_control::BY_CARD,
 ];
 

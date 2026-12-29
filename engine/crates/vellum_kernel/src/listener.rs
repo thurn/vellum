@@ -38,8 +38,8 @@ mod namesakes;
 mod places;
 pub use places::found_where_it_works;
 mod when_copied;
-pub(crate) use when_copied::changes_ability_costs;
 pub use when_copied::kept_with_grants;
+pub(crate) use when_copied::{changes_ability_costs, exempts_legend_rule};
 mod when_granted;
 pub use when_granted::{
     changes_player_rules, read_when_granted, replaces_for_itself, replaces_own_damage,

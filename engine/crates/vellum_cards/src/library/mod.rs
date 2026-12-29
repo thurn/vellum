@@ -192,6 +192,7 @@ mod graveyard_plays;
 mod graveyard_triggers;
 mod graveyards_among;
 pub mod group_bans;
+mod halved_and_legend_copies;
 mod hand_limits_and_untap_emblem;
 mod haunt;
 mod hone_counters;

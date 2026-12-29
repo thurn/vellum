@@ -184,6 +184,7 @@ impl Ctx {
             CopyChange::AddColors(_)
             | CopyChange::PowerToughness(..)
             | CopyChange::SourcePowerToughness
+            | CopyChange::HalfLastPowerToughnessUp
             | CopyChange::AddSubtype(_)
             | CopyChange::AddCardTypes(_)
             | CopyChange::SetCardTypes(_)
@@ -209,6 +210,7 @@ impl Ctx {
                 | CopyChange::CreatureType(_)
                 | CopyChange::PowerToughness(..)
                 | CopyChange::SourcePowerToughness
+                | CopyChange::HalfLastPowerToughnessUp
                 | CopyChange::Colors(_)
                 | CopyChange::AddColors(_)
                 | CopyChange::AddSubtype(_)

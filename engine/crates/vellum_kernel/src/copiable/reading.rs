@@ -54,6 +54,7 @@ fn subtype_in(change: &CopyChange) -> Option<Subtype> {
         CopyChange::AddSubtype(subtype) | CopyChange::CreatureType(subtype) => Some(subtype),
         CopyChange::PowerToughness(..)
         | CopyChange::SourcePowerToughness
+        | CopyChange::HalfLastPowerToughnessUp
         | CopyChange::Colors(_)
         | CopyChange::AddColors(_)
         | CopyChange::AddCardTypes(_)
