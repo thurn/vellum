@@ -6,7 +6,7 @@ use crate::bitboard::Bitboard;
 use crate::card::TargetSpec;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{StackEntry, State, Zone};
+use crate::state::{AttackTarget, StackEntry, State, Zone};
 use vellum_card::CarriedChoice;
 
 /// The members of `within` that `carried`, the player a triggered ability carries, controls,
@@ -29,6 +29,25 @@ pub(super) fn controlled_by_carried<L: Layout>(
         }
         None => Bitboard::EMPTY,
     }
+}
+
+/// The members of `within` attacking `carried`, the player a triggered ability carries, and not a
+/// planeswalker or battle of theirs, for [`vellum_card::TargetSpec::attacking_that_player`]
+/// (see CR 508.1b).
+#[cold]
+#[inline(never)]
+pub(super) fn attacking_carried<L: Layout>(
+    s: &State<L>,
+    within: Bitboard<L::Slot>,
+    carried: Option<Seat>,
+) -> Bitboard<L::Slot> {
+    let Some(player) = carried else {
+        return Bitboard::EMPTY;
+    };
+    within.filter(|slot| {
+        matches!(s.object(slot).attack_target(),
+            Some(AttackTarget::Player(attacked)) if attacked == player)
+    })
 }
 
 /// The members of `within` that an opponent of `carried`, the player a triggered ability carries,

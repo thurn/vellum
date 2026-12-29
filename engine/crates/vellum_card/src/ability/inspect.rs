@@ -156,7 +156,11 @@ impl Ability {
         if !(self.trigger()).is_some_and(crate::Trigger::is_about_the_attacked_player) {
             return false;
         }
-        let theirs = |targets: &[crate::TargetSpec]| targets.iter().any(|spec| spec.whose_carried);
+        let theirs = |targets: &[crate::TargetSpec]| {
+            targets
+                .iter()
+                .any(|spec| spec.whose_carried || spec.attacking_carried)
+        };
         let mut named = theirs(self.targets())
             || (self.modes()).is_some_and(|modal| modal.modes.iter().any(|m| theirs(m.targets)));
         self.walk(&mut |node| {

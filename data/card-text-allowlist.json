@@ -20628,5 +20628,13 @@
       "long",
       "opponent"
     ]
+  },
+  "Echoing Assault": {
+    "reason": "wording",
+    "note": "The renderer says the copy and its target in one sentence, \"create a token that's a copy of target ... creature\", and \"that's tapped and attacking\" for \"the token enters tapped and attacking\".",
+    "missing": [
+      "enter"
+    ],
+    "extra": []
   }
 }

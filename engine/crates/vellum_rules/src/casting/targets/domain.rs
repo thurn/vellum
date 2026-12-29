@@ -179,6 +179,9 @@ fn domain_of_kind<L: Layout>(
     if spec.whose_carried {
         within = controlled_by_carried(s, within, itself.carried);
     }
+    if spec.attacking_carried {
+        within = carried::attacking_carried(s, within, itself.carried);
+    }
     if spec.chosen_by_carried == Some(CarriedChoice::OpponentsControl) {
         within = carried::controlled_by_opponents(s, within, itself.carried);
     }
