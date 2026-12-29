@@ -31,6 +31,7 @@ pub mod flashback;
 pub mod freerunning;
 pub mod frenzy;
 pub mod gift;
+pub mod given_casualty;
 pub mod given_evoke;
 pub mod given_madness;
 pub mod given_miracle;
@@ -95,6 +96,7 @@ pub(super) static MODULES: &[&[(&str, &[Scenario])]] = &[
     freerunning::BY_CARD,
     frenzy::BY_CARD,
     gift::BY_CARD,
+    given_casualty::BY_CARD,
     given_evoke::BY_CARD,
     given_madness::BY_CARD,
     given_miracle::BY_CARD,

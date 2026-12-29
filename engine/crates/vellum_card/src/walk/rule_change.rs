@@ -133,6 +133,7 @@ impl crate::RuleChange {
             | Governed::GrantRebound(filter)
             | Governed::GrantSplitSecond(filter)
             | Governed::GrantConspire(filter)
+            | Governed::GrantCasualty { spells: filter, .. }
             | Governed::PayMoreForCounters { spells: filter, .. }
             | Governed::GrantReplicate(filter)
             | Governed::GrantReplicateCost { spells: filter, .. }

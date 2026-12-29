@@ -14373,5 +14373,17 @@
     "card": "Tester of the Tangential",
     "scenario": "The counters stay where their recipient was removed in response",
     "gap": "The exporter only has a cast wait until no spell is on the stack, so XMage casts Lightning Bolt in response to the ability that offers the payment of {X}, before the reflexive ability has a target. The scripted target is then left unused."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Silverquill, the Disputant",
+    "scenario": "a printed and a given casualty are paid for separately and copy twice",
+    "gap": "The card's player orders the two casualty triggers before the first copy looks at cards, and the script then answers that copy's pick of a card as a target, where XMage takes it as a choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Silverquill, the Disputant",
+    "scenario": "a printed and a given casualty are paid for separately and copy twice",
+    "gap": "The harness answers one keyword cost for each cast, and this cast pays for casualty twice."
   }
 ]

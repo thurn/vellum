@@ -716,6 +716,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::GrantRebound(_)
         | Governed::GrantSplitSecond(_)
         | Governed::GrantConspire(_)
+        | Governed::GrantCasualty { .. }
         | Governed::PayMoreForCounters { .. }
         | Governed::GrantReplicate(_)
         | Governed::GrantReplicateCost { .. }

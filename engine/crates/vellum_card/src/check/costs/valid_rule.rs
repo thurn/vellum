@@ -40,6 +40,14 @@ pub(in crate::check) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bo
         // its caster pays for conspire or replicate, or extra mana for counters.
         matches!(rule.when, crate::When::AsUsual) && matches!(rule.players, crate::Players::You)
     } else if let Some(rule) = rule
+        && let crate::Governed::GrantCasualty { minimum, .. } = rule.what
+    {
+        // Its caster sacrifices the creature. The parts say which numbers a cost is written for.
+        matches!(rule.when, crate::When::AsUsual)
+            && matches!(rule.players, crate::Players::You)
+            && minimum > 0
+            && minimum as usize <= crate::cost::CASUALTY_PARTS.len()
+    } else if let Some(rule) = rule
         && let crate::Governed::GrantReplicateCost { .. }
         | crate::Governed::StationsWithPowerTimes { .. } = rule.what
     {

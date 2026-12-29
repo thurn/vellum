@@ -656,7 +656,7 @@ fn plate_text<L: Layout>(
         let vellum_engine::state::StackItem::Triggered { of, .. } = e.item else {
             return None;
         };
-        super::keyword_line::cast_trigger(t.def(e.card()), e.face(), of.ability)
+        super::keyword_line::cast_trigger(t, t.def(e.card()), e.face(), of.ability)
     };
     warp_trigger_text(t, e, face)
         .or_else(on_cast)

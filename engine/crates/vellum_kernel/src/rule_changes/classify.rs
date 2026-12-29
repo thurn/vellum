@@ -144,6 +144,7 @@ impl RuleKind {
                 | Governed::GrantRebound(cards)
                 | Governed::GrantSplitSecond(cards)
                 | Governed::GrantConspire(cards)
+                | Governed::GrantCasualty { spells: cards, .. }
                 | Governed::GrantOffspring { spells: cards, .. }
                 | Governed::PayMoreForCounters { spells: cards, .. }
                 | Governed::GrantReplicate(cards)
@@ -699,6 +700,7 @@ impl RuleKind {
                 | Governed::GrantRebound(_)
                 | Governed::GrantSplitSecond(_)
                 | Governed::GrantConspire(_)
+                | Governed::GrantCasualty { .. }
                 | Governed::GrantOffspring { .. }
                 | Governed::PayMoreForCounters { .. }
                 | Governed::GrantReplicate(_)

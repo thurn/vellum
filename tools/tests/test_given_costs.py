@@ -130,3 +130,29 @@ def test_forge_is_told_the_cost_of_a_given_miracle() -> None:
     assert forge.casting_option(cards, "Giant", GIVEN_COST_FROM) == "Miracle"
     given = forge_casting.cast_cost(cards, "Giant", GIVEN_COST_FROM, "Miracle")
     assert given == {"cost": "Miracle", "given_mana": "{0}"}
+
+
+def test_a_given_casualty_is_paid_past_the_options_the_card_lists() -> None:
+    """Conspire and casualty 1 take the places past a card's list in turn."""
+
+    def added(keyword: str, rank: int) -> dict[str, object]:
+        option = {"bit": 0, "keyword": keyword, "alternative": False}
+        return {"rank": rank, "permanent": False, "option": option}
+
+    printed = {"bit": 0, "keyword": "Casualty", "alternative": False}
+    casualty = {"faces": [{"name": "Giver", "gives_added": [added("Casualty", 3)]}]}
+    conspire = {"faces": [{"name": "Other", "gives_added": [added("Conspire", 1)]}]}
+    spell = {"faces": [{"name": "Spell"}]}
+    lists = {"faces": [{"name": "Lists", "casting": [printed]}]}
+    one = Cards({"Giver": casualty, "Spell": spell, "Lists": lists}, {})
+    assert forge.casting_option(one, "Spell", 0b1) == "Casualty"
+    assert xmage_cast_choices.cast_choices(
+        one, "playerA", "Spell", 0b1, 0, at="", asks_replicate=False
+    ) == ['setChoice(playerA, "Yes");']
+    assert forge.casting_option(one, "Lists", 0b10) == "Casualty"
+    with pytest.raises(Unsupported):
+        _ = forge.casting_option(one, "Lists", 0b11)
+
+    both = Cards({"Giver": casualty, "Other": conspire, "Spell": spell}, {})
+    assert forge.casting_option(both, "Spell", 0b01) == "Conspire"
+    assert forge.casting_option(both, "Spell", 0b10) == "Casualty"

@@ -5,7 +5,13 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import cast
 
-from .casting_facts import FACE_DOWN, FACE_DOWN_WARD, casting_bit, casting_options
+from .casting_facts import (
+    FACE_DOWN,
+    FACE_DOWN_WARD,
+    casting_bit,
+    casting_options,
+    given_options,
+)
 from .lent_facts import lender
 from .mana_symbols import STATION_SYMBOL
 from .oracle_errors import Unsupported
@@ -191,9 +197,12 @@ class ScenarioCardData:
             return cast(str, faces[face]["name"])
         raise Unsupported(f"no castable face {face} of {card}")
 
-    def casting(self, card: str, face: int = 0) -> list[Json]:
-        """The chosen face's casting options, in the order of Vellum's `costs` bits."""
-        return casting_options(self.faces.get(card, []), face)
+    def casting(self, card: str, face: int = 0, costs: int = 0) -> list[Json]:
+        """The chosen face's casting options, in the order of Vellum's `costs` bits. With the
+        `costs` of a cast, also the options past those that a rule of the game gives the spell, up
+        to the last one paid for."""
+        printed = casting_options(self.faces.get(card, []), face)
+        return printed + given_options(self.faces, card, face, len(printed), costs)
 
     def first_cost(self, card: str, face: int = 0) -> str | None:
         """What the first alternative of the face's additional cost does, where that cost is a
@@ -216,5 +225,7 @@ class ScenarioCardData:
             return cast("str | None", first[0].get("action")) if first else None
         return None
 
-    def casting_bit(self, card: str, keyword: str, face: int = 0) -> int | None:
-        return casting_bit(self.casting(card, face), keyword)
+    def casting_bit(
+        self, card: str, keyword: str, face: int = 0, costs: int = 0
+    ) -> int | None:
+        return casting_bit(self.casting(card, face, costs), keyword)

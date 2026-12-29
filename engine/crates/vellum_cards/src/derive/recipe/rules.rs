@@ -31,6 +31,7 @@ use crate::derive::play::Stimulus;
 use crate::derive::position::{Place, partners};
 use crate::{CARDS, names, props};
 
+mod casualty;
 mod extra;
 
 /// The openings of every rule of `def`'s on the battlefield (and spell/Aura rules from hand)

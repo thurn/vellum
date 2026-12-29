@@ -25,7 +25,7 @@ pub use vellum_card::{
     Trigger, TriggerEvent, Types, Words, ZoneSet, counter_kinds, mana, throw,
 };
 pub use vellum_card::{
-    CostKeyword, GrantedKeyword, KeyedGrant, KeyedGrants, ReducedBy, ReducingKeyword,
+    AddedKeyword, CostKeyword, GrantedKeyword, KeyedGrant, KeyedGrants, ReducedBy, ReducingKeyword,
     RewritingKeyword,
 };
 

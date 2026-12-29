@@ -180,6 +180,19 @@ impl Governed {
         }
     }
 
+    /// The keyword with an additional cost that this gives spells, if it gives one.
+    pub const fn added_keyword(&self) -> Option<crate::AddedKeyword> {
+        if let Governed::GrantOffspring { cost, .. } = *self {
+            Some(crate::AddedKeyword::Offspring(cost))
+        } else if let Governed::GrantConspire(_) = *self {
+            Some(crate::AddedKeyword::Conspire)
+        } else if let Governed::GrantCasualty { minimum, .. } = *self {
+            Some(crate::AddedKeyword::Casualty(minimum))
+        } else {
+            None
+        }
+    }
+
     /// What this asks for beside the other costs of a spell cast from a graveyard, from the top of a
     /// library or from among the cards a permanent exiled, where that is paid with objects: life is paid as the spell becomes cast, without
     /// choosing anything.
@@ -474,6 +487,16 @@ impl RuleChange {
         RuleChange {
             players: Players::You,
             what: Governed::GrantConspire(spells),
+            when: When::AsUsual,
+        }
+    }
+
+    /// "Each [spell] you cast has casualty [minimum]" ([`Governed::GrantCasualty`]), as "Each
+    /// instant and sorcery spell you cast has casualty 1."
+    pub const fn spells_have_casualty(spells: Filter, minimum: u8) -> RuleChange {
+        RuleChange {
+            players: Players::You,
+            what: Governed::GrantCasualty { spells, minimum },
             when: When::AsUsual,
         }
     }

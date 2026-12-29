@@ -265,8 +265,8 @@ impl RuleChanges {
         {
             return Err(Unchecked::KeyedGrants);
         }
-        if let Governed::GrantOffspring { cost, .. } = rule.what
-            && !self.keyed_grants.add_offspring(cost)
+        if let Some(keyword) = rule.what.added_keyword()
+            && !self.keyed_grants.add_keyword(keyword)
         {
             return Err(Unchecked::KeyedGrants);
         }

@@ -4,7 +4,7 @@
 //!
 //! Implements: none. The casting option defines the cost and the ability (see CR 702.175a–b).
 
-use crate::card::{CastingIx, CastingOption, Castings, FaceIx, Governed, Words};
+use crate::card::{AddedKeyword, CastingIx, CastingOption, Castings, FaceIx, Governed, Words};
 use crate::continuous::rule_change;
 use crate::decision::{OPTIONS, Opt};
 use crate::filter::{self, Evaluate as _};
@@ -73,8 +73,11 @@ pub(super) fn push<L: Layout, const TARGETS: bool>(
     if count == 0 {
         return Ok(());
     }
-    for paid in 1..=count.min(Castings::room(face)) {
-        let costs = costs.with_granted(face, paid);
+    let keyword = AddedKeyword::Offspring(granted_cost);
+    for paid in 1..=count {
+        let Some(costs) = (t.keyed_grants()).with_keyword(costs, face, keyword, paid) else {
+            break;
+        };
         let refused = refused_apart(
             proposed, t, now, slot, face_index, face, costs, from, increase, true, &mut false,
         );

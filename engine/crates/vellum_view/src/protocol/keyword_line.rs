@@ -193,6 +193,7 @@ pub(super) fn omit_from_choices<L: Layout>(
 /// keyword's line without its reminder text. Arena's plate says "Casualty 1" among the triggers
 /// being ordered and on the stack (`pKgGyMU878o 33:25.0`, `33:28.0`). None for another ability.
 pub(super) fn cast_trigger(
+    t: &GameTable,
     def: &CardDef,
     face: FaceIx,
     ability: TriggeredAbility,
@@ -202,7 +203,7 @@ pub(super) fn cast_trigger(
         .with_granted(&Face::EMPTY, Castings::MOST)
         .indices())
     .find(|&index| TriggeredAbility::from_casting(index) == ability)?;
-    let option = def.face(face).casting_option(index);
+    let option = def.face(face).casting_option_with(index, t.keyed_grants());
     let (OptionTrigger::Cast, _) = option.trigger()? else {
         return None;
     };

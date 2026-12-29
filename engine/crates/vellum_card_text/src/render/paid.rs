@@ -376,6 +376,16 @@ impl super::Ctx {
         format!("each {spell} you cast has conspire")
     }
 
+    /// "each instant and sorcery spell you cast has casualty 1"
+    /// ([`crate::Governed::GrantCasualty`]).
+    pub(super) fn granted_casualty(&mut self, spells: Filter, minimum: u8) -> String {
+        let kind = super::filters::Kind::Spell;
+        // Each spell of either kind has it, which the text says as "instant and sorcery spell".
+        let spell = (self.noun(spells, kind).singular(kind))
+            .replace("instant or sorcery spell", "instant and sorcery spell");
+        format!("each {spell} you cast has casualty {minimum}")
+    }
+
     /// "Elemental permanent spells you cast from your hand gain evoke {4} as you cast them"
     /// ([`crate::Governed::GrantEvoke`]).
     pub(super) fn granted_evoke(

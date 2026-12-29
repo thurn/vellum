@@ -6,7 +6,7 @@
 //! The casting machine (`steps`) owns CR 601.2i, and each option's own rule is cited where
 //! the option defines its ability.
 
-use crate::card::{CastingOption, OptionTrigger};
+use crate::card::{CastingOption, Castings, OptionTrigger};
 use crate::fixed::Full;
 use crate::layout::{Layout, Number as _};
 use crate::replacement::event::Sink;
@@ -26,8 +26,8 @@ use super::legal::given_conspire;
 ///
 /// An option that a rule change gave the spell ([`crate::card::Castings::granted`]) supplies its
 /// ability only while the spell still has it: a permanent that gave it may have been sacrificed for
-/// the spell, and then the spell doesn't have conspire as it becomes cast, although its cost was
-/// paid. The instances a rule change gives are equal, so as many trigger as were paid and are still
+/// the spell, and then the spell doesn't have conspire or casualty as it becomes cast, although its
+/// cost was paid. The instances a rule change gives are equal, so as many trigger as were paid and are still
 /// given.
 ///
 /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
@@ -62,27 +62,23 @@ pub(super) fn trigger_on_cast<L: Layout>(
     let cast_face = t.def(card).face(face);
     super::given_evoke::keep(s, t, object, cast_face, costs)?;
     super::given_offspring::keep(s, t, object, cast_face, costs)?;
-    let has_given_conspire = !t.rules_of(RuleKind::GrantConspire).is_empty()
-        && matches!(
-            t.keyed_grants().past_list_option(cast_face),
-            CastingOption::Conspire
-        );
-    let mut given = if costs.granted_count(cast_face) == 0 || !has_given_conspire {
-        0
-    } else {
+    let is_given_copies = costs.granted_count(cast_face) > 0
+        && !(t.rules_of(RuleKind::GrantConspire))
+            .union(t.rules_of(RuleKind::GrantCasualty))
+            .is_empty();
+    // Of each keyword, as many as were paid for and are still given, in the order of the options.
+    let mut lapsed = Castings::NONE;
+    if is_given_copies {
         crate::continuous::layers::refresh(s, t, sink)?;
-        given_conspire::instances(s, t, controller, object.slot)
-    };
+        lapsed = given_conspire::lapsed(s, t, controller, object.slot, cast_face, costs);
+    }
     for index in costs.indices() {
         let option = cast_face.casting_option_with(index, t.keyed_grants());
         if !matches!(option.trigger(), Some((OptionTrigger::Cast, _))) {
             continue;
         }
-        if index.index() >= cast_face.casting.len() {
-            if given == 0 {
-                break;
-            }
-            given -= 1;
+        if lapsed.contains(index) {
+            continue;
         }
         let amount = if matches!(option, CastingOption::CasualtyX { .. }) {
             super::parts::casualty_x(s, super::steps::top(s))?

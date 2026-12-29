@@ -278,6 +278,7 @@ mod gained_player_protection;
 mod game;
 mod game_locks;
 mod gift;
+mod given_casualty;
 mod given_conspire;
 mod given_evoke;
 mod given_madness;

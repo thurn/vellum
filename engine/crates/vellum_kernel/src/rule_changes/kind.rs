@@ -140,6 +140,9 @@ pub enum RuleKind {
     /// The spells some players cast have conspire ([`vellum_card::Governed::GrantConspire`]), read
     /// as a cast is offered and as the spell becomes cast (see CR 702.78a).
     GrantConspire,
+    /// The spells some players cast have casualty ([`vellum_card::Governed::GrantCasualty`]), read
+    /// where [`RuleKind::GrantConspire`] is.
+    GrantCasualty,
     /// The spells some players cast gain offspring ([`vellum_card::Governed::GrantOffspring`]),
     /// read as a cast is offered and as the spell becomes cast (see CR 702.175a–b).
     GrantOffspring,

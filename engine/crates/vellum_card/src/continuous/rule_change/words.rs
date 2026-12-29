@@ -323,6 +323,9 @@ impl RuleChange {
                 format!("casting {} with split second", spells(cards))
             }
             (Governed::GrantConspire(what), _) => format!("casting {} with conspire", spells(what)),
+            (Governed::GrantCasualty { spells: what, .. }, _) => {
+                format!("casting {} with casualty", spells(what))
+            }
             (Governed::PayMoreForCounters { spells: what, .. }, _) => {
                 format!("paying extra mana for counters on {}", spells(what))
             }

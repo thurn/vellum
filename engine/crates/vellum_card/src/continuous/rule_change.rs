@@ -209,6 +209,8 @@ pub enum Governed {
     GrantSplitSecond(Filter),
     /// "Each red instant spell you cast has conspire." [Rules](keyword_docs#grantconspire).
     GrantConspire(Filter),
+    /// "Each instant spell you cast has casualty 1." [Rules](keyword_docs#grantcasualty).
+    GrantCasualty { spells: Filter, minimum: u8 },
     /// "Elemental spells you cast gain evoke {4}." [Rules](keyword_docs#grantevoke).
     GrantEvoke {
         filter: Filter,

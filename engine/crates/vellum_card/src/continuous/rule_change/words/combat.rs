@@ -193,6 +193,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::GrantRebound(_)
         | Governed::GrantSplitSecond(_)
         | Governed::GrantConspire(_)
+        | Governed::GrantCasualty { .. }
         | Governed::PayMoreForCounters { .. }
         | Governed::GrantReplicate(_)
         | Governed::GrantReplicateCost { .. }

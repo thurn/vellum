@@ -43,6 +43,16 @@ was not found and fixed in the same session. Newest first.
   twice; the other three have no guard beyond the review, because no generic
   check knows which choices must stay distinct.
 
+- In a game with both Raiding Schemes, which gives conspire to noncreature
+  spells, and Zinnia, Valley's Voice, which gives offspring to creature spells,
+  paying for the conspire of an artifact or enchantment spell charged the
+  offspring cost and gave the spell offspring. `KeyedGrants::past_list_option`
+  took every option that a rule change gave a permanent spell for offspring
+  whenever the game had a card that gives offspring. The keywords that a game
+  gives spells now take the places past a face's own options in turn, and each
+  reader asks which keyword a place is. Guard: the unit test
+  `conspire_is_told_from_offspring_on_a_permanent_spell`.
+
 - A mana ability implemented with a custom Rust body (`Behavior::Custom`) was
   excluded from tap-for-mana payment planning and skipped during resolution,
   causing `Test Choice Mana` to fail to pay for a cast offer in

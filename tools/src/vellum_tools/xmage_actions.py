@@ -135,7 +135,7 @@ def cast_spell(exporter: Exporter, action: Json, p: Position) -> None:
         )
     xmage_costs.prepare_cast_costs(exporter, action, p)
     cost_face = face if chosen.face is None else chosen.face
-    conspire = exporter.cards.casting_bit(card, "Conspire", cost_face)
+    conspire = exporter.cards.casting_bit(card, "Conspire", cost_face, chosen.costs)
     exporter.conspire_taps_pending = (
         2 if conspire is not None and chosen.costs >> conspire & 1 else 0
     )
@@ -176,9 +176,14 @@ def cast_spell(exporter: Exporter, action: Json, p: Position) -> None:
         )
     if exporter.cards.takes(card, chosen.face) is not None:
         exporter.take_pending = chosen.name
-        casualty = exporter.cards.casting_bit(card, "Casualty", cost_face)
-        if casualty is not None and chosen.costs >> casualty & 1:
-            exporter.copy_takes[chosen.name] = 1
+        casualties = sum(
+            1
+            for option in exporter.cards.casting(card, cost_face, chosen.costs)
+            if option["keyword"] == "Casualty"
+            and chosen.costs >> cast(int, option["bit"]) & 1
+        )
+        if casualties:
+            exporter.copy_takes[chosen.name] = casualties
 
 
 def activate(exporter: Exporter, action: Json, p: Position) -> None:

@@ -321,3 +321,24 @@ pub(super) fn granted_offspring_neighbours(
     }));
     out
 }
+
+/// Other spells given casualty, and a casualty one more or less.
+pub(super) fn granted_casualty_neighbours(spells: Filter, minimum: u8) -> Neighbours<Governed> {
+    let mut out: Neighbours<Governed> = filters(spells)
+        .into_iter()
+        .map(|(name, spells)| (name, G::GrantCasualty { spells, minimum }))
+        .collect();
+    let most = u8::try_from(vellum_card::cost::CASUALTY_PARTS.len()).expect("a few numbers");
+    out.extend(
+        [minimum.saturating_sub(1), minimum + 1]
+            .into_iter()
+            .filter(|n| (1..=most).contains(n))
+            .map(|minimum| {
+                (
+                    format!("casualty {minimum}"),
+                    G::GrantCasualty { spells, minimum },
+                )
+            }),
+    );
+    out
+}

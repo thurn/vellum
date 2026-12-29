@@ -23,7 +23,10 @@ mod pick_limit;
 mod targets;
 use leaf::leaf;
 use names::{objects_name, players_name, variant};
-use parts::{KeyedFacts, casting_facts, keyed_facts, mana_facts, mode_targets, target_facts};
+use parts::{
+    AddedFacts, KeyedFacts, added_facts, casting_facts, keyed_facts, mana_facts, mode_targets,
+    target_facts,
+};
 #[cfg(test)]
 mod tests;
 
@@ -57,6 +60,9 @@ pub struct FaceFacts {
     /// The keyword costs its rule changes give spells, as "has web-slinging {G}{W}{U}".
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub gives_keyed: Vec<KeyedFacts>,
+    /// The keywords with an additional cost its rule changes give spells, as "has casualty 1".
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub gives_added: Vec<AddedFacts>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub additional_cost: Vec<PartFacts>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -409,6 +415,7 @@ fn face_facts(name: &'static str, face: &'static Face, transformed: bool) -> Fac
             .map(|(bit, &option)| casting_facts(bit, option))
             .collect(),
         gives_keyed: keyed_facts(face),
+        gives_added: added_facts(face),
         cast_condition: vellum_card_text::render_cast_condition(face, name),
         additional_cost: face.additional_cost.iter().map(part_facts).collect(),
     }

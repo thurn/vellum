@@ -545,6 +545,9 @@ impl Ctx {
                 return self.granted_keyword(spells, "split second");
             }
             Governed::GrantConspire(spells) => return self.granted_conspire(spells),
+            Governed::GrantCasualty { spells, minimum } => {
+                return self.granted_casualty(spells, minimum);
+            }
             Governed::GrantReplicateCost { spells, cost } => {
                 return self.granted_replicate(spells, cost);
             }

@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Reads the rule changes of card definitions.
 
-use vellum_card::cost::{CONSPIRE_PARTS, COPY_ON_CAST};
+use vellum_card::cost::{CASUALTY_PARTS, CONSPIRE_PARTS, COPY_ON_CAST};
 use vellum_card::{
     Ability, CostPart, GIVEN_MADNESS_CAST, Governed, KeywordEffect, LinkedCast, RuleChange, Zone,
 };
@@ -90,14 +90,7 @@ pub(super) fn facts(rule: &RuleChange) -> Capabilities {
     if let Governed::GrantSplitSecond(_) = rule.what {
         found |= Capability::StackStatics.bit();
     }
-    // Its cost taps creatures and its copy triggers on the cast, as those of a printed conspire do
-    // (see CR 702.78a).
-    if let Governed::GrantConspire(_) = rule.what {
-        found |= Capability::CastResolutionTriggers.bit()
-            | beside(&CONSPIRE_PARTS)
-            | super::body::body_capabilities(COPY_ON_CAST.body())
-            | super::facts::facts_read_by(&COPY_ON_CAST);
-    }
+    found |= copied_on_cast(rule);
     // Its replicate cost is its mana cost or one of mana, and its copy triggers on the cast (see
     // CR 702.56a).
     if let Governed::GrantReplicate(_) | Governed::GrantReplicateCost { .. } = rule.what {
@@ -132,6 +125,26 @@ pub(super) fn facts(rule: &RuleChange) -> Capabilities {
         found |= linked_cast(linked);
     }
     found
+}
+
+/// What a rule change that gives spells conspire or casualty needs. Conspire taps two creatures and
+/// casualty sacrifices one with enough power, and the copy of either triggers on the cast, as that
+/// of the printed keyword does (see CR 702.78a, see CR 702.153a).
+fn copied_on_cast(rule: &RuleChange) -> Capabilities {
+    let parts = if let Governed::GrantConspire(_) = rule.what {
+        Some(&CONSPIRE_PARTS[..])
+    } else if let Governed::GrantCasualty { minimum, .. } = rule.what {
+        usize::from(minimum)
+            .checked_sub(1)
+            .and_then(|index| CASUALTY_PARTS.get(index))
+            .map(|parts| &parts[..])
+    } else {
+        return Capabilities::NONE;
+    };
+    Capability::CastResolutionTriggers.bit()
+        | super::body::body_capabilities(COPY_ON_CAST.body())
+        | super::facts::facts_read_by(&COPY_ON_CAST)
+        | parts.map_or(Capabilities::NONE, beside)
 }
 
 /// What a permission to cast some of the cards a permanent exiled needs: the casts it offers, for

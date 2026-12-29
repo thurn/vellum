@@ -26,6 +26,7 @@ pub use option::{
     COPY_ON_CAST, CastingOption, ESCAPE_EXILES, OptionKind, OptionTrigger, RETRACE_PARTS,
     TEAMWORK_PARTS,
 };
+pub use past_list::AddedKeyword;
 
 /// What a granted emerge sacrifices.
 const GRANTED_EMERGE_PARTS: &[CostPart] = &[CostPart::sacrifice(Filter::Types(Types::CREATURE))];
@@ -352,7 +353,9 @@ impl Castings {
     #[inline(never)]
     fn given(self, place: u8, face: &Face, grants: &KeyedGrants) -> Option<CastingOption> {
         if place >= Castings::WAYS {
-            Some(grants.past_list_option(face))
+            self.granted(face)
+                .nth(usize::from(place - Castings::WAYS))
+                .map(|index| face.casting_option_with(index, grants))
         } else if place == 1 {
             if self.has_granted_emerge() {
                 Some(CastingOption::emerge(face.cost, GRANTED_EMERGE_PARTS))

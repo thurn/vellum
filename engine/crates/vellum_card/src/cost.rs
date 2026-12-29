@@ -25,7 +25,7 @@ mod x;
 pub use action::{CostAction, Removed};
 pub use beheld::Beheld;
 pub use casting::{
-    AddedBy, AddedGrant, AnyNumber, BARGAIN_PARTS, CASUALTY_PARTS, CASUALTY_X_COPIES,
+    AddedBy, AddedGrant, AddedKeyword, AnyNumber, BARGAIN_PARTS, CASUALTY_PARTS, CASUALTY_X_COPIES,
     CASUALTY_X_PARTS, CONSPIRE_PARTS, COPY_ON_CAST, CastWindow, CastingKind, CastingKinds,
     CastingOption, Castings, CostKeyword, ESCAPE_EXILES, GrantedKeyword, KeyedGrant, KeyedGrants,
     OptionKind, OptionTrigger, RETRACE_PARTS, ReducedBy, ReducingKeyword, RewritingKeyword,

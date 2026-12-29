@@ -66,13 +66,23 @@ def casting_option(cards: Cards, card: str, costs: int, face: int = 0) -> str:
         return "Alternative"
     if costs in GRANTED_KEYWORDS:
         return GRANTED_KEYWORDS[costs]
-    all_options = cards.casting(card, face)
+    all_options = cards.casting(card, face, costs)
     selected = [o for o in all_options if costs & (1 << cast(int, o["bit"]))]
     known_mask = sum(1 << cast(int, o["bit"]) for o in selected)
     if not selected or known_mask != costs:
         raise Unsupported("paying more than one casting option, or one not described")
     if len(selected) > 1 and any(o["alternative"] for o in selected):
         raise Unsupported("paying more than one casting option, or one not described")
+    listed = len(cards.casting(card, face))
+    if any(
+        o["keyword"] == "Offspring" and cast(int, o["bit"]) >= listed for o in selected
+    ):
+        # The harness answers one keyword cost for each cast, and orders no two triggers of a
+        # permanent that Forge gave offspring twice.
+        raise Unsupported(f"an offspring given to {card}")
+    if len([o for o in selected if o["keyword"] in ("Casualty", "Conspire")]) > 1:
+        # The harness answers one keyword cost for each cast.
+        raise Unsupported("paying more than one casualty or conspire")
     kicker_bits = [cast(int, o["bit"]) for o in all_options if o["keyword"] == "Kicker"]
     names: list[str] = []
     for o in selected:

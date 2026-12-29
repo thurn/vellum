@@ -7,7 +7,7 @@
 //! may tap two untapped creatures you control that share a color with it. When you do, copy it and
 //! you may choose new targets for the copy.)
 // End of the generated card header.
-// Provisional (oracle-gap, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

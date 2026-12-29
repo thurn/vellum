@@ -73,10 +73,12 @@ pub(super) fn ability_text<L: Layout>(
             let Some(ability) = trigger.of.ability.face_ability() else {
                 let (def, up) = (t.def(trigger.of.card), trigger.of.face);
                 let ability = trigger.of.ability;
-                return super::super::keyword_line::cast_trigger(def, up, ability).or_else(|| {
-                    let ability = ability.of_face(def.face(up));
-                    Some(vellum_card_text::render_ability_read(ability, &words))
-                });
+                return super::super::keyword_line::cast_trigger(t, def, up, ability).or_else(
+                    || {
+                        let ability = ability.of_face(def.face(up));
+                        Some(vellum_card_text::render_ability_read(ability, &words))
+                    },
+                );
             };
             (trigger.of.card, trigger.of.face, ability, words)
         }

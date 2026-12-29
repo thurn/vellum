@@ -269,6 +269,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::GrantRebound(spells) => filters_of(spells, G::GrantRebound),
         G::GrantSplitSecond(spells) => filters_of(spells, G::GrantSplitSecond),
         G::GrantConspire(spells) => filters_of(spells, G::GrantConspire),
+        G::GrantCasualty { spells, minimum } => keyed::granted_casualty_neighbours(spells, minimum),
         G::PayMoreForCounters { spells, counter } => {
             filters_of(spells, |spells| G::PayMoreForCounters { spells, counter })
         }

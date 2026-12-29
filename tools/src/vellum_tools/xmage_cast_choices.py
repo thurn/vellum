@@ -37,15 +37,16 @@ ASKED_ONLY_IF_PAYABLE: frozenset[str] = frozenset(
 
 
 def cast_answers(
-    cards: Cards, card: str, face: int = 0
+    cards: Cards, card: str, face: int = 0, costs: int = 0
 ) -> list[tuple[str, str | None]]:
     """For each casting option XMage asks about when the spell is cast, by `costs` bit,
     XMage's answer for paying it and for not paying it. Alternative costs share one menu,
     which XMage may omit if none is available. Additional costs such as kicker and
-    offspring are yes or no. Keywords with their own cast commands need no answer.
+    offspring are yes or no. Keywords with their own cast commands need no answer. `costs` is what
+    the cast pays, which says how many options that a rule gives the spell are read too.
     """
     answers: list[tuple[str, str | None]] = []
-    for option in cards.casting(card, face):
+    for option in cards.casting(card, face, costs):
         keyword = cast(str, option["keyword"])
         # Repeated costs and costs paid with any number of objects have their own prompts.
         if (
@@ -99,13 +100,14 @@ def cast_choices(
     keyed = given_keyed(cards, card, costs) if given else None
     free = given or bool(costs & FREE)
     costs &= ~UNLISTED_WAY if given else ~FREE
-    questions = cast_answers(cards, card, face)
+    options = cards.casting(card, face, costs)
+    questions = cast_answers(cards, card, face, costs)
     if (
         costs >> len(questions)
         or free
         and any(
             costs & (1 << bit) and option["alternative"]
-            for bit, option in enumerate(cards.casting(card, face))
+            for bit, option in enumerate(options)
         )
     ):
         raise Unsupported(f"casting option {costs:#b} of {card}")
@@ -122,7 +124,7 @@ def cast_choices(
             if alternative is None or costs >> bit & 1:
                 alternative = answer
         elif answer:
-            option = cards.casting(card, face)[bit]
+            option = options[bit]
             keyword = cast(str, option["keyword"])
             if reveals_up_to_one(card, option):
                 if not costs >> bit & 1:

@@ -5,12 +5,13 @@ use crate::common::english;
 use crate::play::Play;
 use vellum_cards::CARDS;
 use vellum_cards::names::{
-    A_LITTLE_CHAT, CONTROL_MAGIC, COUNTERSPELL, GRIZZLY_BEARS, ISLAND, NIGHT_CLUBBER, OMNISCIENCE,
-    SWAMP, THIEVING_SKYDIVER,
+    A_LITTLE_CHAT, CONTROL_MAGIC, COUNTERSPELL, DIVINATION, GRIZZLY_BEARS, ISLAND, NIGHT_CLUBBER,
+    OMNISCIENCE, SILVERQUILL_THE_DISPUTANT, SWAMP, THIEVING_SKYDIVER,
 };
 use vellum_engine::card::{Castings, FaceIx};
 use vellum_engine::{Observation, TurnStep};
 use vellum_scenario::Action::Resolve;
+use vellum_scenario::prelude::ME;
 use vellum_scenario::{Action, P0, P1, Scenario};
 use vellum_session::StopsSetting;
 use vellum_session::prompt::ButtonId;
@@ -131,18 +132,42 @@ fn a_spell_on_the_stack_leaves_out_the_way_it_was_not_cast() {
 /// the copying in words made for a card that has no keyword for it.
 #[test]
 fn the_ability_that_casualty_triggers_says_its_keyword() {
+    casualty_trigger_says_its_keyword(A_LITTLE_CHAT, &[ISLAND, ISLAND, GRIZZLY_BEARS], &[]);
+}
+
+/// So does the ability of a casualty that a permanent gives the spell, which its card doesn't print.
+#[test]
+fn the_ability_that_a_given_casualty_triggers_says_its_keyword() {
+    casualty_trigger_says_its_keyword(
+        DIVINATION,
+        &[
+            SILVERQUILL_THE_DISPUTANT,
+            GRIZZLY_BEARS,
+            ISLAND,
+            ISLAND,
+            ISLAND,
+        ],
+        &[ME.picks(GRIZZLY_BEARS)],
+    );
+}
+
+fn casualty_trigger_says_its_keyword(
+    card: &'static str,
+    mine: &'static [&'static str],
+    pays: &[Action],
+) {
     let cast = Action::Cast {
         player: P0,
-        card: A_LITTLE_CHAT,
+        card,
         face: FaceIx::FRONT,
         costs: Castings::only(0),
     };
     let scenario = BASE
-        .hand(P0, &[A_LITTLE_CHAT])
-        .battlefield(P0, &[ISLAND, ISLAND, GRIZZLY_BEARS])
+        .hand(P0, Vec::leak(vec![card]))
+        .battlefield(P0, mine)
         .battlefield(P1, &[ISLAND; 2])
         .hand(P1, &[COUNTERSPELL])
-        .actions(Vec::leak(vec![cast, Resolve]));
+        .actions(Vec::leak([&[cast], pays, &[Resolve]].concat()));
     let mut said = Vec::new();
     vellum_scenario::visit(&CARDS, &scenario, |t, s, _| {
         let moment = Moment::Thinking {

@@ -4,7 +4,7 @@
 //!
 //! Implements: none. The ability is that of a printed offspring (see CR 702.175a–b).
 
-use crate::card::{Ability, Castings, Face, Governed, ManaCost, Words};
+use crate::card::{Ability, AddedKeyword, Castings, Face, Governed, ManaCost, Words};
 use crate::fixed::Full;
 use crate::ids::CardId as _;
 use crate::layout::Layout;
@@ -41,11 +41,10 @@ pub(super) fn keep<L: Layout>(
     if t.rules_of(RuleKind::GrantOffspring).is_empty() || face.is_instant_or_sorcery() {
         return Ok(());
     }
-    let count = costs.granted_count(face);
-    if count == 0 {
+    if costs.granted_count(face) == 0 {
         return Ok(());
     }
-    attach(s, t, spell, count)
+    attach(s, t, spell, face, costs)
 }
 
 #[cold]
@@ -54,11 +53,17 @@ fn attach<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     spell: ObjectRef<L>,
-    count: u8,
+    face: &Face,
+    costs: Castings,
 ) -> Result<(), Full> {
-    let Some(cost) = t.keyed_grants().offspring() else {
+    let grants = t.keyed_grants();
+    let Some(cost) = grants.offspring() else {
         return Ok(());
     };
+    let count = grants.keyword_count(costs, face, AddedKeyword::Offspring(cost));
+    if count == 0 {
+        return Ok(());
+    }
     let given = giver::<L>(t, cost).expect("a card of the game gives the offspring that was paid");
     let spell = s.spell(spell).expect("the spell that has just become cast");
     let change = LayerChange::Grant(given.grant, Words::NONE);

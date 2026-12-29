@@ -179,6 +179,39 @@ def casting_options(faces: list[Json], face: int = 0) -> list[Json]:
     return sorted(options, key=lambda c: cast(int, c["bit"]))
 
 
+def given_options(
+    game: dict[str, list[Json]], card: str, face: int, listed: int, costs: int
+) -> list[Json]:
+    """The options past the `listed` ones of `card` that rules of the cards of `game` give the
+    spell, as conspire or casualty, up to the last that `costs` pays for. The keywords of a game
+    take those places in turn (`KeyedGrants::past_list_option`)."""
+    last = (costs & ~UNLISTED_WAY).bit_length()
+    if last <= listed or face in (FACE_DOWN, FACE_DOWN_WARD):
+        return []
+    kinds = {
+        cast(int, added["rank"]): added
+        for faces in game.values()
+        for giver in faces
+        for added in cast(list[Json], giver.get("gives_added", []))
+    }
+    faces = game.get(card, [])
+    is_spell = 0 <= face < len(faces) and any(
+        ability.get("kind") == "Spell"
+        for ability in cast(list[Json], faces[face].get("abilities", []))
+    )
+    options = [
+        cast(Json, added["option"])
+        for _, added in sorted(kinds.items())
+        if not (is_spell and added["permanent"])
+    ]
+    if not options:
+        return []
+    return [
+        {**options[place % len(options)], "bit": listed + place}
+        for place in range(last - listed)
+    ]
+
+
 def casting_bit(options: list[Json], keyword: str) -> int | None:
     """The bit of the first of `options` with `keyword`, or None."""
     return next(

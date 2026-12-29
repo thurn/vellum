@@ -8,7 +8,7 @@ use crate::mana::ManaCost;
 
 use super::super::{Cost, CostPart};
 
-use super::{CastingKind, CastingOption, CostKeyword};
+use super::{CastingKind, CastingOption, Castings, CostKeyword};
 
 /// The keyword of a [`KeyedGrant`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -326,12 +326,13 @@ impl AddedGrant {
 /// card table finds them once, so a cast says which it pays by its number alone and its cost is
 /// read without the rule change, which may end before it is paid: the permanent that makes it may
 /// be the creature returned. The [`AddedGrant`]s of the game are beside them for the same reason, each
-/// with as many places as it has ways to be paid.
+/// with as many places as it has ways to be paid. Last are the keywords with an additional cost
+/// that the game's rule changes give spells ([`super::AddedKeyword`]).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct KeyedGrants(
     [Option<KeyedGrant>; KeyedGrants::MOST],
     [Option<AddedGrant>; AddedGrant::MOST_WAYS as usize],
-    pub(super) Option<ManaCost>,
+    pub(super) [Option<super::AddedKeyword>; Castings::MOST],
 );
 
 impl KeyedGrants {
@@ -341,7 +342,7 @@ impl KeyedGrants {
     pub const NONE: KeyedGrants = KeyedGrants(
         [None; KeyedGrants::MOST],
         [None; AddedGrant::MOST_WAYS as usize],
-        None,
+        [None; Castings::MOST],
     );
 
     /// Adds `grant` unless it is there already; whether there was room for it.

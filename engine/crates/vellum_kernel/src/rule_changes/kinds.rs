@@ -8,8 +8,8 @@ use super::RuleKind;
 
 impl RuleKind {
     /// The kind of a rule that gives a keyword or additional payment to the spells or cards a
-    /// filter accepts, which asks only for their characteristics: rebound, split second, conspire, madness,
-    /// emerge, replicate or paying extra mana for counters.
+    /// filter accepts, which asks only for their characteristics: rebound, split second, conspire,
+    /// casualty, madness, emerge, replicate or paying extra mana for counters.
     pub(super) const fn giving_keyword(what: &Governed) -> RuleKind {
         if matches!(what, Governed::GrantRebound(_)) {
             RuleKind::GrantRebound
@@ -17,6 +17,8 @@ impl RuleKind {
             RuleKind::GrantSplitSecond
         } else if matches!(what, Governed::GrantConspire(_)) {
             RuleKind::GrantConspire
+        } else if matches!(what, Governed::GrantCasualty { .. }) {
+            RuleKind::GrantCasualty
         } else if matches!(what, Governed::GrantOffspring { .. }) {
             RuleKind::GrantOffspring
         } else if matches!(what, Governed::GrantMadness(_)) {
@@ -86,6 +88,7 @@ impl RuleKind {
                 | RuleKind::GrantRebound
                 | RuleKind::GrantSplitSecond
                 | RuleKind::GrantConspire
+                | RuleKind::GrantCasualty
                 | RuleKind::GrantOffspring
                 | RuleKind::PayMoreForCounters
                 | RuleKind::GrantReplicate

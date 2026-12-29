@@ -1,10 +1,11 @@
-//! The conspire that rule changes in force give the spells a player casts
-//! ([`Governed::GrantConspire`]), as "Each red or green instant or sorcery spell you cast has
-//! conspire." does: the casts that pay for it, and how many instances the spell has.
+//! The conspire and the casualty that rule changes in force give the spells a player casts
+//! ([`Governed::GrantConspire`], [`Governed::GrantCasualty`]), as "Each red or green instant or
+//! sorcery spell you cast has conspire." does: the casts that pay for them, and how many instances
+//! the spell has (see CR 702.78a, see CR 702.153a).
 //!
-//! Implements: none. The casting option defines the cost and the ability (see CR 702.78a).
+//! Implements: none. The casting options define the costs and the abilities.
 
-use crate::card::{CastingIx, CastingOption, Castings, FaceIx, Governed, Words};
+use crate::card::{AddedKeyword, CastingIx, Castings, Face, FaceIx, Governed, Words};
 use crate::continuous::rule_change;
 use crate::decision::{OPTIONS, Opt};
 use crate::filter::{self, Evaluate as _};
@@ -19,10 +20,10 @@ use super::refusal::{leaving_hand, refused_apart};
 use super::{Situation, parts};
 
 /// Appends the cast of `face` of the card in `slot` for `costs`, which passed the checks of a cast
-/// from `from` with `increase`, and then the same cast with each number of the instances of conspire
-/// that rule changes give the spell. Conspire only adds a cost (see CR 702.78a), so a spell that
-/// can't be cast without it can't be cast with it. One test of the table in a game with no card that
-/// gives conspire.
+/// from `from` with `increase`, and then the same cast with each number of the instances of conspire,
+/// offspring and casualty that rule changes give the spell. Each only adds a cost (see CR 702.78a),
+/// so a spell that can't be cast without it can't be cast with it. One test of the table in a game
+/// with no card that gives one.
 #[inline]
 #[allow(clippy::too_many_arguments)]
 pub(super) fn push<L: Layout, const TARGETS: bool>(
@@ -37,26 +38,58 @@ pub(super) fn push<L: Layout, const TARGETS: bool>(
     out: &mut L::Queue<Opt<L>, OPTIONS>,
 ) -> Result<(), Full> {
     out.push(Opt::Cast { slot, face, costs })?;
-    if !t.rules_of(RuleKind::GrantConspire).is_empty() {
-        push_conspired(s, t, now, slot, face, costs, from, increase, out)?;
-    }
-    if !t.rules_of(RuleKind::GrantOffspring).is_empty() {
-        super::given_offspring::push(s, t, now, slot, face, costs, from, increase, out)?;
+    if t.keyed_grants().gives_keywords() {
+        push_given(s, t, now, slot, face, costs, from, increase, out)?;
     }
     Ok(())
 }
 
-/// [`push`]'s casts that pay for a given conspire, out of line: only a game with a card that gives
-/// it comes here.
+/// [`push`]'s casts that pay for a given keyword. Each keyword is paid for beside every combination
+/// of those before it, the cast that pays for none included.
+#[cold]
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+fn push_given<L: Layout, const TARGETS: bool>(
+    s: &State<L>,
+    t: &GameTable,
+    now: &Situation<L, TARGETS>,
+    slot: L::Slot,
+    face: FaceIx,
+    costs: Castings,
+    from: From,
+    increase: u8,
+    out: &mut L::Queue<Opt<L>, OPTIONS>,
+) -> Result<(), Full> {
+    let first = out.as_slice().len() - 1;
+    if !t.rules_of(RuleKind::GrantOffspring).is_empty() {
+        super::given_offspring::push(s, t, now, slot, face, costs, from, increase, out)?;
+    }
+    for keyword in t.keyed_grants().keywords() {
+        if matches!(keyword, AddedKeyword::Offspring(_)) {
+            continue;
+        }
+        for before in first..out.as_slice().len() {
+            let Opt::Cast { costs, .. } = out.as_slice()[before] else {
+                unreachable!("the casts just pushed");
+            };
+            push_copied(s, t, now, slot, face, costs, from, increase, keyword, out)?;
+        }
+    }
+    Ok(())
+}
+
+/// [`push`]'s casts that pay for `keyword`, a given conspire or casualty, out of line: only a game
+/// with a card that gives it comes here.
 ///
 /// The instances are equal, so a cast names how many of them it pays for and not which. An instance
 /// that the face prints is paid for before them (see [CR 702.78b]): "If a spell has multiple instances
 /// of conspire, each is paid separately and triggers based on its own payment, not any other
 /// instance of conspire." The printed one costs the same and can't end before the spell is cast.
+/// Casualty's are too (see CR 702.153b), and a printed casualty of another number is another cost.
 ///
-/// A cast has room for as many as the face's own options leave ([`Castings::room`]). No printed
-/// instant or sorcery lists more than two options, so there is room for two at least, and a further
-/// instance is not offered.
+/// A cast has room for as many as the face's own options leave ([`Castings::room`]), which the
+/// keywords of the game share. No printed instant or sorcery lists more than two options, so there
+/// is room for two at least, and a further instance is not offered.
 ///
 /// [CR 702.78b]: https://yawgatog.com/resources/magic-rules/#R70278b
 #[cold]
@@ -66,7 +99,7 @@ pub(super) fn push<L: Layout, const TARGETS: bool>(
     clippy::too_many_arguments,
     reason = "reads the face being cast (see CR 709.3b)"
 )]
-fn push_conspired<L: Layout, const TARGETS: bool>(
+fn push_copied<L: Layout, const TARGETS: bool>(
     s: &State<L>,
     t: &GameTable,
     now: &Situation<L, TARGETS>,
@@ -75,17 +108,18 @@ fn push_conspired<L: Layout, const TARGETS: bool>(
     costs: Castings,
     from: From,
     increase: u8,
+    keyword: AddedKeyword,
     out: &mut L::Queue<Opt<L>, OPTIONS>,
 ) -> Result<(), Full> {
     let face = s.copiable(slot).turned(t, face_index).face(t);
     let prints_unpaid = (0..).zip(face.casting).any(|(index, option)| {
-        matches!(option, CastingOption::Conspire) && !costs.contains(CastingIx::new(index))
+        *option == keyword.option() && !costs.contains(CastingIx::new(index))
     });
     if prints_unpaid {
         return Ok(());
     }
     if (s.rules_for(now.player))
-        .common(t.rules_of(RuleKind::GrantConspire))
+        .common(t.rules_of(kind(keyword)))
         .is_empty()
     {
         return Ok(());
@@ -102,16 +136,18 @@ fn push_conspired<L: Layout, const TARGETS: bool>(
         None
     };
     let spell = half.as_deref().unwrap_or(proposed);
-    let count = instances(spell, t, now.player, slot);
+    let count = instances(spell, t, now.player, slot, keyword);
     if count == 0 {
         return Ok(());
     }
     debug_assert!(
         Castings::room(face) > 0,
-        "a face that lists four options has no room for a given conspire"
+        "a face that lists four options has no room for a given keyword"
     );
-    for paid in 1..=count.min(Castings::room(face)) {
-        let costs = costs.with_granted(face, paid);
+    for paid in 1..=count {
+        let Some(costs) = (t.keyed_grants()).with_keyword(costs, face, keyword, paid) else {
+            break;
+        };
         let refused = refused_apart(
             proposed, t, now, slot, face_index, face, costs, from, increase, true, &mut false,
         );
@@ -151,7 +187,17 @@ fn on_the_stack<L: Layout>(
     Ok(after)
 }
 
-/// How many instances of conspire the rule changes in force give the spell in `slot`, which `player`
+/// The kind of the rule changes that give `keyword`.
+const fn kind(keyword: AddedKeyword) -> RuleKind {
+    match keyword {
+        AddedKeyword::Offspring(_) => RuleKind::GrantOffspring,
+        AddedKeyword::Conspire => RuleKind::GrantConspire,
+        AddedKeyword::Casualty(_) => RuleKind::GrantCasualty,
+    }
+}
+
+/// How many instances of `keyword`, conspire or casualty, the rule changes in force give the spell
+/// in `slot`, which `player`
 /// casts or has cast: one for each permanent or emblem that says so, and one for each other rule in
 /// force, which a resolved spell or ability started. The filter reads the object in `slot` as it is in `s`, with the
 /// colors that an effect gives it. The derived state must be up to date.
@@ -160,20 +206,25 @@ pub(in crate::casting) fn instances<L: Layout>(
     t: &GameTable,
     player: Seat,
     slot: L::Slot,
+    keyword: AddedKeyword,
 ) -> usize {
-    let in_force = (s.rules_for(player)).common(t.rules_of(RuleKind::GrantConspire));
+    let kind = kind(keyword);
+    let in_force = (s.rules_for(player)).common(t.rules_of(kind));
     if in_force.is_empty() {
         return 0;
     }
     let accepts = |&id: &RuleId| {
-        let Governed::GrantConspire(spells) = t.rule(id).what else {
-            unreachable!("a rule of kind GrantConspire");
+        let what = t.rule(id).what;
+        let (Governed::GrantConspire(spells) | Governed::GrantCasualty { spells, .. }) = what
+        else {
+            unreachable!("a rule that gives conspire or casualty");
         };
-        spells.matches(s, t, slot, player, &Words::NONE)
+        // Casualty 1 and casualty 2 are different keywords here, since they cost differently.
+        what.added_keyword() == Some(keyword) && spells.matches(s, t, slot, player, &Words::NONE)
     };
     let mut made = 0;
     let mut unmade = in_force;
-    rule_change::each_maker(s, t, RuleKind::GrantConspire, &mut |_, id, controller| {
+    rule_change::each_maker(s, t, kind, &mut |_, id, controller| {
         if filter::is_for(&t.rule(id).players, player, controller) && accepts(&id) {
             made += 1;
             unmade = unmade.without(Rules::NONE.with(id));
@@ -181,4 +232,33 @@ pub(in crate::casting) fn instances<L: Layout>(
     });
     // A rule in force that no permanent or emblem makes is that of a resolved effect.
     made + unmade.iter().filter(accepts).count()
+}
+
+/// The options of `costs` past the list of `face` that paid for a conspire or a casualty which the
+/// spell in `slot` that `player` has cast no longer has, because what gave it has left. The derived
+/// state must be up to date.
+#[cold]
+#[inline(never)]
+pub(in crate::casting) fn lapsed<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+    costs: Castings,
+) -> Castings {
+    let grants = t.keyed_grants();
+    let mut lapsed = Castings::NONE;
+    for keyword in grants.keywords() {
+        if matches!(keyword, AddedKeyword::Offspring(_)) {
+            continue;
+        }
+        let given = instances(s, t, player, slot, keyword);
+        let paid = (costs.granted(face))
+            .filter(|&index| face.casting_option_with(index, grants) == keyword.option());
+        for index in paid.skip(given) {
+            lapsed = lapsed.with(index.get());
+        }
+    }
+    lapsed
 }

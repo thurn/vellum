@@ -255,6 +255,29 @@ pub(crate) fn keyed_facts(face: &Face) -> Vec<KeyedFacts> {
         .collect()
 }
 
+/// A keyword with an additional cost that a rule change gives spells ([`vellum_card::AddedKeyword`]).
+/// A game's keywords take the options past a face's list in turn, in the order of `rank`.
+#[derive(Debug, Serialize)]
+pub struct AddedFacts {
+    pub rank: u16,
+    /// Whether only a permanent spell can have it.
+    pub permanent: bool,
+    pub option: CastingFacts,
+}
+
+/// The keywords with an additional cost that `face`'s rule changes give spells.
+pub(crate) fn added_facts(face: &Face) -> Vec<AddedFacts> {
+    (face.abilities.iter())
+        .filter_map(vellum_card::Ability::rule)
+        .filter_map(|rule| rule.what.added_keyword())
+        .map(|keyword| AddedFacts {
+            rank: keyword.rank(),
+            permanent: matches!(keyword, vellum_card::AddedKeyword::Offspring(_)),
+            option: casting_facts(0, keyword.option()),
+        })
+        .collect()
+}
+
 /// What each mode of `ability` targets, or nothing where no mode has a target.
 pub(super) fn mode_targets(ability: &Ability) -> Vec<Vec<TargetFacts>> {
     let modes = ability.modes().map_or(&[][..], |modal| modal.modes);

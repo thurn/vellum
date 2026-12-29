@@ -35,6 +35,17 @@
 //! prints: one instance for each such rule in force, paid for separately (see CR 702.78b). For
 //! "you", asked as the cast is offered and again as the spell becomes cast. Wort, the Raidmother.
 //!
+//! # `GrantCasualty`
+//!
+//! Each spell that you cast and a filter accepts has casualty N ([CR 702.153a]), beside any it
+//! prints: one instance for each such rule in force, each paid for by sacrificing a creature of its
+//! own and copying the spell for its own payment ([CR 702.153b]). N is 1 to 4. For "you", asked as
+//! the cast is offered and again as the spell becomes cast, so a permanent sacrificed for the
+//! casualty it gave makes no copy. Silverquill, the Disputant.
+//!
+//! [CR 702.153a]: https://yawgatog.com/resources/magic-rules/#R702153a
+//! [CR 702.153b]: https://yawgatog.com/resources/magic-rules/#R702153b
+//!
 //! # `GrantReplicateCost`
 //!
 //! Each spell that you cast and a filter accepts has replicate with this cost ([CR 702.56a]):
