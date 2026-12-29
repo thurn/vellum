@@ -26,7 +26,7 @@ impl Ctx {
         }
         match (left, right) {
             // "If you draw one or more cards this way".
-            (Amount::ThatMany, Amount::Fixed(n)) if self.done_this_way == Some("drawn") => {
+            (Amount::ThatMany, Amount::Fixed(n)) if self.drew_this_way => {
                 let n = number(n);
                 Some(format!("you draw {n} or more cards this way"))
             }
