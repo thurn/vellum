@@ -717,10 +717,10 @@ fn gather_controls(
     if let Some(monitor) = layer.float_rect(floats::FRAME_RATES) {
         boxes.push(monitor);
     }
-    // A mana pool is a readout with no button. Use its current size at the
-    // table's anchor so a newly shown pool also clears the inspector.
-    for pool in floats::POOL {
-        if let Some(rect) = layer.float_rect_now(pool, |to| frame.anchor_bounds(to)) {
+    // Mana pools and player counters are readouts with no button. Use their
+    // current boxes so the inspector clears badges that appeared this frame.
+    for readout in floats::POOL.into_iter().chain(floats::PLAYER_COUNTERS) {
+        if let Some(rect) = layer.float_rect_now(readout, |to| frame.anchor_bounds(to)) {
             boxes.push(rect);
         }
     }
