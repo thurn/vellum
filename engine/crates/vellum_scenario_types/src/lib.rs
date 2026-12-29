@@ -187,6 +187,18 @@ pub struct PermanentState {
     pub pt: Option<(i16, i16)>,
 }
 
+/// The public characteristics of a spell on the stack.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SpellState {
+    pub colors: Colors,
+    pub types: Types,
+    /// As in [`PermanentState`], omit individual creature types when it has them all.
+    pub subtypes: Subtypes,
+    pub all_creature_types: bool,
+    pub mana_value: u32,
+    pub pt: Option<(i16, i16)>,
+}
+
 /// A fact about the current position.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Assertion {
@@ -365,6 +377,11 @@ pub enum Assertion {
     ManaValue {
         object: SnapshotRef,
         value: u8,
+    },
+    /// Characteristics of the spell at this depth from the top (zero).
+    SpellState {
+        depth: u16,
+        state: SpellState,
     },
     /// A spell or ability, counted from the top (zero). An ability is named by its source.
     StackObject {

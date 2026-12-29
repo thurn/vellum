@@ -180,6 +180,16 @@ impl<L: Layout> Runner<L> {
 
     fn stack_fact(&self, assertion: Assertion) -> (String, String) {
         match assertion {
+            Assertion::SpellState { depth, state } => {
+                let actual = self
+                    .s
+                    .stack()
+                    .iter()
+                    .rev()
+                    .nth(usize::from(depth))
+                    .and_then(|entry| self.spell_state(entry));
+                (format!("{actual:?}"), format!("{:?}", Some(state)))
+            }
             Assertion::StackObject {
                 depth,
                 name,
@@ -429,7 +439,9 @@ impl<L: Layout> Runner<L> {
             Assertion::Colors { .. } | Assertion::PtIn { .. } => {
                 self.characteristic_in(position, assertion)?
             }
-            Assertion::Stack { .. } | Assertion::StackObject { .. } => self.stack_fact(assertion),
+            Assertion::Stack { .. }
+            | Assertion::StackObject { .. }
+            | Assertion::SpellState { .. } => self.stack_fact(assertion),
             Assertion::Library { player, top } => {
                 let library = s.library(player).iter().rev().take(top.len());
                 let actual: Vec<&str> = library.map(|&slot| self.name(slot)).collect();

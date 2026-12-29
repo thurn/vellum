@@ -232,7 +232,7 @@ pub(super) fn write_pages(
         wanted.retain(|(card, s)| dump.wants(card, s.name));
         wanted.sort_by(|a, b| (a.0, a.1.name).cmp(&(b.0, b.1.name)));
         let rows = wanted.len();
-        write_wanted(&wanted, |line| {
+        write_wanted(&wanted, dump.checkpoints, |line| {
             out.write_all(line.as_bytes())?;
             out.write_all(b"\n")
         })?;

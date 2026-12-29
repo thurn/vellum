@@ -57,13 +57,8 @@ fn batches_alike(t: GameTable, s: State<Large>, scenario: &Scenario) -> Result<b
     let single = t.without_batches();
     let mut stacked = false;
     let observe = |s: &State<Large>, _: &Step<Large>| stacked |= s.has_stacks();
-    let batched = snapshot_from(
-        Runner::from_position(t, s.clone()),
-        scenario,
-        false,
-        observe,
-    )?;
-    let without = snapshot_from(Runner::from_position(single, s), scenario, false, |_, _| {})?;
+    let batched = snapshot_from(Runner::from_position(t, s.clone()), scenario, observe)?;
+    let without = snapshot_from(Runner::from_position(single, s), scenario, |_, _| {})?;
     // `Assertion` has no `PartialEq`; its `Debug` text holds every field.
     let (batched, without) = (format!("{batched:?}"), format!("{without:?}"));
     if batched != without {

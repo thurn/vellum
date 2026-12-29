@@ -607,7 +607,25 @@ fn the_snapshot_keeps_a_spell_on_the_stack_and_unspent_mana() {
         .hand(P0, &[B, R])
         .hand(P1, &["Test Cycler"])
         .actions(&[Action::cast(P0, R), Action::Resolve, Action::cast(P0, B)]);
+    let checked: serde_json::Value =
+        serde_json::from_str(&vellum_scenario::dump_entry(&SPELLS, B, &S, true)).unwrap();
+    assert!(checked.get("failure").is_none(), "{}", checked["failure"]);
+    let actions = checked["actions"].as_array().unwrap();
+    let at = checked["snapshot"].as_u64().unwrap() as usize;
+    assert_eq!(actions.len(), checked["trace"].as_array().unwrap().len());
+    assert_eq!(actions[1]["assertion"]["assert"], "SpellState");
+    assert!(
+        actions[..at]
+            .iter()
+            .any(|a| a["assertion"]["state"]["pt"] == serde_json::json!([2, 2]))
+    );
+    for part in [&actions[..at], &actions[at..]] {
+        assert!(part.iter().any(|a| a["assertion"]["assert"] == "ManaValue"));
+    }
     let json: serde_json::Value = serde_json::from_str(&to_json(&SPELLS, &[(B, &[S])])).unwrap();
+    let plain = vellum_scenario::entry_json(&SPELLS, B, &S);
+    assert_eq!(json[0]["snapshot"], S.actions.len());
+    assert!(!plain.contains("SpellState") && !plain.contains("ManaValue"));
     assert!(json[0].get("failure").is_none(), "{}", json[0]["failure"]);
     let actions = json[0]["actions"].as_array().unwrap();
     assert!(actions.contains(&serde_json::json!({

@@ -2418,6 +2418,13 @@ card when the exporters or harnesses changed (`oracle_selection.py`).
   so an oracle compares more than the author asserted. Which mana sources paid
   and which cards a shuffle dealt are left out: the oracles choose and shuffle
   their own way.
+- With `dump --checkpoints`, the first priority decision with a newly cast spell
+  on top of the stack also records the spells' colors, types, subtypes, mana value
+  (including the chosen X) and creature power and toughness. A cast that never
+  reaches such a decision has no checkpoint. Each checkpoint and the final
+  snapshot include face-up permanents' mana values and whether creatures with
+  monstrosity are monstrous. The default dump stays unchanged. The exporters
+  skip spell characteristics until their harnesses can check them.
 - Of a card's generated scenarios (`vellum_cards::derive`), the dump exports
   only its witnesses (`vellum_cards::mutation::witnesses`): a greedy cover of
   the mutants they kill that its hand-written scenarios don't, as the oracles
