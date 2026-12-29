@@ -470,17 +470,7 @@ fn blight_and_copy_a_stolen_attacker() {
         .iter()
         .copied()
         .find(|&slot| g.s.object(slot).is_token())
-        .unwrap_or_else(|| {
-            panic!(
-                "no token copy of stolen attacker {stolen:?}; saw_yes_no={saw_yes_no}, step={:?}, attacking={}, ctrl={:?}, battlefield={:?}, counters={}, stack={}",
-                g.s.turn().step(),
-                g.s.object(stolen).is_attacking(),
-                g.s.controller(stolen),
-                g.s.battlefield().iter().copied().collect::<Vec<_>>(),
-                g.s.counters_of(stolen, crate::facade::state::CounterKind::MinusOne),
-                g.s.stack().len(),
-            )
-        });
+        .expect("token copy of stolen attacker");
     assert_eq!(g.s.controller(token), g.me);
     assert!(g.s.object(token).is_tapped());
     assert!(g.s.object(token).is_attacking());
