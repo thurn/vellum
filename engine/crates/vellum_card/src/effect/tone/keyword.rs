@@ -27,6 +27,7 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::ReturnFaceDownUnder(objects, _)
         | KeywordEffect::ReturnFaceDownLand { cards: objects, .. }
         | KeywordEffect::Unsuspect(objects)
+        | KeywordEffect::Ungoad(objects)
         | KeywordEffect::RepeatDamageWatch(objects, _)
         | KeywordEffect::RemoveFromCombat(objects)
         | KeywordEffect::RemoveFromCombatUnblocking(objects)

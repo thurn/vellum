@@ -357,8 +357,18 @@ pub(super) fn recipient_side<L: Layout>(
             (whose(harmed) && subject.matches_source(dealt.source, &words))
                 .then(|| by_its_controller(s, dealt))
         }
+        // "One or more" sources: no one of them is the ability's object.
+        (DamageTaker::PlayersByController, Recipient::Player(player)) => {
+            (whose(player) && subject.matches_source(dealt.source, &words)).then(|| {
+                let controller = crate::combat::damage::source_controller(s, dealt.source);
+                TriggerInfo::new(None, controller, L::Count::ZERO)
+            })
+        }
         (DamageTaker::Permanent | DamageTaker::PermanentBySource, Recipient::Player(_))
-        | (DamageTaker::Player | DamageTaker::PlayerBySource, Recipient::Permanent(_)) => None,
+        | (
+            DamageTaker::Player | DamageTaker::PlayerBySource | DamageTaker::PlayersByController,
+            Recipient::Permanent(_),
+        ) => None,
     }
 }
 

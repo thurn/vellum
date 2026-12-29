@@ -65,7 +65,9 @@ pub(super) fn of_creatures_cant_attack_you(rule: &RuleChange) -> Result<RuleKind
     let named = matches!(
         (rule.what, rule.players),
         (
-            Governed::AttackYou(_) | Governed::AttackYouOrYourPlaneswalkers(_),
+            Governed::AttackYou(_)
+                | Governed::AttackYouOrYourPlaneswalkers(_)
+                | Governed::AttackYouOrYourPermanents(_),
             Players::ThatPlayer
         ) | (
             // "If a player does, creatures that player controls can't attack you", of each player
@@ -502,6 +504,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::Attack(_)
         | Governed::AttackOrBlock(_)
         | Governed::AttackYouOrYourPlaneswalkers(_)
+        | Governed::AttackYouOrYourPermanents(_)
         | Governed::AttackYou(_)
         | Governed::AttackItsOwner(_)
         | Governed::AttackItsOwnerOrPlaneswalkers(_)

@@ -523,6 +523,7 @@ fn every_form_classifies_as_dealt_damage() {
         DamageTaker::PlayerBySource,
         DamageTaker::PermanentBySource,
         DamageTaker::PlayerOrPermanentBySource,
+        DamageTaker::PlayersByController,
     ] {
         let event = TriggerEvent::IsDealtDamage {
             to,

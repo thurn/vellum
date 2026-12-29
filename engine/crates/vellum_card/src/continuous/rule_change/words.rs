@@ -148,6 +148,7 @@ impl RuleChange {
             }
             (
                 Governed::AttackYouOrYourPlaneswalkers(_)
+                | Governed::AttackYouOrYourPermanents(_)
                 | Governed::AttackYou(_)
                 | Governed::AttackItsOwner(_)
                 | Governed::AttackItsOwnerOrPlaneswalkers(_)

@@ -111,6 +111,8 @@ pub enum Governed {
     Attack(Objects),
     /// Attacking "you" or your planeswalkers. [Rules](combat_docs#attackyouoryourplaneswalkers).
     AttackYouOrYourPlaneswalkers(Objects),
+    /// Attacking "you" or any permanent you control. [Rules](combat_docs#attackyouoryourpermanents).
+    AttackYouOrYourPermanents(Objects),
     /// Attacking "you" (not your planeswalkers) with these creatures (see CR 508.1c). Of
     /// [`Players::ThatPlayer`] it is what a resolved effect says of "creatures they control".
     AttackYou(Objects),

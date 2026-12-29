@@ -296,6 +296,16 @@ impl Ability {
         self.runs_effect(&|effect| matches!(effect, Effect::PutOneOfEachTriggeredCounterKind(_)))
     }
 
+    /// Whether the ability names the players damaged in the event that made it trigger
+    /// ([`crate::Players::DamagedOpponents`]), so that it carries them.
+    pub fn names_damaged_opponents(&self) -> bool {
+        let mut named = false;
+        self.walk(&mut |node| {
+            named |= matches!(node, crate::Node::Players(crate::Players::DamagedOpponents));
+        });
+        named
+    }
+
     /// Whether the ability's effect puts the same number and kind of counters its event put
     /// ([`Effect::PutTriggeredCounters`]), so that it carries each kind and its count.
     pub fn puts_triggered_counters(&self) -> bool {

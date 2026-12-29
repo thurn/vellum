@@ -617,6 +617,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::Attack(_)
         | Governed::AttackOrBlock(_)
         | Governed::AttackYouOrYourPlaneswalkers(_)
+        | Governed::AttackYouOrYourPermanents(_)
         | Governed::AttackYou(_)
         | Governed::AttackItsOwner(_)
         | Governed::AttackItsOwnerOrPlaneswalkers(_)

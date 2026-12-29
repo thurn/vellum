@@ -417,6 +417,10 @@ impl RuleKind {
                     zone: Zone::Battlefield,
                     filter,
                 })
+                | Governed::AttackYouOrYourPermanents(Objects::All {
+                    zone: Zone::Battlefield,
+                    filter,
+                })
                 | Governed::AttackYou(Objects::All {
                     zone: Zone::Battlefield,
                     filter,
@@ -434,6 +438,7 @@ impl RuleKind {
                 Governed::AttackYouOrYourPlaneswalkers(
                     Objects::Target(_) | Objects::Those | Objects::AttachedTo,
                 )
+                | Governed::AttackYouOrYourPermanents(Objects::Target(_) | Objects::Those)
                 | Governed::AttackItsOwner(Objects::This)
                 | Governed::AttackItsOwnerOrPlaneswalkers(Objects::This)
                 | Governed::CannotRepeatDefender,
@@ -664,6 +669,7 @@ impl RuleKind {
                 | Governed::Attack(_)
                 | Governed::AttackOrBlock(_)
                 | Governed::AttackYouOrYourPlaneswalkers(_)
+                | Governed::AttackYouOrYourPermanents(_)
                 | Governed::AttackYou(_)
                 | Governed::AttackItsOwner(_)
                 | Governed::AttackItsOwnerOrPlaneswalkers(_)

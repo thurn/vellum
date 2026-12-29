@@ -349,6 +349,14 @@ pub enum KeywordEffect {
     ///
     /// [CR 701.60a]: https://yawgatog.com/resources/magic-rules/#R70160a
     Unsuspect(Objects),
+    /// "[Creatures] are no longer goaded": it ends each goad that [`Effect::Goad`] started on
+    /// them, whichever players goaded them ([CR 701.15a]): "Until the next turn of the controller
+    /// of that spell or ability, that creature is goaded." An effect that says itself for how long
+    /// a creature is goaded, and a static ability that says it is, go on, so a creature they are
+    /// about is still goaded. One that isn't goaded is not affected. Serene Sleuth.
+    ///
+    /// [CR 701.15a]: https://yawgatog.com/resources/magic-rules/#R70115a
+    Ungoad(Objects),
     /// "Remove [objects] from combat" ([CR 506.4]): "A creature that’s removed from combat stops
     /// being an attacking, blocking, blocked, and/or unblocked creature." It deals no combat
     /// damage from then on, and what blocked it stays blocking. It stays tapped or untapped

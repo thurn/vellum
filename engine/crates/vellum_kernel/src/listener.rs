@@ -444,6 +444,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | Players::SacrificedThisWay
         | Players::LostLifeThisTurn
         | Players::TargetOrController(_)
+        | Players::DamagedOpponents
         | Players::DamagedThisWay
         | Players::Unpaid
         | Players::WithNumber(_)

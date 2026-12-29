@@ -82,6 +82,24 @@ pub(crate) fn instruction<L: Layout>(
     Ok(Outcome::acted_on(run.state(), goaded))
 }
 
+/// [`KeywordEffect::Ungoad`](vellum_card::KeywordEffect::Ungoad): each of the permanents `objects`
+/// names is no longer goaded by what goaded it until some player's next turn ([CR 701.15a]). An
+/// effect with a duration of its own and a static ability go on (see CR 611.2a and see CR 611.3a), so a
+/// creature that one of them is about stays goaded. The outcome is the permanents that a goad
+/// ended on.
+///
+/// [CR 701.15a]: https://yawgatog.com/resources/magic-rules/#R70115a
+#[cold]
+#[inline(never)]
+pub(crate) fn end<L: Layout>(run: &mut Run<'_, '_, L>, objects: Objects) -> Outcome<L> {
+    let permanents = run.permanents(objects).slots();
+    let game = run.game();
+    let ended = (game.table.rule_id(&GOADED)).map_or(Bitboard::EMPTY, |goaded| {
+        game.state.end_goads(permanents, goaded)
+    });
+    Outcome::acted_on(run.state(), ended)
+}
+
 /// How many of the combat requirements of a creature `goaders` goaded it can obey by
 /// attacking. Each goad makes two ([CR 701.15b]): "A goaded creature attacks each combat if
 /// able and attacks a player other than the controller of the permanent, spell, or ability

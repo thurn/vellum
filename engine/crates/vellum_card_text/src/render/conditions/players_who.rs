@@ -134,6 +134,10 @@ impl Ctx {
                 ("other player".to_owned(), "other players".to_owned())
             }
             Players::EachPlayer => ("player".to_owned(), "players".to_owned()),
+            Players::DamagedOpponents => (
+                "opponent dealt damage".to_owned(),
+                "opponents dealt damage".to_owned(),
+            ),
             other @ (Players::You
             | Players::Target(_)
             | Players::YouAndTarget(_)

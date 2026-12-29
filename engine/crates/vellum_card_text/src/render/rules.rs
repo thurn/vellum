@@ -143,7 +143,13 @@ impl Ctx {
                     }
                 };
             }
-            Governed::AttackYouOrYourPlaneswalkers(attackers) => {
+            Governed::AttackYouOrYourPlaneswalkers(attackers)
+            | Governed::AttackYouOrYourPermanents(attackers) => {
+                let theirs = if let Governed::AttackYouOrYourPermanents(_) = rule.what {
+                    "permanents"
+                } else {
+                    "planeswalkers"
+                };
                 if rule.when == When::Never
                     && rule.players != Players::You
                     && matches!(
@@ -155,9 +161,9 @@ impl Ctx {
                     )
                 {
                     let player = self.player(rule.players);
-                    return format!("{player} can't attack you or planeswalkers you control");
+                    return format!("{player} can't attack you or {theirs} you control");
                 }
-                return self.attack_you_restriction(attackers, &who, rule.when);
+                return self.attack_you_restriction(attackers, (&who, theirs), rule.when);
             }
             Governed::AttackYou(attackers) => {
                 let creatures = self.banned_creatures(attackers);

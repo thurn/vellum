@@ -156,7 +156,7 @@ impl Scope<'_> {
 
     /// Whether the duration of `effect` follows something its instruction can follow.
     /// [`Duration::WhileAffectedHas`] is only for [`Effect::Modify`], whose permanent has the
-    /// counters, and for a rule that those permanents can't attack you or your planeswalkers
+    /// counters, and for a rule that goads those permanents or limits whom they attack or block
     /// ([`Effect::ChangeRule`]). [`Duration::WhileAffectedTapped`] is only for a change of a rule about
     /// permanents ([`Effect::ChangeRule`]). [`Duration::WhileAffectedMatches`] is only for
     /// [`Effect::Modify`], and only of what is attached to the permanent, whoever reads it: the
@@ -190,7 +190,10 @@ impl Scope<'_> {
                     Effect::Modify { .. }
                         | Effect::ChangeRule {
                             rule: crate::RuleChange {
-                                what: Governed::AttackYouOrYourPlaneswalkers(_),
+                                what: Governed::AttackYouOrYourPlaneswalkers(_)
+                                    | Governed::AttackYouOrYourPermanents(_)
+                                    | Governed::BlocksOnly { .. }
+                                    | Governed::GoadedMatching(_),
                                 ..
                             },
                             ..
@@ -229,7 +232,7 @@ impl Scope<'_> {
             // Its waiting part is only read of a ban on casting, a skipped step or phase, a ban
             // on attacking you that a resolved effect makes for a named player, and a requirement
             // on creatures the effect names.
-            Some(Duration::DuringTheirNextTurn) if !matches!(effect, Effect::ChangeRule { rule, .. } if (matches!(rule.what, Governed::CastSpells(_)) || rule.what.takes_part_of_turn()) && matches!(rule.when, When::Never) || matches!(rule.what, Governed::PlayersCreaturesAttackPermanentIfAble(_)) || matches!((rule.what, rule.players, rule.when), (Governed::AttackYou(Objects::All { zone: crate::Zone::Battlefield, .. }) | Governed::AttackYouOrYourPlaneswalkers(Objects::All { zone: crate::Zone::Battlefield, .. }), Players::ThatPlayer, When::Never)) || rule.what.awaits_controllers_turn()) => {
+            Some(Duration::DuringTheirNextTurn) if !matches!(effect, Effect::ChangeRule { rule, .. } if (matches!(rule.what, Governed::CastSpells(_)) || rule.what.takes_part_of_turn()) && matches!(rule.when, When::Never) || matches!(rule.what, Governed::PlayersCreaturesAttackPermanentIfAble(_)) || matches!((rule.what, rule.players, rule.when), (Governed::AttackYou(Objects::All { zone: crate::Zone::Battlefield, .. }) | Governed::AttackYouOrYourPlaneswalkers(Objects::All { zone: crate::Zone::Battlefield, .. }) | Governed::AttackYouOrYourPermanents(Objects::All { zone: crate::Zone::Battlefield, .. }), Players::ThatPlayer, When::Never)) || rule.what.awaits_controllers_turn()) => {
                 Err(Malformed::DuringTheirNextTurn)
             }
             Some(Duration::EndOfTheirNextTurn | Duration::UntilTheirNextEndStep) => match effect {
@@ -341,7 +344,8 @@ const fn next_combat(effect: &Effect) -> Checked {
 const fn that_combat(effect: &Effect) -> Checked {
     if let Effect::ChangeRule { rule, .. } = effect
         && let Governed::MustAttack(Objects::Those)
-        | Governed::AttackYouOrYourPlaneswalkers(Objects::Those) = rule.what
+        | Governed::AttackYouOrYourPlaneswalkers(Objects::Those)
+        | Governed::AttackYouOrYourPermanents(Objects::Those) = rule.what
     {
         Ok(())
     } else {

@@ -123,7 +123,8 @@ impl TriggerEvent {
                             | DamageTaker::PlayerBySource
                             // The source's controller.
                             | DamageTaker::PermanentBySource
-                            | DamageTaker::PlayerOrPermanentBySource,
+                            | DamageTaker::PlayerOrPermanentBySource
+                            | DamageTaker::PlayersByController,
                         ..
                     }
                     | Self::Takes(_)

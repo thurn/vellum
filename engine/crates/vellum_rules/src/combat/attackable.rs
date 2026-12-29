@@ -5,7 +5,9 @@
 //! affected by any restrictions (effects that say a creature can't attack, or that it can't
 //! attack unless some condition is met)." A barred player and the planeswalkers they control
 //! leave the creature's list of targets. A battle stays on it, whoever protects it, since the
-//! restriction names no battle. A resolved effect may say it of some creatures too, as Promise of
+//! restriction names no battle. "Can't attack you or a permanent you control"
+//! ([`vellum_card::Governed::AttackYouOrYourPermanents`]) takes off the battles that player
+//! controls too, whoever protects them. A resolved effect may say it of some creatures too, as Promise of
 //! Loyalty's does.
 //!
 //! "They can't attack you or planeswalkers you control this turn."
@@ -59,6 +61,9 @@ pub(crate) struct Barred {
     pub(crate) players: PlayerSet,
     /// Those of them whose protected battles it can't attack either.
     pub(crate) protectors: PlayerSet,
+    /// Those of them whose permanents it can't attack at all: the battles they control too, whoever
+    /// protects them.
+    pub(crate) controllers: PlayerSet,
     /// Those it can't attack though it can attack their planeswalkers and the battles they
     /// protect: its owner, of a creature that "can't attack its owner", and each player of whom an
     /// effect says that "creatures can't attack you".
@@ -93,6 +98,7 @@ impl Barred {
         self.players_only
             || s.protector(battle)
                 .is_some_and(|protector| self.protectors.contains(protector))
+            || !self.controllers.is_empty() && self.controllers.contains(s.controller(battle))
     }
 
     /// Whether `target` is barred.
@@ -125,6 +131,7 @@ fn barred_each_way<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Bar
     let Barred {
         mut players,
         mut protectors,
+        controllers,
         alone,
         players_only,
     } = barred_by_permanents(s, t, slot);
@@ -141,6 +148,7 @@ fn barred_each_way<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Bar
     Barred {
         players,
         protectors,
+        controllers,
         alone,
         players_only,
     }
@@ -162,8 +170,9 @@ pub(crate) fn barred_by_permanents<L: Layout>(
     if !of_kind.is_empty() {
         let barring = combat_rules::players_barring(s, t, slot, of_kind);
         barred.players = barring.with_planeswalkers;
+        barred.controllers = barring.with_permanents;
         barred.alone = barring.alone;
-        barred_by_effects(s, slot, of_kind, &mut barred.players);
+        barred_by_effects(s, t, slot, of_kind, &mut barred);
         barred_by_effects_on_controller(s, t, slot, of_kind, &mut barred);
     }
     let protecting = t.rules_of(RuleKind::PlayerCantBeAttacked);
@@ -193,7 +202,7 @@ pub(crate) fn barred_by_permanents<L: Layout>(
     barred
 }
 
-/// Adds to `players` those whom resolved effects keep the creature in `slot` from attacking, as
+/// Adds to `barred` those whom resolved effects keep the creature in `slot` from attacking, as
 /// "each of those creatures can't attack you or planeswalkers you control" does. Each effect keeps
 /// the seat of its "you" ([`crate::state::Continuous::RuleBy`]), so the creature is barred from that
 /// player whoever controls it by now.
@@ -201,13 +210,21 @@ pub(crate) fn barred_by_permanents<L: Layout>(
 #[inline(never)]
 fn barred_by_effects<L: Layout>(
     s: &State<L>,
+    t: &GameTable,
     slot: L::Slot,
     of_kind: Rules,
-    players: &mut PlayerSet,
+    barred: &mut Barred,
 ) {
-    for seat in s.object_rule_numbers(s.object_ref(slot), of_kind) {
-        if let Some(player) = seated(s, seat) {
-            players.insert(player);
+    let object = s.object_ref(slot);
+    for id in s.effect_rules_on(object).common(of_kind).iter() {
+        let permanents = matches!(t.rule(id).what, Governed::AttackYouOrYourPermanents(_));
+        for seat in s.object_rule_numbers(object, Rules::NONE.with(id)) {
+            if let Some(player) = seated(s, seat) {
+                barred.players.insert(player);
+                if permanents {
+                    barred.controllers.insert(player);
+                }
+            }
         }
     }
 }
@@ -220,8 +237,8 @@ fn seated<L: Layout>(s: &State<L>, seat: u32) -> Option<Seat> {
 
 /// Adds to `barred` those whom resolved effects on the controller of the creature in `slot` keep
 /// it from attacking: `AttackYou` bars the player alone in `barred.alone`, while
-/// `AttackYouOrYourPlaneswalkers` also bars planeswalkers they control in `barred.players`. It is
-/// read of whoever controls the creature now (see CR 611.2c).
+/// `AttackYouOrYourPlaneswalkers` also bars planeswalkers they control in `barred.players`, and
+/// `AttackYouOrYourPermanents` the battles they control too, in `barred.controllers`. It is read of whoever controls the creature now (see CR 611.2c).
 #[cold]
 #[inline(never)]
 fn barred_by_effects_on_controller<L: Layout>(
@@ -243,6 +260,13 @@ fn barred_by_effects_on_controller<L: Layout>(
             && filter.matches(s, t, slot, you, &words)
         {
             barred.players.insert(you);
+        } else if let Governed::AttackYouOrYourPermanents(Objects::All { filter, .. }) =
+            t.rule(id).what
+            && let Some(you) = seated(s, seat)
+            && filter.matches(s, t, slot, you, &words)
+        {
+            barred.players.insert(you);
+            barred.controllers.insert(you);
         }
     }
 }
@@ -265,14 +289,19 @@ pub(crate) fn may_attack_player_or_walker<L: Layout>(
                 })))
 }
 
-/// Whether some battle is left to attack for a creature that can attack no player, of those
-/// whose protector `may_face` accepts.
+/// Whether some battle is left to attack for a creature that can attack no player, of those that
+/// `barred` leaves it and whose protector `may_face` accepts.
 #[cold]
 #[inline(never)]
-pub(crate) fn battle_left<L: Layout>(s: &State<L>, may_face: impl Fn(Seat) -> bool) -> bool {
+pub(crate) fn battle_left<L: Layout>(
+    s: &State<L>,
+    barred: Barred,
+    may_face: impl Fn(Seat) -> bool,
+) -> bool {
     s.permanents_with_derived().any(|(slot, d)| {
         d.types.contains(Types::BATTLE)
             && battles::attackable(s, slot)
+            && !barred.bars_battle(s, slot)
             && s.protector(slot).is_some_and(&may_face)
     })
 }

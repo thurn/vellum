@@ -341,7 +341,7 @@ impl Ctx {
     pub(super) fn attack_you_restriction(
         &mut self,
         attackers: Objects,
-        who: &str,
+        (who, theirs): (&str, &str),
         when: When,
     ) -> String {
         let creatures = if let Objects::All { filter, .. } = attackers {
@@ -352,7 +352,7 @@ impl Ctx {
         } else {
             self.objects(attackers)
         };
-        let attacked = format!("{who} or planeswalkers {who} control");
+        let attacked = format!("{who} or {theirs} {who} control");
         match when {
             When::Never => format!("{creatures} can't attack {attacked}"),
             When::OnlyAsSorcery

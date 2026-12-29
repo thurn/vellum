@@ -460,8 +460,8 @@ pub enum Malformed {
     /// [`Effect::Modify`] and [`Effect::ChangeText`] take them.
     WhileControlled,
     /// [`crate::Duration::WhileAffectedHas`] on an instruction other than [`Effect::Modify`] and
-    /// [`Effect::ChangeRule`] of [`crate::Governed::AttackYouOrYourPlaneswalkers`], which affects
-    /// no permanent whose counters it could follow.
+    /// [`Effect::ChangeRule`] of a rule that goads creatures or limits whom they attack or block,
+    /// which affects no permanent whose counters it could follow.
     WhileAffectedHas,
     /// [`crate::Duration::WhileAffectedMatches`] on an instruction other than [`Effect::Modify`],
     /// or with a filter that asks anything but whether something is attached to the permanent.

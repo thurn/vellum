@@ -72,6 +72,22 @@ impl Scope<'_> {
             | Players::MostLife
             | Players::LeastLife
             | Players::LostLifeThisTurn => Ok(()),
+            // Only an ability that triggered once for all of them carries them. What it carries
+            // takes the place of the controller of the sources, whom its targets would read, and
+            // is added to while the event goes on, so it must have triggered on each such event.
+            Players::DamagedOpponents => match self.ability.trigger() {
+                Some(trigger)
+                    if trigger.names_damaged_players()
+                        && self.ability.targets().is_empty()
+                        && self.ability.condition().is_none()
+                        && matches!(self.ability.limit(), crate::Limit::None) =>
+                {
+                    Ok(())
+                }
+                _ => Err(Malformed::NotYet(
+                    "the damaged opponents of anything but a trigger on sources damaging players, with no target, condition or limit",
+                )),
+            },
             Players::TargetOrController(target) => match self.target(*target) {
                 Some(kind) if kind.permanent_or_player() => Ok(()),
                 _ => Err(Malformed::Target),

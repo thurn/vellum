@@ -89,6 +89,14 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         }
         G::AttackOrBlock(o) => combat::either_ban(o),
         G::AttackYouOrYourPlaneswalkers(o) => combat::ban_on_attacking_you(o),
+        G::AttackYouOrYourPermanents(o) => {
+            let mut out = combat::ban_on_attacking_you(o);
+            out.push((
+                "attack you or planeswalkers".to_owned(),
+                G::AttackYouOrYourPlaneswalkers(o),
+            ));
+            out
+        }
         G::AttackYou(o) => vec![(
             "attack you or planeswalkers".to_owned(),
             G::AttackYouOrYourPlaneswalkers(o),

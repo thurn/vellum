@@ -58,6 +58,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::Attack(_)
         | Governed::AttackOrBlock(_)
         | Governed::AttackYouOrYourPlaneswalkers(_)
+        | Governed::AttackYouOrYourPermanents(_)
         | Governed::AttackYou(_)
         | Governed::AttackItsOwner(_)
         | Governed::AttackItsOwnerOrPlaneswalkers(_)

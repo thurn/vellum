@@ -371,6 +371,8 @@ impl<L: Layout> Scene<'_, L> {
             }
             Players::SubgameNonwinners | Players::ClashOpponent => self.registers.outcome.players,
             Players::DamagedThisWay => self.registers.damaged_players,
+            // Those the ability's event damaged, one that has lost the game since among them.
+            Players::DamagedOpponents => self.s.carried_damaged_players(self.subject.info),
             // "Each opponent who can't": those the sacrifice before found nothing for.
             Players::DealtCombatDamageByThisThisTurn => self.damaged_by_source(),
             // The card table allows it of the ability's source alone.
@@ -512,6 +514,13 @@ impl<L: Layout> Scene<'_, L> {
                 .in_seat_order()
                 .next())
             .unwrap_or_else(|| self.subject.info.player());
+        }
+        // The controller of the sources of damage dealt to the players an ability carries.
+        if ability
+            .trigger()
+            .is_some_and(vellum_card::Trigger::names_damaged_players)
+        {
+            return (self.s.carried_linked_player(self.subject.info)).unwrap_or_else(|| self.you());
         }
         // The player that the creatures an ability carries attack (see CR 508.5a).
         if ability

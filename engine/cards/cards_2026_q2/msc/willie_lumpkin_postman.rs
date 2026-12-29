@@ -13,7 +13,7 @@ use crate::prelude::*;
 
 static CANT_ATTACK_YOU_NEXT_TURN: RuleChange = RuleChange {
     players: Players::ThatPlayer,
-    what: Governed::AttackYouOrYourPlaneswalkers(Objects::All {
+    what: Governed::AttackYouOrYourPermanents(Objects::All {
         zone: Zone::Battlefield,
         filter: Filter::Any,
     }),

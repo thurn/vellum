@@ -62,6 +62,7 @@ use crate::layout::{Layout, Number as _, Queue};
 use crate::memos::ObjectMarks;
 use crate::object::ObjectRef;
 use crate::reference::{Permanent, Permanents, Spell};
+use crate::rule_changes::RuleId;
 use crate::state::State;
 use crate::store::{Duration, SeatBoundKind};
 use crate::table::GameTable;
@@ -313,6 +314,32 @@ impl<L: Layout> State<L> {
         });
         self.settle_ended(done);
         suspected
+    }
+
+    /// Ends each effect that goaded a permanent of `slots` until a player's next turn, `goaded`
+    /// being the game's number for [`vellum_card::GOADED`] (see CR 701.15a). Says which of them
+    /// one ended on.
+    #[cold]
+    #[inline(never)]
+    pub fn end_goads(&mut self, slots: Bitboard<L::Slot>, goaded: RuleId) -> Bitboard<L::Slot> {
+        let current = slots.filter(|slot| self.object(slot).on_battlefield());
+        let mut ended = Bitboard::EMPTY;
+        for slot in current.iter() {
+            if !self.goaders(self.object_ref(slot), goaded).is_empty() {
+                ended.insert(slot);
+            }
+        }
+        if ended.is_empty() {
+            return ended;
+        }
+        let goads: Vec<_> = (ended.iter())
+            .map(|slot| Affects::object(self.object_ref(slot)))
+            .collect();
+        let done = self
+            .effects
+            .end(|e| !(e.payload == Payload::Rule(goaded) && goads.contains(&e.affected)));
+        self.settle_ended(done);
+        ended
     }
 
     /// Starts `effect` of the card `card`, with a duration bound to `source` (see CR 611.2b

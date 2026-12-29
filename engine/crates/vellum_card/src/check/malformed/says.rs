@@ -185,7 +185,7 @@ impl Malformed {
                 "`Duration::WhileMonarch` is only for `Effect::Modify`, and names one player, `Players::Target` or `Players::ThatPlayer`"
             }
             Malformed::DuringTheirNextTurn => {
-                "`Duration::DuringTheirNextTurn` is only for `Effect::ChangeRule` with `When::Never` and `Governed::CastSpells`, `Governed::TakeStep` or `Governed::TakePhase`, `Governed::AttackYou` or `Governed::AttackYouOrYourPlaneswalkers` of `Players::ThatPlayer`, or of a requirement to attack about a target or `Objects::Those`: nothing else waits for a player's next turn to begin"
+                "`Duration::DuringTheirNextTurn` is only for `Effect::ChangeRule` with `When::Never` and `Governed::CastSpells`, `Governed::TakeStep` or `Governed::TakePhase`, `Governed::AttackYou`, `Governed::AttackYouOrYourPlaneswalkers` or `Governed::AttackYouOrYourPermanents` of `Players::ThatPlayer`, or of a requirement to attack about a target or `Objects::Those`: nothing else waits for a player's next turn to begin"
             }
             Malformed::LookedAt => "Objects::LookedAt needs a preceding Effect::LookAt",
             Malformed::LastKnown => {
@@ -352,7 +352,7 @@ impl Malformed {
                 "`Duration::WhileControlled` (\"until you lose control of the spell or the permanent it becomes\") and `Duration::WhileAttached` (\"until it becomes unattached\") work only with `Effect::Modify` and `Effect::ChangeText`"
             }
             Malformed::WhileAffectedHas => {
-                "`Duration::WhileAffectedHas` (\"for as long as [it] has a [kind] counter on it\") works only with `Effect::Modify`, and with `Effect::ChangeRule` of `Governed::AttackYouOrYourPlaneswalkers`"
+                "`Duration::WhileAffectedHas` (\"for as long as [it] has a [kind] counter on it\") works only with `Effect::Modify`, and with `Effect::ChangeRule` of `Governed::AttackYouOrYourPlaneswalkers`, `Governed::AttackYouOrYourPermanents`, `Governed::BlocksOnly` or `Governed::GoadedMatching`"
             }
             Malformed::WhileAffectedMatches => {
                 "`Duration::WhileAffectedMatches` (\"for as long as that creature is enchanted\") works only with `Effect::Modify`, and takes only `Filter::Enchanted { ours: false }` and `Filter::Equipped`"

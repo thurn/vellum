@@ -111,15 +111,21 @@ pub enum DamageTaker {
     /// each of them dealt damage in one dealing ("combat damage is dealt to you or a planeswalker
     /// you control", [`Trigger::player_or_planeswalker_dealt_damage`]).
     PlayerOrPlaneswalker,
+    /// One or more players the trigger's `whose` accepts, once for each controller of the sources
+    /// the subject accepts, however many sources and players there are
+    /// ([`Trigger::sources_damage_players`]).
+    PlayersByController,
 }
 
 impl DamageTaker {
-    /// Whether the trigger is about each source of damage dealt to a permanent, so that its
-    /// object is the source and its player the source's controller.
+    /// Whether the trigger's player is the controller of the source of the damage. Its object is
+    /// that source, or empty for "one or more" sources ([`DamageTaker::PlayersByController`]).
     pub const fn names_the_sources_controller(self) -> bool {
         matches!(
             self,
-            DamageTaker::PermanentBySource | DamageTaker::PlayerOrPermanentBySource
+            DamageTaker::PermanentBySource
+                | DamageTaker::PlayerOrPermanentBySource
+                | DamageTaker::PlayersByController
         )
     }
 
@@ -420,10 +426,52 @@ impl Trigger {
             && matches!(
                 self.event,
                 TriggerEvent::IsDealtDamage {
-                    to: DamageTaker::PlayerBySource,
+                    to: DamageTaker::PlayerBySource | DamageTaker::PlayersByController,
                     ..
                 }
             )
+    }
+
+    /// Whether this is "whenever one or more [sources] deal damage to one or more [players]"
+    /// ([`Trigger::sources_damage_players`]), whose effect may name all those players.
+    pub const fn names_damaged_players(&self) -> bool {
+        self.batched
+            && matches!(
+                self.event,
+                TriggerEvent::IsDealtDamage {
+                    to: DamageTaker::PlayersByController,
+                    ..
+                }
+            )
+    }
+
+    /// "Whenever one or more [sources] deal [dealing] damage to one or more [whose]":
+    /// [`DamageTaker::PlayersByController`]. It triggers once for each player who controls such
+    /// sources, however many of them deal damage at one time and however many players they damage
+    /// ([CR 603.2c]): "An ability triggers only once each time its trigger event occurs." So
+    /// creatures of two players that deal damage together trigger it twice, and "the controller
+    /// of those creatures" is one player.
+    ///
+    /// The trigger's player is that controller ([`Players::ThatPlayer`]), and
+    /// [`Players::DamagedOpponents`] are the players dealt the damage. It has no one source and no
+    /// one amount. Breeches, Brazen Plunderer, Malcolm, Keen-Eyed Navigator and Nelly Borca,
+    /// Impulsive Accuser.
+    ///
+    /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+    pub const fn sources_damage_players(
+        sources: Filter,
+        whose: Players,
+        dealing: Dealing,
+    ) -> Trigger {
+        Trigger::of(
+            TriggerEvent::IsDealtDamage {
+                to: DamageTaker::PlayersByController,
+                dealing,
+            },
+            Subject::A(sources),
+        )
+        .whose(whose)
+        .batched()
     }
 
     /// "Whenever damage is dealt to [whose] or a planeswalker they control", or "combat damage"

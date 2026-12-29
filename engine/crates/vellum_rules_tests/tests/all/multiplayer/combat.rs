@@ -39,6 +39,7 @@ mod defending;
 mod enchanted;
 mod hosted;
 mod myriad;
+mod obligations;
 mod one_attacker;
 mod promised;
 mod protected_kind;
@@ -214,6 +215,9 @@ static CARDS: CardTable = CardTable::new(&[
     &attack_chooser::PAYER,
     &attack_chooser::RELIC,
     &toll::CURFEW,
+    &obligations::BOND,
+    &obligations::PROD,
+    &obligations::BELL,
     &promised::OATH,
     &promised::DUELIST,
     &promised::LEDGER,

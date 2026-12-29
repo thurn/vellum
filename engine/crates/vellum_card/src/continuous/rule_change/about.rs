@@ -219,6 +219,7 @@ impl Governed {
             | Governed::CombatCostOnBy(objects, _)
             | Governed::SpendColorAsAnyColor(_, objects)
             | Governed::AttackYouOrYourPlaneswalkers(objects)
+            | Governed::AttackYouOrYourPermanents(objects)
             | Governed::AttackYou(objects)
             | Governed::AttackItsOwner(objects)
             | Governed::AttackItsOwnerOrPlaneswalkers(objects)

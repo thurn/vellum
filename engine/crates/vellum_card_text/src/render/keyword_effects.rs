@@ -149,6 +149,12 @@ impl Ctx {
                 let verb = if self.is_plural(objects) { "are" } else { "is" };
                 vec![format!("{what} {verb} no longer suspected")]
             }
+            // "Each creature you control is no longer goaded".
+            KeywordEffect::Ungoad(objects) => {
+                let what = self.objects(objects);
+                let verb = if self.is_plural(objects) { "are" } else { "is" };
+                vec![format!("{what} {verb} no longer goaded")]
+            }
             KeywordEffect::RepeatDamageWatch(objects, index) => {
                 self.delay(crate::AbilityIx::new(index), Some(objects), None)
             }

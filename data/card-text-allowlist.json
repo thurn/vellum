@@ -18862,16 +18862,6 @@
     ],
     "extra": []
   },
-  "Willie Lumpkin, Postman": {
-    "reason": "wording",
-    "note": "\"Planeswalkers you control\" is the attackable subset of \"permanents you control\" in the current attack-restriction vocabulary.",
-    "missing": [
-      "permanent"
-    ],
-    "extra": [
-      "planeswalker"
-    ]
-  },
   "Namor, Atlantean King": {
     "reason": "wording",
     "note": "\"Attacks an opponent while defending player's life total is greater than your life total\" means the same as \"attacks a player who has more life than you\".",
@@ -20675,5 +20665,41 @@
       "least"
     ],
     "extra": []
+  },
+  "Hot Pursuit": {
+    "reason": "wording",
+    "note": "\"For as long as this enchantment remains\" is \"as long as this enchantment remains\", and creatures that are goaded or suspected are \"goaded and/or suspected creatures\".",
+    "missing": [],
+    "extra": [
+      "permanent"
+    ]
+  },
+  "Immortal Obligation": {
+    "reason": "wording",
+    "note": "The opponent whose graveyard the card is in owns it, so \"under its owner's control\" is \"under their control\".",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Nelly Borca, Impulsive Accuser": {
+    "reason": "wording",
+    "note": "\"That player\" is the controller of the creatures that dealt the damage, and \"you draw a card, that player draws a card\" is \"each draw a card\".",
+    "missing": [
+      "controller",
+      "you"
+    ],
+    "extra": [
+      "player"
+    ],
+    "order": "suspect, goad, deal, draw -> suspect, goad, deal, draw, draw"
+  },
+  "Serene Sleuth": {
+    "reason": "wording",
+    "note": "\"Investigate X times, where X is the number of goaded creatures you control\" is \"investigate for each goaded creature you control\".",
+    "missing": [],
+    "extra": [
+      "time"
+    ]
   }
 }

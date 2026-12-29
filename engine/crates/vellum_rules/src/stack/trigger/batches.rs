@@ -6,7 +6,9 @@
 //! ability that already triggered on the event is passed over ([`match_once`]). So are players
 //! who each lose exactly so much life ([`crate::card::TriggerEvent::LosesExactLife`]), and players
 //! who are dealt damage together ([`crate::card::TriggerEvent::IsDealtDamage`] with `batched`), and
-//! the sources that deal damage to one player together, which are one event for each player.
+//! the sources that deal damage to one player together, which are one event for each player, and
+//! the sources of one player that deal damage to "one or more" players, which are one event for
+//! each such controller.
 //!
 //! Batched discard triggers ([`crate::card::TriggerEvent::Discards`] with `batched`):
 //! "Whenever you discard one or more cards". Raised once per discarding player per
@@ -24,7 +26,7 @@ use super::subject::MatchSubject;
 use super::zone_batch::names_the_batch;
 use super::{fire_through, fires, match_built, match_kind, visit_kind};
 use crate::bitboard::Bitboard;
-use crate::card::{Trigger, TriggerEvent, Words};
+use crate::card::{Ability, Trigger, TriggerEvent, Words};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -212,21 +214,90 @@ pub(super) fn fire_once<L: Layout>(
 ) -> Result<(), Full> {
     visited.push(of);
     let alike = visited.iter().filter(|&seen| *seen == of).count();
-    let player = players_part(trigger, e);
-    if s.fired_together(&of, player) >= alike
-        || fires(s, t, trigger, &mut of.clone(), e, words)?.is_none()
-    {
+    let player = players_part(s, trigger, e);
+    let fired = s.fired_together(&of, player);
+    if fired >= alike {
+        return if trigger.names_damaged_players() {
+            damaged_too(s, t, trigger, of, e, words, fired)
+        } else {
+            Ok(())
+        };
+    }
+    if fires(s, t, trigger, &mut of.clone(), e, words)?.is_none() {
         return Ok(());
     }
     s.note_fired_together(of, player)?;
     fire_through(s, t, trigger, of, e, words)
 }
 
-/// The player dealt damage by `e`, for an ability that triggers once for each player dealt damage by
-/// "one or more" sources ([`Trigger::deals_damage_to`] with `batched`). `None` for an ability that
-/// triggers once for the whole event.
-fn players_part<L: Layout>(trigger: &Trigger, e: &MatchedEvent<L>) -> Option<Seat> {
+/// Has `pending`, an ability that triggers once for "one or more" players dealt damage, carry the
+/// player whom `e` damages if its effect names them ([`vellum_card::Players::DamagedOpponents`]).
+#[cold]
+#[inline(never)]
+pub(super) fn carry_damaged<L: Layout>(
+    s: &mut State<L>,
+    ability: &Ability,
+    pending: &mut PendingTrigger<L>,
+    e: &MatchedEvent<L>,
+) -> Result<(), Full> {
+    if let &MatchedEvent::DealtDamage {
+        to: Recipient::Player(player),
+        ..
+    } = e
+        && ability.names_damaged_opponents()
+    {
+        pending.info = s.carry_damaged_player(pending.info, player)?;
+    }
+    Ok(())
+}
+
+/// Has the ability `of`, which triggered `fired` times on an earlier part of the event in progress,
+/// name the player whom `e` damages too, if its trigger is about that damage and its effect names
+/// those players ([CR 603.2c]): "An ability triggers only once each time its trigger event occurs."
+///
+/// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+#[cold]
+#[inline(never)]
+fn damaged_too<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    trigger: &Trigger,
+    mut of: AbilityRef<L, TriggeredAbility>,
+    e: &MatchedEvent<L>,
+    words: Option<Words>,
+    fired: usize,
+) -> Result<(), Full> {
+    let &MatchedEvent::DealtDamage {
+        to: Recipient::Player(player),
+        ..
+    } = e
+    else {
+        return Ok(());
+    };
+    if !super::ability(t, &of).names_damaged_opponents() {
+        return Ok(());
+    }
+    if let Some(info) = fires(s, t, trigger, &mut of, e, words)? {
+        s.add_to_damaged_players(of, info.player(), fired, player)?;
+    }
+    Ok(())
+}
+
+/// The part of the event that `e` belongs to, for an ability that triggers once for each part: the
+/// player dealt damage, where it triggers for each player dealt damage by "one or more" sources
+/// ([`Trigger::deals_damage_to`] with `batched`), or the controller of the source, where it
+/// triggers for each player whose sources damage "one or more" players
+/// ([`Trigger::sources_damage_players`]). `None` for an ability that triggers once for the whole
+/// event.
+fn players_part<L: Layout>(s: &State<L>, trigger: &Trigger, e: &MatchedEvent<L>) -> Option<Seat> {
     match (trigger.event, e) {
+        (
+            TriggerEvent::IsDealtDamage {
+                to: DamageTaker::PlayersByController,
+                ..
+            },
+            &MatchedEvent::DealtDamage { source, .. },
+        ) => Some(crate::combat::damage::source_controller(s, source)),
         (
             TriggerEvent::IsDealtDamage {
                 to: DamageTaker::PlayerBySource,

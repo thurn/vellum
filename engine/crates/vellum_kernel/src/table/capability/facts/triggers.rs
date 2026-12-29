@@ -50,7 +50,9 @@ fn reads_damage_source(trigger: &Trigger) -> bool {
         TriggerEvent::DealsDamage { .. }
             | TriggerEvent::Exactly(Exact::DamageToPlayer(_) | Exact::DamageToAny(_))
             | TriggerEvent::IsDealtDamage {
-                to: DamageTaker::PlayerBySource | DamageTaker::PlayerOrPermanentBySource,
+                to: DamageTaker::PlayerBySource
+                    | DamageTaker::PlayerOrPermanentBySource
+                    | DamageTaker::PlayersByController,
                 ..
             }
     );

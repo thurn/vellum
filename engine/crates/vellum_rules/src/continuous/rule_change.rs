@@ -495,7 +495,7 @@ pub(crate) fn cant_attack<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot)
         may_face(player) && attackable::may_attack_player_or_walker(s, t, barred, player)
     }) || (!barred.players_only
         && !barred.unattackable().is_empty()
-        && attackable::battle_left(s, may_face));
+        && attackable::battle_left(s, barred, may_face));
     restricted_by_an_effect(s, slot, of_kind)
         || !has_target
         || super::combat_rules::forbidden_by_a_permanent(s, t, slot)

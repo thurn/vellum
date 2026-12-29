@@ -33,6 +33,18 @@ impl Ctx {
         if trigger.is_batched_by_source()
             && let Some(sources) = self.batched_subject(trigger, Kind::Permanent)
         {
+            // "Whenever one or more creatures an opponent controls deal combat damage to one or
+            // more of your opponents", which says them so where each of several players controls
+            // sources, and "deal damage to your opponents" where all the sources are yours.
+            if to == DamageTaker::PlayersByController {
+                let theirs = sources.replace("your opponents control", "an opponent controls");
+                let whom = match trigger.whose {
+                    Players::EachOpponent if theirs == sources => "your opponents",
+                    Players::EachOpponent => "one or more of your opponents",
+                    _ => "one or more players",
+                };
+                return format!("whenever {theirs} deal {damage} to {whom}");
+            }
             let (whom, _) = self.trigger_player(trigger.whose);
             return format!("whenever {sources} deal {damage} to {whom}");
         }

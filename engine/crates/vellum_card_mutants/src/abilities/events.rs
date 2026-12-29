@@ -166,7 +166,8 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         },
         // The player alone, without their permanents.
         Event::IsDealtDamage {
-            to: DamageTaker::PlayerOrPermanentBySource,
+            // `PlayersByController`: once for each player damaged, not once for each controller.
+            to: DamageTaker::PlayerOrPermanentBySource | DamageTaker::PlayersByController,
             dealing,
         } => Event::IsDealtDamage {
             to: DamageTaker::PlayerBySource,

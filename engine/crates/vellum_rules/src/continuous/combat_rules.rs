@@ -344,8 +344,10 @@ pub(crate) fn any_rule_in_force<L: Layout>(
 /// (see [CR 509.1b]): "If any restrictions are being disobeyed, the declaration of
 /// blockers is illegal." Each rule's filter is read against the attacker's current
 /// characteristics, for the controller and with the words of the permanent whose static ability
-/// makes the rule: the blocker, or each Aura or Equipment attached to it (see CR 109.5). The card
-/// table accepts no filter that uses either in a rule that a resolved effect started.
+/// makes the rule: the blocker, or each Aura or Equipment attached to it (see CR 109.5). A rule that
+/// a resolved effect started on the blocker is read for the controller of that effect, whom each
+/// such effect keeps ([`Continuous::RuleBy`](crate::state::Continuous::RuleBy)), and the card table
+/// accepts no filter that uses words in one.
 ///
 /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
 #[cold]
@@ -375,6 +377,11 @@ pub(crate) fn blocks_only_allows<L: Layout>(
             return !attached_makers(s, t, blocker, id).all(|maker| {
                 attackers.matches(s, t, attacker, s.controller(maker), &s.words_of(maker))
             });
+        }
+        if !matches!(blockers, Objects::This | Objects::All { .. }) {
+            return (s.object_rule_numbers(s.object_ref(blocker), Rules::NONE.with(id)))
+                .filter_map(|seat| Seat::ALL.get(usize::try_from(seat).ok()?).copied())
+                .any(|you| !attackers.matches(s, t, attacker, you, words));
         }
         !attackers.matches(s, t, attacker, you, words)
     })
@@ -759,6 +766,8 @@ pub(crate) struct Barring {
     /// The controllers of the permanents that say it can't attack them or their planeswalkers, and
     /// its owner, if it says that it can't attack them or theirs.
     pub(crate) with_planeswalkers: crate::PlayerSet,
+    /// Those of them whose permanents say it can't attack any permanent they control.
+    pub(crate) with_permanents: crate::PlayerSet,
     /// Its owner, if it says that it can't attack its owner, and the players it attacked this turn,
     /// if it says that it can't attack them again.
     pub(crate) alone: crate::PlayerSet,
@@ -781,6 +790,7 @@ pub(crate) fn players_barring<L: Layout>(
 ) -> Barring {
     let lost = s.any_abilities_lost();
     let mut with_planeswalkers = crate::PlayerSet::default();
+    let mut with_permanents = crate::PlayerSet::default();
     let mut alone = crate::PlayerSet::default();
     for (maker, d) in s.permanents_with_derived() {
         for id in object_rules(s, t, maker).common(of_kind).iter() {
@@ -798,6 +808,11 @@ pub(crate) fn players_barring<L: Layout>(
                 // whoever controls the Aura now (see [CR 109.5]).
                 if s.object(maker).attached_to() == Some(slot) && holds() {
                     with_planeswalkers.insert(d.controller);
+                }
+            } else if let Governed::AttackYouOrYourPermanents(Objects::All { filter, .. }) = what {
+                if holds() && filter.matches(s, t, slot, d.controller, &s.words_of(maker)) {
+                    with_planeswalkers.insert(d.controller);
+                    with_permanents.insert(d.controller);
                 }
             } else if let Governed::AttackYou(Objects::All { filter, .. }) = what {
                 if holds() && filter.matches(s, t, slot, d.controller, &s.words_of(maker)) {
@@ -830,6 +845,7 @@ pub(crate) fn players_barring<L: Layout>(
     }
     Barring {
         with_planeswalkers,
+        with_permanents,
         alone,
     }
 }

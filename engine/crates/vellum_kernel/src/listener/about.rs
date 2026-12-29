@@ -205,14 +205,15 @@ pub(super) fn watched(
         | ClassifiedTrigger::State(_)
         | ClassifiedTrigger::PermanentState { .. } => (About::Nothing, false),
         // The permanent dealt damage, any player's; the player dealt damage; the source that
-        // dealt damage to the player, or to the player or a permanent of theirs. A trigger on each
+        // dealt damage to the player, or to the player or a permanent of theirs, or to one or more
+        // players. A trigger on each
         // source that damages a permanent is about that permanent.
         ClassifiedTrigger::DealtDamage { to, .. } => match to {
             DamageTaker::Permanent | DamageTaker::PermanentBySource => (About::Either, false),
             DamageTaker::Player | DamageTaker::PlayerOrPlaneswalker => (About::Nothing, true),
-            DamageTaker::PlayerBySource | DamageTaker::PlayerOrPermanentBySource => {
-                (About::Filtered, true)
-            }
+            DamageTaker::PlayerBySource
+            | DamageTaker::PlayerOrPermanentBySource
+            | DamageTaker::PlayersByController => (About::Filtered, true),
         },
         ClassifiedTrigger::Chapter { .. } if zones == ZoneSet::BATTLEFIELD => (About::This, false),
         ClassifiedTrigger::Chapter { .. } => return Err(Unmatched::Zone),

@@ -3,6 +3,7 @@
 //! put on" ability triggered on.
 //! Implements: none. Stores the objects that triggered abilities carry.
 
+mod damaged_players;
 mod facts;
 mod linked_player;
 mod ordered;
@@ -253,6 +254,9 @@ pub(crate) enum Fact {
     NotedLife(u8),
     /// The player linked to a departed source by its ability (see CR 608.2h).
     LinkedPlayer(Seat),
+    /// A player dealt damage in the event of an ability on "one or more" sources that damage "one
+    /// or more" players ([`State::carry_damaged_player`]).
+    DamagedPlayer(Seat),
     /// The low byte of a carried printed card's game index; the high bits sit in `entrant`.
     PrintedCard(u8),
 }
@@ -307,7 +311,7 @@ impl<L: Layout> Hash for CarriedObject<L> {
             Cargo::Fact(Fact::NotedLife(low) | Fact::PrintedCard(low)) => low.hash(h),
             Cargo::Fact(Fact::CounterKind(kind)) => kind.hash(h),
             Cargo::Fact(Fact::CreatureType(number)) => number.hash(h),
-            Cargo::Fact(Fact::LinkedPlayer(player)) => player.hash(h),
+            Cargo::Fact(Fact::LinkedPlayer(player) | Fact::DamagedPlayer(player)) => player.hash(h),
         }
         // Hashed only for an entrant, so any other group hashes as it did before.
         if !self.entrant.is_zero() {

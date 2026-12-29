@@ -573,6 +573,15 @@ pub enum Players {
     ///
     /// [CR 615.6]: https://yawgatog.com/resources/magic-rules/#R6156
     DamagedThisWay,
+    /// "Those opponents", "each opponent dealt damage": the different players dealt damage in the
+    /// event that made the ability trigger, for "whenever one or more [sources] deal damage to
+    /// your opponents" ([`crate::Trigger::sources_damage_players`]) alone. Each is one of them
+    /// once, however many sources damaged it ([CR 603.2c]): "An ability triggers only once each
+    /// time its trigger event occurs." An opponent that the damage made lose the game is still
+    /// one of them. Breeches, Brazen Plunderer, Malcolm, Keen-Eyed Navigator.
+    ///
+    /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+    DamagedOpponents,
     /// The players to whom the ability's source dealt combat damage this turn, only as whose
     /// permanents a filter accepts: "each nonland permanent ... whose controller was dealt combat
     /// damage by this creature this turn" (Steel Hellkite). A source that has left the

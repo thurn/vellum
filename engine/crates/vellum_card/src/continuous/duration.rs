@@ -175,8 +175,10 @@ pub enum Duration {
     /// counter as the effect would begin is not affected at all ("If the 'for as long as'
     /// duration never starts, the effect does nothing."). Only [`crate::Effect::Modify`] takes
     /// it, and an [`crate::Effect::ChangeRule`] of
-    /// [`crate::Governed::AttackYouOrYourPlaneswalkers`], and one card names one kind of counter.
-    /// Ultima, Origin of Oblivion; Promise of Loyalty.
+    /// [`crate::Governed::AttackYouOrYourPlaneswalkers`],
+    /// [`crate::Governed::AttackYouOrYourPermanents`], [`crate::Governed::BlocksOnly`] or
+    /// [`crate::Governed::GoadedMatching`], and one card names one kind of counter. Ultima, Origin
+    /// of Oblivion; Promise of Loyalty; Immortal Obligation.
     ///
     /// [CR 611.2b]: https://yawgatog.com/resources/magic-rules/#R6112b
     WhileAffectedHas(CounterKind),

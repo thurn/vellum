@@ -158,6 +158,7 @@ pub(super) fn dealt_damage(event: Trigger, to: DamageTaker) -> Vec<Recipe> {
             To::Player
             | To::PlayerBySource
             | To::PlayerOrPermanentBySource
+            | To::PlayersByController
             | To::PlayerOrPlaneswalker,
             _,
         ) => {

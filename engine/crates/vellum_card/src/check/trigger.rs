@@ -257,7 +257,9 @@ const fn batches(trigger: &crate::Trigger) -> bool {
                 | TriggerEvent::Taps
                 | TriggerEvent::DealtExcessNoncombatDamage
                 | TriggerEvent::IsDealtDamage {
-                    to: crate::DamageTaker::Player | crate::DamageTaker::PlayerBySource,
+                    to: crate::DamageTaker::Player
+                        | crate::DamageTaker::PlayerBySource
+                        | crate::DamageTaker::PlayersByController,
                     ..
                 }
                 | TriggerEvent::UntapsInUntapStep

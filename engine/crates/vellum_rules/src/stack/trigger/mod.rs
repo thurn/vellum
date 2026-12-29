@@ -558,6 +558,8 @@ fn holds_carrying<L: Layout>(
         } else if trigger.batched {
             if trigger.event.is_discard() {
                 batches::carry_discarded(s, t, trigger, pending, e, words)?;
+            } else if trigger.names_damaged_players() {
+                batches::carry_damaged(s, a, pending, e)?;
             } else {
                 counters::carry_kind(s, a, pending, e)?;
             }

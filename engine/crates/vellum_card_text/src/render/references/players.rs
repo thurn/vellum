@@ -44,6 +44,7 @@ impl Ctx {
                 "each player who sacrificed a permanent this way".to_owned()
             }
             Players::DamagedThisWay => "each player dealt damage this way".to_owned(),
+            Players::DamagedOpponents => "each of those opponents".to_owned(),
             // Those the choice before was offered to, and what they didn't do.
             Players::Unpaid => match &self.unpaid {
                 Some(who) => who.clone(),
@@ -192,6 +193,7 @@ impl Ctx {
                 | Players::SacrificedThisWay
                 | Players::LostLifeThisTurn
                 | Players::TargetOrController(_)
+                | Players::DamagedOpponents
                 | Players::DamagedThisWay
                 | Players::Unpaid
                 | Players::WithNumber(_)
@@ -329,6 +331,7 @@ impl Ctx {
             | Players::SacrificedThisWay
             | Players::LostLifeThisTurn
             | Players::TargetOrController(_)
+            | Players::DamagedOpponents
             | Players::DamagedThisWay
             | Players::Unpaid
             | Players::WithNumber(_)

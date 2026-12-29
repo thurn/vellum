@@ -159,6 +159,7 @@ fn keeps_from_attacking_you(rule: &RuleChange) -> bool {
         rule.what,
         Governed::AttackYou(Objects::All { .. })
             | Governed::AttackYouOrYourPlaneswalkers(Objects::All { .. })
+            | Governed::AttackYouOrYourPermanents(Objects::All { .. })
     )
 }
 
@@ -172,6 +173,7 @@ fn players_of<L: Layout>(run: &mut Run<'_, '_, L>, rule: &RuleChange) -> PlayerS
             | Players::OwnerOf(_)
             | Players::ControllerOf(_)
             | Players::ThatPlayer
+            | Players::DamagedOpponents
             | Players::DamagedThisWay
     ) {
         run.scene().players(rule.players)

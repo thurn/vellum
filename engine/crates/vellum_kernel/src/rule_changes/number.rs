@@ -246,6 +246,11 @@ fn number_for(
                         ..
                     }
             ))
+        // An effect on the creatures it names keeps its controller, whom "creatures you control"
+        // reads (the rules' `blocks_only_allows`).
+        && !(!is_static
+            && !matches!(blockers, Objects::This | Objects::All { .. })
+            && matches!(attackers, Filter::Not(Filter::Whose(vellum_card::Players::You))))
         && (reads_block_rule_source(*attackers) || attackers.reads_source_power())
     {
         return Err(Unchecked::Filter);
@@ -488,15 +493,16 @@ fn number_for(
         // has a vow counter on it": the declaration of attackers reads the player the entry keeps.
         // Or "creatures they control can't attack you this turn", which that player keeps.
         (false, false) if matches!(kind, RuleKind::CantAttackYou) => {
-            if matches!(rule.what, Governed::AttackYouOrYourPlaneswalkers(_))
-                || matches!(
-                    (rule.what, rule.players),
-                    (
-                        Governed::AttackYou(Objects::All { .. }),
-                        vellum_card::Players::ThatPlayer
-                    )
+            if matches!(
+                rule.what,
+                Governed::AttackYouOrYourPlaneswalkers(_) | Governed::AttackYouOrYourPermanents(_)
+            ) || matches!(
+                (rule.what, rule.players),
+                (
+                    Governed::AttackYou(Objects::All { .. }),
+                    vellum_card::Players::ThatPlayer
                 )
-            {
+            ) {
                 Ok(Replaces::NONE)
             } else {
                 Err(Unchecked::Rule)

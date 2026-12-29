@@ -734,7 +734,10 @@ impl Ctx {
             } => "that creature",
             TriggerEvent::BecomesBlocked { by: Some(_) } if !trigger.batched => "that creature",
             TriggerEvent::IsDealtDamage {
-                to: DamageTaker::PermanentBySource | DamageTaker::PlayerOrPermanentBySource,
+                to:
+                    DamageTaker::PermanentBySource
+                    | DamageTaker::PlayerOrPermanentBySource
+                    | DamageTaker::PlayersByController,
                 ..
             }
             | TriggerEvent::Exactly(_) => "that source",

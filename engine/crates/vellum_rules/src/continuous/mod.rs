@@ -628,7 +628,8 @@ pub(crate) fn lasting(duration: vellum_card::Duration, you: Seat) -> Duration {
 ///
 /// "You may activate ... twice this turn" is for that "you" alone, so the entry keeps the
 /// controller of what started it ([`Continuous::RuleBy`]). So does an effect that one player
-/// ignores, one that goads, and one that keeps creatures from attacking "you".
+/// ignores, one that goads, and one that keeps creatures from attacking "you" or from blocking
+/// some creatures, such as yours.
 ///
 /// [CR 611.2a]: https://yawgatog.com/resources/magic-rules/#R6112a
 pub fn change_rule_about<L: Layout>(
@@ -648,6 +649,8 @@ pub fn change_rule_about<L: Layout>(
         } | Governed::Ignored
             | Governed::CantBeTargetedByOpponents(_)
             | Governed::AttackYouOrYourPlaneswalkers(_)
+            | Governed::AttackYouOrYourPermanents(_)
+            | Governed::BlocksOnly { .. }
             | Governed::GoadedMatching(_)
     ) {
         // A seat's index is below the most players a game seats.

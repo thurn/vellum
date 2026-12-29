@@ -94,6 +94,16 @@
 //! targets or the creatures the instruction before acted on. There "you" is the player who controlled that
 //! effect, whoever controls the creatures later: Promise of Loyalty.
 //!
+//! # `AttackYouOrYourPermanents`
+//!
+//! Attacking "you" or a permanent you control with these creatures: "can't attack you or a
+//! permanent you control". It is [`Governed::AttackYouOrYourPlaneswalkers`] of each battle you
+//! control as well, whoever protects it ([CR 508.1b]): "the active player announces which player,
+//! planeswalker, or battle each of the chosen creatures is attacking." So a Siege that an opponent
+//! protects against you is one the creature can't attack, and a battle that you protect and
+//! another player controls is one it can. Made as that rule is: Immortal Obligation, Willie
+//! Lumpkin, Postman.
+//!
 //! # `MustBlock`
 //!
 //! "All creatures able to block [objects] do so.": each creature able to block one of
@@ -129,7 +139,9 @@
 //! These blockers can block only attackers accepted by the filter ([CR 509.1b]).
 //! Made with [`When::AsUsual`]. A creature's own static ability can compare the attacker's power
 //! with its own ([`crate::Filter::NO_STRONGER_THAN_THIS`]), both read as blockers are declared:
-//! Spitfire Handler.
+//! Spitfire Handler. An effect that started it keeps its controller, who is "you" in a filter of
+//! whose attackers they are, whoever controls the blockers later: "can't block creatures you
+//! control" of Immortal Obligation.
 //!
 //! # `ReachAgainst`
 //!
@@ -500,6 +512,7 @@
 //! [CR 111.2]: https://yawgatog.com/resources/magic-rules/#R1112
 //! [CR 506.5]: https://yawgatog.com/resources/magic-rules/#R5065
 //! [CR 508.1a]: https://yawgatog.com/resources/magic-rules/#R5081a
+//! [CR 508.1b]: https://yawgatog.com/resources/magic-rules/#R5081b
 //! [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
 //! [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
 //! [CR 508.1h]: https://yawgatog.com/resources/magic-rules/#R5081h
