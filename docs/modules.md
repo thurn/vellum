@@ -220,10 +220,10 @@ rules allows its abilities to trigger. A module can ask questions and branch on
 the answers. The author owns the sequence and decides what progress to save. The
 session checks each answer to `Setup::choose` against the offered candidates. A
 caller can supply human answers with `Sessions::start_mode_with_choices`.
-`Sessions::start_mode` takes the first option for humans. Computer seats use
-the mode's setup policy. An empty list fails setup. The
-replay records the completed operations and answers. It repeats
-`Setup::shuffle_library` from the kernel seed without calling the module.
+`Sessions::start_mode` takes the first option for humans. Computer seats use the
+mode's setup policy. An empty list fails setup. The replay records the completed
+operations and answers. It repeats `Setup::shuffle_library` from the kernel seed
+without calling the module.
 
 Setup is deterministic. Given the same inputs, player choices and random results
 from the kernel, it must produce the same starting position. For example, let a
