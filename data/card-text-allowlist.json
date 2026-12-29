@@ -19074,5 +19074,46 @@
       "amount"
     ],
     "extra": []
+  },
+  "Pipsqueak, Rebel Strongarm": {
+    "reason": "wording",
+    "note": "\"Can't attack alone unless it has a +1/+1 counter on it\" and \"can't attack alone as long as it doesn't have a +1/+1 counter on it\" enforce the same attack-alone restriction whenever this creature has no +1/+1 counter.",
+    "missing": [
+      "unless"
+    ],
+    "extra": [
+      "long",
+      "not"
+    ]
+  },
+  "Sokka, Swordmaster": {
+    "reason": "wording",
+    "note": "\"Equipment spells you cast cost {1} less to cast for each Ally you control\" and \"Equipment spells you cast have affinity for Allies\" reduce the generic cost of each Equipment spell you cast by the same amount.",
+    "missing": [
+      "control",
+      "cost",
+      "less",
+      "{1}"
+    ],
+    "extra": [
+      "affinity"
+    ]
+  },
+  "Primal Vigor": {
+    "reason": "wording",
+    "note": "Every token created is created by an effect under a player's control, so both wordings double every token creation event and every +1/+1 counter placement on a creature.",
+    "missing": [],
+    "extra": [
+      "control",
+      "player"
+    ]
+  },
+  "Pumpkin Bombs": {
+    "reason": "wording",
+    "note": "The instructions run in the same order with or without \"then\", and \"that player\" refers to the same target opponent as \"they\".",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
   }
 }
