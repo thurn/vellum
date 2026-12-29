@@ -357,6 +357,95 @@ impl Ctx {
         Some(clauses)
     }
 
+    /// "Look at the top three cards of your library, then put them back in any order."
+    pub(in crate::render) fn look_and_put_back(
+        &mut self,
+        player: Players,
+        library: Option<&'static Players>,
+        look: Amount,
+    ) -> Vec<String> {
+        vec![self.clause(player, ("look", "looks"), |c| {
+            let put = c.verb("put", "puts");
+            format!(
+                "at {}, then {put} them back in any order",
+                c.top_cards(library.copied().unwrap_or(player), look)
+            )
+        })]
+    }
+
+    /// "Choose any number of artifact and/or land cards revealed this way. Put all nonland cards
+    /// chosen this way onto the battlefield, then put all land cards chosen this way onto the
+    /// battlefield tapped, then put the rest on the bottom of your library in a random order."
+    pub(super) fn dig_lands_tapped(
+        &mut self,
+        player: Players,
+        look: Amount,
+        choose: Choose,
+        rest: LibraryRest,
+    ) -> Vec<String> {
+        let looks = self.clause(player, ("reveal", "reveals"), |c| c.top_cards(player, look));
+        let chooses = self.clause(player, ("choose", "chooses"), |c| {
+            let cards = c.and_or_cards(choose.filter);
+            format!("any number of {cards} revealed this way")
+        });
+        let rest = dig_rest_place(rest, &self.possessive(player));
+        let puts = format!(
+            "put all nonland cards chosen this way onto the battlefield, then put all land \
+             cards chosen this way onto the battlefield tapped, then put the rest {rest}"
+        );
+        vec![looks, chooses, puts]
+    }
+
+    /// "Artifact and/or land cards", of a filter of two kinds.
+    pub(in crate::render) fn and_or_cards(&mut self, filter: Filter) -> String {
+        let kind = Kind::Card(None);
+        if let Filter::AnyOf(&[first, second]) = filter {
+            let [first, second] = [first, second].map(|one| self.noun(one, kind).plural(kind));
+            let first = first.strip_suffix(" cards").unwrap_or(&first);
+            format!("{first} and/or {second}")
+        } else {
+            self.noun(filter, kind).plural(kind)
+        }
+    }
+
+    /// "You may reveal up to two creature and/or land cards from among them, then put the rest on
+    /// the bottom of your library in a random order. Put all land cards revealed this way onto the
+    /// battlefield tapped and put all creature cards revealed this way into your hand"
+    /// ([`PutTo::LandsTappedElseHand`]).
+    pub(super) fn dig_lands_else_hand(
+        &mut self,
+        player: Players,
+        look: Amount,
+        choose: Choose,
+        rest: LibraryRest,
+    ) -> Vec<String> {
+        let looks = self.clause(player, ("look", "looks"), |c| {
+            format!("at {}", c.top_cards(player, look))
+        });
+        self.may = true;
+        let reveals = self.clause(player, ("reveal", "reveals"), |c| {
+            let cards = c.and_or_cards(choose.filter);
+            format!("up to {} {cards} from among them", number(choose.count))
+        });
+        let kind = Kind::Card(None);
+        let others = match choose.filter {
+            Filter::AnyOf(&[other, Filter::Types(Types::LAND)]) => {
+                self.noun(other, kind).plural(kind)
+            }
+            _ => "other cards".to_owned(),
+        };
+        let whose = self.possessive(player);
+        let rest = dig_rest_place(rest, &whose);
+        vec![
+            looks,
+            format!("{reveals}, then put the rest {rest}"),
+            format!(
+                "put all land cards revealed this way onto the battlefield tapped and put all \
+                 {others} revealed this way into {whose} hand"
+            ),
+        ]
+    }
+
     /// Two optional single-card picks going to different places (e.g. "You may put up to one land
     /// card from among them onto the battlefield tapped and up to one Elf card from among them
     /// into your hand. Put the rest ..."), otherwise [`Self::dig_twice`].

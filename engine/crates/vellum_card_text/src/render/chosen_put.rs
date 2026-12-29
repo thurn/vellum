@@ -23,6 +23,7 @@ impl Ctx {
     ) -> Option<String> {
         if let Some(clause) = self
             .put_from_hand_or_graveyard(choose, next)
+            .or_else(|| self.put_discarded(choose, next))
             .or_else(|| self.return_from_graveyard(choose, next))
             .or_else(|| self.return_one_of_carried(choose, next))
             .or_else(|| self.put_from_look_with_counters(choose, next))
@@ -141,6 +142,44 @@ impl Ctx {
             }
             _ => None,
         }
+    }
+
+    /// "Put up to one land card discarded this way onto the battlefield tapped under your control":
+    /// an optional pick among what the discard before put into a public zone.
+    fn put_discarded(&mut self, choose: &Effect, next: &Effect) -> Option<String> {
+        let (
+            &Effect::Choose {
+                player: Players::You,
+                among: Objects::Matching(Objects::Discarded, filter),
+                optional: true,
+                hidden: false,
+                ..
+            },
+            &Effect::PutOntoBattlefield(&PutOnto {
+                objects: Objects::Those,
+                under,
+                tapped,
+                linked: false,
+                attacking: None,
+                counters: &[],
+                changed: &[],
+                attacking_if: None,
+                counters_if: None,
+            }),
+        ) = (choose, next)
+        else {
+            return None;
+        };
+        self.discarded = None;
+        self.those_named = None;
+        self.plural = false;
+        let kind = Kind::Card(None);
+        let card = self.noun(filter, kind).singular(kind);
+        let tapped = if tapped { " tapped" } else { "" };
+        let control = under_control(under);
+        Some(format!(
+            "put up to one {card} discarded this way onto the battlefield{tapped}{control}"
+        ))
     }
 
     /// An optional pick from the look. Its mana value in the library determines

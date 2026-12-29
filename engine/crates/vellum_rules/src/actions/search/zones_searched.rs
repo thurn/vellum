@@ -138,6 +138,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::RevealOneOfEachToHand
         | Found::Sorted { .. }
         | Found::ByType(_)
+        | Found::RevealToHandOrGraveyard
         | Found::MayEnterElseHand(_)
         | Found::MayEnterTappedIfElseHand(_)
         | Found::MayEnterInsteadOfHandIf(_)
@@ -241,6 +242,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::RevealOneOfEachToHand
         | Found::Sorted { .. }
         | Found::ByType(_)
+        | Found::RevealToHandOrGraveyard
         | Found::MayEnterElseHand(_)
         | Found::MayEnterTappedIfElseHand(_)
         | Found::MayEnterInsteadOfHandIf(_)

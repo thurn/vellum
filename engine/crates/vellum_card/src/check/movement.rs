@@ -580,6 +580,7 @@ pub(super) const fn misplaced_destination(effect: &Effect) -> bool {
                 | PutTo::BattlefieldFaceDown(_)
                 | PutTo::BattlefieldMayTransform
                 | PutTo::BattlefieldLandsTapped
+                | PutTo::LandsTappedElseHand
                 | PutTo::BattlefieldUnderYours { .. }
                 | PutTo::BattlefieldAttacking
                 | PutTo::CastFreeOrBottom

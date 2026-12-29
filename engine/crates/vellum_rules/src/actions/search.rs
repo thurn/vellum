@@ -598,6 +598,9 @@ pub(crate) fn instruction<L: Layout>(
                 sorted(game, resolution, player, cards, mana_value_at_most, places)?;
             }
             Found::ByType(places) => by_type(game, player, cards, &places)?,
+            Found::RevealToHandOrGraveyard => {
+                placed::to_hand_or_graveyard(game, resolution, player, cards)?;
+            }
             Found::MayEnterElseHand(types) => {
                 let may = Some(Filter::Types(types));
                 library::battlefield_or_hand(game, resolution, player, cards, false, may)?;

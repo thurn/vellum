@@ -4042,8 +4042,10 @@ recordings do not show them.
   top of your library?", "Put {what} on the bottom of your library?", "Put
   {what} into your graveyard.", "Put {what} into your graveyard?", "Put {what}
   onto the battlefield." A look at a graveyard that may return a card, where the
-  filter has no words: "Return a card to your hand?" An optional move of a card:
-  "Exile {card}{from}?", "Put {card} into {whose} hand{from}?", "Put {card} into
+  filter has no words: "Return a card to your hand?" A card found in a library
+  whose finder chooses where it goes: "Put {card} into your hand or graveyard?",
+  answered "Hand" or "Graveyard". An optional move of a card: "Exile
+  {card}{from}?", "Put {card} into {whose} hand{from}?", "Put {card} into
   {whose} graveyard{from}?", "Put {card} onto the battlefield{from}?", "Put
   {card} on top of {whose} library{from}?", "Put {card} on the bottom of {whose}
   library{from}?", "Move {card}{from}?". In these, {card} is "that card", or

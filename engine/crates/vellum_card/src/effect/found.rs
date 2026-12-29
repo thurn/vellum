@@ -116,6 +116,11 @@ pub enum Found {
     /// "Reveal it, put it into your hand"
     /// ([CR 701.23e](https://yawgatog.com/resources/magic-rules/#R70123e)).
     RevealToHand,
+    /// "Reveal it, put it into your hand or graveyard, then shuffle": the searcher chooses which as
+    /// the instruction is followed ([CR 608.2d](https://yawgatog.com/resources/magic-rules/#R6082d)),
+    /// once every player has seen the card. A search for one card in one library alone. Dina's
+    /// Guidance.
+    RevealToHandOrGraveyard,
     /// "Put it onto the battlefield", under the control of the player searching
     /// ([CR 110.2a](https://yawgatog.com/resources/magic-rules/#R1102a)).
     OntoBattlefield,

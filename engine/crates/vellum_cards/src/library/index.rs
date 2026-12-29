@@ -53,6 +53,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     counted_this_turn::BY_CARD,
     barred_hands::BY_CARD,
     hand_limits_and_untap_emblem::BY_CARD,
+    hidden_zone_choices::BY_CARD,
     hone_counters::BY_CARD,
     base_power::BY_CARD,
     read_as_it_applies::BY_CARD,

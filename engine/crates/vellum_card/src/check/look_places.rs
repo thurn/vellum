@@ -30,12 +30,16 @@ pub(super) const fn misplaced_take(take: &Taken) -> bool {
         )
 }
 
-/// Whether `to` is a place that only a [`Taken::Choose`] has ([`PutTo::RevealOnTop`]) or that no
+/// Whether `to` is a place that only a [`Taken::Choose`] has ([`PutTo::RevealOnTop`],
+/// [`PutTo::LandsTappedElseHand`]) or that no
 /// look has ([`PutTo::BattlefieldAttacking`], [`PutTo::BattlefieldIfElseHand`]).
 const fn on_top_or_attacking(to: PutTo) -> bool {
     matches!(
         to,
-        PutTo::RevealOnTop | PutTo::BattlefieldAttacking | PutTo::BattlefieldIfElseHand(_)
+        PutTo::RevealOnTop
+            | PutTo::LandsTappedElseHand
+            | PutTo::BattlefieldAttacking
+            | PutTo::BattlefieldIfElseHand(_)
     )
 }
 
@@ -341,6 +345,15 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
         ) if !*up_to || *top > 0 || !matches!(rest, LibraryRest::Bottom(LibraryOrder::Any)) => {
             Err(Malformed::Dig)
         }
+        // The cards are revealed as they are chosen, and wait for the rest to leave.
+        (
+            Taken::Choose(Choose {
+                to: PutTo::LandsTappedElseHand,
+                up_to,
+                ..
+            }),
+            _,
+        ) if !*up_to || *top > 0 => Err(Malformed::Dig),
         // "You may put it onto the battlefield" offers one card.
         (
             Taken::Choose(Choose {

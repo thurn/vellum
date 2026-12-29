@@ -220,6 +220,7 @@ pub mod group_bans;
 mod halved_and_legend_copies;
 mod hand_limits_and_untap_emblem;
 mod haunt;
+mod hidden_zone_choices;
 mod hone_counters;
 mod index;
 mod instruction_results;

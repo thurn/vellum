@@ -756,6 +756,7 @@ fn dig_placed_counters(take: &crate::Taken) -> [Option<CounterKind>; 2] {
             | crate::PutTo::MayEnterMatchingElseHand(_)
             | crate::PutTo::BattlefieldIfElseHand(_)
             | crate::PutTo::BattlefieldLandsTapped
+            | crate::PutTo::LandsTappedElseHand
             | crate::PutTo::BattlefieldUnderYours { .. }
             | crate::PutTo::BattlefieldAttacking
             | crate::PutTo::CastFreeOrBottom

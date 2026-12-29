@@ -17656,5 +17656,35 @@
       "amount and division were determined as the spell or ability was put ",
       "onto the stack rather than at this time; see rule 601.2d.)\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Zimone's Experiment",
+    "scenario": [
+      "Zimone's Experiment puts a land creature card that can't enter into ",
+      "the hand"
+    ],
+    "reason": [
+      "actionWithPickedCards sorts each revealed card into landCards or, only ",
+      "if it is no land, creatureCards. A revealed Dryad Arbor that ",
+      "Grafdigger's Cage keeps off the battlefield is therefore never put ",
+      "into the hand, though it is a creature card revealed this way and the ",
+      "last instruction puts all of those there."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/z/ZimonesExperiment.java#actionWithPickedCards"
+    ],
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
   }
 ]

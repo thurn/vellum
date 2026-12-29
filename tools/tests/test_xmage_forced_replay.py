@@ -65,6 +65,7 @@ def test_a_forced_pick_xmage_requests_as_a_target_uses_the_target_queue(
         xmage_classes, "uses", lambda name, code: name == source and code == call
     )
     monkeypatch.setattr(xmage_classes, "reveal_pick_optional", lambda _: False)
+    monkeypatch.setattr(xmage_classes, "look_pick_optional", lambda _: False)
     writer = replay_writer(source, [])
     position = Position(
         3,
@@ -186,6 +187,7 @@ def test_an_opponent_separates_revealed_piles_from_the_choice_queue(
 ) -> None:
     monkeypatch.setattr(xmage_classes, "uses", lambda name, code: False)
     monkeypatch.setattr(xmage_classes, "reveal_pick_optional", lambda _: False)
+    monkeypatch.setattr(xmage_classes, "look_pick_optional", lambda _: False)
     source = "Fact or Fiction"
     dig: Json = {"kind": "Dig", "count": 5, "take": "OpponentSeparatesPiles"}
     writer = replay_writer(source, [{"kind": "Spell", "instructions": [dig]}])

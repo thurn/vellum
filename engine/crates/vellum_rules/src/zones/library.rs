@@ -488,6 +488,7 @@ pub fn dig<L: Layout>(
         rest,
         (bottom_arrange, top_arrange),
     )?;
+    put::after_rest(game, player, taken, take)?;
     if matches!(rest, LibraryRest::Graveyard) {
         run.keep_put_into_graveyard(left);
     } else if rest == LibraryRest::Exile {

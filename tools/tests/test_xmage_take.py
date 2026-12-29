@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
 
@@ -276,3 +277,58 @@ def test_a_revealed_pick_the_opponent_made_silently_stays_with_the_reveal(
     assert lines == [
         'setOptionalChoice(playerB, 1, PhaseStep.PRECOMBAT_MAIN, "vellum:revealed:Karn, Scion of Urza\\tIsland");'
     ]
+
+
+@pytest.mark.parametrize(
+    ("source", "optional"),
+    [
+        (
+            "new LookLibraryAndPickControllerEffect(4, 2, filter, PutCards.HAND, X)",
+            True,
+        ),
+        (
+            "new LookLibraryAndPickControllerEffect(\n6, 2, filter, PutCards.HAND, X, false)",
+            False,
+        ),
+        ("new LookLibraryAndPickControllerEffect(5, 2, PutCards.HAND, X)", False),
+        (
+            "class E extends LookLibraryAndPickControllerEffect {"
+            " super(5, 2, f, PutCards.HAND, PutCards.BOTTOM_RANDOM); }",
+            True,
+        ),
+        ("super(ownerId, setInfo, new CardType[]{CardType.SORCERY}, cost);", False),
+    ],
+)
+def test_a_filtered_look_asks_whether_to_pick_first(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, source: str, optional: bool
+) -> None:
+    path = tmp_path / "Look.java"
+    path.write_text(source)
+    monkeypatch.setattr(xmage_classes, "checkout", lambda: tmp_path)
+    monkeypatch.setattr(xmage_classes, "card_source", lambda *_: path)
+    assert xmage_classes.look_pick_optional("Look") is optional
+
+
+@pytest.mark.parametrize(
+    ("cards", "expected"),
+    [
+        (
+            ["Forest", "Island"],
+            ["setChoice(playerA, true);", 'addTarget(playerA, "Forest^Island");'],
+        ),
+        ([], ["setChoice(playerA, false);"]),
+    ],
+)
+def test_a_look_answers_whether_to_pick_before_its_cards(
+    monkeypatch: pytest.MonkeyPatch, cards: list[str], expected: list[str]
+) -> None:
+    monkeypatch.setattr(xmage_classes, "reveal_pick_optional", lambda _: False)
+    monkeypatch.setattr(xmage_classes, "look_pick_optional", lambda _: True)
+    lines: list[str] = []
+    exporter: Any = SimpleNamespace(
+        look_take=("playerA", cards, "addTarget"),
+        last_answer=("Look", None),
+        emit=lines.append,
+    )
+    xmage_take.flush_look_take(exporter, stopped=True)
+    assert lines == expected

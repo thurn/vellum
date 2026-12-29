@@ -84,6 +84,42 @@ def reveal_pick_optional(card: str) -> bool:
     )
 
 
+def call_arguments(text: str, start: int) -> list[str]:
+    """The arguments of the call whose opening parenthesis is just before `start`."""
+    arguments = [""]
+    depth = 0
+    for ch in text[start:]:
+        if ch == ")" and depth == 0:
+            break
+        depth += (ch == "(") - (ch == ")")
+        if ch == "," and depth == 0:
+            arguments.append("")
+        else:
+            arguments[-1] += ch
+    return [argument.strip() for argument in arguments]
+
+
+def look_pick_optional(card: str) -> bool:
+    """Whether XMage's class for `card` picks among the cards it looks at with a
+    `LookLibraryAndPickControllerEffect`, or a subclass of its own, that asks whether to pick
+    (`chooseUse`) before it asks which (`chooseTarget`). It does where the effect has a filter
+    and no last argument `false`."""
+    path = card_source(card, checkout())
+    if path is None:
+        return False
+    text = path.read_text(errors="replace")
+    effect = "LookLibraryAndPickControllerEffect"
+    calls = rf"new\s+{effect}\("
+    if f"extends {effect}" in text:
+        calls += r"|super\((?=\s*[^,;()]+,[^;]*PutCards\.)"
+    return any(
+        len(arguments := call_arguments(text, call.end())) >= 5
+        and not arguments[2].startswith("PutCards.")
+        and arguments[-1] != "false"
+        for call in re.finditer(calls, text)
+    )
+
+
 def optional_trigger(card: str) -> bool:
     """Whether XMage's class for `card` declares an optional triggered ability."""
     path = card_source(card, checkout())
