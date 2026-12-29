@@ -331,7 +331,9 @@ pub(super) fn fires<L: Layout>(
             }
         }
         MatchedEvent::CombatDamageToPlayersTogether { .. } => {
-            let ClassifiedTrigger::CombatDamageToPlayersTogether = classified else {
+            let (ClassifiedTrigger::CombatDamageToPlayersTogether
+            | ClassifiedTrigger::OpponentsHitTogether) = classified
+            else {
                 return Ok(None);
             };
             Some(info(None, you, L::Count::ZERO))

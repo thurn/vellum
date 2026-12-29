@@ -320,6 +320,7 @@ pub(super) const fn carried(ability: &Ability, objects: &Objects) -> Checked {
         || ((matches!(
             trigger.event,
             TriggerEvent::CombatDamageBatchOrBattle
+                | TriggerEvent::OpponentsHitTogether
                 | TriggerEvent::BlocksOrBecomesBlockedOnce
                 // The creature that blocked or was blocked, beside the one on the other side.
                 | TriggerEvent::BlocksOrBecomesBlocked { .. }

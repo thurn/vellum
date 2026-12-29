@@ -151,6 +151,21 @@ fn fire_combat_players_together<L: Layout>(
     amounts: &[CombatAmount<L>],
     words: Option<Words>,
 ) -> Result<(), Full> {
+    if trigger.event == TriggerEvent::OpponentsHitTogether {
+        let controller = of.controller.seat();
+        let mut dealers = Bitboard::EMPTY;
+        for opponent in s.opponents_of(controller).in_seat_order() {
+            dealers |= players[opponent.index()];
+        }
+        if dealers.is_empty() {
+            return Ok(());
+        }
+        let matched = MatchedEvent::CombatDamageToPlayersTogether { sources: dealers };
+        let Some(info) = fires(s, t, trigger, &mut of, &matched, words)? else {
+            return Ok(());
+        };
+        return super::fire_matched(s, t, trigger, of, &matched, info, words, None);
+    }
     let TriggerEvent::CombatDamageToPlayersTogether(filter) = trigger.event else {
         return Ok(());
     };

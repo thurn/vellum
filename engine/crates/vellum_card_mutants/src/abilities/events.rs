@@ -250,9 +250,9 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         | Event::DiscardedByOpponent => Event::Discards,
         // Damage to players alone.
         Event::CombatDamageBatchOrBattle => Event::CombatDamageBatch,
-        Event::CombatDamageBatch | Event::CombatDamageToPlayersTogether(_) => {
-            Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER.event
-        }
+        Event::CombatDamageBatch
+        | Event::CombatDamageToPlayersTogether(_)
+        | Event::OpponentsHitTogether => Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER.event,
         damage @ Event::DealsDamage { .. } => damage_event(damage),
         // Any ability or spell, not only a backup ability.
         Event::BecomesTargetOfBackupAbility

@@ -537,8 +537,8 @@ fn holds_carrying<L: Layout>(
     e: &MatchedEvent<L>,
     words: Option<Words>,
 ) -> Result<bool, Full> {
-    if let TriggerEvent::PlayerAttacks(declared) = trigger.event {
-        return attack::holds_of_attackers(s, t, (trigger, declared), pending, e, words);
+    if let Some(holds) = attack::holds_precarried(s, t, trigger, pending, e, words)? {
+        return Ok(holds);
     }
     let a = ability(t, &pending.of);
     let holds = crate::interpret::condition_holds_through(s, t, pending, a, words);

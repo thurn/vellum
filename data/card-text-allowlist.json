@@ -19744,5 +19744,23 @@
     "extra": [
       "own"
     ]
+  },
+  "Broodcaller Scourge": {
+    "reason": "wording",
+    "note": "The amount of damage those creatures dealt to that player is that damage.",
+    "missing": [],
+    "extra": [
+      "amount",
+      "dealt"
+    ]
+  },
+  "Parapet Thrasher": {
+    "reason": "wording",
+    "note": "That player refers to the damaged opponent, and until end of turn is equivalent to this turn.",
+    "missing": [],
+    "extra": [
+      "end",
+      "until"
+    ]
   }
 }

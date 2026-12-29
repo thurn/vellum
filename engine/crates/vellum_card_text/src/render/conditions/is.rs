@@ -65,6 +65,16 @@ impl Ctx {
         else {
             return None;
         };
+        if self
+            .trigger
+            .is_some_and(|t| t.event == crate::TriggerEvent::OpponentsHitTogether)
+        {
+            let noun = self.noun(filter, Kind::Permanent).singular(Kind::Permanent);
+            return Some(format!(
+                "any of that damage was dealt by {}",
+                with_article(&noun)
+            ));
+        }
         if !self.carries_attackers() {
             return None;
         }

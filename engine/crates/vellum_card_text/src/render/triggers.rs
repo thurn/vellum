@@ -507,6 +507,9 @@ impl Ctx {
                 let ((base, _), words) = super::conditions::taking(designation);
                 format!("whenever {} {words}", player_verb(base))
             }
+            TriggerEvent::OpponentsHitTogether => {
+                "whenever your opponents are dealt combat damage".to_owned()
+            }
             TriggerEvent::CombatDamageToPlayersTogether(filter) => {
                 let creatures = self.noun(*filter, Kind::Permanent).plural(Kind::Permanent);
                 let players = match trigger.whose {
@@ -531,8 +534,15 @@ impl Ctx {
                     return "whenever you're dealt combat damage".to_owned();
                 }
                 let this_turn = trigger.until == Some(Duration::EndOfTurn);
+                let names_that_player = self.ability.is_some_and(|ability| {
+                    let mut named = false;
+                    ability.walk(&mut |node| {
+                        named |= matches!(node, crate::Node::Players(Players::ThatPlayer));
+                    });
+                    named
+                });
                 let recipient = match (this_turn, trigger.whose) {
-                    (true, Players::EachPlayer) => "one or more players",
+                    (true, Players::EachPlayer) if !names_that_player => "one or more players",
                     _ => &who,
                 };
                 let recipient = if trigger.event == TriggerEvent::CombatDamageBatchOrBattle {
@@ -754,6 +764,7 @@ impl Ctx {
             TriggerEvent::CombatDamageBatch
             | TriggerEvent::CombatDamageBatchOrBattle
             | TriggerEvent::CombatDamageToPlayersTogether(_)
+            | TriggerEvent::OpponentsHitTogether
             | TriggerEvent::BlocksOrBecomesBlockedOnce => "those creatures",
             TriggerEvent::Acts(acts) => super::acts::act_object(acts, trigger.subject),
             TriggerEvent::DealsDamage { to, .. } => damage::damaged(to),

@@ -244,6 +244,7 @@ impl Ctx {
             | TriggerEvent::CombatDamageBatch
             | TriggerEvent::CombatDamageBatchOrBattle
             | TriggerEvent::CombatDamageToPlayersTogether(_)
+            | TriggerEvent::OpponentsHitTogether
             | TriggerEvent::PutIntoGraveyard { .. }
             | TriggerEvent::PutIntoGraveyardFrom(_)
             | TriggerEvent::ReturnedFromGraveyardToHand

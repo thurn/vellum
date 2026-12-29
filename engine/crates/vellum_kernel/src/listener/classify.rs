@@ -229,6 +229,8 @@ pub enum ClassifiedTrigger {
     },
     /// [`TriggerEvent::CombatDamageToPlayersTogether`].
     CombatDamageToPlayersTogether,
+    /// [`TriggerEvent::OpponentsHitTogether`].
+    OpponentsHitTogether,
     /// "Deals N or more damage" or "deals damage to one or more creatures": what a source deals at
     /// one time. The rules' matcher reads how much, and to what, from the trigger.
     DealsTotal,
@@ -563,6 +565,7 @@ impl ClassifiedTrigger {
             TriggerEvent::CombatDamageBatch => Self::CombatDamageBatch { battles: false },
             TriggerEvent::CombatDamageBatchOrBattle => Self::CombatDamageBatch { battles: true },
             TriggerEvent::CombatDamageToPlayersTogether(_) => Self::CombatDamageToPlayersTogether,
+            TriggerEvent::OpponentsHitTogether => Self::OpponentsHitTogether,
             TriggerEvent::RevealFirstDraw
             | TriggerEvent::RevealFirstDrawOnYourTurn
             | TriggerEvent::RevealFirstDrawEachTurn => {
@@ -703,9 +706,9 @@ impl ClassifiedTrigger {
             }
             Self::PutIntoLibrary => EventKind::PutIntoLibrary,
             Self::DesignationTaken(_) => EventKind::DesignationTaken,
-            Self::CombatDamageBatch { .. } | Self::CombatDamageToPlayersTogether => {
-                EventKind::CombatDamageBatch
-            }
+            Self::CombatDamageBatch { .. }
+            | Self::CombatDamageToPlayersTogether
+            | Self::OpponentsHitTogether => EventKind::CombatDamageBatch,
             Self::Leaves | Self::DiesOrExiled | Self::LeavesWithoutDying | Self::ReturnedToHand => {
                 EventKind::Leaves
             }

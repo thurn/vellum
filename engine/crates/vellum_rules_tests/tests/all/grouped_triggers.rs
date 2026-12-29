@@ -2,10 +2,15 @@
 //! `CombatDamageToPlayersTogether` across zero, simultaneous, and distinct events (including
 //! three-player games and `do_only_once_each_turn` decline semantics).
 
-use vellum_card::effect::build::{gain_life, may, you};
+use vellum_card::effect::build::{
+    draw, exile, gain_life, grant_trigger, lose_life, may, permit_cast, sequence, that_player,
+    those, top_of_library, you,
+};
 use vellum_card::prelude::card;
 use vellum_card::{
-    Ability, Amount, CardDef, Effect, Face, Filter, Keywords, ManaCost, Players, Trigger, Types,
+    Ability, Amount, CardDef, CastTerms, Comparison, Condition, Cost, Dealing, DealtTo, Duration,
+    Effect, Face, Filter, Keywords, ManaCost, Objects, Players, Subject, Subtype, Subtypes,
+    Trigger, Types,
 };
 use vellum_kernel::format::Format;
 
@@ -101,6 +106,103 @@ static FIRST_STRIKER: CardDef = card(
         .keywords(Keywords::FIRST_STRIKE)],
 );
 
+static WARRIOR_DEALT: Condition = Condition::Compare(
+    Amount::Count(&Objects::Matching(
+        &Objects::Carried,
+        Filter::Subtype(Subtype::Warrior),
+    )),
+    Comparison::AtLeast,
+    Amount::Fixed(1),
+);
+
+static WATCH_OPPONENTS_HIT: CardDef = card(
+    "Watch Opponents Hit",
+    &[FREE
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::triggered(&Trigger::opponents_hit_together())
+            .only_if(&WARRIOR_DEALT)
+            .effect(&sequence(&[draw(you(), 1), lose_life(you(), 1)]))])],
+);
+
+static WARRIOR: CardDef = card(
+    "Warrior",
+    &[FREE
+        .types(Types::CREATURE)
+        .subtypes(Subtypes::of(&[Subtype::Warrior]))
+        .power_toughness(2, 2)],
+);
+
+static FIRST_STRIKE_WARRIOR: CardDef = card(
+    "First Strike Warrior",
+    &[FREE
+        .types(Types::CREATURE)
+        .subtypes(Subtypes::of(&[Subtype::Warrior]))
+        .power_toughness(2, 2)
+        .keywords(Keywords::FIRST_STRIKE)],
+);
+
+const GORGON_OR_SNAKE: Filter = Filter::All(&[
+    Filter::AnyOf(&[
+        Filter::Subtype(Subtype::Gorgon),
+        Filter::Subtype(Subtype::Snake),
+    ]),
+    Filter::Whose(&Players::You),
+]);
+
+static DELAYED_TRIBE_BATCH: CardDef = card(
+    "Delayed Tribe Batch",
+    &[FREE.types(Types::ENCHANTMENT).abilities(&[
+        Ability::activated(Cost::mana(ManaCost::NONE)).effect(&grant_trigger(1)),
+        Ability::triggered(
+            &Trigger::combat_damage_batch(GORGON_OR_SNAKE, Players::EachPlayer)
+                .until(Duration::EndOfTurn),
+        )
+        .effect(&Effect::LoseLife {
+            player: that_player(),
+            amount: Amount::Half {
+                of: &Amount::Life(that_player()),
+                round_up: true,
+            },
+        }),
+    ])],
+);
+
+static GORGON_SNAKE: CardDef = card(
+    "Gorgon Snake",
+    &[FREE
+        .types(Types::CREATURE)
+        .subtypes(Subtypes::of(&[Subtype::Gorgon, Subtype::Snake]))
+        .power_toughness(2, 2)],
+);
+
+static SNAKE_ONE: CardDef = card(
+    "Snake One",
+    &[FREE
+        .types(Types::CREATURE)
+        .subtypes(Subtypes::of(&[Subtype::Snake]))
+        .power_toughness(1, 1)],
+);
+
+static EXILE_TOP_ON_HIT: CardDef = card(
+    "Exile Top On Hit",
+    &[FREE
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::triggered(&Trigger::deals_damage(
+            Subject::A(YOUR_CREATURES),
+            Dealing::Combat,
+            DealtTo::Player,
+        ))
+        .effect(&sequence(&[
+            exile(top_of_library(&that_player(), 1)),
+            permit_cast(
+                you(),
+                those(),
+                Duration::EndOfTurn,
+                CastTerms::PLAIN.any_color(),
+            ),
+        ]))])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &WATCH_LIFE,
     &WATCH_LIFE_MAY_ONCE,
@@ -110,6 +212,13 @@ static CARDS: CardTable = CardTable::new(&[
     &LOSE_ZERO,
     &TWO_TWO,
     &FIRST_STRIKER,
+    &WATCH_OPPONENTS_HIT,
+    &WARRIOR,
+    &FIRST_STRIKE_WARRIOR,
+    &DELAYED_TRIBE_BATCH,
+    &GORGON_SNAKE,
+    &SNAKE_ONE,
+    &EXILE_TOP_ON_HIT,
 ]);
 
 const DECK: &Decklist = &[
@@ -121,6 +230,13 @@ const DECK: &Decklist = &[
     (2, LOSE_ZERO.name),
     (3, TWO_TWO.name),
     (2, FIRST_STRIKER.name),
+    (1, WATCH_OPPONENTS_HIT.name),
+    (2, WARRIOR.name),
+    (1, FIRST_STRIKE_WARRIOR.name),
+    (1, DELAYED_TRIBE_BATCH.name),
+    (1, GORGON_SNAKE.name),
+    (1, SNAKE_ONE.name),
+    (1, EXILE_TOP_ON_HIT.name),
 ];
 
 fn deal_seats<const N: usize>() -> (GameTable, State<Large>) {
@@ -431,5 +547,259 @@ fn combat_damage_to_players_together_first_strike_is_two_steps() {
         s.player(Seat::P0).life(),
         start + 2,
         "first strike and normal combat damage are two distinct steps"
+    );
+}
+
+fn run_two_attackers_at_distinct_defenders(
+    s: &mut State<Large>,
+    t: &GameTable,
+    active: Seat,
+    a1: <Large as Layout>::Slot,
+    a2: <Large as Layout>::Slot,
+) {
+    let mut x = Scratch::recording();
+    let mut attacked_a1 = false;
+    let mut attacked_a2 = false;
+    for _ in 0..160 {
+        let Step::Decide(d) = next(s, t, &mut x, &mut Replay) else {
+            panic!("game ended");
+        };
+        if d.kind == DecisionKind::Priority
+            && d.player == active
+            && s.turn().step() == TurnStep::PostcombatMain
+        {
+            break;
+        }
+        let choice = match d.kind {
+            DecisionKind::Attacker if !attacked_a1 => {
+                attacked_a1 = true;
+                (0..d.len())
+                    .map(Choice::at)
+                    .find(|&c| d.candidates.option(c) == Some(Opt::attack(a1)))
+                    .unwrap()
+            }
+            DecisionKind::Attacker if !attacked_a2 => {
+                attacked_a2 = true;
+                (0..d.len())
+                    .map(Choice::at)
+                    .find(|&c| d.candidates.option(c) == Some(Opt::attack(a2)))
+                    .unwrap()
+            }
+            DecisionKind::AttackTarget => {
+                let target_idx =
+                    usize::from(!s.object(a1).is_attacking() || s.object(a2).is_attacking());
+                Choice::at(target_idx.min(d.len().saturating_sub(1)))
+            }
+            _ => (0..d.len())
+                .map(Choice::at)
+                .find(|&c| {
+                    d.candidates
+                        .option(c)
+                        .is_some_and(|o| matches!(o, Opt::Pass | Opt::Done))
+                })
+                .unwrap_or(Choice::at(0)),
+        };
+        apply(s, t, &mut x, &mut Replay, choice);
+    }
+}
+
+#[test]
+fn opponents_hit_together_two_defending_players_triggers_once() {
+    let (t, mut s) = deal_seats::<3>();
+    s.board().begin_at(1, Seat::P0, TurnStep::BeginningOfCombat);
+    put(
+        &mut s,
+        &t,
+        Seat::P0,
+        WATCH_OPPONENTS_HIT.name,
+        Zone::Battlefield,
+    );
+    let a1 = put(&mut s, &t, Seat::P0, WARRIOR.name, Zone::Battlefield);
+    let a2 = put(&mut s, &t, Seat::P0, TWO_TWO.name, Zone::Battlefield);
+    let start_life = s.player(Seat::P0).life();
+    let start_hand = s.zone(ZoneKey::Of(Seat::P0, Zone::Hand)).count();
+
+    run_two_attackers_at_distinct_defenders(&mut s, &t, Seat::P0, a1, a2);
+
+    assert_eq!(s.player(Seat::P0).life(), start_life - 1);
+    assert_eq!(
+        s.zone(ZoneKey::Of(Seat::P0, Zone::Hand)).count(),
+        start_hand + 1
+    );
+}
+
+#[test]
+fn opponents_hit_together_first_strike_triggers_twice() {
+    let (t, mut s) = deal_seats::<3>();
+    s.board().begin_at(1, Seat::P0, TurnStep::BeginningOfCombat);
+    put(
+        &mut s,
+        &t,
+        Seat::P0,
+        WATCH_OPPONENTS_HIT.name,
+        Zone::Battlefield,
+    );
+    let a1 = put(
+        &mut s,
+        &t,
+        Seat::P0,
+        FIRST_STRIKE_WARRIOR.name,
+        Zone::Battlefield,
+    );
+    let a2 = put(&mut s, &t, Seat::P0, WARRIOR.name, Zone::Battlefield);
+    let start_life = s.player(Seat::P0).life();
+    let start_hand = s.zone(ZoneKey::Of(Seat::P0, Zone::Hand)).count();
+
+    run_two_attackers_at_distinct_defenders(&mut s, &t, Seat::P0, a1, a2);
+
+    assert_eq!(s.player(Seat::P0).life(), start_life - 2);
+    assert_eq!(
+        s.zone(ZoneKey::Of(Seat::P0, Zone::Hand)).count(),
+        start_hand + 2
+    );
+}
+
+#[test]
+fn opponents_hit_together_negative_and_opponent_on_opponent() {
+    // Non-Warrior hitting opponents does not trigger.
+    let (t, mut s) = deal_seats::<3>();
+    s.board().begin_at(1, Seat::P0, TurnStep::BeginningOfCombat);
+    put(
+        &mut s,
+        &t,
+        Seat::P0,
+        WATCH_OPPONENTS_HIT.name,
+        Zone::Battlefield,
+    );
+    let a1 = put(&mut s, &t, Seat::P0, TWO_TWO.name, Zone::Battlefield);
+    let a2 = put(&mut s, &t, Seat::P0, TWO_TWO.name, Zone::Battlefield);
+    put(&mut s, &t, Seat::P0, LOSE_ZERO.name, Zone::Hand);
+    let start_life = s.player(Seat::P0).life();
+    let start_hand = s.zone(ZoneKey::Of(Seat::P0, Zone::Hand)).count();
+
+    run_two_attackers_at_distinct_defenders(&mut s, &t, Seat::P0, a1, a2);
+    assert_eq!(s.player(Seat::P0).life(), start_life);
+    assert_eq!(
+        s.zone(ZoneKey::Of(Seat::P0, Zone::Hand)).count(),
+        start_hand
+    );
+
+    // Opponent P1's Warrior hitting another opponent P2 triggers P0's ability.
+    let (t, mut s) = deal_seats::<3>();
+    s.board().begin_at(2, Seat::P1, TurnStep::BeginningOfCombat);
+    put(
+        &mut s,
+        &t,
+        Seat::P0,
+        WATCH_OPPONENTS_HIT.name,
+        Zone::Battlefield,
+    );
+    let opp_warrior = put(&mut s, &t, Seat::P1, WARRIOR.name, Zone::Battlefield);
+    let opp_other = put(&mut s, &t, Seat::P1, TWO_TWO.name, Zone::Battlefield);
+    put(&mut s, &t, Seat::P1, LOSE_ZERO.name, Zone::Hand);
+    let start_life = s.player(Seat::P0).life();
+    let start_hand = s.zone(ZoneKey::Of(Seat::P0, Zone::Hand)).count();
+
+    // P1 attacks P2 with Warrior (target_idx 0) and P0 with non-Warrior (target_idx 1).
+    run_two_attackers_at_distinct_defenders(&mut s, &t, Seat::P1, opp_warrior, opp_other);
+    assert_eq!(s.player(Seat::P0).life(), start_life - 1 - 2);
+    assert_eq!(
+        s.zone(ZoneKey::Of(Seat::P0, Zone::Hand)).count(),
+        start_hand + 1
+    );
+}
+
+#[test]
+fn delayed_combat_damage_batch_dual_tribe_and_two_defenders() {
+    let (t, mut s) = deal_seats::<3>();
+    s.board().begin_at(1, Seat::P0, TurnStep::PrecombatMain);
+    let batch = put(
+        &mut s,
+        &t,
+        Seat::P0,
+        DELAYED_TRIBE_BATCH.name,
+        Zone::Battlefield,
+    );
+    let dual = put(&mut s, &t, Seat::P0, GORGON_SNAKE.name, Zone::Battlefield);
+    let snake = put(&mut s, &t, Seat::P0, SNAKE_ONE.name, Zone::Battlefield);
+    s.board().set_life(Seat::P1, 11);
+    s.board().set_life(Seat::P2, 12);
+
+    // Activate the delayed combat-damage batch ability before combat.
+    let mut x = Scratch::recording();
+    let Step::Decide(d) = next(&mut s, &t, &mut x, &mut Replay) else {
+        panic!("expected priority");
+    };
+    let activate = (0..d.len())
+        .map(Choice::at)
+        .find(|&c| matches!(d.candidates.option(c), Some(Opt::Activate { slot, .. }) if slot == batch))
+        .expect("delayed batch activation available");
+    apply(&mut s, &t, &mut x, &mut Replay, activate);
+    pass_until_stack_empty(&mut s, &t, &mut x);
+
+    // Attack P1 (11 life) with 2/2 Gorgon Snake and P2 (12 life) with 1/1 Snake.
+    run_two_attackers_at_distinct_defenders(&mut s, &t, Seat::P0, dual, snake);
+
+    // P1: 11 - 2 = 9, then loses ceil(9 / 2) = 5 -> 4 (triggered once despite two qualifying types).
+    // P2: 12 - 1 = 11, then loses ceil(11 / 2) = 6 -> 5.
+    assert_eq!(s.player(Seat::P1).life(), 4);
+    assert_eq!(s.player(Seat::P2).life(), 5);
+}
+
+#[test]
+fn combat_damage_exile_top_handles_empty_library() {
+    let (t, mut s) = deal_seats::<2>();
+    s.board().begin_at(1, Seat::P0, TurnStep::BeginningOfCombat);
+    put(
+        &mut s,
+        &t,
+        Seat::P0,
+        EXILE_TOP_ON_HIT.name,
+        Zone::Battlefield,
+    );
+    let attacker = put(&mut s, &t, Seat::P0, TWO_TWO.name, Zone::Battlefield);
+    put(&mut s, &t, Seat::P0, LOSE_ZERO.name, Zone::Hand);
+
+    // Empty P1's library before combat damage is dealt.
+    let p1_lib = s.zone(ZoneKey::Of(Seat::P1, Zone::Library));
+    for slot in crate::fixture_slots(p1_lib) {
+        s.board().place(slot, Zone::Exile).unwrap();
+    }
+    let exile_before = s.zone(ZoneKey::Of(Seat::P1, Zone::Exile)).count();
+
+    let mut x = Scratch::recording();
+    let mut declared = false;
+    for _ in 0..80 {
+        let Step::Decide(d) = next(&mut s, &t, &mut x, &mut Replay) else {
+            panic!("game ended");
+        };
+        if d.kind == DecisionKind::Priority
+            && d.player == Seat::P0
+            && s.turn().step() == TurnStep::PostcombatMain
+        {
+            break;
+        }
+        let choice = if d.kind == DecisionKind::Attacker && !declared {
+            declared = true;
+            (0..d.len())
+                .map(Choice::at)
+                .find(|&c| d.candidates.option(c) == Some(Opt::attack(attacker)))
+                .unwrap()
+        } else {
+            (0..d.len())
+                .map(Choice::at)
+                .find(|&c| {
+                    d.candidates
+                        .option(c)
+                        .is_some_and(|o| matches!(o, Opt::Pass | Opt::Done))
+                })
+                .unwrap_or(Choice::at(0))
+        };
+        apply(&mut s, &t, &mut x, &mut Replay, choice);
+    }
+    assert_eq!(s.zone(ZoneKey::Of(Seat::P1, Zone::Library)).count(), 0);
+    assert_eq!(
+        s.zone(ZoneKey::Of(Seat::P1, Zone::Exile)).count(),
+        exile_before
     );
 }

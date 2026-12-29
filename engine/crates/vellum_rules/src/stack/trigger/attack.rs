@@ -292,6 +292,43 @@ pub(super) fn holds_of_attackers<L: Layout>(
     Ok(holds)
 }
 
+/// Evaluates triggers whose carried group must be populated before checking an intervening "if"
+/// condition (see [CR 603.4]): declared-attacker batches (`PlayerAttacks`) and simultaneous
+/// combat-damage-to-opponents batches (`OpponentsHitTogether`).
+///
+/// [CR 603.4]: https://yawgatog.com/resources/magic-rules/#R6034
+pub(super) fn holds_precarried<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    trigger: &Trigger,
+    pending: &mut PendingTrigger<L>,
+    e: &MatchedEvent<L>,
+    words: Option<Words>,
+) -> Result<Option<bool>, Full> {
+    if let TriggerEvent::PlayerAttacks(declared) = trigger.event {
+        return holds_of_attackers(s, t, (trigger, declared), pending, e, words).map(Some);
+    }
+    if trigger.event != TriggerEvent::OpponentsHitTogether {
+        return Ok(None);
+    }
+    if let &MatchedEvent::CombatDamageToPlayersTogether { sources } = e {
+        let ability = super::ability(t, &pending.of);
+        if names_carried(ability) {
+            pending.info = if asks_of_attackers(ability) {
+                s.carry_entrants(pending.info, sources)?
+            } else {
+                s.carry(pending.info, sources)?
+            };
+        }
+    }
+    let ability = super::ability(t, &pending.of);
+    let holds = crate::interpret::condition_holds_through(s, t, pending, ability, words);
+    if !holds {
+        s.forget_unnamed_carried_objects();
+    }
+    Ok(Some(holds))
+}
+
 /// Has `pending`, an ability that triggered as `e` declared attackers, carry the creatures its
 /// trigger counted if its effect names them: "whenever one or more creatures attack you, those
 /// creatures get -1/-0" ([`Objects::Carried`]). They stay the ones declared, whatever becomes of

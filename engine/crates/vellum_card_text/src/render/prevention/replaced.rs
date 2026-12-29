@@ -207,7 +207,12 @@ impl Ctx {
             return clause;
         }
         let clause = self.replaced_damage(*matching, dealt);
-        if (matching.to.is_none() || matching.players_and_kind().is_some())
+        if (matching.to.is_none()
+            || matching.players_and_kind().is_some()
+            || matches!(
+                matching.to,
+                Some(Recipients::Players(Players::EachOpponent))
+            ))
             && duration == Duration::EndOfTurn
         {
             return this_turn::said(&clause, rewrite);

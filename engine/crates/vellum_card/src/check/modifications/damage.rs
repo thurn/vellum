@@ -121,7 +121,11 @@ impl Scope<'_> {
             Some(filter) => about_the_object(&filter, false),
             None => false,
         };
-        if matching.to.is_some() && !about_that_player(matching) && !of_a_kind {
+        let to_opponents = matches!(
+            matching.to,
+            Some(Recipients::Players(Players::EachOpponent))
+        );
+        if matching.to.is_some() && !about_that_player(matching) && !of_a_kind && !to_opponents {
             return Err(Malformed::NotYet(
                 "a lasting change of damage to anything but that player, any permanent or player, or a player or a permanent of a kind",
             ));

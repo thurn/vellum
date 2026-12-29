@@ -177,6 +177,7 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::GainsLife
             | TriggerEvent::LosesLife
             | TriggerEvent::OpponentsLostLifeTogether
+            | TriggerEvent::OpponentsHitTogether
             | TriggerEvent::PlayerLoses
             | TriggerEvent::CountersPutAnywhere
             | TriggerEvent::MainPhase
@@ -348,6 +349,7 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::GainsLife
             | TriggerEvent::LosesLife
             | TriggerEvent::OpponentsLostLifeTogether
+            | TriggerEvent::OpponentsHitTogether
             | TriggerEvent::PlayerLoses
             | TriggerEvent::CountersPutAnywhere
             | TriggerEvent::MainPhase

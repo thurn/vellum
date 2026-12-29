@@ -15,9 +15,12 @@ use vellum_card::{Ability, Amount, Filter, Node, Objects, Stat, TriggerEvent};
 ///
 /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
 pub fn asks_of_attackers(ability: &Ability) -> bool {
-    let attacked = ability
-        .trigger()
-        .is_some_and(|trigger| matches!(trigger.event, TriggerEvent::PlayerAttacks(_)));
+    let attacked = ability.trigger().is_some_and(|trigger| {
+        matches!(
+            trigger.event,
+            TriggerEvent::PlayerAttacks(_) | TriggerEvent::OpponentsHitTogether
+        )
+    });
     if !attacked {
         return false;
     }

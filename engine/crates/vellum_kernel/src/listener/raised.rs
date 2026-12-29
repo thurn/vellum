@@ -19,6 +19,7 @@ pub(super) const fn for_a_listener(trigger: &Trigger) -> Option<EventKind> {
         TriggerEvent::CombatDamageBatch
             | TriggerEvent::CombatDamageBatchOrBattle
             | TriggerEvent::CombatDamageToPlayersTogether(_)
+            | TriggerEvent::OpponentsHitTogether
     ) {
         Some(EventKind::CombatDamageBatch)
     } else if matches!(event, TriggerEvent::Blocks { .. }) {

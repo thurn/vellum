@@ -846,6 +846,8 @@ pub enum TriggerEvent {
     /// "Whenever one or more [filter] deal combat damage to one or more players" (CR 510.2, 603.2c):
     /// one event across all players dealt combat damage in this step.
     CombatDamageToPlayersTogether(&'static Filter),
+    /// One event per simultaneous combat damage step to any opponents, carrying all dealing sources.
+    OpponentsHitTogether,
     /// State trigger (CR 603.8) checked for each permanent matching `filter`; names that permanent.
     PermanentState {
         filter: &'static Filter,

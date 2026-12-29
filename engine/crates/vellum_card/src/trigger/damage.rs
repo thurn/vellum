@@ -520,4 +520,12 @@ impl Trigger {
         )
         .whose(players)
     }
+
+    /// "Whenever your opponents are dealt combat damage" ([`TriggerEvent::OpponentsHitTogether`]):
+    /// one event per simultaneous combat damage step to any opponents, carrying all dealing
+    /// sources.
+    pub const fn opponents_hit_together() -> Trigger {
+        Trigger::of(TriggerEvent::OpponentsHitTogether, Subject::A(Filter::Any))
+            .whose(Players::EachOpponent)
+    }
 }

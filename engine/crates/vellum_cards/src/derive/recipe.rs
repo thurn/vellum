@@ -324,7 +324,8 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         }
         | TriggerEvent::CombatDamageBatch
         | TriggerEvent::CombatDamageBatchOrBattle
-        | TriggerEvent::CombatDamageToPlayersTogether(_) => on(event, |recipient| {
+        | TriggerEvent::CombatDamageToPlayersTogether(_)
+        | TriggerEvent::OpponentsHitTogether => on(event, |recipient| {
             Recipe::Attack(if recipient == P0 { P1 } else { P0 })
         }),
         TriggerEvent::Step(step) | TriggerEvent::FirstStep(step) => {

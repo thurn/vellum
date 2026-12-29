@@ -127,6 +127,7 @@ impl Scope<'_> {
                             crate::TriggerEvent::LosesExactLife(_)
                                 | crate::TriggerEvent::OpponentsLostLifeTogether
                                 | crate::TriggerEvent::CombatDamageToPlayersTogether(_)
+                                | crate::TriggerEvent::OpponentsHitTogether
                         )
                         // It is about every creature on the other side of the block.
                         || matches!(

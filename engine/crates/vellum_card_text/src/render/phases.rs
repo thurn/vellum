@@ -202,13 +202,15 @@ impl Ctx {
         // whenever you cast a black spell, put a +1/+1 counter on this creature."
         let from_a_permanent =
             (self.ability).is_some_and(|ability| ability.kind() != crate::AbilityKind::Spell);
+        let from_activated =
+            (self.ability).is_some_and(|ability| ability.kind() == crate::AbilityKind::Activated);
+        let batch_to_that_player = from_activated && is_batch_to_that_player(trigger, granted);
         if from_a_permanent
             && trigger.until == Some(Duration::EndOfTurn)
-            && matches!(trigger.event, TriggerEvent::Dies)
+            && (matches!(trigger.event, TriggerEvent::Dies) || batch_to_that_player)
             && let Some(first) = clauses.first_mut()
         {
-            let said = first.replacen(" this turn", "", 1);
-            *first = format!("until end of turn, {}", super::words::uncapitalized(&said));
+            prepend_until_end_of_turn(first, batch_to_that_player);
             return clauses;
         }
         let lead = match (trigger.until, trigger.event) {
@@ -760,6 +762,25 @@ fn names_carried(effect: &Effect) -> bool {
 /// carries what the effect that made it names and not the attackers.
 pub(super) fn attacks_later(trigger: &crate::Trigger) -> bool {
     trigger.until.is_some() && matches!(trigger.event, TriggerEvent::PlayerAttacks(_))
+}
+
+fn is_batch_to_that_player(trigger: &crate::Trigger, granted: &crate::Ability) -> bool {
+    if trigger.event != TriggerEvent::CombatDamageBatch {
+        return false;
+    }
+    let mut named = false;
+    granted.walk(&mut |node| {
+        named |= matches!(node, crate::Node::Players(Players::ThatPlayer));
+    });
+    named
+}
+
+fn prepend_until_end_of_turn(first: &mut String, batch_to_that_player: bool) {
+    let mut said = first.replacen(" this turn", "", 1);
+    if batch_to_that_player {
+        said = said.replacen("to one or more players", "to a player", 1);
+    }
+    *first = format!("until end of turn, {}", super::words::uncapitalized(&said));
 }
 
 #[cfg(test)]
