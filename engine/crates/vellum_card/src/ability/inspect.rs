@@ -109,8 +109,10 @@ impl Ability {
             matches!(
                 instruction,
                 Effect::CreateCopies { of: Objects::This, .. }
-                    | Effect::Keyword(crate::effect::KeywordEffect::Myriad)
-                    | Effect::Keyword(crate::effect::KeywordEffect::Mobilize { .. })
+                    | Effect::Keyword(
+                        crate::effect::KeywordEffect::Myriad
+                            | crate::effect::KeywordEffect::Mobilize { .. },
+                    )
             )
         }))
     }
