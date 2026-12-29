@@ -6,6 +6,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import time
 import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
@@ -1919,6 +1920,15 @@ def test_a_session_whose_setup_ran_out_of_time_gets_the_oracles_before_a_command
     assert outcomes["system packages"] == outcomes["oracles"] == "skipped"
     assert "being installed in the background" in said
 
+    # The hook returns before its child takes the lock. If the command goes first,
+    # the child can overwrite its finished record with an empty one as we read it.
+    # The child creates this record only after taking the lock.
+    record = container.root / "setup-oracles.json"
+    deadline = time.monotonic() + 10
+    while not record.exists():
+        assert time.monotonic() < deadline, "the background oracle setup did not start"
+        time.sleep(0.01)
+
     for name, value in container.env(session=False).items():
         monkeypatch.setenv(name, value)
     # The hook's run and the command's must share a cache, as they do in a container.
@@ -1937,7 +1947,7 @@ def test_a_session_whose_setup_ran_out_of_time_gets_the_oracles_before_a_command
     cache.mkdir(parents=True, exist_ok=True)
     cloud_pack.oracle_pack.fetch_missing(cache, ready)
     assert ready() and cloud_pack.oracle_pack.probe(cache, container.checkout) is None
-    later = json.loads((container.root / "setup-oracles.json").read_text())
+    later = json.loads(record.read_text())
     assert [step["outcome"] for step in later["steps"]] == ["ok", "ok"]
 
 
