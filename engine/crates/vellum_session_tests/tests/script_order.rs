@@ -559,14 +559,37 @@ fn a_mutating_creature_merges_before_its_trigger_goes_on_the_stack() {
 /// delays every step after it, so no counter in the group can precede it.
 #[test]
 fn proliferate_shows_all_counters_when_energy_arrives() {
+    use vellum_cards::names::{CONTROL_MAGIC, GRIZZLY_BEARS, STEADY_PROGRESS};
+    use vellum_engine::DecisionKind;
+    use vellum_engine::state::CounterKind::{Energy, PlusOne};
+    use vellum_scenario::prelude::{Resolve, THEM};
+    use vellum_scenario::{Counters, Pick};
     use vellum_session::script::{Stream, Tally};
 
-    let scenario = vellum_cards::scenarios()
-        .iter()
-        .flat_map(|&(_, scenarios)| scenarios)
-        .find(|scene| scene.name == "Metastatic Evangel proliferates after a response")
-        .expect("the response puts a second kind of counter on the Evangel");
-    let frames = views(scenario, |_, _, _| {});
+    const SCENE: Scenario = Scenario::new("Proliferate on a stolen creature and its owner")
+        .hand(P0, &[CONTROL_MAGIC, STEADY_PROGRESS])
+        .battlefield(P0, &[ISLAND; 7])
+        .library(P0, &[ISLAND; 2])
+        .permanents(P1, &[Permanent::new(GRIZZLY_BEARS).counters(PlusOne, 1)])
+        .player_counters(
+            P1,
+            &[Counters {
+                kind: Energy,
+                count: 1,
+            }],
+        )
+        .actions(&[
+            ME.casts(CONTROL_MAGIC),
+            Resolve,
+            ME.controls(GRIZZLY_BEARS, 1),
+            ME.casts(STEADY_PROGRESS),
+            Resolve,
+            ME.picks_up_to(GRIZZLY_BEARS),
+            ME.answers(DecisionKind::ChooseUpTo, Pick::Player { player: P1 }),
+            ME.counters(GRIZZLY_BEARS, PlusOne, 2),
+            THEM.player_counters(Energy, 2),
+        ]);
+    let frames = views(&SCENE, |_, _, _| {});
     for seat in 0..2 {
         let mut beats = frames
             .iter()
@@ -585,7 +608,7 @@ fn proliferate_shows_all_counters_when_energy_arrives() {
             .find(|beat| beat.iter().any(energy))
             .expect("the player gains energy");
         let changes = beat.iter().skip_while(|step| !energy(step)).skip(1);
-        // The Evangel has two kinds, the Island one and the player two.
+        // One update for the creature and one for its owner.
         let count = changes
             .take_while(|step| {
                 matches!(
@@ -596,6 +619,6 @@ fn proliferate_shows_all_counters_when_energy_arrives() {
                 )
             })
             .count();
-        assert_eq!(count, 5, "seat {seat}");
+        assert_eq!(count, 2, "seat {seat}");
     }
 }
