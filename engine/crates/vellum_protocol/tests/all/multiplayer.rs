@@ -141,7 +141,7 @@ fn messages() -> Vec<Message> {
         Message::Hello {
             wire: "9c41e07ab2d35f18".into(),
             version: None,
-            modules: Default::default(),
+            modules: std::collections::BTreeMap::new(),
             name: String::new(),
             attempt: "b7d40e5a".into(),
             relay: None,
