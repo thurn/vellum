@@ -85,7 +85,6 @@ const REVEALED: &[Scenario] = &[
             Resolve,
             THEM.passes(),
             ME.activates(LEONIN, 1),
-            Resolve,
             THEM.has(Zone::Exile, BEAR, 1),
             THEM.has(Zone::Exile, ELK, 1),
         ]),

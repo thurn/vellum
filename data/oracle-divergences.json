@@ -16865,5 +16865,77 @@
       "mana value N or less, it is the 'discovered card,' regardless of ",
       "whether it was cast or put into a player's hand.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ian Malcolm, Chaotician",
+    "scenario": [
+      "Ian Malcolm lets each player cast one exiled card they don't own on ",
+      "their own turn"
+    ],
+    "reason": [
+      "XMage records which player cast a spell this way but then asks whether ",
+      "Ian Malcolm's controller has, so a player who doesn't control Ian ",
+      "Malcolm may cast any number of the exiled cards on their turn. The ",
+      "card lets that player cast one spell (Forge and Vellum agree)."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/i/IanMalcolmChaotician.java",
+      "#IanMalcolmChaoticianWatcher.checkUsed"
+    ],
+    "cr": [
+      "CR 601.3 (https://yawgatog.com/resources/magic-rules/#R6013): \"A ",
+      "player can begin to cast a spell only if a rule or effect allows that ",
+      "player to cast it and no rule or effect prohibits that player from ",
+      "casting it.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ian Malcolm, Chaotician",
+    "scenario": [
+      "Ian Malcolm lets each of two opponents cast one of his controller's ",
+      "cards"
+    ],
+    "reason": [
+      "XMage records which player cast a spell this way but then asks whether ",
+      "Ian Malcolm's controller has, so a player who doesn't control Ian ",
+      "Malcolm may cast any number of the exiled cards on their turn. The ",
+      "card lets that player cast one spell (Forge and Vellum agree)."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/i/IanMalcolmChaotician.java",
+      "#IanMalcolmChaoticianWatcher.checkUsed"
+    ],
+    "cr": [
+      "CR 601.3 (https://yawgatog.com/resources/magic-rules/#R6013): \"A ",
+      "player can begin to cast a spell only if a rule or effect allows that ",
+      "player to cast it and no rule or effect prohibits that player from ",
+      "casting it.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ian Malcolm, Chaotician",
+    "scenario": [
+      "A spell cast with Ian Malcolm and taken on the stack has used the one ",
+      "cast"
+    ],
+    "reason": [
+      "XMage records which player cast a spell this way but then asks whether ",
+      "Ian Malcolm's controller has, so a player who doesn't control Ian ",
+      "Malcolm may cast any number of the exiled cards on their turn. The ",
+      "card lets that player cast one spell (Forge and Vellum agree)."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/i/IanMalcolmChaotician.java",
+      "#IanMalcolmChaoticianWatcher.checkUsed"
+    ],
+    "cr": [
+      "CR 601.3 (https://yawgatog.com/resources/magic-rules/#R6013): \"A ",
+      "player can begin to cast a spell only if a rule or effect allows that ",
+      "player to cast it and no rule or effect prohibits that player from ",
+      "casting it.\""
+    ]
   }
 ]

@@ -7,6 +7,7 @@
 //! permanent. For as long as that card remains exiled, its owner may cast it.
 //! Whenever another player casts a spell from anywhere other than their hand, draw a card.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
