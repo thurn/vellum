@@ -158,6 +158,70 @@ fn a_landing_that_also_changes_other_files_goes_through_the_gate() {
 }
 
 #[test]
+fn express_keeps_release_units_and_leaves_integration_fixtures_to_the_tip_sweep() {
+    use ignite_core::config::Config;
+    use ignite_core::manifest::{Family, Stage};
+    use ignite_core::test_files::read_to_string;
+    use ignite_core::tipround::shared::train::VERDICT_BOUND_HOURS;
+
+    let config = Config::parse("ignite.toml", &read_to_string("ignite.toml").unwrap()).unwrap();
+    let express = config.express.as_ref().unwrap();
+    let command = express
+        .commands
+        .iter()
+        .find(|command| command.starts_with("cargo nextest run "))
+        .unwrap();
+    let args: Vec<_> = command.split_whitespace().collect();
+    assert!(args.contains(&"--workspace"));
+    assert!(args.windows(2).any(|pair| pair == ["--profile", "express"]));
+
+    let checks = config.repository.checks.join("rest.toml");
+    let manifest: toml::Value = toml::from_str(&read_to_string(checks).unwrap()).unwrap();
+    let gate: Family = manifest["family"][config.repository.release_family.as_deref().unwrap()]
+        .clone()
+        .try_into()
+        .unwrap();
+    let tip: Family = manifest["family"]["ignite-integration"]
+        .clone()
+        .try_into()
+        .unwrap();
+    let (list, deferred) = tip.list.as_deref().unwrap().split_once(" -E ").unwrap();
+    assert_eq!(gate.stage, Stage::Gate);
+    assert_eq!(tip.stage, Stage::Candidate);
+    assert_eq!(
+        gate.list.as_deref().unwrap(),
+        format!("{list} -E !({deferred})")
+    );
+    assert_eq!(tip.platforms, gate.platforms);
+    assert_eq!(tip.defer_platforms, gate.defer_platforms);
+    assert_eq!(tip.run, gate.run);
+    for &os in tip.platforms.tip_platforms().unwrap() {
+        assert!(config.runs_family(Some(os), "ignite-integration"));
+    }
+    let train = config.effective_train().unwrap();
+    assert!(train.sweep_deferred);
+    assert!(f64::from(train.interval_hours) < VERDICT_BOUND_HOURS);
+
+    let nextest_path = PathBuf::from(&express.dir).join(".config/nextest.toml");
+    let nextest: toml::Value = toml::from_str(&read_to_string(nextest_path).unwrap()).unwrap();
+    let filter = nextest["profile"]["express"]["default-filter"]
+        .as_str()
+        .unwrap();
+    let compact: String = filter.split_whitespace().collect();
+    // The only extra exclusions are the two tests already deferred by express before the
+    // integration split. The rest of the gate's unit tests run in express, where a failure
+    // prevents a release push (see the test below).
+    assert_eq!(
+        compact,
+        format!(
+            "not(({deferred})|(binary_id(=ignite_daemon)&(\
+             test(=update::install::tests::the_process_handoff_runs_install_in_the_stored_build)|\
+             test(=idle::tests::about_one_hit_in_two_hundred_is_sampled_and_audited_in_idle_time))))"
+        )
+    );
+}
+
+#[test]
 fn a_failing_express_command_lands_nothing_and_shows_its_output() {
     let lane = Arc::new(FakeExpress {
         fails: true,

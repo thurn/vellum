@@ -5,13 +5,14 @@ use ignite_core::protocol::hub::{CachedResult, LookupReply, LookupRequest, Resul
 use ignite_core::time::Timestamp;
 use ignite_core::traits::Hub;
 
+use super::super::LOOKUP_CHUNK;
 use super::FakeHttpHub;
 
 #[test]
 fn large_lookups_go_in_chunks_and_keep_hits_and_missing_positions() {
     let hash = InputHash::new("a".repeat(64)).unwrap();
     let machine = MachineId::new("m-1").unwrap();
-    let keys: Vec<_> = (0..60_000)
+    let keys: Vec<_> = (0..LOOKUP_CHUNK + 2)
         .map(|index| ResultKey {
             check: format!("native:case-{index}").parse().unwrap(),
             hash: hash.clone(),
@@ -27,7 +28,7 @@ fn large_lookups_go_in_chunks_and_keep_hits_and_missing_positions() {
             .iter()
             .enumerate()
             .map(|(index, key)| {
-                (index != 30_000).then(|| {
+                (index != LOOKUP_CHUNK).then(|| {
                     let failed = index % 2 == 1;
                     CachedResult {
                         key: key.clone(),
@@ -65,10 +66,7 @@ fn large_lookups_go_in_chunks_and_keep_hits_and_missing_positions() {
         assert_eq!(actual, expected, "result at request index {index}");
     }
     let seen = hub.seen();
-    assert!(
-        seen.len() > 1,
-        "a lookup this large is sent in several requests"
-    );
+    assert_eq!(seen.len(), 2, "one full chunk and one with two keys");
     let mut sent_keys = Vec::new();
     for request in &seen {
         assert_eq!(request.url, "/test/api/results/lookup");

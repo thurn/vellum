@@ -5119,17 +5119,11 @@ inert = ["docs/ignite.md", "data/efficiency-changes.json"]
   limit; now it fails in about two minutes with its name. Under a load average
   of 12 to 16 the slowest test took 15 s. The `ignite` family uses the `ignite`
   profile, which has the same limit.
-- The `express` profile leaves out the tests that took over 3 s each, by name.
-  On 2026-11-19, at a load average of about 20, the workspace's 1638 tests took
-  257 s on one thread, and ten of them took 121 s of it. With them the test run
-  took 90 to 96 s, and the slowest of them alone took 51 s. Tip verification
-  runs the slow tests across the `ignite` and `ignite-integration` families.
-  Later that day, at a load average of 46 to 62, the run took 26 to 61 s, set
-  each time by three more tests: two that drive a Cargo stand-in through a
-  growing grant (20 to 58 s) and one that runs a new script, which takes under a
-  second alone but waited 13 to 25 s for macOS to check it behind the other
-  tests' new executables. Without them it took 18 to 19 s at a load average of
-  32 to 40.
+- The `express` profile leaves the same integration fixtures as the ordinary
+  gate to tip verification in `ignite-integration`. It also leaves the install
+  handoff and sampled idle audit to the tip, where the `ignite` family runs
+  them. Express builds the workspace test targets and runs the remaining unit
+  tests. A failure blocks the release push.
 - The nextest command passes `--test-threads=num-cpus`, which overrides the
   `NEXTEST_TEST_THREADS` above: the tests mostly wait for the processes and
   `git` commands they start, so threads beyond the express cores cost little

@@ -46,7 +46,7 @@ fn large_native_listings_are_returned_in_request_order_with_missing_slots() {
         key("native-interface"),
     ];
     let listing = |key: &ListingKey| {
-        let checks = (0..6000)
+        let checks = (0..2)
             .map(|index| Listed {
                 location: None,
                 candidate_required: false,
@@ -67,14 +67,18 @@ fn large_native_listings_are_returned_in_request_order_with_missing_slots() {
             })
             .map(std::sync::Arc::new)
             .collect();
-        serde_json::to_string(&Kept {
+        let json = serde_json::to_string(&Kept {
             sources: key.hash.clone(),
             checks,
             reads: None,
             packages: None,
             digest_inputs: None,
         })
-        .unwrap()
+        .unwrap();
+        // Each listing fits under the client's limit, and the combined response exceeds it.
+        let mut listing = " ".repeat(5 * 1024 * 1024);
+        listing.push_str(&json);
+        listing
     };
     let expected = [Some(listing(&keys[0])), None, Some(listing(&keys[2]))];
     let reply = |listings| serde_json::to_string(&ListingReply { listings }).unwrap();

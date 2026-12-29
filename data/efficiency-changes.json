@@ -40,6 +40,11 @@
     "expect": "down"
   },
   {
+    "label": "Express landings run ordinary Ignite unit tests and leave the CLI integration, worktree, contention and retry fixtures already deferred by the ordinary gate to tip verification.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Interface listings verify only card groups with generated recordings and reuse the exact inventory when a landing returns to its base.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
