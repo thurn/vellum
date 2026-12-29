@@ -107,7 +107,8 @@
     "extra": [
       "player"
     ]
-  },  "Grow from the Ashes": {
+  },
+  "Grow from the Ashes": {
     "reason": "wording",
     "note": "A search for cards with a stated quality may always find fewer (CR 701.23b), so searching for two cards and for up to two are the same.",
     "missing": [],

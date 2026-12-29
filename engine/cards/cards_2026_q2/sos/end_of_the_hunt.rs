@@ -5,6 +5,7 @@
 //! Target opponent exiles a creature or planeswalker they control with the greatest mana value
 //! among creatures and planeswalkers they control.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -62,16 +63,18 @@ pub mod scenarios {
                 ME.controls(Prop::Flier, 1),
                 THEM.controls(Card::Island, 1),
             ]),
-        Scenario::new("exiling a creature is not its death")
-            .interaction(&[Card::DoomedTraveler])
+        Scenario::new("exiling a creature is neither its death nor a sacrifice")
+            .interaction(&[Card::DoomedTraveler, Card::MayhemDevil])
             .hand(P0, SPELL)
-            .battlefield(P0, LANDS)
+            .battlefield(P0, &[Card::Swamp, Card::Swamp, Card::MayhemDevil])
             .battlefield(P1, &[Card::DoomedTraveler])
             .actions(&[
                 ME.casts(Card::EndOfTheHunt),
                 Resolve,
                 THEM.has(Zone::Exile, Card::DoomedTraveler, 1),
                 THEM.controls(Token::SpiritToken.name, 0),
+                THEM.life(20),
+                ME.life(20),
             ]),
         Scenario::new("another opponent's greater permanent is not counted")
             .seats(3)
