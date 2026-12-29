@@ -643,12 +643,12 @@ fn best_of_three_result_opening_uses_the_play_or_draw_prompt_without_a_coin() {
             kind: ButtonKind::Other,
         })
         .collect();
-    decision.prompt = Box::new(testing::prompt(
+    *decision.prompt = testing::prompt(
         Purpose::PlayOrDraw,
         "Play or draw?",
         buttons,
         testing::one_pick(),
-    ));
+    );
     client.handle(Input::Update(Box::new(update)));
     let mut now = 0;
     while now < 180 * TICK_NS {

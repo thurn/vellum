@@ -271,7 +271,8 @@ fn check_installed_match_results(
     host: &vellum_link::Connection<vellum_protocol::multiplayer::Message>,
     mut result: vellum_protocol::GameUpdate,
 ) {
-    use vellum_protocol::match_play::{MatchPhase, MatchWins};
+    use vellum_protocol::match_play::MatchPhase::{Finished, Playing, Sideboarding};
+    use vellum_protocol::match_play::MatchWins;
     use vellum_protocol::multiplayer::Message;
     use vellum_protocol::protocol::{LossReason, OutcomeView, Side, Status};
 
@@ -286,7 +287,6 @@ fn check_installed_match_results(
         reason: LossReason::Life,
         by: None,
     };
-    use MatchPhase::{Finished, Playing, Sideboarding};
     for (game_number, you, opponent, phase, outcome, label) in [
         (1, 0, 1, Sideboarding, Some(loss.clone()), "Defeat"),
         (1, 0, 0, Sideboarding, Some(OutcomeView::Draw), "Draw"),
@@ -306,13 +306,13 @@ fn check_installed_match_results(
             .send(&Message::Update(Box::new(result.clone())))
             .unwrap();
         app.wait_for(label, |app| {
-            if phase == MatchPhase::Sideboarding {
+            if phase == Sideboarding {
                 app.shows(label) && app.shows("sideboard editor")
             } else {
                 app.shows(label) && app.can_press("New Game")
             }
         });
-        assert_eq!(app.shows("New Game"), phase != MatchPhase::Sideboarding);
+        assert_eq!(app.shows("New Game"), phase != Sideboarding);
     }
 }
 
