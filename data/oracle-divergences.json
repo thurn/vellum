@@ -16789,5 +16789,81 @@
       "monarch is a designation a player can have. There is no monarch in a ",
       "game until an effect instructs a player to become the monarch.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Multiversal Passage",
+    "scenario": [
+      "the chosen type is defined before Urborg adds its type, whichever was ",
+      "first"
+    ],
+    "reason": [
+      "\"This land is the chosen type\" meets every criterion of a ",
+      "characteristic-defining ability, so CR 613.3 applies it before Urborg, ",
+      "Tomb of Yawgmoth adds Swamp. Forge applies characteristic-defining ",
+      "abilities first too, but the card's script does not mark this one with ",
+      "CharacteristicDefining, so Forge applies it in timestamp order and the ",
+      "land loses the Swamp type."
+    ],
+    "code": [
+      "forge-gui/res/cardsfolder/m/multiversal_passage.txt#S:Mode$ Continuous"
+    ],
+    "cr": [
+      "CR 604.3a (https://yawgatog.com/resources/magic-rules/#R6043a): \"A ",
+      "static ability is a characteristic-defining ability if it meets the ",
+      "following criteria: (1) It defines an object's colors, subtypes, ",
+      "power, or toughness; (2) it is printed on the card it affects, it was ",
+      "granted to the token it affects by the effect that created the token, ",
+      "or it was acquired by the object it affects as the result of a copy ",
+      "effect or text-changing effect; (3) it does not directly affect the ",
+      "characteristics of any other objects; (4) it is not an ability that an ",
+      "object grants to itself; and (5) it does not set the values of such ",
+      "characteristics only if certain conditions are met.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ajani, Nacatl Pariah",
+    "scenario": "Doubling Season makes two Cats and two reflexive triggers",
+    "reason": [
+      "XMage fires the \"When you do\" ability once after creating the ",
+      "tokens, however many were created. The card's ruling of 2024-06-07 ",
+      "says that with Doubling Season it triggers once for each Cat Warrior ",
+      "made this way."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/a/AjaniNacatlPariah.java",
+      "#AjaniNacatlAvengerZeroEffect.apply"
+    ],
+    "cr": [
+      "CR 603.12a (https://yawgatog.com/resources/magic-rules/#R60312a): ",
+      "\"Normally, if the trigger event or events occur multiple times during ",
+      "the resolution of the spell or ability that created it, the reflexive ",
+      "triggered ability will trigger once for each of those times. However, ",
+      "if a resolving spell or ability includes a choice to pay a cost ",
+      "multiple times and creates a triggered ability that triggers when that ",
+      "payment is made, paying that cost one or more times causes the ",
+      "reflexive triggered ability to trigger only once.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hit the Mother Lode",
+    "scenario": "Hit the Mother Lode makes no Treasures with an empty library",
+    "reason": [
+      "No card is exiled, so there is no discovered card whose mana value ",
+      "could be less than 10, and no Treasure is made. XMage takes the mana ",
+      "value of the missing card as 0 and makes ten Treasure tokens."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/h/HitTheMotherLode.java#HitTheMotherLodeEffect",
+      ".apply"
+    ],
+    "cr": [
+      "CR 701.57c (https://yawgatog.com/resources/magic-rules/#R70157c): \"If ",
+      "the final card exiled during the process described in rule 701.57a has ",
+      "mana value N or less, it is the 'discovered card,' regardless of ",
+      "whether it was cast or put into a player's hand.\""
+    ]
   }
 ]

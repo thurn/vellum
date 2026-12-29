@@ -201,24 +201,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Ajani, Nacatl Pariah",
-    "scenario": "Doubling Season makes two Cats and two reflexive triggers",
-    "kind": "unproven",
-    "reason": [
-      "XMage triggers \"When you do\" once for creating both Cat Warriors, ",
-      "and Vellum and Forge trigger it once for each token. CR 603.12a counts ",
-      "how many times the event occurred during the resolution, and no ruling ",
-      "says whether two tokens created at once are two times."
-    ],
-    "cr": [
-      "CR 603.2c (https://yawgatog.com/resources/magic-rules/#R6032c): \"An ",
-      "ability triggers only once each time its trigger event occurs. ",
-      "However, it can trigger repeatedly if one event contains multiple ",
-      "occurrences.\""
-    ]
-  },
-  {
-    "oracle": "xmage",
     "card": "Boros Reckoner",
     "scenario": "generated 18: attack on the battlefield with a shield counter",
     "kind": "unproven",
@@ -1329,29 +1311,6 @@
     ]
   },
   {
-    "oracle": "forge",
-    "card": "Multiversal Passage",
-    "scenario": [
-      "the chosen type is defined before Urborg adds its type, whichever was ",
-      "first"
-    ],
-    "kind": "unproven",
-    "reason": [
-      "XMage and Vellum read Multiversal Passage's \"This land is the chosen ",
-      "type\" as a characteristic-defining ability (CR 604.3a), which applies ",
-      "before an older Urborg, Tomb of Yawgmoth. Forge applies it in ",
-      "timestamp order, so the land loses the Swamp type. No ruling says ",
-      "which is right."
-    ],
-    "cr": [
-      "CR 613.3 (https://yawgatog.com/resources/magic-rules/#R6133): \"Within ",
-      "layers 2-6, apply effects from characteristic-defining abilities first ",
-      "(see rule 604.3), then all other effects in timestamp order (see rule ",
-      "613.7). Note that dependency may alter the order in which effects are ",
-      "applied within a layer. (See rule 613.8.)\""
-    ]
-  },
-  {
     "oracle": "xmage",
     "card": "The Capitoline Triad",
     "scenario": [
@@ -1638,24 +1597,6 @@
       "kicker costs, that spell has been 'kicked.' If a spell has two kicker ",
       "costs or has multikicker, it may be kicked multiple times. See rule ",
       "601.2b.\""
-    ]
-  },
-  {
-    "oracle": "xmage",
-    "card": "Hit the Mother Lode",
-    "scenario": "Hit the Mother Lode makes no Treasures with an empty library",
-    "kind": "unproven",
-    "reason": [
-      "No card is exiled, so there is no discovered card. XMage takes its ",
-      "mana value as 0 and makes ten Treasure tokens. Vellum and Forge make ",
-      "none, because no discovered card's mana value is less than 10. CR ",
-      "107.2 uses 0 for a number that can't be determined, which may support ",
-      "XMage's reading, and no ruling settles it."
-    ],
-    "cr": [
-      "CR 107.2 (https://yawgatog.com/resources/magic-rules/#R1072): \"If ",
-      "anything needs to use a number that can't be determined, either as a ",
-      "result or in a calculation, it uses 0 instead.\""
     ]
   },
   {
