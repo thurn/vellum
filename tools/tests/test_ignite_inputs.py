@@ -1077,7 +1077,7 @@ def test_module_gate_discovery(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
     assert declarations["pytest"]["gate_skip_under"] == ["modules"]
     assert declarations["module"]["gate_inputs_run_on_replay"]
     assert "{stage}" in declarations["module"]["list"]
-    root = tmp_path / "checkout"
+    root: Path = tmp_path / "checkout"
     directory = root / "modules"
     directory.mkdir(parents=True)
     api = root / "engine/crates/vellum_module"
