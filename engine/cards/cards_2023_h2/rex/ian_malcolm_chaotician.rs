@@ -7,6 +7,7 @@
 //! During each player's turn, that player may cast a spell from among the cards they don't own
 //! exiled with Ian Malcolm, and mana of any type can be spent to cast it.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
