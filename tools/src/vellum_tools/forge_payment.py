@@ -150,6 +150,7 @@ def resolve_after_choice(before: JsonObject, after: JsonObject) -> JsonObject | 
         "card-to-copy",
         "door",
         "one-of",
+        "bid-life",
         "add-counter-kind",
         "choose-keyword",
         "vote",
@@ -160,7 +161,7 @@ def resolve_after_choice(before: JsonObject, after: JsonObject) -> JsonObject | 
         # Forge asks learn's one card, whether to forage, which token to create or card to
         # copy, an entering permanent's anchor word, form or starting chapter, the door to
         # unlock or lock, which instruction to follow, which counter or keyword to grant,
-        # or each player's vote while the spell or ability resolves.
+        # or each player's bid or vote while the spell or ability resolves.
         return None
     if before.get("purpose") in (
         "choose-pile",

@@ -594,6 +594,21 @@ def zone_pick(
     return None
 
 
+def queue_sacrifice_target(
+    exporter: Exporter, who: str, p: Position, card: str | None, source: str | None
+) -> bool:
+    """Some optional sacrifices ask directly for one target instead of a choice."""
+    if not source or not xmage_classes.uses(
+        source, "player.chooseTarget(Outcome.Sacrifice, target, source, game)"
+    ):
+        return False
+    target = (
+        "TestPlayer.TARGET_SKIP" if card is None else java_string(p.object_name(card))
+    )
+    exporter.emit(f"addTarget({who}, {target});")
+    return True
+
+
 def choice_command(
     exporter: Exporter, source: str | None, kind: str, purpose: object = None
 ) -> str:

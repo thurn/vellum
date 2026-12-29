@@ -37,6 +37,19 @@ def activation_target(
     return None
 
 
+def refuse_battlefield_throw(cards: Cards, trace: Sequence[Json]) -> None:
+    """The oracles have separate collision models, with no input for Vellum's aim."""
+    for position in trace:
+        purpose = position.get("purpose")
+        stack = cast(list[Json], position.get("stack", []))
+        if purpose == "throw" or (
+            purpose == "choose-player"
+            and stack
+            and cards.instruction(cast(str, stack[-1]["name"]), "Throw")
+        ):
+            raise Unsupported("a physical battlefield throw with a scripted aim")
+
+
 def refuse_random_choices(cards: Cards, setup: Json) -> None:
     """Refuses a scenario with a card that chooses at random when a player starts with two or
     more cards in their hand or in their graveyard (the zones such a choice is made from), or

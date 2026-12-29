@@ -55,10 +55,11 @@ def answered(
                 '"Frog", "Octopus", source, game',
                 '"4/1", "1/4", source, game',
                 "FaceVillainousChoice",
+                "otherwise on bottom)?",
+                "Otherwise, untaps all tapped",
             )
         ):
-            # XMage offers the two forms, or the two options of a villainous choice, as a
-            # yes-or-no choice, with yes for the first.
+            # These implementations use yes for the first of two effects.
             exporter.emit(f"setChoice({who}, {'true' if n == 0 else 'false'});")
         else:
             exporter.emit(f"setBranchChoice({who}, {n});")

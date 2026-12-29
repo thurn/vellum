@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, cast
 from . import xmage_classes
 from .card_facts import Json, Unsupported
 from .xmage_java import java_string
+from .xmage_optional import emit_move_any_counters
 
 if TYPE_CHECKING:
     from .xmage import Exporter
@@ -44,6 +45,49 @@ def number_answer(who: str, payer: str | None, n: int, at: str) -> list[str]:
     if n == 1:
         number = f'setOptionalChoice({who}, {at}, "X=1");'
     return [f"setChoice({who}, true);", number]
+
+
+def queue_number(
+    exporter: Exporter, who: str, asked: object, pick: Json, p: Position, of: str | None
+) -> bool:
+    """Queue answers XMage takes as numbers from `getAmount`."""
+    if asked == "bid-life":
+        life_bid(exporter, who, cast(int, pick["n"]))
+        return True
+    if not isinstance(asked, str) or asked not in (
+        "pay-any-counters",
+        "pay-any-life",
+        "put-counters",
+        "choose-number",
+        "read-ahead",
+    ):
+        return False
+    n = cast(int, pick["n"])
+    if not 0 <= n <= 2**31 - 1:
+        raise Unsupported(f"{n} counters: outside XMage's integer range")
+    if asked == "put-counters" and emit_move_any_counters(exporter, who, p, of, n):
+        return True
+    payer = payer_name(asked, of, p)
+    for line in number_answer(who, payer, n, exporter.at(p)):
+        exporter.emit(line)
+    return True
+
+
+def life_bid(exporter: Exporter, who: str, n: int) -> None:
+    """XMage asks for the opening bid, then asks whether to raise before each later amount."""
+    high: int | None = None
+    index = exporter.index
+    while index > 0 and exporter.trace[index - 1].purpose == "bid-life":
+        index -= 1
+        action = exporter.actions[index]
+        if action.get("action") == "Answer":
+            prior = cast(int, cast(Json, action["pick"])["n"])
+            high = max(high, prior) if high is not None else prior
+    if high is not None:
+        exporter.emit(f"setChoice({who}, {'true' if n > high else 'false'});")
+        if n <= high:
+            return
+    exporter.emit(f'setChoice({who}, "X={n}");')
 
 
 def cost_parts(exporter: Exporter, card: str, how: str, index: int) -> list[Json]:

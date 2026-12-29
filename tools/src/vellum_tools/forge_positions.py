@@ -124,7 +124,7 @@ def advance_to_unfinished_search(
 
 def place(step: JsonObject, position: JsonObject) -> None:
     """Record where Forge should take the step."""
-    if step.get("purpose") == "discard" and "turn" in position:
+    if step.get("purpose") in ("discard", "one-of") and "turn" in position:
         step.update(turn=position["turn"], phase=PHASES[cast(str, position["step"])])
     if position.get("kind") != "Priority":
         return

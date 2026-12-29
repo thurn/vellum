@@ -13,7 +13,9 @@ from vellum_tools.xmage_counters import (
     announced_x,
     commands,
     number_answer,
+    queue_number,
 )
+from vellum_tools.xmage_trace import Position
 
 
 def test_one_permanent_that_gives_both_counters_is_chosen_once() -> None:
@@ -37,7 +39,9 @@ def test_counters_left_unasked_are_refused() -> None:
         commands("playerA", "1, PhaseStep.X", 2, ["Ornithopter"])
 
 
-def exporter(*following: tuple[str, str | None, int | None]) -> Exporter:
+def exporter(
+    *following: tuple[str, str | None, int | None], lines: list[str] | None = None
+) -> Exporter:
     """An export at an activation, with the answers after it: the kind, the purpose and the
     number of each."""
     trace = [SimpleNamespace(purpose=None)]
@@ -45,7 +49,11 @@ def exporter(*following: tuple[str, str | None, int | None]) -> Exporter:
     for kind, purpose, n in following:
         trace.append(SimpleNamespace(purpose=purpose))
         actions.append({"action": "Answer", "kind": kind, "pick": {"n": n}})
-    return cast(Exporter, SimpleNamespace(index=0, trace=trace, actions=actions))
+    output = lines if lines is not None else []
+    return cast(
+        Exporter,
+        SimpleNamespace(index=0, trace=trace, actions=actions, emit=output.append),
+    )
 
 
 def test_the_announced_x_is_how_many_counters_leave() -> None:
@@ -65,6 +73,25 @@ def test_an_x_paid_without_a_choice_is_refused() -> None:
 
 
 AT = "1, PhaseStep.X"
+
+
+def test_each_life_bid_after_the_opening_is_a_raise_or_a_pass() -> None:
+    bids = [1, 4, 0, 5, 5]
+    lines: list[str] = []
+    auction = exporter(*[("Mode", "bid-life", bid) for bid in bids], lines=lines)
+    position = cast(Position, None)
+    for index, bid in enumerate(bids, start=1):
+        auction.index = index
+        assert queue_number(auction, "playerA", "bid-life", {"n": bid}, position, None)
+    assert lines == [
+        'setChoice(playerA, "X=1");',
+        "setChoice(playerA, true);",
+        'setChoice(playerA, "X=4");',
+        "setChoice(playerA, false);",
+        "setChoice(playerA, true);",
+        'setChoice(playerA, "X=5");',
+        "setChoice(playerA, false);",
+    ]
 
 
 @pytest.mark.parametrize(

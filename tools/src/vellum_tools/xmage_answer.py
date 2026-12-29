@@ -45,7 +45,6 @@ from .xmage_optional import (
     answer_optional_pick,
     cascade_land_pick,
     discard_or_another,
-    emit_move_any_counters,
     forced_to_discard_next,
     granted_hand_put,
     may_discard,
@@ -99,6 +98,7 @@ from .xmage_take import (
     puts_one_looked_at,
     queue_discard,
     queue_hidden_pick,
+    queue_sacrifice_target,
     take,
     taking_card,
     zone_pick,
@@ -144,23 +144,7 @@ def queue_answer(
     if chosen := oracle_choices.xmage_choice(exporter.faces.oracle, asked, pick, p):
         exporter.emit(f"setChoice({who}, {chosen});")
         return
-    if asked in (
-        "pay-any-counters",
-        "pay-any-life",
-        "put-counters",
-        "choose-number",
-        "read-ahead",
-    ):
-        # XMage asks how many counters to pay, put or enter with using `getAmount`, which its test
-        # player answers from an "X=" choice, and asks nothing when the player has none.
-        n = cast(int, pick["n"])
-        if not 0 <= n <= 2**31 - 1:
-            raise Unsupported(f"{n} counters: outside XMage's integer range")
-        if asked == "put-counters" and emit_move_any_counters(exporter, who, p, of, n):
-            return
-        payer = xmage_counters.payer_name(asked, of, p)
-        for line in xmage_counters.number_answer(who, payer, n, exporter.at(p)):
-            exporter.emit(line)
+    if xmage_counters.queue_number(exporter, who, asked, pick, p, of):
         return
     if asked == "pay-up-to":
         # XMage loops `cost.pay` up to `most` times without a `chooseUse`; float the mana Vellum
@@ -219,7 +203,6 @@ def queue_answer(
         # The trigger of a card discarded for the spell's cost, which Vellum resolved without
         # giving a player priority.
         exporter.emit(f"resolveTop({exporter.at(p)}, {who});")
-    source = of or (cast(str, p.stack[-1]["name"]) if p.stack else None)
     if xmage_color_set(exporter, who, action, p, source or ""):
         return
     if xmage_rooms.answered(exporter, who, pick, p, purpose, source):
@@ -397,7 +380,10 @@ def queue_answer(
     resolving = source or ""
     if xmage_chosen_x.answered(exporter, who, action, p, source, purpose):
         return
-    if xmage_evidence.answered(exporter, who, action, p, card, source, purpose):
+    if (
+        purpose == "may-sacrifice"
+        and queue_sacrifice_target(exporter, who, p, card, source)
+    ) or xmage_evidence.answered(exporter, who, action, p, card, source, purpose):
         return
     if top_or_bottom_answered(exporter, who, kind, what, p, purpose, resolving):
         return

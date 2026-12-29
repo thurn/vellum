@@ -425,6 +425,7 @@ public final class VellumForgeHarness {
         Mode mode = Mode.PLAY;
         // While resolving: the stack entry that has to leave the stack.
         SpellAbilityStackInstance resolving;
+        SpellAbility scriptedAuction;
         int resolveStackLimit;
         /** What is left of the counters that the resolving object distributes, by permanent. */
         List<JsonObject> shares = new ArrayList<>();
@@ -1386,9 +1387,7 @@ public final class VellumForgeHarness {
                     return null;
                 }
                 if (purpose.equals("discard") && (head.get("kind").getAsString().equals("YesNo")
-                        || head.has("turn") && (phases.getTurn() < head.get("turn").getAsInt()
-                        || phases.getTurn() == head.get("turn").getAsInt()
-                        && phases.getPhase().isBefore(PhaseType.valueOf(head.get("phase").getAsString()))))) {
+                        || beforeScriptedPhase(head, phases))) {
                     // An ability that triggers later can draw and ask what to discard. Vellum
                     // only stops at that choice, so Forge passes the priorities on the way.
                     return null;
@@ -1397,6 +1396,11 @@ public final class VellumForgeHarness {
                     // The offer of a suspended card comes when its last time counter is removed
                     // in its owner's upkeep (CR 702.62a), which Vellum reaches without the
                     // priority that only passes in the steps before: pass here until Forge asks.
+                    return null;
+                }
+                if ((purpose.equals("one-of") || purpose.equals("may")) && beforeScriptedPhase(head, phases)) {
+                    // An end step or later turn can trigger a resolving choice. Vellum skipped
+                    // the priorities before that choice, which Forge still needs to pass.
                     return null;
                 }
                 if (!UNASKED_PURPOSES.contains(purpose) && (!game.getStack().isEmpty() || phases.inCombat())) {
@@ -1466,6 +1470,16 @@ public final class VellumForgeHarness {
                         throw new StepFailed("Resolve with an empty stack at step " + (next - 1));
                     }
                     resolving = resolvedLast(step);
+                    SpellAbility effect = resolving.getSpellAbility();
+                    if (effect instanceof WrappedAbility wrapped) {
+                        effect = wrapped.getWrappedAbility();
+                    }
+                    // A targeted counter-removal trigger can omit the option to decline.
+                    // Expose the recorded resolution choice even when the target has no counters.
+                    if (effect.getApi() == ApiType.RemoveCounter
+                            && isAnswerFor(peekPastAsserts(), effect.getActivatingPlayer(), "may")) {
+                        effect.getMapParams().put("Optional", "True");
+                    }
                     resolveStackLimit = step.has("remaining_stack")
                             ? step.get("remaining_stack").getAsInt() : Integer.MAX_VALUE;
                     shares.clear();
@@ -1620,6 +1634,12 @@ public final class VellumForgeHarness {
             PhaseHandler phases = game.getPhaseHandler();
             return phases.getTurn() == advance.get("turn").getAsInt()
                     && phases.getPhase() == PhaseType.valueOf(advance.get("phase").getAsString());
+        }
+
+        boolean beforeScriptedPhase(JsonObject step, PhaseHandler phases) {
+            return step.has("turn") && (phases.getTurn() < step.get("turn").getAsInt()
+                    || phases.getTurn() == step.get("turn").getAsInt()
+                    && phases.getPhase().isBefore(PhaseType.valueOf(step.get("phase").getAsString())));
         }
 
         boolean reached() {
@@ -5089,6 +5109,12 @@ public final class VellumForgeHarness {
 
         @Override
         public boolean chooseBinary(SpellAbility sa, String question, BinaryChoiceType kind, Boolean defaultVal) {
+            if (kind == BinaryChoiceType.TapOrUntap && sa != null && sa.getApi() == ApiType.TapOrUntapAll) {
+                JsonObject branch = run.takeFor(player, "one-of");
+                if (branch != null) {
+                    return branch.get("n").getAsInt() == 0;
+                }
+            }
             if (kind == BinaryChoiceType.HeadsOrTails) {
                 // Replays Vellum's flip (CR 705.2): call heads, and the coin lands as Vellum's did.
                 if (!run.scenario.has("flips")) {
@@ -5652,6 +5678,14 @@ public final class VellumForgeHarness {
 
         @Override
         public boolean confirmAction(SpellAbility sa, PlayerActionConfirmMode mode, String message, List<String> options, Card cardToShow, Map<String, Object> params) {
+            if (sa != null && mode == PlayerActionConfirmMode.ChangeZoneToAltDestination
+                    && "Library".equals(sa.getParam("Destination"))
+                    && "Library".equals(sa.getParam("DestinationAlternative"))) {
+                JsonObject branch = run.takeFor(player, "one-of");
+                if (branch != null) {
+                    return branch.get("n").getAsInt() == 0;
+                }
+            }
             // Forge's script makes damage divided on resolution optional where the card does not,
             // as Master of the Wild Hunt's, so it is always dealt.
             if (sa != null && sa.hasParam("DividerOnResolution")) {
@@ -6110,11 +6144,32 @@ public final class VellumForgeHarness {
 
         @Override
         public Integer announceRequirements(SpellAbility ability, int min, int max, String announce) {
+            if (ability != null && ability.getApi() == ApiType.BidLife) {
+                JsonObject opening = run.takeFor(player, "bid-life");
+                if (opening != null) {
+                    run.scriptedAuction = ability;
+                    return opening.get("n").getAsInt();
+                }
+            }
             JsonObject payUpTo = run.takeFor(player, "pay-up-to");
             if (payUpTo != null) {
                 return counters(payUpTo, min, max);
             }
             return super.announceRequirements(ability, min, max, announce);
+        }
+
+        private int bidIncrease;
+
+        @Override
+        public boolean confirmBidAction(SpellAbility sa, PlayerActionConfirmMode mode, String message, int high, Player winner) {
+            if (sa != run.scriptedAuction) {
+                return super.confirmBidAction(sa, mode, message, high, winner);
+            }
+            // Forge also asks the high bidder and repeats the round after a raise. The
+            // script visits only the other players, and records an absolute bid.
+            JsonObject bid = player == winner ? null : run.takeFor(player, "bid-life");
+            bidIncrease = bid == null ? 0 : bid.get("n").getAsInt() - high;
+            return bidIncrease > 0;
         }
 
         @Override
@@ -6158,6 +6213,14 @@ public final class VellumForgeHarness {
 
         @Override
         public int chooseNumber(SpellAbility sa, String title, int min, int max) {
+            if (sa != null && sa.getApi() == ApiType.BidLife && bidIncrease > 0) {
+                int increase = bidIncrease;
+                bidIncrease = 0;
+                if (increase < min || increase > max) {
+                    throw new Unsupported("Forge cannot raise a life bid by " + increase);
+                }
+                return increase;
+            }
             if (sa != null && sa.isHarmonize()) {
                 return harmonizePower();
             }
@@ -6417,7 +6480,13 @@ public final class VellumForgeHarness {
                 }
                 Cost payment = cost.copy();
                 payment.getCostParts().set(0, run.new ScriptedSacrifice(sacrifice, picks));
-                return new CostPayment(payment, sa).payComputerCosts(new AiCostDecision(player, sa, true));
+                boolean paid = new CostPayment(payment, sa).payComputerCosts(new AiCostDecision(player, sa, true));
+                // The choice to copy comes after the sacrifice has already been paid.
+                if (paid && sa.getApi() == ApiType.CopySpellAbility
+                        && run.isAnswerFor(run.peekPastAsserts(), player, "may")) {
+                    sa.getMapParams().put("Optional", "True");
+                }
+                return paid;
             }
             if (!chosenWay) {
                 JsonObject pick = run.take(player, YES_NO, "pay " + words(cost) + " for " + sa);

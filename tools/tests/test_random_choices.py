@@ -8,7 +8,11 @@ from typing import cast
 import pytest
 
 from vellum_tools.card_facts import Cards, Json, Unsupported
-from vellum_tools.random_choices import refuse_random_choices, refuse_random_piles
+from vellum_tools.random_choices import (
+    refuse_battlefield_throw,
+    refuse_random_choices,
+    refuse_random_piles,
+)
 
 WHIMS = "Whims of the Fates"
 
@@ -35,6 +39,15 @@ class FakeCards:
         if kind in self._instructions.get(name, set()):
             return {"kind": kind}
         return None
+
+
+def test_a_throw_is_refused_from_the_first_question() -> None:
+    cards = cast(Cards, FakeCards({"Chaos Orb": {"Throw"}}, {}))
+    for purpose in ("choose-player", "throw"):
+        position: Json = {"purpose": purpose, "stack": [{"name": "Chaos Orb"}]}
+        with pytest.raises(Unsupported, match="physical battlefield throw"):
+            refuse_battlefield_throw(cards, [position])
+    refuse_battlefield_throw(cards, [{"purpose": "priority", "stack": []}])
 
 
 def separated(battlefield: list[str], picks: list[str | None]) -> Json:

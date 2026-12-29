@@ -54,6 +54,7 @@ from .oracle_counters import FORGE_ENUM_COUNTERS, require_counter
 from .outlets import refuse_outlet_payments
 from .random_choices import (
     activation_target,
+    refuse_battlefield_throw,
     refuse_random_choices,
     refuse_random_piles,
 )
@@ -367,6 +368,7 @@ def export(
             mixed_pools: set[object] = set()
             floating_pool = False
             trace = cast(list[JsonObject], entry.get("trace", []))
+            refuse_battlefield_throw(described, trace)
             if any(position.get("subgame_depth") for position in trace):
                 raise Unsupported("the exporter cannot script turns in a subgame")
             # The harness starts after the opening hand of a single game.
@@ -560,6 +562,7 @@ def export(
                     purpose = "enters-exile"
                 converted = step(action, described, purpose)
                 if converted is not None:
+                    place(converted, position)
                     if converted.get("purpose") == "one-of":
                         split_optional_choice(steps, converted, position)
                     if purpose == "madness" and not resolves(steps):
@@ -636,7 +639,6 @@ def export(
                     unchecked += 1
                 else:
                     resolve_cast_before(steps, converted, actions, trace, i)
-                    place(converted, position)
                     if (
                         purpose == "resolving-mana-color"
                         and converted.get("kind") == "ChooseUpTo"

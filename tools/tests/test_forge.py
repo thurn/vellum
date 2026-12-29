@@ -693,6 +693,99 @@ def test_forge_leaves_the_colors_recorded_by_a_payment_plan(
     assert result["status"] == "pass", result
 
 
+def test_forge_replays_choices_during_resolution(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def cast_spell(card: str, *taps: str) -> Json:
+        return {"op": "cast", "player": 0, "card": card, "taps": list(taps)}
+
+    def answer(player: int, kind: str, purpose: str, pick: Json) -> Json:
+        return {
+            "op": "answer",
+            "player": player,
+            "kind": kind,
+            "purpose": purpose,
+            "pick": pick,
+        }
+
+    def check(kind: str, **fields: object) -> Json:
+        return {"op": "assert", "assertion": {"assert": kind, **fields}}
+
+    def count(who: int, zone: str, card: str, amount: int = 1) -> Json:
+        return check("Count", player=who, zone=zone, card=card, count=amount)
+
+    resolve: Json = {"op": "resolve"}
+    cases: dict[str, tuple[str, list[Json]]] = {
+        "a declined counter removal": (
+            "p0hand=Medicine Runner\np0battlefield=Forest;Forest\np1battlefield=Island",
+            [
+                cast_spell("Medicine Runner", "Forest", "Forest"),
+                resolve,
+                answer(0, "Target", "target", {"pick": "Card", "card": "Island"}),
+                resolve,
+                answer(0, "YesNo", "may", {"pick": "No"}),
+                controls(0, "Medicine Runner"),
+            ],
+        ),
+        "a raised life bid": (
+            "p0hand=Pain's Reward\np0battlefield=Swamp;Swamp;Swamp\n"
+            "p1library=Island;Island;Island;Island",
+            [
+                cast_spell("Pain's Reward", "Swamp", "Swamp", "Swamp"),
+                resolve,
+                answer(0, "Mode", "bid-life", {"pick": "Number", "n": 1}),
+                answer(1, "Mode", "bid-life", {"pick": "Number", "n": 3}),
+                answer(0, "Mode", "bid-life", {"pick": "Number", "n": 3}),
+                check("Life", player=1, life=17),
+                count(1, "Hand", "Island", 4),
+            ],
+        ),
+        "sacrificing a land then declining the copy": (
+            "p0hand=Chain of Vapor\np0battlefield=Island\np1battlefield=Grizzly Bears;Forest",
+            [
+                cast_spell("Chain of Vapor", "Island"),
+                answer(
+                    0, "Target", "target", {"pick": "Card", "card": "Grizzly Bears"}
+                ),
+                resolve,
+                answer(
+                    1, "ChooseUpTo", "may-sacrifice", {"pick": "Card", "card": "Forest"}
+                ),
+                answer(1, "YesNo", "may", {"pick": "No"}),
+                count(1, "Hand", "Grizzly Bears"),
+                count(1, "Graveyard", "Forest"),
+            ],
+        ),
+        "an untap choice from an end step sacrifice": (
+            "p0battlefield=Impetuous Devils;Hellrider|Tapped;Vexing Devil\n"
+            "p1battlefield=Faces of the Past",
+            [
+                {
+                    **answer(1, "Mode", "one-of", {"pick": "Number", "n": 1}),
+                    "turn": 3,
+                    "phase": "END_OF_TURN",
+                },
+                check("Tapped", player=0, card="Hellrider", count=0),
+            ],
+        ),
+    }
+    opening: str = "turn=3\nactiveplayer=p0\nactivephase=MAIN1\np0life=20\np1life=20"
+
+    def scenario(name: str, state: str, script: list[Json]) -> Json:
+        return {
+            "card": "Island",
+            "name": name,
+            "seed": 0,
+            "state": f"{opening}\n{state}",
+            "steps": script,
+        }
+
+    scenarios = [scenario(name, *case) for name, case in cases.items()]
+    results = all_played_in_forge(scenarios, tmp_path, monkeypatch)
+    assert {r["name"]: r["failures"] for r in results} == {name: [] for name in cases}
+    assert {r["status"] for r in results} == {"pass"}
+
+
 def test_forge_replays_recorded_taps_and_entry_choices(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1369,6 +1462,7 @@ def test_forge_stops_at_the_recorded_stack_depth_after_a_resolution_choice(
         ("choose-pile", None),
         ("choose-revealed-pile", None),
         ("search-zone", None),
+        ("bid-life", None),
     ],
 )
 def test_choosing_as_an_ability_resolves_leaves_nothing_for_forge_to_resolve(
@@ -1555,6 +1649,8 @@ def test_optional_branch_replays_the_decision_to_act(
         {
             "kind": "Mode",
             "purpose": "one-of",
+            "turn": 3,
+            "step": "End",
             "offer": {"count": 2, "optional": True},
             "forced": [],
             "flips": [],
@@ -1563,6 +1659,9 @@ def test_optional_branch_replays_the_decision_to_act(
     scenarios, skipped = forge.export([entry], card_store.STORE)
     assert skipped == []
     assert [(s["purpose"], s["pick"]) for s in steps(scenarios[0])] == answers
+    assert all(
+        (s["turn"], s["phase"]) == (3, "END_OF_TURN") for s in steps(scenarios[0])
+    )
 
 
 def test_unless_payment_replays_the_source_used_before_the_next_spell() -> None:

@@ -10,7 +10,11 @@ from . import oracle_names
 from .card_facts import Json, Unsupported
 from .oracle_tokens import xmage_token
 from .outlets import refuse_outlet_payments
-from .random_choices import refuse_random_choices, refuse_random_piles
+from .random_choices import (
+    refuse_battlefield_throw,
+    refuse_random_choices,
+    refuse_random_piles,
+)
 from .xmage import Exporter
 from .xmage_guards import refuse_card_bugs
 from .xmage_java import (
@@ -58,6 +62,7 @@ def _export_one(
         if missing:
             raise Unsupported(f"XMage lacks {', '.join(missing)}")
         trace = cast(list[Json], entry.get("trace", []))
+        refuse_battlefield_throw(writer.cards, trace)
         if any(position.get("subgame_depth") for position in trace):
             raise Unsupported("the exporter cannot script turns in a subgame")
         writer.cards.refuse_unplaceable_setup(writer.setup)

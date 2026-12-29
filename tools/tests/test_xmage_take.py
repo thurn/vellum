@@ -40,6 +40,27 @@ def queued(library: list[str], picks: list[str], before: list[Json]) -> list[str
 CAST: list[Json] = [{"action": "Cast"}, {"action": "Resolve"}]
 
 
+@pytest.mark.parametrize(
+    ("card", "expected"),
+    [("Forest", '"Forest"'), (None, "TestPlayer.TARGET_SKIP")],
+)
+def test_chain_of_vapor_sacrifice_uses_the_target_queue(
+    monkeypatch: pytest.MonkeyPatch, card: str | None, expected: str
+) -> None:
+    monkeypatch.setattr(
+        xmage_classes,
+        "uses",
+        lambda source, call: source == "Chain of Vapor" and "chooseTarget" in call,
+    )
+    lines: list[str] = []
+    exporter = cast(Exporter, SimpleNamespace(emit=lines.append))
+    p = cast(Position, SimpleNamespace(object_name=lambda name: name))
+    assert xmage_take.queue_sacrifice_target(
+        exporter, "playerB", p, card, "Chain of Vapor"
+    )
+    assert lines == [f"addTarget(playerB, {expected});"]
+
+
 def test_the_card_left_after_the_last_pick_is_answered_too() -> None:
     three = queued(["Oust", "Island", "Shock", "Bolt"], ["Shock", "Oust"], CAST)
     assert three == [
