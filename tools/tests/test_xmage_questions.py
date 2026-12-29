@@ -542,6 +542,45 @@ def test_resolution_skips_optional_may_pay_when_another_trigger_asks_a_choice() 
         ] == expected
 
 
+def test_resolution_skips_unasked_may_pay_from_another_step_trigger() -> None:
+    card = "Grub, Notorious Auntie"
+    stack = [{"name": card, "spell": False, "controller": 0}]
+    attack_step = choice_position(
+        card, "Priority", "priority", stack=stack, step="DeclareAttackers"
+    )
+    may_pay_step = choice_position(
+        card, "Priority", "priority", stack=stack, step="PrecombatMain"
+    )
+    later = choice_position(card, "Priority", "priority", stack=[])
+    abilities: list[dict[str, object]] = [
+        {
+            "kind": "Triggered",
+            "trigger": "Attacks",
+            "instructions": [{"kind": "Blight"}],
+        },
+        {
+            "kind": "Triggered",
+            "trigger": "Step",
+            "trigger_step": "PrecombatMain",
+            "instructions": [
+                {"kind": "MayPay", "player": "You", "cost": {"mana": "{B}"}}
+            ],
+        },
+    ]
+    for before, expected in [
+        (attack_step, []),
+        (
+            may_pay_step,
+            ['setOptionalChoice(playerA, 1, PhaseStep.PRECOMBAT_MAIN, "No");'],
+        ),
+    ]:
+        exporter = choice_exporter(card, abilities, [{"action": "Resolve"}])
+        exporter.entry["trace"] = [vars(before), vars(later)]
+        exporter.trace = [before, later]
+        exporter.act(exporter.actions[0], before)
+        assert [
+            line for line in exporter.lines if "setOptionalChoice" in line
+        ] == expected
 @pytest.mark.parametrize(
     ("pick", "command"),
     [

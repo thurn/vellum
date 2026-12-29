@@ -19619,5 +19619,14 @@
       "different",
       "opponent"
     ]
+  },
+  "Grub, Storied Matriarch // Grub, Notorious Auntie": {
+    "reason": "wording",
+    "note": "\"It\" refers to the blighted creature, \"~\" refers to the token itself inside its granted trigger, and \"and that's tapped and attacking\" means the same as entering tapped and attacking.",
+    "missing": [
+      "blighted",
+      "creature"
+    ],
+    "extra": []
   }
 }

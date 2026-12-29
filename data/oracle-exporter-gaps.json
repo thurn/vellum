@@ -13583,6 +13583,18 @@
   },
   {
     "oracle": "forge",
+    "card": "Grub, Storied Matriarch",
+    "scenario": "generated 43: attack a player with less life",
+    "gap": "Vellum answered a \"blight\" choice for p0 that Forge never asked for; the Forge harness does not handle the blight choice purpose."
+  },
+  {
+    "oracle": "forge",
+    "card": "Grub, Storied Matriarch",
+    "scenario": "generated 64: wait for a step twice on the battlefield transformed",
+    "gap": "Vellum answered a \"blight\" choice for p0 that Forge never asked for; the Forge harness does not handle the blight choice purpose."
+  },
+  {
+    "oracle": "forge",
     "card": "Silver Surfer, Cosmic Voyager",
     "scenario": "Silver Surfer: returning land enters tapped, creature untapped",
     "gap": "The Forge harness ends the game before the TargetCount decision for Silver Surfer's enters trigger."

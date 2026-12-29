@@ -471,10 +471,12 @@ def resolution_skips(exporter: Exporter, before: Position) -> Iterable[str]:
     # pay it (`DoIfCostPaid`), where Vellum asks nothing (CR 118.3).
     # The payment is in the object on the stack: a permanent spell with a triggered ability
     # that offers one (Springheart Nantuko's landfall) is not asked as the spell resolves.
+    step = getattr(before, "step", None)
     may_pay = next(
         (
             i
             for a in abilities
+            if step is None or a.get("trigger_step") in (None, step)
             for i in cast(list[Json], a.get("instructions", []))
             if i["kind"] == "MayPay"
         ),
