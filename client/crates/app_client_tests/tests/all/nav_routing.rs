@@ -277,9 +277,20 @@ fn the_edited_field_and_the_catalog_keep_their_keys_until_escape() {
     assert!(field(&mut client, 4 * MS), "Down stays in the field");
     press(&mut client, KeyCode::Enter);
     assert_eq!(clicks(&mut client), [Click::Entry { index: 3 }]);
-    // Escape leaves the field.
+    // The first Escape clears the search and stays in the field, without answering the prompt.
+    let lists_island = |client: &mut Client, now| {
+        let frame = tick(client, now);
+        (frame.resolved.iter())
+            .any(|element| element.role == Role::Button && frame.name(element.name) == "Island")
+    };
+    assert!(!lists_island(&mut client, 5 * MS), "the search hides Island");
     press(&mut client, KeyCode::Escape);
-    assert!(!field(&mut client, 5 * MS), "Escape leaves the field");
+    assert!(lists_island(&mut client, 6 * MS), "Escape clears the search");
+    assert!(field(&mut client, 6 * MS), "the first Escape stays");
+    assert_eq!(clicks(&mut client), []);
+    // With the search empty, Escape leaves the field.
+    press(&mut client, KeyCode::Escape);
+    assert!(!field(&mut client, 7 * MS), "Escape leaves the field");
 }
 
 /// A `Split` tray prompt over the sample table: the hand cards stay in hand (not in the tray)
