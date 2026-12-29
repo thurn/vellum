@@ -181,7 +181,7 @@ def script(
     channel = bench.toolchain()
     build = counts.release_build(channel) + [
         "-p",
-        "vellum_client",
+        "vellum_app",
         "--bin",
         PROGRAM,
         "--features",

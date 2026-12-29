@@ -105,7 +105,7 @@ inputs = [
   "client/.cargo/config.toml",
   # Every workspace library and binary built by `shared_build`, without `tests/`, `benches/`,
   # `examples/`, mobile hosts, dev-dependencies, or engine crates the client does not link.
-  "crate-lib:vellum_client",
+  "crate-lib:vellum_app",
   "crate-lib:vellum_inspect",
   "crate-lib:vellum_record",
   "crate-lib:vellum_desktop",
@@ -381,7 +381,7 @@ outputs = ["engine/target/clippy"]
 # Debug cross-build of `vellum` for `x86_64-pc-windows-msvc` in its own target directory,
 # `client/target/windows-build`. Declaring it as a compiled product lets Ignite schedule it in a
 # build slot and reuse `client/target/windows-build` across trees instead of rebuilding cold.
-# Uses `crate-lib:vellum_client` so edits to unrelated crates, tests, benches, or examples do not
+# Uses `crate-lib:vellum_app` so edits to unrelated crates, tests, benches, or examples do not
 # invalidate the product.
 [product.client-windows-build]
 compiles = true
@@ -390,7 +390,7 @@ build = "uv run --quiet --project ../tools python -m vellum_tools.ignite.client_
 inputs = [
   ".cargo/config.toml",
   "client/.cargo/config.toml",
-  "crate-lib:vellum_client",
+  "crate-lib:vellum_app",
   "data/client/*.json",
   "data/client/conventions/**",
   "data/client/corpus.txt",
@@ -676,7 +676,7 @@ run = "uv run --quiet --project tools python -m vellum_tools.ignite.client_windo
 inputs = [
   ".cargo/config.toml",
   "client/.cargo/config.toml",
-  "crate-lib:vellum_client",
+  "crate-lib:vellum_app",
   "data/client/*.json",
   "data/client/conventions/**",
   "data/client/corpus.txt",
@@ -721,7 +721,7 @@ build = "uv run --quiet --project ../tools python -m vellum_tools.ignite.client_
 inputs = [
   ".cargo/config.toml",
   "client/.cargo/config.toml",
-  "crate-lib:vellum_client",
+  "crate-lib:vellum_app",
   # `vellum_client/src/data.rs` and `kit_base` include these (the `profiles`, the `effects`
   # that `vellum_client/build.rs` lists, and the loose `*.json` tuning files).
   "data/client/*.json",
@@ -755,7 +755,7 @@ inputs = [
 ]
 outputs = ["client/target/phone-clippy"]
 
-# Clippy over `vellum_client`'s library for the iOS and Android device targets, one check per
+# Clippy over `vellum_app`'s library for the iOS and Android device targets, one check per
 # target (tools/src/vellum_tools/ignite/client_phone.py). Code behind a `cfg` that includes or
 # leaves out the phones compiles only for them, so `client-clippy` on a Mac or Linux never sees
 # it. On 2026-12-11 an import made unconditional for a phone-only function stayed after that
@@ -807,14 +807,14 @@ always_when = [
 ]
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.client_phone client-phone-clippy list"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.client_phone client-phone-clippy run {checks}"
-# Everything below is read when `vellum_client` compiles for a phone, found by searching its
+# Everything below is read when `vellum_app` compiles for a phone, found by searching its
 # dependency closure for `include_str!`, `include_bytes!` and build scripts that read `data/`.
 # `data/client/conventions/**`, `data/client/corpus.txt` and `docs/sample-decks/**` are left
 # out: only `vellum_inspect` and the tests read them, and clippy over the library never builds those.
 inputs = [
   ".cargo/config.toml",
   "client/.cargo/config.toml",
-  "crate-lib:vellum_client",
+  "crate-lib:vellum_app",
   # `vellum_client/src/data.rs` and `kit_base` include these (the `profiles`, the `effects`
   # that `vellum_client/build.rs` lists, and the loose `*.json` tuning files).
   "data/client/*.json",
@@ -2460,7 +2460,7 @@ list_without_resources = true
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.client_startup_counts list"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.client_startup_counts run {checks}"
 inputs = [
-  "crate:vellum_client",
+  "crate:vellum_app",
   "engine/crates/vellum_card/**",
   "engine/crates/vellum_card_checks/**",
   "engine/crates/vellum_card_mutants/**",

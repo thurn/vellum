@@ -22,7 +22,7 @@ use super::live::{App, exchange};
 fn a_seeded_agent_game_finishes_with_images_nowhere() {
     // Agent runs disable telemetry, and neither the updater nor the table relay starts here.
     let scans = tempfile::tempdir().expect("an empty scan cache");
-    let output = Command::new(env!("CARGO_BIN_EXE_vellum"))
+    let output = Command::new(env!("CARGO_BIN_EXE_vellum_test"))
         .args([
             "--window",
             "none",
@@ -71,7 +71,7 @@ fn a_silent_image_origin_does_not_stop_frames() {
         accepted.send(()).unwrap();
         let _ = held.recv();
     });
-    let mut child = Command::new(env!("CARGO_BIN_EXE_vellum"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_vellum_test"))
         .args([
             "--fixture",
             "pay-default",
@@ -125,7 +125,7 @@ fn a_silent_image_origin_does_not_stop_frames() {
 
 #[test]
 fn a_fixture_with_no_window_runs_for_its_time_and_logs_its_frames() {
-    let output = Command::new(env!("CARGO_BIN_EXE_vellum"))
+    let output = Command::new(env!("CARGO_BIN_EXE_vellum_test"))
         .args([
             "--fixture",
             "verbs-zones",
@@ -161,7 +161,7 @@ fn exit_at_first_frame_ends_the_run_after_one_shown_frame() {
     // holds no settings, journal or calibration. `--for` only stops a run that never ends.
     let home = tempfile::tempdir().expect("an empty home folder");
     let scans = tempfile::tempdir().expect("an empty scan cache");
-    let output = Command::new(env!("CARGO_BIN_EXE_vellum"))
+    let output = Command::new(env!("CARGO_BIN_EXE_vellum_test"))
         .args([
             "--window",
             "none",
@@ -201,7 +201,7 @@ fn a_watched_app_probes_with_checkout_tuning_and_reloads_when_paused() {
     )
     .unwrap();
     // The runtime limit catches a missing reload. A successful run ends on the live quit request.
-    let mut child = Command::new(env!("CARGO_BIN_EXE_vellum"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_vellum_test"))
         .args([
             "--fixture",
             "verbs-zones",

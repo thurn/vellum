@@ -512,7 +512,7 @@ fn completion_list(recordings: Vec<vellum_inspect::pack::Recorded>) -> std::proc
     let dir = tempfile::tempdir().expect("a temporary folder");
     let path = dir.path().join("recordings.bin");
     vellum_inspect::pack::write(&path, recordings).expect("write the test pack");
-    std::process::Command::new(env!("CARGO_BIN_EXE_vellum"))
+    std::process::Command::new(env!("CARGO_BIN_EXE_vellum_test"))
         .arg("--completion-list")
         .env(vellum_inspect::recordings::PACK_ENV, path)
         .output()
@@ -689,7 +689,7 @@ fn autoplay_batch_reports_each_game_even_after_a_bad_seat() {
     use std::io::Write;
     use std::process::{Command, Stdio};
 
-    let mut child = Command::new(env!("CARGO_BIN_EXE_vellum"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_vellum_test"))
         .arg("--autoplay-batch")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

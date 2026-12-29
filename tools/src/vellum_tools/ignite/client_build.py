@@ -41,7 +41,7 @@ def shared_build() -> list[str]:
     """The `client` product's build. A function, since the scope lists the workspace's members
     (see `vellum_tools.workspace`)."""
     # Only the native product needs the final app. Module checks use package flags.
-    native = workspace.side_scope(paths.WORKSPACE, include_apps=True)
+    native = workspace.client_scope()
     return [
         *["cargo", "build", "--locked", "-q", *native],
         *["--profile", "test"],

@@ -1,6 +1,6 @@
 """Lists and runs the `client-phone-clippy` family in ignite/checks/client.toml.
 
-Its two checks run clippy over `vellum_client`'s library for the device targets that the iOS
+Its two checks run clippy over `vellum_app`'s library for the device targets that the iOS
 and Android hosts link. Code under
 `#[cfg(target_os = "ios")]`, `#[cfg(target_os = "android")]` or a `cfg` that leaves the phones
 out compiles only for those targets, so `client-clippy` on the host never sees it: an import used
@@ -65,9 +65,9 @@ TARGET_DIR = "target/phone-clippy"
 DIAGNOSTICS_DIR = "ignite-diagnostics"
 DIAGNOSTICS_VERSION = 2
 MAX_STORED_STDERR = 64_000
-# Git pathspecs, relative to the repository, of everything a phone build of `vellum_client` can
+# Git pathspecs, relative to the repository, of everything a phone build of `vellum_app` can
 # read. They cover the family's `inputs` in ignite/checks/client.toml; the three source
-# directories stand for `crate-lib:vellum_client`, so some edits there rerun more than needed.
+# directories stand for `crate-lib:vellum_app`, so some edits there rerun more than needed.
 KEY_PATHS = (
     "client",
     "engine",
@@ -111,7 +111,7 @@ def command(phone: Phone) -> list[str]:
     target = phone.target
     flags = ["--cap-lints=warn", *(f"-A{lint}" for lint in phone.allowed)]
     return [
-        *["cargo", "clippy", "--locked", "-p", "vellum_client", "--lib"],
+        *["cargo", "clippy", "--locked", "-p", "vellum_app", "--lib"],
         *["--target", target],
         *paths.own_target_args(Path(TARGET_DIR)),
         *["--config", f"target.{target}.rustflags={json.dumps(flags)}"],

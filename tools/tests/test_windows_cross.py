@@ -187,7 +187,7 @@ def test_client_windows_build_uses_dedicated_product_and_narrow_inputs(
     assert str(product["build"]).endswith("client_windows client-windows-build build")
     product_inputs = product["inputs"]
     assert isinstance(product_inputs, list)
-    assert "crate-lib:vellum_client" in product_inputs
+    assert "crate-lib:vellum_app" in product_inputs
     assert "engine/crates/**" not in product_inputs
     assert "engine/cards/**" not in product_inputs
     assert "tools/src/vellum_tools/ignite/client.py" not in product_inputs
@@ -197,7 +197,7 @@ def test_client_windows_build_uses_dedicated_product_and_narrow_inputs(
     assert family["list_needs"] == ["python-env"]
     family_inputs = family["inputs"]
     assert isinstance(family_inputs, list)
-    assert "crate-lib:vellum_client" in family_inputs
+    assert "crate-lib:vellum_app" in family_inputs
     assert "engine/crates/**" not in family_inputs
     assert "engine/cards/**" not in family_inputs
     assert "tools/src/vellum_tools/card.py" not in family_inputs

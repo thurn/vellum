@@ -42,7 +42,9 @@ def module_packages(root: Path) -> set[str]:
 
 # Final app entry points may link registries. The client library and the headless
 # entry points remain core packages.
-APP_PACKAGES: frozenset[str] = frozenset({"vellum_client_cdylib", "vellum_desktop"})
+APP_PACKAGES: frozenset[str] = frozenset(
+    {"vellum_app", "vellum_client_cdylib", "vellum_desktop"}
+)
 
 
 @cache

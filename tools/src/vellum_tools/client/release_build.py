@@ -139,7 +139,7 @@ class Build:
     # platform's executable suffix for a binary, or shared-library prefix and suffix for a cdylib.
     path: str
     # Output file stem in `out_dir`, when different from `path` (e.g. `vellum_game` for the
-    # `vellum_client` cdylib).
+    # `vellum_app` cdylib).
     output_name: str | None = None
 
     def arguments(self, target_dir: Path) -> list[str]:
@@ -181,12 +181,12 @@ HOST_BUILD: Build = Build(
 )
 LIBRARY_BUILD: Build = Build(
     "rustc",
-    "vellum_client",
+    "vellum_app",
     None,
     "cdylib",
     (),
     True,
-    "vellum_client",
+    "vellum_app",
     output_name="vellum_game",
 )
 BUILDS: tuple[Build, ...] = (HOST_BUILD, LIBRARY_BUILD)

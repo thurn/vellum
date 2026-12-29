@@ -1,6 +1,5 @@
-//! The client's client: the crates that make up the native 3D app, and the app itself
-//! (`vellum`, in `main.rs`). On the phones it is a library whose C functions (`ffi`) the Swift
-//! and Kotlin apps call.
+//! The reusable native client, including the C and JNI interfaces for the hosts.
+//! The executable and the libraries shipped to hosts are assembled by `vellum_app`.
 
 pub mod app;
 pub mod audio;
@@ -9,6 +8,11 @@ pub mod autoplay;
 pub mod bugs;
 pub mod calibration;
 pub mod cards;
+#[cfg(all(
+    feature = "winit-host",
+    not(any(target_os = "ios", target_os = "android"))
+))]
+pub mod command;
 pub mod console;
 #[cfg(feature = "tools")]
 pub mod crash_test;

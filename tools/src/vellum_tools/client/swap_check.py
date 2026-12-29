@@ -160,7 +160,7 @@ def build_host(
 
 
 def build_game_library(commit: str, dest: Path) -> Path:
-    """Builds `vellum_client` as a `cdylib` with `VELLUM_COMMIT=commit` and copies it to `dest`."""
+    """Builds `vellum_app` as a `cdylib` with `VELLUM_COMMIT=commit` and copies it to `dest`."""
     env = {**os.environ, "VELLUM_COMMIT": commit}
     built = phone_build.library(
         target=None,

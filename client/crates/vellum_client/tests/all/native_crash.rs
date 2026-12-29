@@ -29,7 +29,7 @@ const PATIENCE: Duration = Duration::from_secs(20);
 const HOME_NAME: &str = "synthetic-home-account";
 const EXECUTABLE_NAME: &str = "synthetic-real-name";
 const STACK_TEXT: &str = "synthetic-hostname-held-on-stack";
-const BUILT: &str = env!("CARGO_BIN_EXE_vellum");
+const BUILT: &str = env!("CARGO_BIN_EXE_vellum_test");
 
 /// One request the stub received: its path, its headers in lowercase and its body.
 struct Request {

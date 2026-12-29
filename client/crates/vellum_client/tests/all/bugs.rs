@@ -59,7 +59,7 @@ fn a_report_saved_from_a_replay_holds_the_picture_the_tree_and_the_logs() {
     let bugs = temp.join("bugs");
     let script = temp.join("report.drive");
     std::fs::write(&script, replay_script()).expect("the script is written");
-    let mut command = Command::new(env!("CARGO_BIN_EXE_vellum"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_vellum_test"));
     stub_filing(&mut command, &temp);
     let mut child = command
         .args([

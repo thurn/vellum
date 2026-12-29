@@ -638,7 +638,7 @@ def test_native_checks_track_production_crates_and_host_build_inputs() -> None:
     desktop_hosts = {"native-app", "native-swap"}
     for name in ("native-app", "native-swap", "native-ios", "native-android"):
         inputs = families[name]["inputs"]
-        assert "crate-lib:vellum_client" in inputs
+        assert "crate-lib:vellum_app" in inputs
         assert not {"client/**", "engine/crates/**", "engine/cards/**"}.intersection(
             inputs
         )

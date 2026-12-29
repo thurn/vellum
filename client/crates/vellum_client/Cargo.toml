@@ -9,19 +9,14 @@ publish = false
 [lints]
 workspace = true
 
-# The phones build this crate's library as a static library for iOS and a shared library for
-# Android (`cargo rustc --lib --crate-type staticlib` or `cdylib`, in `just client ios-smoke` and
-# `android-smoke`), so that a desktop build links neither. Their hosts call the C functions in
-# src/ffi, declared in include/vellum_client.h.
-
+# Cargo supplies CARGO_BIN_EXE_vellum_test to the integration tests only for a
+# target of this package. Exercise the same command without linking any modules.
 [[bin]]
-name = "vellum"
-path = "src/main.rs"
+name = "vellum_test"
+path = "tests/support/command.rs"
 test = false
 bench = false
-# The static app opens its own window. A library build (`--no-default-features`) leaves the
-# winit host out, and with it this binary.
-required-features = ["winit-host"]
+required-features = ["winit-host", "tools"]
 
 [features]
 default = ["winit-host", "embedded"]

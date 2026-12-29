@@ -620,7 +620,7 @@ def test_client_product_uses_crate_lib_inputs_without_broad_globs() -> None:
     ):
         assert broad not in inputs, broad
     for required in (
-        "crate-lib:vellum_client",
+        "crate-lib:vellum_app",
         "crate-lib:vellum_inspect",
         "crate-lib:vellum_record",
         "crate-lib:vellum_desktop",

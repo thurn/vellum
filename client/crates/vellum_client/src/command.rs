@@ -3,10 +3,11 @@
 
 use std::process::ExitCode;
 
-use vellum_client::app;
-use vellum_client::options::{Options, TOOLS, usage};
+use crate::app;
+use crate::options::{Options, TOOLS, usage};
 
-fn main() -> ExitCode {
+/// Run the standalone app or one of its tool commands with the process arguments.
+pub fn run() -> ExitCode {
     // First, so that the monitor never creates a window, an application or a Dock icon.
     #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
     if let Some(status) = crash_monitor() {
@@ -35,21 +36,21 @@ fn main() -> ExitCode {
             eprintln!("vellum: --write-fixture needs --fixture");
             return ExitCode::from(2);
         };
-        return match vellum_client::fixture::write(name, std::path::Path::new(path)) {
+        return match crate::fixture::write(name, std::path::Path::new(path)) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => failed(&error),
         };
     }
     #[cfg(feature = "tools")]
     if options.completion_list {
-        return match vellum_client::autoplay::list::print() {
+        return match crate::autoplay::list::print() {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => failed(&error),
         };
     }
     #[cfg(feature = "tools")]
     if options.autoplay_batch {
-        return match vellum_client::autoplay::batch() {
+        return match crate::autoplay::batch() {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => failed(&error.to_string()),
         };
@@ -64,7 +65,7 @@ fn main() -> ExitCode {
     }
     #[cfg(feature = "tools")]
     if let Some(folder) = &options.freeze_install {
-        return match vellum_client::freeze_install::freeze(folder) {
+        return match crate::freeze_install::freeze(folder) {
             Ok(frozen) => {
                 println!("{}", frozen.print());
                 ExitCode::SUCCESS
@@ -94,7 +95,7 @@ fn main() -> ExitCode {
 /// or a `--scenario` run's decision was finished, with no fault, 1 when it failed.
 #[cfg(feature = "tools")]
 fn autoplay(options: &Options, seed: u64) -> ExitCode {
-    use vellum_client::autoplay::{self, Run, Start};
+    use crate::autoplay::{self, Run, Start};
     let size = options
         .autoplay_window
         .map_or(autoplay::REGULAR_WINDOW, |(width, height)| {

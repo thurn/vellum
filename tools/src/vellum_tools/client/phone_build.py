@@ -87,11 +87,11 @@ def library(
     config: tuple[str, ...] = (),
     workspace: Path | None = None,
 ) -> Path:
-    """Builds vellum_client's library for `target` (or the host when `None`) as a `staticlib`
+    """Builds vellum_app's library for `target` (or the host when `None`) as a `staticlib`
     or `cdylib`, and returns the file. Cargo leaves a crate type the manifest does not declare
     in `deps`, so its path is read from cargo's messages."""
     command = [
-        *["cargo", "rustc", "-p", "vellum_client", "--lib", "--crate-type", crate_type],
+        *["cargo", "rustc", "-p", "vellum_app", "--lib", "--crate-type", crate_type],
         *(["--no-default-features"] if no_default_features else []),
         *(["--features", ",".join(features)] if features else []),
         "--locked",
@@ -119,7 +119,7 @@ def library(
         message: dict[str, Any] = json.loads(line)
         if (
             message.get("reason") == "compiler-artifact"
-            and message.get("target", {}).get("name") == "vellum_client"
+            and message.get("target", {}).get("name") == "vellum_app"
         ):
             found = next(
                 (f for f in message["filenames"] if f.endswith(suffixes)), found

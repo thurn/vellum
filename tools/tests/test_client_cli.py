@@ -408,7 +408,7 @@ def test_a_named_fixture_builds_only_its_tool_and_records_a_current_pack(
         [
             "build",
             "-q",
-            *workspace.client_scope(),
+            *workspace.side_scope(paths.CLIENT),
             "--profile",
             "test",
             "--features",

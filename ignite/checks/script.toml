@@ -240,7 +240,7 @@ inputs = [
   "Cargo.lock",
   "Cargo.toml",
   # Hash the packages this build reaches, without their Rust integration tests.
-  "crate-lib:vellum_client",
+  "crate-lib:vellum_app",
   "crate-lib:vellum_desktop",
   "crate-lib:vellum_client_cdylib",
   "crate-lib:client_workspace_hack",
@@ -425,7 +425,7 @@ inputs = [
   "Cargo.lock",
   "Cargo.toml",
   # Hash the packages this build reaches, without their Rust integration tests.
-  "crate-lib:vellum_client",
+  "crate-lib:vellum_app",
   "crate-lib:vellum_desktop",
   # app_client/build.rs collects the story catalog from every client crate.
   "client/crates/*/Cargo.toml",
@@ -831,7 +831,7 @@ inputs = [
   "Cargo.lock",
   "Cargo.toml",
   # Hash the packages this build reaches, without their Rust integration tests.
-  "crate-lib:vellum_client",
+  "crate-lib:vellum_app",
   # app_client/build.rs collects the story catalog from every client crate.
   "client/crates/*/Cargo.toml",
   "client/crates/**/stories/**",
@@ -921,7 +921,7 @@ inputs = [
   "Cargo.lock",
   "Cargo.toml",
   # Hash the packages this build reaches, without their Rust integration tests.
-  "crate-lib:vellum_client",
+  "crate-lib:vellum_app",
   # app_client/build.rs collects the story catalog from every client crate.
   "client/crates/*/Cargo.toml",
   "client/crates/**/stories/**",
