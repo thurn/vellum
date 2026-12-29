@@ -71,6 +71,8 @@ impl Checks {
         let listing_hash = key.hash.clone();
         let test = options.stage == RunStage::Agent && options.verb == "test";
         let remembers = (test || options.stage == RunStage::Gate)
+            // A single binary cannot answer the next request for its package.
+            && !tree.comparison_tests.contains_key(name)
             && !options.rerun
             && Self::lists_packages(family)
             && !family.machine_relative

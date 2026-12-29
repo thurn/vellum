@@ -533,16 +533,29 @@ fn a_retry_attributes_a_saved_baseline_failure_at_the_new_base() {
 
 #[test]
 fn a_retry_compares_again_if_the_baseline_dependencies_might_have_changed() {
+    let check = "unit:bundle::first::case";
     for (changed, proven) in [("b.txt", true), ("rules.toml", true), ("c.txt", false)] {
-        let world = own_fault();
+        // Both binaries have a test called `case`. Only the first failed on the patch.
+        let world = super::in_verdict_mode(super::super::world_with_checks(vec![
+            (check, vec!["a.txt", "b.txt"]),
+            ("unit:bundle::second::case", vec!["a.txt", "b.txt"]),
+        ]));
+        *world.hub.comparison_db.lock().unwrap() =
+            Some(ignite_store::hub::open_in_memory().unwrap());
+        world
+            .gate
+            .broken_by
+            .lock()
+            .unwrap()
+            .push((check, "a.txt", "bad"));
         world
             .gate
             .rekeyed_by
             .lock()
             .unwrap()
-            .push(("unit:both", "rules.toml"));
+            .push((check, "rules.toml"));
         if !proven {
-            world.gate.unproven_inputs.lock().unwrap().push("unit:both");
+            world.gate.unproven_inputs.lock().unwrap().push(check);
         }
         // Keep the candidate key identical even when staging changes b.txt.
         let patch = [("a.txt", "bad"), ("b.txt", "patched")];
@@ -561,7 +574,16 @@ fn a_retry_compares_again_if_the_baseline_dependencies_might_have_changed() {
             "{changed}: {}",
             retry.text
         );
-        assert_eq!(runs(&world), 2, "{changed}");
+        let runs = world.gate.checks_runs.lock().unwrap();
+        assert_eq!(runs.len(), 2, "{changed}");
+        assert_eq!(runs[0].1, [check], "{changed}");
+        // All three changes reopen the comparison. Only b.txt changes the
+        // fake runner's result key, so the other retries find a cached pass.
+        if changed == "b.txt" {
+            assert_eq!(runs[1].1, [check]);
+        } else {
+            assert!(runs[1].1.is_empty(), "{changed}");
+        }
     }
 }
 
@@ -767,80 +789,4 @@ fn a_comparison_runs_the_programs_that_one_in_another_tree_built_from_the_same_i
     }
 }
 
-/// Occupies every landing tree, runs `during_wait` on the first tree-wait pause, then frees them.
-fn pause_while_trees_busy(
-    world: &mut World,
-    tip: &Commit,
-    during_wait: impl Fn() + Send + Sync + 'static,
-) -> usize {
-    let mut busy = Vec::new();
-    while let Some(tree) = world
-        .trees
-        .lease_landing(&format!("other {}", busy.len()), tip)
-        .unwrap()
-    {
-        busy.push(tree);
-    }
-    let leased_before = world.trees.leased.lock().unwrap().len();
-    let (trees, clock, tip) = (world.trees.clone(), world.clock.clone(), tip.clone());
-    let freed = std::sync::Mutex::new(busy);
-    world.landing = Arc::new(Landing {
-        trees: world.trees.clone(),
-        gate: world.gate.clone(),
-        records: world.landing.records.clone(),
-        express: None,
-        format: None,
-        pause: Arc::new(move |seconds| {
-            assert!(trees.replay_waits());
-            clock.advance(seconds);
-            during_wait();
-            for tree in freed.lock().unwrap().drain(..) {
-                trees.release_landing(&tree.tree, Some(&tip)).unwrap();
-            }
-        }),
-        emergency_db: None,
-    });
-    leased_before
-}
-
-#[test]
-fn a_queued_comparison_resolved_while_waiting_skips_its_replay_and_leaves_the_tree_free() {
-    for same_base in [true, false] {
-        let (mut world, bad) = broken_on_staging();
-        if !same_base {
-            world.git.land_other(&[("c.txt", "unrelated")]);
-        }
-        let tip = world.git.tip_now();
-        let (hub, git, ctx, at) = (world.hub.clone(), world.git.clone(), world.ctx.clone(), bad);
-        let leased_before = pause_while_trees_busy(&mut world, &tip, move || {
-            if same_base {
-                open_regression_in(&hub, &at, &[]);
-            } else {
-                record_compared(&hub, &git, &ctx, &at, Outcome::Fail, &["b.txt"]);
-            }
-        });
-        let reply = land(&world, "mine");
-        assert_eq!(reply.exit, Exit::Success, "{same_base}: {}", reply.text);
-        assert_eq!(runs(&world), 0, "{same_base}");
-        assert_eq!(world.trees.leased.lock().unwrap().len(), leased_before);
-        assert!(!world.trees.replay_waits(), "{same_base}");
-        assert!(world.trees.lease_landing("next", &tip).unwrap().is_some());
-    }
-}
-
-#[test]
-fn a_queued_comparison_at_a_different_base_without_applicable_evidence_still_replays() {
-    let mut world = own_fault();
-    let old = world.git.tip_now();
-    world.git.land_other(&[("lib/deep/b.txt", "later")]);
-    let tip = world.git.tip_now();
-    let (hub, git, ctx) = (world.hub.clone(), world.git.clone(), world.ctx.clone());
-    let leased_before = pause_while_trees_busy(&mut world, &tip, move || {
-        record_compared(&hub, &git, &ctx, &old, Outcome::Pass, &["lib"]);
-    });
-    let reply = land(&world, "bad");
-    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
-    assert_eq!(runs(&world), 1);
-    assert_eq!(world.trees.leased.lock().unwrap().len(), leased_before + 1);
-    assert!(!world.trees.replay_waits());
-}
+mod queued;

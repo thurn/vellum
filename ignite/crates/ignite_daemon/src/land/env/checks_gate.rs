@@ -183,6 +183,9 @@ impl ChecksGate {
         families.sort_unstable();
         families.dedup();
         let scopes = runner.named_scopes(&open, &checks, &whole);
+        if reads.is_none() && both.is_none() && whole.is_empty() {
+            runner.select_comparison_tests(&mut open, &checks, &scopes);
+        }
         // Families that share no build go from their listing to their results on their own.
         let ran = runner.apart(&families, |families, run| {
             let mut prepared = runner.prepare_scoped(ctx, &open, families, &scopes, options, run);

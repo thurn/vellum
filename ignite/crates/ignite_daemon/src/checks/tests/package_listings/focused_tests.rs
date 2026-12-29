@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::checks::verbs::TestVerb;
+use crate::land::env::{ChecksGate, GateTree, LandGate as _};
 
 #[test]
 fn focused_filters_share_preparation_until_build_inputs_change() {
@@ -204,4 +205,190 @@ fn overlapping_focused_filters_list_only_missing_packages_and_run_both() {
         .insert("cards".into(), "extra".into());
     run(&[("cards", "b3"), ("ui", "c2")], &["cards", "ui"], false);
     assert!(compiler.builds.lock().unwrap()[2].contains(&"cards".to_owned()));
+}
+
+fn comparison_workspace(library_tests: bool) -> staged_builds::Workspace {
+    let manifest = SCOPED.replace("{packages} --message", "{packages} --tests --message");
+    let (world, mut ctx, checks, builds, compiler) = staged_builds::configured_workspace(
+        &manifest,
+        &["core", "cards"],
+        |world| {
+            let mut trees = staged_builds::workspace_trees_packages(world, &["core", "cards"]);
+            let metadata = serde_json::json!({
+                "workspace_root": "/repo/game",
+                "packages": [
+                    {"name":"core","manifest_path":"/repo/game/core/Cargo.toml","dependencies":[]},
+                    {"name":"cards","manifest_path":"/repo/game/cards/Cargo.toml","dependencies":[],
+                     "targets":[
+                        {"name":"cards","kind":["lib"],"test":library_tests,"src_path":"/repo/game/cards/src/lib.rs"},
+                        {"name":"first","kind":["test"],"src_path":"/repo/game/cards/../core/src/lib.rs"},
+                        {"name":"second","kind":["test"],"src_path":"/repo/game/cards/src/lib.rs"}
+                     ]}
+                ]
+            });
+            trees.graph = CrateGraph::default();
+            trees
+                .graph
+                .add_workspace(&metadata.to_string(), "/repo")
+                .unwrap();
+            trees
+        },
+    );
+    world
+        .git
+        .set_object("game/core/src", Oid::new("a".repeat(40)).unwrap());
+    ctx.launcher = world.launcher.clone();
+    fs::create_dir_all(world.dir.join("target/debug/deps")).unwrap();
+    (world, ctx, checks, builds, compiler)
+}
+
+fn report_cases(world: &World, binaries: &[&str]) {
+    let mut suites = BTreeMap::new();
+    let mut results = String::new();
+    for binary in binaries {
+        let id = format!("cards::{binary}");
+        suites.insert(
+            id.clone(),
+            serde_json::json!({
+                "binary-id":id, "binary-name":binary, "package-name":"cards",
+                "testcases":{"case":{"ignored":false,"filter-match":{"status":"matches"}}}
+            }),
+        );
+        writeln!(
+            results,
+            r#"{{"type":"test","event":"ok","name":"{id}$case"}}"#
+        )
+        .unwrap();
+    }
+    *world.launcher.listing.lock().unwrap() =
+        serde_json::json!({"rust-suites": suites}).to_string();
+    *world.launcher.nextest_run.lock().unwrap() = results;
+}
+
+#[test]
+fn comparison_rebuilds_the_named_binary_when_its_external_source_changes() {
+    use ignite_core::traits::Builds as _;
+    let (world, ctx, checks, builds, compiler) = comparison_workspace(false);
+    let tree = GateTree {
+        tree: TreeId::new("tree-01").unwrap(),
+        path: world.dir.clone(),
+    };
+    let gate = ChecksGate { checks };
+    let compare = |which: &str| {
+        report_cases(&world, &[which]);
+        let check = name(&format!("rs:cards::{which}::case"));
+        let result = gate.run_checks(&ctx, &tree, std::slice::from_ref(&check), &landing());
+        assert_eq!(result.len(), 1, "{result:?}");
+        assert_eq!(result[0].outcome, Outcome::Pass, "{result:?}");
+        assert_eq!(result[0].check, check);
+        assert!(
+            result[0].inputs.contains(&"game/core/src".to_owned()),
+            "{result:?}"
+        );
+        assert!(gate.checks.latest_listing("rs").is_none());
+        assert!(!builds.current(&tree.tree, "tests", &["cards".into()]));
+        let commands = world.launcher.commands("cargo");
+        let [list, run] = &commands[commands.len() - 2..] else {
+            panic!("{commands:?}")
+        };
+        let build_commands = compiler.builds.lock().unwrap();
+        for command in [build_commands.last().unwrap(), list, run] {
+            assert!(
+                command
+                    .windows(4)
+                    .any(|w| w == ["-p", "cards", "--test", which]),
+                "{command:?}"
+            );
+            assert!(!command.iter().any(|arg| arg == "--tests"));
+        }
+        assert_eq!(
+            run.last().unwrap(),
+            &format!("(binary_id(=cards::{which}) & test(=case))")
+        );
+    };
+    compare("first");
+    change_file(
+        &world,
+        "game/core/src/lib.rs",
+        Some("game/core/src"),
+        "pub fn changed() {}",
+        'd',
+    );
+    compare("first");
+    compare("second");
+    assert_eq!(compiler.builds.lock().unwrap().len(), 3);
+
+    // A subsequent ordinary listing still has to build and discover both binaries.
+    report_cases(&world, &["first", "second"]);
+    let all = gate.run_checks_and_families(&ctx, &tree, &[], &["rs".into()], None, &landing());
+    assert_eq!(all.len(), 2, "{all:?}");
+    assert!(all.iter().all(|v| v.outcome == Outcome::Pass));
+    assert!(
+        compiler
+            .builds
+            .lock()
+            .unwrap()
+            .last()
+            .unwrap()
+            .contains(&"--tests".to_owned())
+    );
+    assert_eq!(gate.checks.latest_listing("rs").unwrap().checks.len(), 2);
+}
+
+#[test]
+fn comparison_keeps_discovery_for_unknown_or_ambiguous_names_and_different_features() {
+    for (library, binary, different) in [
+        (true, "first", false),
+        (false, "other", false),
+        (false, "first", true),
+    ] {
+        let (world, ctx, checks, _, compiler) = comparison_workspace(library);
+        if different {
+            compiler
+                .solo_feature
+                .lock()
+                .unwrap()
+                .insert("cards".into(), "extra".into());
+        }
+        let tree = GateTree {
+            tree: TreeId::new("tree-01").unwrap(),
+            path: world.dir.clone(),
+        };
+        report_cases(&world, &[binary, "second"]);
+        let wanted = name(&format!("rs:cards::{binary}::case"));
+        let result = ChecksGate { checks }.run_checks(&ctx, &tree, &[wanted], &landing());
+        assert_eq!(result.len(), 1, "{result:?}");
+        assert_eq!(result[0].outcome, Outcome::Pass, "{result:?}");
+        let mut commands = compiler.builds.lock().unwrap().clone();
+        commands.extend(world.launcher.commands("cargo"));
+        assert_eq!(commands.len(), 3, "{commands:?}");
+        for command in commands {
+            assert!(command.contains(&"--tests".to_owned()), "{command:?}");
+            assert_eq!(
+                command.contains(&"--workspace".to_owned()),
+                different,
+                "{command:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_comparison_cannot_use_a_target_whose_crate_root_differs_on_the_host() {
+    use ignite_core::traits::{BuildResult, Builds as _};
+
+    let (_world, _, _, builds, compiler) = comparison_workspace(false);
+    let who = crate::checks::products::build_for(&landing(), Some("rs")).who;
+    let tree = TreeId::new("tree-01").unwrap();
+    let packages = ["cards".to_owned()];
+    let request = |path: &str| {
+        let targets = [("first".to_owned(), path.to_owned())].into();
+        builds.ensure_tests(&tree, "tests", &packages, &targets, &who)
+    };
+    let built = request("game/core/src/lib.rs");
+    assert!(matches!(built, BuildResult::Built { .. }), "{built:?}");
+    // Both sources belong to the package. Only one is the root of this target.
+    let stale = request("game/cards/src/lib.rs");
+    assert!(matches!(stale, BuildResult::Failed { .. }), "{stale:?}");
+    assert_eq!(compiler.builds.lock().unwrap().len(), 1);
 }

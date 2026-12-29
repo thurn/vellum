@@ -182,6 +182,19 @@ pub trait Builds: Send + Sync {
         self.ensure(tree, product, packages)
     }
 
+    /// Build only the specified Cargo integration tests of one package. Hosts
+    /// without target selection can prepare the full package as usual.
+    fn ensure_tests(
+        &self,
+        tree: &TreeId,
+        product: &str,
+        packages: &[String],
+        _tests: &crate::inputs::TestTargets,
+        who: &BuildFor,
+    ) -> BuildResult {
+        self.ensure_for(tree, product, packages, who)
+    }
+
     /// Make the first selection current. The same caller already holds a claim for the
     /// second selection, so a compatible build can prepare both. Only the first selection
     /// owns the result, even when the combined build fails.

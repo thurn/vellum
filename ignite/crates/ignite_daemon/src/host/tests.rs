@@ -666,6 +666,7 @@ fn a_repeated_build_answers_once_and_leases_are_kept_by_their_owner() {
         packages: vec!["engine".to_owned()],
         next_packages: vec![],
         next_program: None,
+        test_targets: ignite_core::inputs::TestTargets::new(),
         count_crates: None,
         who: BuildWho {
             class: Class::Land,

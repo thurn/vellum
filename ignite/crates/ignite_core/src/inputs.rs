@@ -32,7 +32,10 @@
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::fmt;
 
-use serde::Deserialize;
+#[path = "inputs_metadata.rs"]
+mod metadata;
+use metadata::MetadataDependency;
+pub use metadata::TestTargets;
 
 use crate::manifest::{InputPattern, Manifest};
 #[path = "inputs_lock.rs"]
@@ -95,6 +98,9 @@ pub struct CrateGraph {
     /// The packages none of whose Cargo targets is built as a test, such as a library with
     /// `test = false` whose tests are in another package. A test listing of one lists nothing.
     pub untested: BTreeSet<String>,
+    /// Integration test names and source paths by package directory, where the binary
+    /// of a nextest check can be determined from its name alone.
+    pub integration_tests: BTreeMap<String, TestTargets>,
 }
 
 /// A pattern that names nothing that exists.
@@ -119,116 +125,7 @@ fn input_error(pattern: impl Into<String>, message: impl Into<String>) -> InputE
     }
 }
 
-#[derive(Deserialize)]
-struct Metadata {
-    packages: Vec<MetadataPackage>,
-    workspace_root: String,
-}
-
-#[derive(Deserialize)]
-struct MetadataPackage {
-    name: String,
-    manifest_path: String,
-    dependencies: Vec<MetadataDependency>,
-    #[serde(default)]
-    targets: Vec<MetadataTarget>,
-}
-
-#[derive(Deserialize)]
-struct MetadataTarget {
-    src_path: String,
-    /// Whether `cargo test` runs the target as a test.
-    #[serde(default = "tested")]
-    test: bool,
-}
-
-const fn tested() -> bool {
-    true
-}
-
-#[derive(Deserialize)]
-struct MetadataDependency {
-    /// Set only for a path dependency, which is how a workspace package depends on another.
-    path: Option<String>,
-    /// `None` for normal dependencies, `"build"` for build-dependencies, `"dev"` for
-    /// dev-dependencies.
-    #[serde(default)]
-    kind: Option<String>,
-    /// The platform or `cfg(..)` it is limited to.
-    #[serde(default)]
-    target: Option<String>,
-}
-
 impl CrateGraph {
-    /// Adds the packages of one workspace from the JSON of
-    /// `cargo metadata --format-version 1 --no-deps`. `checkout` is the checkout's absolute
-    /// root, which the paths in the JSON are made relative to.
-    pub fn add_workspace(&mut self, metadata: &str, checkout: &str) -> Result<(), InputError> {
-        self.add_workspace_at(metadata, checkout, None)
-    }
-
-    /// [`CrateGraph::add_workspace`] for a workspace whose lock file is in `home`, a directory
-    /// relative to the checkout's root, which becomes each package's [`Package::workspace`].
-    /// With `None`, the workspace's root manifest's directory is used.
-    pub fn add_workspace_at(
-        &mut self,
-        metadata: &str,
-        checkout: &str,
-        home: Option<&str>,
-    ) -> Result<(), InputError> {
-        let parsed: Metadata = serde_json::from_str(metadata)
-            .map_err(|e| input_error("cargo metadata", e.to_string()))?;
-        let root = relative(&parsed.workspace_root, checkout)?;
-        let workspace = home.map_or_else(|| root.clone(), |home| home.replace('\\', "/"));
-        for package in &parsed.packages {
-            let manifest = relative(&package.manifest_path, checkout)?;
-            let dir = manifest
-                .rsplit_once('/')
-                .map_or(String::new(), |(dir, _)| dir.to_owned());
-            let mut dep_dirs: Vec<String> = package
-                .dependencies
-                .iter()
-                .filter_map(|d| relative(d.path.as_deref()?, checkout).ok())
-                .collect();
-            dep_dirs.sort();
-            dep_dirs.dedup();
-            let mut runtime_dep_dirs: Vec<String> = package
-                .dependencies
-                .iter()
-                .filter(|d| d.kind.as_deref() != Some("dev"))
-                .filter_map(|d| relative(d.path.as_deref()?, checkout).ok())
-                .collect();
-            runtime_dep_dirs.sort();
-            runtime_dep_dirs.dedup();
-            let target_dirs: BTreeSet<String> = package
-                .targets
-                .iter()
-                .filter_map(|t| relative(&t.src_path, checkout).ok())
-                .map(|src| {
-                    src.rsplit_once('/')
-                        .map_or(src.as_str(), |(d, _)| d)
-                        .to_owned()
-                })
-                .filter(|target_dir| !target_dir.is_empty() && !is_within(target_dir, &dir))
-                .collect();
-            self.left_out
-                .extend(cfg::left_out(&dir, &package.dependencies, checkout));
-            if !package.targets.is_empty() && package.targets.iter().all(|t| !t.test) {
-                self.untested.insert(package.name.clone());
-            }
-            self.packages.push(Package {
-                name: package.name.clone(),
-                dir,
-                target_dirs: outermost(target_dirs),
-                dep_dirs,
-                runtime_dep_dirs,
-                workspace: workspace.clone(),
-                root: root.clone(),
-            });
-        }
-        Ok(())
-    }
-
     fn package(&self, name: &str) -> Option<&Package> {
         self.packages.iter().find(|p| p.name == name)
     }

@@ -69,7 +69,15 @@ impl Host {
                     ];
                     builds.stage_pending(&call.tree, &requests)
                 });
-                let result = if call.next_packages.is_empty() {
+                let result = if !call.test_targets.is_empty() {
+                    builds.ensure_tests(
+                        &call.tree,
+                        &call.product,
+                        &call.packages,
+                        &call.test_targets,
+                        &who,
+                    )
+                } else if call.next_packages.is_empty() {
                     builds.ensure_for(&call.tree, &call.product, &call.packages, &who)
                 } else {
                     builds.ensure_pair(

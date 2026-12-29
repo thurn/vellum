@@ -276,7 +276,18 @@ impl Builds for RemoteBuilds {
         packages: &[String],
         who: &BuildFor,
     ) -> BuildResult {
-        self.ask_build(tree, product, packages, who, None, &[])
+        self.ask_build(tree, product, packages, who, None, &[], None)
+    }
+
+    fn ensure_tests(
+        &self,
+        tree: &TreeId,
+        product: &str,
+        packages: &[String],
+        tests: &ignite_core::inputs::TestTargets,
+        who: &BuildFor,
+    ) -> BuildResult {
+        self.ask_build(tree, product, packages, who, None, &[], Some(tests))
     }
 
     fn ensure_pair(
@@ -287,7 +298,7 @@ impl Builds for RemoteBuilds {
         next: &[String],
         who: &BuildFor,
     ) -> BuildResult {
-        self.ask_build(tree, product, packages, who, None, next)
+        self.ask_build(tree, product, packages, who, None, next, None)
     }
 
     fn counted(&self, tree: &TreeId, product: &str, crates: &[String]) -> Result<BuildResult> {
@@ -300,7 +311,7 @@ impl Builds for RemoteBuilds {
             sweep_cores: None,
             family: None,
         };
-        Ok(self.ask_build(tree, product, &[], &who, Some(crates.to_owned()), &[]))
+        Ok(self.ask_build(tree, product, &[], &who, Some(crates.to_owned()), &[], None))
     }
 
     /// Asks the daemon (`host-selected`), whose build manager compares the subset's features with
@@ -587,6 +598,7 @@ impl CoreLender for RemoteLender {
 }
 
 impl RemoteBuilds {
+    #[allow(clippy::too_many_arguments)]
     fn ask_build(
         &self,
         tree: &TreeId,
@@ -595,9 +607,10 @@ impl RemoteBuilds {
         who: &BuildFor,
         count_crates: Option<Vec<String>>,
         next: &[String],
+        tests: Option<&ignite_core::inputs::TestTargets>,
     ) -> BuildResult {
         let remote = &self.remote;
-        let peer = if next.is_empty() && count_crates.is_none() {
+        let peer = if tests.is_none() && next.is_empty() && count_crates.is_none() {
             self.peer(tree, product, packages, who).unwrap_or_default()
         } else {
             staged::Peer {
@@ -614,6 +627,7 @@ impl RemoteBuilds {
             packages: packages.to_vec(),
             who: who.into(),
             count_crates,
+            test_targets: tests.cloned().unwrap_or_default(),
             next_packages: peer.packages,
             next_program: peer.program,
         };

@@ -62,6 +62,7 @@ impl Checks {
         let tree = OpenTree {
             halt: None,
             next_packages: Vec::new(),
+            comparison_tests: std::collections::BTreeMap::new(),
             pending: None,
             train: None,
             id: tree.clone(),

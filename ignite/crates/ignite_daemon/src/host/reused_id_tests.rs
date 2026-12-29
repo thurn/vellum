@@ -53,6 +53,7 @@ fn a_reused_request_id_for_another_build_runs_that_build() {
         packages: vec![],
         next_packages: vec![],
         next_program: None,
+        test_targets: ignite_core::inputs::TestTargets::new(),
         count_crates: None,
         who: BuildWho {
             class: Class::Land,

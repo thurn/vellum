@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use ignite_core::ids::{InputHash, TreeId};
-use ignite_core::inputs::{self, CrateGraph};
+use ignite_core::inputs::{self, CrateGraph, TestTargets};
 use ignite_core::manifest::{InputPattern, Product, ProgramScope};
 use ignite_core::protocol::hub::CompileUnit;
 use ignite_core::traits::{Error, Result};
@@ -341,6 +341,18 @@ pub(crate) fn command(build: &str, packages: &[String], exclude: &[String]) -> V
         .collect()
 }
 
+/// Select the same integration tests for Cargo's build and nextest's list and run.
+pub(crate) fn select_tests(args: &mut Vec<String>, tests: &TestTargets) {
+    if let Some(i) = args.iter().position(|word| word == "--tests") {
+        args.splice(
+            i..=i,
+            tests
+                .keys()
+                .flat_map(|name| ["--test".to_owned(), name.clone()]),
+        );
+    }
+}
+
 /// Each package in `cargo tree -e features --format '{p}|{f}'` output with the feature sets it
 /// is built with, keyed by [`package_key`]. A package can appear with more than one set, for
 /// example once as a build dependency and once as a normal one. Lines without `|` are feature
@@ -415,6 +427,16 @@ pub(super) fn compare(whole: &str, subset: &str, packages: &[String]) -> Compari
 
 impl BuildManager {
     pub(super) fn plan(&self, tree: &TreeId, name: &str, packages: &[String]) -> Result<Plan> {
+        self.plan_tests(tree, name, packages, None)
+    }
+
+    pub(super) fn plan_tests(
+        &self,
+        tree: &TreeId,
+        name: &str,
+        packages: &[String],
+        tests: Option<&TestTargets>,
+    ) -> Result<Plan> {
         let product = self
             .manifest(tree)?
             .products
@@ -463,9 +485,33 @@ impl BuildManager {
         let ids = inputs::object_ids(self.git.as_ref(), &path, &paths)?;
         let cargo_state = product_state(&product, &graph, &tracked, &cargo_ids);
         let exclude = whole_exclude(&product, &graph);
-        let args = command(&product.build, &packages, &exclude);
+        let mut args = command(&product.build, &packages, &exclude);
+        if let Some(tests) = tests {
+            // The verb opened its own graph. Check the sources again on the build
+            // host, including crate roots outside the package directory.
+            let known = match packages.as_slice() {
+                [package] => graph.test_targets(package),
+                _ => None,
+            };
+            if tests.is_empty()
+                || !coverage::test_build(&product.build)
+                || !args.iter().any(|arg| arg == "--tests")
+                || !tests.iter().all(|(test, source)| {
+                    known.and_then(|all| all.get(test)) == Some(source)
+                        && paths.iter().any(|path| inputs::is_within(source, path))
+                })
+            {
+                return Err(Error::Invalid(format!("test targets changed for {name}")));
+            }
+            select_tests(&mut args, tests);
+        }
         let hash = product_hash(&product, &args, &ids, &cargo_ids);
-        let coverage = coverage::Inputs::new(&product, Arc::clone(&graph), tracked, ids);
+        // The command hash distinguishes subsets. Never stamp the whole package
+        // as built when Cargo only linked selected integration tests.
+        let coverage = tests
+            .is_none()
+            .then(|| coverage::Inputs::new(&product, Arc::clone(&graph), tracked, ids))
+            .flatten();
         Ok(Plan {
             measurement: None,
             request: Request {

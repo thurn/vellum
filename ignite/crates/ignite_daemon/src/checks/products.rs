@@ -235,6 +235,19 @@ impl Checks {
             let _underway = self.asking_for(&tree.id, product);
             // Nextest selects packages from its first product. Other prerequisites, such
             // as tools used by the runner, have no part in the combined build.
+            let ensure = |request: &BuildFor| {
+                if let Some(tests) = request
+                    .family
+                    .as_deref()
+                    .and_then(|name| tree.tests_for(name, packages))
+                    .filter(|selection| selection.product == *product)
+                {
+                    ctx.builds
+                        .ensure_tests(&tree.id, product, packages, &tests.targets, request)
+                } else {
+                    ctx.builds.ensure_for(&tree.id, product, packages, request)
+                }
+            };
             let mut result = if !tree.next_packages.is_empty()
                 && !packages.is_empty()
                 && products.first() == Some(product)
@@ -243,7 +256,7 @@ impl Checks {
                 ctx.builds
                     .ensure_pair(&tree.id, product, packages, &tree.next_packages, &who.who)
             } else {
-                ctx.builds.ensure_for(&tree.id, product, packages, &who.who)
+                ensure(&who.who)
             };
             if retries_not_at_fault(&who.who, &result) {
                 // A tip or train round that left the family unlisted would hold back the whole
@@ -253,7 +266,7 @@ impl Checks {
                     retry_failure: true,
                     ..who.who.clone()
                 };
-                result = ctx.builds.ensure_for(&tree.id, product, packages, &again);
+                result = ensure(&again);
             }
             match result {
                 // Hashing the product's inputs, or waiting for another build that writes its

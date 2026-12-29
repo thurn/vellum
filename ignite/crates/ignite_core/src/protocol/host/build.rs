@@ -68,6 +68,10 @@ pub struct Build {
     /// Another standalone program needed by the same group of checks.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub next_program: Option<String>,
+    /// A baseline comparison can build a subset of the package's integration tests.
+    /// An older daemon prepares the entire package.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub test_targets: crate::inputs::TestTargets,
     /// A private measurement. An empty selection runs the uninstrumented baseline.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub count_crates: Option<Vec<String>>,

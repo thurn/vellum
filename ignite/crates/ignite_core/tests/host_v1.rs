@@ -204,6 +204,7 @@ fn build_files() -> Vec<String> {
             packages: vec!["engine".to_owned()],
             next_packages: vec![],
             next_program: None,
+            test_targets: ignite_core::inputs::TestTargets::new(),
             count_crates: None,
             who: BuildWho {
                 class: Class::Land,

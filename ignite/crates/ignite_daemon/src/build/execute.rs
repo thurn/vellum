@@ -81,12 +81,10 @@ impl BuildManager {
         tree: &ignite_core::ids::TreeId,
         product: &str,
         packages: &[String],
-        retry_failure: bool,
-        reserve: Option<ignite_core::traits::Reserve>,
-        sweep_cores: Option<u32>,
+        who: Option<&ignite_core::traits::BuildFor>,
+        tests: Option<&ignite_core::inputs::TestTargets>,
     ) -> BuildResult {
-        let result =
-            self.ensure_prepared(tree, product, packages, retry_failure, reserve, sweep_cores);
+        let result = self.ensure_prepared(tree, product, packages, who, tests);
         self.run_after_compiling(tree, product, &result);
         result
     }
@@ -96,9 +94,8 @@ impl BuildManager {
         tree: &ignite_core::ids::TreeId,
         product: &str,
         packages: &[String],
-        retry_failure: bool,
-        reserve: Option<ignite_core::traits::Reserve>,
-        sweep_cores: Option<u32>,
+        who: Option<&ignite_core::traits::BuildFor>,
+        tests: Option<&ignite_core::inputs::TestTargets>,
     ) -> BuildResult {
         // A tree whose lease is copying another tree's build has its target directories replaced.
         self.run_before_compiling(tree, product);
@@ -106,7 +103,10 @@ impl BuildManager {
         if let Err(stopped) = path.map_or(Ok(()), |p| crate::trees::wait_until_seeded(&p)) {
             return self.failure(product, &format!("{}{stopped}", super::NOT_STARTED));
         }
-        let plan = match self.plan(tree, product, packages) {
+        let retry_failure = who.is_some_and(|w| w.retry_failure);
+        let reserve = who.and_then(|w| w.reserve);
+        let sweep_cores = who.and_then(ignite_core::traits::BuildFor::sweep);
+        let plan = match self.plan_tests(tree, product, packages, tests) {
             Ok(plan) => Plan {
                 reserve,
                 sweep_cores,
@@ -125,8 +125,10 @@ impl BuildManager {
         if self.covered_by_other_product(&plan) {
             return BuildResult::Current;
         }
-        match self.differing_features(&plan) {
-            Ok(differing) if differing.is_empty() => {
+        match self.compare_features(&plan) {
+            Ok(features)
+                if features.differing.is_empty() && (tests.is_none() || features.complete) =>
+            {
                 // Both a whole build and compatible held package selections can
                 // already have compiled all or part of the requested packages.
                 if !plan.request.packages.is_empty() {

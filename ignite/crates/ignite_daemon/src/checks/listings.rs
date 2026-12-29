@@ -570,7 +570,7 @@ impl Checks {
         if tree.listing_expired(ctx) {
             return Err(ListError::Deadline);
         }
-        let (args, cwd) = match family.adapter {
+        let (mut args, cwd) = match family.adapter {
             Adapter::Jsonl => (
                 adapters::words(family.list.as_deref().unwrap_or_default()),
                 tree.path.clone(),
@@ -584,6 +584,7 @@ impl Checks {
                 self.nextest_dir(tree, family),
             ),
         };
+        tree.select_test_args(name, &packages, &mut args);
         let mut output = PathBuf::new();
         let mut time = ListingTime {
             family: name.to_owned(),

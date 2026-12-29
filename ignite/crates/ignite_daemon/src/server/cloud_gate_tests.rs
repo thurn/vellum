@@ -218,6 +218,7 @@ fn finish_gate(machine: &Machine, socket: &str, handle: Handle) -> Reply {
         packages: Vec::new(),
         next_packages: vec![],
         next_program: None,
+        test_targets: ignite_core::inputs::TestTargets::new(),
         count_crates: None,
         who: BuildWho {
             class: Class::Land,

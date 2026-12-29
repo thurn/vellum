@@ -233,6 +233,9 @@ pub(super) fn read(
     for (_, mut workspace) in loaded {
         graph.packages.append(&mut workspace.packages);
         graph.left_out.append(&mut workspace.left_out);
+        graph
+            .integration_tests
+            .append(&mut workspace.integration_tests);
     }
     Ok(graph)
 }

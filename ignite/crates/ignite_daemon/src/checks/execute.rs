@@ -611,12 +611,13 @@ impl Checks {
                     .collect();
                 let packages = Self::selected(ctx, tree, family, &packages_for(checks));
                 let exclude = self.nextest_exclude(family, &tree.graph);
-                let args = adapters::nextest_run_command(
+                let mut args = adapters::nextest_run_command(
                     family.run.as_deref(),
                     &packages,
                     &exclude,
                     &targets,
                 );
+                tree.select_test_args(name, &packages, &mut args);
                 let mut env = vec![(
                     adapters::NEXTEST_JSON_ENV.0.to_owned(),
                     adapters::NEXTEST_JSON_ENV.1.to_owned(),

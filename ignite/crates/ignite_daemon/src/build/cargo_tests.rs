@@ -711,7 +711,11 @@ fn metadata_runs_only_in_the_needed_workspaces() {
         "packages": [{
             "name": "client",
             "manifest_path": root.join("client/Cargo.toml"),
-            "dependencies": []
+            "dependencies": [],
+            "targets": [
+                {"name":"unit", "kind":["test"], "src_path":root.join("shared/src/lib.rs")},
+                {"name":"api", "kind":["test"], "src_path":root.join("client/tests/api.rs")}
+            ]
         }]
     });
     let log = root.join("cargo-invocations");
@@ -773,6 +777,10 @@ outputs = ["target"]
     scope.include_family(&manifest, family, &family.inputs);
     let graph = workspaces::read(&root, &tracked, &scope, cargo).unwrap();
     assert_eq!(graph.packages.len(), 1);
+    assert_eq!(
+        graph.test_targets("client").unwrap()["unit"],
+        "shared/src/lib.rs"
+    );
 
     let mut explicit = client;
     explicit

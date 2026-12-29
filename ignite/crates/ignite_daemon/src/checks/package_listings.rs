@@ -32,7 +32,7 @@ pub(super) use recent::RecentPackages;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use ignite_core::ids::{InputHash, Oid};
+use ignite_core::ids::{CheckName, InputHash, Oid};
 use ignite_core::inputs::{self, CrateGraph, Package};
 use ignite_core::manifest::{Adapter, Family, InputPattern};
 use ignite_core::protocol::hub::{ListingKey, RunStage};
@@ -511,5 +511,105 @@ fn join(dir: &str, name: &str) -> String {
         name.to_owned()
     } else {
         format!("{dir}/{name}")
+    }
+}
+
+/// A selection belongs to one open comparison tree. A repair retry resolves
+/// the names again from the new base's Cargo metadata.
+pub(super) struct ComparisonTests {
+    pub(super) product: String,
+    package: String,
+    pub(super) targets: inputs::TestTargets,
+}
+
+impl OpenTree {
+    pub(super) fn tests_for(&self, family: &str, packages: &[String]) -> Option<&ComparisonTests> {
+        let selection = self.comparison_tests.get(family)?;
+        // An empty selection means the feature comparison required the whole workspace.
+        (packages == std::slice::from_ref(&selection.package)).then_some(selection)
+    }
+
+    pub(super) fn select_test_args(
+        &self,
+        family: &str,
+        packages: &[String],
+        args: &mut Vec<String>,
+    ) {
+        if let Some(selection) = self.tests_for(family, packages) {
+            crate::build::select_tests(args, &selection.targets);
+        }
+    }
+}
+
+impl Checks {
+    pub(crate) fn select_comparison_tests(
+        &self,
+        tree: &mut OpenTree,
+        names: &[CheckName],
+        scopes: &BTreeMap<String, Vec<String>>,
+    ) {
+        for (family, packages) in scopes {
+            // Cargo applies every --test to the package selection as a whole.
+            let [package] = packages.as_slice() else {
+                continue;
+            };
+            if let Some(selection) = self.comparison_tests(tree, names, family, package) {
+                tree.comparison_tests.insert(family.clone(), selection);
+            }
+        }
+    }
+
+    fn comparison_tests(
+        &self,
+        tree: &OpenTree,
+        names: &[CheckName],
+        name: &str,
+        package: &str,
+    ) -> Option<ComparisonTests> {
+        let manifest = &self.settings.manifest;
+        let family = &manifest.families.get(name)?.family;
+        let [product] = family.needs.as_slice() else {
+            return None;
+        };
+        let build = manifest.products.get(product)?;
+        let list = family.list.as_deref()?;
+        let run = family.run.as_deref()?;
+        if !Self::lists_packages(family)
+            || family
+                .list_needs
+                .as_ref()
+                .is_some_and(|needs| needs != &family.needs)
+            || !crate::build::can_share_listing_packages(build, list)
+            || !run.starts_with("cargo nextest run ")
+            || !run.split_whitespace().any(|arg| arg == "{packages}")
+            || ![&build.build, list, run]
+                .iter()
+                .all(|cmd| cmd.split_whitespace().any(|arg| arg == "--tests"))
+            || !family.inputs.contains(&InputPattern::CrateClosure)
+        {
+            return None;
+        }
+        let known = tree.graph.test_targets(package)?;
+        let mut targets = inputs::TestTargets::new();
+        for check in names.iter().filter(|check| check.family() == name) {
+            let (_, path) = check.as_str().split_once(':')?;
+            let (member, path) = path.split_once("::")?;
+            let (target, case) = path.split_once("::")?;
+            if member != package || case.is_empty() {
+                return None;
+            }
+            if !targets.contains_key(target) {
+                let source = known.get(target)?;
+                if !tree.tracked.contains(source) {
+                    return None;
+                }
+                targets.insert(target.to_owned(), source.clone());
+            }
+        }
+        (!targets.is_empty() && targets.len() < known.len()).then(|| ComparisonTests {
+            package: package.to_owned(),
+            product: product.clone(),
+            targets,
+        })
     }
 }

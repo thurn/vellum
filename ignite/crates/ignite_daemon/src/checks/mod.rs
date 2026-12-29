@@ -433,6 +433,7 @@ pub struct Keyed {
 
 /// A build tree opened for one command.
 pub(crate) struct OpenTree {
+    comparison_tests: BTreeMap<String, package_listings::ComparisonTests>,
     /// Packages of the next claimed batch while the current batch runs in this tree.
     next_packages: Vec<String>,
     pending: Option<gate::drain::Pending>,

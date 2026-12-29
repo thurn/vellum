@@ -296,38 +296,33 @@ inputs = ["crate-closure"]
 listing_ignores_comments = true
 "#;
 
-fn disjoint_world() -> (
+pub(super) type Workspace = (
     World,
     Context,
     Arc<Checks>,
     Arc<BuildManager>,
     Arc<DisjointLauncher>,
-) {
+);
+
+fn disjoint_world() -> Workspace {
     workspace(DISJOINT)
 }
 
-pub(super) fn workspace(
-    manifest: &str,
-) -> (
-    World,
-    Context,
-    Arc<Checks>,
-    Arc<BuildManager>,
-    Arc<DisjointLauncher>,
-) {
+pub(super) fn workspace(manifest: &str) -> Workspace {
     workspace_with_packages(manifest, &["core", "cards"])
 }
 
-pub(super) fn workspace_with_packages(
+pub(super) fn workspace_with_packages(manifest: &str, packages: &[&str]) -> Workspace {
+    configured_workspace(manifest, packages, |world| {
+        workspace_trees_packages(world, packages)
+    })
+}
+
+pub(super) fn configured_workspace(
     manifest: &str,
     packages: &[&str],
-) -> (
-    World,
-    Context,
-    Arc<Checks>,
-    Arc<BuildManager>,
-    Arc<DisjointLauncher>,
-) {
+    trees: impl Fn(&World) -> FakeTrees,
+) -> Workspace {
     let world = world(manifest, &[], FakeHistory::default());
     write_workspace_packages(&world, packages);
     fs::create_dir_all(world.dir.join("target")).unwrap();
@@ -357,7 +352,7 @@ pub(super) fn workspace_with_packages(
         },
         launcher.clone(),
         world.git.clone(),
-        Arc::new(workspace_trees_packages(&world, packages)),
+        Arc::new(trees(&world)),
     ));
     let ctx = Context {
         launcher: launcher.clone(),
@@ -367,7 +362,7 @@ pub(super) fn workspace_with_packages(
     let checks = daemon(
         &world,
         ignite_store::local::open_in_memory().unwrap(),
-        workspace_trees_packages(&world, packages),
+        trees(&world),
     );
     (world, ctx, checks, builds, launcher)
 }

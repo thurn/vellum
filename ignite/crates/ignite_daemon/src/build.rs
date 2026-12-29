@@ -83,7 +83,8 @@ mod store;
 mod workspaces;
 use cargo::{WholeKey, package_args};
 pub(crate) use cargo::{
-    built_inputs, can_share_listing_packages, command, resolution_files, whole_exclude,
+    built_inputs, can_share_listing_packages, command, resolution_files, select_tests,
+    whole_exclude,
 };
 pub(crate) use execute::outputs_overlap;
 pub(crate) use flight::BuildProgress;
@@ -628,7 +629,7 @@ impl Builds for BuildManager {
     }
 
     fn ensure(&self, tree: &TreeId, product: &str, packages: &[String]) -> BuildResult {
-        self.ensure_retrying(tree, product, packages, false, None, None)
+        self.ensure_retrying(tree, product, packages, None, None)
     }
 
     /// The class, ticket and session come from the calling thread's activity (see `spec`); the
@@ -641,14 +642,18 @@ impl Builds for BuildManager {
         packages: &[String],
         who: &BuildFor,
     ) -> BuildResult {
-        self.ensure_retrying(
-            tree,
-            product,
-            packages,
-            who.retry_failure,
-            who.reserve,
-            who.sweep(),
-        )
+        self.ensure_retrying(tree, product, packages, Some(who), None)
+    }
+
+    fn ensure_tests(
+        &self,
+        tree: &TreeId,
+        product: &str,
+        packages: &[String],
+        tests: &ignite_core::inputs::TestTargets,
+        who: &BuildFor,
+    ) -> BuildResult {
+        self.ensure_retrying(tree, product, packages, Some(who), Some(tests))
     }
 
     fn current(&self, tree: &TreeId, product: &str, packages: &[String]) -> bool {
