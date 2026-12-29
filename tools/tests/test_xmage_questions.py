@@ -511,6 +511,35 @@ def test_resolution_checks_for_a_payment_after_an_earlier_pick() -> None:
         ] == expected
 
 
+def test_resolution_skips_optional_may_pay_when_another_trigger_asks_a_choice() -> None:
+    card = "Ashling, Rekindled"
+    stack = [{"name": card, "spell": False, "controller": 0}]
+    before = choice_position(card, "Priority", "priority", stack=stack)
+    mana_color = choice_position(card, "ChooseObject", "mana-color", stack=stack)
+    later = choice_position(card, "Priority", "priority", stack=[])
+    abilities = [
+        {"kind": "Triggered", "instructions": [{"kind": "Mana"}]},
+        {
+            "kind": "Triggered",
+            "instructions": [{"kind": "MayPay", "player": "You", "cost": {"mana": "{U}"}}],
+        },
+    ]
+    for positions, expected in [
+        ([before, mana_color, later], []),
+        (
+            [before, later],
+            ['setOptionalChoice(playerA, 1, PhaseStep.PRECOMBAT_MAIN, "No");'],
+        ),
+    ]:
+        exporter = choice_exporter(card, abilities, [{"action": "Resolve"}])
+        exporter.entry["trace"] = [vars(position) for position in positions]
+        exporter.trace = positions
+        exporter.act(exporter.actions[0], before)
+        assert [
+            line for line in exporter.lines if "setOptionalChoice" in line
+        ] == expected
+
+
 @pytest.mark.parametrize(
     ("pick", "command"),
     [

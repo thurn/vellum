@@ -942,12 +942,19 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 String[] selector = choice.split("\t", 4);
                 boolean batched = selector[2].equals("batched");
                 String expected = triggerRule(selector[3], batched);
+                String sourceName = selector[1].toLowerCase(Locale.ROOT);
+                String expectedThis = expected.replace(sourceName, "{this}")
+                        .replace("this creature", "{this}");
                 List<TriggeredAbility> matches = abilities.stream().filter(ability -> {
                     if (!matchesSource(game, ability, selector[1], true)) {
                         return false;
                     }
                     String rule = triggerRule(ability.toString(), batched);
-                    return selector[2].equals("paid") ? rule.contains(expected) : rule.startsWith(expected);
+                    if (selector[2].equals("paid")) {
+                        return rule.contains(expected);
+                    }
+                    return rule.startsWith(expected)
+                            || rule.replace("this creature", "{this}").startsWith(expectedThis);
                 }).collect(Collectors.toList());
                 Assert.assertFalse("No trigger matching " + choice + " among " + abilities,
                         matches.isEmpty());
@@ -1037,25 +1044,30 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         }
 
         /** XMage can ask for one mana with either a color choice or a distribution. */
-        private int queuedManaColor() {
+        private int queuedManaColorIndex() {
             List<String> choices = getChoices();
-            if (choices.isEmpty() || !choices.get(0).startsWith(MANA_COLOR)) {
+            int index = 0;
+            while (index < choices.size() && choices.get(index).startsWith(OPTIONAL)) {
+                index++;
+            }
+            if (index >= choices.size() || !choices.get(index).startsWith(MANA_COLOR)) {
                 return -1;
             }
-            return Integer.parseInt(choices.get(0).substring(MANA_COLOR.length()));
+            return index;
         }
 
         @Override
         public List<Integer> getMultiAmountWithIndividualConstraints(Outcome outcome,
                 List<MultiAmountMessage> messages, int totalMin, int totalMax, MultiAmountType type, Game game) {
-            int color = type == MultiAmountType.MANA ? queuedManaColor() : -1;
-            if (color >= 0) {
+            int colorIndex = type == MultiAmountType.MANA ? queuedManaColorIndex() : -1;
+            if (colorIndex >= 0) {
+                int color = Integer.parseInt(getChoices().get(colorIndex).substring(MANA_COLOR.length()));
                 String symbol = Arrays.asList("W", "U", "B", "R", "G").get(color);
                 List<String> amounts = messages.stream()
                         .map(message -> message.message.equals(symbol) ? "X=1" : "X=0")
                         .collect(Collectors.toList());
-                getChoices().remove(0);
-                getChoices().addAll(0, amounts);
+                getChoices().remove(colorIndex);
+                getChoices().addAll(colorIndex, amounts);
             }
             if (type.getHeader().startsWith("Assign combat damage")
                     && (getChoices().isEmpty() || !getChoices().get(0).startsWith("X="))) {
@@ -1093,13 +1105,16 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 choice.setChoice(List.copyOf(choice.getChoices()).get(takeBranch()));
                 return true;
             }
-            int manaColor = choice.isManaColorChoice() ? queuedManaColor() : -1;
+            int manaColorIndex = choice.isManaColorChoice() ? queuedManaColorIndex() : -1;
+            int manaColor = manaColorIndex >= 0
+                    ? Integer.parseInt(getChoices().get(manaColorIndex).substring(MANA_COLOR.length()))
+                    : -1;
             if (manaColor >= 0) {
                 String color = ChoiceColor.getBaseColors().get(manaColor);
                 boolean offered = choice.isKeyChoice() ? choice.getKeyChoices().containsKey(color)
                         : choice.getChoices().contains(color);
                 if (offered || choice instanceof ChoiceColor) {
-                    getChoices().set(0, color);
+                    getChoices().set(manaColorIndex, color);
                 }
             }
             if (payment != null && payment.convoker != null

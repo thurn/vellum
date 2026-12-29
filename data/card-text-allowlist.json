@@ -18772,6 +18772,13 @@
       "every"
     ]
   },
+  "Ashling, Rekindled // Ashling, Rimebound": {
+    "reason": "wording",
+    "note": "The renderer prints separate transform and first main phase triggers instead of joining them with \"and\". Both events trigger the same restricted mana addition.",
+    "diff": [
+      "Ashling, Rimebound: whenever ~ transforms into ~ [-and-] {+, add two mana of any one color . spend this mana only to cast spells with mana value 4 or greater .+} at the beginning of your first main phase , add two mana of any one color . spend this mana only to cast spells with mana value 4 or greater ."
+    ]
+  },
   "Brigid, Clachan's Heart // Brigid, Doun's Mind": {
     "reason": "wording",
     "note": "Adding an amount of {G} or {W} equal to the number of other creatures you control means the same as adding X {G} or X {W}, where X is that number.",

@@ -488,17 +488,30 @@ def resolution_skips(exporter: Exporter, before: Position) -> Iterable[str]:
         None,
     )
     # An ability can ask for another choice before offering its payment.
-    decisions = (exporter.trace[i] for i in range(start, len(exporter.trace)))
+    decisions = list(
+        takewhile(
+            lambda p: p.kind != "Priority" and p.stack == before.stack,
+            (exporter.trace[i] for i in range(start, len(exporter.trace))),
+        )
+    )
+    triggered = [a for a in abilities if a["kind"] == "Triggered"]
+    may_pay_abilities = [
+        a
+        for a in abilities
+        if any(
+            i["kind"] == "MayPay" for i in cast(list[Json], a.get("instructions", []))
+        )
+    ]
+    # A trace stack entry does not name which triggered ability is resolving. When a card also
+    # has triggered abilities without MayPay, do not emit a declined optional payment if the
+    # resolution asked another question, or it could hijack that question.
+    all_may_pay = not triggered or len(may_pay_abilities) == len(triggered)
     if (
         may_pay is not None
         and may_pay.get("player") == "You"
         and not cast(Json, may_pay.get("cost") or {}).get("parts")
-        and not any(
-            p.purpose == "may-pay"
-            for p in takewhile(
-                lambda p: p.kind != "Priority" and p.stack == before.stack, decisions
-            )
-        )
+        and not any(p.purpose == "may-pay" for p in decisions)
+        and (all_may_pay or not decisions)
     ):
         yield f'setOptionalChoice({player(top["controller"])}, {at}, "No");'
     # A trigger that is optional for the cards it takes from exile (`EntersBattlefieldTriggeredAbility`
