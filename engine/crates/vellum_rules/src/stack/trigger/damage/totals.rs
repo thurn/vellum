@@ -13,7 +13,7 @@ use crate::card::{TriggerEvent, Words};
 use crate::combat::damage::tokens_of;
 use crate::fixed::Full;
 use crate::layout::Layout;
-use crate::replacement::event::{MatchedEvent, Recipient};
+use crate::replacement::event::{Dealers, MatchedEvent, Recipient};
 use crate::stack::trigger::match_kind;
 use crate::stack::trigger::subject::MatchSubject;
 use crate::state::{ObjectRef, State};
@@ -23,12 +23,16 @@ use crate::table::GameTable;
 #[derive(Clone, Debug)]
 pub(crate) struct SourceTotal<L: Layout> {
     source: ObjectRef<L>,
+    parts: Vec<Part<L>>,
+}
+
+/// Some of the damage of one source, dealt to one recipient.
+#[derive(Clone, Copy, Debug)]
+struct Part<L: Layout> {
+    to: Recipient<L>,
     amount: L::Count,
-    /// How many tokens of a stack deal it, each a source of an equal share, or 1 for any other
-    /// source and for one token of a stack. Combat damage is dealt by the whole stack.
-    tokens: u64,
-    /// Each permanent and player dealt some of it, once, with how much.
-    parts: Vec<(Recipient<L>, L::Count)>,
+    /// Which tokens of a stack deal it, each a source of its own share.
+    dealers: Dealers<L>,
 }
 
 /// The damage of a [`MatchedEvent::DealtTotal`], for the triggers on it ([`total_counts`]).
@@ -45,75 +49,121 @@ impl<L: Layout> SourceTotal<L> {
     pub(crate) fn new(source: ObjectRef<L>) -> Self {
         SourceTotal {
             source,
-            amount: L::Count::ZERO,
-            tokens: 1,
             parts: Vec::new(),
         }
     }
 
-    /// [`SourceTotal::new`] of the damage that `tokens` tokens of the stack `source` deal together.
-    pub(crate) fn of_tokens(source: ObjectRef<L>, tokens: u64) -> Self {
-        SourceTotal {
-            tokens: tokens.max(1),
-            ..SourceTotal::new(source)
-        }
-    }
-
-    /// Adds the `amount` it dealt to `to`, after prevention and replacement. Damage that was all
-    /// prevented was not dealt.
-    pub(crate) fn add(&mut self, to: Recipient<L>, amount: L::Count) -> Result<(), Full> {
+    /// Adds the `amount` that the tokens `dealers` of it dealt to `to`, after prevention and
+    /// replacement. Damage that was all prevented was not dealt.
+    pub(crate) fn add(
+        &mut self,
+        to: Recipient<L>,
+        amount: L::Count,
+        dealers: Dealers<L>,
+    ) -> Result<(), Full> {
         if amount.is_zero() {
             return Ok(());
         }
-        self.amount = self.amount.checked_add(amount).ok_or_else(Full::here)?;
         // Two shares of it may reach one recipient, where an effect redirects one of them.
-        if let Some((_, part)) = self.parts.iter_mut().find(|(had, _)| *had == to) {
-            *part = part.checked_add(amount).ok_or_else(Full::here)?;
+        if let Some(part) = self.parts.iter_mut().find(|part| part.to == to) {
+            part.amount = part.amount.checked_add(amount).ok_or_else(Full::here)?;
+            part.dealers = part.dealers.joined(dealers, part.amount.to_u64());
         } else {
-            self.parts.push((to, amount));
+            self.parts.push(Part {
+                to,
+                amount,
+                dealers,
+            });
         }
         Ok(())
     }
 
-    /// The numbers from 1 to 63 that are exactly what some permanent or player was dealt, each as
-    /// its bit ([`Trigger::MOST_EXACT_DAMAGE`]). Of a stack of tokens, what each token dealt, or
-    /// for `combat` damage was dealt; `tokens` of them deal it.
-    fn shares(&self, s: &State<L>, combat: bool, tokens: u64) -> u64 {
-        self.parts.iter().fold(0, |shares, &(to, amount)| {
-            let sharing = match to {
-                Recipient::Permanent(object) if combat => tokens.max(tokens_of(s, object)),
-                Recipient::Permanent(_) | Recipient::Player(_) => tokens,
-            };
-            let each = amount.to_u64() / sharing;
-            if (1..=u64::from(Trigger::MOST_EXACT_DAMAGE)).contains(&each) {
-                shares | 1 << each
-            } else {
-                shares
+    /// The places in the stack where the tokens from there on dealt other damage than those before,
+    /// in order. Tokens between two of them dealt the same.
+    fn places(&self) -> Vec<u64> {
+        let mut places: Vec<u64> = (self.parts.iter())
+            .flat_map(|part| {
+                let first = part.dealers.first();
+                let end = first + part.dealers.tokens();
+                [first, end - 1, end]
+            })
+            .collect();
+        vellum_kernel::sorting::sort(&mut places);
+        places.dedup();
+        places
+    }
+
+    /// What the token at `place` in the stack dealt in all, for the triggers that count it, as the
+    /// event of `tokens` tokens that each dealt the same. None for one whose damage was all prevented.
+    fn of_token(
+        &self,
+        s: &State<L>,
+        combat: bool,
+        place: u64,
+        tokens: u64,
+    ) -> Result<Option<MatchedEvent<L>>, Full> {
+        let (mut total, mut shares) = (0_u64, 0);
+        let (mut hit_player, mut permanents) = (false, Bitboard::EMPTY);
+        for part in &self.parts {
+            let amount = part.amount.to_u64();
+            let share = part.dealers.share(amount, place);
+            if share == 0 {
+                continue;
             }
-        })
+            total = total.saturating_add(share);
+            // What some permanent or player was dealt. One token may deal combat damage to several
+            // tokens of a stack.
+            let mut dealt = share;
+            match part.to {
+                Recipient::Permanent(object) => {
+                    permanents.insert(object.slot);
+                    let dealt_to = tokens_of(s, object);
+                    if combat && dealt_to > part.dealers.tokens() {
+                        dealt = amount / dealt_to;
+                    }
+                }
+                Recipient::Player(_) => hit_player = true,
+            }
+            if (1..=u64::from(Trigger::MOST_EXACT_DAMAGE)).contains(&dealt) {
+                shares |= 1 << dealt;
+            }
+        }
+        if total == 0 {
+            return Ok(None);
+        }
+        Ok(Some(MatchedEvent::DealtTotal {
+            source: self.source,
+            amount: L::Count::try_from_u64(total).ok_or_else(Full::here)?,
+            combat,
+            hit_player,
+            permanents,
+            shares,
+            tokens,
+        }))
     }
 }
 
 /// What each source dealt in all in a combat damage step.
 pub(crate) type SourceTotals<L> = Vec<SourceTotal<L>>;
 
-/// Adds the combat damage `source` dealt to one recipient to its total for the step.
+/// Adds the combat damage `source` dealt to one recipient, and which tokens of its stack did, to its
+/// total for the step.
 #[cold]
 #[inline(never)]
 pub(crate) fn add_source_dealt<L: Layout>(
     sources: &mut SourceTotals<L>,
     source: ObjectRef<L>,
     to: Recipient<L>,
-    amount: L::Count,
+    (amount, dealers): (L::Count, Dealers<L>),
 ) -> Result<(), Full> {
     if amount.is_zero() {
         return Ok(());
     }
     if let Some(total) = sources.iter_mut().find(|total| total.source == source) {
-        return total.add(to, amount);
+        return total.add(to, amount, dealers);
     }
     let mut total = SourceTotal::new(source);
-    total.add(to, amount)?;
+    total.add(to, amount, dealers)?;
     sources.push(total);
     Ok(())
 }
@@ -135,8 +185,9 @@ pub(crate) fn match_dealt_totals<L: Layout>(
 /// Offers the damage of `total`, dealt at one time to every recipient, to the triggers on "deals N
 /// or more damage" and on "deals damage to one or more creatures" ([`TriggerEvent::DealsDamage`]
 /// with `at_least`), and on some permanent or player being dealt exactly N of it
-/// ([`Exact::DamageToAny`]), once all of it is dealt (see CR 510.2). Each token of a stack is a source of its own share. Damage that was all
-/// prevented was not dealt (see CR 603.2g).
+/// ([`Exact::DamageToAny`]), once all of it is dealt (see CR 510.2). Each token of a stack is a source
+/// of its own share, so tokens that dealt different amounts are offered apart. Damage that was
+/// all prevented was not dealt (see CR 603.2g).
 #[cold]
 #[inline(never)]
 pub(crate) fn match_dealt_total<L: Layout>(
@@ -145,39 +196,16 @@ pub(crate) fn match_dealt_total<L: Layout>(
     total: &SourceTotal<L>,
     combat: bool,
 ) -> Result<(), Full> {
-    let source = total.source;
-    let tokens = if combat {
-        tokens_of(s, source)
-    } else {
-        total.tokens
-    };
-    let amount = if tokens > 1 {
-        L::Count::try_from_u64(total.amount.to_u64() / tokens).ok_or_else(Full::here)?
-    } else {
-        total.amount
-    };
-    if amount.is_zero() {
-        return Ok(());
+    let places = total.places();
+    for (&place, &next) in places.iter().zip(places.iter().skip(1)) {
+        let Some(dealt) = total.of_token(s, combat, place, next - place)? else {
+            continue;
+        };
+        match_kind(s, t, &dealt)?;
+        // "Until your next turn, whenever either of those creatures deals combat damage".
+        offer_delayed(s, t, &dealt, &|_| true)?;
     }
-    let (mut hit_player, mut permanents) = (false, Bitboard::EMPTY);
-    for &(to, _) in &total.parts {
-        match to {
-            Recipient::Permanent(object) => permanents.insert(object.slot),
-            Recipient::Player(_) => hit_player = true,
-        }
-    }
-    let dealt = MatchedEvent::DealtTotal {
-        source,
-        amount,
-        combat,
-        hit_player,
-        permanents,
-        shares: total.shares(s, combat, tokens),
-        tokens,
-    };
-    match_kind(s, t, &dealt)?;
-    // "Until your next turn, whenever either of those creatures deals combat damage".
-    offer_delayed(s, t, &dealt, &|_| true)
+    Ok(())
 }
 
 /// Whether the damage of `total` counts for `event`, a trigger on what its source deals in all: when

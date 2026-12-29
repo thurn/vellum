@@ -19,6 +19,14 @@ pub(super) fn less_each<L: Layout>(
         .ok_or_else(Full::here)
 }
 
+/// `n` damage for each of the `sources` tokens of a stack, or 1 source, that still deal some of
+/// `amount` together.
+pub(super) fn of_each<L: Layout>(amount: L::Count, n: u64, sources: u64) -> Result<L::Count, Full> {
+    (n.checked_mul(sources.min(amount.to_u64())))
+        .and_then(<L::Count as Number>::try_from_u64)
+        .ok_or_else(Full::here)
+}
+
 /// What is left of `amount` damage that `sources` tokens of a stack, or 1 source, deal together, once
 /// half of what each of them deals, rounded up, is prevented or not dealt. Where a shield took some of
 /// what the first tokens deal, some of them deal 1 more than the others.

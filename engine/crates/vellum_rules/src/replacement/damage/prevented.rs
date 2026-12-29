@@ -41,7 +41,7 @@ use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
-use crate::replacement::event::{Recipient, ReplacementKind};
+use crate::replacement::event::{Dealers, Recipient, ReplacementKind};
 use crate::state::{
     AbilityRef, CounterKind, ObjectRef, PendingTrigger, ShieldRider, State, TriggerInfo,
     TriggeredAbility,
@@ -195,8 +195,8 @@ pub(crate) struct Prevented<L: Layout> {
     /// The tokens of the stack that is dealing the damage now, each of which would deal the
     /// amount being replaced, or 1.
     tokens: u64,
-    /// The tokens of that stack that deal the amount being replaced together, or 1.
-    together: u64,
+    /// The tokens of that stack that deal the amount being replaced together, or one source.
+    pub(super) dealing: Dealers<L>,
     /// What was prevented so far by the abilities that prevent some of all that a source deals.
     pub(super) per_source: super::per_source::Tally<L>,
     /// How many triggered abilities waited for the stack before the damage.
@@ -214,7 +214,7 @@ impl<L: Layout> Prevented<L> {
             used_up: Vec::new(),
             destroyed: Vec::new(),
             tokens: 1,
-            together: 1,
+            dealing: Dealers::ONE,
             per_source: super::per_source::Tally::NONE,
             waiting: s.triggers().len(),
         }
@@ -233,18 +233,18 @@ impl<L: Layout> Prevented<L> {
     /// Counts the damage prevented from now on once for each of `tokens`, which one replacement of
     /// the damage of a stack of tokens stands for.
     pub(crate) fn of_tokens(&mut self, tokens: u64) {
-        (self.tokens, self.together) = (tokens, 1);
+        (self.tokens, self.dealing) = (tokens, Dealers::ONE);
     }
 
-    /// Counts the damage prevented from now on as dealt by `tokens` tokens of a stack together.
-    pub(crate) fn of_stack(&mut self, tokens: u64) {
-        (self.tokens, self.together) = (1, tokens);
+    /// Counts the damage prevented from now on as dealt by the tokens `dealers` of a stack together.
+    pub(crate) fn of_stack(&mut self, dealers: Dealers<L>) {
+        (self.tokens, self.dealing) = (1, dealers);
     }
 
     /// How many sources deal the amount being replaced together: the tokens of a stack
     /// ([`Prevented::of_stack`]), or 1.
     pub(super) fn sources(&self) -> u64 {
-        self.together
+        self.dealing.tokens()
     }
 
     /// How many tokens of a stack the amount being replaced stands for one of
@@ -386,7 +386,7 @@ impl<L: Layout> Prevented<L> {
         ability: ObjectAbility,
         kind: CounterKind,
     ) -> Result<(), Full> {
-        let sources = self.tokens.checked_mul(self.together);
+        let sources = self.tokens.checked_mul(self.sources());
         let sources = sources.and_then(L::Count::try_from_u64);
         self.add(by, ability, kind, (sources.ok_or_else(Full::here)?, None))
     }
@@ -455,7 +455,7 @@ impl<L: Layout> Prevented<L> {
             super::Taken::Mill => Then::Mill(players),
             super::Taken::MillForCounters(kind) => {
                 // Each token of a stack puts as many on itself as the damage it would deal.
-                let each = L::Count::try_from_u64(amount.to_u64() / self.together.max(1));
+                let each = L::Count::try_from_u64(amount.to_u64() / self.sources());
                 let each = each.ok_or_else(Full::here)?;
                 self.add(game.state().object_ref(by), ability, kind, (each, None))?;
                 Then::Mill(players)
@@ -489,8 +489,8 @@ impl<L: Layout> Prevented<L> {
         player: Seat,
         amount: L::Count,
     ) -> Result<(), Full> {
-        let each = amount.to_u64() / self.together;
-        let half = L::Count::try_from_u64(each / 2 * self.together).ok_or_else(Full::here)?;
+        let each = amount.to_u64() / self.sources();
+        let half = L::Count::try_from_u64(each / 2 * self.sources()).ok_or_else(Full::here)?;
         if half.is_zero() {
             return Ok(());
         }

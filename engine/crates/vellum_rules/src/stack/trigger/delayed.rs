@@ -5,7 +5,6 @@
 
 use vellum_card::{ChosenKind, Filter, Players, Subject, Trigger, TriggerEvent};
 use vellum_kernel::Number as _;
-use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::listener::{AttackTrigger, ClassifiedTrigger};
 use vellum_kernel::memos::LinkKind;
@@ -219,40 +218,21 @@ pub(super) fn match_delayed<L: Layout>(
             } else {
                 d.info
             };
-            // Each token of a stack that deals damage triggers it, with its own share, and so does
-            // each token of a stack that is dealt damage. In combat each token of a stack that
-            // damages a permanent is a source of its own too.
-            let each_source = matches!(e, MatchedEvent::DealtDamage { combat: true, .. })
-                && super::damage::counts_each_source(trigger);
-            let stack = if let MatchedEvent::Damage { source, .. } = *e {
-                Some(source)
-            } else if let MatchedEvent::DealtDamage { source, .. } = *e
-                && each_source
-            {
-                Some(source)
-            } else if let MatchedEvent::DealtDamage {
-                to: Recipient::Permanent(object),
-                ..
-            } = *e
-            {
-                Some(object)
+            let members = if once || !L::Multiplicity::SUPPORTED {
+                1
             } else {
-                None
+                super::damage::occurrences(s, trigger, e)
             };
-            let members = stack
-                .filter(|&stack| !once && L::Multiplicity::SUPPORTED && s.is_current(stack))
-                .map_or(1, |stack| s.multiplicity(stack.slot));
-            if members > 1
-                && (!carried || of_the_damage)
-                && (each_source || matches!(e, MatchedEvent::Damage { .. }))
-            {
-                info.amount = L::Count::try_from_u64((info.amount.to_u64() / members).max(1))
-                    .ok_or_else(Full::here)?;
-            }
-            // A token stack's lifelink gains life in an event for each token (see CR 702.15e).
-            if !carried
-                && matches!(e, MatchedEvent::LifeGained { .. })
-                && let Some(share) = token_share(s, e, info.amount)
+            // Each token has its own share of the damage, and a token stack's lifelink gains life in
+            // an event for each token (see CR 702.15e).
+            let shares = if matches!(e, MatchedEvent::LifeGained { .. }) {
+                !carried
+            } else {
+                members > 1 && (!carried || of_the_damage)
+            };
+            if L::Multiplicity::SUPPORTED
+                && shares
+                && let Some(share) = token_share(trigger, e, info.amount)
             {
                 info.amount = share;
             }

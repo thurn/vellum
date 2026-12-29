@@ -59,12 +59,14 @@ impl<L: Layout> Event<L> {
                 amount,
                 excess,
                 combat,
+                dealers,
             } => MatchedEvent::Damage {
                 source,
                 to,
                 amount,
                 excess,
                 combat,
+                dealers,
             },
             &Event::StepBegins { step, active, .. } => MatchedEvent::Step { step, active },
             &Event::TokensCreated { controller, tokens } => {
@@ -358,6 +360,7 @@ impl<L: Layout> Event<L> {
             to,
             amount,
             combat,
+            dealers,
             ..
         } = *self
         {
@@ -366,6 +369,7 @@ impl<L: Layout> Event<L> {
                 to,
                 amount,
                 combat,
+                dealers,
             })
         } else {
             None

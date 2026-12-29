@@ -10,7 +10,7 @@
 
 use vellum_card::{Act, Castings, CounterKind, Door, PlayerDesignation, TurnStep, Zone};
 
-use super::{Event, EventKind, Reason, Recipient};
+use super::{Dealers, Event, EventKind, Reason, Recipient};
 use crate::bitboard::Bitboard;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -46,6 +46,7 @@ pub enum MatchedEvent<L: Layout> {
         amount: L::Count,
         excess: L::Count,
         combat: bool,
+        dealers: Dealers<L>,
     },
     Step {
         step: TurnStep,
@@ -181,7 +182,8 @@ pub enum MatchedEvent<L: Layout> {
     /// event it is one source's damage to one recipient, the payload of
     /// [`MatchedEvent::Damage`]. For the combat damage of a step it is either that, for a
     /// trigger that counts each source, or the total `to` was dealt in the step, with the
-    /// first source that dealt it, for a trigger that counts each recipient. It is never
+    /// first source that dealt it, for a trigger that counts each recipient: `dealers` is then
+    /// [`Dealers::ONE`]. It is never
     /// what [`Event::matched`] returns: the rules build it from a damage event, only in a game
     /// where something listens for it.
     DealtDamage {
@@ -189,6 +191,7 @@ pub enum MatchedEvent<L: Layout> {
         to: Recipient<L>,
         amount: L::Count,
         combat: bool,
+        dealers: Dealers<L>,
     },
     /// `object` became tapped ([`Event::Tap`]): from [`Event::matched_secondary`] only.
     /// `by` is the player who tapped it, or `None` for its controller.

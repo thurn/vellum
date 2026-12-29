@@ -7,7 +7,7 @@ mod caused;
 
 pub(super) use caused::Caused;
 
-use super::draw;
+use super::{damage, draw};
 use crate::card::{Subject, Trigger, TriggerEvent};
 use crate::continuous::rule_change::makers;
 use crate::filter::Evaluate;
@@ -17,7 +17,7 @@ use crate::replacement::event::{MatchedEvent, Recipient};
 use crate::state::{AbilityRef, PendingTrigger, RuleKind, TriggeredAbility, Zone};
 use crate::state::{ObjectRef, State};
 use crate::table::{Capability, GameTable};
-use vellum_card::{DamageTaker, DealtTo, Governed, TriggerSources};
+use vellum_card::{DealtTo, Governed, TriggerSources};
 use vellum_kernel::stacks::{TokenMultiplicity as _, TriggerBatch as _};
 
 /// How many times a trigger that fires on `e` triggers: for a draw event, as many as the cards it
@@ -477,13 +477,12 @@ pub(super) fn batch<L: Layout>(
         } => pair_count(source, object, &trigger.subject, ms, multiplicity.get())
             .saturating_mul(base),
         // "Whenever a source you control deals damage to a creature": each token of a stack dealt it
-        // is a permanent of its own. Noncombat damage is one source's however many tokens its stack
-        // holds. In combat each is a source too, and stacks that fight each other fight one to
-        // one, so the larger stack holds the pairs.
+        // is a permanent of its own, and so is each that dealt it. Stacks that fight each other fight
+        // one to one, so the larger stack holds the pairs.
         MatchedEvent::Damage {
             source: dmg_source,
-            to: Recipient::Permanent(object),
-            combat,
+            to: to @ Recipient::Permanent(object),
+            dealers,
             ..
         } if matches!(trigger.subject, Subject::A(_) | Subject::Another(_))
             && matches!(
@@ -494,8 +493,7 @@ pub(super) fn batch<L: Layout>(
                 }
             ) =>
         {
-            let sources = if combat { members(dmg_source) } else { 1 };
-            let pairs = sources.max(members(object));
+            let pairs = damage::tokens_dealing(s, dmg_source, to, dealers).max(members(object));
             // "Another creature you control" leaves out the token that deals the damage.
             let itself = matches!(trigger.subject, Subject::Another(_))
                 && source.is_some_and(|source| source.slot == dmg_source.slot);
@@ -507,24 +505,23 @@ pub(super) fn batch<L: Layout>(
             source: dmg_source,
             tokens,
             ..
-        } => pair_count(source, dmg_source, &trigger.subject, ms, tokens).saturating_mul(base),
+        } => dealer_count(source, dmg_source, &trigger.subject, ms, tokens).saturating_mul(base),
         MatchedEvent::Damage {
-            source: dmg_source, ..
-        } => pair_count(
-            source,
-            dmg_source,
-            &trigger.subject,
-            ms,
-            members(dmg_source),
-        )
-        .saturating_mul(base),
+            source: dmg_source,
+            to,
+            dealers,
+            ..
+        } => {
+            let tokens = damage::tokens_dealing(s, dmg_source, to, dealers);
+            dealer_count(source, dmg_source, &trigger.subject, ms, tokens).saturating_mul(base)
+        }
         // The object the trigger is about: the permanent dealt damage, or for a player dealt
         // damage, the source that dealt it. "Whenever you're dealt damage" counts the player
         // once for all the damage dealt at once, however many tokens a stack of sources holds.
         MatchedEvent::DealtDamage {
             source: dmg_source,
             to,
-            combat,
+            dealers,
             ..
         } => {
             // "One or more" sources or players are one event, however many tokens deal the damage.
@@ -535,11 +532,10 @@ pub(super) fn batch<L: Layout>(
                 && taker.names_the_sources_controller()
                 && let Recipient::Permanent(object) = to
             {
-                // Each token of a stack is a permanent of its own, and in combat a source of its
-                // own too. Attackers and blockers that both stand for several tokens fight one to
-                // one, so the larger stack holds the pairs.
-                let sources = if combat { members(dmg_source) } else { 1 };
-                let pairs = sources.max(members(object));
+                // Each token of a stack is a permanent and a source of its own. Attackers and
+                // blockers that both stand for several tokens fight one to one, so the larger
+                // stack holds the pairs.
+                let pairs = damage::tokens_dealing(s, dmg_source, to, dealers).max(members(object));
                 let watchers = if matches!(trigger.subject, Subject::This) {
                     1
                 } else {
@@ -547,18 +543,18 @@ pub(super) fn batch<L: Layout>(
                 };
                 return L::Batch::of(watchers.saturating_mul(pairs).saturating_mul(base), ms > 1);
             }
-            let object = match to {
-                Recipient::Permanent(object) => object,
-                Recipient::Player(_) => dmg_source,
-            };
-            let per_player = matches!(
-                trigger.event,
-                TriggerEvent::IsDealtDamage {
-                    to: DamageTaker::Player,
-                    ..
+            let (object, me) = match to {
+                Recipient::Permanent(object) => (object, members(object)),
+                Recipient::Player(_) if damage::counts_each_source(trigger) => {
+                    let tokens = dealers.tokens();
+                    return L::Batch::of(
+                        dealer_count(source, dmg_source, &trigger.subject, ms, tokens)
+                            .saturating_mul(base),
+                        ms > 1,
+                    );
                 }
-            );
-            let me = if per_player { 1 } else { members(object) };
+                Recipient::Player(_) => (dmg_source, 1),
+            };
             pair_count(source, object, &trigger.subject, ms, me).saturating_mul(base)
         }
         MatchedEvent::Block { blocker } => {
@@ -700,6 +696,26 @@ pub(super) fn delayed_batch<L: Layout>(
 ) -> Option<L::Batch> {
     let itself = matches!(subject, Subject::Another(_)) && source == Some(left);
     L::Batch::of(members(s, left).saturating_sub(itself.into()), false)
+}
+
+/// [`pair_count`] for damage that `tokens` tokens of the stack `dealer` dealt, which may be fewer than
+/// the stack holds: an ability of the stack that says "this" triggers for each of those tokens, and
+/// one that says "another" for each other token beside each of them.
+fn dealer_count<L: Layout>(
+    source: Option<ObjectRef<L>>,
+    dealer: ObjectRef<L>,
+    subject: &Subject,
+    ms: u64,
+    tokens: u64,
+) -> u64 {
+    let itself = source.is_some_and(|source| source.slot == dealer.slot);
+    if itself && matches!(subject, Subject::This) {
+        tokens
+    } else if itself && matches!(subject, Subject::Another(_)) {
+        tokens.saturating_mul(ms.saturating_sub(1))
+    } else {
+        pair_count(source, dealer, subject, ms, tokens)
+    }
 }
 
 /// Total trigger instances when `ms` identical source permanents observe `me` identical event

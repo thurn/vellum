@@ -10,8 +10,8 @@
 
 pub use vellum_kernel::cause::{Cause, StackIx, Tag};
 pub use vellum_kernel::event::{
-    CounterAction, DoorChange, Event, EventKind, Impact, Listens, LossCause, MatchedEvent, Reason,
-    Recipient, ReplacementKind, Replaces, Sink, Tagged, Work,
+    CounterAction, Dealers, DoorChange, Event, EventKind, Impact, Listens, LossCause, MatchedEvent,
+    Reason, Recipient, ReplacementKind, Replaces, Sink, Tagged, Work,
 };
 
 pub use crate::replacement::entry_choice::EntryChange;

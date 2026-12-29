@@ -19,11 +19,13 @@ use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue, Small};
-use crate::replacement::event::{self, Event, EventKind, MatchedEvent, Recipient};
+use crate::replacement::event::{self, Dealers, Event, EventKind, MatchedEvent, Recipient};
 use crate::state::{ObjectRef, PendingTrigger, State, TriggerInfo};
 use crate::table::GameTable;
 
+mod apart;
 mod totals;
+pub(super) use apart::{match_apart, occurrences, tokens_dealing, uneven};
 pub(crate) use totals::{
     SourceTotal, SourceTotals, add_source_dealt, match_dealt_total, match_dealt_totals,
 };
@@ -36,6 +38,8 @@ pub(super) struct Dealt<L: Layout> {
     pub(super) to: Recipient<L>,
     pub(super) amount: L::Count,
     pub(super) combat: bool,
+    /// Which tokens of the source's stack dealt it.
+    pub(super) dealers: Dealers<L>,
 }
 
 /// Whether damage counts for `dealing`, combat damage with `combat`.
@@ -78,12 +82,13 @@ pub(super) fn source_side<L: Layout>(
         to,
         amount,
         combat,
+        dealers,
     } = dealt;
     let DamageTrigger::Source {
         dealing,
         to: toward,
     } = kind;
-    if !counts(dealing, combat) || !is_enough(s, event, dealt) {
+    if !counts(dealing, combat) || !is_enough(event, dealt) {
         return None;
     }
     let whose = |player: Seat| {
@@ -143,7 +148,12 @@ pub(super) fn source_side<L: Layout>(
                 .matches_source(source, &words)
                 .then(|| damaged_permanent(subject, filter, object, &words))
                 .flatten()
-                .filter(|_| !exactly_toughness || equals_toughness(s, object, amount))
+                .filter(|_| {
+                    !exactly_toughness || {
+                        let each = dealers.each(vellum_kernel::UnsignedNumber::to_u64(amount));
+                        equals_toughness(s, object, each)
+                    }
+                })
                 .map(|player| {
                     // "Whenever a spell deals damage to this creature": the creature's
                     // controller is "you", so the player kept is who controlled the source,
@@ -170,10 +180,10 @@ pub(super) fn source_side<L: Layout>(
 /// Whether the damage `dealt` to one player is as much as `event` asks, "deals 6 or more damage to an
 /// opponent" ([`Trigger::deals_at_least_to_player`]) or "deals exactly 1 damage to you"
 /// ([`Trigger::deals_exactly_to_player`]). One source deals a player one amount at one
-/// time (see CR 510.2), so its damage event has all of it. The combat damage of a stack of tokens is
-/// one event for all of them, and each token is a source of its own share.
+/// time (see CR 510.2), so its damage event has all of it. The damage that several tokens of a stack
+/// deal is one event for all of them, and each token is a source of its own share ([`Dealers`]).
 #[inline]
-fn is_enough<L: Layout>(s: &State<L>, event: TriggerEvent, dealt: Dealt<L>) -> bool {
+fn is_enough<L: Layout>(event: TriggerEvent, dealt: Dealt<L>) -> bool {
     use vellum_kernel::UnsignedNumber as _;
     let (n, exactly) = if let TriggerEvent::DealsDamage {
         at_least: Some(least),
@@ -186,12 +196,7 @@ fn is_enough<L: Layout>(s: &State<L>, event: TriggerEvent, dealt: Dealt<L>) -> b
     } else {
         return true;
     };
-    let tokens = if dealt.combat {
-        crate::combat::damage::tokens_of(s, dealt.source)
-    } else {
-        1
-    };
-    let each = dealt.amount.to_u64() / tokens;
+    let each = dealt.dealers.each(dealt.amount.to_u64());
     if exactly {
         each == u64::from(n)
     } else {
@@ -245,15 +250,14 @@ pub(super) fn carry_dealer<L: Layout>(
 /// creature's toughness" ([`vellum_card::Trigger::deals_damage_equal_to_toughness`]). It is
 /// matched as the damage is dealt, before a source with wither or infect puts its counters
 /// (see [CR 120.4b]): "Abilities that trigger when damage is dealt trigger now and wait to be put on
-/// the stack." Noncombat damage to or from a stack of tokens is one token's amount.
+/// the stack." `amount` is what one source dealt.
 ///
 /// [CR 120.4b]: https://yawgatog.com/resources/magic-rules/#R1204b
 #[cold]
 #[inline(never)]
-fn equals_toughness<L: Layout>(s: &State<L>, object: ObjectRef<L>, amount: L::Count) -> bool {
-    use vellum_kernel::UnsignedNumber as _;
+fn equals_toughness<L: Layout>(s: &State<L>, object: ObjectRef<L>, amount: u64) -> bool {
     let toughness = s.derived(object.slot).toughness.to_i64();
-    u64::try_from(toughness).is_ok_and(|toughness| toughness == amount.to_u64())
+    u64::try_from(toughness).is_ok_and(|toughness| toughness == amount)
 }
 
 /// The controller of a permanent dealt damage that the trigger's filter accepts, read for the
@@ -416,6 +420,7 @@ pub(super) fn dealt_damage<L: Layout>(
     let MatchedEvent::DealtDamage { combat, .. } = matched else {
         return Ok(());
     };
+    let parts = uneven(s, &matched);
     let mut visited = Vec::new();
     visit_kind(
         s,
@@ -430,14 +435,22 @@ pub(super) fn dealt_damage<L: Layout>(
             if trigger.batched {
                 return fire_once(s, t, trigger, of, &matched, words, &mut visited);
             }
+            if let Some(parts) = &parts
+                && counts_each_source(trigger)
+            {
+                return (parts.iter())
+                    .try_for_each(|part| fire_through(s, t, trigger, of, part, words));
+            }
             fire_through(s, t, trigger, of, &matched, words)
         },
     )?;
-    if combat || s.deals_at_once() {
-        offer_delayed(s, t, &matched, &counts_each_source)
-    } else {
-        offer_delayed(s, t, &matched, &|_| true)
+    for part in parts.as_ref().map_or(std::slice::from_ref(&matched), |p| p) {
+        offer_delayed(s, t, part, &counts_each_source)?;
     }
+    if combat || s.deals_at_once() {
+        return Ok(());
+    }
+    offer_delayed(s, t, &matched, &|trigger| !counts_each_source(trigger))
 }
 
 /// Offers damage as its recipient sees it to the delayed triggers waiting that `takes` accepts:
@@ -633,6 +646,7 @@ fn match_totals<L: Layout>(
             to,
             amount,
             combat,
+            dealers: Dealers::ONE,
         };
         let mut visited = Vec::new();
         visit_kind(

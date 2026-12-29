@@ -348,6 +348,7 @@ impl<L: Layout> State<L> {
             amount,
             excess: L::Count::ZERO,
             combat,
+            dealers: crate::event::Dealers::ONE,
         })
     }
 

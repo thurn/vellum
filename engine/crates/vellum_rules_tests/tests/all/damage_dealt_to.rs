@@ -443,7 +443,7 @@ fn each_token_of_a_stack_that_damages_a_planeswalker_triggers() {
     let source = large.object_ref(slot);
     let to = Recipient::Permanent(large.object_ref(walker));
     let mut game = crate::facade::game::Game::new(&mut large, &g.t, &mut x.events);
-    crate::facade::combat::damage::deal(&mut game, source, to, 1, true).unwrap();
+    crate::facade::combat::damage::deal(&mut game, source, to, 10, true).unwrap();
     let counts: Vec<u64> = (large.triggers().iter())
         .map(|trigger| trigger.batch.count())
         .collect();

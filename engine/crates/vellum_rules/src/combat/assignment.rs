@@ -22,7 +22,7 @@ use crate::game::life;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue, Small};
 use crate::replacement::Prevented;
-use crate::replacement::event::{EventKind, Listens, Recipient, ReplacementKind, Sink};
+use crate::replacement::event::{Dealers, EventKind, Listens, Recipient, ReplacementKind, Sink};
 use crate::stack::trigger::damage::{
     CombatTotals, SourceTotals, add_combat_dealt, add_source_dealt, match_combat_dealt,
     match_dealt_totals,
@@ -482,13 +482,15 @@ fn deal_totalled<L: Layout>(
     at_once::finish(&mut Game::new(s, t, sink), dealt)
 }
 
+/// How much damage a source dealt, and which tokens of its stack did.
+type Dealt<L> = (<L as Layout>::Count, Dealers<L>);
+
 /// What [`deal`] keeps of the damage as it deals it, beyond its events: nothing, or each
 /// recipient's total for the triggers that count each recipient once, and each lifelink
 /// source's damage for the triggers that count each life gain event once.
 trait Tally<L: Layout> {
-    /// Notes that `source` dealt `amount` damage to `to`, after prevention and replacement.
-    fn add(&mut self, source: ObjectRef<L>, to: Recipient<L>, amount: L::Count)
-    -> Result<(), Full>;
+    /// Notes what `source` dealt to `to`, after prevention and replacement.
+    fn add(&mut self, source: ObjectRef<L>, to: Recipient<L>, dealt: Dealt<L>) -> Result<(), Full>;
     /// Whether the lifelink of the damage is gained once for each source, after all of it is
     /// dealt ([`Tally::gain`]), rather than as each assignment's damage is dealt.
     fn keeps_lifelink(&self) -> bool;
@@ -507,7 +509,7 @@ trait Tally<L: Layout> {
 
 impl<L: Layout> Tally<L> for () {
     #[inline]
-    fn add(&mut self, _: ObjectRef<L>, _: Recipient<L>, _: L::Count) -> Result<(), Full> {
+    fn add(&mut self, _: ObjectRef<L>, _: Recipient<L>, _: Dealt<L>) -> Result<(), Full> {
         Ok(())
     }
 
@@ -550,10 +552,10 @@ impl<L: Layout> Tally<L> for Totals<L> {
         &mut self,
         source: ObjectRef<L>,
         to: Recipient<L>,
-        amount: L::Count,
+        (amount, dealers): Dealt<L>,
     ) -> Result<(), Full> {
         if let Some(sources) = &mut self.sources {
-            add_source_dealt(sources, source, to, amount)?;
+            add_source_dealt(sources, source, to, (amount, dealers))?;
         }
         add_combat_dealt(&mut self.recipients, source, to, amount)
     }
@@ -652,8 +654,8 @@ fn deal_keeping<L: Layout>(
     let mut poison = HeldPoison::before(s, t, assigned.iter().map(|a| a.source));
     sink.together();
     damage::keep_counters(s, sink);
-    let mut note = |source: ObjectRef<L>, to, amount: L::Count, lifelink| {
-        tally.add(source, to, amount)?;
+    let mut note = |source: ObjectRef<L>, to, (amount, dealers): Dealt<L>, lifelink| {
+        tally.add(source, to, (amount, dealers))?;
         if let Some(parts) = &mut parts {
             parts.push((source, to, amount));
         }
@@ -682,7 +684,7 @@ fn deal_keeping<L: Layout>(
             let Some(to) = a.to else { return Ok(()) };
             let game = &mut Game::new(s, t, sink);
             let was = shields && matches!(to, Recipient::Permanent(r) if shielded.contains(r.slot));
-            let (amount, to, now, lifelink) = damage::dealt_in_combat(
+            let ((amount, to, now, lifelink), dealers) = damage::dealt_in_combat(
                 game,
                 a.source,
                 to,
@@ -698,7 +700,7 @@ fn deal_keeping<L: Layout>(
             {
                 shielded.insert(r.slot);
             }
-            note(a.source, to, amount, lifelink)
+            note(a.source, to, (amount, dealers), lifelink)
         })
     };
     let dealt = dealt.and_then(|()| tally.gain(&mut Game::new(s, t, sink), assigned));

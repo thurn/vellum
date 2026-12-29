@@ -19,7 +19,7 @@ use crate::game::Game;
 use crate::game::life;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
-use crate::replacement::event::{EventKind, MatchedEvent, Recipient};
+use crate::replacement::event::{Dealers, EventKind, MatchedEvent, Recipient};
 use crate::stack::trigger;
 use crate::stack::trigger::damage::{AtOnce, SourceTotal};
 use crate::state::ObjectRef;
@@ -162,7 +162,7 @@ fn fight_slots<L: Layout>(
         let (dealt, to, _) =
             damage::dealt(game, source, to, amount, false, false, prevented.as_mut())?;
         excess.note(lethal, dealt, to)?;
-        total.add(to, dealt)?;
+        total.add(to, dealt, Dealers::ONE)?;
         Ok((to, dealt, total))
     };
     let mut to_players = PlayerSet::NOBODY;
@@ -224,16 +224,16 @@ fn offer_fight<L: Layout>(run: &mut Run<'_, '_, L>, fought: Bitboard<L::Slot>) -
     Ok(())
 }
 
-/// Offers what `source`, or `tokens` tokens of its stack, dealt to the one recipient it damaged to the triggers that count what a
-/// source deals at one time ([`damage::dealt_in_all`]).
+/// Offers what `source`, or the tokens `dealers` of its stack, dealt to the one recipient it damaged
+/// to the triggers that count what a source deals at one time ([`damage::dealt_in_all`]).
 fn deal_total<L: Layout>(
     run: &mut Run<'_, '_, L>,
     source: ObjectRef<L>,
-    tokens: u64,
+    dealers: Dealers<L>,
     (to, dealt): (Recipient<L>, L::Count),
 ) -> Result<(), Full> {
-    let mut total = SourceTotal::of_tokens(source, tokens);
-    total.add(to, dealt)?;
+    let mut total = SourceTotal::new(source);
+    total.add(to, dealt, dealers)?;
     damage::dealt_in_all(run.game(), &total)
 }
 
@@ -382,9 +382,9 @@ fn deal_each_to_itself<L: Layout>(
             }
             // Each token of a stack deals as much to itself.
             let tokens = damage::tokens_of(run.state(), source);
-            of_source = SourceTotal::of_tokens(source, tokens);
             let all = dealt.to_u64().saturating_mul(tokens);
-            of_source.add(to, L::Count::try_from_u64(all).ok_or_else(Full::here)?)?;
+            let all = L::Count::try_from_u64(all).ok_or_else(Full::here)?;
+            of_source.add(to, all, Dealers::of(tokens, dealt.to_u64()))?;
             (dealt, to)
         };
         totals.push(of_source);
@@ -524,17 +524,18 @@ fn deal_from_each<L: Layout>(
             let (dealt, to) = gathered.add(game, source.into(), to, n, tokens, true)?;
             damage::note_player::<L>(&mut to_players, dealt, to);
             total = total.checked_add(dealt).ok_or_else(Full::here)?;
-            let mut of_source = SourceTotal::of_tokens(source.into(), tokens);
+            let mut of_source = SourceTotal::new(source.into());
             gathered.note_total(&mut of_source, to, dealt)?;
             totals.push(of_source);
             continue;
         }
         at_once.before(game.state, game.table, source.into(), to);
         let together = prevented.as_mut();
-        let (dealt, to, shield) = if L::Multiplicity::SUPPORTED && tokens > 1 {
+        let ((dealt, to, shield), dealers) = if L::Multiplicity::SUPPORTED && tokens > 1 {
             dealt_by_stack(game, source.into(), to, n, tokens, shielded, together)?
         } else {
-            damage::dealt(game, source.into(), to, n, false, shielded, together)?
+            let dealt = damage::dealt(game, source.into(), to, n, false, shielded, together)?;
+            (dealt, Dealers::ONE)
         };
         damage::note_player::<L>(&mut to_players, dealt, to);
         // What shield counters another permanent, dealt the damage instead, has lost is kept
@@ -543,7 +544,7 @@ fn deal_from_each<L: Layout>(
         total = total.checked_add(dealt).ok_or_else(Full::here)?;
         let game = run.game();
         at_once.add(game.state, game.table, source.into(), to, dealt)?;
-        deal_total(run, source.into(), tokens, (to, dealt))?;
+        deal_total(run, source.into(), dealers, (to, dealt))?;
     }
     let mut damaged = Bitboard::single(target.slot());
     if let Some(mut gathered) = gathered {
@@ -573,6 +574,9 @@ fn sources_of<L: Layout>(
     }
 }
 
+/// What [`damage::dealt`] returns, and which tokens of the source's stack dealt it.
+type DealtByStack<L> = ((<L as Layout>::Count, Recipient<L>, bool), Dealers<L>);
+
 /// The damage that a stack of `tokens` identical tokens deals, `each` of them a source of its
 /// own (see [CR 120.2b]): "The spell or ability will specify which object deals that damage."
 /// Each token with lifelink that dealt damage is a life gain event of its own (see CR 702.15e).
@@ -588,18 +592,18 @@ fn dealt_by_stack<L: Layout>(
     tokens: u64,
     shielded: bool,
     together: Option<&mut crate::replacement::Prevented<L>>,
-) -> Result<(L::Count, Recipient<L>, bool), Full> {
-    let (dealt, to, shield, lifelink) = damage::dealt_stacked::<L, false>(
+) -> Result<DealtByStack<L>, Full> {
+    let ((dealt, to, shield, lifelink), dealers) = damage::dealt_stacked::<L, false>(
         game, source, to, each, tokens, false, shielded, together,
     )?;
     if let Some(controller) = lifelink
         && !dealt.is_zero()
     {
         let life = dealt.to_layout().ok_or_else(Full::here)?;
-        let events = L::Count::try_from_u64(tokens.min(dealt.to_u64())).ok_or_else(Full::here)?;
+        let events = L::Count::try_from_u64(dealers.tokens()).ok_or_else(Full::here)?;
         life::gain_apart(game, controller, life, events)?;
     }
-    Ok((dealt, to, shield))
+    Ok(((dealt, to, shield), dealers))
 }
 
 /// Resolves the players and permanents `to` names for [`deal_from_to_any`], returning `None` when

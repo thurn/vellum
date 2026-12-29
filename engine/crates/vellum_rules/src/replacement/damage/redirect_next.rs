@@ -20,7 +20,7 @@ use crate::fixed::Full;
 use crate::game::Game;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, UnsignedNumber as _};
-use crate::replacement::event::Recipient;
+use crate::replacement::event::{Dealers, Recipient};
 use crate::state::{Continuous, DamageEffectAt, State, Subject};
 use crate::table::{Capability, GameTable};
 
@@ -159,7 +159,7 @@ pub(super) fn apply<L: Layout>(
     if p.to == to {
         return Ok(p.amount);
     }
-    let part = Damage {
+    let mut part = Damage {
         to,
         amount,
         shielded: counters.shielded(to),
@@ -174,13 +174,15 @@ pub(super) fn apply<L: Layout>(
     }
     // Tokens of a stack that deal the damage together: the first of them deal what is redirected,
     // and an effect that adds to what each source deals counts only those that deal some of a part.
-    let tokens = counters.sources();
-    let each = p.amount.to_u64().div_ceil(tokens).max(1);
-    let rest = p.amount - amount;
-    counters.of_stack(amount.to_u64().div_ceil(each));
+    let (dealers, rest) = (p.dealers, p.amount - amount);
+    let each = dealers.each(p.amount.to_u64());
+    let (first, taken) = (dealers.first(), amount.to_u64());
+    part.dealers = Dealers::dividing(taken, each, first);
+    counters.of_stack(part.dealers);
     let part = super::rewritten(game, part, counters, applied.clone())?;
     counters.part(part);
-    counters.of_stack(rest.to_u64().div_ceil(each));
+    p.dealers = Dealers::dividing(rest.to_u64(), each, first + taken / each);
+    counters.of_stack(p.dealers);
     Ok(rest)
 }
 
