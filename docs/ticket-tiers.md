@@ -32,18 +32,18 @@ evidence identifies what it must do.
 
 ## Set verification and repairs
 
-File routine verification at `tier:light`. This covers checking what a set
-still owes, adding a missing scenario from an existing pattern, comparing
-recordings with Arena, testing window sizes and reporting what remains.
-Apply this to every round, including the last one. A previous round leaving
-work unfinished does not change its tier.
+File routine verification at `tier:light`. This covers checking what a set still
+owes, adding a missing scenario from an existing pattern, comparing recordings
+with Arena, testing window sizes and reporting what remains. Apply this to every
+round, including the last one. A previous round leaving work unfinished does not
+change its tier.
 
-Give complex repairs their own tickets. Judge each repair by the criteria
-below. For example, a recording check can reproduce and report an overlap
-on a phone. The ticket that changes how a shared row fits cards on both
-layouts qualifies for high. A missing wording in an existing prompt can use
-light with inline review. Do not give the whole verification pass the tier
-of a repair it might uncover.
+Give complex repairs their own tickets. Judge each repair by the criteria below.
+For example, a recording check can reproduce and report an overlap on a phone.
+The ticket that changes how a shared row fits cards on both layouts qualifies
+for high. A missing wording in an existing prompt can use light with inline
+review. Do not give the whole verification pass the tier of a repair it might
+uncover.
 
 ## When high is justified
 
