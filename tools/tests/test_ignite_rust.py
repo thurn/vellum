@@ -271,8 +271,15 @@ def test_the_allocations_listing_declares_what_decides_it() -> None:
     declared = {
         file.relative_to(paths.REPO).as_posix()
         for pattern in family["list_inputs"]
+        if "engine/cards/" not in pattern
         for file in paths.REPO.glob(pattern)
     }
+    declared.update(
+        f"engine/cards/{name}/Cargo.toml"
+        for name in workspace.local_packages(paths.REPO)
+        if name.startswith("cards_")
+        and "engine/cards/*/Cargo.toml" in family["list_inputs"]
+    )
     packages = rust.packages()
     chosen = [p for p in packages if rust.has_allocations(p)]
     assert chosen
@@ -460,7 +467,11 @@ def test_clippy_hashes_no_set_crate_that_its_build_leaves_out() -> None:
         (paths.ENGINE / "crates/vellum_cards/Cargo.toml").read_text()
     )
     left_out = manifest["target"][f"cfg(not({cfg}))"]["dependencies"]
-    listed = {p.parent.name for p in paths.ENGINE.glob("cards/*/Cargo.toml")}
+    listed = {
+        name
+        for name in workspace.local_packages(paths.REPO)
+        if name.startswith("cards_")
+    }
     assert set(left_out) == listed
 
 
@@ -487,7 +498,11 @@ def test_rust_tests_build_no_set_crate_for_the_rules_package() -> None:
     )
     resolved = {line.split()[0] for line in tree.stdout.splitlines() if line.strip()}
     assert "vellum_rules" in resolved
-    all_sets = {p.parent.name for p in paths.ENGINE.glob("cards/*/Cargo.toml")}
+    all_sets = {
+        name
+        for name in workspace.local_packages(paths.REPO)
+        if name.startswith("cards_")
+    }
     assert all_sets
     assert not resolved & {"vellum_cards", *all_sets}
 

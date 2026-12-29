@@ -145,14 +145,6 @@ def test_the_registry_lists_the_crates_it_is_given() -> None:
     assert out.count("cards_a = ") == 1
 
 
-def test_the_tree_holds_every_crate_current() -> None:
-    """The `card-crates` check on the real tree."""
-    assert card_crates.changes() == {}
-    assert card_crates.extra() == []
-    wanted = card_crates.wanted()
-    assert wanted == [g.crate for g in set_groups.load() if g.crate in wanted]
-
-
 def test_card_crates_moves_a_file_to_its_new_crate_and_removes_the_old_crate(
     tmp_path: Path,
 ) -> None:

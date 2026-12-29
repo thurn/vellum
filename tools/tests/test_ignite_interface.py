@@ -583,6 +583,8 @@ def test_window_stages_keep_breakpoints_failures_and_named_witnesses(
     ]
     monkeypatch.setattr(adapter, "test_names", lambda: names)
     monkeypatch.setattr(adapter, "cards_by_recording", lambda: {})
+    monkeypatch.setattr(adapter, "card_names", lambda: {})
+    monkeypatch.setattr(adapter, "fixture_deck_cards", lambda _names: {})
     path = tmp_path / "history.json"
     monkeypatch.setenv("IGNITE_STAGE_HISTORY", str(path))
     path.write_text(
@@ -652,6 +654,8 @@ def test_a_changed_rule_lists_every_recording_at_the_two_plain_windows(
     ]
     monkeypatch.setattr(adapter, "test_names", lambda: [*sample, *others])
     monkeypatch.setattr(adapter, "cards_by_recording", lambda: {})
+    monkeypatch.setattr(adapter, "card_names", lambda: {})
+    monkeypatch.setattr(adapter, "fixture_deck_cards", lambda _names: {})
     path: Path = tmp_path / "history.json"
     monkeypatch.setenv("IGNITE_STAGE_HISTORY", str(path))
 

@@ -147,6 +147,14 @@
     "tools/tests/test_card_facts.py": [
       "data/oracle-token-names.json"
     ],
+    "tools/tests/test_card_files_audit.py": [
+      "data/card-store.tsv",
+      "data/set-groups.json",
+      "docs/sample-decks",
+      "engine/cards",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "engine/crates/vellum_cards/Cargo.toml"
+    ],
     "tools/tests/test_card_header.py": [
       "data/card-store.tsv",
       "engine/cards/cards_1993/lea/counterspell.rs"
@@ -173,8 +181,7 @@
     "tools/tests/test_card_names.py": [
       "data/card-store.tsv",
       "data/set-groups.json",
-      "docs/sample-decks",
-      "engine/cards"
+      "docs/sample-decks"
     ],
     "tools/tests/test_card_phrases.py": [
       "data/catalogs.json"
@@ -200,7 +207,6 @@
       "data/deck-printings.csv",
       "data/dungeon-rooms.json",
       "data/unprinted-tokens.json",
-      "engine/cards",
       "tools/src/vellum_tools/bug_receiver.py",
       "tools/src/vellum_tools/card_new.py",
       "tools/src/vellum_tools/card_recall.py",
@@ -238,7 +244,6 @@
       "client/.cargo/config.toml",
       "client/crates",
       "engine/.cargo/config.toml",
-      "engine/cards",
       "ignite/checks/rust.toml",
       "justfile",
       "tools/src/vellum_tools/ignite"
@@ -332,7 +337,6 @@
     ],
     "tools/tests/test_client_profiles.py": [
       "Cargo.lock",
-      "Cargo.toml",
       "client/crates"
     ],
     "tools/tests/test_client_purity.py": [
@@ -354,7 +358,6 @@
     "tools/tests/test_cloud_pack.py": [
       "Cargo.lock",
       "Cargo.toml",
-      "engine/cards",
       "engine/crates",
       "ignite.toml",
       "ignite/checks",
@@ -461,8 +464,7 @@
       "data/oracle-token-names.json"
     ],
     "tools/tests/test_ignite_autoplay.py": [
-      "data/client/autoplay-seeds.json",
-      "tools/src/vellum_tools/ignite/client.py"
+      "data/client/autoplay-seeds.json"
     ],
     "tools/tests/test_ignite_card_text.py": [
       "data/catalogs.json",
@@ -503,7 +505,6 @@
       "data/card-store.tsv",
       "data/client",
       "docs/sample-decks",
-      "engine/cards",
       "ignite.toml",
       "ignite/checks/client.toml"
     ],
@@ -560,15 +561,10 @@
     "tools/tests/test_ignite_rust.py": [
       "Cargo.lock",
       "data/catalogs.json",
-      "engine/cards",
+      "engine/cards/cards_1993/lea/lightning_bolt.rs",
+      "engine/cards/cards_2019_h1/war/bolt_bend.rs",
       "engine/crates",
-      "rust-toolchain.toml",
-      "tools/src/vellum_tools/ignite/client_build.py",
-      "tools/src/vellum_tools/ignite/modules.py",
-      "tools/src/vellum_tools/modules/commands.py",
-      "tools/src/vellum_tools/modules/graph.py",
-      "tools/src/vellum_tools/modules/manifest.py",
-      "tools/src/vellum_tools/modules/sync.py"
+      "rust-toolchain.toml"
     ],
     "tools/tests/test_ignite_script.py": [
       "Cargo.toml",
@@ -609,8 +605,52 @@
       "tools/src/vellum_tools/video_source.py"
     ],
     "tools/tests/test_lint_targets.py": [
+      "Cargo.lock",
       "client/crates",
-      "engine/cards",
+      "engine/cards/cards_1993/Cargo.toml",
+      "engine/cards/cards_1994/Cargo.toml",
+      "engine/cards/cards_1995/Cargo.toml",
+      "engine/cards/cards_1996/Cargo.toml",
+      "engine/cards/cards_1997/Cargo.toml",
+      "engine/cards/cards_1998/Cargo.toml",
+      "engine/cards/cards_1999/Cargo.toml",
+      "engine/cards/cards_2000/Cargo.toml",
+      "engine/cards/cards_2001/Cargo.toml",
+      "engine/cards/cards_2002/Cargo.toml",
+      "engine/cards/cards_2003/Cargo.toml",
+      "engine/cards/cards_2004/Cargo.toml",
+      "engine/cards/cards_2005/Cargo.toml",
+      "engine/cards/cards_2006/Cargo.toml",
+      "engine/cards/cards_2007/Cargo.toml",
+      "engine/cards/cards_2008/Cargo.toml",
+      "engine/cards/cards_2009/Cargo.toml",
+      "engine/cards/cards_2010/Cargo.toml",
+      "engine/cards/cards_2011/Cargo.toml",
+      "engine/cards/cards_2012/Cargo.toml",
+      "engine/cards/cards_2013/Cargo.toml",
+      "engine/cards/cards_2014/Cargo.toml",
+      "engine/cards/cards_2015/Cargo.toml",
+      "engine/cards/cards_2016/Cargo.toml",
+      "engine/cards/cards_2017/Cargo.toml",
+      "engine/cards/cards_2018/Cargo.toml",
+      "engine/cards/cards_2019_h1/Cargo.toml",
+      "engine/cards/cards_2019_h2/Cargo.toml",
+      "engine/cards/cards_2020_h1/Cargo.toml",
+      "engine/cards/cards_2020_h2/Cargo.toml",
+      "engine/cards/cards_2021_h1/Cargo.toml",
+      "engine/cards/cards_2021_h2/Cargo.toml",
+      "engine/cards/cards_2022_h1/Cargo.toml",
+      "engine/cards/cards_2022_h2/Cargo.toml",
+      "engine/cards/cards_2023_h1/Cargo.toml",
+      "engine/cards/cards_2023_h2/Cargo.toml",
+      "engine/cards/cards_2024_h1/Cargo.toml",
+      "engine/cards/cards_2024_h2/Cargo.toml",
+      "engine/cards/cards_2025_h1/Cargo.toml",
+      "engine/cards/cards_2025_h2/Cargo.toml",
+      "engine/cards/cards_2026_q1/Cargo.toml",
+      "engine/cards/cards_2026_q2/Cargo.toml",
+      "engine/cards/cards_2026_q3/Cargo.toml",
+      "engine/cards/cards_2026_q4/Cargo.toml",
       "engine/crates"
     ],
     "tools/tests/test_manifest.py": [
@@ -1701,7 +1741,11 @@
       "data/card-store.tsv",
       "data/catalogs.json",
       "data/set-groups.json",
-      "engine/cards",
+      "engine/cards/cards_1993/arn/dandan.rs",
+      "engine/cards/cards_1993/lea/counterspell.rs",
+      "engine/cards/cards_1995/ice/brainstorm.rs",
+      "engine/cards/cards_2000/inv/assault_battery.rs",
+      "engine/cards/cards_2007/lrw/ponder.rs",
       "engine/crates/vellum_card/src/characteristics.rs"
     ],
     "tools/tests/test_set_check.py": [
@@ -1725,8 +1769,7 @@
       "modules"
     ],
     "tools/tests/test_specs.py": [
-      "data/card-store.tsv",
-      "engine/cards"
+      "data/card-store.tsv"
     ],
     "tools/tests/test_ssd_writes.py": [
       "tools/src/vellum_tools/bug_receiver.py",
@@ -1747,7 +1790,6 @@
     "tools/tests/test_store_cards.py": [
       "data/card-store.tsv",
       "data/set-groups.json",
-      "engine/cards",
       "engine/crates/vellum_card/src/characteristics.rs",
       "engine/crates/vellum_cards/Cargo.toml"
     ],

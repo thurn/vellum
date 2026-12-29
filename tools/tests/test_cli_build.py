@@ -119,14 +119,14 @@ def test_the_cli_builds_over_the_tests_steps_packages_in_its_profile() -> None:
     # A set crate that keeps an incremental cache or splits into 16 codegen units costs more on
     # each vocabulary or card-store edit than it saves (the root `Cargo.toml`), and Cargo has no
     # pattern that names them all.
-    for crate in sorted((paths.ENGINE / "cards").iterdir()):
-        if (crate / "Cargo.toml").is_file():
+    for crate_name in sorted(workspace.local_packages(paths.REPO)):
+        if crate_name.startswith("cards_"):
             assert (
-                packages.get(crate.name, {}).get("incremental") is False
-            ), f"add [profile.test.package.{crate.name}] with incremental = false to Cargo.toml"
+                packages.get(crate_name, {}).get("incremental") is False
+            ), f"add [profile.test.package.{crate_name}] with incremental = false to Cargo.toml"
             assert (
-                packages.get(crate.name, {}).get("codegen-units") == 1
-            ), f"add codegen-units = 1 to [profile.test.package.{crate.name}] in Cargo.toml"
+                packages.get(crate_name, {}).get("codegen-units") == 1
+            ), f"add codegen-units = 1 to [profile.test.package.{crate_name}] in Cargo.toml"
     binary_only = {*PRODUCT_PROGRAMS, "build.SCENARIO_COMMAND"}
     for label, command in cli_commands().items():
         assert package_selection(command) == paths.CLI_SCOPE, label

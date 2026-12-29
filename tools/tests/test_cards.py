@@ -48,11 +48,17 @@ def test_the_sample_s_store_holds_the_decks_cards_and_their_tokens(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     store = run(tmp_path)
-    # The sample holds the printings of only some implemented cards, and `listed` fails on a
-    # name the store lacks, so list the implemented cards the sample's store has.
+    # The sample holds the printings of only some cards, and `listed` fails on a
+    # name the store lacks, so list the unique canonical card names held in the sample's store.
     with card_store.Store(store) as opened:
         held = set(opened.names("card"))
-    implemented = [n for n in cards.implemented_names() if n in held]
+        implemented = sorted(
+            {
+                str(record["name"]).split(" // ", 1)[0]
+                for n in held
+                if (record := opened.card(n)) is not None
+            }
+        )
     assert {"Swamp", "Mountain", "Forest"} <= set(implemented)
     monkeypatch.setattr(cards, "implemented_names", lambda: implemented)
     found, made = cards.listed(store)

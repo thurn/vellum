@@ -139,6 +139,20 @@ def side_scope(root: Path, directory: str, exclude: Iterable[str] = ()) -> list[
     path = root / "Cargo.toml"
     manifest = tomllib.loads(path.read_text()) if path.is_file() else {}
     for pattern in manifest.get("workspace", {}).get("members", []):
+        if pattern.startswith(f"{directory}/"):
+            continue
+        if pattern == "engine/cards/*":
+            lock_path = root / "Cargo.lock"
+            if lock_path.is_file():
+                lock = tomllib.loads(lock_path.read_text())
+                excluded.extend(
+                    sorted(
+                        p["name"]
+                        for p in lock["package"]
+                        if "source" not in p and p["name"].startswith("cards_")
+                    )
+                )
+            continue
         for member in sorted(root.glob(pattern)):
             cargo = member / "Cargo.toml"
             if not cargo.is_file() or member.is_relative_to(root / directory):

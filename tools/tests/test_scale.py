@@ -17,10 +17,24 @@ TIME = """        3.21 real        10.00 user         1.00 sys
 """
 
 
-def test_every_card_file_is_in_the_pool() -> None:
-    pool, left = scale_workspace.sources()
-    assert len(pool) > 40 and not left
-    assert any(s.name == "Counterspell" for s in pool)
+SAMPLE_FILES = (
+    ("Counterspell", "engine/cards/cards_1993/lea/counterspell.rs"),
+    ("Brainstorm", "engine/cards/cards_1995/ice/brainstorm.rs"),
+    ("Ponder", "engine/cards/cards_2007/lrw/ponder.rs"),
+    ("Assault // Battery", "engine/cards/cards_2000/inv/assault_battery.rs"),
+    ("Dandân", "engine/cards/cards_1993/arn/dandan.rs"),
+)
+
+
+def sample_pool() -> list[scale_workspace.Source]:
+    pool: list[scale_workspace.Source] = []
+    with card_store.Store() as store:
+        for name, rel in SAMPLE_FILES:
+            path = scale_workspace.paths.REPO / rel
+            record = store.card(name)
+            assert record is not None, name
+            pool.append(scale_workspace.Source(path, path.read_text(), name, record))
+    return pool
 
 
 def test_three_quarters_of_the_clones_have_no_scenarios_module() -> None:
@@ -42,7 +56,7 @@ def test_three_quarters_of_the_clones_have_no_scenarios_module() -> None:
 
 
 def test_a_clone_renames_only_its_own_card_and_faces() -> None:
-    pool, _ = scale_workspace.sources()
+    pool = sample_pool()
     counterspell = next(s for s in pool if s.name == "Counterspell")
     # A card can have no scenarios, so supply the name references the clone must rewrite.
     source = replace(
@@ -61,7 +75,7 @@ def test_a_clone_renames_only_its_own_card_and_faces() -> None:
 
 
 def test_a_card_of_two_faces_renames_each_face_and_its_shape() -> None:
-    pool, _ = scale_workspace.sources()
+    pool = sample_pool()
     several = next(s for s in pool if len(s.faces()) > 1 and "PrintedShape::" in s.text)
     renamed = scale_workspace.renames(several, 3)
     faces = [scale_workspace.set_groups.constant(f) for f in several.faces()]
@@ -76,7 +90,7 @@ def test_a_card_of_two_faces_renames_each_face_and_its_shape() -> None:
 def test_the_scratch_store_keeps_the_cards_read_through_the_card_type() -> None:
     # A clone's scenario reads `Card::Plains`: without Plains in the scratch store, every
     # set crate's build script failed with "no card in the store is spelled so".
-    pool, _ = scale_workspace.sources()
+    pool = sample_pool()
     readers = [
         s for s in pool if "Card::Plains" in s.text and "names::PLAINS" not in s.text
     ]
@@ -103,7 +117,7 @@ def test_shares_are_exact() -> None:
 
 
 def test_the_workspace_is_the_trees_structure(tmp_path: Path) -> None:
-    pool, _ = scale_workspace.sources()
+    pool = sample_pool()
     crates = scale_workspace.plan(len(pool) + 3, 2, [(2, 1)])
     names = scale_workspace.generate(tmp_path, crates, pool)
     assert names == ["cards_s000", "cards_s001"]
@@ -139,7 +153,7 @@ def test_the_workspace_is_the_trees_structure(tmp_path: Path) -> None:
 
 
 def test_regenerating_keeps_the_target_directory(tmp_path: Path) -> None:
-    pool, _ = scale_workspace.sources()
+    pool = sample_pool()
     scale_workspace.generate(tmp_path, scale_workspace.plan(4, 2, [(1, 1)]), pool)
     (tmp_path / "target").mkdir()
     (tmp_path / "target" / "built").write_text("x")
@@ -240,6 +254,7 @@ def test_scale_reports_target_bytes_before_and_after_edits_under_assert(
 
     monkeypatch.setattr(scale.subprocess, "run", clean)
     monkeypatch.setattr(scale, "timed", timed_cargo)
+    monkeypatch.setattr(scale, "sources", lambda: (sample_pool(), {}))
     parser = argparse.ArgumentParser()
     scale.register(parser.add_subparsers())
     args = parser.parse_args("scale --cards 3 --edits 2 --no-scripts --assert".split())
@@ -312,7 +327,7 @@ def test_into_writes_clones_into_a_checkouts_own_crates_and_store(
 ) -> None:
     # A three-card checkout: Counterspell and an unimplemented card first printed in lea,
     # Brainstorm in ice and Ponder in lrw.
-    texts = {s.name: s.text for s in scale_workspace.sources()[0]}
+    texts = {s.name: s.text for s in sample_pool()}
     originals = {
         "Counterspell": "cards_1993/lea/counterspell.rs",
         "Brainstorm": "cards_1995/ice/brainstorm.rs",

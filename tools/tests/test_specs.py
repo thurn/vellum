@@ -1,6 +1,16 @@
 """specs.py's rules text and nearest-card ranking, read from the card store with no network."""
 
+import pytest
+
 from vellum_tools import specs
+
+SAMPLE_CARDS = ["Counterspell", "Lightning Bolt", "Mana Tithe"]
+
+
+@pytest.fixture(autouse=True)
+def sample_implemented(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(specs.cards, "implemented_names", lambda: SAMPLE_CARDS)
+    monkeypatch.setattr(specs.card_files, "implemented", lambda: SAMPLE_CARDS)
 
 
 def test_a_decks_card_is_found_by_its_slug() -> None:
