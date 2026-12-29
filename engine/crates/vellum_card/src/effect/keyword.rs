@@ -11,20 +11,21 @@ pub(super) mod each_player;
 mod jace;
 mod malformed;
 mod next_resolve;
+mod operands;
 mod placed;
 mod started;
 mod subject;
 mod upkeep;
 
-pub use jace::{EMPOWER_JACE_MOST, JACE_TOKEN, empower_jace};
+pub use jace::{empower_jace, EMPOWER_JACE_MOST, JACE_TOKEN};
 pub use upkeep::{UpkeepAction, UpkeepLimit};
 
-use crate::CardDef;
 use crate::characteristics::{Keywords, Subtype};
 use crate::counter::CounterKind;
-use crate::effect::{Amount, AnteEffect, Effect, NextTime, Objects, Operands, Players};
+use crate::effect::{Amount, AnteEffect, Effect, NextTime, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
+use crate::CardDef;
 
 /// An instruction whose rules a keyword ability, a keyword action or a predefined token type
 /// defines (CR 701, CR 702, CR 111.10): bolster, connive, learn, clash, fabricate, exploit,
@@ -628,6 +629,8 @@ pub enum KeywordEffect {
     /// filter names. It is done once for each source whose damage the shield prevented at one time,
     /// for all of that source's damage. Comeuppance.
     ReflectPrevented,
+    /// Exile `cards`; if a card is exiled this way, `host` gains the exiled combat-cast trigger.
+    ExileAndGrantCombatCast { cards: Objects, host: Objects },
 }
 
 /// "The sector of your choice", as the instruction before the one that acts on its creatures
@@ -637,207 +640,6 @@ pub const CHOOSE_SECTOR: super::Effect = super::Effect::Keyword(&KeywordEffect::
 impl KeywordEffect {
     /// "An Aura card", which [`KeywordEffect::AuraSwap`] takes from a hand.
     pub const AURA_CARD: Filter = Filter::Subtype(crate::Subtype::Aura);
-
-    /// The expressions it holds ([`Effect::operands`]).
-    #[allow(clippy::too_many_lines)] // One exhaustive match, an arm per kind of operand.
-    pub const fn operands(&self) -> Operands<'_> {
-        match self {
-            KeywordEffect::Ante(ante) => ante.operands(),
-            KeywordEffect::Players(effect) => effect.operands(),
-            KeywordEffect::Learn(player)
-            | KeywordEffect::ExtraTurn(super::ExtraTurn { player, .. })
-            | KeywordEffect::NextTime(
-                NextTime::SkipUntapStep(player)
-                | NextTime::SkipDrawStep(player)
-                | NextTime::SkipPhase(player, _)
-                | NextTime::SkipTurn(player)
-                | NextTime::KeepTapped(player, _)
-                | NextTime::KeepAllTapped(player, _),
-            )
-            | KeywordEffect::NextSpellCantBeCountered(player)
-            | KeywordEffect::NextSpellHas(player, _)
-            | KeywordEffect::NextSpellCostsLess(player, _)
-            | KeywordEffect::CollectEvidenceX(player)
-            | KeywordEffect::DiscardSharingNames { player, .. }
-            | KeywordEffect::ManaOfMilledSymbols(player)
-            | KeywordEffect::Investigate { player, .. }
-            | KeywordEffect::Recruit { player, .. }
-            | KeywordEffect::Populate { player } => Operands {
-                players: Some(player),
-                ..Operands::NONE
-            },
-            KeywordEffect::Bolster { player, count }
-            | KeywordEffect::Blight { player, count }
-            | KeywordEffect::Incubate { player, count, .. } => Operands {
-                players: Some(player),
-                amount: Some(count),
-                ..Operands::NONE
-            },
-            KeywordEffect::EmpowerJace(count) => Operands {
-                players: Some(&Players::You),
-                amount: Some(count),
-                ..Operands::NONE
-            },
-            KeywordEffect::InvestigateTimes { player, times, .. } => Operands {
-                players: Some(player),
-                amount: Some(times),
-                ..Operands::NONE
-            },
-            KeywordEffect::NextTime(
-                NextTime::TapAndSkipUntapOf {
-                    objects: cards,
-                    player: viewer,
-                }
-                | NextTime::SkipUntapOf {
-                    objects: cards,
-                    player: viewer,
-                },
-            )
-            | KeywordEffect::ExileFaceDownSeenBy { cards, viewer }
-            | KeywordEffect::ExileFaceDownLinkedSeenBy { cards, viewer } => Operands {
-                players: Some(viewer),
-                objects: Some(cards),
-                ..Operands::NONE
-            },
-            // The player who will control the permanents.
-            KeywordEffect::ReturnFaceDownUnder(objects, under) => Operands {
-                others: Some(under),
-                objects: Some(objects),
-                ..Operands::NONE
-            },
-            KeywordEffect::ExileFaceDown(objects)
-            | KeywordEffect::CopyEachAndOfferCast(objects)
-            | KeywordEffect::PairedWith(objects)
-            | KeywordEffect::ExileFaceDownLinked(objects)
-            | KeywordEffect::CloakShuffled(objects)
-            | KeywordEffect::CloakShuffledTapped(objects)
-            | KeywordEffect::ManifestShuffled(objects)
-            | KeywordEffect::Detain(objects)
-            | KeywordEffect::NextTime(NextTime::AdaptAsBare(objects))
-            | KeywordEffect::ReturnFaceDown(objects)
-            | KeywordEffect::ReturnFaceDownLand { cards: objects, .. }
-            | KeywordEffect::BecomeRenowned(objects)
-            | KeywordEffect::Pair { with: objects }
-            | KeywordEffect::Suspect(objects)
-            | KeywordEffect::Unsuspect(objects)
-            | KeywordEffect::RepeatDamageWatch(objects, _)
-            | KeywordEffect::RemoveFromCombat(objects)
-            | KeywordEffect::ReselectAttackTarget {
-                attackers: objects, ..
-            }
-            | KeywordEffect::MoveBlocker { blocker: objects }
-            | KeywordEffect::GainSuspend(objects)
-            | KeywordEffect::GainInExile(super::CardGrant { cards: objects, .. })
-            | KeywordEffect::GrantSpellAbility(super::CardGrant { cards: objects, .. })
-            | KeywordEffect::BecomeSaddled(objects)
-            | KeywordEffect::CantBeCountered(objects)
-            | KeywordEffect::ExileAndCollectEvidence { card: objects, .. } => Operands {
-                objects: Some(objects),
-                ..Operands::NONE
-            },
-            KeywordEffect::LinkExiled { cards, to }
-            | KeywordEffect::MoveAllCounters { from: cards, to }
-            | KeywordEffect::MoveAllCountersOfKind {
-                from: cards, to, ..
-            }
-            | KeywordEffect::CopyKeywordCounters {
-                from: cards, to, ..
-            } => Operands {
-                objects: Some(cards),
-                to: Some(to),
-                ..Operands::NONE
-            },
-            KeywordEffect::DigBothAndFight { opponent, .. } => Operands {
-                players: Some(opponent),
-                ..Operands::NONE
-            },
-            KeywordEffect::Connive { objects, count }
-            | KeywordEffect::Endure { objects, count, .. } => Operands {
-                objects: Some(objects),
-                amount: Some(count),
-                ..Operands::NONE
-            },
-            KeywordEffect::DestroyThenDamageByPower { objects, player } => Operands {
-                players: Some(player),
-                objects: Some(objects),
-                ..Operands::NONE
-            },
-            KeywordEffect::Clash { opponent } => Operands {
-                others: Some(opponent),
-                ..Operands::NONE
-            },
-            KeywordEffect::Fabricate { .. }
-            | KeywordEffect::ChooseRandomNumber { .. }
-            | KeywordEffect::ChangeLoyalty(_)
-            | KeywordEffect::Exploit
-            | KeywordEffect::Echo
-            | KeywordEffect::Recover
-            | KeywordEffect::Harness
-            | KeywordEffect::NoteManaSpent
-            | KeywordEffect::ReflectPrevented
-            | KeywordEffect::IgnoreThis
-            | KeywordEffect::Cipher
-            | KeywordEffect::Myriad
-            | KeywordEffect::DelayForCountersPut(_)
-            | KeywordEffect::EndCombatPhase
-            | KeywordEffect::Haunt => Operands::NONE,
-            KeywordEffect::FightPairedTokens { against, .. } => Operands::of_objects(against),
-            KeywordEffect::Mobilize { count, .. } => Operands {
-                amount: Some(count),
-                ..Operands::NONE
-            },
-            KeywordEffect::ChooseSector => Operands {
-                players: Some(&Players::You),
-                ..Operands::NONE
-            },
-            KeywordEffect::AuraSwap => Operands {
-                players: Some(&Players::You),
-                filter: Some(&KeywordEffect::AURA_CARD),
-                ..Operands::NONE
-            },
-            KeywordEffect::WishUnrevealed { filter, .. } => Operands {
-                players: Some(&Players::You),
-                filter: Some(filter),
-                ..Operands::NONE
-            },
-            KeywordEffect::NextSpellFree(player, free) => Operands {
-                players: Some(player),
-                filter: super::free_spells(free),
-                ..Operands::NONE
-            },
-            KeywordEffect::NextSpellHasStorm(player, spells) => Operands {
-                players: Some(player),
-                filter: super::storm_spells(spells),
-                ..Operands::NONE
-            },
-            KeywordEffect::NextSpellMayFlash(next) => Operands {
-                players: Some(&next.players),
-                filter: next.spells(),
-                ..Operands::NONE
-            },
-            KeywordEffect::NextResolveToHand { player, spells, .. } => Operands {
-                players: Some(player),
-                filter: Some(spells),
-                ..Operands::NONE
-            },
-            KeywordEffect::Behold { filter } | KeywordEffect::Champion { filter } => Operands {
-                filter: Some(filter),
-                ..Operands::NONE
-            },
-            KeywordEffect::CreateAttached { player, to, .. } => Operands {
-                players: Some(player),
-                objects: Some(to),
-                ..Operands::NONE
-            },
-            KeywordEffect::CumulativeUpkeepAction(upkeep) => match &upkeep.limit {
-                UpkeepLimit::AnyOf(objects) | UpkeepLimit::OnceEach(objects) => Operands {
-                    objects: Some(objects),
-                    ..Operands::NONE
-                },
-                UpkeepLimit::None | UpkeepLimit::CardsOfOneGraveyard(_) => Operands::NONE,
-            },
-        }
-    }
 
     /// The layer modifications it starts ([`Effect::modifications`]).
     pub const fn modifications(&self) -> &'static [crate::Modification] {

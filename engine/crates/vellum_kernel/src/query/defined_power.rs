@@ -42,7 +42,9 @@ impl<L: Layout> State<L> {
     /// [CR 613.4a]: https://yawgatog.com/resources/magic-rules/#R6134a
     #[inline]
     pub(crate) fn pt_elsewhere(&self, t: &GameTable, slot: L::Slot) -> (L::Pt, L::Pt) {
-        if t.can(Capability::DefinesPt) {
+        if t.can(Capability::DefinesPt)
+            || (t.can(Capability::ReachesElsewhere) && self.reaches_elsewhere())
+        {
             self.trace_pt(t, slot, &mut |_, _, _| {})
         } else {
             let (power, toughness) = self.copiable_pt(t, slot);
@@ -76,15 +78,31 @@ impl<L: Layout> State<L> {
     ) -> (L::Pt, L::Pt) {
         // See CR 613.1f and see CR 208.2a: if a card in a graveyard loses all abilities, its
         // characteristic-defining P/T ability doesn't apply in layer 7a and any * is 0.
+        let zone = self.object(slot).zone;
+        let values = self.copiable(slot);
         if self.lost_abilities_in_graveyard(t, slot) {
-            let (power, toughness) = self.copiable_pt(t, slot);
-            return (L::Pt::from(power), L::Pt::from(toughness));
+            let (p, tough) = self.copiable_pt(t, slot);
+            let (mut power, mut toughness) = (L::Pt::from(p), L::Pt::from(tough));
+            if t.can(Capability::ReachesElsewhere) && self.reaches_elsewhere() {
+                let words = self.words_of(slot);
+                self.apply_reach_pt(
+                    t,
+                    (slot, zone),
+                    values,
+                    &words,
+                    None,
+                    &mut power,
+                    &mut toughness,
+                    record,
+                );
+            }
+            return (power, toughness);
         }
         // see CR 108.4a: "If anything asks for the controller of a card that doesn't have one
         // (because it's not a permanent or spell), use its owner instead." A card in a shared
         // library or graveyard has no owner, so any count that depends on "you" is zero.
         let you = self.controller_or_owner(slot);
-        self.pt_of_values(t, self.copiable(slot), (slot, you), defined, record)
+        self.pt_of_values(t, values, (slot, zone, you), None, defined, record)
     }
 
     /// The power and toughness that the copiable `values` of the object in `slot` give it off the
@@ -95,7 +113,8 @@ impl<L: Layout> State<L> {
         &self,
         t: &GameTable,
         values: Copiable<L>,
-        (slot, you): (L::Slot, Option<Seat>),
+        (slot, zone, you): (L::Slot, Zone, Option<Seat>),
+        prospective_controller: Option<Seat>,
         defined: &dyn Fn(&Amount, Option<Seat>, &Words) -> usize,
         record: &mut dyn FnMut(vellum_card::Layer, L::Pt, L::Pt),
     ) -> (L::Pt, L::Pt) {
@@ -103,7 +122,8 @@ impl<L: Layout> State<L> {
         let mut toughness = L::Pt::from(values.toughness(t));
         let omits_definitions = values.omits_pt_definitions(t);
         let self_static = values.facts(t).has_off_battlefield_static();
-        if omits_definitions && !self_static {
+        let reaches = t.can(Capability::ReachesElsewhere) && self.reaches_elsewhere();
+        if omits_definitions && !self_static && !reaches {
             return (power, toughness);
         }
         let words = self.words_of(slot);
@@ -208,6 +228,18 @@ impl<L: Layout> State<L> {
                     record(vellum_card::Layer::PtSetting, power, toughness);
                 }
             }
+        }
+        if reaches {
+            self.apply_reach_pt(
+                t,
+                (slot, zone),
+                values,
+                &words,
+                prospective_controller,
+                &mut power,
+                &mut toughness,
+                record,
+            );
         }
         (power, toughness)
     }

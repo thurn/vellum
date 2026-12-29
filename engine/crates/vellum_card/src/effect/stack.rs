@@ -130,6 +130,17 @@ pub enum StackEffect {
     /// [CR 107.3a]: https://yawgatog.com/resources/magic-rules/#R1073a
     /// [CR 107.3m]: https://yawgatog.com/resources/magic-rules/#R1073m
     DoubleX(Objects),
+    /// "Have the value of X become [value]", of the spell or activated ability its ability's
+    /// trigger recorded ([`Objects::TriggeredOn`]), as Glava, Five-Advents Mage says. While a
+    /// spell or activated ability is on the stack, every X of it has its announced value
+    /// ([CR 107.3a], [CR 107.3b]), so setting it changes what its own effects, its mana value,
+    /// and the permanent it becomes ([CR 107.3m]) read from then on. What was paid for it and its
+    /// targets stay as they were. Nothing happens if the spell or ability has left the stack.
+    ///
+    /// [CR 107.3a]: https://yawgatog.com/resources/magic-rules/#R1073a
+    /// [CR 107.3b]: https://yawgatog.com/resources/magic-rules/#R1073b
+    /// [CR 107.3m]: https://yawgatog.com/resources/magic-rules/#R1073m
+    SetX { target: Objects, value: u8 },
     /// "For each spell and ability your opponents control, counter it unless its controller
     /// pays [cost]" (see CR 118.12a). Each opponent in turn order decides which of theirs to
     /// pay for, and then those nobody paid for are countered at once. Whirlwind Denial.

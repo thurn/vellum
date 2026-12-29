@@ -19834,5 +19834,25 @@
     "diff": [
       "Grilka, Widowed Warrior: whenever ~ enters , gain control of target creature an opponent controls until end of turn . untap it . it gains trample , haste , and \" whenever ~ deals combat damage to a player , create that many tapped Treasure tokens [-.-] \" until end of turn ."
     ]
+  },
+  "Glava, Five-Advents Mage": {
+    "reason": "wording",
+    "note": "Checking {X} in the spell's mana cost or ability's activation cost via an intervening if clause states the same trigger condition.",
+    "missing": [
+      "{x}"
+    ],
+    "extra": [
+      "contain"
+    ]
+  },
+  "The Muckslinger Gang": {
+    "reason": "wording",
+    "note": "Filtering other creatures you control that aren't attacking or blocking states the same continuous effect as 'as long as it's not attacking or blocking'.",
+    "missing": [
+      "long"
+    ],
+    "extra": [
+      "permanent"
+    ]
   }
 }

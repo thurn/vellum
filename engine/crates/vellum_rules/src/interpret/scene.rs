@@ -440,7 +440,7 @@ impl<L: Layout> Scene<'_, L> {
     /// The place on the stack of the ability the trigger recorded, as a ward trigger records
     /// the ability that targeted ([`vellum_kernel::TriggerInfo::stack_entry`]), while it is
     /// still there.
-    fn triggered_on_ability(&self) -> Option<usize> {
+    pub(crate) fn triggered_on_ability(&self) -> Option<usize> {
         match self.subject.info.stack_entry()? {
             AbilityTarget::At(place) => Some(place),
             AbilityTarget::Gone => None,

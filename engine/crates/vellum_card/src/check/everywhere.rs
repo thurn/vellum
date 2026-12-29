@@ -54,6 +54,7 @@ const fn reaches_every_zone(modifications: &[Modification]) -> bool {
                 | Modification::CopyCreatureTypesFrom(_)
                 | Modification::GrantOthers
                 | Modification::LoseAllAbilities
+                | Modification::ModifyPt(_, _)
         ) || matches!(
             modifications[i],
             Modification::AddKeywords(keys) if (keys.0 & !ELSEWHERE_KEYWORDS.0) == 0

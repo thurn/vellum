@@ -110,6 +110,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
             | crate::StackEffect::ExileOnResolveWith(..)
             | crate::StackEffect::CounterOpposingEntries
             | crate::StackEffect::DoubleX(_)
+            | crate::StackEffect::SetX { .. }
             | crate::StackEffect::CounterOpponentsUnlessPaid(_)
             | crate::StackEffect::CopyTargeting { .. }
             | crate::StackEffect::CopyForEachLegal { .. }

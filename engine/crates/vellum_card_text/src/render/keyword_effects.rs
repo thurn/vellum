@@ -195,6 +195,13 @@ impl Ctx {
                 self.amount(count)
             )],
             KeywordEffect::Cipher => vec!["cipher".to_owned()],
+            KeywordEffect::ExileAndGrantCombatCast { cards, host } => vec![format!(
+                "exile {}. If a card is exiled this way, {} gains \"Whenever this creature deals \
+                 combat damage to a player, copy the exiled card. You may cast the copy without \
+                 paying its mana cost.\"",
+                self.objects(cards),
+                self.objects(host)
+            )],
             KeywordEffect::AuraSwap => vec![format!(
                 "you may exchange {} with an Aura card in your hand",
                 self.this_word()

@@ -109,6 +109,7 @@ impl Ctx {
             | KeywordEffect::CopyEachAndOfferCast(_)
             | KeywordEffect::ReflectPrevented
             | KeywordEffect::Cipher
+            | KeywordEffect::ExileAndGrantCombatCast { .. }
             | KeywordEffect::Myriad
             | KeywordEffect::FightPairedTokens { .. }
             | KeywordEffect::Mobilize { .. }

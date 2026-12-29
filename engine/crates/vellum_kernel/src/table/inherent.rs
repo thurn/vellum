@@ -5,7 +5,7 @@
 
 use vellum_card::definition::Shape;
 use vellum_card::designations::{
-    CIPHER, CITYS_BLESSING, ENDURING_STORY, RADIATION, SPEED, SUSPEND,
+    CIPHER, CITYS_BLESSING, ENDURING_STORY, EXILED_COMBAT_CAST, RADIATION, SPEED, SUSPEND,
 };
 use vellum_card::{CardDef, PlayerDesignation};
 
@@ -51,6 +51,10 @@ pub(super) fn add(defs: &mut Vec<&'static CardDef>, capabilities: &mut Capabilit
         defs.push(&CIPHER);
         *capabilities |= Capability::of(CIPHER.front());
     }
+    if capabilities.contains(Capability::ExilesLinkedGrant) && !holds(defs, &EXILED_COMBAT_CAST) {
+        defs.push(&EXILED_COMBAT_CAST);
+        *capabilities |= Capability::of(EXILED_COMBAT_CAST.front());
+    }
     if capabilities.contains(Capability::Radiation) && !holds(defs, &RADIATION) {
         defs.push(&RADIATION);
         *capabilities |= Capability::of(RADIATION.front());
@@ -73,6 +77,14 @@ impl super::GameTable {
     #[cold]
     pub fn cipher_card<C: CardId>(&self) -> Option<C> {
         self.index_of(&CIPHER)
+    }
+
+    /// The game index of the definition that holds the combat-damage copy-and-cast trigger
+    /// granted to a creature for an exiled card linked to it
+    /// ([`vellum_card::designations::EXILED_COMBAT_CAST`]).
+    #[cold]
+    pub fn exiled_combat_cast_card<C: CardId>(&self) -> Option<C> {
+        self.index_of(&EXILED_COMBAT_CAST)
     }
 
     /// The game index of the definition that holds the triggered ability of rad counters

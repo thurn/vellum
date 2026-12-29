@@ -112,6 +112,9 @@ impl Scope<'_> {
             Effect::OnStack(crate::StackEffect::DoubleX(spells)) => {
                 super::trigger::doubles_x(self.ability, spells)
             }
+            Effect::OnStack(crate::StackEffect::SetX { target, .. }) => {
+                super::trigger::sets_x(self.ability, target)
+            }
             Effect::OnStack(crate::StackEffect::GainsRebound(spells)) => {
                 if matches!(spells, Objects::TriggeredOn) {
                     Ok(())

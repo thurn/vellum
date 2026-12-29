@@ -94,6 +94,18 @@ fn reference_grants<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Op
             }
         }
     }
+    if t.can(Capability::ExilesLinkedGrant)
+        && let Some(granted) = t.exiled_combat_cast_card()
+    {
+        for (_, host, _) in s.exiled_combat_casts() {
+            if host == slot {
+                grants.push((
+                    GrantRef::<L>::on_face(t, granted, FaceIx::FRONT, GrantIx::new(0)),
+                    Words::NONE,
+                ));
+            }
+        }
+    }
     if s.object(slot).flags().has(Flag::Copy) {
         for grant in s.copy_grants(t, slot) {
             grants.push((grant, s.words_of(slot)));

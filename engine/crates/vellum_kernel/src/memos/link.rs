@@ -148,6 +148,8 @@ pub enum LinkKind {
     ExiledFaceDown,
     /// A card in exile encoded on the source ([`Memo::EncodedOn`]).
     EncodedOn,
+    /// A card in exile linked to the source to grant a combat-damage cast trigger ([`Memo::ExiledCombatCast`]).
+    ExiledCombatCast,
     /// A card in exile haunting the source ([`Memo::Haunts`]).
     Haunts,
 }
@@ -161,6 +163,7 @@ impl LinkKind {
             | LinkKind::LastChosen
             | LinkKind::ExiledFor
             | LinkKind::EncodedOn
+            | LinkKind::ExiledCombatCast
             | LinkKind::Haunts => Kinds::EXILED_WITH,
             LinkKind::ExiledUntil => Kinds::EXILED_UNTIL,
             LinkKind::PutOntoBattlefieldWith | LinkKind::AssimilatedWith => Kinds::PUT_WITH,
@@ -303,6 +306,7 @@ impl<L: Layout> Memo<L> {
             | Memo::LastChosenBy(link)
             | Memo::ExiledFor(link)
             | Memo::EncodedOn(link)
+            | Memo::ExiledCombatCast(link)
             | Memo::Haunts(link)
             | Memo::PutOntoBattlefieldWith(link)
             | Memo::AssimilatedWith(link)
@@ -352,6 +356,7 @@ impl<L: Layout> Memo<L> {
             LinkKind::LastChosen => Memo::LastChosenBy(link),
             LinkKind::ExiledFor => Memo::ExiledFor(link),
             LinkKind::EncodedOn => Memo::EncodedOn(link),
+            LinkKind::ExiledCombatCast => Memo::ExiledCombatCast(link),
             LinkKind::Haunts => Memo::Haunts(link),
             LinkKind::WasAttachedTo => Memo::WasAttachedTo(link),
             LinkKind::ChosenAsEntered => Memo::ChosenAsEntered(link),

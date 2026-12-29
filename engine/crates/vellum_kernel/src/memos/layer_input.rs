@@ -29,7 +29,8 @@ impl<L: Layout> Memo<L> {
             | Memo::DelvedHexproof(_)
             | Memo::CreatedBy(_)
             | Memo::RingBearer(_)
-            | Memo::EncodedOn(_) => true,
+            | Memo::EncodedOn(_)
+            | Memo::ExiledCombatCast(_) => true,
             Memo::Marks(marks) => marks.intersects(ObjectMarks::LAYER_INPUTS),
             Memo::X(_)
             | Memo::ExiledWith(_)

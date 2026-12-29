@@ -178,6 +178,39 @@ impl<L: Layout> State<L> {
         Ok(true)
     }
 
+    /// Sets the value of X of the stack entry at `place`, counted from the bottom, to `value`
+    /// (see [CR 107.3a] and see [CR 107.3b]). Returns whether an entry existed at `place`.
+    ///
+    /// [CR 107.3a]: https://yawgatog.com/resources/magic-rules/#R1073a
+    /// [CR 107.3b]: https://yawgatog.com/resources/magic-rules/#R1073b
+    #[cold]
+    #[inline(never)]
+    pub fn set_entry_x(&mut self, place: usize, value: L::Count) -> bool {
+        let Some(entry) = self.stack.as_mut_slice().get_mut(place) else {
+            return false;
+        };
+        if entry.x != value {
+            entry.x = value;
+            // An effect in force may read a spell's mana value.
+            self.flags.derived_dirty = true;
+        }
+        true
+    }
+
+    /// Sets the value of X of `spell` on the stack to `value` (see [CR 107.3a] and see
+    /// [CR 107.3b]). Returns whether `spell` was still on the stack.
+    ///
+    /// [CR 107.3a]: https://yawgatog.com/resources/magic-rules/#R1073a
+    /// [CR 107.3b]: https://yawgatog.com/resources/magic-rules/#R1073b
+    #[cold]
+    #[inline(never)]
+    pub fn set_spell_x(&mut self, spell: Spell<L>, value: L::Count) -> bool {
+        let Some(place) = self.spell_position(spell) else {
+            return false;
+        };
+        self.set_entry_x(place, value)
+    }
+
     /// Changes the target at `at` of the stack entry at `place`, counted from the bottom, to
     /// `target`, as an effect that changes the targets of a spell or ability does (see
     /// [CR 115.7a]): "each target can be changed only to another legal target." The caller

@@ -1,6 +1,6 @@
 //! What the definition check asks of a keyword's instruction by itself ([`crate::Malformed`]).
 
-use super::{KeywordEffect, next_resolve};
+use super::{next_resolve, KeywordEffect};
 use crate::effect::Players;
 use crate::ids::Zone;
 
@@ -63,6 +63,7 @@ impl KeywordEffect {
             | KeywordEffect::CopyEachAndOfferCast(_)
             | KeywordEffect::ReflectPrevented
             | KeywordEffect::Cipher
+            | KeywordEffect::ExileAndGrantCombatCast { .. }
             | KeywordEffect::Myriad
             | KeywordEffect::FightPairedTokens { .. }
             | KeywordEffect::Mobilize { .. }

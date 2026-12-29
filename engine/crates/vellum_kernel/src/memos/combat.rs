@@ -222,6 +222,7 @@ impl<L: Layout> State<L> {
                 | Memo::LastChosenBy(_)
                 | Memo::ExiledFor(_)
                 | Memo::EncodedOn(_)
+                | Memo::ExiledCombatCast(_)
                 | Memo::Haunts(_)
                 | Memo::ExiledUntil(_)
                 | Memo::Chosen(_)

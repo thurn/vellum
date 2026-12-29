@@ -59,6 +59,7 @@ impl KeywordEffect {
             | KeywordEffect::CopyEachAndOfferCast(_)
             | KeywordEffect::ReflectPrevented
             | KeywordEffect::Cipher
+            | KeywordEffect::ExileAndGrantCombatCast { .. }
             | KeywordEffect::AuraSwap
             | KeywordEffect::Haunt
             | KeywordEffect::GainSuspend(_)
@@ -145,6 +146,7 @@ impl KeywordEffect {
             | KeywordEffect::CopyEachAndOfferCast(_)
             | KeywordEffect::ReflectPrevented
             | KeywordEffect::Cipher
+            | KeywordEffect::ExileAndGrantCombatCast { .. }
             | KeywordEffect::Myriad
             | KeywordEffect::FightPairedTokens { .. }
             | KeywordEffect::Mobilize { .. }

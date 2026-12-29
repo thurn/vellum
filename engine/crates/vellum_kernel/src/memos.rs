@@ -482,6 +482,9 @@ impl<L: Layout> State<L> {
         for (card, _, _) in self.encoded() {
             cards.insert(card);
         }
+        for (card, _, _) in self.exiled_combat_casts() {
+            cards.insert(card);
+        }
         cards
     }
 
@@ -496,7 +499,7 @@ impl<L: Layout> State<L> {
         self.memos.kinds.0 |= memo.kinds();
         self.keyed.insert(slot);
         if memo.layer_input() {
-            if matches!(memo, Memo::EncodedOn(_)) {
+            if matches!(memo, Memo::EncodedOn(_) | Memo::ExiledCombatCast(_)) {
                 // The effect that grants cipher's ability to the host takes its timestamp as
                 // the card is encoded (see CR 613.7a).
                 let timestamp = self.take_timestamp();

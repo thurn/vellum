@@ -35,3 +35,37 @@ pub(super) fn double_instruction<L: Layout>(
     }
     Ok(Outcome::acted_on(run.state(), changed))
 }
+
+/// [`StackEffect::SetX`](vellum_card::StackEffect::SetX): "have the value of X become [value]" of
+/// the triggering spell or activated ability still on the stack. One that was countered or has
+/// resolved is gone (see CR 400.7), and nothing happens to it.
+#[cold]
+#[inline(never)]
+pub(super) fn set_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    target: Objects,
+    value: u8,
+) -> Result<Outcome<L>, Stop> {
+    let x = L::Count::from(value);
+    if target == Objects::TriggeredOn
+        && let Some(place) = run.scene().triggered_on_ability()
+    {
+        return Ok(if run.game().state.set_entry_x(place, x) {
+            Outcome::of(Bitboard::EMPTY, 1)?
+        } else {
+            Outcome::NOTHING
+        });
+    }
+    let mut left = run.scene().objects(target);
+    let mut changed = Bitboard::EMPTY;
+    let state = &mut *run.game().state;
+    while let Some(slot) = left.min(|slot| slot) {
+        left.remove(slot);
+        if let Some(spell) = state.spell(state.object_ref(slot))
+            && state.set_spell_x(spell, x)
+        {
+            changed.insert(slot);
+        }
+    }
+    Ok(Outcome::acted_on(run.state(), changed))
+}

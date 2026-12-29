@@ -216,6 +216,12 @@ pub const fn double_x(spell: Objects) -> Effect {
     Effect::OnStack(crate::StackEffect::DoubleX(spell))
 }
 
+/// "Have the value of X become [value]", of a spell or activated ability on the stack
+/// ([`StackEffect::SetX`](crate::StackEffect::SetX)).
+pub const fn set_x(target: Objects, value: u8) -> Effect {
+    Effect::OnStack(crate::StackEffect::SetX { target, value })
+}
+
 /// [`Effect::CopySpell`] of one copy with no choice of new targets: "Copy [spell]."
 pub const fn copy_spell_keeping_targets(spells: Objects) -> Effect {
     Effect::CopySpell {

@@ -58,3 +58,36 @@ pub(super) fn instruction<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome
     linked::link(game, exiled, host, LinkKind::EncodedOn)?;
     Ok(run.now_exiled(exiled)?)
 }
+
+/// [`KeywordEffect::ExileAndGrantCombatCast`](vellum_card::KeywordEffect::ExileAndGrantCombatCast):
+/// exiles `cards`, and if a card is exiled this way, links each exiled card to each permanent in
+/// `host` still on the battlefield so layer 6 grants that permanent the combat-damage copy-and-cast
+/// trigger (see CR 607.2a).
+#[cold]
+#[inline(never)]
+pub(super) fn exile_and_grant_combat_cast<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    cards: vellum_card::Objects,
+    host: vellum_card::Objects,
+) -> Result<Outcome<L>, Stop> {
+    let targets = run.scene().objects(cards);
+    if targets.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    let hosts = run.scene().objects(host);
+    let (game, resolution) = run.resolving();
+    let player = resolution.entry.controller();
+    exile::exile(game, player, targets)?;
+    let exiled = targets & game.state.in_zone(Zone::Exile);
+    if !exiled.is_empty() {
+        let mut left = hosts;
+        while let Some(slot) = left.min(|slot| slot) {
+            left.remove(slot);
+            if game.state.object(slot).zone() == Zone::Battlefield {
+                let host_ref = game.state.object_ref(slot);
+                linked::link(game, exiled, host_ref, LinkKind::ExiledCombatCast)?;
+            }
+        }
+    }
+    Ok(run.now_exiled(exiled)?)
+}

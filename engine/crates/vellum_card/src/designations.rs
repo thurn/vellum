@@ -196,6 +196,22 @@ pub fn casts_encoded(ability: &Ability) -> bool {
     matches!(ability.body(), Behavior::Data(effect) if std::ptr::eq(effect, &raw const CAST_ENCODED))
 }
 
+/// "Copy the exiled card. You may cast the copy without paying its mana cost."
+static CAST_EXILED_COPY: Effect = may_cast_copy_free(you(), Objects::Granter);
+
+/// The triggered ability granted to a creature when a card is exiled linked to it
+/// ([`crate::KeywordEffect::ExileAndGrantCombatCast`]): "Whenever this creature deals combat
+/// damage to a player, copy the exiled card. You may cast the copy without paying its mana cost."
+/// Layer 6 grants it once for each exiled card linked to that creature, with the exiled card as
+/// [`Objects::Granter`].
+pub static EXILED_COMBAT_CAST: CardDef = card_with_shape(
+    "Exiled Combat Cast",
+    Shape::Inherent,
+    &[Face::EMPTY.grants(&[
+        Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(&CAST_EXILED_COPY),
+    ])],
+);
+
 /// The emblem's name (see CR 701.54c).
 pub const RING_NAME: &str = "The Ring";
 

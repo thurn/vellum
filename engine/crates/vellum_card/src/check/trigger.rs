@@ -507,6 +507,29 @@ pub(super) const fn doubles_x(ability: &Ability, spells: &Objects) -> Checked {
     }
 }
 
+/// "Have the value of X become [value]" is of the spell cast or ability activated that made the
+/// ability trigger.
+pub(super) const fn sets_x(ability: &Ability, target: &Objects) -> Checked {
+    let mut event = ability.trigger();
+    let mut matches = event.is_some();
+    while let Some(trigger) = event {
+        matches = matches
+            && if let TriggerEvent::Acts(acts) = trigger.event {
+                acts.within(Acts::ACTIVATIONS)
+            } else {
+                trigger.event.is_cast()
+            };
+        event = trigger.alternative;
+    }
+    if matches && matches!(target, Objects::TriggeredOn) {
+        Ok(())
+    } else {
+        Err(Malformed::NotYet(
+            "setting the X of other than a triggering cast spell or activated ability",
+        ))
+    }
+}
+
 /// "If it exploited that creature" is about one creature's death, and is known only once the
 /// exploit ability has sacrificed it, after the ability has triggered: it is asked in the effect
 /// of an ability that triggers on each creature dying, and never as an intervening "if".

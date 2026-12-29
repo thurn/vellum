@@ -72,6 +72,7 @@ impl KeywordEffect {
             | KeywordEffect::Harness | KeywordEffect::NoteManaSpent
             | KeywordEffect::ReflectPrevented
             | KeywordEffect::Cipher
+            | KeywordEffect::ExileAndGrantCombatCast { .. }
             | KeywordEffect::Myriad
             | KeywordEffect::FightPairedTokens { .. }
             | KeywordEffect::Mobilize { .. }

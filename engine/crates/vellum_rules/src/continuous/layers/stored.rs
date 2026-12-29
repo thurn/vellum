@@ -27,8 +27,13 @@ pub(super) fn list<L: Layout>(
     } else {
         listed
     };
-    if t.can(Capability::HasCipher) {
+    let listed = if t.can(Capability::HasCipher) {
         listed.and(list_encoded(s, t, list))
+    } else {
+        listed
+    };
+    if t.can(Capability::ExilesLinkedGrant) {
+        listed.and(list_exiled_grants(s, t, list))
     } else {
         listed
     }
@@ -142,6 +147,31 @@ fn list_encoded<L: Layout>(
         let change = LayerChange::Grant(GrantIx::new(0), Words::NONE);
         let from = Some(GrantSource::Permanent(card));
         push::<L>(list, timestamp, on, cipher, change, from)?;
+    }
+    Ok(())
+}
+
+/// Lists each exiled card linked to a battlefield permanent for a granted combat-damage
+/// copy-and-cast trigger ([`vellum_kernel::Memo::ExiledCombatCast`], see CR 607.2a and see
+/// CR 613.7a).
+#[cold]
+#[inline(never)]
+fn list_exiled_grants<L: Layout>(
+    s: &Rederive<'_, L>,
+    t: &GameTable,
+    list: &mut Option<Applying<L>>,
+) -> Result<(), Full> {
+    let Some(granted) = t.exiled_combat_cast_card() else {
+        return Ok(());
+    };
+    for (card, host, timestamp) in s.exiled_combat_casts() {
+        let Some(position) = s.battlefield_position(host) else {
+            continue;
+        };
+        let on = Target::Position(index::<L>(position));
+        let change = LayerChange::Grant(GrantIx::new(0), Words::NONE);
+        let from = Some(GrantSource::Permanent(card));
+        push::<L>(list, timestamp, on, granted, change, from)?;
     }
     Ok(())
 }

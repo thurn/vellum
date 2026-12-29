@@ -83,6 +83,7 @@ impl Ctx {
             StackEffect::GainsRebound(spells) => format!("{} gains rebound", self.objects(spells)),
             // "Whenever you cast ... with a mana cost that contains {X}, double the value of X."
             StackEffect::DoubleX(_) => "double the value of X".to_owned(),
+            StackEffect::SetX { value, .. } => format!("the value of X become {value}"),
             StackEffect::PlotAsResolves(spells) => format!(
                 "exile {} instead of putting it into your graveyard as it resolves. If you do, it \
                  becomes plotted",

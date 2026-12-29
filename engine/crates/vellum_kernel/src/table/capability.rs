@@ -344,4 +344,8 @@ with_first_capabilities! {
     /// ([`vellum_card::GraveArrival::Surveilled`]), so surveiling records the cards that reach a
     /// graveyard ([`crate::Memo::SurveilledBy`]).
     ReadsSurveilledGraveyard = 354,
+    /// A card exiles a card linked to a creature and grants it a combat-damage copy-and-cast
+    /// trigger ([`vellum_card::KeywordEffect::ExileAndGrantCombatCast`]), so layer 6 looks for
+    /// [`crate::Memo::ExiledCombatCast`] links.
+    ExilesLinkedGrant = 355,
 }

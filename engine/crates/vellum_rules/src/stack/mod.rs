@@ -109,6 +109,9 @@ pub(crate) fn of_a_spell<L: crate::layout::Layout>(
             return crate::actions::counter::opposing_instruction(run).map(Some);
         }
         StackEffect::DoubleX(spells) => return x::double_instruction(run, spells).map(Some),
+        StackEffect::SetX { target, value } => {
+            return x::set_instruction(run, target, value).map(Some);
+        }
         StackEffect::CounterThenMayCopy { spell, condition } => {
             return crate::objects::copy::countered_instruction(run, spell, condition).map(Some);
         }

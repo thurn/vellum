@@ -267,6 +267,9 @@ pub(crate) fn keyword<L: Layout>(
         }
         KeywordEffect::ReflectPrevented => Ok(reflect_prevented::instruction(run)?),
         KeywordEffect::Cipher => cipher::instruction(run),
+        KeywordEffect::ExileAndGrantCombatCast { cards, host } => {
+            cipher::exile_and_grant_combat_cast(run, cards, host)
+        }
         KeywordEffect::Myriad => myriad::instruction(run),
         KeywordEffect::FightPairedTokens { token, against } => {
             fight_paired::instruction(run, token, against)

@@ -33,14 +33,22 @@ impl<L: Layout> State<L> {
         face: FaceIx,
     ) -> (i64, i64) {
         let values = self.copiable(slot).turned(t, face);
-        if !t.can(Capability::DefinesPt) {
+        if !t.can(Capability::DefinesPt)
+            && !(t.can(Capability::ReachesElsewhere) && self.reaches_elsewhere())
+        {
             return (values.power(t).into(), values.toughness(t).into());
         }
         let read = |amount: &Amount, you, words: &Words| {
             self.defined_of_spell(t, slot, amount, you, words)
         };
-        let (power, toughness) =
-            self.pt_of_values(t, values, (slot, Some(player)), &read, &mut |_, _, _| {});
+        let (power, toughness) = self.pt_of_values(
+            t,
+            values,
+            (slot, Zone::Stack, Some(player)),
+            Some(player),
+            &read,
+            &mut |_, _, _| {},
+        );
         (power.to_i64(), toughness.to_i64())
     }
 

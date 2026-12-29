@@ -678,6 +678,9 @@ pub enum Memo<L: Layout = Small> {
     /// (see CR 400.7) or as the next turn begins. Written only with
     /// [`crate::Capability::ReadsSurveilledGraveyard`].
     SurveilledBy(Seat),
+    /// The card in exile is linked to the permanent the link names and grants it a combat-damage
+    /// copy-and-cast trigger (`vellum_card::designations::EXILED_COMBAT_CAST`).
+    ExiledCombatCast(Link<L>),
 }
 
 impl<L: Layout> Memo<L> {
@@ -696,6 +699,7 @@ impl<L: Layout> Memo<L> {
             | Memo::LastChosenBy(_)
             | Memo::ExiledFor(_)
             | Memo::EncodedOn(_)
+            | Memo::ExiledCombatCast(_)
             | Memo::Haunts(_)
             | Memo::CraftMaterial => Kinds::EXILED_WITH,
             Memo::ExiledUntil(_) | Memo::PhasedOutUntil(_) => Kinds::EXILED_UNTIL,

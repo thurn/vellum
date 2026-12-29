@@ -154,6 +154,11 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             add(Kind::Keyword, "no mobilize".to_owned(), Effect::NOTHING);
         }
         KeywordEffect::Cipher => add(Kind::Keyword, "no cipher".to_owned(), Effect::NOTHING),
+        KeywordEffect::ExileAndGrantCombatCast { .. } => add(
+            Kind::Keyword,
+            "no exiled combat cast".to_owned(),
+            Effect::NOTHING,
+        ),
         KeywordEffect::AuraSwap => add(Kind::Keyword, "no swap".to_owned(), Effect::NOTHING),
         KeywordEffect::DelayForCountersPut(_) => {
             add(

@@ -32,4 +32,18 @@ impl<L: Layout> State<L> {
             })
             .map(|e| e.slot)
     }
+
+    /// The cards in exile currently linked to a permanent on the battlefield for a granted
+    /// combat-damage copy-and-cast trigger ([`Memo::ExiledCombatCast`]), with their host and the
+    /// timestamp at which the grant took effect (see CR 607.2a and see CR 613.7a).
+    #[inline]
+    pub fn exiled_combat_casts(&self) -> impl Iterator<Item = (L::Slot, L::Slot, u16)> + '_ {
+        self.memos.of(Kinds::EXILED_WITH).iter().filter_map(|e| {
+            let Memo::ExiledCombatCast(link) = e.memo else {
+                return None;
+            };
+            (link.is(self.object_ref(link.slot)) && self.object(link.slot).on_battlefield())
+                .then(|| (e.slot, link.slot, self.object(e.slot).timestamp))
+        })
+    }
 }

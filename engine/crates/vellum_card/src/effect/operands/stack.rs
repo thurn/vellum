@@ -34,6 +34,7 @@ pub(super) const fn on_stack(instruction: &StackEffect) -> Operands<'_> {
         | StackEffect::ExileOnResolveWith(spells, _)
         | StackEffect::CopyForEachPermanentOrPlayer(spells)
         | StackEffect::DoubleX(spells)
+        | StackEffect::SetX { target: spells, .. }
         | StackEffect::CounterToLibraryEnd(spells) => Operands::of_objects(spells),
         StackEffect::CounterThenMayCopy { spell, condition } => Operands {
             condition: Some(condition),

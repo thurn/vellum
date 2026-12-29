@@ -264,10 +264,17 @@ impl Ctx {
             crate::Filter::Not(&crate::Filter::InZone(crate::ids::Zone::Battlefield)),
         ]);
         let (who, plural) = if layer.affected == Objects::Everywhere(off_battlefield) {
-            (
-                "creature cards you own that aren't on the battlefield".to_owned(),
-                true,
-            )
+            let modifies_pt = layer
+                .modifications
+                .iter()
+                .any(|m| matches!(m, Modification::ModifyPt(..)));
+            let phrase = if modifies_pt {
+                "creature spells you control and creature cards you own in any zone other than \
+                 the battlefield or the stack"
+            } else {
+                "creature cards you own that aren't on the battlefield"
+            };
+            (phrase.to_owned(), true)
         } else {
             self.layered_subject(layer)
         };

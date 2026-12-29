@@ -98,7 +98,8 @@ impl KeywordEffect {
             | KeywordEffect::NextTime(_)
             | KeywordEffect::ChooseRandomNumber { .. }
             | KeywordEffect::ChangeLoyalty(_)
-            | KeywordEffect::FightPairedTokens { .. } => false,
+            | KeywordEffect::FightPairedTokens { .. }
+            | KeywordEffect::ExileAndGrantCombatCast { .. } => false,
         }
     }
 }

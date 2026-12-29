@@ -30,6 +30,7 @@
 //! [CR 604.2]: https://yawgatog.com/resources/magic-rules/#R6042
 //! [CR 613.1]: https://yawgatog.com/resources/magic-rules/#R6131
 
+mod pt;
 mod spells;
 
 use vellum_card::{
@@ -262,6 +263,7 @@ impl<L: Layout> State<L> {
                     | LayerChange::GrantFlashback
                     | LayerChange::GrantToCards
                     | LayerChange::GrantEncoreForManaValue
+                    | LayerChange::ModifyPt(..)
             ) {
                 continue;
             }
@@ -847,5 +849,6 @@ pub fn reaches<L: Layout>(change: LayerChange<L>) -> bool {
             | LayerChange::AddEveryCreatureType
             | LayerChange::AddEveryNonbasicLandType
             | LayerChange::LoseAllAbilities
+            | LayerChange::ModifyPt(..)
     )
 }
