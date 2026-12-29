@@ -6,8 +6,13 @@ the text and the JSON cannot disagree."""
 from __future__ import annotations
 
 import re
+import shlex
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .landing_breakdown import Breakdown
 
 
 @dataclass
@@ -147,6 +152,12 @@ FIELDS: dict[str, str] = {
     "the share of CPU in operations both weeks ran, CPU per delivered landing, the volume index "
     "(CPU per landing divided by the price index), tip rounds, ignite check, ignite test and "
     "ignite land commands per landing, and the share of landings by area of the repository",
+    "landing_breakdown": "landing record counts and measured wall minutes by check family, "
+    "build product and wait cause, ranked within each section by growth over the preceding "
+    "range. Growth adjusts for deliveries when both ranges have them. The longest row gives "
+    "its ticket, recorded phase and that ticket's count in the family. An available check "
+    "name is linked to the command record, whose duration can cover multiple checks. "
+    "Wait totals count overlapping spans once per operation and omit disk samples.",
 }
 
 
@@ -210,6 +221,76 @@ def table(headers: Sequence[str], rows: Sequence[Sequence[object]]) -> list[str]
         ).rstrip()
 
     return [line(list(headers)), *(line(r) for r in shown)]
+
+
+def landing_breakdown_lines(data: Breakdown) -> list[str]:
+    lines = ["", "landing breakdown (measured wall minutes)"]
+    if data.previous_deliveries is None:
+        lines.append("Ranked by minutes. This range has no baseline.")
+    elif data.adjusted_for_deliveries:
+        lines.append(
+            f"Ranked by growth after adjusting for deliveries ({data.previous_deliveries} "
+            "in the preceding range)."
+        )
+    else:
+        lines.append("Ranked by growth in minutes. A range has zero deliveries.")
+    prior_wait = cell(data.previous_wait_minutes)
+    lines.append(
+        f"Time covered by waits  {data.wait_minutes:.2f} min  ({prior_wait} before)"
+    )
+    for kind, title in (
+        ("checks", "Check-family commands"),
+        ("builds", "Build products"),
+        ("repairs", "Repair intervals"),
+        ("interruptions", "Interruptions and resumes"),
+        ("disk_waits", "Disk waits"),
+        ("other_waits", "Other waits"),
+    ):
+        rows = [row for row in data.families if row.kind == kind]
+        if not rows:
+            continue
+        lines.extend(
+            [
+                "",
+                title,
+                *table(
+                    [
+                        "family / target",
+                        "count",
+                        "min",
+                        "prior count",
+                        "prior min",
+                        "growth min",
+                        "ticket",
+                        "phase",
+                        "ticket count",
+                        "longest min",
+                        "recorded check lookup",
+                    ],
+                    [
+                        [
+                            row.family,
+                            row.count,
+                            row.minutes,
+                            row.previous_count,
+                            row.previous_minutes,
+                            row.growth_minutes,
+                            row.ticket,
+                            row.phase,
+                            row.ticket_count,
+                            row.longest_minutes,
+                            (
+                                f"ignite why {shlex.quote(row.recorded_check)}"
+                                if row.recorded_check
+                                else None
+                            ),
+                        ]
+                        for row in rows
+                    ],
+                ),
+            ]
+        )
+    return lines
 
 
 def text(result: Result) -> str:

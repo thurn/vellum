@@ -24,7 +24,7 @@ from vellum_efficiency import (
     store,
 )
 from tests.legacy_sources import Beads, Leases, Samples, leases_path, samples_path
-from vellum_efficiency.scope import Scope
+from vellum_efficiency.scope import Range, Scope
 from tests.synthetic import CHECKOUT, PROJECT, Transcript, listing
 from tests.synthetic import bead as bead_record
 
@@ -694,3 +694,106 @@ def test_a_minute_never_holds_more_cpu_than_the_machine_has(tmp_path: Path) -> N
         ignite.cap_minutes(found, {(HOST, at(10, 0))})
     assert found.execute("SELECT cpu_seconds FROM cpu_minutes").fetchone()[0] == 240.0
     assert found.execute("SELECT sum(cpu_seconds) FROM cpu").fetchone()[0] == 240.0
+
+
+def test_landing_breakdown_ranks_commands_and_unions_waits(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    hub = tmp_path / "hub.db"
+    monkeypatch.setenv("IGNITE_HUB_DB", str(hub))
+    with sqlite3.connect(hub) as conn:
+        conn.execute(
+            "CREATE TABLE results (check_name TEXT, machine TEXT, record INTEGER)"
+        )
+        conn.executemany(
+            "INSERT INTO results VALUES (?, ?, ?)",
+            [
+                ("allocations:rules", "m-mac", 5),
+                ("module:old", "m-mac", 1),
+                ("module:other-machine", "m-other", 3),
+            ],
+        )
+    conn = store.open_store(paths.store())
+    with conn:
+        _seed_ticket(conn, "OLD")
+        for ticket in ("RESUMED", "OTHER"):
+            _seed_ticket(conn, ticket, landed_at="2026-12-02T12:00:00Z")
+        _seed_record(
+            conn, 1, ticket="OLD", klass="land", verb="land", family="module", wall_s=60
+        )
+        for rec_id, (time, verb, family, seconds, ticket) in enumerate(
+            [
+                ("01:00", "land", "module", 30, "RESUMED"),
+                ("04:00", "replay", "module", 90, "RESUMED"),
+                ("06:00", "land", "module", 60, "OTHER"),
+                ("07:00", "land", "allocations", 120, "RESUMED"),
+                ("08:00", "build", "ignite-integration-tests", 240, "RESUMED"),
+                ("09:00", "cached", "module", 180, "RESUMED"),
+                ("03:00", "wait", "land:disk-reclaim", 90, "RESUMED"),
+                ("04:00", "wait", "land:disk-reclaim", 90, "RESUMED"),
+                ("03:30", "wait", "land:interrupted", 120, "RESUMED"),
+                ("05:00", "wait", "land:retry-repair", 60, "RESUMED"),
+                ("04:30", "wait", "land:worker-resume", 30, "RESUMED"),
+                ("05:30", "wait", "test:outputs-in-use", 60, "RESUMED"),
+                ("05:30", "wait", "test:outputs-in-use", 60, "OTHER"),
+                ("09:00", "disk-sample", "land", 540, "RESUMED"),
+            ],
+            start=2,
+        ):
+            _seed_record(
+                conn,
+                rec_id,
+                ticket=ticket,
+                session=f"s-{ticket}",
+                klass="land",
+                verb=verb,
+                family=family,
+                wall_s=seconds,
+                cpu_s=0,
+                instructions=None,
+                at_time=f"2026-12-02T10:{time}Z",
+            )
+    scope = Scope(Range("2026-12-02T00:00:00", "2026-12-03T00:00:00", "one day"))
+    monkeypatch.setattr(cli, "from_arguments", lambda _: scope)
+    assert "landing_breakdown" not in query(capsys, "cpu")
+    result = query(capsys, "cpu", "--breakdown")["landing_breakdown"]
+    assert isinstance(result, dict)
+    assert result["adjusted_for_deliveries"]
+    assert result["previous_deliveries"] == 1
+    assert result["previous_wait_minutes"] == 0.0
+    assert result["wait_minutes"] == 5.0
+    allocation, module, build, *waits = result["families"]
+    assert (
+        allocation["family"],
+        allocation["previous_minutes"],
+        allocation["growth_minutes"],
+    ) == ("allocations", 0.0, 2.0)
+    assert allocation["recorded_check"] == "allocations:rules"
+    assert (module["count"], module["minutes"], module["growth_minutes"]) == (
+        3,
+        3.0,
+        1.0,
+    )
+    assert (module["ticket"], module["phase"], module["ticket_count"]) == (
+        "RESUMED",
+        "replay",
+        2,
+    )
+    assert module["recorded_check"] is None
+    assert (build["family"], build["kind"], build["longest_minutes"]) == (
+        "ignite-integration-tests",
+        "builds",
+        4.0,
+    )
+    assert {row["family"]: row["minutes"] for row in waits} == {
+        "land:disk-reclaim": 2.5,
+        "land:interrupted": 2.0,
+        "land:retry-repair": 1.0,
+        "land:worker-resume": 0.5,
+        "test:outputs-in-use": 2.0,
+    }
+    assert cli.main(["cpu", "--breakdown", "--no-ingest"]) == 0
+    rendered = capsys.readouterr().out
+    assert "ignite why allocations:rules" in rendered
+    assert "ignite why module:" not in rendered
+    assert "Time covered by waits  5.00 min" in rendered

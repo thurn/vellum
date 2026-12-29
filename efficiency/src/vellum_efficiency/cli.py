@@ -638,7 +638,9 @@ QUERIES: dict[str, tuple[str, Callable[[argparse.Namespace], Result]]] = {
     ),
     "cpu": (
         "fleet CPU instructions per unit of delivered work, by part and week",
-        lambda a: answer(a, fleet_cpu.query),
+        lambda a: answer(
+            a, lambda db, f, s: fleet_cpu.query(db, f, s, breakdown=a.breakdown)
+        ),
     ),
     "fleet": (
         "the fleet's headline CPU and token efficiency metrics, or one metric's trend",
@@ -773,6 +775,12 @@ def parser() -> argparse.ArgumentParser:
             )
             p.add_argument("--lane", help="only this check lane, by family")
             p.add_argument("--family", help="only this family, by check")
+        if name == "cpu":
+            p.add_argument(
+                "--breakdown",
+                action="store_true",
+                help="rank measured landing check families, builds and waits by growth",
+            )
         if name == "changes":
             p.add_argument(
                 "--since",

@@ -16,10 +16,10 @@ from collections import defaultdict
 from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta, timezone
 
-from . import cpu_index, ticket_ids
+from . import cpu_index, landing_breakdown, ticket_ids
 from .facts import Facts
 from .metrics import Points
-from .render import Result, describe, table
+from .render import Result, describe, landing_breakdown_lines, table
 from .rollups import day_of
 from .scope import Scope
 
@@ -549,7 +549,9 @@ def fmt(value: float | None) -> str:
     return "-" if value is None else f"{value:.1f}"
 
 
-def query(db: sqlite3.Connection, facts: Facts, scope: Scope) -> Result:
+def query(
+    db: sqlite3.Connection, facts: Facts, scope: Scope, *, breakdown: bool = False
+) -> Result:
     """`just efficiency cpu`: the fleet CPU price index and operations per landing
     (`cpu_index`), then CPU per estimated agent-hour of delivered work with its 4-part
     decomposition and weekly trend."""
@@ -692,20 +694,34 @@ def query(db: sqlite3.Connection, facts: Facts, scope: Scope) -> Result:
             ),
         ]
 
+    result_data = asdict(data)
+    fields = describe(
+        "since",
+        "fleet_cpu",
+        "fleet_cpu_parts",
+        "fleet_cpu_weeks",
+        "fleet_cpu_index_weeks",
+    )
+    if breakdown:
+        landing = landing_breakdown.query(
+            db,
+            scope,
+            [t.landed_at for t in all_tickets if t.delivered],
+            SessionAttributor(db).ticket_of,
+            facts.cohort(scope),
+        )
+        result_data["landing_breakdown"] = asdict(landing)
+        fields.update(describe("landing_breakdown"))
+        lines.extend(landing_breakdown_lines(landing))
+
     return Result(
         "cpu",
-        asdict(data),
+        result_data,
         lines,
         [
             "efficiency metrics ignite.cpu-per-work --since 30d",
             "efficiency machine",
             "efficiency ci",
         ],
-        describe(
-            "since",
-            "fleet_cpu",
-            "fleet_cpu_parts",
-            "fleet_cpu_weeks",
-            "fleet_cpu_index_weeks",
-        ),
+        fields,
     )
