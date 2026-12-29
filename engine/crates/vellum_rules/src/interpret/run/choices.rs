@@ -306,6 +306,7 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::CastWithinOrHand { card, ceiling } => {
             exile_offers::cast_within_or_hand(run, card, *ceiling)
         }
+        ChoiceEffect::CastCounteredInExile => exile_offers::cast_countered_in_exile(run),
         ChoiceEffect::FlipUntilAllHeads { with, damage } => Ok(
             crate::actions::coins::flip_until_all_heads(run, with, damage)?,
         ),

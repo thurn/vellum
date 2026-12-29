@@ -154,6 +154,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::MayCopyCardThatLeft { .. }
         | ChoiceEffect::ExileThroughValue { .. }
         | ChoiceEffect::CastWithinOrHand { .. }
+        | ChoiceEffect::CastCounteredInExile
         | ChoiceEffect::RevealUntilMatches { .. }
         | ChoiceEffect::DistinctByOpponents(_)
         | ChoiceEffect::EachChoosesOwn { .. }

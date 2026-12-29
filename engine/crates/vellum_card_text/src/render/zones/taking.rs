@@ -356,6 +356,36 @@ impl Ctx {
         clauses.push("then put the rest of the exiled cards into your hand".to_owned());
         Some(clauses)
     }
+
+    /// Two optional single-card picks going to different places (e.g. "You may put up to one land
+    /// card from among them onto the battlefield tapped and up to one Elf card from among them
+    /// into your hand. Put the rest ..."), otherwise [`Self::dig_twice`].
+    pub(super) fn dig_twice_or_split(
+        &mut self,
+        player: Players,
+        looks: String,
+        first: crate::effect::Choose,
+        then: crate::effect::Choose,
+        rest: LibraryRest,
+        look: Amount,
+    ) -> Vec<String> {
+        if first.count == 1 && first.up_to && then.count == 1 && then.up_to && first.to != then.to {
+            self.may = true;
+            let takes = self.clause(player, ("put", "puts"), |c| {
+                let card = super::super::filters::Kind::Card(None);
+                let a = c.noun(first.filter, card).singular(card);
+                let b = c.noun(then.filter, card).singular(card);
+                let to_a = c.put_to(player, first.to);
+                let to_b = c.put_to(player, then.to);
+                format!(
+                    "up to one {a} from among them {to_a} and up to one {b} from among them {to_b}"
+                )
+            });
+            let rest = super::super::moves::dig_rest_place(rest, &self.possessive(player));
+            return vec![looks, takes, format!("put the rest {rest}")];
+        }
+        self.dig_twice(player, looks, first, then, rest, look)
+    }
 }
 
 /// Where [`PutTo::BattlefieldMayTransform`] puts a card, after the verb "put".

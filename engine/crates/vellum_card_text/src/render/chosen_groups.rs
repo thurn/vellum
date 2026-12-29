@@ -110,6 +110,9 @@ impl Ctx {
                      value is less than or equal to {limit}. Otherwise, put it into your hand"
                 )
             }
+            ChoiceEffect::CastCounteredInExile => {
+                "you may cast that card without paying its mana cost".to_owned()
+            }
             ChoiceEffect::DistinctByOpponents(filter) => {
                 let kind = Kind::Card(None);
                 let card = self.noun(*filter, kind).indefinite(kind);

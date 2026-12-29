@@ -51,6 +51,7 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         | ChoiceEffect::MayCopyCardThatLeft { .. }
         | ChoiceEffect::ExileThroughValue { .. }
         | ChoiceEffect::CastWithinOrHand { .. }
+        | ChoiceEffect::CastCounteredInExile
         | ChoiceEffect::SacrificeFromHitThenReveal
         | ChoiceEffect::KeepSharingWithChosen
         | ChoiceEffect::BidLife

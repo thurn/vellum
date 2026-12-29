@@ -206,6 +206,7 @@ impl Ctx {
             | ChoiceEffect::MayCopyCardThatLeft { .. }
             | ChoiceEffect::ExileThroughValue { .. }
             | ChoiceEffect::CastWithinOrHand { .. }
+            | ChoiceEffect::CastCounteredInExile
             | ChoiceEffect::DistinctByOpponents(_)
             | ChoiceEffect::EachChoosesOwn { .. }
             | ChoiceEffect::EachMayChoosePermanent(_)

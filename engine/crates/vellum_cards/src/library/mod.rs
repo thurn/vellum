@@ -46,6 +46,7 @@ mod cant_be_attacked;
 pub mod caps_and_thresholds;
 mod carried_deaths_and_attacks;
 pub mod cases_and_combats;
+mod cast_countered_in_exile;
 mod cast_from_anywhere;
 pub mod cast_memory;
 pub mod casting;

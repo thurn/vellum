@@ -841,6 +841,8 @@ pub enum ChoiceEffect {
     /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
     /// [CR 701.20a]: https://yawgatog.com/resources/magic-rules/#R70120a
     LookThenOffer { first: Filter, second: Filter },
+    /// Offer the countered card without mana cost only if the counter put it into exile.
+    CastCounteredInExile,
 }
 
 mod types;

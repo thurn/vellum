@@ -123,6 +123,38 @@ pub(crate) fn offer_free_at_most<L: Layout>(
     Ok(cast.is_some())
 }
 
+/// Offers `player` a cast of one of `cards` without paying its mana cost. The spell cast, if any.
+///
+/// See [CR 608.2g]: "If an effect specifically instructs or allows a player to cast a spell
+/// during resolution, they do so by following the steps in rules 601.2a-i, except no player
+/// receives priority after it's cast."
+///
+/// [CR 608.2g]: https://yawgatog.com/resources/magic-rules/#R6082g
+///
+/// # Errors
+///
+/// Returns [`Stop::Pause`] for an unanswered choice and [`Stop::Full`] at a capacity limit.
+pub(crate) fn offer_free<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    cards: Bitboard<L::Slot>,
+    player: Seat,
+) -> Result<Bitboard<L::Slot>, Stop> {
+    let cast = offer_spell(
+        game,
+        resolution,
+        cards,
+        player,
+        CastTerms::FREE,
+        None,
+        false,
+        CastFace::Up,
+        None,
+        0,
+    )?;
+    Ok(cast.map_or(Bitboard::EMPTY, |spell| Bitboard::single(spell.slot)))
+}
+
 /// Offers `player` a cast of one of `cards` without paying its mana cost, if the resulting
 /// spell's mana value is less than `below`. The spell cast, if any.
 ///

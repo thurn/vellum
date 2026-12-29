@@ -83,6 +83,9 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
     if let ChoiceEffect::CastWithinOrHand { card, ceiling } = choice {
         return Operands::of_objects(card).amount(ceiling);
     }
+    if let ChoiceEffect::CastCounteredInExile = choice {
+        return Operands::of_objects(&Objects::Those);
+    }
     if let ChoiceEffect::SacrificeFromHitThenReveal = choice {
         return Operands::of_objects(&Objects::Carried);
     }

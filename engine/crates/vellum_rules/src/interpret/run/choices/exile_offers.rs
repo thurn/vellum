@@ -80,3 +80,27 @@ pub(super) fn cast_within_or_hand<L: Layout>(
     zones::move_all_by(game, player, cards, Zone::Hand, Reason::Effect)?;
     Ok(Outcome::acted_on(run.state(), cards))
 }
+
+/// [`vellum_card::ChoiceEffect::CastCounteredInExile`]: offers the countered card without paying
+/// its mana cost only if the preceding counter put it into exile (see [CR 608.2g]). A spell that
+/// was not countered, a copy of a spell, or a card moved to another zone instead of exile is not
+/// offered.
+///
+/// [CR 608.2g]: https://yawgatog.com/resources/magic-rules/#R6082g
+#[cold]
+#[inline(never)]
+pub(super) fn cast_countered_in_exile<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+) -> Result<Outcome<L>, Stop> {
+    let cards = run.scene().objects(Objects::Those);
+    let in_exile = cards.filter(|slot| {
+        run.state().object(slot).zone() == Zone::Exile && run.state().card_behind(slot).is_some()
+    });
+    if in_exile.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    let player = run.you();
+    let (game, resolution) = run.resolving();
+    let cast = crate::casting::start::offer_free(game, resolution, in_exile, player)?;
+    Ok(Outcome::acted_on(run.state(), cast))
+}
