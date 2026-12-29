@@ -163,4 +163,54 @@ impl<L: Layout> State<L> {
         self.memos
             .has(Kinds::CONTROLLED_BY, slot, Memo::ExiledBy(player))
     }
+
+    /// Has each card in a graveyard of `cards`, which `player` just put there while surveilling,
+    /// remember it until the turn ends or it leaves the graveyard ([`Memo::SurveilledBy`]).
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn note_surveilled_this_turn(
+        &mut self,
+        cards: Bitboard<L::Slot>,
+        player: Seat,
+    ) -> Result<(), Full> {
+        for slot in cards.iter() {
+            if self.object(slot).zone() == Zone::Graveyard {
+                self.remember(slot, Memo::SurveilledBy(player))?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Whether `player` put the card in `slot`, still in a graveyard, there while surveilling this
+    /// turn ([`State::note_surveilled_this_turn`]).
+    #[inline]
+    pub fn surveilled_this_turn_by(&self, slot: L::Slot, player: Seat) -> bool {
+        self.memos
+            .has(Kinds::USED_THIS_TURN, slot, Memo::SurveilledBy(player))
+    }
+
+    /// Whether the card in `slot` matches `arrival` for `you`
+    /// ([`vellum_card::Filter::GraveArrival`]).
+    #[inline]
+    pub fn graveyard_arrival_matches(
+        &self,
+        slot: L::Slot,
+        you: Seat,
+        arrival: vellum_card::GraveArrival,
+    ) -> bool {
+        if self.object(slot).zone() != Zone::Graveyard {
+            return false;
+        }
+        match arrival {
+            vellum_card::GraveArrival::Surveilled => self.surveilled_this_turn_by(slot, you),
+            vellum_card::GraveArrival::DiscardedOrFromLibrary => {
+                self.discarded_this_turn_by(slot).is_some()
+                    || self.put_into_graveyard_this_turn(slot, Some(Zone::Library))
+            }
+        }
+    }
 }

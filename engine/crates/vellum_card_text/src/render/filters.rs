@@ -12,7 +12,7 @@ use crate::Types;
 use crate::effect::{Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
-use crate::target::{Abilities, TargetKind, TargetSpec};
+use crate::target::{TargetKind, TargetSpec};
 
 mod adventure;
 mod alternatives;
@@ -29,6 +29,7 @@ mod modified;
 mod mounted;
 mod names;
 mod negated;
+mod noun;
 mod owner;
 mod phrase;
 mod stat;
@@ -36,156 +37,11 @@ mod target;
 mod targets;
 mod zone;
 pub(super) use card_types::{is_bare_subject, names_noncreatures, need_not_be_creature};
+use noun::Suffix;
+pub(super) use noun::{ATTACKING_YOU, Kind, Noun};
 pub(super) use target::{enters_counting, on_battlefield_or_exiled};
 pub(super) use zone::zone_of;
 use zone::{cast_from_place, in_stack};
-
-/// The kind of thing a filter is read over, which names it when the filter names no type:
-/// "permanent", "card", "spell", "player".
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum Kind {
-    Permanent,
-    /// A card in a zone other than the battlefield and the stack, the zone named when known
-    /// ("in your graveyard").
-    Card(Option<Zone>),
-    Spell,
-    Player,
-    /// A source of damage, whatever zone it is in: "a red source of your choice".
-    Source,
-    /// An ability on the stack: "activated or triggered ability".
-    Ability(Abilities),
-}
-
-impl Kind {
-    /// The kind of object an instruction over a zone means: permanents on the battlefield,
-    /// spells on the stack and cards elsewhere
-    /// ([CR 609.2](https://yawgatog.com/resources/magic-rules/#R6092)).
-    pub(super) fn of_zone(zone: Zone) -> Kind {
-        match zone {
-            Zone::Battlefield | Zone::Nowhere | Zone::Merged | Zone::Outside => Kind::Permanent,
-            Zone::Stack => Kind::Spell,
-            Zone::Library
-            | Zone::Hand
-            | Zone::Graveyard
-            | Zone::Exile
-            | Zone::Command
-            | Zone::Ante => Kind::Card(Some(zone)),
-        }
-    }
-
-    /// What the members of a set that pass a filter are called ([`Objects::Matching`]):
-    /// permanents of a set on the battlefield, and cards of any other.
-    pub(super) const fn of_matching(objects: Objects) -> Kind {
-        let on_battlefield = matches!(
-            objects,
-            Objects::All {
-                zone: Zone::Battlefield,
-                ..
-            } | Objects::InZoneOf {
-                zone: Zone::Battlefield,
-                ..
-            }
-        );
-        if on_battlefield {
-            Kind::Permanent
-        } else {
-            Kind::Card(None)
-        }
-    }
-}
-
-/// A phrase after a noun, either fixed ("you control") or agreeing with its number
-/// ("with a +1/+1 counter on it" / "with +1/+1 counters on them").
-#[derive(Clone)]
-enum Suffix {
-    Fixed(String),
-    Numbered { singular: String, plural: String },
-}
-
-impl Suffix {
-    fn text(&self, several: bool) -> &str {
-        match self {
-            Suffix::Fixed(text) => text,
-            Suffix::Numbered { singular, plural } => {
-                if several {
-                    plural
-                } else {
-                    singular
-                }
-            }
-        }
-    }
-}
-
-/// The words for [`Filter::AttackingYouOrYourPlaneswalkers`] after its noun.
-pub(super) const ATTACKING_YOU: &str = "attacking you and/or planeswalkers you control";
-
-/// A noun phrase built from a filter: words before the noun, the noun or its alternatives,
-/// and words after it.
-#[derive(Clone, Default)]
-pub(super) struct Noun {
-    adjectives: Vec<String>,
-    token: bool,
-    /// Its head is "card" though it is a spell: "casts an instant or sorcery card".
-    card: bool,
-    /// The card types or subtypes it may be, any one of them: "creature", "enchantment",
-    /// "planeswalker". Each subtype among them takes its own article ("a Plains or an
-    /// Island").
-    kinds: Vec<String>,
-    /// Its kinds are subtypes that one article covers: "a Samurai or Warrior you control".
-    one_article: bool,
-    /// Things it may be, each a noun phrase of its own that ends in the head noun ("non-Avatar
-    /// creature card", "planeswalker card"), in place of `kinds` where an alternative says
-    /// more than a type. Each takes its own article: "a non-Avatar creature card or a
-    /// planeswalker card".
-    alternatives: Vec<Noun>,
-    /// Words after the noun: "you control", "in your graveyard", "with mana value 2 or
-    /// less".
-    suffixes: Vec<Suffix>,
-}
-
-impl Noun {
-    /// Says `adjective` before any other: "white" in "a white Dragon".
-    pub(super) fn first_adjective(&mut self, adjective: &str) {
-        self.adjectives.insert(0, adjective.to_owned());
-    }
-
-    /// Says that it is `state` ("untapped") and that you control it, where the filter did not.
-    pub(super) fn of_yours(&mut self, state: &str) {
-        if !self.adjectives.iter().any(|adjective| adjective == state) {
-            self.adjectives.insert(0, state.to_owned());
-        }
-        if !self.suffixes.iter().any(|s| s.text(false) == "you control") {
-            self.before_with("you control".to_owned());
-        }
-    }
-
-    /// Places a suffix before "an opponent controls", "your opponents control" or "defending
-    /// player controls", which Oracle text says last: "creature with flying an opponent
-    /// controls". After "you control" it stays where it is.
-    pub(super) fn before_opponents(&mut self, text: String) {
-        let at = self.suffixes.iter().position(|suffix| {
-            let said = suffix.text(false);
-            said.contains("opponent") && said.contains("control")
-                || said == "defending player controls"
-        });
-        match at {
-            Some(at) => self.suffixes.insert(at, Suffix::Fixed(text)),
-            None => self.suffix(text),
-        }
-    }
-
-    /// Places a suffix before any `"with ..."` clause, so `"on the battlefield"` sits
-    /// between `"creature"` (or `"creature you control"`) and `"with mana value ..."`.
-    pub(super) fn before_with(&mut self, text: String) {
-        let at = self
-            .suffixes
-            .iter()
-            .position(|s| s.text(false).starts_with("with "))
-            .unwrap_or(self.suffixes.len());
-        self.suffixes.insert(at, Suffix::Fixed(text));
-    }
-}
 
 /// One card that passes `filter`, with its article, as a prompt names what it takes: "an
 /// artifact, creature, enchantment, or land card", "an artifact card with mana value 1 or
@@ -460,16 +316,19 @@ impl Ctx {
                 let by = self.met_earlier(*by);
                 noun.suffix(format!("that blocked or was blocked by {by} this turn"));
             }
-            // "Creature card in your graveyard that was put there from anywhere this turn" says it
-            // after the graveyard ([`super::zone_moves::put_there`]).
+            // Put-there-this-turn clauses render after the graveyard (`zone_moves::put_there`).
             Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::PutIntoGraveyardThisCombat
             | Filter::DiscardedByYouThisTurn
+            | Filter::GraveArrival(_)
                 if kind == Kind::Card(Some(Zone::Graveyard)) => {}
             Filter::PutIntoGraveyardThisTurn { .. } => {
                 noun.suffix("that was put into a graveyard this turn".to_owned());
             }
             Filter::DiscardedByYouThisTurn => noun.suffix(DISCARDED.to_owned()),
+            Filter::GraveArrival(a) => {
+                noun.suffix(super::zone_moves::grave_arrival_suffix(a).to_owned());
+            }
             Filter::AttackedThisTurn
             | Filter::BlockedThisTurn
             | Filter::AttackedOrBlockedSinceYourLastUpkeep
@@ -816,43 +675,6 @@ impl Ctx {
         } else {
             let each = filters.iter().map(|&f| self.noun(f, kind)).collect();
             noun.join_alternatives(each, kind);
-        }
-    }
-}
-
-impl Noun {
-    /// Adds words directly after the head noun, before any filter qualifications.
-    pub(super) fn prepend_suffix(&mut self, text: String) {
-        self.suffixes.insert(0, Suffix::Fixed(text));
-    }
-
-    /// Appends a suffix that reads the same for singular and plural nouns.
-    /// Whether `text` is one of the words after the noun.
-    pub(super) fn has_suffix(&self, text: &str) -> bool {
-        self.suffixes.iter().any(|s| s.text(false) == text)
-    }
-
-    /// Takes `text` back out of the words after the noun, where something else says it.
-    pub(super) fn drop_suffix(&mut self, text: &str) {
-        self.suffixes.retain(|s| s.text(false) != text);
-    }
-
-    pub(super) fn suffix(&mut self, text: String) {
-        self.suffixes.push(Suffix::Fixed(text));
-    }
-
-    /// Appends a suffix whose wording agrees with whether the noun is singular or plural.
-    fn numbered_suffix(&mut self, singular: String, plural: String) {
-        self.suffixes.push(Suffix::Numbered { singular, plural });
-    }
-
-    /// Sets the kinds, or when they are set, says these as words before them ("artifact
-    /// creature").
-    pub(super) fn kind_or_adjective(&mut self, names: Vec<String>) {
-        if self.kinds.is_empty() && self.alternatives.is_empty() {
-            self.kinds = names;
-        } else {
-            self.adjectives.push(list(&names, "or"));
         }
     }
 }

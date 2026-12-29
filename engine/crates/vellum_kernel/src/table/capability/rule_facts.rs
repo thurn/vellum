@@ -86,6 +86,7 @@ fn spell_price_facts(rule: &RuleChange) -> Capabilities {
 
 /// The facts a rule change reads: a limit of one card drawn each turn reads how many cards each
 /// player it applies to drew this turn.
+#[allow(clippy::too_many_lines, reason = "one check per rule capability")]
 pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
     let mut found = Capabilities::when(rule.limits_cast_mana_value(), Capability::DynamicCastLimit);
     if let Governed::SpellCap { spells, limit } = rule.what {
@@ -123,6 +124,7 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
             Governed::AlternativeCost { cost: None, .. }
                 | Governed::CastFromLibraryTop { pay_life: true, .. }
                 | Governed::CastExiledWithThis { pay_life: true, .. }
+                | Governed::CastFromGraveyardForLife(_)
         ),
         Capability::AlternativeCostRule,
     ) | lock_and_hand_facts(rule);

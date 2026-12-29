@@ -67,6 +67,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::DiscardedByYouThisTurn
+        | Filter::GraveArrival(_)
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::WasCast

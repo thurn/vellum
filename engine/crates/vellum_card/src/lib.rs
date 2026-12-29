@@ -120,7 +120,7 @@ pub use effect::{
 };
 pub use effect::{EMPOWER_JACE_MOST, JACE_TOKEN, empower_jace};
 pub use facts::Quantities;
-pub use filter::{CombatSide, Filter, SharedQuality, Stat, StatValue};
+pub use filter::{CombatSide, Filter, GraveArrival, SharedQuality, Stat, StatValue};
 pub use ids::{Seat, StepSet, TurnPhase, TurnStep, Zone, ZoneSet};
 pub use index::{AbilityIx, CastingIx, ExceptIx, GrantIx, ModeIx, SpecIx};
 pub use iterate::OneAtATime;
@@ -211,10 +211,10 @@ pub mod prelude {
         CostedAbilities, CounterKind, CounteredTokens, CrewPower, DamageMatch, DeckCondition,
         DeckRule, Declared, Departure, DieResult, Duration, EMBALMED, ETERNALIZED, EachTurnAmong,
         EachTurnCast, Effect, EquipRule, ExceptIx, ExileMatch, ExtraModes, Face, FaceIx, Filter,
-        FlashbackCost, FlavorWord, Found, Governed, GrantIx, GraveyardPlay, HandSize, Join,
-        KeepEffect, KeywordEffect, Keywords, Kinds, LayerSpec, Lends, Lent, LentFrom, LibraryOrder,
-        LibraryPosition, LibraryRest, LinkedCast, ManaChange, ManaColor, ManaCost, ManaGain,
-        ManaRestriction, ManaSet, Measure, Modal, Mode, ModeCount, Modification, Named,
+        FlashbackCost, FlavorWord, Found, Governed, GrantIx, GraveArrival, GraveyardPlay, HandSize,
+        Join, KeepEffect, KeywordEffect, Keywords, Kinds, LayerSpec, Lends, Lent, LentFrom,
+        LibraryOrder, LibraryPosition, LibraryRest, LinkedCast, ManaChange, ManaColor, ManaCost,
+        ManaGain, ManaRestriction, ManaSet, Measure, Modal, Mode, ModeCount, Modification, Named,
         NextSpellFlash, NextTime, NumberRank, Objects, OpeningHand, OptionKind, PerPlayer,
         PickLimit, Place, PlayerDesignation, PlayerRules, Players, PreventSide, Prevention, Prompt,
         Protection, PtSigns, Purpose, PutOnto, PutTo, Quality, Recipients, RedirectedAmount,

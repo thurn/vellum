@@ -170,6 +170,15 @@ impl Ctx {
             Filter::DiscardedByYouThisTurn => {
                 noun.suffix("that you didn't discard this turn".to_owned());
             }
+            Filter::GraveArrival(vellum_card::GraveArrival::Surveilled) => {
+                noun.suffix("that you didn't surveil this turn".to_owned());
+            }
+            Filter::GraveArrival(vellum_card::GraveArrival::DiscardedOrFromLibrary) => {
+                noun.suffix(
+                    "that wasn't discarded or put into a graveyard from a library this turn"
+                        .to_owned(),
+                );
+            }
             Filter::WithCounter(Some(counter)) => {
                 let name = counter.name();
                 noun.numbered_suffix(

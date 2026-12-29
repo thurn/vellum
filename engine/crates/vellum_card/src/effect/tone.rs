@@ -799,6 +799,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::CastFromGraveyard { .. }
         | Governed::CastOnceFromGraveyard { .. }
         | Governed::CastFromOwnGraveyardExiling(_)
+        | Governed::CastFromGraveyardForLife(_)
         | Governed::CastFromAnyGraveyard { .. }
         | Governed::BlocksIfAble { .. }
         | Governed::AssignsCombatDamage { .. } => ToneAcc::None,

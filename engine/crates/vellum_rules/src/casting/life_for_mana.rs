@@ -23,6 +23,14 @@ use vellum_kernel::reference::Spell;
 
 use super::steps::top;
 
+/// Whether the game has a permission that may replace a spell's mana cost with life equal to its
+/// mana value from a library, exile, or graveyard.
+#[inline]
+pub(super) fn may_replace_mana(t: &GameTable) -> bool {
+    t.can_either(Capability::LibraryTop, Capability::CastsExiled)
+        || (t.can(Capability::CastsFromGraveyard) && t.can(Capability::AlternativeCostRule))
+}
+
 /// Whether the game has any rule change that lets a player pay life equal to a spell's mana value
 /// instead of its mana cost.
 #[inline]
@@ -33,6 +41,7 @@ pub(super) fn in_game(t: &GameTable) -> bool {
         Capability::LifeForManaValue,
     ]);
     t.can_any(CAPS)
+        || (t.can(Capability::CastsFromGraveyard) && t.can(Capability::AlternativeCostRule))
 }
 
 /// Whether `costs` uses a granted alternative cost that pays life equal to the spell's mana value
@@ -59,7 +68,7 @@ pub(super) fn chosen<L: Layout>(
 ) -> bool {
     is_granted(t, costs)
         || (costs.is_free()
-            && t.can_either(Capability::LibraryTop, Capability::CastsExiled)
+            && may_replace_mana(t)
             && super::legal::costs_life(s, t, player, slot, face))
 }
 

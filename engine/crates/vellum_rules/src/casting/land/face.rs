@@ -179,7 +179,7 @@ pub(super) fn accepts<L: Layout>(
         lands.matches(s, t, slot, player, &Words::NONE)
     } else {
         let face = s.copiable(slot).turned(t, face).face(t);
-        crate::continuous::rule_change::accepts(lands, face, 0)
+        super::super::card_stats::accepts(s, t, player, slot, lands, face, 0)
     }
 }
 

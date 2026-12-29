@@ -308,6 +308,7 @@ fn numbers() {
         ),
         (Memo::WorldRank([1, 0]), 126),
         (Memo::DamagedAnotherCreature, 127),
+        (Memo::SurveilledBy(Seat::P0), 128),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

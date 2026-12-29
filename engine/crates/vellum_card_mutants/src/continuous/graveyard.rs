@@ -130,6 +130,23 @@ pub(super) fn own_exiling(spells: Filter) -> Neighbours<Governed> {
     out
 }
 
+/// Change the spell filter, or drop the life-for-mana alternative cost.
+pub(super) fn for_life(spells: Filter) -> Neighbours<Governed> {
+    let mut out: Neighbours<Governed> = filters(spells)
+        .into_iter()
+        .map(|(name, filter)| (name, Governed::CastFromGraveyardForLife(filter)))
+        .collect();
+    out.push((
+        "for normal mana cost".to_owned(),
+        Governed::CastFromGraveyard {
+            spells,
+            parts: &[],
+            enters_with: None,
+        },
+    ));
+    out
+}
+
 /// Playing the cards of other players' graveyards as one's own: their spells alone, for their own
 /// costs and with no other permission.
 fn of_others() -> Neighbours<Governed> {

@@ -673,6 +673,11 @@ pub enum Memo<L: Layout = Small> {
     /// Dealt damage to another creature this turn: only with
     /// [`crate::Capability::DamagedAnotherCreature`].
     DamagedAnotherCreature,
+    /// The card in a graveyard was put there by this player while surveilling this turn
+    /// ([`vellum_card::GraveArrival::Surveilled`]). Ends when the card leaves the graveyard
+    /// (see CR 400.7) or as the next turn begins. Written only with
+    /// [`crate::Capability::ReadsSurveilledGraveyard`].
+    SurveilledBy(Seat),
 }
 
 impl<L: Layout> Memo<L> {
@@ -752,6 +757,7 @@ impl<L: Layout> Memo<L> {
             | Memo::DeclaredThisCombat
             | Memo::PutIntoGraveyardThisTurn(_)
             | Memo::ExiledThisTurnBy(_)
+            | Memo::SurveilledBy(_)
             | Memo::CombatDamaged(_)
             | Memo::AttackedOrBlockedSinceUpkeep(_)
             | Memo::Attacks(..)

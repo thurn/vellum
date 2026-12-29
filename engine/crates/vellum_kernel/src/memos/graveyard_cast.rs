@@ -784,6 +784,7 @@ impl<L: Layout> State<L> {
                         | Memo::DeclaredThisCombat
                         | Memo::PutIntoGraveyardThisTurn(_)
                         | Memo::ExiledThisTurnBy(_)
+                        | Memo::SurveilledBy(_)
                         | Memo::DamagedBy(_)
                         | Memo::WasBlocking(_)
                         | Memo::BlockedEarlierBy(_)

@@ -14,6 +14,10 @@ use super::{Governed, RuleChange, When};
 /// What a permission to cast spells from a graveyard says of them
 /// ([`Governed::CastFromGraveyard`], [`Governed::CastOnceFromGraveyard`],
 /// [`Governed::CastFromAnyGraveyard`]).
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "four independent graveyard-casting flags"
+)]
 #[derive(Clone, Copy, Debug)]
 pub struct GraveyardCasts {
     /// The spells it allows.
@@ -30,6 +34,8 @@ pub struct GraveyardCasts {
     pub any_graveyard: bool,
     /// Whether a spell cast this way is exiled instead of going to a graveyard.
     pub exiled_instead: bool,
+    /// Whether a spell cast this way pays life equal to its mana value instead of its mana cost.
+    pub pay_life: bool,
 }
 
 impl Governed {
@@ -49,6 +55,7 @@ impl Governed {
                 once: false,
                 any_graveyard: false,
                 exiled_instead: false,
+                pay_life: false,
             })
         } else if let Governed::CastOnceFromGraveyard {
             spells,
@@ -64,6 +71,7 @@ impl Governed {
                 once: true,
                 any_graveyard: false,
                 exiled_instead: false,
+                pay_life: false,
             })
         } else if let Governed::CastFromOwnGraveyardExiling(spells) = *self {
             Some(GraveyardCasts {
@@ -74,6 +82,18 @@ impl Governed {
                 once: false,
                 any_graveyard: false,
                 exiled_instead: true,
+                pay_life: false,
+            })
+        } else if let Governed::CastFromGraveyardForLife(spells) = *self {
+            Some(GraveyardCasts {
+                spells,
+                parts: &[],
+                enters_with: None,
+                changed: &[],
+                once: false,
+                any_graveyard: false,
+                exiled_instead: false,
+                pay_life: true,
             })
         } else if let Governed::CastFromAnyGraveyard {
             spells,
@@ -88,6 +108,7 @@ impl Governed {
                 once: false,
                 any_graveyard: true,
                 exiled_instead,
+                pay_life: false,
             })
         } else {
             None

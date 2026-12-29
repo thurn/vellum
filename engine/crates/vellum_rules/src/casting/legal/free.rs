@@ -44,7 +44,7 @@ pub(super) fn free_options<L: Layout, const TARGETS: bool>(
 ) -> Result<(), Full> {
     // A resolving effect that lets the card be cast is another permission, which asks no life.
     if !matches!(from, From::Resolution { .. })
-        && t.can_either(Capability::LibraryTop, Capability::CastsExiled)
+        && super::super::life_for_mana::may_replace_mana(t)
         && costs_life(s, t, now.player, slot, face)
     {
         return library_top::life_options(s, t, now, slot, face, ways, out);

@@ -488,6 +488,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::DealtDamageToYouThisTurn
         | Filter::DiscardedByYouThisTurn
+        | Filter::GraveArrival(_)
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn
         | Filter::PutPlusOneCounterOnThisTurn

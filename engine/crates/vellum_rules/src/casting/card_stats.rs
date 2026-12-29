@@ -13,6 +13,7 @@ use vellum_kernel::Number as _;
 
 use crate::card::Face;
 use crate::continuous::rule_change;
+use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::State;
 use crate::table::GameTable;
@@ -46,19 +47,23 @@ pub(super) fn stat_as<L: Layout>(
 }
 
 /// [`rule_change::accepts`] of the card in `slot` cast as `face`, whose power and toughness a part
-/// of the filter may compare with a number ([`stat_as`]).
+/// of the filter may compare with a number ([`stat_as`]) or whose graveyard arrival this turn it
+/// may check ([`Filter::GraveArrival`]).
 pub(super) fn accepts<L: Layout>(
     s: &State<L>,
     t: &GameTable,
+    player: Seat,
     slot: L::Slot,
     filter: Filter,
     face: &Face,
     x: u64,
 ) -> bool {
     if let Filter::All(parts) = filter {
-        (parts.iter()).all(|&part| accepts(s, t, slot, part, face, x))
+        (parts.iter()).all(|&part| accepts(s, t, player, slot, part, face, x))
     } else if let Filter::AnyOf(parts) = filter {
-        (parts.iter()).any(|&part| accepts(s, t, slot, part, face, x))
+        (parts.iter()).any(|&part| accepts(s, t, player, slot, part, face, x))
+    } else if let Filter::GraveArrival(arrival) = filter {
+        s.graveyard_arrival_matches(slot, player, arrival)
     } else if let Filter::Stat {
         stat: stat @ (Stat::Power | Stat::Toughness),
         cmp,

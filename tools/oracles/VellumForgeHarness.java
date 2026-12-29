@@ -1917,9 +1917,11 @@ public final class VellumForgeHarness {
                 if (withoutManaCost) {
                     CardPlayOption permission = sa.getMayPlayOption();
                     // A permission to cast it from the top of the library for life, as Gwenom's,
-                    // or from exile for life, as Valgavoth's, names the life as the cost paid instead of the mana cost.
+                    // from exile for life, as Valgavoth's, or from a graveyard for life, as Eye
+                    // of Duskmantle's, names the life as the cost paid instead of the mana cost.
                     boolean forLife = permission != null && permission.getAltManaCost() != null
-                            && (card.isInZone(ZoneType.Library) || card.isInZone(ZoneType.Exile));
+                            && (card.isInZone(ZoneType.Library) || card.isInZone(ZoneType.Exile)
+                                    || card.isInZone(ZoneType.Graveyard));
                     if (permission != null && (forLife || permission.getPayManaCost() == CardPlayOption.PayManaCost.NO)
                             && sa.getAlternativeCost() == null && sa.canPlay()) {
                         chosen = sa;

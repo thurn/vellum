@@ -230,7 +230,7 @@ pub(super) fn beside_cast<L: Layout>(
     let parts = life(face.cost_parts(costs, t.keyed_grants()), 0);
     let for_mana = if super::life_for_mana::is_granted(t, costs)
         || (costs.is_free()
-            && t.can_either(Capability::LibraryTop, Capability::CastsExiled)
+            && super::life_for_mana::may_replace_mana(t)
             && super::legal::face_costs_life(s, t, player, slot, face))
     {
         face.cost.mana_value()

@@ -508,6 +508,10 @@ pub(in crate::casting) fn face_costs_life<L: Layout>(
     zone == Zone::Library
         && permits(s, t, player, slot, face, true)
         && !free(s, t, player, slot, face)
+        || zone == Zone::Graveyard
+            && super::super::graveyard::permits_for_life(s, t, player, slot, face)
+            && !(free_by_rule(s, t, player, slot, face)
+                && super::super::graveyard::permits(s, t, player, slot, face, Castings::FREE, 0))
         || super::super::exiled::asks_life(s, t, player, slot)
 }
 
@@ -528,8 +532,11 @@ pub fn life_cost_for_mana<L: Layout>(
 ) -> Option<u8> {
     let on_top =
         t.can(Capability::LibraryTop) && s.library_cards_from_top(player).next() == Some(slot);
-    let elsewhere = t.can(Capability::CastsExiled)
-        && matches!(s.object(slot).zone(), Zone::Exile | Zone::Graveyard);
+    let elsewhere = (t.can(Capability::CastsExiled)
+        && matches!(s.object(slot).zone(), Zone::Exile | Zone::Graveyard))
+        || (t.can(Capability::CastsFromGraveyard)
+            && t.can(Capability::AlternativeCostRule)
+            && s.object(slot).zone() == Zone::Graveyard);
     if !on_top && !elsewhere {
         return None;
     }

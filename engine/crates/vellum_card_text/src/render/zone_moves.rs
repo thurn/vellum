@@ -283,6 +283,16 @@ impl Ctx {
 /// What is said of cards that you discarded this turn ([`Filter::DiscardedByYouThisTurn`]).
 pub(super) const DISCARDED: &str = "that you cycled or discarded this turn";
 
+/// Suffix for [`Filter::GraveArrival`] outside a graveyard phrase.
+pub(super) const fn grave_arrival_suffix(arrival: vellum_card::GraveArrival) -> &'static str {
+    match arrival {
+        vellum_card::GraveArrival::Surveilled => "you've surveilled this turn",
+        vellum_card::GraveArrival::DiscardedOrFromLibrary => {
+            "that was discarded or put into a graveyard from a library this turn"
+        }
+    }
+}
+
 /// Not put into the graveyard from the battlefield this turn.
 const NOT_FROM_BATTLEFIELD: Filter = Filter::Not(&Filter::PutIntoGraveyardThisTurn {
     from: Some(Zone::Battlefield),
@@ -302,6 +312,16 @@ pub(super) fn put_there(filter: Filter, several: bool) -> Option<String> {
     }
     if filter.requires(Filter::DiscardedByYouThisTurn) {
         return Some(DISCARDED.to_owned());
+    }
+    if filter.requires(Filter::GraveArrival(vellum_card::GraveArrival::Surveilled)) {
+        return Some("you've surveilled this turn".to_owned());
+    }
+    if filter.requires(Filter::GraveArrival(
+        vellum_card::GraveArrival::DiscardedOrFromLibrary,
+    )) {
+        return Some(format!(
+            "that {were} discarded or put there from a library this turn"
+        ));
     }
     // "From anywhere other than the battlefield": this turn, and not from there.
     if filter.requires(Filter::PutIntoGraveyardThisTurn { from: None })

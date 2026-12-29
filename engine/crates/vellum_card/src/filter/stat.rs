@@ -283,6 +283,7 @@ impl Filter {
             | Filter::PutIntoGraveyardThisCombat
             | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::DiscardedByYouThisTurn
+            | Filter::GraveArrival(_)
             | Filter::HasWarp
             | Filter::HasForetell
             | Filter::WasKicked
@@ -612,6 +613,7 @@ impl Filter {
             | Filter::PutIntoGraveyardThisCombat
             | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::DiscardedByYouThisTurn
+            | Filter::GraveArrival(_)
             | Filter::DealtDamageThisTurn
             | Filter::DealtNoncombatDamageThisTurn
             | Filter::WasCast

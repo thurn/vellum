@@ -539,6 +539,7 @@ impl crate::RuleChange {
                 }
             }
             Governed::CastFromOwnGraveyardExiling(spells)
+            | Governed::CastFromGraveyardForLife(spells)
             | Governed::CastFromAnyGraveyard { spells, .. } => spells.walk(visit),
             Governed::AttackCostWithPlaneswalkersBy(amount)
             | Governed::MaximumHandSize(

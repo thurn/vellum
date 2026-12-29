@@ -16,6 +16,7 @@ use crate::layout::{Layout, Number};
 use crate::replacement::event::{Event, EventKind, Reason};
 use crate::resolution::Resolution;
 use crate::state::TurnFlag;
+use crate::table::Capability;
 use crate::{zones, zones::library};
 
 /// When a player surveils ([CR 701.25a](https://yawgatog.com/resources/magic-rules/#R70125a)):
@@ -54,6 +55,9 @@ fn surveil<L: Layout>(
     let selected = looked & !left;
     zones::move_all_by(game, player, selected, Zone::Graveyard, Reason::Effect)?;
     let buried = selected.filter(|slot| game.state.object(slot).zone() == Zone::Graveyard);
+    if game.table.can(Capability::ReadsSurveilledGraveyard) && !buried.is_empty() {
+        game.state.note_surveilled_this_turn(buried, player)?;
+    }
     let top = order_on_top(game, resolution, player, left, prompt)?;
     // CR 701.25d: "An ability that triggers whenever a player surveils triggers after the
     // process described in rule 701.25a is complete, even if some or all of those actions

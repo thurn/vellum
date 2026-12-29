@@ -2,6 +2,9 @@
   "Channeled Force": {
     "needs_every_target": true
   },
+  "Ghost of Ramirez DePietro": {
+    "needs_trigger_target": true
+  },
   "Grave Consequences": {
     "loses_all_life_if_graveyard_nonempty": true
   },

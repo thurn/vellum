@@ -340,4 +340,8 @@ with_first_capabilities! {
     /// ([`vellum_card::ChoiceEffect::asks_secret_creature_vote`]), so a state dealt for one
     /// player draws the others' votes anew ([`crate::observation::Observation::determinize`]).
     SecretVotes = 353,
+    /// A card asks which cards in a graveyard a player surveilled there this turn
+    /// ([`vellum_card::GraveArrival::Surveilled`]), so surveiling records the cards that reach a
+    /// graveyard ([`crate::Memo::SurveilledBy`]).
+    ReadsSurveilledGraveyard = 354,
 }

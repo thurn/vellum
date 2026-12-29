@@ -740,6 +740,43 @@ def refuse_card_bugs(
             for a, *rest in (actions[i:] for i in range(len(actions)))
         ):
             raise Unsupported(f'XMage\'s {card} requires its "up to one target"')
+        if (
+            bug.get("needs_trigger_target")
+            and any(
+                entry == card or (isinstance(entry, dict) and entry.get("card") == card)
+                for player in cast(list[Json], setup["players"])
+                for zone in (
+                    "battlefield",
+                    "hand",
+                    "library",
+                    "graveyard",
+                    "exile",
+                    "command",
+                )
+                for entry in cast(list[object], player.get(zone, []))
+            )
+            and (
+                any(
+                    a["action"] == "Answer"
+                    and a.get("kind") == "TargetCount"
+                    and cast(Json, a["pick"]).get("n") == 0
+                    for a in actions
+                )
+                or (
+                    any(
+                        a["action"] == "Answer" and a.get("kind") == "Attacker"
+                        for a in actions
+                    )
+                    and not any(
+                        a["action"] == "Answer"
+                        and a.get("kind") == "TargetCount"
+                        and cast(int, cast(Json, a["pick"]).get("n", 0)) > 0
+                        for a in actions
+                    )
+                )
+            )
+        ):
+            raise Unsupported(f'XMage\'s {card} requires its "up to one target"')
         if bug.get("loses_all_life_if_graveyard_nonempty"):
             for action, p in zip(actions, random_trace):
                 if (

@@ -409,6 +409,9 @@ pub enum Governed {
     },
     /// Cast matching spells from your graveyard and exile them instead of returning them there.
     CastFromOwnGraveyardExiling(Filter),
+    /// Cast matching spells from your graveyard by paying life equal to their mana value rather
+    /// than paying their mana cost (see CR 601.2f, CR 118.9).
+    CastFromGraveyardForLife(Filter),
     /// Cast matching spells from any graveyard. [Rules](permission_docs#castfromanygraveyard).
     CastFromAnyGraveyard {
         spells: Filter,

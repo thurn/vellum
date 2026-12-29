@@ -29,6 +29,7 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::DealtDamageToYouThisTurn
         | Filter::DiscardedByYouThisTurn
+        | Filter::GraveArrival(_)
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn
         | Filter::PutPlusOneCounterOnThisTurn

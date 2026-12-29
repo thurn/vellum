@@ -463,6 +463,12 @@ impl RuleChange {
                     spells(filter)
                 )
             }
+            (Governed::CastFromGraveyardForLife(filter), _) => {
+                format!(
+                    "able to cast {} from your graveyard by paying life equal to their mana value",
+                    spells(filter)
+                )
+            }
             (Governed::PlayOtherGraveyardsAsYours, _) => {
                 "able to play cards from other players' graveyards as from their own".to_owned()
             }

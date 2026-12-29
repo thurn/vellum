@@ -33,6 +33,10 @@ impl Filter {
     pub fn says_put_there(&self) -> bool {
         self.put_there_from().is_some()
             || self.requires(Filter::DiscardedByYouThisTurn)
+            || self.requires(Filter::GraveArrival(super::GraveArrival::Surveilled))
+            || self.requires(Filter::GraveArrival(
+                super::GraveArrival::DiscardedOrFromLibrary,
+            ))
             || self.requires(Filter::PutIntoGraveyardThisCombat)
             || self.requires(Filter::Not(&Filter::PutIntoGraveyardThisCombat))
     }
@@ -112,6 +116,7 @@ impl Filter {
             | Filter::PutIntoGraveyardThisCombat
             | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::DiscardedByYouThisTurn
+            | Filter::GraveArrival(_)
             | Filter::DealtDamageThisTurn
             | Filter::DealtNoncombatDamageThisTurn
             | Filter::WasCast
@@ -280,6 +285,7 @@ impl Filter {
             | Filter::PutIntoGraveyardThisCombat
             | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::DiscardedByYouThisTurn
+            | Filter::GraveArrival(_)
             | Filter::DealtDamageThisTurn
             | Filter::DealtNoncombatDamageThisTurn
             | Filter::WasCast
@@ -426,6 +432,7 @@ impl Filter {
             | Filter::PutIntoGraveyardThisCombat
             | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::DiscardedByYouThisTurn
+            | Filter::GraveArrival(_)
             | Filter::DealtDamageThisTurn
             | Filter::DealtNoncombatDamageThisTurn
             | Filter::WasCast
@@ -618,6 +625,7 @@ impl Filter {
             | Filter::PutIntoGraveyardThisCombat
             | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::DiscardedByYouThisTurn
+            | Filter::GraveArrival(_)
             | Filter::DealtDamageThisTurn
             | Filter::DealtNoncombatDamageThisTurn
             | Filter::WasCast

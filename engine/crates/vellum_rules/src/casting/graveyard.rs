@@ -154,9 +154,11 @@ pub(super) fn rule<L: Layout>(
     rule_change::permissions(s, t, player, RuleKind::CastFromGraveyard)
         .iter()
         .filter(|&id| {
-            (own_graveyard || terms(t, id).any_graveyard)
+            let cast = terms(t, id);
+            !cast.pay_life
+                && (own_graveyard || cast.any_graveyard)
                 && t.rule(id).what.added_grant().is_none()
-                && accepts(s, t, id, slot, face, x)
+                && accepts(s, t, player, id, slot, face, x)
         })
         .map(|id| (id, life_of(t, id)))
         .min_by_key(|&(id, life)| {
@@ -266,12 +268,33 @@ fn terms(t: &GameTable, id: RuleId) -> GraveyardCasts {
 fn accepts<L: Layout>(
     s: &State<L>,
     t: &GameTable,
+    player: Seat,
     id: RuleId,
     slot: L::Slot,
     face: &Face,
     x: u8,
 ) -> bool {
-    super::card_stats::accepts(s, t, slot, terms(t, id).spells, face, x.into())
+    super::card_stats::accepts(s, t, player, slot, terms(t, id).spells, face, x.into())
+}
+
+/// Whether a rule change in force lets `player` cast `face` of the card in `slot` from their
+/// graveyard by paying life equal to its mana value rather than its mana cost
+/// ([`vellum_card::Governed::CastFromGraveyardForLife`]).
+pub(super) fn permits_for_life<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+) -> bool {
+    if t.rules_of(RuleKind::CastFromGraveyard).is_empty()
+        || !rule_change::plays_as_held(s, t, player, slot)
+    {
+        return false;
+    }
+    rule_change::permissions(s, t, player, RuleKind::CastFromGraveyard)
+        .iter()
+        .any(|id| terms(t, id).pay_life && accepts(s, t, player, id, slot, face, 0))
 }
 
 /// The life a spell cast as the rule change `id` allows costs beside its other costs.
@@ -320,6 +343,7 @@ pub(super) fn allows<L: Layout>(
     let own = rule_change::plays_as_held(s, t, player, slot);
     by_permanent(s, t, player, slot, face, x)
         || rule(s, t, player, slot, face, x, own).is_some()
+        || permits_for_life(s, t, player, slot, face)
         || own && paid_with_objects(s, t, player, face)
 }
 
@@ -520,7 +544,7 @@ pub(super) fn still_permits<L: Layout>(
             s.graveyard_type_of(object).is_some()
                 || by_permanent(s, t, player, object.slot, face, x)
         },
-        |id| accepts(s, t, id, object.slot, face, x),
+        |id| accepts(s, t, player, id, object.slot, face, x),
     )
 }
 

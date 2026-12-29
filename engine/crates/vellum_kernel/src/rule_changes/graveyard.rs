@@ -19,6 +19,13 @@ pub(super) fn of_casts(what: Governed) -> Result<RuleKind, Unchecked> {
             Err(Unchecked::Filter)
         };
     }
+    if let Governed::CastFromGraveyardForLife(spells) = what {
+        return if reads_card(spells) {
+            Ok(RuleKind::CastFromGraveyard)
+        } else {
+            Err(Unchecked::Filter)
+        };
+    }
     let Governed::CastFromGraveyard { spells, parts, .. } = what else {
         return Err(Unchecked::Rule);
     };
@@ -40,7 +47,7 @@ pub(super) fn of_casts(what: Governed) -> Result<RuleKind, Unchecked> {
 /// Whether each part of a filter asks for the power or the toughness of the card, compared with a
 /// number, or for what [`of_a_spells_characteristics`] admits: "creature spells with power or
 /// toughness 1 or less". The reader has the card to read them of.
-fn reads_card(filter: Filter) -> bool {
+pub(super) fn reads_card(filter: Filter) -> bool {
     if let Filter::All(parts) | Filter::AnyOf(parts) = filter {
         parts.iter().all(|&part| reads_card(part))
     } else {
@@ -50,7 +57,7 @@ fn reads_card(filter: Filter) -> bool {
                 stat: Stat::Power | Stat::Toughness,
                 value: StatValue::Number(_),
                 ..
-            }
+            } | Filter::GraveArrival(_)
         ) || of_a_spells_characteristics(filter)
     }
 }

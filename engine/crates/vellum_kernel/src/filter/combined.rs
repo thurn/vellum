@@ -361,6 +361,7 @@ pub(super) fn combined<L: Layout>(
         Filter::CrewedByThisThisTurn => linked_to_source(s, slot, LinkKind::Crewed, x),
         Filter::PutIntoGraveyardThisTurn { from } => s.put_into_graveyard_this_turn(slot, from),
         Filter::DiscardedByYouThisTurn => s.discarded_this_turn_by(slot) == Some(you),
+        Filter::GraveArrival(arrival) => s.graveyard_arrival_matches(slot, you, arrival),
         Filter::PutIntoGraveyardThisCombat => s.put_into_graveyard_this_combat(slot),
         Filter::BlockedThisTurn => s.blocked_this_turn(slot),
         Filter::DealtDamageByThisThisTurn => linked_to_source(s, slot, LinkKind::Damaged, x),

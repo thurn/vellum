@@ -126,6 +126,7 @@ impl Ctx {
                 Governed::SpellCosts { nth: None, .. }
                     | Governed::CastFromGraveyard { .. }
                     | Governed::CastFromOwnGraveyardExiling(_)
+                    | Governed::CastFromGraveyardForLife(_)
                     | Governed::CastFromAnyGraveyard { .. }
                     | Governed::LinkedCast(_)
                     | Governed::Equip(_)

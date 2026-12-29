@@ -161,6 +161,11 @@ impl Ctx {
             format!(
                 "{text}. If a spell cast this way would be put into {whose} graveyard, exile it instead"
             )
+        } else if let Governed::CastFromGraveyardForLife(spells) = what {
+            let text = self.cast_from_graveyard(players, spells, &[], None);
+            format!(
+                "{text}. If you cast a spell this way, you pay life equal to its mana value rather than paying its mana cost"
+            )
         } else if let Governed::CastFromAnyGraveyard {
             spells,
             exiled_instead,
@@ -649,6 +654,15 @@ impl Ctx {
             _ => None,
         };
         let played = match (of(before)?, of(ability)?) {
+            (
+                Governed::PlayMatchingLandsFrom {
+                    zone: Zone::Graveyard,
+                    lands: Filter::GraveArrival(vellum_card::GraveArrival::Surveilled),
+                },
+                Governed::CastFromGraveyardForLife(Filter::GraveArrival(
+                    vellum_card::GraveArrival::Surveilled,
+                )),
+            ) => "lands and cast spells from among cards in your graveyard you've surveilled this turn. If you cast a spell this way, you pay life equal to its mana value rather than paying its mana cost".to_owned(),
             (
                 Governed::PlayLandsFrom(Zone::Graveyard),
                 Governed::CastFromGraveyard {

@@ -4,18 +4,17 @@
 
 mod counter;
 mod exiled;
+mod plays;
 mod triggers;
 mod untap;
 
 use vellum_card::{
-    AbilitySources, Assigns, EquipRule, Governed, Group, Objects, Players, RuleChange, SpellCost,
-    When, Zone,
+    AbilitySources, Assigns, Governed, Group, Objects, Players, RuleChange, SpellCost, When, Zone,
 };
 
 use super::{
     RuleKind, Unchecked, of_a_permanent, of_a_permanent_or_an_amount, of_a_spells_characteristics,
-    of_ability_cost, of_casting, of_combat, of_cost, of_library_casts,
-    of_library_casts_or_the_chosen_type, of_more_blocks, of_permanents, of_targeting, paid_beside,
+    of_ability_cost, of_casting, of_combat, of_cost, of_more_blocks, of_permanents, of_targeting,
 };
 
 impl RuleKind {
@@ -605,104 +604,36 @@ impl RuleKind {
             }
             (
                 Governed::SpendAsAnyColor(_)
-                | Governed::SpendAnyTypeToActivate(Objects::This)
-                | Governed::SpendColorAsAnyColor(_, Objects::This),
-                When::AsUsual,
-            ) => for_controller(RuleKind::SpendAsAnyColor),
-            (Governed::Equip(EquipRule::Timing), When::AsInstant) => {
-                for_controller(RuleKind::EquipAsInstant)
-            }
-            (Governed::Equip(EquipRule::FirstIsFree | EquipRule::FirstEachTurnIsFree), When::AsUsual) => {
-                for_controller(RuleKind::FirstEquipIsFree)
-            }
-            (Governed::SpendAnyTypeToCast(spells), When::AsUsual) => {
-                of_spells(spells, for_controller(RuleKind::SpendAnyTypeToCast))
-            }
-            (Governed::SpendAsAnyColorForAnything, When::AsUsual) => {
-                for_players(RuleKind::SpendAsAnyColorForAnything)
-            }
-            (Governed::SpendAsAnyColorToCast(spells), When::AsUsual) => {
-                of_spells(spells, for_controller(RuleKind::SpendAsAnyColorToCast))
-            }
-            (Governed::MaximumHandSize(_), When::AsUsual) => for_players(RuleKind::MaximumHandSize),
-            (Governed::ExtraLandPlays(n), When::AsUsual) if n > 0 => {
-                for_players(RuleKind::ExtraLandPlays)
-            }
-            (Governed::PlayLands, When::Never) => {
-                super::land_plays::play_lands_players_allowed(rule.players, supported_players)
-                    .then_some(RuleKind::CantPlayLands)
-                    .ok_or(Unchecked::Players)
-            }
-            (Governed::PlayLandsNamed(vellum_card::Named::SpellChosen), When::Never) => {
-                for_players(RuleKind::CantPlayLandsNamed)
-            }
-            (Governed::PayLifeFromLibrary, When::AsUsual) => for_players(RuleKind::PayLife),
-            (Governed::PlayLandsFrom(Zone::Graveyard), When::Never) => {
-                for_players(RuleKind::CantCastFromZone)
-            }
-            (Governed::PlayLandsFrom(Zone::Graveyard | Zone::Library), When::AsUsual) => {
-                for_players(RuleKind::PlayLandsFrom)
-            }
-            // The filter is read of the land card's own characteristics, as a spell's is.
-            (
-                Governed::PlayMatchingLandsFrom {
-                    zone: Zone::Graveyard | Zone::Library,
-                    lands,
-                },
-                When::AsUsual,
-            ) => {
-                of_spells(lands, for_players(RuleKind::PlayLandsFrom))
-            }
-            (Governed::CastFromLibraryTop { spells, .. }, When::AsUsual) => {
-                if !of_library_casts_or_the_chosen_type(spells) {
-                    return Err(Unchecked::Filter);
-                }
-                for_players(RuleKind::CastFromLibraryTop)
-            }
-            (
-                Governed::CastFromLibraryTopOnceEachTurn { spells }
-                | Governed::CastFromLibraryTopWithHaste(spells)
-                | Governed::CastTopWithCounter { spells, .. },
-                When::AsUsual,
-            ) => {
-                // The counter goes with any permanent that says it, so it asks nothing of one.
-                let of_one = matches!(rule.what, Governed::CastTopWithCounter { .. })
-                    && spells.shares_card_type_with().is_some();
-                if of_one || !of_library_casts(spells) {
-                    return Err(Unchecked::Filter);
-                }
-                for_players(RuleKind::CastFromLibraryTop)
-            }
-            (Governed::CastFromLibraryTopWithParts { spells, parts }, When::AsUsual) => {
-                if !paid_beside(spells, parts) {
-                    return Err(Unchecked::Filter);
-                }
-                for_players(RuleKind::CastFromLibraryTop)
-            }
-            (Governed::PlotFromLibraryTop, When::AsUsual) => {
-                for_players(RuleKind::PlotFromLibraryTop)
-            }
-            (Governed::PlayOpponentLibraryTop { .. }, When::AsUsual) => {
-                for_players(RuleKind::PlayOpponentLibraryTop)
-            }
-            (Governed::PlayFromHandOf { .. }, When::AsUsual) => {
-                for_controller(RuleKind::PlayFromHandOf)
-            }
-            (Governed::PlayOtherGraveyardsAsYours, When::AsUsual) => {
-                for_players(RuleKind::PlaysOtherGraveyards)
-            }
-            (Governed::CastFromGraveyard { .. } | Governed::GraveyardKeyed { .. }, When::AsUsual) => {
-                super::graveyard::of_casts(rule.what).and_then(for_players)
-            }
-            // For the card's own costs, and one cast, which a resolved effect's entry counts.
-            (
-                Governed::CastOnceFromGraveyard { spells, .. }
-                | Governed::CastFromOwnGraveyardExiling(spells)
-                | Governed::CastFromAnyGraveyard { spells, .. },
-                When::AsUsual,
-            ) => {
-                of_spells(spells, for_players(RuleKind::CastFromGraveyard))
-            }
+                | Governed::SpendAnyTypeToActivate(_)
+                | Governed::SpendColorAsAnyColor(..)
+                | Governed::Equip(_)
+                | Governed::SpendAnyTypeToCast(_)
+                | Governed::SpendAsAnyColorForAnything
+                | Governed::SpendAsAnyColorToCast(_)
+                | Governed::MaximumHandSize(_)
+                | Governed::ExtraLandPlays(_)
+                | Governed::PlayLands
+                | Governed::PlayLandsNamed(_)
+                | Governed::PayLifeFromLibrary
+                | Governed::PlayLandsFrom(_)
+                | Governed::PlayMatchingLandsFrom { .. }
+                | Governed::CastFromLibraryTop { .. }
+                | Governed::CastFromLibraryTopOnceEachTurn { .. }
+                | Governed::CastFromLibraryTopWithParts { .. }
+                | Governed::CastFromLibraryTopWithHaste(_)
+                | Governed::CastTopWithCounter { .. }
+                | Governed::PlotFromLibraryTop
+                | Governed::PlayOpponentLibraryTop { .. }
+                | Governed::PlayFromHandOf { .. }
+                | Governed::PlayOtherGraveyardsAsYours
+                | Governed::CastFromGraveyard { .. }
+                | Governed::CastFromGraveyardForLife(_)
+                | Governed::GraveyardKeyed { .. }
+                | Governed::CastOnceFromGraveyard { .. }
+                | Governed::CastFromOwnGraveyardExiling(_)
+                | Governed::CastFromAnyGraveyard { .. },
+                _,
+            ) => plays::of_play(rule),
             // A change to players said with a time, other permanents' loyalty abilities, attacks
             // or blocks, a restriction to the timing the rules have already, a change to when a
             // creature attacks or blocks, mana abilities or the timing of named sources'
@@ -770,15 +701,8 @@ impl RuleKind {
                 | Governed::PreventDamageBy { .. }
                 | Governed::TakeStep(_)
                 | Governed::TakePhase(_)
-                | Governed::MaximumHandSize(_)
                 | Governed::UnlockCosts(_)
                 | Governed::MorphCost(_)
-                | Governed::ExtraLandPlays(_)
-                | Governed::PlayLandsNamed(_)
-                | Governed::PlayLands
-                | Governed::PayLifeFromLibrary
-                | Governed::PlayLandsFrom(_)
-                | Governed::PlayMatchingLandsFrom { .. }
                 | Governed::UntapDuringUntapStepOf { .. }
                 | Governed::TriggersAgain { .. }
                 | Governed::EnteringCausesNoTriggers(_)
@@ -800,27 +724,6 @@ impl RuleKind {
                 | Governed::PlayOwnExiledWithThis
                 | Governed::PlayOwnExiledThisTurn
                 | Governed::LookAtExiledWithThis
-                | Governed::CastFromLibraryTop { .. }
-                | Governed::CastFromLibraryTopOnceEachTurn { .. }
-                | Governed::CastFromLibraryTopWithParts { .. }
-                | Governed::CastFromLibraryTopWithHaste(_)
-                | Governed::CastTopWithCounter { .. }
-                | Governed::GraveyardKeyed { .. }
-                | Governed::PlotFromLibraryTop
-                | Governed::PlayOpponentLibraryTop { .. }
-                | Governed::PlayOtherGraveyardsAsYours
-                | Governed::PlayFromHandOf { .. }
-                | Governed::CastFromGraveyard { .. }
-                | Governed::CastOnceFromGraveyard { .. }
-                | Governed::CastFromOwnGraveyardExiling(_)
-                | Governed::CastFromAnyGraveyard { .. }
-                | Governed::SpendAsAnyColor(_)
-                | Governed::SpendAnyTypeToCast(_)
-                | Governed::SpendAnyTypeToActivate(_)
-                | Governed::SpendColorAsAnyColor(..)
-                | Governed::Equip(_)
-                | Governed::SpendAsAnyColorToCast(_)
-                | Governed::SpendAsAnyColorForAnything
                 | Governed::PlayFromExile { .. }
                 | Governed::CastFromExile { .. }
                 | Governed::PlayFromExileOnceEachTurn { .. }

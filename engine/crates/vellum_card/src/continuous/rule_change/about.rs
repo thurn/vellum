@@ -347,6 +347,7 @@ impl Governed {
             | Governed::CastFromGraveyard { .. }
             | Governed::CastOnceFromGraveyard { .. }
             | Governed::CastFromOwnGraveyardExiling(_)
+            | Governed::CastFromGraveyardForLife(_)
             | Governed::CastFromAnyGraveyard { .. }
             | Governed::TriggersAgain { .. }
             | Governed::EnteringCausesNoTriggers(_)

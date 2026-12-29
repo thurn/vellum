@@ -68,6 +68,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::PutIntoGraveyardThisCombat
             | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::DiscardedByYouThisTurn
+            | Filter::GraveArrival(_)
             | Filter::DealtDamageThisTurn
             | Filter::DealtNoncombatDamageThisTurn
             | Filter::WasCast
