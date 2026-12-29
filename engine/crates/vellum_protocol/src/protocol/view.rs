@@ -746,9 +746,10 @@ pub enum StackItem {
         #[serde(default = "super::one_u64", skip_serializing_if = "super::is_one_u64")]
         count: u64,
     },
-    /// The ability at index `ability` of the face named `name` (among the abilities it grants
-    /// to other objects, when `granted`), from the object in `source`, which may have left its
-    /// zone since; an emblem's ability has none.
+    /// An ability from `source`, which may have left its zone since. An emblem has no source
+    /// object. The stack shows the face named `name`. For a granted ability this can be the
+    /// recipient's face, while `ability` indexes the granting face's grants and `text` supplies
+    /// the words missing from the recipient's printed text.
     Ability {
         source: Option<ObjectId>,
         ability: u8,

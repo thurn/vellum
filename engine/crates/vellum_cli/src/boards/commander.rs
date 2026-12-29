@@ -1,19 +1,16 @@
-//! Mid-game Commander tables of three, four and six seats, from which the client's tickets
-//! show the table, the command zone and commander damage. The seats play the test-bed decks'
-//! cards: a white deck led by Adeline, a blue one by Urza, a green one by Reki and a black one
-//! by Griselbrand. Each seat has five to nine permanents, a commander that has been cast
-//! before (so its tax is already paid) either on the battlefield or in the command zone, a
-//! life total between 18 and 40, and combat damage taken from another seat's commander. The
-//! human, the first seat, is the active player in the precombat main phase of a late turn.
+//! Commander tables for inspecting commanders, their abilities and commander damage.
+//! The larger tables use the test decks led by Adeline, Urza, Reki and Griselbrand.
+//! Each of those commanders has been cast before, and each player has taken combat
+//! damage from another seat's commander.
 
 use vellum_card_names::names::{
     ADELINE_RESPLENDENT_CATHAR, ARCANE_SIGNET, BLOOD_ARTIST, BRAINSTORM, CHROMATIC_LANTERN,
-    COUNTERSPELL, DRUDGE_SKELETONS, ELVISH_MYSTIC, FATAL_PUSH, FOREST, GIANT_GROWTH,
-    GLORIOUS_ANTHEM, GRISELBRAND, ISLAND, KALONIAN_HYDRA, KNIGHT_OF_GRACE, LEONIN_SCIMITAR,
-    LLANOWAR_ELVES, LORD_OF_ATLANTIS, MOTHER_OF_RUNES, NARSET_PARTER_OF_VEILS, NATURALIZE,
-    NULL_ROD, NYXATHID, OUST, PLAINS, REKI_THE_HISTORY_OF_KAMIGAWA, SMUGGLERS_COPTER,
-    SNAPCASTER_MAGE, SNUFF_OUT, SOUL_WARDEN, SWAMP, SWORDS_TO_PLOWSHARES, TARMOGOYF,
-    URZA_LORD_HIGH_ARTIFICER,
+    CLAN_CRAFTER, CONTROL_MAGIC, COUNTERSPELL, DRUDGE_SKELETONS, ELVISH_MYSTIC, FATAL_PUSH, FOREST,
+    GIANT_GROWTH, GLORIOUS_ANTHEM, GRISELBRAND, GUT_TRUE_SOUL_ZEALOT, ISLAND, KALONIAN_HYDRA,
+    KNIGHT_OF_GRACE, LEONIN_SCIMITAR, LLANOWAR_ELVES, LORD_OF_ATLANTIS, MOTHER_OF_RUNES, MOUNTAIN,
+    NARSET_PARTER_OF_VEILS, NATURALIZE, NULL_ROD, NYXATHID, OUST, PLAINS,
+    REKI_THE_HISTORY_OF_KAMIGAWA, SMUGGLERS_COPTER, SNAPCASTER_MAGE, SNUFF_OUT, SOUL_WARDEN, SWAMP,
+    SWORDS_TO_PLOWSHARES, TARMOGOYF, URZA_LORD_HIGH_ARTIFICER,
 };
 use vellum_engine::{DecisionKind, Seat, TurnStep};
 use vellum_scenario::{Action, GameFormat, P0, P1, P2, P3, P4, P5, Permanent, Pick, Scenario};
@@ -171,6 +168,66 @@ pub(super) const COMMANDER: &[Scenario] = &[
         .hand(P1, &[ISLAND])
         .hand(P2, &[FOREST, FOREST])
         .actions(&[Action::cast(P0, NYXATHID)]),
+    // Both seats can inspect the opposing pair even as the active player casts
+    // their own commanders. Gut uses the ability while Clan Crafter stays in play.
+    pod("commander-background", 2, 7)
+        .command_zone(P0, &[GUT_TRUE_SOUL_ZEALOT, CLAN_CRAFTER])
+        .command_zone(P1, &[GUT_TRUE_SOUL_ZEALOT, CLAN_CRAFTER])
+        .battlefield(
+            P0,
+            &[
+                MOUNTAIN,
+                MOUNTAIN,
+                MOUNTAIN,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                LEONIN_SCIMITAR,
+            ],
+        )
+        .library(P0, &[MOUNTAIN, ISLAND])
+        .actions(&[
+            Action::cast(P0, GUT_TRUE_SOUL_ZEALOT),
+            Action::Resolve,
+            Action::cast(P0, CLAN_CRAFTER),
+            Action::Resolve,
+            Action::activate_granted(P0, GUT_TRUE_SOUL_ZEALOT, 0),
+            Action::Resolve,
+        ]),
+    // The thief pays for Gut's ability. Removing the Background in response
+    // removes the grant while the ability on the stack still draws for the thief.
+    pod("commander-background-stolen", 3, 7)
+        .command_zone(P0, &[URZA_LORD_HIGH_ARTIFICER])
+        .commander(P1, GUT_TRUE_SOUL_ZEALOT)
+        .command_zone(P2, &[REKI_THE_HISTORY_OF_KAMIGAWA])
+        .battlefield(
+            P0,
+            &[
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                LEONIN_SCIMITAR,
+            ],
+        )
+        .battlefield(P1, &[GUT_TRUE_SOUL_ZEALOT, CLAN_CRAFTER])
+        .battlefield(P2, &[FOREST; 2])
+        .hand(P0, &[CONTROL_MAGIC])
+        .hand(P2, &[NATURALIZE])
+        .library(P0, &[ISLAND, ISLAND])
+        .actions(&[
+            Action::cast(P0, CONTROL_MAGIC),
+            choose(P0, DecisionKind::Target, GUT_TRUE_SOUL_ZEALOT),
+            Action::Resolve,
+            Action::activate_granted(P0, GUT_TRUE_SOUL_ZEALOT, 0),
+            Action::cast(P2, NATURALIZE),
+            choose(P2, DecisionKind::Target, CLAN_CRAFTER),
+            Action::Resolve,
+            Action::Resolve,
+        ]),
     // Three seats, turn 7: the first seat's turn comes round again.
     three("commander-pod-3", 3, 7).commander_damage(P1, P2, 5),
     // Four seats, turn 9: the black seat's Griselbrand is in the command zone.

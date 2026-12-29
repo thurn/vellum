@@ -2306,6 +2306,8 @@ combustion-man/the-targets-controller-declines-damage-and-loses-the-permanent-ye
 command-beacon/ability-1
 command-beacon/nothing-to-do
 command-beacon/stops-their-end
+commander-background
+commander-background-stolen
 commander-pod-3
 commander-pod-4
 commander-pod-4-attack

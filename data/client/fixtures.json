@@ -2870,6 +2870,18 @@
       "clicks": ["player 2", "press confirm"]
     },
     {
+      "name": "commander-background",
+      "board": "commander-background",
+      "until": "first priority decision for seat 0 from turn 7",
+      "where": ["controls 1 Gut, True Soul Zealot", "controls 1 Clan Crafter", "controls 0 Leonin Scimitar"]
+    },
+    {
+      "name": "commander-background-stolen",
+      "board": "commander-background-stolen",
+      "until": "first priority decision for seat 0 from turn 7",
+      "where": ["controls 1 Gut, True Soul Zealot", "they control 0 Clan Crafter", "controls 0 Leonin Scimitar"]
+    },
+    {
       "name": "commander-pod-3",
       "board": "commander-pod-3",
       "until": "first priority decision for seat 0 from turn 7",

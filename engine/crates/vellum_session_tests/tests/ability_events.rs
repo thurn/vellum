@@ -309,6 +309,7 @@ fn a_granted_ability_carries_its_rules_text() {
     };
     let StackItem::Ability {
         source,
+        name,
         granted,
         crew,
         text,
@@ -318,6 +319,7 @@ fn a_granted_ability_carries_its_rules_text() {
         panic!("an ability: {item:?}");
     };
     assert_eq!(*source, Some(slot(props::VANILLA.card)));
+    assert_eq!(name, props::VANILLA.card);
     assert!(granted);
     assert_eq!(*crew, Some(5));
     assert_eq!(text.as_deref(), Some("Crew 5"));
