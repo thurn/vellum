@@ -242,8 +242,9 @@ impl Drop for Detach {
 /// Called by the JVM with its environment, live strings (the fixture and stand-in may be
 /// null) and a live waker.
 #[allow(unsafe_code)]
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn Java_com_playvellum_Native_create(
+#[allow(clippy::too_many_arguments)]
+pub unsafe fn create_android(
+    modes: crate::session::ModeFactory,
     env: *mut JNIEnv,
     _this: jobject,
     fixture: jstring,
@@ -289,6 +290,7 @@ pub unsafe extern "C" fn Java_com_playvellum_Native_create(
             seed: (stand_in_seed != 0).then_some(stand_in_seed as u64),
         });
         start_client(Start {
+            modes,
             fixture,
             data_dir: Some(PathBuf::from(data_dir)),
             version_dir: None,

@@ -169,6 +169,7 @@ pub(crate) struct Computer {
     reason = "startup inputs for the native feed"
 )]
 pub(crate) fn surface_live_feed(
+    modes: session::ModeFactory,
     place: Place,
     stand_in: Option<StandIn>,
     display_hz: f32,
@@ -223,15 +224,13 @@ pub(crate) fn surface_live_feed(
     telemetry.queue_reports(bugs.folder());
     bugs.attach(inbox.clone());
     let audio = (!silent).then(|| {
-        let audio = Audio::start_with(false, settings.as_ref());
+        let mut audio = Audio::start_with(false, settings.as_ref());
         // The desktop host's `--offscreen` mode is how checks run the whole app with no
         // window (the swap, package and recovery checks). Its output stays open so that those
         // checks still see the music play, but at no volume, so that they make no noise.
-        let audio = if offscreen_host() {
-            audio.muted()
-        } else {
-            audio
-        };
+        if offscreen_host() {
+            audio = audio.muted();
+        }
         if let Some(resume) = resume {
             audio.resume(resume);
         }
@@ -241,6 +240,7 @@ pub(crate) fn surface_live_feed(
     let console_history_path = Some(load_console_history(&dirs.data, &inbox));
     let console_inbox = inbox.clone();
     let setup = session::Setup {
+        modes,
         data: Some(dirs.clone()),
         replays: telemetry.replays(),
         recovery: recovery.is_some(),
