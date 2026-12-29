@@ -13,6 +13,7 @@ from ..ignite import rules
 from . import graph, manifest, saves, sync
 
 LOCK = "Cargo.lock"
+REGISTRY_GENERATOR = "tools/src/vellum_tools/modules/sync.py"
 TRAILER = "Adapts-Modules"
 
 
@@ -120,16 +121,20 @@ def check(
             owned.setdefault(module_id, set()).add(path)
 
     ids = set(owned)
-    if generated and not ids:
-        raise ValueError("generated registry changes require an edited module")
+    if generated:
+        if not ids and REGISTRY_GENERATOR not in changed:
+            raise ValueError(
+                "generated registry changes require an edited module or generator"
+            )
+        if generated - registry_outputs(root):
+            raise ValueError("unexpected generated registry changes")
     if not ids:
         if declared:
             raise ValueError(f"{TRAILER} requires edited modules")
         return Classification("core")
 
-    expected = registry_outputs(root)
-    if generated - expected:
-        raise ValueError("unexpected generated registry changes")
+    if not generated:
+        registry_outputs(root)
     for module_id, paths in sorted(owned.items()):
         saves.check_change(root, module_id, {path: changes[path] for path in paths})
     core = changed - set().union(*owned.values()) - generated - {LOCK}
