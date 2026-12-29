@@ -220,6 +220,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Damaged
             | Memo::NoncombatDamaged
             | Memo::CombatDamagedCreature
+            | Memo::DamagedAnotherCreature
             | Memo::Resolutions(..)
             | Memo::AbilityUsedThisTurn(_)
             | Memo::AbilityTriggered { .. }

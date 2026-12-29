@@ -199,6 +199,12 @@ fn parts_with(
             rebuild,
             valid,
         ),
+        Condition::DamagedAnotherCreatureThisTurn(which) => object_condition(
+            which,
+            Condition::DamagedAnotherCreatureThisTurn,
+            rebuild,
+            valid,
+        ),
         Condition::Renowned(which) => object_condition(which, Condition::Renowned, rebuild, valid),
         Condition::ColoredManaSymbolsAtLeast(which, least) => {
             [least.checked_sub(1), Some(least + 1)]

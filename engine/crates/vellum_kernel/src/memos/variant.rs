@@ -80,7 +80,11 @@ impl<L: Layout> Memo<L> {
             | Memo::ControlledBy(_)
             | Memo::Morphed
             | Memo::TurnsUpWhenUsed
-            | Memo::CombatDamagedCreature | Memo::Damaged | Memo::NoncombatDamaged | Memo::AbilityUsedThisTurn(_)
+            | Memo::CombatDamagedCreature
+            | Memo::DamagedAnotherCreature
+            | Memo::Damaged
+            | Memo::NoncombatDamaged
+            | Memo::AbilityUsedThisTurn(_)
             | Memo::AbilityTriggered { .. }
             | Memo::SecretChoice { .. }
             | Memo::FaceUnderCopy(_)
@@ -328,6 +332,7 @@ impl<L: Layout> Memo<L> {
             Memo::Damaged => Memo::Damaged,
             Memo::NoncombatDamaged => Memo::NoncombatDamaged,
             Memo::CombatDamagedCreature => Memo::CombatDamagedCreature,
+            Memo::DamagedAnotherCreature => Memo::DamagedAnotherCreature,
             Memo::DamageTaken(amount) => Memo::DamageTaken(number(amount)),
             Memo::Resolutions(k, n) => Memo::Resolutions(k, number(n)),
             Memo::AbilityUsedThisTurn(ability) => Memo::AbilityUsedThisTurn(ability.relayout()),
@@ -466,6 +471,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Damaged
             | Memo::NoncombatDamaged
             | Memo::CombatDamagedCreature
+            | Memo::DamagedAnotherCreature
             | Memo::Resolutions(..)
             | Memo::AbilityUsedThisTurn(_)
             | Memo::AbilityTriggered { .. }

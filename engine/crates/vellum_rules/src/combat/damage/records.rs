@@ -171,6 +171,9 @@ pub(super) fn note_permanent<L: Layout>(
     if combat && game.table.can(Capability::CombatDamagedCreature) {
         note_damaged_creature(game.state, source, slot)?;
     }
+    if game.table.can(Capability::DamagedAnotherCreature) {
+        note_damaged_another_creature(game.state, source, slot)?;
+    }
     if !stacked && game.table.can(Capability::ReadsDamageTaken) {
         game.state.remember_damage_taken(slot, amount)?;
     }
@@ -269,6 +272,28 @@ fn note_damaged_creature<L: Layout>(
         && !s.combat_damaged_creature(source.slot)
     {
         s.remember(source.slot, Memo::CombatDamagedCreature)?;
+    }
+    Ok(())
+}
+
+/// Has `source` remember for the turn that it dealt damage to another creature in `slot`
+/// ([`vellum_card::Condition::DamagedAnotherCreatureThisTurn`]). The source keeps the mark
+/// itself, so what becomes of the damaged creature later changes nothing, and a source that left
+/// and returned is a new object with no mark (see CR 400.7).
+#[cold]
+#[inline(never)]
+fn note_damaged_another_creature<L: Layout>(
+    s: &mut State<L>,
+    source: ObjectRef<L>,
+    slot: L::Slot,
+) -> Result<(), Full> {
+    if s.is_current(source)
+        && s.object(source.slot).on_battlefield()
+        && source.slot != slot
+        && s.derived(slot).types.contains(Types::CREATURE)
+        && !s.damaged_another_creature(source.slot)
+    {
+        s.remember(source.slot, Memo::DamagedAnotherCreature)?;
     }
     Ok(())
 }

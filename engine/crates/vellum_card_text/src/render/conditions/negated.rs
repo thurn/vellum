@@ -114,6 +114,9 @@ impl Ctx {
             Condition::DealtCombatDamageToCreatureThisTurn(objects) => {
                 self.damaged_a_creature(objects, false)
             }
+            Condition::DamagedAnotherCreatureThisTurn(objects) => {
+                self.damaged_another_creature(objects, false)
+            }
             Condition::ColoredManaSymbolsAtLeast(objects, least) => {
                 self.colored_symbols(objects, least, false)
             }

@@ -292,6 +292,9 @@ impl<L: Layout> Scene<'_, L> {
             Condition::DealtCombatDamageToCreatureThisTurn(names) => self
                 .objects(names)
                 .any(|slot| self.s.combat_damaged_creature(slot)),
+            Condition::DamagedAnotherCreatureThisTurn(names) => self
+                .objects(names)
+                .any(|slot| self.s.damaged_another_creature(slot)),
             // A permanent stays renowned until it leaves the battlefield (see CR 702.112b).
             Condition::Renowned(names) => {
                 let objects = self.objects(names);

@@ -728,6 +728,7 @@ impl Scope<'_> {
             | Condition::AttackedAlongside(objects, _)
             | Condition::AttackedBattleThisTurn(objects)
             | Condition::DealtCombatDamageToCreatureThisTurn(objects)
+            | Condition::DamagedAnotherCreatureThisTurn(objects)
             | Condition::ColoredManaSymbolsAtLeast(objects, _)
             | Condition::HasSingleTarget(objects)
             | Condition::Paired(objects)

@@ -146,6 +146,7 @@ impl super::Scope<'_> {
             | Condition::AttackedAlongside(objects, _)
             | Condition::AttackedBattleThisTurn(objects)
             | Condition::DealtCombatDamageToCreatureThisTurn(objects)
+            | Condition::DamagedAnotherCreatureThisTurn(objects)
             | Condition::Paired(objects)
             | Condition::PairedWithSoulbond(objects)
             | Condition::Renowned(objects) => names_those(objects),

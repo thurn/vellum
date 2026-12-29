@@ -329,4 +329,8 @@ with_first_capabilities! {
     /// ([`vellum_card::ChoiceEffect::MayCopyCardThatLeft`]), so the trigger carries the printed
     /// card of each matching card that left ([`crate::State::carry_printed_cards`]).
     CarriesCardsThatLeftGraveyard = 349,
+    /// A card asks whether a permanent dealt damage to another creature this turn
+    /// ([`Condition::DamagedAnotherCreatureThisTurn`]), so each that does is marked
+    /// ([`crate::Memo::DamagedAnotherCreature`]).
+    DamagedAnotherCreature = 350,
 }

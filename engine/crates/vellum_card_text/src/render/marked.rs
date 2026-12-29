@@ -75,6 +75,10 @@ impl Ctx {
         if !marked || n != 2 || matching.to.is_some() || matching.combat.is_some() {
             return None;
         }
+        if matching.source == Filter::OneOf(&Objects::This) {
+            let subject = self.objects(Objects::This);
+            return Some(format!("double all damage {subject} would deal"));
+        }
         let kind = if names_a_card_type(matching.source) {
             super::filters::Kind::Permanent
         } else {

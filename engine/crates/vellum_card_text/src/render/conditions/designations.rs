@@ -55,6 +55,14 @@ impl Ctx {
         format!("{what} {dealt} combat damage to a creature this turn")
     }
 
+    /// "This creature dealt damage to another creature this turn", or with `did` false, "didn't
+    /// deal" any.
+    pub(super) fn damaged_another_creature(&mut self, objects: Objects, did: bool) -> String {
+        let what = self.objects(objects);
+        let dealt = if did { "dealt" } else { "didn't deal" };
+        format!("{what} {dealt} damage to another creature this turn")
+    }
+
     /// "Equipped creature didn't deal combat damage to a creature this turn", of an Equipment that
     /// is attached to one: naming the creature says that there is one.
     pub(super) fn attached_undamaging(&mut self, conditions: &[Condition]) -> Option<String> {

@@ -1053,6 +1053,13 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                         }
                     }
                 }
+                // Preventing all damage always yields 0 regardless of damage multipliers, so
+                // Vellum asks no order when a prevent-all effect competes with one.
+                for (int i = 0; i < keys.size(); i++) {
+                    if (effectsMap.get(keys.get(i)).toLowerCase(Locale.ROOT).contains("prevent all")) {
+                        return i;
+                    }
+                }
             }
             return super.chooseReplacementEffect(effectsMap, objectsMap, game);
         }

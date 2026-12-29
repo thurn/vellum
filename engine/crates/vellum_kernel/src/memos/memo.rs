@@ -670,6 +670,9 @@ pub enum Memo<L: Layout = Small> {
     /// with [`crate::Capability::WorldRule`], and ended once it has lost the supertype. A `u16` as
     /// bytes, so that an entry keeps its size.
     WorldRank([u8; 2]),
+    /// Dealt damage to another creature this turn: only with
+    /// [`crate::Capability::DamagedAnotherCreature`].
+    DamagedAnotherCreature,
 }
 
 impl<L: Layout> Memo<L> {
@@ -732,6 +735,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Damaged
             | Memo::NoncombatDamaged
             | Memo::CombatDamagedCreature
+            | Memo::DamagedAnotherCreature
             | Memo::Resolutions(..)
             | Memo::AbilityUsedThisTurn(_)
             | Memo::AbilityTriggered { .. }

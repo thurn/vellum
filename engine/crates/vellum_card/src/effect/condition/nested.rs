@@ -57,6 +57,7 @@ impl Condition {
                 | Condition::AttackedAlongside(..)
                 | Condition::AttackedBattleThisTurn(_)
                 | Condition::DealtCombatDamageToCreatureThisTurn(_)
+                | Condition::DamagedAnotherCreatureThisTurn(_)
                 | Condition::ColoredManaSymbolsAtLeast(..)
                 | Condition::HasSingleTarget(_)
                 | Condition::Renowned(_)

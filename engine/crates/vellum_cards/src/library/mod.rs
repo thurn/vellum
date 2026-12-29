@@ -391,6 +391,7 @@ pub mod trigger_clauses;
 pub mod trigger_events;
 pub mod triggers;
 pub mod turn;
+mod turn_damage_and_discards;
 pub mod turn_facts;
 mod turn_firsts;
 pub mod turn_history;

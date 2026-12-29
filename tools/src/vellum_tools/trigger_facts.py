@@ -65,8 +65,13 @@ def first_trigger_text(cards: Cards, card: str) -> str | None:
         return None
     paragraphs = cards.oracle.get(card, "").split("\n")
     does = [i["kind"] for i in cast(list[Json], repeated[0].get("instructions", []))]
-    if trigger_keyword(repeated[0]) or (
-        does == ["Modify"] and any(p.startswith("Prowess") for p in paragraphs)
+    if (
+        trigger_keyword(repeated[0])
+        or (does == ["Modify"] and any(p.startswith("Prowess") for p in paragraphs))
+        or (
+            does == ["AddManaKept"]
+            and any(p.startswith("Firebending") for p in paragraphs)
+        )
     ):
         return None
     written = next((p for p in paragraphs if TRIGGER_START.match(p)), None)
@@ -95,6 +100,20 @@ def _prowess(cards: Cards, card: str) -> Json | None:
     return None
 
 
+def _firebending(cards: Cards, card: str) -> Json | None:
+    """The first triggered ability of `card` that adds kept mana, where its text says
+    "Firebending": a keyword that the facts do not name."""
+    if not any(
+        p.startswith("Firebending") for p in cards.oracle.get(card, "").split("\n")
+    ):
+        return None
+    for ability in cards.abilities(card):
+        does = [i["kind"] for i in cast(list[Json], ability.get("instructions", []))]
+        if ability["kind"] == "Triggered" and does == ["AddManaKept"]:
+            return ability
+    return None
+
+
 def trigger_selector(cards: Cards, card: str, index: int) -> tuple[str, bool]:
     """The start of a written trigger, or the casting keyword that supplies it."""
     triggers = [a for a in cards.abilities(card) if a["kind"] == "Triggered"]
@@ -107,7 +126,14 @@ def trigger_selector(cards: Cards, card: str, index: int) -> tuple[str, bool]:
     prowess = _prowess(cards, card)
     if ability is prowess:
         return "Prowess", True
-    written = [a for a in triggers if trigger_keyword(a) is None and a is not prowess]
+    firebending = _firebending(cards, card)
+    if ability is firebending:
+        return "Firebending", True
+    written = [
+        a
+        for a in triggers
+        if trigger_keyword(a) is None and a is not prowess and a is not firebending
+    ]
     heads = [i for i, a in enumerate(written) if not a.get("shares_paragraph")]
     paragraphs = [
         text

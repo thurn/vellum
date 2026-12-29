@@ -32,6 +32,13 @@ impl Ctx {
                 let way = if round_up { "up" } else { "down" };
                 format!("half X {} counters, rounded {way}", kind.name())
             }
+            (_, crate::Amount::PlayersWho(players, condition)) => {
+                let (one, _) = c.players_who(players, *condition);
+                format!(
+                    "{} for each {one}",
+                    super::super::words::with_article(&format!("{} counter", kind.name()))
+                )
+            }
             _ => c.quantity(count, &format!("{} counters", kind.name())),
         })
     }

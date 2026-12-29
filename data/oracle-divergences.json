@@ -16105,5 +16105,26 @@
       "no memory of, or relation to, its previous existence. This rule has ",
       "the following exceptions.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Wolverine, Best There Is",
+    "scenario": [
+      "Blinking Wolverine gives it a new identity that does not get a counter"
+    ],
+    "reason": [
+      "Forge keeps damageDoneThisTurn on the Card across zone changes instead ",
+      "of resetting it when the permanent leaves and returns as a new object."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/card/CardDamageHistory.java",
+      "#getDamageDoneThisTurn"
+    ],
+    "cr": [
+      "CR 400.7 (https://yawgatog.com/resources/magic-rules/#R4007): \"An ",
+      "object that moves from one zone to another becomes a new object with ",
+      "no memory of, or relation to, its previous existence. This rule has ",
+      "the following exceptions.\""
+    ]
   }
 ]

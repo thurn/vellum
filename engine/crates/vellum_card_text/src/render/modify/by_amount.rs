@@ -164,6 +164,21 @@ impl Ctx {
             let (one, _) = self.players_who(players, *condition);
             return format!("+{scale}/+{raised} for each {one}");
         }
+        // "+1/+1 for each experience counter you have".
+        if let Amount::PlayerCounters(Players::You, kind) = counted
+            && let Some(raised) = if toughness == power {
+                Some(scale)
+            } else if let Amount::Fixed(0) = toughness {
+                Some(0)
+            } else {
+                None
+            }
+        {
+            return format!(
+                "+{scale}/+{raised} for each {} counter you have",
+                kind.name()
+            );
+        }
         // "+1/+0 for each creature in your party".
         if let (Amount::Party(players), Amount::Fixed(0)) = (power, toughness) {
             let whose = self.possessive(players);

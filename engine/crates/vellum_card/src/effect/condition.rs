@@ -319,6 +319,8 @@ pub enum Condition {
     AttackedBattleThisTurn(Objects),
     /// An object named here dealt combat damage to a creature this turn (see CR 510.2).
     DealtCombatDamageToCreatureThisTurn(Objects),
+    /// This source dealt positive damage to a different creature this turn.
+    DamagedAnotherCreatureThisTurn(Objects),
     /// The objects were declared as attackers or blockers this combat, even if later
     /// removed from combat (see CR 506.4). Entering attacking or blocking does not count.
     AttackedOrBlockedThisCombat(Objects),

@@ -220,6 +220,7 @@
 //! | whether a creature attacked a battle this turn | Memos: one [`memos::Memo::AttackedBattle`] on it, only in a game with a card that asks ([`State::note_attacked_battle`]) |
 //! | whether a permanent has dealt combat damage since it entered ("as long as they haven't dealt combat damage yet") | Memos: one [`memos::Memo::DealtCombatDamage`] on it, only in a game with a card that asks ([`State::has_dealt_combat_damage`]) |
 //! | whether a permanent dealt combat damage to a creature this turn | Memos: one [`memos::Memo::CombatDamagedCreature`] on it, only in a game with a card that asks ([`State::combat_damaged_creature`]) |
+//! | whether a permanent dealt damage to another creature this turn | Memos: one [`memos::Memo::DamagedAnotherCreature`] on it, only in a game with a card that asks ([`State::damaged_another_creature`]) |
 //! | how much damage a permanent was dealt this turn ("the amount of damage dealt to it this turn") | Memos: one [`memos::Memo::DamageTaken`] on it, added to as damage is dealt and only in a game with a card that asks ([`State::damage_taken`]), kept in [`state::LastKnown::damage_taken`] once it has left |
 //! | how many times a permanent has mutated | Memos: one [`memos::Memo::Mutated`] on it, added to as a spell merges with it ([`State::times_mutated`]), kept in [`state::LastKnown::helped`] once it has left |
 //! | how often a player cycled a card of one name this game | Trackers: a few bits for each player and each card that asks, only in a game with one ([`State::times_cycled`]) |

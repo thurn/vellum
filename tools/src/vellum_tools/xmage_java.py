@@ -177,9 +177,9 @@ def trigger_order_choice(
         # XMage's gift trigger has no "its gift cost was paid" in its rule; its trigger phrase,
         # "When this permanent enters", is its own.
         return f"vellum-trigger\t{card}\ttext\tWhen this permanent enters"
-    if keyword and prefix == "Prowess":
-        # Prowess is paid for by nothing: XMage's rule for it starts with the keyword.
-        return f"vellum-trigger\t{card}\ttext\tProwess"
+    if keyword and prefix in {"Prowess", "Firebending"}:
+        # Prowess and firebending are paid for by nothing: XMage's rule for them starts with the keyword.
+        return f"vellum-trigger\t{card}\ttext\t{prefix}"
     if keyword:
         return f"vellum-trigger\t{card}\tpaid\tits {prefix.lower()} cost was paid"
     mode = "batched" if batched else "text"
