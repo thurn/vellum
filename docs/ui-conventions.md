@@ -3107,6 +3107,12 @@ recordings do not show them.
 - **Distributing counters.** Distributing counters uses the distribute-damage
   prompt. A number badge appears on each target, and the title reads “Distribute
   counters among …” over a Submit button.
+- **Editing a deck after a game for ante.** Cards won enter the sideboard. Move
+  a copy to the main deck if the sideboard overflows. When the whole pool falls
+  short, choose exactly the missing basic lands in any mix beside the main
+  count. These lands last for this match only. Both piles stay visible while
+  editing, even when empty. View Battlefield and Return to Sideboard preserve
+  the draft.
 - **Encore.** Encore is offered from the graveyard as any graveyard ability is.
   The copies arrive as tokens, attack with the token and attack motion, and are
   sacrificed at the end step. No recording shows encore.

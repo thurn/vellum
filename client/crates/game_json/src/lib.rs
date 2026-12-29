@@ -82,6 +82,8 @@ from_text! {
     status_text -> Status;
     /// Reads the cards whose owner a finished game changed.
     settlement_text -> Vec<TransferView>;
+    /// Reads the match attached to the last view of a table story.
+    match_text -> vellum_protocol::match_play::MatchView;
     /// Reads one item on the stack.
     stack_item_text -> StackItem;
     /// Reads the script that animates one view into the next.

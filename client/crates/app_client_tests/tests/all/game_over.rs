@@ -27,14 +27,31 @@ fn over(outcome: OutcomeView) -> Page {
 
 /// The same, drawn in `tier`.
 fn over_in(outcome: OutcomeView, tier: Tier) -> Page {
-    let update = over_update(outcome);
+    result_page(
+        over_update(outcome),
+        tier,
+        None,
+        kit_ui::input::Window {
+            size: WINDOW,
+            ..Default::default()
+        },
+    )
+}
+
+fn result_page(
+    update: GameUpdate,
+    tier: Tier,
+    response: Option<FixtureMessage>,
+    window: kit_ui::input::Window,
+) -> Page {
     let mut messages = vec![FixtureMessage::game_update(&update)];
     messages.insert(0, fixture_message(&messages, TokenMakers::NONE));
-    let mut page = Page::new(
+    messages.extend(response);
+    let mut page = Page::in_window(
         crate::test_data::data(),
         Recording(messages).into(),
         Side::YOU,
-        WINDOW,
+        window,
     )
     .expect("the view can be read")
     .with_tier(tier);
@@ -414,4 +431,151 @@ fn best_of_three_editor_revises_exactly_two_basics_until_acknowledged() {
     let draft = editor.state().sideboard().unwrap();
     assert!(draft.waiting());
     assert_eq!(draft.locked(), Some(&locked));
+}
+
+fn break_page(view: MatchView, phone: bool, expected: Option<DeckSplit>) -> Page {
+    use vellum_protocol::match_play::{SideboardAccepted, SideboardReply};
+    let response = expected.map(|locked| {
+        let main = locked.main.clone();
+        let basic_additions = if view
+            .sideboard
+            .as_ref()
+            .unwrap()
+            .constraints
+            .basic_land_deficit
+            > 0
+        {
+            vec![(1, "Forest".into()), (1, "Swamp".into())]
+        } else {
+            vec![]
+        };
+        let request = SubmitSideboardRequest {
+            match_id: view.match_id,
+            completed_game: view.game_number,
+            main,
+            basic_additions,
+        };
+        let reply: SideboardReply = Ok(SideboardAccepted {
+            match_id: view.match_id,
+            completed_game: view.game_number,
+            locked,
+        });
+        FixtureMessage::asked(vellum_protocol::ipc::SUBMIT_SIDEBOARD, &request, &reply)
+    });
+    let mut update = over_update(win(Side::YOU, LossReason::Life, None));
+    update.view.match_view = Some(view);
+    result_page(
+        update,
+        Tier::Enhanced,
+        response,
+        kit_ui::input::Window {
+            size: if phone {
+                Size {
+                    width: 393.0,
+                    height: 759.0,
+                }
+            } else {
+                WINDOW
+            },
+            size_class: Some(if phone {
+                crate::COMPACT
+            } else {
+                crate::REGULAR
+            }),
+            ..Default::default()
+        },
+    )
+}
+
+#[test]
+fn best_of_three_layout_overflow_and_battlefield_return() {
+    for phone in [false, true] {
+        let mut view = editor_break(
+            DeckSplit {
+                main: vec![(60, "Island".into())],
+                sideboard: vec![(15, "Forest".into()), (1, "Serra Angel".into())],
+            },
+            0,
+        );
+        view.remaining_ms = Some(127000);
+        view.changes.push(
+            vellum_protocol::match_play::MatchChange::OwnershipTransfer {
+                name: "Serra Angel".into(),
+                from: Side::OPPONENT,
+                to: Side::YOU,
+            },
+        );
+        let mut page = break_page(
+            *view,
+            phone,
+            Some(DeckSplit {
+                main: vec![(60, "Island".into()), (1, "Serra Angel".into())],
+                sideboard: vec![(15, "Forest".into())],
+            }),
+        );
+        let tree = page.tree();
+        for label in [
+            "You win Serra Angel",
+            "2:07",
+            "You  1",
+            "Opponent  0",
+            "Sideboard 16/15",
+            "×15",
+            "Main deck 60/60",
+            "at most 15",
+        ] {
+            assert!(tree.contains(label), "{label}: {tree}");
+        }
+        assert!(!tree.contains("New Game"));
+        page.press("button \"Serra Angel\"");
+        page.press("button \"View Battlefield\"");
+        assert!(!page.tree().contains("sideboard editor"));
+        page.press("button \"Return to Sideboard\"");
+        let tree = page.tree();
+        assert!(
+            tree.contains("Main deck 61/60") && tree.contains("Sideboard 15/15"),
+            "{tree}"
+        );
+        page.press("button \"Done\"");
+    }
+}
+
+#[test]
+fn best_of_three_layout_phone_basics_and_waiting() {
+    let mut view = editor_break(
+        DeckSplit {
+            main: vec![(58, "Island".into())],
+            sideboard: vec![],
+        },
+        2,
+    );
+    let mut page = break_page(
+        *view.clone(),
+        true,
+        Some(DeckSplit {
+            main: vec![
+                (1, "Forest".into()),
+                (58, "Island".into()),
+                (1, "Swamp".into()),
+            ],
+            sideboard: vec![],
+        }),
+    );
+    for button in ["Plains", "Forest", "− Plains", "Swamp"] {
+        page.press(&format!("button \"{button}\""));
+    }
+    let tree = page.tree();
+    assert!(
+        tree.contains("Main deck 60/60") && tree.contains("Match lands 2/2"),
+        "{tree}"
+    );
+    page.press("button \"Done\"");
+    view.readiness.you = true;
+    let tree = break_page(*view, true, None).tree();
+    assert!(
+        tree.contains("Waiting on Your Opponent")
+            && !tree.contains("New Game")
+            && !tree.contains("button \"Done\""),
+        "{tree}"
+    );
 }

@@ -77,7 +77,7 @@ fn reason(outcome: &OutcomeView) -> Option<Msg> {
 /// ([CR 407.2](https://yawgatog.com/resources/magic-rules/#R4072): "At the end of the game, the
 /// winner becomes the owner of all the cards in the ante zone"). A card that passed between two
 /// opponents is in neither.
-fn changed_cards(words: &Words, settlement: &[TransferView]) -> Vec<String> {
+pub(super) fn changed_cards(words: &Words, settlement: &[TransferView]) -> Vec<String> {
     let names = |moved: fn(&TransferView) -> bool| -> Vec<String> {
         settlement
             .iter()
@@ -118,9 +118,16 @@ pub(super) fn game_over(state: &State, input: &Inputs) -> Element {
     }
     let title = result_title(outcome);
     if state.aside {
-        let back =
-            button(&words.format(&Msg::hud_game_over_back(title))).on_press(Message::Shown(true));
+        let label = if input.editor.is_some() {
+            Msg::hud_game_over_return()
+        } else {
+            Msg::hud_game_over_back(title)
+        };
+        let back = button(&words.format(&label)).on_press(Message::Shown(true));
         return dock(input, vec![back]);
+    }
+    if let Some(editor) = &input.editor {
+        return editor.screen(input, state.sideboard());
     }
     let buttons = vec![
         button(&words.format(&Msg::hud_game_over_view_battlefield()))

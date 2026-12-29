@@ -16,7 +16,7 @@ mod faceless;
 mod held;
 mod in_view;
 mod names;
-pub use in_view::in_hand_fan;
+pub use in_view::{in_hand_fan, sideboard_cards};
 pub use names::name_hash;
 mod plates;
 mod read_whole;

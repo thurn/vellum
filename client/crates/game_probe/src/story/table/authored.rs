@@ -25,6 +25,7 @@ impl TableStory {
         let mut stack = Stack::default();
         let mut decision = None;
         let mut status = None;
+        let mut match_view = None;
         let mut settlement = Vec::new();
         let mut handling = None;
         let mut scripts = Vec::new();
@@ -79,6 +80,9 @@ impl TableStory {
                 "status" if status.is_none() => {
                     status = Some(game_json::status_text(value).map_err(json)?);
                 }
+                "match" if match_view.is_none() => {
+                    match_view = Some(game_json::match_text(value).map_err(json)?);
+                }
                 // The cards whose owner a finished game changed, a list of `TransferView`.
                 "settlement" if settlement.is_empty() => {
                     settlement = game_json::settlement_text(value).map_err(json)?;
@@ -107,6 +111,7 @@ impl TableStory {
         }
         end.handling = handling;
         end.settlement = settlement;
+        end.match_view = match_view;
         Ok(Self {
             views,
             actions,
