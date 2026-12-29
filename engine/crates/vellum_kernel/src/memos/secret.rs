@@ -1,5 +1,6 @@
-//! A creature type one player chose in secret for a permanent
-//! ([`vellum_card::ChoiceEffect::ChooseSecretly`]).
+//! A creature type or an opponent one player chose in secret for a permanent
+//! ([`vellum_card::ChoiceEffect::ChooseSecretly`],
+//! [`vellum_card::ChoiceEffect::RememberOpponentSecretly`]).
 //!
 //! Implements: none. Keeps the choice in the memo store and hides it from the other players.
 
@@ -14,7 +15,7 @@ use vellum_card::{Behavior, CardDef, ChoiceEffect, ChosenKind, Effect, Subtype};
 
 impl<L: Layout> State<L> {
     /// Has the permanent in `slot` remember that `by` secretly chose `value` for it, in place of
-    /// any earlier secret choice. Every player sees that one was made and none but `by` which.
+    /// any earlier secret choice of the same kind. Every player sees that one was made and none but `by` which.
     ///
     /// # Errors
     ///
@@ -27,14 +28,20 @@ impl<L: Layout> State<L> {
         value: ChosenValue<L>,
         by: Seat,
     ) -> Result<(), Full> {
-        debug_assert_eq!(value.kind(), ChosenKind::CreatureType);
+        let memo = if let Some(chosen) = value.player() {
+            Memo::SecretOpponent { chosen, by }
+        } else {
+            debug_assert_eq!(value.kind(), ChosenKind::CreatureType);
+            let number = value.number();
+            Memo::SecretChoice { number, by }
+        };
         if self.who_chose_secretly(slot).is_some() {
-            let done = (self.memos)
-                .end(|e| !(e.slot == slot && matches!(e.memo, Memo::SecretChoice { .. })));
+            let kind = std::mem::discriminant(&memo);
+            let done =
+                (self.memos).end(|e| !(e.slot == slot && std::mem::discriminant(&e.memo) == kind));
             self.settle_ended(done);
         }
-        let number = value.number();
-        self.remember(slot, Memo::SecretChoice { number, by })
+        self.remember(slot, memo)
     }
 
     /// The player who secretly chose a value for the permanent in `slot`, if one did: every
@@ -42,7 +49,7 @@ impl<L: Layout> State<L> {
     #[inline]
     pub fn who_chose_secretly(&self, slot: L::Slot) -> Option<Seat> {
         self.memos.find(Kinds::CHOSEN, slot, |memo| {
-            if let Memo::SecretChoice { by, .. } = memo {
+            if let Memo::SecretChoice { by, .. } | Memo::SecretOpponent { by, .. } = memo {
                 Some(by)
             } else {
                 None
@@ -50,7 +57,35 @@ impl<L: Layout> State<L> {
         })
     }
 
-    /// The value `player` secretly chose for the permanent in `slot`, if that player did. No
+    /// The opponent `player` secretly chose for the permanent in `slot`, if that player did: as
+    /// [`State::secret_choice`], nobody else's choice is ever returned.
+    #[inline]
+    pub fn secret_opponent(&self, player: Seat, slot: L::Slot) -> Option<Seat> {
+        self.memos.find(Kinds::CHOSEN, slot, |memo| {
+            if let Memo::SecretOpponent { chosen, by } = memo {
+                (by == player).then_some(chosen)
+            } else {
+                None
+            }
+        })
+    }
+
+    /// What `player` secretly chose for the permanent in `slot` that a cost revealing a choice of
+    /// `kind` shows ([`vellum_card::Cost::reveals_secret`]).
+    pub fn secret_choice_of(
+        &self,
+        player: Seat,
+        slot: L::Slot,
+        kind: ChosenKind,
+    ) -> Option<ChosenValue<L>> {
+        if kind == ChosenKind::Opponent {
+            (self.secret_opponent(player, slot)).map(ChosenValue::Player)
+        } else {
+            self.secret_choice(player, slot)
+        }
+    }
+
+    /// The creature type `player` secretly chose for the permanent in `slot`, if that player did. No
     /// other player's choice is ever returned, since only the player who made it can reveal it.
     #[inline]
     pub fn secret_choice(&self, player: Seat, slot: L::Slot) -> Option<ChosenValue<L>> {
@@ -66,7 +101,7 @@ impl<L: Layout> State<L> {
     }
 
     /// Replaces every secret choice that `viewer` did not make with one drawn from `rng` among
-    /// the values its card offers, so that a state dealt for them tells nothing of what was
+    /// the values its card offers, or among the chooser's opponents, so that a state dealt for them tells nothing of what was
     /// chosen ([`Observation::determinize`]).
     #[cold]
     #[inline(never)]
@@ -78,6 +113,18 @@ impl<L: Layout> State<L> {
     ) {
         for i in 0..self.memos.entries.len() {
             let entry = self.memos.entries.as_slice()[i];
+            if let Memo::SecretOpponent { by, .. } = entry.memo
+                && by != viewer
+            {
+                // A player who has left is no longer anyone the ability could affect.
+                let opponents = self.opponents_of(by);
+                let drawn = rng.below(opponents.count().max(1) as u64);
+                let drawn = usize::try_from(drawn).expect("an index");
+                if let Some(chosen) = opponents.in_seat_order().nth(drawn) {
+                    self.memos.entries.as_mut_slice()[i].memo = Memo::SecretOpponent { chosen, by };
+                }
+                continue;
+            }
             let Memo::SecretChoice { by, .. } = entry.memo else {
                 continue;
             };
@@ -122,6 +169,8 @@ impl<L: Layout> Observation<'_, L> {
     /// The value the viewer secretly chose for the permanent in `slot`, if they chose one.
     #[inline]
     pub fn secret_choice(&self, slot: L::Slot) -> Option<ChosenValue<L>> {
-        self.shown().secret_choice(self.viewer(), slot)
+        let (shown, viewer) = (self.shown(), self.viewer());
+        (shown.secret_choice(viewer, slot))
+            .or_else(|| shown.secret_choice_of(viewer, slot, ChosenKind::Opponent))
     }
 }

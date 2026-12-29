@@ -86,7 +86,8 @@ pub(super) fn one_of_supported(costs: &[Cost], context: CostContext) -> bool {
                                 Removed::X | Removed::AnyNumber | Removed::All,
                             )
                             | CostAction::Exert
-                            | CostAction::RevealChoice,
+                            | CostAction::RevealChoice
+                            | CostAction::RevealChosenOpponent,
                         ),
                     ] => false,
                     // "Reveal a Giant card from your hand or pay {2}" (see CR 701.20a), of a

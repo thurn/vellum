@@ -106,12 +106,12 @@ pub(super) fn tap_failure<L: Layout>(
     None
 }
 
-/// "Reveal the creature type you chose": whether the cost asks for that of a player who has made
+/// "Reveal the creature type you chose" or "Reveal the player you chose": whether the cost asks for that of a player who has made
 /// no secret choice for the permanent in `slot`.
 #[cold]
 #[inline(never)]
 fn nothing_to_reveal<L: Layout>(s: &State<L>, player: Seat, slot: L::Slot, a: &Ability) -> bool {
-    a.cost().does(CostAction::RevealChoice) && s.secret_choice(player, slot).is_none()
+    (a.cost().reveals_secret()).is_some_and(|kind| s.secret_choice_of(player, slot, kind).is_none())
 }
 
 /// Whether the object in `slot` has the counters that its loyalty ability `a` takes from it as

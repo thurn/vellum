@@ -9,6 +9,7 @@ use crate::effect::{ChoiceEffect, Objects, Players};
 pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
     match choice {
         ChoiceEffect::ChooseSecretly { .. }
+        | ChoiceEffect::RememberOpponentSecretly
         | ChoiceEffect::NoteUnnotedCreatureType
         | ChoiceEffect::CreateOneOf { .. }
         | ChoiceEffect::ChooseUnchosenCardCopy(_)

@@ -79,6 +79,14 @@ pub enum CostAction {
     /// made that choice can pay it. The ability reads the value as the chosen one
     /// ([`crate::Filter::Chosen`]). A Killer Among Us.
     RevealChoice,
+    /// "Reveal the player you chose": reveals, as payment, the opponent the object the cost is on
+    /// remembers ([`crate::ChoiceEffect::RememberOpponentSecretly`]). Only the player who chose can
+    /// pay it (see [CR 118.3]): "A player can't pay a cost without having the necessary resources
+    /// to pay it fully." The ability reads the opponent as the chosen player
+    /// ([`crate::Players::Chosen`]). Stalking Leonin.
+    ///
+    /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+    RevealChosenOpponent,
     /// "Remove a [kind] counter from" it, or with no kind "Remove a counter from" it, as Loch
     /// Mare's and Flitterwing Nuisance's: a counter of any kind, which its player chooses as
     /// they pay where it has more than one kind (CR 601.2h). Of chosen permanents, one counter
@@ -189,5 +197,27 @@ impl CostPart {
                 measure: super::Measure::Count(1),
             },
         )
+    }
+}
+
+impl super::Cost {
+    /// What kind of secret choice of its object paying it reveals, if it does
+    /// ([`CostAction::RevealChoice`], [`CostAction::RevealChosenOpponent`]).
+    pub const fn reveals_secret(&self) -> Option<crate::ChosenKind> {
+        let parts = self.parts();
+        let mut i = 0;
+        while i < parts.len() {
+            match parts[i] {
+                CostPart::This(CostAction::RevealChoice) => {
+                    return Some(crate::ChosenKind::CreatureType);
+                }
+                CostPart::This(CostAction::RevealChosenOpponent) => {
+                    return Some(crate::ChosenKind::Opponent);
+                }
+                _ => {}
+            }
+            i += 1;
+        }
+        None
     }
 }

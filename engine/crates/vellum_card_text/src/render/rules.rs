@@ -346,6 +346,9 @@ impl Ctx {
             Governed::PlayExiledFreeOnceOnYourTurn => return self.exiled_free(&who, rule.players),
             Governed::LinkedCast(linked) => return self.linked_cast(&who, linked),
             Governed::PlayLinkedOneSpellPerTurn => return self.exiled_one_spell(&who),
+            Governed::OneForeignCastFromLinkedExile => {
+                return super::plays::one_foreign_exiled(&self.this);
+            }
             Governed::PlayOwnExiledWithThis => return self.own_exiled(&who, rule.players),
             Governed::PlayOwnExiledThisTurn => {
                 return self.own_exiled_this_turn(&who, rule.players);

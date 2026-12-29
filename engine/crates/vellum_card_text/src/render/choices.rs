@@ -228,6 +228,7 @@ impl Ctx {
                 let names: Vec<String> = (among.iter()).map(|s| s.name().to_owned()).collect();
                 format!("then secretly choose {}", list(&names, "or"))
             }
+            ChoiceEffect::RememberOpponentSecretly => "secretly choose an opponent".to_owned(),
             &ChoiceEffect::ChooseForEachPlayer { players, among, .. } => {
                 self.up_to_one_of_each(players, among, "choose")
             }

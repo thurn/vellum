@@ -123,6 +123,18 @@
 //! card"), or the ability's controller, and the card remembers them for the turn. Made with
 //! [`When::AsUsual`]. Uba Mask.
 //!
+//! # `OneForeignCastFromLinkedExile`
+//!
+//! "During each player's turn, that player may cast a spell from among the cards they don't own
+//! exiled with [this], and mana of any type can be spent to cast it.": as
+//! [`Governed::CastExiledWithThis`], with each spell's normal timing and never a land, but for the
+//! player whose turn it is, whoever controls the permanent, and only for cards that another player
+//! owns. Each permanent that says it lets that player cast one spell on the turn, from among the
+//! cards it exiled itself. The use is kept on the permanent for the player and the turn, so a spell
+//! that is countered has used it, and a permanent that leaves and returns is a new object
+//! ([CR 400.7]) that exiled none of the cards. Made with [`When::AsUsual`] for each player. Ian
+//! Malcolm, Chaotician.
+//!
 //! # `PlayFromExile`
 //!
 //! "You may play cards you don't own with stash counters on them from exile": a permission to

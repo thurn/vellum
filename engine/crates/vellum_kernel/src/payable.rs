@@ -196,6 +196,7 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
             CostAction::Untap
             | CostAction::Exert
             | CostAction::RevealChoice
+            | CostAction::RevealChosenOpponent
             | CostAction::RemoveCounters(Some(_), Removed::X | Removed::AnyNumber | Removed::All),
         )
         | CostPart::LoyaltyX

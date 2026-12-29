@@ -328,6 +328,7 @@ impl crate::RuleChange {
             | Governed::PlayExiledWithThisForLess(_)
             | Governed::PlayOneExiledWithThis
             | Governed::PlayOwnExiledWithThis
+            | Governed::OneForeignCastFromLinkedExile
             | Governed::PlayOwnExiledThisTurn
             | Governed::LookAtExiledWithThis
             | Governed::Player(_)

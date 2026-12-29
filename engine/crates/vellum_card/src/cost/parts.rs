@@ -289,6 +289,8 @@ impl CostPart {
     pub const EXERT: CostPart = CostPart::This(CostAction::Exert);
     /// "Reveal the creature type you chose".
     pub const REVEAL_CHOICE: CostPart = CostPart::This(CostAction::RevealChoice);
+    /// "Reveal the player you chose".
+    pub const REVEAL_CHOSEN_OPPONENT: CostPart = CostPart::This(CostAction::RevealChosenOpponent);
     /// Forage ([CR 701.61a](https://yawgatog.com/resources/magic-rules/#R70161a)): "To forage
     /// means “Exile three cards from your graveyard or sacrifice a Food.”" The exile comes
     /// first, so a policy that takes the first way keeps its Food. A cost that also offers

@@ -372,10 +372,13 @@ impl RuleKind {
                 | Governed::PlayFromExileOnceEachTurn { .. }),
                 When::AsUsual,
             ) => exiled::kind(what).and_then(for_controller),
-            // Asked of each player it applies to, of the cards that player exiled.
-            (Governed::PlayOwnExiledWithThis | Governed::PlayOwnExiledThisTurn, When::AsUsual) => {
-                for_players(RuleKind::CastExiledWithThis)
-            }
+            // Asked of each player it applies to, of the cards that player exiled or doesn't own.
+            (
+                Governed::PlayOwnExiledWithThis
+                | Governed::PlayOwnExiledThisTurn
+                | Governed::OneForeignCastFromLinkedExile,
+                When::AsUsual,
+            ) => for_players(RuleKind::CastExiledWithThis),
             (Governed::BlockAnyNumber(Objects::This | Objects::Target(_)), When::AsUsual) => {
                 for_controller(RuleKind::BlockAnyNumber)
             }
@@ -732,6 +735,7 @@ impl RuleKind {
                 | Governed::PlayOneExiledWithThis
                 | Governed::CastOncePerType(_)
                 | Governed::PlayOwnExiledWithThis
+                | Governed::OneForeignCastFromLinkedExile
                 | Governed::PlayOwnExiledThisTurn
                 | Governed::LookAtExiledWithThis
                 | Governed::PlayFromExile { .. }

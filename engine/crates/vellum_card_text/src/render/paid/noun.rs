@@ -24,6 +24,7 @@ pub(in crate::render) fn paid_object(action: CostAction) -> &'static str {
         CostAction::Exile | CostAction::ExileAny => "the exiled card",
         CostAction::Reveal => "the revealed card",
         CostAction::RevealChoice => "the creature type you chose",
+        CostAction::RevealChosenOpponent => "the player you chose",
         CostAction::Choose => "the chosen creature or card",
         CostAction::Exert => "the exerted permanent",
         CostAction::Unattach => "the unattached permanent",

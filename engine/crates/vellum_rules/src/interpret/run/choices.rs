@@ -66,6 +66,7 @@ pub(super) fn instruction<L: Layout>(
 ) -> Result<Outcome<L>, Stop> {
     match choice {
         ChoiceEffect::ChooseSecretly { kind, among } => secretly(run, kind, among),
+        ChoiceEffect::RememberOpponentSecretly => secret_opponent(run),
         ChoiceEffect::ChooseForEachPlayer {
             players,
             among,
@@ -369,6 +370,24 @@ fn secretly<L: Layout>(
     Ok(Outcome::of(Bitboard::EMPTY, 1)?)
 }
 
+/// "Secretly choose an opponent": as [`secretly`], for a player rather than a creature type. With
+/// one opponent the choice is made without asking.
+fn secret_opponent<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome<L>, Stop> {
+    let you = run.you();
+    let source = (run.scene().source()).filter(|&source| run.state().permanent(source).is_some());
+    let Some(source) = source else {
+        return Ok(Outcome::NOTHING);
+    };
+    let (game, resolution) = run.resolving();
+    let offered = (ChosenKind::Opponent, game.state.players());
+    let about = Bitboard::single(source.slot);
+    let Some(value) = choices::player(game, resolution, you, offered, about)? else {
+        return Ok(Outcome::NOTHING);
+    };
+    game.state.choose_secretly(source.slot, value, you)?;
+    Ok(Outcome::of(Bitboard::EMPTY, 1)?)
+}
+
 /// "Note a creature type that hasn't been noted for this Saga." The controller chooses as the
 /// instruction is reached (see CR 608.2d) and the source remembers the type
 /// ([`vellum_kernel::State::note_creature_type`]). A type can be noted after the source has left:
@@ -556,16 +575,14 @@ fn choose_until_unpaid<L: Layout>(
 }
 
 /// The value the cost of the activated ability `entry` revealed
-/// ([`CostAction::RevealChoice`]), which its X keeps while it is on the stack and after.
+/// ([`vellum_card::Cost::reveals_secret`]), which its X keeps while it is on the stack and after.
 #[cold]
 #[inline(never)]
 pub(super) fn revealed<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> Option<ChosenValue<L>> {
     let ability = entry.ability_in(t)?;
-    if !ability.cost().does(CostAction::RevealChoice) {
-        return None;
-    }
+    let kind = ability.cost().reveals_secret()?;
     let x = vellum_kernel::UnsignedNumber::to_u32_saturating(entry.x);
-    ChosenValue::of_x(ChosenKind::CreatureType, x)
+    ChosenValue::of_x(kind, x)
 }
 
 /// Stops on an entry the engine has no primitive for: no card can come to depend on one

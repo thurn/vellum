@@ -362,7 +362,9 @@ impl<L: Layout> MemosOf<'_, L> {
             .filter(move |e| e.slot == slot)
             .map(|e| e.memo)
             .filter(move |memo| match (viewer, memo) {
-                (Some(viewer), Memo::SecretChoice { by, .. }) => *by == viewer,
+                (Some(viewer), Memo::SecretChoice { by, .. } | Memo::SecretOpponent { by, .. }) => {
+                    *by == viewer
+                }
                 _ => true,
             });
         OneAtATime(of_object)

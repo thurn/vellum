@@ -41,6 +41,7 @@ use crate::state::{Continuous, Duration, Permission, RuleKind, State, Zone, Zone
 use crate::table::{Capability, GameTable};
 
 mod for_less;
+mod foreign;
 mod limited;
 pub(crate) mod once_per_type;
 mod one_play;
@@ -97,6 +98,9 @@ fn any_number<L: Layout>(
             if let Some(linked) = terms.linked {
                 let cards = limited::cards(s, t, (maker, id), player, linked, face)?;
                 return Some((cards, terms));
+            }
+            if terms.one_foreign_spell {
+                return Some((foreign::cards(s, t, (maker, id), player)?, terms));
             }
             if (terms.once_on_your_turn
                 && (s.turn().active() != player
@@ -549,6 +553,7 @@ fn best_permission<L: Layout>(
             one_spell_each_turn: a.one_spell_each_turn && b.one_spell_each_turn,
             own: a.own && b.own,
             own_this_turn: a.own_this_turn && b.own_this_turn,
+            one_foreign_spell: a.one_foreign_spell && b.one_foreign_spell,
             // The player would choose the permission that takes the most off.
             less: a.less.max(b.less),
             linked: a.linked.and(b.linked),

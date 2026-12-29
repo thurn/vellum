@@ -496,6 +496,7 @@ pub(super) fn exile_facts(rule: &RuleChange) -> Capabilities {
                 | Governed::PlayOneExiledWithThis
                 | Governed::CastOncePerType(_)
                 | Governed::PlayOwnExiledWithThis
+                | Governed::OneForeignCastFromLinkedExile
                 | Governed::PlayOwnExiledThisTurn
                 | Governed::PlayFromExile { .. }
                 | Governed::CastFromExile { .. }
@@ -506,7 +507,9 @@ pub(super) fn exile_facts(rule: &RuleChange) -> Capabilities {
     ) | Capabilities::when(
         matches!(
             rule.what,
-            Governed::PlayExiledFreeOnceOnYourTurn | Governed::PlayLinkedOneSpellPerTurn
+            Governed::PlayExiledFreeOnceOnYourTurn
+                | Governed::PlayLinkedOneSpellPerTurn
+                | Governed::OneForeignCastFromLinkedExile
         ),
         Capability::AbilityUsedThisTurn,
     ) | Capabilities::when(

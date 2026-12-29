@@ -416,6 +416,9 @@ impl Ctx {
             },
             CostPart::This(CostAction::Reveal) => self.this_revealed(),
             CostPart::This(CostAction::RevealChoice) => "reveal the creature type you chose".into(),
+            CostPart::This(CostAction::RevealChosenOpponent) => {
+                "reveal the player you chose".into()
+            }
             CostPart::This(CostAction::Choose) => format!("choose {}", self.this),
             CostPart::This(CostAction::Exert) => format!("exert {}", self.this),
             CostPart::This(CostAction::Unattach) => format!("unattach {}", self.this),

@@ -297,7 +297,7 @@ impl Capability {
                 found |= Capability::SkipsUntap.bit();
             }
             // Only the player who secretly chose a value can reveal it as a cost.
-            if a.cost().does(CostAction::RevealChoice) {
+            if a.cost().reveals_secret().is_some() {
                 found |= Capability::SecretChoices.bit();
             }
             // Enlist is chosen as its creature is declared as an attacker (see CR 702.154a).

@@ -374,6 +374,7 @@ impl Governed {
             | Governed::PlayOneExiledWithThis
             | Governed::CastOncePerType(_)
             | Governed::PlayOwnExiledWithThis
+            | Governed::OneForeignCastFromLinkedExile
             | Governed::PlayOwnExiledThisTurn
             | Governed::LookAtExiledWithThis
             | Governed::UntapAtMost { .. }

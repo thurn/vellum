@@ -41,8 +41,11 @@ pub(super) fn loses_unattached_from(a: &Ability) -> bool {
     let counts = |part: &CostPart| {
         matches!(
             part,
-            CostPart::This(CostAction::RevealChoice | CostAction::RemoveCounters(..))
-                | CostPart::Granter(CostAction::RemoveCounters(..))
+            CostPart::This(
+                CostAction::RevealChoice
+                    | CostAction::RevealChosenOpponent
+                    | CostAction::RemoveCounters(..)
+            ) | CostPart::Granter(CostAction::RemoveCounters(..))
         ) || matches!(part, CostPart::Chosen(_, chosen)
             if matches!(chosen.measure, Measure::AtLeast(_)))
     };
