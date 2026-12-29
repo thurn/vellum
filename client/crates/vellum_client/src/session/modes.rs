@@ -1,7 +1,10 @@
 //! Only the app has a catalog. A session asks for one mode when a player starts a game.
 
+use std::sync::{Arc, Mutex, PoisonError};
+
 use vellum_module::{Mode, Modes};
 use vellum_module_client::ClientRegistration;
+use vellum_protocol::match_play::MatchId;
 use vellum_protocol::{CONSTRUCTED_MODE, DECKS, StartRequest};
 use vellum_session::{SessionError, SessionId};
 
@@ -78,23 +81,67 @@ impl ModeFactory {
     }
 }
 
+/// The game can send its first view before the start command returns. The synchronous
+/// started callback binds the selection to its session before the game thread runs.
+#[derive(Clone, Default)]
+pub(super) struct Table(Arc<Mutex<Registrations>>);
+
+#[derive(Default)]
+struct Registrations {
+    next: Option<&'static ClientRegistration>,
+    match_id: Option<MatchId>,
+    current: Option<(SessionId, &'static ClientRegistration)>,
+}
+
+impl Table {
+    fn lock(&self) -> std::sync::MutexGuard<'_, Registrations> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub(super) fn started(&self, session: SessionId, match_id: Option<MatchId>) {
+        let mut registrations = self.lock();
+        // A later deal in the same match has a new session but no new start request.
+        let client = if match_id.is_some() && match_id == registrations.match_id {
+            registrations.current.map(|(_, client)| client)
+        } else {
+            registrations.next.take()
+        };
+        registrations.current = client.map(|client| (session, client));
+        registrations.match_id = match_id;
+    }
+
+    fn registration(&self, session: SessionId) -> Option<&'static ClientRegistration> {
+        self.lock()
+            .current
+            .filter(|(id, _)| *id == session)
+            .map(|(_, client)| client)
+    }
+
+    pub(super) fn bind(&self, update: &mut vellum_protocol::GameUpdate) {
+        if let Some(client) = self.registration(update.session) {
+            vellum_module_client::bind_places(&mut update.view, std::slice::from_ref(client));
+        }
+    }
+}
+
 impl Live {
     pub(super) fn start_game(&mut self, request: &StartRequest) -> Result<(), SessionError> {
         let selection = self.modes.select(request);
-        let session = match selection.rules {
+        self.table.lock().next = selection.client;
+        let result = match selection.rules {
             Some(mode) => self.sessions.start_mode(request, mode),
             None => self.sessions.start(request),
-        }?;
-        self.table = selection.client.map(|client| (session, client));
-        Ok(())
+        };
+        // A failed start leaves the old game running. Its replacement may be a
+        // replay or playground game that has no selection of its own.
+        self.table.lock().next = None;
+        result.map(|_| ())
     }
 
     /// The table contribution belongs only to the game that selected it.
     #[must_use]
     pub fn table_registration(&self, session: SessionId) -> Option<&'static ClientRegistration> {
-        self.table
-            .filter(|(id, _)| *id == session)
-            .map(|(_, client)| client)
+        self.table.registration(session)
     }
 }
 
@@ -106,6 +153,48 @@ mod tests {
     use vellum_host::Inbox;
     use vellum_module::{Deck, Format, Msg};
     use vellum_protocol::{MatchLength, SelectedMode};
+
+    #[test]
+    fn active_places_bind_only_the_started_session() {
+        use vellum_module_client::{PlayerState, PlayerView, SeatBadge, Side};
+        use vellum_protocol::GameUpdate;
+
+        const CLIENT: ClientRegistration = ClientRegistration {
+            seat_badges: Some(|_, _| {
+                vec![SeatBadge {
+                    key: "mark".to_owned(),
+                    text: Msg::hud_badge_count(1),
+                    tip: Msg::hud_badge_emblem(),
+                    card: None,
+                    warning: false,
+                }]
+            }),
+            ..ClientRegistration::new("selected")
+        };
+        let table = Table::default();
+        let mut update = GameUpdate {
+            session: SessionId(1),
+            view: PlayerView::neutral(PlayerState::neutral(20), PlayerState::neutral(20)),
+        };
+        table.lock().next = Some(&CLIENT);
+        table.bind(&mut update);
+        assert!(update.view.places.is_none());
+        table.started(update.session, Some(MatchId(4)));
+        table.bind(&mut update);
+        assert_eq!(update.view.seat_badges(Side::YOU).count(), 1);
+        update.view.places = None;
+        table.started(SessionId(2), Some(MatchId(4)));
+        table.bind(&mut update);
+        assert!(update.view.places.is_none());
+        update.session = SessionId(2);
+        table.bind(&mut update);
+        assert_eq!(update.view.seat_badges(Side::YOU).count(), 1);
+        update.view.places = None;
+        update.session = SessionId(3);
+        table.started(update.session, None);
+        table.bind(&mut update);
+        assert!(update.view.places.is_none());
+    }
 
     const UNUSED: Mode = Mode {
         assign: Some(|_, _| panic!("unused assignment")),

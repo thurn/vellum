@@ -75,3 +75,53 @@ fn table_providers_read_only_the_supplied_viewers_projection() {
     );
     assert_eq!(TABLE.object_label(&opponent, SLOT), None);
 }
+
+#[test]
+fn active_places_compose_for_visible_cards_only() {
+    use vellum_module_client::bind_places;
+
+    const SECOND: ClientRegistration = ClientRegistration {
+        seat_badges: Some(|view, side| {
+            let mut badges = seat_badges(view, side);
+            badges[0].card = Some(ObjectId(32));
+            badges
+        }),
+        object_label: Some(|_, slot| {
+            assert_eq!(slot, SLOT, "a hidden card reached the label provider");
+            Some(Msg::hud_command_tax(2))
+        }),
+        ..ClientRegistration::new("second")
+    };
+    let mut view = PlayerView::neutral(PlayerState::neutral(12), PlayerState::neutral(21));
+    view.objects.push(ObjectView::card(
+        SLOT,
+        "Known",
+        ZoneName::Hand,
+        Side::YOU,
+        Side::YOU,
+    ));
+    view.objects.push(ObjectView::hidden(
+        ObjectId(32),
+        ZoneName::Hand,
+        Side::OPPONENT,
+        Side::OPPONENT,
+    ));
+    bind_places(&mut view, &[TABLE, EMPTY, SECOND]);
+    let badges: Vec<_> = view.seat_badges(Side::OPPONENT).collect();
+    assert_eq!(badges.len(), 2);
+    assert_eq!(badges[0].key, "sample:life");
+    assert_eq!(badges[0].text, Msg::hud_badge_count(21));
+    assert_eq!(badges[1].key, "second:life");
+    assert_eq!(badges[1].card, None);
+    let labels = &view.places.as_ref().unwrap().labels;
+    assert_eq!(labels.len(), 2);
+    assert_eq!(labels[0].text, Msg::literal("Known"));
+    assert_eq!(labels[1].text, Msg::hud_command_tax(2));
+    assert!(
+        labels
+            .iter()
+            .all(|label| label.applies_to(&view.objects[0]))
+    );
+    bind_places(&mut view, &[]);
+    assert!(view.places.is_none());
+}

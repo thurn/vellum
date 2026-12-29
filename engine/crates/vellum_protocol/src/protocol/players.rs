@@ -2,7 +2,47 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{ObjectId, PlayerState, PlayerView, Side, Status};
+use vellum_messages::Msg;
+
+use super::{ObjectId, ObjectLabel, PlayerState, PlayerView, Side, Status};
+
+/// A plate beside a seat. The client chooses its layout and visual treatment.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct SeatBadge {
+    /// Stable across views and unique among the module's badges for this seat.
+    pub key: String,
+    /// A card in the projection whose face the client may show on the plate.
+    pub card: Option<ObjectId>,
+    pub text: Msg,
+    pub tip: Msg,
+    pub warning: bool,
+}
+
+/// Data for the shared table layout, in provider order. Badge keys are scoped to
+/// the contributing module and seat. Only a visible card can supply a picture.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct TablePlaces {
+    pub badges: Vec<(Side, SeatBadge)>,
+    pub labels: Vec<ObjectLabel>,
+}
+
+impl PlayerView {
+    pub fn seat_badges(&self, side: Side) -> impl Iterator<Item = &SeatBadge> {
+        self.places
+            .iter()
+            .flat_map(|places| &places.badges)
+            .filter_map(move |(seat, badge)| (*seat == side).then_some(badge))
+    }
+
+    #[must_use]
+    pub fn badge_face(&self, badge: &SeatBadge) -> Option<&str> {
+        let slot = badge.card?;
+        self.objects
+            .iter()
+            .find(|object| object.slot == slot)?
+            .printed_name()
+    }
+}
 
 impl PlayerView {
     /// Whose decision to highlight. Older duel recordings identify the opponent by status alone.

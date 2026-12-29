@@ -1,7 +1,7 @@
 //! The view types: what the UI draws of the game, relative to the viewer.
 
 use serde::{Deserialize, Serialize};
-use vellum_kernel::SlotId;
+use std::sync::Arc;
 use vellum_messages::Msg;
 
 use crate::card_records::PrintingIx;
@@ -26,39 +26,8 @@ pub use designations::{DesignationView, LevelBar, SectorView};
 pub use doors::{Door, DoorSide, DoorsView};
 pub use evidence::EvidenceView;
 pub use exile::{CastDuration, ExileCastKind, ExileStatus};
-pub use object::ObjectView;
+pub use object::{ObjectId, ObjectLabel, ObjectView};
 pub use station::{StationSymbol, StationView};
-
-/// An object on the wire: its public slot, the number a [`Subject::Object`](crate::script::Subject) and an
-/// [`ObjectView`](crate::protocol::ObjectView) name it by.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-#[serde(transparent)]
-pub struct ObjectId(pub u16);
-
-impl ObjectId {
-    /// The wire name of the object in an engine `slot`.
-    pub fn of(slot: impl SlotId) -> Self {
-        ObjectId(slot.num())
-    }
-}
-
-impl From<u16> for ObjectId {
-    fn from(slot: u16) -> Self {
-        ObjectId(slot)
-    }
-}
-
-impl std::fmt::Display for ObjectId {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        self.0.fmt(f)
-    }
-}
-
-impl From<ObjectId> for u16 {
-    fn from(id: ObjectId) -> Self {
-        id.0
-    }
-}
 
 /// Everything the UI draws for one player at one moment: the game as they see it, where it
 /// stands (their open decision, the opponent deciding, a step beginning, a stop or the end),
@@ -88,6 +57,9 @@ pub struct PlayerView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub day_night: Option<super::DayNight>,
     pub players: Players,
+    /// What the selected client providers contributed for this viewer. Recomputed locally.
+    #[serde(skip)]
+    pub places: Option<Arc<super::TablePlaces>>,
     /// The library and graveyard both players share, in a shared-deck game; none otherwise.
     /// In a shared game both players' [`PlayerState::library`] and [`PlayerState::graveyard`]
     /// are empty, every object whose `zone` is `Library` or `Graveyard` is in these piles, and

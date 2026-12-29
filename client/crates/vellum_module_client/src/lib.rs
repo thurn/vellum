@@ -1,22 +1,13 @@
 //! Table contributions that draw from one player's projection of a game.
 
+use vellum_protocol::protocol::{ObjectLabel, TablePlaces};
+
 pub use vellum_messages::{Arg, ModuleMessage, Msg};
 pub use vellum_module::ModuleId;
 pub use vellum_protocol::protocol::{
-    CommanderDamage, ObjectId, ObjectView, PlayerState, PlayerView, Players, Side, ZoneName,
+    CommanderDamage, ObjectId, ObjectView, PlayerState, PlayerView, Players, SeatBadge, Side,
+    ZoneName,
 };
-
-/// A plate beside a seat. The client chooses its layout and visual treatment.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SeatBadge {
-    /// Stable across views and unique among the module's badges for this seat.
-    pub key: String,
-    /// A card in the projection whose face the client may show on the plate.
-    pub card: Option<ObjectId>,
-    pub text: Msg,
-    pub tip: Msg,
-    pub warning: bool,
-}
 
 /// The badges for a seat, in display order. Sides are relative to the viewer.
 pub type SeatBadgeProvider = fn(&PlayerView, Side) -> Vec<SeatBadge>;
@@ -60,5 +51,35 @@ impl ClientRegistration {
     #[must_use]
     pub fn object_label(&self, view: &PlayerView, slot: ObjectId) -> Option<Msg> {
         (self.object_label?)(view, slot)
+    }
+}
+
+/// Evaluate only the registrations selected for this game, in their supplied order.
+/// Each provider sees the same projection, before any table contributions are added.
+pub fn bind_places(view: &mut PlayerView, active: &[ClientRegistration]) {
+    view.places = None;
+    let mut places = TablePlaces::default();
+    for registration in active {
+        if let Some(badges) = registration.seat_badges {
+            for (side, _) in view.players.sides() {
+                for mut badge in badges(view, side) {
+                    badge.key = format!("{}:{}", registration.id.as_str(), badge.key);
+                    if view.badge_face(&badge).is_none() {
+                        badge.card = None;
+                    }
+                    places.badges.push((side, badge));
+                }
+            }
+        }
+        if let Some(label) = registration.object_label {
+            for object in &view.objects {
+                if let Some(label) = ObjectLabel::for_visible(object, |slot| label(view, slot)) {
+                    places.labels.push(label);
+                }
+            }
+        }
+    }
+    if !places.badges.is_empty() || !places.labels.is_empty() {
+        view.places = Some(places.into());
     }
 }

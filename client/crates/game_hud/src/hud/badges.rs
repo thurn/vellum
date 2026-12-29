@@ -78,7 +78,10 @@ use crate::art::day_night;
 use game_table::table::PerSide;
 use place::badge_area;
 
+mod contributions;
 mod place;
+
+use contributions::{Contribution, contributions};
 mod speed;
 
 pub use speed::{on_pager, speeds, spots, write_pulse};
@@ -88,10 +91,6 @@ pub const NAME: &str = "designations";
 
 /// The name of the Ring's emblem (CR 701.54a: "The Ring tempts you").
 const RING: &str = "The Ring";
-
-/// The commander damage from which a plate takes the warning tint (CR 903.10a loses the game
-/// at 21).
-const WARN_DAMAGE: u8 = 15;
 
 /// The designations that have a badge. Protection from everything is drawn on the life orb
 /// instead (`avatar_glow::protection`). The initiative's badge stands where the monarch's does,
@@ -157,6 +156,7 @@ pub struct Plates {
     /// How many commanders have dealt the player damage and the total, so that the plates are
     /// built again when a commander deals more.
     hits: (usize, u32),
+    contributions: u64,
 }
 
 /// The [`Plates`] of the player of each of the first `sides` sides in `played`, the view at rest after the
@@ -173,6 +173,7 @@ pub fn plates_held(sides: usize, played: Option<&PlayerView>) -> PerSide<Plates>
                     .map(|dungeon| (dungeon.room, dungeon.rooms.len())),
                 ring: state.ring_level,
                 day_night: view.day_night,
+                contributions: contributions::key(view, side),
                 hits: (
                     state.commander_damage.len(),
                     (state.commander_damage.iter())
@@ -247,29 +248,6 @@ fn offered(view: &PlayerView, of: impl Fn(ObjectId) -> bool) -> Option<Message> 
     })
 }
 
-/// The commanders that have dealt `side` combat damage in `view`, each with its name and the
-/// total it has dealt (CR 903.10a). The name is `None` while the view does not carry the
-/// commander's card, as the view of a commander in the command zone does not yet.
-fn commander_hits(view: &PlayerView, side: Side) -> Vec<Hit<'_>> {
-    (view.players.at(side).commander_damage.iter())
-        .map(|damage| Hit {
-            id: damage.from.0,
-            name: (view.objects.iter())
-                .find(|o| o.slot == damage.from)
-                .and_then(|object| object.name.as_deref()),
-            amount: damage.amount,
-        })
-        .collect()
-}
-
-/// One commander's damage to a player: the commander's slot, its name when known, and the total.
-#[derive(Clone, Copy)]
-struct Hit<'a> {
-    id: u16,
-    name: Option<&'a str>,
-    amount: u8,
-}
-
 /// The cards the badges' tips show at full size: the designations', the emblems' and the
 /// dungeons'.
 pub fn faces(input: &HudIn<'_>) -> impl Iterator<Item = FaceId> {
@@ -285,17 +263,16 @@ pub fn faces(input: &HudIn<'_>) -> impl Iterator<Item = FaceId> {
         .flat_map(move |view| badges.sides().map(|side| &view.players.at(side).dungeon))
         .flatten()
         .filter_map(move |dungeon| faces?.find(&dungeon.name));
-    let commanders = (input.played.into_iter())
+    let supplied = input
+        .played
+        .into_iter()
         .flat_map(move |view| {
             badges
                 .sides()
-                .flat_map(move |side| commander_hits(view, side))
+                .flat_map(move |side| contributions(view, side))
         })
-        .filter_map(move |hit| faces?.find(hit.name?));
-    designations
-        .chain(emblems)
-        .chain(dungeons)
-        .chain(commanders)
+        .filter_map(move |plate| faces?.find(plate.face?));
+    designations.chain(emblems).chain(dungeons).chain(supplied)
 }
 
 /// The badges of the designations held as the table shows them, and of each player's emblems
@@ -350,13 +327,12 @@ pub fn furniture(input: &HudIn<'_>) -> Option<Element> {
         }
         // On the phone the opponents' totals are on their pager badges (`counts::players`), and
         // a plate there would sit over the badge of another opponent.
-        let pager = input.profile.data().hud.floating_prompt.is_some() && side != Side::YOU;
-        for hit in (input.played)
-            .filter(|_| !pager)
-            .map_or_default(|view| commander_hits(view, side))
-        {
-            badges.extend(badge(input, Shows::Commander(hit), side, along)?);
-            along += 1;
+        let pager = input.pager.is_some() && side != Side::YOU;
+        if !pager && let Some(view) = input.played {
+            for plate in contributions(view, side) {
+                badges.extend(badge(input, Shows::Contribution(&plate), side, along)?);
+                along += 1;
+            }
         }
         if side == Side::YOU
             && let Some(day_night) = input.played.and_then(|view| view.day_night)
@@ -397,7 +373,7 @@ pub fn register(input: &HudIn<'_>) {
     };
     let side = Side::YOU;
     let after = input.played.map_or(0, |view| {
-        commander_hits(view, side).len() + usize::from(view.day_night.is_some())
+        contributions(view, side).count() + usize::from(view.day_night.is_some())
     });
     let count = before_speed(input, side) + usize::from(speed::in_row(input, side)) + after;
     for (area, _) in (0..count).filter_map(|along| badge_area(input, side, along)) {
@@ -428,8 +404,7 @@ enum Shows<'a> {
     /// Whether it is day or night, which belongs to the game.
     DayNight(DayNight),
     Emblem(&'a str, usize),
-    /// A commander and the combat damage it has dealt the badge's holder.
-    Commander(Hit<'a>),
+    Contribution(&'a Contribution<'a>),
     Dungeon(&'a DungeonView),
 }
 
@@ -460,17 +435,12 @@ fn with_mark(
         Shows::Ring(level) => plate
             .child(picture(input, face, area.height, &Msg::hud_badge_emblem()))
             .child(plaque(&level.to_string(), mark)),
-        Shows::Commander(Hit { amount, .. }) => plate
-            // Without the card's face only the number shows: the word would not fit the plate.
-            .children(face.map(|_| picture(input, face, area.height, &Msg::hud_badge_commander())))
+        Shows::Contribution(value) => plate
+            .children(face.map(|_| picture(input, face, area.height, &value.badge.tip)))
             .child(
-                text(&amount.to_string())
+                text(&input.words.format(&value.badge.text))
                     .style(type_style::TIP)
-                    .color(if amount >= WARN_DAMAGE {
-                        color::STAT_DOWN
-                    } else {
-                        color::TEXT
-                    })
+                    .color(value.color())
                     .passes(true),
             ),
         Shows::Speed(speed) => speed::small(input, side, speed, plate),
@@ -487,28 +457,14 @@ fn with_mark(
     }
 }
 
-/// The name of the plate of `hit`, the damage a commander dealt `side`: the commander's name
-/// (or its slot, while the view lacks the card) tells one player's plates apart, and the
-/// seat tells the plates of different players apart.
-fn commander_name(input: &HudIn<'_>, hit: Hit<'_>, title: &str, side: Side) -> String {
-    let label = (input.words).lower(&input.words.format(&Msg::hud_badge_commander_damage()));
-    let id = if hit.name.is_none() {
-        format!(" {}", hit.id)
-    } else {
-        String::new()
-    };
-    match side.index() {
-        0 => format!("Your {label} from {title}{id}"),
-        1 => format!("Opponent's {label} from {title}{id}"),
-        n => format!("Opponent {n}'s {label} from {title}{id}"),
-    }
-}
-
 /// The badge of what `shows`, which `side` holds, and the tip that shows its card.
 fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Option<[Element; 2]> {
     let (area, snaps) = badge_area(input, side, along)?;
     let tuning = input.data.flat.badge;
-    let commander = &input.words.format(&Msg::hud_badge_commander());
+    let fallback = match shows {
+        Shows::Contribution(value) if value.face.is_none() => value.title(input.words),
+        _ => String::new(),
+    };
     let time = &match shows {
         Shows::DayNight(DayNight::Day) => input.words.format(&Msg::hud_badge_day()),
         Shows::DayNight(DayNight::Night) => input.words.format(&Msg::hud_badge_night()),
@@ -517,7 +473,7 @@ fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Optio
     let title = match shows {
         Shows::Designation(designation) => designation.title(),
         Shows::Emblem(title, _) => title,
-        Shows::Commander(hit) => hit.name.unwrap_or(commander),
+        Shows::Contribution(value) => value.face.unwrap_or(&fallback),
         Shows::Dungeon(dungeon) => &dungeon.name,
         Shows::Ring(_) => RING,
         Shows::Speed(_) => "Speed",
@@ -532,7 +488,10 @@ fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Optio
     } else {
         owned(input, shows, title, side)
     };
-    let face = input.faces.and_then(|faces| faces.find(title));
+    let face = match shows {
+        Shows::Contribution(value) => value.face.and_then(|name| input.faces?.find(name)),
+        _ => input.faces.and_then(|faces| faces.find(title)),
+    };
     let plate = Element::new(Role::Region)
         .name(&name)
         .width(area.width)
@@ -553,7 +512,7 @@ fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Optio
         .passes(false);
     let mark = area.height * tuning.crown;
     let mut plate = with_mark(input, plate, (shows, side), face, area, mark);
-    if matches!(shows, Shows::Commander(hit) if hit.amount >= WARN_DAMAGE) {
+    if matches!(shows, Shows::Contribution(value) if value.badge.warning) {
         plate.style.border = Some((color::STAT_DOWN, size::MENU_BORDER).into());
     }
     if let Shows::Emblem(title, _) = shows
@@ -583,7 +542,9 @@ fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Optio
     }
     let room = match shows {
         Shows::Dungeon(dungeon) => dungeon.rooms.get(usize::from(dungeon.room)).cloned(),
-        Shows::Commander(..) => Some(input.words.format(&Msg::hud_badge_commander_damage())),
+        Shows::Contribution(value) if value.face.is_some() || value.commander.is_some() => {
+            Some(input.words.format(&value.badge.tip))
+        }
         _ => None,
     };
     let preview = inspection(input, title, room.as_deref(), face);
@@ -593,8 +554,8 @@ fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Optio
 
 /// The name of what `shows`, titled `title`, as `side`'s: "Your speed", "Opponent's speed".
 fn owned(input: &HudIn<'_>, shows: Shows<'_>, title: &str, side: Side) -> String {
-    if let Shows::Commander(hit) = shows {
-        return commander_name(input, hit, title, side);
+    if let Shows::Contribution(value) = shows {
+        return value.name(input.words, title, side);
     }
     // "Your can't gain life": the rule reads as a phrase, so it keeps no capital.
     let lowered = input.words.lower(title);
