@@ -51,7 +51,11 @@ pub(super) fn recorded_for(checkout: &Path, kind: &str) -> Option<Commit> {
 fn time_prefixes(dirs: &[String], repack_paths: &[String]) -> Vec<String> {
     let mut prefixes = Vec::new();
     for pattern in repack_paths {
-        let prefix = pattern.split('*').next().unwrap_or("").trim_end_matches('/');
+        let prefix = pattern
+            .split('*')
+            .next()
+            .unwrap_or("")
+            .trim_end_matches('/');
         if !prefix.is_empty() && !prefixes.iter().any(|existing: &String| existing == prefix) {
             prefixes.push(prefix.to_owned());
         }
@@ -109,8 +113,9 @@ fn choose_extra(
     }
     let differing =
         changed::between(checkout, recorded, &found.commit).map_err(|e| e.to_string())?;
-    let counts =
-        |path: &String| repack_paths.is_empty() || repack_paths.iter().any(|p| path_matches(p, path));
+    let counts = |path: &String| {
+        repack_paths.is_empty() || repack_paths.iter().any(|p| path_matches(p, path))
+    };
     let mut again: HashSet<String> = changed::between(checkout, &found.commit, &head)
         .map_err(|e| e.to_string())?
         .into_iter()
@@ -273,8 +278,8 @@ impl Trees {
 mod tests {
     use std::cell::RefCell;
 
-    use super::*;
     use super::super::repack::tests::git;
+    use super::*;
 
     const URL: &str = "https://mirror.example";
     const KIND: &str = "cloud-ignite";
