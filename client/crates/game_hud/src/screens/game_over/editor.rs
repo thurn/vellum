@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use game_table::faces::FaceList;
 use game_table::words::Words;
 use glam::Vec2;
-use kit_base::tokens::{color, size, space, type_style};
+use kit_base::tokens::{color, ratio, size, space, type_style};
 use kit_frame::frame::Role;
 use kit_ui::element::{
     Align, Anchor, Element, Justify, Overflow, Position, Shown, TextAlign, column, holder, row,
@@ -113,7 +113,7 @@ impl Editor {
                 control(button(
                     &words.format(&Msg::hud_game_over_view_battlefield()),
                 ))
-                .width((area.width / 3.0).min(size::BUTTON_WIDTH))
+                .width((area.width * ratio::SIDEBOARD_VIEW_WIDTH).min(size::BUTTON_WIDTH))
                 .on_press(Message::Shown(false)),
             );
         let mut body = column()
@@ -131,64 +131,7 @@ impl Editor {
                     .shrink(0.0),
             );
         if let Some(draft) = draft.filter(|d| !d.waiting()) {
-            let preview = draft.preview();
-            let main = preview.main_count;
-            let side = preview.sideboard_count;
-            let side_title =
-                Msg::hud_game_over_side(i64::from(side), i64::from(self.limits.max_sideboard));
-            let main_title =
-                Msg::hud_game_over_main(i64::from(main), i64::from(self.limits.min_main));
-            let mut divider = row()
-                .height(size::BUTTON_HEIGHT / 2.0)
-                .shrink(0.0)
-                .child(count(
-                    &words.format(&main_title),
-                    main < self.limits.min_main,
-                ));
-            let short = draft.basic_deficit();
-            if short > 0 {
-                let chosen = preview
-                    .basic_additions
-                    .iter()
-                    .map(|(n, _)| u16::from(*n))
-                    .sum::<u16>();
-                let title = Msg::hud_game_over_basics(i64::from(chosen), i64::from(short));
-                divider = divider.child(count(&words.format(&title), chosen < short));
-            }
-            let mut footer = row()
-                .height(size::BUTTON_HEIGHT)
-                .shrink(0.0)
-                .align_items(Align::Center)
-                .justify_content(Justify::End);
-            if let Some(error) = &preview.error {
-                footer = footer.child(
-                    text(&words.format(&error.message()))
-                        .style(type_style::CAPTION)
-                        .color(color::STAT_DOWN)
-                        .min_width(0.0)
-                        .grow(1.0)
-                        .line_clamp(2),
-                );
-            }
-            let done = control(primary(&words.format(&Msg::prompt_done())))
-                .width((area.width / 4.0).min(size::BUTTON_WIDTH))
-                .enabled(draft.can_submit())
-                .on_press(Message::Done);
-            body = body
-                .child(
-                    count(&words.format(&side_title), side > self.limits.max_sideboard)
-                        .grow(0.0)
-                        .height(size::BUTTON_HEIGHT / 2.0)
-                        .shrink(0.0),
-                )
-                .child(self.pile(input, Pile::Sideboard, &preview.split.sideboard))
-                .child(divider);
-            if short > 0 {
-                body = body.child(lands(draft, area.width));
-            }
-            body = body
-                .child(self.pile(input, Pile::Main, &preview.split.main))
-                .child(footer.child(done));
+            body = self.edit(body, input, draft);
         } else {
             body = body.justify_content(Justify::Start).child(
                 column().grow(1.0).justify_content(Justify::Center).child(
@@ -209,14 +152,77 @@ impl Editor {
         screen
     }
 
+    fn edit(&self, mut body: Element, input: &Inputs, draft: &SideboardDraft) -> Element {
+        let words = &input.words.0;
+        let area = input.window.safe_rect();
+        let preview = draft.preview();
+        let main = preview.main_count;
+        let side = preview.sideboard_count;
+        let side_title =
+            Msg::hud_game_over_side(i64::from(side), i64::from(self.limits.max_sideboard));
+        let main_title = Msg::hud_game_over_main(i64::from(main), i64::from(self.limits.min_main));
+        let mut divider = row()
+            .height(size::BUTTON_HEIGHT / 2.0)
+            .shrink(0.0)
+            .child(count(
+                &words.format(&main_title),
+                main < self.limits.min_main,
+            ));
+        let short = draft.basic_deficit();
+        if short > 0 {
+            let chosen = preview
+                .basic_additions
+                .iter()
+                .map(|(n, _)| u16::from(*n))
+                .sum::<u16>();
+            let title = Msg::hud_game_over_basics(i64::from(chosen), i64::from(short));
+            divider = divider.child(count(&words.format(&title), chosen < short));
+        }
+        let mut footer = row()
+            .height(size::BUTTON_HEIGHT)
+            .shrink(0.0)
+            .align_items(Align::Center)
+            .justify_content(Justify::End);
+        if let Some(error) = &preview.error {
+            footer = footer.child(
+                text(&words.format(&error.message()))
+                    .style(type_style::CAPTION)
+                    .color(color::STAT_DOWN)
+                    .min_width(0.0)
+                    .grow(1.0)
+                    .line_clamp(2),
+            );
+        }
+        let done = control(primary(&words.format(&Msg::prompt_done())))
+            .width((area.width * ratio::SIDEBOARD_DONE_WIDTH).min(size::BUTTON_WIDTH))
+            .enabled(draft.can_submit())
+            .on_press(Message::Done);
+        body = body
+            .child(
+                count(&words.format(&side_title), side > self.limits.max_sideboard)
+                    .grow(0.0)
+                    .height(size::BUTTON_HEIGHT / 2.0)
+                    .shrink(0.0),
+            )
+            .child(self.pile(input, Pile::Sideboard, &preview.split.sideboard))
+            .child(divider);
+        if short > 0 {
+            body = body.child(lands(draft, area.width, words));
+        }
+        body = body
+            .child(self.pile(input, Pile::Main, &preview.split.main))
+            .child(footer.child(done));
+        body
+    }
+
     fn pile(&self, input: &Inputs, from: Pile, cards: &CardCounts) -> Element {
         let name = match from {
             Pile::Main => "main deck",
             Pile::Sideboard => "sideboard",
         };
         let area = input.window.safe_rect();
-        let width = (area.width / 6.0)
-            .min(area.height / 7.0)
+        let width = (area.width * ratio::SIDEBOARD_CARD_WIDTH)
+            .min(area.height * ratio::SIDEBOARD_CARD_HEIGHT_LIMIT)
             .clamp(size::TARGET, input.layout.card);
         let mut groups = BTreeMap::<_, Vec<_>>::new();
         for (copies, name) in cards {
@@ -235,11 +241,16 @@ impl Editor {
             } else {
                 card = card.child(label(name).passes(true));
             }
-            let badge = label(&format!("×{copies}"))
-                .background(color::SURFACE)
-                .position(Position::Absolute)
-                .inset([Some(space::M), Some(0.0), None, None])
-                .passes(true);
+            let badge = label(
+                &input
+                    .words
+                    .0
+                    .format(&Msg::hud_badge_count(i64::from(*copies))),
+            )
+            .background(color::SURFACE)
+            .position(Position::Absolute)
+            .inset([Some(space::M), Some(0.0), None, None])
+            .passes(true);
             groups.entry(mana).or_default().push(card.child(badge));
         }
         row()
@@ -285,8 +296,12 @@ fn control(element: Element) -> Element {
         .shrink(0.0)
 }
 
-fn lands(draft: &SideboardDraft, width: f32) -> Element {
-    let inline = width >= 5.0 * (2.0 * size::TARGET + space::M) + 6.0 * space::S;
+fn lands(draft: &SideboardDraft, width: f32, words: &Words) -> Element {
+    let pair_width = 2.0 * size::TARGET + space::M;
+    let inline = width
+        >= MATCH_BASICS
+            .iter()
+            .fold(space::S, |total, _| total + pair_width + space::S);
     let additions = &draft.preview().basic_additions;
     let full = additions.iter().map(|(n, _)| u16::from(*n)).sum::<u16>() >= draft.basic_deficit();
     row()
@@ -302,10 +317,12 @@ fn lands(draft: &SideboardDraft, width: f32) -> Element {
                 add,
             };
             let add = control(button(name)).enabled(!full).on_press(choose(true));
-            let remove = control(button(&format!("− {copies}")))
-                .name(&format!("− {name}"))
-                .enabled(copies > 0)
-                .on_press(choose(false));
+            let remove = control(button(
+                &words.format(&Msg::hud_game_over_fewer(i64::from(copies))),
+            ))
+            .name(&words.format(&Msg::hud_game_over_remove(name)))
+            .enabled(copies > 0)
+            .on_press(choose(false));
             let pair = if inline {
                 row()
                     .child(add.grow(1.0).basis(0.0))
