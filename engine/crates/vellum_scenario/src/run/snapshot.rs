@@ -2,9 +2,8 @@
 
 use vellum_card::ManaGain;
 use vellum_card::{Ability, Behavior, CostPart, Effect, Players};
-use vellum_engine::card::{AbilityKind, ObjectAbility, Subtypes, Types};
+use vellum_engine::card::{AbilityKind, ObjectAbility, Types};
 use vellum_engine::chance::Chance;
-use vellum_engine::chosen::ANOTHER;
 use vellum_engine::event::Event;
 use vellum_engine::state::Flag;
 use vellum_engine::{
@@ -32,39 +31,30 @@ pub fn outcome_with(
     small: impl FnMut(&State<Small>, &Step<Small>),
     large: impl FnMut(&State<Large>, &Step<Large>),
 ) -> Result<Vec<Assertion>, Failure> {
-    outcome_for(cards, scenario, false, small, large)
-}
-
-/// The final snapshot for engines that make their own random discards.
-pub(crate) fn oracle_outcome(
-    cards: &'static CardTable,
-    scenario: &Scenario,
-) -> Result<Vec<Assertion>, Failure> {
-    outcome_for(cards, scenario, true, |_, _| {}, |_, _| {})
-}
-
-fn outcome_for(
-    cards: &'static CardTable,
-    scenario: &Scenario,
-    oracle: bool,
-    small: impl FnMut(&State<Small>, &Step<Small>),
-    large: impl FnMut(&State<Large>, &Step<Large>),
-) -> Result<Vec<Assertion>, Failure> {
     with_shared_layout(
         cards,
         scenario,
         Slots::Dealt,
         scenario,
-        |t, s, scenario| snapshot_from(Runner::from_shared_position(t, s), scenario, oracle, small),
-        |t, s, scenario| snapshot_from(Runner::from_shared_position(t, s), scenario, oracle, large),
+        |t, s, scenario| snapshot_from(Runner::from_shared_position(t, s), scenario, small),
+        |t, s, scenario| snapshot_from(Runner::from_shared_position(t, s), scenario, large),
     )
 }
 
 pub(super) fn snapshot_from<L: Layout>(
+    runner: Runner<L>,
+    scenario: &Scenario,
+    mut observe: impl FnMut(&State<L>, &Step<L>),
+) -> Result<Vec<Assertion>, Failure> {
+    play_snapshot(runner, scenario, false, |r, step, _| observe(&r.s, step))
+}
+
+/// Observe the position before each action and once more at the end.
+pub(super) fn play_snapshot<L: Layout>(
     mut runner: Runner<L>,
     scenario: &Scenario,
     oracle: bool,
-    mut observe: impl FnMut(&State<L>, &Step<L>),
+    mut observe: impl FnMut(&Runner<L>, &Step<L>, Option<Action>),
 ) -> Result<Vec<Assertion>, Failure> {
     if oracle {
         runner
@@ -81,14 +71,14 @@ pub(super) fn snapshot_from<L: Layout>(
         runner.upcoming = upcoming(&scenario.actions[i..]);
         let fail = |message| failed(Some(i), message);
         let step = runner.position().map_err(fail)?;
-        observe(&runner.s, &step);
+        observe(&runner, &step, Some(action));
         runner.act(action).map_err(fail)?;
     }
     runner.upcoming = None;
     let fail = |message| failed(None, message);
     let snapshot = runner.snapshot().map_err(fail)?;
     let step = runner.position().map_err(fail)?;
-    observe(&runner.s, &step);
+    observe(&runner, &step, None);
     Ok(snapshot)
 }
 
@@ -581,7 +571,7 @@ impl<L: Layout> Runner<L> {
         ambiguous.then(|| self.snapshot_ref(slot))
     }
 
-    fn snapshot_ref(&self, slot: L::Slot) -> SnapshotRef {
+    pub(super) fn snapshot_ref(&self, slot: L::Slot) -> SnapshotRef {
         let object = self.s.object(slot);
         let zone = object.zone();
         let name = self.public_name(slot);
@@ -639,17 +629,7 @@ impl<L: Layout> Runner<L> {
     pub(super) fn permanent_state(&self, slot: L::Slot) -> PermanentState {
         let object = self.s.object(slot);
         let derived = self.s.derived(slot);
-        let all_creature_types = derived.subtypes.has_creature_type(ANOTHER);
-        let subtypes = derived
-            .subtypes
-            .iter(self.t.subtypes())
-            .filter(|subtype| {
-                !all_creature_types
-                    || !subtype
-                        .card_type()
-                        .intersects(Types::CREATURE.union(Types::KINDRED))
-            })
-            .fold(Subtypes::NONE, Subtypes::with);
+        let (subtypes, all_creature_types) = self.snapshot_subtypes(slot);
         PermanentState {
             colors: derived.colors,
             types: derived.types,

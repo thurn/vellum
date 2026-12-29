@@ -18,6 +18,9 @@ if TYPE_CHECKING:
 def check(exporter: Exporter, assertion: Json, p: Position) -> None:
     """Queues `assertion` to run at `p`, or records why XMage cannot check it there."""
     what = cast(str, assertion["assert"])
+    if what == "SpellState":
+        exporter.export.skipped.append("SpellState: no XMage harness check yet")
+        return
     if what == "Decision":
         exporter.export.skipped.append("Decision: Vellum's decision surface")
         return

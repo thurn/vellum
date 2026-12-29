@@ -130,3 +130,74 @@ fn scoped_dump_preserves_witnesses_and_generated_seeds_in_order() {
     }
     panic!("the last dump page did not end the listing");
 }
+
+#[test]
+fn checkpoints_read_the_face_cast_after_the_last_answer() {
+    use serde_json::{Value, json};
+    use vellum_cards::names::{BLAZE, CALLOUS_SELL_SWORD, FLEECEMANE_LION, GRIZZLY_BEARS};
+
+    let cards = [BLAZE, CALLOUS_SELL_SWORD, FLEECEMANE_LION, GRIZZLY_BEARS];
+    let path = std::env::temp_dir().join(format!("checkpoint-cards-{}", std::process::id()));
+    fs::write(&path, cards.join("\n")).unwrap();
+    let mut command = Command::new(env!("CARGO_BIN_EXE_vellum_scenario"));
+    command.args(["dump", "--cards"]).arg(&path);
+    for card in cards {
+        command.args(["--card", card]);
+    }
+    let plain = command.output().unwrap();
+    let checked = command.arg("--checkpoints").output().unwrap();
+    fs::remove_file(path).unwrap();
+    assert!(plain.status.success() && checked.status.success());
+    let plain = String::from_utf8(plain.stdout).unwrap();
+    assert!(!plain.contains("SpellState"));
+    let mut seen = [false; 4];
+    for line in String::from_utf8(checked.stdout).unwrap().lines() {
+        let entry: Value = serde_json::from_str(line).unwrap();
+        assert!(entry.get("failure").is_none(), "{}", entry["failure"]);
+        let actions = entry["actions"].as_array().unwrap();
+        let trace = entry["trace"].as_array().unwrap();
+        assert_eq!(actions.len(), trace.len());
+        for (i, action) in actions.iter().enumerate() {
+            let fact = &action["assertion"];
+            if fact["assert"] == "Monstrous" && fact["card"] == FLEECEMANE_LION {
+                seen[3] |= fact["monstrous"] == true;
+            }
+            if fact["assert"] != "SpellState" || fact["depth"] != 0 {
+                continue;
+            }
+            assert_eq!(trace[i]["kind"], "Priority");
+            let state = &fact["state"];
+            match trace[i]["stack"][0]["name"].as_str().unwrap() {
+                "Burn Together" => {
+                    assert_eq!(actions[i - 1]["kind"], "Target");
+                    assert_eq!(state["colors"], json!(["Red"]));
+                    assert_eq!(state["types"], json!(["SORCERY"]));
+                    assert_eq!(state["mana_value"], 1);
+                    assert!(state["pt"].is_null());
+                    seen[0] = true;
+                }
+                BLAZE => {
+                    assert_eq!(actions[i - 1]["kind"], "Target");
+                    let x = actions[i - 2]["pick"]["n"].as_u64().unwrap();
+                    assert_eq!(state["colors"], json!(["Red"]));
+                    assert_eq!(state["types"], json!(["SORCERY"]));
+                    assert_eq!(state["mana_value"], x + 1);
+                    seen[1] |= x > 0;
+                }
+                GRIZZLY_BEARS => {
+                    assert_eq!(actions[i - 1]["action"], "Cast");
+                    assert_eq!(
+                        state,
+                        &json!({
+                            "colors": ["Green"], "types": ["CREATURE"], "subtypes": ["Bear"],
+                            "all_creature_types": false, "mana_value": 2, "pt": [2, 2]
+                        })
+                    );
+                    seen[2] = true;
+                }
+                _ => {}
+            }
+        }
+    }
+    assert_eq!(seen, [true; 4]);
+}

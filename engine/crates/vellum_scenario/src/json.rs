@@ -6,7 +6,7 @@
 //! with the type's fields and the dump's attributes. The compiler holds a mirror to its type:
 //! it reads every field it lists by name, and matches an enum's variants exhaustively.
 
-use crate::run::oracle_outcome;
+use crate::run::with_snapshot;
 use crate::{Position, trace};
 use serde::{Serialize, Serializer};
 use vellum_card::{CardDef, PlayerDesignation};
@@ -23,7 +23,7 @@ pub(crate) use fields::{
 };
 use vellum_scenario_types::{
     Action, Assertion, Counters, Ending, GameFormat, Permanent, PermanentState, Pick, PlayerSetup,
-    Scenario, Setup, SharedSetup, SnapshotRef,
+    Scenario, Setup, SharedSetup, SnapshotRef, SpellState,
 };
 
 /// A value type this module serializes through its mirror. Sealed: the mirrors are here.
@@ -424,6 +424,20 @@ struct SnapshotRefDef {
 }
 
 #[derive(Serialize)]
+#[serde(remote = "SpellState")]
+struct SpellStateDef {
+    #[serde(serialize_with = "color_names")]
+    colors: Colors,
+    #[serde(serialize_with = "type_names")]
+    types: Types,
+    #[serde(serialize_with = "subtype_names")]
+    subtypes: Subtypes,
+    all_creature_types: bool,
+    mana_value: u32,
+    pt: Option<(i16, i16)>,
+}
+
+#[derive(Serialize)]
 #[serde(remote = "PermanentState")]
 struct PermanentStateDef {
     #[serde(serialize_with = "color_names")]
@@ -652,6 +666,11 @@ enum AssertionDef {
         object: SnapshotRef,
         value: u8,
     },
+    SpellState {
+        depth: u16,
+        #[serde(with = "SpellStateDef")]
+        state: SpellState,
+    },
     StackObject {
         depth: u16,
         name: &'static str,
@@ -729,7 +748,7 @@ struct Entry<'a> {
 pub fn to_json(table: &'static CardTable, cards: &[(&str, &[Scenario])]) -> String {
     let entries: Vec<Entry> = cards
         .iter()
-        .flat_map(|&(card, scenarios)| scenarios.iter().map(move |s| entry(table, card, s)))
+        .flat_map(|&(card, scenarios)| scenarios.iter().map(move |s| entry(table, card, s, false)))
         .collect();
     serde_json::to_string_pretty(&entries).expect("scenarios always serialize")
 }
@@ -739,12 +758,28 @@ pub fn to_json(table: &'static CardTable, cards: &[(&str, &[Scenario])]) -> Stri
 /// oracle exporters (§17.2), one line per scenario, so a reader can hash and export each line
 /// on its own.
 pub fn entry_json(table: &'static CardTable, card: &str, scenario: &Scenario) -> String {
-    serde_json::to_string(&entry(table, card, scenario)).expect("scenarios always serialize")
+    dump_entry(table, card, scenario, false)
 }
 
-fn entry<'a>(table: &'static CardTable, card: &'a str, scenario: &Scenario) -> Entry<'a> {
+/// One line of the oracle dump, optionally checking spells at priority after a cast.
+pub fn dump_entry(
+    table: &'static CardTable,
+    card: &str,
+    scenario: &Scenario,
+    checkpoints: bool,
+) -> String {
+    serde_json::to_string(&entry(table, card, scenario, checkpoints))
+        .expect("scenarios always serialize")
+}
+
+fn entry<'a>(
+    table: &'static CardTable,
+    card: &'a str,
+    scenario: &Scenario,
+    checkpoints: bool,
+) -> Entry<'a> {
     let cards = facts::named(table.cards(), card, scenario);
-    let (mut scenario, snapshot) = with_snapshot(table, scenario);
+    let (mut scenario, snapshot) = with_snapshot(table, scenario, checkpoints);
     // Says of a game that its cards alone make one for ante that it is.
     scenario.setup.ante = scenario.setup.plays_for_ante()
         || (cards.keys()).any(|name| table.get(name).is_some_and(CardDef::is_only_for_ante));
@@ -759,27 +794,5 @@ fn entry<'a>(table: &'static CardTable, card: &'a str, scenario: &Scenario) -> E
         trace,
         failure,
         cards,
-    }
-}
-
-/// `scenario` with the assertions of its final snapshot after its own actions, and the index
-/// of the first; unchanged where Vellum fails it, which [`trace`] then reports. The longer list
-/// of actions is leaked: the dump is written once.
-fn with_snapshot(table: &'static CardTable, scenario: &Scenario) -> (Scenario, Option<usize>) {
-    match oracle_outcome(table, scenario) {
-        Ok(facts) if !facts.is_empty() => {
-            let actions: Vec<Action> = scenario
-                .actions
-                .iter()
-                .copied()
-                .chain(facts.into_iter().map(Action::assert))
-                .collect();
-            let extended = Scenario {
-                actions: Vec::leak(actions),
-                ..*scenario
-            };
-            (extended, Some(scenario.actions.len()))
-        }
-        _ => (*scenario, None),
     }
 }

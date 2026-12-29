@@ -110,9 +110,8 @@ COLORS: Mapping[str, str] = {
     "Colorless": "COLORLESS",
 }
 
-# Asserts about Vellum's decision surface (who decides what among how many candidates) have no
-# Forge counterpart: Forge's questions are its own. They are left unchecked and counted.
-UNCHECKED_ASSERTS: frozenset[str] = frozenset({"Decision"})
+# Forge asks its own questions and cannot yet check spell characteristics.
+UNCHECKED_ASSERTS: frozenset[str] = frozenset({"Decision", "SpellState"})
 
 
 @dataclass(frozen=True)
@@ -509,6 +508,7 @@ def export(
             refuse_random_piles(described, entry)
             steps: list[JsonObject] = []
             unchecked = 0
+            reasons: list[str] = []
             snapshot = cast("int | None", entry.get("snapshot"))
             paid_as_made = False
             # The players whose pool Forge's AI may have left otherwise than Vellum did.
@@ -670,15 +670,11 @@ def export(
                         mixed_pools.add(action["player"])
                     unchecked += 1
                     continue
+                assertion = cast(JsonObject, action.get("assertion", {}))
                 if (
-                    action["action"] == "Assert"
-                    and cast(JsonObject, action["assertion"])["assert"] == "ManaPool"
-                    and cast(JsonObject, action["assertion"])["player"] in mixed_pools
-                    and any(
-                        cast(
-                            list[int], cast(JsonObject, action["assertion"])["amounts"]
-                        )
-                    )
+                    assertion.get("assert") == "ManaPool"
+                    and assertion["player"] in mixed_pools
+                    and any(cast(list[int], assertion["amounts"]))
                 ):
                     unchecked += 1
                     continue
@@ -769,6 +765,8 @@ def export(
                     steps.append(snapshot_advance[1])
                 if converted is None:
                     unchecked += 1
+                    if assertion.get("assert") == "SpellState":
+                        reasons.append("SpellState: no Forge harness check yet")
                 else:
                     resolve_cast_before(steps, converted, actions, trace, i)
                     place(converted, position)
@@ -798,6 +796,8 @@ def export(
                 "unchecked": unchecked,
                 **{key: setup[key] for key in ("day_night",) if key in setup},
             }
+            if reasons:
+                scenario["unchecked_reasons"] = reasons
             if sick := sick_setup(setup):
                 scenario["sick"] = sick
             if trace and (last := last_setup_choice(steps, trace[0])) is not None:

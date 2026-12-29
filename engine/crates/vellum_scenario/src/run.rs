@@ -10,6 +10,7 @@ use vellum_engine::{
 
 pub(crate) mod answer;
 mod assertion;
+mod checkpoints;
 mod layouts;
 mod live;
 mod snapshot;
@@ -19,9 +20,9 @@ use crate::setup::{Slots, setup_shared, with_shared_layout};
 use crate::{Action, AutomaticTake, Failure, Forced, Pick, Position, Scenario};
 pub use answer::{answer, describe};
 use answer::{option_index, pick_in, taking};
+pub(crate) use checkpoints::with_snapshot;
 pub use layouts::{LayoutComparison, plays_alike_in_both_layouts, plays_alike_with_batches};
 pub use live::Live;
-pub(crate) use snapshot::oracle_outcome;
 pub use snapshot::{mana_activation, outcome, outcome_with};
 
 /// The exact profile, except that a question with one answer stops too: the runner answers it
