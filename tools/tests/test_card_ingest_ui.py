@@ -178,7 +178,9 @@ def test_decision_stall_rejects_only_its_card_without_replaying_it(
 
     fake = Fakes()
     monkeypatch.setattr(
-        ui.script, "subprocess", SimpleNamespace(Popen=FakeProcess, PIPE=subprocess.PIPE)
+        ui.script,
+        "subprocess",
+        SimpleNamespace(Popen=FakeProcess, PIPE=subprocess.PIPE),
     )
     monkeypatch.setattr(ui, "build", lambda: "")
     monkeypatch.setattr(ui, "swept", fake.swept)
