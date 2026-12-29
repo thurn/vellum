@@ -19241,5 +19241,21 @@
     "extra": [
       "many"
     ]
+  },
+  "Earthshape": {
+    "reason": "wording",
+    "note": "\"Its power\" right after \"Earthbend 3\" refers to the same targeted land as \"that land's power\". \"Each creature ... gain\" matches \"each creature ... gains\".",
+    "missing": [
+      "land"
+    ],
+    "extra": []
+  },
+  "Chong and Lily, Nomads": {
+    "reason": "wording",
+    "note": "\"Whenever you attack with one or more Bards\" means the same as \"Whenever one or more Bards you control attack\". \"+X/+0 until end of turn, where X is the number of lore counters on Sagas you control\" gives the same power bonus as \"+1/+0 until end of turn for each lore counter among Sagas you control\".",
+    "missing": [
+      "among"
+    ],
+    "extra": []
   }
 }
