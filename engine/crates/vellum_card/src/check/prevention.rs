@@ -454,19 +454,21 @@ const fn reflected(scope: super::Scope<'_>, effect: &Effect, then: AbilityIx) ->
             ..
         } = effect
     {
-        let bad_filter = match effect {
-            Effect::PreventDamage {
-                to:
-                    Recipients::Both(
-                        Players::You,
-                        Objects::All {
-                            zone: Zone::Battlefield,
-                            filter,
-                        },
-                    ),
-                ..
-            } => filter.needs_a_resolution() || filter.reads_chosen(),
-            _ => false,
+        let bad_filter = if let Effect::PreventDamage {
+            to:
+                Recipients::Both(
+                    Players::You,
+                    Objects::All {
+                        zone: Zone::Battlefield,
+                        filter,
+                    },
+                ),
+            ..
+        } = effect
+        {
+            filter.needs_a_resolution() || filter.reads_chosen()
+        } else {
+            false
         };
         if from.needs_a_resolution() || from.reads_chosen() || bad_filter {
             Err(Malformed::ShieldFilter)

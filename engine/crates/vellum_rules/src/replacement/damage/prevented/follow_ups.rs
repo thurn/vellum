@@ -154,7 +154,7 @@ fn carry_out<L: Layout>(
     crate::coverage::hit(ability);
     if ability.kind() == vellum_card::AbilityKind::Triggered {
         // "Whenever damage from a creature is prevented this way": queue a separate triggered
-        // ability for each prevented creature source (see CR 615.5, CR 603.12).
+        // ability for each prevented creature source (see CR 615.5; see CR 603.12).
         let Some(source) = carried else {
             return Ok(());
         };
