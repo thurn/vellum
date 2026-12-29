@@ -191,6 +191,12 @@ impl Ctx {
                     "instant and/or sorcery cards",
                     1,
                 );
+                // "If there are four or more cards exiled with this artifact".
+                let things = if *objects == Objects::ExiledWithThis {
+                    things.replacen("the cards", "cards", 1)
+                } else {
+                    things
+                };
                 are_blocking(&many, *objects, &things)
                     .or_else(|| Some(format!("there are {many} {things}")))
             }

@@ -141,6 +141,7 @@ impl Ctx {
             | KeywordEffect::NextSpellHasStorm(..)
             | KeywordEffect::NextSpellMayFlash(_)
             | KeywordEffect::NextResolveToHand { .. }
+            | KeywordEffect::ExileOnResolve(_)
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::DestroyThenDamageByPower { .. }
             | KeywordEffect::ExtraTurn(_)

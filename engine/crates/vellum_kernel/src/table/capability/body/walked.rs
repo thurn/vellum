@@ -188,7 +188,8 @@ pub(super) fn walked_capabilities(effect: &Effect) -> Capabilities {
             | vellum_card::StackEffect::ExileAndReturnAtEndStep(_)
             | vellum_card::StackEffect::ExileOnResolveWith(..)
             | vellum_card::StackEffect::MayExileLinkedAsResolves(_),
-        ) = instruction
+        )
+        | Effect::Keyword(vellum_card::KeywordEffect::ExileOnResolve(_)) = instruction
         {
             walked.set(walked.get() | Capability::RemembersCast.bit());
         }

@@ -289,6 +289,7 @@ impl<L: Layout> State<L> {
                 | Memo::EmblemOf(_)
                 | Memo::ReturnSource(_)
                 | Memo::ExileOfferedBy(_)
+                | Memo::ExilesAsResolves(_)
                 | Memo::WasBlocking(_)
                 | Memo::BlockedEarlierBy(_)
                 | Memo::InBlockThisTurnWith(_)

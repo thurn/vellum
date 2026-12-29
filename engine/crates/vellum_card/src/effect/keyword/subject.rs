@@ -104,6 +104,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellHasStorm(..)
             | KeywordEffect::NextSpellMayFlash(_)
             | KeywordEffect::NextResolveToHand { .. }
+            | KeywordEffect::ExileOnResolve(_)
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::DestroyThenDamageByPower { .. }
             // Its permanents are the subject of the sentence, not the player.

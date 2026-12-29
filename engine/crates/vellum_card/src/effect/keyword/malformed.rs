@@ -1,7 +1,7 @@
 //! What the definition check asks of a keyword's instruction by itself ([`crate::Malformed`]).
 
 use super::{KeywordEffect, next_resolve};
-use crate::effect::Players;
+use crate::effect::{Objects, Players};
 use crate::ids::Zone;
 
 impl KeywordEffect {
@@ -17,7 +17,10 @@ impl KeywordEffect {
                 _,
                 Players::EachPlayer | Players::EachOpponent | Players::EachOther(_),
             ) => Err(crate::Malformed::Under),
-            KeywordEffect::Bolster { .. }
+            KeywordEffect::ExileOnResolve(
+                Objects::TriggeredOn | Objects::TriggeredOnIn(Zone::Stack),
+            )
+            | KeywordEffect::Bolster { .. }
             | KeywordEffect::Blight { .. }
             | KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::PairedWith(_)
@@ -106,6 +109,9 @@ impl KeywordEffect {
             | KeywordEffect::ChangeLoyalty(_) => Ok(()),
             KeywordEffect::CumulativeUpkeepAction(upkeep) => upkeep_limit(&upkeep.limit),
             KeywordEffect::WishUnrevealed { to, .. } => wished_to(*to),
+            KeywordEffect::ExileOnResolve(_) => Err(crate::Malformed::NotYet(
+                "a spell exiled as it resolves other than \"that spell\"",
+            )),
             KeywordEffect::NextResolveToHand { spells, from, .. } => {
                 next_resolve::check(spells, *from)
             }

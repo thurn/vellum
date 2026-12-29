@@ -7,7 +7,7 @@ use super::super::filters::Kind;
 use super::super::words::{list, number, types as type_words, with_article};
 use crate::Cost;
 use crate::characteristics::Types;
-use crate::effect::{Amount, Effect, Objects, PickLimit, Players};
+use crate::effect::{Amount, Condition, Effect, Objects, PickLimit, Players};
 use crate::filter::Filter;
 use vellum_card::KeepEffect;
 
@@ -341,6 +341,14 @@ impl Ctx {
     /// "it".
     pub(super) fn choose_at_random(&mut self, among: Objects) -> Vec<String> {
         let clause = self.clause(Players::You, ("choose", "chooses"), |c| {
+            // "If there are four or more cards exiled with this artifact, choose one of them at
+            // random": the ability's condition has just named them.
+            if among == Objects::ExiledWithThis
+                && let Some(Condition::Compare(Amount::Count(Objects::ExiledWithThis), ..)) =
+                    c.ability.and_then(|ability| ability.condition())
+            {
+                return "one of them at random".to_owned();
+            }
             // "A card at random exiled with this enchantment": "at random" follows the noun.
             if among == Objects::ExiledWithThis {
                 return format!("a card at random exiled with {}", c.this);

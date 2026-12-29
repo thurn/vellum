@@ -697,6 +697,10 @@ pub enum Memo<L: Layout = Small> {
     /// `StackEffect::MayExileLinkedAsResolves`), linked to each object the spell remembers for it
     /// ([`Memo::ExileOfferedBy`]). Ends when the spell leaves the stack.
     ExileOfferedTo(Seat),
+    /// An ability of the object the link names has this spell exiled as it resolves and linked to
+    /// that object ([`vellum_card::KeywordEffect::ExileOnResolve`]). A spell remembers each such
+    /// object. Ends when the spell leaves the stack.
+    ExilesAsResolves(Link<L>),
 }
 
 impl<L: Layout> Memo<L> {
@@ -802,6 +806,7 @@ impl<L: Layout> Memo<L> {
             | Memo::EmblemOf(_)
             | Memo::ReturnSource(_)
             | Memo::ExileOfferedBy(_)
+            | Memo::ExilesAsResolves(_)
             | Memo::WasBlocking(_)
             | Memo::BlockedEarlierBy(_)
             | Memo::InBlockThisTurnWith(_)

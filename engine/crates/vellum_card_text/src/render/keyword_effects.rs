@@ -407,6 +407,10 @@ impl Ctx {
             | KeywordEffect::NextSpellReduction(_)
             | KeywordEffect::NextSpellLifeCost
             | KeywordEffect::NextSpellCascade(_) => self.next_spell_effect(effect),
+            KeywordEffect::ExileOnResolve(spells) => vec![format!(
+                "exile {} instead of putting it into a graveyard as it resolves",
+                self.objects(spells)
+            )],
             KeywordEffect::NextResolveToHand {
                 player,
                 spells,

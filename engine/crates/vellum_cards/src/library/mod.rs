@@ -263,6 +263,7 @@ pub mod linked;
 pub mod linked_emblems_and_wishes;
 mod linked_exile_faces;
 pub mod linked_search_and_attached;
+mod linked_spells;
 mod locked_and_returned;
 mod looked_casts_and_shares;
 mod lose_hold_choose;

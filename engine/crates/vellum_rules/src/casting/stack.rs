@@ -22,8 +22,8 @@ use crate::state::{
 use crate::table::{Capabilities, Capability, GameTable};
 
 use super::{
-    adventure::finish_adventure, counter_exile, exile_offer, exile_return, omen::finish_omen,
-    plotted_spell, to_hand,
+    adventure::finish_adventure, counter_exile, exile_offer, exile_return, linked_exile,
+    omen::finish_omen, plotted_spell, to_hand,
 };
 
 /// Takes a spell off the stack for an effect that moves its card to `to` without its
@@ -100,6 +100,9 @@ pub(crate) fn finish_inset<L: Layout>(
     {
         return exile_offer::finish(s, t, sink, entry, spell, exiler);
     }
+    if t.can(Capability::RemembersCast) && linked_exile::exiled(s, t, sink, entry, spell, true)? {
+        return Ok(());
+    }
     if t.can(Capability::RemembersCast) && exile_return::applies(s, t, sink, entry, spell, true)? {
         return exile_return::finish(s, t, sink, entry, spell);
     }
@@ -122,7 +125,8 @@ pub(crate) fn finish_inset<L: Layout>(
 }
 
 /// [`finish_resolving`] in a game with a card that has buyback or rebound, or that has spells
-/// become plotted ([`plotted_spell`]) or go to a hand ([`to_hand`]) as they resolve.
+/// become plotted ([`plotted_spell`]), exiled linked to a permanent ([`linked_exile`]) or go to a
+/// hand ([`to_hand`]) as they resolve.
 ///
 /// Buyback ([CR 702.27a]): "If the buyback cost was paid, put this spell into its owner's hand
 /// instead of into that player's graveyard as it resolves."
@@ -180,6 +184,11 @@ fn resolved_elsewhere<L: Layout>(
         && let Some(exiler) = exile_offer::accepted(s, sink, spell)?
     {
         return exile_offer::finish(s, t, sink, entry, spell, exiler);
+    }
+    if let Some(spell) = s.spell(spell)
+        && linked_exile::exiled(s, t, sink, entry, spell, another)?
+    {
+        return Ok(());
     }
     if let Some(spell) = s.spell(spell)
         && exile_return::applies(s, t, sink, entry, spell, another)?
