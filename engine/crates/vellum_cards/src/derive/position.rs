@@ -22,6 +22,7 @@ mod funds;
 pub(super) mod partners;
 pub(super) mod targets;
 
+pub(super) use funds::distinguish_lands;
 pub(super) use partners::printed;
 
 /// The turn a scenario's main phase is in, player 0 active.

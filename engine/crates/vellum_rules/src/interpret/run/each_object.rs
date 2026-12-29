@@ -30,8 +30,8 @@ impl<L: Layout> Run<'_, '_, L> {
     /// followed in the order written for one object before the next object's turn
     /// (see [CR 608.2c](https://yawgatog.com/resources/magic-rules/#R6082c)): "The
     /// controller of the spell or ability follows its instructions in the order written."
-    /// Nothing in the rules orders the objects, so they take their turns in the order the
-    /// engine holds them, with two exceptions. Where each player is offered a cost to stop the
+    /// The objects usually take their turns in the order the engine holds them. Where each
+    /// player is offered a cost to stop the
     /// effect ([`Effect::UnlessAny`]), the order matters to what they pay, and the controller of
     /// the spell or ability chooses which object is next while someone may still pay
     /// (see CR 608.2d, and [`Run::next_of_yours`]). Where the controller of each carries out the effect
@@ -39,9 +39,10 @@ impl<L: Layout> Run<'_, '_, L> {
     /// battlefield, once for each however many cards it was ([`Run::one_for_each_permanent`]),
     /// and a player chooses which of theirs is next ([`Run::next_of_a_controller`]). Where that
     /// effect is only to create tokens, every token enters in one event
-    /// ([`Run::tokens_for_each`]). Where it is only a search that leaves what it finds in the
-    /// library ([`Found::KeepWithoutShuffle`]), [`Objects::Those`] is also what the turns before
-    /// found, which the search doesn't find again.
+    /// ([`Run::tokens_for_each`]). Where the effect creates copies separately, use game order so
+    /// slot numbering cannot change their entry order. Where the effect is only a search that
+    /// leaves what it finds in the library ([`Found::KeepWithoutShuffle`]), [`Objects::Those`]
+    /// includes what the turns before found, which the search doesn't find again.
     #[inline(never)]
     pub(super) fn for_each_object(&mut self, objects: Objects, effect: &'static Effect) -> Flow {
         let (mut before, outer) = (self.registers.outcome, self.registers.each);
@@ -93,6 +94,15 @@ impl<L: Layout> Run<'_, '_, L> {
         let keeps_found = keeps_found(effect);
         // Each target in `Objects::Target` names a single permanent, never a whole token stack.
         let one_per_target = matches!(objects, Objects::Target(_));
+        let copy_order =
+            if !by_controllers && left.several() && matches!(effect, Effect::CreateCopies { .. }) {
+                Some(self.in_game_order(left)?)
+            } else {
+                None
+            };
+        let mut copies = copy_order
+            .as_ref()
+            .map_or(&[][..], |order| order.as_slice());
         while let Some(first) = left.min(|slot| slot) {
             let object = if by_controllers {
                 self.next_of_a_controller(left)?
@@ -101,7 +111,7 @@ impl<L: Layout> Run<'_, '_, L> {
             {
                 self.next_of_yours(left)?
             } else {
-                first
+                copies.first().copied().unwrap_or(first)
             };
             let each = if (split || one_per_target)
                 && self.state().has_stacks()
@@ -124,6 +134,12 @@ impl<L: Layout> Run<'_, '_, L> {
                 left.remove(object);
                 object
             };
+            // A split can leave more copies to make from this stack.
+            if let [slot, rest @ ..] = copies
+                && !left.contains(*slot)
+            {
+                copies = rest;
+            }
             self.registers.each = Some(each);
             self.registers.outcome = before;
             self.carry_out(effect)?;
