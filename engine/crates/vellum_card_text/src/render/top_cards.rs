@@ -318,6 +318,7 @@ impl Ctx {
             | Amount::ChosenNumber
             | Amount::TimesReplicated
             | Amount::SacrificedForSpell
+            | Amount::TwoToTheX
             | Amount::TimesKicked
             | Amount::TimesKickedOf(_)
             | Amount::DamageTakenThisTurn(_)

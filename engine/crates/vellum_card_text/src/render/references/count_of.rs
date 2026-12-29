@@ -101,6 +101,7 @@ impl Ctx {
             // counters on this creature" after "whenever you gain life".
             // After a payment of {X}, the number is X.
             Amount::ThatMany if self.paid_x => format!("X {plural}"),
+            Amount::TwoToTheX => format!("2ˣ {plural}"),
             Amount::Times(n, Amount::X) => {
                 let times = match n {
                     2 => "twice".to_owned(),

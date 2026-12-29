@@ -182,6 +182,8 @@ impl Scope<'_> {
                             by: 1..,
                         },
                     )
+                    // "A number of stun counters on it equal to three minus X".
+                    | Amount::Difference(Amount::Fixed(_), Amount::X)
                     // "The greatest mana value among cards in exile".
                     | Amount::Greatest(
                         crate::Stat::ManaValue,

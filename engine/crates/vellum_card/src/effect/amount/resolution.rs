@@ -17,6 +17,7 @@ impl Amount {
             | Amount::SnowManaSpent
             | Amount::PlayersLost => false,
             Amount::X
+            | Amount::TwoToTheX
             | Amount::ThatMany
             | Amount::CountersPaid
             | Amount::TotalPowerPaid

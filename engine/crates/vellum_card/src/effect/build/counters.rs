@@ -656,6 +656,24 @@ pub const fn move_counters_among(from: Objects, to: Objects, kind: CounterKind) 
     Effect::Choice(crate::ChoiceEffect::MoveCountersAmong { from, to, kind })
 }
 
+/// [`crate::KeywordEffect::MoveCounters`], to be put in an [`Effect::Keyword`]: "Move X [kind] counters from [from] onto [to]" in a reflexive ability, where X is what was
+/// paid: the number that [`super::reflexive_carrying`] carries out of a
+/// [`may_pay`] of a cost with {X} in it ([CR 603.12]). Tester of the Tangential.
+///
+/// [CR 603.12]: https://yawgatog.com/resources/magic-rules/#R60312
+pub const fn move_paid_counters(
+    from: Objects,
+    to: Objects,
+    kind: CounterKind,
+) -> crate::KeywordEffect {
+    crate::KeywordEffect::MoveCounters {
+        from,
+        to,
+        kind,
+        count: Amount::Carried,
+    }
+}
+
 /// [`crate::ChoiceEffect::DuplicateCounterKind`]: "Choose a counter on [to]. Give that permanent
 /// or player another counter of that kind."
 pub const fn duplicate_counter_kind(to: Recipients) -> Effect {

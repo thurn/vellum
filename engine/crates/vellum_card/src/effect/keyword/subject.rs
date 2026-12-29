@@ -90,6 +90,7 @@ impl KeywordEffect {
             | KeywordEffect::CantBeCountered(_)
             | KeywordEffect::MoveAllCounters { .. }
             | KeywordEffect::MoveAllCountersOfKind { .. }
+            | KeywordEffect::MoveCounters { .. }
             | KeywordEffect::CopyKeywordCounters { .. }
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)

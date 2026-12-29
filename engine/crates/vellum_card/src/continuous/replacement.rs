@@ -131,7 +131,8 @@ impl Replacement {
     /// enters are the cards exiled to pay the cost of the spell that became it (Murktide
     /// Regent's "for each instant and sorcery card exiled with it"; see [CR 607.2q]). The
     /// amount can also count permanents before this one enters, multiply that count
-    /// ([`Amount::Times`]), or take the greatest count across players ([`Amount::Most`]).
+    /// ([`Amount::Times`]), or take the greatest count across players ([`Amount::Most`]). A
+    /// number minus X ([`Amount::Difference`]) is no counters where X is larger.
     ///
     /// [CR 614.1c]: https://yawgatog.com/resources/magic-rules/#R6141c
     /// [CR 107.3m]: https://yawgatog.com/resources/magic-rules/#R1073m

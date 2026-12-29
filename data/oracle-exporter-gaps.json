@@ -14343,5 +14343,11 @@
     "card": "Gluttonous Hellkite",
     "scenario": "A copy of Gluttonous Hellkite's ability adds what it sacrifices to the same spell",
     "gap": "The exporter's target for Strionic Resonator, the triggered ability on the stack, is left unused by XMage, which fails with actions still queued. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tester of the Tangential",
+    "scenario": "The counters stay where their recipient was removed in response",
+    "gap": "The exporter only has a cast wait until no spell is on the stack, so XMage casts Lightning Bolt in response to the ability that offers the payment of {X}, before the reflexive ability has a target. The scripted target is then left unused."
   }
 ]

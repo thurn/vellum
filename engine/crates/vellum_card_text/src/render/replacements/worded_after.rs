@@ -57,10 +57,12 @@ impl Ctx {
                 | Rewrite::EntersWithCounterChoice { .. },
                 crate::Condition::Paid(CastingKind::Escape),
             ) => Some(first.replacen(" enters with ", " escapes with ", 1)),
+            // "If X is 2 or less, it enters tapped", after the sentence that names the creature.
             (
                 Rewrite::EntersWithCounters(..) | Rewrite::EntersWithCountersAnd(..),
                 crate::Condition::Paid(_),
-            ) => {
+            )
+            | (Rewrite::EntersTapped, crate::Condition::Compare(crate::Amount::X, ..)) => {
                 let test = self.condition(condition);
                 let first = first.replacen(&self.this, "it", 1);
                 Some(format!("if {test}, {first}"))

@@ -32,6 +32,7 @@ impl KeywordEffect {
             | KeywordEffect::Incubate { .. } => Some(CounterKind::PlusOne),
             KeywordEffect::EmpowerJace(_) => Some(CounterKind::Loyalty),
             KeywordEffect::Blight { .. } => Some(CounterKind::MinusOne),
+            KeywordEffect::MoveCounters { kind, .. } => Some(*kind),
             KeywordEffect::NextSpellMayFlash(next) => next.enters_with,
             KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::PairedWith(_)

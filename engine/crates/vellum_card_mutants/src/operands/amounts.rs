@@ -598,6 +598,10 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             ),
         ],
         Amount::X => vec![("X + 1".to_owned(), Amount::Plus(1, &Amount::X))],
+        Amount::TwoToTheX => vec![
+            ("2^X + 1".to_owned(), Amount::Plus(1, &Amount::TwoToTheX)),
+            ("twice X".to_owned(), Amount::Times(2, &Amount::X)),
+        ],
         Amount::TriggeringX => vec![
             ("X + 1".to_owned(), Amount::Plus(1, &Amount::TriggeringX)),
             (

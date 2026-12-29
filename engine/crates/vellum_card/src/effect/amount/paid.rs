@@ -30,6 +30,7 @@ impl Amount {
             | Amount::ChosenNumber
             | Amount::TimesReplicated
             | Amount::SacrificedForSpell
+            | Amount::TwoToTheX
             | Amount::TimesKicked
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent

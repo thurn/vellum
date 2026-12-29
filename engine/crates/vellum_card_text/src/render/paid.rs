@@ -561,6 +561,7 @@ impl Ctx {
             amount,
             Amount::Fixed(_)
                 | Amount::X
+                | Amount::TwoToTheX
                 | Amount::ThatMany
                 | Amount::CountersPaid
                 | Amount::TotalPowerPaid

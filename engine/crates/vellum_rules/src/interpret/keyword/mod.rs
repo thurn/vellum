@@ -210,6 +210,14 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::MoveAllCountersOfKind { from, to, kind } => Ok(
             crate::zones::counters::moved::all_of_kind(run, from, to, kind)?,
         ),
+        KeywordEffect::MoveCounters {
+            from,
+            to,
+            kind,
+            count,
+        } => Ok(crate::zones::counters::moved::up_to(
+            run, from, to, kind, count,
+        )?),
         KeywordEffect::NextSpellCantBeCountered(players) => next_spell::instruction(run, players),
         KeywordEffect::CantBeCountered(spells) => next_spell::protect_now(run, spells),
         KeywordEffect::NextSpellHas(players, keyword) => next_spell::give(run, players, keyword),

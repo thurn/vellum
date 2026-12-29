@@ -486,6 +486,7 @@ pub(super) fn defined<L: Layout>(
         | Amount::ChosenNumber
         | Amount::TimesReplicated
         | Amount::SacrificedForSpell
+        | Amount::TwoToTheX
         | Amount::TimesKicked
         | Amount::TimesKickedOf(_)
         | Amount::DamageTakenThisTurn(_)
