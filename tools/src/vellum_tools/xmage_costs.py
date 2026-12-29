@@ -275,17 +275,32 @@ def puts_hand_card_without_asking(exporter: Exporter, source: str | None) -> boo
 
 
 def crew_picks(
-    exporter: Exporter, who: str, p: Position, *, alternate: bool = False
+    exporter: Exporter,
+    who: str,
+    p: Position,
+    *,
+    alternate: bool = False,
+    teamwork: bool = False,
 ) -> None:
-    """The creatures tapped to crew, then a skip: Vellum stops asking once they have the power
-    needed, but in a game with a card that asks who crewed, where XMage always offers any other
-    untapped creature too. The skip is optional, as XMage asks no more once none is left.
+    """Queue the creatures tapped for crew, saddle or teamwork, then an optional stop.
+
+    Vellum can finish once the picks have enough power. XMage keeps offering untapped
+    creatures while any remain.
     """
     at = exporter.index + 1
     picked = False
     while at < len(exporter.actions):
         position = exporter.trace[at]
         answer = exporter.actions[at]
+        if (
+            teamwork
+            and not picked
+            and answer["action"] == "Answer"
+            and answer["kind"] in ("Target", "TargetCount")
+        ):
+            # Spell targets are announced before costs are paid and have their own queue.
+            at += 1
+            continue
         if alternate:
             # XMage asks whether to use the alternate cost, even when tapping cannot pay.
             # Vellum only asks when both costs are legal. In either case the next pick
@@ -323,6 +338,7 @@ def crew_picks(
         # A creature tapped past the power needed, or the end of those, is an "up to" choice.
         scripted = answer["action"] == "Answer" and (
             answer.get("kind") == "ChooseObject"
+            and (not teamwork or position.purpose == "crew")
             or answer.get("kind") == "ChooseUpTo"
             and position.purpose in ("crew", "saddle")
         )

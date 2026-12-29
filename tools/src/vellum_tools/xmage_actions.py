@@ -159,7 +159,7 @@ def cast_spell(exporter: Exporter, action: Json, p: Position) -> None:
     )
     teamwork = exporter.cards.casting_bit(card, "Teamwork", cost_face)
     if teamwork is not None and chosen.costs >> teamwork & 1:
-        xmage_costs.crew_picks(exporter, who, p)
+        xmage_costs.crew_picks(exporter, who, p, teamwork=True)
     if cast_payment is not None:
         exporter.emit(cast_payment)
     if objects is None and face == 0 and not action["costs"]:

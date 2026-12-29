@@ -1,4 +1,4 @@
-"""Crew payments that XMage asks in a different order from Vellum."""
+"""Crew and teamwork payments that XMage asks differently from Vellum."""
 
 from types import SimpleNamespace
 from typing import Any, cast
@@ -6,6 +6,9 @@ from typing import Any, cast
 import pytest
 
 from vellum_tools import keyword_costs, xmage_costs
+from vellum_tools.xmage import Exporter
+from vellum_tools.xmage_java import Export, Faces
+from vellum_tools.xmage_trace import Position
 
 
 def test_crew_with_an_alternate_cost_still_uses_the_keyword() -> None:
@@ -75,3 +78,87 @@ def test_alternate_crew_payments(choice: int | None, forced: bool) -> None:
     assert id(answer) in taken
     if choice is not None:
         assert id(actions[1]) in taken
+
+
+def test_paid_teamwork_stops_after_the_creature_pick_that_follows_a_target() -> None:
+    card = "Cruel Alliance"
+    spell: keyword_costs.Json = {
+        "action": "Cast",
+        "player": 0,
+        "card": card,
+        "face": 0,
+        "costs": 1,
+    }
+    target: keyword_costs.Json = {
+        "action": "Answer",
+        "player": 0,
+        "kind": "Target",
+        "pick": {"pick": "Card", "card": "Air Elemental"},
+    }
+    payment: keyword_costs.Json = {
+        "action": "Answer",
+        "player": 0,
+        "kind": "ChooseObject",
+        "pick": {"pick": "Card", "card": "Grizzly Bears"},
+    }
+    start: keyword_costs.Json = {"turn": 1, "active": 0, "step": "PrecombatMain"}
+    setup = {
+        **start,
+        "players": [
+            {
+                "battlefield": [
+                    {"card": "Grizzly Bears"},
+                    {"card": "Swooping Protector"},
+                ]
+            },
+            {"battlefield": [{"card": "Air Elemental"}]},
+        ],
+    }
+    face = {
+        "name": card,
+        "abilities": [{"kind": "Spell", "targets": [{"kind": "Creature"}]}],
+        "casting": [{"bit": 0, "keyword": "Teamwork", "alternative": False}],
+    }
+    entry: keyword_costs.Json = {
+        "setup": setup,
+        "actions": [spell, target, payment],
+        "cards": {card: {"shape": "Single", "faces": [face]}},
+    }
+    exporter = Exporter(
+        entry, Faces({}, {}, {}, {}, {}), Export(card, "teamwork", "teamwork")
+    )
+    stack = [{"name": card, "controller": 0, "spell": True}]
+    position = {
+        **start,
+        "decider": 0,
+        "stack": [],
+        "flips": [],
+        "taps": [],
+        "forced": [],
+    }
+    casting = Position.of({**position, "kind": "Priority"})
+    aiming = Position.of(
+        {**position, "kind": "Target", "purpose": "target", "stack": stack}
+    )
+    paying = Position.of(
+        {**position, "kind": "ChooseObject", "purpose": "crew", "stack": stack}
+    )
+    exporter.trace = [casting, aiming, paying]
+
+    exporter.cast(spell, casting)
+    exporter.index = 1
+    exporter.answer(target, aiming)
+    exporter.index = 2
+    exporter.answer(payment, paying)
+
+    assert exporter.taken == {id(payment)}
+    assert [
+        line
+        for line in exporter.lines
+        if line.startswith(("setChoice", "setOptionalChoice", "addTarget"))
+    ] == [
+        'setChoice(playerA, "Yes");',
+        'setChoice(playerA, "Grizzly Bears");',
+        "setOptionalChoice(playerA, 1, PhaseStep.PRECOMBAT_MAIN, TestPlayer.CHOICE_SKIP);",
+        'addTarget(playerA, "Air Elemental");',
+    ]
