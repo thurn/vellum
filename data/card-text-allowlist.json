@@ -16702,9 +16702,9 @@
   },
   "Sarek, Federation Ambassador": {
     "reason": "wording",
-    "note": "\"A card for every five\" is the count divided by five, rounded down.",
+    "note": "\"A card for every five\" is the count divided by five, rounded down, and \"if you draw three or more cards this way\" reads how many that draw drew.",
     "diff": [
-      "Sarek, Federation Ambassador: federation — at the beginning of combat on your turn , draw a [-card for every five-] {+number of cards equal to the number of+} creature types among non-Borg creatures you control {+divided by five , rounded down+} . if you draw three or more cards this way , put two +1/+1 counters on each creature you control ."
+      "Sarek, Federation Ambassador: federation — at the beginning of combat on your turn , draw a [-card for every five-] {+number of cards equal to the number of+} creature types among non-Borg creatures you control {+divided by five , rounded down+} . if [-you draw three or more cards this way-] {+that many is at least 3+} , put two +1/+1 counters on each creature you control ."
     ]
   },
   "Right of Vengeance": {
