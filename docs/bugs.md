@@ -15,6 +15,16 @@ was not found and fixed in the same session. Newest first.
   whichever ability that is. The scenario "Aradesh gains double strike after the
   enlisted creature has died" checks the bonus.
 
+- A permanent with both an unrestricted and a restricted tap-for-mana ability of
+  the same color (`Tablet of Discovery`, which taps for `{R}` or for restricted
+  `{R}{R}`) collapsed both into a single `Opt::Mana` option at priority, so
+  activating the restricted ability always ran the unrestricted one instead.
+  `mana::priority` now offers a restricted tap-for-mana ability by ability index
+  whenever it shares a color with a plain tap-for-mana ability on the same
+  permanent, and dispatches it via `pay::activate_as::<_, true>`. Guard:
+  `Tablet of Discovery`'s generated differential scenario activates its second
+  mana ability and checks the mana pool against XMage and Forge.
+
 - A new effect that unblocks what one removed blocker alone had blocked
   (`KeywordEffect::RemoveFromCombatUnblocking`) asked for the memory of earlier
   blocks without the step that records declared blocks

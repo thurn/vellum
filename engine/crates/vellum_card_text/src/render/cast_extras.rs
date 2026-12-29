@@ -50,6 +50,54 @@ pub(super) fn cheaper_copy(
 }
 
 impl Ctx {
+    /// Permissions whose wording differs from the general `permit_cast` form:
+    /// - "You may play that card this turn" after milling one card (`permit_milled_this_turn`).
+    /// - "For each of those cards, its owner may play it until the end of their next turn"
+    ///   (`owners_may_play_until_next_end`).
+    pub(super) fn permit_special_cast(
+        &mut self,
+        player: Players,
+        cards: Objects,
+        duration: Duration,
+        terms: CastTerms,
+    ) -> Option<Vec<String>> {
+        if player == Players::OwnerOf(cards)
+            && cards == Objects::Those
+            && duration == Duration::EndOfTheirNextTurn
+            && terms == CastTerms::PLAIN.played()
+        {
+            return Some(vec![
+                "for each of those cards, its owner may play it until the end of their next turn"
+                    .to_owned(),
+            ]);
+        }
+        if cards == Objects::Milled
+            && duration == Duration::EndOfTurn
+            && terms == CastTerms::PLAIN.played().worded_this_turn()
+        {
+            self.may = true;
+            return Some(vec![self.clause(player, ("play", "plays"), |_| {
+                "that card this turn".to_owned()
+            })]);
+        }
+        if player == Players::You
+            && cards == Objects::Those
+            && duration == Duration::EndOfTurn
+            && terms
+                == CastTerms::PLAIN
+                    .any_mana()
+                    .exiled_instead()
+                    .worded_this_turn()
+        {
+            return Some(vec![
+                "you may cast it this turn, and mana of any type can be spent to cast that spell"
+                    .to_owned(),
+                "if that spell would be put into a graveyard, exile it instead".to_owned(),
+            ]);
+        }
+        None
+    }
+
     /// "During any turn you attacked with a commander, you may play that card", of a permission that
     /// asks for something done that turn. It lasts as long as the card stays exiled, which the text
     /// leaves to be read.

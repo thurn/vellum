@@ -72,7 +72,7 @@ pub(crate) fn play_land<L: Layout>(
         && s.object(slot).zone() == Zone::Exile
         && !permitted_lands(s, t, player).contains(slot)
         && super::exiled::use_once_each_turn(s, t, player, slot, None)?;
-    if s.object(slot).zone() == Zone::Exile {
+    if matches!(s.object(slot).zone(), Zone::Exile | Zone::Graveyard) {
         limit::use_up(s, t, player, slot);
     } else if s.object(slot).zone() == Zone::Outside {
         if permitted_lands(s, t, player).contains(slot) {
@@ -615,7 +615,10 @@ pub(crate) fn permitted_lands<L: Layout>(
     for p in s.cast_permissions() {
         if limit::lets_play(s, t, player, &p)
             && s.is_current(p.card)
-            && matches!(s.object(p.card.slot).zone(), Zone::Exile | Zone::Outside)
+            && matches!(
+                s.object(p.card.slot).zone(),
+                Zone::Exile | Zone::Outside | Zone::Graveyard
+            )
             && land_face(s, t, p.card.slot).is_some()
             && !crate::continuous::rule_change::prohibits_land_from_zone(
                 s,

@@ -13,6 +13,20 @@ use crate::filter::Filter;
 
 use super::{Checked, Malformed, Scope};
 
+/// Whether `owner_of` and `cards` name the same set of permitted cards in `const` context.
+const fn same_permitted_objects(a: &Objects, b: &Objects) -> bool {
+    match (a, b) {
+        (Objects::Those, Objects::Those)
+        | (Objects::Milled, Objects::Milled)
+        | (Objects::ExiledThisWay, Objects::ExiledThisWay)
+        | (Objects::Each, Objects::Each)
+        | (Objects::Carried, Objects::Carried)
+        | (Objects::TriggeredOn, Objects::TriggeredOn) => true,
+        (Objects::Target(x), Objects::Target(y)) => x.index() == y.index(),
+        _ => false,
+    }
+}
+
 /// How long the effect `effect` starts lasts, if it says so and one of these durations could be
 /// asked of it.
 #[allow(
@@ -219,6 +233,16 @@ impl Scope<'_> {
                 Err(Malformed::DuringTheirNextTurn)
             }
             Some(Duration::EndOfTheirNextTurn | Duration::UntilTheirNextEndStep) => match effect {
+                Effect::PermitCast {
+                    player: Players::OwnerOf(owned),
+                    cards,
+                    ..
+                }
+                | Effect::PermitCastFreeFor {
+                    player: Players::OwnerOf(owned),
+                    cards,
+                    ..
+                } if same_permitted_objects(owned, cards) => Ok(()),
                 Effect::PermitCast {
                     player:
                         Players::OwnerOf(_)

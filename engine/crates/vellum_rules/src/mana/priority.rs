@@ -53,6 +53,14 @@ fn needs_ability_options<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) 
     }) || (t.can(Capability::ActivationTax) && super::limits::is_taxed(s, t, slot))
 }
 
+/// Whether `a` is a restricted tap-for-mana ability producing a color in `colors`.
+fn is_restricted_tap(a: &Ability, colors: u8) -> bool {
+    is_tap_for_mana(a)
+        && a.spend().is_some()
+        && !a.timing().needs_priority()
+        && a.produces().colors & colors != 0
+}
+
 /// Whether `a` taps for restricted mana of several terms, as "{T}: Add two mana in any
 /// combination of colors. Spend this mana only to cast Lesson spells." does.
 fn is_restricted_product(a: &Ability) -> bool {
@@ -504,6 +512,11 @@ fn activate_unpriced<L: Layout>(
     let (kinds, consume) = (printed.produces().colors, is_consumed(printed));
     if kinds.is_power_of_two() {
         let color = ManaColor::ALL[lowest_kind(kinds)];
+        if printed.spend().is_some() {
+            return super::pay::activate_as::<L, true>(
+                s, t, sink, permanent, color, consume, None, None,
+            );
+        }
         return activate_consuming(s, t, sink, permanent, color, consume);
     }
     s.ask(Pending::ManaColor { slot, ability });
@@ -525,9 +538,17 @@ pub(crate) fn activate_chosen<L: Layout>(
         unreachable!("a color among a color's candidates");
     };
     let color = ManaColor::ALL[lowest_kind(colors.0)];
-    let consume = s
+    let (consume, restricted) = s
         .abilities(t, permanent.slot())
-        .any(|(id, printed)| id == ability && is_consumed(printed));
+        .find(|&(id, _)| id == ability)
+        .map_or((false, false), |(_, p)| {
+            (is_consumed(p), p.spend().is_some())
+        });
+    if restricted {
+        return super::pay::activate_as::<L, true>(
+            s, t, sink, permanent, color, consume, None, None,
+        );
+    }
     activate_consuming(s, t, sink, permanent, color, consume)
 }
 
@@ -571,6 +592,12 @@ pub(crate) fn is_standalone_activate<L: Layout>(
                                 && needs_ability_options(s, t, slot),
                         ))
             }))
+        || (t.can(Capability::RemembersMana)
+            && s.abilities(t, slot).any(|(a, p)| {
+                a == ability
+                    && s.abilities(t, slot)
+                        .any(|(_, o)| is_simple(o) && is_restricted_tap(p, o.produces().colors))
+            }))
 }
 
 /// Whether `ability` of the permanent in `slot` is a mana ability that priority offers as an
@@ -585,7 +612,8 @@ pub(crate) fn is_instant<L: Layout>(
     ability: ObjectAbility,
 ) -> bool {
     (t.can_either(Capability::InstantMana, Capability::PricedMana)
-        || t.can_either(Capability::SacrificeAlternative, Capability::ManaChanges))
+        || t.can_either(Capability::SacrificeAlternative, Capability::ManaChanges)
+        || t.can(Capability::RemembersMana))
         && is_priority_mana(s, t, slot, ability)
 }
 
@@ -714,6 +742,13 @@ fn add_activations<L: Layout, const AT_PRIORITY: bool>(
         let plain = source(s, t, player, slot, d);
         // A Treasure that also taps for restricted mana is sacrificed by an option of its own, below.
         let named = plain.filter(|&(.., consumed)| !consumed || !kept_restricted(slot));
+        let plain_kinds = named.map_or(0, |(kinds, ..)| kinds);
+        // Offer a restricted tap ability by index when an unrestricted one shares its color.
+        let overlap = if AT_PRIORITY && remembers {
+            plain_kinds & more
+        } else {
+            0
+        };
         let kinds = if individual {
             intrinsic_now(s, t, player, slot, d)
                 | named
@@ -743,14 +778,15 @@ fn add_activations<L: Layout, const AT_PRIORITY: bool>(
         if t.can(Capability::ActivationTax) {
             super::raised::options(s, t, player, slot, &funds, out)?;
         }
-        if rich && can_tap(s, t, player, slot, d) {
+        if (rich || overlap != 0) && can_tap(s, t, player, slot, d) {
             for (ability, a) in s.abilities(t, slot) {
                 if a.kind() != AbilityKind::Mana {
                     continue;
                 }
                 let words = s.ability_words(t, slot, ability);
                 let raised = is_raised(s, t, player, slot, a);
-                let tap_product = is_tap_product(a, individual)
+                let tap_product = (is_tap_product(a, individual)
+                    || (overlap != 0 && is_restricted_tap(a, overlap)))
                     && !raised
                     && super::toll::can_pay_added(s, t, player, slot)
                     && allowed(s, t, slot, a, player, || words)

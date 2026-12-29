@@ -36,30 +36,38 @@ pub(crate) fn permit_instruction<L: Layout>(
         Some(player)
     };
     let cards = run.scene().objects(cards);
-    let duration = match duration {
+    let expiry = match duration {
         // "For as long as you control this creature" (see CR 611.2b): the source holds the
         // permission, which ends as it leaves or changes control.
-        vellum_card::Duration::WhileSource(_) => crate::continuous::lasting(duration, run.you()),
-        vellum_card::Duration::EndOfTurn => Duration::EndOfTurn,
-        vellum_card::Duration::UntilYourNextEndStep => {
-            Duration::until_your_next_end_step(run.you())
+        vellum_card::Duration::WhileSource(_) => {
+            Expiry::Fixed(crate::continuous::lasting(duration, run.you()))
         }
-        vellum_card::Duration::UntilYourNextUpkeep => Duration::until_your_next_upkeep(run.you()),
-        vellum_card::Duration::UntilNextEndStep => Duration::UntilNextEndStep,
-        vellum_card::Duration::EndOfYourNextTurn => Duration::end_of_your_next_turn(run.you()),
+        vellum_card::Duration::EndOfTurn => Expiry::Fixed(Duration::EndOfTurn),
+        vellum_card::Duration::UntilYourNextEndStep => {
+            Expiry::Fixed(Duration::until_your_next_end_step(run.you()))
+        }
+        vellum_card::Duration::UntilYourNextUpkeep => {
+            Expiry::Fixed(Duration::until_your_next_upkeep(run.you()))
+        }
+        vellum_card::Duration::UntilNextEndStep => Expiry::Fixed(Duration::UntilNextEndStep),
+        vellum_card::Duration::EndOfYourNextTurn => {
+            Expiry::Fixed(Duration::end_of_your_next_turn(run.you()))
+        }
         // "Until your next turn, players may play cards they exiled this way": "you" is the
         // controller of the ability, whoever the player permitted is (see CR 109.5).
-        vellum_card::Duration::UntilYourNextTurn => Duration::until_your_next_turn(run.you()),
-        // "They may play those cards until the end of their next turn": the player permitted.
-        vellum_card::Duration::EndOfTheirNextTurn => {
-            Duration::end_of_your_next_turn(player.unwrap_or_else(|| run.you()))
+        vellum_card::Duration::UntilYourNextTurn => {
+            Expiry::Fixed(Duration::until_your_next_turn(run.you()))
         }
-        // "Until that player's next end step, they may play that card": the player permitted.
-        vellum_card::Duration::UntilTheirNextEndStep => {
-            Duration::until_your_next_end_step(player.unwrap_or_else(|| run.you()))
+        // "They may play those cards until the end of their next turn" (see CR 611.2a): each
+        // permitted player gets an expiry on their own next turn.
+        vellum_card::Duration::EndOfTheirNextTurn => Expiry::EndOfTheirNextTurn,
+        // "Until that player's next end step, they may play that card": each permitted player's
+        // own next end step.
+        vellum_card::Duration::UntilTheirNextEndStep => Expiry::UntilTheirNextEndStep,
+        vellum_card::Duration::Indefinite => Expiry::Fixed(Duration::Indefinite),
+        vellum_card::Duration::UntilAnotherExiledWithThis => {
+            Expiry::Fixed(Duration::UntilAnotherExiled)
         }
-        vellum_card::Duration::Indefinite => Duration::Indefinite,
-        vellum_card::Duration::UntilAnotherExiledWithThis => Duration::UntilAnotherExiled,
         vellum_card::Duration::WhileControlled
         | vellum_card::Duration::WhileAttached
         | vellum_card::Duration::WhileAffectedHas(_)
@@ -77,8 +85,27 @@ pub(crate) fn permit_instruction<L: Layout>(
         | vellum_card::Duration::DuringTheirNextTurn
         | vellum_card::Duration::EndOfCombat => no_primitive(&duration),
     };
-    permit_cards(run, player, cards, duration, terms, free_matching)?;
+    permit_cards_with_expiry(run, player, cards, expiry, terms, free_matching)?;
     Ok(Outcome::acted_on(run.state(), cards))
+}
+
+/// How each card's permission expires: either one shared duration, or a duration counted from the
+/// turn of the specific player permitted to play that card (see CR 611.2a).
+#[derive(Clone, Copy)]
+enum Expiry {
+    Fixed(Duration),
+    EndOfTheirNextTurn,
+    UntilTheirNextEndStep,
+}
+
+impl Expiry {
+    const fn for_player(self, seat: Seat) -> Duration {
+        match self {
+            Expiry::Fixed(duration) => duration,
+            Expiry::EndOfTheirNextTurn => Duration::end_of_your_next_turn(seat),
+            Expiry::UntilTheirNextEndStep => Duration::until_your_next_end_step(seat),
+        }
+    }
 }
 
 /// Lets `player`, or with none the owner of each, cast the cards of `cards` on the stated
@@ -90,6 +117,24 @@ pub(crate) fn permit_cards<L: Layout>(
     player: Option<Seat>,
     cards: Bitboard<L::Slot>,
     duration: Duration,
+    terms: CastTerms,
+    free_matching: bool,
+) -> Result<(), Full> {
+    permit_cards_with_expiry(
+        run,
+        player,
+        cards,
+        Expiry::Fixed(duration),
+        terms,
+        free_matching,
+    )
+}
+
+fn permit_cards_with_expiry<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Option<Seat>,
+    cards: Bitboard<L::Slot>,
+    expiry: Expiry,
     terms: CastTerms,
     free_matching: bool,
 ) -> Result<(), Full> {
@@ -109,6 +154,7 @@ pub(crate) fn permit_cards<L: Layout>(
         let player = player
             .or_else(|| run.state().object(slot).owner())
             .unwrap_or_else(|| run.taker());
+        let duration = expiry.for_player(player);
         // See CR 701.18b: "To play a card means to play that card as a land or to cast that card
         // as a spell, whichever is appropriate." The permission records whether it plays a land.
         let card = run.state().object_ref(slot);

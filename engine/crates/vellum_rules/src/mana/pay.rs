@@ -634,7 +634,7 @@ fn makes_amount(a: &crate::card::Ability) -> u8 {
 /// `amount`, for one of its mana abilities that makes that much mana: a source whose mana
 /// abilities make two amounts is planned as two classes, one per amount.
 #[allow(clippy::too_many_lines, clippy::too_many_arguments)]
-fn activate_as<L: Layout, const RESTRICTED: bool>(
+pub(super) fn activate_as<L: Layout, const RESTRICTED: bool>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,

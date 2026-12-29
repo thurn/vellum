@@ -67,6 +67,43 @@ pub const fn permit_cast(
     }
 }
 
+/// [`Effect::PermitCast`]: "[player] may play that card this turn", bound to the card or cards
+/// that the last mill instruction of this resolution milled ([`Objects::Milled`]), including
+/// playing a milled land card ([CR 701.18b], [CR 701.17c]).
+///
+/// Each milled card gets its own permission tied to that incarnation ([CR 400.7]), so a card that
+/// leaves the graveyard or exile and returns loses its permission, and an empty mill grants none.
+/// Ark of Hunger, Tablet of Discovery.
+///
+/// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+/// [CR 701.17c]: https://yawgatog.com/resources/magic-rules/#R70117c
+/// [CR 701.18b]: https://yawgatog.com/resources/magic-rules/#R70118b
+pub const fn permit_milled_this_turn(player: Players) -> Effect {
+    permit_cast(
+        player,
+        Objects::Milled,
+        Duration::EndOfTurn,
+        CastTerms::PLAIN.played().worded_this_turn(),
+    )
+}
+
+/// [`Effect::PermitCast`]: "For each of [cards], its owner may play it until the end of their
+/// next turn." Each card's owner receives an independent permission expiring in the cleanup step
+/// of that owner's next turn ([CR 611.2a], [CR 701.18b]), bound to that incarnation of the card
+/// ([CR 400.7]). Suspend Aggression.
+///
+/// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+/// [CR 611.2a]: https://yawgatog.com/resources/magic-rules/#R6112a
+/// [CR 701.18b]: https://yawgatog.com/resources/magic-rules/#R70118b
+pub const fn owners_may_play_until_next_end(cards: Objects) -> Effect {
+    permit_cast(
+        Players::OwnerOf(cards),
+        cards,
+        Duration::EndOfTheirNextTurn,
+        CastTerms::PLAIN.played(),
+    )
+}
+
 /// [`Effect::PermitCastFreeFor`]: "[player] may play [cards] [duration]. You may cast [`free_for`]
 /// spells this way without paying their mana costs", on `terms`, as Nahiri, Forged in Fury says of
 /// Equipment spells.

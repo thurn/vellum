@@ -209,8 +209,12 @@ fn takes<L: Layout>(t: &GameTable, s: &State<L>, action: &Action, o: Opt<L>) -> 
                     && s.abilities(t, slot).any(|(ix, a)| {
                         ix == ability
                             && a.produces().colors == ManaSet::one(color).colors
-                            && !(is_consumed(a)
-                                && s.abilities(t, slot).any(|(_, other)| is_simple(other)))
+                            && !((is_consumed(a) || a.spend().is_some())
+                                && s.abilities(t, slot).any(|(_, other)| {
+                                    is_simple(other)
+                                        && (is_consumed(a)
+                                            || other.produces().colors & a.produces().colors != 0)
+                                }))
                     })
             }
             _ => false,

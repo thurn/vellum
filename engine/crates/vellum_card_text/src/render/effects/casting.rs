@@ -23,6 +23,7 @@ impl Ctx {
                 duration,
                 terms,
             } => Self::play_those_under_yours(player, cards, duration, terms)
+                .or_else(|| self.permit_special_cast(player, cards, duration, terms))
                 .unwrap_or_else(|| self.permit_cast(player, cards, duration, terms)),
             Effect::PermitCastFreeFor {
                 player,
