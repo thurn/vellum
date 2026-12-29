@@ -29,5 +29,32 @@ pub static CARD: CardDef = Printed::SuddenDisappearance
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const DISAPPEARANCE: &str = Card::SuddenDisappearance;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Sudden Disappearance exiles only the targeted player's nonlands")
+                .hand(P0, &[DISAPPEARANCE])
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Prop::GreenCreature,
+                    ],
+                )
+                .battlefield(P1, &[Prop::Vanilla])
+                .actions(&[
+                    ME.casts(DISAPPEARANCE),
+                    ME.targets_player(ME),
+                    Resolve,
+                    ME.has(Zone::Exile, Prop::GreenCreature, 1),
+                    THEM.controls(Prop::Vanilla, 1),
+                    ME.controls(Card::Plains, 6),
+                ]),
+        ];
 }
