@@ -32,25 +32,26 @@ pub static CARD: CardDef = Printed::RedemptionArc
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Detaching Redemption Arc ends the goad on the creature",
-    )
-    .interaction(&[Card::Naturalize])
-    .hand(P0, &[Card::RedemptionArc])
-    .hand(P1, &[Card::Naturalize])
-    .battlefield(P0, &[Card::Plains, Card::Plains, Card::Plains])
-    .battlefield(P1, &[Prop::Vanilla, Card::Forest, Card::Forest])
-    .library(P0, &[Card::Plains, Card::Plains])
-    .library(P1, &[Card::Forest, Card::Forest])
-    .actions(&[
-        ME.casts(Card::RedemptionArc),
-        THEM.passes(),
-        advance_to(2, TurnStep::BeginningOfCombat),
-        THEM.casts(Card::Naturalize),
-        Resolve,
-        ME.has(Zone::Graveyard, Card::RedemptionArc, 1),
-        THEM.passes(),
-        THEM.done_attacking(),
-        THEM.attacking(Prop::Vanilla, 0),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Detaching Redemption Arc ends the goad on the creature")
+                .interaction(&[Card::Naturalize])
+                .hand(P0, &[Card::RedemptionArc])
+                .hand(P1, &[Card::Naturalize])
+                .battlefield(P0, &[Card::Plains, Card::Plains, Card::Plains])
+                .battlefield(P1, &[Prop::Vanilla, Card::Forest, Card::Forest])
+                .library(P0, &[Card::Plains, Card::Plains])
+                .library(P1, &[Card::Forest, Card::Forest])
+                .actions(&[
+                    ME.casts(Card::RedemptionArc),
+                    THEM.passes(),
+                    advance_to(2, TurnStep::BeginningOfCombat),
+                    THEM.casts(Card::Naturalize),
+                    Resolve,
+                    ME.has(Zone::Graveyard, Card::RedemptionArc, 1),
+                    THEM.passes(),
+                    THEM.done_attacking(),
+                    THEM.attacking(Prop::Vanilla, 0),
+                ]),
+        ];
 }

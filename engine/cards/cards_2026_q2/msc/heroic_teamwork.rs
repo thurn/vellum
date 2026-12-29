@@ -15,7 +15,11 @@ pub static CARD: CardDef = Printed::HeroicTeamwork
     .abilities(&[Ability::spell()
         .target(&TargetSpec::creature().range(1, 2))
         .effect(&sequence(&[
-            modify(target(), &[Modification::ModifyPt(2, 1)], Duration::EndOfTurn),
+            modify(
+                target(),
+                &[Modification::ModifyPt(2, 1)],
+                Duration::EndOfTurn,
+            ),
             if_then(Condition::Paid(CastingKind::Teamwork), &draw(you(), 1)),
         ]))])
     .casting(&[CastingOption::Teamwork(3)])

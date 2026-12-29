@@ -48,7 +48,12 @@ pub mod scenarios {
             .hand(P0, &[Card::BeastMode])
             .battlefield(
                 P0,
-                &[Card::Forest, Card::Forest, Card::HillGiant, Card::GrizzlyBears],
+                &[
+                    Card::Forest,
+                    Card::Forest,
+                    Card::HillGiant,
+                    Card::GrizzlyBears,
+                ],
             )
             .actions(&[
                 USING_TEAMWORK,
@@ -64,7 +69,12 @@ pub mod scenarios {
             .hand(P0, &[Card::BeastMode])
             .battlefield(
                 P0,
-                &[Card::Forest, Card::Forest, Card::HillGiant, Card::GrizzlyBears],
+                &[
+                    Card::Forest,
+                    Card::Forest,
+                    Card::HillGiant,
+                    Card::GrizzlyBears,
+                ],
             )
             .actions(&[
                 ME.casts(Card::BeastMode),
@@ -80,7 +90,12 @@ pub mod scenarios {
             .hand(P1, &[Card::Murder])
             .battlefield(
                 P0,
-                &[Card::Forest, Card::Forest, Card::HillGiant, Card::GrizzlyBears],
+                &[
+                    Card::Forest,
+                    Card::Forest,
+                    Card::HillGiant,
+                    Card::GrizzlyBears,
+                ],
             )
             .battlefield(P1, &[Card::Swamp, Card::Swamp, Card::Swamp])
             .actions(&[
