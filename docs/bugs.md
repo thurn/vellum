@@ -6,10 +6,11 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
-- Redirect could not swap Arc Trail's targets because the first choice excluded the
-  second target before the player could move it. The engine now checks that each
-  offered choice leaves a legal way to finish. The scenario in `numbered_examples.rs`
-  checks that Llanowar Elves dies and Runeclaw Bear survives the swapped damage.
+- Redirect could not swap Arc Trail's targets because the first choice excluded
+  the second target before the player could move it. The engine now checks that
+  each offered choice leaves a legal way to finish. The scenario in
+  `numbered_examples.rs` checks that Llanowar Elves dies and Runeclaw Bear
+  survives the swapped damage.
 
 - A permanent entering the battlefield with a keyword counter from `Effect::Dig`
   under `Taken::ChooseThenRevealed` (such as `Wakanda Forever!`) kept the
