@@ -5490,5 +5490,10 @@
     "label": "Background tip rounds (deferred sweeps, post-train whole listings, portable helper rounds, and historical attribution searches) now leave at least one landing tree free on multi-tree machines without registering as priority waiters, and stop their in-flight listings, batches, or searches immediately when a landing waits for a landing tree.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "Codex Cloud workers reuse the published Cargo cache and check locked dependencies offline before going online, avoiding one online Cargo fetch in the complete-image setup fixture.",
+    "metric": "ignite.worker-wait-percent",
+    "expect": "down"
   }
 ]

@@ -19,10 +19,9 @@
 #   source.git/       a self-contained bare Git mirror of the checkout for partial-mount fallback
 #   env.sh            the variables a worker session needs; `. $VELLUM_CODEX_HOME/env.sh`
 #
-# Every step returns at once when its result is already in place, so a second run changes
-# nothing. A step that cannot continue stops the script with a message that names the missing
-# command, package or folder, and a nonzero status. Downloads are checked against a SHA-256
-# pinned below.
+# Setup checks and reuses results already in place. A step that cannot continue stops the
+# script with a message that names the missing command, package or folder and a nonzero status.
+# Downloads are checked against a SHA-256 pinned below.
 #
 # Test seams (the tests in `tools/tests/test_cloud_setup_codex.py` use them): `CODEX_MIRROR`
 # replaces the download hosts with a folder or URL of the same file names, and
@@ -269,38 +268,36 @@ toolchain_targets() {
   ' "$REPO/rust-toolchain.toml"
 }
 
-# A saved image can already have the pinned compiler, components and targets. Link that
-# immutable toolchain into a private Rustup home so Cargo's cache and Rustup's settings remain
-# writable.
-reuse_image_toolchain() {
-  local channel=$1 snapshot=${VELLUM_CODEX_TOOLCHAIN_CACHE:-}
-  shift
-  [ -n "$snapshot" ] || return 1
-  local installed=$channel-$ARCH-unknown-linux-gnu
-  local source=$snapshot/rustup/toolchains/$installed
-  local destination=$RUSTUP_HOME/toolchains/$installed
-  local proxies=$snapshot/cargo/bin tool target version
-  local tools=(cargo rustc rustdoc rustup cargo-fmt rustfmt cargo-clippy clippy-driver)
-  for tool in "${tools[@]}"; do
-    [ -x "$proxies/$tool" ] || return 1
-    [ "$tool" = rustup ] || [ -x "$source/bin/$tool" ] || return 1
+RUST_TOOLS=(cargo rustc rustdoc cargo-fmt rustfmt cargo-clippy clippy-driver)
+
+complete_toolchain() {
+  local proxies=$1 toolchain=$2 channel=$3 tool target version
+  shift 3
+  [ -x "$proxies/rustup" ] || return 1
+  for tool in "${RUST_TOOLS[@]}"; do
+    [ -x "$proxies/$tool" ] && [ -x "$toolchain/bin/$tool" ] || return 1
   done
   for target; do
-    [ -d "$source/lib/rustlib/$target" ] || return 1
+    [ -d "$toolchain/lib/rustlib/$target" ] || return 1
   done
-  version=$("$source/bin/rustc" --version) || return 1
-  [[ "$version" == "rustc $channel "* ]] || return 1
-  if [ "$(readlink "$destination" 2> /dev/null)" != "$source" ]; then
-    [ ! -e "$destination" ] && [ ! -L "$destination" ] || return 1
-    mkdir -p "$RUSTUP_HOME/toolchains" || return 1
-    ln -s "$source" "$destination" || return 1
-  fi
+  version=$("$toolchain/bin/rustc" --version 2> /dev/null) || return 1
+  [[ "$version" == "rustc $channel "* ]]
+}
+
+# Link the validated image toolchain into worker state so Rustup's settings stay writable.
+reuse_image_toolchain() {
+  local snapshot=$1 channel=$2 destination=$3 tool
+  shift 3
+  [ -n "$snapshot" ] && [ ! -e "$destination" ] || return 1
+  local source=$snapshot/rustup/toolchains/${destination##*/} proxies=$snapshot/cargo/bin
+  complete_toolchain "$proxies" "$source" "$channel" "$@" || return 1
+  mkdir -p "$RUSTUP_HOME/toolchains" "$CARGO_HOME/bin" || return 1
+  ln -s "$source" "$destination" || return 1
   if ! "$proxies/rustup" default "$channel" > "$WORK/rustup-reuse.log" 2>&1; then
     rm -f "$destination"
     return 1
   fi
-  mkdir -p "$CARGO_HOME/bin" || return 1
-  for tool in "${tools[@]}"; do
+  for tool in rustup "${RUST_TOOLS[@]}"; do
     [ -x "$CARGO_HOME/bin/$tool" ] || ln -sfn "$proxies/$tool" "$CARGO_HOME/bin/$tool" || return 1
   done
   log "reusing image Rust $channel"
@@ -313,26 +310,33 @@ is_transient_rustup_error() {
 }
 
 install_toolchain() {
-  local channel stamp target targets=() target_args=()
+  local channel stamp target targets=() target_args=() tool
   channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' "$REPO/rust-toolchain.toml" | head -n 1)
   [ -n "$channel" ] || die "no channel in $REPO/rust-toolchain.toml"
   stamp="$STATE/.toolchain-$(sha256sum "$REPO/rust-toolchain.toml" | awk '{ print $1 }')"
-  if [ -x "$CARGO_HOME/bin/cargo" ] && [ -f "$stamp" ]; then
-    return 0
-  fi
   while IFS= read -r target; do
     [ -n "$target" ] && targets+=("$target")
   done < <(toolchain_targets)
-  if reuse_image_toolchain "$channel" ${targets[@]+"${targets[@]}"}; then
+  local destination=$RUSTUP_HOME/toolchains/$channel-$ARCH-unknown-linux-gnu
+  if complete_toolchain "$CARGO_HOME/bin" "$destination" "$channel" ${targets[@]+"${targets[@]}"}; then
+    if [ ! -f "$stamp" ]; then
+      "$CARGO_HOME/bin/rustup" default "$channel" > "$WORK/rustup-reuse.log" 2>&1 \
+        || die "cannot select the installed Rust $channel (log $WORK/rustup-reuse.log)"
+      touch "$stamp"
+    fi
+    return 0
+  fi
+  [ -L "$destination" ] && rm -f "$destination"
+  for tool in rustup "${RUST_TOOLS[@]}"; do
+    [ -L "$CARGO_HOME/bin/$tool" ] && rm -f "$CARGO_HOME/bin/$tool"
+  done
+  local snapshot=${VELLUM_CODEX_TOOLCHAIN_CACHE:-}
+  if reuse_image_toolchain "$snapshot" "$channel" "$destination" ${targets[@]+"${targets[@]}"} \
+    || { [ "$snapshot" != "$IMAGE" ] \
+      && reuse_image_toolchain "$IMAGE" "$channel" "$destination" ${targets[@]+"${targets[@]}"}; }; then
     touch "$stamp"
     return 0
   fi
-  local installed=$channel-$ARCH-unknown-linux-gnu tool
-  local destination=$RUSTUP_HOME/toolchains/$installed
-  [ -L "$destination" ] && rm -f "$destination"
-  for tool in cargo rustc rustdoc rustup cargo-fmt rustfmt cargo-clippy clippy-driver; do
-    [ -L "$CARGO_HOME/bin/$tool" ] && rm -f "$CARGO_HOME/bin/$tool"
-  done
   if [ "${#targets[@]}" -gt 0 ]; then
     for target in "${targets[@]}"; do
       target_args+=(-t "$target")
@@ -343,13 +347,15 @@ install_toolchain() {
   fetch "rustup-$ARCH" "rustup/archive/$RUSTUP_VERSION/$ARCH-unknown-linux-gnu/rustup-init" \
     https://static.rust-lang.org "$init"
   chmod +x "$init"
+  local install_log=$WORK/rustup-init.log
+  (umask 077 && touch "$install_log" && chmod 600 "$install_log")
   local max_retries=3 attempt=1 backoff=${CODEX_RUSTUP_RETRY_DELAY:-5}
   while true; do
     if "$init" -y --no-modify-path --profile minimal --default-toolchain "$channel" \
-      -c rustfmt -c clippy ${target_args[@]+"${target_args[@]}"} > "$WORK/rustup-init.log" 2>&1; then
+      -c rustfmt -c clippy ${target_args[@]+"${target_args[@]}"} > "$install_log" 2>&1; then
       break
     fi
-    if [ "$attempt" -le "$max_retries" ] && is_transient_rustup_error "$WORK/rustup-init.log"; then
+    if [ "$attempt" -le "$max_retries" ] && is_transient_rustup_error "$install_log"; then
       log "rustup-init failed with a transient error (attempt $attempt/$((max_retries + 1))); retrying in ${backoff}s"
       report retrying "$step" "$((attempt + 1))"
       sleep "$backoff"
@@ -357,11 +363,11 @@ install_toolchain() {
       backoff=$((backoff * 2))
       continue
     fi
-    tail -n 20 "$WORK/rustup-init.log" >&2
-    die "rustup-init failed (log $WORK/rustup-init.log)"
+    die "rustup-init failed (log $install_log)"
   done
   rm -f "$init"
-  [ -x "$CARGO_HOME/bin/cargo" ] || die "rustup-init did not install $CARGO_HOME/bin/cargo"
+  complete_toolchain "$CARGO_HOME/bin" "$destination" "$channel" ${targets[@]+"${targets[@]}"} \
+    || die "rustup-init did not install the complete Rust $channel toolchain (log $install_log)"
   touch "$stamp"
 }
 
@@ -602,21 +608,36 @@ setup_cargo_alias() {
   fi
 }
 
+# Cargo can recreate unpacked registry sources and Git checkouts from these cached downloads.
+# Copy each cache into place after it is complete so a retry never picks up a partial copy.
+seed_cargo_cache() {
+  [ -n "$IMAGE" ] || return 0
+  local part source destination
+  for part in registry/index registry/cache git/db; do
+    source=$IMAGE/cargo/$part
+    destination=$CARGO_HOME/$part
+    [ -d "$source" ] && [ ! -e "$destination" ] || continue
+    rm -rf "$destination.new"
+    if ! (mkdir -p "${destination%/*}" && cp -RP "$source" "$destination.new" \
+      && chmod -R u+rwX "$destination.new" && mv "$destination.new" "$destination") 2> /dev/null; then
+      rm -rf "$destination.new"
+    fi
+  done
+}
+
 fetch_cargo() {
   [ -f "$REPO/Cargo.toml" ] || return 0
-  local lock_hash stamp
-  if [ -f "$REPO/Cargo.lock" ]; then
-    lock_hash=$(sha256sum "$REPO/Cargo.lock" | awk '{ print $1 }')
-  else
-    lock_hash=$(sha256sum "$REPO/Cargo.toml" | awk '{ print $1 }')
-  fi
-  stamp="$STATE/.cargo-fetch-$lock_hash"
-  [ -f "$stamp" ] && return 0
-  log "cargo fetch"
+  seed_cargo_cache
   # Rustup picks the toolchain from the working directory, even with --manifest-path.
-  (cd "$REPO" && PATH="$CARGO_HOME/bin:$PATH" cargo fetch --quiet --locked) \
-    || die "cargo fetch failed"
-  touch "$stamp"
+  if (cd "$REPO" && PATH="$CARGO_HOME/bin:$PATH" cargo fetch --quiet --locked --offline) \
+    > /dev/null 2>&1; then
+    return 0
+  fi
+  log "cargo fetch"
+  local fetch_log=$WORK/cargo-fetch.log
+  (umask 077 && touch "$fetch_log" && chmod 600 "$fetch_log")
+  (cd "$REPO" && PATH="$CARGO_HOME/bin:$PATH" cargo fetch --quiet --locked > "$fetch_log" 2>&1) \
+    || die "cargo fetch failed (log $fetch_log)"
 }
 
 # The release `ignite` is downloaded from the R2 mirror (`ignite-linux-<commit>.tar.zst`) when
@@ -1146,12 +1167,13 @@ EOF
   } > "$1"
 }
 
-stage_done prerequisites rust-and-cargo
+stage_done prerequisites install-toolchain
 install_toolchain
+stage_done install-toolchain fetch-cargo
 configure_cargo
 setup_cargo_alias
 fetch_cargo
-stage_done rust-and-cargo build-tools
+stage_done fetch-cargo build-tools
 install_just
 install_uv
 install_nextest

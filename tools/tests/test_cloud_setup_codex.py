@@ -61,6 +61,26 @@ def sha(path: Path) -> str:
 FAKE_CARGO = """#!/bin/sh
 if [ "$1" = fetch ]; then
   [ -z "$FAKE_CARGO_FETCH_CWD" ] || pwd > "$FAKE_CARGO_FETCH_CWD"
+  case " $* " in
+    *" --locked "*) ;;
+    *) exit 2 ;;
+  esac
+  case " $* " in
+    *" --offline "*)
+      [ -z "$FAKE_CARGO_FETCH_LOG" ] || echo offline >> "$FAKE_CARGO_FETCH_LOG"
+      [ -f "$CARGO_HOME/registry/index/fixture" ] &&
+        cmp -s Cargo.lock "$CARGO_HOME/registry/cache/fixture.lock"
+      exit $?
+      ;;
+  esac
+  [ -z "$FAKE_CARGO_FETCH_LOG" ] || echo online >> "$FAKE_CARGO_FETCH_LOG"
+  if [ -n "$FAKE_CARGO_FETCH_ERROR" ]; then
+    echo "$FAKE_CARGO_FETCH_ERROR" >&2
+    exit 1
+  fi
+  mkdir -p "$CARGO_HOME/registry/index" "$CARGO_HOME/registry/cache"
+  touch "$CARGO_HOME/registry/index/fixture"
+  cp Cargo.lock "$CARGO_HOME/registry/cache/fixture.lock"
   exit 0
 fi
 if [ -n "$FAKE_IGNITE_BUILD_LOG" ]; then
@@ -79,13 +99,29 @@ printf '#!/bin/sh\\necho ignite\\n' > "$dir/release/ignite"
 chmod +x "$dir/release/ignite"
 """
 
-# The fake `rustup-init` installs the fake `cargo` into `$CARGO_HOME/bin`.
+# The fake `rustup-init` installs the pinned compiler, proxies and requested targets.
 FAKE_RUSTUP_INIT = f"""#!/bin/sh
-mkdir -p "$CARGO_HOME/bin" "$RUSTUP_HOME"
+args=$*
+arch=$(uname -m)
+[ "$arch" != arm64 ] || arch=aarch64
+channel=1.98.1
+toolchain="$RUSTUP_HOME/toolchains/$channel-$arch-unknown-linux-gnu"
+mkdir -p "$CARGO_HOME/bin" "$toolchain/bin"
+for tool in cargo rustc rustdoc rustfmt cargo-fmt clippy-driver cargo-clippy rustup; do
+  printf '#!/bin/sh\\necho rustc %s fixture\\n' "$channel" > "$toolchain/bin/$tool"
+  chmod +x "$toolchain/bin/$tool"
+  cp "$toolchain/bin/$tool" "$CARGO_HOME/bin/$tool"
+done
 cat > "$CARGO_HOME/bin/cargo" <<'EOF'
 {FAKE_CARGO}EOF
-chmod +x "$CARGO_HOME/bin/cargo"
-echo "$@" > "$RUSTUP_HOME/args"
+while [ "$#" -gt 1 ]; do
+  if [ "$1" = -t ]; then
+    mkdir -p "$toolchain/lib/rustlib/$2"
+    shift
+  fi
+  shift
+done
+echo "$args" > "$RUSTUP_HOME/args"
 """
 
 # A `pkg-config` that looks in `PKG_CONFIG_PATH`, then in the fixture's own system folder, the
@@ -834,7 +870,7 @@ def test_reuses_the_pinned_toolchain_from_a_saved_image(fixture: Fixture) -> Non
     name, toolchain = make_toolchain_snapshot(fixture, snapshot_dir, targets=targets)
     chmod_tree(snapshot_dir, writable=False)
     try:
-        first = fixture.run(VELLUM_CODEX_TOOLCHAIN_CACHE=str(snapshot_dir))
+        first = fixture.run(VELLUM_CODEX_IGNITE_CACHE=str(snapshot_dir))
     finally:
         chmod_tree(snapshot_dir, writable=True)
     assert first.returncode == 0, first.stderr + first.stdout
@@ -1247,11 +1283,7 @@ if [ "$count" -le {failures} ]; then
   echo "{message}" >&2
   exit 1
 fi
-mkdir -p "$CARGO_HOME/bin" "$RUSTUP_HOME"
-cat > "$CARGO_HOME/bin/cargo" <<'EOF'
-{FAKE_CARGO}EOF
-chmod +x "$CARGO_HOME/bin/cargo"
-echo "$@" > "$RUSTUP_HOME/args"
+{FAKE_RUSTUP_INIT.removeprefix("#!/bin/sh\n")}
 """,
     )
     arch = "aarch64" if os.uname().machine in {"aarch64", "arm64"} else "x86_64"
@@ -1274,7 +1306,9 @@ echo "$@" > "$RUSTUP_HOME/args"
     else:
         assert result.returncode != 0
         assert "rustup-init failed" in result.stderr
-        assert message in result.stderr
+        assert "failed step: install-toolchain" in result.stderr
+        assert message in (fixture.state / "work/rustup-init.log").read_text()
+        assert message not in result.stdout + result.stderr
         assert not (fixture.state / "cargo/bin/cargo").exists()
 
 
@@ -1552,6 +1586,81 @@ class DownloadsAndHub:
         return [f"{report['state']} {report['step']}" for report in self.reports]
 
 
+@pytest.mark.parametrize(
+    ("missing_component", "changed_dependency"),
+    [(False, False), (True, False), (False, True)],
+    ids=["complete-image", "missing-component", "changed-dependency"],
+)
+def test_rust_setup_uses_image_cache_before_network(
+    fixture: Fixture, missing_component: bool, changed_dependency: bool
+) -> None:
+    image = fixture.root / "image-state"
+    _, toolchain = make_toolchain_snapshot(fixture, image)
+    if missing_component:
+        (toolchain / "bin/rustfmt").unlink()
+    (fixture.repo / "Cargo.toml").write_text("[workspace]\n")
+    lock = fixture.repo / "Cargo.lock"
+    lock.write_text("# changed\n" if changed_dependency else "# image\n")
+    saved = image / "cargo/registry"
+    (saved / "index").mkdir(parents=True)
+    (saved / "index/fixture").touch()
+    (saved / "cache").mkdir()
+    (saved / "cache/fixture.lock").write_text("# image\n")
+    calls = fixture.root / "cargo-calls"
+
+    chmod_tree(image, writable=False)
+    try:
+        with DownloadsAndHub(fixture) as served:
+            result = fixture.run(
+                **served.env(),
+                VELLUM_CODEX_TOOLCHAIN_CACHE=str(image),
+                VELLUM_CODEX_IGNITE_CACHE=str(image),
+                FAKE_CARGO_FETCH_LOG=str(calls),
+            )
+        assert result.returncode == 0, result.stderr + result.stdout
+        assert (saved / "cache/fixture.lock").read_text() == "# image\n"
+        assert (fixture.state / "cargo/registry/cache/fixture.lock").read_text() == (
+            lock.read_text()
+        )
+    finally:
+        chmod_tree(image, writable=True)
+
+    assert sum(name == "rustup-init" for name, _ in served.fetched) == int(
+        missing_component
+    )
+    assert (fixture.state / "rustup/args").exists() == missing_component
+    assert calls.read_text().splitlines() == (
+        ["offline", "online"] if changed_dependency else ["offline"]
+    )
+    assert served.steps()[:3] == [
+        "completed prerequisites",
+        "completed install-toolchain",
+        "completed fetch-cargo",
+    ]
+
+
+def test_cargo_fetch_failure_reports_only_its_step_and_elapsed_time(
+    fixture: Fixture,
+) -> None:
+    (fixture.repo / "Cargo.toml").write_text("[workspace]\n")
+    (fixture.repo / "Cargo.lock").write_text("# lock\n")
+    private_diagnostic = "private-registry-credential"
+    with DownloadsAndHub(fixture) as served:
+        result = fixture.run(**served.env(), FAKE_CARGO_FETCH_ERROR=private_diagnostic)
+    assert result.returncode != 0
+    assert "failed step: fetch-cargo" in result.stderr
+    assert "last completed stage: install-toolchain" in result.stderr
+    assert private_diagnostic not in result.stdout + result.stderr
+    assert LAUNCH_CODE not in result.stdout + result.stderr
+    assert private_diagnostic in (fixture.state / "work/cargo-fetch.log").read_text()
+    assert served.steps() == [
+        "completed prerequisites",
+        "completed install-toolchain",
+        "failed fetch-cargo",
+    ]
+    assert set(served.reports[-1]) == {"code", "state", "step", "seconds"}
+
+
 def test_an_interrupted_download_resumes_on_a_repeated_setup(fixture: Fixture) -> None:
     just = next(fixture.mirror.glob("just-*.tar.gz"))
     size = just.stat().st_size
@@ -1563,13 +1672,14 @@ def test_an_interrupted_download_resumes_on_a_repeated_setup(fixture: Fixture) -
         assert not (fixture.state / "bin/just").exists()
         interrupted = [
             "completed prerequisites",
-            "completed rust-and-cargo",
+            "completed install-toolchain",
+            "completed fetch-cargo",
             "retrying build-tools",
             "retrying build-tools",
             "failed build-tools",
         ]
         assert served.steps() == interrupted
-        assert [r.get("attempt") for r in served.reports[2:4]] == [2, 3]
+        assert [r.get("attempt") for r in served.reports[3:5]] == [2, 3]
 
         second = fixture.run(**served.env())
         assert second.returncode == 0, second.stderr + second.stdout
@@ -1589,7 +1699,8 @@ def test_an_interrupted_download_resumes_on_a_repeated_setup(fixture: Fixture) -
     assert sorted(others) == sorted(set(others))
     completed = [
         "completed prerequisites",
-        "completed rust-and-cargo",
+        "completed install-toolchain",
+        "completed fetch-cargo",
         "completed build-tools",
         "completed reference-engines",
         "completed ignite-lookup",
@@ -1866,7 +1977,7 @@ def test_worker_setup_recovers_from_incomplete_mount_using_published_source(
             saved_uv = uv.read_bytes()
             uv.unlink()
             failed = _run_setup_before_claim(published_mount, env)
-            assert "setup_codex: last completed stage: rust-and-cargo" in failed.stderr
+            assert "setup_codex: last completed stage: fetch-cargo" in failed.stderr
             _assert_setup_failed(
                 failed, 1, "prepare-worker-environment", "scratch-checkout"
             )

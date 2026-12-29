@@ -358,6 +358,8 @@ fn last_setup_stage(output: &str) -> Option<Value> {
                 | "scratch-checkout"
                 | "prerequisites"
                 | "rust-and-cargo"
+                | "install-toolchain"
+                | "fetch-cargo"
                 | "build-tools"
                 | "reference-engines"
                 | "count-preflight"
@@ -602,8 +604,10 @@ mod tests {
     }
 
     #[test]
-    fn progress_distinguishes_count_provisioning_and_ignite_install_steps() {
+    fn progress_distinguishes_toolchain_cargo_count_and_ignite_install_steps() {
         for (stage, seconds) in [
+            ("install-toolchain", 200),
+            ("fetch-cargo", 600),
             ("count-preflight", 610),
             ("ignite-lookup", 615),
             ("ignite-build", 725),
