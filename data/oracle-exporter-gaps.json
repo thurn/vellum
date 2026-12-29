@@ -14163,5 +14163,17 @@
     "card": "Kodama of the East Tree",
     "scenario": "Kodama excludes only its own put across two sources",
     "gap": "XMage asks yes or no (chooseUse) before choosing a permanent card from hand, while Vellum asks a single optional ChooseUpTo decision, so the script does not answer the chooseUse prompt."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Flitwing, Lyev Detective",
+    "scenario": "generated 2: create tokens on the battlefield",
+    "gap": "Vellum asks which kind of token to create even though Flitwing offers only Clue tokens, and the XMage harness's game neither asks that question nor consumes the scripted answer."
+  },
+  {
+    "oracle": "forge",
+    "card": "Flitwing, Lyev Detective",
+    "scenario": "generated 2: create tokens on the battlefield",
+    "gap": "Vellum asks which kind of token to create even though Flitwing offers only Clue tokens, and the Forge harness's game neither asks that question nor consumes the scripted answer."
   }
 ]
