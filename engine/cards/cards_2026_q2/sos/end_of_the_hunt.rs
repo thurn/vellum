@@ -71,7 +71,7 @@ pub mod scenarios {
                 ME.casts(Card::EndOfTheHunt),
                 Resolve,
                 THEM.has(Zone::Exile, Card::DoomedTraveler, 1),
-                THEM.controls(Token::SpiritToken, 0),
+                THEM.controls(Token::SpiritToken.name, 0),
             ]),
         Scenario::new("another opponent's greater permanent is not counted")
             .seats(3)
