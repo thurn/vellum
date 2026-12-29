@@ -434,11 +434,16 @@ def audit(
     cards: Path = set_groups.CARDS,
     library: Path = LIBRARY,
     groups_path: Path = GROUPS,
+    *,
+    library_names: set[str] | None = None,
+    shared_coverage: set[str] | None = None,
 ) -> list[str]:
     ledger = load(path)
-    library_names = scenarios(library.rglob("*.rs"))
+    if library_names is None:
+        library_names = scenarios(library.rglob("*.rs"))
     found = group_problems(load_groups(groups_path), library_names)
-    shared_coverage = library_names | {entry.name for entry in vocabulary.entries()}
+    if shared_coverage is None:
+        shared_coverage = library_names | {entry.name for entry in vocabulary.entries()}
     groups = set_groups.SetGroups()
     with card_store.Store(store_path) as store:
         records: dict[str, Json] = {}
@@ -515,7 +520,12 @@ class RulesUnavailable(OSError):
     """The pinned rules could not be fetched into the machine's cache."""
 
 
-def audit_sources(root: Path) -> list[str]:
+def audit_sources(
+    root: Path,
+    *,
+    library_names: set[str] | None = None,
+    shared_coverage: set[str] | None = None,
+) -> list[str]:
     from . import citations
 
     questions = load(root / JUDGE_QUESTIONS, "URL")
@@ -536,8 +546,13 @@ def audit_sources(root: Path) -> list[str]:
     for rule, paragraph in citations.examples_in(text):
         example_hashes.setdefault(rule, set()).add(digest(paragraph))
 
-    library = scenarios((root / LIBRARY_DIR).rglob("*.rs"))
-    shared_coverage = library | {entry.name for entry in vocabulary.entries()}
+    library = (
+        scenarios((root / LIBRARY_DIR).rglob("*.rs"))
+        if library_names is None
+        else library_names
+    )
+    if shared_coverage is None:
+        shared_coverage = library | {entry.name for entry in vocabulary.entries()}
     groups = set_groups.SetGroups()
     cards = root / "engine" / "cards"
     found: list[str] = []
@@ -599,6 +614,9 @@ def audit_tree(root: Path, bulk: Path) -> list[str]:
         for name, digests in (load(pinned) if pinned.is_file() else {}).items()
         for digest in cast(list[object], digests)
     )
+    library = root / LIBRARY_DIR
+    library_names = scenarios(library.rglob("*.rs"))
+    shared_coverage = library_names | {entry.name for entry in vocabulary.entries()}
     return (
         two_player_problems(load(ledger), skipped)
         + audit(
@@ -606,10 +624,14 @@ def audit_tree(root: Path, bulk: Path) -> list[str]:
             bulk,
             store_path=root / "data" / card_store.STORE.name,
             cards=root / "engine" / "cards",
-            library=root / LIBRARY_DIR,
+            library=library,
             groups_path=root / "data" / GROUPS.name,
+            library_names=library_names,
+            shared_coverage=shared_coverage,
         )
-        + audit_sources(root)
+        + audit_sources(
+            root, library_names=library_names, shared_coverage=shared_coverage
+        )
     )
 
 

@@ -23,7 +23,7 @@ import re
 import sys
 import tokenize
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from pathlib import Path
 
 from . import card_store, paths
@@ -219,11 +219,35 @@ def all_card_names() -> list[str]:
         return store.names("card")
 
 
-def scan(root: Path, index: NameIndex) -> dict[str, list[tuple[int, str]]]:
+def _in_scope_rel(rel: str) -> bool:
+    for directory in SCOPE:
+        prefix = f"{directory}/"
+        if rel.startswith(prefix):
+            rest = rel.removeprefix(prefix)
+            parts = rest.split("/")
+            return (
+                Path(rest).suffix in SUFFIXES
+                and not EXEMPT_DIRECTORIES.intersection(parts[:-1])
+                and not TEST_FILE.search(parts[-1])
+            )
+    return False
+
+
+def scan(
+    root: Path, index: NameIndex, only: Sequence[str] | None = None
+) -> dict[str, list[tuple[int, str]]]:
     """Each in-scope file under `root` that names a card, by its path from `root`, with the
     line and name of each hit."""
+    if only is None:
+        paths_to_scan = in_scope_files(root)
+    else:
+        paths_to_scan = [
+            root / rel
+            for rel in sorted(set(only))
+            if _in_scope_rel(rel) and (root / rel).is_file()
+        ]
     hits: dict[str, list[tuple[int, str]]] = {}
-    for path in in_scope_files(root):
+    for path in paths_to_scan:
         file_hits = [
             (number, name)
             for number, line in enumerate(code_of(path).splitlines(), 1)
@@ -323,12 +347,21 @@ def current_index() -> NameIndex:
 
 
 def check(
-    root: Path, allowlist: Path, index: NameIndex, shrink: bool = False
+    root: Path,
+    allowlist: Path,
+    index: NameIndex,
+    shrink: bool = False,
+    only: Sequence[str] | None = None,
 ) -> list[str]:
     """What is wrong with the code under `root` against the `allowlist` file. With `shrink`
     the file is first lowered to what the code has: only down, so a count that rose, or a new
-    file, still fails."""
+    file, still fails. When `only` is given, only those repository-relative paths are checked
+    against the allowlist."""
     allowed, listed = load_allowlist(allowlist)
+    if only is not None and not shrink and not listed:
+        subset = {rel: allowed[rel] for rel in sorted(set(only)) if rel in allowed and _in_scope_rel(rel)}
+        hits = scan(root, index, only=only)
+        return problems(hits, subset, [], [])
     hits = scan(root, index)
     sources = rust_sources(root) if listed else []
     if shrink:

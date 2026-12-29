@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 import tomllib
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from pathlib import Path, PurePosixPath
 
 from .card_names_lex import lex_c_like
@@ -128,11 +128,24 @@ def skipped(crates: Path, path: Path) -> bool:
     return parts[1:2] == ("src",) and is_test_module("/".join(parts[2:]))
 
 
-def check(root: Path) -> list[str]:
+def check(root: Path, only: Sequence[str] | None = None) -> list[str]:
     root = root.resolve()
     crates = root / CRATES
+    if only is None:
+        manifests = sorted(crates.glob("*/Cargo.toml"))
+    else:
+        affected: set[str] = set()
+        for rel in only:
+            parts = PurePosixPath(rel).parts
+            if len(parts) >= 3 and parts[0] == "engine" and parts[1] == "crates":
+                affected.add(parts[2])
+        manifests = [
+            crates / name / "Cargo.toml"
+            for name in sorted(affected)
+            if (crates / name / "Cargo.toml").is_file()
+        ]
     problems: set[str] = set()
-    for manifest in sorted(crates.glob("*/Cargo.toml")):
+    for manifest in manifests:
         crate = manifest.parent
         if crate.name in SCANNED:
             for path in sorted((crate / "src").glob("*.rs")):

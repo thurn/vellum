@@ -12,6 +12,7 @@ above it is that line.
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from pathlib import Path
 
 CARDS = "engine/cards"
@@ -39,10 +40,28 @@ def unguarded_lines(text: str) -> list[int]:
     return found
 
 
-def check(root: Path) -> list[str]:
+def _is_card_file(rel: str) -> bool:
+    parts = rel.split("/")
+    return (
+        len(parts) == 5
+        and parts[0] == "engine"
+        and parts[1] == "cards"
+        and rel.endswith(".rs")
+    )
+
+
+def check(root: Path, only: Sequence[str] | None = None) -> list[str]:
+    if only is None:
+        paths_to_scan = sorted((root / CARDS).glob("*/*/*.rs"))
+    else:
+        paths_to_scan = [
+            root / rel
+            for rel in sorted(set(only))
+            if _is_card_file(rel) and (root / rel).is_file()
+        ]
     return [
         f"{path.relative_to(root).as_posix()}:{number}: put `{GUARD}` on the line above "
         "`mod scenarios`: without it the installer's build compiles the card's tests and fails"
-        for path in sorted((root / CARDS).glob("*/*/*.rs"))
+        for path in paths_to_scan
         for number in unguarded_lines(path.read_text(encoding="utf-8"))
     ]

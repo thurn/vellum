@@ -5630,5 +5630,10 @@
     "label": "Phone Clippy (`client-phone-clippy`) now scopes its product and family inputs to `vellum_app`'s library build without unit test modules or non-embedded `data/client/*.json` files, resolves per-target `vellum_app` crate closures in `client_phone.py` instead of hashing all of `client/`, `engine/`, and `modules/`, hashes only build-relevant environment variables so `android_sdk.native_env` no longer busts the Android cache between `build` and `run`, and accepts target or check arguments on `build`. On a warm tree after an unrelated engine unit test edit (`engine/crates/vellum_kernel/src/payable/tests.rs`), `client-phone-clippy build` dropped from 5.48 CPU seconds (4.88 s wall, re-invoking Cargo for both targets; 966.17 CPU seconds / 200.23 s wall when rebuilding from stale units) to 2.43 CPU seconds (1.71 s wall, reusing cached diagnostics for both targets), 2.30 CPU seconds after an unrelated crate edit, and 1.13 CPU seconds (0.89 s wall) for a single-target build.",
     "metric": "ci.cpu-per-run",
     "expect": "down"
+  },
+  {
+    "label": "Scope dominant `source` checks (`file-length`, `literals`, `check-inputs`, `card-names`, `scenario-guards`, `test-modules`, `two-player`, `board-door`) to the landing diff and share `rulings.audit_tree`'s library scenario and vocabulary scans between `audit` and `audit_sources`. Simulated warm landing `source` runs dropped from ~31.8s to 5.2s on a card edit (`rulings` 4.8s, all other checks 0.4s), ~49.0s to 9.1s on an engine crate edit (`card-names` 13.1s to 0.2s, `test-modules` 8.5s to 2.3s), and to 1.8s on a client edit.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

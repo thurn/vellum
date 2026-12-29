@@ -18,6 +18,7 @@ import json
 import re
 import sys
 from typing import Any
+from collections.abc import Sequence
 from pathlib import Path
 
 from . import card_names, paths
@@ -177,10 +178,38 @@ def problems(found: dict[str, int], allowed: dict[str, dict[str, Any]]) -> list[
     return out
 
 
-def check(root: Path, allowlist: Path, shrink: bool = False) -> list[str]:
-    """What is wrong with the files under `root` against the `allowlist` file."""
+def _in_scope(rel: str) -> bool:
+    return (
+        rel.endswith(".rs")
+        and any(rel.startswith(f"{d}/") for d in SCOPE)
+        and not exempt(rel)
+    )
+
+
+def check(
+    root: Path,
+    allowlist: Path,
+    shrink: bool = False,
+    only: Sequence[str] | None = None,
+) -> list[str]:
+    """What is wrong with the files under `root` against the `allowlist` file. When `only`
+    is given, only those repository-relative paths are checked against the allowlist."""
     document = json.loads(allowlist.read_text())
     allowed: dict[str, dict[str, Any]] = document["files"]
+    if only is not None and not shrink:
+        found: dict[str, int] = {}
+        subset: dict[str, dict[str, Any]] = {}
+        for rel in sorted(set(only)):
+            if not _in_scope(rel):
+                continue
+            if rel in allowed:
+                subset[rel] = allowed[rel]
+            path = root / rel
+            if path.is_file():
+                n = count_in(path.read_text(errors="replace"))
+                if n:
+                    found[rel] = n
+        return problems(found, subset)
     found = counts(root)
     if shrink:
         allowed = {

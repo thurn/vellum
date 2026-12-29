@@ -156,12 +156,16 @@ def reads(path: str, text: str, known: set[str]) -> list[str]:
     return found
 
 
-def check(root: Path, tracked: Sequence[str]) -> list[str]:
+def check(
+    root: Path, tracked: Sequence[str], only: Sequence[str] | None = None
+) -> list[str]:
     """Every raw read of a repository file in the test code, as
-    `<file>:<line>: <what>: read it through the test-files helper`."""
+    `<file>:<line>: <what>: read it through the test-files helper`. When `only` is given,
+    only those repository-relative paths are read."""
     known = known_paths(tracked)
+    candidates = tracked if only is None else sorted(set(only))
     found: set[str] = set()
-    for path in tracked:
+    for path in candidates:
         if in_scope(path) and (root / path).is_file():
             text = (root / path).read_text(errors="replace")
             found.update(reads(path, text, known))

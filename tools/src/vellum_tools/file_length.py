@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import sys
+from collections.abc import Iterable, Sequence
 from pathlib import Path
 
 from . import paths
@@ -48,6 +49,19 @@ def exempt(rel: str) -> bool:
     )
 
 
+def _in_scope(rel: str) -> bool:
+    return (
+        any(rel.startswith(f"{d}/") for d in SCOPE)
+        and Path(rel).suffix in SUFFIXES
+        and not exempt(rel)
+    )
+
+
+def _line_count(path: Path) -> int:
+    data = path.read_bytes()
+    return data.count(b"\n") + (1 if data and not data.endswith(b"\n") else 0)
+
+
 def lengths(root: Path) -> dict[str, int]:
     """The lines of each in-scope source file under `root` over the limit, by path."""
     found: dict[str, int] = {}
@@ -56,10 +70,7 @@ def lengths(root: Path) -> dict[str, int]:
         for path in sorted(base.rglob("*")) if base.is_dir() else []:
             rel = path.relative_to(root).as_posix()
             if path.suffix in SUFFIXES and path.is_file() and not exempt(rel):
-                data = path.read_bytes()
-                count = data.count(b"\n") + (
-                    1 if data and not data.endswith(b"\n") else 0
-                )
+                count = _line_count(path)
                 if count > LIMIT:
                     found[rel] = count
     return found
@@ -97,10 +108,31 @@ def problems(over: dict[str, int], allowed: dict[str, int]) -> list[str]:
     return found
 
 
-def check(root: Path, allowlist: Path, shrink: bool = False) -> list[str]:
+def check(
+    root: Path,
+    allowlist: Path,
+    shrink: bool = False,
+    only: Sequence[str] | None = None,
+) -> list[str]:
     """What is wrong with the files under `root` against the `allowlist` file. With `shrink`
-    the file is first lowered to what the code has: only down."""
+    the file is first lowered to what the code has: only down. When `only` is given, only
+    those repository-relative paths are checked against the allowlist."""
     allowed: dict[str, int] = json.loads(allowlist.read_text())
+    if only is not None and not shrink:
+        selected: Iterable[str] = sorted(set(only))
+        over: dict[str, int] = {}
+        subset: dict[str, int] = {}
+        for rel in selected:
+            if not _in_scope(rel):
+                continue
+            if rel in allowed:
+                subset[rel] = allowed[rel]
+            path = root / rel
+            if path.is_file():
+                count = _line_count(path)
+                if count > LIMIT:
+                    over[rel] = count
+        return problems(over, subset)
     over = lengths(root)
     if shrink:
         allowed = {p: min(c, over[p]) for p, c in sorted(allowed.items()) if p in over}

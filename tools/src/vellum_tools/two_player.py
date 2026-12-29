@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 
 from . import paths
@@ -53,18 +54,33 @@ def exempt(rel: str) -> bool:
     )
 
 
-def check(root: Path) -> list[str]:
+def check(root: Path, only: Sequence[str] | None = None) -> list[str]:
     """Each line of rules, search or session code under `root` that names a two-seat shortcut."""
+    dirs = (*RULES, *ALSO_SCANNED)
+    if only is None:
+        paths_to_scan = [
+            path
+            for directory in dirs
+            for base in (root / directory,)
+            for path in (sorted(base.rglob("*.rs")) if base.is_dir() else [])
+        ]
+    else:
+        prefixes = tuple(f"{d}/" for d in dirs)
+        paths_to_scan = [
+            root / rel
+            for rel in sorted(set(only))
+            if rel.endswith(".rs")
+            and rel.startswith(prefixes)
+            and (root / rel).is_file()
+        ]
     found = []
-    for directory in (*RULES, *ALSO_SCANNED):
-        base = root / directory
-        for path in sorted(base.rglob("*.rs")) if base.is_dir() else []:
-            rel = path.relative_to(root).as_posix()
-            if exempt(rel):
-                continue
-            for number, line in enumerate(path.read_text().splitlines(), 1):
-                if NAMED.search(line):
-                    found.append(f"{rel}:{number}: names a two-seat shortcut: {ADVICE}")
+    for path in paths_to_scan:
+        rel = path.relative_to(root).as_posix()
+        if exempt(rel):
+            continue
+        for number, line in enumerate(path.read_text().splitlines(), 1):
+            if NAMED.search(line):
+                found.append(f"{rel}:{number}: names a two-seat shortcut: {ADVICE}")
     return found
 
 

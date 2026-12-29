@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import re
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 
 from . import paths, two_player
@@ -32,18 +33,32 @@ def exempt(rel: str) -> bool:
     )
 
 
-def check(root: Path) -> list[str]:
+def check(root: Path, only: Sequence[str] | None = None) -> list[str]:
     """Each line of rules code under `root` that opens the board door."""
+    if only is None:
+        paths_to_scan = [
+            path
+            for directory in two_player.RULES
+            for base in (root / directory,)
+            for path in (sorted(base.rglob("*.rs")) if base.is_dir() else [])
+        ]
+    else:
+        prefixes = tuple(f"{d}/" for d in two_player.RULES)
+        paths_to_scan = [
+            root / rel
+            for rel in sorted(set(only))
+            if rel.endswith(".rs")
+            and rel.startswith(prefixes)
+            and (root / rel).is_file()
+        ]
     found = []
-    for directory in two_player.RULES:
-        base = root / directory
-        for path in sorted(base.rglob("*.rs")) if base.is_dir() else []:
-            rel = path.relative_to(root).as_posix()
-            if exempt(rel):
-                continue
-            for number, line in enumerate(path.read_text().splitlines(), 1):
-                if NAMED.search(line):
-                    found.append(f"{rel}:{number}: opens the board door: {ADVICE}")
+    for path in paths_to_scan:
+        rel = path.relative_to(root).as_posix()
+        if exempt(rel):
+            continue
+        for number, line in enumerate(path.read_text().splitlines(), 1):
+            if NAMED.search(line):
+                found.append(f"{rel}:{number}: opens the board door: {ADVICE}")
     return found
 
 

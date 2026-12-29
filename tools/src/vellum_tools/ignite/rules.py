@@ -360,21 +360,48 @@ def draft_compile_check(root: Path) -> list[str]:
         raise Incomplete(f"machine fault, not the change's: {reason}") from reason
 
 
-def card_names_check(root: Path) -> list[str]:
-    allowlist = root / "data" / "card-names-allowlist.json"
-    return card_names.check(root, allowlist, card_names.current_index())
+def card_names_check(files: RuleFiles) -> list[str]:
+    allow = allowlist("card-names")
+    changed = files.landing(allow, "data/card-store.tsv", *CARD_NAME_MODULES)
+    return card_names.check(
+        files.root, files.root / allow, card_names.current_index(), only=changed
+    )
 
 
 def check_inputs_check(files: RuleFiles) -> list[str]:
-    return check_inputs.check(files.root, files.tracked)
+    changed = files.landing(module("check_inputs"))
+    only = changed if changed is not None and all(p.endswith(".rs") for p in changed) else None
+    return check_inputs.check(files.root, files.tracked, only=only)
 
 
-def file_length_check(root: Path) -> list[str]:
-    return file_length.check(root, root / "data" / "file-length-allowlist.json")
+def file_length_check(files: RuleFiles) -> list[str]:
+    allow = allowlist("file-length")
+    changed = files.landing(allow, module("file_length"))
+    return file_length.check(files.root, files.root / allow, only=changed)
 
 
-def literals_check(root: Path) -> list[str]:
-    return literals.check(root, root / "data" / "literals-allowlist.json")
+def literals_check(files: RuleFiles) -> list[str]:
+    allow = allowlist("literals")
+    changed = files.landing(allow, module("literals"), module("card_names"))
+    return literals.check(files.root, files.root / allow, only=changed)
+
+
+def scenario_guards_check(files: RuleFiles) -> list[str]:
+    return scenario_guards.check(files.root, files.landing(module("scenario_guards")))
+
+
+def test_modules_check(files: RuleFiles) -> list[str]:
+    return test_modules.check(files.root, files.landing(module("test_modules"), module("card_names_lex")))
+
+
+def two_player_check(files: RuleFiles) -> list[str]:
+    return two_player.check(files.root, files.landing(module("two_player")))
+
+
+def board_door_check(files: RuleFiles) -> list[str]:
+    return board_door.check(
+        files.root, files.landing(module("board_door"), module("two_player"))
+    )
 
 
 def conventions_check(root: Path) -> list[str]:
@@ -448,7 +475,7 @@ CHECKS: tuple[Check, ...] = (
         tuple(f"**/*{s}" for s in TEXT_SUFFIXES if s != ".md"),
         file_local=True,
     ),
-    whole(
+    Check(
         "file-length",
         "source",
         file_length_check,
@@ -457,8 +484,9 @@ CHECKS: tuple[Check, ...] = (
             allowlist("file-length"),
             module("file_length"),
         ),
+        file_local=True,
     ),
-    whole(
+    Check(
         "literals",
         "source",
         literals_check,
@@ -468,6 +496,7 @@ CHECKS: tuple[Check, ...] = (
             module("literals"),
             module("card_names"),
         ),
+        file_local=True,
     ),
     whole(
         "thread-starts",
@@ -494,6 +523,7 @@ CHECKS: tuple[Check, ...] = (
             "docs/incidents/**",
             module("check_inputs"),
         ),
+        file_local=True,
     ),
     whole(
         "banned",
@@ -505,11 +535,12 @@ CHECKS: tuple[Check, ...] = (
             module("banned"),
         ),
     ),
-    whole(
+    Check(
         "card-names",
         "source",
         card_names_check,
         tuple(CARD_NAME_INPUTS),
+        file_local=True,
     ),
     Check(
         "scenario-fixtures",
@@ -518,29 +549,33 @@ CHECKS: tuple[Check, ...] = (
         ("**/*.rs", *SCENARIO_FIXTURE_INPUTS),
         file_local=True,
     ),
-    whole(
+    Check(
         "scenario-guards",
         "source",
-        lambda root: scenario_guards.check(root),
+        scenario_guards_check,
         ("engine/cards/**", module("scenario_guards")),
+        file_local=True,
     ),
-    whole(
+    Check(
         "test-modules",
         "source",
-        test_modules.check,
+        test_modules_check,
         ("engine/crates/**", module("test_modules"), module("card_names_lex")),
+        file_local=True,
     ),
-    whole(
+    Check(
         "two-player",
         "source",
-        lambda root: two_player.check(root),
+        two_player_check,
         (*SCANNED_TREE, module("two_player")),
+        file_local=True,
     ),
-    whole(
+    Check(
         "board-door",
         "source",
-        lambda root: board_door.check(root),
+        board_door_check,
         (*RULES_TREE, module("board_door"), module("two_player")),
+        file_local=True,
     ),
     whole(
         "bounded-quantity",
