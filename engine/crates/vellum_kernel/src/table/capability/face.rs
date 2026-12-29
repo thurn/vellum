@@ -24,7 +24,7 @@ use super::facts::{
     facts_read_by, facts_read_by_amount, facts_read_by_condition, facts_read_by_cost_filters,
     is_counter_payment,
 };
-use super::game::gives_limiting_emblem;
+use super::game::{gives_limiting_emblem, sacrifice_alternatives};
 use super::keywords::{counter_capabilities, keyword_capabilities, keyword_grants};
 use super::{Capabilities, Capability, granted_trigger};
 use crate::rule_changes::RuleKind;
@@ -39,6 +39,7 @@ impl Capability {
             .iter()
             .flat_map(|d| d.faces)
             .fold(Self::of(&FACE_DOWN), |c, f| c | Self::of(f));
+        capabilities |= sacrifice_alternatives(defs, capabilities);
         if subtypes.has(Subtype::Saga).possible() {
             capabilities |= Self::Saga.bit();
         }

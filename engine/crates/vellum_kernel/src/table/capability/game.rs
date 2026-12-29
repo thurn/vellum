@@ -10,6 +10,23 @@ use super::{Capabilities, Capability};
 use crate::event::{EventKind, Listens, ReplacementKind, Replaces};
 use crate::rule_changes::{RuleChanges, RuleKind};
 
+/// A permanent that sacrifices itself for mana can gain a separate tap ability,
+/// as a Treasure does under an effect that grants mana abilities to tokens.
+pub(super) fn sacrifice_alternatives(
+    defs: &[&CardDef],
+    capabilities: Capabilities,
+) -> Capabilities {
+    Capabilities::when(
+        capabilities.contains(Capability::GrantsMana)
+            && !capabilities.contains(Capability::SacrificeAlternative)
+            && defs
+                .iter()
+                .flat_map(|def| def.faces)
+                .any(|face| face.abilities.iter().any(crate::table::is_consumed)),
+        Capability::SacrificeAlternative,
+    )
+}
+
 pub(in crate::table) fn before_state_actions(
     capabilities: Capabilities,
     listens: Listens,
