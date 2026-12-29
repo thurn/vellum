@@ -116,6 +116,12 @@
       "+1/+1"
     ]
   },
+  "Jihad": {
+    "reason": "wording",
+    "note": "\"There are one or more nontoken permanents of the chosen color the chosen player controls\" is the chosen player controlling such a permanent, and \"there are no\" is that player controlling none.",
+    "missing": [],
+    "extra": []
+  },
   "Kaito, Bane of Nightmares": {
     "reason": "wording",
     "note": "\"He's a 3/4 Ninja creature\" replaces his types and sets his base power and toughness, which the renderer lists one by one under the same condition.",
