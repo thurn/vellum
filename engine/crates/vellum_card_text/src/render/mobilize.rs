@@ -3,7 +3,9 @@
 use super::Ctx;
 use crate::ability::{Ability, Behavior};
 use crate::characteristics::{Colors, Keywords, Subtype, Subtypes, Types};
-use crate::effect::{Amount, Arrival, Attacking, Defenders, Effect, KeywordEffect, Objects, Players};
+use crate::effect::{
+    Amount, Arrival, Attacking, Defenders, Effect, KeywordEffect, Objects, Players,
+};
 use crate::ids::TurnStep;
 use crate::trigger::{Trigger, TriggerEvent};
 use crate::words::SubtypeWords;

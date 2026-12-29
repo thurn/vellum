@@ -9,13 +9,15 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::EndlessAtlas
-    .abilities(&[Ability::activated(Cost::of(mana("{2}"), &[CostPart::TAP]))
-        .only_if(&Condition::ShareNameAtLeast {
-            among: &permanents(Filter::All(&[
-                Filter::Types(Types::LAND),
-                Filter::Whose(&Players::You),
-            ])),
-            count: 3,
-        })
-        .effect(&draw(you(), 1))])
+    .abilities(
+        &[Ability::activated(Cost::of(mana("{2}"), &[CostPart::TAP]))
+            .only_if(&Condition::ShareNameAtLeast {
+                among: &permanents(Filter::All(&[
+                    Filter::Types(Types::LAND),
+                    Filter::Whose(&Players::You),
+                ])),
+                count: 3,
+            })
+            .effect(&draw(you(), 1))],
+    )
     .card();

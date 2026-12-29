@@ -36,13 +36,8 @@ pub(super) fn instruction<L: Layout>(
     if !outcome.objects.is_empty() {
         let (game, resolution) = run.resolving();
         let of = delayed_triggers::source_of(resolution, TriggeredAbility::mobilize_sacrifice());
-        game.state.delay_trigger(
-            game.sink,
-            of,
-            L::Count::default(),
-            outcome.objects,
-            None,
-        )?;
+        game.state
+            .delay_trigger(game.sink, of, L::Count::default(), outcome.objects, None)?;
     }
     Ok(outcome)
 }
