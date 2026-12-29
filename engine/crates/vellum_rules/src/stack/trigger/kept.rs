@@ -140,9 +140,13 @@ fn keep_triggering_objects<L: Layout>(
             continue;
         };
         let object = Some(permanent.into());
-        let reads = |source, triggered_on, ability: &Ability| {
+        let reads = |source, triggered_on: Option<ObjectRef<L>>, ability: &Ability| {
             triggered_on == object && reads_triggering_object(ability)
                 || source == object && reads_source_owner(ability)
+                || triggered_on.is_some_and(|spell| {
+                    reads_target_controllers(ability)
+                        && super::spell_targets::of(s, spell).any(|it| Some(it) == object)
+                })
         };
         let waiting = s.triggers().iter().any(|pending| {
             reads(
@@ -619,6 +623,18 @@ fn reads_triggering_object(ability: &Ability) -> bool {
                     | Amount::Counters(Objects::TriggeredOn, _)
             )
         );
+    });
+    reads
+}
+
+/// Whether `ability`, of a cast trigger, names the controllers of what the spell targets.
+fn reads_target_controllers(ability: &Ability) -> bool {
+    if !(ability.trigger()).is_some_and(vellum_card::Trigger::reads_targets_of_a_cast) {
+        return false;
+    }
+    let mut reads = false;
+    ability.walk(&mut |node| {
+        reads |= matches!(node, Node::Players(Players::ControllerOf(Objects::Carried)));
     });
     reads
 }

@@ -41,7 +41,7 @@ pub(super) fn of<L: Layout>(
             Amount::Count(Objects::All {
                 zone: Zone::Battlefield,
                 filter,
-            }) => {
+            }) if !reads_a_resolution(filter) => {
                 let words = obs.ability_words(t, slot, id);
                 let count = obs
                     .battlefield()
@@ -102,6 +102,22 @@ pub(super) fn of<L: Layout>(
         }
     }
     progress.into_iter().map(|(_, _, fact)| fact).collect()
+}
+
+/// Whether `filter` asks about what a resolving ability names, as "that spell could target"
+/// and "its controller" do. No permanent on the battlefield has a count of those.
+fn reads_a_resolution(filter: &Filter) -> bool {
+    let mut reads_one = false;
+    filter.walk(&mut |node| {
+        reads_one |= match node {
+            vellum_card::Node::Players(players) => {
+                *players != Players::Enchanted && !vellum_engine::filter::reads(players)
+            }
+            vellum_card::Node::Filter(Filter::CouldBeTargetedBy(_)) => true,
+            _ => false,
+        };
+    });
+    reads_one
 }
 
 fn threshold(ability: &Ability) -> Option<(&Amount, u8)> {

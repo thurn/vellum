@@ -43,6 +43,21 @@ fn targeted<L: Layout>(s: &State<L>, spell: ObjectRef<L>) -> Option<Bitboard<L::
     Some(permanents)
 }
 
+/// The objects that `spell` targets, as it is on the stack or else as it last was there.
+#[cold]
+#[inline(never)]
+pub(crate) fn of<L: Layout>(
+    s: &State<L>,
+    spell: ObjectRef<L>,
+) -> impl Iterator<Item = ObjectRef<L>> + '_ {
+    let entry = (s.stack().iter())
+        .find(|entry| entry.spell() == Some(spell))
+        .or_else(|| s.departed_spell(spell).map(|row| &row.entry));
+    (entry.into_iter())
+        .flat_map(|entry| entry.targets.as_slice())
+        .filter_map(|target| target.as_object())
+}
+
 /// Has `pending`, an ability that triggered on a cast, carry the permanents the spell targets if
 /// its effect names them.
 #[cold]

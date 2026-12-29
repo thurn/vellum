@@ -177,6 +177,32 @@ impl<L: Layout> Scene<'_, L> {
             .collect()
     }
 
+    /// The controllers of the permanents that the spell of a cast trigger targets, "their
+    /// controllers" of [`Objects::Carried`], or `None` for any other ability. A targeted
+    /// permanent that has left the battlefield is read from the row kept as it left
+    /// (see [CR 608.2h]): "the effect uses the object's last known information."
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    #[cold]
+    #[inline(never)]
+    fn cast_target_controllers(&self) -> Option<PlayerSet> {
+        let trigger = crate::stack::trigger::ability(self.t, &self.subject.of).trigger()?;
+        if !trigger.reads_targets_of_a_cast() {
+            return None;
+        }
+        let mut who = PlayerSet::NOBODY;
+        let spell = self.subject.info.object?;
+        for object in crate::stack::trigger::spell_targets::of(self.s, spell) {
+            // A phased-out permanent is still the same object (see CR 702.26d).
+            if self.s.is_current(object) {
+                who.insert(self.controller_now(object.slot));
+            } else if let Some(row) = self.s.last_known(object) {
+                who.insert(row.derived.controller);
+            }
+        }
+        Some(who)
+    }
+
     /// The controllers of `objects` (see CR 109.5): "The words 'you' and 'your' on an object
     /// refer to the object's controller".
     fn controllers(&self, objects: Objects) -> PlayerSet {
@@ -186,6 +212,13 @@ impl<L: Layout> Scene<'_, L> {
             && let Some(row) = self.departed_triggering()
         {
             return PlayerSet::only(row.derived.controller);
+        }
+        // "Another opponent" than the one whose permanent the spell targets, though it has
+        // left since (see CR 608.2h).
+        if objects == Objects::Carried
+            && let Some(targeted) = self.cast_target_controllers()
+        {
+            return targeted;
         }
         let moved = objects == Objects::Those;
         let mut who = self.objects(objects).fold(PlayerSet::NOBODY, |mut who, s| {

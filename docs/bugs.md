@@ -39,6 +39,15 @@ was not found and fixed in the same session. Newest first.
   Guard: the library scenario "a card cast for the miracle it is given is not
   converted" counts the ways that are offered.
 
+- "Their controllers" of the permanents a triggering spell targets
+  (`Players::ControllerOf(Objects::Carried)`) named nobody for a target that had
+  left the battlefield, so "another opponent" would have included that target's
+  controller. Found while writing `Exterminator Magmarch`, the first card to
+  read it there. The controllers are now read from the spell's own targets, with
+  last-known information. Guard: the departed-target scenario in
+  `engine/crates/vellum_cards/src/library/copy_exceptions.rs`, which XMage and
+  Forge play too.
+
 - A new effect that unblocks what one removed blocker alone had blocked
   (`KeywordEffect::RemoveFromCombatUnblocking`) asked for the memory of earlier
   blocks without the step that records declared blocks

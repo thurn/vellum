@@ -2,12 +2,12 @@
 //! copying a discarded card's copiable values with exceptions and tapped arrival, delayed
 //! single-use spell copies, second-spell conditional copy or draw, `StackEffect::CopyTargeting`
 //! aimed at a newly created token, end-step token copy snapshots, and artifact-token
-//! additional-token replacements.
+//! additional-token replacements, and a copy aimed at another opponent's permanent.
 
 use vellum_card::{Colors, CounterKind, Subtype, TurnStep, Zone};
-use vellum_engine::DecisionKind;
-use vellum_scenario::{P0, P1, Permanent, Pick, Scenario};
-use vellum_scenario_types::{Action, ME, Resolve, THEM, advance_to, stack};
+use vellum_engine::{DecisionKind, Seat};
+use vellum_scenario::{P0, P1, P2, Permanent, Pick, Scenario};
+use vellum_scenario_types::{Action, ME, Player, Resolve, THEM, advance_to, stack};
 
 use crate::names;
 
@@ -32,6 +32,9 @@ const COUNTERPART: &str = names::CACKLING_COUNTERPART;
 const PROCESSION: &str = names::ANOINTED_PROCESSION;
 const LARVA: &str = names::WURMCOIL_LARVA;
 const FRIENDSHIP: &str = names::FORBIDDEN_FRIENDSHIP;
+const MAGMARCH: &str = names::EXTERMINATOR_MAGMARCH;
+const RIPPLE: &str = names::REALITY_RIPPLE;
+const SEAT_THREE: Player = Player(Seat::P2);
 
 const ISLAND: &str = names::ISLAND;
 const MOUNTAIN: &str = names::MOUNTAIN;
@@ -374,7 +377,108 @@ const CHOREOGRAPHED_SPARKS_SCENARIOS: &[Scenario] = &[
     ]),
 ];
 
+const MAGMARCH_SCENARIOS: &[Scenario] = &[
+    // One target chosen three times is still "only a single nonland permanent", and the copy
+    // targets the other opponent's permanent with all three.
+    Scenario::new("Exterminator Magmarch copies a repeated target onto the other opponent")
+        .interaction(&[SEEDS])
+        .seats(3)
+        .battlefield(P0, &[MAGMARCH, FOREST, PLAINS])
+        .hand(P0, &[SEEDS])
+        .battlefield(P1, &[BEARS])
+        .battlefield(P2, &[BEARS])
+        .actions(&[
+            ME.casts(SEEDS),
+            ME.targets(BEARS),
+            ME.targets(BEARS),
+            ME.targets(BEARS),
+            Resolve,
+            Resolve,
+            SEAT_THREE.pt(BEARS, 5, 5),
+            THEM.pt(BEARS, 2, 2),
+            Resolve,
+            THEM.pt(BEARS, 5, 5),
+        ]),
+    // The targeted creature dies in response: its controller is still the opponent who is not
+    // "another", so their other creature is not offered.
+    Scenario::new("Exterminator Magmarch remembers who controlled a departed target")
+        .interaction(&[BOLT, IMP])
+        .seats(3)
+        .battlefield(P0, &[MAGMARCH, MOUNTAIN])
+        .hand(P0, &[BOLT])
+        .battlefield(P1, &[BEARS, IMP, MOUNTAIN])
+        .hand(P1, &[BOLT])
+        .battlefield(P2, &[BEARS])
+        .actions(&[
+            ME.casts(BOLT),
+            ME.targets(BEARS),
+            stack(2),
+            THEM.casts(BOLT),
+            THEM.targets(BEARS),
+            Resolve,
+            Resolve,
+            Resolve,
+            SEAT_THREE.controls(BEARS, 0),
+            THEM.controls(IMP, 1),
+        ]),
+    // A target that phased out in response still has its controller, who is not "another".
+    Scenario::new("Exterminator Magmarch remembers who controlled a phased-out target")
+        .interaction(&[BOLT, IMP, RIPPLE])
+        .seats(3)
+        .battlefield(P0, &[MAGMARCH, MOUNTAIN])
+        .hand(P0, &[BOLT])
+        .battlefield(P1, &[BEARS, IMP, ISLAND, ISLAND])
+        .hand(P1, &[RIPPLE])
+        .battlefield(P2, &[BEARS])
+        .actions(&[
+            ME.casts(BOLT),
+            ME.targets(BEARS),
+            stack(2),
+            THEM.casts(RIPPLE),
+            THEM.targets(BEARS),
+            Resolve,
+            Resolve,
+            Resolve,
+            SEAT_THREE.controls(BEARS, 0),
+            THEM.controls(IMP, 1),
+        ]),
+    Scenario::new("Exterminator Magmarch does nothing once no other opponent has a permanent")
+        .interaction(&[BOLT])
+        .seats(3)
+        .battlefield(P0, &[MAGMARCH, MOUNTAIN])
+        .hand(P0, &[BOLT])
+        .battlefield(P1, &[BEARS])
+        .battlefield(P2, &[BEARS, MOUNTAIN])
+        .hand(P2, &[BOLT])
+        .actions(&[
+            ME.casts(BOLT),
+            ME.targets(BEARS),
+            stack(2),
+            SEAT_THREE.casts(BOLT),
+            SEAT_THREE.targets(BEARS),
+            Resolve,
+            Resolve,
+            stack(1),
+            Resolve,
+            THEM.controls(BEARS, 0),
+        ]),
+    Scenario::new("Exterminator Magmarch does not trigger with one opponent's permanents alone")
+        .interaction(&[BOLT, IMP])
+        .seats(3)
+        .battlefield(P0, &[MAGMARCH, MOUNTAIN])
+        .hand(P0, &[BOLT])
+        .battlefield(P1, &[BEARS, IMP])
+        .actions(&[
+            ME.casts(BOLT),
+            ME.targets(BEARS),
+            Resolve,
+            stack(0),
+            THEM.controls(BEARS, 0),
+        ]),
+];
+
 pub const BY_CARD: &[(&str, &[Scenario])] = &[
+    (MAGMARCH, MAGMARCH_SCENARIOS),
     (BIBLIOPHILE, BIBLIOPHILE_SCENARIOS),
     (HASHATON, HASHATON_SCENARIOS),
     (TRAINING_POST, TRAINING_POST_SCENARIOS),

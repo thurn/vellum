@@ -539,6 +539,7 @@ impl Ctx {
                 if self.said_as_one(noun, filters, kind)
                     || self.add_all_with_subtype_union(noun, filters, kind)
                     || self.add_both_colors(noun, filters, kind)
+                    || self.add_another_opponents(noun, filters, kind)
                 {
                     return;
                 }
@@ -555,6 +556,23 @@ impl Ctx {
             Filter::AnyOf(_) if kind == Kind::Spell && filter.is_cast_zone() => {}
             Filter::AnyOf(filters) => self.add_any_of(noun, filters, kind),
         }
+    }
+
+    /// "Nonland permanents another opponent controls": an opponent's, other than the one whose
+    /// permanent the triggering spell targets.
+    fn add_another_opponents(&mut self, noun: &mut Noun, filters: &[Filter], kind: Kind) -> bool {
+        let pair = [
+            Filter::Whose(&Players::EachOpponent),
+            Filter::Not(&Filter::Whose(&Players::ControllerOf(Objects::Carried))),
+        ];
+        if !pair.iter().all(|part| filters.contains(part)) {
+            return false;
+        }
+        noun.suffix("another opponent controls".to_owned());
+        for &each in filters.iter().filter(|part| !pair.contains(part)) {
+            self.add(noun, each, kind);
+        }
+        true
     }
 
     /// Adds whose `filter` is to `noun`: the zone's owner for a card, the controller for a

@@ -20701,5 +20701,16 @@
     "extra": [
       "time"
     ]
+  },
+  "Exterminator Magmarch": {
+    "reason": "wording",
+    "note": "\"Another opponent controls one or more nonland permanents\" is rendered as \"there is a nonland permanent another opponent controls\", and \"the chosen permanent\" as \"it\", which is the one the step before chose.",
+    "missing": [
+      "1",
+      "1",
+      "chosen",
+      "least"
+    ],
+    "extra": []
   }
 }
