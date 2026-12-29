@@ -581,6 +581,8 @@ def test_resolution_skips_unasked_may_pay_from_another_step_trigger() -> None:
         assert [
             line for line in exporter.lines if "setOptionalChoice" in line
         ] == expected
+
+
 @pytest.mark.parametrize(
     ("pick", "command"),
     [
