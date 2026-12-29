@@ -17,11 +17,6 @@ use crate::prelude::*;
 
 static FRACTAL: CardDef = Token::FractalToken.card();
 
-const PREPARE: Effect = Effect::SetPrepared {
-    objects: this(),
-    prepared: true,
-};
-
 pub static CARD: CardDef = card_with_shape(
     Card::JadziStewardOfFateOraclesGift,
     PrintedShape::JadziStewardOfFate,

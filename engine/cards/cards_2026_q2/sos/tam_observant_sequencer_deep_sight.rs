@@ -12,6 +12,7 @@
 // End of the generated card header.
 
 use crate::prelude::*;
+use vellum_card::Subject;
 
 const PREPARE: Effect = Effect::SetPrepared {
     objects: this(),

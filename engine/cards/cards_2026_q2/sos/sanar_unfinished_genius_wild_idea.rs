@@ -15,11 +15,7 @@
 // End of the generated card header.
 
 use crate::prelude::*;
-
-const PREPARE: Effect = Effect::SetPrepared {
-    objects: this(),
-    prepared: true,
-};
+use crate::tokens::TREASURE;
 
 pub static CARD: CardDef = card_with_shape(
     Card::SanarUnfinishedGeniusWildIdea,
