@@ -14663,5 +14663,65 @@
     "card": "Kinetic Ooze",
     "scenario": "generated 71: cast from hand with no targets",
     "gap": "The script supplies target_skip for Kinetic Ooze's enters trigger when XMage asks for no targets."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Silkguard",
+    "scenario": "generated 23: cast from hand with a +1/+1 counter on a creature",
+    "gap": "The XMage exporter emits an extra target_skip for Silkguard's optional up-to-X target when no creature is targeted, causing a target count mismatch (expected 0, was 1)."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Silkguard",
+    "scenario": "generated 51: cast from hand with an equipped creature",
+    "gap": "The XMage exporter emits an extra target_skip for Silkguard's optional up-to-X target when no creature is targeted, causing a target count mismatch (expected 0, was 1)."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Silkguard",
+    "scenario": "generated 77: cast from hand with an opponent's Aura on a creature",
+    "gap": "The XMage exporter emits an extra target_skip for Silkguard's optional up-to-X target when no creature is targeted, causing a target count mismatch (expected 0, was 1)."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rhino, Terrible Trampler",
+    "scenario": "generated 17: cast from hand with regeneration shields",
+    "gap": "XMage is still waiting for the amounts of the distributed counters when the script gives its artifact/land target answer ('Must be target amount, but found unknown target'), so the script's answers do not line up."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rhino, Terrible Trampler",
+    "scenario": "generated 4: cast from hand",
+    "gap": "XMage is still waiting for the amounts of the distributed counters when the script gives its artifact/land target answer ('Must be target amount, but found unknown target'), so the script's answers do not line up."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rhino, Terrible Trampler",
+    "scenario": "generated 63: cast and on to the next upkeep from hand with a shield counter",
+    "gap": "XMage is still waiting for the amounts of the distributed counters when the script gives its artifact/land target answer ('Must be target amount, but found unknown target'), so the script's answers do not line up."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rhino, Terrible Trampler",
+    "scenario": "Rhino destroys an artifact and puts three +1/+1 counters on another creature",
+    "gap": "XMage is still waiting for the amounts of the distributed counters when the script gives its artifact/land target answer ('Must be target amount, but found unknown target'), so the script's answers do not line up."
+  },
+  {
+    "oracle": "forge",
+    "card": "Rhino, Terrible Trampler",
+    "scenario": "generated 63: cast and on to the next upkeep from hand with a shield counter",
+    "gap": "Forge's harness reports an unscripted divided share for the distributed +1/+1 counters when the exporter does not script the distribution."
+  },
+  {
+    "oracle": "forge",
+    "card": "Rhino, Terrible Trampler",
+    "scenario": "generated 4: cast from hand",
+    "gap": "Forge's harness reports an unscripted divided share for the distributed +1/+1 counters when the exporter does not script the distribution."
+  },
+  {
+    "oracle": "forge",
+    "card": "Rhino, Terrible Trampler",
+    "scenario": "generated 17: cast from hand with regeneration shields",
+    "gap": "Forge's state after resolving Rhino's enters trigger disagrees with the script's PermanentState assertion on Dryad Arbor with regeneration shields."
   }
 ]

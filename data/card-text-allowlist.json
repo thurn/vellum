@@ -18521,5 +18521,47 @@
     "extra": [
       "own"
     ]
+  },
+  "Silkguard": {
+    "reason": "wording",
+    "note": "The rendered text spells out \"where X is X\" and uses singular \"aura, Equipment, or modified creatures\" for the same union of permanents you control.",
+    "missing": [
+      "x"
+    ],
+    "extra": []
+  },
+  "Origin of Black Widow": {
+    "reason": "wording",
+    "note": "Losing life equal to the number of creature cards in a graveyard means the same as losing 1 life for each creature card there.",
+    "missing": [
+      "1"
+    ],
+    "extra": [],
+    "order": "lose 1 -> lose"
+  },
+  "Shang-Chi and the Ten Rings": {
+    "reason": "wording",
+    "note": "The rendered text uses \"~\" for the card's own short name \"Shang-Chi\".",
+    "missing": [
+      "shang-chi"
+    ],
+    "extra": []
+  },
+  "Rhino, Terrible Trampler": {
+    "reason": "wording",
+    "note": "The rendered text says \"any number of up to three target creatures other than ~\" for \"up to three other target creatures\".",
+    "missing": [],
+    "extra": [
+      "any"
+    ]
+  },
+  "The Fantastic Four": {
+    "reason": "wording",
+    "note": "The rendered text repeats \"a spell with\" for each of power, toughness, and mana value 4 and uses \"enters or\" and \"deals\" for the same two triggers and damage mode.",
+    "missing": [],
+    "extra": [
+      "4",
+      "4"
+    ]
   }
 }
