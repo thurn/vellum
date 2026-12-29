@@ -311,3 +311,13 @@ fn a_sacrificed_source_is_named_as_itself() {
          your library, where X is the number of skewer counters on this permanent."
     );
 }
+
+/// The sacrifice that a cast at instant speed leads to is its controller's, whoever that is by the
+/// cleanup step ([`crate::Ability::FLASH_SACRIFICE`]).
+#[test]
+fn a_flash_sacrifice_names_the_controller() {
+    assert_eq!(
+        crate::render::render_ability(&crate::Ability::FLASH_SACRIFICE),
+        "At the beginning of the next cleanup step, its controller sacrifices it."
+    );
+}

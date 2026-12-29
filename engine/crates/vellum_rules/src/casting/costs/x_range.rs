@@ -138,6 +138,7 @@ fn x_range_with_costs(
                 | CastingOption::TeamworkFlash(_)
                 | CastingOption::Additional { .. }
                 | CastingOption::AdditionalForFlash { .. }
+                | CastingOption::FlashUntilCleanup
                 | CastingOption::Buyback(_)
                 | CastingOption::BuybackParts { .. }
                 | CastingOption::Entwine { .. }

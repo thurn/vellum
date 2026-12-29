@@ -185,6 +185,7 @@ impl From<CastingOption> for CastingName {
             } => CastingName::Behold,
             CastingOption::Additional { .. }
             | CastingOption::AdditionalForFlash { .. }
+            | CastingOption::FlashUntilCleanup
             | CastingOption::ReducingSacrifice { .. }
             | CastingOption::OptionalSacrificeMany { .. }
             | CastingOption::ReducingExileFromHand { .. }

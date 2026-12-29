@@ -62,6 +62,10 @@ impl Ctx {
             Objects::Matching(&Objects::AttachedTo, Filter::Any) => {
                 vec![self.host_controller_sacrifices()]
             }
+            // Said of a permanent whoever controls it by then ([`crate::Ability::FLASH_SACRIFICE`]).
+            Objects::Matching(&Objects::TriggeredOn, Filter::Any) => {
+                vec!["its controller sacrifices it".to_owned()]
+            }
             objects => {
                 self.sacrificed_this = objects == Objects::This;
                 vec![self.acts(("sacrifice", "sacrifices"), objects, "")]

@@ -305,6 +305,7 @@ impl CastingOption {
             | CastingOption::Evidence(_)
             | CastingOption::Teamwork(_)
             | CastingOption::TeamworkFlash(_)
+            | CastingOption::FlashUntilCleanup
             | CastingOption::ReducingSacrifice { .. }
             | CastingOption::OptionalSacrificeMany { .. }
             | CastingOption::KeyedParts { .. }
@@ -385,6 +386,7 @@ impl CastingOption {
             | CastingOption::Multikicker(_)
             | CastingOption::Squad(_)
             | CastingOption::Gift
+            | CastingOption::FlashUntilCleanup
             | CastingOption::ReducingSacrifice { .. }
             | CastingOption::OptionalSacrificeMany { .. }
             | CastingOption::ReducingExileFromHand { .. }

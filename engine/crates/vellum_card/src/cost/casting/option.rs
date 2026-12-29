@@ -372,6 +372,10 @@ pub enum CastingOption {
         cost: ManaCost,
         parts: &'static [CostPart],
     },
+    /// "Allow casting as though with flash and mark a cast outside sorcery timing", for the text
+    /// that [`Ability::FLASH_SACRIFICE`] quotes. It costs nothing and is used exactly when nothing
+    /// else lets the spell be cast now, so flash given by another card leads to no sacrifice.
+    FlashUntilCleanup,
     /// "You may cast this card from your graveyard by [`parts`] in addition to paying its other
     /// costs": the permission of an ability no keyword names, with the additional cost it
     /// asks for ([CR 118.8]): "Some spells and abilities have additional costs. An additional
@@ -514,6 +518,9 @@ impl CastingOption {
             CastingOption::Blitz { .. } => {
                 Some((OptionTrigger::Resolution, &Ability::BLITZ_SACRIFICE))
             }
+            CastingOption::FlashUntilCleanup => {
+                Some((OptionTrigger::Resolution, &Ability::FLASH_SACRIFICE))
+            }
             CastingOption::Kicker { .. }
             | CastingOption::Offspring(_)
             | CastingOption::Replicate { .. }
@@ -646,6 +653,7 @@ impl CastingOption {
             | CastingOption::TeamworkFlash(_)
             | CastingOption::Additional { .. }
             | CastingOption::AdditionalForFlash { .. }
+            | CastingOption::FlashUntilCleanup
             | CastingOption::Aftermath => None,
         }
     }
@@ -721,6 +729,7 @@ impl CastingOption {
             | CastingOption::ReducingExileFromGraveyard { .. }
             | CastingOption::ReducingTap { .. }
             | CastingOption::AdditionalForFlash { .. }
+            | CastingOption::FlashUntilCleanup
             | CastingOption::Aftermath => {
                 return None;
             }
@@ -793,6 +802,7 @@ impl CastingOption {
             | CastingOption::TeamworkFlash(_)
             | CastingOption::Additional { .. }
             | CastingOption::AdditionalForFlash { .. }
+            | CastingOption::FlashUntilCleanup
             | CastingOption::Aftermath => None,
         }
     }

@@ -166,6 +166,10 @@ def step(action: JsonObject, cards: Cards, purpose: object = None) -> JsonObject
         if cost == "Aftermath":
             out["from_graveyard"] = True  # Forge casts the half by name.
             cost = None
+        if cost == "FlashUntilCleanup":
+            cost = (
+                None  # The card's own permission costs nothing, so Forge names no cost.
+            )
         if cost is not None:
             out.update(cast_cost(cards, card, costs, cost, face))
         if cards.forbids_spending_mana(card, face):

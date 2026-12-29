@@ -330,7 +330,7 @@ pub(super) fn casting_options(
                 | CastingOption::Evidence(_)
                 | CastingOption::Teamwork(_) | CastingOption::TeamworkFlash(_)
                 | CastingOption::Additional { .. }
-                | CastingOption::AdditionalForFlash { .. }
+                | CastingOption::AdditionalForFlash { .. } | CastingOption::FlashUntilCleanup
                 | CastingOption::Entwine { .. }
                 | CastingOption::Multikicker(_)
                 // The half is cast only from a graveyard, and only this way.

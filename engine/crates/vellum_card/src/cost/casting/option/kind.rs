@@ -52,6 +52,7 @@ pub enum OptionKind {
     Teamwork,
     Additional,
     AdditionalForFlash,
+    FlashUntilCleanup,
     FromGraveyard,
     FromExile,
     ReducingSacrifice,
@@ -114,6 +115,7 @@ impl CastingOption {
             CastingOption::Teamwork(_) | CastingOption::TeamworkFlash(_) => OptionKind::Teamwork,
             CastingOption::Additional { .. } => OptionKind::Additional,
             CastingOption::AdditionalForFlash { .. } => OptionKind::AdditionalForFlash,
+            CastingOption::FlashUntilCleanup => OptionKind::FlashUntilCleanup,
             CastingOption::FromGraveyard { .. }
             | CastingOption::FromGraveyardAlt { .. }
             | CastingOption::FromGraveyardAltExiled { .. } => OptionKind::FromGraveyard,

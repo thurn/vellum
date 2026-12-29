@@ -400,6 +400,31 @@ fn casting_option_parts(
                 },
             ));
         }
+        // No flash at all, and flash that costs no sacrifice.
+        CastingOption::FlashUntilCleanup => {
+            record_fixed_option_parts(&format!("{prefix}{node}"), option.parts());
+            let mut casting = face.casting.to_vec();
+            casting.remove(index);
+            let casting = leak_slice(casting);
+            for (name, keywords) in [
+                ("without flash", face.keywords),
+                (
+                    "without the sacrifice",
+                    face.keywords.union(Keywords::FLASH),
+                ),
+            ] {
+                out.push((
+                    node.to_owned(),
+                    Kind::CastingOptionPart,
+                    name.to_owned(),
+                    Face {
+                        casting,
+                        keywords,
+                        ..copy()
+                    },
+                ));
+            }
+        }
         CastingOption::Morph(cost) => {
             push_parts(cost.parts(), &|parts| {
                 CastingOption::Morph(Cost::of(cost.mana, parts))

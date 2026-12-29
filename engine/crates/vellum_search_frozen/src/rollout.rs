@@ -424,7 +424,7 @@ impl Policy<'_> {
                 | CastingOption::Conspire
                 | CastingOption::Evidence(_)
                 | CastingOption::Teamwork(_) | CastingOption::TeamworkFlash(_)
-                | CastingOption::AdditionalForFlash { .. }
+                | CastingOption::AdditionalForFlash { .. } | CastingOption::FlashUntilCleanup
                 | CastingOption::Buyback(_)
                 | CastingOption::BuybackParts { .. }
                 | CastingOption::Entwine { .. }

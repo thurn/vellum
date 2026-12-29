@@ -136,7 +136,7 @@ fn paid_costs<L: Layout>(t: &GameTable, e: &StackEntry<L>, flashback: bool) -> V
             | CastingOption::Bargain
             | CastingOption::Casualty(_)
             | CastingOption::CasualtyX { .. }
-            | CastingOption::Evidence(_) | CastingOption::Teamwork(_) | CastingOption::TeamworkFlash(_)
+            | CastingOption::Evidence(_) | CastingOption::Teamwork(_) | CastingOption::TeamworkFlash(_) | CastingOption::FlashUntilCleanup
             | CastingOption::Buyback(_)
             | CastingOption::BuybackParts { .. }
             | CastingOption::Entwine { .. }

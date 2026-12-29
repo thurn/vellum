@@ -158,6 +158,10 @@ fn pays_for_flash<L: Layout>(
     player: Seat,
 ) -> bool {
     (0u8..).zip(face.casting).any(|(index, option)| {
+        // This permission costs nothing, so whatever way pays for the spell may use it.
+        if matches!(option, CastingOption::FlashUntilCleanup) {
+            return true;
+        }
         let applies = if matches!(
             option,
             CastingOption::AdditionalForFlash { .. } | CastingOption::TeamworkFlash(_)
@@ -178,6 +182,7 @@ fn pays_for_flash<L: Layout>(
 }
 
 /// Whether a cast with `costs` pays a cost for flash ([`CastingOption::AdditionalForFlash`],
+/// [`CastingOption::FlashUntilCleanup`],
 /// [`CastingOption::AlternativeAsInstant`] or offering) as required: an additional cost for flash
 /// is paid exactly when needed, and an alternative cost that grants flash is required outside
 /// sorcery timing when nothing else lets the spell be cast now, as a teamwork cost that grants it
@@ -201,7 +206,12 @@ pub(super) fn flash_cost_fits<L: Layout>(
     costs: Castings,
     otherwise: impl FnOnce() -> bool,
 ) -> bool {
-    let buys = |option: &CastingOption| matches!(option, CastingOption::AdditionalForFlash { .. });
+    let buys = |option: &CastingOption| {
+        matches!(
+            option,
+            CastingOption::AdditionalForFlash { .. } | CastingOption::FlashUntilCleanup
+        )
+    };
     let alt_flash = |option: &CastingOption| {
         matches!(
             option,

@@ -445,6 +445,7 @@ fn option_words(option: CastingOption) -> &'static str {
         CastingOption::Additional { .. } | CastingOption::AdditionalForFlash { .. } => {
             " with its additional cost"
         }
+        CastingOption::FlashUntilCleanup => " as though it had flash",
         CastingOption::Buyback(_) | CastingOption::BuybackParts { .. } => " with buyback",
         CastingOption::Entwine { .. } => " entwined",
         CastingOption::Multikicker(_) => " multikicked",

@@ -2566,6 +2566,23 @@ def test_a_cost_paid_for_flash_has_forges_name_for_it() -> None:
     assert forge.casting_option(Cards(faces, {}), "Made-Up Tide", 0b01) == "Flash"
 
 
+def test_a_free_permission_to_cast_at_any_time_names_no_cost_for_forge() -> None:
+    casting = [{"bit": 0, "keyword": "FlashUntilCleanup"}]
+    faces: dict[str, object] = {
+        "Made-Up Aura": {"faces": [{"name": "Made-Up Aura", "casting": casting}]}
+    }
+    cast_it: dict[str, object] = {
+        "action": "Cast",
+        "player": 0,
+        "card": "Made-Up Aura",
+        "face": 0,
+        "costs": 1,
+    }
+    step = forge.step(cast_it, Cards(faces, {}))
+    assert step is not None
+    assert "cost" not in step
+
+
 def web_slinging_cards() -> Cards:
     """A card whose rule gives web-slinging, and a spell that lists no option."""
     faces: dict[str, object] = {

@@ -1370,6 +1370,7 @@ impl Expert<'_> {
                 | CastingOption::Teamwork(_)
                 | CastingOption::TeamworkFlash(_)
                 | CastingOption::AdditionalForFlash { .. }
+                | CastingOption::FlashUntilCleanup
                 | CastingOption::Aftermath => {}
                 // An alternative cost, instead of the mana cost.
                 CastingOption::Impending { cost: c, .. }

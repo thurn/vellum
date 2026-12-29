@@ -1,6 +1,7 @@
 //! Keyword abilities of a permanent that a cost paid as it was cast or as it entered decides:
 //! blitz, whose permanent has haste and is sacrificed at the next end step, and echo, whose
 //! permanent is sacrificed at its controller's next upkeep unless they pay the echo cost. Also
+//! the sacrifice at the next cleanup step of a permanent cast at instant speed by its own text, and
 //! the permission to cast a card from a zone using one named casting option, as "You may cast
 //! this card from your graveyard using its blitz ability."
 
@@ -10,6 +11,7 @@ use crate::continuous::{LayerSpec, Modification};
 use crate::cost::{CastingKind, Cost, OptionKind};
 use crate::effect::build::{draw, if_then, sacrifice};
 use crate::effect::{Condition, Effect, KeywordEffect, Objects, Players};
+use crate::filter::Filter;
 use crate::ids::{TurnStep, Zone, ZoneSet};
 use crate::mana::ManaCost;
 use crate::trigger::Trigger;
@@ -65,6 +67,17 @@ impl Ability {
         Condition::OnBattlefield(Objects::TriggeredOn),
         &sacrifice(Objects::TriggeredOn),
     ));
+
+    /// The delayed ability of a spell cast with [`crate::CastingOption::FlashUntilCleanup`]: "You
+    /// may cast this spell as though it had flash. If you cast it any time a sorcery couldn't have
+    /// been cast, the controller of the permanent it becomes sacrifices it at the beginning of the
+    /// next cleanup step." Whoever controls the permanent by then sacrifices it, and one that left
+    /// the battlefield and returned is a new object (see CR 400.7). Players get priority in that
+    /// cleanup step, and another follows it (see CR 514.3a). Lightning Reflexes.
+    pub const FLASH_SACRIFICE: Ability =
+        Ability::triggered(&Trigger::step(TurnStep::Cleanup, Players::EachPlayer).next()).effect(
+            &sacrifice(Objects::Matching(&Objects::TriggeredOn, Filter::Any)),
+        );
 
     /// Echo ([CR 702.30a]): "Echo is a triggered ability. “Echo [cost]” means “At the beginning
     /// of your upkeep, if this permanent came under your control since the beginning of your

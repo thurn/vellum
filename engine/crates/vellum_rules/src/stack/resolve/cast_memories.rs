@@ -4,7 +4,7 @@
 //! Implements: none. Carries out CR 608.3 and CR 702.109, which its parent module declares.
 
 use crate::bitboard::Bitboard;
-use crate::card::{Face, OptionTrigger};
+use crate::card::{CastingOption, Face, OptionTrigger};
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::replacement::event::Sink;
@@ -41,6 +41,8 @@ pub(super) fn settle<L: Layout>(
         s.repoint_exiled_with(spell, permanent.into());
     }
     if t.can(Capability::CastResolutionTriggers) {
+        let slot = permanent.slot();
+        let copied = s.object(slot).is_token() && !s.was_cast(slot);
         // See CR 603.7d: "If a spell creates a delayed triggered ability, the source of that
         // delayed triggered ability is that spell."
         let mut delay = |ability| {
@@ -59,7 +61,13 @@ pub(super) fn settle<L: Layout>(
             )
         };
         for index in entry.costs().indices() {
-            if let Some((OptionTrigger::Resolution, _)) = face.casting_option(index).trigger() {
+            let option = face.casting_option(index);
+            // "If you cast it any time a sorcery couldn't have been cast" is false of a copy
+            // that no player cast (see CR 707.10), though the copy keeps the choices of the spell.
+            if copied && matches!(option, CastingOption::FlashUntilCleanup) {
+                continue;
+            }
+            if let Some((OptionTrigger::Resolution, _)) = option.trigger() {
                 delay(TriggeredAbility::from_casting(index))?;
             }
         }

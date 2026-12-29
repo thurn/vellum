@@ -295,6 +295,13 @@ pub(super) fn casting_line(
             },
         ),
         CastingOption::AdditionalForFlash { cost, parts } => (true, flash_line(ctx, cost, parts)),
+        CastingOption::FlashUntilCleanup => (
+            true,
+            "You may cast this spell as though it had flash. If you cast it any time a sorcery \
+             couldn't have been cast, the controller of the permanent it becomes sacrifices it at \
+             the beginning of the next cleanup step."
+                .to_owned(),
+        ),
         CastingOption::Multikicker(cost) => (true, format!("Multikicker {}", mana_text(cost))),
         // Squad's line says its entering trigger too ([`crate::Ability::SQUAD`]).
         CastingOption::Squad(cost) => (true, format!("Squad {}", mana_text(cost))),

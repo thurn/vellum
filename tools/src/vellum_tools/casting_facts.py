@@ -110,6 +110,7 @@ OPTION_KEYWORDS: tuple[str, ...] = (
     "Teamwork",
     "Additional",
     "AdditionalForFlash",
+    "FlashUntilCleanup",
     # An ability of the card no keyword names (`CastingOption::FromGraveyard`).
     "FromGraveyard",
     "FromExile",
@@ -241,5 +242,7 @@ NAMED_BY_THE_CAST: frozenset[str] = frozenset(
         # (`PayMoreToCastAsThoughtItHadFlashAbility`), and the only one that can be cast
         # when Vellum pays the cost, so nothing is asked.
         "AdditionalForFlash",
+        # The card's own text lets it be cast at any time for no cost.
+        "FlashUntilCleanup",
     }
 )

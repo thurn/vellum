@@ -254,19 +254,7 @@ pub(super) const fn check_casting(face: &Face) -> Checked {
         if reduced && any_number > 0 {
             return Err(Malformed::Cost);
         }
-        if let CastingOption::AdditionalForFlash { cost, parts } = face.casting[i]
-            && ((parts.is_empty() && super::no_mana(&crate::Cost::mana(cost)))
-                || crate::Types::INSTANT.minus(face.types).is_empty()
-                || crate::Keywords::FLASH.minus(face.keywords).is_empty())
-        {
-            return Err(Malformed::FlashCost);
-        }
-        if matches!(
-            face.casting[i],
-            CastingOption::AlternativeAsInstant { .. } | CastingOption::TeamworkFlash(_)
-        ) && (crate::Types::INSTANT.minus(face.types).is_empty()
-            || crate::Keywords::FLASH.minus(face.keywords).is_empty())
-        {
+        if misplaced_flash(face, face.casting[i]) {
             return Err(Malformed::FlashCost);
         }
         // An action a keyword names is all of its cost, so there is one, and the keyword is paid
@@ -355,6 +343,26 @@ const fn check_teamwork(casting: &[CastingOption]) -> Checked {
         i += 1;
     }
     Ok(())
+}
+
+/// Whether `option` lets a face be cast as though it had flash when the face needs none, or asks a
+/// cost for it and lists no cost ([`Malformed::FlashCost`]).
+const fn misplaced_flash(face: &Face, option: CastingOption) -> bool {
+    let unpaid = if let CastingOption::AdditionalForFlash { cost, parts } = option {
+        parts.is_empty() && super::no_mana(&Cost::mana(cost))
+    } else if matches!(
+        option,
+        CastingOption::AlternativeAsInstant { .. }
+            | CastingOption::TeamworkFlash(_)
+            | CastingOption::FlashUntilCleanup
+    ) {
+        false
+    } else {
+        return false;
+    };
+    unpaid
+        || crate::Types::INSTANT.minus(face.types).is_empty()
+        || crate::Keywords::FLASH.minus(face.keywords).is_empty()
 }
 
 /// Whether `casting` has a printed flashback cost.

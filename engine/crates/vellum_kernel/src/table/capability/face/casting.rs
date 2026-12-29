@@ -262,6 +262,10 @@ pub(super) fn casting_capabilities(face: &Face) -> Capabilities {
                 }
                 // A bestowed Aura becomes unattached and stops being bestowed (see CR 702.103f).
                 CastingOption::Bestow { .. } => Capability::AttachmentStateChecks.bit(),
+                // A copy that no player cast is not sacrificed for the time of the cast.
+                CastingOption::FlashUntilCleanup => {
+                    Capability::FlashConditions.bit() | Capability::RemembersCast.bit()
+                }
                 // Whether its cost can be paid says whether the spell may be cast now.
                 CastingOption::AdditionalForFlash { .. }
                 | CastingOption::TeamworkFlash(_)
