@@ -1,5 +1,5 @@
 //! Paying a compound [`Effect::Unless`] cost consisting of sacrificing permanents, paying life,
-//! and having a targeted opponent draw cards (CR 118.3, CR 119.4, CR 121.1).
+//! and having a targeted opponent draw cards (see CR 118.3, see CR 119.4, see CR 121.1).
 //!
 //! Implements: none. Pays an unless cost as the enclosing module does.
 
@@ -35,7 +35,7 @@ pub(super) fn unless_sac_life_draw<L: Layout>(
             .targets()
             .iter()
             .position(|spec| spec.kind == TargetKind::Player)
-            .map(|i| SpecIx::new(i as u8))
+            .and_then(|i| u8::try_from(i).ok().map(SpecIx::new))
     };
     let Some(spec) = target_spec else {
         return Ok(false);

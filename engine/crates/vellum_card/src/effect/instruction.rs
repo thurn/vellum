@@ -792,7 +792,7 @@ pub enum Effect {
     CreateTokensWithCounters(&'static super::CounteredTokens),
     /// "Create a [token] that's blocking [an attacker]" ([`super::BlockingTokens`]).
     CreateTokensBlocking(super::BlockingTokens),
-    /// "Create [amount] [token] tokens attached to [attached_to]" (CR 303.4i, CR 701.7a).
+    /// "Create [amount] [token] tokens attached to `[attached_to]`" (CR 303.4i, CR 701.7a).
     CreateTokensAttachedToPlayer {
         controller: Players,
         token: &'static CardDef,

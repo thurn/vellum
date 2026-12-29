@@ -177,7 +177,6 @@ pub(super) fn player_resources_payable<L: Layout>(
         }
         CostPart::Mill(n) | CostPart::ExileTop(n) => parts::can_mill(s, player, *n),
         CostPart::OpponentGainsLife(_) => splice::gainers(s, t, player).next().is_some(),
-        CostPart::TargetOpponentDraws(_) => true,
         CostPart::DiscardAtRandom(n) => s.cards_in(player, Hand).slots().count() >= u32::from(*n),
         // [`least_paid_x`] says whether the player has the life for an amount. X of a random
         // discard may be 0.
@@ -202,6 +201,7 @@ pub(super) fn player_resources_payable<L: Layout>(
         | CostPart::GenericMana(_)
         | CostPart::ManaForOthersInGraveyard(_)
         | CostPart::Granter(_)
-        | CostPart::UnattachFromSource(_) => true,
+        | CostPart::UnattachFromSource(_)
+        | CostPart::TargetOpponentDraws(_) => true,
     })
 }

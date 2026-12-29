@@ -578,7 +578,7 @@ pub(crate) fn create_countered<L: Layout>(
 
 /// [`Effect::CreateTokensAttachedToPlayer`](vellum_card::Effect::CreateTokensAttachedToPlayer):
 /// creates `amount` tokens of `token` under `controller`'s control attached to `attached_to`.
-/// If the Aura token cannot legally enchant that player, it is not created (CR 303.4i).
+/// If the Aura token cannot legally enchant that player, it is not created (see CR 303.4i).
 #[cold]
 #[inline(never)]
 pub(crate) fn create_attached_to_player<L: Layout>(

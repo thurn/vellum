@@ -89,7 +89,7 @@ pub const fn create_tokens_blocking(
 }
 
 /// [`Effect::CreateTokensAttachedToPlayer`]: "[controller] creates [amount] [token] tokens
-/// attached to [attached_to]" (CR 303.4i, CR 701.7a).
+/// attached to `[attached_to]`" (CR 303.4i, CR 701.7a).
 pub const fn create_tokens_attached_to_player(
     controller: Players,
     token: &'static CardDef,

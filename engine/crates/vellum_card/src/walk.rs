@@ -3,13 +3,13 @@
 //! [`Subtype`](crate::Subtype) it names.
 
 mod ability;
-mod rule_change;
 mod cost_part;
 mod effect;
 mod expr;
 mod filter_ix;
 mod layer;
 mod mana;
+mod rule_change;
 mod worded;
 
 pub use filter_ix::FilterIx;

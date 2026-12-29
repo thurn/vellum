@@ -242,7 +242,6 @@ pub(crate) fn parts_payable<L: Layout>(
             super::parts::behold_payable(s, t, player, itself, part, words)
         }
         CostPart::OpponentGainsLife(_) => super::splice::gainers(s, t, player).next().is_some(),
-        CostPart::TargetOpponentDraws(_) => true,
         CostPart::Life(n) => life::can_pay_to_cast(s, t, player, *n),
         CostPart::PayCounters(kind, _) => {
             super::parts::counter_parts_fit(s, t, player, *kind, || cost.parts().iter())
@@ -288,6 +287,7 @@ pub(crate) fn parts_payable<L: Layout>(
         | CostPart::Materials(_)
         | CostPart::DiscardAtRandom(_)
         | CostPart::DiscardAtRandomX
+        | CostPart::TargetOpponentDraws(_)
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
         | CostPart::PaidCardManaCost
