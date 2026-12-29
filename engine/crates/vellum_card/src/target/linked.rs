@@ -172,6 +172,12 @@ impl TargetSpec {
         }
     }
 
+    /// Require a shared creature type within this target group.
+    #[must_use]
+    pub const fn sharing_creature_type(self) -> TargetSpec {
+        self.sharing(Quality::CreatureType)
+    }
+
     /// The same spec for "that share no creature types": its two targets have no creature type in
     /// common, the opposite of [`TargetSpec::sharing`] a creature type. A creature with no
     /// creature type shares none with any. The first target is offered only while another can go

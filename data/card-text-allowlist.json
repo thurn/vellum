@@ -18991,5 +18991,17 @@
     "extra": [
       "own"
     ]
+  },
+  "Grub's Command": {
+    "reason": "wording",
+    "note": "The renderer says \"put all Goblin cards they own from among the milled cards into your hand\", but ReturnToHand moves each card to its owner's hand, which is the target player's hand here.",
+    "missing": [
+      "milled"
+    ],
+    "extra": [
+      "among",
+      "own",
+      "your"
+    ]
   }
 }
