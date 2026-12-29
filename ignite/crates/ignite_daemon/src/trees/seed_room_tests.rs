@@ -1,6 +1,7 @@
 //! Tests of an unpack onto a disk that the checkout's own build outputs nearly fill.
 
 use std::cell::Cell;
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -9,7 +10,7 @@ use ignite_git::refs;
 
 use super::super::repack::tests::local_pack;
 use super::super::{Outcome, recorded};
-use crate::trees::tests::Fixture;
+use crate::trees::tests::{Fixture, count_size_scans, size_scans};
 use crate::trees::{CHECKOUT_TREE, command_lock};
 
 const REQUIRED: &str = "a.txt";
@@ -231,4 +232,113 @@ fn a_pack_cut_short_once_is_downloaded_again() {
         matches!(outcome, Ok(Outcome::Unpacked { .. })),
         "{outcome:?}"
     );
+}
+
+#[test]
+fn unchanged_reclaim_passes_reuse_the_tree_size() {
+    use crate::trees::RoomReclaim;
+
+    for (needed, enough) in [(10, true), (25, false)] {
+        let fixture = Fixture::checkout_only(2);
+        let tree = TreeId::new(CHECKOUT_TREE).unwrap();
+        let output = fixture.repo.join("out");
+        let incremental = output.join("debug/incremental");
+        for name in ["a-1", "b-2"] {
+            let cache = incremental.join(name);
+            fs::create_dir_all(&cache).unwrap();
+            fs::write(cache.join("work"), [0; 10]).unwrap();
+        }
+        fs::create_dir_all(output.join("debug/.fingerprint")).unwrap();
+        let kept = output.join("debug/kept");
+        fs::write(&kept, [0; 100]).unwrap();
+        let reclaim = || {
+            fixture
+                .trees
+                .reclaim_for_room(&tree, (100, needed), &BTreeSet::new(), || false)
+                .unwrap()
+        };
+
+        let reader = command_lock(&fixture.repo).unwrap();
+        reader.lock_shared().unwrap();
+        let (blocked, scans) = count_size_scans(reclaim);
+        assert!(matches!(blocked, RoomReclaim::Blocked(_)));
+        assert!(scans.is_empty());
+        drop(reader);
+
+        let (result, scans) = count_size_scans(reclaim);
+        let RoomReclaim::Cleaned(reclaimed) = result else {
+            panic!("cleanup was blocked after the reader left");
+        };
+        assert_eq!(reclaimed, if enough { 10 } else { 20 });
+        assert_eq!(reclaimed >= needed, enough);
+        assert_eq!(
+            fs::read_dir(incremental).unwrap().count(),
+            usize::from(enough)
+        );
+        assert!(kept.is_file());
+        // Previously this walked the whole output five times, including after three no-op
+        // passes. The initial measurement and the one after removing caches still run.
+        assert_eq!(scans.iter().filter(|path| **path == output).count(), 2);
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn outside_cleanup_rechecks_room_after_a_scan_and_skips_held_caches() {
+    use ignite_core::config::OutsideCache;
+
+    let fixture = Fixture::checkout_only(2);
+    let tree = TreeId::new(CHECKOUT_TREE).unwrap();
+    let home = fixture.repo.with_file_name("worker-home");
+    let caches = ["a-held", "b-idle", "c-idle"].map(|name| {
+        let cache = home.join(name);
+        fs::create_dir_all(&cache).unwrap();
+        fs::write(cache.join("build"), "warm").unwrap();
+        (
+            name.to_owned(),
+            OutsideCache {
+                family: name.to_owned(),
+                home: name.to_owned(),
+                lock: format!("{name}.lock"),
+            },
+        )
+    });
+    fixture
+        .trees
+        .config()
+        .outside_reclaim
+        .set(Some(crate::trees::OutsideReclaim {
+            home: home.clone(),
+            caches: caches.into(),
+        }));
+    let held = fs::File::create(home.join("a-held.lock")).unwrap();
+    held.lock().unwrap();
+
+    let (first, scans) = count_size_scans(|| {
+        fixture
+            .trees
+            .reclaim_outside_cache(&tree, None, &|| {
+                // Simulate another command freeing space during the first eligible scan.
+                size_scans().is_empty()
+            })
+            .unwrap()
+    });
+    assert!(first.blocked.is_some());
+    assert_eq!(first.reclaimed, 0);
+    let idle = home.join("b-idle");
+    assert_eq!(scans, std::slice::from_ref(&idle));
+    assert!(idle.is_dir());
+
+    let (second, scans) = count_size_scans(|| {
+        fixture
+            .trees
+            .reclaim_outside_cache(&tree, None, &|| idle.is_dir())
+            .unwrap()
+    });
+    assert!(second.blocked.is_some());
+    assert!(second.reclaimed > 0);
+    assert_eq!(scans, std::slice::from_ref(&idle));
+    assert!(!idle.exists());
+    assert!(home.join("a-held/build").is_file());
+    assert!(home.join("c-idle/build").is_file());
 }

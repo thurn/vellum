@@ -103,6 +103,8 @@ fn measure(
                 .any(|parent| parent != *path && path.starts_with(parent))
         })
         .try_fold(0_u64, |sum, path| {
+            #[cfg(test)]
+            crate::trees::tests::record_size_scan(path);
             bytes(path, &mut file_bytes).map(|bytes| sum.saturating_add(bytes))
         })
 }
@@ -278,7 +280,7 @@ impl Pass {
             match self {
                 Self::Replaced => {
                     deleted |= objects::sweep_objects(dir).files > 0;
-                    deleted |= !sweep_superseded(dir, used).is_empty();
+                    deleted |= sweep_superseded(dir, used).1;
                 }
                 Self::Variants => deleted |= sweep_unused(dir, used, before_delete)?,
                 Self::Removed
@@ -394,10 +396,13 @@ pub(in crate::trees) fn clean<E: From<io::Error>>(
             eviction,
             &mut before_delete,
         );
-        let after = size.measure(dirs)?;
-        if after < before || !matches!(result, Ok(false)) {
-            log(pass.label(), before.saturating_sub(after));
+        // The caller holds the output locks. A pass that made no changes leaves the
+        // previous measurement valid. An error can follow a partial deletion.
+        if matches!(result, Ok(false)) {
+            continue;
         }
+        let after = size.measure(dirs)?;
+        log(pass.label(), before.saturating_sub(after));
         result?;
         before = after;
     }
@@ -432,10 +437,13 @@ pub(in crate::trees) fn reclaim(
             break;
         }
         let result = pass.clean(dirs, used, (before, target), size, eviction, &mut noop);
-        let after = size.measure(dirs)?;
-        if after < before || !matches!(result, Ok(false)) {
-            log(pass.label(), before.saturating_sub(after));
+        // The caller holds the output locks. A pass that made no changes leaves the
+        // previous measurement valid. An error can follow a partial deletion.
+        if matches!(result, Ok(false)) {
+            continue;
         }
+        let after = size.measure(dirs)?;
+        log(pass.label(), before.saturating_sub(after));
         result?;
         before = after;
     }
@@ -473,11 +481,14 @@ pub(in crate::trees) fn reclaim_unused_caches(
         if freed >= needed {
             break;
         }
-        if matches!(pass, Pass::Sessions) {
-            sweep_sessions(&caches)?;
+        let changed = if matches!(pass, Pass::Sessions) {
+            sweep_sessions(&caches)?
         } else {
             let excess = needed - freed;
-            trim_incremental(caches.clone(), excess, Size::Logical, Eviction::Largest)?;
+            trim_incremental(caches.clone(), excess, Size::Logical, Eviction::Largest)?
+        };
+        if !changed {
+            continue;
         }
         let total = start.saturating_sub(Size::Logical.measure(&caches)?);
         if total > freed {

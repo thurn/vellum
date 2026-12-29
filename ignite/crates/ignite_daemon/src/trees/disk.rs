@@ -140,6 +140,9 @@ impl Trees {
                 continue;
             }
             let bytes = Size::Logical.measure(std::slice::from_ref(&dir))?;
+            if !may_discard() {
+                break;
+            }
             if !invalidated {
                 self.invalidate_outputs(tree, &mut guard)?;
                 invalidated = true;
@@ -342,7 +345,8 @@ pub(super) fn remove_output(path: &Path) -> io::Result<()> {
 }
 
 /// Deletes the replaced builds in a Cargo target directory and returns the fingerprint
-/// folders of the units deleted. A directory that is not a target directory loses nothing.
+/// folders of the units deleted, and whether any deletion was attempted. A failed deletion
+/// can still remove part of a unit, so the caller must remeasure after any attempt.
 ///
 /// A target directory has profile directories (`<target>/<profile>`, or
 /// `<target>/<triple>/<profile>` for a cross build), each with a fingerprint folder per unit.
@@ -357,18 +361,20 @@ pub(super) fn remove_output(path: &Path) -> io::Result<()> {
 /// unit built twice and one of them was deleted; the next build of that profile then rebuilt the
 /// crate and everything above it. Two builds of one library with other features in their
 /// dependencies, which two commands resolving features differently both use, went the same way.
-fn sweep_superseded(target: &Path, used: &BTreeSet<PathBuf>) -> Vec<PathBuf> {
+fn sweep_superseded(target: &Path, used: &BTreeSet<PathBuf>) -> (Vec<PathBuf>, bool) {
     let mut deleted = Vec::new();
+    let mut attempted = false;
     for profile in profile_dirs(target) {
         let units = units(&profile);
         let used = traced_units(&profile, used);
         for unit in replaced(&units, &used) {
+            attempted = true;
             if unit.paths.delete(&profile, &mut Vec::new()).is_ok() {
                 deleted.push(unit.paths.fingerprint.clone());
             }
         }
     }
-    deleted
+    (deleted, attempted)
 }
 
 /// A package-only command is evidence about the units whose target it used. All

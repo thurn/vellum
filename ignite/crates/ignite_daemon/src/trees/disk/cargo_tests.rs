@@ -129,7 +129,7 @@ fn a_dependency_feature_change_replaces_only_the_old_build() {
     let current = project.build(&["--features", "helper/alt"]);
     assert_eq!(traced_units(&profile, &current).len(), 4);
     assert!(!current.contains(&old.join("fingerprint")));
-    assert!(sweep_superseded(&project.target(), &first).is_empty());
+    assert!(sweep_superseded(&project.target(), &first).0.is_empty());
     sweep_superseded(&project.target(), &current);
     assert!(!old.exists());
     assert!(!dependency.exists());
