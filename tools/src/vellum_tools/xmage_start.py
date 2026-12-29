@@ -323,23 +323,7 @@ def linked_exile(who: str, source: str, linked: list[str], cards: Cards) -> list
             f"addCard(Zone.EXILED, {who}, {java_string(f'{cards.printed_name(name)}@{alias}')});"
             for name, alias in zip(linked, aliases, strict=True)
         ),
-        'runCode("link setup exile", 1, PhaseStep.UPKEEP, playerA, (info, player, game) -> {',
-        f"    var sourceId = {who}.getAliasByName({java_string(source)});",
-        "    var permanent = game.getPermanent(sourceId);",
-        "    if (permanent == null && game.getCard(sourceId) instanceof mage.cards.DoubleFacedCard card) {",
-        "        permanent = game.getPermanent(card.getLeftHalfCard().getId());",
-        "        if (permanent == null) permanent = game.getPermanent(card.getRightHalfCard().getId());",
-        "    }",
-        f'    org.junit.Assert.assertNotNull("No setup permanent for " + {java_string(source)}, permanent);',
-        "    var exile = game.getExile();",
-        "    var zoneId = mage.util.CardUtil.getExileZoneId(game, permanent.getId(), permanent.getZoneChangeCounter(game));",
-        "    var zone = exile.createZone(zoneId, permanent.getIdName());",
-        "    for (String alias : new String[]{"
+        f"linkExileAtStart({who}, {java_string(source)}, "
         + ", ".join(map(java_string, aliases))
-        + "}) {",
-        f"        var cardId = {who}.getAliasByName(alias);",
-        "        exile.moveToAnotherZone(game.getCard(cardId), game, zone);",
-        "        permanent.imprint(cardId, game);",
-        "    }",
-        "});",
+        + ");",
     ]

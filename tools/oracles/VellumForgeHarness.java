@@ -2973,7 +2973,7 @@ public final class VellumForgeHarness {
                 }
                 for (SpellAbility sa : card.getManaAbilities()) {
                     seen.add(sa.toString());
-                    if (!selfAsTilde(sa.toString(), name).contains(selfAsTilde(selector, name))) {
+                    if (!matchesManaSelector(selfAsTilde(sa.toString(), name), selfAsTilde(selector, name))) {
                         continue;
                     }
                     sa.setActivatingPlayer(player);
@@ -2989,6 +2989,28 @@ public final class VellumForgeHarness {
                 return unpayable;
             }
             throw new StepFailed("Forge offers no mana ability of " + name + " matching " + selector + "; it offers " + seen);
+        }
+
+        /**
+         * Whether Forge's description `text` of a mana ability matches `selector`. Forge can
+         * list cost parts in another order than Oracle text (for example "{T}, Tap ..., Pay 2
+         * life:" for "{T}, Pay 2 life, Tap").
+         */
+        private static boolean matchesManaSelector(String text, String selector) {
+            if (text.contains(selector)) {
+                return true;
+            }
+            int colon = text.indexOf(':');
+            if (colon < 0 || selector.contains(":") || !selector.contains(", ")) {
+                return false;
+            }
+            String cost = text.substring(0, colon);
+            for (String part : selector.split(", ")) {
+                if (!cost.contains(part)) {
+                    return false;
+                }
+            }
+            return true;
         }
 
         /**

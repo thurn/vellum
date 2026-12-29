@@ -192,7 +192,8 @@ def test_linked_exile_uses_the_source_alias_and_separate_card_aliases() -> None:
         in commands
     )
     assert (
-        '    var sourceId = playerB.getAliasByName("vellum_link_playerB_2");'
+        'linkExileAtStart(playerB, "vellum_link_playerB_2", '
+        '"vellum_link_playerB_2_exiled_0", "vellum_link_playerB_2_exiled_1");'
         in commands
     )
     assert [line for line in commands if line.startswith("addCard(Zone.EXILED")] == [

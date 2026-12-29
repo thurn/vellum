@@ -363,6 +363,8 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         private final List<Map.Entry<UUID, String>> startingModes = new ArrayList<>();
         /** The counters each aliased setup permanent starts with, put on without an event. */
         private final Map<String, Map.Entry<CounterType, Integer>> startingCounters = new HashMap<>();
+        /** Setup exiled card aliases linked to each aliased setup permanent before turn 1 SBAs. */
+        private final Map<String, String[]> startingLinkedExile = new HashMap<>();
 
         /** XMage's own player, asked what the script leaves to XMage. */
         private final TestComputerPlayer computer;
@@ -1662,11 +1664,14 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         private Permanent setupPermanent(String alias, Game game) {
             UUID id = getAliasByName(alias);
             Permanent permanent = game.getPermanent(id);
-            // The setup alias for a front-face double-faced card names its whole card.
+            // The setup alias for a double-faced card names its whole card.
             if (permanent == null && id != null) {
                 Card card = game.getCard(id);
-                if (card instanceof DoubleFacedCard) {
-                    permanent = game.getPermanent(((DoubleFacedCard) card).getLeftHalfCard().getId());
+                if (card instanceof DoubleFacedCard dfc) {
+                    permanent = game.getPermanent(dfc.getLeftHalfCard().getId());
+                    if (permanent == null) {
+                        permanent = game.getPermanent(dfc.getRightHalfCard().getId());
+                    }
                 }
             }
             Assert.assertNotNull("no setup permanent with alias " + alias, permanent);
@@ -1737,6 +1742,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 for (Player player : game.getPlayers().values()) {
                     if (player instanceof VellumTestPlayer owner) {
                         owner.replaceStartingCounters(game);
+                        owner.linkStartingExile(game);
                     }
                 }
             }
@@ -1754,6 +1760,21 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 }
             }
             startingCounters.clear();
+        }
+
+        private void linkStartingExile(Game game) {
+            for (Map.Entry<String, String[]> setup : startingLinkedExile.entrySet()) {
+                Permanent permanent = setupPermanent(setup.getKey(), game);
+                var exile = game.getExile();
+                var zoneId = CardUtil.getExileZoneId(game, permanent.getId(), permanent.getZoneChangeCounter(game));
+                var zone = exile.createZone(zoneId, permanent.getIdName());
+                for (String alias : setup.getValue()) {
+                    UUID cardId = getAliasByName(alias);
+                    exile.moveToAnotherZone(game.getCard(cardId), game, zone);
+                    permanent.imprint(cardId, game);
+                }
+            }
+            startingLinkedExile.clear();
         }
 
         @Override
@@ -2529,6 +2550,11 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
     /** Sets the aliased setup permanent's counter total without firing events. */
     protected void setCountersAtStart(TestPlayer player, String alias, CounterType type, int count) {
         ((VellumTestPlayer) player).startingCounters.put(alias, new java.util.AbstractMap.SimpleEntry<>(type, count));
+    }
+
+    /** Seeds XMage's linked exile zone and imprint list before turn 1 state-based actions. */
+    protected void linkExileAtStart(TestPlayer player, String source, String... aliases) {
+        ((VellumTestPlayer) player).startingLinkedExile.put(source, aliases);
     }
 
     /** Sets how many turns `player` has begun, which XMage only counts up from its first turn. */

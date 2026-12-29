@@ -95,7 +95,9 @@ def add_cost_picks(step: Json, cards: Cards, card: str, face: int, costs: int) -
     chosen_exile = any(
         costs & (1 << cast(int, option["bit"]))
         and any(
-            part.get("action") == "Exile" and part.get("of") == "Chosen"
+            part.get("action") == "Exile"
+            and part.get("of") == "Chosen"
+            and part.get("zone") == "Hand"
             for part in cast(
                 list[Json], cast(Json, option.get("cost") or {}).get("parts", [])
             )

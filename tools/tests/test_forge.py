@@ -870,6 +870,41 @@ def test_forge_replays_recorded_taps_and_entry_choices(
         },
         "exile-cost",
     )
+    graveyard_exile = {
+        "faces": [
+            {
+                "name": "Analyze the Pollen",
+                "casting": [
+                    {
+                        "bit": 0,
+                        "keyword": "Additional",
+                        "cost": {
+                            "parts": [
+                                {
+                                    "action": "Exile",
+                                    "of": "Chosen",
+                                    "zone": "Graveyard",
+                                    "total_mana_value": 8,
+                                }
+                            ]
+                        },
+                    }
+                ],
+            }
+        ]
+    }
+    pollen_cast = forge.step(
+        {
+            "action": "Cast",
+            "player": 0,
+            "card": "Analyze the Pollen",
+            "face": 0,
+            "costs": 1,
+        },
+        Cards({"Analyze the Pollen": graveyard_exile}, {}),
+    )
+    assert pollen_cast is not None
+    assert "exile-cost" not in pollen_cast
 
     discard: Json = {
         "op": "answer",
