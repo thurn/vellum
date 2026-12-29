@@ -368,6 +368,26 @@ fn best_of_three_host_setup_sends_options_only_for_constructed() {
 }
 
 #[test]
+fn best_of_three_guest_stories_show_fixed_options_before_ready() {
+    for suffix in ["", "-phone"] {
+        let mut page = crate::focus_look::story_with_replies(
+            &format!("story/app_screens/multiplayer-room-guest-best-of-three{suffix}"),
+            app_client::settings::FontScale::default(),
+            [FixtureMessage::response("ready", &())],
+        );
+        let length = page.find("text \"Best of 3\"");
+        let ante = page.find("text \"Ante on\"");
+        let ready = page.find("toggle \"Ready\"");
+        assert!(length.rect.y < ready.rect.y && ante.rect.y < ready.rect.y);
+        assert!(page.try_find(BEST_OF_THREE).is_err());
+        assert!(page.try_find(ANTE).is_err());
+        page.take_commands();
+        page.press("toggle \"Ready\"");
+        assert_eq!(page.take_commands(), [SessionCommand::Ready(true)]);
+    }
+}
+
+#[test]
 fn commander_story_menus_send_the_selected_deck_key() {
     let story = |name, command| {
         crate::focus_look::story_with_replies(

@@ -283,11 +283,7 @@ fn a_viewer_who_left_a_game_of_four_keeps_watching() {
 }
 
 fn editor_break(opening: DeckSplit, deficit: u16) -> Box<MatchView> {
-    let mut update = over_update(win(Side::YOU, LossReason::Life, None));
-    let Status::Over { outcome } = update.view.status else {
-        unreachable!("the result fixture has ended");
-    };
-    update.view.match_view = Some(MatchView {
+    Box::new(MatchView {
         match_id: MatchId(42),
         game_number: 1,
         phase: MatchPhase::Sideboarding,
@@ -299,7 +295,7 @@ fn editor_break(opening: DeckSplit, deficit: u16) -> Box<MatchView> {
             you: false,
             opponent: false,
         },
-        last_result: Some(outcome),
+        last_result: Some(win(Side::YOU, LossReason::Life, None)),
         changes: Vec::new(),
         sideboard: Some(vellum_protocol::match_play::SideboardView {
             opening,
@@ -311,8 +307,7 @@ fn editor_break(opening: DeckSplit, deficit: u16) -> Box<MatchView> {
             locked: None,
         }),
         remaining_ms: None,
-    });
-    Box::new(update.view.match_view.unwrap())
+    })
 }
 
 fn done(editor: &mut FeatureSlot<GameOver>) -> SubmitSideboardRequest {
@@ -474,9 +469,9 @@ fn break_page(view: MatchView, compact: bool, expected: Option<DeckSplit>) -> Pa
         });
         FixtureMessage::asked(vellum_protocol::ipc::SUBMIT_SIDEBOARD, &request, &reply)
     });
-    let mut update = over_update(win(Side::YOU, LossReason::Life, None));
+    let mut update = over_update(view.last_result.clone().expect("a finished game"));
     update.view.match_view = Some(view);
-    result_page(
+    let mut page = result_page(
         &update,
         Tier::Enhanced,
         response,
@@ -496,11 +491,13 @@ fn break_page(view: MatchView, compact: bool, expected: Option<DeckSplit>) -> Pa
             }),
             ..Default::default()
         },
-    )
+    );
+    page.step(Duration(game_hud::screens::game_over::fx::DURATION));
+    page
 }
 
 #[test]
-fn best_of_three_result_shows_the_match_winner_at_two_wins() {
+fn best_of_three_result_stories_show_the_score_and_open_new_game() {
     for (you, opponent, game, winner, title) in [
         (2, 0, 2, Side::YOU, "Match Victory"),
         (1, 2, 3, Side::OPPONENT, "Match Defeat"),
@@ -542,17 +539,19 @@ fn best_of_three_result_shows_the_match_winner_at_two_wins() {
             assert!(text.contains(&format!("{you}–{opponent}")), "{text}");
             assert!(text.contains("New Game"), "{text}");
             assert!(!text.contains("sideboard editor"), "{text}");
+            page.press("button \"New Game\"");
+            page.find("region \"start\"");
         }
     }
 }
 
 #[test]
-fn best_of_three_layout_overflow_and_battlefield_return() {
+fn best_of_three_overflow_stories_preserve_the_draft_on_battlefield_return() {
     for compact in [false, true] {
         let mut view = editor_break(
             DeckSplit {
-                main: vec![(60, "Island".into())],
-                sideboard: vec![(15, "Forest".into()), (1, "Serra Angel".into())],
+                main: vec![(59, "Island".into()), (1, "Serra Angel".into())],
+                sideboard: vec![(15, "Forest".into())],
             },
             0,
         );
@@ -568,10 +567,11 @@ fn best_of_three_layout_overflow_and_battlefield_return() {
             *view,
             compact,
             Some(DeckSplit {
-                main: vec![(60, "Island".into()), (1, "Serra Angel".into())],
-                sideboard: vec![(15, "Forest".into())],
+                main: vec![(1, "Forest".into()), (59, "Island".into())],
+                sideboard: vec![(14, "Forest".into()), (1, "Serra Angel".into())],
             }),
         );
+        page.press("button \"Serra Angel\"");
         let tree = page.tree();
         for label in [
             "You win Serra Angel",
@@ -580,19 +580,24 @@ fn best_of_three_layout_overflow_and_battlefield_return() {
             "Opponent  0",
             "Sideboard 16/15",
             "x15",
-            "Main deck 60/60",
-            "at most 15",
+            "Main deck 59/60",
+            "at least 60",
         ] {
             assert!(tree.contains(label), "{label}: {tree}");
         }
         assert!(!tree.contains("New Game"));
-        page.press("button \"Serra Angel\"");
+        assert!(
+            page.find("button \"Done\"")
+                .state
+                .has(kit_frame::frame::StateBits::DISABLED)
+        );
+        page.press("button \"Forest\"");
         page.press("button \"View Battlefield\"");
         assert!(!page.tree().contains("sideboard editor"));
         page.press("button \"Return to Sideboard\"");
         let tree = page.tree();
         assert!(
-            tree.contains("Main deck 61/60") && tree.contains("Sideboard 15/15"),
+            tree.contains("Main deck 60/60") && tree.contains("Sideboard 15/15"),
             "{tree}"
         );
         page.press("button \"Done\"");
@@ -600,43 +605,45 @@ fn best_of_three_layout_overflow_and_battlefield_return() {
 }
 
 #[test]
-fn best_of_three_layout_compact_basics_and_waiting() {
-    let mut view = editor_break(
+fn best_of_three_short_pool_stories_submit_and_wait() {
+    let view = editor_break(
         DeckSplit {
             main: vec![(58, "Island".into())],
             sideboard: vec![],
         },
         2,
     );
-    let mut page = break_page(
-        *view.clone(),
-        true,
-        Some(DeckSplit {
-            main: vec![
-                (1, "Forest".into()),
-                (58, "Island".into()),
-                (1, "Swamp".into()),
-            ],
-            sideboard: vec![],
-        }),
-    );
-    for button in ["Plains", "Forest", "Remove Plains", "Swamp"] {
-        page.press(&format!("button \"{button}\""));
+    for compact in [false, true] {
+        let mut page = break_page(
+            *view.clone(),
+            compact,
+            Some(DeckSplit {
+                main: vec![
+                    (1, "Forest".into()),
+                    (58, "Island".into()),
+                    (1, "Swamp".into()),
+                ],
+                sideboard: vec![],
+            }),
+        );
+        for button in ["Plains", "Forest", "Remove Plains", "Swamp"] {
+            page.press(&format!("button \"{button}\""));
+        }
+        let tree = page.tree();
+        assert!(
+            tree.contains("Main deck 60/60") && tree.contains("Match lands 2/2"),
+            "{tree}"
+        );
+        page.press("button \"Done\"");
+        page.still();
+        let tree = page.tree();
+        assert!(
+            tree.contains("Waiting on Your Opponent")
+                && !tree.contains("New Game")
+                && !tree.contains("button \"Done\""),
+            "{tree}"
+        );
     }
-    let tree = page.tree();
-    assert!(
-        tree.contains("Main deck 60/60") && tree.contains("Match lands 2/2"),
-        "{tree}"
-    );
-    page.press("button \"Done\"");
-    view.readiness.you = true;
-    let tree = break_page(*view, true, None).tree();
-    assert!(
-        tree.contains("Waiting on Your Opponent")
-            && !tree.contains("New Game")
-            && !tree.contains("button \"Done\""),
-        "{tree}"
-    );
 }
 
 fn center(page: &mut Page, name: &str) -> Vec2 {
@@ -662,7 +669,7 @@ fn point(page: &mut Page, kind: PointerKind, id: u8, phase: PointerPhase, positi
 }
 
 #[test]
-fn best_of_three_drag_one_copy_into_empty_space_and_back() {
+fn best_of_three_drag_stories_move_one_copy_into_empty_space_and_back() {
     use PointerPhase::{Cancel, Down, Move, Up};
     for (compact, kind, tier) in [
         (false, PointerKind::Mouse, Tier::Baseline),
@@ -672,8 +679,10 @@ fn best_of_three_drag_one_copy_into_empty_space_and_back() {
             main: vec![(60, "Island".into())],
             sideboard: vec![],
         };
-        let mut page =
-            break_page(*editor_break(split.clone(), 0), compact, Some(split)).with_tier(tier);
+        let mut view = editor_break(split.clone(), 0);
+        view.game_number = 2;
+        view.last_result = Some(OutcomeView::Draw);
+        let mut page = break_page(*view, compact, Some(split)).with_tier(tier);
         page.still();
         let main = center(&mut page, "Island");
         let side = center(&mut page, "sideboard");
