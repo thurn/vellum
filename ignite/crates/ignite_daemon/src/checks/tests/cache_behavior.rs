@@ -300,3 +300,102 @@ fn an_unkeyed_train_pass_reports_incomplete_inputs_for_repair() {
     assert_eq!(outcome(&run, "unit:b"), Outcome::Pass);
     assert!(run.input_hashes.contains_key(&name("unit:b")));
 }
+
+/// Use the release declaration from this checkout. One daemon test reads
+/// the repository policy and the other uses a temporary repository.
+#[test]
+fn a_release_retry_runs_only_the_tests_that_read_the_changed_file() {
+    use crate::land::env::{ChecksGate, GateTree, LandGate as _};
+
+    let mut world = world("", &[], FakeHistory::default());
+    world.ctx.config.repository.release_family = Some("ignite".into());
+    let settings = &mut Arc::get_mut(&mut world.checks).unwrap().settings;
+    settings.manifest = super::repository_platforms::repository_manifest();
+    let mut trees = FakeTrees::new(&world.dir, &[]);
+    trees
+        .graph
+        .add_workspace(
+            r#"{"packages":[{"name":"ignite_daemon","dependencies":[],
+            "manifest_path":"/repo/ignite/crates/ignite_daemon/Cargo.toml"}],
+            "workspace_root":"/repo/ignite"}"#,
+            "/repo",
+        )
+        .unwrap();
+    let oid = |c: char| Oid::new(c.to_string().repeat(40)).unwrap();
+    for path in [
+        ".cargo/config.toml",
+        "ignite/.config/nextest.toml",
+        "ignite/crates/ignite_daemon/Cargo.toml",
+        "ignite/crates/ignite_daemon/src/lib.rs",
+        "ignite.toml",
+        ".gitignore",
+        "ignite/.cargo/config.toml",
+    ] {
+        trees.tracked.push(path.to_owned());
+        world.git.set_object(path, oid('a'));
+    }
+    world
+        .git
+        .set_object("ignite/crates/ignite_daemon", oid('a'));
+    world.git.set_object("ignite/.config", oid('a'));
+    *world.launcher.listing.lock().unwrap() = serde_json::json!({
+        "rust-suites": {"ignite_daemon": {
+            "binary-id": "ignite_daemon", "binary-name": "ignite_daemon",
+            "package-name": "ignite_daemon",
+            "testcases": {
+                "policy": {"ignored": false, "filter-match": {"status": "matches"}},
+                "other": {"ignored": false, "filter-match": {"status": "matches"}}
+            }
+        }}
+    })
+    .to_string();
+    *world.launcher.nextest_reads.lock().unwrap() = "ignite_daemon\tpolicy\tignite.toml\n".into();
+    *world.launcher.nextest_run.lock().unwrap() =
+        r#"{"type":"test","event":"ok","name":"ignite_daemon::ignite_daemon$policy"}
+{"type":"test","event":"ok","name":"ignite_daemon::ignite_daemon$other"}"#
+            .into();
+    let gate = ChecksGate {
+        checks: daemon(
+            &world,
+            ignite_store::local::open_in_memory().unwrap(),
+            trees,
+        ),
+    };
+    let tree = GateTree {
+        tree: TreeId::new("tree-01").unwrap(),
+        path: world.dir.clone(),
+    };
+    let history = Arc::default();
+    let options = RunOptions {
+        class: Class::Land,
+        stage: RunStage::Gate,
+        verb: "land".into(),
+        ..options(false)
+    };
+    let commands = || {
+        world
+            .launcher
+            .commands("cargo")
+            .iter()
+            .filter(|args| args[2] == "run")
+            .count()
+    };
+    let pass = || {
+        let before = commands();
+        let run = gate.run_family(&world.ctx, &tree, "ignite", &options, &history);
+        assert!(run.passed(), "{run:?}");
+        assert_eq!(run.passed_keys.len(), 2, "{run:?}");
+        (commands() - before, run.ran, run.from_cache)
+    };
+    let first = pass();
+    world.git.set_object(".gitignore", oid('b'));
+    let unrelated = pass();
+    world.git.set_object("ignite.toml", oid('c'));
+    let policy = pass();
+    world.git.set_object("ignite/.cargo/config.toml", oid('d'));
+    let build = pass();
+    assert_eq!(
+        [first, unrelated, policy, build],
+        [(1, 2, 0), (0, 0, 2), (1, 1, 1), (1, 2, 0)]
+    );
+}

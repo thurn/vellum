@@ -276,3 +276,54 @@ fn a_moved_base_runs_only_the_release_tests_whose_inputs_changed() {
     drop(repo);
     assert_eq!(world.git.parent_of(&pushes[0].1), Some(last_tip));
 }
+
+/// The gate leaves the release family for the separate run before the push.
+/// A policy change affects only its reader. A subsequent change to a build
+/// input breaks the other test, so neither the daemon nor the hub may publish.
+#[test]
+fn a_failed_release_test_after_two_tip_moves_withholds_publication() {
+    const POLICY: &str = "ignite.toml";
+    const BUILD: &str = "ignite/crates/ignite_os/Cargo.toml";
+    let mut world = release_world(
+        vec![
+            ("rel:policy", vec![CORE, POLICY]),
+            ("rel:consumer", vec![CORE, BUILD]),
+        ],
+        vec!["rel:policy", "rel:consumer"],
+        Vec::new(),
+    );
+    world.ctx.config.land.mode = ignite_core::config::LandMode::Verdict;
+    world.ctx.machine = "cloud-cse_test".parse().unwrap();
+    world
+        .hub
+        .hub
+        .insert_ticket(super::ticket_titled("t.1", "Change Ignite"));
+    world.hold("tree-01", "t.1", "local_a", &[(CORE, "mine")]);
+    world
+        .gate
+        .broken_by
+        .lock()
+        .unwrap()
+        .push(("rel:consumer", BUILD, "new feature"));
+    let world = Arc::new(world);
+    advance_in_each_family_run(&world, vec![(POLICY, "changed"), (BUILD, "new feature")]);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(
+        *world.gate.family_checks_run.lock().unwrap(),
+        [
+            vec!["rel:policy", "rel:consumer"],
+            vec!["rel:policy"],
+            vec!["rel:consumer"]
+        ]
+    );
+    assert!(
+        reply.text.contains("rel checks did not pass"),
+        "{}",
+        reply.text
+    );
+    assert!(released(&world).is_empty());
+    assert_eq!(world.landings()[0].release, None);
+}

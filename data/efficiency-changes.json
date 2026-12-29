@@ -5,6 +5,11 @@
     "expect": "down"
   },
   {
+    "label": "On a release retry, edits to ignite.toml rerun only the daemon and hub tests that read it, and edits to the checkout's .gitignore no longer rerun tests of temporary repositories.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Interface listings verify only card groups with generated recordings and reuse the exact inventory when a landing returns to its base.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"

@@ -4,7 +4,7 @@ use super::*;
 
 use ignite_core::manifest::Family;
 
-fn repository_manifest() -> Manifest {
+pub(super) fn repository_manifest() -> Manifest {
     let dir = Path::new("ignite/checks");
     let files: Vec<(PathBuf, String)> = ignite_core::test_files::read_dir(dir)
         .unwrap()

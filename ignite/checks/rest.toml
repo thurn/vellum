@@ -379,25 +379,19 @@ inputs = [
 # verification still runs both families on a Mac before `master` moves.
 scope_dependents = ["ignite_cli"]
 
-# What one package's tests read beyond their own crates and do not open through
-# `ignite_core::test_files`, which records each read. ignite_cli's tests read ignite.toml and
-# ignite/AGENTS.md and CLAUDE.md. They do not read the repository's `.agents/` or `.claude/`:
-# `pool init` writes its own skill into a scratch folder and takes its instructions through
-# `include_str!`, which Cargo's dep-info records. Listing those directories made every skill
-# edit an input of all of ignite_cli's tests. ignite_daemon's tests read ignite.toml and the nextest config, ignite_hub's preview
-# reads both, and the daemon's and ignite_git's tests write a .gitignore into the repositories
-# they make, which the check that holds reads to inputs counts. That is library code or a
-# program, which cannot take the helper of a test-only dependency. ignite_core's and
-# ignite_store's tests use the helper.
+# The CLI reads these files without the test helper. The daemon and hub tests
+# that open the checkout's ignite.toml use ignite_core::test_files, so only
+# those tests need to run again when it changes. The daemon and Git tests
+# write .gitignore in temporary repositories and never read the checkout's
+# copy. Nextest's configuration remains an input of every test above.
 [family.ignite.package_inputs]
 ignite_cli = [
   "ignite.toml",
   "ignite/AGENTS.md",
   "ignite/CLAUDE.md",
 ]
-ignite_daemon = ["ignite.toml", "ignite/.config/**", ".gitignore"]
-ignite_git = [".gitignore"]
-ignite_hub = ["ignite.toml", "ignite/.config/**"]
+ignite_daemon = ["ignite/.config/**"]
+ignite_hub = ["ignite/.config/**"]
 
 # The CLI integration suite starts real daemons. The daemon fixtures below exercise
 # Git worktrees, concurrent builds, disk pressure and retries against unavailable services.
