@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
+import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -10,7 +11,18 @@ import pytest
 
 from vellum_tools import modules
 from vellum_tools.ignite import modules as module_checks
-from vellum_tools.modules import commands, manifest, policy, regressions, saves, sync
+from vellum_tools.ignite import rust
+from vellum_tools.modules import (
+    commands,
+    manifest,
+    policy,
+    regressions,
+    saves,
+    sync,
+    uncapped,
+)
+
+ON_WINDOWS: bool = sys.platform == "win32"
 
 
 def fixture_module(root: Path, module_id: str, roles: tuple[str, ...]) -> Path:
@@ -48,6 +60,10 @@ def module_root(tmp_path: Path) -> Path:
     return tmp_path
 
 
+def lints(command: list[str]) -> bool:
+    return "--all-targets" in command
+
+
 class RecordingRunner:
     def __init__(self, missing: str = "", failure: str = "") -> None:
         self.calls: list[tuple[list[str], Path, dict[str, str]]] = []
@@ -58,20 +74,21 @@ class RecordingRunner:
         self, command: list[str], root: Path, env: dict[str, str]
     ) -> subprocess.CompletedProcess[str]:
         self.calls.append((command, root, env))
-        verb = command[1]
+        verb = "clippy" if lints(command) else command[1]
         if verb == self.failure:
             return subprocess.CompletedProcess[str](command, 1, "", "example failure")
         if verb == self.missing:
             return subprocess.CompletedProcess[str](command, 0, "", "")
         if verb == "clippy":
             role = command[-1].rsplit("_", 1)[1]
+            checkout = root.parent if root.name == "engine" else root
             output = "\n".join(
                 (
                     json.dumps(
                         {
                             "reason": "compiler-artifact",
                             "manifest_path": str(
-                                root / "modules/sample" / role / "Cargo.toml"
+                                checkout / "modules/sample" / role / "Cargo.toml"
                             ),
                         }
                     ),
@@ -86,15 +103,51 @@ class RecordingRunner:
 def test_check_selects_only_named_crates(module_root: Path) -> None:
     runner = RecordingRunner()
     commands.check(module_root, "sample", runner)
-    assert [(args[1], args[-2:]) for args, _, _ in runner.calls] == [
+    assert [
+        ("clippy" if lints(args) else args[1], args[-2:]) for args, _, _ in runner.calls
+    ] == [
         ("clippy", ["-p", "vellum_module_sample_rules"]),
         ("test", ["-p", "vellum_module_sample_rules"]),
         ("clippy", ["-p", "vellum_module_sample_client"]),
         ("test", ["-p", "vellum_module_sample_client"]),
     ]
-    assert all(directory == module_root for _, directory, _ in runner.calls)
-    assert runner.calls[0][2]["CLIPPY_CONF_DIR"] == str(module_root / "modules")
     assert all("--locked" in args for args, _, _ in runner.calls)
+
+
+@pytest.mark.skipif(ON_WINDOWS, reason="Windows lints in its own build")
+def test_check_shares_the_engine_builds(
+    module_root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Without the shared features and Clippy flags, Cargo compiled the kernel twice more for
+    each landing that edited a package below a module."""
+    monkeypatch.setenv("CLIPPY_CONF_DIR", "elsewhere")
+    monkeypatch.setenv("RUSTC_WRAPPER", "/ignite/rustc-wrap")
+    runner = RecordingRunner()
+    commands.check(module_root, "sample", runner, role_only="rules")
+    (lint, lint_directory, lint_env), (test, test_directory, _) = runner.calls
+    shared = rust.clippy_command(commands.FEATURES)
+    assert lint[: len(shared)] == shared
+    assert lint_directory == module_root / "engine"
+    assert "CLIPPY_CONF_DIR" not in lint_env
+    assert lint_env["RUSTC_WRAPPER"] == uncapped.__file__
+    assert lint_env[uncapped.NEXT] == "/ignite/rustc-wrap"
+    assert lint_env[uncapped.PACKAGE] == "vellum_module_sample_rules"
+    assert test_directory == module_root
+    assert test[2:4] == ["-p", "vellum_workspace_hack"]
+
+
+def test_only_the_module_is_compiled_without_the_lint_cap() -> None:
+    compile_unit = ["clippy-driver", "rustc", uncapped.CAP, "src/lib.rs"]
+    env = {uncapped.PACKAGE: "module", "CARGO_PKG_NAME": "vellum_kernel"}
+    assert uncapped.command(compile_unit, env) == compile_unit
+    env["CARGO_PKG_NAME"] = "module"
+    env[uncapped.NEXT] = "/ignite/rustc-wrap"
+    expected = ["/ignite/rustc-wrap", "clippy-driver", "rustc", "src/lib.rs"]
+    assert uncapped.command(compile_unit, env) == expected
+    with pytest.raises(SystemExit, match="expected --cap-lints=warn"):
+        uncapped.command(expected, env)
+    # The wrapper removes the cap by its exact spelling in the shared flags.
+    assert any(uncapped.CAP in argument for argument in rust.clippy())
 
 
 def test_boundary_failure_stops_before_cargo(module_root: Path) -> None:

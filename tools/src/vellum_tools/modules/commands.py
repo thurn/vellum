@@ -6,14 +6,19 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
 from collections.abc import Callable
 from pathlib import Path
 
 from .. import draft_scope
-from . import graph, manifest, saves
+from ..ignite import rust
+from . import graph, manifest, saves, uncapped
 
 Runner = Callable[[list[str], Path, dict[str, str]], subprocess.CompletedProcess[str]]
+# Selecting this package gives third-party crates the features that the engine's own builds use.
+# Without it, Cargo compiled `vellum_kernel` and everything below it a second time for a module.
+FEATURES: tuple[str, ...] = ("-p", "vellum_workspace_hack")
 TEST_RESULT: re.Pattern[str] = re.compile(
     r"^test result: ok\. \d+ passed;", re.MULTILINE
 )
@@ -60,14 +65,41 @@ def lint_reported(output: str, crate: Path) -> bool:
     return artifact and finished
 
 
+def lint_command(
+    root: Path, package: str, config: Path
+) -> tuple[list[str], Path, dict[str, str]]:
+    """The Clippy command for one module crate, its directory and its environment."""
+    env = dict(os.environ)
+    selection = [
+        "--all-features",
+        "--message-format=json-render-diagnostics",
+        "-p",
+        package,
+    ]
+    if sys.platform == "win32":
+        # Windows cannot start a Python script as a compiler wrapper, and a batch file refuses
+        # long compiler commands. Check the crate and its dependencies in a build of their own.
+        env["CLIPPY_CONF_DIR"] = str(config)
+        command = ["cargo", "clippy", "--locked", "--all-targets", "--no-deps"]
+        return [*command, *selection], root, env
+    # Clippy finds `modules/clippy.toml` in the directories above the crate, and a module may not
+    # hold a configuration of its own (`manifest.validate_tree`). Clippy records this variable for
+    # every crate it lints, so setting it would check the engine again under the modules' rules.
+    env.pop("CLIPPY_CONF_DIR", None)
+    env[uncapped.PACKAGE] = package
+    env[uncapped.NEXT] = env.get("RUSTC_WRAPPER", "")
+    env["RUSTC_WRAPPER"] = uncapped.__file__
+    # Run where the engine's Clippy runs, since its target directory is relative to `engine/`.
+    return [*rust.clippy_command(FEATURES), *selection], root / "engine", env
+
+
 class TestFailure(ValueError):
     """Cargo ran a test and reported an assertion failure."""
 
 
-def test_role(
-    root: Path, package: str, runner: Runner, env: dict[str, str], options: list[str]
-) -> None:
-    tests = runner(["cargo", "test", *options], root, env)
+def test_role(root: Path, package: str, runner: Runner) -> None:
+    command = ["cargo", "test", *FEATURES, "--locked", "--all-features", "-p", package]
+    tests = runner(command, root, dict(os.environ))
     if tests.returncode:
         error = f"{package}: tests failed\n{tests.stderr}\n{tests.stdout}"
         if re.search(r"^test result: FAILED\.", tests.stdout, re.MULTILINE):
@@ -79,12 +111,9 @@ def test_role(
 
 def test_module(root: Path, module_id: str, runner: Runner = run_cargo) -> None:
     module = validate(root, module_id)
-    env = dict(os.environ)
     for role in module.roles:
         package = manifest.package_name(module_id, role)
-        test_role(
-            root, package, runner, env, ["--locked", "--all-features", "-p", package]
-        )
+        test_role(root, package, runner)
 
 
 def check(
@@ -110,7 +139,6 @@ def check(
             .strip()
         )
         saves.check_change(root, module_id, draft_scope.changed_paths(root, commit))
-    env = dict(os.environ)
     if role_only is not None and role_only not in module.roles:
         raise ValueError(f"{module_id}: no {role_only} crate")
     roles = (role_only,) if role_only is not None else module.roles
@@ -125,24 +153,7 @@ def check(
     for role in roles:
         crate = root / "modules" / module_id / role
         package = manifest.package_name(module_id, role)
-        options = ["--locked", "--all-features", "-p", package]
-        lint_env = (
-            {**env, "CLIPPY_CONF_DIR": str(crate.parent.parent)}
-            if role == "rules"
-            else env
-        )
-        lint = runner(
-            [
-                "cargo",
-                "clippy",
-                "--all-targets",
-                "--no-deps",
-                "--message-format=json-render-diagnostics",
-                *options,
-            ],
-            root,
-            lint_env,
-        )
+        lint = runner(*lint_command(root, package, root / "modules"))
         if lint.returncode:
             raise ValueError(f"{package}: Clippy failed\n{lint.stderr or lint.stdout}")
         if not lint_reported(lint.stdout, crate):
@@ -152,7 +163,7 @@ def check(
 
         if not run_tests:
             continue
-        test_role(root, package, runner, env, options)
+        test_role(root, package, runner)
         print(f"{package}: Clippy and tests passed")
 
 

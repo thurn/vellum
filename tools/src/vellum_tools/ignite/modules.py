@@ -24,6 +24,24 @@ SHARED: tuple[str, ...] = (
     "modules/clippy.toml",
     "ignite/checks/modules.toml",
 )
+# The Python that decides how a module crate is linted and tested. An edit to any other tool
+# selects no crate: compiling every module for each edit under `tools/` cost more than the
+# landings that edited a module's own dependencies.
+TOOLS: tuple[str, ...] = (
+    "tools/src/vellum_tools/__init__.py",
+    "tools/src/vellum_tools/cargo_units.py",
+    "tools/src/vellum_tools/draft_scope.py",
+    "tools/src/vellum_tools/ignite/__init__.py",
+    "tools/src/vellum_tools/ignite/modules.py",
+    "tools/src/vellum_tools/ignite/rule_files.py",
+    "tools/src/vellum_tools/ignite/rust.py",
+    "tools/src/vellum_tools/paths.py",
+    "tools/src/vellum_tools/rustc_host.py",
+    "tools/src/vellum_tools/workspace.py",
+    "tools/src/vellum_tools/workspace_hack.py",
+)
+# Gives a module's build the features that the engine's builds use (`commands.FEATURES`).
+FEATURES = "engine/crates/vellum_workspace_hack/Cargo.toml"
 # Non-source inputs compiled by these crates and their dependents.
 READERS: dict[str, set[str]] = {
     "data/set-groups.json": {"vellum_card_build", "vellum_cards"},
@@ -55,7 +73,12 @@ def select(
     if changed is not None and "Cargo.lock" in changed and before is None:
         raise Incomplete("missing base Cargo.lock")
     shared = changed is None or any(
-        path in SHARED or path.startswith((".cargo/", "tools/src/vellum_tools/"))
+        path in SHARED
+        or path in TOOLS
+        or path == FEATURES
+        or path.startswith(
+            (".cargo/", "engine/.cargo/", "tools/src/vellum_tools/modules/")
+        )
         for path in changed
     )
     selected = []
@@ -89,7 +112,7 @@ def select(
             selected.append(
                 Listed(
                     f"module:{item.id}:{role}:{action}",
-                    [f"{directory}/**", f"crate:{name}", *extra],
+                    [f"{directory}/**", f"crate:{name}", FEATURES, *extra],
                     name,
                 )
             )
@@ -201,6 +224,7 @@ def outside_listing(root: Path) -> list[Listed]:
                 [
                     f"modules/{item.id}/**",
                     *(f"crate:{name}" for name in packages),
+                    FEATURES,
                     *(path for path, readers in READERS.items() if readers & local),
                 ],
             )

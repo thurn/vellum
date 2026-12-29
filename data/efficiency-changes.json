@@ -5660,5 +5660,10 @@
     "label": "While an exclusion conflict holds a release train, its canonical verifiers run the head's checks that read no file of the deferred landings into the results cache, and the round after the hold reuses the verdicts. Train 63 was held from 9:02 AM to 12:39 PM Pacific on December 29, 2026, and its whole verification began after that.",
     "metric": "ignite.master-lag-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A module's landing check reuses the dependency builds of the engine's tests and Clippy, and an edit to a Python tool that does not check modules no longer selects it. In a cloud container, `module:dandan:rules:test` after a `vellum_kernel` edit, with the engine's own builds done and the check's own units absent, fell from 152 to 2.3 CPU-seconds (84 to 1.9 seconds of wall time). Of the 1,785 commits on staging in the two days to December 29, 2026, 231 edited Python tools and no package below a module.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

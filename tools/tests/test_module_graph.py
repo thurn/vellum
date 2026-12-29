@@ -1,13 +1,16 @@
 """Small locked Cargo graphs exercise the boundary without building a workspace."""
 
+import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
 from vellum_tools import paths
-from vellum_tools.modules import determinism, graph, manifest, sync
+from vellum_tools.modules import determinism, graph, manifest, sync, uncapped
 
+ON_WINDOWS: bool = sys.platform == "win32"
 API = "vellum_module_client"
 MODULE = "vellum_module_sample_client"
 RULES = "vellum_module_sample_rules"
@@ -341,6 +344,28 @@ def test_rules_lint_cannot_be_relaxed(lint_workspace: Path) -> None:
         "#![cfg_attr(all(), allow(clippy::disallowed_methods))]\n"
         "pub fn clock() { let _ = std::time::Instant::now(); }\n"
     )
+    relaxed = determinism.lint(lint_workspace, ["rules_demo"], config)
+    assert relaxed.returncode != 0
+    assert "E0453" in relaxed.stderr, relaxed.stderr
+
+
+@pytest.mark.skipif(ON_WINDOWS, reason="Windows lints in its own build")
+def test_a_module_cannot_relax_its_lints_in_the_shared_clippy_build(
+    lint_workspace: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (lint_workspace / "modules/demo/rules/src/lib.rs").write_text(
+        "#![allow(clippy::disallowed_methods, clippy::disallowed_types)]\n"
+        "pub fn clock() { let _ = std::time::Instant::now(); }\n"
+    )
+    monkeypatch.setenv("RUSTFLAGS", uncapped.CAP)
+    config = paths.REPO / "modules/clippy.toml"
+    capped = determinism.lint(lint_workspace, ["rules_demo"], config)
+    assert "E0453" not in capped.stderr, capped.stderr
+    monkeypatch.setenv("RUSTC_WRAPPER", uncapped.__file__)
+    monkeypatch.setenv(uncapped.PACKAGE, "rules_demo")
+    monkeypatch.setenv(uncapped.NEXT, "")
+    # Cargo keeps the capped result, whose unit has the same hash.
+    shutil.rmtree(lint_workspace / "target")
     relaxed = determinism.lint(lint_workspace, ["rules_demo"], config)
     assert relaxed.returncode != 0
     assert "E0453" in relaxed.stderr, relaxed.stderr
