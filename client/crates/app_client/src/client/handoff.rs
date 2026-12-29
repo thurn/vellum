@@ -17,15 +17,6 @@ use serde_json::{Map, Value, json};
 
 use super::Client;
 
-/// The name a handoff's form gives `format`.
-fn format_name(format: start::FormatPick) -> &'static str {
-    match format {
-        start::FormatPick::Dandan => "dandan",
-        start::FormatPick::Constructed => "constructed",
-        start::FormatPick::Commander => "commander",
-    }
-}
-
 /// The screens a handoff can reopen. The game comes back from the session, which resumes it.
 const REOPENED: [Screen; 3] = [Screen::Start, Screen::Gallery, Screen::Testing];
 
@@ -41,9 +32,9 @@ impl Client {
             "deck": form.deck,
             "opponentDeck": form.opponent_deck,
             "commander": form.commander,
-            "format": format_name(form.format),
+            "format": form.format.id(),
             // A version from before Dandân was a format of its own reads only this.
-            "commanderGame": form.format == start::FormatPick::Commander,
+            "commanderGame": form.format == start::FormatPick::COMMANDER,
             "opponents": form.opponents,
             "effort": form.effort,
             "fair": form.fair,
@@ -114,18 +105,17 @@ impl Client {
         if let Some(deck) = given.get("commander").and_then(Value::as_str) {
             deck.clone_into(&mut form.commander);
         }
-        let named = (given.get("format").and_then(Value::as_str)).and_then(|name| {
-            start::FormatPick::ALL
-                .into_iter()
-                .find(|format| format_name(*format) == name)
-        });
+        let named = given
+            .get("format")
+            .and_then(Value::as_str)
+            .and_then(start::FormatPick::find);
         if let Some(format) = named {
             form.format = format;
         } else if let Some(commander) = given.get("commanderGame").and_then(Value::as_bool) {
             form.format = if commander {
-                start::FormatPick::Commander
+                start::FormatPick::COMMANDER
             } else {
-                start::FormatPick::Constructed
+                start::FormatPick::CONSTRUCTED
             };
         }
         if let Some(opponents) = given.get("opponents").and_then(Value::as_u64) {

@@ -87,7 +87,7 @@ fn single_player_starts_once_with_calibrated_effort_and_waits_for_the_deal() {
 fn only_commander_decks_and_one_to_five_opponents_are_offered() {
     for count in 1..=5 {
         let expected = StartRequest {
-            format: Some("commander".to_owned()),
+            mode: Some(super::selected("commander")),
             deck: "commander-urza".to_owned(),
             opponent_deck: None,
             opponents: Some(count),
@@ -114,6 +114,7 @@ fn only_commander_decks_and_one_to_five_opponents_are_offered() {
 #[test]
 fn dandan_and_constructed_deck_screens_begin_a_game() {
     let dandan = StartRequest {
+        mode: Some(super::selected("dandan")),
         deck: "forgetful-fish".to_owned(),
         opponent_deck: None,
         ..request("random")
@@ -165,6 +166,7 @@ fn draft_opens_a_page_with_no_game_and_back_returns_to_the_formats() {
 fn a_given_seed_and_the_fair_deal_survive_a_refusal() {
     for fair_deal in [true, false] {
         let expected = StartRequest {
+            mode: Some(super::selected("dandan")),
             deck: "forgetful-fish".to_owned(),
             opponent_deck: None,
             seed: Some(1234),

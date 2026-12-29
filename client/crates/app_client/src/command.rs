@@ -109,8 +109,7 @@ pub enum SessionCommand {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OpenRoom {
     pub options: MatchOptions,
-    /// The format, as `StartRequest::format` names it: none for constructed decklists and for
-    /// Dandân.
+    /// The selected mode ID. Legacy callers can omit it to infer the mode from the deck.
     pub format: Option<String>,
     /// How many seats the room has.
     pub seats: u8,

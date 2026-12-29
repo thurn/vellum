@@ -6,15 +6,14 @@ use kit_ui::element::{Action, Align, Element, Justify, row, text};
 use kit_ui::widgets::amethyst::{self, Card, form};
 use kit_ui::widgets::{FieldState, MenuRow, icon_button, icons};
 use vellum_messages::Msg;
+use vellum_protocol::MatchLength;
 use vellum_protocol::multiplayer::{RoomState, RoomView, SeatPlayer, SeatView};
-use vellum_protocol::{COMMANDER_FORMAT, DECKS, MatchLength, RANDOM_DECK};
 
-use super::super::{DeckPick, Inputs, Message, Side, State};
+use super::super::{FormatPick, Inputs, Message, Setup, Side, State};
 use crate::screens::Screen;
 use crate::screens::start::{NAME, RoomMessage, SEATS};
 
-/// `RoomView::format` of a Dandân game, whose players share one deck and pick none.
-const DANDAN: &str = "dandan";
+use crate::screens::start::room::mode;
 
 /// The names of the seats' rows, which tests and the interface checks find them by: one for
 /// each of the table's six seats, since siblings may not share a name.
@@ -33,21 +32,23 @@ pub(super) fn view(card: Card, state: &State, input: &Inputs) -> (Element, Optio
     let Some(room) = &state.multiplayer.room else {
         return (card.body(), None);
     };
+    let Some(mode) = mode(room) else {
+        return (card.body(), None);
+    };
     let host = room.you == 0;
     let dealing = state.dealing();
     let gathering = room.state == RoomState::Gathering || dealing;
-    let mut settings = (gathering && !matches!(room.format.as_str(), DANDAN | COMMANDER_FORMAT))
-        .then(|| {
-            let ante = if room.options.ante {
-                Msg::screen_ante_on()
-            } else {
-                Msg::screen_ante_off()
-            };
-            card.form_pair(
-                label(&words.format(&super::match_label(room.options.match_length))),
-                label(&words.format(&ante)),
-            )
-        });
+    let mut settings = (gathering && mode.setup == Setup::Match).then(|| {
+        let ante = if room.options.ante {
+            Msg::screen_ante_on()
+        } else {
+            Msg::screen_ante_off()
+        };
+        card.form_pair(
+            label(&words.format(&super::match_label(room.options.match_length))),
+            label(&words.format(&ante)),
+        )
+    });
     let mut body = card.body().gap(space::L);
     // Guests see the settings before reaching Ready. The host's roster stays at the top.
     if !host {
@@ -61,7 +62,7 @@ pub(super) fn view(card: Card, state: &State, input: &Inputs) -> (Element, Optio
         let at = u8::try_from(index).unwrap_or(u8::MAX);
         let panel = if at == room.you && gathering {
             let open = state.open == Some(Side::Own) && !dealing;
-            own_seat(card, input, room, seat, open)
+            own_seat(card, input, mode, host, seat, open)
         } else {
             let player = seat_row(input, room, (at, seat), host && gathering);
             if gathering && host && Some(index) == open {
@@ -75,15 +76,16 @@ pub(super) fn view(card: Card, state: &State, input: &Inputs) -> (Element, Optio
         body = body.child(panel.name(SEAT_NAMES.get(index).copied().unwrap_or("seat")));
     }
     body = body.children(settings);
-    if gathering && host {
-        let range = seat_range(room);
-        if range.start() != range.end() {
-            body = body.child(
-                card.text_action(icons::PLUS, &words.format(&Msg::screen_add_seat()))
-                    .enabled(room.seats.len() < *range.end())
-                    .on_press(Message::Room(RoomMessage::AddSeat { agent: false })),
-            );
-        }
+    if gathering
+        && host
+        && mode.max_seats > *SEATS.start()
+        && room.options.match_length != MatchLength::BestOfThree
+    {
+        body = body.child(
+            card.text_action(icons::PLUS, &words.format(&Msg::screen_add_seat()))
+                .enabled(room.seats.len() < usize::from(mode.max_seats))
+                .on_press(Message::Room(RoomMessage::AddSeat { agent: false })),
+        );
     }
     let mut footer = None;
     let shown = if dealing {
@@ -167,27 +169,15 @@ fn startable(room: &RoomView) -> bool {
     })
 }
 
-/// Dandân and Best of 3 are for two players. Other rooms seat `SEATS`.
-fn seat_range(room: &RoomView) -> std::ops::RangeInclusive<usize> {
-    if room.format == DANDAN || room.options.match_length == MatchLength::BestOfThree {
-        2..=2
-    } else {
-        usize::from(*SEATS.start())..=usize::from(*SEATS.end())
-    }
-}
-
-/// The localized format name shown in the list of open games.
-pub(super) fn format_title(words: &game_table::words::Words, format: &str) -> String {
-    words.format(&match format {
-        DANDAN => Msg::screen_dandan(),
-        COMMANDER_FORMAT => Msg::screen_commander(),
-        _ => Msg::screen_constructed(),
-    })
-}
-
-fn own_seat(card: Card, input: &Inputs, room: &RoomView, seat: &SeatView, open: bool) -> Element {
+fn own_seat(
+    card: Card,
+    input: &Inputs,
+    mode: FormatPick,
+    host: bool,
+    seat: &SeatView,
+    open: bool,
+) -> Element {
     let words = input.words;
-    let host = room.you == 0;
     let state = FieldState {
         placeholder: words.format(&Msg::screen_player_name()),
         ..input.fields.get(NAME)
@@ -196,12 +186,12 @@ fn own_seat(card: Card, input: &Inputs, room: &RoomView, seat: &SeatView, open: 
         &words.format(&Msg::screen_room_name()),
         card.compact_control(amethyst::text_field(NAME, &state)),
     );
-    let fields = if room.format == DANDAN {
+    let fields = if mode.setup == Setup::Shared {
         name
     } else {
         let deck = form::labeled(
             &words.format(&Msg::screen_room_deck()),
-            card.compact_control(deck_picker(card, words, room, seat, open)),
+            card.compact_control(deck_picker(card, words, mode, seat, open)),
         );
         card.form_pair(name, deck)
     };
@@ -259,7 +249,7 @@ fn seat_row(input: &Inputs, room: &RoomView, (at, seat): (u8, &SeatView), host: 
         && match seat.player {
             SeatPlayer::Host { .. } => false,
             SeatPlayer::Guest { .. } | SeatPlayer::Agent => true,
-            SeatPlayer::Open => room.seats.len() > *seat_range(room).start(),
+            SeatPlayer::Open => room.seats.len() > usize::from(*SEATS.start()),
         };
     let remove = removable.then(|| {
         icon_button(icons::CLOSE, &words.format(&Msg::screen_remove_seat()))
@@ -275,44 +265,29 @@ fn seat_row(input: &Inputs, room: &RoomView, (at, seat): (u8, &SeatView), host: 
         .children(remove)
 }
 
-/// The player's own deck dropdown: the decks of the room's format, and a random one outside
-/// Commander. A guest has none chosen until it picks one.
+/// Guests have no deck selected until they pick one.
 fn deck_picker(
     card: Card,
     words: &game_table::words::Words,
-    room: &RoomView,
+    mode: FormatPick,
     you: &SeatView,
     open: bool,
 ) -> Element {
-    let commander = room.format == COMMANDER_FORMAT;
-    let random = (!commander).then(|| {
-        let mut row = MenuRow::new(&words.format(&Msg::screen_random_deck()));
-        row.checked = you.deck.as_deref() == Some(RANDOM_DECK);
-        row.action = Some(Action::new(Message::Room(RoomMessage::Deck(
-            DeckPick::Random,
-        ))));
-        row
-    });
-    let rows: Vec<MenuRow> = random
-        .into_iter()
-        .chain(
-            (DECKS.iter().enumerate())
-                .filter(|(_, deck)| {
-                    !deck.shared && (deck.format == Some(COMMANDER_FORMAT)) == commander
-                })
-                .map(|(at, deck)| {
-                    let mut row = MenuRow::new(deck.title);
-                    row.checked = you.deck.as_deref() == Some(deck.key);
-                    row.action = Some(Action::new(Message::Room(RoomMessage::Deck(DeckPick::At(
-                        at,
-                    )))));
-                    row
-                }),
-        )
+    let rows: Vec<MenuRow> = mode
+        .picks()
+        .map(|pick| {
+            let mut row = MenuRow::new(&pick.title(words));
+            row.checked = you.deck.as_deref() == Some(pick.key());
+            row.action = Some(Action::new(Message::Room(RoomMessage::Deck(pick))));
+            row
+        })
         .collect();
     let chosen = you.deck.as_deref().map_or_else(
         || words.format(&Msg::screen_choose_deck()),
-        |key| deck_title(words, key),
+        |key| {
+            mode.pick(key)
+                .map_or_else(|| key.to_owned(), |pick| pick.title(words))
+        },
     );
     let legend = words.format(&Msg::screen_deck_legend());
     card.dropdown(
@@ -321,17 +296,6 @@ fn deck_picker(
         open.then_some(rows.as_slice()),
         Action::new(Message::Dropdown(Side::Own)),
     )
-}
-
-/// The title of the deck `key` names, or the key itself for a deck this version lacks.
-fn deck_title(words: &game_table::words::Words, key: &str) -> String {
-    if key == RANDOM_DECK {
-        return words.format(&Msg::screen_random_deck());
-    }
-    DECKS
-        .iter()
-        .find(|deck| deck.key == key)
-        .map_or_else(|| key.to_owned(), |deck| deck.title.to_owned())
 }
 
 /// A player's name as the room shows it: an empty one is "Player".
