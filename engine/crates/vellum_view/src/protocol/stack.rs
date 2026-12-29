@@ -370,7 +370,9 @@ pub(super) fn stack_item_cast<L: Layout>(
     // "Living weapon" (0VsYGs88NXA 18:30.5), without the reminder.
     // Firebending's says "Firebending 2" (`Z7v8MeRXmR0 9:25.5`).
     let text = vellum_card_text::trigger_keyword_label(ability, &words).or(text);
-    let text = trigger_x_text(def, e, ability, &words, text);
+    let counters = vellum_engine::sacrifice_x(obs.shown(), e, ability)
+        .map(vellum_engine::UnsignedNumber::to_u64);
+    let text = ability_x_text(def, e, ability, &words, text, counters);
     let text = activation_text(ability, triggered, e.activation_spent(), text, || {
         vellum_card_text::render_ability_of_read(def, up, ability, &words)
     });
@@ -405,7 +407,7 @@ pub(super) fn stack_item_cast<L: Layout>(
         title,
         controller: side(obs, e.controller()),
         targets,
-        x: named_x(e, ability),
+        x: counters.unwrap_or_else(|| named_x(e, ability)),
         count: e.batch.count(),
     }
 }
@@ -589,15 +591,17 @@ fn activation_text(
 /// A cycling trigger names the X paid for its cycling cost (`uzg_P976qhc` 31:11.5).
 /// An enters trigger that reads the spell's X shows that value even when it is zero
 /// (`iRr-GeSF0lI` 49:13.5, `MnhyzykajXw` 32:44.0).
-fn trigger_x_text<L: Layout>(
+fn ability_x_text<L: Layout>(
     def: &vellum_engine::card::CardDef,
     e: &StackEntry<L>,
     ability: &vellum_engine::card::Ability,
     words: &vellum_card::words::Words,
     text: Option<String>,
+    counters: Option<u64>,
 ) -> Option<String> {
-    let x = e.x.to_u64();
+    let x = counters.unwrap_or_else(|| e.x.to_u64());
     let separator = match ability.trigger().map(|trigger| trigger.event) {
+        None if counters.is_some() => '\n',
         Some(TriggerEvent::Cycles) if x != 0 => ' ',
         Some(
             TriggerEvent::Enters

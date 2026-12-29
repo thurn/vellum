@@ -828,7 +828,7 @@ pub(super) fn finish<L: Layout>(
     } else if crate::game::special::is_special_action(s, t, entry) {
         return crate::game::special::take(s, t, sink, c.player);
     } else {
-        sink.push(ability_event(entry));
+        sink.push(spent::announcement(s, t, entry, sink.records()));
         sink.read_through(|| s.entry_words(entry));
         crate::continuous::rule_change::power_up_activated(s, t)?;
         if t.listens_anywhere().hears(EventKind::Cycled) {

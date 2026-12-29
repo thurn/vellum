@@ -352,3 +352,57 @@ pub(crate) fn remember_mana_sources<L: Layout>(
     }
     Ok(())
 }
+
+/// The event may reach the other player after resolution has cleared the source's counters.
+/// Save X on the announcement alone, leaving the stack entry used by the rules unchanged.
+pub(super) fn announcement<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    recording: bool,
+) -> crate::replacement::event::Event<L> {
+    let mut announced = entry.clone();
+    if recording
+        && let Some(ability) = entry.ability_in(t)
+        && let Some(x) = sacrifice_x(s, entry, ability)
+    {
+        announced.x = x;
+    }
+    crate::replacement::event::Event::Ability { entry: announced }
+}
+
+/// When the cost sacrifices the source, its badge disappears before anyone can respond.
+/// Read the same counters during targeting and from the departed permanent after payment
+/// (see [CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)).
+pub fn sacrifice_x<L: Layout>(
+    state: &State<L>,
+    entry: &StackEntry<L>,
+    ability: &vellum_card::Ability,
+) -> Option<L::Count> {
+    if !ability.says_where_x() || !ability.cost().does(vellum_card::CostAction::Sacrifice) {
+        return None;
+    }
+    let source = entry.source()?;
+    let mut kind = None;
+    let mut ambiguous = false;
+    ability.walk(&mut |node| {
+        if let vellum_card::Node::Amount(vellum_card::Amount::Counters(
+            vellum_card::Objects::This,
+            counter,
+        )) = node
+        {
+            ambiguous |= kind.is_some_and(|previous| previous != *counter);
+            kind = Some(*counter);
+        }
+    });
+    let kind = kind.filter(|_| !ambiguous)?;
+    let count = if state.is_current(source) {
+        state.counters_of(source.slot, kind)
+    } else {
+        // The announcement can outlive even the last-known row if nobody responded.
+        state
+            .last_known(source)
+            .map_or(entry.x, |row| row.counters.get(kind))
+    };
+    Some(count)
+}
