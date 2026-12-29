@@ -218,7 +218,7 @@ pub(super) fn activation_zones(a: &Ability) -> Capabilities {
     }
     let works_in = |zone| a.zones().contains(zone);
     Capabilities::when(
-        works_in(Zone::Graveyard) || works_in(Zone::Exile),
+        works_in(Zone::Graveyard) || works_in(Zone::Exile) || works_in(Zone::Command),
         Capability::ActivatesFromGraveyardOrExile,
     ) | Capabilities::when(works_in(Zone::Stack), Capability::ActivatesOnStack)
 }

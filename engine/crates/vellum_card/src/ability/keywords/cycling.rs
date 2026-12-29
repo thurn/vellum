@@ -48,10 +48,27 @@ impl Ability {
             .effect(&NINJUTSU_ENTERS)
     }
 
-    /// Whether this ability is ninjutsu ([`Ability::ninjutsu`]), whatever its mana.
+    /// Commander ninjutsu ([CR 702.49d]): "Commander ninjutsu is a variant of the ninjutsu
+    /// ability that also functions while the card with commander ninjutsu is in the command
+    /// zone. “Commander ninjutsu [cost]” means “[Cost], Reveal this card from your hand or from
+    /// the command zone, Return an unblocked attacking creature you control to its owner's hand:
+    /// Put this card onto the battlefield from your hand or the command zone tapped and
+    /// attacking.”"
+    ///
+    /// [CR 702.49d]: https://yawgatog.com/resources/magic-rules/#R70249d
+    pub const fn commander_ninjutsu(mana: ManaCost) -> Ability {
+        Ability::activated(Cost::of(mana, &NINJUTSU_PARTS))
+            .in_zones(ZoneSet::of(Zone::Hand).union(ZoneSet::of(Zone::Command)))
+            .effect(&NINJUTSU_ENTERS)
+    }
+
+    /// Whether this ability is ninjutsu ([`Ability::ninjutsu`]) or commander ninjutsu
+    /// ([`Ability::commander_ninjutsu`]), whatever its mana.
     pub fn is_ninjutsu(&self) -> bool {
+        let hand = ZoneSet::of(Zone::Hand);
+        let hand_or_command = hand.union(ZoneSet::of(Zone::Command));
         self.kind() == AbilityKind::Activated
-            && self.zones() == ZoneSet::of(Zone::Hand)
+            && (self.zones() == hand || self.zones() == hand_or_command)
             && matches!(self.timing(), Timing::Instant)
             && self.targets().is_empty()
             && self.cost().parts() == NINJUTSU_PARTS.as_slice()
@@ -59,6 +76,12 @@ impl Ability {
                 self.body(),
                 Behavior::Data(Effect::PutOntoBattlefield(onto)) if **onto == NINJUTSU_ONTO
             )
+    }
+
+    /// Whether this ability is commander ninjutsu ([`Ability::commander_ninjutsu`]), whatever its
+    /// mana.
+    pub fn is_commander_ninjutsu(&self) -> bool {
+        self.is_ninjutsu() && self.zones().contains(Zone::Command)
     }
 
     /// Cycling ([CR 702.29a](https://yawgatog.com/resources/magic-rules/#R70229a)): "Cycling

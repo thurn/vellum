@@ -307,16 +307,18 @@ impl Boards {
     }
 
     /// Whether `d`, a decision of `seat`'s, offers activating ninjutsu
-    /// ([`vellum_card::Ability::is_ninjutsu`]) of a card in their hand. Another ability
-    /// activated from a hand, such as cycling, does not count: it needs no unblocked attacker.
+    /// ([`vellum_card::Ability::is_ninjutsu`]) of a card in their hand or command zone. Another
+    /// ability activated from a hand, such as cycling, does not count: it needs no unblocked
+    /// attacker.
     pub(super) fn offers_ninjutsu(&self, t: &GameTable, seat: Seat, d: &Decision<Large>) -> bool {
         fn offers<L: Layout>(t: &GameTable, s: &State<L>, seat: Seat, d: &Decision<L>) -> bool {
             let obs = Observation::new(s, seat);
             (0..d.len() as u16).any(|i| {
                 matches!(
                     d.candidates.option(Choice(i)),
-                    Some(Opt::Activate { slot, ability }) if s.object(slot).zone() == Zone::Hand
-                        && crate::protocol::activates_ninjutsu(t, obs, slot, ability)
+                    Some(Opt::Activate { slot, ability })
+                        if matches!(s.object(slot).zone(), Zone::Hand | Zone::Command)
+                            && crate::protocol::activates_ninjutsu(t, obs, slot, ability)
                 )
             })
         }

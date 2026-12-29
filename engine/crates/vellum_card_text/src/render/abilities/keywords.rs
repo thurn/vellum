@@ -272,6 +272,19 @@ impl Ctx {
         if let Some(line) = counter_keyword_line(ability, reminder) {
             return Some(line);
         }
+        // Commander ninjutsu's whole ability (CR 702.49d), with Oracle's reminder text.
+        if ability.is_commander_ninjutsu() {
+            let mana = mana_text(cost.mana);
+            return Some(if reminder {
+                format!(
+                    "Commander ninjutsu {mana} ({mana}, Return an unblocked attacker you control \
+                     to hand: Put this card onto the battlefield from your hand or the command \
+                     zone tapped and attacking.)"
+                )
+            } else {
+                format!("Commander ninjutsu {mana}")
+            });
+        }
         // Ninjutsu's whole ability (CR 702.49a), with Oracle's reminder text.
         if ability.is_ninjutsu() {
             let mana = mana_text(cost.mana);

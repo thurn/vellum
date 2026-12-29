@@ -84,6 +84,12 @@ fn ninjutsu_renders_as_its_keyword_with_its_reminder() {
             .types(Types::CREATURE)
             .abilities(&[Ability::ninjutsu(mana("{1}{U}"))])],
     );
+    static COMMANDER_NINJA: CardDef = one_face(
+        "Test Commander Ninja",
+        &[Face::EMPTY
+            .types(Types::CREATURE)
+            .abilities(&[Ability::commander_ninjutsu(mana("{U}{B}"))])],
+    );
     static UNBLOCKED: Filter = Filter::All(&[
         Filter::Unblocked,
         Filter::Attacking,
@@ -113,6 +119,15 @@ fn ninjutsu_renders_as_its_keyword_with_its_reminder() {
          card onto the battlefield from your hand tapped and attacking.)"
     );
     assert!(NINJA.front().abilities[0].is_ninjutsu());
+    assert!(!NINJA.front().abilities[0].is_commander_ninjutsu());
+    assert_eq!(
+        render(&COMMANDER_NINJA),
+        "Commander ninjutsu {U}{B} ({U}{B}, Return an unblocked attacker you control to hand: \
+         Put this card onto the battlefield from your hand or the command zone tapped and \
+         attacking.)"
+    );
+    assert!(COMMANDER_NINJA.front().abilities[0].is_ninjutsu());
+    assert!(COMMANDER_NINJA.front().abilities[0].is_commander_ninjutsu());
     let subject = super::super::render_target_subject(
         crate::TargetSpec::one(crate::TargetKind::Permanent, UNBLOCKED),
         &crate::Words::NONE,

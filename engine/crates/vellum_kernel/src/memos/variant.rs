@@ -195,6 +195,11 @@ impl<L: Layout> Memo<L> {
                     | Memo::CostAttackedPlayer(_)
                     | Memo::CostAttackedPlaneswalker(_)
             ) && zone == Zone::Stack)
+            || (zone == Zone::Command
+                && matches!(
+                    self,
+                    Memo::CostAttackedPlayer(_) | Memo::CostAttackedPlaneswalker(_)
+                ))
             || (matches!(zone, Zone::Hand | Zone::Graveyard)
                 && matches!(self, Memo::ReducedWith(_)))
             || (zone == Zone::Exile

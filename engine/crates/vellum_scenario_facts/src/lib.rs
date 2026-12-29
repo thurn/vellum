@@ -570,6 +570,8 @@ fn mana_keyword(ability: &Ability) -> Option<&'static str> {
         Some("Transmute")
     } else if ability.is_transfigure() {
         Some("Transfigure")
+    } else if ability.is_commander_ninjutsu() {
+        Some("Commander ninjutsu")
     } else {
         None
     }

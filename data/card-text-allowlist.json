@@ -18694,5 +18694,14 @@
     "extra": [
       "during"
     ]
+  },
+  "Noctis, Heir Apparent": {
+    "reason": "wording",
+    "note": "\"Until end of combat, it can't be blocked\" inside the delayed trigger that resolves during that declare attackers step means the same as \"It can't be blocked that combat.\"",
+    "missing": [],
+    "extra": [
+      "end",
+      "until"
+    ]
   }
 }

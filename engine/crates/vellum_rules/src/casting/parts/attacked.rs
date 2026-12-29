@@ -16,10 +16,10 @@ use crate::table::GameTable;
 /// before the creature moves, since it is a new object in its owner's hand with no combat role
 /// (see CR 400.7).
 ///
-/// For an ability, that is its source in its owner's hand, which the ability puts onto the
-/// battlefield attacking the same one (see [CR 702.49c]): "The creature put onto the
-/// battlefield with the ninjutsu ability enters attacking the same player, planeswalker, or
-/// battle as the creature that was returned to its owner's hand."
+/// For an ability, that is its source in its owner's hand or command zone (see [CR 702.49d]),
+/// which the ability puts onto the battlefield attacking the same one (see [CR 702.49c]): "The
+/// creature put onto the battlefield with the ninjutsu ability enters attacking the same player,
+/// planeswalker, or battle as the creature that was returned to its owner's hand."
 ///
 /// For a permanent spell cast for its sneak cost, it is the spell itself (see [CR 702.190b]):
 /// "A permanent spell whose sneak cost was paid enters the battlefield tapped and attacking
@@ -28,6 +28,7 @@ use crate::table::GameTable;
 /// became that permanent."
 ///
 /// [CR 702.49c]: https://yawgatog.com/resources/magic-rules/#R70249c
+/// [CR 702.49d]: https://yawgatog.com/resources/magic-rules/#R70249d
 /// [CR 702.190b]: https://yawgatog.com/resources/magic-rules/#R702190b
 #[cold]
 #[inline(never)]
@@ -50,12 +51,18 @@ pub(super) fn remember_attacked<L: Layout>(
                 .contains(CastingKind::Sneak);
         sneak.then_some(spell.slot)
     } else {
-        let ninjutsu = entry.ability_in(t).is_some_and(|ability| {
+        let ability = entry.ability_in(t);
+        let ninjutsu = ability.is_some_and(|ability| {
             matches!(ability.body(), Behavior::Data(effect) if effect.enters_attacking_what_cost_attacked())
         });
         entry
             .source()
-            .filter(|source| ninjutsu && s.object(source.slot).zone() == Zone::Hand)
+            .filter(|source| {
+                let zone = s.object(source.slot).zone();
+                ninjutsu
+                    && matches!(zone, Zone::Hand | Zone::Command)
+                    && ability.is_some_and(|a| a.zones().contains(zone))
+            })
             .map(|source| source.slot)
     };
     let Some(enters) = enters_attacking else {

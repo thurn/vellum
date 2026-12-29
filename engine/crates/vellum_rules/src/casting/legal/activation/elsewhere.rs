@@ -16,10 +16,10 @@ use crate::layout::{Layout, Queue};
 use crate::state::{StackEntry, State, Zone, ZoneKey};
 use crate::table::{Capability, GameTable};
 
-/// The cards `player` owns in the graveyard and exile, in a game with an ability that works in one
-/// of these zones (see [CR 113.6b]): "An ability that states which zones it functions in functions
-/// only from those zones." A game with an effect that gives cards such an ability is one too. And
-/// the top card of their library, where an effect lets them plot it.
+/// The cards `player` owns in the graveyard, exile and command zone, in a game with an ability
+/// that works in one of these zones (see [CR 113.6b]): "An ability that states which zones it
+/// functions in functions only from those zones." A game with an effect that gives cards such an
+/// ability is one too. And the top card of their library, where an effect lets them plot it.
 ///
 /// [CR 113.6b]: https://yawgatog.com/resources/magic-rules/#R1136b
 #[cold]
@@ -34,6 +34,11 @@ pub(super) fn seldom_used_zones<L: Layout>(
         cards |= s.zone(ZoneKey::Of(player, Zone::Graveyard));
         cards |= s.zone(ZoneKey::Of(player, Zone::Exile));
         cards |= s.emblems_of(player);
+        if s.has_command_zone_cards() {
+            cards |= s
+                .in_zone(Zone::Command)
+                .filter(|slot| s.object(slot).owner() == Some(player));
+        }
     }
     cards
 }
