@@ -19029,5 +19029,50 @@
     "extra": [
       "graveyard"
     ]
+  },
+  "Righteous Fury": {
+    "reason": "wording",
+    "note": "\"You gain life equal to twice the number of tapped creatures destroyed this way\" means the same as \"you gain 2 life for each creature destroyed this way\" because only tapped creatures are destroyed.",
+    "missing": [
+      "2"
+    ],
+    "extra": [
+      "twice"
+    ]
+  },
+  "Gamble": {
+    "reason": "wording",
+    "note": "\"Return it to its owner's hand, then discard a card at random, then shuffle\" executes the same search, move to your hand, random discard, and shuffle in order.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Chakra Meditation": {
+    "reason": "wording",
+    "note": "\"If there are fewer than three Lesson cards in your graveyard, discard a card\" is logically identical to \"discard a card unless there are three or more Lesson cards in your graveyard\".",
+    "missing": [
+      "least",
+      "unless"
+    ],
+    "extra": [
+      "fewer"
+    ]
+  },
+  "Hog-Monkey Rampage": {
+    "reason": "wording",
+    "note": "Checking power 4 or greater before putting the counter and fighting the opponent's creature performs the same targeted instructions in the same order.",
+    "missing": [
+      "other"
+    ],
+    "extra": []
+  },
+  "Overwhelming Victory": {
+    "reason": "wording",
+    "note": "\"Creatures you control gain trample and get +X/+0, where X is the excess damage dealt this way\" gives the same boost and trample until end of turn as the printed wording.",
+    "missing": [
+      "amount"
+    ],
+    "extra": []
   }
 }

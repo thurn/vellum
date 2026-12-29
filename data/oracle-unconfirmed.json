@@ -3160,5 +3160,40 @@
       "thing as '[A player may do something else]. If [that player doesn't], ",
       "[do something].'\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mystic Remora",
+    "scenario": "generated 11: cast a matching spell on the battlefield",
+    "kind": "unproven",
+    "reason": [
+      "XMage MysticRemoraEffect.apply prompts the controller to draw before ",
+      "prompting the opponent to pay {4}, and the scenario assertion expects ",
+      "0 while XMage reports 4."
+    ],
+    "cr": [
+      "CR 118.12a (https://yawgatog.com/resources/magic-rules/#R11812a): ",
+      "\"Some spells, activated abilities, and triggered abilities read, '[Do ",
+      "something] unless [a player does something else].' This means the same ",
+      "thing as '[A player may do something else]. If [that player doesn't], ",
+      "[do something].'\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Hog-Monkey Rampage",
+    "scenario": "generated 4: cast from hand with creatures to fight",
+    "kind": "unproven",
+    "reason": [
+      "Forge's Hog-Monkey Rampage script uses ConditionDefined$ Targeted with ",
+      "Creature.powerGE4, which causes the 2/2 creature you control to gain a ",
+      "+1/+1 counter and deal 3 damage to Craw Wurm instead of 2."
+    ],
+    "cr": [
+      "CR 701.14a (https://yawgatog.com/resources/magic-rules/#R70114a): \"A ",
+      "spell or ability may instruct a creature to fight another creature or ",
+      "it may instruct two creatures to fight each other. Each of those ",
+      "creatures deals damage equal to its power to the other creature.\""
+    ]
   }
 ]
