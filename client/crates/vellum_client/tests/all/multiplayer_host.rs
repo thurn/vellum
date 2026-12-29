@@ -206,7 +206,7 @@ pub(super) fn hello(connection: &Connection<Message>, name: &str, wire: &str) {
         .send(&Message::Hello {
             wire: wire.into(),
             version: Some("guest-build".into()),
-            modules: Default::default(),
+            modules: std::collections::BTreeMap::new(),
             name: name.into(),
             attempt: "0f3a9c12".into(),
             relay: None,
