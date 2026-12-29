@@ -394,6 +394,41 @@ type Marked<'a> = (
 );
 
 impl Badges {
+    /// Place labels outside the battlefield alongside any color or casting marks.
+    fn zone_labels(
+        &self,
+        object: &ObjectView,
+        cast_for: Option<&PaidCost>,
+        corner: Vec2,
+        (card, on): (Affine3A, &On),
+        builder: &mut FrameBuilder,
+    ) {
+        // The hand row clips the foot. Keep these labels under the mana cost.
+        let top = matches!(object.zone, ZoneName::Command | ZoneName::Hand);
+        if top {
+            let mut offset = 0.0;
+            for line in self.tags.labels(object) {
+                self.top_label(line, &mut offset, (card, on), builder);
+            }
+        }
+        // A foretold card or a kicked spell has a label at the foot's left like a copy's.
+        let label = match object.zone {
+            ZoneName::Exile => self.tags.status(object),
+            ZoneName::Stack => cast_for.and_then(|cost| self.tags.kicker(cost)),
+            _ => None,
+        };
+        let x = -corner.x + self.tuning().counter.left * self.em();
+        let mut foot = tags::Foot::new(x, corner.x);
+        for line in self.tags.color(object).into_iter().chain(label) {
+            self.foot_label(line, &mut foot, (card, on), builder);
+        }
+        if !top {
+            for line in self.tags.labels(object) {
+                self.foot_label(line, &mut foot, (card, on), builder);
+            }
+        }
+    }
+
     /// Draws a battlefield card's badges in budget order: plaque, pile count, lock, Class
     /// levels, counter discs, Saga chapters, then named counters. Copy labels and notes use
     /// the frame's text budget. A spell on the stack wears the mark of the cost it was `cast_for`.
@@ -430,30 +465,7 @@ impl Badges {
             if object.zone == ZoneName::Stack && copies > 1 {
                 self.write_copies_badge(copies, corner, (card, on), &mut left, builder);
             }
-            // The hand row clips the foot. Keep these labels under the mana cost.
-            let top = matches!(object.zone, ZoneName::Command | ZoneName::Hand);
-            if top {
-                let mut offset = 0.0;
-                for line in self.tags.labels(object) {
-                    self.top_label(line, &mut offset, (card, on), builder);
-                }
-            }
-            // A foretold card or a kicked spell has a label at the foot's left like a copy's.
-            let label = match object.zone {
-                ZoneName::Exile => self.tags.status(object),
-                ZoneName::Stack => cast_for.and_then(|cost| self.tags.kicker(cost)),
-                _ => None,
-            };
-            let x = -corner.x + self.tuning().counter.left * self.em();
-            let mut foot = tags::Foot::new(x, corner.x);
-            for line in self.tags.color(object).into_iter().chain(label) {
-                self.foot_label(line, &mut foot, (card, on), builder);
-            }
-            if !top {
-                for line in self.tags.labels(object) {
-                    self.foot_label(line, &mut foot, (card, on), builder);
-                }
-            }
+            self.zone_labels(object, cast_for, corner, (card, on), builder);
             // Exiled cards keep their counters when the pile or a chooser shows them, and a spell
             // shows those an ability of its own put on it.
             if matches!(object.zone, ZoneName::Exile | ZoneName::Stack)
