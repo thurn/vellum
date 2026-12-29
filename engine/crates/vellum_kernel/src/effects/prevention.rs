@@ -651,6 +651,7 @@ impl<L: Layout> State<L> {
                 | Payload::SpellResolved(_)
                 | Payload::CardAbility(..)
                 | Payload::CardJumpStart
+                | Payload::CastOncePerType(..)
                 | Payload::Mana(_) => None,
             })
     }

@@ -5,7 +5,30 @@
 
 use super::control::Controlling;
 use super::{Affects, Continuous, OneTime, Payload};
-use crate::layout::Layout;
+use crate::ids::Seat;
+use crate::layout::{Layout, Small};
+use crate::object::ObjectRef;
+
+/// Who a rule of the game is changed for, or asked about ([`crate::state::State::rule_applies`]):
+/// a player, or one object for a rule about itself.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Subject<L: Layout = Small> {
+    /// One player: "you may", "target player can't".
+    Player(Seat),
+    /// One object, as it was when the effect began or as it is asked about.
+    Object(ObjectRef<L>),
+}
+
+impl<L: Layout> Subject<L> {
+    /// The side of an entry that is about it.
+    #[inline]
+    pub(super) fn stored(self) -> Affects<L> {
+        match self {
+            Subject::Player(player) => Affects::Player(player),
+            Subject::Object(object) => Affects::object(object),
+        }
+    }
+}
 
 impl<L: Layout> Continuous<L> {
     /// What it affects: an object, a player, or the game as a whole.
@@ -44,7 +67,8 @@ impl<L: Layout> Continuous<L> {
             | Continuous::PlayerRuleWith(player, ..)
             | Continuous::SpellCast(player, _)
             | Continuous::SpellResolved(player, _)
-            | Continuous::DamageSource(player, _) => Affects::Player(player),
+            | Continuous::DamageSource(player, _)
+            | Continuous::CastOncePerType(player, _) => Affects::Player(player),
             Continuous::Mana(_) | Continuous::DamageBy(..) => Affects::Game,
         }
     }
@@ -91,6 +115,9 @@ impl<L: Layout> Continuous<L> {
             Continuous::SpellResolved(_, values) => Payload::SpellResolved(values),
             Continuous::CardAbility(_, grant) => Payload::CardAbility(grant),
             Continuous::CardJumpStart(_) => Payload::CardJumpStart,
+            Continuous::CastOncePerType(_, source) => {
+                Payload::CastOncePerType(source, vellum_card::Types::NONE)
+            }
             Continuous::EntryChoice(_, values) => Payload::EntryChoice(values),
             Continuous::SkipNext(_, skip) => Payload::OneTime(OneTime::Skip(skip)),
             Continuous::KeepTapped(_, types, everyones) => Payload::OneTime(if everyones {

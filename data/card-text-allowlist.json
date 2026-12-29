@@ -19989,5 +19989,36 @@
       "if-done",
       "permanent"
     ]
+  },
+  "Primordial Mist": {
+    "reason": "wording",
+    "note": "Exiling a permanent from the battlefield puts it into exile face up by default (CR 406.3), and 'the exiled face-down permanent' refers to that same exiled card.",
+    "missing": [
+      "face",
+      "up"
+    ],
+    "extra": [
+      "exiled"
+    ]
+  },
+  "Evercoat Ursine": {
+    "reason": "wording",
+    "note": "The renderer says 'if a card is exiled with it, you may play the exiled card', which checks the same non-empty linked exile set and offers one card from among the linked cards.",
+    "missing": [
+      "1"
+    ],
+    "extra": []
+  },
+  "Mind Flayer, the Shadow": {
+    "reason": "wording",
+    "note": "The renderer says 'as long as you control fewer than three permanents you don't own' instead of 'unless you control three or more', and omits the implied look clause that ExileFaceDownSeenBy grants.",
+    "missing": [
+      "least",
+      "look"
+    ],
+    "extra": [
+      "fewer"
+    ],
+    "order": "exile, look -> exile"
   }
 }

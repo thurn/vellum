@@ -14,6 +14,51 @@ use crate::table::{Capability, GameTable};
 
 use super::{any_number, lands_after_spell, permitted, printed};
 
+/// Handles exile-cast cleanup and [`once_per_type`] consumption when a spell commits.
+#[inline]
+pub(in crate::casting) fn commit_spell<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut crate::replacement::event::Sink<L>,
+    player: Seat,
+    from: Zone,
+) -> Result<(), Full> {
+    super::end_until_cast(s, t, sink, from)?;
+    if from == Zone::Exile {
+        super::once_per_type::commit(s, t, player);
+    }
+    Ok(())
+}
+
+/// Consumes any standing exile permission at cast start, or returns the [`once_per_type`] group
+/// to settle on the spell and consume on commitment.
+#[inline]
+pub(in crate::casting) fn begin_from_exile<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    (player, slot, face): (Seat, L::Slot, FaceIx),
+    (from, free_cost, from_priority, standing): (Zone, bool, bool, bool),
+) -> Result<
+    Option<(
+        crate::state::RuleId,
+        crate::state::ObjectRef<L>,
+        vellum_card::Types,
+    )>,
+    Full,
+> {
+    let free_from_exile =
+        from == Zone::Exile && free_cost && from_priority && t.can(Capability::CastsExiled);
+    if free_from_exile && crate::casting::legal::free::relies_on_exiler(s, t, player, slot, face) {
+        if let Some(info) = super::once_per_type::source_for(s, t, player, slot, face) {
+            return Ok(Some(info));
+        }
+        super::use_once(s, t, player, slot)?;
+    } else if standing {
+        use_limited_spell(s, t, player, slot, face)?;
+    }
+    Ok(None)
+}
+
 /// Uses up any standing per-turn or one-play exile permission relied on to cast `slot` as `face`.
 #[inline]
 pub(in crate::casting) fn use_limited_spell<L: Layout>(

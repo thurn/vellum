@@ -56,6 +56,7 @@ impl<L: Layout> Payload<L> {
             | Payload::DamageSource(_)
             | Payload::CardAbility(_)
             | Payload::CardJumpStart
+            | Payload::CastOncePerType(..)
             | Payload::RuleBy(..)
             | Payload::DamageToPlayer(..)
             | Payload::DamageBy(..)
@@ -135,6 +136,13 @@ impl<L: Layout> Relayout for Payload<L> {
             ),
             Payload::CardAbility(grant) => Payload::CardAbility(grant),
             Payload::CardJumpStart => Payload::CardJumpStart,
+            Payload::CastOncePerType(source, used) => Payload::CastOncePerType(
+                ObjectRef {
+                    slot: slot(source.slot),
+                    incarnation: source.incarnation,
+                },
+                used,
+            ),
             Payload::Prevent(Shield {
                 limit,
                 scope,

@@ -9,12 +9,10 @@
 //! them by kind: the layers ask for [`State::layer_effects`], a zone change for
 //! [`State::move_replacements`]. A kind with nothing live costs its reader one AND.
 //!
-//! Built so far: an object, a player and a locked-in set of objects ([`sets`]) as the
-//! affected side, and the layer change, the zone-change replacement, the rule change, the
-//! permission to cast, the cost change, the regeneration shield ([`regeneration`]), the
-//! prevention shield ([`prevention`]), the text change ([`text`]), the player-controlling
-//! effect ([`control`]) and the extra turn ([`extra_turn`]) as payloads. The game as a side is
-//! designed in the contract and built with its first user.
+//! Built so far: an object, a player and a locked-in set ([`sets`]) as the affected side, and the
+//! layer change, zone-change replacement, rule change, casting permission, cost change,
+//! regeneration ([`regeneration`]), prevention ([`prevention`]), text ([`text`]), player control
+//! ([`control`]) and extra turn ([`extra_turn`]) as payloads.
 //!
 //! [`State::rule_applies`] is the one question about a rule change, whatever makes it.
 //!
@@ -37,6 +35,7 @@ use crate::store::{Duration, Ended};
 pub mod added_combat;
 mod card_ability;
 mod cast_limit;
+mod cast_once_per_type;
 mod change;
 mod continuous;
 pub mod control;
@@ -224,28 +223,10 @@ pub enum Continuous<L: Layout = Small> {
     KeepObjectTapped(Permanent<L>, Seat),
     /// Gives a card in a graveyard jump-start until it moves or the duration ends (see CR 702.133a).
     CardJumpStart(ObjectRef<L>),
+    CastOncePerType(Seat, ObjectRef<L>),
 }
 
-/// Who a rule of the game is changed for, or asked about ([`State::rule_applies`]): a
-/// player, or one object for a rule about itself.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Subject<L: Layout = Small> {
-    /// One player: "you may", "target player can't".
-    Player(Seat),
-    /// One object, as it was when the effect began or as it is asked about.
-    Object(ObjectRef<L>),
-}
-
-impl<L: Layout> Subject<L> {
-    /// The side of an entry that is about it.
-    #[inline]
-    fn stored(self) -> Affects<L> {
-        match self {
-            Subject::Player(player) => Affects::Player(player),
-            Subject::Object(object) => Affects::object(object),
-        }
-    }
-}
+pub use continuous::Subject;
 
 /// The permanents a layer change is on ([`State::layer_effects`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -389,6 +370,7 @@ pub enum Payload<L: Layout = Small> {
     RuleWords(RuleId, Words),
     /// Gives the affected card in a graveyard jump-start ([`Continuous::CardJumpStart`]).
     CardJumpStart,
+    CastOncePerType(ObjectRef<L>, vellum_card::Types),
 }
 
 /// A continuous effect from a resolved spell or ability
@@ -742,6 +724,7 @@ impl<L: Layout> State<L> {
                 | Continuous::SpellResolved(..)
                 | Continuous::CardAbility(..)
                 | Continuous::CardJumpStart(..)
+                | Continuous::CastOncePerType(..)
                 | Continuous::EntryChoice(..)
                 | Continuous::ExtraTurn(..) => {}
             }

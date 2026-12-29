@@ -347,6 +347,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     door_counts::BY_CARD,
     door_costs::BY_CARD,
     behold_and_anchors::BY_CARD,
+    cast_once_per_type::BY_CARD,
     beheld_and_exiled::BY_CARD,
     second_halves::BY_CARD,
     rulings::BY_CARD,

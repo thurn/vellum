@@ -50,6 +50,7 @@ mod cast_and_graveyard_grants;
 mod cast_countered_in_exile;
 mod cast_from_anywhere;
 pub mod cast_memory;
+pub mod cast_once_per_type;
 pub mod casting;
 mod casting_permits;
 pub mod causes_and_batches;

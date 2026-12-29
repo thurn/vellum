@@ -302,7 +302,8 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::MustAttackYouOrPlaneswalkers
         | G::AllAttackIfAnyDoes
         | G::BeAttackedWithPlaneswalkers
-        | G::LookAtExiledWithThis => Vec::new(),
+        | G::LookAtExiledWithThis
+        | G::CastOncePerType(_) => Vec::new(),
         G::PreventDamageBy {
             combat_only,
             source,

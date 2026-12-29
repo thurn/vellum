@@ -55,7 +55,7 @@ impl<L: Layout> Payload<L> {
             Payload::Layer(_) => Kinds::LAYER,
             Payload::Move(_) => Kinds::MOVE,
             Payload::Rule(_) | Payload::RuleBy(..) | Payload::RuleWith(..) => Kinds::RULE,
-            Payload::Cast(_) => Kinds::CAST,
+            Payload::Cast(_) | Payload::CastOncePerType(..) => Kinds::CAST,
             Payload::Cost(_) => Kinds::COST,
             Payload::Regeneration => Kinds::REGENERATION,
             Payload::Prevent(_) => Kinds::PREVENTION,

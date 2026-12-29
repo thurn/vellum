@@ -20,6 +20,31 @@ impl Ability {
             && self.names_paid()
     }
 
+    /// Whether it is an activated ability whose effect grants permission to play or cast the card
+    /// exiled to pay its cost ([`crate::Objects::Paid`] of [`CostAction::Exile`]), which must be
+    /// recorded once it arrives in exile as a new object (see CR 400.7). Primordial Mist.
+    pub fn permits_paid(&self) -> bool {
+        if !matches!(self.kind(), AbilityKind::Activated) {
+            return false;
+        }
+        if let Behavior::Data(effect) = self.body() {
+            effect.any(&|instruction| {
+                matches!(
+                    instruction,
+                    Effect::PermitCast {
+                        cards: crate::Objects::Paid(CostAction::Exile),
+                        ..
+                    } | Effect::PermitCastFreeFor {
+                        cards: crate::Objects::Paid(CostAction::Exile),
+                        ..
+                    }
+                )
+            })
+        } else {
+            false
+        }
+    }
+
     /// Whether it reads how many colors of mana were spent to activate it
     /// ([`Amount::ActivationColorsSpent`]).
     pub fn reads_activation_colors(&self) -> bool {

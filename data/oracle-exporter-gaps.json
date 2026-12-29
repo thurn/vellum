@@ -1,6 +1,48 @@
 [
   {
     "oracle": "xmage",
+    "card": "Aminatou's Augury",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage uses choose(cardsToCast, TargetCard(Zone.EXILED)) to put a land from among the exiled cards onto the battlefield, and the exporter does not supply that target choice, so the land stays in exile."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aminatou's Augury",
+    "scenario": "Aminatou's Augury puts a land and casts two artifact creatures for free",
+    "gap": "XMage uses choose(cardsToCast, TargetCard(Zone.EXILED)) for the optional land and ChoiceImpl for the nonland card type, neither of which the exporter answers."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aminatou's Augury",
+    "scenario": "A second Aminatou's Augury tracks its own exile group and unused types",
+    "gap": "XMage asks a ChoiceImpl for which nonland card type to consume when casting a multitype spell under Aminatou's Augury, and the exporter passes null so CardType.fromString throws."
+  },
+  {
+    "oracle": "forge",
+    "card": "Aminatou's Augury",
+    "scenario": "Aminatou's Augury puts a land and casts two artifact creatures for free",
+    "gap": "Vellum asks a card-type choice when casting an artifact creature under Aminatou's Augury, which the Forge harness does not handle."
+  },
+  {
+    "oracle": "forge",
+    "card": "Aminatou's Augury",
+    "scenario": "A second Aminatou's Augury tracks its own exile group and unused types",
+    "gap": "Vellum asks a card-type choice when casting an artifact creature under Aminatou's Augury, which the Forge harness does not handle."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Primordial Mist",
+    "scenario": "Primordial Mist exiles a manifested land face up and plays it this turn",
+    "gap": "XMage prompts for a target choice on the sole face-down permanent when paying Primordial Mist's exile cost, whereas Vellum suppresses the forced choice, leaving an unscripted choice in XMage."
+  },
+  {
+    "oracle": "forge",
+    "card": "Into the Pit",
+    "scenario": "Into the Pit casts the top spell by sacrificing a nonland permanent",
+    "gap": "Forge's harness does not consume the queued sacrifice pick for Into the Pit's top-of-library additional sacrifice cost."
+  },
+  {
+    "oracle": "xmage",
     "card": "Emet-Selch of the Third Seat",
     "scenario": "generated 4: deal damage to a player on the battlefield",
     "gap": "The exporter queues a Yes choice for Emet-Selch's optional cast-from-graveyard trigger, but XMage skips the choice dialog in this generated state, leaving one unused Yes choice."

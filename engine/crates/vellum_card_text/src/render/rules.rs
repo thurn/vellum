@@ -324,6 +324,13 @@ impl Ctx {
             Governed::PlayOneExiledWithThis => {
                 return format!("{who} may play a card exiled with {}", self.this);
             }
+            Governed::CastOncePerType(objects) => {
+                let cards = self.objects(objects);
+                return format!(
+                    "for each nonland card type, {who} may cast a spell of that type from among \
+                     {cards} without paying its mana cost"
+                );
+            }
             Governed::PlayFromHandOf { opponent } => {
                 let whose = self.possessive(opponent);
                 return format!("{who} may play lands and cast spells from {whose} hand");

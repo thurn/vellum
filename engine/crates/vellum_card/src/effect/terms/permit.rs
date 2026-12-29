@@ -81,6 +81,13 @@ impl CastTerms {
         matches!(self.spell, Some(Filter::Not(Filter::Types(types))) if types.0 == Types::CREATURE.0)
     }
 
+    /// Whether they are for permanent spells, a kind of spell that a permission that lasts can
+    /// keep: "you may cast permanent spells from among them", as Mind Flayer, the Shadow says.
+    #[must_use]
+    pub const fn of_permanents(&self) -> bool {
+        matches!(self.spell, Some(Filter::Types(types)) if types.0 == Types::PERMANENT.0)
+    }
+
     /// "You may play lands from among those cards": these terms for land cards alone. A card is
     /// played as a land with any face that is one ([CR 712.9]), and no spell is a land, so none is
     /// cast under them ([`CastTerms::spell`]).

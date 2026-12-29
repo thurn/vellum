@@ -90,6 +90,9 @@ pub(crate) fn decision<L: Layout>(
         }
         CastStep::GrantedReplicateLife => super::super::given_replicate::life_decision(s, t, c)?,
         CastStep::Splice => super::super::splice::decision(s, t, c)?,
+        CastStep::GraveyardType if c.from == crate::state::Zone::Exile => {
+            super::super::exiled::once_per_type::decision(s, t, c)?
+        }
         CastStep::GraveyardType => super::super::graveyard::decision(s, t, c)?,
         CastStep::TargetType => super::super::targets::chosen_type::decision(s, t, c)?,
         CastStep::Reduced if parts::paid_card::of_entry(t, top(s)) => {
@@ -273,7 +276,11 @@ pub(crate) fn perform<L: Layout>(
             super::super::given_replicate::answer_life(s, t, &mut c, symbols)?;
         }
         CastStep::GraveyardType => {
-            super::super::graveyard::choose(s, num("a card type"))?;
+            if c.from == crate::state::Zone::Exile {
+                super::super::exiled::once_per_type::choose(s, num("a card type"))?;
+            } else {
+                super::super::graveyard::choose(s, num("a card type"))?;
+            }
             c.step = announcing(s, t, c.free());
             begin_announcing(s, t, &mut c)?;
         }

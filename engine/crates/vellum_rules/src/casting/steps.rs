@@ -154,16 +154,8 @@ pub(crate) fn begin_cast<L: Layout>(
         .then(|| super::legal::use_library_permission(s, t, player, slot, face))
         .transpose()?
         .flatten();
-    if from == Zone::Exile
-        && costs.is_free()
-        && resolving.is_none()
-        && t.can(Capability::CastsExiled)
-        && super::legal::free::relies_on_exiler(s, t, player, slot, face)
-    {
-        exiled::use_once(s, t, player, slot)?;
-    } else if standing {
-        exiled::use_limited_spell(s, t, player, slot, face)?;
-    }
+    let free_from = (from, costs.is_free(), resolving.is_none(), standing);
+    let exiled_type = exiled::begin_from_exile(s, t, (player, slot, face), free_from)?;
     // A card in exile that holds an effect "until this card is cast from exile" holds it as a spell.
     let held = if from == Zone::Exile && t.can(Capability::UntilCastFromExile) {
         s.held_until_cast(slot)
@@ -245,6 +237,7 @@ pub(crate) fn begin_cast<L: Layout>(
     }
     spends.begin_on_spell(s, spell, card)?;
     exiled::begin_on_spell(s, spell, card, counters, less)?;
+    let asks_exiled_type = exiled::once_per_type::begin(s, spell, card, exiled_type)?;
     super::legal::begin_with_haste(s, t, player, hastened_by, spell)?;
     let uses_later = graveyard::begin(
         s,
@@ -294,7 +287,7 @@ pub(crate) fn begin_cast<L: Layout>(
     }
     .with_graveyard_permission(uses_later)
     .with_phyrexian_life(u8::from(for_life));
-    if uses_later && graveyard::asks(s, t, player)? {
+    if (uses_later && graveyard::asks(s, t, player)?) || asks_exiled_type {
         c.step = CastStep::GraveyardType;
     } else {
         begin_announcing(s, t, &mut c)?;
@@ -755,7 +748,7 @@ pub(super) fn finish<L: Layout>(
     if t.can(Capability::TracksSpellCasts) {
         count_spell(s, t, sink, c.from)?;
     }
-    exiled::end_until_cast(s, t, sink, c.from)?;
+    exiled::commit_spell(s, t, sink, c.player, c.from)?;
     if t.can_either(Capability::PlayedFromElsewhere, Capability::PlayedFromExile)
         && let Some(spell) = top(s).object().filter(|_| top(s).spell().is_some())
     {

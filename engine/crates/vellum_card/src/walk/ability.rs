@@ -689,10 +689,12 @@ impl crate::RuleChange {
             | Governed::AttackYouOrYourPlaneswalkers(objects)
             | Governed::AttackYou(objects)
             | Governed::AttackItsOwner(objects)
-            | Governed::AttackItsOwnerOrPlaneswalkers(objects) => {
-                objects.walk(visit);
-            }
-            Governed::AttackLimitAgainst(players, _) | Governed::AttackDespiteDefenderAgainst(players) => players.walk(visit),
+            | Governed::AttackItsOwnerOrPlaneswalkers(objects)
+            | Governed::CastOncePerType(objects)
+            | Governed::CantBeTargetedByOpponents(objects)
+            | Governed::CantTargetWithAbilities(objects) => objects.walk(visit),
+            Governed::AttackLimitAgainst(players, _)
+            | Governed::AttackDespiteDefenderAgainst(players) => players.walk(visit),
             Governed::SpellXAtMost(max) => max.walk(visit),
             Governed::UntapDuringUntapStepOf { objects, players } => {
                 objects.walk(visit);
@@ -765,8 +767,6 @@ impl crate::RuleChange {
                 }
             }
             Governed::PlayerProtection(protection) => protection.walk(visit),
-            Governed::CantBeTargetedByOpponents(objects)
-            | Governed::CantTargetWithAbilities(objects) => objects.walk(visit),
             Governed::CantBeTargetedByOpponentsSpells { objects, spells }
             | Governed::CantBeTargetedByOpponentsAbilities {
                 objects,

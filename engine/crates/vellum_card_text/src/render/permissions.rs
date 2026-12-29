@@ -711,8 +711,14 @@ impl Ctx {
         let (before, it, after) = self
             .so_many_of_them(cards, &what, duration, terms)
             .unwrap_or_else(|| self.permitted_when(cards, what, duration, terms));
+        let it = if terms.of_permanents() {
+            "permanent spells from among them".to_owned()
+        } else {
+            it
+        };
         self.may = true;
-        let several = terms.max_casts != Some(1) && (it == "them" || it.ends_with("cards"));
+        let several = terms.max_casts != Some(1)
+            && (it == "them" || it.ends_with("cards") || terms.of_permanents());
         let verb = if terms.played {
             ("play", "plays")
         } else {

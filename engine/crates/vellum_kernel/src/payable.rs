@@ -652,7 +652,7 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
     if action == CostAction::Discard {
         return names_only(a, action) && asks_only_what_it_was(a);
     }
-    // A card exiled from a graveyard or a hand is recorded in exile.
+    // A card exiled from a graveyard or a hand, or a permanent exiled to play it, is recorded in exile.
     let exiles_card = a.cost().parts().iter().any(|part| {
         matches!(
             part,
@@ -663,7 +663,16 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
                     ..
                 }
             )
-        )
+        ) || matches!(
+            part,
+            CostPart::Chosen(
+                CostAction::Exile,
+                Chosen {
+                    zone: Zone::Battlefield,
+                    ..
+                }
+            )
+        ) && a.permits_paid()
     });
     if !(activation::keeps_one(action) || exiles_card) {
         return false;

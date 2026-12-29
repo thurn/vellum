@@ -42,11 +42,12 @@ use crate::table::{Capability, GameTable};
 
 mod for_less;
 mod limited;
+pub(crate) mod once_per_type;
 mod one_play;
 pub(crate) use for_less::discount;
 pub(super) use for_less::{begin_on_spell, less_of_cast};
 pub(super) use limited::{offers, paying};
-pub(super) use one_play::{use_limited_spell, use_one_play};
+pub(super) use one_play::{begin_from_exile, commit_spell, use_one_play};
 
 /// The cards in exile each permanent lets `player` cast, with what it says of casting them: any number
 /// of them ([`any_number`]), or one more this turn ([`once_each_turn`]).
@@ -132,7 +133,8 @@ fn any_number<L: Layout>(
         linked
             .chain(of_emblems(s, t, player))
             .chain(started(s, t, player))
-            .chain(playable(s, t, player)),
+            .chain(playable(s, t, player))
+            .chain(once_per_type::permitted(s, t, player, face)),
     )
 }
 

@@ -507,6 +507,10 @@ pub enum Governed {
     /// "You may play a card exiled with this": one card, ending the resolved permission once played.
     /// [Rules](exile_docs#playoneexiledwiththis).
     PlayOneExiledWithThis,
+    /// "For each nonland card type, you may cast a spell of that type from among these exiled
+    /// cards without paying its mana cost": one free spell per nonland card type from this exile
+    /// group. [Rules](exile_docs#castoncepertype).
+    CastOncePerType(Objects),
     /// "Each player may play the cards they exiled with this". [Rules](exile_docs#playownexiledwiththis).
     PlayOwnExiledWithThis,
     /// The same, of cards they exiled with it this turn. [Rules](exile_docs#playownexiledthisturn).

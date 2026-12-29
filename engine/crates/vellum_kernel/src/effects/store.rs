@@ -165,6 +165,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                 | Payload::DamageSource(_)
                 | Payload::CardAbility(_)
                 | Payload::CardJumpStart
+                | Payload::CastOncePerType(..)
                 | Payload::Mana(_) => {}
             }
         }
@@ -557,7 +558,6 @@ impl<L: Layout> State<L> {
         self.effects.kinds.0 & Kinds::LAYER != 0
     }
 }
-
 /// Whether `payload` may appear on [`Affects::Player`].
 fn is_player_payload<L: Layout>(payload: Payload<L>) -> bool {
     matches!(
@@ -579,5 +579,6 @@ fn is_player_payload<L: Layout>(payload: Payload<L>) -> bool {
             | Payload::DamageToPlayer(..)
             | Payload::SpellCast(_)
             | Payload::SpellResolved(_)
+            | Payload::CastOncePerType(..)
     )
 }

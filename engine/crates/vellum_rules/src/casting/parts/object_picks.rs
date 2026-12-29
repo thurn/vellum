@@ -154,6 +154,9 @@ pub(super) fn pay_with_object<L: Layout>(
                 let recorded_in_exile = keeps
                     && action == CostAction::Exile
                     && (chosen.zone == Zone::Hand
+                        || (chosen.zone == Zone::Battlefield
+                            && (top(s).ability_in(t))
+                                .is_some_and(vellum_card::Ability::permits_paid))
                         || (chosen.zone == Zone::Graveyard
                             && (top(s).ability_in(t))
                                 .is_some_and(vellum_card::Ability::reads_each_paid)));

@@ -204,6 +204,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::LinkedCast(_)
         | Governed::PlayExiledWithThisForLess(_)
         | Governed::PlayOneExiledWithThis
+        | Governed::CastOncePerType(_)
         | Governed::PlayOwnExiledWithThis
         | Governed::PlayOwnExiledThisTurn
         | Governed::LookAtExiledWithThis

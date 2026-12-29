@@ -103,6 +103,7 @@ pub(crate) use divide::announced_total;
 pub use divide::divides_among;
 pub(crate) use exile_return::exile_and_return_as_resolves;
 pub use exiled::castable_from_exile;
+pub(crate) use exiled::once_per_type::start as start_cast_once_per_type;
 pub(crate) use exiled::{
     discount as exiled_discount, lands as exiled_lands, snow_as_any_color_from_exile,
     spells_in_exile,

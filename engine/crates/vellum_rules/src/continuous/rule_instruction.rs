@@ -83,6 +83,10 @@ fn started<L: Layout>(
     {
         return paired_rule(run, rule, attackers, blockers, duration);
     }
+    if let Governed::CastOncePerType(objects) = rule.what {
+        let players = players_of(run, rule);
+        return crate::casting::start_cast_once_per_type(run, objects, players, duration);
+    }
     if rule.what.exiled_casts().is_some() {
         return play_exiled(run, rule, duration);
     }

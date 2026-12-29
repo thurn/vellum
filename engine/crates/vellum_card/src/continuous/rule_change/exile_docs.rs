@@ -87,6 +87,22 @@
 //! linked exiled cards live ([CR 611.2c]), and ends as soon as a card is played under it. No
 //! static ability says it. Made with [`When::AsUsual`] for "you". Raphael, Most Attitude.
 //!
+//! # `CastOncePerType`
+//!
+//! "For each nonland card type, you may cast a spell of that type from among [objects] without
+//! paying its mana cost": a resolving spell or ability starts it with
+//! [`Effect::ChangeRule`](crate::Effect::ChangeRule) for its stated duration ([CR 611.2a]). It
+//! links the exiled cards of that effect once, so a second resolution or copy tracks its own exile
+//! group and its own unused nonland card types. Each cast under it is free (an alternative cost,
+//! see [CR 601.2b] and [CR 601.2f]), follows normal timing, and cannot play lands (see CR 305.9).
+//! A spell with several unused nonland card types has its caster choose one as it is begun, and
+//! only that type is consumed when the spell becomes cast. A card that leaves exile is no longer
+//! in the group ([CR 400.7]). Aminatou's Augury.
+//!
+//! [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+//! [CR 601.2b]: https://yawgatog.com/resources/magic-rules/#R6012b
+//! [CR 611.2a]: https://yawgatog.com/resources/magic-rules/#R6112a
+//!
 //! # `PlayOwnExiledWithThis`
 //!
 //! "Each player may look at cards they exiled with this enchantment, and they may play lands and
