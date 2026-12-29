@@ -89,7 +89,14 @@ impl Editor {
         };
         let mut details = view::changed_cards(words, settlement);
         details.insert(0, words.format(&view::result_title(input.outcome.as_ref())));
+        // The desktop menu and bug report stay above the result in the top right.
+        let tools = if input.column.is_none() {
+            size::ICON_BUTTON + 2.0 * space::M
+        } else {
+            0.0
+        };
         let header = row()
+            .margin([0.0, tools, 0.0, 0.0])
             .height(size::BUTTON_HEIGHT)
             .shrink(0.0)
             .align_items(Align::Center)
