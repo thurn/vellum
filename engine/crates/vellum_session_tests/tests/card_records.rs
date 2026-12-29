@@ -111,6 +111,23 @@ fn the_card_back_is_the_one_cards_in_the_store_have() {
     );
 }
 
+/// A token that the creating card gives a mana cost shows it, including a cost of {0}
+/// (CR 111.3).
+#[test]
+fn a_token_with_no_printing_shows_the_mana_cost_its_maker_gives_it() {
+    let request = CardRecordsRequest {
+        names: vec!["Black Lotus".to_owned(), "Feroz's Ban".to_owned()],
+    };
+    let found = card_records(&request, &CARDS);
+    for (name, cost) in [("Black Lotus", "{0}"), ("Feroz's Ban", "{6}")] {
+        assert_eq!(
+            found.tokens[name].faces[0].mana_cost.as_deref(),
+            Some(cost),
+            "{name}"
+        );
+    }
+}
+
 /// The art of a token with no name is a Copy token's.
 /// The store has no printing of Summoning Station's Pincher, so its entry has the characteristics
 /// that the Station gives it, over the Station's own picture.

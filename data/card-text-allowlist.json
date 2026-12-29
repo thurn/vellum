@@ -16936,6 +16936,16 @@
     "extra": [],
     "order": "deal, look, exile, play -> deal, exile, look, play"
   },
+  "Greensleeves": {
+    "reason": "wording",
+    "note": "Returning the milled permanent cards to their owners' hands is putting them into your hand, since you milled your own library.",
+    "missing": [
+      "your"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
   "Glamdring, Foe-hammer // Gleam of Death": {
     "reason": "wording",
     "note": "Returning the milled instant and sorcery cards to their owners' hands is putting them into your hand, since you milled your own library.",
