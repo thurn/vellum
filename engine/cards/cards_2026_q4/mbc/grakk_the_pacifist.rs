@@ -18,23 +18,24 @@ pub static CARD: CardDef = Printed::GrakkThePacifist
             when: When::Never,
         }),
         Ability::triggered(&Trigger::casts(
-        Players::You,
-        Filter::All(&[
-            Filter::Subtype(Subtype::Aura),
-            Filter::Targets {
-                what: &Recipients::Permanents(Objects::All {
-                    zone: Zone::Battlefield,
-                    filter: Filter::All(&[
-                        Filter::Types(Types::CREATURE),
-                        Filter::Whose(&Players::EachOpponent),
-                    ]),
-                }),
-                only: false,
-            },
-        ]),
-    ))
-    .triggers_once_each_turn()
-    .effect(&draw(you(), 1))])
+            Players::You,
+            Filter::All(&[
+                Filter::Subtype(Subtype::Aura),
+                Filter::Targets {
+                    what: &Recipients::Permanents(Objects::All {
+                        zone: Zone::Battlefield,
+                        filter: Filter::All(&[
+                            Filter::Types(Types::CREATURE),
+                            Filter::Whose(&Players::EachOpponent),
+                        ]),
+                    }),
+                    only: false,
+                },
+            ]),
+        ))
+        .triggers_once_each_turn()
+        .effect(&draw(you(), 1)),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

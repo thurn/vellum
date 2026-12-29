@@ -45,7 +45,10 @@ pub static CARD: CardDef = Printed::OlagAndMiauNewFriends
         Ability::triggered(&Trigger::step(TurnStep::End, Players::You)).effect(&Effect::LoseLife {
             player: each_opponent(),
             amount: Amount::Count(&permanents(Filter::All(&[
-                Filter::AnyOf(&[Filter::Subtype(Subtype::Cat), Filter::Subtype(Subtype::Zombie)]),
+                Filter::AnyOf(&[
+                    Filter::Subtype(Subtype::Cat),
+                    Filter::Subtype(Subtype::Zombie),
+                ]),
                 Filter::Whose(&Players::You),
                 Filter::Tapped,
             ]))),
