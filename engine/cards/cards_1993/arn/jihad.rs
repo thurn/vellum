@@ -140,6 +140,8 @@ pub mod scenarios {
                 stack(1),
                 ME.pt(Prop::GreenWhiteCreature, 3, 3),
                 ME.passes(),
+                stack(1),
+                ME.has(Zone::Graveyard, JIHAD, 0),
                 THEM.casts(Prop::FlashCreature),
                 stack(2),
                 Resolve,
