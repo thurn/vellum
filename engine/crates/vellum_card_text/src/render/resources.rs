@@ -183,6 +183,7 @@ impl Ctx {
             | Amount::PowerExiledMatching(_)
             | Amount::Votes(_)
             | Amount::DestroyedThisWay
+            | Amount::ManaValueDestroyed
             | Amount::Carried
             | Amount::ThoseOf(_)
             | Amount::ShuffledFor(_)
@@ -303,6 +304,7 @@ impl Ctx {
             | Amount::PowerExiledMatching(_)
             | Amount::Votes(_)
             | Amount::DestroyedThisWay
+            | Amount::ManaValueDestroyed
             | Amount::ThoseOf(_)
             | Amount::ShuffledFor(_)
             | Amount::DiscardedThisWayBy(_)
@@ -446,6 +448,7 @@ impl Ctx {
                         | Amount::PowerExiledMatching(_)
                         | Amount::Votes(_)
                         | Amount::DestroyedThisWay
+                        | Amount::ManaValueDestroyed
                         | Amount::Carried
                         | Amount::ThoseOf(_)
                         | Amount::ShuffledFor(_)

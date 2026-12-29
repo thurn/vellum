@@ -74,6 +74,13 @@ pub enum Amount {
     /// instructions to destroy have destroyed, however many have followed. A token counts, and one
     /// that indestructible or regeneration kept does not (see CR 701.8a). The Elderspell.
     DestroyedThisWay,
+    /// "The total mana value of permanents destroyed this way": the mana values that the
+    /// permanents this resolution destroyed had as they last were on the battlefield, added
+    /// together ([CR 608.2h]): "the effect uses the object's last known information." One that
+    /// indestructible or regeneration kept adds nothing (see CR 701.8a). Convert to Slime.
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    ManaValueDestroyed,
     /// "For each nontoken creature you controlled that was destroyed this way":
     /// [`Amount::DestroyedThisWay`] of the permanents that the filter matched as they last were
     /// on the battlefield, its [`crate::Filter::Whose`] asking who controlled each then

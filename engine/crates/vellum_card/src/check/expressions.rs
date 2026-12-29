@@ -293,6 +293,7 @@ impl Scope<'_> {
             | Amount::KeptOnTop
             | Amount::NontokensExiledThisWay
             | Amount::DestroyedThisWay
+            | Amount::ManaValueDestroyed
             | Amount::ColorsSpent
             | Amount::Devoured(Objects::This)
             | Amount::DevouredMatching(Objects::This, _)

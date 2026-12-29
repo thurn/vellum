@@ -483,6 +483,7 @@ impl<L: Layout> State<L> {
             | Amount::PowerExiledMatching(_)
             | Amount::Votes(_)
             | Amount::DestroyedThisWay
+            | Amount::ManaValueDestroyed
             | Amount::Carried
             | Amount::ThoseOf(_)
             | Amount::ShuffledFor(_)

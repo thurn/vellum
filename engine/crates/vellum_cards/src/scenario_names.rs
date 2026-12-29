@@ -199,6 +199,8 @@ pub fn problems<'a>(name: &str, scenarios: impl IntoIterator<Item = &'a Scenario
     let handwritten = handwritten_names();
     let mut own = shared().clone();
     names_of(card(name), &mut own);
+    // An anchor word the card's controller chooses names no card, though a card may share it.
+    own.extend(card(name).faces.iter().flat_map(|face| face.anchors));
     let mut failures = Vec::new();
     for scenario in scenarios {
         let mut allowed = own.clone();

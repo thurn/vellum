@@ -195,6 +195,7 @@ impl Ctx {
             | Amount::PowerExiledMatching(_)
             | Amount::Votes(_)
             | Amount::DestroyedThisWay
+            | Amount::ManaValueDestroyed
             | Amount::ManaSpentOnEntrants
             | Amount::WereAttached(_)
             | Amount::WerePermanents(_)

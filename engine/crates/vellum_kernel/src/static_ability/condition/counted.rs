@@ -285,6 +285,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::PowerExiledMatching(_)
         | Amount::Votes(_)
         | Amount::DestroyedThisWay
+        | Amount::ManaValueDestroyed
         | Amount::Carried
         | Amount::ThoseOf(_)
         | Amount::ShuffledFor(_)

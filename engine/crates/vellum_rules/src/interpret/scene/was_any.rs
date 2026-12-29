@@ -4,6 +4,7 @@
 //! Implements: none. The rule is CR 608.2h, see `scene`.
 
 use super::Scene;
+use super::amounts::known_mana_value;
 use crate::layout::Layout;
 use crate::state::ObjectRef;
 use vellum_card::{Amount, Filter};
@@ -24,6 +25,9 @@ impl<L: Layout> Scene<'_, L> {
     #[cold]
     #[inline(never)]
     pub(super) fn left_matching(&self, amount: Amount) -> i64 {
+        if amount == Amount::ManaValueDestroyed {
+            return self.mana_value_destroyed();
+        }
         let (refs, filter, power) = if let Amount::DestroyedMatching(filter) = amount {
             (&self.registers.destroyed_refs, filter, false)
         } else if let Amount::PowerExiledMatching(filter) = amount {
@@ -38,6 +42,17 @@ impl<L: Layout> Scene<'_, L> {
                 let each = if power { row.derived.power.to_i64() } else { 1 };
                 let tokens = i64::try_from(tokens).unwrap_or(i64::MAX);
                 sum.saturating_add(each.saturating_mul(tokens))
+            })
+    }
+
+    /// [`Amount::ManaValueDestroyed`]: the mana values that the destroyed permanents last had,
+    /// each token of a stack for itself (see CR 608.2h).
+    fn mana_value_destroyed(&self) -> i64 {
+        (self.registers.destroyed_refs.iter())
+            .filter_map(|&(object, tokens)| Some((self.s.last_known(object)?, tokens)))
+            .fold(0i64, |sum, (row, tokens)| {
+                let tokens = i64::try_from(tokens).unwrap_or(i64::MAX);
+                sum.saturating_add(known_mana_value(self.t, row).saturating_mul(tokens))
             })
     }
 }

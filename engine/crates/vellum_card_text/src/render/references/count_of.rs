@@ -441,6 +441,7 @@ impl Ctx {
             // greatest power among creatures you control".
             // "Draw cards equal to the greatest mana value among permanents you control".
             other @ (Amount::Greatest(..)
+            | Amount::ManaValueDestroyed
             | Amount::Least(..)
             | Amount::DamageTakenFromThisTurn { .. })
                 if singular == "card" =>
@@ -448,6 +449,7 @@ impl Ctx {
                 format!("{plural} equal to {}", self.amount(other))
             }
             other @ (Amount::Greatest(..)
+            | Amount::ManaValueDestroyed
             | Amount::Least(..)
             | Amount::DevouredMatching(..)
             | Amount::Distinct(..)
