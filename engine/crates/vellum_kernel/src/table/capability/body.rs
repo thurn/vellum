@@ -330,7 +330,7 @@ fn named_capabilities(instruction: &Effect) -> Capabilities {
             | Effect::NoteLifeTotal(_)
             | Effect::LinkPlayer(_)
             | Effect::ForLinkedPlayer(_)
-            | Effect::NoteLifeLost
+            | Effect::LinkChosen | Effect::NoteLifeLost
             | Effect::GainLinkedLife
     );
     let linked_inner = if let Effect::ForLinkedPlayer(inner) = instruction {

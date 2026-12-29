@@ -14229,5 +14229,11 @@
     "card": "Hydro-Channeler",
     "scenario": "generated 9: spend restricted Blue mana on the battlefield",
     "gap": "The exporter queues a Blue color choice when the restricted blue mana is spent, but XMage's fixed-color ability asks for none, so the choice is left unused."
+  },
+  {
+    "oracle": "forge",
+    "card": "Petrified Hamlet",
+    "scenario": "the named land gains a colorless mana ability",
+    "gap": "The Forge harness reports \"Forge did not play\" for Spatial Contortion, whose {C} has to come from the colorless ability the named Islands gain. XMage plays the scenario. Forge's card script grants the same ability, so the fault is likely in how the harness pays, which nobody has traced."
   }
 ]

@@ -43,6 +43,25 @@ impl<L: Layout> State<L> {
         })
     }
 
+    /// Has the permanent in `slot` keep `value`, which an ability chose as it resolved, for its
+    /// linked abilities to read, in place of an earlier value of the same kind. The layers may
+    /// affect different objects now, so their results are stale.
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn link_chosen(&mut self, slot: L::Slot, value: ChosenValue<L>) -> Result<(), Full> {
+        let done = self.memos.end(|e| {
+            !(e.slot == slot && matches!(e.memo, Memo::Chosen(old) if old.kind() == value.kind()))
+        });
+        self.settle_ended(done);
+        self.remember(slot, Memo::Chosen(value))?;
+        self.flags.derived_dirty = true;
+        Ok(())
+    }
+
     /// The values the permanent in `slot` chose as it entered, in the order it chose them.
     pub fn all_chosen(&self, slot: L::Slot) -> impl Iterator<Item = ChosenValue<L>> {
         (self.memos.of(Kinds::CHOSEN).iter()).filter_map(move |entry| {

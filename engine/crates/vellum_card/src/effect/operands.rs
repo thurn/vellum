@@ -105,7 +105,7 @@ impl Effect {
 
             | Effect::RollAgain
             | Effect::ForLinkedPlayer(_)
-            | Effect::NoteLifeLost
+            | Effect::LinkChosen | Effect::NoteLifeLost
             | Effect::GainLinkedLife
             | Effect::EndTurn
             // The targets its `spec` names are those of the ability's own targeting.

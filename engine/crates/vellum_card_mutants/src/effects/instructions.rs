@@ -852,7 +852,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         | Effect::FirstToPay { .. }
         | Effect::LinkPlayer(_)
         | Effect::ForLinkedPlayer(_)
-        | Effect::NoteLifeLost
+        | Effect::LinkChosen | Effect::NoteLifeLost
         | Effect::GainLinkedLife => {}
         Effect::Bring(bring) => bring::neighbours(bring, &mut add),
     }

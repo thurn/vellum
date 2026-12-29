@@ -133,6 +133,23 @@ pub(crate) fn instruction<L: Layout>(
     Ok(Outcome::of(Bitboard::EMPTY, 1)?)
 }
 
+/// [`Effect::LinkChosen`](vellum_card::Effect::LinkChosen): the source remembers what this
+/// resolution chose, as a permanent remembers a value chosen as it entered, so that its other
+/// abilities read it (see CR 607.2). A source that has left the battlefield is a new object
+/// (see CR 400.7), so nothing is kept for it.
+///
+/// Out of line: a game without a card that links so never comes here.
+#[cold]
+#[inline(never)]
+pub(crate) fn link_chosen<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome<L>, Stop> {
+    let source = (run.scene().subject.of.source)
+        .filter(|&source| run.state().permanent(source).is_some());
+    if let (Some(source), Some(value)) = (source, run.chosen_value()) {
+        run.game().state.link_chosen(source.slot, value)?;
+    }
+    Ok(Outcome::NOTHING)
+}
+
 /// Whether `filter`, "other than [creature type]", leaves out the creature type numbered `n`
 /// (see [CR 205.3m]): "Creatures and kindreds share their lists of subtypes; these subtypes
 /// are called creature types." A type no card of the game names has no number, and is offered
