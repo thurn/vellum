@@ -1,0 +1,17 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Flitwing, Lyev Detective {2}{U}
+//! Legendary Creature — Faerie Detective, 1/1
+//!
+//! Flying
+//! If you would create one or more tokens, you may create that many Clue tokens instead. (They're
+//! artifacts with "{2}, Sacrifice this token: Draw a card.")
+// End of the generated card header.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::FlitwingLyevDetective
+    .keywords(Keywords::FLYING)
+    .abilities(&[Ability::replacing(&Replacement::may_create_instead(&[
+        AddedToken(&crate::tokens::CLUE),
+    ]))])
+    .card();
