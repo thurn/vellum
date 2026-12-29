@@ -28,46 +28,47 @@ pub mod scenarios {
 
     const PRACTICUM: &str = Card::GerminationPracticum;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Germination Practicum counts your creatures as it and its copy resolve",
-    )
-    .battlefield(
-        P0,
+    pub const SCENARIOS: &[Scenario] =
         &[
-            Card::Forest,
-            Card::Forest,
-            Card::Forest,
-            Card::Forest,
-            Card::Forest,
-            Card::Swamp,
-            Card::Swamp,
-            Card::Swamp,
-            Prop::Vanilla,
-        ],
-    )
-    .battlefield(P1, &[Prop::GreenCreature])
-    .hand(P0, &[PRACTICUM, Prop::FlashCreature])
-    .library(P0, &[Card::Forest; 4])
-    .library(P1, &[Card::Island; 4])
-    .actions(&[
-        ME.casts(PRACTICUM),
-        ME.casts(Prop::FlashCreature),
-        Resolve,
-        Resolve,
-        ME.counters(Prop::Vanilla, CounterKind::PlusOne, 2),
-        ME.counters(Prop::FlashCreature, CounterKind::PlusOne, 2),
-        THEM.counters(Prop::GreenCreature, CounterKind::PlusOne, 0),
-        ME.passes(),
-        ME.done_attacking(),
-        advance_to(2, TurnStep::PrecombatMain),
-        THEM.passes(),
-        THEM.done_attacking(),
-        advance_to(3, TurnStep::PrecombatMain),
-        Resolve,
-        ME.chooses(DecisionKind::CastOffer, PRACTICUM),
-        Resolve,
-        ME.counters(Prop::Vanilla, CounterKind::PlusOne, 4),
-        ME.counters(Prop::FlashCreature, CounterKind::PlusOne, 4),
-        THEM.counters(Prop::GreenCreature, CounterKind::PlusOne, 0),
-    ])];
+            Scenario::new("Germination Practicum counts your creatures as it and its copy resolve")
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Prop::Vanilla,
+                    ],
+                )
+                .battlefield(P1, &[Prop::GreenCreature])
+                .hand(P0, &[PRACTICUM, Prop::FlashCreature])
+                .library(P0, &[Card::Forest; 4])
+                .library(P1, &[Card::Island; 4])
+                .actions(&[
+                    ME.casts(PRACTICUM),
+                    ME.casts(Prop::FlashCreature),
+                    Resolve,
+                    Resolve,
+                    ME.counters(Prop::Vanilla, CounterKind::PlusOne, 2),
+                    ME.counters(Prop::FlashCreature, CounterKind::PlusOne, 2),
+                    THEM.counters(Prop::GreenCreature, CounterKind::PlusOne, 0),
+                    ME.passes(),
+                    ME.done_attacking(),
+                    advance_to(2, TurnStep::PrecombatMain),
+                    THEM.passes(),
+                    THEM.done_attacking(),
+                    advance_to(3, TurnStep::PrecombatMain),
+                    Resolve,
+                    ME.chooses(DecisionKind::CastOffer, PRACTICUM),
+                    Resolve,
+                    ME.counters(Prop::Vanilla, CounterKind::PlusOne, 4),
+                    ME.counters(Prop::FlashCreature, CounterKind::PlusOne, 4),
+                    THEM.counters(Prop::GreenCreature, CounterKind::PlusOne, 0),
+                ]),
+        ];
 }
