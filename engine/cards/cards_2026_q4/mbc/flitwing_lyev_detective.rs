@@ -6,6 +6,7 @@
 //! If you would create one or more tokens, you may create that many Clue tokens instead. (They're
 //! artifacts with "{2}, Sacrifice this token: Draw a card.")
 // End of the generated card header.
+// Provisional (proof, oracle-gap, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::AddedToken;
