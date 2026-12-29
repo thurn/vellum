@@ -18726,5 +18726,50 @@
       "remain"
     ],
     "order": "deal, look, exile -> deal, exile, look"
+  },
+  "Mutable Explorer": {
+    "reason": "wording",
+    "note": "The renderer writes out the Mutavault token's abilities inline instead of in reminder text, which defines the same tapped land token with both abilities.",
+    "missing": [],
+    "extra": [
+      "2/2",
+      "add",
+      "addition",
+      "base",
+      "become",
+      "creature",
+      "end",
+      "land",
+      "named",
+      "other",
+      "power",
+      "toughness",
+      "turn",
+      "type",
+      "until",
+      "{1}",
+      "{c}",
+      "{t}"
+    ],
+    "order": "create -> create, add"
+  },
+  "Retched Wretch": {
+    "reason": "wording",
+    "note": "Returning the permanent with \"has no abilities\" means the same as returning it and having it lose all abilities.",
+    "missing": [
+      "lose"
+    ],
+    "extra": [
+      "no"
+    ],
+    "order": "lose -> "
+  },
+  "Stalactite Dagger": {
+    "reason": "wording",
+    "note": "\"Is every creature type\" means the same as \"is all creature types\".",
+    "missing": [],
+    "extra": [
+      "every"
+    ]
   }
 }
