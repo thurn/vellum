@@ -74,6 +74,7 @@ pub(super) fn one_of_supported(costs: &[Cost], context: CostContext) -> bool {
                         | CostPart::BeholdAndExile(_)
                         | CostPart::BeholdMany { .. }
                         | CostPart::Granter(_)
+                        | CostPart::UnattachFromSource(_)
                         | CostPart::Chosen(CostAction::RemoveCounter(_) | CostAction::RemoveCountersFromOne | CostAction::PutXCounters(_) | CostAction::Untap, _)
                         | CostPart::LifeX
                         | CostPart::PayCountersX(_)

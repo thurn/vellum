@@ -233,7 +233,8 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
         | CostPart::DiscardHand
         | CostPart::RevealHand
         | CostPart::GetPoison(_)
-        | CostPart::Granter(_) => Vec::new(),
+        | CostPart::Granter(_)
+        | CostPart::UnattachFromSource(_) => Vec::new(),
         CostPart::DiscardAtRandom(n) => unsigned(n)
             .filter(|&n| n > 0)
             .map(|n| (n.to_string(), CostPart::DiscardAtRandom(n)))

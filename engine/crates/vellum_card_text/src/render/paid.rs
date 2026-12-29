@@ -359,6 +359,17 @@ impl super::Ctx {
         {
             return "that card".to_owned();
         }
+        // "Unattach an Equipment from Captain America: He deals damage equal to that Equipment's
+        // mana value..."
+        if action == CostAction::Unattach
+            && let Some(filter) = self
+                .ability
+                .and_then(|ability| ability.cost().unattach_from_source())
+        {
+            let kind = super::filters::Kind::Permanent;
+            let noun = self.noun(*filter, kind).singular(kind);
+            return format!("that {noun}");
+        }
         let filter = self.ability.and_then(|ability| {
             // A replacement as a spell's permanent enters reads what the spell's own keyword
             // cost took: web-slinging's "the returned creature".

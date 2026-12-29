@@ -32,6 +32,16 @@ pub(super) fn granter_payable<L: Layout>(
     ability: ObjectAbility,
     a: &Ability,
 ) -> bool {
+    if !crate::casting::parts::unattach_from_source::payable(
+        s,
+        t,
+        player,
+        slot,
+        a,
+        s.ability_words(t, slot, ability),
+    ) {
+        return false;
+    }
     !t.can(Capability::ReadsGranter)
         || !a.cost().takes_granter()
         || granter(s, t, slot, ability, a).is_some_and(|granter| {

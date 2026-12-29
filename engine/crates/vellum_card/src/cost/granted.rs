@@ -56,4 +56,20 @@ impl Cost {
         self.kinds & kinds::OTHER != 0
             && (self.parts.iter()).any(|part| matches!(part, CostPart::Granter(_)))
     }
+
+    /// The filter of the attached object to unattach from the source
+    /// ([`CostPart::UnattachFromSource`]), if the cost has one.
+    #[inline]
+    pub fn unattach_from_source(&self) -> Option<&'static crate::Filter> {
+        if self.kinds & kinds::OTHER == 0 {
+            return None;
+        }
+        self.parts.iter().find_map(|part| {
+            if let CostPart::UnattachFromSource(filter) = part {
+                Some(*filter)
+            } else {
+                None
+            }
+        })
+    }
 }

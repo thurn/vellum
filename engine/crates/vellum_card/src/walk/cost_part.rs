@@ -27,6 +27,7 @@ impl CostPart {
             | CostPart::DiscardAtRandom(_)
             | CostPart::DiscardAtRandomX => {}
             CostPart::Granter(_) => visit(Node::Objects(&Objects::Granter)),
+            CostPart::UnattachFromSource(filter) => filter.walk(visit),
             CostPart::LifeFor(amount)
             | CostPart::GenericFor(amount)
             | CostPart::GenericMana(amount)

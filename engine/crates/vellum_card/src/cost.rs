@@ -243,6 +243,8 @@ pub enum CostPart {
     /// [CR 201.5a]: https://yawgatog.com/resources/magic-rules/#R2015a
     /// [CR 701.21a]: https://yawgatog.com/resources/magic-rules/#R70121a
     Granter(CostAction),
+    /// Choose an attached object matching this filter and unattach it as a cost.
+    UnattachFromSource(&'static Filter),
     /// Mana equal to the mana cost of the card with the ability, as "The embalm cost is equal to its
     /// mana cost" ([`crate::Effect::GrantCardAbility`]). An {X} of it is 0 (see CR 107.3g). With no
     /// mana cost it can't be paid (see CR 118.6). [`Cost::mana`] is empty beside it.
@@ -406,6 +408,7 @@ impl Cost {
                 | CostPart::PaidCardManaCost
                 | CostPart::GenericMana(_)
                 | CostPart::Granter(_)
+                | CostPart::UnattachFromSource(_)
                 | CostPart::RevealHand
                 | CostPart::GetPoison(_)
                 | CostPart::Behold(_)
@@ -692,6 +695,7 @@ impl Cost {
                 | CostPart::PaidCardManaCost
                 | CostPart::GenericMana(_)
                 | CostPart::Granter(_)
+                | CostPart::UnattachFromSource(_)
                 | CostPart::Choose(_)
                 | CostPart::Behold(_)
                 | CostPart::BeholdMany { .. } => false,
@@ -779,6 +783,7 @@ impl Cost {
             | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)
             | CostPart::Granter(_)
+            | CostPart::UnattachFromSource(_)
             | CostPart::Behold(_)
             | CostPart::BeholdAndExile(_)
             | CostPart::BeholdMany { .. } => None,
@@ -820,6 +825,7 @@ impl Cost {
             | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)
             | CostPart::Granter(_)
+            | CostPart::UnattachFromSource(_)
             | CostPart::Behold(_)
             | CostPart::BeholdAndExile(_)
             | CostPart::BeholdMany { .. } => None,

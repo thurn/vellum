@@ -230,6 +230,11 @@ def activate_step(cards: Cards, action: JsonObject) -> JsonObject:
     ):
         # "Tap an untapped Wizard you control": the picks are the creatures to tap.
         out["taps_chosen"] = True
+    if any(
+        part["action"] == "Unattach" and part.get("of") == "Source"
+        for part in cast(list[JsonObject], spent.get("parts", []))
+    ):
+        out["unattach-cost"] = []
     if described is not None and described["kind"] == "Mana":
         out["mana"] = True
         if cards.priced_activation_text(written, source, index) is not None:

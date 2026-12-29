@@ -52,7 +52,7 @@ fn division<L: Layout>(
 }
 
 /// The division `effect` makes among the targets of its spec at `local`, if any.
-fn divided_by(effect: &Effect, local: SpecIx) -> Option<(Purpose, DividedTotal)> {
+pub(super) fn divided_by(effect: &Effect, local: SpecIx) -> Option<(Purpose, DividedTotal)> {
     let found = Cell::new(None);
     let _ = effect.any(&|instruction| {
         let hit = if let Effect::DealDamage {
@@ -143,7 +143,7 @@ fn total_of<L: Layout>(
                 .object()
                 .expect("a spell or an ability that reads an amount has a source");
             let costs = entry.spell().map(|_| entry.costs());
-            let value = interpret::amount_for_x(
+            let value = interpret::amount_for_entry(
                 state,
                 table,
                 source.slot,
@@ -151,6 +151,7 @@ fn total_of<L: Layout>(
                 costs,
                 *amount,
                 entry.x,
+                entry.paid(),
             )?;
             L::Count::try_from_u64(value.into()).ok_or(Full::here())?
         }

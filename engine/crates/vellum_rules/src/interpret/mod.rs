@@ -53,7 +53,7 @@ use crate::table::GameTable;
 pub(crate) use apart::{instead_of_drawing, resolve_apart};
 pub(crate) use keyword::protect_next_spell;
 pub(crate) use may::agrees;
-pub(crate) use own_amount::{amount_for_x, amount_of_source, without_a_scene};
+pub(crate) use own_amount::{amount_for_entry, amount_for_x, amount_of_source, without_a_scene};
 pub use run::Run;
 pub(crate) use run::no_primitive;
 pub(crate) use scene::Outcome;

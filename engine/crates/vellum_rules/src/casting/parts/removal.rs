@@ -56,6 +56,7 @@ pub(super) fn removes<L: Layout>(
         | CostPart::PaidCardManaCost
         | CostPart::GenericMana(_)
         | CostPart::Granter(_)
+        | CostPart::UnattachFromSource(_)
         | CostPart::OpponentGainsLife(_) => None,
     }
 }

@@ -79,7 +79,8 @@ pub(in crate::casting) fn substitute(
         | CostPart::OpponentGainsLife(_)
         | CostPart::PaidCardManaCost
         | CostPart::GenericMana(_)
-        | CostPart::Granter(_) => None,
+        | CostPart::Granter(_)
+        | CostPart::UnattachFromSource(_) => None,
     })
 }
 

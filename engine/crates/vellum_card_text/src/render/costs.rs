@@ -481,6 +481,11 @@ impl Ctx {
             CostPart::DiscardAtRandom(n) => format!("discard {} cards at random", number(n)),
             CostPart::DiscardAtRandomX => "discard X cards at random".to_owned(),
             CostPart::Granter(action) => self.granter_part(action),
+            CostPart::UnattachFromSource(filter) => {
+                let kind = super::filters::Kind::Permanent;
+                let noun = self.noun(*filter, kind).singular(kind);
+                format!("unattach {} from {}", with_article(&noun), self.this)
+            }
             CostPart::SpendOnlyOnX(_) => return None,
             // What X is follows the effect (`Ctx::paragraph_here`).
             CostPart::GenericMana(_) if self.mana_totaled => return None,

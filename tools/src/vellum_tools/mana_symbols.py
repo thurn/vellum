@@ -707,9 +707,9 @@ def cost_text(ability: Json, cost: Json, parts: list[Json]) -> str | None:
         if part["action"] == "Process":
             # "Put a card an opponent owns from exile into that player's graveyard".
             return ", ".join([*words, "Put"])
-        if part.get("of") == "Granter":
-            # "Exile The Dominion Bracelet" and "Tap Fishing Pole", the permanent that
-            # granted the ability: its name is left to the card's text.
+        if part.get("of") in ("Granter", "Source"):
+            # "Exile The Dominion Bracelet", "Tap Fishing Pole" and "Unattach an Equipment from
+            # Captain America": the permanent or filter's words are left to the card's text.
             return ", ".join([*words, cast(str, part["action"])])
         if part.get("of") != "This":
             return None

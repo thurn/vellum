@@ -41,7 +41,26 @@ pub(crate) fn amount_for_x<L: Layout>(
     amount: Amount,
     x: L::Count,
 ) -> Result<u32, Full> {
-    let subject = super::of_player(s, t, slot, player);
+    amount_for_entry(s, t, slot, player, costs, amount, x, None)
+}
+
+/// [`amount_for_x`] with `paid`, the object already chosen for the cost on the stack entry
+/// (such as an Equipment chosen for [`vellum_card::CostPart::UnattachFromSource`]).
+#[cold]
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn amount_for_entry<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    player: Seat,
+    costs: Option<Castings>,
+    amount: Amount,
+    x: L::Count,
+    paid: Option<ObjectRef<L>>,
+) -> Result<u32, Full> {
+    let mut subject = super::of_player(s, t, slot, player);
+    subject.info.object = paid;
     let registers = super::scene::Registers {
         paid_x: Some(x),
         ..super::scene::Registers::default()

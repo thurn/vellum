@@ -87,7 +87,8 @@ fn spare<L: Layout>(
 ) -> Paying<L> {
     let parts = a.cost().parts();
     // An Equipment is unattached from the permanent it is on, so both must still be there.
-    let unattaches = parts.contains(&CostPart::unattach_granter());
+    let unattaches =
+        parts.contains(&CostPart::unattach_granter()) || a.cost().unattach_from_source().is_some();
     let source = (moves_permanent(a) || unattaches).then_some(slot);
     let moved = granted.filter(|_| {
         unattaches

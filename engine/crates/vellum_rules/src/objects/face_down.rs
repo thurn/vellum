@@ -764,7 +764,8 @@ fn other_parts_payable<L: Layout>(
         | CostPart::OpponentGainsLife(_)
         | CostPart::PaidCardManaCost
         | CostPart::GenericMana(_)
-        | CostPart::Granter(_) => {
+        | CostPart::Granter(_)
+        | CostPart::UnattachFromSource(_) => {
             unreachable!("the card table refuses unsupported morph costs")
         }
     })
@@ -831,7 +832,8 @@ fn pay_other_parts<L: Layout>(
             | CostPart::OpponentGainsLife(_)
             | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)
-            | CostPart::Granter(_) => {
+            | CostPart::Granter(_)
+            | CostPart::UnattachFromSource(_) => {
                 unreachable!("the card table refuses unsupported morph costs")
             }
         }

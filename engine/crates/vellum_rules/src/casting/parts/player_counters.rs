@@ -159,7 +159,8 @@ pub(super) fn pay_with_player<L: Layout>(
         | CostPart::ItsManaCost
         | CostPart::PaidCardManaCost
         | CostPart::GenericMana(_)
-        | CostPart::Granter(_) => unreachable!("a part its player pays with no object"),
+        | CostPart::Granter(_)
+        | CostPart::UnattachFromSource(_) => unreachable!("a part its player pays with no object"),
     };
     // See CR 119.4: "If a player pays life, the payment is subtracted from their life total; in
     // other words, the player loses that much life".

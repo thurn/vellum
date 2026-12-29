@@ -90,6 +90,7 @@ mod same_name;
 mod shared_color;
 pub(super) mod shared_type;
 mod source;
+pub(in crate::casting) mod unattach_from_source;
 mod unspendable;
 
 pub(in crate::casting) use eligibility::payable_through;
@@ -400,7 +401,8 @@ fn spell_parts_payable<L: Layout>(
             | CostPart::ItsManaCost
             | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)
-            | CostPart::Granter(_) => {
+            | CostPart::Granter(_)
+            | CostPart::UnattachFromSource(_) => {
                 unreachable!("the card table refuses a spell's cost the engine cannot pay")
             }
         };
@@ -465,8 +467,9 @@ pub fn mana_before_parts<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
     {
         return true;
     }
-    // A card chosen for its mana cost is exiled before a mana ability could take it.
-    if paid_card::of_entry(t, top(s)) {
+    // A card chosen for its mana cost is exiled before a mana ability could take it, and an
+    // attached permanent chosen to unattach is unattached before mana abilities can move it.
+    if paid_card::of_entry(t, top(s)) || unattach_from_source::of_entry(t, top(s)) {
         return false;
     }
     activation_payment::needs_planner(t)
@@ -701,6 +704,11 @@ pub(super) fn pay<L: Layout>(
             // "Exile The Dominion Bracelet", "Tap Fishing Pole", "Sacrifice Deconstruction
             // Hammer", "Unattach Toralf's Hammer": the permanent that granted the ability, kept as it was activated ([`CostPart::Granter`]).
             CostPart::Granter(action) => pay_with_granter(s, t, sink, action)?,
+            // "Unattach an Equipment from Captain America": the attached permanent chosen at
+            // announcement, kept on the activation's stack entry ([`CostPart::UnattachFromSource`]).
+            CostPart::UnattachFromSource(filter) => {
+                unattach_from_source::pay(s, t, sink, filter)?;
+            }
             // Only an effect asks for an amount of mana or counters that it works out.
             CostPart::OneOf(_)
             | CostPart::GenericFor(_)

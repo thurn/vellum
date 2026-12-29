@@ -48,6 +48,12 @@ impl Ctx {
             DividedTotal::Of(&crate::Amount::Power(crate::Objects::This)) => {
                 "damage equal to its power".to_owned()
             }
+            DividedTotal::Of(&crate::Amount::ManaValue(crate::Objects::Paid(
+                crate::CostAction::Unattach,
+            ))) => format!(
+                "damage equal to {}'s mana value",
+                self.paid_noun(crate::CostAction::Unattach)
+            ),
             DividedTotal::Fixed(n) => format!("{n} damage"),
             DividedTotal::X => "X damage".to_owned(),
             DividedTotal::Of(amount) => {

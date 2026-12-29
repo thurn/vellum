@@ -356,7 +356,11 @@ def record_payment_pick(
         purpose = "tap-chosen"
     if purpose == "tap-x":
         return False
-    if purpose == "choose" and "choose-cost" not in paying:
+    if (
+        purpose == "choose"
+        and "choose-cost" not in paying
+        and "unattach-cost" not in paying
+    ):
         return False
     if purpose == "tap-cost":
         options = str(paying.get("cost", "")).split(",")
@@ -397,7 +401,7 @@ def record_payment_pick(
     elif purpose == "discard":
         key = "discard-cost"
     elif purpose == "choose":
-        key = "choose-cost"
+        key = "unattach-cost" if "unattach-cost" in paying else "choose-cost"
     else:
         key = str(purpose)
     picks = cast(list[JsonObject], paying.setdefault(key, []))

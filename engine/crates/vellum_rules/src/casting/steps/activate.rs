@@ -113,8 +113,10 @@ pub(crate) fn begin_activate<L: Layout>(
         CastStep::TargetCount
     } else if (t.can(Capability::XTargets) && a.takes_x_from_cost())
         || (t.can(Capability::GivesCardAbilities) && a.cost().is_paid_card_mana_cost())
+        || a.cost().unattach_from_source().is_some()
     {
-        // The object chosen says what X is, that of an {X} in the mana cost too.
+        // The object chosen says what X is, that of an {X} in the mana cost too, or which
+        // attached permanent is unattached before division reads its mana value.
         CastStep::Reduced
     } else if a.cost().announces_x() || mana.x > 0 {
         CastStep::X

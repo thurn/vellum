@@ -62,12 +62,15 @@ impl Ability {
         asks || self.reads_activation_kinds()
     }
 
-    /// Whether its cost unattaches an Equipment: its source, or the one that granted it.
+    /// Whether its cost unattaches an Equipment: its source, the one that granted it, or an
+    /// attached permanent chosen from its source.
     pub fn cost_unattaches(&self) -> bool {
         self.cost().parts().iter().any(|part| {
             matches!(
                 part,
-                CostPart::This(CostAction::Unattach) | CostPart::Granter(CostAction::Unattach)
+                CostPart::This(CostAction::Unattach)
+                    | CostPart::Granter(CostAction::Unattach)
+                    | CostPart::UnattachFromSource(_)
             )
         })
     }

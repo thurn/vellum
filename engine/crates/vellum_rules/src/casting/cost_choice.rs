@@ -291,7 +291,8 @@ pub(crate) fn parts_payable<L: Layout>(
         | CostPart::ItsManaCost
         | CostPart::PaidCardManaCost
         | CostPart::GenericMana(_)
-        | CostPart::Granter(_) => {
+        | CostPart::Granter(_)
+        | CostPart::UnattachFromSource(_) => {
             unreachable!("the card table refuses an alternative the engine cannot pay")
         }
     })

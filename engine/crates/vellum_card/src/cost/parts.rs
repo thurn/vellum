@@ -107,7 +107,8 @@ impl CostPart {
                     measure: Measure::Count(1..),
                     ..
                 },
-            ) => true,
+            )
+            | Self::UnattachFromSource(_) => true,
             Self::Choose(objects) => may_be_a_permanent(objects),
             Self::OneOf(alternatives) => {
                 let mut i = 0;
@@ -189,7 +190,8 @@ impl CostPart {
             | Self::OpponentGainsLife(_)
             | Self::PaidCardManaCost
             | Self::GenericMana(_)
-            | Self::Granter(_) => false,
+            | Self::Granter(_)
+            | Self::UnattachFromSource(_) => false,
         }
     }
 
@@ -260,6 +262,7 @@ impl CostPart {
             | Self::PaidCardManaCost
             | Self::GenericMana(_)
             | Self::Granter(_)
+            | Self::UnattachFromSource(_)
             | Self::Behold(_)
             | Self::BeholdAndExile(_)
             | Self::BeholdMany { .. } => None,

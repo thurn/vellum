@@ -72,7 +72,8 @@ pub(super) fn ability_payable<L: Layout>(
         | CostPart::OpponentGainsLife(_)
         | CostPart::PaidCardManaCost
         | CostPart::GenericMana(_)
-        | CostPart::Granter(_) => true,
+        | CostPart::Granter(_)
+        | CostPart::UnattachFromSource(_) => true,
     });
     payable && parts::has_crew(s, t, player, slot, a, words)
 }
@@ -198,6 +199,7 @@ pub(super) fn player_resources_payable<L: Layout>(
         | CostPart::PaidCardManaCost
         | CostPart::GenericMana(_)
         | CostPart::ManaForOthersInGraveyard(_)
-        | CostPart::Granter(_) => true,
+        | CostPart::Granter(_)
+        | CostPart::UnattachFromSource(_) => true,
     })
 }

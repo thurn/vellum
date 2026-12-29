@@ -324,7 +324,8 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
             | CostAction::Sacrifice
             | CostAction::Unattach
             | CostAction::RemoveCounters(Some(_), Removed::All),
-        ) => context != CostContext::Spell,
+        )
+        | CostPart::UnattachFromSource(_) => context != CostContext::Spell,
         // "Choose a creature you control or a warped creature card you own in exile".
         CostPart::Choose(_)
         // "Behold an Elf and exile it", which nothing but an additional cost of a spell says.
@@ -605,6 +606,7 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
             },
         ) => Some(Some((action, matches!(measure, Measure::AtLeast(_))))),
         CostPart::DiscardAtRandom(1) => Some(Some((CostAction::Discard, false))),
+        CostPart::UnattachFromSource(_) => Some(Some((CostAction::Unattach, false))),
         CostPart::Chosen(..)
         | CostPart::Materials(_)
         | CostPart::Choose(_)

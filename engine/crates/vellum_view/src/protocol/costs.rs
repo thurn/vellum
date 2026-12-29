@@ -535,6 +535,7 @@ pub(super) fn cost_text(cost: &Cost, exiles_permanent: bool, mounts: bool, grant
                 CostAction::Unattach => Msg::prompt_candidate_unattach_granter(granter),
                 _ => Msg::prompt_candidate_exile_granter(granter),
             }),
+            CostPart::UnattachFromSource(_) => parts.push(Msg::prompt_candidate_unattach()),
             CostPart::This(CostAction::Tap) => parts.push(Msg::literal("{T}")),
             CostPart::This(CostAction::Sacrifice) => {
                 parts.push(Msg::prompt_candidate_sacrifice_this());

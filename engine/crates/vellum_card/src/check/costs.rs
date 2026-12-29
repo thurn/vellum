@@ -453,6 +453,7 @@ pub(super) const fn generic_x(mana: ManaCost, parts: &[CostPart]) -> Checked {
             | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)
             | CostPart::Granter(_)
+            | CostPart::UnattachFromSource(_)
             | CostPart::Behold(_)
             | CostPart::BeholdAndExile(_)
             | CostPart::BeholdMany { .. } => {}

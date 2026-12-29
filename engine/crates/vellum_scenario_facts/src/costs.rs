@@ -312,6 +312,11 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
             of: Some("Granter"),
             ..PartFacts::default()
         },
+        CostPart::UnattachFromSource(_) => PartFacts {
+            action: "Unattach".to_owned(),
+            of: Some("Source"),
+            ..PartFacts::default()
+        },
         // "Behold a Dragon": one card in hand or permanent, which the scenario's pick names.
         CostPart::Behold(_) => PartFacts {
             action: "Behold".to_owned(),

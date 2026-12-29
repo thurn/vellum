@@ -93,6 +93,9 @@ pub(crate) fn decision<L: Layout>(
         CastStep::Reduced if parts::paid_card::of_entry(t, top(s)) => {
             parts::paid_card::decision(s, t, c)?
         }
+        CastStep::Reduced if parts::unattach_from_source::of_entry(t, top(s)) => {
+            parts::unattach_from_source::decision(s, t, c)?
+        }
         CastStep::Reduced if settles_x(s, t, c) => super::super::x_from_cost::decision(s, t, c)?,
         CastStep::Reduced => super::super::reduced::decision(s, t, c)?,
         CastStep::CostChoice => super::super::cost_choice::decision(s, t, c)?,
@@ -287,6 +290,9 @@ pub(crate) fn perform<L: Layout>(
         }
         CastStep::Reduced if parts::paid_card::of_entry(t, top(s)) => {
             parts::paid_card::choose(s, t, &mut c, option, object)?;
+        }
+        CastStep::Reduced if parts::unattach_from_source::of_entry(t, top(s)) => {
+            parts::unattach_from_source::choose(s, t, &mut c, option, object)?;
         }
         CastStep::Reduced if settles_x(s, t, &c) => {
             super::super::x_from_cost::choose(s, t, sink, option, object)?;

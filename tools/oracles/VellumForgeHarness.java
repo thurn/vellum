@@ -62,6 +62,7 @@ import forge.game.cost.CostSacrifice;
 import forge.game.cost.CostTap;
 import forge.game.cost.CostTapType;
 import forge.game.cost.CostTeamwork;
+import forge.game.cost.CostUnattach;
 import forge.game.cost.ICostVisitor;
 import forge.game.cost.PaymentDecision;
 import forge.game.keyword.Keyword;
@@ -2183,10 +2184,16 @@ public final class VellumForgeHarness {
             boolean hasChoice = step.has("choose-cost");
             boolean hasTapChosen = step.has("tap-chosen");
             boolean hasBehold = step.has("behold");
-            if (!hasBehold && !hasTapChosen && !hasReturn && !hasProcess && !hasSacrifice && !hasStation && crew == null && !hasCounters && !hasExile && !hasDiscard && !hasChoice) {
+            boolean hasUnattach = step.has("unattach-cost") && !costPicks(step, "unattach-cost").isEmpty();
+            if (!hasBehold && !hasTapChosen && !hasReturn && !hasProcess && !hasSacrifice && !hasStation && crew == null && !hasCounters && !hasExile && !hasDiscard && !hasChoice && !hasUnattach) {
                 return ability;
             }
             Cost payment = ability.getPayCosts().copy();
+            if (hasUnattach) {
+                ArrayDeque<JsonObject> picks = costPicks(step, "unattach-cost");
+                payment.getCostParts().replaceAll(part -> part instanceof CostUnattach unattach
+                        ? new ScriptedUnattach(unattach, picks) : part);
+            }
             if (hasReturn) {
                 ArrayDeque<JsonObject> picks = costPicks(step, "return-to-hand-cost");
                 payment.getCostParts().replaceAll(part -> part instanceof CostReturn returning && !returning.payCostFromSource()
@@ -2564,6 +2571,24 @@ public final class VellumForgeHarness {
             public boolean payAsDecided(Player payer, PaymentDecision decision, SpellAbility ability, boolean effect) {
                 CardCollection candidates = CardLists.getValidCards(payer.getCardsIn(ZoneType.Battlefield),
                         getType().split(";"), payer, ability.getHostCard(), ability);
+                return super.payAsDecided(payer, scriptedCostCards(this, ability, candidates, picks), ability, effect);
+            }
+        }
+
+        private final class ScriptedUnattach extends CostUnattach {
+            private final ArrayDeque<JsonObject> picks;
+
+            ScriptedUnattach(CostUnattach cost, ArrayDeque<JsonObject> picks) {
+                super(cost.getType(), cost.getTypeDescription());
+                this.picks = picks;
+            }
+
+            @Override
+            public boolean payAsDecided(Player payer, PaymentDecision decision, SpellAbility ability, boolean effect) {
+                Card host = ability.getHostCard();
+                CardCollection candidates = new CardCollection(game.getCardsIn(ZoneType.Battlefield).stream()
+                        .filter(c -> host.equals(c.getEntityAttachedTo()))
+                        .toList());
                 return super.payAsDecided(payer, scriptedCostCards(this, ability, candidates, picks), ability, effect);
             }
         }
@@ -3041,7 +3066,24 @@ public final class VellumForgeHarness {
             if (alike || offered.size() == 1) {
                 SpellAbility sa = alike ? matches.get(0) : offered.get(0);
                 sa = withAdditionalCostChoice(sa, step);
-                prepare(player, sa);
+                Integer divided = null;
+                if (step.has("unattach-cost")) {
+                    ArrayDeque<JsonObject> picks = costPicks(step, "unattach-cost");
+                    Card host = sa.getHostCard();
+                    List<Card> attached = game.getCardsIn(ZoneType.Battlefield).stream()
+                            .filter(c -> host.equals(c.getEntityAttachedTo()))
+                            .toList();
+                    Card unattached = null;
+                    if (!picks.isEmpty()) {
+                        unattached = (Card) resolvePick(picks.peek(), List.copyOf(attached));
+                    } else if (attached.size() == 1) {
+                        unattached = attached.get(0);
+                    }
+                    if (unattached != null && sa.isDividedAsYouChoose()) {
+                        divided = unattached.getCMC();
+                    }
+                }
+                prepare(player, sa, divided);
                 return sa;
             }
             String problem = matches.isEmpty() ? "no ability" : "multiple abilities";

@@ -318,7 +318,7 @@ pub(super) fn pay_with_source<L: Layout>(
 /// attached to loses what the Equipment gave it, the ability being activated included.
 #[cold]
 #[inline(never)]
-fn unattach<L: Layout>(
+pub(super) fn unattach<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,

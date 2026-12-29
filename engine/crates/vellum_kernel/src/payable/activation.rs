@@ -17,6 +17,11 @@ pub(super) fn check(a: &Ability) -> Result<(), Unpayable> {
     if a.cost().is_paid_card_mana_cost() && !pays_for_paid_card(a) {
         return Err(Unpayable::Part(CostPart::PaidCardManaCost));
     }
+    if let Some(filter) = a.cost().unattach_from_source()
+        && !pays_unattach_from_source(a)
+    {
+        return Err(Unpayable::Part(CostPart::UnattachFromSource(filter)));
+    }
     // One restriction governs all the {X} symbols of an activation (see CR 107.3a).
     let mut restricted = false;
     for part in a.cost().parts() {
@@ -75,6 +80,26 @@ fn pays_for_paid_card(a: &Ability) -> bool {
         && !a.names_granter()
 }
 
+/// Whether the engine can pay [`CostPart::UnattachFromSource`] on `a`: an activated ability of a
+/// permanent on the battlefield with at most one such part, and no other part that also keeps its
+/// chosen object on the activation's stack entry.
+fn pays_unattach_from_source(a: &Ability) -> bool {
+    let count = a
+        .cost()
+        .parts()
+        .iter()
+        .filter(|part| matches!(part, CostPart::UnattachFromSource(_)))
+        .count();
+    count == 1
+        && a.kind() == AbilityKind::Activated
+        && a.zones() == ZoneSet::BATTLEFIELD
+        && !a.cost().chooses()
+        && !a.takes_x_from_cost()
+        && !a.names_granter()
+        && !a.cost().takes_granter()
+        && !a.cost().is_paid_card_mana_cost()
+}
+
 /// Whether the engine keeps the mana spent to activate `a` for its effect to read
 /// ([`vellum_card::Amount::ActivationColorsSpent`],
 /// [`vellum_card::Condition::ActivationSpentFrom`]). The ability's stack entry keeps it where it
@@ -123,6 +148,7 @@ fn one_untap(a: &Ability) -> Result<(), Unpayable> {
                 | CostPart::BeholdAndExile(_)
                 | CostPart::BeholdMany { .. }
                 | CostPart::Granter(_)
+                | CostPart::UnattachFromSource(_)
         ) || matches!(part, CostPart::This(action)
             if !matches!(action, CostAction::Tap | CostAction::Untap))
     });
@@ -164,7 +190,10 @@ pub(super) fn unattaches_itself(a: &Ability, part: &CostPart) -> bool {
 pub(super) const fn keeps_one(action: CostAction) -> bool {
     matches!(
         action,
-        CostAction::Sacrifice | CostAction::Tap | CostAction::PutExiledWithThis
+        CostAction::Sacrifice
+            | CostAction::Tap
+            | CostAction::PutExiledWithThis
+            | CostAction::Unattach
     )
 }
 

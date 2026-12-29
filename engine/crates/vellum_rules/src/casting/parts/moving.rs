@@ -508,7 +508,8 @@ impl<L: Layout> Payment<'_, L> {
                 | CostPart::ItsManaCost
                 | CostPart::PaidCardManaCost
                 | CostPart::GenericMana(_)
-                | CostPart::Granter(_) => {
+                | CostPart::Granter(_)
+                | CostPart::UnattachFromSource(_) => {
                     unreachable!("unsupported spell cost");
                 }
             }

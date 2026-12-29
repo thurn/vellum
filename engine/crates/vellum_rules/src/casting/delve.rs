@@ -310,7 +310,8 @@ pub(super) fn delve_most<L: Layout>(
             | CostPart::OpponentGainsLife(_)
             | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)
-            | CostPart::Granter(_) => 0,
+            | CostPart::Granter(_)
+            | CostPart::UnattachFromSource(_) => 0,
         })
         .sum();
     // Graveyard cards available for delve after reserving held cards; floors at 0.
