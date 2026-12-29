@@ -2032,11 +2032,11 @@ Rules for cores:
   may hold three cores, a landing's Clippy kept its own listing waiting beside
   three idle reserve cores. In the six hours to 12:39 PM Pacific on December 29,
   2026, landings on multivac and jarvis waited 34 minutes for their own other
-  part, by this limit or the order below. A listing command starts or grows only when no lint check of that landing waits or is
-  short of cores, and until then each listing build gives one core back each
-  second, down to its last. Once the lint checks are done, the listing is
-  scheduled as any other work. Commands that a restarted daemon takes over are
-  not counted in this rule.
+  part, by this limit or the order below. A listing command starts or grows only
+  when no lint check of that landing waits or is short of cores, and until then
+  each listing build gives one core back each second, down to its last. Once the
+  lint checks are done, the listing is scheduled as any other work. Commands
+  that a restarted daemon takes over are not counted in this rule.
 
 - A build that runs alone in a cloud container takes all of the container's
   cores, because no other session needs them. This holds for a build that can

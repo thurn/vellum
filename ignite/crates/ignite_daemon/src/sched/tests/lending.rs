@@ -431,9 +431,8 @@ fn a_landings_listing_borrows_the_idle_reserve_beside_its_lint_check() {
     // While a tip build is active the landing keeps to what one command may hold.
     let first = ledger.enqueue(tip_build.clone(), at(1.0));
     let listing = ledger.enqueue(part(false, growing(3)), at(1.0));
-    let sizes = |step: &Step| -> Vec<(u64, u32)> {
-        step.granted.iter().map(|g| (g.id, g.cores)).collect()
-    };
+    let sizes =
+        |step: &Step| -> Vec<(u64, u32)> { step.granted.iter().map(|g| (g.id, g.cores)).collect() };
     assert_eq!(sizes(&ledger.step(at(1.0))), [(first, 3)]);
 
     ledger.release(first);
