@@ -13135,6 +13135,6 @@ was not found and fixed in the same session. Newest first.
   recording attackers or tapping an earlier attacker could mark layer results
   dirty, and `move_ordered` in `vellum_rules::replacement::event` matched
   triggers after preparing arrivals, noting graveyard piles, or choosing a
-  battle protector could mark layer results dirty. Both paths now refresh
-  stale layers before reading. Guard: the debug assertion on reads of stale
-  layers, which the fuzzers reach.
+  battle protector could mark layer results dirty. Both paths now refresh stale
+  layers before reading. Guard: the debug assertion on reads of stale layers,
+  which the fuzzers reach.
