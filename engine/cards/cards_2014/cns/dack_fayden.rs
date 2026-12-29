@@ -51,6 +51,7 @@ pub static CARD: CardDef = Printed::DackFayden
     .card()
     .creating(&[&EMBLEM]);
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 
