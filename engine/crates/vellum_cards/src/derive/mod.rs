@@ -59,6 +59,7 @@ use position::{
     Place, early, preamble, start, with_face_down_partner, with_filter_partners,
     with_graveyard_payment, with_object_payment,
 };
+pub(crate) use position::{lands_for, matches, permanent, printed, whole_filters};
 use unreached::Alike;
 use witness::{Witness, witnesses};
 
@@ -66,7 +67,7 @@ pub use plan::{Planned, plan, plan_with, unplanned};
 
 /// Each resolving instruction with the targets its indices refer to. Target zero
 /// can mean a different object or player in every mode.
-fn instructions(
+pub(crate) fn instructions(
     ability: &Ability,
 ) -> impl Iterator<Item = (&'static Effect, &'static [TargetSpec])> + use<> {
     let body = match ability.body() {

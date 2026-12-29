@@ -1,7 +1,7 @@
 //! The positions generated scenarios start from: basic lands, the designated props and the
 //! card, which the position holds only where the card starts.
 
-use vellum_card::{Amount, CostAction, CostPart, Measure, Replaced};
+use vellum_card::{Amount, CostAction, CostPart, Filter, ManaCost, Measure, Node, Replaced};
 use vellum_engine::card::{
     Ability, AbilityKind, Behavior, CardDef, Cost, Effect, Face, FaceIx, Keywords, Objects,
     Players, Rewrite, TargetKind, TriggerEvent, Types,
@@ -23,7 +23,54 @@ pub(super) mod partners;
 pub(super) mod targets;
 
 pub(super) use funds::distinguish_lands;
-pub(super) use partners::printed;
+pub(crate) use partners::{matches, printed};
+
+/// The distinct filters on a card, keeping each conjunction and alternative intact.
+pub(crate) fn whole_filters(def: &CardDef) -> Vec<Filter> {
+    let mut filters = Vec::new();
+    let mut children = 0;
+    def.filters(&mut |filter| {
+        if children > 0 {
+            children -= 1;
+            return;
+        }
+        // Both walks visit every part after its parent. Keep the whole filter
+        // so a card outside a bound can still meet the surrounding constraints.
+        filter.walk(&mut |node| children += usize::from(matches!(node, Node::Filter(_))));
+        children -= 1;
+        if *filter != Filter::Any && !filters.contains(filter) {
+            filters.push(*filter);
+        }
+    });
+    filters
+}
+
+/// The mana sources for a card in a paired scenario, including any colorless costs.
+pub(crate) fn lands_for(def: &'static CardDef, face: FaceIx, in_hand: bool) -> Vec<&'static str> {
+    let place = if in_hand {
+        Place::Hand
+    } else {
+        Place::Battlefield(face)
+    };
+    let mut lands = starting_lands(def, place);
+    // The starting lands cover colored symbols and snow. A hybrid symbol
+    // may need another land of one of its two colors.
+    let hybrid = def.face(face).cost.hybrid;
+    if in_hand && !hybrid.is_empty() {
+        let price = ManaCost {
+            hybrid,
+            ..ManaCost::NONE
+        };
+        if let Some(extra) = super::recipe::lands_for_mana_spent(price, ManaCost::NONE) {
+            lands.extend(extra.into_iter().map(|p| p.card));
+        }
+    }
+    lands.extend(std::iter::repeat_n(
+        names::STRIP_MINE,
+        colorless_symbols(def, place),
+    ));
+    lands
+}
 
 /// The turn a scenario's main phase is in, player 0 active.
 pub(super) const TURN: u16 = 3;
@@ -251,7 +298,7 @@ pub(super) fn early(def: &'static CardDef, place: Place) -> bool {
 /// The card as a permanent with face `f` up: a planeswalker with the loyalty its costliest
 /// ability takes, a permanent that enters with counters with those, one whose ability
 /// removes a counter with one of that kind, and one whose ability untaps it tapped.
-fn permanent(def: &'static CardDef, f: FaceIx) -> Permanent {
+pub(crate) fn permanent(def: &'static CardDef, f: FaceIx) -> Permanent {
     let face = def.face(f);
     let mut permanent = Permanent::new(def.name);
     if f != FaceIx::FRONT {

@@ -9,6 +9,32 @@ use vellum_scenario::Scenario;
 use super::{Dump, REPORTED, crew, report, usage, witnesses_of, write_wanted};
 use crate::{derive, generate};
 
+pub(super) fn number<T: std::str::FromStr>(
+    args: &mut Vec<String>,
+    flag: &str,
+    default: T,
+) -> Option<T> {
+    let Some(i) = args.iter().position(|a| a == flag) else {
+        return Some(default);
+    };
+    let value = args.get(i + 1)?.parse().ok()?;
+    args.drain(i..i + 2);
+    Some(value)
+}
+
+impl Dump<'_> {
+    pub(super) fn random(&self, wanted: bool) -> Vec<Scenario> {
+        let mut scenarios = Vec::new();
+        if wanted && self.generated > 0 {
+            scenarios = generate::scenarios(self.generated, self.seed);
+        }
+        if wanted && self.pairs > 0 {
+            scenarios.extend(crate::pairs::scenarios(self.pairs, self.seed));
+        }
+        scenarios
+    }
+}
+
 pub(super) struct Cards<'a> {
     exact: BTreeSet<&'a str>,
     fronts: BTreeSet<&'a str>,
@@ -200,11 +226,7 @@ pub(super) fn write_pages(
                 page_store.extend_from_slice(found);
             }
         }
-        let random = if has_generated && dump.generated > 0 {
-            generate::scenarios(dump.generated, dump.seed)
-        } else {
-            Vec::new()
-        };
+        let random = dump.random(has_generated);
         let mut derived: Vec<(&'static vellum_card::CardDef, &[Scenario])> = Vec::new();
         for part in defs.chunks(REPORTED) {
             derived.extend(crew().map(part, |&def| (def, derive::of_card(def))));

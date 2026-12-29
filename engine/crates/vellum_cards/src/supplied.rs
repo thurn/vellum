@@ -89,6 +89,15 @@ pub mod generate {
     }
 }
 
+/// Scenarios that pair a card with a face whose characteristics it tests.
+pub mod pairs {
+    /// Tries each seed once, starting at `seed`.
+    pub fn scenarios(count: usize, seed: u64) -> Vec<vellum_scenario::Scenario> {
+        super::supplied();
+        vellum_card_checks::pairs::scenarios(count, seed)
+    }
+}
+
 /// The check that a card's scenarios tell its definition from each neighbour of it.
 pub mod mutation {
     use vellum_card_checks::mutation;

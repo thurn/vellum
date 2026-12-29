@@ -1,6 +1,6 @@
 use super::*;
 use crate::props;
-use vellum_card::Subtype;
+use vellum_card::{Node, Subtype};
 
 #[test]
 fn chooses_a_tapped_creature_within_the_bound_and_an_untapped_contrast() {

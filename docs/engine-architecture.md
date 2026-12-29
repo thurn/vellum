@@ -2442,6 +2442,13 @@ card when the exporters or harnesses changed (`oracle_selection.py`).
   action could mean, tap abilities of mana sources an oracle may have tapped to
   pay, and a second spell cast by one player, whose mana an oracle may have
   taken from the source the first one's payment left for it.
+- `vellum_scenario dump --pairs N --seed S` tries N consecutive seeds starting
+  at S. It files each `Pair <seed>` under "Generated". One card tests a
+  characteristic of another, such as the color of a spell. The generator
+  checks each printed face separately and asks for a partner that misses one
+  test every fourth seed. The first action casts the selected face or casts
+  or activates the card that tests it. The same runner plays the rest of the
+  turn. Seeds without a legal opening or a replayable script are skipped.
 - A generated scenario an oracle fails for a gap in its exporter, not a rules
   difference, is listed with the gap in `data/oracle-exporter-gaps.json` and
   reported as unsupported; an entry whose scenario no longer fails fails the

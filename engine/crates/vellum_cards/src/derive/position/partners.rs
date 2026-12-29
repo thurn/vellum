@@ -2,8 +2,8 @@
 
 use vellum_card::words::Words;
 use vellum_card::{
-    CardDef, CastingOption, Condition, CounterKind, Face, Filter, Node, Objects, Players, Seat,
-    Stat, StatValue, TargetKind, Types, Zone,
+    CardDef, CastingOption, Condition, CounterKind, Face, Filter, Objects, Players, Seat, Stat,
+    StatValue, TargetKind, Types, Zone,
 };
 use vellum_scenario::{P0, P1, Permanent};
 
@@ -20,24 +20,8 @@ pub(super) fn own_counter(face: &Face) -> Option<CounterKind> {
 }
 
 pub(super) fn add(def: &CardDef, battlefield: &mut [Vec<Permanent>; 2], early: bool) -> bool {
-    let mut filters = Vec::new();
-    let mut children = 0;
-    def.filters(&mut |filter| {
-        if children > 0 {
-            children -= 1;
-            return;
-        }
-        // Both walks visit every part after its parent. Keep the whole filter
-        // so a card outside a bound can still meet the surrounding constraints.
-        filter.walk(&mut |node| children += usize::from(matches!(node, Node::Filter(_))));
-        children -= 1;
-        if *filter != Filter::Any && !filters.contains(filter) {
-            filters.push(*filter);
-        }
-    });
-
     let mut changed = false;
-    for filter in filters {
+    for filter in super::whole_filters(def) {
         for seat in sides(filter) {
             let used = |name: &str| {
                 battlefield
@@ -438,7 +422,7 @@ pub(in crate::derive) fn sides(filter: Filter) -> impl Iterator<Item = Seat> {
         .filter(move |seat| control_only || ownership[seat.index()] != Some(false))
 }
 
-pub(in crate::derive) fn matches(
+pub(crate) fn matches(
     filter: Filter,
     seat: Seat,
     printed: &impl Fn(Filter) -> Option<bool>,
@@ -506,7 +490,7 @@ fn combine(
 /// Starting objects have no text changes or X in a resolving ability. The board
 /// fixtures do not start with a stolen card or an object already attached.
 #[allow(clippy::too_many_lines, reason = "one arm per filter")]
-pub(in crate::derive) fn printed(
+pub(crate) fn printed(
     filter: Filter,
     permanent: Permanent,
     face: &Face,

@@ -4,11 +4,11 @@
 //! `--json` it prints one JSON object per card and line, `{"name": .., "faces": [{"name": ..,
 //! "text": ..}]}`, which `just card render` reads.
 //!
-//! `vellum_scenario dump [PATH] [--checkpoints] [--generated N] [--seed S] [--card NAME]... [--names FILE] [--cards FILE]`:
+//! `vellum_scenario dump [PATH] [--checkpoints] [--generated N] [--pairs N] [--seed S] [--card NAME]... [--names FILE] [--cards FILE]`:
 //! Write one JSON line per scenario to PATH or stdout for the oracle exporters (§17.2).
 //! Include written and rules library scenarios, generated witnesses from [`crate::derive`]
-//! selected by [`crate::mutation::witnesses_among`], and [`crate::generate`]'s N seeds from S
-//! (defaults 0 and 1). `--checkpoints` adds assertions at priority after each cast.
+//! selected by [`crate::mutation::witnesses_among`], and the random and paired scenarios from seed S
+//! (both counts default to 0 and S to 1). `--checkpoints` adds assertions at priority after each cast.
 //! Skip seeds whose scripts the runner refuses.
 //!
 //! `--card` limits witness generation to named cards, including those complete from the
@@ -79,7 +79,7 @@ use vellum_scenario::Scenario;
 /// The seed of the first generated scenario: fixed, so a dump is the same each time.
 const SEED: u64 = 1;
 
-const USAGE: &str = "usage: vellum_scenario dump [PATH] [--checkpoints] [--generated N] [--seed S] [--card NAME]... \
+const USAGE: &str = "usage: vellum_scenario dump [PATH] [--checkpoints] [--generated N] [--pairs N] [--seed S] [--card NAME]... \
                      [--names FILE] [--cards FILE] [--page OFFSET SIZE | --pages OFFSET SIZE] \
                      | run --card NAME | check [--card NAME]... | sources | generated --card NAME... \
                      | same FILE | render [--json] [NAME]... | render --json --written | inventory";
@@ -108,22 +108,13 @@ pub fn scenario_command() -> ExitCode {
         named.push(name);
         args.drain(i..i + 2);
     }
-    let mut generated = 0;
-    if let Some(i) = args.iter().position(|a| a == "--generated") {
-        let Some(Ok(n)) = args.get(i + 1).map(|n| n.parse()) else {
-            return usage();
-        };
-        generated = n;
-        args.drain(i..i + 2);
-    }
-    let mut seed = SEED;
-    if let Some(i) = args.iter().position(|a| a == "--seed") {
-        let Some(Ok(s)) = args.get(i + 1).map(|s| s.parse()) else {
-            return usage();
-        };
-        seed = s;
-        args.drain(i..i + 2);
-    }
+    let (Some(generated), Some(pairs), Some(seed)) = (
+        selectors::number(&mut args, "--generated", 0),
+        selectors::number(&mut args, "--pairs", 0),
+        selectors::number(&mut args, "--seed", SEED),
+    ) else {
+        return usage();
+    };
     let only = match take_lines_flag(&mut args, "--names") {
         Ok(set) => set,
         Err(code) => return code,
@@ -139,6 +130,7 @@ pub fn scenario_command() -> ExitCode {
     let mut dump = Dump {
         checkpoints: checkpoints.is_some(),
         generated,
+        pairs,
         seed,
         named: Cards::new(&named),
         only: only.as_ref(),
@@ -190,6 +182,7 @@ pub fn scenario_command() -> ExitCode {
 struct Dump<'a> {
     checkpoints: bool,
     generated: usize,
+    pairs: usize,
     seed: u64,
     named: Cards<'a>,
     only: Option<&'a BTreeSet<String>>,
@@ -260,11 +253,7 @@ fn write_dump(dump: &Dump, mut out: impl std::io::Write, path: &str) -> ExitCode
 /// Threads play the scenarios a chunk at a time, so the lines stream out in order while only a
 /// chunk of them is held.
 fn dump_lines(dump: &Dump, write: impl FnMut(&str) -> std::io::Result<()>) -> std::io::Result<()> {
-    let random = if dump.generated > 0 && dump.wants_card(generate::CARD) {
-        generate::scenarios(dump.generated, dump.seed)
-    } else {
-        Vec::new()
-    };
+    let random = dump.random(dump.wants_card(generate::CARD));
     let mut cards = crate::scenarios().to_vec();
     // The rules library's entries' scenarios, each as its card's.
     for (card, of_entry) in crate::library::by_card() {

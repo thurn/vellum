@@ -19,7 +19,9 @@ pub mod decks;
 mod supplied;
 
 #[cfg(feature = "scenarios")]
-pub use supplied::{card_check, derive, generate, mutation, scenario_command, scenario_names};
+pub use supplied::{
+    card_check, derive, generate, mutation, pairs, scenario_command, scenario_names,
+};
 // These read no card, so they need no registry.
 #[cfg(feature = "scenarios")]
 pub use vellum_card_checks::{agree, crew, library};

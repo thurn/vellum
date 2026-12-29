@@ -9,6 +9,7 @@ pub mod derive;
 pub mod generate;
 pub mod library;
 pub mod mutation;
+pub mod pairs;
 pub mod scenario_names;
 
 // Only the executable calls the command. Integration tests run that executable.

@@ -30,7 +30,7 @@ const OUTSIDE_CUBE: [&str; 3] = [
 ];
 
 /// The turn every generated scenario is played in.
-const TURN: u16 = 3;
+pub(crate) const TURN: u16 = 3;
 
 /// Up to `count` generated scenarios, from seeds `seed`, `seed + 1`, and on.
 pub fn scenarios(count: usize, seed: u64) -> Vec<Scenario> {
@@ -43,7 +43,7 @@ pub fn scenarios(count: usize, seed: u64) -> Vec<Scenario> {
 
 /// One way to draw a card from a pool: the card, and a key fixed by its name and which copy of
 /// it this is ([`Pool::draw`]).
-type Entry = (&'static str, u64);
+type Entry<T> = (&'static str, u64, T);
 
 /// Cards to draw from, where adding a card changes few draws.
 ///
@@ -53,26 +53,57 @@ type Entry = (&'static str, u64);
 /// here takes one random number whatever the pool's size, and picks the entry whose key mixed
 /// with that number is lowest (rendezvous hashing). A new card changes only the draws it
 /// wins, about one in the pool's size, and the random numbers after it stay the same.
-#[derive(Default)]
-struct Pool(Vec<Entry>);
+pub(crate) struct Pool<T = &'static str>(Vec<Entry<T>>);
 
-impl Pool {
-    fn add(&mut self, name: &'static str, copies: u64) {
+impl<T> Default for Pool<T> {
+    fn default() -> Self {
+        Self(Vec::new())
+    }
+}
+
+impl<T: Copy> Pool<T> {
+    pub(crate) fn insert(&mut self, name: &'static str, copy: u64, value: T) {
         let key = name.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
             (h ^ u64::from(b)).wrapping_mul(0x100_0000_01b3)
         });
-        self.0
-            .extend((0..copies).map(|copy| (name, mix(key.wrapping_add(copy)))));
+        self.0.push((name, mix(key.wrapping_add(copy)), value));
     }
 
-    /// A card from the pool, chosen by one random number of `rng`.
-    fn draw(&self, rng: &mut SplitMix64) -> &'static str {
+    #[cfg(test)]
+    pub(crate) fn entries(&self) -> impl Iterator<Item = T> + '_ {
+        self.0.iter().map(|entry| entry.2)
+    }
+
+    /// Evaluate a filter only for entries that could beat the best match so far.
+    pub(crate) fn choose<U>(
+        &self,
+        rng: &mut SplitMix64,
+        accept: impl Fn(T) -> Option<U>,
+    ) -> Option<U> {
         let r = rng.next_u64();
-        self.0
-            .iter()
-            .min_by_key(|&&(name, key)| (mix(key ^ r), name))
+        let mut best = None;
+        for &(name, key, value) in &self.0 {
+            let rank = (mix(key ^ r), name);
+            if best.as_ref().is_none_or(|(old, _)| rank < *old)
+                && let Some(chosen) = accept(value)
+            {
+                best = Some((rank, chosen));
+            }
+        }
+        best.map(|(_, chosen)| chosen)
+    }
+
+    pub(crate) fn draw(&self, rng: &mut SplitMix64) -> T {
+        self.choose(rng, Some)
             .expect("generator pools are never empty")
-            .0
+    }
+}
+
+impl Pool {
+    fn add(&mut self, name: &'static str, copies: u64) {
+        for copy in 0..copies {
+            self.insert(name, copy, name);
+        }
     }
 
     /// `n` cards drawn from the pool, repeats allowed.
@@ -143,7 +174,7 @@ impl Pools {
 /// Whether a face has an ability that triggers in the untap, upkeep or draw step. The oracles
 /// play turn 3's beginning phase before the main phase a scenario starts in, where Vellum
 /// starts there with it done, so such a trigger would go off in an oracle alone.
-fn triggers_before_main(face: &Face) -> bool {
+pub(crate) fn triggers_before_main(face: &Face) -> bool {
     face.abilities.iter().any(|a| {
         a.trigger().is_some_and(|trigger| {
             !trigger.delayed
@@ -285,7 +316,7 @@ fn chance_in_library<L: Layout>(live: &Live<L>) -> bool {
         })
 }
 
-fn leak<T>(v: Vec<T>) -> &'static [T] {
+pub(crate) fn leak<T>(v: Vec<T>) -> &'static [T] {
     Vec::leak(v)
 }
 
@@ -340,16 +371,41 @@ fn one(pools: &Pools, seed: u64) -> Option<Scenario> {
         .seed(seed)
         .at(TURN, P0, TurnStep::PrecombatMain);
     setup.setup.players[..2].fill_with(|| player(&mut rng, pools));
+    play(rng, &setup, None)
+}
+
+type Opening<'a> = &'a dyn Fn(&[Action]) -> Option<Action>;
+
+/// Play a random script, optionally requiring a particular opening play.
+pub(crate) fn play(
+    rng: SplitMix64,
+    setup: &Scenario,
+    first: Option<Opening<'_>>,
+) -> Option<Scenario> {
     // A game with a card that only a game for ante may have is dealt in Large.
-    if crate::derive::is_for_ante(&CARDS, &setup) {
-        play_out::<Large>(rng, &setup)
+    if crate::derive::is_for_ante(&CARDS, setup) {
+        play_out::<Large>(rng, setup, first)
     } else {
-        play_out::<Small>(rng, &setup)
+        play_out::<Small>(rng, setup, first)
     }
 }
 
+/// The required opening must be legal at the first stop, before any mana has been spent.
+fn open<L: Layout>(live: &mut Live<L>, select: Opening<'_>) -> Option<Action> {
+    let Step::Decide(d) = live.position(Action::pass(P0)).ok()? else {
+        return None;
+    };
+    let action = select(&unambiguous(live, &d, false))?;
+    live.act(action).ok()?;
+    Some(action)
+}
+
 /// The scenario of `setup` in layout `L`, its script chosen at random by `rng` ([`one`]).
-fn play_out<L: Layout>(mut rng: SplitMix64, setup: &Scenario) -> Option<Scenario> {
+fn play_out<L: Layout>(
+    mut rng: SplitMix64,
+    setup: &Scenario,
+    first: Option<Opening<'_>>,
+) -> Option<Scenario> {
     let mut live = Live::<L>::deal(&CARDS, setup).ok()?;
     let plays = 1 + rng.below(3);
     let combat = rng.below(3) == 0;
@@ -360,6 +416,10 @@ fn play_out<L: Layout>(mut rng: SplitMix64, setup: &Scenario) -> Option<Scenario
     // tapped that source: the scenario would be played by the oracle with the spell
     // unaffordable.
     let mut cast = [false; 2];
+    if let Some(select) = first {
+        note_cast(&mut cast, &open(&mut live, select)?);
+        played += 1;
+    }
     for _ in 0..80 {
         if chance_in_library(&live) {
             return None;
