@@ -637,22 +637,27 @@ fn base_powers_follow_a_stack_that_splits_and_merges() {
     let what = Copiable::of_card(LargeCardIx::FIRST);
     let stack = make_battlefield_stack(&t, &mut s, Seat::P0, 3, what);
     let other = make_battlefield_stack(&t, &mut s, Seat::P1, 1, what);
-    s.base_powers = vec![1, 5];
+    s.base_pt = vec![(1, 2), (5, 6)];
 
     let split = s
         .split_token_stack(&mut Sink::recording(), stack, 1)
         .unwrap();
     assert_eq!(s.base_power(&t, split), 1);
+    assert_eq!(s.base_toughness(&t, split), 2);
     assert_eq!(s.base_power(&t, other), 5);
+    assert_eq!(s.base_toughness(&t, other), 6);
 
     let last = make_battlefield_stack(&t, &mut s, Seat::P1, 2, what);
-    s.base_powers.push(7);
+    s.base_pt.push((7, 8));
     s.derived[3].power = 9;
     s.coalesce_token_stacks(|_, _| true);
     assert_eq!(s.battlefield().len(), 3);
     assert_eq!(s.base_power(&t, stack), 1);
+    assert_eq!(s.base_toughness(&t, stack), 2);
     assert_eq!(s.base_power(&t, other), 5);
+    assert_eq!(s.base_toughness(&t, other), 6);
     assert_eq!(s.base_power(&t, last), 7);
+    assert_eq!(s.base_toughness(&t, last), 8);
 }
 
 /// A stack of three identical tokens triggers together on a creature dying, and the exploit

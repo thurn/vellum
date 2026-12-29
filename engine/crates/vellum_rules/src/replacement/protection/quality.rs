@@ -234,6 +234,7 @@ impl<L: Layout> Qualities<L> {
                     | Stat::Toughness
                     | Stat::PowerPlusToughness
                     | Stat::BasePower
+                    | Stat::BaseToughness
                     | Stat::PowerParity => false,
                 })
             }
@@ -248,6 +249,7 @@ impl<L: Layout> Qualities<L> {
                     | Stat::Toughness
                     | Stat::PowerPlusToughness
                     | Stat::BasePower
+                    | Stat::BaseToughness
                     | Stat::PowerParity => false,
                 })
             }

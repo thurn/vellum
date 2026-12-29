@@ -770,7 +770,7 @@ impl Scope<'_> {
                 ..self
             };
             both(
-                both(self.players(player), self.filter(filter)),
+                both(self.players(player), self.battlefield_filter(filter)),
                 each.amount(count),
             )
         } else if let Effect::Discard { player, count } = effect {

@@ -654,7 +654,11 @@ impl Scope<'_> {
                         )
                 ) =>
             {
-                self.filter(filter)
+                if matches!(zone, Zone::Battlefield) {
+                    self.battlefield_filter(filter)
+                } else {
+                    self.filter(filter)
+                }
             }
             // "Unless they sacrifice a nonland permanent or discard a card".
             [CostPart::OneOf(alternatives)] if no_mana(cost) => self.either_cost(alternatives),

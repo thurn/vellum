@@ -492,7 +492,7 @@ impl Layout for Large {
             seating,
             command,
             ante,
-            base_powers,
+            base_pt,
         } = state;
         State {
             objects: objects.clone(),
@@ -543,7 +543,7 @@ impl Layout for Large {
             seating: *seating,
             command: command.clone(),
             ante: ante.clone(),
-            base_powers: base_powers.clone(),
+            base_pt: base_pt.clone(),
         }
     }
 
@@ -657,7 +657,7 @@ impl State<Large> {
             seating,
             command,
             ante,
-            base_powers,
+            base_pt,
         );
         None
     }

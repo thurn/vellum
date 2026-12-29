@@ -16,6 +16,8 @@ use crate::{names, props};
 const KUTZIL: &str = names::KUTZIL_MALAMET_EXEMPLAR;
 const OKINEC: &str = names::SOVEREIGN_OKINEC_AHAU;
 const WARDEN: &str = names::WARDEN_OF_THE_INNER_SKY;
+const AUGMENTER: &str = names::RAPID_AUGMENTER;
+const SQUEAK: &str = names::SWORD_OF_THE_SQUEAK;
 const ANTHEM: &str = names::GLORIOUS_ANTHEM;
 const BEARS: &str = props::GREEN_CREATURE.card;
 const VANILLA: &str = props::VANILLA.card;
@@ -249,10 +251,179 @@ const COUNTERS_OF_EVERY_KIND: &[Scenario] = &[
         ]),
 ];
 
+const RAPID_AUGMENTER_SCENARIOS: &[Scenario] = &[
+    // Glorious Anthem raises Llanowar Elves to 2/2, but its base power is still 1 (CR 208.4b),
+    // so it gains haste from Rapid Augmenter; because it was cast, the second trigger does not
+    // fire.
+    Scenario::new("Rapid Augmenter grants haste to a boosted base-power-1 creature without counting it uncast")
+        .interaction(&[names::LLANOWAR_ELVES, ANTHEM])
+        .battlefield(P0, &[AUGMENTER, ANTHEM, names::FOREST])
+        .hand(P0, &[names::LLANOWAR_ELVES])
+        .actions(&[
+            ME.casts(names::LLANOWAR_ELVES),
+            Resolve,
+            // Haste trigger on stack; uncast trigger did not fire.
+            stack(1),
+            Resolve,
+            ME.counters(AUGMENTER, CounterKind::PlusOne, 0),
+            ME.pt(names::LLANOWAR_ELVES, 2, 2),
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(names::LLANOWAR_ELVES),
+            ME.done_attacking(),
+            advance_to(1, TurnStep::PostcombatMain),
+            THEM.life(18),
+        ]),
+    // Reanimate puts a 2/2 onto the battlefield without casting it: the uncast trigger puts a
+    // +1/+1 counter on Rapid Augmenter and makes it unblockable, while the 2/2 does not gain haste.
+    Scenario::new("Rapid Augmenter grows and cannot be blocked for an uncast 2/2 without giving it haste")
+        .interaction(&[names::REANIMATE])
+        .battlefield(P0, &[AUGMENTER, names::SWAMP])
+        .battlefield(P1, &[BEARS])
+        .graveyard(P0, &[VANILLA])
+        .hand(P0, &[names::REANIMATE])
+        .actions(&[
+            ME.casts(names::REANIMATE),
+            Resolve,
+            stack(1),
+            Resolve,
+            ME.counters(AUGMENTER, CounterKind::PlusOne, 1),
+            ME.pt(AUGMENTER, 2, 4),
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(AUGMENTER),
+            // Opponent's Grizzly Bears cannot block Rapid Augmenter this turn.
+            advance_to(1, TurnStep::PostcombatMain),
+            THEM.life(18),
+        ]),
+    // Reanimate puts a 1/1 onto the battlefield without casting it: both triggers fire (haste
+    // for Llanowar Elves and +1/+1 counter + unblockable for Rapid Augmenter).
+    Scenario::new("Rapid Augmenter triggers both abilities for an uncast base-power-1 creature")
+        .interaction(&[names::REANIMATE, names::LLANOWAR_ELVES])
+        .battlefield(P0, &[AUGMENTER, names::SWAMP])
+        .graveyard(P0, &[names::LLANOWAR_ELVES])
+        .hand(P0, &[names::REANIMATE])
+        .actions(&[
+            ME.casts(names::REANIMATE),
+            Resolve,
+            ME.answers(
+                DecisionKind::TriggerOrder,
+                Pick::Trigger {
+                    card: AUGMENTER,
+                    ability: 0,
+                },
+            ),
+            stack(2),
+            Resolve,
+            Resolve,
+            ME.counters(AUGMENTER, CounterKind::PlusOne, 1),
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(names::LLANOWAR_ELVES),
+            ME.attacks_with(AUGMENTER),
+            advance_to(1, TurnStep::PostcombatMain),
+            THEM.life(17),
+        ]),
+];
+
+const SWORD_OF_THE_SQUEAK_SCENARIOS: &[Scenario] = &[
+    // Llanowar Elves (1/1) matches both base power 1 and base toughness 1, counting once.
+    // Savannah Lions (2/1) matches base toughness 1, Rapid Augmenter (1/3) matches base power 1,
+    // Grizzly Bears (2/2) matches neither, and opponent's 1/1 does not count. Bonus goes only to
+    // the equipped creature.
+    Scenario::new("Sword of the Squeak counts each matching creature you control once for the equipped creature")
+        .interaction(&[names::LLANOWAR_ELVES, names::SAVANNAH_LIONS, AUGMENTER])
+        .battlefield(
+            P0,
+            &[
+                SQUEAK,
+                BEARS,
+                names::LLANOWAR_ELVES,
+                names::SAVANNAH_LIONS,
+                AUGMENTER,
+                names::ISLAND,
+                names::ISLAND,
+            ],
+        )
+        .battlefield(P1, &[names::LLANOWAR_ELVES])
+        .actions(&[
+            ME.activates(SQUEAK, 2),
+            ME.targets(BEARS),
+            Resolve,
+            ME.pt(BEARS, 5, 5),
+            ME.pt(names::LLANOWAR_ELVES, 1, 1),
+            ME.pt(names::SAVANNAH_LIONS, 2, 1),
+            ME.pt(AUGMENTER, 1, 3),
+        ]),
+    // Diminish sets Grizzly Bears' base P/T to 1/1 (still boosted to 3/3 by Anthem + counter),
+    // which Sword of the Squeak counts. Inside Out switches Ornithopter's 1/3 to 3/1 without
+    // changing its 0/2 base P/T, so it is not counted.
+    Scenario::new("Sword of the Squeak sees a set-to-1/1 effect under boosts and ignores a P/T switch")
+        .interaction(&[names::DIMINISH, names::INSIDE_OUT, ANTHEM, names::HILL_GIANT])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(SQUEAK),
+                Permanent::new(names::HILL_GIANT),
+                raised(BEARS, 1),
+                Permanent::new(THOPTER),
+                Permanent::new(ANTHEM),
+                Permanent::new(names::ISLAND),
+                Permanent::new(names::ISLAND),
+                Permanent::new(names::ISLAND),
+                Permanent::new(names::ISLAND),
+                Permanent::new(names::ISLAND),
+            ],
+        )
+        .hand(P0, &[names::DIMINISH, names::INSIDE_OUT])
+        .library(P0, &[names::ISLAND; 3])
+        .actions(&[
+            ME.activates(SQUEAK, 2),
+            ME.targets(names::HILL_GIANT),
+            Resolve,
+            // No creature has base power or toughness 1 yet (Hill Giant 3/3, Bears 2/2, Thopter 0/2).
+            ME.pt(names::HILL_GIANT, 4, 4),
+            ME.casts(names::DIMINISH),
+            ME.targets(BEARS),
+            Resolve,
+            // Bears is now base 1/1 (actual 3/3), so equipped Hill Giant gets +1/+1 -> 5/5.
+            ME.pt(BEARS, 3, 3),
+            ME.pt(names::HILL_GIANT, 5, 5),
+            ME.casts(names::INSIDE_OUT),
+            ME.targets(THOPTER),
+            Resolve,
+            // Thopter is now 3/1, but its base P/T is still 0/2, so Hill Giant stays 5/5.
+            ME.pt(THOPTER, 3, 1),
+            ME.pt(names::HILL_GIANT, 5, 5),
+        ]),
+    // Entering Rat triggers optional attach: accept on the first, decline on the second.
+    Scenario::new("Sword of the Squeak attaches optionally when a Rat you control enters")
+        .interaction(&[names::TYPHOID_RATS])
+        .battlefield(P0, &[SQUEAK, names::SWAMP, names::SWAMP])
+        .hand(P0, &[names::TYPHOID_RATS, names::TYPHOID_RATS])
+        .actions(&[
+            ME.casts(names::TYPHOID_RATS),
+            Resolve,
+            stack(1),
+            Resolve,
+            ME.yes(),
+            ME.pt(names::TYPHOID_RATS, 2, 2),
+            ME.casts(names::TYPHOID_RATS),
+            Resolve,
+            stack(1),
+            Resolve,
+            ME.no(),
+            // First Rat is still equipped (now +2/+2 -> 3/3); second Rat is unequipped (1/1).
+            ME.pt(names::TYPHOID_RATS, 3, 3),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (KUTZIL, DAMAGE_BY_RAISED),
     (OKINEC, COUNTERS_BY_DIFFERENCE),
     (WARDEN, COUNTERS_OF_EVERY_KIND),
+    (AUGMENTER, RAPID_AUGMENTER_SCENARIOS),
+    (SQUEAK, SWORD_OF_THE_SQUEAK_SCENARIOS),
 ];

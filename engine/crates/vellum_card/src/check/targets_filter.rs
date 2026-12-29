@@ -249,6 +249,24 @@ const fn casts_remembered(filter: &Filter) -> Checked {
     Ok(())
 }
 
+/// Whether `event` always tests permanents currently on the battlefield so that base power and
+/// base toughness are available.
+const fn allows_base_pt(event: TriggerEvent) -> bool {
+    matches!(
+        event,
+        TriggerEvent::Attacks
+            | TriggerEvent::AttacksBattle
+            | TriggerEvent::CombatDamageBatch
+            | TriggerEvent::CombatDamageBatchOrBattle
+            | TriggerEvent::Enters
+            | TriggerEvent::EntersFrom(_)
+            | TriggerEvent::EntersFromOrCastFrom(_)
+            | TriggerEvent::EntersOrTransformsInto
+            | TriggerEvent::EntersTransformed
+            | TriggerEvent::EntersUntapped
+    )
+}
+
 /// Whether a triggered ability's subject asks what a spell or ability targets only where its
 /// matcher passes the source: as the subject of a cast trigger, "whenever you cast a spell that
 /// targets this creature", or as the whole subject of a trigger on activating an ability,
@@ -311,18 +329,10 @@ pub(super) const fn trigger_subject(ability: &Ability) -> Checked {
         return Err(malformed);
     }
     // The matchers of these events alone read a permanent that cannot have left, and nothing keeps
-    // the base power of one that has.
-    if filter.reads_base_power()
-        && !matches!(
-            trigger.event,
-            TriggerEvent::Attacks
-                | TriggerEvent::AttacksBattle
-                | TriggerEvent::CombatDamageBatch
-                | TriggerEvent::CombatDamageBatchOrBattle
-        )
-    {
+    // the base power or toughness of one that has.
+    if filter.reads_base_pt() && !allows_base_pt(trigger.event) {
         return Err(Malformed::NotYet(
-            "a base power in the subject of a trigger other than on attacking or on combat damage by one or more creatures",
+            "a base power or toughness in the subject of a trigger other than on entering, attacking, or combat damage by one or more creatures",
         ));
     }
     // The matcher of an activation reads the ability's targets or the permanent it is of.

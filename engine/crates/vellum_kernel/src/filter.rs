@@ -526,7 +526,7 @@ fn matches_printed(
             let have = match stat {
                 Stat::ManaValue => i64::try_from(mana_value()).unwrap_or(i64::MAX),
                 Stat::Power | Stat::BasePower => i64::from(front.power.unwrap_or(0)),
-                Stat::Toughness => i64::from(front.toughness.unwrap_or(0)),
+                Stat::Toughness | Stat::BaseToughness => i64::from(front.toughness.unwrap_or(0)),
                 Stat::PowerPlusToughness => {
                     i64::from(front.power.unwrap_or(0)) + i64::from(front.toughness.unwrap_or(0))
                 }

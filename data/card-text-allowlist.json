@@ -19560,5 +19560,15 @@
     "extra": [
       "chosen"
     ]
+  },
+  "Rapid Augmenter": {
+    "reason": "wording",
+    "note": "The renderer writes \"if you didn't cast it\" for the negated cast condition where Oracle text says \"if it wasn't cast\".",
+    "missing": [
+      "wasn't"
+    ],
+    "extra": [
+      "not"
+    ]
   }
 }

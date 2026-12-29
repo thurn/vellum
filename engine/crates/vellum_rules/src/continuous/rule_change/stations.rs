@@ -165,7 +165,7 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
         Filter::Stat { stat, cmp, value } => {
             let power = known.power.to_i64();
             let have = match stat {
-                Stat::Toughness => known.toughness.to_i64(),
+                Stat::Toughness | Stat::BaseToughness => known.toughness.to_i64(),
                 Stat::PowerPlusToughness => power.saturating_add(known.toughness.to_i64()),
                 Stat::Power | Stat::ManaValue | Stat::BasePower => power,
                 Stat::PowerParity => power.rem_euclid(2),

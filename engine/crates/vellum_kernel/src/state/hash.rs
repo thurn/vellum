@@ -41,7 +41,7 @@ impl<L: Layout> State<L> {
         self.phased_out.hash(h);
         self.elsewhere.hash(h);
         self.stacked.hash(h);
-        self.base_powers.hash(h);
+        self.base_pt.hash(h);
     }
 
     /// Hashes this game's position, with the budgets or without them ([`State::canonical_hash`]).
@@ -105,7 +105,7 @@ impl<L: Layout> State<L> {
             command,
             ante,
             // Found from the objects and the effects, which the hash covers.
-            base_powers: _,
+            base_pt: _,
         } = self;
         crate::seating::hash_slots::<L, _>(self.seated(), objects.as_slice(), h);
         battlefield.hash(h);

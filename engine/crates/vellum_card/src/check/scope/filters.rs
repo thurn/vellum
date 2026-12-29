@@ -78,10 +78,27 @@ impl Scope<'_> {
                 "what blocks a creature or is blocked by it where its reader names no creature",
             ));
         }
-        // Such a reader may ask it of an object that has left, whose base power nothing keeps.
-        if filter.reads_base_power() {
+        // Such a reader may ask it of an object that has left, whose base P/T nothing keeps.
+        if filter.reads_base_pt() {
             return Err(Malformed::NotYet(
-                "a base power outside a trigger's subject, a target or the objects an ability names",
+                "a base power or toughness outside a trigger's subject, a target, a battlefield cost, or the objects an ability names",
+            ));
+        }
+        self.sourced_filter(filter)
+    }
+
+    /// Checks a filter of a battlefield cost or sacrifice instruction, which only tests
+    /// permanents currently on the battlefield (so base power and toughness are available),
+    /// without passing the ability's source.
+    pub(in crate::check) const fn battlefield_filter(self, filter: &Filter) -> Checked {
+        if filter.reads_mounted_by() {
+            return Err(Malformed::NotYet(
+                "what crewed or saddled this outside a target or the objects an ability names",
+            ));
+        }
+        if filter.reads_block() {
+            return Err(Malformed::NotYet(
+                "what blocks a creature or is blocked by it where its reader names no creature",
             ));
         }
         self.sourced_filter(filter)
@@ -247,9 +264,9 @@ impl Scope<'_> {
                 }
             }
             // Only a printed number: each other value is one a reader passes, and none passes it
-            // beside the base powers the layers keep.
+            // beside the base powers and toughnesses the layers keep.
             Filter::Stat {
-                stat: Stat::BasePower,
+                stat: Stat::BasePower | Stat::BaseToughness,
                 value:
                     value @ (StatValue::X
                     | StatValue::XPlus(_)

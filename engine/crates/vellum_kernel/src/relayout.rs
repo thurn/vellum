@@ -662,7 +662,7 @@ impl<L: Layout> Relayout for State<L> {
             seating,
             command,
             ante,
-            base_powers,
+            base_pt,
         } = self;
         let emblems = self.emblem_slots().iter().map(slot).collect();
         let mut new_outer = M::Outer::default();
@@ -725,7 +725,9 @@ impl<L: Layout> Relayout for State<L> {
             command: crate::command_zone::relayout::<L, M>(command, emblems),
             ante: crate::ante::relayout::<L, M>(ante),
             grants: grants.relayout(),
-            base_powers: queue(base_powers.as_slice(), |&power| number(power)),
+            base_pt: queue(base_pt.as_slice(), |&(power, toughness)| {
+                (number(power), number(toughness))
+            }),
             elsewhere: queue(
                 elsewhere.as_slice(),
                 crate::query::zone_characteristics::Reach::relayout,

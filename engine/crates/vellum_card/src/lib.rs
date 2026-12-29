@@ -166,10 +166,10 @@ pub mod prelude {
     pub use crate::effect::{CHOOSE_SECTOR, JACE_TOKEN, empower_jace};
     pub use crate::effect::{each_even, each_odd, grant_card_ability, row, row_up};
     pub use crate::filter::stat::{
-        base_power_is, mana_value_at_least, mana_value_at_most, mana_value_at_most_amount,
-        mana_value_at_most_x, mana_value_even, mana_value_is, mana_value_is_x,
-        mana_value_is_x_plus, mana_value_odd, power_above_base, power_at_least, power_at_most,
-        total_power_and_toughness_at_most, toughness_at_least, toughness_at_most,
+        base_power_is, base_toughness_is, mana_value_at_least, mana_value_at_most,
+        mana_value_at_most_amount, mana_value_at_most_x, mana_value_even, mana_value_is,
+        mana_value_is_x, mana_value_is_x_plus, mana_value_odd, power_above_base, power_at_least,
+        power_at_most, total_power_and_toughness_at_most, toughness_at_least, toughness_at_most,
     };
     pub use crate::filter::{
         could_enchant, enchantable_by_all, has_dealt_combat_damage, has_tap_ability,

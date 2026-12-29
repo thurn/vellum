@@ -201,6 +201,7 @@ pub(super) const fn stat_name(stat: Stat) -> &'static str {
         Stat::Toughness => "toughness",
         Stat::PowerPlusToughness => "total power and toughness",
         Stat::BasePower => "base power",
+        Stat::BaseToughness => "base toughness",
     }
 }
 

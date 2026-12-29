@@ -161,6 +161,8 @@ enum Settled {
     BeforeAbilities,
     /// Every keyword too: the effect begins in layer 7, after all of layer 6.
     Keywords,
+    /// Base power and toughness too: the effect begins in layer 7c or 7d, after layers 7a and 7b.
+    BasePt,
 }
 
 impl Settled {
@@ -169,22 +171,31 @@ impl Settled {
     /// (see [CR 613.1f]): "Layer 6: Ability-adding effects, keyword counters, ability-removing
     /// effects, and effects that say an object can't have an ability are applied." So
     /// "Creatures you control with flying get +1/+1." reads the keywords each creature ends
-    /// with. An effect with a part in an earlier layer finds its set there (see CR 613.6),
-    /// before the keywords are known.
+    /// with. An effect that only modifies or switches power and toughness begins in layer 7c or
+    /// 7d, after layers 7a and 7b have settled base power and toughness (see CR 613.4b). An
+    /// effect with a part in an earlier layer finds its set there (see CR 613.6), before the
+    /// keywords are known.
     ///
     /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
     fn before(spec: &LayerSpec) -> Settled {
-        let changes_pt = |modification: &Modification| {
+        let modifies_or_switches_pt = |modification: &Modification| {
             matches!(
                 modification,
                 Modification::ModifyPt(..)
                     | Modification::ModifyPtLarge(..)
                     | Modification::ModifyPtBy { .. }
-                    | Modification::SetBasePt(..)
-                    | Modification::SetBaseToughness(_)
                     | Modification::SwitchPt
             )
         };
+        let sets_pt = |modification: &Modification| {
+            matches!(
+                modification,
+                Modification::SetBasePt(..)
+                    | Modification::SetBasePower(_)
+                    | Modification::SetBaseToughness(_)
+            )
+        };
+        let changes_pt = |m: &Modification| modifies_or_switches_pt(m) || sets_pt(m);
         let changes_abilities = |modification: &Modification| {
             matches!(
                 modification,
@@ -201,7 +212,9 @@ impl Settled {
             )
         };
         let mut modifications = spec.modifications.iter();
-        if spec.modifications.iter().all(changes_pt) {
+        if spec.modifications.iter().all(modifies_or_switches_pt) {
+            Settled::BasePt
+        } else if spec.modifications.iter().all(changes_pt) {
             Settled::Keywords
         } else if modifications.all(|m| changes_pt(m) || changes_abilities(m)) {
             Settled::BeforeAbilities
@@ -280,6 +293,8 @@ pub fn read_amounts(spec: &LayerSpec) -> Result<(), Unapplied> {
                 // there are no layer results.
                 let settled = if defining {
                     Settled::Some
+                } else if matches!(modification, Modification::ModifyPtBy { .. }) {
+                    Settled::BasePt
                 } else {
                     Settled::Keywords
                 };

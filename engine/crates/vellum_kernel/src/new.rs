@@ -444,7 +444,7 @@ impl<L: Layout> State<L> {
             seating: Default::default(),
             command: Default::default(),
             ante: Default::default(),
-            base_powers: Default::default(),
+            base_pt: Default::default(),
         }
     }
 }

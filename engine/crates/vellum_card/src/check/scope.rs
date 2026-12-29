@@ -397,7 +397,7 @@ impl Scope<'_> {
             Branches::May(effect) | Branches::Within(effect) => self.effect(effect),
             Branches::Unless(effect, cost) => {
                 let checked = match cost.sacrifice_or_life() {
-                    Some((_, chosen)) => self.filter(&chosen.filter),
+                    Some((_, chosen)) => self.battlefield_filter(&chosen.filter),
                     None => self.resolution_cost(cost),
                 };
                 if let Err(malformed) = checked {

@@ -262,6 +262,31 @@ impl Ctx {
             noun.suffix(format!("with power or toughness {power} or less"));
             return true;
         }
+        if let [first, second] = filters
+            && let (Some((power_cmp, power)), Some((toughness_cmp, toughness))) =
+                match first.stat_number(Stat::BasePower) {
+                    Some(power) => (Some(power), second.stat_number(Stat::BaseToughness)),
+                    None => (
+                        second.stat_number(Stat::BasePower),
+                        first.stat_number(Stat::BaseToughness),
+                    ),
+                }
+            && power == toughness
+            && power_cmp == toughness_cmp
+        {
+            let suffix = match power_cmp {
+                Comparison::Equal => format!("with base power or toughness {power}"),
+                Comparison::AtMost => format!("with base power or toughness {power} or less"),
+                Comparison::AtLeast => format!("with base power or toughness {power} or greater"),
+                Comparison::LessThan => format!("with base power or toughness less than {power}"),
+                Comparison::MoreThan => {
+                    format!("with base power or toughness greater than {power}")
+                }
+                Comparison::Prime => return false,
+            };
+            noun.suffix(suffix);
+            return true;
+        }
         if filters.len() == BasicLandTypes::SUBTYPES.len()
             && BasicLandTypes::SUBTYPES
                 .iter()

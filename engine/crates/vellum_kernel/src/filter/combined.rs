@@ -39,6 +39,7 @@ impl<L: Layout> State<L> {
             Stat::Power => crate::layout::Number::to_i64(self.power(t, slot)),
             Stat::Toughness => crate::layout::Number::to_i64(self.toughness(t, slot)),
             Stat::BasePower => crate::layout::Number::to_i64(self.base_power(t, slot)),
+            Stat::BaseToughness => crate::layout::Number::to_i64(self.base_toughness(t, slot)),
             Stat::PowerPlusToughness => self
                 .filter_stat(t, slot, Stat::Power)
                 .saturating_add(self.filter_stat(t, slot, Stat::Toughness)),
@@ -275,9 +276,11 @@ pub(super) fn combined<L: Layout>(
             let target = i64::from(chosen);
             stats.iter().any(|&stat| match stat {
                 Stat::ManaValue => s.filter_stat(t, slot, Stat::ManaValue) == target,
-                Stat::Power | Stat::Toughness | Stat::PowerPlusToughness | Stat::BasePower => {
-                    has_pt() && s.filter_stat(t, slot, stat) == target
-                }
+                Stat::Power
+                | Stat::Toughness
+                | Stat::PowerPlusToughness
+                | Stat::BasePower
+                | Stat::BaseToughness => has_pt() && s.filter_stat(t, slot, stat) == target,
                 Stat::PowerParity => false,
             })
         }

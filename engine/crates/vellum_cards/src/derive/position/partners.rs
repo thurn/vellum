@@ -628,6 +628,7 @@ pub(crate) fn printed(
                 Stat::ManaValue => Some(i64::from(face.cost.mana_value())),
                 Stat::Power => face.power.map(|power| i64::from(power) + change),
                 Stat::BasePower => face.power.map(i64::from),
+                Stat::BaseToughness => face.toughness.map(i64::from),
                 Stat::Toughness => face.toughness.map(|toughness| i64::from(toughness) + change),
                 Stat::PowerPlusToughness => (face.power.zip(face.toughness))
                     .map(|(power, toughness)| i64::from(power) + i64::from(toughness) + 2 * change),

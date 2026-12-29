@@ -251,6 +251,50 @@ fn a_base_power_is_read_only_where_something_keeps_it() {
 }
 
 #[test]
+fn base_power_and_toughness_filters_work_in_enters_triggers_and_battlefield_costs() {
+    use crate::effect::Comparison;
+    use crate::effect::build::permanents;
+    use crate::filter::{Stat, StatValue};
+    use crate::trigger::Subject;
+    const BASE_TOUGH_AT_MOST: Filter = Filter::stat(
+        Stat::BaseToughness,
+        Comparison::AtMost,
+        StatValue::Number(1),
+    );
+    const BASE_POWER_AT_MOST: Filter =
+        Filter::stat(Stat::BasePower, Comparison::AtMost, StatValue::Number(2));
+    static ENTERS: Trigger =
+        Trigger::of(crate::TriggerEvent::Enters, Subject::A(BASE_TOUGH_AT_MOST));
+    static DIES_TOUGH: Trigger =
+        Trigger::of(crate::TriggerEvent::Dies, Subject::A(BASE_TOUGH_AT_MOST));
+    const ENTERS_AB: &[Ability] = &[Ability::triggered(&ENTERS).effect(&draw(you(), 1))];
+    const DIES_TOUGH_AB: &[Ability] = &[Ability::triggered(&DIES_TOUGH).effect(&draw(you(), 1))];
+    const SAC_COST: &[Ability] = &[Ability::activated(crate::Cost::of_parts(&[
+        crate::CostPart::sacrifice(BASE_POWER_AT_MOST),
+    ]))
+    .effect(&draw(you(), 1))];
+    const SAC_EFFECT: &[Ability] = &[Ability::spell().effect(&Effect::SacrificeChosen {
+        player: crate::Players::You,
+        filter: BASE_TOUGH_AT_MOST,
+        count: Amount::Fixed(1),
+        other: false,
+        distinct_types: crate::Types::NONE,
+    })];
+    const TOUGH_VS_BASE: Filter =
+        Filter::stat(Stat::BaseToughness, Comparison::Equal, StatValue::BasePower);
+    const BAD_TOUGH: &[Ability] =
+        &[Ability::spell().effect(&Effect::Tap(permanents(TOUGH_VS_BASE)))];
+    assert_eq!(checked(ENTERS_AB), Ok(()));
+    assert!(matches!(checked(DIES_TOUGH_AB), Err(Malformed::NotYet(_))));
+    assert_eq!(checked(SAC_COST), Ok(()));
+    assert_eq!(checked(SAC_EFFECT), Ok(()));
+    assert_eq!(
+        checked(BAD_TOUGH),
+        Err(Malformed::StatValue(StatValue::BasePower))
+    );
+}
+
+#[test]
 fn a_shield_from_all_sources_names_them_and_covers_you_and_your_permanents() {
     const YOURS: Objects = Objects::All {
         zone: Zone::Battlefield,

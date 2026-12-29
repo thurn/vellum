@@ -389,7 +389,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
                 ..
             }
             | Filter::Stat {
-                stat: Stat::BasePower,
+                stat: Stat::BasePower | Stat::BaseToughness,
                 ..
             },
         )

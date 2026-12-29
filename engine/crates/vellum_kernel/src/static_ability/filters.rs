@@ -18,8 +18,13 @@ pub fn read_by_the_layers(filter: Filter) -> bool {
 #[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub(super) fn read_when(filter: Filter, settled: Settled) -> bool {
     match filter {
-        Filter::NoAbilities => settled == Settled::Keywords,
+        Filter::NoAbilities => matches!(settled, Settled::Keywords | Settled::BasePt),
         Filter::Keywords(_) | Filter::WithToxic => settled != Settled::Some,
+        Filter::Stat {
+            stat: Stat::BasePower | Stat::BaseToughness,
+            value: StatValue::Number(_),
+            ..
+        } => settled == Settled::BasePt,
         Filter::Any
         | Filter::Types(_)
         | Filter::Supertypes(_)

@@ -292,7 +292,7 @@ impl<L: Layout> State<L> {
             command: _,
             // As the ante zone does ([`State::ante_fits`]).
             ante: _,
-            base_powers,
+            base_pt,
         } = self;
         t.fits::<M>()?;
         self.command_fits::<M>()?;
@@ -325,8 +325,9 @@ impl<L: Layout> State<L> {
             )?;
             fits_derived::<L, M>(&self.derived[i])?;
         }
-        for &power in base_powers.iter() {
+        for &(power, toughness) in base_pt.iter() {
             fits_number::<M::Pt>("base power", power.to_i64())?;
+            fits_number::<M::Pt>("base toughness", toughness.to_i64())?;
         }
         let lists = [
             (

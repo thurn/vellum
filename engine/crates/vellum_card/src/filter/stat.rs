@@ -29,17 +29,24 @@ pub enum Stat {
     /// [`StatValue::BasePower`] defines it (see CR 208.4b). A creature whose power counters or
     /// other effects raise still has the base power it had. It is read of a permanent as it is
     /// now, so only what may name a [`StatValue::BasePower`] says it
-    /// ([`Filter::reads_base_power`]), and no amount does ([`Stat::is_of_a_filter_alone`]).
+    /// ([`Filter::reads_base_pt`]), and no amount does ([`Stat::is_of_a_filter_alone`]).
     BasePower,
+    /// Toughness after characteristic-defining and setting effects, before modifiers, counters
+    /// or switches (see CR 208.4b). Read of a permanent as it is now ([`Filter::reads_base_pt`]),
+    /// and by no amount ([`Stat::is_of_a_filter_alone`]).
+    BaseToughness,
     /// Zero for even power, one for odd.
     PowerParity,
 }
 
 impl Stat {
     /// Whether only a [`Filter::Stat`] compares it: nothing evaluates the greatest or the total
-    /// base power of several objects, or keeps the base power of one that has left.
+    /// base power or toughness of several objects, or keeps them for one that has left.
     pub const fn is_of_a_filter_alone(self) -> bool {
-        matches!(self, Stat::BasePower | Stat::PowerParity)
+        matches!(
+            self,
+            Stat::BasePower | Stat::BaseToughness | Stat::PowerParity
+        )
     }
 
     /// The number's name: "power", "mana value".
@@ -50,6 +57,7 @@ impl Stat {
             Stat::ManaValue => "mana value",
             Stat::PowerPlusToughness => "total power and toughness",
             Stat::BasePower => "base power",
+            Stat::BaseToughness => "base toughness",
         }
     }
 }
@@ -490,6 +498,11 @@ pub const fn base_power_is(n: i8) -> Filter {
     Filter::stat(Stat::BasePower, Comparison::Equal, StatValue::Number(n))
 }
 
+/// "With base toughness N".
+pub const fn base_toughness_is(n: i8) -> Filter {
+    Filter::stat(Stat::BaseToughness, Comparison::Equal, StatValue::Number(n))
+}
+
 /// "With toughness N or less".
 pub const fn toughness_at_most(n: i8) -> Filter {
     Filter::stat(Stat::Toughness, Comparison::AtMost, StatValue::Number(n))
@@ -510,6 +523,29 @@ pub const fn toughness_at_least(n: i8) -> Filter {
 }
 
 impl Filter {
+    /// Whether this compares the base power or base toughness of the object it tests
+    /// ([`Stat::BasePower`], [`Stat::BaseToughness`], [`StatValue::BasePower`]), itself or
+    /// through a filter it is made of.
+    pub const fn reads_base_pt(&self) -> bool {
+        if let Filter::Stat { stat, value, .. } = self {
+            return matches!(stat, Stat::BasePower | Stat::BaseToughness)
+                || matches!(value, StatValue::BasePower);
+        }
+        if let Filter::Not(filter) = self {
+            return filter.reads_base_pt();
+        }
+        if let Filter::All(filters) | Filter::AnyOf(filters) = self {
+            let mut i = 0;
+            while i < filters.len() {
+                if filters[i].reads_base_pt() {
+                    return true;
+                }
+                i += 1;
+            }
+        }
+        false
+    }
+
     /// Whether this compares the base power of the object it tests ([`Stat::BasePower`],
     /// [`StatValue::BasePower`]), itself or through a filter it is made of.
     pub const fn reads_base_power(&self) -> bool {

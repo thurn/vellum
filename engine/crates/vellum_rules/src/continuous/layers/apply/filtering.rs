@@ -3,7 +3,7 @@
 //! Implements: none. Filter evaluation for the layer effects in the parent module.
 
 use vellum_card::mana::devotion_symbols;
-use vellum_card::{ChosenKind, Colors, Comparison, Stat, StatValue, Subtype, Types};
+use vellum_card::{ChosenKind, Colors, Stat, StatValue, Subtype, Types};
 use vellum_kernel::derive::Rederive;
 use vellum_kernel::query::{party_among, party_roles};
 use vellum_kernel::static_ability;
@@ -105,10 +105,10 @@ pub(super) fn passes<L: Layout>(
         Filter::Named(name) => s.permanent_name(t, s.battlefield()[i]) == name,
         Filter::Nameless => s.permanent_name(t, s.battlefield()[i]).is_empty(),
         Filter::Stat {
-            stat: Stat::ManaValue,
-            cmp: Comparison::AtMost,
+            stat,
+            cmp,
             value: StatValue::Number(n),
-        } => u64::try_from(n).is_ok_and(|n| s.mana_value(t, s.battlefield()[i]) <= n),
+        } => s.layer_stat_matches(t, i, stat, cmp, n),
         Filter::Greatest(Stat::ManaValue, types) => has_greatest_mana_value(s, t, types, i),
         Filter::ManaCostIs(costs) => filter::mana_cost_is(s, t, s.battlefield()[i], costs),
         Filter::ManaCostHasX => filter::mana_cost_has_x(s, t, s.battlefield()[i]),
