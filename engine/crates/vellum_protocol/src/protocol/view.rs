@@ -635,7 +635,7 @@ pub struct ObjectRecord {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub playable_from_their_hand: bool,
     /// In exile: the viewer knows the card's face and has permission to play a face
-    /// from there this turn, regardless of the current step or whether they could pay.
+    /// from there this turn, regardless of the current step or whether they could pay, or the card is the viewer's prepare spell copy.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub castable_from_exile: bool,
     /// In exile: the viewer knows the card's face and has a casting permission that opens
