@@ -470,8 +470,7 @@ fn an_answer_no_candidate_does_stops_the_replay_naming_the_step() {
 
 /// These files were written by `ReplayFile::dealt` and `ReplayFile::to_bytes`
 /// before replays used mode IDs. Keep the bytes so migrations can decode the old schema.
-#[test]
-fn pre_migration_mode_saves_capture_the_original_setup() {
+fn historical_deals() -> [(&'static [u8], StartGame); 3] {
     use vellum_card::{StepSet, TurnStep};
     use vellum_session::Format;
 
@@ -492,7 +491,7 @@ fn pre_migration_mode_saves_capture_the_original_setup() {
         auto_order: true,
         auto_replacement: true,
     };
-    let samples: [(&[u8], StartGame); 3] = [
+    [
         (
             include_bytes!("replays/shared_deck_before_mode_ids.json"),
             StartGame {
@@ -557,9 +556,14 @@ fn pre_migration_mode_saves_capture_the_original_setup() {
                 ante: false,
             },
         ),
-    ];
+    ]
+}
 
-    for (bytes, expected) in samples {
+#[test]
+fn pre_migration_mode_saves_capture_the_original_setup() {
+    use vellum_session::Format;
+
+    for (bytes, expected) in historical_deals() {
         let old: serde_json::Value = serde_json::from_slice(bytes).unwrap();
         assert_eq!(old["formatVersion"], 22);
         let file = migrate::to_current(old, &CARDS).unwrap();
