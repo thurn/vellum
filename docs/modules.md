@@ -178,12 +178,12 @@ adding a crate or changing its dependencies.
 
 The `vellum_app` package links both registries for the standalone executable and
 the libraries loaded by desktop and phone hosts. The recovery smoke library
-links the same assembly. The reusable client stays independent of the registries.
-The app will supply menu metadata to the client and pass the selected mode to
-the session. The search receives an
-ordinary game position. The command line, `vellum_cli`, links no module because
-the card checks build it. Core tests of shared zones and commanders build their
-own `Format` and use the lists in `docs/sample-decks/`.
+links the same assembly. The reusable client stays independent of the
+registries. The app will supply menu metadata to the client and pass the
+selected mode to the session. The search receives an ordinary game position. The
+command line, `vellum_cli`, links no module because the card checks build it.
+Core tests of shared zones and commanders build their own `Format` and use the
+lists in `docs/sample-decks/`.
 
 ## Modes
 
