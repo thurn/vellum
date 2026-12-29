@@ -59,6 +59,39 @@ pub const SCENARIOS: &[Scenario] = &[Scenario::new(
     THEM.life(14),
 ])];
 
+const RAFFINE: &str = names::RAFFINE_SCHEMING_SEER;
+const SOLDIER: &str = "Soldier Token";
+
+/// With two attackers the Soldier connives 2
+/// ([CR 701.50d](https://yawgatog.com/resources/magic-rules/#R70150d)): "draws N cards,
+/// discards N cards, then puts a number of +1/+1 counters on the permanent equal to the
+/// number of nonland cards discarded this way." Only the front of the double-faced card
+/// counts in the graveyard.
+pub const CONNIVE_TWO: &[Scenario] =
+    &[
+        Scenario::new("Raffine, Scheming Seer has an attacking token connive two")
+            .interaction(&[names::RAISE_THE_ALARM, names::BALA_GED_RECOVERY])
+            .permanents(P0, &[Permanent::new(RAFFINE), Permanent::token(SOLDIER)])
+            .graveyard(P0, &[names::RAISE_THE_ALARM])
+            .hand(P0, &[FOREST])
+            .library(P0, &[names::BALA_GED_RECOVERY, ISLAND, PLAINS])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(RAFFINE),
+                ME.attacks_with(SOLDIER),
+                ME.targets(SOLDIER),
+                Resolve,
+                ME.picks(names::BALA_GED_RECOVERY),
+                ME.picks(ISLAND),
+                ME.has(Zone::Hand, FOREST, 1),
+                ME.has(Zone::Graveyard, names::BALA_GED_RECOVERY, 1),
+                ME.has(Zone::Graveyard, ISLAND, 1),
+                ME.counters(SOLDIER, CounterKind::PlusOne, 1),
+                ME.counters(RAFFINE, CounterKind::PlusOne, 0),
+            ]),
+    ];
+
 const PURPOSE: &str = names::GLORIOUS_PURPOSE;
 const INFORMANT: &str = names::RAFFINES_INFORMANT;
 const GIANT: &str = names::HILL_GIANT;
@@ -263,6 +296,7 @@ const SIXTH_COUNTER: &[Scenario] = &[conniving(
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::LEDGER_SHREDDER, SCENARIOS),
+    (RAFFINE, CONNIVE_TWO),
     (PURPOSE, CONNIVES),
     (PURPOSE, SIXTH_COUNTER),
 ];

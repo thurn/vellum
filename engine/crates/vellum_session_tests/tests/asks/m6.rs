@@ -153,6 +153,53 @@ fn a_connive_discard_says_what_a_nonland_card_gets() {
 }
 
 #[test]
+fn connive_two_names_both_required_discards() {
+    use crate::play::Play;
+    use vellum_session::prompt::ButtonId;
+    use vellum_session::protocol::{Candidate, Kind, StackItem, ZoneName};
+
+    let mut play = Play::scenario(&library::actions::connive::CONNIVE_TWO[0]);
+    while play.decision().kind == Kind::Priority {
+        play.choose(|c| *c == Candidate::Pass);
+    }
+    play.press(ButtonId::Auto);
+    play.press(ButtonId::Confirm);
+    let soldier = play.named("Soldier Token", ZoneName::Battlefield, Side::YOU)[0];
+    play.on(soldier);
+    while play.decision().kind == Kind::Priority {
+        play.choose(|c| *c == Candidate::Pass);
+    }
+    let decision = play.decision();
+    assert!(decision.prompt.is(Purpose::Discard));
+    assert!(!decision.cancellable);
+    assert_eq!(
+        english(&decision.prompt.title),
+        "Discard 2 cards. (Put a +1/+1 counter on the conniving creature for each nonland \
+         card discarded this way.)"
+    );
+    let recovery = play.named(names::BALA_GED_RECOVERY, ZoneName::Hand, Side::YOU)[0];
+    let island = play.named(names::ISLAND, ZoneName::Hand, Side::YOU)[0];
+    assert!(play.prompt().contains("confirm(Submit 0)"));
+    assert!(play.on(recovery).unwrap().contains("confirm(Submit 1)"));
+    assert!(play.on(island).unwrap().contains("confirm[Submit 2]"));
+
+    // Even a complete selection stays private until the player submits it.
+    let other = play.game.opponent_view();
+    assert_eq!(other.status, Status::WaitingForHuman);
+    assert!(matches!(
+        other.stack.as_slice(),
+        [StackItem::Ability { name, .. }] if name == names::RAFFINE_SCHEMING_SEER
+    ));
+    let mut hand = other.objects.iter().filter(|o| o.zone == ZoneName::Hand);
+    assert_eq!(hand.clone().count(), 3);
+    assert!(hand.all(|o| o.name.is_none()));
+    assert_eq!(play.press(ButtonId::Confirm), None);
+    for slot in [recovery, island] {
+        assert_eq!(play.object(slot).zone, ZoneName::Graveyard);
+    }
+}
+
+#[test]
 fn a_recruit_discard_says_what_a_nonland_card_creates() {
     assert_eq!(
         said(&RECRUIT, Purpose::Discard),

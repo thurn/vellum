@@ -32,7 +32,7 @@ impl Holes<'_> {
             ))
             .declining(),
             // Connive's discard says what a nonland card gets (`_IBqPx0gcag 7:59.5`).
-            _ if self.does == Does::Connive => Said::picks(Msg::prompt_discard_connive()),
+            _ if self.does == Does::Connive => Said::picks(Msg::prompt_discard_connive(one)),
             // Recruit's discard says what a nonland card creates, as connive's does.
             _ if self.does == Does::Recruit => Said::picks(Msg::prompt_discard_recruit()),
             // A cost that names its cards, retrace's "Discard a land card." (`IEXcjBn3BXk 32:07.5`).
