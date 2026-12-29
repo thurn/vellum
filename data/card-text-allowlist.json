@@ -18563,5 +18563,74 @@
       "4",
       "4"
     ]
+  },
+  "Winds of Rath": {
+    "reason": "wording",
+    "note": "A creature that isn't an enchanted permanent is a creature that isn't enchanted.",
+    "missing": [],
+    "extra": [
+      "permanent"
+    ]
+  },
+  "Gyome, Master Chef": {
+    "reason": "wording",
+    "note": "Nontoken creatures that entered the battlefield under your control this turn are the ones you had enter this turn.",
+    "missing": [
+      "enter",
+      "had",
+      "you"
+    ],
+    "extra": [
+      "entered"
+    ]
+  },
+  "Determined Iteration": {
+    "reason": "wording",
+    "note": "\"It\" refers to the token created by populate, and \"that card\" refers to the same carried token.",
+    "diff": [
+      "Determined Iteration: at the beginning of combat on your turn , populate . [-the token created this way-] {+it+} gains haste . sacrifice [-it-] {+that card+} at the beginning of the next end step ."
+    ]
+  },
+  "Alicia Masters, Skilled Sculptor": {
+    "reason": "wording",
+    "note": "For each creature, its owner gaining control of it is the same as each player gaining control of all creatures they own.",
+    "missing": [
+      "own",
+      "player"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Loki, Lord of Misrule": {
+    "reason": "wording",
+    "note": "All creatures you control other than the targeted creature are the creatures other than the chosen creature.",
+    "missing": [
+      "chosen"
+    ],
+    "extra": []
+  },
+  "Tippy-Toe, Terrific Partner": {
+    "reason": "wording",
+    "note": "Creating those tokens plus a Food token under your control is the same as creating those tokens plus an additional Food token when you would create tokens.",
+    "missing": [
+      "additional",
+      "you"
+    ],
+    "extra": [
+      "control",
+      "your"
+    ],
+    "order": "create, create, food -> create, food, create"
+  },
+  "Pest Rescuer": {
+    "reason": "wording",
+    "note": "Controlling no Pest creature tokens is the same as not controlling a Pest creature token.",
+    "missing": [
+      "not"
+    ],
+    "extra": [
+      "no"
+    ]
   }
 }
