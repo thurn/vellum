@@ -2202,7 +2202,13 @@ public final class VellumForgeHarness {
                 chosen = alternatives.get(index);
             } else {
                 // Forge lists the alternatives it can pay, in the card's order, as Vellum does.
-                chosen = alternatives.get(0);
+                // It doesn't count mana, so an activation that tapped nothing, as
+                // "Reconfigure\u2014Pay {2} or {E}{E}{E}" paid with energy, takes the one of no mana.
+                boolean untapped = spell.isActivatedAbility()
+                        && (!step.has("taps") || step.getAsJsonArray("taps").isEmpty());
+                chosen = !untapped ? alternatives.get(0) : alternatives.stream()
+                        .filter(a -> a.getPayCosts().getTotalMana().isZero())
+                        .findFirst().orElse(alternatives.get(0));
             }
             if (blight != null) {
                 Cost payment = chosen.getPayCosts().copy();

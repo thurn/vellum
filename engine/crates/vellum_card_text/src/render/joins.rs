@@ -7,7 +7,7 @@ use super::words::list;
 use crate::effect::{
     Amount, Arrival, Effect, KeywordEffect, Objects, Players, PlayersEffect, Tally,
 };
-use crate::{Duration, Governed, RuleChange, When};
+use crate::{CounterKind, Duration, Governed, RuleChange, When};
 use crate::{Keywords, Modification, TargetSpec};
 use vellum_card::ManaGain;
 
@@ -351,6 +351,19 @@ pub(super) fn continues_with_then(before: &Effect, after: &Effect) -> bool {
             Effect::Modify {
                 modifications: [Modification::ModifyPtBy {
                     power: Amount::Count(_),
+                    ..
+                }],
+                ..
+            }
+        ) | (
+            // "You get {E}, then it gets +X/+X ..., where X is the amount of {E} you have."
+            Effect::AddPlayerCounters {
+                kind: CounterKind::Energy,
+                ..
+            },
+            Effect::Modify {
+                modifications: [Modification::ModifyPtBy {
+                    power: Amount::PlayerCounters(_, CounterKind::Energy),
                     ..
                 }],
                 ..

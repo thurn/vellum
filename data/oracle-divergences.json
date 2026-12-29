@@ -17480,5 +17480,27 @@
       "effect attempts to do something impossible, it does only as much as ",
       "possible.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Razorfield Ripper",
+    "scenario": [
+      "Two energy does not pay Razorfield Ripper's reconfigure but {2} does"
+    ],
+    "reason": [
+      "XMage offers the ability when no mana and too little energy can pay ",
+      "it, since its mana cost always says it can be paid"
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/costs/mana/ManaCostImpl.java#canPay"
+    ],
+    "cr": [
+      "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A ",
+      "player can't pay a cost without having the necessary resources to pay ",
+      "it fully. For example, a player with only 1 life can't pay a cost of 2 ",
+      "life, and a permanent that's already tapped can't be tapped to pay a ",
+      "cost. See rule 202, 'Mana Cost and Color,' and rule 602, 'Activating ",
+      "Activated Abilities.'\""
+    ]
   }
 ]

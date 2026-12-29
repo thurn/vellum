@@ -264,15 +264,21 @@ impl Ctx {
         }
         // Reconfigure's first ability, whose line says the second too (CR 702.151a).
         if ability.is_reconfigure() {
-            let mana = mana_text(cost.mana);
+            let (line, paid) = if cost.parts().is_empty() {
+                let mana = mana_text(cost.mana);
+                (format!("Reconfigure {mana}"), mana)
+            } else {
+                let paid = self.keyword_cost(cost);
+                (format!("Reconfigure\u{2014}{paid}."), paid)
+            };
             return Some(if reminder {
                 format!(
-                    "Reconfigure {mana} ({mana}: Attach to target creature you control; or \
-                     unattach from a creature. Reconfigure only as a sorcery. While attached, \
-                     this isn't a creature.)"
+                    "{line} ({paid}: Attach to target creature you control; or unattach from a \
+                     creature. Reconfigure only as a sorcery. While attached, this isn't a \
+                     creature.)"
                 )
             } else {
-                format!("Reconfigure {mana}")
+                line
             });
         }
         if let Some(line) = counter_keyword_line(ability, reminder) {
