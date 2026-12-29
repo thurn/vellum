@@ -206,7 +206,13 @@ impl RetryRecords {
                     };
                     let repair_note =
                         format!("repair commands after {prior} {ended}, before {next}");
-                    push_spans(&tx, &context, "land:retry-repair", &repair_note, &spans.covered)?;
+                    push_spans(
+                        &tx,
+                        &context,
+                        "land:retry-repair",
+                        &repair_note,
+                        &spans.covered,
+                    )?;
                     let wait_note =
                         format!("unattributed time after {prior} {ended}, before {next}");
                     push_spans(&tx, &context, "land:retry-wait", &wait_note, &spans.waits)?;

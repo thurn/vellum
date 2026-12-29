@@ -471,12 +471,7 @@ fn cloud_retry_waits_exclude_repair_commands_and_are_queued_once() {
             .unwrap();
         assert_eq!(serde_json::to_value(restarted).unwrap(), json);
         crate::outbox::flush(&conn(), hub.as_ref()).unwrap();
-        assert_retry_records(
-            &hub.stored_records(),
-            refused,
-            &gap,
-            overlapping,
-        );
+        assert_retry_records(&hub.stored_records(), refused, &gap, overlapping);
     }
 }
 

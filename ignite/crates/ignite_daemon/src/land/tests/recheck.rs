@@ -600,7 +600,14 @@ fn a_refusal_with_numbered_parts_suggests_only_the_failed_parts() {
     assert_eq!(landed.exit, Exit::Success, "{}", landed.text);
 
     crate::outbox::flush(&open(), world.hub.as_ref()).unwrap();
-    assert_retry_union(&world.hub.hub.stored_records(), refusal, 24.0, 20.0, &[(4.0, 4.0), (30.0, 6.0)], 30.0);
+    assert_retry_union(
+        &world.hub.hub.stored_records(),
+        refusal,
+        24.0,
+        20.0,
+        &[(4.0, 4.0), (30.0, 6.0)],
+        30.0,
+    );
 }
 
 fn assert_retry_union(
