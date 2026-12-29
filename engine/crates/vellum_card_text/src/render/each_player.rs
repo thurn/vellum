@@ -3,6 +3,7 @@
 //! control, then puts all cards they exiled this way onto the battlefield".
 
 use super::filters::Kind;
+use super::process::reveal_and_offer;
 use super::{Ctx, words};
 use crate::ChosenKind;
 use crate::Duration;
@@ -54,6 +55,9 @@ impl Ctx {
             return vec![format!(
                 "each opponent who doesn't control {object} loses {loses}"
             )];
+        }
+        if let Some(clauses) = reveal_and_offer(players, effect) {
+            return clauses;
         }
         if let Some(clauses) = self.any_player_may(players, starting_with_you, effect) {
             return clauses;
@@ -415,6 +419,8 @@ impl Ctx {
             | Players::OneOfChosen
             | Players::OtherChosen
             | Players::YouAndChosen
+            | Players::YouAndThatPlayer
+            | Players::YouAndAttacked
             | Players::Unable
             | Players::OpponentsUnable
             | Players::SacrificedThisWay

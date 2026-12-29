@@ -16,8 +16,9 @@ use crate::filter::Filter;
 /// ability's controller controls, the tenth counts each attacked planeswalker separately, the
 /// eleventh counts only attackers of opponents of the ability's controller, the twelfth counts
 /// only attackers of the player the ability's source enchants, the thirteenth counts only the
-/// attacks between that player and the ability's controller, and the fourteenth counts an attack on
-/// a planeswalker with those on the player who controls it.
+/// attacks between that player and the ability's controller, the fourteenth counts an attack on
+/// a planeswalker with those on the player who controls it, and the fifteenth counts only
+/// attackers of players and has the trigger record those players.
 ///
 /// The number is part of the trigger event, not an intervening "if" clause, so it is read
 /// once, as the attackers are declared: a creature removed from combat before the ability
@@ -226,6 +227,31 @@ impl Declared {
         self.0 & Self::BETWEEN != 0
     }
 
+    /// Count only the creatures that attack a player, and record which players those are.
+    const PLAYERS: u16 = 0x4000;
+
+    /// "Attack one or more players" ([CR 508.3e]): such an ability "triggers if one or more
+    /// creatures the first player controls are declared as attackers attacking the second player."
+    /// It triggers once for the declaration, however many players are attacked, and never for a
+    /// creature that attacks a planeswalker or a battle. Its effect names those players, and you, as
+    /// [`crate::Players::YouAndAttacked`]. Zurzoth, Chaos Rider.
+    ///
+    /// [CR 508.3e]: https://yawgatog.com/resources/magic-rules/#R5083e
+    #[must_use]
+    pub const fn at_players(self) -> Self {
+        Self(self.0 | Self::PLAYERS)
+    }
+
+    /// Whether only the creatures that attack players are counted, all of them together.
+    pub const fn is_at_players(self) -> bool {
+        self.0 & Self::PLAYERS != 0
+    }
+
+    /// Whether it is "one or more [attackers] attack one or more players" and nothing else.
+    pub const fn is_only_at_players(self) -> bool {
+        self.0 == Self::ANY.at_players().0
+    }
+
     /// The bits of the number.
     const NUMBER: u16 = 0x1f;
 
@@ -311,6 +337,18 @@ impl Trigger {
             Subject::ThisOr(others),
         )
         .whose(Players::You)
+    }
+
+    /// "Whenever one or more [attackers] you control attack one or more players"
+    /// ([`Declared::at_players`]). Zurzoth, Chaos Rider.
+    pub const fn attack_players(attackers: Filter) -> Trigger {
+        Trigger::attack_with(Players::You, attackers, Declared::ANY.at_players())
+    }
+
+    /// Whether it records the players that the creatures it counts attack
+    /// ([`Declared::at_players`]), which take the place of an amount.
+    pub const fn records_attacked_players(&self) -> bool {
+        matches!(self.event, TriggerEvent::PlayerAttacks(declared) if declared.is_at_players())
     }
 
     /// "Whenever [whose] attacks one or more planeswalkers you control"

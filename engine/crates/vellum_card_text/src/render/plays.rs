@@ -283,6 +283,8 @@ impl Ctx {
     pub(super) fn player_count(&mut self, players: Players) -> String {
         if players == Players::EachPlayer {
             "the number of players in the game".to_owned()
+        } else if let Players::WithNumber(crate::effect::NumberRank::Chose(place)) = players {
+            self.count_with_answer(place)
         } else {
             format!("the number of {}", self.player(players))
         }

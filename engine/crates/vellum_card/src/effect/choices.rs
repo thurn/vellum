@@ -841,6 +841,14 @@ pub enum ChoiceEffect {
     JoinMana { then: &'static super::Effect },
     /// "[Players] each secretly choose 1, 2, or 3" ([`super::Effect::secret_numbers`]).
     SecretNumbers { players: Players, max: u8 },
+    /// "Each opponent chooses money, friends, or secrets", "for each player, choose friend or foe"
+    /// ([`super::Effect::collect_options`]). Master of Ceremonies.
+    CollectOptions {
+        players: Players,
+        chooser: Players,
+        options: &'static [&'static str],
+        effects: &'static [super::Effect],
+    },
 }
 
 mod types;

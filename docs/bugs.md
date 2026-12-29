@@ -23,6 +23,15 @@ was not found and fixed in the same session. Newest first.
   keep it through one helper, `Run::sacrificing`. Guard: the scenarios in
   `engine/cards/cards_2024_h1/pip/three_dog_galaxy_news_dj.rs`, which both
   oracles play too.
+- When a player left a game of three or more while another player was answering
+  the same question about each player in turn (whose life total each player
+  gets, as Reverse the Sands asks), the answer given for the player who left was
+  taken for the next player. A resolution that starts over matches its old
+  answers to the new questions with `alike` in `stack/resolve/restarted.rs`,
+  which did not compare the player that the question is about (`Prompt::count`).
+  It now does, for the two purposes that ask so. Guard: the test
+  `an_answer_for_a_player_who_left_is_not_given_to_another` in
+  `vellum_rules_tests`.
 
 - An attacker that enlisted a creature got +0/+0 if that creature left the
   battlefield before enlist's "+X/+0" ability resolved. A trigger carries the

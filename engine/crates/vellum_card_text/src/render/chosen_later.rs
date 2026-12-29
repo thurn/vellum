@@ -62,6 +62,12 @@ impl Ctx {
                 unanimous,
                 mixed_first,
             } => self.secret_binary(options, unanimous, mixed_first),
+            ChoiceEffect::CollectOptions {
+                players,
+                chooser,
+                options,
+                effects,
+            } => self.collected(players, chooser, options, effects),
             ChoiceEffect::FlipUntilLossOrStop { rewards } => self.flip_or_stop(rewards),
             ChoiceEffect::PutChosenCounterKind {
                 objects,

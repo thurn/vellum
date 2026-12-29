@@ -388,10 +388,12 @@ impl Effect {
                 .tone_acc(target, kind)
                 .merge(other.tone_acc(target, kind)),
             Effect::OneOf(effects)
-            | Effect::Choice(crate::ChoiceEffect::OneOfBy { effects, .. }) => (effects.iter())
-                .fold(ToneAcc::None, |acc, effect| {
-                    acc.merge(effect.tone_acc(target, kind))
-                }),
+            | Effect::Choice(
+                crate::ChoiceEffect::OneOfBy { effects, .. }
+                | crate::ChoiceEffect::CollectOptions { effects, .. },
+            ) => (effects.iter()).fold(ToneAcc::None, |acc, effect| {
+                acc.merge(effect.tone_acc(target, kind))
+            }),
             Effect::If {
                 then, otherwise, ..
             } => {

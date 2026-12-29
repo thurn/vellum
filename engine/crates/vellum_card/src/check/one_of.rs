@@ -9,9 +9,10 @@ use crate::effect::{Branches, ChoiceEffect, Effect};
 /// An ability has at most one [`Effect::OneOf`], of two or more instructions
 /// ([`Malformed::OneOf`]), or one [`ChoiceEffect::ModifyOneOf`] or
 /// [`ChoiceEffect::ReturnEitherFace`], [`ChoiceEffect::Vote`], [`ChoiceEffect::SecretVote`],
-/// [`ChoiceEffect::SecretBinary`] or [`ChoiceEffect::SecretNumbers`] in its place: the prompt
-/// finds what it names in the ability ([`Ability::one_of`], [`Ability::modify_one_of`],
-/// [`Ability::returned_either_face`], [`Ability::vote_options`], [`Ability::secret_options`],
+/// [`ChoiceEffect::CollectOptions`], [`ChoiceEffect::SecretBinary`] or
+/// [`ChoiceEffect::SecretNumbers`] in its place: the prompt finds what it names in the ability
+/// ([`Ability::one_of`], [`Ability::modify_one_of`], [`Ability::returned_either_face`],
+/// [`Ability::vote_options`], [`Ability::collected_options`], [`Ability::secret_options`],
 /// [`Ability::chooses_secret_numbers`]).
 pub(super) const fn card(def: &CardDef) -> Checked {
     let mut f = 0;
@@ -66,7 +67,10 @@ const fn in_effect(effect: &Effect) -> usize {
             let own = if effects.len() < 2 { 2 } else { 1 };
             own + in_effects(effects)
         }
-        Branches::Sequence(effects) => in_effects(effects),
+        Branches::Sequence(effects) => {
+            let own = matches!(effect, Effect::Choice(ChoiceEffect::CollectOptions { .. }));
+            own as usize + in_effects(effects)
+        }
         Branches::If {
             then, otherwise, ..
         } => {

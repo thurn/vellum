@@ -99,6 +99,8 @@ impl Ctx {
             | Players::OneOfChosen
             | Players::OtherChosen
             | Players::YouAndChosen
+            | Players::YouAndThatPlayer
+            | Players::YouAndAttacked
             | Players::Unable
             | Players::OpponentsUnable
             | Players::SacrificedThisWay
@@ -150,6 +152,8 @@ impl Ctx {
             | Players::OneOfChosen
             | Players::OtherChosen
             | Players::YouAndChosen
+            | Players::YouAndThatPlayer
+            | Players::YouAndAttacked
             | Players::Unable
             | Players::OpponentsUnable
             | Players::SacrificedThisWay

@@ -229,6 +229,30 @@ impl Ability {
         })
     }
 
+    /// The options that players are given one answer each among as it resolves
+    /// ([`ChoiceEffect::CollectOptions`](super::ChoiceEffect::CollectOptions)), after the players and
+    /// who answers for them, if it asks that. The definition check allows an ability one.
+    pub fn collected_options(
+        &self,
+    ) -> Option<(super::Players, super::Players, &'static [&'static str])> {
+        let found = std::cell::Cell::new(None);
+        for effect in self.data_effects() {
+            effect.any(&|instruction| {
+                if let Effect::Choice(ChoiceEffect::CollectOptions {
+                    players,
+                    chooser,
+                    options,
+                    ..
+                }) = *instruction
+                {
+                    found.set(Some((players, chooser, options)));
+                }
+                found.get().is_some()
+            });
+        }
+        found.get()
+    }
+
     /// Whether the players vote in secret as it resolves ([`ChoiceEffect::asks_in_secret`]), for
     /// words, creatures or players. A secret choice that is no vote doesn't count.
     pub fn votes_in_secret(&self) -> bool {

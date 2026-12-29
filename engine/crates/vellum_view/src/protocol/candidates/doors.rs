@@ -177,7 +177,8 @@ pub(crate) fn choice_source<L: Layout>(t: &GameTable, obs: Observation<'_, L>) -
 
 /// The instruction at `place` of the [`vellum_card::Effect::OneOf`], or the option at `place` of
 /// the [`vellum_card::ChoiceEffect::ModifyOneOf`], the vote ([`vellum_card::Ability::vote_options`])
-/// or the [`vellum_card::ChoiceEffect::SecretBinary`], that the resolving spell or ability asks
+/// the [`vellum_card::ChoiceEffect::CollectOptions`] or the
+/// [`vellum_card::ChoiceEffect::SecretBinary`], that the resolving spell or ability asks
 /// about, as its card says it.
 fn instruction<L: Layout>(t: &GameTable, obs: Observation<'_, L>, place: u8) -> Option<String> {
     let entry = obs.resolving_entry()?;
@@ -190,6 +191,9 @@ fn instruction<L: Layout>(t: &GameTable, obs: Observation<'_, L>, place: u8) -> 
     // The option is the number itself.
     if ability.chooses_secret_numbers() {
         return Some(place.to_string());
+    }
+    if let Some((_, _, options)) = ability.collected_options() {
+        return Some(super::vote_option(options.get(usize::from(place))?));
     }
     if let Some(options) = ability.secret_options() {
         return Some(super::vote_option(options.get(usize::from(place))?));

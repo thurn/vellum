@@ -20840,5 +20840,13 @@
     "extra": [
       "spell"
     ]
+  },
+  "Zurzoth, Chaos Rider": {
+    "reason": "wording",
+    "note": "\"Their turn\" and \"that player's turn\" are both the turn of the opponent who drew the card.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
   }
 }

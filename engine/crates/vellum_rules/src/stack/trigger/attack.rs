@@ -97,9 +97,11 @@ pub(super) fn attack_trigger<L: Layout>(
             let attackers = attacking_you(s, declared, (you, subject.source), attackers);
             let attacking = subject.count(attackers, &words());
             if attacking > 0 && declared.admits(attacking) {
-                let count = (i64::try_from(attacking).ok())
-                    .and_then(L::Count::try_from_i64)
-                    .ok_or(Full::here())?;
+                let count = if declared.is_at_players() {
+                    super::attacked::players(subject, attackers, &words())?
+                } else {
+                    L::Count::try_from_u64(attacking).ok_or(Full::here())?
+                };
                 let ability = super::ability(subject.table, of);
                 let about = player_it_is_about(s, ability, player, attackers);
                 Some(TriggerInfo::new(None, about, count))
@@ -238,6 +240,13 @@ fn attacking_you<L: Layout>(
         })
     } else if declared.is_between_you_and_enchanted() {
         between(s, you, source, attackers)
+    } else if declared.is_at_players() {
+        attackers.filter(|slot| {
+            matches!(
+                s.object(slot).attack_target(),
+                Some(AttackTarget::Player(_))
+            )
+        })
     } else {
         attackers
     }

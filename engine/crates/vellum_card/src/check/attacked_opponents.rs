@@ -8,7 +8,25 @@
 use super::{Checked, Malformed};
 use crate::effect::Players;
 use crate::filter::Filter;
-use crate::trigger::{Subject, Trigger, TriggerEvent};
+use crate::trigger::{Declared, Subject, Trigger, TriggerEvent};
+
+/// "Whenever one or more Devils you control attack one or more players" is written only as
+/// [`Trigger::attack_players`]: whom it records takes the place of how many attack.
+const fn at_players(trigger: &Trigger, declared: Declared) -> Checked {
+    if matches!(trigger.event, TriggerEvent::PlayerAttacks(_))
+        && matches!(trigger.subject, Subject::A(_))
+        && matches!(trigger.whose, Players::You)
+        && declared.is_only_at_players()
+        && !trigger.delayed
+        && trigger.alternative.is_none()
+    {
+        Ok(())
+    } else {
+        Err(Malformed::NotYet(
+            "\"attack one or more players\" with a count of attackers, or of another player's",
+        ))
+    }
+}
 
 /// Whether `trigger`, if it is about attacks on opponents, on enchanted player, or between you and
 /// them, is written only as [`Trigger::your_opponents_are_attacked`],
@@ -20,6 +38,9 @@ pub(super) const fn check(trigger: &Trigger) -> Checked {
     else {
         return Ok(());
     };
+    if declared.is_at_players() {
+        return at_players(trigger, declared);
+    }
     if !declared.is_at_your_opponents()
         && !declared.is_at_enchanted_player()
         && !declared.is_between_you_and_enchanted()

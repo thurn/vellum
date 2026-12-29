@@ -1,7 +1,8 @@
 //! Votes ([`ChoiceEffect::Vote`], [`ChoiceEffect::SecretVote`]): how many options one may have, and how an instruction says it
 //! holds one. And votes for objects ([`ChoiceEffect::VoteForOne`]), what players vote for or
 //! choose in secret ([`ChoiceEffect::asks_in_secret`]), and mana that the players pay together
-//! ([`ChoiceEffect::JoinMana`]).
+//! ([`ChoiceEffect::JoinMana`]). And one answer for each player, which is no vote
+//! ([`ChoiceEffect::CollectOptions`]).
 
 use super::{ChoiceEffect, Effect, Objects, Players};
 use crate::Filter;
@@ -9,6 +10,20 @@ use crate::Filter;
 impl ChoiceEffect {
     /// The most options a [`ChoiceEffect::Vote`] has: a resolution keeps a tally for each.
     pub const MOST_VOTE_OPTIONS: usize = 4;
+
+    /// The most answers a [`ChoiceEffect::CollectOptions`] has: a resolution keeps the players who
+    /// gave each.
+    pub const MOST_COLLECTED: usize = 4;
+
+    /// The instructions of a [`ChoiceEffect::CollectOptions`], one for each answer.
+    #[must_use]
+    pub const fn after_collected(&self) -> Option<&'static [Effect]> {
+        if let ChoiceEffect::CollectOptions { effects, .. } = *self {
+            Some(effects)
+        } else {
+            None
+        }
+    }
 
     /// Whether players secretly vote ([`ChoiceEffect::SecretVote`],
     /// [`ChoiceEffect::SecretCreatureVote`], [`ChoiceEffect::SecretPlayerVote`]) or secretly
@@ -158,6 +173,38 @@ impl Effect {
     /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
     pub const fn secret_numbers(players: Players, max: u8) -> Effect {
         Effect::Choice(ChoiceEffect::SecretNumbers { players, max })
+    }
+
+    /// Records one answer for each player of `players`, then performs each option for its
+    /// respondents ([`ChoiceEffect::CollectOptions`]). The players are taken in turn order from the
+    /// active player ([CR 101.4]). Where `chooser` is the same players each answers for themselves,
+    /// and otherwise the one player it names answers for every one of them. Every player learns an
+    /// answer before the next is given. It is no vote, so nothing that changes votes changes it.
+    ///
+    /// Then the instruction of `effects` at the place of each option is carried out, in the order
+    /// written ([CR 608.2c]), and names the players with that answer as
+    /// [`crate::NumberRank::Chose`], as the instructions after this one still do. An option that
+    /// nobody has is passed over. With one option there are two `effects`: "each opponent may
+    /// [investigate]. Each opponent who doesn't loses 1 life". Each is then asked yes or no, and the
+    /// second is for those who decline.
+    ///
+    /// The definition check allows an ability one, of at most [`ChoiceEffect::MOST_COLLECTED`]
+    /// options.
+    ///
+    /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+    /// [CR 608.2c]: https://yawgatog.com/resources/magic-rules/#R6082c
+    pub const fn collect_options(
+        players: Players,
+        chooser: Players,
+        options: &'static [&'static str],
+        effects: &'static [Effect],
+    ) -> Effect {
+        Effect::Choice(ChoiceEffect::CollectOptions {
+            players,
+            chooser,
+            options,
+            effects,
+        })
     }
 
     /// How many options this instruction has the players vote among, if it is a vote.

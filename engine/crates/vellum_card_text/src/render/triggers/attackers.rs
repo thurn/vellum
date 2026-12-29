@@ -29,6 +29,9 @@ impl Ctx {
                  you or a planeswalker you control"
             );
         }
+        if declared.is_at_players() {
+            return self.attack_players_text(trigger);
+        }
         let (who, third) = self.trigger_player(trigger.whose);
         let attack = if third {
             format!("{who} attacks")
@@ -118,6 +121,16 @@ impl Ctx {
             return format!("whenever {how_many} {other}{attackers} attack");
         }
         format!("whenever {attack} with {how_many} {other}{attackers}")
+    }
+
+    /// "Whenever one or more Devils you control attack one or more players"
+    /// ([`Declared::at_players`]).
+    fn attack_players_text(&mut self, trigger: &Trigger) -> String {
+        let Subject::A(filter) = trigger.subject else {
+            unreachable!("the definition check allows no other subject");
+        };
+        let attackers = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
+        format!("whenever one or more {attackers} you control attack one or more players")
     }
 
     /// "Whenever one or more creatures attack you" ([`Declared::at_you`]), of any player's

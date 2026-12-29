@@ -5,6 +5,7 @@ use super::Ctx;
 use super::filters::Kind;
 use super::top_cards::looked_again;
 use super::words::with_article;
+use crate::effect::NumberRank;
 use crate::effect::{Amount, CastTerms, KeywordEffect, NextTime, Objects, Players};
 use crate::trigger::{Act, TriggerEvent};
 use crate::{Duration, Filter, TargetKind, Types, Zone};
@@ -628,6 +629,15 @@ impl Ctx {
             }
             Amount::NontokensExiledThisWay => {
                 "for each nontoken permanent exiled this way".to_owned()
+            }
+            Amount::Plus(
+                1,
+                &Amount::PlayerCount(Players::WithNumber(NumberRank::Chose(place))),
+            ) => {
+                format!(
+                    "X times, where X is one plus {}",
+                    self.count_with_answer(place)
+                )
             }
             _ => format!("X times, where X is {}", self.amount(times)),
         };

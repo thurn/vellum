@@ -662,6 +662,13 @@ fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
                 walk(outcome, shape, out);
             }
         }
+        // One answer for each player, then what each answer does.
+        Effect::Choice(choice) if let Some(effects) = choice.after_collected() => {
+            out.push(instruction("CollectOptions", shape));
+            for effect in effects {
+                walk(effect, shape, out);
+            }
+        }
         Effect::Choice(ChoiceEffect::JoinMana { then }) => {
             out.push(instruction("JoinMana", shape));
             walk(then, shape, out);

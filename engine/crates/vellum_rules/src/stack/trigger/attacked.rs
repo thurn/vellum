@@ -1,14 +1,18 @@
 //! What an ability that names "the player or planeswalker it's attacking" records as it triggers on
 //! one creature's attack or block ([`vellum_card::Recipients::AttackedBy`]), for a creature that
-//! has left combat by the time the ability resolves.
+//! has left combat by the time the ability resolves. And the players that a declaration attacks, for
+//! an ability that names "those players" ([`vellum_card::Players::YouAndAttacked`]).
 //!
 //! The trigger already holds the defending player (see CR 508.5), who is the player attacked. A
 //! planeswalker or a battle attacked in their place is carried beside the creature.
 //!
 //! Implements: none. The combat module declares the rules of attacking (see CR 508.1b).
 
-use vellum_card::Ability;
+use vellum_card::{Ability, Words};
+use vellum_kernel::Number as _;
 
+use super::subject::MatchSubject;
+use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::state::{AttackTarget, PendingTrigger, State};
@@ -34,4 +38,27 @@ pub(super) fn carry<L: Layout>(
     };
     pending.info = s.carry_attacked(pending.info, instead)?;
     Ok(())
+}
+
+/// The players that the subject's creatures among `attackers` attack, as a number with a bit for the
+/// seat of each: "you and those players each draw a card". It takes the place of the count of
+/// attackers, so the players stay the ones attacked, whatever becomes of the creatures.
+#[cold]
+#[inline(never)]
+pub(super) fn players<L: Layout>(
+    subject: &MatchSubject<L>,
+    attackers: Bitboard<L::Slot>,
+    words: &Words,
+) -> Result<L::Count, Full> {
+    let s = subject.state;
+    let mut seats = 0_u8;
+    for player in s.players().in_seat_order() {
+        let attacks = |slot| s.object(slot).attack_target() == Some(AttackTarget::Player(player));
+        if attackers
+            .any(|slot| attacks(slot) && subject.matches_attacker(s.object_ref(slot), *words))
+        {
+            seats |= 1 << player.index();
+        }
+    }
+    L::Count::try_from_i64(seats.into()).ok_or(Full::here())
 }

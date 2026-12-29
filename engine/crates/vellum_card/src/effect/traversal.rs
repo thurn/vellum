@@ -20,6 +20,10 @@ impl Effect {
         match self {
             Effect::Sequence(effects) => Branches::Sequence(effects),
             Effect::Throw(throw) => Branches::Sequence(throw.hit),
+            // Each option may be carried out, one after another.
+            Effect::Choice(super::ChoiceEffect::CollectOptions { effects, .. }) => {
+                Branches::Sequence(effects)
+            }
             Effect::OneOf(effects)
             | Effect::Choice(super::ChoiceEffect::OneOfBy { effects, .. }) => {
                 Branches::OneOf(effects)

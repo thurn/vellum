@@ -101,6 +101,8 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
             | Players::OneOfChosen
             | Players::OtherChosen
             | Players::YouAndChosen
+            | Players::YouAndThatPlayer
+            | Players::YouAndAttacked
             | Players::Unable
             | Players::OpponentsUnable
             | Players::SacrificedThisWay

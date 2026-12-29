@@ -17903,5 +17903,52 @@
       "retain all of its prior card types and subtypes other than creature ",
       "types, but replace any existing creature types.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Protection Racket",
+    "scenario": [
+      "Protection Racket reveals a new card for each opponent in turn order"
+    ],
+    "reason": [
+      "It repeats the process for the opponents in the order in which they ",
+      "joined the game, which its multiplayer tables don't take turns in, ",
+      "although the card says \"in turn order\"."
+    ],
+    "code": "Mage.Sets/src/mage/cards/p/ProtectionRacket.java#apply",
+    "cr": [
+      "CR 101.4 (https://yawgatog.com/resources/magic-rules/#R1014): \"If ",
+      "multiple players would make choices and/or take actions at the same ",
+      "time, the active player (the player whose turn it is) makes any ",
+      "choices required, then the next player in turn order (usually the ",
+      "player seated to the active player's left) makes any choices required, ",
+      "followed by the remaining nonactive players in turn order. Then the ",
+      "actions happen simultaneously. This rule is often referred to as the ",
+      "'Active Player, Nonactive Player (APNAP) order' rule.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Protection Racket",
+    "scenario": [
+      "Protection Racket doesn't ask an opponent who has too little life to ",
+      "pay"
+    ],
+    "reason": [
+      "It repeats the process for the opponents in the order in which they ",
+      "joined the game, which its multiplayer tables don't take turns in, ",
+      "although the card says \"in turn order\"."
+    ],
+    "code": "Mage.Sets/src/mage/cards/p/ProtectionRacket.java#apply",
+    "cr": [
+      "CR 101.4 (https://yawgatog.com/resources/magic-rules/#R1014): \"If ",
+      "multiple players would make choices and/or take actions at the same ",
+      "time, the active player (the player whose turn it is) makes any ",
+      "choices required, then the next player in turn order (usually the ",
+      "player seated to the active player's left) makes any choices required, ",
+      "followed by the remaining nonactive players in turn order. Then the ",
+      "actions happen simultaneously. This rule is often referred to as the ",
+      "'Active Player, Nonactive Player (APNAP) order' rule.\""
+    ]
   }
 ]

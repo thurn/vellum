@@ -76,6 +76,7 @@ def answered(
                 "otherwise on bottom)?",
                 "Otherwise, untaps all tapped",
                 '"Silence", "Snitch", source, game',
+                "ChooseFriendsAndFoes",
             )
         ):
             # These implementations use yes for the first of two effects.
