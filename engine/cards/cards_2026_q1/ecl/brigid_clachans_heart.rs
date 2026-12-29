@@ -30,39 +30,38 @@ const GREEN_OR_WHITE: Term = Term {
     uniform: true,
 };
 
-pub static CARD: CardDef = card_with_shape(
-    Card::BrigidClachansHeart,
-    PrintedShape::BrigidClachansHeart,
-    &[
-        Printed::BrigidClachansHeart
-            .abilities(&[
-                Ability::triggered(&Trigger::of(
-                    TriggerEvent::EntersOrTransformsInto,
-                    vellum_card::Subject::This,
-                ))
-                .effect(&create_tokens(you(), &KITHKIN, 1)),
-                Ability::triggered(&Trigger::step(TurnStep::PrecombatMain, Players::You)).effect(
-                    &sequence(&[
-                        may_pay(you(), mana("{G}")),
-                        if_then(if_you_do(), &transform(this())),
-                    ]),
-                ),
-            ])
-            .wordings(&[Wording::of(1).refers(&[(1, Reference::Name)])]),
-        Printed::BrigidDounsMind
-            .abilities(&[
-                Ability::mana_of(Cost::of_parts(&[CostPart::TAP]), &[GREEN_OR_WHITE]),
-                Ability::triggered(&Trigger::step(TurnStep::PrecombatMain, Players::You)).effect(
-                    &sequence(&[
-                        may_pay(you(), mana("{W}")),
-                        if_then(if_you_do(), &transform(this())),
-                    ]),
-                ),
-            ])
-            .wordings(&[Wording::of(1).refers(&[(1, Reference::Name)])]),
-    ],
-)
-.creating(&[&KITHKIN]);
+pub static CARD: CardDef =
+    card_with_shape(
+        Card::BrigidClachansHeart,
+        PrintedShape::BrigidClachansHeart,
+        &[
+            Printed::BrigidClachansHeart
+                .abilities(&[
+                    Ability::triggered(&Trigger::of(
+                        TriggerEvent::EntersOrTransformsInto,
+                        vellum_card::Subject::This,
+                    ))
+                    .effect(&create_tokens(you(), &KITHKIN, 1)),
+                    Ability::triggered(&Trigger::step(TurnStep::PrecombatMain, Players::You))
+                        .effect(&sequence(&[
+                            may_pay(you(), mana("{G}")),
+                            if_then(if_you_do(), &transform(this())),
+                        ])),
+                ])
+                .wordings(&[Wording::of(1).refers(&[(1, Reference::Name)])]),
+            Printed::BrigidDounsMind
+                .abilities(&[
+                    Ability::mana_of(Cost::of_parts(&[CostPart::TAP]), &[GREEN_OR_WHITE]),
+                    Ability::triggered(&Trigger::step(TurnStep::PrecombatMain, Players::You))
+                        .effect(&sequence(&[
+                            may_pay(you(), mana("{W}")),
+                            if_then(if_you_do(), &transform(this())),
+                        ])),
+                ])
+                .wordings(&[Wording::of(1).refers(&[(1, Reference::Name)])]),
+        ],
+    )
+    .creating(&[&KITHKIN]);
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {
