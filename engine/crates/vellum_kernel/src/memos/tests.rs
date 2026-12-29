@@ -114,6 +114,19 @@ fn a_memo_ends_as_its_permanent_changes_zones() {
 }
 
 #[test]
+fn mana_spent_stays_separate_by_source_mark() {
+    let (t, mut s, slots) = bears(1);
+    let slot = slots[0];
+    s.add_mana_spent_from(slot, 0, 1).unwrap();
+    s.add_mana_spent_from(slot, 1, 2).unwrap();
+    s.add_mana_spent_from(slot, 0, 3).unwrap();
+
+    assert_eq!(s.mana_spent_from(slot, 0), 4);
+    assert_eq!(s.mana_spent_from(slot, 1), 2);
+    assert_eq!(s.check_stores(&t), Ok(()));
+}
+
+#[test]
 fn chosen_names_omit_unknown_names_and_phased_out_permanents() {
     let (t, mut s, slots) = bears(2);
     let card = t.index_of(&BEAR).unwrap();
