@@ -10,7 +10,7 @@
 //!
 //! [CR 612.1]: https://yawgatog.com/resources/magic-rules/#R6121
 
-use vellum_card::{Ability, AlsoPays, Filter, ManaRestriction, ObjectAbility, ZoneSet};
+use vellum_card::{Ability, AlsoPays, Filter, ManaRestriction, ObjectAbility, Players, ZoneSet};
 use vellum_kernel::mana_memory::{RememberedMana, RestrictionId};
 
 use super::keyworded::pays_disturb;
@@ -39,6 +39,40 @@ impl<L: Layout> Paying<L> {
                         .caster
                         .is_some_and(|you| s.object(slot).owner() == Some(you)))
         })
+    }
+
+    /// Whether it is paid to cast a spell matching an ownership filter (`Filter::Owned` or
+    /// `Filter::Not(Filter::Owned)`), checked from the card's owner rather than its origin zone
+    /// (see [CR 108.3]): "The owner of a card in the game is the player who started the game with
+    /// it in their deck." Returns `None` for any other filter.
+    ///
+    /// [CR 108.3]: https://yawgatog.com/resources/magic-rules/#R1083
+    fn casts_ownership(&self, s: &State<L>, filter: Filter) -> Option<bool> {
+        let (negated, players) = if let Filter::Owned(players) = filter {
+            (false, players)
+        } else if let Filter::Not(&Filter::Owned(players)) = filter {
+            (true, players)
+        } else {
+            return None;
+        };
+        if !matches!(*players, Players::You | Players::EachOpponent) {
+            return None;
+        }
+        let slot = self
+            .object
+            .map(vellum_kernel::reference::Spell::slot)
+            .or(self.card_at);
+        let (Some(slot), Some(you)) = (slot, self.caster) else {
+            return Some(false);
+        };
+        let owner = s.object(slot).owner();
+        // An unowned card (e.g. in a shared deck) is not owned by the caster or their opponents.
+        let matches_owner = if *players == Players::You {
+            owner == Some(you)
+        } else {
+            owner.is_some_and(|owner| s.opponents_of(you).contains(owner))
+        };
+        Some(matches_owner != negated)
     }
 
     /// Whether `mana`, which a pool holds, may be spent on it.
@@ -127,6 +161,9 @@ impl<L: Layout> Paying<L> {
         if restriction.cast == Filter::YOUR_COMMANDER_CARD || restriction.cast == Filter::Commander
         {
             return self.casts_commander(s, restriction.cast != Filter::Commander);
+        }
+        if let Some(owned) = self.casts_ownership(s, restriction.cast) {
+            return owned;
         }
         if restriction.cast.reads_chosen() {
             let spelled = self.spelled(s, t, spell);

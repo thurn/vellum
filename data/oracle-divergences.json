@@ -16396,5 +16396,23 @@
       "it once it's on the battlefield, and continuous effects that already ",
       "exist and would apply to the permanent.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Discreet Retreat",
+    "scenario": [
+      "First outlaw spell triggers after a non-outlaw spell, and only once ",
+      "per turn"
+    ],
+    "reason": [
+      "DiscreetRetreat constructs ConditionalAnyColorManaAbility without ",
+      "oneChoice=true, granting 'Add two mana in any combination of colors' ",
+      "instead of 'Add two mana of any one color'."
+    ],
+    "code": "Mage.Sets/src/mage/cards/d/DiscreetRetreat.java#DiscreetRetreat",
+    "cr": [
+      "CR 106.1a (https://yawgatog.com/resources/magic-rules/#R1061a): ",
+      "\"There are five colors of mana: white, blue, black, red, and green.\""
+    ]
   }
 ]

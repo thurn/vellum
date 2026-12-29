@@ -26,10 +26,17 @@ pub(crate) fn may_pay_for(filter: Filter, spell: &Face, spelled: Option<&Spelled
     let may = |f: Filter| may_pay_for(f, spell, spelled);
     // Flashback is no characteristic a face alone says: an effect may give it, which
     // [`has_flashback`] reads of the card as the mana is paid.
-    // The face alone cannot identify a commander or its owner. Paying::accepts
+    // The face alone cannot identify a commander or a card's owner. Paying::accepts
     // checks the actual slot and caster before the mana can be spent.
-    if matches!(filter, Filter::HasFlashback | Filter::Commander)
-        || filter == Filter::YOUR_COMMANDER_CARD
+    if matches!(
+        filter,
+        Filter::HasFlashback
+            | Filter::Commander
+            | Filter::Owned(vellum_card::Players::You | vellum_card::Players::EachOpponent)
+            | Filter::Not(Filter::Owned(
+                vellum_card::Players::You | vellum_card::Players::EachOpponent
+            ))
+    ) || filter == Filter::YOUR_COMMANDER_CARD
     {
         return true;
     }

@@ -152,6 +152,15 @@ impl Ctx {
             }
             if spec.chosen_by_carried == Some(crate::CarriedChoice::ItsController) {
                 noun.suffix("of their choice".to_owned());
+            } else if spec.chosen_by_carried == Some(crate::CarriedChoice::CarriedPlayer) {
+                noun.before_opponents("of that player's choice".to_owned());
+                if let Some(slot) = noun
+                    .suffixes
+                    .iter_mut()
+                    .find(|s| s.text(false) == "an opponent controls")
+                {
+                    *slot = Suffix::Fixed("that one of your opponents controls".to_owned());
+                }
             }
             if spec.with_this && spec.kind == TargetKind::ExiledCard {
                 noun.suffix(format!("exiled with {}", self.this));

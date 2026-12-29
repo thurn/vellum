@@ -25,6 +25,9 @@ pub enum CarriedChoice {
     /// The controller of the object the ability triggered on, among whatever the spec's kind and
     /// filter allow: "target creature of their choice".
     ItsController,
+    /// The player carried by the trigger chooses within the original controller's filter: "of that
+    /// player's choice".
+    CarriedPlayer,
 }
 
 impl TargetSpec {
@@ -67,6 +70,24 @@ impl TargetSpec {
         TargetSpec {
             whose_carried: true,
             chosen_by_carried: Some(CarriedChoice::TheyControl),
+            ..self
+        }
+    }
+
+    /// The player carried by the trigger chooses within the original controller's filter
+    /// ([CR 115.1], [CR 603.3d]): "destroy target nonland permanent of that player's choice that
+    /// one of your opponents controls." Unlike [`TargetSpec::chosen_by_that_player`], this does
+    /// not require the chooser to control the target. The controller of the ability stays its
+    /// controller, so hexproof, protection, and relative filters such as "one of your opponents
+    /// controls" are read for them. Only a triggered ability carries a player. Bladegriff
+    /// Prototype.
+    ///
+    /// [CR 115.1]: https://yawgatog.com/resources/magic-rules/#R1151
+    /// [CR 603.3d]: https://yawgatog.com/resources/magic-rules/#R6033d
+    #[must_use]
+    pub const fn chosen_by_carried_player(self) -> TargetSpec {
+        TargetSpec {
+            chosen_by_carried: Some(CarriedChoice::CarriedPlayer),
             ..self
         }
     }

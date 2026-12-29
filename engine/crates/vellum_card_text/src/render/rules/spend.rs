@@ -256,6 +256,33 @@ impl Ctx {
         format!("activate an ability of {source}")
     }
 
+    /// "Spend this mana only to cast outlaw spells or activate abilities of outlaw sources."
+    fn spend_on_sources(
+        &mut self,
+        restriction: &ManaRestriction,
+        abilities: Filter,
+        made: &str,
+        spell: &str,
+        rider: &str,
+    ) -> String {
+        if matches!(restriction.cast, Filter::AnyOf([])) {
+            if abilities == Filter::Any {
+                return format!("Spend this mana only to activate abilities{rider}.");
+            }
+            let sources = self.noun(abilities, Kind::Source).plural(Kind::Source);
+            return format!("Spend this mana only to activate abilities of {sources}{rider}.");
+        }
+        if adds_several(made) && abilities != Filter::Any {
+            let spells = self.noun(restriction.cast, Kind::Spell).plural(Kind::Spell);
+            let sources = self.noun(abilities, Kind::Source).plural(Kind::Source);
+            return format!(
+                "Spend this mana only to cast {spells} or activate abilities of {sources}{rider}."
+            );
+        }
+        let activate = self.activate_of_source(abilities);
+        format!("Spend this mana only to cast {spell} or {activate}{rider}.")
+    }
+
     /// [`Ctx::spend_only`] less a rider that names the spells it is about.
     fn spend_only_on(&mut self, restriction: &'static ManaRestriction, made: &str) -> String {
         if restriction.also == AlsoPays::EverythingButGeneric {
@@ -294,20 +321,8 @@ impl Ctx {
                  {sources}{rider}."
             );
         }
-        if let AlsoPays::AbilitiesOfSources(&abilities) = restriction.also
-            && matches!(restriction.cast, Filter::AnyOf([]))
-        {
-            // "Spend this mana only to activate abilities."
-            if abilities == Filter::Any {
-                return format!("Spend this mana only to activate abilities{rider}.");
-            }
-            // "Spend this mana only to activate abilities of artifact sources."
-            let sources = self.noun(abilities, Kind::Source).plural(Kind::Source);
-            return format!("Spend this mana only to activate abilities of {sources}{rider}.");
-        }
         if let AlsoPays::AbilitiesOfSources(&abilities) = restriction.also {
-            let activate = self.activate_of_source(abilities);
-            return format!("Spend this mana only to cast {spell} or {activate}{rider}.");
+            return self.spend_on_sources(restriction, abilities, made, &spell, rider);
         }
         if let AlsoPays::AbilitiesOrColorlessCost(&abilities) = restriction.also {
             // "Spend this mana only to cast a colorless spell, activate an ability of a colorless

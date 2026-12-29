@@ -140,6 +140,7 @@ pub mod effects_and_piles;
 pub mod either_payment;
 pub mod eld_casting_mana;
 mod eldrazi_aggro;
+mod eligibility;
 mod elsewhere;
 mod elves;
 mod emblem_damage_limits;

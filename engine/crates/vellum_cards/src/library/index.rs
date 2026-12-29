@@ -160,6 +160,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     energy::BY_CARD,
     enlists_and_turn_counts::BY_CARD,
     eldrazi_aggro::BY_CARD,
+    eligibility::BY_CARD,
     elsewhere::BY_CARD,
     elves::BY_CARD,
     equip_costs::BY_CARD,
