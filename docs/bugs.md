@@ -44,11 +44,14 @@ was not found and fixed in the same session. Newest first.
 - Casting Venerated Loxodon could panic when several creatures had to
   convoke it from one stack of tokens. The cast counted every token, but
   checking a choice beside a mana creature excluded the whole stack. The
+- Casting Venerated Loxodon could panic when several creatures had to convoke it
+  from one stack of tokens. The cast counted every token, but checking a choice
+  beside a mana creature excluded the whole stack. The
   [fix](https://github.com/thurn/vellum/commit/ee6e2e24b946e3b514425952c38aafe9f2f8fb73)
   simulates tapping just one token. The regression test
-  `two_tokens_from_one_stack_convoke_beside_a_mana_creature` pays a white
-  symbol and a generic mana with tokens from a stack of two or six, leaving
-  the mana creature to pay the green symbol.
+  `two_tokens_from_one_stack_convoke_beside_a_mana_creature` pays a white symbol
+  and a generic mana with tokens from a stack of two or six, leaving the mana
+  creature to pay the green symbol.
 
 - While writing `Turtles Forever`, a player with `Panglacial Wurm` was offered
   the cast after finding a card, and its costs could mill that card, which still
