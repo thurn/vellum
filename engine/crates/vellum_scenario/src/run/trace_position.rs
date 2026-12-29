@@ -6,12 +6,14 @@ use vellum_card::FlashbackCost;
 use vellum_engine::card::{Keywords, Prompt, Purpose, Types};
 use vellum_engine::chance::Random;
 use vellum_engine::event::Event;
-use vellum_engine::state::{CastStep, CounterKind, Pending};
+use vellum_engine::layout::Queue as _;
+use vellum_engine::state::{CastStep, CounterKind, Pending, StackEntry, StackItem};
 use vellum_engine::{
     Choice, DecisionKind, GameTable, Layout, Opt, State, Step, Zone, ZoneKey, view,
 };
 
 use super::{Runner, answer};
+use crate::report::{RandomActivation, RandomTarget};
 use crate::{
     CoinFlip, Combatant, CountersPut, DieRoll, DoorOffer, GivesUp, ManaMade, ManaTapPayment, Offer,
     Position,
@@ -21,6 +23,7 @@ use crate::{
 struct PositionEvents {
     flips: Vec<CoinFlip>,
     rolls: Vec<DieRoll>,
+    random_activation: Option<RandomActivation>,
     taps: Vec<&'static str>,
     mana: Vec<ManaMade>,
     tap_payments: Vec<ManaTapPayment>,
@@ -35,11 +38,21 @@ impl<L: Layout> Runner<L> {
         let mut taps = Vec::new();
         let mut made = Vec::new();
         let mut counters = Vec::new();
+        let mut activation = None;
+        let mut ability_count = 0;
+        let mut rolled_die = false;
         self.note_mana_sources();
         self.events_read = 0;
         for e in self.events.drain() {
             match e {
                 Event::Tap { object, .. } => taps.push(object),
+                Event::Ability { entry } => {
+                    ability_count += 1;
+                    if matches!(entry.item, StackItem::Activated { .. }) {
+                        activation = Some(entry);
+                    }
+                }
+                Event::DieRolled { .. } => rolled_die = true,
                 Event::CountersAdded { object, amount, .. } => counters.push((object, amount)),
                 Event::ManaTapPayment { source, spent } => {
                     if let Some(tap) = taps.iter().rposition(|&object| object == source) {
@@ -88,6 +101,15 @@ impl<L: Layout> Runner<L> {
                 })
                 .collect();
         }
+        // A draw for a target appears in the chance trace as a roll, but the game never rolled
+        // a die. Only associate the draw with an activation when it is the only possible one.
+        if ability_count == 1
+            && !rolled_die
+            && let [roll] = events.rolls.as_slice()
+            && let Some(entry) = activation.filter(|entry| entry.controller() == roll.player)
+        {
+            events.random_activation = self.random_activation(&entry);
+        }
         // A permanent by the name it had when the previous action began, should it have left
         // the battlefield since, as a source that sacrifices itself for mana.
         let named = |object| {
@@ -118,6 +140,35 @@ impl<L: Layout> Runner<L> {
             })
             .collect();
         events
+    }
+
+    fn random_activation(&self, entry: &StackEntry<L>) -> Option<RandomActivation> {
+        let [spec] = entry.ability_in(&self.t)?.targets() else {
+            return None;
+        };
+        let [target] = entry.targets.as_slice() else {
+            return None;
+        };
+        if !spec.random {
+            return None;
+        }
+        let target = if let Some(player) = target.as_player() {
+            RandomTarget::Player { player }
+        } else {
+            let object = target.as_object()?;
+            if !self.s.is_current(object) || self.s.object(object.slot).zone() != Zone::Battlefield
+            {
+                return None;
+            }
+            RandomTarget::Permanent {
+                object: self.snapshot_ref(object.slot),
+            }
+        };
+        Some(RandomActivation {
+            source: self.name(entry.source()?.slot),
+            player: entry.controller(),
+            target,
+        })
     }
 
     /// Whether the mana that the permanent in `slot` makes is plain mana to an oracle, though the
@@ -300,6 +351,7 @@ impl<L: Layout> Runner<L> {
             kept,
             flips: events.flips,
             rolls: events.rolls,
+            random_activation: events.random_activation,
             taps: events.taps,
             pools: self
                 .s

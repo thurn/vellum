@@ -158,6 +158,19 @@ def test_a_spell_xmage_needs_a_target_for_is_refused_without_one() -> None:
         refuse_card_bugs(setup, [*at_player, resolve])
 
 
+def test_graveyard_life_loss_diverges_if_a_player_leaves_cards() -> None:
+    setup: Json = {"players": [{}, {}]}
+    position: Json = {"purpose": "choose", "stack": [{"name": "Grave Consequences"}]}
+    pick: Json = {
+        "action": "Answer",
+        "kind": "ChooseUpTo",
+        "pick": {"pick": "Card", "card": "Forest"},
+    }
+    refuse_card_bugs(setup, [pick], [position])
+    with pytest.raises(Unsupported, match="takes all life"):
+        refuse_card_bugs(setup, [pick | {"pick": {"pick": "Done"}}], [position])
+
+
 def test_a_painland_taps_one_color_though_a_sentence_follows() -> None:
     paragraph = "{T}: Add {R} or {W}. This land deals 1 damage to you."
     assert split_color_tap([paragraph], ["Red", "White"])

@@ -51,7 +51,11 @@ from .moved_counters import add_moved, replays_move
 from .oracle_choices import forge_color_sets, forge_purpose
 from .oracle_counters import FORGE_ENUM_COUNTERS, require_counter
 from .outlets import refuse_outlet_payments
-from .random_choices import refuse_random_choices, refuse_random_piles
+from .random_choices import (
+    activation_target,
+    refuse_random_choices,
+    refuse_random_piles,
+)
 from .keyword_bits import CHOSEN_KEYWORDS
 from .xmage_choices import counter_kind_name
 from .casting_facts import FACE_DOWN_KEYWORDS
@@ -640,6 +644,15 @@ def export(
                         if declined:
                             continue
                     steps.append(converted)
+                    if (target := activation_target(actions, trace, i)) is not None:
+                        steps.append(
+                            {
+                                "op": "answer",
+                                "player": converted["player"],
+                                "kind": "RandomTarget",
+                                "pick": target,
+                            }
+                        )
             steps = forge_color_sets(steps)
             scenario: JsonObject = {
                 "card": entry["card"],
@@ -687,7 +700,8 @@ def export(
                 ]
                 scenario["rolls"] = [
                     roll
-                    for position in positions
+                    for i, position in enumerate(positions)
+                    if activation_target(actions, trace, i - 1) is None
                     for roll in cast(list[JsonObject], position.get("rolls", []))
                 ]
             exported.append(forge_spelled(scenario))

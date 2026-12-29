@@ -11,11 +11,30 @@ from __future__ import annotations
 
 import re
 from collections import Counter
+from collections.abc import Sequence
 from typing import cast
 
 from .card_facts import Cards, Json, Unsupported
 
 _DISCARDED_THIS_WAY: re.Pattern[str] = re.compile(r"\bif\b[^.]*\bdiscarded this way\b")
+
+
+def activation_target(
+    actions: Sequence[Json], trace: Sequence[Json], i: int
+) -> Json | None:
+    """The target Vellum drew during an activation that finished before the next action."""
+    if (
+        not 0 <= i < min(len(actions), len(trace) - 1)
+        or actions[i]["action"] != "Activate"
+    ):
+        return None
+    activation = cast(Json, trace[i + 1].get("random_activation", {}))
+    if (activation.get("source"), activation.get("player")) == (
+        actions[i]["card"],
+        actions[i]["player"],
+    ):
+        return cast(Json, activation["target"])
+    return None
 
 
 def refuse_random_choices(cards: Cards, setup: Json) -> None:

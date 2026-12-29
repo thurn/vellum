@@ -66,7 +66,8 @@ def _export_one(
         )
         refuse_random_choices(writer.cards, writer.setup)
         refuse_random_piles(writer.cards, entry)
-        refuse_card_bugs(writer.setup, cast(list[Json], entry["actions"]))
+        random_trace = trace if export.card == "Generated" else []
+        refuse_card_bugs(writer.setup, cast(list[Json], entry["actions"]), random_trace)
         writer.run()
     except Unsupported as e:
         export.unsupported = str(e)

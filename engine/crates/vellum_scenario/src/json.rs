@@ -414,7 +414,7 @@ fn color_names<S: Serializer>(colors: &Colors, s: S) -> Result<S::Ok, S::Error> 
 
 #[derive(Serialize)]
 #[serde(remote = "SnapshotRef")]
-struct SnapshotRefDef {
+pub(crate) struct SnapshotRefDef {
     #[serde(serialize_with = "variant")]
     zone: Zone,
     #[serde(serialize_with = "seat")]

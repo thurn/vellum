@@ -3311,9 +3311,19 @@ public final class VellumForgeHarness {
                         : shares.size();
                 List<GameObject> chosen = new ArrayList<>();
                 for (int i = 0; i < wanted; i++) {
+                    JsonObject randomPick = takeFollowing(player, Set.of("RandomTarget"));
                     JsonObject pick = takeFollowing(player, Set.of("Target"));
                     GameObject target;
-                    if (pick != null) {
+                    if (randomPick != null) {
+                        if (!tr.isRandomTarget() || pick != null) {
+                            throw new StepFailed("Forge does not draw a random target for " + part);
+                        }
+                        target = randomPick.has("object") ? snapshotObject(randomPick.getAsJsonObject("object"))
+                                : player(randomPick);
+                        if (!candidates.contains(target)) {
+                            throw new StepFailed("random target " + target + " is not among " + candidates);
+                        }
+                    } else if (pick != null) {
                         target = resolvePick(pick, candidates);
                     } else if (!candidates.isEmpty() && next >= steps.size()) {
                         // The scenario ends with this target still to be chosen, and compares
@@ -4115,6 +4125,8 @@ public final class VellumForgeHarness {
         private final Run run;
         // What the script picked since this player's last priority, in its order.
         private final List<Object> lastPicks = new ArrayList<>();
+        // A graveyard selection that Forge asks for as a count followed by that many cards.
+        private List<Card> countedGraveyardPicks = List.of();
         // The answer to a cast offer that chose the card Forge is about to cast.
         private JsonObject offered;
         // Whether the last `pickMany` ended because the script had no further answer, not Done.
@@ -6055,6 +6067,12 @@ public final class VellumForgeHarness {
             if (sa != null && sa.isHarmonize()) {
                 return harmonizePower();
             }
+            if (min == 0 && "number of cards in your graveyard to exile".equals(title)) {
+                var picks = pickMany(List.copyOf(player.getCardsIn(ZoneType.Graveyard)), min, max,
+                        title, Set.of("ChooseUpTo"), Set.of("ChooseUpTo"));
+                countedGraveyardPicks = picks == null ? List.of() : picks;
+                return countedGraveyardPicks.size();
+            }
             JsonObject chosen = run.takeFollowingFor(player, "choose-number");
             if (chosen != null) {
                 return counters(chosen, min, max);
@@ -6568,6 +6586,14 @@ public final class VellumForgeHarness {
 
         @Override
         public CardCollectionView chooseCardsForEffect(CardCollectionView options, SpellAbility sa, String title, int min, int max, boolean isOptional, Map<String, Object> params) {
+            if (!countedGraveyardPicks.isEmpty()) {
+                List<Card> picks = countedGraveyardPicks;
+                countedGraveyardPicks = List.of();
+                if (picks.size() != max || !options.containsAll(picks)) {
+                    throw new StepFailed("counted graveyard picks " + picks + " among " + options);
+                }
+                return new CardCollection(picks);
+            }
             if (distributes(sa)) {
                 List<Card> remaining = new ArrayList<>(options);
                 CardCollection picked = new CardCollection();

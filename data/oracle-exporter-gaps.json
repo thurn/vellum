@@ -9424,42 +9424,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Goblin Test Pilot",
-    "scenario": "Goblin Test Pilot's target drawn at random can be its controller",
-    "gap": "Vellum draws the target of the Pilot with a die roll that the scenario fixes. XMage draws it from its own random numbers, so the exporter cannot make it draw the same one."
-  },
-  {
-    "oracle": "forge",
-    "card": "Goblin Test Pilot",
-    "scenario": "Goblin Test Pilot's target drawn at random can be its controller",
-    "gap": "Vellum draws the target of the Pilot with a die roll that the scenario fixes. The exporter records no target for it, so the Forge harness cannot make it draw the same one."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Goblin Test Pilot",
-    "scenario": "Goblin Test Pilot's target drawn at random can be itself",
-    "gap": "Vellum draws the target of the Pilot with a die roll that the scenario fixes. XMage draws it from its own random numbers, so the exporter cannot make it draw the same one."
-  },
-  {
-    "oracle": "forge",
-    "card": "Goblin Test Pilot",
-    "scenario": "Goblin Test Pilot's target drawn at random can be itself",
-    "gap": "Vellum draws the target of the Pilot with a die roll that the scenario fixes. The exporter records no target for it, so the Forge harness cannot make it draw the same one."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Goblin Test Pilot",
-    "scenario": "Goblin Test Pilot's target drawn at random can be the opponent",
-    "gap": "Vellum draws the target of the Pilot with a die roll that the scenario fixes. XMage draws it from its own random numbers, so the exporter cannot make it draw the same one."
-  },
-  {
-    "oracle": "forge",
-    "card": "Goblin Test Pilot",
-    "scenario": "Goblin Test Pilot's target drawn at random can be the opponent",
-    "gap": "Vellum draws the target of the Pilot with a die roll that the scenario fixes. The exporter records no target for it, so the Forge harness cannot make it draw the same one."
-  },
-  {
-    "oracle": "xmage",
     "card": "Scab-Clan Giant",
     "scenario": "Scab-Clan Giant fights the creature drawn at random, not one chosen",
     "gap": "Vellum draws the target of the Giant with a die roll that the scenario fixes. XMage draws it from its own random numbers, so the exporter cannot make it draw the same one."
@@ -12604,12 +12568,6 @@
     "gap": "The Aura returns after the enchanted creature dies and its old controller chooses the other player's creature. XMage stops with the script's later actions unrun (\"Player PlayerA must have 0 actions but found 64\"); the cause on XMage's side was not determined. Forge plays the scenario successfully."
   },
   {
-    "oracle": "forge",
-    "card": "Grave Consequences",
-    "scenario": "generated 5: cast from hand with three cards in your graveyard",
-    "gap": "The harness finds no Forge question that matches Vellum's choice of graveyard cards to exile, so it passes priority until the game ends with the scripted answer unused."
-  },
-  {
     "oracle": "xmage",
     "card": "Grave Consequences",
     "scenario": "generated 5: cast from hand with three cards in your graveyard",
@@ -12622,22 +12580,10 @@
     "gap": "The script queues no target for the upkeep trigger of the later turn that XMage asks for, so XMage stops with a missing target."
   },
   {
-    "oracle": "forge",
-    "card": "Grave Consequences",
-    "scenario": "Grave Consequences costs life only for the cards a player leaves in the graveyard",
-    "gap": "The harness finds no Forge question that matches Vellum's choice of graveyard cards to exile, so it passes priority until the game ends with the scripted answer unused."
-  },
-  {
     "oracle": "xmage",
     "card": "Grave Consequences",
     "scenario": "Grave Consequences costs life only for the cards a player leaves in the graveyard",
     "gap": "The script's answers to the choice of graveyard cards to exile do not drive XMage's one question for any number of cards, and XMage ends with every scripted action unused."
-  },
-  {
-    "oracle": "forge",
-    "card": "Grave Consequences",
-    "scenario": "generated 1: cast from hand",
-    "gap": "The harness finds no Forge question that matches Vellum's choice of graveyard cards to exile, so it passes priority until the game ends with the scripted answer unused."
   },
   {
     "oracle": "xmage",

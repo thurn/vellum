@@ -243,6 +243,15 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         }
     }
 
+    private static final class RandomActivation extends PlayerAction {
+        private final String target;
+
+        RandomActivation(int turn, PhaseStep step, String selector, String target) {
+            super("activate with a random target", turn, step, selector);
+            this.target = target;
+        }
+    }
+
     protected static final class ManaTap {
         private final String name;
         private final String ability;
@@ -1890,6 +1899,11 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 if (action instanceof PoolCommand) {
                     return payFromPool((PoolCommand) action, game);
                 }
+                if (action instanceof RandomActivation) {
+                    activateWithRandomTarget((RandomActivation) action, game);
+                    finish(action);
+                    return true;
+                }
                 if (action instanceof CastCommand) {
                     CastCommand cast = (CastCommand) action;
                     castCost = cast.cost;
@@ -1924,6 +1938,37 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 break;
             }
             return super.priority(game);
+        }
+
+        private void activateWithRandomTarget(RandomActivation action, Game game) {
+            String selector = action.getAction();
+            ActivatedAbility chosen = getPlayable(game, true).stream()
+                    .filter(ability -> hasAbilityTargetNameOrAlias(game, ability, selector))
+                    .findFirst().orElseThrow(() -> new AssertionError("could not find " + selector)).copy();
+            var adjuster = chosen.getTargetAdjuster();
+            // XMage draws inside TargetImpl, bypassing TestPlayer's choice queue. Supply the
+            // result while the ability announces targets so its normal target events still fire.
+            chosen.setTargetAdjuster((ability, liveGame) -> {
+                if (adjuster != null) {
+                    adjuster.adjustTargets(ability, liveGame);
+                }
+                Assert.assertEquals("number of target specifications for " + selector, 1, ability.getTargets().size());
+                Target target = ability.getTargets().get(0);
+                Assert.assertTrue(selector + " must draw one random target",
+                        target.isRandom() && target.getMaxNumberOfTargets() == 1);
+                UUID id = target.possibleTargets(getId(), ability, liveGame).stream()
+                        .filter(candidate -> {
+                            if (action.target.startsWith("targetPlayer=")) {
+                                Player player = liveGame.getPlayer(candidate);
+                                return player != null && player.getName().equals(action.target.substring(13));
+                            }
+                            return hasObjectTargetNameOrAlias(liveGame.getObject(candidate), action.target);
+                        })
+                        .findFirst().orElseThrow(() -> new AssertionError("illegal random target " + action.target));
+                target.addTarget(id, ability, liveGame);
+                Assert.assertTrue("random target was not selected for " + selector, target.isChoiceSelected());
+            });
+            Assert.assertTrue("could not activate " + selector, activateAbility(chosen, game));
         }
 
         /** Activates an ability with {X} that XMage's list of playable abilities leaves out. */
@@ -2071,7 +2116,14 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 payment = cast.payment == null ? null : new PaymentReplay(cast.payment);
             }
             try {
-                boolean result = super.priority(game);
+                boolean result;
+                if (command.paid instanceof RandomActivation) {
+                    activateWithRandomTarget((RandomActivation) command.paid, game);
+                    finish(command);
+                    result = true;
+                } else {
+                    result = super.priority(game);
+                }
                 if (!getActions().contains(command)) {
                     Assert.assertTrue("XMage did not offer " + castCost,
                             castCost == null || NORMAL_COST.equals(castCost));
@@ -2177,6 +2229,10 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
     /** `player` passes priority at its first priority in this turn and step. */
     protected void passPriority(int turn, PhaseStep step, TestPlayer player) {
         player.addAction(new PlayerAction("pass priority", turn, step, PASS));
+    }
+
+    protected void activateWithRandomTarget(int turn, PhaseStep step, TestPlayer player, String selector, String target) {
+        player.addAction(new RandomActivation(turn, step, selector, target));
     }
 
     /**

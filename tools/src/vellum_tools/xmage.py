@@ -36,6 +36,7 @@ from collections import Counter
 from typing import cast
 
 from . import (
+    xmage_actions,
     xmage_answer,
     xmage_arrange,
     xmage_assert,
@@ -45,15 +46,9 @@ from . import (
     xmage_division,
     xmage_exile,
     xmage_forced,
-    xmage_gift,
     xmage_guards,
     xmage_java,
-    xmage_mana_choice,
-    xmage_pool,
-    xmage_retarget,
-    xmage_recorded_mana,
     xmage_stack,
-    xmage_waterbend,
 )
 from .card_facts import (
     Cards,
@@ -65,27 +60,20 @@ from .trace_answers import xmage_as_their_own
 from . import moved_counters, xmage_counters, xmage_start
 from .xmage_start import life_setup
 from .xmage_take import (
-    activated_take,
     flush_look_take,
     settle_unfinished,
     skip_absent_pick,
-    take_leading_permanent,
-    take_targets,
 )
-from .xmage_exile import asked_costs
-from .xmage_cast_choices import cast_choices
 from .xmage_payment import Payments
 from .xmage_meld import meld_partner
 from . import xmage_trace
+from .random_choices import activation_target
 from .xmage_trace import (
     Combat,
-    ObjectPayment,
     Position,
-    resolved_above,
     resolution_skips,
 )
 from .xmage_java import (
-    REPEATED,
     battlefield_card,
     COUNTERS,
     EVERY_TURN,
@@ -96,7 +84,6 @@ from .xmage_java import (
     activate_on_stack,
     java_string,
     mode_choice,
-    spell_cast,
     sideboard_setup_cards,
     turn_face_up_rule,
 )
@@ -175,6 +162,7 @@ class Exporter:
         self.assert_stack: tuple[str, list[Json]] | None = None
         # Text of the last activated ability, for resolution-time skip checks.
         self.activated_text: str = ""
+        self.random_targets: dict[int, Json] = {}
         # The resolving object and kind of the last answer, for XMage's untap shortcut.
         self.last_answer: tuple[str | None, str] = (None, "")
         self.hidden_picks = 0
@@ -304,6 +292,11 @@ class Exporter:
             xmage_as_their_own(a, raw[i]) if i < len(raw) else a
             for i, a in enumerate(self.actions)
         ]
+        self.random_targets = {
+            i: target
+            for i in range(len(actions))
+            if (target := activation_target(actions, raw, i)) is not None
+        }
         for i, (action, p) in enumerate(zip(actions, trace)):
             self.index = i
             if p.kind == "X" and i > 0 and trace[i - 1].kind == "Mode":
@@ -315,7 +308,7 @@ class Exporter:
             self.unasked(p)
             xmage_forced.refuse_unaskable(self, p)
             # A roll precedes the picks among its results, which XMage takes from one queue.
-            for roll in p.rolls:
+            for roll in p.rolls if i - 1 not in self.random_targets else []:
                 result = roll["result"]
                 self.emit(f"setDieRollResult({self.player(roll['player'])}, {result});")
             xmage_answer.forced_answers(self, p)
@@ -585,145 +578,7 @@ class Exporter:
         self.emit(activate_on_stack(self.at(p), who, text, p.topmost_spell()))
 
     def cast(self, action: Json, p: Position) -> None:
-        self.conspire_taps_pending = 0
-        who = self.player(action["player"])
-        card = cast(str, action["card"])
-        face = cast(int, action["face"])
-        chosen = spell_cast(self.cards, card, face, p.supported_castings(action))
-        xmage_retarget.cast_changer(self, card, who)
-        xmage_guards.refuse_payment_taken_unasked(
-            self.cards.card_of(card), self.faces.oracle.get(card, "")
-        )
-        name = chosen.command
-        name += xmage_exile.using_plot(self, action)
-        if xmage_exile.own_ability_cast(self, action, p, face):
-            return
-        no_mana = self.cards.forbids_spending_mana(card, face)
-        objects = ObjectPayment.after_cast(self.actions, self.trace, self.index)
-        # A split card is cast from its graveyard as one of its halves, never fused.
-        split_half = self.cards.shapes.get(card) in ("Split", "Room") and face in (0, 1)
-        whole = face == 0 and name == card
-        if card in p.flashback and name == chosen.name and (whole or split_half):
-            if objects is not None:
-                raise Unsupported("flashback with convoke or improvise")
-            xmage_exile.flashback(self, action, p, name)
-            return
-        missed_passes = self.prepare(who, p, starts=True)
-        xmage_costs.phyrexian_life(self, who, self.faces.mana_cost.get(card, ""))
-        xmage_stack.wait_for_top(self, who, p, missed_passes=missed_passes)
-        # Even tapping a mana source gives the other test player another priority.
-        # Wait for the earlier trigger before starting to pay for the response.
-        spell = p.topmost_spell()
-        if spell is not None and not self.cards.targets_abilities(card, chosen.face):
-            self.lines.extend(
-                resolved_above(
-                    self.trace, self.index, self.at(p), who, self.cards.split_second
-                )
-            )
-        cast_payment = None
-        if objects is None:
-            paid = self.payment()
-            cast_payment = self.payments.for_triggering_cast(who, p, paid)
-            if cast_payment is None and face == 0 and not action["costs"]:
-                cast_payment = xmage_recorded_mana.for_cast(self, who, p, paid, card)
-            if cast_payment is None:
-                self.pay(who, p, None)
-        else:
-            if objects.delve and objects.objects and not no_mana:
-                raise Unsupported("delve combined with convoke or improvise")
-            cost = self.faces.mana_cost.get(card, "")
-            if (
-                face != 0
-                or action["costs"]
-                or any(s in cost for s in ("{S}", "{C}"))
-                or "/" in cost
-                and not no_mana
-            ):
-                raise Unsupported(f"{objects.purpose} with a nonstandard mana cost")
-            self.taken.update(map(id, objects.answers))
-        # XMage's stack clause asks for a spell anywhere on the stack, so a cast in response to
-        # an ability above a spell (a storm trigger above its spell) waits for that spell too.
-        targets = "TestPlayer.NO_TARGET"
-        targets_in_cast = self.cards.targets_in_cast(card, chosen.face)
-        if self.cards.targets_abilities(card, chosen.face):
-            names = take_targets(self, action["player"])
-            spells_by_name = {item["name"] for item in p.stack if item["spell"]}
-            targets = java_string(
-                "^".join(
-                    n if targets_in_cast and n in spells_by_name else p.stack_ability(n)
-                    for n in names
-                )
-            )
-            # XMage names the ability by its prefix alone and takes any ability on the stack,
-            # so the cast waits for the stack Vellum cast it at.
-            self.emit(p.stack_wait(self.at(p), who))
-        elif targets_in_cast:
-            targets = java_string("^".join(take_targets(self, action["player"])))
-        elif first := take_leading_permanent(self, action["player"]):
-            targets = java_string(first)
-        if p.stack and not any(cast(bool, item["spell"]) for item in p.stack):
-            # XMage's spell abilities are named "Cast <card>"; an ability's text is its rule.
-            self.emit(
-                f"castSpell({self.at(p)}, {who}, {java_string(name)}, {targets}, "
-                f'"Cast ", StackClause.WHILE_NOT_ON_STACK);'
-            )
-        elif spell is None and targets == "TestPlayer.NO_TARGET":
-            self.emit(f"castSpell({self.at(p)}, {who}, {java_string(name)});")
-        elif spell is None:
-            self.emit(
-                f"castSpell({self.at(p)}, {who}, {java_string(name)}, {targets});"
-            )
-        else:
-            self.emit(
-                f"castSpell({self.at(p)}, {who}, {java_string(name)}, {targets}, "
-                f"{java_string(spell)});"
-            )
-        xmage_costs.prepare_cast_costs(self, action, p)
-        cost_face = face if chosen.face is None else chosen.face
-        conspire = self.cards.casting_bit(card, "Conspire", cost_face)
-        self.conspire_taps_pending = (
-            2 if conspire is not None and chosen.costs >> conspire & 1 else 0
-        )
-        xmage_division.queue_cast(self, who, p, card, cost_face, chosen.costs)
-        following = self.trace[self.index + 1 : self.index + 2]
-        self.lines.extend(
-            cast_choices(
-                self.cards,
-                who,
-                card,
-                asked_costs(self.cards, chosen.costs),
-                cost_face,
-                at=self.at(p),
-                asks_replicate=bool(following and following[0].purpose in REPEATED),
-            )
-        )
-        xmage_gift.promise(self, who, card, chosen.costs, cost_face)
-        xmage_counters.starts_paying(
-            self,
-            xmage_counters.cast_option_parts(self, card, cost_face, chosen.costs),
-        )
-        teamwork = self.cards.casting_bit(card, "Teamwork", cost_face)
-        if teamwork is not None and chosen.costs >> teamwork & 1:
-            xmage_costs.crew_picks(self, who, p)
-        if cast_payment is not None:
-            self.emit(cast_payment)
-        if objects is None and face == 0 and not action["costs"]:
-            xmage_pool.spend_recorded(self, who, self.faces.mana_cost.get(card, ""))
-        if objects is not None:
-            if no_mana:
-                self.lines.extend(xmage_exile.object_only_payment(who, objects))
-                self.payments.as_made = True
-            else:
-                self.emit(self.payments.for_cast(who, objects))
-        if self.cards.unless_pays(card, chosen.face):
-            self.unless_pays[chosen.name] = xmage_retarget.target_controller(
-                self, action["player"], card
-            )
-        if self.cards.takes(card, chosen.face) is not None:
-            self.take_pending = chosen.name
-            casualty = self.cards.casting_bit(card, "Casualty", cost_face)
-            if casualty is not None and chosen.costs >> casualty & 1:
-                self.copy_takes[chosen.name] = 1
+        xmage_actions.cast_spell(self, action, p)
 
     def pay(
         self, who: str, p: Position, source: str | None, *, mana_only: bool = False
@@ -747,76 +602,7 @@ class Exporter:
         return self.trace[at] if at is not None else None
 
     def activate(self, action: Json, p: Position) -> None:
-        who = self.player(action["player"])
-        card = cast(str, action["card"])
-        written, how, index = self.cards.ability_card(card, action["ability"])
-        self.cards.refuse_limited_mana(written, how, index)
-        priced = self.cards.priced_activation_text(written, how, index)
-        mana = self.cards.instant_mana_text(written, how, index)
-        if mana is None and how == "Own":
-            mana = priced or self.cards.tap_mana_text(written, how, index)
-        if mana:
-            self.prepare(who, p, starts=True)  # off the stack (CR 605.3b)
-            if priced:
-                self.pay(who, p, card)
-                if " or " in mana:
-                    mana = xmage_mana_choice.split_mana_choice(self, mana)
-            self.emit(self.cards.tap_source(self.at(p), who, card, mana))
-            self.lines.extend(
-                xmage_mana_choice.tapped_as_cost(self, who, card, (written, how, index))
-            )
-            if xmage_mana_choice.COMBINATION in mana:
-                self.emit(xmage_mana_choice.combination_choice(self, who, mana))
-            return None
-        text = xmage_costs.ability_text(self.cards, written, how, index)
-        if text is None:
-            raise Unsupported(f"{card}'s ability {how} {index}")
-        taps_itself = xmage_guards.taps_itself(self.cards, written, how, index)
-        if taps_itself:
-            xmage_guards.refuse_tapped_by_xmage(self, who, card)
-        # Foretell, plot and suspend are special actions, which use no stack (CR 116.2).
-        missed_passes = self.prepare(
-            who, p, starts=not text.startswith(("Foretell", "Plot", "Suspend"))
-        )
-        # Only a {T} cost taps the source for itself; otherwise Vellum may have tapped it for mana.
-        tapped = xmage_costs.taps_others(self.cards, written, how, index)
-        xmage_stack.wait_for_top(self, who, p, missed_passes=missed_passes)
-        self.pay(who, p, card if taps_itself else None, mana_only=tapped)
-        xmage_costs.phyrexian_life(self, who, text.partition(":")[0])
-        xmage_counters.remove_any_counters(self, who, written, how, index)
-        xmage_counters.activated(self, written, how, index)
-        activated_take(self, card, how, index)
-        if text.startswith("Plot"):
-            self.plotted.add(card)
-        # VellumScenarioTest uses the name before the tab to disambiguate shared prefixes.
-        # A face-down permanent has no name there (CR 708.2a).
-        source = self.source_alias(p.source_ref) if p.source_ref else card
-        named = text if card in p.face_down else f"{source}\t{text}"
-        self.activated_text = text
-        self.emit(activate_on_stack(self.at(p), who, named, p.spell_on_top()))
-        xmage_pool.spend_for_ability(self, who, written, how, index)
-        xmage_costs.offered_free(self, who, card, p, text)
-        if "waterbend {" in text.partition(":")[0].lower():
-            if not xmage_waterbend.picks_next(self):
-                xmage_waterbend.stop(self, who, p)
-        # XMage reads the X of a discard from the target, and asks only the X of a sacrifice.
-        if not any(
-            part["action"] == "Discard"
-            for part in xmage_counters.cost_parts(self, written, how, index)
-        ):
-            xmage_costs.settled_x(self, who)
-        if ability := self.cards.ability(written, how, index):
-            instructions = cast("list[Json]", ability.get("instructions", []))
-            xmage_division.queue(self, instructions, who, p)
-            self.division = xmage_division.waiting(self, card, instructions)
-        if text.startswith(("Crew", "Saddle")):
-            parts = xmage_counters.cost_parts(self, written, how, index)
-            xmage_costs.crew_picks(
-                self,
-                who,
-                p,
-                alternate=xmage_costs.alternate_crew_power(parts) is not None,
-            )
+        xmage_actions.activate(self, action, p)
 
     def answer(
         self,

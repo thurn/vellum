@@ -215,6 +215,10 @@ pub struct Position {
     /// Vellum's results with its own.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub rolls: Vec<DieRoll>,
+    /// The single random target of the activation that just finished. The position's one roll
+    /// chose that target rather than rolling a die.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub random_activation: Option<RandomActivation>,
     /// The permanents that became tapped since the previous action began, by name: among
     /// them the mana sources a payment tapped, which an oracle may choose differently.
     pub taps: Vec<&'static str>,
@@ -448,6 +452,27 @@ pub struct DieRoll {
     pub player: Seat,
     pub sides: u8,
     pub result: u8,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct RandomActivation {
+    pub source: &'static str,
+    #[serde(serialize_with = "json::seat")]
+    pub player: Seat,
+    pub target: RandomTarget,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(tag = "kind")]
+pub enum RandomTarget {
+    Player {
+        #[serde(serialize_with = "json::seat")]
+        player: Seat,
+    },
+    Permanent {
+        #[serde(with = "json::SnapshotRefDef")]
+        object: SnapshotRef,
+    },
 }
 
 /// A resolving effect put every card it looked at into the player's hand without a pick.
