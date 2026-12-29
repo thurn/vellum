@@ -129,6 +129,22 @@ pub static CARD: CardDef = Printed::Counterspell
     assert draft.portable_ability(local, spell=True) is None
 
 
+def test_portable_ability_rejects_trailing_wordings_and_flavor_words() -> None:
+    source = """
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::TajuruStalwart
+    .abilities(&[Ability::replacing(&Replacement::enters_with_counters(
+        CounterKind::PlusOne,
+        &Amount::ColorsSpent,
+    ))])
+    .wordings(&[Wording::of(0).refers(&[(1, Reference::It), (2, Reference::It)])])
+    .flavor_words(&[FlavorWord::new(0, "Converge")])
+    .card();
+"""
+    assert draft.portable_ability(source, spell=False) is None
+
+
 def test_render_status_marks_each_sentence_and_highlights_missing_words() -> None:
     output = draft.render_status(
         record("Opt", "Scry 1.\nDraw a card."),

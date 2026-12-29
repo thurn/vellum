@@ -48,6 +48,8 @@ def portable_ability(source: str, spell: bool) -> Ability | None:
             depth += 1
         elif token in (")", "]", "}"):
             depth -= 1
+            if depth < 0:
+                return None
         elif token == "," and depth == 0:
             return None
     if depth:
