@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Blade of the Sixth Pride returned when the owner of a phased-out Colossal
+  Whale lost. The engine collected returns for every departing permanent,
+  including those the effect could no longer see. It now ends the exile links
+  for phased-out sources before removing them (`26e99683c9`). The scenarios in
+  `changing_objects.rs` check that the Blade stays exiled in that case and
+  returns when the Whale is visible.
+
 - Redirect could not swap Arc Trail's targets because the first choice excluded
   the second target before the player could move it. The engine now checks that
   each offered choice leaves a legal way to finish. The scenario in
