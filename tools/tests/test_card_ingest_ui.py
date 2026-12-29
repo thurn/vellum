@@ -152,19 +152,34 @@ def test_decision_stall_rejects_only_its_card_without_replaying_it(
     monkeypatch.setattr(ui.script, "binary", lambda root: binary)
     calls: list[list[str]] = []
 
-    def play(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
-        calls.append(args[1:])
-        return subprocess.CompletedProcess[str](
-            args,
-            0,
-            "digest tundra / start / yours abc\n"
-            "digest tundra / start / theirs def\n"
-            "digest chain-of-acid / indestructible-target / yours 123\n"
-            "panic chain-of-acid / indestructible-target / yours decisionsPerTurn\n",
-        )
+    class FakeProcess:
+        def __init__(self, args: list[str], **kwargs: object) -> None:
+            calls.append(args[1:])
+            self.stdout = iter(
+                [
+                    "digest tundra / start / yours abc\n",
+                    "digest tundra / start / theirs def\n",
+                    "played tundra\n",
+                    "digest chain-of-acid / indestructible-target / yours 123\n",
+                    "panic chain-of-acid / indestructible-target / yours decisionsPerTurn\n",
+                    "played chain-of-acid\n",
+                ]
+            )
+            self.returncode = 0
+
+        def __enter__(self) -> FakeProcess:
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            return None
+
+        def kill(self) -> None:
+            return None
 
     fake = Fakes()
-    monkeypatch.setattr(ui.script, "subprocess", SimpleNamespace(run=play))
+    monkeypatch.setattr(
+        ui.script, "subprocess", SimpleNamespace(Popen=FakeProcess, PIPE=subprocess.PIPE)
+    )
     monkeypatch.setattr(ui, "build", lambda: "")
     monkeypatch.setattr(ui, "swept", fake.swept)
     cards = [card(tmp_path, n) for n in ("Chain of Acid", "Tundra")]
