@@ -107,6 +107,7 @@ pub struct World {
     /// Each replaced machine's ID, mapped to the ID of the machine that replaced it.
     replaced: BTreeMap<String, String>,
     settings: FleetSettings,
+    storage_stuck: BTreeMap<String, Timestamp>,
     /// Some tip has waited [`TIP_WAIT_SECONDS`] or more for verification.
     tip_waiting: bool,
     master_lagging: bool,
@@ -144,6 +145,7 @@ impl World {
             machines: fleet::machines(conn)?,
             replaced: machine_replacement::replaced(conn)?,
             settings: fleet_settings::settings(conn)?,
+            storage_stuck: fleet_settings::storage_stuck_map(conn)?,
             tip_waiting,
             master_lagging,
             stalled_regressions,
@@ -209,6 +211,7 @@ pub fn verdict(
             &world.machines,
             &world.replaced,
             &world.settings,
+            &world.storage_stuck,
             subject,
             sighted,
         )),

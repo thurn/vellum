@@ -298,9 +298,9 @@ fn observe(
 /// holder's machine is set `off` (including `off until` a later time) but is still sending
 /// heartbeats and reports no stuck storage, so the order will be delivered with its next
 /// heartbeat. The machine saves the holder's work, reopens the ticket and comments the reason.
-/// Returns whether an order is waiting. A machine that is silent or has stuck storage gets no
-/// order, because it may never receive it: the stall goes to a justiciar instead.
-pub(super) fn stop_holder_on_off_machine(
+/// Returns whether the hub can handle the stall without a justiciar. For a silent part-time
+/// machine, offline upkeep releases the claim. A stuck drive still requires escalation.
+pub(super) fn handle_unavailable_holder(
     conn: &Connection,
     regression: &str,
     now: Timestamp,
@@ -322,10 +322,14 @@ pub(super) fn stop_holder_on_off_machine(
     else {
         return Ok(false);
     };
-    if settings.machine(&machine.name).state != MachineState::Off
-        || !fleet_settings::online(&machine, now)
-        || fleet_settings::storage_stuck_active(&stuck, &machine)
-    {
+    let setting = settings.machine(&machine.name);
+    if fleet_settings::storage_stuck_active(&stuck, &machine) {
+        return Ok(false);
+    }
+    if !fleet_settings::online(&machine, now) {
+        return Ok(setting.part_time);
+    }
+    if setting.state != MachineState::Off {
         return Ok(false);
     }
     let order = StopOrder {

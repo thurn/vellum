@@ -8,11 +8,11 @@
 //! ([`fleet_settings::unavailable_platforms`]), so a tip may never wait that long.
 //!
 //! [`machines_silent`] files a P0 ticket labelled `needs:person`, which the dashboard shows as an
-//! attention card, for each machine that is not set off and has sent no heartbeat for
-//! [`fleet_settings::ONLINE_SECONDS`]. The ticket closes by itself once the machine has reported
-//! again or been set off ([`verdict`], called from `clearing_kinds.rs`). It has a signature of
-//! its own rather than sharing the one in `stuck.rs`: a new sighting moves a ticket's clearing
-//! time, and silence is not what that ticket waits on.
+//! attention card, for each full-time machine that is not set off and has sent no heartbeat for
+//! [`fleet_settings::ONLINE_SECONDS`]. The ticket closes by itself after the machine reports
+//! again, is set off, or is marked part-time ([`verdict`], called from `clearing_kinds.rs`). Its
+//! signature is separate from the one in `stuck.rs`, because a new sighting moves a ticket's
+//! clearing time and those tickets wait on a different condition.
 //!
 //! A machine's monitor can file the same ticket sooner: when a drive holding its trees stops
 //! answering, it posts `POST /machines/storage-stuck` ([`storage_stuck`]), and the ticket names
@@ -50,7 +50,7 @@ pub(crate) fn recovery_recorded(ticket: &Ticket) -> bool {
 /// A machine silent for longer than this is taken to be retired, not failing, and files nothing.
 pub const RETIRED_SECONDS: f64 = 24.0 * 3_600.0;
 
-/// Files one ticket for each machine that is not off and has been silent for between
+/// Files one ticket for each full-time machine that is not off and has been silent for between
 /// [`fleet_settings::ONLINE_SECONDS`] and [`RETIRED_SECONDS`].
 pub fn machines_silent(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> {
     let settings = fleet_settings::settings(conn)?;
@@ -58,7 +58,8 @@ pub fn machines_silent(conn: &mut Connection, now: Timestamp) -> Result<Vec<File
     // A machine registered again under a new ID replaces its old record, so the old record is
     // not listed and files nothing.
     for machine in fleet::machines(conn)? {
-        if settings.machine(&machine.name).state == MachineState::Off {
+        let setting = settings.machine(&machine.name);
+        if setting.state == MachineState::Off || setting.part_time {
             continue;
         }
         let silent_s = now.seconds_since(parse_time(&machine.last_seen)?);
@@ -162,6 +163,7 @@ pub fn verdict(
     machines: &[rows::Machine],
     replaced: &BTreeMap<String, String>,
     settings: &FleetSettings,
+    storage_stuck: &BTreeMap<String, Timestamp>,
     id: &str,
     sighted: Timestamp,
 ) -> Verdict {
@@ -173,8 +175,15 @@ pub fn verdict(
     let Some(machine) = machines.iter().find(|machine| machine.id == id) else {
         return Verdict::Cleared(format!("machine {id} is no longer registered."));
     };
-    if settings.machine(&machine.name).state == MachineState::Off {
+    let setting = settings.machine(&machine.name);
+    if setting.part_time && fleet_settings::storage_stuck_active(storage_stuck, machine) {
+        return Verdict::Present;
+    }
+    if setting.state == MachineState::Off {
         return Verdict::Cleared(format!("machine {} was set off.", machine.name));
+    }
+    if setting.part_time {
+        return Verdict::Cleared(format!("machine {} was marked part-time.", machine.name));
     }
     match parse_time(&machine.last_seen) {
         Ok(seen) if seen > sighted => Verdict::Cleared(format!(
@@ -212,6 +221,70 @@ mod tests {
             version: "v".to_owned(),
         };
         fleet::register(conn, &register, now).unwrap();
+    }
+
+    fn set_part_time(conn: &mut Connection, now: Timestamp) {
+        let mut settings = fleet_settings::settings(conn).unwrap();
+        settings
+            .machines
+            .entry("cygnus".to_owned())
+            .or_default()
+            .part_time = true;
+        fleet_settings::put(conn, settings.version, settings, "operator", now).unwrap();
+    }
+
+    #[test]
+    fn marking_a_silent_machine_part_time_clears_its_ticket_and_files_no_more() {
+        let mut conn = hub::open_in_memory().unwrap();
+        let mut upkeep = crate::upkeep::Upkeep::new(None).unwrap();
+        register(&conn, "m-w", "cygnus", at(0.0));
+        let now = at(fleet_settings::ONLINE_SECONDS);
+        let filed = machines_silent(&mut conn, now).unwrap();
+        assert_eq!(filed.len(), 1);
+        let id = &filed[0].ticket;
+        set_part_time(&mut conn, now);
+
+        assert!(machines_silent(&mut conn, now).unwrap().is_empty());
+        for step in 0..=10 {
+            upkeep
+                .pass(&mut conn, now.plus_seconds(600.0 * f64::from(step)))
+                .unwrap();
+        }
+        let ticket = tickets::load(&conn, id).unwrap().unwrap();
+        assert_eq!(ticket.status, Status::Closed);
+        assert!(ticket.close_reason.unwrap().contains("marked part-time"));
+    }
+
+    #[test]
+    fn a_part_time_machine_with_stuck_storage_still_gets_a_ticket() {
+        let mut conn = hub::open_in_memory().unwrap();
+        let mut upkeep = crate::upkeep::Upkeep::new(None).unwrap();
+        register(&conn, "m-w", "cygnus", at(0.0));
+        set_part_time(&mut conn, at(0.0));
+        let report = StorageStuck {
+            host: "cygnus".to_owned(),
+            root: r"E:\trees".to_owned(),
+            since: at(60.0),
+        };
+        let author = Author {
+            actor: "ignite-monitor",
+            machine: "m-w",
+        };
+        let filed = storage_stuck(&mut conn, author, &report, at(120.0)).unwrap();
+        assert_eq!(filed.change, Change::Created);
+        for step in 0..=10 {
+            let now = at(fleet_settings::ONLINE_SECONDS + 600.0 * f64::from(step));
+            assert!(
+                upkeep
+                    .pass(&mut conn, now)
+                    .unwrap()
+                    .tickets_closed
+                    .is_empty()
+            );
+        }
+        let ticket = tickets::load(&conn, &filed.ticket).unwrap().unwrap();
+        assert_eq!(ticket.status, Status::Open);
+        assert!(ticket.title.contains("trees drive"));
     }
 
     #[test]

@@ -663,6 +663,34 @@ fn a_late_sweep_never_asks_a_person() {
     assert!(home.contains("jarvis has not reported for"), "{home}");
 }
 
+#[test]
+fn silent_part_time_machines_have_an_amber_warning() {
+    let mut conn = seeded();
+    let now = Timestamp::parse(NOW).unwrap();
+    conn.execute(
+        "UPDATE machines SET last_seen = ?1 WHERE id IN ('m-j', 'm-c')",
+        [now.plus_seconds(-1_800.0).to_string()],
+    )
+    .unwrap();
+    let mut settings = hub::fleet_settings::settings(&conn).unwrap();
+    settings
+        .machines
+        .entry("cygnus".to_owned())
+        .or_default()
+        .part_time = true;
+    hub::fleet_settings::put(&mut conn, settings.version, settings, "operator", now).unwrap();
+
+    let home = page(&conn, "/");
+    assert!(
+        home.contains(
+            r#"class="c-dot c-tone-amber"></span></div><div>cygnus has not reported for"#
+        )
+    );
+    assert!(
+        home.contains(r#"class="c-dot c-tone-red"></span></div><div>jarvis has not reported for"#)
+    );
+}
+
 /// While a release train is configured, the legacy candidate fields stay empty, so the coverage
 /// section reports the train instead of an idle candidate.
 #[test]

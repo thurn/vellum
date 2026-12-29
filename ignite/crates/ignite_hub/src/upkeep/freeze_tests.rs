@@ -384,6 +384,37 @@ fn a_tip_waiting_on_a_silent_machine_does_not_freeze_landings() {
     assert_postmortem_without_freeze(&mut conn, &Rules::default(), &clock, &report.filed);
 }
 
+#[test]
+fn a_silent_part_time_machine_does_not_explain_a_verification_stall() {
+    let clock = start();
+    let mut conn = hub::open_in_memory().unwrap();
+    let now = clock.now();
+    conn.execute(
+        "INSERT INTO machines (id, name, os, cores, memory_mb, families, version, last_seen)
+         VALUES ('m-2', 'cygnus', 'windows', 8, 16000, '[]', 'v1', ?1)",
+        [now.to_string()],
+    )
+    .unwrap();
+    landing(&mut conn, &clock);
+    clock.advance(60.0);
+    conn.execute(
+        "INSERT INTO tips (commit_sha, seen, state) VALUES ('bbbbbbb', ?1, 'verifying')",
+        [clock.now().to_string()],
+    )
+    .unwrap();
+    let mut settings = hub::fleet_settings::settings(&conn).unwrap();
+    settings
+        .machines
+        .entry("cygnus".to_owned())
+        .or_default()
+        .part_time = true;
+    hub::fleet_settings::put(&mut conn, settings.version, settings, "operator", now).unwrap();
+
+    clock.advance(FREEZE_SECONDS);
+    let report = freeze::pass(&mut conn, &Rules::default(), clock.now()).unwrap();
+    assert!(report.frozen);
+}
+
 fn switch_freeze_off(conn: &mut Connection, now: ignite_core::time::Timestamp) {
     let mut settings = hub::fleet_settings::settings(conn).unwrap();
     let version = settings.version;

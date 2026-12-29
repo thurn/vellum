@@ -228,16 +228,20 @@ fn machine_items(
         })?
         .collect::<Result<Vec<_>, _>>()?;
     for (name, last_seen) in machines {
-        let state = settings.machine(&name).state;
-        if state != MachineState::Active {
-            let label = machine_state(conn, &name, state)?;
+        let setting = settings.machine(&name);
+        if setting.state != MachineState::Active {
+            let label = machine_state(conn, &name, setting.state)?;
             found.push((Tone::Amber, format!("{} is {label}", esc(&name))));
         }
         let silent =
             seconds_since(now, Some(&last_seen)).is_none_or(|s| s > MACHINE_SILENT_SECONDS);
         if silent {
             found.push((
-                Tone::Red,
+                if setting.part_time {
+                    Tone::Amber
+                } else {
+                    Tone::Red
+                },
                 format!(
                     "{} has not reported for {}",
                     esc(&name),

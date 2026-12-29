@@ -561,14 +561,12 @@ mod tests {
         initial.machines.insert(
             "host".to_owned(),
             MachineSetting {
-                shutdown: None,
                 state: MachineState::Active,
-                state_until: None,
-                speed: None,
                 trees: TreeSettings {
                     tree_ceiling_gb: 150,
                     ..TreeSettings::default()
                 },
+                ..MachineSetting::default()
             },
         );
         put(&mut conn, 0, initial, "ignite.toml", now).unwrap();
@@ -579,14 +577,12 @@ mod tests {
         assert_eq!(
             stored.machine("host"),
             MachineSetting {
-                shutdown: None,
                 state: MachineState::ChecksOnly,
-                state_until: None,
-                speed: None,
                 trees: TreeSettings {
                     tree_ceiling_gb: 150,
                     ..TreeSettings::default()
-                }
+                },
+                ..MachineSetting::default()
             }
         );
         assert_eq!(
@@ -743,14 +739,12 @@ mod tests {
         proposed.machines.insert(
             "host".to_owned(),
             MachineSetting {
-                shutdown: None,
                 state: MachineState::ChecksOnly,
-                state_until: None,
-                speed: None,
                 trees: TreeSettings {
                     tree_ceiling_gb: 200,
                     ..TreeSettings::default()
                 },
+                ..MachineSetting::default()
             },
         );
         proposed.providers.insert(

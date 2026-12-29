@@ -75,6 +75,7 @@ pub(super) fn run(cwd: &Path, state: bool, size_gb: u32) -> Reply {
     let command = FleetCommand::Machine {
         name: host.clone(),
         state: None,
+        part_time: None,
         for_hours: None,
         indefinitely: false,
         trees_root: Some(root.clone()),

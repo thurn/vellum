@@ -40,11 +40,14 @@ pub enum FleetCommand {
         #[arg(long)]
         clear: bool,
     },
-    /// Change a machine's state and build tree settings.
+    /// Change a machine's fleet settings.
     Machine {
         name: String,
         #[arg(long, value_enum)]
         state: Option<State>,
+        /// Expect the machine to go offline without a planned shutdown.
+        #[arg(long, value_enum)]
+        part_time: Option<OnOff>,
         /// Return the machine to active after this many hours. A session that sets
         /// checks-only or off gets 4 hours unless it passes --indefinitely.
         #[arg(
@@ -193,6 +196,12 @@ impl From<State> for MachineState {
     }
 }
 
+#[derive(Clone, Copy, Debug, ValueEnum)]
+pub enum OnOff {
+    On,
+    Off,
+}
+
 /// A `--speed` value: the operator's speed, or `None` to use the measurement.
 #[derive(Clone, Copy, Debug)]
 pub struct SpeedSetting(Option<Speed>);
@@ -218,6 +227,7 @@ impl FleetCommand {
             Self::Machine {
                 name,
                 state,
+                part_time,
                 for_hours,
                 indefinitely,
                 trees_root,
@@ -234,6 +244,9 @@ impl FleetCommand {
                     machine.state_until = hours
                         .filter(|_| machine.state != MachineState::Active)
                         .map(|hours| editor.now.plus_seconds(hours * 3600.0));
+                }
+                if let Some(part_time) = part_time {
+                    machine.part_time = matches!(part_time, OnOff::On);
                 }
                 if let Some(root) = trees_root {
                     machine.trees.trees_root = (root != "default").then(|| root.clone());
@@ -573,9 +586,10 @@ fn render(view: &FleetView) -> String {
         if let Some(until) = setting.state_until {
             let _ = write!(text, " until {until}");
         }
+        let part_time = if setting.part_time { "on" } else { "off" };
         let _ = write!(
             text,
-            ", trees root {root}, tree space (GB) {space}, tree ceiling {} GB",
+            ", part-time {part_time}, trees root {root}, tree space (GB) {space}, tree ceiling {} GB",
             trees.tree_ceiling_gb,
         );
         for machine in view.machines.iter().filter(|machine| &machine.name == name) {

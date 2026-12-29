@@ -11744,6 +11744,11 @@ Its edit commands are:
   that was to set it back waited on Windows catching up, which could not happen
   while the machine was `checks-only`. Its cores took no tickets for eight hours
   while tickets waited for build slots on the Macs.
+- `ignite fleet machine <name> --part-time on|off` sets whether the machine is
+  expected to go offline without a planned shutdown. It defaults to `off`. A
+  silent part-time machine has an amber dashboard warning. After 15 minutes the
+  hub releases its claims to the queue. Ignite still files a ticket if the
+  machine reports a stuck trees drive.
 - `ignite fleet machine <name> --trees-root <path> --tree-space-gb <n|auto> --tree-ceiling-gb <n>`
   edits the tree settings. The root is an absolute path. Pass
   `--trees-root default` to use `repository.trees`. The sizes are decimal GB and
@@ -11873,7 +11878,10 @@ restarts and hub outages.
 
 Before `ignite shutdown`, rebooting a machine (cygnus into Windows, say) killed
 every worker's turn and running command on it, and its tickets stayed held until
-it came back. A planned shutdown hands the work over first.
+it came back. A planned shutdown hands the work over first. If a machine often
+goes offline without a planned shutdown, set `--part-time on` in
+[Fleet settings](#fleet-settings). Its claims return to the queue after 15
+minutes of silence.
 
 - `ignite shutdown --in 5m` plans the shutdown after a duration such as `90s`,
   `5m`, `2h` or `1h30m`. `ignite shutdown --at "monday 7pm"` plans it for a

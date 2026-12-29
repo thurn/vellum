@@ -144,13 +144,12 @@ mod tests {
     fn a_near_shutdown_drains_at_once_and_a_new_deadline_keeps_the_old_state() {
         let now = Timestamp::parse("2026-12-12T06:00:00Z").unwrap();
         let mut settings = FleetSettings::default();
-        settings
-            .machines
-            .entry("cygnus".to_owned())
-            .or_default()
-            .state = MachineState::ChecksOnly;
+        let machine = settings.machines.entry("cygnus".to_owned()).or_default();
+        machine.state = MachineState::ChecksOnly;
+        machine.part_time = true;
         plan(&mut settings, "cygnus", now.plus_seconds(300.0), now);
         assert_eq!(settings.machine("cygnus").state, MachineState::Off);
+        assert!(settings.machine("cygnus").part_time);
 
         plan(&mut settings, "cygnus", now.plus_seconds(600.0), now);
         let shutdown = settings.machine("cygnus").shutdown.unwrap();
@@ -164,6 +163,7 @@ mod tests {
 
         settings.end_shutdown("cygnus");
         assert_eq!(settings.machine("cygnus").state, MachineState::ChecksOnly);
+        assert!(settings.machine("cygnus").part_time);
     }
 
     /// A plan for Monday leaves the machine working until the drain starts.

@@ -54,9 +54,9 @@ pub(super) fn set_state(conn: &Connection, freeze: Option<&Freeze>) -> Result<()
     Ok(())
 }
 
-/// Whether a tip has waited [`TIP_WAIT_SECONDS`] for verification while a machine that is not
-/// switched off has not reported since the tip arrived: the case [`super::super::silent`]
-/// files a ticket for. Freezing landings would not bring that machine back.
+/// Whether a tip has waited [`TIP_WAIT_SECONDS`] for verification while a full-time machine
+/// that is not switched off has not reported since the tip arrived: the case
+/// [`super::super::silent`] files a ticket for. Freezing landings would not bring that machine back.
 pub(super) fn waiting_on_silent_machine(conn: &Connection, now: Timestamp) -> Result<bool> {
     let cutoff = now.plus_seconds(-TIP_WAIT_SECONDS).to_string();
     let oldest: Option<String> = conn
@@ -73,7 +73,8 @@ pub(super) fn waiting_on_silent_machine(conn: &Connection, now: Timestamp) -> Re
     let seen = parse_time(&seen)?;
     let settings = fleet_settings::settings(conn)?;
     for machine in fleet::machines(conn)? {
-        if settings.machine(&machine.name).state == ignite_core::fleet::MachineState::Off {
+        let setting = settings.machine(&machine.name);
+        if setting.state == ignite_core::fleet::MachineState::Off || setting.part_time {
             continue;
         }
         if parse_time(&machine.last_seen)? < seen {

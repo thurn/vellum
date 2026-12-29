@@ -79,6 +79,9 @@ pub struct Allocations {
 #[serde(default)]
 pub struct MachineSetting {
     pub state: MachineState,
+    /// Whether this machine is expected to go offline without a planned shutdown.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub part_time: bool,
     /// When a `checks-only` or `off` state ends: hub upkeep then returns the machine to
     /// `active`. `None` keeps the state until someone changes it. A state set by a session
     /// gets [`SESSION_STATE_HOURS`] unless the session asks to keep it indefinitely, because a
@@ -568,6 +571,10 @@ fn machine_change(name: &str, previous: &MachineSetting, setting: &MachineSettin
         let _ = write!(change, " until {until}");
     }
     crate::shutdown::describe_change(previous.shutdown, setting.shutdown, &mut change);
+    if previous.part_time != setting.part_time {
+        let state = if setting.part_time { "on" } else { "off" };
+        let _ = write!(change, ", part-time {state}");
+    }
     let trees = &setting.trees;
     if previous.trees.trees_root != trees.trees_root {
         let _ = write!(

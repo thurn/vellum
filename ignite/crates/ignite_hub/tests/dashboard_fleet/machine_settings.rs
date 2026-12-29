@@ -16,27 +16,13 @@ fn assert_cygnus_tree_fields(page: &str, editable: bool) {
     }
 }
 
-#[test]
-fn fleet_settings_are_editable_only_on_the_private_listener() {
-    let config = Config::parse("ignite.toml", FLEET_CONFIG).unwrap();
-    let server = HubServer {
-        config,
-        listen: "127.0.0.1:0".to_owned(),
-        database: ignite_core::test_files::temp_dir().join("fleet.sqlite"),
-        wordmark: None,
-    };
-    let mut conn = hub::open(&server.database).unwrap();
-    seed(&conn);
-    let private = server.start().unwrap();
-    let public = server.start_read_only().unwrap();
-    let now = Timestamp::parse(NOW).unwrap();
-    let mut settings = hub::fleet_settings::settings(&conn).unwrap();
-    configure_providers(&mut settings);
+fn configure_machines(settings: &mut FleetSettings) {
     settings.machines.extend([
         (
             "cygnus".to_owned(),
             MachineSetting {
                 state: MachineState::ChecksOnly,
+                part_time: true,
                 trees: TreeSettings {
                     trees_root: Some(r"D:\trees".to_owned()),
                     tree_space_gb: Some(TreeSpace::Gigabytes(90)),
@@ -53,6 +39,25 @@ fn fleet_settings_are_editable_only_on_the_private_listener() {
             },
         ),
     ]);
+}
+
+#[test]
+fn fleet_settings_are_editable_only_on_the_private_listener() {
+    let config = Config::parse("ignite.toml", FLEET_CONFIG).unwrap();
+    let server = HubServer {
+        config,
+        listen: "127.0.0.1:0".to_owned(),
+        database: ignite_core::test_files::temp_dir().join("fleet.sqlite"),
+        wordmark: None,
+    };
+    let mut conn = hub::open(&server.database).unwrap();
+    seed(&conn);
+    let private = server.start().unwrap();
+    let public = server.start_read_only().unwrap();
+    let now = Timestamp::parse(NOW).unwrap();
+    let mut settings = hub::fleet_settings::settings(&conn).unwrap();
+    configure_providers(&mut settings);
+    configure_machines(&mut settings);
     let original_version = settings.version;
     let hub::fleet_settings::PutOutcome::Stored(settings) = hub::fleet_settings::put(
         &mut conn,
@@ -69,6 +74,7 @@ fn fleet_settings_are_editable_only_on_the_private_listener() {
     assert_eq!(status, 200);
     assert!(private_page.contains(r#"data-api="/proj/api/fleet""#));
     assert!(private_page.contains(&format!("&quot;version&quot;:{}", settings.version)));
+    assert!(private_page.contains("&quot;part_time&quot;:true"));
     assert_provider_controls(&private_page);
     assert_machine_controls(&private_page);
     assert_cygnus_tree_fields(&private_page, true);
@@ -104,6 +110,7 @@ fn fleet_settings_are_editable_only_on_the_private_listener() {
     let mut expected_trees = settings.machine("cygnus").trees;
     expected_trees.tree_ceiling_gb = 50;
     assert_eq!(saved.machine("cygnus").trees, expected_trees);
+    assert!(saved.machine("cygnus").part_time);
     assert_eq!(
         fleet_view(private.address())
             .settings

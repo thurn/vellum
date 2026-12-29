@@ -3,11 +3,11 @@
 //! A machine that stops reporting (powered off, asleep, off the network) cannot release its
 //! tickets. Without this step they stay `in_progress` for good and count against their epic's
 //! allocation of workers. [`release_claims`] gives back every claim of a machine whose last
-//! heartbeat is more than [`OFFLINE_SECONDS`] old. The ticket returns to the queue with a
-//! comment and a [`ReleasedOffline`] record of who held it. A daemon that comes back lists its
-//! workers' tickets in its heartbeat, and `returning` gives each one back to the same session if
-//! nobody else took or changed it meanwhile. The repair of a release train is released sooner, by
-//! [`super::train_silent`].
+//! heartbeat is at least [`OFFLINE_SECONDS`] old, or [`PART_TIME_OFFLINE_SECONDS`] for a part-time
+//! machine. The ticket returns to the queue with a comment and a [`ReleasedOffline`] record of
+//! who held it. A daemon that comes back lists its workers' tickets in its heartbeat, and
+//! `returning` gives each one back to the same session if nobody else took or changed it
+//! meanwhile. [`super::train_silent`] can release a train repair sooner.
 //!
 //! [`release_unheld`] gives back a ticket that is in progress although no Ignite session or
 //! machine holds it, once it has gone [`OFFLINE_SECONDS`] without a change. Such a ticket was
@@ -23,6 +23,7 @@ use ignite_core::protocol::returning::{RELEASED_OFFLINE_KEY, ReleasedOffline};
 use ignite_core::protocol::tickets::{BatchRequest, Operation, Precondition, Status, TicketFields};
 use ignite_core::time::Timestamp;
 use ignite_store::hub::batch::{self, BatchOutcome};
+use ignite_store::hub::fleet_settings;
 use ignite_store::{Result, StoreError};
 
 use super::parse_time;
@@ -31,23 +32,26 @@ use crate::staging_landings::{StagingCheck, close_if_landed};
 
 /// How long a machine may go without a heartbeat before its claims are released: 2 hours.
 pub const OFFLINE_SECONDS: f64 = 7_200.0;
+/// How long a part-time machine may go without a heartbeat before its claims are released.
+const PART_TIME_OFFLINE_SECONDS: f64 = 15.0 * 60.0;
 
 /// The actor that the release is recorded as.
 const ACTOR: &str = super::filing::UPKEEP.actor;
 
-/// Releases the claims of machines silent for [`OFFLINE_SECONDS`]. Returns the tickets released.
+/// Releases the claims of silent machines after their offline deadline.
 pub fn release_claims(conn: &mut Connection, now: Timestamp) -> Result<Vec<String>> {
     release_claims_checking(conn, now, None, &mut Vec::new())
 }
 
-/// Releases the claims of machines silent for [`OFFLINE_SECONDS`], closing any whose landing
-/// commit already reached `staging` instead of releasing them.
+/// Releases the claims of silent machines, closing any whose landing commit already reached
+/// `staging` instead of releasing them.
 pub(super) fn release_claims_checking(
     conn: &mut Connection,
     now: Timestamp,
     mut staging: Option<&mut StagingCheck<'_>>,
     landed: &mut Vec<String>,
 ) -> Result<Vec<String>> {
+    let settings = fleet_settings::settings(conn)?;
     let held = {
         let mut select = conn.prepare(
             "SELECT t.id, t.assignee, t.tree, m.id, m.name, m.last_seen, t.session, t.provider
@@ -73,7 +77,12 @@ pub(super) fn release_claims_checking(
     let mut first_err = None;
     for (id, assignee, tree, machine, name, last_seen, session, provider) in held {
         let silent = parse_time(&last_seen)?;
-        if now.seconds_since(silent) < OFFLINE_SECONDS {
+        let deadline = if settings.machine(&name).part_time {
+            PART_TIME_OFFLINE_SECONDS
+        } else {
+            OFFLINE_SECONDS
+        };
+        if now.seconds_since(silent) < deadline {
             continue;
         }
         if let (Some(check), Some(session_str)) = (staging.as_deref_mut(), session.as_deref())
@@ -355,6 +364,51 @@ mod tests {
         );
         // Nothing is left to release on the next pass.
         assert!(release_claims(&mut conn, at(20_000.0)).unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_part_time_machine_loses_its_claim_at_fifteen_minutes() {
+        let mut conn = hub::open_in_memory().unwrap();
+        conn.execute(
+            "INSERT INTO machines (id, name, os, cores, memory_mb, families, version, last_seen)
+             VALUES ('m-1', 'cygnus', 'windows', 8, 16000, '[]', 'v', ?1)",
+            [at(0.0).to_string()],
+        )
+        .unwrap();
+        let mut settings = fleet_settings::settings(&conn).unwrap();
+        settings
+            .machines
+            .entry("cygnus".to_owned())
+            .or_default()
+            .part_time = true;
+        fleet_settings::put(&mut conn, settings.version, settings, "operator", at(0.0)).unwrap();
+        let ids = apply(
+            &mut conn,
+            vec![
+                crate::upkeep::tests::create(
+                    "work",
+                    ignite_core::protocol::tickets::TicketType::Task,
+                    None,
+                    &[],
+                ),
+                Operation::Claim { id: "$0".into() },
+            ],
+            at(0.0),
+        );
+        conn.execute(
+            "UPDATE tickets SET session = 'local_a' WHERE id = ?1",
+            [&ids[0]],
+        )
+        .unwrap();
+
+        assert!(release_claims(&mut conn, at(899.0)).unwrap().is_empty());
+        assert_eq!(
+            release_claims(&mut conn, at(900.0)).unwrap(),
+            [ids[0].clone()]
+        );
+        let ticket = tickets::load(&conn, &ids[0]).unwrap().unwrap();
+        assert_eq!(ticket.status, Status::Open);
+        assert!(ticket.metadata.contains_key(RELEASED_OFFLINE_KEY));
     }
 
     #[test]

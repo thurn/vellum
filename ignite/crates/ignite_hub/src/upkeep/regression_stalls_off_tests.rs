@@ -1,5 +1,5 @@
 //! A regression held by a worker on a machine set off is stopped by the hub; one held on a
-//! silent machine still goes to a justiciar.
+//! silent full-time machine or a machine with stuck storage still goes to a justiciar.
 
 use ignite_core::config::Os;
 use ignite_core::fakes::FakeClock;
@@ -118,4 +118,39 @@ fn a_holder_on_a_silent_machine_still_goes_to_a_justiciar() {
             .contains(&regression)
     );
     assert!(shed::take_stops(&conn, "m-cygnus").unwrap().is_empty());
+}
+
+#[test]
+fn a_silent_part_time_holder_waits_for_offline_release() {
+    let clock = start();
+    let mut conn = hub::open_in_memory().unwrap();
+    register(&conn, clock.now());
+    held_regression(&mut conn, &clock);
+    let mut settings = fleet_settings::settings(&conn).unwrap();
+    settings
+        .machines
+        .entry("cygnus".to_owned())
+        .or_default()
+        .part_time = true;
+    fleet_settings::put(
+        &mut conn,
+        settings.version,
+        settings,
+        "operator",
+        clock.now(),
+    )
+    .unwrap();
+
+    clock.advance(MASTER_LAG_SECONDS + 1.0);
+    assert!(
+        justiciar::master_lag(&mut conn, clock.now())
+            .unwrap()
+            .is_empty()
+    );
+    assert!(shed::take_stops(&conn, "m-cygnus").unwrap().is_empty());
+    fleet_settings::record_storage_stuck(&conn, "m-cygnus", clock.now()).unwrap();
+    assert_eq!(
+        justiciar::master_lag(&mut conn, clock.now()).unwrap().len(),
+        1
+    );
 }

@@ -1,4 +1,7 @@
 use super::*;
+use clap::Parser;
+
+use crate::args::{Cli, Command};
 
 fn operator() -> Editor {
     Editor {
@@ -11,6 +14,7 @@ fn machine(state: State, for_hours: Option<f64>, indefinitely: bool) -> FleetCom
     FleetCommand::Machine {
         name: "cygnus".to_owned(),
         state: Some(state),
+        part_time: None,
         for_hours,
         indefinitely,
         trees_root: None,
@@ -39,6 +43,36 @@ fn a_session_state_gets_an_end_unless_kept_indefinitely() {
         Some(now.plus_seconds(3600.0))
     );
     assert_eq!(until(&machine(State::Active, Some(1.0), false), true), None);
+}
+
+#[test]
+fn part_time_can_be_set_and_cleared_and_survives_a_state_edit() {
+    let mut settings = FleetSettings::default();
+    let parse = |value| {
+        let cli =
+            Cli::try_parse_from(["ignite", "fleet", "machine", "cygnus", "--part-time", value])
+                .unwrap();
+        let Command::Fleet {
+            command: Some(command),
+        } = cli.command
+        else {
+            panic!("expected a fleet machine command");
+        };
+        command
+    };
+    parse("on").apply(&mut settings, operator());
+    assert!(settings.machine("cygnus").part_time);
+    assert!(summary(&FleetSettings::default(), &settings).contains("part-time on"));
+
+    machine(State::Off, None, false).apply(&mut settings, operator());
+    assert_eq!(settings.machine("cygnus").state, MachineState::Off);
+    assert!(settings.machine("cygnus").part_time);
+    let enabled = settings.clone();
+
+    parse("off").apply(&mut settings, operator());
+    assert!(!settings.machine("cygnus").part_time);
+    assert!(summary(&enabled, &settings).contains("part-time off"));
+    assert!(json!(settings.machine("cygnus")).get("part_time").is_none());
 }
 
 /// `ignite fleet cloud --max-sessions 0` changes only the cap, keeps the cloud on, and the
