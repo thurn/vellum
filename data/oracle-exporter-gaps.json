@@ -13914,5 +13914,33 @@
     "card": "Observed Stasis",
     "scenario": "generated 5: enchant the opponent's blocker from hand",
     "gap": "Forge's AI (RemoveFromCombatAi.doTriggerNoCost) unconditionally returns CantPlayAi even for mandatory triggered abilities, so Observed Stasis's enters trigger never goes on the stack and the harness stops with 'Resolve with an empty stack at step 3'. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Champions of the Shoal",
+    "scenario": "An exiled Merfolk owned by an opponent returns to that opponent's hand",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "The XMage exporter does not emit a TARGET def for the up-to-one-target enters trigger when the scenario answers TargetCount with 0. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Champions of the Shoal",
+    "scenario": "Champions of the Shoal exiles a Merfolk, stuns on entry, and returns it when leaving",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "The XMage exporter does not emit a TARGET def for the up-to-one-target enters trigger when the scenario answers TargetCount with 1 before targeting. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Champions of the Shoal",
+    "scenario": "Champions of the Shoal stuns a target creature when it becomes tapped attacking",
+    "failure": "Missing TARGET def for turn 1, step DECLARE_ATTACKERS, PlayerA",
+    "gap": "The XMage exporter does not emit a TARGET def for the up-to-one-target becomes-tapped trigger when the scenario answers TargetCount with 1 before targeting. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Champions of the Shoal",
+    "scenario": "generated 42: cast from hand with filter partners",
+    "failure": "Missing TARGET def for turn 1, step DECLARE_ATTACKERS, PlayerA",
+    "gap": "The XMage exporter does not emit a TARGET def for the up-to-one-target becomes-tapped trigger in this generated scenario. Forge plays the scenario."
   }
 ]
