@@ -323,7 +323,8 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
             ..
         }
         | TriggerEvent::CombatDamageBatch
-        | TriggerEvent::CombatDamageBatchOrBattle => on(event, |recipient| {
+        | TriggerEvent::CombatDamageBatchOrBattle
+        | TriggerEvent::CombatDamageToPlayersTogether(_) => on(event, |recipient| {
             Recipe::Attack(if recipient == P0 { P1 } else { P0 })
         }),
         TriggerEvent::Step(step) | TriggerEvent::FirstStep(step) => {
@@ -410,22 +411,17 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
             on(event, Recipe::GainLifeBeside) // Oust, a white sorcery, causes the gain.
         }
         // The opponent is dealt damage by a spell, which makes them lose that much life.
-        TriggerEvent::LosesLife | TriggerEvent::LosesExactLife(_)
+        TriggerEvent::LosesLife
+        | TriggerEvent::LosesExactLife(_)
+        | TriggerEvent::OpponentsLostLifeTogether
             if players(event.whose).contains(&P1) =>
         {
             vec![Recipe::DamagePlayer]
         }
-        // These trigger as an instruction runs, which the recipes of its ability reach: a reflexive
-        // ability, a designation taken, a room ventured into, counters put, an exploit, a sacrifice
-        // (such as a cost), a permanent becoming monstrous and a transform (also as day and night
-        // change; only "this" enters or transforms). Miracle triggers as its own card is drawn, and
-        // "when you cycle this card" as its own cycling ability is activated. No recipe yet takes a
-        // card out of a graveyard, exiles one, returns a permanent to a hand, makes the source's
-        // controller lose life, cycles another card, gives an opponent control of a permanent or
-        // attaches an object to another's, none gets a player counters or plays the three players it
-        // takes for one to leave, and `additional_trigger_openings` casts the creature with backup.
+        // Triggered by an instruction, lifecycle, or scenario not yet modelled as a recipe.
         TriggerEvent::LosesLife
         | TriggerEvent::LosesExactLife(_)
+        | TriggerEvent::OpponentsLostLifeTogether
         | TriggerEvent::GetsCounters(_)
         | TriggerEvent::PlayerLoses
         // An activation or damage removes loyalty counters, which other recipes of the card reach.

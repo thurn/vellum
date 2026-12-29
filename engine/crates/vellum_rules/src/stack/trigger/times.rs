@@ -77,6 +77,7 @@ pub(super) fn times<L: Layout>(
         | MatchedEvent::Fights { .. }
         | MatchedEvent::DesignationTaken { .. }
         | MatchedEvent::CombatDamageBatch { .. }
+        | MatchedEvent::CombatDamageToPlayersTogether { .. }
         | MatchedEvent::Blocked { .. }
         | MatchedEvent::Unblocked { .. }
         | MatchedEvent::DealtDamage { .. }
@@ -613,6 +614,7 @@ pub(super) fn batch<L: Layout>(
         | MatchedEvent::FinalSagaChapter { .. }
         | MatchedEvent::DesignationTaken { .. }
         | MatchedEvent::CombatDamageBatch { .. }
+        | MatchedEvent::CombatDamageToPlayersTogether { .. }
         | MatchedEvent::Blocked { .. }
         | MatchedEvent::Unblocked { .. }
         | MatchedEvent::CountersRemoved { .. }

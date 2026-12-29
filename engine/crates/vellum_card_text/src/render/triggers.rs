@@ -470,6 +470,9 @@ impl Ctx {
             TriggerEvent::GainsLifeFromSpell(filter) => self.life_from_spell_text(filter, &who),
             TriggerEvent::LosesLife => format!("whenever {} life", player_verb("lose")),
             TriggerEvent::LosesExactLife(n) => self.loses_exact_life_text(trigger, n),
+            TriggerEvent::OpponentsLostLifeTogether => {
+                "whenever one or more opponents lose life".to_owned()
+            }
             TriggerEvent::PlayerLoses => format!("when {} the game", player_verb("lose")),
             TriggerEvent::GetsCounters(kind) => {
                 let counters = if kind == crate::CounterKind::Energy {
@@ -499,6 +502,15 @@ impl Ctx {
             TriggerEvent::Takes(designation) => {
                 let ((base, _), words) = super::conditions::taking(designation);
                 format!("whenever {} {words}", player_verb(base))
+            }
+            TriggerEvent::CombatDamageToPlayersTogether(filter) => {
+                let creatures = self.noun(*filter, Kind::Permanent).plural(Kind::Permanent);
+                let players = match trigger.whose {
+                    Players::EachOpponent => "one or more opponents",
+                    Players::EachPlayer => "one or more players",
+                    _ => &who,
+                };
+                format!("whenever one or more {creatures} deal combat damage to {players}")
             }
             TriggerEvent::CombatDamageBatch | TriggerEvent::CombatDamageBatchOrBattle => {
                 let creatures = match trigger.subject {
@@ -697,6 +709,7 @@ impl Ctx {
             | TriggerEvent::GainsLifeFromSpell(_)
             | TriggerEvent::LosesLife
             | TriggerEvent::LosesExactLife(_)
+            | TriggerEvent::OpponentsLostLifeTogether
             | TriggerEvent::PlayerLoses
             | TriggerEvent::GetsCounters(_)
             | TriggerEvent::RevealFirstDraw
@@ -734,6 +747,7 @@ impl Ctx {
             | TriggerEvent::PutOntoStack => "it",
             TriggerEvent::CombatDamageBatch
             | TriggerEvent::CombatDamageBatchOrBattle
+            | TriggerEvent::CombatDamageToPlayersTogether(_)
             | TriggerEvent::BlocksOrBecomesBlockedOnce => "those creatures",
             TriggerEvent::Acts(acts) => super::acts::act_object(acts, trigger.subject),
             TriggerEvent::DealsDamage { to, .. } => damage::damaged(to),

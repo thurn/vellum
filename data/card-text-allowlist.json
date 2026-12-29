@@ -18779,5 +18779,42 @@
     "extra": [
       "amount"
     ]
+  },
+  "Avalanche of Sector 7": {
+    "reason": "wording",
+    "note": "Only the opponent controlling an artifact can normally activate its abilities, so omitting \"they control\" matches the same activated abilities in play.",
+    "missing": [
+      "control"
+    ],
+    "extra": []
+  },
+  "Tataru Taru": {
+    "reason": "wording",
+    "note": "The renderer omits the implicit \"you\" before \"draw a card\"; both texts instruct the controller to draw a card and a target opponent may draw a card.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
+  },
+  "Tidus, Yuna's Guardian": {
+    "reason": "wording",
+    "note": "\"Another target creature you control\" after the first target creature means the same as \"a second target creature you control\", since `.distinct()` excludes the first target.",
+    "missing": [
+      "second"
+    ],
+    "extra": [
+      "another"
+    ]
+  },
+  "The Destined Thief": {
+    "reason": "wording",
+    "note": "Both texts draw three cards if you have a full party and otherwise draw a card then discard a card. The renderer states the full-party branch first with \"otherwise\" instead of placing it second with \"instead\".",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ],
+    "order": "deal, draw, discard, draw 3 -> deal, draw 3, draw, discard"
   }
 }

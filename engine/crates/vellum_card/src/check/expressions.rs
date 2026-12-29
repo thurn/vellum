@@ -428,7 +428,8 @@ impl Scope<'_> {
                             // Total combat damage those creatures dealt to that player or battle
                             // (CR 510.2).
                             | TriggerEvent::CombatDamageBatch
-                            | TriggerEvent::CombatDamageBatchOrBattle,
+                            | TriggerEvent::CombatDamageBatchOrBattle
+                            | TriggerEvent::CombatDamageToPlayersTogether(_),
                         ..
                     }
                     | Trigger {

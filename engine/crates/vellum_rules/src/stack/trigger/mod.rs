@@ -78,7 +78,7 @@ pub(crate) use acts::{
     tapped_for_mount, tapped_for_teamwork,
 };
 pub(crate) use batches::{dealt_excess, discard_batch, discard_batch_of_one};
-pub(crate) use combat_batch::{CombatAmount, match_combat_damage_batch};
+pub(crate) use combat_batch::*;
 pub(crate) use control::match_control_changes;
 pub(crate) use counters::{Placement, match_apart, match_batched_counters};
 pub(crate) use craft::craft_materials;

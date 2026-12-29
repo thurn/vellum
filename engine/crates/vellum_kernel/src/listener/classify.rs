@@ -222,6 +222,8 @@ pub enum ClassifiedTrigger {
     CombatDamageBatch {
         battles: bool,
     },
+    /// [`TriggerEvent::CombatDamageToPlayersTogether`].
+    CombatDamageToPlayersTogether,
     /// "Deals N or more damage" or "deals damage to one or more creatures": what a source deals at
     /// one time. The rules' matcher reads how much, and to what, from the trigger.
     DealsTotal,
@@ -332,6 +334,8 @@ pub enum ClassifiedTrigger {
     LifeLost,
     /// One or more players each lose exactly this much life ([`TriggerEvent::LosesExactLife`]).
     LifeLostExactly(u8),
+    /// One or more opponents lose life together ([`TriggerEvent::OpponentsLostLifeTogether`]).
+    OpponentsLostLifeTogether,
     /// A player loses the game ([`TriggerEvent::PlayerLoses`]).
     PlayerLost,
     /// Counters of a kind, or any with `None`, are put on a permanent
@@ -551,6 +555,7 @@ impl ClassifiedTrigger {
             TriggerEvent::Takes(designation) => Self::DesignationTaken(designation),
             TriggerEvent::CombatDamageBatch => Self::CombatDamageBatch { battles: false },
             TriggerEvent::CombatDamageBatchOrBattle => Self::CombatDamageBatch { battles: true },
+            TriggerEvent::CombatDamageToPlayersTogether(_) => Self::CombatDamageToPlayersTogether,
             TriggerEvent::RevealFirstDraw
             | TriggerEvent::RevealFirstDrawOnYourTurn
             | TriggerEvent::RevealFirstDrawEachTurn => {
@@ -606,6 +611,7 @@ impl ClassifiedTrigger {
             TriggerEvent::GetsCounters(kind) => Self::CountersGotten(kind),
             TriggerEvent::LosesLife => Self::LifeLost,
             TriggerEvent::LosesExactLife(n) => Self::LifeLostExactly(n),
+            TriggerEvent::OpponentsLostLifeTogether => Self::OpponentsLostLifeTogether,
             TriggerEvent::PlayerLoses => Self::PlayerLost,
             TriggerEvent::CountersPut(kind) | TriggerEvent::CountersPutOnAny(kind) => {
                 Self::CountersPut(kind)
@@ -689,7 +695,9 @@ impl ClassifiedTrigger {
                 EventKind::DestroyedByOpponent
             }
             Self::DesignationTaken(_) => EventKind::DesignationTaken,
-            Self::CombatDamageBatch { .. } => EventKind::CombatDamageBatch,
+            Self::CombatDamageBatch { .. } | Self::CombatDamageToPlayersTogether => {
+                EventKind::CombatDamageBatch
+            }
             Self::Leaves | Self::DiesOrExiled | Self::LeavesWithoutDying | Self::ReturnedToHand => {
                 EventKind::Leaves
             }
@@ -714,7 +722,9 @@ impl ClassifiedTrigger {
             Self::LifeGained | Self::LifeGainedFromSpell(_) => EventKind::LifeGained,
             Self::CountersGotten(_) => EventKind::PlayerCounters,
             Self::LifeLost => EventKind::LifeLost,
-            Self::LifeLostExactly(_) => EventKind::LifeLostExactly,
+            Self::LifeLostExactly(_) | Self::OpponentsLostLifeTogether => {
+                EventKind::LifeLostExactly
+            }
             Self::PlayerLost => EventKind::PlayerLost,
             Self::CountersPut(_)
             | Self::CounterThreshold { .. }

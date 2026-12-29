@@ -147,6 +147,9 @@ impl PartialEq for TriggerEvent {
                 matches!(other, TriggerEvent::BecomesBlockedByAtLeast(b) if a == b)
             }
             TriggerEvent::Expends(a) => matches!(other, TriggerEvent::Expends(b) if a == b),
+            TriggerEvent::CombatDamageToPlayersTogether(a) => {
+                matches!(other, TriggerEvent::CombatDamageToPlayersTogether(b) if a == b)
+            }
             TriggerEvent::LosesExactLife(a) => {
                 matches!(other, TriggerEvent::LosesExactLife(b) if a == b)
             }
@@ -173,6 +176,7 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::BlocksOrBecomesBlockedOnce
             | TriggerEvent::GainsLife
             | TriggerEvent::LosesLife
+            | TriggerEvent::OpponentsLostLifeTogether
             | TriggerEvent::PlayerLoses
             | TriggerEvent::CountersPutAnywhere
             | TriggerEvent::MainPhase
@@ -278,6 +282,7 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::BecomesTargetOfSpellPermanentOf(filter)
             | TriggerEvent::BecomesTargetOfAbilityOf(filter)
             | TriggerEvent::GainsLifeFromSpell(filter)
+            | TriggerEvent::CombatDamageToPlayersTogether(filter)
             | TriggerEvent::PermanentState {
                 filter,
                 condition: _,
@@ -340,6 +345,7 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::BlocksOrBecomesBlockedOnce
             | TriggerEvent::GainsLife
             | TriggerEvent::LosesLife
+            | TriggerEvent::OpponentsLostLifeTogether
             | TriggerEvent::PlayerLoses
             | TriggerEvent::CountersPutAnywhere
             | TriggerEvent::MainPhase

@@ -152,6 +152,19 @@ pub(super) fn announce<L: Layout>(
             dealt.amounts.as_slice(),
         )?;
     }
+    let mut all_player_sources = Bitboard::EMPTY;
+    for player in s.players().in_seat_order() {
+        all_player_sources |= dealt.players[player.index()];
+    }
+    if !all_player_sources.is_empty() {
+        trigger::match_combat_damage_players_together(
+            s,
+            t,
+            all_player_sources,
+            &dealt.players,
+            dealt.amounts.as_slice(),
+        )?;
+    }
     for &(battle, sources) in dealt.dealt.iter().flat_map(|battles| battles.iter()) {
         if let Some(protector) = battle_protector(s, battle) {
             announce_to(

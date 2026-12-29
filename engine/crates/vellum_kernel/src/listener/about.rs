@@ -102,6 +102,7 @@ pub(super) fn watched(
         | ClassifiedTrigger::DiscardBatch
         | ClassifiedTrigger::DiscardedByOpponentBatch
         | ClassifiedTrigger::CombatDamageBatch { .. }
+        | ClassifiedTrigger::CombatDamageToPlayersTogether
         // The spell cast or copied, and its caster or copier.
         | ClassifiedTrigger::CastOrCopy
         // The permanents untapped, and the player who untapped them.
@@ -170,6 +171,7 @@ pub(super) fn watched(
         | ClassifiedTrigger::LifeGainedFromSpell(_)
         | ClassifiedTrigger::LifeLost
         | ClassifiedTrigger::LifeLostExactly(_)
+        | ClassifiedTrigger::OpponentsLostLifeTogether
         | ClassifiedTrigger::PlayerLost
         // The player who got the counters.
         | ClassifiedTrigger::CountersGotten(_)

@@ -223,10 +223,12 @@ impl Ctx {
             | TriggerEvent::GainsLifeFromSpell(_)
             | TriggerEvent::LosesLife
             | TriggerEvent::LosesExactLife(_)
+            | TriggerEvent::OpponentsLostLifeTogether
             | TriggerEvent::PlayerLoses
             | TriggerEvent::GetsCounters(_)
             | TriggerEvent::CombatDamageBatch
             | TriggerEvent::CombatDamageBatchOrBattle
+            | TriggerEvent::CombatDamageToPlayersTogether(_)
             | TriggerEvent::PutIntoGraveyard { .. }
             | TriggerEvent::PutIntoGraveyardFrom(_)
             | TriggerEvent::ReturnedFromGraveyardToHand

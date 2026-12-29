@@ -113,7 +113,9 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
         trigger.events().any(|event| {
             matches!(
                 event.event,
-                TriggerEvent::LosesLife | TriggerEvent::LosesExactLife(_)
+                TriggerEvent::LosesLife
+                    | TriggerEvent::LosesExactLife(_)
+                    | TriggerEvent::OpponentsLostLifeTogether
             )
         })
     }) {

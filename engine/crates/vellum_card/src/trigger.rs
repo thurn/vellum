@@ -320,14 +320,8 @@ pub enum TriggerEvent {
     /// dealt combat damage to one battle at the same time, whoever protects it. For a battle the
     /// player is its protector.
     CombatDamageBatchOrBattle,
-    /// "When you reveal this card this way", the triggered ability miracle's static ability is
-    /// linked to ([CR 702.94a]): "You may reveal this card from your hand as you draw it if
-    /// it's the first card you've drawn this turn. When you reveal this card this way, you may
-    /// cast it by paying [cost] rather than its mana cost." Written only as
-    /// [`Trigger::MIRACLE`] on an ability that works from the hand: the draw that reveals the
-    /// card makes it trigger, so no object listens for it.
-    ///
-    /// [CR 702.94a]: https://yawgatog.com/resources/magic-rules/#R70294a
+    /// "When you reveal this card this way" (miracle, CR 702.94a). Written only as
+    /// [`Trigger::MIRACLE`] on an ability that works from the hand.
     Miracle,
     /// "When you move your venture marker into this room", the trigger of the ability of the
     /// room it holds ([`crate::Ability::room`], see CR 309.4c). Venturing moves the marker and
@@ -848,10 +842,16 @@ pub enum TriggerEvent {
     /// Whenever [subject] is destroyed by a spell or ability an opponent controls; names that opponent.
     DestroyedByOpponentSpellOrAbility,
     /// "Whenever a spell or ability an opponent controls causes [subject] to be put into [whose]
-    /// graveyard from the battlefield" ([`Trigger::put_into_graveyard_by_opponent`]).
+    /// graveyard from the battlefield".
     PutIntoGraveyardByOpponent,
-    /// "When the chosen player draws a card with the chosen name" ([`Trigger::DRAWS_CHOSEN_NAME`]).
+    /// "When the chosen player draws a card with the chosen name".
     DrawsChosenName,
+    /// "Whenever one or more opponents lose life" (CR 603.2c): once for a simultaneous loss by any
+    /// number of opponents. Reuses `EventKind::LifeLostExactly` batching.
+    OpponentsLostLifeTogether,
+    /// "Whenever one or more [filter] deal combat damage to one or more players" (CR 510.2, 603.2c):
+    /// one event across all players dealt combat damage in this step.
+    CombatDamageToPlayersTogether(&'static Filter),
     /// State trigger (CR 603.8) checked for each permanent matching `filter`; names that permanent.
     PermanentState {
         filter: &'static Filter,

@@ -152,6 +152,9 @@ pub enum MatchedEvent<L: Layout> {
         battle: bool,
         sources: Bitboard<L::Slot>,
     },
+    CombatDamageToPlayersTogether {
+        sources: Bitboard<L::Slot>,
+    },
     Blocked {
         attacker: ObjectRef<L>,
         blocker: ObjectRef<L>,
@@ -420,7 +423,9 @@ impl<L: Layout> MatchedEvent<L> {
             Self::ClassLevel { .. } => EventKind::ClassLevel,
             Self::BecomesMonstrous { .. } => EventKind::BecomesMonstrous,
             Self::DesignationTaken { .. } => EventKind::DesignationTaken,
-            Self::CombatDamageBatch { .. } => EventKind::CombatDamageBatch,
+            Self::CombatDamageBatch { .. } | Self::CombatDamageToPlayersTogether { .. } => {
+                EventKind::CombatDamageBatch
+            }
             Self::Blocked { .. } | Self::Unblocked { .. } => EventKind::Blocked,
             Self::CountersRemoved { .. } => EventKind::CountersRemoved,
             Self::DealtDamage { .. } => EventKind::DealtDamage,

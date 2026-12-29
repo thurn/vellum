@@ -306,6 +306,7 @@ mod graveyard_triggers;
 mod graveyard_types;
 mod graveyards_among;
 mod greatest_power;
+mod grouped_triggers;
 mod hand_activation;
 mod hand_mana;
 mod hand_size;

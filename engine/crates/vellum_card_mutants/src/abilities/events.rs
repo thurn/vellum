@@ -247,7 +247,9 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         | Event::DiscardedByOpponent => Event::Discards,
         // Damage to players alone.
         Event::CombatDamageBatchOrBattle => Event::CombatDamageBatch,
-        Event::CombatDamageBatch => Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER.event,
+        Event::CombatDamageBatch | Event::CombatDamageToPlayersTogether(_) => {
+            Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER.event
+        }
         damage @ Event::DealsDamage { .. } => damage_event(damage),
         // Any ability or spell, not only a backup ability.
         Event::BecomesTargetOfBackupAbility
@@ -340,7 +342,7 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // Life gained from anything, not only from such a spell.
         | Event::GainsLifeFromSpell(_) => Event::GainsLife,
         // Losing any life, instead of the game.
-        Event::PlayerLoses => Event::LosesLife,
+        Event::PlayerLoses | Event::OpponentsLostLifeTogether => Event::LosesLife,
         // One life more than the ability asks for.
         Event::LosesExactLife(n) => Event::LosesExactLife(n.saturating_add(1)),
         // Another event about a player and a permanent that names the player.

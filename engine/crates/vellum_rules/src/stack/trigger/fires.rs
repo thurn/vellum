@@ -306,6 +306,12 @@ pub(super) fn fires<L: Layout>(
                 None
             }
         }
+        MatchedEvent::CombatDamageToPlayersTogether { .. } => {
+            let ClassifiedTrigger::CombatDamageToPlayersTogether = classified else {
+                return Ok(None);
+            };
+            Some(info(None, you, L::Count::ZERO))
+        }
         // For "this", the face with the ability is the face up now, as the listeners were found by
         // it. A filter reads the permanent with its new face up.
         MatchedEvent::Transformed { object } => {
@@ -700,11 +706,14 @@ pub(super) fn fires<L: Layout>(
         }
         // One of the players that the trigger is about together, so it names none of them.
         MatchedEvent::LifeLostExactly { player, amount } => {
-            let ClassifiedTrigger::LifeLostExactly(n) = classified else {
+            if let ClassifiedTrigger::LifeLostExactly(n) = classified {
+                (whose(player) && amount.to_i64() == i64::from(n))
+                    .then(|| info(None, you, L::Count::from(n)))
+            } else if let ClassifiedTrigger::OpponentsLostLifeTogether = classified {
+                (whose(player) && amount > L::Life::ZERO).then(|| info(None, you, L::Count::ZERO))
+            } else {
                 return Ok(None);
-            };
-            (whose(player) && amount.to_i64() == i64::from(n))
-                .then(|| info(None, you, L::Count::from(n)))
+            }
         }
         // "The chosen player" is the one this permanent remembers choosing.
         MatchedEvent::PlayerLost { player } => {

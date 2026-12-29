@@ -496,4 +496,28 @@ impl Trigger {
     pub const fn is_dealt_excess_damage(permanent: Filter) -> Trigger {
         Trigger::of(TriggerEvent::DealtExcessDamage, Subject::A(permanent))
     }
+
+    /// "Whenever one or more opponents lose life" ([`TriggerEvent::OpponentsLostLifeTogether`]):
+    /// once for a simultaneous loss by any number of opponents.
+    pub const fn opponents_lost_life_together() -> Trigger {
+        Trigger::of(
+            TriggerEvent::OpponentsLostLifeTogether,
+            Subject::A(Filter::Any),
+        )
+        .whose(Players::EachOpponent)
+    }
+
+    /// "Whenever one or more [creatures] deal combat damage to one or more [players]"
+    /// ([`TriggerEvent::CombatDamageToPlayersTogether`]): one event across all players dealt
+    /// combat damage in this combat damage step.
+    pub const fn combat_damage_to_players_together(
+        players: Players,
+        creatures: &'static Filter,
+    ) -> Trigger {
+        Trigger::of(
+            TriggerEvent::CombatDamageToPlayersTogether(creatures),
+            Subject::A(*creatures),
+        )
+        .whose(players)
+    }
 }
