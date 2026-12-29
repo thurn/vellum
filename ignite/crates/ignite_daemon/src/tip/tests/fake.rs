@@ -402,6 +402,7 @@ impl TipWork for FakeWork {
             &BTreeSet::new(),
             &BTreeSet::new(),
             FamilyFilter::All,
+            true,
         )
     }
 
@@ -413,6 +414,7 @@ impl TipWork for FakeWork {
         witnesses: &BTreeSet<CheckName>,
         _off_platforms: &BTreeSet<ignite_core::config::Os>,
         filter: FamilyFilter<'_>,
+        _urgent: bool,
     ) -> Result<TipSet> {
         // The lock is freed first, because a train round lists two phases at once.
         let before = self.before_listing.lock().unwrap().clone();

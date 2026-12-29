@@ -62,6 +62,16 @@ impl AttributionVerb {
             match handles.wait(&search.handle, 0, None) {
                 Waited::Running(_) => {
                     if !search.retired
+                        && self.landing.trees.replay_waits()
+                        && server.stop_internal(&search.handle)
+                    {
+                        search.retired = true;
+                        eprintln!(
+                            "ignite: stopping historical attribution {} so a waiting landing \
+                             can use its landing tree",
+                            search.handle
+                        );
+                    } else if !search.retired
                         && let Some(pending) = &search.pending
                         && !ctx.hub.landing_attribution_current(pending)?
                         && server.stop_internal(&search.handle)
@@ -97,7 +107,7 @@ impl AttributionVerb {
             return Ok(());
         }
         // Not asking also leaves a pooled search for another machine to claim.
-        if TipRoundVerb::verifies_train(server) {
+        if TipRoundVerb::verifies_train(server) || self.landing.trees.replay_waits() {
             return Ok(());
         }
         *active = match ctx.hub.next_landing_attribution()? {

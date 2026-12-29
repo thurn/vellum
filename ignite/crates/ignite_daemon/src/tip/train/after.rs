@@ -77,6 +77,7 @@ use super::super::{
     FamilyFilter, ListingPhase, Narrowed, TipCheck, TipOutcome, TipRun, TipSet, TipVerifier, meter,
     tail,
 };
+use super::yields::ListYield;
 use super::{Selected, distinct_keys, require_running};
 use crate::server::Context;
 
@@ -137,6 +138,9 @@ impl TipVerifier {
     /// part and is due to list it whole. A sweep that began a whole listing at an earlier
     /// `master` goes on there first.
     pub(in crate::tip) fn sweep_target(&self, ctx: &Context, master: &Commit) -> Option<Selected> {
+        if self.work.replay_waits() {
+            return None;
+        }
         let unfinished = self.unfinished_whole_sweep(ctx, master);
         let master = unfinished.as_ref().unwrap_or(master);
         let due = self.swept.as_ref() != Some(master) || self.whole_listing_due(ctx);
@@ -227,7 +231,7 @@ impl TipVerifier {
         ctx: &Context,
         master: &Commit,
         canonical: bool,
-    ) -> Result<std::result::Result<TipSet, Commit>> {
+    ) -> Result<std::result::Result<TipSet, ListYield>> {
         let edited = self.edited_since_swept(ctx, master);
         let whole = canonical && self.lists_whole(&edited);
         if whole {
@@ -238,10 +242,10 @@ impl TipVerifier {
             required: false,
         });
         let listing = match self.list_unless_needed(ctx, canonical, !whole, || {
-            self.candidate_checks_for(ctx, master, ListingPhase::All, filter)
+            self.candidate_checks_for(ctx, master, ListingPhase::All, filter, false)
         })? {
             Ok(listing) => listing,
-            Err(by) => return Ok(Err(by)),
+            Err(yielded) => return Ok(Err(yielded)),
         };
         let listing = listing?;
         self.note_whole_listings(ctx, master, &listing);
@@ -251,6 +255,7 @@ impl TipVerifier {
     /// Runs this platform's checks that have no verdict at `master`, or the ones a helper
     /// sweeps (see `sweep_scope`), the longest wait for a verdict first, and files a regression for each failure (see the
     /// module documentation).
+    #[allow(clippy::too_many_lines)]
     fn sweep_deferred(
         &mut self,
         ctx: &Context,
@@ -277,7 +282,17 @@ impl TipVerifier {
         let scope = Scope::new(ctx, self, master, master, &coverage)?;
         let mut listing = match self.list_deferred_checks(ctx, master, platform.is_some())? {
             Ok(listing) => listing,
-            Err(by) => return Ok(TipOutcome::Superseded { by }),
+            Err(ListYield::Train(by)) => return Ok(TipOutcome::Superseded { by }),
+            Err(ListYield::Replay) => {
+                eprintln!(
+                    "ignite: the deferred listing at {master} gave its landing tree to a \
+                     waiting replay"
+                );
+                return Ok(TipOutcome::Swept {
+                    ran: 0,
+                    failed: Vec::new(),
+                });
+            }
         };
         require_running()?;
         let host = self.host.clone();
@@ -348,10 +363,16 @@ impl TipVerifier {
             .collect();
         // The culprit search can hold the machine for many minutes. The next sweep reads these
         // failures from the result cache and searches for their culprits then.
-        if !failed.is_empty()
-            && let Some(by) = self.train_waiting(ctx)
-        {
-            return Ok(TipOutcome::Superseded { by });
+        if !failed.is_empty() {
+            if let Some(by) = self.train_waiting(ctx) {
+                return Ok(TipOutcome::Superseded { by });
+            }
+            if self.work.replay_waits() {
+                return Ok(TipOutcome::Swept {
+                    ran: tally.ran,
+                    failed: Vec::new(),
+                });
+            }
         }
         let names: Vec<CheckName> = failed.iter().map(|check| check.check.clone()).collect();
         self.file_deferred_failures(ctx, (earlier.as_ref(), master), &failed, &verdicts)?;

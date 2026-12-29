@@ -9,29 +9,46 @@ use ignite_core::tipround::shared::train::{FamilyVerdictAge, VerdictAges};
 use ignite_core::traits::Clock;
 
 #[test]
-fn a_sweep_ends_before_its_next_batch_when_a_replay_waits_for_a_landing_tree() {
+fn a_sweep_defers_and_yields_when_a_replay_waits_for_a_landing_tree() {
     let (fleet, expensive, old) = promoting();
     let mut verifier = fleet.local();
     ship(&fleet, &mut verifier);
     let work = &fleet.world.work;
     work.replay_waits.store(true, Ordering::SeqCst);
 
-    // Two families, one batch each. The first runs even though a replay waits already, so that
-    // a stream of landings cannot stop every sweep before it has run anything.
-    for check in [&old, &expensive] {
-        let before = work.runs().len();
-        assert_eq!(
-            round(&fleet, &mut verifier),
-            TipOutcome::Swept {
-                ran: 1,
-                failed: vec![]
-            }
-        );
-        assert_eq!(
-            ran_at(&fleet, CUT, before),
-            std::slice::from_ref(&check.check)
-        );
-    }
+    // While a landing's replay waits for a landing tree, the verifier neither schedules a new
+    // deferred sweep nor runs checks if a sweep round is already running.
+    assert!(verifier.next_candidate(&fleet.linux).unwrap().is_none());
+    let before = work.runs().len();
+    let master = commit(CUT);
+    let selected = crate::tip::candidate::Selected {
+        commit: master.clone(),
+        descendant: None,
+        pin: None,
+        recovery: None,
+        portable: false,
+    };
+    assert_eq!(
+        verifier
+            .round_selected(&fleet.linux, &selected, crate::tip::Seq(0))
+            .unwrap(),
+        TipOutcome::Swept {
+            ran: 0,
+            failed: vec![]
+        }
+    );
+    assert!(ran_at(&fleet, CUT, before).is_empty());
+
+    // Once landings are clear, the sweep resumes and checks both families.
+    work.replay_waits.store(false, Ordering::SeqCst);
+    assert_eq!(
+        round(&fleet, &mut verifier),
+        TipOutcome::Swept {
+            ran: 2,
+            failed: vec![]
+        }
+    );
+    assert_eq!(ran_at(&fleet, CUT, before), [old.check, expensive.check]);
     assert!(verifier.next_candidate(&fleet.linux).unwrap().is_none());
 }
 
@@ -145,4 +162,65 @@ fn an_overdue_family_without_check_history_still_runs_first() {
     let before = fleet.world.work.runs().len();
     round(&fleet, &mut verifier);
     assert_eq!(ran_at(&fleet, CUT, before), [expensive.check, old.check]);
+}
+
+/// If a landing begins waiting for a landing tree while a deferred sweep is already in the
+/// middle of a long listing (such as listing `oracle` in `landing-2`), the listing is stopped
+/// immediately so the sweep drops its landing tree without marking `master` swept.
+#[test]
+fn a_deferred_listing_stops_and_yields_when_a_replay_waits() {
+    let (fleet, expensive, old) = promoting();
+    let mut verifier = fleet.local();
+    ship(&fleet, &mut verifier);
+    let work = fleet.world.work.clone();
+    let saw_stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let saw_stop_hook = saw_stop.clone();
+    let work_hook = work.clone();
+    *work.before_listing.lock().unwrap() = Some(std::sync::Arc::new(move |_| {
+        work_hook.replay_waits.store(true, Ordering::SeqCst);
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        while std::time::Instant::now() < deadline {
+            if crate::steps::stop_requested() {
+                saw_stop_hook.store(true, Ordering::SeqCst);
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+    }));
+
+    let steps = crate::steps::Steps::new(fleet.world.clock.clone());
+    let activity = steps.begin(
+        crate::steps::Kind::Verb("tip-round".to_owned()),
+        crate::steps::Work::default(),
+    );
+    let before = work.runs().len();
+    let outcome = {
+        let _entered = activity.enter();
+        round(&fleet, &mut verifier)
+    };
+    assert!(
+        saw_stop.load(Ordering::SeqCst),
+        "in-flight deferred listing must be stopped when a replay waits"
+    );
+    assert_eq!(
+        outcome,
+        TipOutcome::Swept {
+            ran: 0,
+            failed: vec![]
+        }
+    );
+    assert!(ran_at(&fleet, CUT, before).is_empty());
+
+    // Once the replay finishes, the sweep resumes and finishes `master`.
+    *work.before_listing.lock().unwrap() = None;
+    work.replay_waits.store(false, Ordering::SeqCst);
+    assert_eq!(
+        round(&fleet, &mut verifier),
+        TipOutcome::Swept {
+            ran: 2,
+            failed: vec![]
+        }
+    );
+    assert_eq!(ran_at(&fleet, CUT, before), [old.check, expensive.check]);
+    assert!(verifier.next_candidate(&fleet.linux).unwrap().is_none());
 }

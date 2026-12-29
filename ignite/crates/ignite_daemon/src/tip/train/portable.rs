@@ -14,7 +14,9 @@
 //! is not reported done. Its results still count wherever their exact key is required.
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock, PoisonError, mpsc};
+use std::time::{Duration, Instant};
 
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::ResultKey;
@@ -35,7 +37,10 @@ impl TipVerifier {
     /// own request resumes the lease. `None` when this host is not on the roster, there is
     /// neither, or the hub cannot say: an older hub rejects the request.
     pub(in crate::tip) fn portable_candidate(&self, ctx: &Context) -> Option<Selected> {
-        if !ctx.config.train_helper(&self.host) || self.machine_is_off() {
+        if !ctx.config.train_helper(&self.host)
+            || self.machine_is_off()
+            || self.work.replay_waits()
+        {
             return None;
         }
         match take(ctx, &self.host) {
@@ -72,6 +77,13 @@ impl TipVerifier {
         loop {
             require_running()?;
             self.require_machine_on()?;
+            if self.work.replay_waits() {
+                eprintln!(
+                    "ignite: portable helper at {} gives its landing tree to a waiting replay",
+                    pin.head
+                );
+                break;
+            }
             let Some(grant) = take(ctx, &self.host)? else {
                 if self.search_early(ctx, &pin)? {
                     continue;
@@ -90,10 +102,23 @@ impl TipVerifier {
                 .map(|key| key.check)
                 .collect();
             let lease = Held::new(grant.clone());
+            let mut yielded = false;
             if !names.is_empty() {
-                lease.renewing(ctx, self.renew_every, || {
-                    self.work.run(ctx, &pin.head, &names, false, true);
-                });
+                yielded = lease.renewing(
+                    ctx,
+                    self.renew_every,
+                    || self.work.replay_waits(),
+                    || {
+                        self.work.run_beside(ctx, &pin.head, &names, false);
+                    },
+                );
+            }
+            if yielded {
+                eprintln!(
+                    "ignite: portable helper at {} gave its landing tree to a waiting replay",
+                    pin.head
+                );
+                break;
             }
             if lease.is_lost() {
                 continue;
@@ -205,13 +230,44 @@ impl Held {
         self.lost.get().is_some()
     }
 
-    /// Renews the lease every `every` while `run` works. A renewal the hub refuses ends the
-    /// timer. An unreachable hub is retried at the next tick until the lease expires.
-    fn renewing(&self, ctx: &Context, every: std::time::Duration, run: impl FnOnce()) {
+    /// Renews the lease every `every` while `run` works, and stops `run` early when
+    /// `replay_waits` signals that a landing waits for a landing tree. Returns whether `run`
+    /// yielded to a waiting replay.
+    fn renewing(
+        &self,
+        ctx: &Context,
+        every: Duration,
+        replay_waits: impl Fn() -> bool + Sync,
+        run: impl FnOnce(),
+    ) -> bool {
+        let activity = crate::steps::current();
+        let yielded = AtomicBool::new(false);
+        let own_stopped = AtomicBool::new(false);
+        let nap = every.min(if cfg!(test) {
+            Duration::from_millis(10)
+        } else {
+            Duration::from_secs(2)
+        });
         std::thread::scope(|threads| {
             let (done, wait) = mpsc::channel::<()>();
+            let (yielded, own_stopped, activity) = (&yielded, &own_stopped, &activity);
+            let replay_waits = &replay_waits;
             threads.spawn(move || {
-                while let Err(mpsc::RecvTimeoutError::Timeout) = wait.recv_timeout(every) {
+                let mut last = Instant::now();
+                while let Err(mpsc::RecvTimeoutError::Timeout) = wait.recv_timeout(nap) {
+                    if replay_waits() {
+                        yielded.store(true, Ordering::SeqCst);
+                        if let Some(activity) = activity.as_ref()
+                            && activity.stop_itself()
+                        {
+                            own_stopped.store(true, Ordering::SeqCst);
+                        }
+                        break;
+                    }
+                    if last.elapsed() < every {
+                        continue;
+                    }
+                    last = Instant::now();
                     if let Err(error) = self.renew(ctx) {
                         eprintln!("ignite: portable batch lease renewal failed: {error}");
                         if self.is_lost() {
@@ -223,6 +279,12 @@ impl Held {
             run();
             drop(done);
         });
+        if own_stopped.load(Ordering::SeqCst)
+            && let Some(activity) = activity.as_ref()
+        {
+            activity.withdraw_own_stop();
+        }
+        yielded.load(Ordering::SeqCst)
     }
 
     fn renew(&self, ctx: &Context) -> Result<()> {

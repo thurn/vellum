@@ -262,7 +262,7 @@ fn attribution_and_tip_checks_leave_a_tree_for_the_exact_replay_recheck() {
         passed: &|_| {},
     };
     let batch_tree = work
-        .lease_batch_tree(&ctx, &tip, &["unit".to_owned()])
+        .lease_batch_tree(&ctx, &tip, &["unit".to_owned()], true)
         .unwrap()
         .unwrap();
     let (runs, ran) = work.run_batches(

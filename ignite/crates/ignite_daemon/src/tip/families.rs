@@ -385,16 +385,10 @@ impl Round<'_> {
         self.should_stop_except_failure() || self.gives_tree_to_replay()
     }
 
-    /// Whether this sweep of deferred checks starts no further batch because a landing's replay
-    /// waits for a landing tree. The sweep holds one tree until its phase ends, which can take
-    /// hours: on December 23, 2026 a tip round held one of a machine's two landing trees for over
-    /// two hours while four finished landings waited for the other. Nothing waits for the sweep,
-    /// so it ends here with what it has run, and the next round sweeps the same `master` for the
-    /// checks still without a verdict.
-    ///
-    /// Batches under way finish, unlike when a train waits. The sweep first finishes at least
-    /// one, so that landings which keep coming cannot stop it from ever progressing. No other
-    /// phase gives up its tree: a train waits on them.
+    /// Whether this sweep of deferred checks gives up its landing tree because a landing's
+    /// replay waits for a landing tree. Nothing waits for the sweep, so it stops its builds and
+    /// batches and ends, leaving the remaining checks to the next sweep once landings are clear.
+    /// No other phase gives up its tree: a train waits on them.
     fn gives_tree_to_replay(&self) -> bool {
         if self.phase != RunPhase::Deferred {
             return false;
@@ -402,8 +396,7 @@ impl Round<'_> {
         if self.gave_tree.load(Ordering::SeqCst) {
             return true;
         }
-        let gives =
-            self.owed_progressed.load(Ordering::SeqCst) && self.verifier.work.replay_waits();
+        let gives = self.verifier.work.replay_waits();
         if gives && !self.gave_tree.swap(true, Ordering::SeqCst) {
             eprintln!(
                 "ignite: the deferred checks at {} give their landing tree to a waiting replay",
@@ -550,13 +543,12 @@ impl Round<'_> {
         let tree = if let Some(tree) = self.shared_tree {
             Some(tree)
         } else {
-            match self
-                .tree
-                .get_or_init(|| work.lease_batch_tree(self.ctx, self.tip, &self.families))
-            {
+            match self.tree.get_or_init(|| {
+                work.lease_batch_tree(self.ctx, self.tip, &self.families, !self.after_master)
+            }) {
                 Ok(tree) => tree.as_ref().map(BatchTree::id),
                 Err(error) => {
-                    if lock(&self.ended).is_some() {
+                    if lock(&self.ended).is_some() || self.gave_tree.load(Ordering::SeqCst) {
                         return Vec::new();
                     }
                     return super::work::not_run(
@@ -782,7 +774,13 @@ impl Round<'_> {
         mut poll_schedule: super::train::TrainPollSchedule,
     ) {
         let nap = every.min(Duration::from_millis(100));
+        let replay_poll = if cfg!(test) {
+            Duration::ZERO
+        } else {
+            Duration::from_secs(2)
+        };
         let mut last = Instant::now();
+        let mut last_replay = Instant::now();
         let yields = self.phase == RunPhase::Deferred;
         while !done.load(Ordering::SeqCst) {
             // The round unparks this thread when it is done. Sleeping the nap out made every
@@ -796,8 +794,11 @@ impl Round<'_> {
                     stop.store(true, Ordering::SeqCst);
                 }
             } else if yields
-                && poll_schedule.due(self.ctx.clock.now())
-                && self.should_stop_except_failure()
+                && (last_replay.elapsed() >= replay_poll && {
+                    last_replay = Instant::now();
+                    self.gives_tree_to_replay()
+                } || poll_schedule.due(self.ctx.clock.now())
+                    && self.should_stop_except_failure())
             {
                 self.stop_for_train();
             }

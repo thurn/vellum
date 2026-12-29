@@ -273,6 +273,7 @@ impl TipVerifier {
         // one that ships it.
         if due.is_empty()
             || self.whole.making(now).is_some()
+            || self.work.replay_waits()
             || self.train_waiting_for(ctx, false).is_some()
         {
             return;
@@ -282,13 +283,17 @@ impl TipVerifier {
         crate::steps::step(format!("listing every check of {families} at {head}"));
         let filter = FamilyFilter::Required(&due, None);
         let ended = self.list_unless_needed(ctx, true, false, || {
-            self.candidate_checks_for(ctx, head, ListingPhase::Other, filter)
+            self.candidate_checks_for(ctx, head, ListingPhase::Other, filter, false)
         });
         match ended {
             Ok(Ok(Ok(_))) => eprintln!("ignite: listed every check of {families} at {head}"),
-            Ok(Err(by)) => eprintln!(
+            Ok(Err(super::yields::ListYield::Train(by))) => eprintln!(
                 "ignite: the listing of every check of {families} at {head} yielded to the \
                  train at {by}"
+            ),
+            Ok(Err(super::yields::ListYield::Replay)) => eprintln!(
+                "ignite: the listing of every check of {families} at {head} gave its landing \
+                 tree to a waiting replay"
             ),
             Ok(Ok(Err(error))) | Err(error) => eprintln!(
                 "ignite: the listing of every check of {families} at {head} ended: {error}"

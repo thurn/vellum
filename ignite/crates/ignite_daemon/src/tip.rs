@@ -274,6 +274,7 @@ pub trait TipWork: Send + Sync {
     }
     /// The regression checks of `phase` at `commit`, as this machine can list them.
     fn checks(&self, ctx: &Context, commit: &Commit, phase: ListingPhase) -> Result<TipSet>;
+    #[allow(clippy::too_many_arguments)]
     fn candidate_checks(
         &self,
         ctx: &Context,
@@ -282,6 +283,7 @@ pub trait TipWork: Send + Sync {
         _witnesses: &BTreeSet<CheckName>,
         _off_platforms: &BTreeSet<ignite_core::config::Os>,
         _filter: FamilyFilter<'_>,
+        _urgent: bool,
     ) -> Result<TipSet> {
         self.checks(ctx, commit, phase)
     }
@@ -296,7 +298,15 @@ pub trait TipWork: Send + Sync {
         off_platforms: &BTreeSet<ignite_core::config::Os>,
         filter: FamilyFilter<'_>,
     ) -> Result<TipSet> {
-        self.candidate_checks(ctx, target.commit, phase, witnesses, off_platforms, filter)
+        self.candidate_checks(
+            ctx,
+            target.commit,
+            phase,
+            witnesses,
+            off_platforms,
+            filter,
+            true,
+        )
     }
     /// Reads the hub's records that [`TipWork::scoring`] will ask for over the same commits, so
     /// that a round reads them while it lists and not after.
@@ -398,12 +408,15 @@ pub trait TipWork: Send + Sync {
     fn begin_round(&self, _commit: &Commit) {}
     /// Ends the round [`TipWork::begin_round`] started, freeing the tree it kept.
     fn end_round(&self) {}
-    /// Leases a tree for the phase's families after the first batch has a claim.
+    /// Leases a tree for the phase's families after the first batch has a claim. When `urgent`
+    /// is false (background sweeps after `master` moves), never takes the machine's last free
+    /// landing tree or registers as a priority waiter.
     fn lease_batch_tree(
         &self,
         _ctx: &Context,
         _commit: &Commit,
         _families: &[String],
+        _urgent: bool,
     ) -> Result<Option<BatchTree>> {
         Ok(None)
     }

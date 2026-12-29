@@ -439,7 +439,7 @@ fn a_tip_phase_runs_in_the_tree_the_round_keeps() {
     let kept = work.round_tree.kept().unwrap();
 
     let batch = work
-        .lease_batch_tree(&ctx, &tip, &["unit".to_owned()])
+        .lease_batch_tree(&ctx, &tip, &["unit".to_owned()], true)
         .unwrap()
         .unwrap();
     assert_eq!(batch.id(), &kept);
@@ -653,4 +653,94 @@ fn a_family_with_a_check_whose_own_file_a_commit_edits_is_named_from_its_kept_li
         ["unit".to_owned()].into()
     );
     let _ = std::fs::remove_dir_all(&repo);
+}
+
+/// On a two-landing-tree machine with train mode enabled, a deferred sweep's listing or batch
+/// lease never takes the last free landing tree or registers as a priority waiter, leaving the
+/// second landing tree free for concurrent landings.
+#[test]
+fn a_deferred_listing_and_batch_never_take_the_last_landing_tree_on_a_two_tree_machine() {
+    let (mut ctx, work) = tip_work(2);
+    let clock = Arc::new(FakeClock::new(Timestamp::EPOCH));
+    ctx.clock = clock.clone();
+    ctx.hub = Arc::new(ignite_core::fakes::FakeHub::default());
+    ctx.config.candidate.enabled = true;
+    ctx.config.train.enabled = true;
+    let tip = ctx.git.tip("staging").unwrap();
+
+    // First landing holds landing-1; landing-2 stays free for a second concurrent landing.
+    let landing_1 = work.trees.lease_landing("land-1", &tip).unwrap().unwrap();
+    let witnesses = std::collections::BTreeSet::new();
+    let off = std::collections::BTreeSet::new();
+
+    // A non-urgent (deferred sweep) listing waits without stealing landing-2 or registering a
+    // priority waiter, even past RESERVE_WAIT_S, until TREE_WAIT_S expires.
+    let listing = std::thread::scope(|scope| {
+        let handle = scope.spawn(|| {
+            work.candidate_checks(
+                &ctx,
+                &tip,
+                ListingPhase::All,
+                &witnesses,
+                &off,
+                super::super::FamilyFilter::All,
+                false,
+            )
+        });
+        while !handle.is_finished() {
+            clock.advance(10.0);
+            std::thread::yield_now();
+        }
+        handle.join().unwrap()
+    });
+    assert!(listing.is_err(), "deferred listing must not take last tree");
+    assert!(!work.trees.replay_waits());
+
+    // A non-urgent (deferred sweep) batch lease also leaves landing-2 free for a second landing.
+    let batch = std::thread::scope(|scope| {
+        let handle = scope.spawn(|| {
+            work.lease_batch_tree(&ctx, &tip, &["unit".to_owned()], false)
+        });
+        while !handle.is_finished() {
+            clock.advance(10.0);
+            std::thread::yield_now();
+        }
+        handle.join().unwrap()
+    });
+    assert!(batch.is_err(), "deferred batch must not take last tree");
+    assert!(!work.trees.replay_waits());
+
+    // A second concurrent landing gets landing-2 immediately without waiting.
+    let landing_2 = work
+        .trees
+        .lease_landing_for_replay("local:T2:replay", &tip, &[])
+        .unwrap()
+        .expect("second concurrent landing gets the spare tree immediately");
+    assert_ne!(landing_2.tree, landing_1.tree);
+
+    // Once both landings finish, the deferred listing and batch lease both acquire a tree.
+    work.trees
+        .release_landing(&landing_1.tree, Some(&tip))
+        .unwrap();
+    work.trees
+        .release_landing(&landing_2.tree, Some(&tip))
+        .unwrap();
+    let res = work.candidate_checks(
+        &ctx,
+        &tip,
+        ListingPhase::All,
+        &witnesses,
+        &off,
+        super::super::FamilyFilter::All,
+        false,
+    );
+    assert!(
+        !matches!(res, Err(Error::Conflict(_))),
+        "deferred listing must lease a tree once both landings finish: {res:?}"
+    );
+    assert!(
+        work.lease_batch_tree(&ctx, &tip, &["unit".to_owned()], false)
+            .unwrap()
+            .is_some()
+    );
 }

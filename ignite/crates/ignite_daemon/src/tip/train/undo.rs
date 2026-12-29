@@ -474,6 +474,7 @@ impl TipVerifier {
             &witnesses,
             &off,
             FamilyFilter::Required(&families, Some(narrowed)),
+            true,
         )
     }
 

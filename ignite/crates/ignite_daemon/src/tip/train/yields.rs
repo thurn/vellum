@@ -8,7 +8,7 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use ignite_core::ids::Commit;
 use ignite_core::tipround::shared::train::{Action, Operation, Phase};
@@ -19,6 +19,21 @@ use super::super::families::TRAIN_POLL;
 use super::super::{TipOutcome, TipVerifier, meter};
 use super::{TrainPollSchedule, remote, require_running, send};
 use crate::server::Context;
+
+/// Why a background listing stopped early to free the machine or its landing tree.
+pub(super) enum ListYield {
+    /// A release train needs this platform at the given commit.
+    Train(Commit),
+    /// A landing's replay waits for a landing tree on this machine.
+    Replay,
+}
+
+/// How often a background listing checks whether a landing's replay waits for a landing tree.
+const REPLAY_POLL: Duration = if cfg!(test) {
+    Duration::ZERO
+} else {
+    Duration::from_secs(2)
+};
 
 impl TipVerifier {
     /// The head of the train that a sweep must yield to now. It yields first to work that
@@ -106,19 +121,23 @@ impl TipVerifier {
 
     /// Runs `list`, and stops its commands once a train needs this machine (see
     /// [`TipVerifier::train_waiting_for`]), which it asks every [`TRAIN_POLL`] and at each
-    /// scheduled train boundary. Returns the train's head when it did. An error means that
-    /// someone else stopped the round.
+    /// scheduled train boundary, or once a landing's replay waits for a landing tree on this
+    /// machine. Returns [`ListYield`] when it yielded. An error means that someone else stopped
+    /// the round.
     pub(super) fn list_unless_needed<T>(
         &self,
         ctx: &Context,
         canonical: bool,
         helps: bool,
         list: impl FnOnce() -> T,
-    ) -> Result<std::result::Result<T, Commit>> {
+    ) -> Result<std::result::Result<T, ListYield>> {
+        if self.work.replay_waits() {
+            return Ok(Err(ListYield::Replay));
+        }
         let activity = crate::steps::current();
         let done = AtomicBool::new(false);
         let own_stopped = AtomicBool::new(false);
-        let yielded: Mutex<Option<Commit>> = Mutex::new(None);
+        let yielded: Mutex<Option<ListYield>> = Mutex::new(None);
         let nap = self.renew_every.min(Duration::from_millis(100));
         // Made before the listing starts. Made by the watcher's thread, it did not see a train
         // boundary that passed before that thread first ran.
@@ -127,14 +146,27 @@ impl TipVerifier {
             let (done, own_stopped) = (&done, &own_stopped);
             let (yielded, activity) = (&yielded, &activity);
             let watcher = scope.spawn(move || {
+                let mut last_replay = Instant::now();
                 while !done.load(Ordering::SeqCst) {
                     // Unparked when the listing ends, so a short listing does not wait here.
                     thread::park_timeout(nap);
-                    if done.load(Ordering::SeqCst) || !schedule.due(ctx.clock.now()) {
+                    if done.load(Ordering::SeqCst) {
                         continue;
                     }
-                    if let Some(by) = self.train_waiting_for(ctx, helps) {
-                        *yielded.lock().unwrap_or_else(PoisonError::into_inner) = Some(by);
+                    let reason = if last_replay.elapsed() >= REPLAY_POLL {
+                        last_replay = Instant::now();
+                        self.work.replay_waits().then_some(ListYield::Replay)
+                    } else {
+                        None
+                    }
+                    .or_else(|| {
+                        schedule
+                            .due(ctx.clock.now())
+                            .then(|| self.train_waiting_for(ctx, helps).map(ListYield::Train))
+                            .flatten()
+                    });
+                    if let Some(reason) = reason {
+                        *yielded.lock().unwrap_or_else(PoisonError::into_inner) = Some(reason);
                         if let Some(activity) = activity.as_ref()
                             && activity.stop_itself()
                         {
@@ -157,8 +189,8 @@ impl TipVerifier {
             activity.withdraw_own_stop();
         }
         require_running()?;
-        let by = yielded.into_inner().unwrap_or_else(PoisonError::into_inner);
-        Ok(by.map_or(Ok(result), Err))
+        let reason = yielded.into_inner().unwrap_or_else(PoisonError::into_inner);
+        Ok(reason.map_or(Ok(result), Err))
     }
 
     pub(super) fn take_yielded(&self) -> Option<Yielded> {

@@ -171,7 +171,7 @@ impl TipVerifier {
             ));
             self.during_search(ctx, &pin.head, failures.to_vec(), limit, |v| {
                 let watch = Watch {
-                    lane: Lane::First,
+                    lane: Lane::Beside,
                     found: &mut |_| Ok(()),
                     stop: &|| {
                         if gave_way.get().is_none() {
@@ -190,7 +190,10 @@ impl TipVerifier {
     }
 
     fn must_give_way(&self, ctx: &Context, pin: &Pin) -> Option<GaveWay> {
-        if train_moved(ctx, pin).is_some() || self.train_needs(ctx, |_| true).is_some() {
+        if self.work.replay_waits()
+            || train_moved(ctx, pin).is_some()
+            || self.train_needs(ctx, |_| true).is_some()
+        {
             return Some(GaveWay::Train);
         }
         matches!(take(ctx, &self.host), Ok(Some(_))).then_some(GaveWay::Batch)

@@ -172,7 +172,7 @@ impl TipVerifier {
                 required: true,
             };
             let filter = FamilyFilter::Required(&families, Some(narrowed));
-            self.candidate_checks_for(ctx, tip, ListingPhase::Other, filter)
+            self.candidate_checks_for(ctx, tip, ListingPhase::Other, filter, true)
         });
         let listing = match listing {
             Ok(listing) => listing,

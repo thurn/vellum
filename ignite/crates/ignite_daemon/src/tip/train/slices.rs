@@ -256,7 +256,7 @@ impl TipVerifier {
             .collect::<std::collections::BTreeSet<_>>()
             .into_iter()
             .collect();
-        let batch_tree = self.work.lease_batch_tree(ctx, tip, &families)?;
+        let batch_tree = self.work.lease_batch_tree(ctx, tip, &families, true)?;
         let tree = batch_tree.as_ref().map(BatchTree::id);
         let exclusive_names: Vec<_> = exclusive_recheck.iter().map(|c| c.check.clone()).collect();
         let independent_names: Vec<_> = independent_recheck

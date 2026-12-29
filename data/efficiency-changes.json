@@ -5470,5 +5470,10 @@
     "label": "Landings check open staging regressions and settled base failures at the current staging tip before running a base-comparison replay on an older base or stale replay commit, and fleet replays settle known failing checks before building. Focused cloud and fleet daemon tests verify zero base-comparison or replay runs for known failing checks.",
     "metric": "ignite.cycle-minutes",
     "expect": "down"
+  },
+  {
+    "label": "Background tip rounds (deferred sweeps, post-train whole listings, portable helper rounds, and historical attribution searches) now leave at least one landing tree free on multi-tree machines without registering as priority waiters, and stop their in-flight listings, batches, or searches immediately when a landing waits for a landing tree.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

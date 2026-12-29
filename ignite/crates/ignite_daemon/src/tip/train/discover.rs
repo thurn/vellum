@@ -78,6 +78,7 @@ impl TipVerifier {
         tip: &Commit,
         phase: ListingPhase,
         filter: FamilyFilter<'_>,
+        urgent: bool,
     ) -> ignite_core::traits::Result<TipSet> {
         let off = self
             .fleet_notice()
@@ -89,6 +90,7 @@ impl TipVerifier {
             &self.displaced_catches,
             &off,
             self.skip_failed(&filter),
+            urgent,
         )
     }
 
@@ -119,11 +121,11 @@ impl TipVerifier {
     ) -> Result<Discovered> {
         let tip = &evidence.pin.head;
         let mut listing =
-            self.candidate_checks_for(ctx, tip, ListingPhase::Build, FamilyFilter::All)?;
+            self.candidate_checks_for(ctx, tip, ListingPhase::Build, FamilyFilter::All, true)?;
         require_running()?;
         let builds = self.early_builds(ctx, base, evidence, &listing);
         // The round keeps the tree it listed the build families in, so this takes that one.
-        let tree = self.work.lease_batch_tree(ctx, tip, &[])?;
+        let tree = self.work.lease_batch_tree(ctx, tip, &[], true)?;
         let target = BatchTarget {
             commit: tip,
             tree: tree.as_ref().map(BatchTree::id),
