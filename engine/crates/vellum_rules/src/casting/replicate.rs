@@ -303,7 +303,7 @@ pub(super) fn settle<L: Layout>(
 
 /// The greatest number of times the player can pay the replicate cost on top of the spell's
 /// cost (see CR 702.56a).
-fn max_replicates<L: Layout>(
+pub(super) fn max_replicates<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     c: &Casting<L>,

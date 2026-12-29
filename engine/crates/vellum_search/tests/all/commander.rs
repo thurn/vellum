@@ -9,9 +9,12 @@ use crate::common::{COMMANDER_FORMAT, GameSeed, agents_for, games, play_seats, s
 use vellum_card_names::decks::{COMMANDER_DECKS, named};
 use vellum_cards::decks::pool_deck;
 use vellum_cards::{CARDS, names};
+use vellum_engine::card::{ManaColor, Purpose};
+use vellum_engine::event::Sink;
 use vellum_engine::{
-    Choice, Decision, DecisionKind, Decklist, GameTable, Large, Observation, Outcome, Profile,
-    Replay, SameState, Scratch, Seat, StallReason, State, Step, apply, concede, next,
+    Choice, Decision, DecisionKind, Decklist, GameTable, Large, Observation, Opt, Outcome, Profile,
+    Replay, SameState, Scratch, Seat, StallReason, State, Step, TurnStep, Zone, apply,
+    compute_decision, concede, next, rederive,
 };
 use vellum_test_files::overlong::out_of_time;
 
@@ -304,6 +307,73 @@ fn players_leave_at_each_question(seeds: impl IntoIterator<Item = u64>, tries: u
 #[test]
 fn a_player_leaves_at_each_open_question() {
     players_leave_at_each_question(0..1, 2);
+}
+
+/// A departing opponent takes Helm of Awakening with them. The caster can still cast their
+/// Securitron Squadron, but can pay its squad cost one fewer time.
+#[test]
+fn a_squad_choice_loses_unaffordable_counts_when_an_opponent_leaves() {
+    let deck: &Decklist = &[
+        (97, names::PLAINS),
+        (1, names::HELM_OF_AWAKENING),
+        (1, names::SECURITRON_SQUADRON),
+    ];
+    let leader: &Decklist = &[(1, names::ADELINE_RESPLENDENT_CATHAR)];
+    let t = GameTable::with_commanders(
+        COMMANDER_FORMAT,
+        &CARDS,
+        &[deck; SEATS],
+        &[leader; SEATS],
+        &[],
+    )
+    .expect("commander table");
+    let mut s = State::<Large>::deal(&t, 0, Profile::EXACT).unwrap();
+    s.board().begin_at(3, Seat::P0, TurnStep::PrecombatMain);
+    let card = |player, name| {
+        s.library(player)
+            .iter()
+            .copied()
+            .find(|&slot| s.definition_name(&t, slot) == name)
+            .expect("card in library")
+    };
+    let squadron = card(Seat::P0, names::SECURITRON_SQUADRON);
+    let helm = card(Seat::P1, names::HELM_OF_AWAKENING);
+    s.board().place(squadron, Zone::Hand).unwrap();
+    s.board().place(helm, Zone::Battlefield).unwrap();
+    rederive(&mut s, &t).unwrap();
+
+    for (mana, before, after) in [(7, 2, 1), (4, 1, 0)] {
+        let mut s = s.clone();
+        s.add_mana(Seat::P0, None, ManaColor::White, mana).unwrap();
+        let mut x = Scratch::new();
+        let Step::Decide(d) = next(&mut s, &t, &mut x, &mut Replay) else {
+            panic!("expected priority");
+        };
+        let cast = (0..d.len())
+            .map(Choice::at)
+            .find(|&choice| {
+                matches!(d.candidates.option(choice), Some(Opt::Cast { slot, .. }) if slot == squadron)
+            })
+            .expect("the squadron is castable");
+        apply(&mut s, &t, &mut x, &mut Replay, cast);
+        let choices = |s: &State<Large>| {
+            let d = compute_decision(s, &t, &mut Sink::off()).unwrap();
+            assert_eq!(d.prompt.purpose, Purpose::Squad);
+            d.candidates.options().collect::<Vec<_>>()
+        };
+        assert_eq!(
+            choices(&s),
+            (0..=before).map(Opt::Number).collect::<Vec<_>>()
+        );
+
+        concede(&mut s, &t, &mut x, Seat::P1);
+        assert_eq!(
+            choices(&s),
+            (0..=after).map(Opt::Number).collect::<Vec<_>>()
+        );
+        apply(&mut s, &t, &mut x, &mut Replay, Choice::at(after));
+        assert_eq!(s.player(Seat::P0).mana()[ManaColor::White], 2);
+    }
 }
 
 /// A player who concedes one subgame is asked for their mulligan and more in the next, which has
