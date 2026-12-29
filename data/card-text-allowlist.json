@@ -19923,5 +19923,71 @@
     "extra": [
       "many"
     ]
+  },
+  "Jabs, Mistress of Mockery": {
+    "reason": "wording",
+    "note": "The renderer says \"you control they don't own\" instead of \"you control but don't own\", which describes the same permanents controlled by you and owned by another player.",
+    "missing": [
+      "but"
+    ],
+    "extra": []
+  },
+  "Kuroki, Thief of Talents": {
+    "reason": "wording",
+    "note": "The renderer writes \"if you do\" and \"otherwise\" for the branches after the target opponent may draw four cards, because Condition::Did tracks whether that preceding optional draw happened.",
+    "missing": [
+      "not"
+    ],
+    "extra": [
+      "otherwise"
+    ]
+  },
+  "Olinda the Oblivious": {
+    "reason": "wording",
+    "note": "The renderer omits \"for each opponent\" and writes \"with no odor counters on it\" instead of \"without an odor counter on it\", while the TargetSpec still selects up to one target creature without an odor counter for each opponent.",
+    "missing": [
+      "every-opponent",
+      "without"
+    ],
+    "extra": [
+      "no"
+    ]
+  },
+  "Sash and Waistcoat, Unmen": {
+    "reason": "wording",
+    "note": "The renderer writes \"that's attacking one of your opponents attacks, until end of combat\" and splits \"only as a sorcery\" into its own sentence, which matches the trigger filter, duration, and activation restriction.",
+    "missing": [
+      "but"
+    ],
+    "extra": [
+      "attacking",
+      "end",
+      "until"
+    ],
+    "order": "manifest, activate -> manifest, activate, activate"
+  },
+  "The Weaver King": {
+    "reason": "wording",
+    "note": "The renderer says \"choose a card from among creature cards ... return it to the battlefield under your control\" and \"that player mills\" instead of \"put a creature card ... onto the battlefield under your control\" and \"they mill\", which perform the same steps.",
+    "missing": [
+      "battlefield",
+      "was"
+    ],
+    "extra": [
+      "among",
+      "were"
+    ]
+  },
+  "Zagorka, Mother of Sanctum": {
+    "reason": "wording",
+    "note": "The renderer says \"if you do, permanents they control can't attack you during that player's next turn\" after the per-player optional Sanctum token creation, which applies the same restriction to each opponent who creates one since you cannot attack yourself.",
+    "missing": [
+      "every-opponent"
+    ],
+    "extra": [
+      "control",
+      "if-done",
+      "permanent"
+    ]
   }
 }
