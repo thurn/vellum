@@ -29,7 +29,7 @@ pub use rule_change::payment_keyword;
 pub use rule_change::{
     AFFINITY_FOR_ARTIFACTS, AbilitySources, Assigns, BlockedBy, CANT_BE_COUNTERED, CrewPower,
     DETAINED, EquipRule, ExiledCasts, GOADED, Governed, GraveyardCasts, Group, HandSize, IGNORED,
-    NEXT_SPELL_COSTS_LESS, NEXT_SPELL_HAS, Named, PermanentRule, RuleChange, SpellCost,
+    LinkedCast, NEXT_SPELL_COSTS_LESS, NEXT_SPELL_HAS, Named, PermanentRule, RuleChange, SpellCost,
     TriggerCause, TriggerSources, When,
 };
 pub use rule_change::{cap_docs, combat_docs, exile_docs, land_docs, life_docs};

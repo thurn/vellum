@@ -41,6 +41,28 @@
 //! who gains control of it has not cast a spell this way yet. Made with [`When::AsUsual`] for
 //! "you". Hedonist's Trove.
 //!
+//! # `PlayExiledWithThis`
+//!
+//! "You may play cards exiled with this Class, and you may spend mana as though it were mana of any
+//! color to cast those spells" ([CR 609.4b]), so `{C}` still asks for its own mana.
+//!
+//! [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
+//!
+//! # `LinkedCast`
+//!
+//! "You may cast [spells] from among cards [you own] exiled with this permanent [this turn]", with
+//! the limits and costs that [`LinkedCast`](super::LinkedCast) lists: as
+//! [`Governed::CastExiledWithThis`], with each spell's normal timing and never a land. One that asks
+//! for a cost beside the spell's others makes each cast a way of its own
+//! ([`AddedGrant`](crate::AddedGrant)), so the cost is chosen and paid with the rest ([CR 601.2h]):
+//! "Unpayable costs can't be paid." One that casts for nothing once each turn is used as the player
+//! begins to cast the spell, so a spell that is countered has used it. A permanent that leaves and
+//! returns is a new object ([CR 400.7]), which exiled none of the cards. Only a static ability of a
+//! permanent says one. Made with [`When::AsUsual`] for "you". Dawnhand Dissident and Maralen, Fae Ascendant.
+//!
+//! [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+//! [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
+//!
 //! # `PlayExiledWithThisForLess`
 //!
 //! "You may play cards exiled with [this]. Spells you cast this way cost {N} less to cast.": as

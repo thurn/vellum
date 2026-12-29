@@ -1,5 +1,5 @@
 //! The casts for a cost paid with objects beside a spell's other costs, which a permission to cast it
-//! from a graveyard or from the top of a library asks for ([`vellum_card::AddedGrant`]).
+//! from a graveyard, the top of a library or among the cards a permanent exiled asks for ([`vellum_card::AddedGrant`]).
 //!
 //! Implements: none. Finds which permissions are open for the ways its parent module offers.
 
@@ -12,7 +12,7 @@ use crate::state::{RuleKind, State, Zone};
 use crate::table::{Capability, GameTable};
 
 use super::super::super::costs::option_sets;
-use super::super::super::graveyard;
+use super::super::super::{exiled, graveyard};
 
 /// The ways to pay an added cost that a player may use for one card, a bit for each number a cast
 /// names a way with ([`KeyedGrants::added`]).
@@ -69,7 +69,7 @@ impl Open {
     }
 }
 
-/// The ways open to `player` for the card in `slot`, which is in a graveyard or a library: those of
+/// The ways open to `player` for the card in `slot`, which is in a graveyard, a library or exile: those of
 /// its zone's permissions that are in force and, where they are for one cast each turn, unused. One
 /// test in a game with no such permission.
 #[inline]
@@ -108,7 +108,16 @@ fn open_in<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, slot: L::Slot) 
                 graveyard::paying_permitter(s, player, t, grant).is_some()
             }
             (AddedBy::LibraryTop, Zone::Library) => in_force(RuleKind::CastFromLibraryTop, grant),
-            (AddedBy::GraveyardRule | AddedBy::EachTurn | AddedBy::LibraryTop, _) => false,
+            (AddedBy::LinkedExile, Zone::Exile) => {
+                exiled::paying(s, t, player, grant).contains(slot)
+            }
+            (
+                AddedBy::GraveyardRule
+                | AddedBy::EachTurn
+                | AddedBy::LibraryTop
+                | AddedBy::LinkedExile,
+                _,
+            ) => false,
         })
         .fold(0, |open, (number, ..)| open | 1 << number);
     Open(open)

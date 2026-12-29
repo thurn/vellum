@@ -356,6 +356,7 @@ mod life_lost;
 mod life_price_mana;
 mod limited_price_mana;
 mod link_exiled;
+mod linked_casts;
 mod linked_mana_value;
 mod listed_creature_types;
 mod lose_unspent_mana;

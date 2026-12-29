@@ -18343,5 +18343,16 @@
       "zone"
     ],
     "order": " -> exile"
+  },
+  "Taster of Wares": {
+    "reason": "wording",
+    "note": "The targeted opponent chooses as many cards from their own hand as there are Goblins you control and reveals them, and you choose the one that is exiled. The permission is for that card alone, if it is an instant or sorcery card.",
+    "missing": [
+      "exiled",
+      "player"
+    ],
+    "extra": [
+      "1"
+    ]
   }
 }

@@ -116,6 +116,15 @@ was not found and fixed in the same session. Newest first.
   `Vorinclex, Monstrous Raider`. No type separates what an instruction chose
   from what it changed.
 
+- While permissions for some of the cards exiled with a permanent were being
+  added (`Dawnhand Dissident`), a card that an effect lets a player cast only as
+  its Adventure could no longer be cast in a game with such a permanent. The
+  legality code asked whether an effect allows the card's front face, found none
+  and took the card for one that only a permanent's permission covers. It now
+  asks whether such a permission covers that card. Guard:
+  `rust:vellum_rules_tests::linked_casts`. No type stops a permission being
+  asked of the front face alone, since `start::permission` takes any face.
+
 - A target limited by "the number of counters among permanents you control"
   (`Dimension X Pizzasaur`) counted a stack of identical tokens once, so the
   limit was too low. The target reader summed one total per slot without the

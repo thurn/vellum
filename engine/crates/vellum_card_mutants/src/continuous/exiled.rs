@@ -1,9 +1,10 @@
 //! Neighbours of a permission to cast the cards a permanent exiled
 //! ([`Governed::CastExiledWithThis`], [`Governed::CastOwnedExiledWithThis`],
 //! [`Governed::PlayExiledFreeOnceOnYourTurn`], [`Governed::PlayLinkedOneSpellPerTurn`]) or to play cards from exile whatever exiled them
-//! ([`Governed::PlayFromExile`], [`Governed::PlayFromExileOnceEachTurn`]).
+//! ([`Governed::PlayFromExile`], [`Governed::PlayFromExileOnceEachTurn`]). Those of a permission with
+//! limits ([`Governed::LinkedCast`]) lift one limit each.
 
-use vellum_card::{CounterKind, Filter, Governed};
+use vellum_card::{CounterKind, Filter, Governed, LinkedCast};
 
 use super::{Neighbours, filters, graveyard};
 
@@ -210,4 +211,62 @@ pub(super) fn played_linked(what: Governed) -> Vec<(String, Governed)> {
     } else {
         played_for_any_color()
     }
+}
+
+/// The permission with limits: for other spells, and with each limit it has lifted. A cast for
+/// nothing keeps its price, since the other limits are read only of one.
+pub(super) fn linked(linked: &'static LinkedCast) -> Neighbours<Governed> {
+    let with = |linked: LinkedCast| Governed::LinkedCast(Box::leak(Box::new(linked)));
+    let mut out: Neighbours<Governed> = filters(linked.filter)
+        .into_iter()
+        .map(|(name, filter)| (name, with(LinkedCast { filter, ..*linked })))
+        .collect();
+    let lifted = [
+        (
+            linked.own_only,
+            "whoever owns them",
+            LinkedCast {
+                own_only: false,
+                ..*linked
+            },
+        ),
+        (
+            linked.this_turn,
+            "whenever they were exiled",
+            LinkedCast {
+                this_turn: false,
+                ..*linked
+            },
+        ),
+        (
+            linked.max.is_some(),
+            "of any mana value",
+            LinkedCast {
+                max: None,
+                ..*linked
+            },
+        ),
+        (
+            linked.once,
+            "any number of times each turn",
+            LinkedCast {
+                once: false,
+                ..*linked
+            },
+        ),
+        (
+            !linked.extra.is_empty(),
+            "for no more than their own costs",
+            LinkedCast {
+                extra: &[],
+                ..*linked
+            },
+        ),
+    ];
+    out.extend(
+        (lifted.into_iter())
+            .filter(|(limited, ..)| *limited)
+            .map(|(_, name, linked)| (name.to_owned(), with(linked))),
+    );
+    out
 }

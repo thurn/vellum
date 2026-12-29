@@ -41,8 +41,10 @@ use crate::state::{Continuous, Duration, Permission, RuleKind, State, Zone, Zone
 use crate::table::{Capability, GameTable};
 
 mod for_less;
+mod limited;
 pub(crate) use for_less::discount;
 pub(super) use for_less::{begin_on_spell, less_of_cast};
+pub(super) use limited::{asks_beside, offers, paying};
 
 /// The cards in exile each permanent lets `player` cast, with what it says of casting them: any number
 /// of them ([`any_number`]), or one more this turn ([`once_each_turn`]).
@@ -84,10 +86,14 @@ fn any_number<L: Layout>(
     let linked = rule_change::makers(s, t, RuleKind::CastExiledWithThis).filter_map(
         move |(maker, id, you)| {
             let rule = t.rule(id);
-            let terms = (rule.what.exiled_casts())
-                .expect("a rule change of the kind that lets exiled cards be cast");
+            // One that asks for another cost makes ways of its own ([`paying`]).
+            let terms = rule.what.exiled_casts()?;
             if !is_for(&rule.players, player, you) {
                 return None;
+            }
+            if let Some(linked) = terms.linked {
+                let cards = limited::cards(s, t, (maker, id), player, linked, face)?;
+                return Some((cards, terms));
             }
             if (terms.once_on_your_turn
                 && (s.turn().active() != player
@@ -226,7 +232,7 @@ fn of_emblems<L: Layout>(
                 .common(t.rules_of(RuleKind::CastExiledWithThis))
                 .iter())
             .next()?;
-            let terms = t.rule(id).what.exiled_casts()?;
+            let terms = (t.rule(id).what.exiled_casts()).filter(|terms| terms.linked.is_none())?;
             Some((s.exiled_with_giver(emblem), terms))
         })
 }
@@ -247,7 +253,8 @@ fn started<L: Layout>(
 ) -> impl Iterator<Item = (Bitboard<L::Slot>, ExiledCasts)> {
     s.started_group_rules(player, t.rules_of(RuleKind::CastExiledWithThis))
         .filter_map(|(id, _, source)| {
-            let terms = t.rule(id).what.exiled_casts()?;
+            // Only a permanent has the limits of a [`Governed::LinkedCast`] read ([`limited`]).
+            let terms = (t.rule(id).what.exiled_casts()).filter(|terms| terms.linked.is_none())?;
             Some((s.linked(LinkKind::ExiledWith, source?), terms))
         })
 }
@@ -532,6 +539,7 @@ fn best_permission<L: Layout>(
             own_this_turn: a.own_this_turn && b.own_this_turn,
             // The player would choose the permission that takes the most off.
             less: a.less.max(b.less),
+            linked: a.linked.and(b.linked),
         })
 }
 
@@ -560,9 +568,9 @@ pub(super) fn asks_face<L: Layout>(
     player: Seat,
     slot: L::Slot,
 ) -> bool {
-    permission(s, t, player, slot)
-        .is_some_and(|terms| terms.owned.is_some() || printed(s, t, player, slot, None))
-        && super::start::permission(s, t, player, slot, FaceIx::FRONT).is_none()
+    permission(s, t, player, slot).is_some_and(|terms| {
+        terms.owned.is_some() || terms.linked.is_some() || printed(s, t, player, slot, None)
+    }) && super::start::permission(s, t, player, slot, FaceIx::FRONT).is_none()
 }
 
 /// Whether the permissions for the card in `slot`, in exile, let it be cast only without paying its
@@ -597,7 +605,7 @@ pub(super) fn gives_free<L: Layout>(
 
 /// Uses up, for this turn, the permission under which `player` plays the card in `slot`, still in
 /// exile, if a permanent gives it for one card on each of their turns
-/// ([`ExiledCasts::once_on_your_turn`]). It is used as the card is played, so a spell that is
+/// ([`ExiledCasts::once_on_your_turn`]) or for one spell each turn ([`vellum_card::LinkedCast::once`]). It is used as the card is played, so a spell that is
 /// countered has used it too. The caller has found that no other permission allows the play.
 #[cold]
 #[inline(never)]
@@ -609,13 +617,19 @@ pub(super) fn use_once<L: Layout>(
 ) -> Result<(), Full> {
     let used =
         rule_change::makers(s, t, RuleKind::CastExiledWithThis).find_map(|(maker, id, you)| {
-            let once =
-                (t.rule(id).what.exiled_casts()).is_some_and(|terms| terms.once_on_your_turn);
+            let terms = t.rule(id).what.exiled_casts()?;
             let exiled = s.linked(LinkKind::ExiledWith, s.object_ref(maker));
-            (once && you == player && exiled.contains(slot))
-                .then(|| rule_change::unused_ability(s, t, maker, id))
-                .flatten()
-                .map(|ability| (maker, ability))
+            if you != player || !exiled.contains(slot) {
+                return None;
+            }
+            if terms.linked.is_some_and(|linked| linked.once) {
+                rule_change::unused_by(s, t, maker, id, player)
+            } else {
+                (terms.once_on_your_turn)
+                    .then(|| rule_change::unused_ability(s, t, maker, id))
+                    .flatten()
+            }
+            .map(|ability| (maker, ability))
         });
     match used {
         Some((maker, ability)) => s.mark_ability_used(maker, ability),
@@ -812,7 +826,10 @@ pub(crate) fn spells_in_exile<L: Layout>(
         Bitboard::EMPTY
     };
     permitted(s, t, player, None)
-        .fold(own, |all, (cards, _)| all | cards)
+        .fold(
+            own | limited::paying_any(s, t, player),
+            |all, (cards, _)| all | cards,
+        )
         .filter(|slot| {
             s.object(slot).zone() == Zone::Exile && castable_faces(s, t, slot).next().is_some()
         })

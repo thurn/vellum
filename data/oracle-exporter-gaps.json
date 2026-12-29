@@ -14585,5 +14585,17 @@
     "card": "Green Goblin, Back for More",
     "scenario": "generated 10: to BeginningOfCombat of turn 3 on the battlefield",
     "gap": "XMage asks at the beginning of combat whether to discard, and the script gives no answer to that question, so XMage's test player stops."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Maralen, Fae Ascendant",
+    "scenario": "Maralen casts one exiled spell for nothing up to the number of Elves and Faeries",
+    "gap": "XMage makes the exiled card's one cast free by itself (`allowCardToPlayWithoutMana`), so it shows no menu of costs, and the script fails because it expects to choose \"Cast without paying its mana cost\" there. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Maralen, Fae Ascendant",
+    "scenario": "Maralen's limit is counted as the spell is cast",
+    "gap": "XMage makes the exiled card's one cast free by itself (`allowCardToPlayWithoutMana`), so it shows no menu of costs, and the script fails because it expects to choose \"Cast without paying its mana cost\" there. Forge plays the scenario."
   }
 ]

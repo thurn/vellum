@@ -566,6 +566,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::PlayExiledFreeOnceOnYourTurn
         | Governed::PlayLinkedOneSpellPerTurn
         | Governed::PlayExiledWithThis
+        | Governed::LinkedCast(_)
         | Governed::PlayExiledWithThisForLess(_)
         | Governed::PlayOwnExiledWithThis
         | Governed::PlayOwnExiledThisTurn

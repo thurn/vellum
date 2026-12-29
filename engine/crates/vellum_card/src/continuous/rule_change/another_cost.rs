@@ -153,8 +153,8 @@ impl Governed {
         }
     }
 
-    /// What this asks for beside the other costs of a spell cast from a graveyard or from the top of
-    /// a library, where that is paid with objects: life is paid as the spell becomes cast, without
+    /// What this asks for beside the other costs of a spell cast from a graveyard, from the top of a
+    /// library or from among the cards a permanent exiled, where that is paid with objects: life is paid as the spell becomes cast, without
     /// choosing anything.
     pub const fn added_grant(&self) -> Option<crate::AddedGrant> {
         let (by, spells, parts, enters_with) = if let Governed::CastFromGraveyard {
@@ -167,6 +167,15 @@ impl Governed {
             (crate::AddedBy::GraveyardRule, spells, parts, enters_with)
         } else if let Governed::CastFromLibraryTopWithParts { spells, parts } = *self {
             (crate::AddedBy::LibraryTop, spells, parts, None)
+        } else if let Governed::LinkedCast(linked) = *self
+            && !linked.extra.is_empty()
+        {
+            (
+                crate::AddedBy::LinkedExile,
+                linked.filter,
+                linked.extra,
+                None,
+            )
         } else {
             return None;
         };

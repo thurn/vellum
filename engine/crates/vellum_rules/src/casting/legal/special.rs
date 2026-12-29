@@ -131,7 +131,7 @@ pub(super) fn casts<L: Layout>(
     .chain(face_down_for_more(s, t, slot, def, ways, down))
 }
 
-/// The casts face down of the card in `slot`, on top of a library, for a cost beside the {3} of
+/// The casts face down of the card in `slot`, on top of a library or in exile, for a cost beside the {3} of
 /// morph that a permission asks for ([`super::ways::added`]).
 #[allow(
     clippy::disallowed_methods,
@@ -147,7 +147,7 @@ fn face_down_for_more<L: Layout>(
 ) -> impl Iterator<Item = (FaceIx, Castings)> {
     let mut found = [None; vellum_card::AddedGrant::MOST_WAYS as usize];
     if t.can(Capability::Morph)
-        && s.object(slot).zone() == Zone::Library
+        && matches!(s.object(slot).zone(), Zone::Library | Zone::Exile)
         && let Some(down) = down
     {
         let casts = ways.added.face_down(def.face(down), t.keyed_grants());

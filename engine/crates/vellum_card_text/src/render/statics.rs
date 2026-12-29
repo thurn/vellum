@@ -127,6 +127,7 @@ impl Ctx {
                     | Governed::CastFromGraveyard { .. }
                     | Governed::CastFromOwnGraveyardExiling(_)
                     | Governed::CastFromAnyGraveyard { .. }
+                    | Governed::LinkedCast(_)
                     | Governed::Equip(_)
             )
             && rule.players == Players::You

@@ -28,6 +28,7 @@ pub mod keyword_docs;
 pub mod land_docs;
 pub mod library_docs;
 pub mod life_docs;
+mod linked_cast;
 pub mod loyalty_docs;
 pub mod mana_docs;
 mod named;
@@ -55,6 +56,7 @@ pub use crew_power::CrewPower;
 pub use equip::EquipRule;
 pub use exiled::ExiledCasts;
 pub use hand_size::HandSize;
+pub use linked_cast::LinkedCast;
 pub use named::Named;
 pub use of_permanents::PermanentRule;
 pub use record::RuleChange;
@@ -485,11 +487,9 @@ pub enum Governed {
     PlayExiledWithThis,
     /// "Play cards exiled with this. Spells cast this way cost {N} less". [Rules](exile_docs#playexiledwiththisforless).
     PlayExiledWithThisForLess(u8),
-    /// "Each player may look at cards they exiled with this, and they may play lands and cast spells
-    /// from among those cards." [Rules](exile_docs#playownexiledwiththis).
+    /// "Each player may play the cards they exiled with this". [Rules](exile_docs#playownexiledwiththis).
     PlayOwnExiledWithThis,
-    /// "Each player may play lands and cast spells from among cards they exiled with this artifact
-    /// this turn." [Rules](exile_docs#playownexiledthisturn).
+    /// The same, of cards they exiled with it this turn. [Rules](exile_docs#playownexiledthisturn).
     PlayOwnExiledThisTurn,
     /// "You may look at cards exiled with this creature." [Rules](exile_docs#lookatexiledwiththis).
     LookAtExiledWithThis,
@@ -502,6 +502,8 @@ pub enum Governed {
     /// "Once during each of your turns, you may play a land or cast a spell from among the cards
     /// exiled with this permanent without paying its mana cost." [Rules](exile_docs#playexiledfreeonceonyourturn).
     PlayExiledFreeOnceOnYourTurn,
+    /// Cast matching linked cards within turn, owner, value and cost limits. [Rules](exile_docs#linkedcast).
+    LinkedCast(&'static LinkedCast),
     /// "You may play lands" and one spell each turn from among them. [Rules](exile_docs#playlinkedonespellperturn).
     PlayLinkedOneSpellPerTurn,
     /// "You may play cards you don't own with stash counters on them from exile". [Rules](exile_docs#playfromexile).

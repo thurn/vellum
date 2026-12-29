@@ -526,6 +526,7 @@ impl RuleChange {
                 | Governed::PlayExiledFreeOnceOnYourTurn
                 | Governed::PlayLinkedOneSpellPerTurn
                 | Governed::PlayExiledWithThis
+                | Governed::LinkedCast(_)
                 | Governed::PlayExiledWithThisForLess(_)
                 | Governed::PlayOwnExiledWithThis
                 | Governed::PlayOwnExiledThisTurn

@@ -490,6 +490,15 @@ impl crate::RuleChange {
                     part.walk(visit);
                 }
             }
+            Governed::LinkedCast(linked) => {
+                linked.filter.walk(visit);
+                for part in linked.extra {
+                    part.walk(visit);
+                }
+                if let Some(max) = linked.max {
+                    max.walk(visit);
+                }
+            }
             Governed::CastTopWithCounter { spells, counter } => {
                 spells.walk(visit);
                 visit(Node::PlacedCounter(*counter));

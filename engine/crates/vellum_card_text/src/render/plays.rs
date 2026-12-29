@@ -8,7 +8,7 @@ use super::filters::{Kind, names_noncreatures};
 use super::words::{is_it, list, with_article};
 use crate::CounterKind;
 use crate::ability::{Ability, EachTurnCast, EachTurnSays};
-use crate::continuous::{Governed, Modification, RuleChange, When};
+use crate::continuous::{Governed, LinkedCast, Modification, RuleChange, When};
 use crate::cost::{Cost, CostPart};
 use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
@@ -297,6 +297,47 @@ impl Ctx {
              among cards exiled with {this}. {again} can't cast more than one spell this way each \
              turn"
         )
+    }
+
+    /// "You may cast creature spells from among cards you own exiled with this creature by removing
+    /// three counters from among creatures you control in addition to paying their other costs", or
+    /// "Once each turn, you may cast a spell with mana value less than or equal to the number of
+    /// creatures you control from among cards exiled with this creature this turn without paying its
+    /// mana cost" ([`Governed::LinkedCast`]).
+    pub(super) fn linked_cast(&mut self, who: &str, linked: &LinkedCast) -> String {
+        let noun = self.noun(linked.filter, Kind::Spell);
+        let (when, mut spells, its) = if linked.once {
+            let one = with_article(&noun.singular(Kind::Spell));
+            ("once each turn, ", one, "its")
+        } else {
+            ("", noun.every(Kind::Spell, true), "their")
+        };
+        if let Some(max) = linked.max {
+            let max = self.amount(*max);
+            spells = format!("{spells} with mana value less than or equal to {max}");
+        }
+        let own = if linked.own_only {
+            format!(" {who} own")
+        } else {
+            String::new()
+        };
+        let mut text = format!(
+            "{when}{who} may cast {spells} from among cards{own} exiled with {}",
+            self.this
+        );
+        if linked.this_turn {
+            text.push_str(" this turn");
+        }
+        if linked.free {
+            let costs = if linked.once { "cost" } else { "costs" };
+            text = format!("{text} without paying {its} mana {costs}");
+        }
+        if !linked.extra.is_empty() {
+            let paying = self.cost_gerunds(Cost::of(ManaCost::NONE, linked.extra));
+            let paying = list(&paying, "and");
+            text = format!("{text} by {paying} in addition to paying {its} other costs");
+        }
+        text
     }
 
     /// "Each player may look at cards they exiled with this enchantment, and they may play lands and

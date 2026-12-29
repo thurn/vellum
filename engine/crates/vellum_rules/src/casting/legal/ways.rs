@@ -182,8 +182,21 @@ impl Ways {
                 let library_top = permission.is_none()
                     && t.can(Capability::LibraryTop)
                     && s.object(slot).zone() == Zone::Library;
+                let by_face = s.cast_permissions().any(|p| {
+                    p.card.slot == slot
+                        && rule_change::may_use(s, t, player, &p)
+                        && p.terms.reads_face()
+                });
+                // A card in exile that only a permission with another cost lets be cast has no
+                // plain way, unless an effect lets one of its faces be cast.
+                let beside = permission.is_none()
+                    && t.can(Capability::CastsExiled)
+                    && super::super::exiled::asks_beside(s, t, player, slot);
                 let exiled = t.can(Capability::CastsExiled)
-                    && (super::super::exiled::asks_life(s, t, player, slot)
+                    && (beside
+                        && !by_face
+                        && super::super::exiled::permission(s, t, player, slot).is_none()
+                        || super::super::exiled::asks_life(s, t, player, slot)
                         || super::super::exiled::asks_free(s, t, player, slot)
                         || super::super::exiled::asks_face(s, t, player, slot));
                 let (graveyard, printed_graveyard) =
@@ -192,7 +205,7 @@ impl Ways {
                     } else {
                         (false, false)
                     };
-                let added = if graveyard || library_top {
+                let added = if graveyard || library_top || beside {
                     added::open(s, t, player, slot)
                 } else {
                     added::Open::NONE
@@ -228,11 +241,7 @@ impl Ways {
                     added,
                     printed_graveyard,
                     graveyard: graveyard || library_top || exiled,
-                    by_face: s.cast_permissions().any(|p| {
-                        p.card.slot == slot
-                            && rule_change::may_use(s, t, player, &p)
-                            && p.terms.reads_face()
-                    }),
+                    by_face,
                     only: None,
                 }
             }

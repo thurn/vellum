@@ -304,6 +304,7 @@ impl Ctx {
                 enters_with,
             } => return self.cast_owned_exiled(&who, spells, enters_with),
             Governed::PlayExiledFreeOnceOnYourTurn => return self.exiled_free(&who, rule.players),
+            Governed::LinkedCast(linked) => return self.linked_cast(&who, linked),
             Governed::PlayLinkedOneSpellPerTurn => return self.exiled_one_spell(&who),
             Governed::PlayOwnExiledWithThis => return self.own_exiled(&who, rule.players),
             Governed::PlayOwnExiledThisTurn => {

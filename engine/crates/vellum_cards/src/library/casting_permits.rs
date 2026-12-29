@@ -14,6 +14,8 @@ use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
 
 use crate::{names, props};
 
+mod linked;
+
 const ASCENDANCY: &str = names::MAESTROS_ASCENDANCY;
 const FALCO: &str = names::FALCO_SPARA_PACTWEAVER;
 const EVELYN: &str = names::EVELYN_THE_COVETOUS;
@@ -576,4 +578,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (EVELYN, EVELYNS),
     (REVELERS, REVELRY),
     (ADJUDICATORS, ADJUDICATION),
+    (linked::DAWNHAND, linked::FOR_COUNTERS),
+    (linked::MARALEN, linked::FREE_ONCE),
 ];

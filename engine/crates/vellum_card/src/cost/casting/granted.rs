@@ -244,6 +244,9 @@ pub enum AddedBy {
     /// A rule change, for casts from the top of the caster's library
     /// ([`crate::Governed::CastFromLibraryTopWithParts`]).
     LibraryTop,
+    /// A rule change, for casts from among the cards exiled with a permanent
+    /// ([`crate::Governed::LinkedCast`]).
+    LinkedExile,
 }
 
 /// What a permission to cast spells from a graveyard or from the top of a library asks for beside
@@ -279,7 +282,7 @@ impl AddedGrant {
                 parts,
                 enters_with: self.enters_with,
             },
-            AddedBy::LibraryTop => CastingOption::Additional {
+            AddedBy::LibraryTop | AddedBy::LinkedExile => CastingOption::Additional {
                 cost: ManaCost::NONE,
                 parts,
             },

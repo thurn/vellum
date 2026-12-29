@@ -5,7 +5,7 @@
 
 use vellum_card::cost::{CONSPIRE_PARTS, COPY_ON_CAST};
 use vellum_card::{
-    Ability, CostPart, GIVEN_MADNESS_CAST, Governed, KeywordEffect, RuleChange, Zone,
+    Ability, CostPart, GIVEN_MADNESS_CAST, Governed, KeywordEffect, LinkedCast, RuleChange, Zone,
 };
 
 use super::{Capabilities, Capability};
@@ -115,7 +115,20 @@ pub(super) fn facts(rule: &RuleChange) -> Capabilities {
     if let Governed::CastFromLibraryTopWithParts { parts, .. } = rule.what {
         found |= beside(parts);
     }
+    if let Governed::LinkedCast(linked) = rule.what {
+        found |= linked_cast(linked);
+    }
     found
+}
+
+/// What a permission to cast some of the cards a permanent exiled needs: the casts it offers, for
+/// nothing or for another cost, the use it remembers, and the turn each card was exiled.
+fn linked_cast(linked: &LinkedCast) -> Capabilities {
+    Capability::CastsExiled.bit()
+        | Capabilities::when(linked.once, Capability::AbilityUsedThisTurn)
+        | Capabilities::when(linked.this_turn, Capability::ReadsExiledThisTurn)
+        | Capabilities::when(linked.free, Capability::AlternativeCostRule)
+        | beside(linked.extra)
 }
 
 /// What paying `parts` beside a spell's other costs needs, as a permission to cast the spell asks

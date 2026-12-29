@@ -131,16 +131,14 @@ pub(crate) fn begin_cast<L: Layout>(
     } else {
         None
     };
-    // A permanent that lets the cards it exiled be cast says so of the card while it is in
-    // exile, so what it says of paying for the spell is read now and started on the spell. A rule
-    // change about such spells applies whatever permission lets this one be cast.
-    let standing = resolving.is_none() && permission.is_none();
+    // Read payment rules from a permanent that exiled this card while it is still in exile; a
+    // standing rule change on such spells applies under any permission.
+    let beside = from == Zone::Exile && costs.added_way().is_some();
+    let standing = resolving.is_none() && permission.is_none() && !beside;
     let spends = Spends::beginning(s, t, player, slot, face, standing);
-    let counters = if standing {
-        exiled::counters_of_cast(s, t, player, slot, face, costs)
-    } else {
-        None
-    };
+    let counters = standing
+        .then(|| exiled::counters_of_cast(s, t, player, slot, face, costs))
+        .flatten();
     let less = exiled::less_of_cast(s, t, player, slot, standing);
     // The rule change that lets a player cast the top card of their library for life is about
     // the card there, so what it asks is noted before the card moves (see CR 601.2a).

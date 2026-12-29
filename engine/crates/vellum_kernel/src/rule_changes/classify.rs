@@ -348,6 +348,7 @@ impl RuleKind {
                 | Governed::PlayExiledFreeOnceOnYourTurn
                 | Governed::PlayLinkedOneSpellPerTurn
                 | Governed::PlayExiledWithThis
+                | Governed::LinkedCast(_)
                 | Governed::PlayExiledWithThisForLess(_)
                 | Governed::LookAtExiledWithThis
                 | Governed::CastOwnedExiledWithThis { .. }
@@ -779,6 +780,7 @@ impl RuleKind {
                 | Governed::PlayExiledFreeOnceOnYourTurn
                 | Governed::PlayLinkedOneSpellPerTurn
                 | Governed::PlayExiledWithThis
+                | Governed::LinkedCast(_)
                 | Governed::PlayExiledWithThisForLess(_)
                 | Governed::PlayOwnExiledWithThis
                 | Governed::PlayOwnExiledThisTurn

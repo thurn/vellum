@@ -142,7 +142,7 @@ pub(super) fn cast<L: Layout>(
         && !def
             .face_ixs()
             .any(|face| start::permission(s, t, player, slot, face).is_some())
-        && super::super::exiled::permission(s, t, player, slot).is_none()
+        && !super::super::exiled::offers(s, t, player, slot)
     {
         return Ok(Some(Refusal::Timing { by: None }));
     }

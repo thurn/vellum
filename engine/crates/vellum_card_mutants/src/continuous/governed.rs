@@ -219,6 +219,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::CastExiledWithThis { .. }
         | G::PlayExiledFreeOnceOnYourTurn
         | G::PlayLinkedOneSpellPerTurn => exiled::neighbours(what),
+        G::LinkedCast(linked) => exiled::linked(linked),
         G::PlayExiledWithThis
         | G::PlayExiledWithThisForLess(_)
         | G::PlayOwnExiledWithThis

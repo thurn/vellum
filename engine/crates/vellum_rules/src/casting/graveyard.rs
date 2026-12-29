@@ -201,7 +201,7 @@ fn paid_with_objects<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face:
                         .any(|id| t.rule(id).what.added_grant() == Some(grant))
                 }
                 AddedBy::EachTurn => paying_permitter(s, player, t, grant).is_some(),
-                AddedBy::LibraryTop => false,
+                AddedBy::LibraryTop | AddedBy::LinkedExile => false,
             }
     })
 }

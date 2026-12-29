@@ -65,10 +65,10 @@ impl Face {
     pub fn reads_exiled_with(&self) -> bool {
         let reads = Cell::new(false);
         for ability in self.abilities.iter().chain(self.grants) {
-            if ability
-                .rule()
-                .is_some_and(|rule| rule.what.exiled_casts().is_some())
-            {
+            if ability.rule().is_some_and(|rule| {
+                rule.what.exiled_casts().is_some()
+                    || matches!(rule.what, crate::Governed::LinkedCast(_))
+            }) {
                 return true;
             }
             if ability.hands_exiled_to_tokens() {
