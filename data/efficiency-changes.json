@@ -15,6 +15,11 @@
     "expect": "down"
   },
   {
+    "label": "Script fixture discovery scans the deck source once per declaration form and shares card file scans and deck pair coverage within each listing.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "The scheduled client corpus sweep reports each batch of cards so an interrupted turn preserves the results of the batches it finished.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"

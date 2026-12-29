@@ -879,6 +879,79 @@ def test_duplicate_fixture_names_keep_the_full_inputs(repo: Path) -> None:
     assert "digest" not in checks[0]
 
 
+def test_overlapping_fixture_decks_scan_each_card_path_once(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    decks = repo / adapter.DECKS
+    decks.parent.mkdir(parents=True)
+    decks.write_text("""
+        "starter" => Some(NamedDeck { list: STARTER, shared: false, }),
+        "other" => Some(NamedDeck { list: OTHER, shared: false, }),
+        pub const STARTER: &[(u8, &str)] = &[(4, names::ALPHA),];
+        pub const OTHER: &[(u8, &str)] = &[(2, names::ALPHA_FACE), (2, names::BETA),];
+        """)
+    (repo / adapter.SET_GROUPS).write_text(
+        json.dumps({"groups": [{"crate": "cards_1", "sets": ["set"]}]})
+    )
+    card_store.write(
+        repo / adapter.STORE,
+        [
+            card_store.line(
+                "card",
+                name,
+                {
+                    "name": name,
+                    "first_set": "set",
+                    "faces": [{"name": name}],
+                    "scryfall_id": name,
+                },
+            )
+            for name in ("Alpha", "Beta")
+        ]
+        + [
+            card_store.line(
+                "card", "Alpha Face", {"alias": "Alpha", "scryfall_id": "Alpha"}
+            )
+        ],
+    )
+    original = [
+        {"name": "opening", "decks": ["starter", "other"]},
+        {"name": "reversed", "decks": ["other", "starter"], "until": "seat 1"},
+        {"name": "open", "decks": ["starter", "fuzz:1"]},
+    ]
+    alpha = f"{adapter.CARDS}/cards_1/set/alpha.rs"
+    beta = f"{adapter.CARDS}/cards_1/set/beta.rs"
+    reads: list[str] = []
+    read_text: Callable[..., str] = Path.read_text
+
+    def count_reads(path: Path, *args: Any, **kwargs: Any) -> str:
+        if path.is_relative_to(repo / adapter.CARDS):
+            reads.append(path.relative_to(repo).as_posix())
+        return read_text(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", count_reads)
+    definitions = repo / adapter.FIXTURES
+    renamed = [original[0], {**original[1], "name": "renamed"}, original[2]]
+    for rows in (original, renamed):
+        reads.clear()
+        definitions.write_text(json.dumps({"fixtures": rows}))
+        assert adapter.fixture_checks(repo) == [
+            {
+                "check": f"script-fixtures:fixtures/{row['name']}/{seat}",
+                "digest": hashlib.sha256(
+                    json.dumps(row, sort_keys=True).encode()
+                ).hexdigest(),
+                "inputs": inputs,
+            }
+            for row, seat, inputs in zip(
+                rows,
+                ("yours", "theirs", "yours"),
+                ([alpha, beta], [alpha, beta], [adapter.CARDS]),
+            )
+        ]
+        assert sorted(reads) == [alpha, beta]
+
+
 def test_duplicate_fixture_fields_are_rejected_before_reencoding(repo: Path) -> None:
     (repo / adapter.FIXTURES).write_text(
         '{"fixtures": [{"name": "opening", "seed": 1, "seed": 2}]}'

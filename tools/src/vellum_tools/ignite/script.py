@@ -440,27 +440,29 @@ def moments(root: Path, cards: Sequence[str]) -> dict[str, str]:
     return listing
 
 
-def fixed_deck(source: str, key: str) -> set[str] | None:
-    """Read the literal lists `fixture::start_decks` deals. Other Rust expressions stay broad."""
-    if key == "forgetful-fish":
-        deck = "FORGETFUL_FISH"
-    else:
-        arm = re.search(
-            rf'"{re.escape(key)}"\s*=>\s*Some\(NamedDeck\s*\{{\s*'
-            r"list:\s*([A-Z][A-Z0-9_]*)\s*,\s*shared:\s*false\s*,",
-            source,
-        )
-        if arm is None:
-            return None
-        deck = arm[1]
-    found = re.search(
-        rf"\bpub const {deck}:\s*&\[\(u8,\s*&str\)\]\s*=\s*&\[(.*?)\];",
+def fixed_decks(source: str) -> dict[str, set[str] | None]:
+    """Index the literal lists `fixture::start_decks` deals in one pass over each form."""
+    names = {"forgetful-fish": "FORGETFUL_FISH"}
+    for key, name in re.findall(
+        r'"([^"\n]*)"\s*=>\s*Some\(NamedDeck\s*\{\s*'
+        r"list:\s*([A-Z][A-Z0-9_]*)\s*,\s*shared:\s*false\s*,",
+        source,
+    ):
+        names.setdefault(key, name)
+    wanted = set(names.values())
+    lists: dict[str, set[str] | None] = {}
+    for name, cards in re.findall(
+        r"\bpub const ([A-Z][A-Z0-9_]*):\s*&\[\(u8,\s*&str\)\]\s*=\s*&\[(.*?)\];",
         source,
         re.DOTALL,
-    )
-    if found is None or not re.fullmatch(rf"\s*(?:{DECK_CARD})+", found[1]):
-        return None
-    return set(re.findall(DECK_CARD, found[1]))
+    ):
+        if name in wanted and name not in lists:
+            lists[name] = (
+                set(re.findall(DECK_CARD, cards))
+                if re.fullmatch(rf"\s*(?:{DECK_CARD})+", cards)
+                else None
+            )
+    return {key: lists.get(name) for key, name in names.items()}
 
 
 def fixed_fixture_cards(
@@ -471,7 +473,8 @@ def fixed_fixture_cards(
 
     if not all((root / path).is_file() for path in (DECKS, STORE, SET_GROUPS)):
         return {}
-    source: str = code_only((root / DECKS).read_text())
+    source = code_only((root / DECKS).read_text())
+    deck_cards: dict[str, set[str] | None] = fixed_decks(source)
     groups: set_groups.SetGroups = set_groups.SetGroups(
         set_groups.load(root / SET_GROUPS)
     )
@@ -480,10 +483,16 @@ def fixed_fixture_cards(
     with store:
         constants: dict[str, tuple[str, ...]] = registry.Inventory(store).spellings()
 
-        # Share the lookup and source scan only within this checkout listing.
         @memoize
-        def deck_cards(deck: str) -> set[str] | None:
-            return fixed_deck(source, deck)
+        def has_fixed_source(path: Path) -> bool:
+            # Store aliases can map different constants to the same source file.
+            file = root / path
+            if not file.is_file():
+                return False
+            text = file.read_text()
+            return not CATALOG_DEPENDENCY.search(text) or not CATALOG_DEPENDENCY.search(
+                code_only(text)
+            )
 
         @memoize
         def card_input(constant: str) -> str | None:
@@ -495,12 +504,20 @@ def fixed_fixture_cards(
                 path = groups.card_path(record, Path(CARDS))
             except (LookupError, ValueError):
                 return None
-            file = root / path
-            if not file.is_file() or CATALOG_DEPENDENCY.search(
-                code_only(file.read_text())
-            ):
+            return path.as_posix() if has_fixed_source(path) else None
+
+        @memoize
+        def pair_inputs(first: str, second: str) -> tuple[str, ...] | None:
+            left, right = deck_cards.get(first), deck_cards.get(second)
+            if left is None or right is None:
                 return None
-            return path.as_posix()
+            inputs: set[str] = set()
+            for constant in left | right:
+                path = card_input(constant)
+                if path is None:
+                    return None
+                inputs.add(path)
+            return tuple(sorted(inputs))
 
         for fixture in fixtures:
             decks = fixture.get("decks")
@@ -514,17 +531,9 @@ def fixed_fixture_cards(
                 continue
             if "forgetful-fish" in decks and decks[0] != decks[1]:
                 continue
-            lists = [deck_cards(deck) for deck in decks]
-            if any(deck is None for deck in lists):
-                continue
-            inputs: set[str] = set()
-            for constant in {name for deck in lists if deck for name in deck}:
-                path = card_input(constant)
-                if path is None:
-                    break
-                inputs.add(path)
-            else:
-                fixed[fixture["name"]] = sorted(inputs)
+            # Coverage is the union of the two decks, whichever seats play them.
+            if (inputs := pair_inputs(*sorted(decks))) is not None:
+                fixed[fixture["name"]] = list(inputs)
     return fixed
 
 
