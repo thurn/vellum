@@ -554,3 +554,48 @@ fn a_mutating_creature_merges_before_its_trigger_goes_on_the_stack() {
         assert!(merges < grows && grows < triggers, "{script}");
     }
 }
+
+/// A shared beat alone does not synchronize the badges. The energy streak
+/// delays every step after it, so no counter in the group can precede it.
+#[test]
+fn proliferate_shows_all_counters_when_energy_arrives() {
+    use vellum_session::script::{Stream, Tally};
+
+    let scenario = vellum_cards::scenarios()
+        .iter()
+        .flat_map(|&(_, scenarios)| scenarios)
+        .find(|scene| scene.name == "Metastatic Evangel proliferates after a response")
+        .expect("the response puts a second kind of counter on the Evangel");
+    let frames = views(scenario, |_, _, _| {});
+    for seat in 0..2 {
+        let mut beats = frames
+            .iter()
+            .filter_map(|pair| pair[seat].script.as_ref())
+            .flat_map(|script| &script.beats);
+        let energy = |step: &vellum_session::script::Step| {
+            matches!(
+                step.act,
+                Act::Streak {
+                    stream: Stream::Energy,
+                    ..
+                }
+            )
+        };
+        let beat = beats
+            .find(|beat| beat.iter().any(energy))
+            .expect("the player gains energy");
+        let changes = beat.iter().skip_while(|step| !energy(step)).skip(1);
+        // The Evangel has two kinds, the Island one and the player two.
+        let count = changes
+            .take_while(|step| {
+                matches!(
+                    step.act,
+                    Act::Count {
+                        tally: Tally::Counters { .. } | Tally::PlayerCounters { .. }
+                    }
+                )
+            })
+            .count();
+        assert_eq!(count, 5, "seat {seat}");
+    }
+}
