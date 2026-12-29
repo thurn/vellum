@@ -149,6 +149,63 @@ fn the_command_is_told_where_to_write_its_progress() {
 }
 
 #[test]
+fn a_cargo_run_waits_for_the_last_reader_before_replacing_its_binary() {
+    use crate::build::{Use, hold_outputs, holders, try_outputs};
+    use crate::steps::{Kind, Steps};
+    use ignite_core::ids::{SessionId, TreeId};
+
+    let tree = TreeId::new("tree-04").unwrap();
+    let path = ignite_core::test_files::temp_dir().join(tree.as_str());
+    let binary = path.join("target/tests");
+    fs::create_dir_all(binary.parent().unwrap()).unwrap();
+    fs::write(&binary, "original").unwrap();
+    let steps = Steps::new(Arc::new(FakeClock::new(Timestamp::EPOCH)));
+    let command = |verb: &str, handle: &str| {
+        let work = Work {
+            session: Some(SessionId::new("s-1").unwrap()),
+            ..Work::default()
+        };
+        let activity = steps.begin(Kind::Verb(verb.to_owned()), work);
+        activity.attach_handle(&Handle::new(handle).unwrap());
+        activity
+    };
+    let outputs = strings(&["target"]);
+    let reader = |handle| {
+        let _entered = command("test", handle).enter();
+        let lock = hold_outputs(&path, &outputs, &Use::Read).unwrap();
+        let record = holders::record(&path, "core", &outputs, &Use::Read, false, || None).unwrap();
+        (record, lock)
+    };
+
+    let run = command("run", "R-3");
+    let progress = run.subscribe();
+    thread::scope(|scope| {
+        let first = reader("T-1");
+        let last = reader("T-2");
+        let writer = scope.spawn(|| {
+            let _entered = run.enter();
+            let args = strings(&["cargo", "test"]);
+            let writer = cargo_run::writer(&path, &args, Some(&tree), &|_| None);
+            run.finish();
+            let _writer = writer.unwrap().unwrap();
+            fs::write(&binary, "replacement").unwrap();
+        });
+        let wait = progress.recv().unwrap();
+        assert!(
+            wait.contains("test T-1 (core") && wait.contains("test T-2 (core"),
+            "{wait}"
+        );
+        drop(first);
+        assert!(try_outputs(&path, None, &Use::Replace).unwrap().is_none());
+        assert_eq!(fs::read_to_string(&binary).unwrap(), "original");
+        drop(last);
+        writer.join().unwrap();
+    });
+    assert_eq!(fs::read_to_string(&binary).unwrap(), "replacement");
+    assert!(try_outputs(&path, None, &Use::Replace).unwrap().is_some());
+}
+
+#[test]
 fn the_last_line_of_the_progress_file_becomes_the_runs_step() {
     let dir = ignite_core::test_files::temp_dir()
         .join(format!("ignite-run-progress-{}", std::process::id()));
