@@ -958,36 +958,62 @@ permission is denied, stop and report the refusal.
 ```bash
 set -eu -o pipefail
 last_stage=none
+operation=check-published-checkout
 stage_done() {
   last_stage=$1
   echo "worker_setup: completed $last_stage (+${SECONDS}s)"
 }
-trap 'status=$?; if [ "$status" -ne 0 ]; then echo "worker_setup: last completed stage: $last_stage (stopped at +${SECONDS}s)" >&2; fi' EXIT
+finish_setup() {
+  local status=$1
+  if [ "$status" -eq 0 ]; then
+    operation=report-success
+    if printf 'worker_setup: succeeded (status 0)\n'; then
+      return 0
+    else
+      status=$?
+    fi
+  fi
+  # Use fixed operation names since a command can contain credentials.
+  printf 'worker_setup: failed operation: %s (status %d)\n' "$operation" "$status" >&2 || :
+  printf 'worker_setup: last completed stage: %s (stopped at +%ss)\n' "$last_stage" "$SECONDS" >&2 || :
+  exit "$status"
+}
+trap 'finish_setup "$?"' EXIT
 WORKSPACE_ROOT=${VELLUM_CODEX_WORKSPACE:-/workspace}
 SCRATCH_ROOT=${VELLUM_CODEX_SCRATCH:-$WORKSPACE_ROOT/scratch}
 PUBLISHED_ENV=${VELLUM_CODEX_PUBLISHED_ENV:-$WORKSPACE_ROOT/.vellum-codex/env.sh}
 # Match Ignite's noninteractive Git fetch and keep remote errors out of the transcript.
 fetch_staging() {
-  if ! GIT_TERMINAL_PROMPT=0 git -C "$checkout" -c maintenance.auto=false \
+  local status
+  if GIT_TERMINAL_PROMPT=0 git -C "$checkout" -c maintenance.auto=false \
     fetch --quiet --no-tags "$@" origin '+refs/heads/staging:refs/remotes/origin/staging' \
     < /dev/null > /dev/null 2>&1; then
+    return 0
+  else
+    status=$?
     echo "worker_setup: cannot fetch staging from origin; check Git access in the Codex Cloud runtime environment" >&2
-    return 1
+    return "$status"
   fi
 }
 
 worker_ready() {
   local worker_env=$1
+  operation=check-worker-readiness
   (
     cd "$checkout"
     source "$worker_env"
-    command -v ignite > /dev/null
+    if ! command -v ignite > /dev/null; then
+      echo "worker_setup: ignite is missing from the prepared worker environment" >&2
+      exit 1
+    fi
     # Check using the environment that will run Ignite, including on a setup retry.
     fetch_staging --dry-run
   )
+  operation=report-worker-ready
   echo "Worker checkout: $checkout"
   echo "Worker environment: $worker_env"
   stage_done worker-ready
+  exit 0
 }
 
 if [ -z "${VELLUM_CODEX_RETRY_DIR:-}" ] && [ -f "$PUBLISHED_ENV" ] \
@@ -996,9 +1022,9 @@ if [ -z "${VELLUM_CODEX_RETRY_DIR:-}" ] && [ -f "$PUBLISHED_ENV" ] \
   && git rev-parse --verify HEAD > /dev/null 2>&1 \
   && [ -w "$checkout" ] && [ -w "$git_dir" ] && [ -w "$(dirname "$checkout")" ]; then
   worker_ready "$PUBLISHED_ENV"
-  exit 0
 fi
 
+operation=find-local-source
 published_state=$(dirname "$PUBLISHED_ENV")
 published_source="$published_state/source.git"
 env_source=""
@@ -1042,9 +1068,9 @@ $cand
 }  $cand: not self-contained (objects/info/alternates exists)"
       continue
     fi
-    if ! err=$(git -C "$cand" rev-parse --verify HEAD 2>&1 > /dev/null); then
+    if ! git -C "$cand" rev-parse --verify HEAD > /dev/null 2>&1; then
       source_errors="${source_errors}${source_errors:+
-}  $cand: missing or invalid Git HEAD (${err:-unknown error})"
+}  $cand: missing or invalid Git HEAD"
       continue
     fi
     if ! git -C "$cand" remote get-url origin > /dev/null 2>&1; then
@@ -1080,6 +1106,7 @@ if [ -z "$source_repo" ]; then
 fi
 stage_done local-source
 
+operation=prepare-scratch-directory
 if [ ! -d "$SCRATCH_ROOT" ] || [ ! -w "$SCRATCH_ROOT" ]; then
   echo "worker_setup: writable scratch directory missing: $SCRATCH_ROOT" >&2
   exit 1
@@ -1101,13 +1128,17 @@ echo "Worker source: $source_repo"
 echo "Worker directory: $work"
 checkout="$work/checkout"
 if [ -z "${VELLUM_CODEX_RETRY_DIR:-}" ]; then
+  operation=clone-local-source
   origin_url=$(git -C "$source_repo" remote get-url origin)
   git clone --quiet --shared --no-checkout "$source_repo" "$checkout"
   git -C "$checkout" remote set-url origin "$origin_url"
+  operation=fetch-staging
   fetch_staging
+  operation=check-out-staging
   git -C "$checkout" checkout --quiet --detach refs/remotes/origin/staging
 fi
 
+operation=verify-scratch-checkout
 head=$(git -C "$checkout" rev-parse --verify 'HEAD^{commit}')
 staging=$(git -C "$checkout" rev-parse --verify 'refs/remotes/origin/staging^{commit}')
 test "$head" = "$staging"
@@ -1120,6 +1151,7 @@ test -w "$checkout/.git"
 if [ ! -f "$work/checkout-ready" ]; then touch "$work/checkout-ready"; fi
 stage_done scratch-checkout
 
+operation=prepare-worker-environment
 toolchain_cache=""
 if [ -d "$published_state/rustup/toolchains" ]; then
   toolchain_cache="$published_state"
@@ -1156,7 +1188,8 @@ worker environment before using Ignite in each shell. If setup fails, report
 the failure and include the last completed stage. If you have fixed a recoverable
 setup failure in this launch after `scratch-checkout`, rerun the block with
 `VELLUM_CODEX_RETRY_DIR` set to the printed worker directory so it resumes there.
-Exchange the code only after the block succeeds and prints `worker-ready`.
+Exchange the code only if the block exits with status 0 and its final line is
+`worker_setup: succeeded (status 0)`.
 '''
 
 # `just video` (the `arena-video` skill) for cloud sessions. The Arena recordings and their

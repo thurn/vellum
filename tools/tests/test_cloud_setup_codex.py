@@ -1712,6 +1712,51 @@ def _worker_setup_script() -> str:
     return match.group(1)
 
 
+def _run_setup_before_claim(
+    cwd: Path, env: dict[str, str]
+) -> subprocess.CompletedProcess[str]:
+    script = (
+        _worker_setup_script()
+        .replace("{launch_code}", "fixture-launch-code")
+        .replace("{listener}", "https://fixture-listener.invalid")
+    )
+    result = subprocess.run(
+        ["bash", "-c", 'bash -c "$1" && echo "Claim attempted"', "bash", script],
+        cwd=cwd,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    output = result.stdout + result.stderr
+    assert "fixture-launch-code" not in output
+    assert "fixture-listener" not in output
+    assert "fixture-token" not in output
+    return result
+
+
+def _assert_setup_succeeded(result: subprocess.CompletedProcess[str]) -> None:
+    assert result.returncode == 0, result.stderr + result.stdout
+    assert result.stdout.splitlines()[-2:] == [
+        "worker_setup: succeeded (status 0)",
+        "Claim attempted",
+    ]
+    assert "worker_setup: completed worker-ready" in result.stdout
+    assert "worker_setup: failed operation:" not in result.stderr
+
+
+def _assert_setup_failed(
+    result: subprocess.CompletedProcess[str], status: int, operation: str, stage: str
+) -> None:
+    assert result.returncode == status, result.stderr + result.stdout
+    assert (
+        f"worker_setup: failed operation: {operation} (status {status})"
+        in result.stderr
+    )
+    assert f"worker_setup: last completed stage: {stage} (" in result.stderr
+    assert "worker_setup: succeeded" not in result.stdout
+    assert "Claim attempted" not in result.stdout
+
+
 def _stub_staging_preflight(fixture: Fixture) -> None:
     git = fixture.shims / "git"
     real_git = git.resolve()
@@ -1730,11 +1775,12 @@ def _stub_staging_preflight(fixture: Fixture) -> None:
     )
 
 
-def _assert_staging_refused(result: subprocess.CompletedProcess[str]) -> None:
-    assert result.returncode != 0
+def _assert_staging_refused(
+    result: subprocess.CompletedProcess[str], stage: str
+) -> None:
+    _assert_setup_failed(result, 128, "check-worker-readiness", stage)
     assert result.stderr.count("cannot fetch staging from origin") == 1
     assert "check Git access in the Codex Cloud runtime environment" in result.stderr
-    assert "fixture-token" not in result.stdout + result.stderr
     assert "worker_setup: completed worker-ready" not in result.stdout
 
 
@@ -1819,43 +1865,25 @@ def test_worker_setup_recovers_from_incomplete_mount_using_published_source(
             uv = next(fixture.mirror.glob("uv-*.tar.gz"))
             saved_uv = uv.read_bytes()
             uv.unlink()
-            failed = subprocess.run(
-                ["bash", "-c", _worker_setup_script()],
-                cwd=published_mount,
-                env=env,
-                capture_output=True,
-                text=True,
-            )
-            assert failed.returncode != 0
+            failed = _run_setup_before_claim(published_mount, env)
             assert "setup_codex: last completed stage: rust-and-cargo" in failed.stderr
-            assert (
-                "worker_setup: last completed stage: scratch-checkout" in failed.stderr
+            _assert_setup_failed(
+                failed, 1, "prepare-worker-environment", "scratch-checkout"
             )
             match = re.search(r"^Worker directory: (.+)$", failed.stdout, re.MULTILINE)
             assert match is not None, failed.stdout
             env["VELLUM_CODEX_RETRY_DIR"] = match.group(1)
             uv.write_bytes(saved_uv)
             next(fixture.mirror.glob("just-*.tar.gz")).unlink()
-            refused = subprocess.run(
-                ["bash", "-c", _worker_setup_script()],
-                cwd=published_mount,
-                env={**env, "FAKE_STAGING_REFUSED": "1"},
-                capture_output=True,
-                text=True,
+            refused = _run_setup_before_claim(
+                published_mount, {**env, "FAKE_STAGING_REFUSED": "1"}
             )
             assert "setup_codex: completed environment-ready" in refused.stdout
             assert f"reusing image ignite {staging_commit}" in refused.stdout
-            _assert_staging_refused(refused)
-        run = subprocess.run(
-            ["bash", "-c", _worker_setup_script()],
-            cwd=published_mount,
-            env=env,
-            capture_output=True,
-            text=True,
-        )
-        assert run.returncode == 0, run.stderr + run.stdout
+            _assert_staging_refused(refused, "scratch-checkout")
+        run = _run_setup_before_claim(published_mount, env)
+        _assert_setup_succeeded(run)
         assert f"Worker source: {published_source}" in run.stdout
-        assert "worker_setup: completed worker-ready" in run.stdout
         if not retry_setup:
             assert f"reusing image ignite {staging_commit}" in run.stdout
         match = re.search(r"^Worker directory: (.+)$", run.stdout, re.MULTILINE)
@@ -1936,26 +1964,31 @@ def test_worker_setup_checks_staging_on_a_writable_published_checkout(
     worker_env = fixture.state / "env.sh"
     env = fixture.env(VELLUM_CODEX_PUBLISHED_ENV=str(worker_env))
 
-    refused = subprocess.run(
-        ["bash", "-c", _worker_setup_script()],
-        cwd=fixture.repo,
-        env={**env, "FAKE_STAGING_REFUSED": "1"},
-        capture_output=True,
-        text=True,
+    refused = _run_setup_before_claim(
+        fixture.repo, {**env, "FAKE_STAGING_REFUSED": "1"}
     )
-    _assert_staging_refused(refused)
+    _assert_staging_refused(refused, "none")
 
-    ready = subprocess.run(
-        ["bash", "-c", _worker_setup_script()],
-        cwd=fixture.repo,
-        env=env,
-        capture_output=True,
-        text=True,
-    )
-    assert ready.returncode == 0, ready.stderr + ready.stdout
+    ready = _run_setup_before_claim(fixture.repo, env)
+    _assert_setup_succeeded(ready)
     assert f"Worker checkout: {fixture.repo}" in ready.stdout
     assert f"Worker environment: {worker_env}" in ready.stdout
-    assert "worker_setup: completed worker-ready" in ready.stdout
+
+    # Fail the exit handler's write after the checkout has reported readiness.
+    bash_env = fixture.root / "fail-success-report.sh"
+    bash_env.write_text(
+        "printf() {\n"
+        '  case "$1" in\n'
+        "    'worker_setup: succeeded '*) return 73 ;;\n"
+        "  esac\n"
+        '  builtin printf "$@"\n'
+        "}\n"
+    )
+    failed_at_exit = _run_setup_before_claim(
+        fixture.repo, {**env, "BASH_ENV": str(bash_env)}
+    )
+    assert "worker_setup: completed worker-ready" in failed_at_exit.stdout
+    _assert_setup_failed(failed_at_exit, 73, "report-success", "worker-ready")
 
 
 def test_worker_setup_reports_missing_input_when_no_verified_source_exists(
