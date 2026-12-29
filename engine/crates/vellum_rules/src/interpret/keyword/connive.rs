@@ -39,6 +39,10 @@ use crate::zones::{
 /// reflexive or delayed ability was made kept no such information, and is taken to be the
 /// resolving controller's, as [explore](crate::actions::explore) does.
 ///
+/// A phased-out permanent keeps its identity, but "it's treated as though it's not on the
+/// battlefield" (see [CR 702.26d]). Read the reference the ability kept even if the permanent
+/// never changed zones, so its last controller still draws and discards.
+///
 /// Several permanents connive one at a time ([CR 701.50c]): "If multiple permanents are
 /// instructed to connive at the same time, the first player in APNAP order who controls (or,
 /// in the case of a permanent no longer on the battlefield, last controlled; see rule
@@ -56,6 +60,7 @@ use crate::zones::{
 /// [CR 701.50c]: https://yawgatog.com/resources/magic-rules/#R70150c
 /// [CR 701.50d]: https://yawgatog.com/resources/magic-rules/#R70150d
 /// [CR 701.50e]: https://yawgatog.com/resources/magic-rules/#R70150e
+/// [CR 702.26d]: https://yawgatog.com/resources/magic-rules/#R70226d
 pub(super) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,
@@ -65,14 +70,22 @@ pub(super) fn instruction<L: Layout>(
     if n.is_zero() {
         return Ok(Outcome::NOTHING);
     }
-    let named = run.scene().objects(objects) & run.state().in_zone(Zone::Battlefield);
-    if named.is_empty()
-        && let Some(conniver) = run.scene().departed_permanent(objects)
-    {
-        let row = run.state().last_known(conniver);
-        let player = row.map_or(run.you(), |row| row.derived.controller);
-        let (game, resolution) = run.resolving();
-        connive(game, resolution, player, conniver, n)?;
+    let scene = run.scene();
+    let named = scene.objects(objects) & run.state().in_zone(Zone::Battlefield);
+    if named.is_empty() {
+        let missing = if objects == Objects::This {
+            scene.subject.of.source
+        } else if objects == Objects::TriggeredOn {
+            scene.subject.info.object
+        } else {
+            scene.departed(objects)
+        };
+        if let Some(conniver) = missing {
+            let row = run.state().last_known(conniver);
+            let player = row.map_or(run.you(), |row| row.derived.controller);
+            let (game, resolution) = run.resolving();
+            connive(game, resolution, player, conniver, n)?;
+        }
     }
     for player in run.in_turn_order(Players::EachPlayer) {
         let state = run.state();

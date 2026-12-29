@@ -52,6 +52,14 @@ was not found and fixed in the same session. Newest first.
   `two_tokens_from_one_stack_convoke_beside_a_mana_creature` pays a white symbol
   and a generic mana with tokens from a stack of two or six, leaving the mana
   creature to pay the green symbol.
+- When `Slip Out the Back` phased out `Ledger Shredder` before its connive
+  ability resolved, its controller skipped the draw and discard. The lookup for
+  the last controller required a zone change, but phasing preserves the object's
+  identity. The
+  [fix](https://github.com/thurn/vellum/commit/c9962f634a1350cc6599c70fa043f16cc20b4855)
+  uses the reference the ability kept. The `Slip Out the Back` scenario in
+  `library/interactions.rs` checks the draw, the discard and that the creature
+  returns with only the counter the spell gave it.
 
 - While writing `Turtles Forever`, a player with `Panglacial Wurm` was offered
   the cast after finding a card, and its costs could mill that card, which still
