@@ -447,7 +447,7 @@ def build_command(
         command += paths.own_target_args(target_dir)
     for setting in config:
         command += ["--config", setting]
-    return [*command, "-p", "vellum_client", "--bin", "vellum", *features]
+    return [*command, "-p", "vellum_app", "--bin", "vellum", *features]
 
 
 def archive_name() -> tuple[str, str] | None:

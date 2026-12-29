@@ -1,0 +1,43 @@
+[package]
+name = "vellum_app"
+version = "0.1.0"
+description = "The Vellum executable and the game library for desktop and phone hosts"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+# The release tools select cdylib for desktop and Android, and staticlib for iOS.
+[lib]
+test = false
+bench = false
+doctest = false
+
+[[bin]]
+name = "vellum"
+path = "src/main.rs"
+test = false
+bench = false
+required-features = ["winit-host"]
+
+[features]
+default = ["vellum_client/default", "winit-host", "embedded"]
+winit-host = ["vellum_client/winit-host"]
+embedded = ["vellum_client/embedded"]
+developer-filing = ["vellum_client/developer-filing"]
+test-service-endpoints = ["vellum_client/test-service-endpoints"]
+tools = ["vellum_client/tools"]
+
+[dependencies]
+# The implementation of the executable and the C and JNI entry points. The desktop
+# host supplies its own window and card store, so it builds without defaults.
+vellum_client = { path = "../vellum_client", default-features = false }
+# Only the final app links the generated lists of modes and table contributions.
+vellum_module_registry_rules = { path = "../../../modules/registry/rules" }
+vellum_module_registry_client = { path = "../../../modules/registry/client" }
+
+[dev-dependencies]
+# Match the shared client build when checking this package alone.
+client_workspace_hack.workspace = true

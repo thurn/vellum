@@ -225,3 +225,81 @@ def test_a_device_build_carries_head_only_from_a_tree_without_edits(
     assert phone_build.device_commit(tmp_path) == git("rev-parse", "HEAD")
     (tmp_path / "file").write_text("b")
     assert phone_build.device_commit(tmp_path) is None
+
+
+@pytest.mark.parametrize(
+    ("target", "kind", "output"),
+    [
+        ("aarch64-apple-ios", "staticlib", "ios/iphoneos/lib/libvellum_client.a"),
+        (
+            "aarch64-apple-ios-sim",
+            "staticlib",
+            "ios/iphonesimulator/lib/libvellum_client.a",
+        ),
+        (
+            "aarch64-linux-android",
+            "cdylib",
+            "android/jniLibs/arm64-v8a/libvellum_client.so",
+        ),
+    ],
+)
+def test_phone_hosts_package_the_final_app(
+    target: str, kind: str, output: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(phone_build.paths, "cache", lambda: tmp_path)
+    monkeypatch.setattr(phone_build, "require_phone_build_space", lambda *a, **kw: None)
+    monkeypatch.setattr(
+        phone_build, "ios_project", lambda root, crate: root / "project"
+    )
+    sdk = phone_build.android_sdk
+    monkeypatch.setattr(sdk, "build_abis", lambda: ["arm64-v8a"])
+    monkeypatch.setattr(sdk, "ndk_tools", lambda: tmp_path / "bin")
+    monkeypatch.setattr(sdk, "native_env", lambda target: {})
+    monkeypatch.setattr(phone_build.mobile_sdk, "android_env", lambda: {})
+    runtime = tmp_path / "sysroot/usr/lib" / target
+    runtime.mkdir(parents=True)
+    (runtime / "libc++_shared.so").touch()
+    artifact = tmp_path / ("libvellum_app" + Path(output).suffix)
+    artifact.write_bytes(b"game")
+    commands: list[list[str]] = []
+
+    def run(command: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        if command[0] != "cargo":
+            return subprocess.CompletedProcess(command, 0)
+        commands.append(command)
+        messages = [
+            json.dumps(
+                {
+                    "reason": "compiler-artifact",
+                    "target": {"name": name},
+                    "filenames": [str(path)],
+                }
+            )
+            for name, path in [
+                ("vellum_app", artifact),
+                ("vellum_client", tmp_path / artifact.name.replace("app", "client")),
+            ]
+        ]
+        return subprocess.CompletedProcess(command, 0, stdout="\n".join(messages))
+
+    monkeypatch.setattr(phone_build.subprocess, "run", run)
+    if kind == "cdylib":
+        phone_build.android_apk()
+    else:
+        phone_build.ios_app(output.split("/")[1], release=True, sign=False)
+    (command,) = commands
+    assert command[:7] == [
+        "cargo",
+        "rustc",
+        "-p",
+        "vellum_app",
+        "--lib",
+        "--crate-type",
+        kind,
+    ]
+    assert command[command.index("--target") + 1] == target
+    assert "--locked" in command and ("--release" in command) == (kind == "staticlib")
+    assert "--no-default-features" not in command and "--features" not in command
+    assert (
+        tmp_path / phone_build.paths.build_lock().stem / output
+    ).read_bytes() == b"game"

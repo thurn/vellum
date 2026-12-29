@@ -23,6 +23,7 @@ resolver = "3"
 members = [
     "engine/crates/*",
     "engine/cards/*",
+    "client/crates/vellum_app",
     "client/crates/vellum_client",
     "client/crates/vellum_client_cdylib",
     "client/crates/vellum_desktop",
@@ -796,6 +797,9 @@ codegen-units = 16
 # their test binaries at opt-level 0 avoids LLVM optimization and local ThinLTO on `client-tests`
 # and `client` builds without regressing `client-interface`, `vellum_host`, `vellum_render`, or
 # `vellum_pictures` execution.
+[profile.test.package.vellum_app]
+opt-level = 0
+debug = "line-tables-only"
 [profile.test.package.vellum_assets]
 opt-level = 0
 debug = "line-tables-only"

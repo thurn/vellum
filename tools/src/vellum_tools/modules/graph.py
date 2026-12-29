@@ -39,7 +39,10 @@ class Policy:
     features: tuple[str, ...] = ()
     # Each approval names an exact external package and its resolved features.
     reviewed: tuple[tuple[Package, tuple[str, ...]], ...] = ()
-    assemblies: tuple[str, ...] = ("client/crates/vellum_client_cdylib",)
+    assemblies: tuple[str, ...] = (
+        "client/crates/vellum_app",
+        "client/crates/vellum_client_cdylib",
+    )
 
 
 def reviews(root: Path) -> tuple[tuple[Package, tuple[str, ...]], ...]:
@@ -191,12 +194,15 @@ def local_path(root: Path, package: Row) -> str:
 
 def check_local(owner: str, dest: str, kind: str | None, policy: Policy) -> None:
     """Use canonical directories, independently of the import or dependency key."""
-    if (
-        owner in policy.assemblies
-        and dest.startswith("modules/registry/")
-        and kind is None
-    ):
-        return
+    if owner in policy.assemblies and kind is None:
+        if dest.startswith("modules/registry/"):
+            return
+        # The recovery smoke wraps the production assembly in a test-profile cdylib.
+        if (
+            owner == "client/crates/vellum_client_cdylib"
+            and dest == "client/crates/vellum_app"
+        ):
+            return
     if dest in policy.assemblies:
         raise ValueError(f"{owner}: dependency on final assembly {dest}")
     if owner.startswith("modules/"):

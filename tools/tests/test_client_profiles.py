@@ -8,7 +8,10 @@ from pathlib import Path
 
 import pytest
 
+from vellum_tools import workspace
 from vellum_tools.client import cli, paths
+from vellum_tools.ignite import client_build
+from vellum_tools.modules import graph
 
 
 def crate(root: Path, name: str, dependencies: dict[str, Path], source: str) -> Path:
@@ -199,6 +202,7 @@ def test_client_test_profile_keeps_hot_crates_optimized_and_upper_crates_unoptim
         "game_table_tests",
         "kit_base_tests",
         "kit_probe_tests",
+        "vellum_app",
         "vellum_assets",
         "vellum_client",
         "vellum_desktop",
@@ -262,3 +266,108 @@ def test_build_script_dependencies_share_the_test_profiles_units() -> None:
         override = profiles["test"]["package"].get(name)
         if override is not None:
             assert override.get("debug") == debug, name
+
+
+def test_only_final_app_builds_reach_the_registries() -> None:
+    root = paths.WORKSPACE.parent
+    lock = graph.lock_packages(tomllib.loads((root / "Cargo.lock").read_text()))
+    local = {key[0]: key for key in lock if not key[2]}
+
+    def closure(name: str) -> set[str]:
+        return {key[0] for key in graph.reachable(lock, {local[name]})}
+
+    registries = {"vellum_module_registry_client", "vellum_module_registry_rules"}
+    for name in ("vellum_app", "vellum_client_cdylib"):
+        assert registries | {"vellum_client", "vellum_app"} <= closure(name)
+    for name in (
+        "vellum_client",
+        "vellum_inspect",
+        "vellum_record",
+        "vellum_cli",
+        "vellum_cli_main",
+    ):
+        assert not (registries | workspace.APP_PACKAGES) & closure(name), name
+
+    def roots(command: list[str]) -> set[str]:
+        if "--workspace" in command:
+            return set(local) - {
+                command[i + 1] for i, arg in enumerate(command) if arg == "--exclude"
+            }
+        return {command[i + 1] for i, arg in enumerate(command) if arg == "-p"}
+
+    native = client_build.shared_build()
+    assert "vellum_app" in roots(native)
+    assert "vellum" in native and "tools" in native[
+        native.index("--features") + 1
+    ].split(",")
+    for command in (
+        client_build.HEADLESS_BUILD,
+        cli.shared_build_arguments(),
+        cli.scoped_build_args("client"),
+    ):
+        selected = roots(command)
+        assert {"vellum_inspect", "vellum_record"} <= selected
+        assert not (registries | workspace.APP_PACKAGES) & selected
+
+
+def test_standalone_and_installed_apps_link_the_same_assembly() -> None:
+    crates = paths.WORKSPACE / "crates"
+    app = crates / "vellum_app"
+    manifest = tomllib.loads((app / "Cargo.toml").read_text())
+    (binary,) = manifest["bin"]
+    assert binary["name"] == "vellum"
+    assert binary["required-features"] == ["winit-host"]
+    assert "vellum_app::run()" in (app / binary["path"]).read_text()
+    assert manifest["dependencies"]["vellum_client"]["default-features"] is False
+    features = manifest["features"]
+    assert set(features["default"]) == {
+        "vellum_client/default",
+        "winit-host",
+        "embedded",
+    }
+    for feature in (
+        "winit-host",
+        "embedded",
+        "tools",
+        "developer-filing",
+        "test-service-endpoints",
+    ):
+        assert features[feature] == [f"vellum_client/{feature}"]
+
+    assembly = (app / "src/lib.rs").read_text().splitlines()
+    assert "pub use vellum_client::command::run;" in assembly
+    assert "pub use vellum_client::ffi;" in assembly
+    for role in ("client", "rules"):
+        registry = f"vellum_module_registry_{role}"
+        assert manifest["dependencies"][registry] == {
+            "path": f"../../../modules/registry/{role}"
+        }
+        assert f"use {registry} as _;" in assembly
+    smoke = (crates / "vellum_client_cdylib/lib.rs").read_text()
+    assert "use vellum_app as _;" in smoke.splitlines()
+
+    client = crates / "vellum_client"
+    assert not (client / "src/main.rs").exists()
+    assert all(
+        target["name"] != "vellum"
+        for target in tomllib.loads((client / "Cargo.toml").read_text()).get("bin", [])
+    )
+    ffi = client / "src/ffi"
+    new = (ffi / "new.rs").read_text()
+    for suffix in ("", "_with_language", "_with_release_serial"):
+        symbol = f"vellum_client_new{suffix}"
+        assert f'#[unsafe(no_mangle)]\npub unsafe extern "C" fn {symbol}(' in new
+    assert "start_client(Start {" in new and "VellumClient::new(start)" in new
+    assert "surface_live_feed(" in new
+    staging = (ffi / "staging.rs").read_text()
+    assert (
+        '#[unsafe(no_mangle)]\npub unsafe extern "C" fn vellum_client_prepare('
+        in staging
+    )
+    assert "new::start_from_config(" in staging
+    android = (ffi / "android.rs").read_text()
+    assert (
+        '#[unsafe(no_mangle)]\npub unsafe extern "C" fn Java_com_playvellum_Native_create('
+        in android
+    )
+    assert "start_client(Start {" in android

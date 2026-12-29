@@ -105,7 +105,7 @@ def test_without_its_rust_target_a_phone_check_cannot_run(
 
 
 def test_phone_clippy_inputs_leave_out_files_the_library_never_reads() -> None:
-    """Every input is a file that a phone build of `vellum_client` reads, so an edit to a file
+    """Every input is a file that a phone build of `vellum_app` reads, so an edit to a file
     that only tests or `vellum_inspect` read keeps the cached verdicts."""
     import tomllib
 
@@ -114,7 +114,7 @@ def test_phone_clippy_inputs_leave_out_files_the_library_never_reads() -> None:
     text = (paths.REPO / "ignite/checks/client.toml").read_text(encoding="utf-8")
     family = tomllib.loads(text)["family"][client_phone.FAMILY]
     inputs = set(family["inputs"])
-    assert "crate-lib:vellum_client" in inputs
+    assert "crate-lib:vellum_app" in inputs
     for unread in (
         "data/client/conventions/**",
         "data/client/corpus.txt",

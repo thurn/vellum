@@ -75,7 +75,7 @@ fn a_running_app_answers_tree_do_and_png() {
     };
     let folder = temp.join(format!("client-live-{}", std::process::id()));
     std::fs::create_dir_all(&folder).expect("a folder for the socket and pictures");
-    let mut child = Command::new(env!("CARGO_BIN_EXE_vellum"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_vellum_test"))
         .args(["--fixture", "pay-default", "--pause-at", "0ms"])
         .args(["--window", "none"])
         .env("TMPDIR", &folder)

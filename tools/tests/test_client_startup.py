@@ -129,7 +129,7 @@ def test_the_script_reports_progress_while_building_and_counting() -> None:
     build_line = next(
         line
         for line in script.splitlines()
-        if " build " in line and "vellum_client" in line
+        if " build " in line and "-p vellum_app" in line
     )
     assert " -q " not in build_line
     assert "startup: building vellum" in script

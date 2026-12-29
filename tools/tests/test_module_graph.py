@@ -23,6 +23,7 @@ PATHS: dict[str, str] = {
     REGISTRY: "modules/registry/client",
     "core": "engine/crates/core",
     "vellum_module_other_client": "modules/other/client",
+    "vellum_app": "client/crates/vellum_app",
     "vellum_client_cdylib": "client/crates/vellum_client_cdylib",
 }
 
@@ -193,7 +194,7 @@ def test_dev_api_is_allowed_only_in_tests(tmp_path: Path) -> None:
     graph.check(root, root, "sample", cache=tmp_path / "cache", reader=reader)
 
 
-@pytest.mark.parametrize("owner", ["core", "vellum_client_cdylib"])
+@pytest.mark.parametrize("owner", ["core", "vellum_app", "vellum_client_cdylib"])
 def test_only_final_assembly_links_registry(tmp_path: Path, owner: str) -> None:
     lock = LOCK if owner == "core" else LOCK + extra(owner)
     header = f'name = "{owner}"'
@@ -491,3 +492,15 @@ def test_missing_target_data_is_incomplete(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match=f"{TARGET}: incomplete feature or unit graph"):
         run_check(tmp_path, LOCK, reader, graph.Policy(targets=(HOST, TARGET)))
+
+
+def test_only_the_recovery_library_can_link_the_final_app() -> None:
+    app = PATHS["vellum_app"]
+    smoke = PATHS["vellum_client_cdylib"]
+    policy = graph.Policy()
+    graph.check_local(smoke, app, None, policy)
+    with pytest.raises(ValueError, match="dependency on final assembly"):
+        graph.check_local(app, smoke, None, policy)
+    for owner, kind in [(PATHS["core"], None), (smoke, "dev"), (smoke, "build")]:
+        with pytest.raises(ValueError, match="dependency on final assembly"):
+            graph.check_local(owner, app, kind, policy)

@@ -462,7 +462,7 @@ def build_windows_artifacts(commit: str) -> tuple[Path, Path, Path]:
             for crate in ("vellum_setup", "vellum_desktop")
         ),
         [
-            *[*base, "rustc", *flags, "-p", "vellum_client", "--lib"],
+            *[*base, "rustc", *flags, "-p", "vellum_app", "--lib"],
             *["--crate-type", "cdylib", "--no-default-features"],
             "--features",
             SERVICE_FEATURE,
@@ -476,7 +476,7 @@ def build_windows_artifacts(commit: str) -> tuple[Path, Path, Path]:
     debug = target_dir / windows_cross.TARGET / "debug"
     setup = debug / "vellum_setup.exe"
     host = debug / "vellum_desktop.exe"
-    library = debug / release_build.cdylib_name("vellum_client", "win32")
+    library = debug / release_build.cdylib_name("vellum_app", "win32")
     for file in (setup, host, library):
         if not file.is_file():
             raise PackageCheckError(f"the cross-build left no {file}")

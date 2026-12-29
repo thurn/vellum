@@ -311,7 +311,7 @@ freeze-saves *args:
 [group('test')]
 [no-cd]
 freeze-install *args:
-    cd {{ quote(justfile_directory() / "client") }} && cargo run --quiet --profile test -p vellum_client --features tools --bin vellum -- --freeze-install {{ quote(justfile_directory() / "client" / "crates" / "vellum_client" / "tests" / "folders") }} "$@"
+    cd {{ quote(justfile_directory() / "client") }} && cargo run --quiet --profile test -p vellum_app --features tools --bin vellum -- --freeze-install {{ quote(justfile_directory() / "client" / "crates" / "vellum_client" / "tests" / "folders") }} "$@"
 
 # A windowless host app and guest app play one whole game over iroh on loopback, and it prints the winner (--seed N, --commander, --dandan)
 [group('test')]

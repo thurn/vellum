@@ -27,7 +27,7 @@ workspace = true
 
 [dependencies]
 # The game library this crate exports, with the features the shared build gives it.
-vellum_client = { path = "../vellum_client", features = ["tools"] }
+vellum_app = { path = "../vellum_app", features = ["tools"] }
 # The shared build selects `vellum_host` itself, which turns on its default features. The game
 # library already links it.
 vellum_host = { path = "../vellum_host", features = ["default"] }

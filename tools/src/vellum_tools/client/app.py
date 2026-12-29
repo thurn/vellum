@@ -68,7 +68,7 @@ def record() -> int:
 def build() -> int:
     return cargo.build(
         [
-            *["build", "--profile", "test", "-p", "vellum_client"],
+            *["build", "--profile", "test", "-p", "vellum_app"],
             *["--features", "tools", "--bin", "vellum"],
         ]
     )
@@ -92,7 +92,7 @@ def build_release() -> int:
             "--release",
             *repo_paths.own_target_args(TARGET),
             "-p",
-            "vellum_client",
+            "vellum_app",
             "--features",
             "developer-filing",
             "--bin",

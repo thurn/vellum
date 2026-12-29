@@ -111,7 +111,7 @@ class FakeRunner:
                 dsym = host.with_name(host.name + ".dSYM")
                 dsym.mkdir(exist_ok=True)
                 (dsym / "dwarf").write_bytes(b"host-dwarf")
-            elif "vellum_client" in command:
+            elif "vellum_app" in command:
                 lib = release_build.LIBRARY_BUILD.artifact(self.tree / "target")
                 lib.write_bytes(self.library)
                 dsym = lib.with_name(lib.name + ".dSYM")
@@ -129,12 +129,12 @@ class FakeRunner:
         elif "vellum_linux_launcher" in command:
             artifact = target / "vellum_linux_launcher"
         else:
-            artifact = target / "deps" / "libvellum_client-abc.so"
+            artifact = target / "deps" / "libvellum_app-abc.so"
             artifact.parent.mkdir(exist_ok=True)
             out = json.dumps(
                 {
                     "reason": "compiler-artifact",
-                    "target": {"name": "vellum_client"},
+                    "target": {"name": "vellum_app"},
                     "filenames": [str(artifact)],
                 }
             )
@@ -150,12 +150,12 @@ class FakeRunner:
         elif "vellum_setup" in command:
             artifact = target / "vellum_setup.exe"
         else:
-            artifact = target / "deps" / "vellum_client-abc.dll"
+            artifact = target / "deps" / "vellum_app-abc.dll"
             artifact.parent.mkdir(exist_ok=True)
             out = json.dumps(
                 {
                     "reason": "compiler-artifact",
-                    "target": {"name": "vellum_client"},
+                    "target": {"name": "vellum_app"},
                     "filenames": [str(artifact.with_suffix(".dll.lib")), str(artifact)],
                 }
             )
@@ -241,6 +241,8 @@ def test_cargo_is_locked_release_and_without_developer_variables(setup: Setup) -
     lib_cmd, lib_env = runner.cargo[1]
     assert "-p" in host_cmd and "vellum_desktop" in host_cmd
     assert "rustc" in lib_cmd and "--crate-type" in lib_cmd and "cdylib" in lib_cmd
+    assert lib_cmd[lib_cmd.index("-p") + 1] == "vellum_app"
+    assert "--lib" in lib_cmd and "--features" not in lib_cmd
     assert "--no-default-features" in lib_cmd
     for command, env in (runner.cargo[0], runner.cargo[1]):
         assert "--locked" in command and "--release" in command

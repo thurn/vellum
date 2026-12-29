@@ -50,10 +50,10 @@ def build_host() -> HostBuild:
 
 
 def build_game_library(commit: str, dest: Path) -> Path:
-    """Cross-builds `vellum_client` as a `cdylib` with `VELLUM_COMMIT=commit` and copies it to
+    """Cross-builds `vellum_app` as a `cdylib` with `VELLUM_COMMIT=commit` and copies it to
     `dest`."""
     command = [*windows_cross.cargo_command("rustc"), *cargo_flags()]
-    command += ["-p", "vellum_client", "--lib", "--crate-type", "cdylib"]
+    command += ["-p", "vellum_app", "--lib", "--crate-type", "cdylib"]
     command += ["--no-default-features"]
     env = windows_cross.environment({**os.environ, "VELLUM_COMMIT": commit})
     with system.file_lock(paths.build_lock()):
@@ -63,7 +63,7 @@ def build_game_library(commit: str, dest: Path) -> Path:
         target_dir()
         / windows_cross.TARGET
         / "debug"
-        / release_build.cdylib_name("vellum_client", "win32")
+        / release_build.cdylib_name("vellum_app", "win32")
     )
     if not built.is_file():
         raise SwapCheckError(f"the cross-build left no {built}")

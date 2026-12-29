@@ -177,6 +177,7 @@ _EXCLUDED_CLIENT_DIRS: frozenset[str] = frozenset(
 )
 _EXCLUDED_CLIENT_CRATES: frozenset[str] = frozenset(
     {
+        "vellum_app",
         "vellum_assets",
         "vellum_client",
         "vellum_desktop",

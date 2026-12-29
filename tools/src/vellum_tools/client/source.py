@@ -38,6 +38,7 @@ SOURCES: tuple[str, ...] = (
     "Cargo.lock",
     "engine",
     "client",
+    "modules",
     # Includes the native fixture definitions, tuning data, design tokens and audio assets.
     "data",
     "docs/sample-decks",

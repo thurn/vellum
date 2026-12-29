@@ -138,15 +138,14 @@ def run_cargo_test(args: argparse.Namespace) -> int:
     return cargo.run(command)
 
 
-# The one build that the tests, `record` and `gate` share: every target that `cargo nextest run
-# --workspace` builds, in cargo's `test` profile, and each program built as a program. Cargo
+# Build the core tests and replay tools together without the final app assemblies. Cargo
 # resolves features for the packages a command names, so `cargo run -p vellum_record` and
 # `cargo run -p vellum_inspect` each built `vellum_scene`, `vellum_inspect` and the engine with
 # other features than the tests do, and they compiled them three times after an edit to
 # `vellum_scene`. With this build the tests that follow it compile nothing more.
 def shared_build_arguments() -> list[str]:
     return [
-        *["build", "-q", *workspace.client_scope(), "--profile", "test"],
+        *["build", "-q", *workspace.side_scope(paths.WORKSPACE), "--profile", "test"],
         *["--tests", "--bins", "--examples"],
     ]
 
@@ -164,7 +163,7 @@ def scoped_build_args(name: str) -> list[str]:
     return [
         "build",
         "-q",
-        *workspace.client_scope(),
+        *workspace.side_scope(paths.WORKSPACE),
         "--profile",
         "test",
         "--features",
