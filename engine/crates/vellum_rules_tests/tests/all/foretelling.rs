@@ -61,6 +61,14 @@ static CHEAP: CardDef = card(
         ..INSTANT
     }],
 );
+static GENERIC: CardDef = card(
+    "Told Generic",
+    &[Face {
+        cost: mana("{2}"),
+        abilities: &[Ability::spell().effect(&GAIN_ONE)],
+        ..INSTANT
+    }],
+);
 /// {X}{W}, "You gain X life."
 static WITH_X: CardDef = card(
     "Told X",
@@ -216,14 +224,15 @@ static COUNTER: CardDef = card(
 );
 
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &PRINTED, &PLAIN, &CHEAP, &COSTLESS, &WITH_X, &PLOTTER, &CHARGER, &WATCHER, &TEACHER,
-    &TAX, &HARBINGER, &BATTERY, &COUNTER,
+    &LAND, &PRINTED, &PLAIN, &CHEAP, &GENERIC, &COSTLESS, &WITH_X, &PLOTTER, &CHARGER, &WATCHER,
+    &TEACHER, &TAX, &HARBINGER, &BATTERY, &COUNTER,
 ]);
 const DECK: &Decklist = &[
     (20, LAND.name),
     (2, PRINTED.name),
     (2, PLAIN.name),
     (2, CHEAP.name),
+    (2, GENERIC.name),
     (2, COSTLESS.name),
     (2, WITH_X.name),
     (2, PLOTTER.name),
@@ -485,6 +494,7 @@ fn a_card_with_no_mana_cost_is_foretold_and_never_cast() {
     let mut g = with(&[TEACHER.name], 5);
     let slot = g.give(g.me, COSTLESS.name, Zone::Hand);
     foretell(&mut g, slot);
+    assert_eq!(vellum_rules::cost_from_exile(&g.s, &g.t, g.me, slot), None);
     to_their_turn(&mut g);
     assert!(casts_of(&mut g, slot).is_empty());
 }
@@ -552,8 +562,16 @@ fn a_foretold_card_given_its_cost_shows_what_it_will_cost() {
     let mut g = with(&[TEACHER.name], 5);
     let plain = g.give(g.me, PLAIN.name, Zone::Hand);
     foretell(&mut g, plain);
-    to_their_turn(&mut g);
-    let shown = vellum_rules::cost_from_exile(&g.s, &g.t, g.me, plain);
+    let generic = g.give(g.me, GENERIC.name, Zone::Hand);
+    foretell(&mut g, generic);
+    let shown = |g: &Game, player, slot| vellum_rules::cost_from_exile(&g.s, &g.t, player, slot);
+    let zero = ManaCost::NONE.map_generic(u64::from);
     let less = ManaCost::new(1, [2, 0, 0, 0, 0, 0]).map_generic(u64::from);
-    assert_eq!(shown, Some(less));
+    assert_eq!(shown(&g, g.me, plain), Some(less));
+    assert_eq!(shown(&g, g.me, generic), Some(zero));
+    assert_eq!(shown(&g, g.them, plain), None);
+    assert_eq!(shown(&g, g.them, generic), None);
+    to_their_turn(&mut g);
+    assert_eq!(shown(&g, g.me, plain), Some(less));
+    assert_eq!(shown(&g, g.me, generic), Some(zero));
 }

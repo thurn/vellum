@@ -1720,6 +1720,7 @@ casting-aftermath
 casting-aftermath-hand
 casting-buyback
 casting-foretell
+casting-foretell-granted
 casting-plot
 casting-plot-from-library
 casting-splice
@@ -4195,6 +4196,7 @@ forensic-researcher/taps-an-opponents-creature-with-a-3-drop-exiled
 forensic-researcher/untaps-another-permanent-you-control
 forest/generated-3-cast-wetland-sambar-paying-beside-island
 forest/generated-4-spend-green-mana-on-the-battlefield
+foretold-cards
 forgetful-fish
 fork/copies-braingeyser-for-3-with-a-new-target
 fork/copies-lightning-bolt-with-a-new-target

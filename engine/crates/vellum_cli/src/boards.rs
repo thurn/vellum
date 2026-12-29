@@ -10,6 +10,7 @@ mod commander;
 mod copies;
 mod costs;
 mod designations;
+mod foretell;
 mod innistrad;
 mod landfall;
 mod many;
@@ -45,6 +46,7 @@ pub const BOARDS: &[&[Scenario]] = &[
     choices::CHOICES,
     copies::COPIES,
     costs::COSTS,
+    foretell::FORETELL,
     behold::BEHOLD,
     innistrad::INNISTRAD,
     landfall::LANDFALL,

@@ -3154,8 +3154,11 @@ recordings do not show them.
 - **Foretold cards in exile.** A foretold card waits in its owner's exile as a
   card back for the opponent, who does not know its face, and as its face with a
   "Foretold" label at the foot of the card for its owner, in small text on a
-  dark bar at the left, as the "Copy" label is drawn on a copy. Foretell is seen
-  only in a deck-builder hover, not on the table.
+  dark bar at the left, as the "Copy" label is drawn on a copy. The owner sees
+  what each card will cost to cast, including {0}, from the turn it enters
+  exile. A card given foretell shows its foretell cost in the choice of ways to
+  use it, just as a card with printed foretell does. Foretell is seen only in a
+  deck-builder hover, not on the table.
 - **FPS monitor.** Settings can show a read-only panel at the top left of the
   native client. It reports current FPS, the lowest frame rate implied by a
   frame gap in the last minute, the app’s target, the display link’s rate when

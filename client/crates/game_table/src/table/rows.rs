@@ -4,7 +4,9 @@ use std::f32::consts::FRAC_1_SQRT_2;
 
 use glam::{Quat, Vec2, Vec3};
 use kit_space::arrange::row::{Group, Member, Placed, Tuck};
-use vellum_protocol::protocol::{CardType, Combat, Facing, ObjectId, ObjectView, Side, ZoneName};
+use vellum_protocol::protocol::{
+    CardType, Combat, ExileStatus, Facing, ObjectId, ObjectView, Side, ZoneName,
+};
 
 use super::Layout;
 use super::place::{host_slot, joins_target};
@@ -275,10 +277,14 @@ pub fn sideways(object: &ObjectView) -> bool {
     object.tapped != (object.is_battle() || object.doors.is_some())
 }
 
-/// Whether the viewer sees a card's face: a face-up card whose name they know, or a spell cast
-/// face down, which lies on the stack with the face of a face-down card.
+/// A foretold card lies face down in exile. Only its owner gets the foretell mark and
+/// sees its face, including while waiting for the next turn. A spell cast face down
+/// shows the public face of a face-down spell on the stack.
 pub(super) fn face_up(object: &ObjectView) -> bool {
-    (object.facing == Facing::Up && object.printed_name().is_some()) || is_face_down_spell(object)
+    let foretold =
+        object.zone == ZoneName::Exile && object.exile_status == Some(ExileStatus::Foretold);
+    ((object.facing == Facing::Up || foretold) && object.printed_name().is_some())
+        || is_face_down_spell(object)
 }
 
 /// Whether the viewer sees the face of a card that lies under a permanent: as `face_up`, and

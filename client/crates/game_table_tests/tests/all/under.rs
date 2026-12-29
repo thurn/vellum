@@ -5,7 +5,9 @@ use game_table::profiles::Profile;
 use game_table::table::Place;
 use game_table::table::{Camera, Placement, Scroll, Window, place};
 use kit_ui::input::{Insets, Size};
-use vellum_protocol::protocol::{CardType, Facing, ObjectId, PlayerView, RowName, Side, ZoneName};
+use vellum_protocol::protocol::{
+    CardType, ExileStatus, Facing, ObjectId, PlayerView, RowName, Side, ZoneName,
+};
 use vellum_protocol::testing::ViewBuilder;
 
 use crate::reference;
@@ -197,6 +199,38 @@ fn known_cards_exiled_face_down_gather_when_a_narrow_row_cannot_show_each() {
             "seven cards exiled {facing:?}"
         );
     }
+}
+
+/// The reachability check accepts a playable card back. Only the owner can tell which
+/// foretold card to play, and needs to see its face even before its first playable turn.
+#[test]
+fn the_owner_sees_foretold_cards_whether_playable_now_or_later() {
+    let mut builder = ViewBuilder::new();
+    let mut cards = Vec::new();
+    for (name, later) in [("Behold the Multiverse", false), ("Mind Stone", true)] {
+        let card = builder.card(ZoneName::Exile, Side::YOU, name);
+        card.facing = Facing::Down;
+        card.exile_status = Some(ExileStatus::Foretold);
+        card.castable_from_exile_later = later;
+        card.castable_from_exile = !later;
+        cards.push(card.slot);
+    }
+    let hidden = builder.card(ZoneName::Exile, Side::OPPONENT, "Island");
+    hidden.facing = Facing::Down;
+    hidden.name = None;
+    let back = hidden.slot;
+    let placement = placed(&builder.build());
+    for slot in cards {
+        assert!(placement.get(slot).expect("a foretold card").pose.turn < 0.5);
+    }
+    assert!(
+        placement
+            .get(back)
+            .expect("the opponent's exile pile")
+            .pose
+            .turn
+            > 0.5
+    );
 }
 
 #[test]

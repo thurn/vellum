@@ -1,5 +1,9 @@
 //! The keyword of an ability by which the way chooser captions it.
 
+use vellum_engine::{GameTable, Layout, SlotId as _, State, Zone};
+
+use super::Candidate;
+
 /// The keyword of an ability that the way chooser captions: channel or ninjutsu, one of the
 /// special actions plot, foretell and suspend
 /// ([CR 116.2](https://yawgatog.com/resources/magic-rules/#R1162): "There are twelve special
@@ -37,6 +41,28 @@ impl WayKeyword {
         } else {
             None
         }
+    }
+
+    /// A hand card can gain an action that has no paragraph on its printed face.
+    pub(crate) fn granted_in_hand<L: Layout>(
+        state: &State<L>,
+        t: &GameTable,
+        option: &Candidate,
+    ) -> Option<Self> {
+        let Candidate::Activate {
+            slot,
+            granted: true,
+            ability,
+            merged: None,
+        } = *option
+        else {
+            return None;
+        };
+        let slot = L::Slot::from_num(slot.0)?;
+        if state.object(slot).zone() != Zone::Hand {
+            return None;
+        }
+        Self::of(state.card_grant(t, slot, ability)?.ability(t))
     }
 
     /// Whether the ability is a special action rather than an ability that uses the stack.

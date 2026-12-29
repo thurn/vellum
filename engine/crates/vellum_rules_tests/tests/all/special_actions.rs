@@ -311,6 +311,9 @@ fn foretell_is_taken_any_time_in_its_owners_turn_and_hides_the_card() {
             .next()
             .expect("a foretold permission");
     assert_eq!(permission.terms.status, PermitStatus::Foretold);
+    let shown = |player| vellum_rules::cost_from_exile(&g.s, &g.t, player, slot);
+    assert_eq!(shown(g.me), Some(W.map_generic(u64::from)));
+    assert_eq!(shown(g.them), None);
     assert!(
         casts_of(&mut g, slot).is_empty(),
         "not on the turn it was foretold"
@@ -360,6 +363,10 @@ fn a_spell_cost_increase_applies_to_the_foretold_spell_and_not_to_foretelling() 
     assert_eq!(g.s.object(slot).zone(), Zone::Exile);
     to_my_next_turn(&mut g);
     untap_all(&mut g);
+    assert_eq!(
+        vellum_rules::cost_from_exile(&g.s, &g.t, g.me, slot),
+        Some(W.map_generic(|_| 1)),
+    );
     // The foretold spell costs {1}{W} under the tax: one land pays only {W}.
     let lands: Vec<_> =
         g.s.battlefield()

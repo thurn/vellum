@@ -514,6 +514,13 @@ fn each_changed_cost_is_a_picture_of_its_own() {
         None,
     );
     assert_ne!(face("{4}{U}").key, printed.key);
+
+    // The layout checks see the card, but cannot tell whether the board texture that a
+    // phone draws without a scan shows the changed cost, including a cost of zero.
+    let board = |cost| vellum_assets::frame(&face(cost), FaceSize::Board);
+    let zero = board("{0}");
+    assert!(zero != board(""));
+    assert!(zero != board("{1}"));
 }
 
 /// An address that answers every request with `body` and reports each request's path. It holds

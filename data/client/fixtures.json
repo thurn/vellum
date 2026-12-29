@@ -26,6 +26,7 @@
     "casting-plot": "card \"Slickshot Show-Off\"",
     "casting-plot-from-library": "card \"Longhorn Sharpshooter\"",
     "casting-foretell": "card \"Kaya's Onslaught\"",
+    "casting-foretell-granted": "card \"Hill Giant\"",
     "escalate-second-mode": "button \"Destroy target artifact.\"",
     "ways-emerge": "card \"Twisted Riddlekeeper\"",
     "ways-dual-kicker": "card \"Wastescape Battlemage\"",
@@ -2615,6 +2616,18 @@
       "until": "first priority decision for seat 0",
       "where": ["ways to play Kaya's Onslaught"],
       "clicks": ["Kaya's Onslaught"]
+    },
+    {
+      "name": "casting-foretell-granted",
+      "board": "casting-foretell-granted",
+      "until": "first priority decision for seat 0",
+      "clicks": ["Hill Giant"]
+    },
+    {
+      "name": "foretold-cards",
+      "board": "foretold-cards",
+      "until": "first priority decision for seat 0 from turn 3",
+      "where": ["castable from exile"]
     },
     {
       "name": "plotted-cards",

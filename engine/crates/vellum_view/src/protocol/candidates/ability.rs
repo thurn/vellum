@@ -23,6 +23,17 @@ pub(super) fn ability_text<L: Layout>(
             let words = obs.ability_words(t, slot, ability);
             let def = t.def(card);
             let activated = def.face(face).ability(printed);
+            // A card given foretell has no printed line for its choice. Show the cost of
+            // casting its front face later, as on a card with foretell of its own.
+            if activated.is_foretell_for_less() {
+                let front = t.def(obs.card(slot)?).front();
+                return Some(if front.has_mana_cost {
+                    let cost = vellum_card::foretell_cost_for_less(front.cost);
+                    format!("Foretell {}", mana_text(cost))
+                } else {
+                    "Foretell".to_owned()
+                });
+            }
             // The card's line says "Foretell" and the cost to cast it later, and the reader finds
             // it in the printed text. The action's own words are only its reminder text.
             if activated.is_foretell() {

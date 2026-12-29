@@ -564,7 +564,8 @@ impl Inspector {
                 // face-down permanent you control". Their view names the card behind it.
                 //
                 // [CR 708.5]: https://yawgatog.com/resources/magic-rules/#R7085
-                let own = (object.facing == Facing::Down)
+                // In exile the face the owner sees includes the cost to cast the card.
+                let own = (object.facing == Facing::Down && object.zone != ZoneName::Exile)
                     .then(|| faces.find_printed_object(object))
                     .flatten();
                 own.or_else(|| faces.find_object_in_view(object, view))

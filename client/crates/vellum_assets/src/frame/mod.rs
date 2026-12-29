@@ -377,10 +377,11 @@ fn draw_frame(
         accent,
         (if accent.is_some() { 0.14 } else { 0.07 }) * em,
     );
-    let mana_cost = printed
-        .mana_cost
-        .as_deref()
-        .filter(|cost| !cost.is_empty() && g.variant == Variant::Full);
+    // Phones use board textures in the hand. Keep a changed cost visible there even
+    // when the scan is missing, as it is on a scan with a cost overlay.
+    let show_cost = g.variant == Variant::Full || face.printed_cost.is_some();
+    let cost = printed.mana_cost.as_deref();
+    let mana_cost = cost.filter(|c| show_cost && !c.is_empty());
     draw_name(canvas, text, &g, name, mana_cost);
     draw_art(canvas, &g, name, key, palette, accent);
     let printed_stats =

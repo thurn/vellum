@@ -154,23 +154,20 @@ impl Priority {
             let Some((slot, plays)) = used(&candidate.option) else {
                 continue;
             };
+            let way = Way::Offered {
+                index: i,
+                level: None,
+                keyword: WayKeyword::granted_in_hand(table.shown, table.t, &candidate.option),
+            };
             match cards.iter_mut().find(|card| card.slot == slot) {
                 Some(card) => {
-                    card.ways.push(Way::Offered {
-                        index: i,
-                        level: None,
-                        keyword: None,
-                    });
+                    card.ways.push(way);
                     card.plays |= plays;
                 }
                 None => cards.push(Used {
                     slot,
                     offered: slot,
-                    ways: vec![Way::Offered {
-                        index: i,
-                        level: None,
-                        keyword: None,
-                    }],
+                    ways: vec![way],
                     plays,
                     taps: Vec::new(),
                     omen: false,
@@ -677,7 +674,10 @@ fn in_face_order<L: Layout>(
     {
         abilities.retain(|ability| ability.level.is_none_or(|level| level > current));
     }
-    let primary = hand_face(table.t, obs, object).filter(|_| !abilities.is_empty());
+    // Keep the cast face beside a granted special action even when only the action is
+    // affordable. A granted action has no entry among the card's printed abilities.
+    let primary = hand_face(table.t, obs, object)
+        .filter(|_| !abilities.is_empty() || offered.iter().any(Way::is_special_action));
     if primary.is_none() && (!offered.iter().any(own) || abilities.len() < 2) {
         return offered;
     }
