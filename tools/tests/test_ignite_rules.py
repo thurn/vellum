@@ -5,7 +5,8 @@ import re
 import shutil
 import subprocess
 import tomllib
-from pathlib import Path
+from collections.abc import Callable
+from pathlib import Path, PurePosixPath
 from unittest.mock import Mock
 
 import pytest
@@ -166,11 +167,24 @@ def test_file_length_holds_a_tree_to_its_allowlist(tmp_path: Path) -> None:
     assert outcome("file-length", root)["outcome"] == "fail"
 
 
-def test_card_names_stay_out_of_generic_code(tmp_path: Path) -> None:
+def test_card_names_stay_out_of_generic_code(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     root = repository(tmp_path)
-    write(root, "data/card-names-allowlist.json", '{"names": {}, "mechanics": []}')
+    allowlist = "data/card-names-allowlist.json"
+    write(root, allowlist, '{"names": {}, "mechanics": []}')
+    scan_mechanics = Mock(wraps=rules.card_names.rust_sources)
+    monkeypatch.setattr(rules.card_names, "rust_sources", scan_mechanics)
     write(root, f"{KERNEL}/a.rs", "// Counts permanents.\n")
     assert passes("card-names", root)
+    scan_mechanics.assert_not_called()
+    mechanic = "engine/crates/vellum_example/src/lib.rs"
+    write(root, mechanic, "pub enum Rule { Special }\n")
+    write(root, allowlist, '{"names": {}, "mechanics": ["Rule::Special"]}')
+    assert passes("card-names", root)
+    (root / mechanic).unlink()
+    assert "Rule::Special: gone" in str(outcome("card-names", root)["message"])
+    write(root, allowlist, '{"names": {}, "mechanics": []}')
     write(root, f"{KERNEL}/b.rs", 'fn f() { let _ = "Thieving Skydiver"; }\n')
     assert outcome("card-names", root)["outcome"] == "fail"
 
@@ -244,14 +258,29 @@ def test_per_file_checks_scan_what_a_landing_changes(
     monkeypatch.setattr(paths, "REPO", root)
     monkeypatch.delenv("IGNITE_RESULTS", raising=False)
     monkeypatch.setenv("IGNITE_GATE_PATHS", "[]")
+    full_match: Callable[[PurePosixPath, str], bool] = PurePosixPath.full_match
+    matched: list[tuple[PurePosixPath, str]] = []
+
+    def count_match(path: PurePosixPath, pattern: str) -> bool:
+        matched.append((path, pattern))
+        return full_match(path, pattern)
+
+    monkeypatch.setattr(PurePosixPath, "full_match", count_match)
 
     moved = "engine/cards/a/moved.rs"
     added = "engine/cards/a/added.rs"
     (root / moved).parent.mkdir(parents=True)
     (root / f"{RULES}/old.rs").rename(root / moved)
     write(root, added, ">>>>>>> theirs\n")
-    names = {entry["check"] for entry in rules.listing("source", root)}
-    assert "source:discarded-push" in names, "the diff includes the move's old path"
+    inputs = {
+        entry["check"]: entry["inputs"] for entry in rules.listing("source", root)
+    }
+    assert "source:discarded-push" in inputs, "the diff includes the deleted path"
+    assert inputs["source:conflict-markers"] == [rules.SELF, added, moved]
+    assert inputs["source:scenario-fixtures"][-2:] == [added, moved]
+    # Both checks use this glob, and several whole-tree rules share input directories.
+    assert matched.count((PurePosixPath(added), "**/*.rs")) == 1
+    assert len(matched) == len(set(matched))
     assert commands().count("diff") == 1
     git_calls.reset_mock()
     assert rules.main(["run", "source", "conflict-markers", "scenario-fixtures"]) == 1

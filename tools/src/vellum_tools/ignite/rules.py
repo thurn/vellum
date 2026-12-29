@@ -36,7 +36,7 @@ import sys
 import uuid
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
 from .. import (
     banned,
@@ -121,9 +121,7 @@ def markdown_files(files: RuleFiles) -> list[str]:
     return [
         p
         for p in files.tracked
-        if p.endswith(".md")
-        and not p.startswith(".agents/")
-        and (files.root / p).is_file()
+        if p.endswith(".md") and not p.startswith(".agents/") and files.is_file(p)
     ]
 
 
@@ -166,12 +164,12 @@ def commit_digest(root: Path) -> str:
 DIGESTS: dict[str, Callable[[Path], str]] = {"commit-subject": commit_digest}
 
 
-def conflict_markers_in(root: Path, files: Sequence[str]) -> list[str]:
+def conflict_markers_in(files: RuleFiles, paths: Sequence[str]) -> list[str]:
     found = []
-    for rel in files:
-        path = root / rel
-        if not path.is_file() or not rel.endswith(TEXT_SUFFIXES):
+    for rel in paths:
+        if not rel.endswith(TEXT_SUFFIXES) or not files.is_file(rel):
             continue
+        path = files.root / rel
         for number, line in enumerate(path.read_text(errors="replace").splitlines(), 1):
             if MARKER.match(line):
                 found.append(f"{rel}:{number}: conflict marker")
@@ -181,11 +179,11 @@ def conflict_markers_in(root: Path, files: Sequence[str]) -> list[str]:
 def conflict_markers(files: RuleFiles) -> list[str]:
     changed = files.landing()
     paths = files.tracked if changed is None else changed
-    return conflict_markers_in(files.root, [p for p in paths if not p.endswith(".md")])
+    return conflict_markers_in(files, [p for p in paths if not p.endswith(".md")])
 
 
 def markdown_conflict_markers(files: RuleFiles) -> list[str]:
-    return conflict_markers_in(files.root, markdown_files(files))
+    return conflict_markers_in(files, markdown_files(files))
 
 
 def justfile_format_check(root: Path) -> list[str]:
@@ -717,17 +715,13 @@ def listing(family: str, root: Path) -> list[dict[str, str | list[str]]]:
     for c in family_checks(family):
         inputs: Sequence[str] = c.inputs
         if changed is not None:
-            touched = tuple(
-                p
-                for p in changed
-                if any(PurePosixPath(p).full_match(i) for i in inputs)
-            )
+            touched = files.touched(changed, inputs)
             if not touched:
                 continue
             if c.file_local:
                 shared = tuple(p for p in inputs if "*" not in p)
                 if not set(shared).intersection(touched):
-                    live = [p for p in touched if (root / p).is_file()]
+                    live = [p for p in touched if files.is_file(p)]
                     inputs = [*shared, *live]
         line: dict[str, str | list[str]] = {
             "check": c.full,

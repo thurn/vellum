@@ -10,6 +10,11 @@
     "expect": "down"
   },
   {
+    "label": "Source rule listings reuse matches for shared inputs, and the card names check skips the Rust scan for allowlisted mechanics when no mechanics are listed.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "The scheduled client corpus sweep reports each batch of cards so an interrupted turn preserves the results of the batches it finished.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"

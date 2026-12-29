@@ -330,7 +330,7 @@ def check(
     file, still fails."""
     allowed, listed = load_allowlist(allowlist)
     hits = scan(root, index)
-    sources = rust_sources(root)
+    sources = rust_sources(root) if listed else []
     if shrink:
         allowed = {
             p: min(c, len(hits[p])) for p, c in sorted(allowed.items()) if p in hits

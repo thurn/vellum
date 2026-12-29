@@ -8,7 +8,7 @@ import subprocess
 from collections.abc import Sequence
 from functools import cached_property
 from glob import translate
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from .. import draft_scope
 
@@ -36,11 +36,13 @@ def git(root: Path, *args: str) -> str:
 
 
 class RuleFiles:
-    """Read the diff and tracked inventory at most once per adapter invocation."""
+    """Share the diff, tracked inventory and path lookups in one adapter invocation."""
 
     def __init__(self, root: Path) -> None:
         self.root = root
         self._present: dict[str, bool] = {}
+        self._matches: dict[tuple[str, str], bool] = {}
+        self._is_file: dict[str, bool] = {}
 
     @cached_property
     def tracked(self) -> list[str]:
@@ -71,6 +73,25 @@ class RuleFiles:
         if changed is None or SHARED.union(shared).intersection(changed):
             return None
         return changed
+
+    def touched(self, changed: Sequence[str], patterns: Sequence[str]) -> list[str]:
+        """Changed paths that match any input, including paths that were deleted."""
+        return [
+            path
+            for path in changed
+            if any(self._matches_input(path, pattern) for pattern in patterns)
+        ]
+
+    def _matches_input(self, path: str, pattern: str) -> bool:
+        key = (path, pattern)
+        if key not in self._matches:
+            self._matches[key] = PurePosixPath(path).full_match(pattern)
+        return self._matches[key]
+
+    def is_file(self, path: str) -> bool:
+        if path not in self._is_file:
+            self._is_file[path] = (self.root / path).is_file()
+        return self._is_file[path]
 
     def matching(self, patterns: Sequence[str]) -> list[str]:
         """Keep literal inputs and globs that name a tracked or addable path.
