@@ -334,6 +334,8 @@
         "dmc",
         "dmu",
         "40k",
+        "sunf",
+        "unf",
         "gn3",
         "bot",
         "brc",
@@ -447,6 +449,7 @@
       "sets": [
         "fra",
         "frc",
+        "mbc",
         "trc",
         "trk"
       ]

@@ -172,12 +172,12 @@ def test_the_store_keeps_no_volatile_fields(tmp_path: Path) -> None:
     assert path.read_bytes() == first
 
 
-def test_the_pool_is_vintage_legality_less_the_exclusions() -> None:
+def test_the_pool_keeps_vintage_cards_including_banned_cards() -> None:
     pool = sample_pool()
     names = {str(c["name"]) for c in pool.shown.values()}
     # Banned in Vintage is still in the pool, and so is a dexterity card.
     assert {"Shahrazad", "Falling Star"} <= names
-    # Neither is an Alchemy card, an un-card, a token or an emblem.
+    # Alchemy cards, silver-bordered cards and tokens in this sample fail the rule.
     assert not {"Kemba's Outfitter", "Goblin Bowling Team", "Treasure"} & names
     assert pool.dropped[cards.NOT_LEGAL] > 2
     assert pool.not_legal["alchemy"] == 1 and pool.not_legal["funny"] == 1
@@ -193,22 +193,36 @@ def test_an_excluded_card_is_dropped_for_its_reason() -> None:
     assert pool.dropped["left out by name"] == 1
 
 
-def test_a_card_printed_only_in_un_sets_is_out_of_the_pool() -> None:
-    # Tournament legal, as most of Unfinity is, but printed only in an un-set.
-    unset_only: dict[str, object] = {"legalities": {"vintage": "legal"}}
+def test_the_pool_keeps_vintage_or_commander_cards_printed_only_in_un_sets() -> None:
     printings = [
-        {**c, **unset_only} if c["name"] == "Goblin Bowling Team" else c
-        for c in scryfall.objects(SAMPLE)
-        if c["name"] != "Island" or c["set"] == "ust"
+        printing(
+            set_code,
+            str(number),
+            "2022-10-07",
+            name=name,
+            oracle_id=name,
+            set_type="funny",
+            legalities={"vintage": vintage, "commander": commander},
+        )
+        for number, (name, set_code, vintage, commander) in enumerate(
+            [
+                ("Embiggen", "unf", "legal", "legal"),
+                ("Command Performance", "unf", "banned", "legal"),
+                ("Balloon Stand", "unf", "not_legal", "legal"),
+                ("Ancestral Hot Dog Minotaur", "sunf", "not_legal", "legal"),
+                ("A Real Handful", "unf", "not_legal", "not_legal"),
+            ],
+            start=1,
+        )
     ]
-    pool = cards.read_pool(
-        printings, cards.printings(cards.PRINTINGS), cards.exclusions(cards.EXCLUSIONS)
-    )
-    names = {str(c["name"]) for c in pool.shown.values()}
-    assert "Goblin Bowling Team" not in names
-    # Unstable's Island stays, though printed only in an un-set here: a basic land.
-    assert "Island" in names
-    assert pool.dropped[cards.IN_UN_SETS_ONLY] == 1
+    pool = cards.read_pool(printings, {}, {})
+    assert set(pool.shown) == {
+        "Embiggen",
+        "Command Performance",
+        "Balloon Stand",
+        "Ancestral Hot Dog Minotaur",
+    }
+    assert pool.dropped == {cards.NOT_LEGAL: 1}
 
 
 def printing(set_code: str, number: str, released: str, **extra: object) -> cards.Json:

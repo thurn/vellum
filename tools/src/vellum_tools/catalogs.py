@@ -50,10 +50,13 @@ SUBTYPES: tuple[str, ...] = (
 )
 # Scryfall asks clients to wait 50 to 100 ms between requests.
 PAUSE = 0.1
-# Words before a counter's kind that say how many: "a", "three", "that many".
-QUANTITIES: tuple[str, ...] = tuple(
-    "a an one two three four five six seven eight nine ten x that many twice another "
-    "additional no each all those".split()
+# Words and phrases before a counter's kind that say how many.
+QUANTITIES: tuple[str, ...] = (
+    "a number of",
+    *(
+        "a an one two three four five six seven eight nine ten x that many twice another "
+        "additional no each all those"
+    ).split(),
 )
 # Words before "counter" that name no kind: "each kind of counter", "two different counters".
 NOT_KINDS: frozenset[str] = frozenset(QUANTITIES) | {"of", "had", "more", "different"}

@@ -8,12 +8,10 @@ demand (engine/crates/vellum_art/src/lib.rs). Beside the store it writes set-gro
 crates card files go in by first-printing set (set_groups.py), and catalogs.json, Scryfall's
 type and keyword catalogs and the pool's counter kinds (catalogs.py).
 
-The pool is every card in Scryfall's Oracle data except un-set and Alchemy cards: a
-card whose Vintage legality is anything but not_legal (which drops un-cards, Alchemy and other
-digital-only cards, tokens, art cards and oversized cards in one test), less the cards
-data/card-pool-exclusions.json names with its reason, plus the dungeon cards, which no format
-holds but venturing puts into the command zone (`is_dungeon`). A run prints how many it kept and how
-many it dropped for each reason.
+The pool includes cards Scryfall lists as legal in Commander or whose Vintage legality is
+anything but not_legal. It also includes dungeon and designation cards, and leaves out each
+card named in data/card-pool-exclusions.json. A run prints how many cards it kept and how many
+it dropped for each reason.
 
 Each card shows one printing. data/card-printings.csv pins some (name, set, collector_number).
 Any other card shows its original art, the illustration of its first printing, in the newest
@@ -113,12 +111,7 @@ STORE_FACE_FIELDS: tuple[str, ...] = (
     "loyalty",
     "defense",
 )
-NOT_LEGAL = "not legal in Vintage"
-# Scryfall's set type for the un-sets (Unglued to Unfinity). The pool leaves out a card
-# printed only there, tournament-legal ones included;
-# an un-set printing of a card printed elsewhere stays, and so do the un-sets' basic lands.
-UN_SET = "funny"
-IN_UN_SETS_ONLY = "printed only in un-sets"
+NOT_LEGAL = "not legal in Commander and marked not_legal in Vintage"
 
 # Prefer the Double Masters Copy illustration over the generic token Scryfall links.
 TOKEN_PRINTINGS = {
@@ -165,7 +158,7 @@ def printings(path: Path) -> dict[str, Printing]:
 
 
 def exclusions(path: Path) -> dict[str, str]:
-    """Cards out of the pool though legal in Vintage, by name, with the reason."""
+    """Cards left out despite qualifying for the pool, by name, with the reason."""
     return cast(dict[str, str], json.loads(path.read_text()))
 
 
@@ -261,8 +254,12 @@ DESIGNATION_CARDS: frozenset[str] = frozenset({"The Monarch"})
 def drop_reason(card: Json, excluded: dict[str, str]) -> str | None:
     """Why a card is out of the pool, or None; dungeon and designation cards stay."""
     legalities = cast(Json, card.get("legalities", {}))
-    kept = is_dungeon(card) or card["name"] in DESIGNATION_CARDS
-    if legalities.get("vintage", "not_legal") == "not_legal" and not kept:
+    if (
+        legalities.get("vintage", "not_legal") == "not_legal"
+        and legalities.get("commander") != "legal"
+        and not is_dungeon(card)
+        and card["name"] not in DESIGNATION_CARDS
+    ):
         return NOT_LEGAL
     return excluded.get(str(card["name"]))
 
@@ -322,7 +319,10 @@ PART_FIELDS = ("id", "component", "type_line")
 def pruned(card: Json) -> Json:
     out = {k: card[k] for k in BULK_FIELDS if k in card}
     if "legalities" in out:
-        out["legalities"] = {"vintage": cast(Json, card["legalities"]).get("vintage")}
+        legalities = cast(Json, card["legalities"])
+        out["legalities"] = {
+            k: legalities[k] for k in ("vintage", "commander") if k in legalities
+        }
     if "image_uris" in out:
         images = cast(Json, card["image_uris"])
         out["image_uris"] = {v: images[v] for v in IMAGE_VERSIONS}
@@ -367,7 +367,7 @@ class Pool:
     deck: dict[Printing, Json] = field(default_factory=dict)
     # Cards (oracle ids) out of the pool, per reason.
     dropped: Counter[str] = field(default_factory=Counter)
-    # Cards out of the pool for not being legal in Vintage, per set type.
+    # Cards that failed the format eligibility rule, per set type.
     not_legal: Counter[str] = field(default_factory=Counter)
 
 
@@ -395,16 +395,10 @@ def read_pool(
             out.setdefault(oracle, (reason, str(card.get("set_type"))))
             continue
         groups[oracle].append(card)
-        if (str(card["set"]), str(card["collector_number"])) in pinned:
+        if where in pinned:
             if oracle in chosen:
                 raise LookupError(f"two pinned printings of {card['name']}")
             chosen[oracle] = card
-    for oracle, found in list(groups.items()):
-        basic = str(found[0].get("type_line", "")).startswith("Basic")
-        if not basic and all(c.get("set_type") == UN_SET for c in found):
-            del groups[oracle]
-            chosen.pop(oracle, None)
-            out[oracle] = (IN_UN_SETS_ONLY, UN_SET)
     for oracle, (reason, set_type) in out.items():
         if oracle not in groups:
             pool.dropped[reason] += 1

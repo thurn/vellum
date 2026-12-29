@@ -23,9 +23,10 @@ This adds to the root `AGENTS.md`, whose rules all apply here.
   it. Each insight has a `name`, a `description` and a `query`, stored verbatim
   as PostHog's `query` field; `sync` finds them by exact name.
 - `card-store.tsv` is the card store, built by `just cards` from Scryfall's bulk
-  data. It has a record for every card in the pool, every token those cards
-  make, and the dungeon cards, which no format holds but venturing brings in,
-  sorted so it can be searched by seeking
+  data. The pool includes cards that Scryfall marks `legal` in Commander or
+  gives a Vintage legality other than `not_legal`, plus dungeon and
+  designation cards. The store has records for the pool and the tokens those
+  cards make, sorted so it can be searched by seeking
   (`tools/src/vellum_tools/card_store.py` defines the format). The app embeds it
   (`vellum_card_store`).
 - `unprinted-tokens.json` gives `just cards` the token and emblem records
@@ -37,8 +38,8 @@ This adds to the root `AGENTS.md`, whose rules all apply here.
   never changes (`set_groups.py`).
 - `catalogs.json`, also written by `just cards`: Scryfall's type and keyword
   catalogs plus the counter kinds the pool uses (`catalogs.py`).
-- `card-pool-exclusions.json`: cards left out of the store even though they are
-  legal in Vintage, by name with the reason. It names none today.
+- `card-pool-exclusions.json`: cards that qualify for the pool but are left out
+  by name, with the reason. It names none today.
 - `dungeon-rooms.json`: each room of each dungeon card, with the rectangle it
   takes up on the card's scan as `[left, top, right, bottom]` in thousandths of
   the scan's width and height, measured by hand on the printing that

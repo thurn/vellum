@@ -7,7 +7,8 @@ from vellum_tools import card_store, catalogs
 
 def test_every_pool_type_line_is_in_the_catalogs() -> None:
     """Cards' and tokens' alike: a token's subtype no catalog lists joins its card type's. A
-    double-faced token's reminder face, "Card", is no object and has no type."""
+    double-faced token's reminder face and a sticker sheet have labels in place of card types.
+    """
     found = cast(dict[str, list[str]], catalogs.load()["catalogs"])
     types = set(found["supertypes"]) | set(found["card-types"])
     subtypes = {s for name in catalogs.SUBTYPES for s in found[name]}
@@ -16,7 +17,9 @@ def test_every_pool_type_line_is_in_the_catalogs() -> None:
         for kind, record in store:
             for face in cast(list[card_store.Json], record["faces"]):
                 line = str(face.get("type_line", ""))
-                if line == "Card":
+                if line == "Card" or (
+                    line == "Stickers" and record.get("first_set") == "sunf"
+                ):
                     continue
                 unknown |= set(line.partition(" — ")[0].split()) - types
                 unknown |= set(catalogs.subtypes(line, subtypes)[1])
@@ -36,9 +39,10 @@ def test_counter_kinds_follow_a_quantity() -> None:
         "Double the number of each kind of counter. Put that many oil counters on it.",
         "Choose two different counters. Whenever you put one or more counters on it, "
         "put an everything counter on it.",
+        "Put a number of ember counters on it equal to the mana spent to cast that spell.",
     ]
     kinds = catalogs.counter_kinds(texts, ["First strike", "Flying"])
-    assert kinds == ["+1/+1", "everything", "first strike", "oil", "time"]
+    assert kinds == ["+1/+1", "ember", "everything", "first strike", "oil", "time"]
     assert "+1/+1" in cast(list[str], catalogs.load()["counter_kinds"])
 
 
