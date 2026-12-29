@@ -19317,5 +19317,13 @@
     "extra": [
       "card"
     ]
+  },
+  "Verdeloth the Ancient": {
+    "reason": "wording",
+    "note": "The renderer omits \"creature\" when naming creature subtypes, so \"all Saprolings and other Treefolks\" means the same as \"Saproling creatures and other Treefolk creatures\".",
+    "missing": [
+      "creature"
+    ],
+    "extra": []
   }
 }
