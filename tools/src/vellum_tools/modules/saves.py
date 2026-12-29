@@ -13,7 +13,7 @@ from .. import draft_scope
 MAX_SAMPLE_BYTES = 256 * 1024
 MAX_VERSION = (1 << 32) - 1
 SCHEMA = "schema.toml"
-METADATA = frozenset({SCHEMA, "breaks.json"})
+METADATA: frozenset[str] = frozenset({SCHEMA, "breaks.json"})
 
 
 @dataclass(frozen=True)
