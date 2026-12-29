@@ -224,12 +224,15 @@ impl Client {
         // next frame, and a prompt whose view has just played out draws its marks in it.
         let own_due = self.features.prompts.due() && self.show.settled();
         let inspecting = self.features.inspector().needs_frame(self.hovered_slot());
-        let opening_pending = self.features.opening.view_pending(&self.show);
+        // Drawing the table can settle the last script after the result banner
+        // was checked. Start it on the next frame even when the table is still.
+        let screen_pending = self.features.opening.view_pending(&self.show)
+            || self.features.result_intro.pending(&self.show);
         let piles_due = self
             .features
             .piles()
             .due(self.show.pointer().hovered_pile());
-        self.settle = hover_pose_changed || own_due || opening_pending || inspecting || piles_due;
+        self.settle = hover_pose_changed || own_due || screen_pending || inspecting || piles_due;
         // The console pauses the table, but a report beneath it can still finish its capture.
         self.wake = if self.console_open() && !transitioning {
             self.bug_wake(table_now)
@@ -238,7 +241,7 @@ impl Client {
             || hover_pose_changed
             || self.seen_cards_need_layout(table_now)
             || own_due
-            || opening_pending
+            || screen_pending
             || inspecting
             || piles_due
         {

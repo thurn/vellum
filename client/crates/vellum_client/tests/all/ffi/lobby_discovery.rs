@@ -188,11 +188,19 @@ fn best_of_three_result_and_sideboard_in_the_installed_guest() {
         crate::multiplayer_host::next(&host),
         Message::Hello { .. }
     ));
+    // Keep answering the guest's heartbeats while the installed app renders.
+    let mut connection = host;
+    let host = connection.outbox();
+    let reader = std::thread::spawn(move || {
+        while let Ok(message) = connection.receive() {
+            if message == Message::Leave {
+                break;
+            }
+        }
+    });
     let session = SessionId(3);
     room.state = RoomState::Playing { session };
-    host.outbox()
-        .send(&Message::Welcome { seat: 1, room })
-        .unwrap();
+    host.send(&Message::Welcome { seat: 1, room }).unwrap();
     let source = include_str!("../../../../game_hud/stories/sideboard-overflow.story");
     let Body::Table(mut table) = Story::parse(source).unwrap().body else {
         panic!("expected table story")
@@ -202,9 +210,7 @@ fn best_of_three_result_and_sideboard_in_the_installed_guest() {
         view: table.views.pop().unwrap(),
     };
     let result = update.clone();
-    host.outbox()
-        .send(&Message::Update(Box::new(update)))
-        .unwrap();
+    host.send(&Message::Update(Box::new(update))).unwrap();
     app.wait_for("the first game result", |app| app.shows("game over"));
     assert!(!app.shows("New Game") && !app.shows("sideboard editor"));
     app.wait_for("the sideboard break", |app| app.shows("sideboard editor"));
@@ -231,11 +237,12 @@ fn best_of_three_result_and_sideboard_in_the_installed_guest() {
     check_next_opening(&mut app, &host, &result);
     check_installed_match_results(&mut app, &host, result);
     app.close(dir.path());
+    reader.join().unwrap();
 }
 
 fn check_next_opening(
     app: &mut TestApp,
-    host: &vellum_link::Connection<vellum_protocol::multiplayer::Message>,
+    host: &vellum_link::Outbox<vellum_protocol::multiplayer::Message>,
     result: &vellum_protocol::GameUpdate,
 ) {
     use vellum_protocol::SessionId;
@@ -256,9 +263,7 @@ fn check_next_opening(
     opening.view.turn.flip_winner = Some(Side::OPPONENT);
     opening.view.status = Status::Thinking;
     opening.view.match_view = Some(next);
-    host.outbox()
-        .send(&Message::Update(Box::new(opening)))
-        .unwrap();
+    host.send(&Message::Update(Box::new(opening))).unwrap();
     app.wait_for("the next opening", |app| {
         app.shows("Your opponent is choosing which player will play first.")
     });
@@ -268,7 +273,7 @@ fn check_next_opening(
 
 fn check_installed_match_results(
     app: &mut TestApp,
-    host: &vellum_link::Connection<vellum_protocol::multiplayer::Message>,
+    host: &vellum_link::Outbox<vellum_protocol::multiplayer::Message>,
     mut result: vellum_protocol::GameUpdate,
 ) {
     use vellum_protocol::match_play::MatchPhase::{Finished, Playing, Sideboarding};
@@ -302,8 +307,7 @@ fn check_installed_match_results(
         game.last_result.clone_from(&outcome);
         result.session.0 += 2;
         result.view.status = outcome.map_or(Status::Stopped, |outcome| Status::Over { outcome });
-        host.outbox()
-            .send(&Message::Update(Box::new(result.clone())))
+        host.send(&Message::Update(Box::new(result.clone())))
             .unwrap();
         app.wait_for(label, |app| {
             if phase == Sideboarding {
@@ -434,6 +438,15 @@ fn past_opponents_discover_and_join_open_lobbies_through_vellum_client_new() {
 // Continue, the guest key or the two independent private views.
 #[test]
 fn best_of_three_rejoin_restores_the_installed_editor_wait_and_second_game() {
+    installed_break(false);
+}
+
+#[test]
+fn best_of_three_network_rejoin_guest_submits_after_the_host() {
+    installed_break(true);
+}
+
+fn installed_break(host_first: bool) {
     use crate::multiplayer_host::{guest_match, host, start_pair};
     use app_client::command::{Reply, SessionCommand};
     use std::sync::atomic::{AtomicU64, Ordering};
@@ -504,38 +517,85 @@ fn best_of_three_rejoin_restores_the_installed_editor_wait_and_second_game() {
         (host, guest)
     };
     let (mut host, mut guest) = reopen(true);
-    host.wait_for("the host clock", |app| app.shows("2:20"));
-    guest.wait_for("the guest clock", |app| {
-        app.shows("2:20") && app.can_press("Done")
-    });
+    edit(&mut host, "Karakas", "Murktide Regent");
+    edit(&mut guest, "Murktide Regent", "Karakas");
     time.store(37, Ordering::SeqCst);
-    guest.wait_for("elapsed time", |app| app.shows("1:43"));
-    guest.click("Done");
-    guest.wait_for("guest lock", |app| app.shows("Waiting on Your Opponent"));
-    host.wait_for("the host clock", |app| app.shows("1:43"));
+    lock_first(&mut host, &mut guest, host_first);
     guest.close(away.path());
     host.close(home.path());
 
     let (mut host, mut guest) = reopen(false);
-    guest.wait_for("the waiting guest", |app| {
+    let (first, second) = submission_order(&mut host, &mut guest, host_first);
+    first.wait_for("the waiting player", |app| {
         app.shows("Waiting on Your Opponent") && app.shows("1:43")
     });
-    host.wait_for("the unlocked host", |app| {
+    assert!(!first.can_press("Done") && !first.shows("New Game"));
+    second.wait_for("the unlocked player", |app| {
         app.can_press("Done") && app.shows("1:43")
     });
-    time.store(140, Ordering::SeqCst);
-    for app in [&mut host, &mut guest] {
-        app.wait_for("game two", |app| {
-            app.at_table() && !app.shows("sideboard editor")
-        });
+    assert!(second.shows("Main deck 60/60") && !second.shows("New Game"));
+    if host_first {
+        second.click("Done");
+    } else {
+        time.store(140, Ordering::SeqCst);
     }
+    game_two(&mut host, &mut guest);
     guest.close(away.path());
     host.close(home.path());
 
     let (mut host, mut guest) = reopen(false);
-    for app in [&mut host, &mut guest] {
-        app.wait_for("game two after rejoin", TestApp::at_table);
-    }
+    game_two(&mut host, &mut guest);
     guest.close(away.path());
     host.close(home.path());
+}
+
+fn edit(app: &mut TestApp, own: &str, other: &str) {
+    app.wait_for("the opening draft", |app| {
+        app.shows("2:20") && app.can_press("Done")
+    });
+    assert!(app.shows(own) && !app.shows(other));
+    assert!(!app.shows("New Game"));
+    app.click_in("sideboard", own);
+    assert!(app.shows("Main deck 61/60"), "{own}: {:?}", app.names());
+}
+
+fn lock_first(host: &mut TestApp, guest: &mut TestApp, host_first: bool) {
+    let (first, second) = submission_order(host, guest, host_first);
+    first.wait_for("elapsed time", |app| app.shows("1:43"));
+    first.click("Done");
+    first.wait_for("the locked seat", |app| {
+        app.shows("Waiting on Your Opponent")
+    });
+    second.wait_for("the other clock", |app| app.shows("1:43"));
+    assert!(second.can_press("Done") && second.shows("Main deck 61/60"));
+}
+
+fn submission_order<'a>(
+    host: &'a mut TestApp,
+    guest: &'a mut TestApp,
+    host_first: bool,
+) -> (&'a mut TestApp, &'a mut TestApp) {
+    if host_first {
+        (host, guest)
+    } else {
+        (guest, host)
+    }
+}
+
+fn game_two(host: &mut TestApp, guest: &mut TestApp) {
+    // The host lost game one. The opening replaces the score until play begins.
+    for (app, prompt) in [
+        (host, "Play or draw?"),
+        (
+            guest,
+            "Your opponent is choosing which player will play first.",
+        ),
+    ] {
+        app.wait_for("game two", |app| {
+            assert!(!app.shows("New Game"));
+            app.shows(prompt)
+        });
+        assert!(!app.shows("sideboard editor"));
+        assert!(!app.shows("You won the flip") && !app.shows("Opponent won the flip"));
+    }
 }

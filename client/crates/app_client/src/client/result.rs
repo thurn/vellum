@@ -5,7 +5,7 @@ use super::features;
 use game_hud::screens::game_over::fx;
 use kit_frame::frame::FrameBuilder;
 use vellum_protocol::match_play::MatchPhase;
-use vellum_protocol::protocol::{OutcomeView, Status};
+use vellum_protocol::protocol::{OutcomeView, PlayerView, Status};
 
 /// The result between games holds the sideboard editor until the banner is finished.
 #[derive(Default)]
@@ -19,6 +19,20 @@ pub(super) enum Intro {
 }
 
 impl Intro {
+    // A rejoined seat can mount the result before the first settled frame
+    // starts its banner. Keep the editor out of that frame too.
+    pub(super) fn holds_editor(&self, view: Option<&PlayerView>) -> bool {
+        match self {
+            Self::Before => fx::tint_of(view.and_then(view_outcome)).is_some(),
+            Self::Showing { .. } => true,
+            Self::Finished => false,
+        }
+    }
+
+    pub(super) fn pending(&self, show: &Show) -> bool {
+        matches!(self, Self::Before) && sideboarding(show) && fx::tint_of(outcome(show)).is_some()
+    }
+
     pub(super) fn due(&self) -> Option<u64> {
         match self {
             Self::Showing { until } => Some(*until),
@@ -28,7 +42,10 @@ impl Intro {
 }
 
 fn outcome(show: &Show) -> Option<&OutcomeView> {
-    let view = &show.shown().filter(|_| show.settled())?.view;
+    view_outcome(&show.shown().filter(|_| show.settled())?.view)
+}
+
+fn view_outcome(view: &PlayerView) -> Option<&OutcomeView> {
     let Status::Over { outcome } = &view.status else {
         return None;
     };
@@ -43,7 +60,7 @@ fn outcome(show: &Show) -> Option<&OutcomeView> {
 
 pub(super) fn advance(show: &Show, features: &mut features::Features, now: u64) -> bool {
     match features.result_intro {
-        Intro::Before if sideboarding(show) && fx::tint_of(outcome(show)).is_some() => {
+        Intro::Before if features.result_intro.pending(show) => {
             features.result_intro = Intro::Showing {
                 until: now + fx::DURATION,
             };
