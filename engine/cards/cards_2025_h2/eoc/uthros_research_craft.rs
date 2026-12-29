@@ -32,10 +32,7 @@ pub static CARD: CardDef = Printed::UthrosResearchCraft
     ])
     .grants(&[
         Ability::triggered(&Trigger::casts(you(), Filter::Types(Types::ARTIFACT))).effect(
-            &sequence(&[
-                draw(you(), 1),
-                add_counters(this(), CounterKind::Charge, 1),
-            ]),
+            &sequence(&[draw(you(), 1), add_counters(this(), CounterKind::Charge, 1)]),
         ),
     ])
     .card();

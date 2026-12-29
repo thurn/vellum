@@ -171,11 +171,6 @@ fn station_pt_by_renders_on_own_line_and_charge_counter_stays_separate_sentence(
         ])),
     ];
     static FACES: [Face; 1] = [Face::EMPTY.types(Types::ARTIFACT).abilities(&ABILITIES)];
-    let rendered = render(&super::one_face("Test Craft", &FACES));
-    assert!(
-        rendered.contains("12+ | Flying\nThis artifact gets +1/+0 for each artifact you control."),
-        "{rendered}"
-    );
     static CHARGE: Ability =
         Ability::triggered(&Trigger::casts(you(), Filter::Types(Types::ARTIFACT))).effect(
             &sequence(&[draw(you(), 1), add_counters(this(), CounterKind::Charge, 1)]),
@@ -187,6 +182,11 @@ fn station_pt_by_renders_on_own_line_and_charge_counter_stays_separate_sentence(
                 add_counters(this(), CounterKind::PlusOne, 1),
             ]),
         );
+    let rendered = render(&super::one_face("Test Craft", &FACES));
+    assert!(
+        rendered.contains("12+ | Flying\nThis artifact gets +1/+0 for each artifact you control."),
+        "{rendered}"
+    );
     assert_eq!(
         render_ability(&CHARGE),
         "Whenever you cast an artifact spell, draw a card. Put a charge counter on this permanent."

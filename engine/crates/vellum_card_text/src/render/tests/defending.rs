@@ -181,13 +181,6 @@ fn a_reflexive_target_of_an_attack_trigger_keeps_defending_player_controls_befor
     static ATTACK_FACES: [Face; 1] = [Face::EMPTY
         .types(Types::CREATURE)
         .abilities(&ATTACK_ABILITIES)];
-    let attack_text = render(&super::one_face("Test Guard", &ATTACK_FACES));
-    assert!(
-        attack_text.contains(
-            "exile target creature defending player controls with power less than this creature's power"
-        ),
-        "{attack_text}"
-    );
     static STEP_ABILITIES: [Ability; 2] = [
         Ability::triggered(&Trigger::step(crate::TurnStep::End, Players::EachPlayer)).effect(
             &sequence(&[
@@ -202,6 +195,13 @@ fn a_reflexive_target_of_an_attack_trigger_keeps_defending_player_controls_befor
     static STEP_FACES: [Face; 1] = [Face::EMPTY
         .types(Types::CREATURE)
         .abilities(&STEP_ABILITIES)];
+    let attack_text = render(&super::one_face("Test Guard", &ATTACK_FACES));
+    assert!(
+        attack_text.contains(
+            "exile target creature defending player controls with power less than this creature's power"
+        ),
+        "{attack_text}"
+    );
     let step_text = render(&super::one_face("Test Watcher", &STEP_FACES));
     assert!(
         step_text.contains(
