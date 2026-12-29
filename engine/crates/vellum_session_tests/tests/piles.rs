@@ -267,13 +267,15 @@ fn the_second_of_three_piles_is_taken_from_what_the_first_left() {
         let ShapeBody::Split { piles } = &play.decision().prompt.body else {
             panic!("two piles:\n{}", play.prompt());
         };
-        assert!(piles[0].cards.is_empty(), "{}", play.prompt());
-        piles[1].cards.clone()
+        assert!(piles[1].cards.is_empty(), "{}", play.prompt());
+        piles[0].cards.clone()
     };
     let lands = listed(&play);
     assert_eq!(lands.len(), 6, "{}", play.prompt());
-    play.on(lands[1]);
-    play.on(lands[4]);
+    // All six start in pile one. Move four out to leave two in it.
+    for index in [0, 2, 3, 5] {
+        play.on(lands[index]);
+    }
     assert_eq!(play.press(ButtonId::Confirm), None);
     let left = listed(&play);
     assert_eq!(left.len(), 4, "{}", play.prompt());

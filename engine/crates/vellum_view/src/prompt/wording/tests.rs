@@ -41,7 +41,7 @@ const ZONES: [Option<Zone>; 4] = [
 ];
 
 /// Every way the words of `purpose` are messages, with every hole filled and with none.
-fn said_entries(purpose: Purpose) -> impl Iterator<Item = (Said, Said)> {
+fn said_entries(purpose: Purpose) -> impl Iterator<Item = (Does, Said, Said)> {
     let full = Holes {
         count: 2,
         most: 2,
@@ -75,6 +75,7 @@ fn said_entries(purpose: Purpose) -> impl Iterator<Item = (Said, Said)> {
         Does::TurnFaceDown(vellum_engine::card::FaceDownWay::Cloak),
         Does::TurnFaceDown(vellum_engine::card::FaceDownWay::Manifest),
         Does::StationNotByPower,
+        Does::CastWithPower,
     ];
     PARTS.into_iter().flat_map(move |part| {
         PLACES.into_iter().flat_map(move |place| {
@@ -87,6 +88,7 @@ fn said_entries(purpose: Purpose) -> impl Iterator<Item = (Said, Said)> {
                             .places(place, Place::None)
                             .most(most);
                         (
+                            does,
                             Holes { most, does, ..full }.said(&prompt, zone),
                             Holes {
                                 does,
@@ -106,7 +108,7 @@ fn said_entries(purpose: Purpose) -> impl Iterator<Item = (Said, Said)> {
 fn every_purpose_and_button_has_words() {
     for &purpose in Purpose::ALL {
         assert!(!cancel_word(purpose).is_empty(), "{purpose:?}");
-        for (entry, _) in said_entries(purpose) {
+        for (does, entry, _) in said_entries(purpose) {
             // The priority uses its turn button. The mana wheel uses symbols alone.
             assert_eq!(
                 entry.title.is_empty() && entry.subtitle.is_empty(),
@@ -124,6 +126,11 @@ fn every_purpose_and_button_has_words() {
                 Shape::YesNo => &[("yes", &entry.yes), ("no", &entry.no)],
                 // A mode's buttons are the decision's candidates, worded with them.
                 Shape::Mode | Shape::Throw => &[],
+                // Crew asks for a manual selection. Casting with power also offers Auto Pay.
+                Shape::Pay if purpose == Purpose::Crew && does != Does::CastWithPower => {
+                    assert!(entry.auto.is_empty());
+                    &[("confirm", &entry.confirm)]
+                }
                 Shape::Pay => &[("auto", &entry.auto)],
                 // A pick may offer its end, whatever it is for: the button that takes
                 // nothing has words too.
@@ -173,17 +180,24 @@ fn every_purpose_and_button_has_words() {
 #[test]
 fn a_title_never_comes_out_empty_for_want_of_a_name() {
     for &purpose in Purpose::ALL {
-        for (named, nameless) in said_entries(purpose) {
+        for (_, named, nameless) in said_entries(purpose) {
             assert_eq!(
                 named.title.is_empty(),
                 nameless.title.is_empty(),
                 "{purpose:?}"
             );
-            assert_eq!(
-                named.subtitle.is_empty(),
-                nameless.subtitle.is_empty(),
-                "{purpose:?}"
-            );
+            if purpose == Purpose::DamageSource {
+                // Without a source name the instruction becomes the title.
+                assert!(!named.subtitle.is_empty());
+                assert_eq!(nameless.title, named.subtitle);
+                assert!(nameless.subtitle.is_empty());
+            } else {
+                assert_eq!(
+                    named.subtitle.is_empty(),
+                    nameless.subtitle.is_empty(),
+                    "{purpose:?}"
+                );
+            }
             assert_eq!(named.yes.is_empty(), named.no.is_empty(), "{purpose:?}");
         }
     }
