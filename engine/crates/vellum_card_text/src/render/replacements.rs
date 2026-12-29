@@ -58,6 +58,7 @@ impl Ctx {
                 | Replaced::Proliferate(_)
                 | Replaced::Surveil(_)
                 | Replaced::CoinFlips { .. }
+                | Replaced::VillainousChoice(_)
                 | Replaced::RollDie(_),
                 Rewrite::Plus(_)
                 | Rewrite::Multiply(_)
@@ -66,6 +67,7 @@ impl Ctx {
                 | Rewrite::GainNoLife
                 | Rewrite::WinFlips
                 | Rewrite::FlipTwoIgnoreOne
+                | Rewrite::AdditionalVillainousChoice
                 | Rewrite::ExtraDieIgnoreLowest,
             )
             | (
@@ -692,6 +694,7 @@ impl Ctx {
                 | Replaced::Surveil(_)
                 | Replaced::SearchLibrary(_)
                 | Replaced::CounteredByYou
+                | Replaced::VillainousChoice(_)
                 | Replaced::RollDie(_)
                 | Replaced::Counters { .. },
                 Rewrite::None
@@ -731,6 +734,7 @@ impl Ctx {
                 | Rewrite::EntersUntapped
                 | Rewrite::WinFlips
                 | Rewrite::FlipTwoIgnoreOne
+                | Rewrite::AdditionalVillainousChoice
                 | Rewrite::ExtraDieIgnoreLowest
                 | Rewrite::AttachToChosenPlayer
                 | Rewrite::BecomeCopyOf { .. }

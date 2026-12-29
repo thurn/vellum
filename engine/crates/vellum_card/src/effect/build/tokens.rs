@@ -307,14 +307,26 @@ pub const fn create_copies_for_controllers(of: Objects) -> Effect {
 
 /// [`ChoiceEffect::CreateCopyOfOne`](crate::ChoiceEffect::CreateCopyOfOne): "create a token that's a
 /// copy of one of them", where the permanents are those that a "one or more ... enter" ability
-/// triggered on ([`Objects::Carried`]).
+/// triggered on ([`Objects::Carried`]). The ability's controller chooses one of `among` as the
+/// instruction is reached (see CR 608.2d) and creates the token. One that has left the battlefield
+/// since the ability triggered is offered too, and is copied as it last existed there
+/// ([CR 608.2h]): "if it's no longer in that zone ... the effect uses the object's last known
+/// information." The outcome is the token.
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
 pub const fn create_copy_of_one(among: Objects) -> Effect {
     Effect::Choice(crate::ChoiceEffect::CreateCopyOfOne { among })
 }
 
 /// [`ChoiceEffect::MayCopyCardThatLeft`](crate::ChoiceEffect::MayCopyCardThatLeft): "you may have
 /// [`objects`] become a copy of [`matching`] card from among those cards [`duration`]", where the
-/// cards are the printed cards carried by a "one or more cards leave a graveyard" trigger.
+/// cards are the printed cards carried by a "one or more cards leave a graveyard" trigger. The
+/// ability's controller may choose one of them, filtered by `matching` on its characteristics in a
+/// graveyard (its front face, or both halves of a split card), and `objects` become a copy of it
+/// with its printed copiable values ([CR 707.2]). Skipped when no carried card matches or no
+/// permanent in `objects` is on the battlefield.
+///
+/// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
 pub const fn may_copy_card_that_left(
     objects: Objects,
     matching: crate::Filter,

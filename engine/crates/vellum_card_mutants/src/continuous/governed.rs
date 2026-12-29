@@ -295,6 +295,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::ControlSearchAndExileFound
         | G::BlockSameSector
         | G::CycleCards
+        | G::MayVoteAgain
         | G::EchoCostZero
         | G::LandDuringCascade
         | G::MorphCost(_)

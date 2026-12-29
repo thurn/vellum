@@ -134,6 +134,9 @@ impl Ctx {
                 Comparison::AtMost,
                 Amount::Least(stat @ crate::Stat::Power, among),
             ) => self.has_the_least(objects, stat, *among),
+            Condition::Compare(Amount::Votes(option), Comparison::MoreThan, Amount::Votes(_)) => {
+                self.gets_more_votes(option)
+            }
             Condition::Compare(left, comparison, right) => {
                 Self::a_players_life(left, comparison, right)
                     .or_else(|| self.one_is_attacking(left, comparison, right))

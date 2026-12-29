@@ -1,5 +1,5 @@
 //! The numbers that players have secretly chosen so far, in a state dealt for another player
-//! ([`vellum_card::ChoiceEffect::asks_secret_numbers`]).
+//! ([`vellum_card::ChoiceEffect::asks_secret_numbers`]), and their secret votes.
 //!
 //! Implements: none. The rules module that asks for the numbers says who chooses when.
 
@@ -7,6 +7,7 @@ use vellum_card::{Behavior, ChoiceEffect, Effect, Purpose};
 
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
+use crate::profile::Stops;
 use crate::rng::SplitMix64;
 use crate::state::{Pending, State};
 use crate::table::GameTable;
@@ -54,8 +55,7 @@ pub(super) fn redraw<L: Layout>(
             found.is_some() || !effect.any(&secret),
             "the choice comes first"
         );
-        if let Some(Effect::Choice(vellum_card::ChoiceEffect::OpponentsBidForExiled { .. })) = found
-        {
+        if let Some(Effect::Choice(ChoiceEffect::OpponentsBidForExiled { .. })) = found {
             opponents_only = true;
         }
         found.is_some()
@@ -103,10 +103,14 @@ pub(super) fn redraw<L: Layout>(
 
 /// While a resolution waits for one player's secret vote or choice
 /// ([`vellum_card::ChoiceEffect::asks_in_secret`]), replaces each recorded answer of a player
-/// other than `viewer` with one drawn uniformly from `rng` among the offered options (abstention
-/// or any candidate creature, any other player, or either word), so the dealt state reveals
-/// nothing of earlier answers. Every player is offered as many options as the next, so a place in
-/// the list of the player asked now is a place in each earlier list too.
+/// other than `viewer` with one drawn uniformly from `rng` among those that answer had (abstention
+/// or any candidate creature, any other player, or any of the words), so the dealt state reveals
+/// nothing of earlier answers.
+///
+/// The question is the first instruction of its ability. Every player votes in turn order, all the
+/// votes of one before the next player's, and answers one question for each vote they may cast
+/// whether or not they decline it ([`State::extra_votes`]). So each recorded answer's place tells
+/// whose it is.
 #[cold]
 #[inline(never)]
 pub(super) fn redraw_secret_votes<L: Layout>(
@@ -144,42 +148,81 @@ pub(super) fn redraw_secret_votes<L: Layout>(
         return;
     };
     let question = &paused.question;
-    let chooses_word = matches!(choice, ChoiceEffect::SecretBinary { .. });
     let purpose = question.prompt.purpose;
-    let asks_it = if chooses_word {
+    let asks_it = if matches!(choice, ChoiceEffect::SecretBinary { .. }) {
         purpose == Purpose::OneOf
+    } else if matches!(choice, ChoiceEffect::SecretVote { .. }) {
+        purpose == Purpose::Vote
     } else if matches!(choice, ChoiceEffect::SecretPlayerVote { .. }) {
         purpose == Purpose::ChoosePlayer
     } else {
         purpose == Purpose::Choose && question.kind == crate::decision::DecisionKind::ChooseUpTo
     };
-    let (asked, offered) = (question.player, question.len() as u64);
-    if !asks_it || offered == 0 {
+    if !asks_it {
         return;
     }
-    // Opponents choose in turn order from the active player, and players vote in turn order from
-    // the ability's controller.
-    let before: Vec<Seat> = if chooses_word {
-        (s.players_in_turn_order(s.opponents_of(controller)))
-            .take_while(|&player| player != asked)
-            .collect()
-    } else {
-        (s.players_in_turn_order_from(controller, s.players()))
-            .take_while(|&player| player != asked)
-            .collect()
-    };
+    let answers = secret_answers(s, t, choice, controller, question.len() as u64);
+    // Once everyone has answered the answers are public, and a later question is about something
+    // else.
+    let recorded = paused.record.len();
+    if recorded >= answers.len() {
+        return;
+    }
+    debug_assert_eq!(
+        answers[recorded].0, question.player,
+        "the answers go in order"
+    );
     let Pending::Resolving(paused) = &mut s.pending else {
         return;
     };
-    if paused.record.len() != before.len() {
-        return;
-    }
-    for (choice, voter) in paused.record.as_mut_slice().iter_mut().zip(before) {
-        if voter != viewer
+    for (place, (player, offered)) in paused.record.as_mut_slice().iter_mut().zip(answers) {
+        if player != viewer
             && let Ok(drawn) = usize::try_from(rng.below(offered))
             && let Ok(drawn) = L::Index::try_from(drawn)
         {
-            *choice = drawn;
+            *place = drawn;
         }
     }
+}
+
+/// Who gives each answer to the secret `choice` of an ability `controller` has, in the order they
+/// are asked, and among how many answers. `offered` is how many the open question has. A question
+/// with one answer is not asked, so nothing is recorded of it.
+fn secret_answers<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    choice: &ChoiceEffect,
+    controller: Seat,
+    offered: u64,
+) -> Vec<(Seat, u64)> {
+    // Opponents choose in turn order from the active player, and players vote in turn order from
+    // the ability's controller.
+    if matches!(choice, ChoiceEffect::SecretBinary { .. }) {
+        return (s.players_in_turn_order(s.opponents_of(controller)))
+            .map(|player| (player, offered))
+            .collect();
+    }
+    let voters: Vec<Seat> = s
+        .players_in_turn_order_from(controller, s.players())
+        .collect();
+    // A vote for a word or a player offers those, and declining any vote but the first. A vote for
+    // up to one creature offers the same answers each time.
+    let named = if let ChoiceEffect::SecretVote { options, .. } = choice {
+        Some(options.len() as u64)
+    } else if matches!(choice, ChoiceEffect::SecretPlayerVote { .. }) {
+        Some(voters.len() as u64 - 1)
+    } else {
+        None
+    };
+    let asks_lone = s.profile().stops == Stops::Forced;
+    let mut answers = Vec::new();
+    for voter in voters {
+        for vote in 0..=s.extra_votes(t, voter) {
+            let among = named.map_or(offered, |named| named + u64::from(vote > 0));
+            if among > 1 || asks_lone {
+                answers.push((voter, among));
+            }
+        }
+    }
+    answers
 }

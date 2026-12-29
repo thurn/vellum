@@ -14,6 +14,7 @@ use super::multiplayer::{ADELINE, POD, REKI, URZA, attacks};
 use crate::{names, props};
 
 const DAMOCLES: &str = names::DAMOCLES_BASE_SWORD_OF_KANG;
+const VALEYARD: &str = names::THE_VALEYARD;
 const MARY: &str = names::TYPHOID_MARY_FRACTURED;
 const MONGREL: &str = names::WILD_MONGREL;
 const PILOT: &str = names::COLOSSAL_DREADMAW;
@@ -154,6 +155,94 @@ const DAMOCLES_SCENARIOS: &[Scenario] = &[
         ]),
 ];
 
+/// "If an opponent would face a villainous choice, they face that choice an additional time." The
+/// Valeyard crews Damocles Base ([CR 701.55c]): "the entire process described in rule 701.55a is
+/// performed for that player the appropriate number of times one at a time."
+///
+/// [CR 701.55c]: https://yawgatog.com/resources/magic-rules/#R70155c
+const VALEYARD_SCENARIOS: &[Scenario] = &[
+    Scenario::new("an opponent of The Valeyard's controller chooses a different option each time")
+        .interaction(&[DAMOCLES])
+        .battlefield(P0, &[DAMOCLES, VALEYARD])
+        .library(P0, &[names::ISLAND, names::SWAMP, names::PLAINS])
+        .battlefield(P1, &[BEARS])
+        .actions(&[
+            HIT[0],
+            HIT[1],
+            HIT[2],
+            HIT[3],
+            HIT[4],
+            HIT[5],
+            Resolve,
+            options(THEM, 0),
+            THEM.deciding(DecisionKind::Mode, 2),
+            options(THEM, 1),
+            THEM.has(Zone::Graveyard, BEARS, 1),
+            THEM.life(13),
+            ME.has_cards(Zone::Hand, 2),
+            stack(0),
+        ]),
+    Scenario::new("the second sacrifice of a player with one creature does nothing")
+        .interaction(&[DAMOCLES])
+        .battlefield(P0, &[DAMOCLES, VALEYARD])
+        .battlefield(P1, &[BEARS])
+        .actions(&[
+            HIT[0],
+            HIT[1],
+            HIT[2],
+            HIT[3],
+            HIT[4],
+            HIT[5],
+            Resolve,
+            options(THEM, 0),
+            options(THEM, 0),
+            THEM.has(Zone::Graveyard, BEARS, 1),
+            THEM.life(15),
+            ME.has_cards(Zone::Hand, 0),
+            stack(0),
+        ]),
+    Scenario::new("the controller of The Valeyard faces a villainous choice once")
+        .interaction(&[DAMOCLES, PILOT])
+        .battlefield(P0, &[DAMOCLES, PILOT])
+        .library(P0, &[names::ISLAND, names::SWAMP, names::PLAINS])
+        .battlefield(P1, &[VALEYARD])
+        .actions(&[
+            HIT[0],
+            HIT[1],
+            HIT[2],
+            HIT[3],
+            HIT[4],
+            HIT[5],
+            Resolve,
+            options(THEM, 1),
+            THEM.life(13),
+            ME.has_cards(Zone::Hand, 2),
+            stack(0),
+        ]),
+    POD.titled("the damaged one of two opponents of The Valeyard's controller chooses twice")
+        .interaction(&[ADELINE, URZA, REKI, DAMOCLES])
+        .battlefield(P0, &[DAMOCLES, VALEYARD])
+        .library(P0, &[names::ISLAND; 5])
+        .battlefield(P1, &[names::GRIZZLY_BEARS])
+        .battlefield(P2, &[names::GRIZZLY_BEARS])
+        .actions(&[
+            HIT[0],
+            HIT[1],
+            HIT[2],
+            HIT[3],
+            HIT[4],
+            attacks(Player(P0), Player(P2)),
+            HIT[5],
+            Resolve,
+            options(Player(P2), 1),
+            options(Player(P2), 1),
+            Player(P0).has_cards(Zone::Hand, 4),
+            Player(P1).life(40),
+            Player(P2).life(31),
+            stack(0),
+        ]),
+];
+
 /// "If you discarded a card this turn, you choose one instead."
 const MARY_SCENARIOS: &[Scenario] =
     &[
@@ -178,5 +267,8 @@ const MARY_SCENARIOS: &[Scenario] =
 
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
-    &[(DAMOCLES, DAMOCLES_SCENARIOS), (MARY, MARY_SCENARIOS)];
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (DAMOCLES, DAMOCLES_SCENARIOS),
+    (VALEYARD, VALEYARD_SCENARIOS),
+    (MARY, MARY_SCENARIOS),
+];

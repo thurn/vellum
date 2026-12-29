@@ -5,7 +5,7 @@
 use vellum_card::prelude::*;
 
 use super::LAND;
-use super::cast::{Game, index_of};
+use super::cast::{Game, cast, index_of};
 use crate::facade::ids::Seat;
 use crate::facade::state::Zone;
 use crate::facade::{CardTable, Choice, Opt, Profile};
@@ -72,9 +72,36 @@ static PAUSING: CardDef = card(
         ])],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &COUNCIL, &PARTING, &PAUSING]);
+/// "While voting, you may vote an additional time."
+static SPEAKER: CardDef = card(
+    "Test Speaker",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::rule_change(&RuleChange {
+            players: Players::You,
+            what: Governed::MayVoteAgain,
+            when: When::AsUsual,
+        })])],
+);
+
+/// "Each player secretly votes for first, second, or third, then those votes are revealed."
+static BALLOT: CardDef = card(
+    "Test Ballot",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::SORCERY)
+        .abilities(&[Ability::spell().effect(&Effect::secret_vote(
+            OPTIONS,
+            &sequence(&[gains(0), gains(1)]),
+        ))])],
+);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &COUNCIL, &PARTING, &PAUSING, &SPEAKER, &BALLOT]);
 const DECK: &[(u8, &str)] = &[
-    (20, LAND.name),
+    (16, LAND.name),
+    (3, SPEAKER.name),
+    (2, BALLOT.name),
     (3, COUNCIL.name),
     (2, PARTING.name),
     (2, PAUSING.name),
@@ -169,4 +196,93 @@ fn the_votes_are_kept_while_another_question_is_open() {
     g.give(g.me, PAUSING.name, Zone::Battlefield);
     let (me, them) = (g.me, g.them);
     assert_eq!(upkeep(&mut g, &[0, 0]), (vec![me, them], 102, 0));
+}
+
+/// Answers the open vote of `player` with `answer`, or declines it with `None`. `again` is whether it
+/// is an additional vote, the only kind that may be declined.
+fn votes(g: &mut Game, player: Seat, again: bool, answer: Option<u8>) {
+    let d = g.current();
+    assert_eq!((d.prompt.purpose, d.player), (Purpose::Vote, player));
+    assert_eq!(d.len(), OPTIONS.len() + usize::from(again), "{d:?}");
+    g.pick(answer.map_or(Opt::Done, Opt::Number));
+}
+
+/// `player` casts the Ballot, which then asks for its first vote.
+fn ballot(g: &mut Game, player: Seat) {
+    let spell = g.give(player, BALLOT.name, Zone::Hand);
+    g.pick(cast(spell));
+    g.pass_both();
+}
+
+/// The votes of one player come together, before the next player's (see CR 701.38d).
+#[test]
+fn each_source_gives_its_controller_a_vote_they_may_decline() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    g.main(me);
+    g.give(me, SPEAKER.name, Zone::Battlefield);
+    g.give(me, SPEAKER.name, Zone::Battlefield);
+    let before = g.s.player(me).life();
+    ballot(&mut g, me);
+    votes(&mut g, me, false, Some(0));
+    votes(&mut g, me, true, None);
+    votes(&mut g, me, true, Some(1));
+    votes(&mut g, them, false, Some(0));
+    assert_eq!(g.s.player(me).life(), before + 3);
+}
+
+#[test]
+fn a_stolen_source_gives_the_vote_to_its_new_controller() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    g.main(me);
+    let speaker = g.give(me, SPEAKER.name, Zone::Battlefield);
+    g.s.board().set_controller(speaker, them);
+    ballot(&mut g, me);
+    votes(&mut g, me, false, Some(2));
+    votes(&mut g, them, false, Some(2));
+    votes(&mut g, them, true, None);
+    assert_eq!(g.current().prompt.purpose, Purpose::Priority);
+}
+
+/// The answers recorded so far, in states dealt for `viewer`, by their place in the vote.
+fn dealt(g: &Game, viewer: Seat) -> Vec<std::collections::BTreeSet<usize>> {
+    let observation = vellum_kernel::Observation::new(&g.s, viewer);
+    let mut rng = vellum_kernel::rng::SplitMix64::new(17);
+    let mut seen = Vec::new();
+    for _ in 0..80 {
+        let world = observation.determinize(&g.t, &mut rng);
+        let vellum_kernel::state::Pending::Resolving(paused) = world.pending() else {
+            panic!("a vote is open");
+        };
+        seen.resize_with(paused.record.len(), std::collections::BTreeSet::new);
+        for (seen, &answer) in seen.iter_mut().zip(paused.record.as_slice()) {
+            seen.insert(usize::from(answer));
+        }
+    }
+    seen
+}
+
+/// A state dealt for one player keeps their own votes and may hold any vote of the others, an
+/// additional one and the decline of it included.
+#[test]
+fn a_state_dealt_for_a_player_hides_the_other_votes_and_keeps_theirs() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    g.main(me);
+    g.give(me, SPEAKER.name, Zone::Battlefield);
+    g.give(them, SPEAKER.name, Zone::Battlefield);
+    ballot(&mut g, me);
+    votes(&mut g, me, false, Some(2));
+    // The voter's first vote is hidden while they are asked for their second.
+    let any = |answers: usize| (0..answers).collect::<std::collections::BTreeSet<_>>();
+    let only = |answer: usize| std::iter::once(answer).collect();
+    assert_eq!(dealt(&g, them), [any(3)]);
+    assert_eq!(dealt(&g, me), [only(2)]);
+    votes(&mut g, me, true, Some(1));
+    votes(&mut g, them, false, Some(1));
+    assert_eq!(dealt(&g, them), [any(3), any(4), only(1)]);
+    assert_eq!(dealt(&g, me), [only(2), only(1), any(3)]);
+    votes(&mut g, them, true, None);
+    assert_eq!(g.current().prompt.purpose, Purpose::Priority);
 }

@@ -476,6 +476,10 @@ fn kinds(
                 reads_players(players)?;
                 mask = mask | ReplacementKind::CoinFlips | ReplacementKind::CoinChoice;
             }
+            (Replaced::VillainousChoice(players), Rewrite::AdditionalVillainousChoice) => {
+                reads_players(players)?;
+                mask = mask | ReplacementKind::VillainousChoice;
+            }
             (Replaced::RollDie(players), Rewrite::ExtraDieIgnoreLowest) => {
                 reads_players(players)?;
                 mask = mask | ReplacementKind::RollDie;

@@ -638,7 +638,7 @@ fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
             }
         }
         // "Each player votes for past or present", then what the votes do.
-        Effect::Choice(ChoiceEffect::Vote { then, .. }) => {
+        Effect::Choice(ChoiceEffect::Vote { then, .. } | ChoiceEffect::SecretVote { then, .. }) => {
             out.push(instruction("Vote", shape));
             walk(then, shape, out);
         }

@@ -100,6 +100,11 @@ impl Pick {
             (Purpose::ChoosePlayer, _) => {
                 let mut players = Objects::targets(table, decision);
                 players.confirmed = true;
+                // An additional vote for a player may be declined: Submit 0.
+                players.ends = (decision.candidates.iter()).any(|c| c.option == Candidate::Done);
+                if players.ends {
+                    players.least = 0;
+                }
                 players.friendly = None;
                 players.aim = None;
                 Some(Pick::Objects(Box::new(players)))

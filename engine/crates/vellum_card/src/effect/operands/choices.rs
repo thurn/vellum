@@ -97,9 +97,9 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
             }
         }
         ChoiceEffect::FlipUntilAllHeads { with, .. } => Operands::of_players(with),
-        ChoiceEffect::Vote { .. } | ChoiceEffect::SecretPlayerVote { .. } => {
-            Operands::of_players(&Players::EachPlayer)
-        }
+        ChoiceEffect::Vote { .. }
+        | ChoiceEffect::SecretVote { .. }
+        | ChoiceEffect::SecretPlayerVote { .. } => Operands::of_players(&Players::EachPlayer),
         ChoiceEffect::SecretBinary { .. } => Operands::of_players(&Players::EachOpponent),
         ChoiceEffect::SecretCreatureVote => {
             static CREATURE: crate::Filter = crate::Filter::Types(crate::Types::CREATURE);

@@ -67,6 +67,7 @@ impl RuleKind {
                 | RuleKind::CantActivateExceptLoyalty
                 | RuleKind::CantActivateAny
                 | RuleKind::CantCycleCards
+                | RuleKind::MayVoteAgain
                 | RuleKind::EchoCostZero
                 | RuleKind::LandDuringCascade
                 | RuleKind::CantCastNamed
@@ -322,6 +323,7 @@ impl RuleKind {
                 | RuleKind::AllAttackIfAnyDoes
                 | RuleKind::PlayerAttackersLimited
                 | RuleKind::LoyaltyCost
+                | RuleKind::MayVoteAgain
                 | RuleKind::ExtraDevotion
                 | RuleKind::CantBeTargeted
                 | RuleKind::CantSearchLibraries

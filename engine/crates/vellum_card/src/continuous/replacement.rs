@@ -769,6 +769,8 @@ pub enum Rewrite {
     Also,
     /// Roll an additional die and ignore the lowest roll ([`Replacement::roll_die_advantage`]).
     ExtraDieIgnoreLowest,
+    /// Face the choice one more time ([`Replacement::faces_villainous_choice_again`]).
+    AdditionalVillainousChoice,
     /// "As this permanent transforms into [name], attach it to a player" ([CR 701.27i]):
     /// its controller chooses a player it can enchant, who is not targeted
     /// ([`Replaced::ThisTransforms`]). Curse of Leeches.

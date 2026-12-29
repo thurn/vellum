@@ -518,6 +518,25 @@ impl Replacement {
         }
     }
 
+    /// "If [players] would face a villainous choice, they face that choice an additional time."
+    /// ([CR 701.55c]): "A replacement effect may replace an instruction to face a villainous choice
+    /// with an instruction to face that choice some number of additional times. In that case, the
+    /// entire process described in rule 701.55a is performed for that player the appropriate number
+    /// of times one at a time." So the player sees what the first answer did before they answer
+    /// again, and may answer differently. Each such ability applies once ([CR 614.5]): "A replacement
+    /// effect doesn’t invoke itself repeatedly; it gets only one opportunity to affect an event or
+    /// any modified events that may replace that event." Two of them make three choices. The
+    /// Valeyard.
+    ///
+    /// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
+    /// [CR 701.55c]: https://yawgatog.com/resources/magic-rules/#R70155c
+    pub const fn faces_villainous_choice_again(players: Players) -> Replacement {
+        Replacement {
+            replaces: Replaced::VillainousChoice(players),
+            rewrite: Rewrite::AdditionalVillainousChoice,
+        }
+    }
+
     /// This replacement of token creation or coin flips, applied only "the first time you would
     /// create one or more tokens each turn" (Moonlit Meditation) or "the first time you flip one
     /// or more coins each turn" (Edgar, King of Figaro). Any other replacement is unchanged.

@@ -103,6 +103,15 @@ def test_a_vote_between_two_words_is_a_yes_or_no() -> None:
         queued("vote", {"pick": "Number", "n": 0}, {"count": 3})
 
 
+def test_an_additional_vote_is_first_accepted_or_declined() -> None:
+    offer: dict[str, object] = {"count": 2, "optional": True}
+    assert queued("vote", {"pick": "Number", "n": 1}, offer) == [
+        "setChoice(playerA, true);",
+        "setChoice(playerA, false);",
+    ]
+    assert queued("vote", {"pick": "Done"}, offer) == ["setChoice(playerA, false);"]
+
+
 def test_forge_is_given_the_door_and_the_branch_as_vellum_picked_them() -> None:
     for purpose, pick in (
         ("door", {"pick": "Door", "card": ROOM, "door": "Elegant Rotunda"}),

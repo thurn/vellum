@@ -73,17 +73,21 @@ impl Ctx {
             {
                 format!("Void — {text}")
             }
+            // Nor is secret council. A Saga's chapters have no ability word, whatever they do.
+            Designation::None
+                if ability.votes_in_secret() && ability.chapter_numbers().is_none() =>
+            {
+                format!("Secret council — {text}")
+            }
             // Nor is council's dilemma: each vote of its ability adds to what is done.
-            Designation::None if ability.vote_options().is_some() => {
+            Designation::None
+                if ability.vote_options().is_some() && ability.chapter_numbers().is_none() =>
+            {
                 format!("Council's dilemma — {text}")
             }
             // Nor is will of the council: its votes go to what the most of them name.
             Designation::None if ability.votes_for_objects() => {
                 format!("Will of the council — {text}")
-            }
-            // Nor is secret council: its votes are for players and revealed together.
-            Designation::None if ability.votes_for_players() => {
-                format!("Secret council — {text}")
             }
             // The anchor word is printed with the face's text alone: the stack shows the ability
             // without it ([`super::card`]).

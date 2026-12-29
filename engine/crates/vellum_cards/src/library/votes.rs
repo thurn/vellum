@@ -4,8 +4,8 @@
 //! [CR 701.38a]: https://yawgatog.com/resources/magic-rules/#R70138a
 
 use vellum_card::{Castings, CounterKind, FaceIx};
-use vellum_engine::{TurnStep, Zone};
-use vellum_scenario::{Action, P0, P1, P2, Scenario};
+use vellum_engine::{DecisionKind, TurnStep, Zone};
+use vellum_scenario::{Action, P0, P1, P2, Pick, Scenario};
 use vellum_scenario_types::{Permanent, Player, Resolve, advance_to};
 
 use crate::names;
@@ -22,6 +22,13 @@ const PAST: u8 = 0;
 const PRESENT: u8 = 1;
 const SILENCE: u8 = 0;
 const SNITCH: u8 = 1;
+const VALEYARD: &str = names::THE_VALEYARD;
+const TRUTH_SPELL: &str = names::TRUTH_OR_CONSEQUENCES;
+const TRUTH: u8 = 0;
+const CONSEQUENCES: u8 = 1;
+const TRIAL: &str = names::TRIAL_OF_A_TIME_LORD;
+const INNOCENT: u8 = 0;
+const GUILTY: u8 = 1;
 
 /// Three players vote, the caster first and the others in turn order, on the turn of a player
 /// who did not start the game. Two past votes mill two cards, whose mana values add up to 3, and
@@ -256,6 +263,185 @@ const SECRET_WORDS: &[Scenario] = &[
         ]),
 ];
 
+/// "While voting, you may vote an additional time." A sorcery starts the vote, and its caster has
+/// The Valeyard ([CR 701.38d]): "If an effect gives a player multiple votes, those votes all happen
+/// at the same time the player would otherwise have voted."
+///
+/// [CR 701.38d]: https://yawgatog.com/resources/magic-rules/#R70138d
+const VOTES_AGAIN: &[Scenario] = &[
+    Scenario::new("The Valeyard's controller votes for both options before the opponent votes")
+        .interaction(&[TEMPEST, names::LIGHTNING_BOLT])
+        .battlefield(
+            P0,
+            &[names::MOUNTAIN, names::MOUNTAIN, names::MOUNTAIN, VALEYARD],
+        )
+        .hand(P0, &[TEMPEST])
+        .library(P0, &[BEARS, names::LIGHTNING_BOLT, names::FOREST])
+        .actions(&[
+            Player(P0).casts(TEMPEST),
+            Resolve,
+            Player(P0).chooses_number(PAST),
+            Player(P0).chooses_number(PRESENT),
+            Player(P1).chooses_number(PAST),
+            Player(P0).has(Zone::Graveyard, BEARS, 1),
+            Player(P0).has(Zone::Graveyard, names::LIGHTNING_BOLT, 1),
+            Player(P0).has(Zone::Exile, names::FOREST, 1),
+            Player(P1).life(17),
+        ]),
+    Scenario::new("The Valeyard's controller declines the additional vote")
+        .interaction(&[TEMPEST, names::LIGHTNING_BOLT])
+        .battlefield(
+            P0,
+            &[names::MOUNTAIN, names::MOUNTAIN, names::MOUNTAIN, VALEYARD],
+        )
+        .hand(P0, &[TEMPEST])
+        .library(P0, &[BEARS, names::LIGHTNING_BOLT, names::FOREST])
+        .actions(&[
+            Player(P0).casts(TEMPEST),
+            Resolve,
+            Player(P0).chooses_number(PAST),
+            Player(P0).answers(DecisionKind::Mode, Pick::Done),
+            Player(P1).chooses_number(PRESENT),
+            Player(P0).has(Zone::Graveyard, BEARS, 1),
+            Player(P0).has(Zone::Exile, names::LIGHTNING_BOLT, 1),
+            Player(P0).has(Zone::Library, names::FOREST, 1),
+            Player(P1).life(18),
+        ]),
+    Scenario::new("an opponent with The Valeyard votes twice after the caster")
+        .interaction(&[TRUTH_SPELL])
+        .battlefield(P0, TRUTH_LANDS)
+        .hand(P0, &[TRUTH_SPELL])
+        .library(P0, &[names::FOREST; 3])
+        .battlefield(P1, &[VALEYARD])
+        .actions(&[
+            Player(P0).casts(TRUTH_SPELL),
+            Resolve,
+            Player(P0).chooses_number(CONSEQUENCES),
+            Player(P1).chooses_number(TRUTH),
+            Player(P1).chooses_number(CONSEQUENCES),
+            Player(P0).has_cards(Zone::Hand, 1),
+            Player(P0).life(20),
+            Player(P1).life(14),
+        ]),
+];
+
+const TRUTH_LANDS: &[&str] = &[
+    names::ISLAND,
+    names::ISLAND,
+    names::MOUNTAIN,
+    names::MOUNTAIN,
+];
+
+/// "Each player secretly votes for truth or consequences, then those votes are revealed."
+const TRUTH_SCENARIOS: &[Scenario] = &[
+    Scenario::new(
+        "Truth or Consequences draws a card for one vote and deals 3 damage for the other",
+    )
+    .battlefield(P0, TRUTH_LANDS)
+    .hand(P0, &[TRUTH_SPELL])
+    .library(P0, &[names::FOREST; 3])
+    .actions(&[
+        Player(P0).casts(TRUTH_SPELL),
+        Resolve,
+        Player(P0).chooses_number(TRUTH),
+        Player(P1).chooses_number(CONSEQUENCES),
+        Player(P0).has_cards(Zone::Hand, 1),
+        Player(P0).life(20),
+        Player(P1).life(17),
+    ]),
+    Scenario::new("Truth or Consequences deals 6 damage and draws nothing for no truth vote")
+        .battlefield(P0, TRUTH_LANDS)
+        .hand(P0, &[TRUTH_SPELL])
+        .library(P0, &[names::FOREST; 3])
+        .actions(&[
+            Player(P0).casts(TRUTH_SPELL),
+            Resolve,
+            Player(P0).chooses_number(CONSEQUENCES),
+            Player(P1).chooses_number(CONSEQUENCES),
+            Player(P0).has_cards(Zone::Hand, 0),
+            Player(P1).life(14),
+        ]),
+    Scenario::new("the caster of Truth or Consequences draws for the truth votes of three players")
+        .seats(3)
+        .battlefield(P0, TRUTH_LANDS)
+        .hand(P0, &[TRUTH_SPELL])
+        .library(P0, &[names::FOREST; 4])
+        .actions(&[
+            Player(P0).casts(TRUTH_SPELL),
+            Resolve,
+            Player(P0).chooses_number(TRUTH),
+            Player(P1).chooses_number(TRUTH),
+            Player(P2).chooses_number(TRUTH),
+            Player(P0).has_cards(Zone::Hand, 3),
+            Player(P1).life(20),
+            Player(P2).life(20),
+        ]),
+];
+
+const TRIAL_LIBRARY: &[&str] = &[names::PLAINS; 4];
+
+/// "If guilty gets more votes, the owner of each card exiled with this Saga puts that card on the
+/// bottom of their library." Otherwise the cards return as the Saga is sacrificed.
+const TRIAL_SCENARIOS: &[Scenario] = &[
+    Scenario::new(
+        "two guilty votes put the card exiled with Trial of a Time Lord into its library",
+    )
+    .permanents(P0, &[Permanent::new(TRIAL).counters(CounterKind::Lore, 2)])
+    .library(P0, TRIAL_LIBRARY)
+    .library(P1, TRIAL_LIBRARY)
+    .battlefield(P1, &[BEARS])
+    .at(1, P0, TurnStep::Upkeep)
+    .actions(&[
+        advance_to(1, TurnStep::PrecombatMain),
+        Resolve,
+        Player(P1).has(Zone::Exile, BEARS, 1),
+        advance_to(3, TurnStep::PrecombatMain),
+        Resolve,
+        Player(P0).chooses_number(GUILTY),
+        Player(P1).chooses_number(GUILTY),
+        Player(P1).has(Zone::Library, BEARS, 1),
+        Player(P0).has(Zone::Graveyard, TRIAL, 1),
+    ]),
+    Scenario::new("a tied vote returns the card as Trial of a Time Lord is sacrificed")
+        .permanents(P0, &[Permanent::new(TRIAL).counters(CounterKind::Lore, 2)])
+        .library(P0, TRIAL_LIBRARY)
+        .library(P1, TRIAL_LIBRARY)
+        .battlefield(P1, &[BEARS])
+        .at(1, P0, TurnStep::Upkeep)
+        .actions(&[
+            advance_to(1, TurnStep::PrecombatMain),
+            Resolve,
+            advance_to(3, TurnStep::PrecombatMain),
+            Resolve,
+            Player(P0).chooses_number(GUILTY),
+            Player(P1).chooses_number(INNOCENT),
+            Player(P1).controls(BEARS, 1),
+            Player(P0).has(Zone::Graveyard, TRIAL, 1),
+        ]),
+    Scenario::new("an additional guilty vote outvotes the opponent's innocent one")
+        .interaction(&[VALEYARD])
+        .permanents(P0, &[Permanent::new(TRIAL).counters(CounterKind::Lore, 2)])
+        .battlefield(P0, &[VALEYARD])
+        .library(P0, TRIAL_LIBRARY)
+        .library(P1, TRIAL_LIBRARY)
+        .battlefield(P1, &[BEARS])
+        .at(1, P0, TurnStep::Upkeep)
+        .actions(&[
+            advance_to(1, TurnStep::PrecombatMain),
+            Resolve,
+            advance_to(1, TurnStep::BeginningOfCombat),
+            Player(P0).passes(),
+            Player(P0).done_attacking(),
+            advance_to(3, TurnStep::PrecombatMain),
+            Resolve,
+            Player(P0).chooses_number(GUILTY),
+            Player(P0).chooses_number(GUILTY),
+            Player(P1).chooses_number(INNOCENT),
+            Player(P1).has(Zone::Library, BEARS, 1),
+            Player(P1).controls(BEARS, 0),
+        ]),
+];
+
 /// This module's scenarios by the card that has the ability, which the oracles play as that
 /// card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -264,4 +450,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (VAULT_11, SECRET_CREATURE),
     (VERDICT, SECRET_PLAYER),
     (DILEMMA, SECRET_WORDS),
+    (VALEYARD, VOTES_AGAIN),
+    (TRUTH_SPELL, TRUTH_SCENARIOS),
+    (TRIAL, TRIAL_SCENARIOS),
 ];

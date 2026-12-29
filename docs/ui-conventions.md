@@ -2645,10 +2645,14 @@ recordings do not show them.
 - **A vote.** As a spell or ability that has the players vote resolves, each
   player in turn order from its controller reads "Choose One" in the chooser of
   a modal spell, with a button for each word the card lists, such as "Past" and
-  "Present". Nobody can decline. Each vote is announced to every player as a
-  chosen value is, before the next player votes. A vote for a permanent is
-  chosen on the table as any permanent an effect has a player choose is, and the
-  permanent is marked for every player before the next one votes.
+  "Present". Nobody can decline their first vote. A player who may vote an
+  additional time is asked again at once, over the same buttons and "Decline",
+  or over the same players or creatures with "Submit 0". Each vote is announced
+  to every player as a chosen value is, before the next player votes. Votes cast
+  in secret are announced together once everyone has voted, and until then the
+  other seats see only who must answer. A vote for a permanent is chosen on the
+  table as any permanent an effect has a player choose is, and the permanent is
+  marked for every player before the next one votes.
 - **A werewolf transforming at upkeep.** The upkeep trigger and the
   transformation use the usual trigger and transform animations. The table omits
   the previous turn’s spell count.
@@ -3890,10 +3894,11 @@ recordings do not show them.
   sacrifice motion. No recording shows vanishing.
 - **Villainous choices.** The player facing a villainous choice sees “Choose
   One” over both printed alternatives. One press chooses an alternative, even if
-  it is impossible. There is no default or Cancel. If the player must then
-  choose a creature to sacrifice, the battlefield highlights the eligible
-  creatures. The other seats see the resolving ability and who must answer. No
-  recording shows a villainous choice.
+  it is impossible. There is no default or Cancel. A player who faces the choice
+  an additional time sees the same chooser again once the first alternative has
+  been carried out. If the player must then choose a creature to sacrifice, the
+  battlefield highlights the eligible creatures. The other seats see the
+  resolving ability and who must answer. No recording shows a villainous choice.
 - **Ways to cast with a keyword Arena's recordings do not show.** Disturb,
   retrace, foretell, madness, multikicker, buyback, entwine, freerunning, prowl,
   offering and teamwork each open the way chooser ("Choose options." over the

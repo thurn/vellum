@@ -17136,5 +17136,111 @@
       "these cases--read the whole text and apply the rules of English to the ",
       "text.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Truth or Consequences",
+    "scenario": [
+      "Truth or Consequences draws a card for one vote and deals 3 damage for ",
+      "the other"
+    ],
+    "reason": [
+      "Forge resolves the instructions of both options, each with its own ",
+      "number of votes. Those of the truth option go on to the random ",
+      "opponent and the damage, so Forge deals 3 damage for each truth vote ",
+      "as well as for each consequences vote. The card deals damage for ",
+      "consequences votes only."
+    ],
+    "code": "forge-gui/res/cardsfolder/t/truth_or_consequences.txt#SVar:DBDraw",
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Truth or Consequences",
+    "scenario": [
+      "the caster of Truth or Consequences draws for the truth votes of three ",
+      "players"
+    ],
+    "reason": [
+      "Forge resolves the instructions of both options, each with its own ",
+      "number of votes. Those of the truth option go on to the random ",
+      "opponent and the damage, so Forge deals 3 damage for each truth vote ",
+      "as well as for each consequences vote. The card deals damage for ",
+      "consequences votes only."
+    ],
+    "code": "forge-gui/res/cardsfolder/t/truth_or_consequences.txt#SVar:DBDraw",
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Truth or Consequences",
+    "scenario": "generated 1: cast from hand",
+    "reason": [
+      "Forge resolves the instructions of both options, each with its own ",
+      "number of votes. Those of the truth option go on to the random ",
+      "opponent and the damage, so Forge deals 3 damage for each truth vote ",
+      "as well as for each consequences vote. The card deals damage for ",
+      "consequences votes only."
+    ],
+    "code": "forge-gui/res/cardsfolder/t/truth_or_consequences.txt#SVar:DBDraw",
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "The Valeyard",
+    "scenario": "an opponent with The Valeyard votes twice after the caster",
+    "reason": [
+      "Forge resolves the instructions of both options, each with its own ",
+      "number of votes. Those of the truth option go on to the random ",
+      "opponent and the damage, so Forge deals 3 damage for each truth vote ",
+      "as well as for each consequences vote. The card deals damage for ",
+      "consequences votes only."
+    ],
+    "code": "forge-gui/res/cardsfolder/t/truth_or_consequences.txt#SVar:DBDraw",
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
   }
 ]

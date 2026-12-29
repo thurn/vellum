@@ -40,7 +40,8 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
     match event {
         // No static ability replaces how the next objects enter. An instruction transforms the source, which the recipes of its ability reach. No recipe
         // flips a coin yet: a card's own scenarios do. The generated openings turn the source face
-        // up (`permanents::add`).
+        // up (`permanents::add`). Nor does one have an opponent face a villainous choice, which
+        // takes another card.
         Replaced::None
         // Its openings come late ([`super::extra_turns`]).
         | Replaced::BeginExtraTurn(_)
@@ -48,6 +49,7 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
         | Replaced::ThisTurnedFaceUp
         | Replaced::NextEnter(_)
         | Replaced::Learn
+        | Replaced::VillainousChoice(_)
         | Replaced::CoinFlips { .. } => vec![],
         Replaced::Discarded => vec![Recipe::Discard(P0, Filter::Any)],
         // The opponent's spell or ability has the card's owner, or the source's controller,

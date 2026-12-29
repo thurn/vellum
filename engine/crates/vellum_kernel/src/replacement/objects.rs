@@ -252,6 +252,7 @@ pub(super) fn with_objects(
             | Replaced::LifeReducedToZeroOrLess
             | Replaced::LoseLife(_)
             | Replaced::CoinFlips { .. }
+            | Replaced::VillainousChoice(_)
             | Replaced::RollDie(_)
             | Replaced::Explore(_)
             | Replaced::Connive(_)
@@ -328,6 +329,7 @@ pub(super) fn with_objects(
             | Rewrite::EntersWithCounterChoice { .. }
             | Rewrite::WinFlips
             | Rewrite::FlipTwoIgnoreOne
+            | Rewrite::AdditionalVillainousChoice
             | Rewrite::ExtraDieIgnoreLowest
             | Rewrite::ScryFirst(_)
             | Rewrite::DrawFirst(_)

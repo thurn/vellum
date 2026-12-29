@@ -87,6 +87,7 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         // What follows the reveal is mutated as the effects it is.
         | ChoiceEffect::SecretPlayerVote { .. }
         | ChoiceEffect::SecretBinary { .. }
+        | ChoiceEffect::SecretVote { .. }
         // Its rewards are mutated as the effects they are.
         | ChoiceEffect::FlipUntilLossOrStop { .. }
         | ChoiceEffect::ChooseOneOfEach { .. }

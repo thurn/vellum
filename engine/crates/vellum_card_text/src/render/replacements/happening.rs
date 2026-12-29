@@ -111,6 +111,13 @@ impl Ctx {
                  anywhere else"
                     .to_owned()
             }
+            (Replaced::VillainousChoice(players), Rewrite::AdditionalVillainousChoice) => {
+                let (who, they) = self.who_would(players);
+                format!(
+                    "if {who} would face a villainous choice, {they} face that choice an \
+                     additional time"
+                )
+            }
             (Replaced::RollDie(players), Rewrite::ExtraDieIgnoreLowest) => {
                 let (who, _) = self.who_would(players);
                 format!(

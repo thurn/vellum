@@ -1,0 +1,164 @@
+//! A voter chooses among the words, may decline an additional vote only, and nobody else is
+//! asked or shown the prompt.
+
+use super::*;
+use vellum_engine::Opt;
+use vellum_scenario::prelude::{DecisionKind, P0, P1, P2, Pick, Player, Resolve};
+use vellum_session::prompt::{Click, Clicked, Held};
+use vellum_session::script::Subject;
+
+#[derive(Default)]
+struct Votes {
+    first: usize,
+    additional: usize,
+}
+
+impl DecisionVisitor for Votes {
+    fn decision<L: Layout>(&mut self, t: &GameTable, s: &State<L>, d: &Decision<L>) {
+        if d.prompt.purpose != Purpose::Vote {
+            return;
+        }
+        let resolving = s.stack().last();
+        let id = DecisionId {
+            session: SessionId(1),
+            seq: 1,
+        };
+        let mut scratch = Scratch::new();
+        let voter = player_view(
+            t,
+            observe(s, t, &mut scratch, d.decider),
+            Moment::Deciding(id, d, resolving),
+            StopsSetting::SMART,
+            &[],
+        );
+        for seat in s.opponents_of(d.decider).in_seat_order() {
+            let waiting = player_view(
+                t,
+                observe(s, t, &mut scratch, seat),
+                Moment::WaitingForHuman {
+                    decision: Some(d),
+                    resolving,
+                },
+                StopsSetting::SMART,
+                &[],
+            );
+            assert!(Held::opening(&waiting, s, t, Some(d)).is_none());
+        }
+        let additional = d.candidates.options().any(|option| option == Opt::Done);
+        let mut held = Held::opening(&voter, s, t, Some(d)).unwrap();
+        let buttons = held.view().buttons.clone();
+        let labels: Vec<_> = buttons.iter().map(|b| english(&b.label)).collect();
+        let words = usize::from(additional) + 2;
+        assert_eq!(labels.len(), words, "{labels:?}");
+        assert_eq!(labels.iter().any(|label| label == "Decline"), additional);
+        assert!(buttons.iter().all(|button| button.enabled));
+        for button in buttons {
+            let click = Click::Button { button: button.id };
+            let Clicked::Answers(mut run) = held.click(s, t, Some(d), click) else {
+                panic!("a single press must cast or decline the vote");
+            };
+            let answer = run.answer(s, d).and_then(|c| d.candidates.option(c));
+            let declines = english(&button.label) == "Decline";
+            assert_eq!(answer == Some(Opt::Done), declines);
+        }
+        if additional {
+            self.additional += 1;
+        } else {
+            self.first += 1;
+        }
+    }
+}
+
+#[test]
+fn only_an_additional_vote_can_be_declined() {
+    let mut votes = Votes::default();
+    let (_, scenarios) = library::by_card()
+        .find(|&(name, scenarios)| {
+            name == names::THE_VALEYARD && scenarios.iter().any(|s| s.name.contains("votes"))
+        })
+        .unwrap();
+    for scenario in scenarios {
+        visit_with_layout(&CARDS, scenario, &mut votes).unwrap_or_else(|e| panic!("{e}"));
+    }
+    // Each of the three scenarios has two voters, one of them with The Valeyard.
+    assert_eq!((votes.first, votes.additional), (6, 3));
+}
+
+/// Whether a button declines an additional vote for a player, and how many votes had one.
+#[derive(Default)]
+struct PlayerVotes(Vec<bool>);
+
+impl DecisionVisitor for PlayerVotes {
+    fn decision<L: Layout>(&mut self, t: &GameTable, s: &State<L>, d: &Decision<L>) {
+        if d.prompt.purpose != Purpose::ChoosePlayer {
+            return;
+        }
+        let id = DecisionId {
+            session: SessionId(1),
+            seq: 1,
+        };
+        let mut scratch = Scratch::new();
+        let voter = player_view(
+            t,
+            observe(s, t, &mut scratch, d.decider),
+            Moment::Deciding(id, d, s.stack().last()),
+            StopsSetting::SMART,
+            &[],
+        );
+        // The answers that a press of an enabled button gives once `picked` is picked.
+        let answers = |picked: Option<Side>| -> Vec<Option<Opt<L>>> {
+            let mut held = Held::opening(&voter, s, t, Some(d)).unwrap();
+            if let Some(player) = picked {
+                let on = Subject::Player { player };
+                assert!(matches!(
+                    held.click(s, t, Some(d), Click::On { on }),
+                    Clicked::Changed
+                ));
+            }
+            let buttons = held.view().buttons.clone();
+            (buttons.iter().filter(|button| button.enabled))
+                .filter_map(|button| {
+                    let click = Click::Button { button: button.id };
+                    let Clicked::Answers(mut run) = held.click(s, t, Some(d), click) else {
+                        return None;
+                    };
+                    Some(run.answer(s, d).and_then(|c| d.candidates.option(c)))
+                })
+                .collect()
+        };
+        self.0.push(answers(None).contains(&Some(Opt::Done)));
+        let next = Some(Opt::Player(s.next_player(d.decider)));
+        assert_eq!(answers(Some(Side::OPPONENT)), [next]);
+    }
+}
+
+#[test]
+fn an_additional_vote_for_a_player_can_be_declined() {
+    const VERDICT: Scenario = Scenario::new("Mob Verdict with The Valeyard")
+        .seats(3)
+        .battlefield(
+            P0,
+            &[
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::THE_VALEYARD,
+            ],
+        )
+        .hand(P0, &[names::MOB_VERDICT])
+        .interaction(&[names::MOB_VERDICT, names::THE_VALEYARD])
+        .actions(&[
+            Player(P0).casts(names::MOB_VERDICT),
+            Resolve,
+            Player(P0).chooses_player(Player(P1)),
+            Player(P0).answers(DecisionKind::ChooseUpTo, Pick::Done),
+            Player(P1).chooses_player(Player(P2)),
+            Player(P2).chooses_player(Player(P1)),
+            Player(P1).life(16),
+            Player(P2).life(18),
+        ]);
+    let mut votes = PlayerVotes::default();
+    visit_with_layout(&CARDS, &VERDICT, &mut votes).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(votes.0, [false, true, false, false]);
+}

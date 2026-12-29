@@ -4,7 +4,15 @@
 
 use super::Ctx;
 use super::words::{capitalized, list};
-use crate::effect::{Amount, ChoiceEffect, Effect, Objects, Players};
+use crate::effect::{Amount, ChoiceEffect, Effect, Objects, Players, Recipients};
+
+/// The sentences one after another, each but the first with a capital: the caller writes the first.
+fn said_in_turn(mut sentences: Vec<String>) -> String {
+    for sentence in &mut sentences[1..] {
+        *sentence = capitalized(sentence);
+    }
+    sentences.join(". ")
+}
 
 impl Ctx {
     /// "Starting with you, each player votes for past or present. [What the votes do]."
@@ -24,10 +32,74 @@ impl Ctx {
         // What the votes exiled is "the exiled cards", since there may be one or none.
         let said = self.effect(&rest).into_iter();
         sentences.extend(said.map(|s| s.replace("play those cards", "play the exiled cards")));
-        for sentence in &mut sentences[1..] {
-            *sentence = capitalized(sentence);
+        said_in_turn(sentences)
+    }
+
+    /// "Each player secretly votes for truth or consequences, then those votes are revealed. [What
+    /// the votes do]."
+    pub(super) fn secret_votes(&mut self, options: &[&str], then: &Effect) -> String {
+        let options: Vec<String> = options.iter().map(|&option| option.to_owned()).collect();
+        let mut sentences = vec![format!(
+            "each player secretly votes for {}, then those votes are revealed",
+            list(&options, "or")
+        )];
+        let mut rest = *then;
+        // It names "you", since each player voted.
+        if let Effect::Sequence(
+            [
+                Effect::Draw {
+                    player: Players::You,
+                    count: Amount::Votes(option),
+                },
+                after @ ..,
+            ],
+        ) = *then
+        {
+            sentences.push(format!(
+                "you draw cards equal to the number of {}s",
+                self.vote_for(*option)
+            ));
+            rest = Effect::Sequence(after);
         }
-        sentences.join(". ")
+        if let Effect::Sequence([choose, damage]) = rest
+            && let Some(said) = self.random_opponent_damaged(choose, damage)
+        {
+            sentences.extend(said);
+        } else {
+            sentences.extend(self.effect(&rest));
+        }
+        said_in_turn(sentences)
+    }
+
+    /// "Then choose an opponent at random. [This] deals 3 damage to that player for each
+    /// consequences vote."
+    fn random_opponent_damaged(&mut self, choose: &Effect, damage: &Effect) -> Option<[String; 2]> {
+        let &Effect::Choice(ChoiceEffect::OpponentAtRandom {
+            not_attacked_last_combat,
+        }) = choose
+        else {
+            return None;
+        };
+        let &Effect::DealDamage {
+            to: Recipients::Players(Players::Chosen),
+            amount: Amount::Times(each, &Amount::Votes(option)),
+        } = damage
+        else {
+            return None;
+        };
+        Some([
+            format!("then {}", self.opponent_at_random(not_attacked_last_combat)),
+            format!(
+                "{} deals {each} damage to that player for each {}",
+                self.this_word(),
+                self.vote_for(option)
+            ),
+        ])
+    }
+
+    /// "Guilty gets more votes" than the other option of the ability's vote.
+    pub(super) fn gets_more_votes(&self, place: u8) -> String {
+        format!("{} gets more votes", self.vote_option(place))
     }
 
     /// "Starting with you, each player votes for a nonland permanent you don't control".
@@ -159,11 +231,13 @@ impl Ctx {
 
     /// "Past vote": a vote for the option at `place` of the ability's vote.
     pub(super) fn vote_for(&self, place: u8) -> String {
+        format!("{} vote", self.vote_option(place))
+    }
+
+    /// The option at `place` of the ability's vote.
+    fn vote_option(&self, place: u8) -> &'static str {
         let options = self.ability.and_then(|ability| ability.vote_options());
         let option = options.and_then(|options| options.get(usize::from(place)));
-        format!(
-            "{} vote",
-            option.expect("the ability's vote has the option")
-        )
+        option.expect("the ability's vote has the option")
     }
 }

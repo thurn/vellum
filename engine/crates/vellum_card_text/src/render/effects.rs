@@ -311,6 +311,15 @@ impl Ctx {
                 .or_else(|| self.puts_what_searches_found(onto))
                 .unwrap_or_else(|| vec![self.put_onto(onto)]),
             Effect::PutOntoAttached { put, host } => self.attached_to_chosen(put, host),
+            // The owners put them there, since the cards may be several players'.
+            Effect::PutIntoLibrary {
+                objects: Objects::ExiledWithThis,
+                position: crate::LibraryPosition::BottomAnyOrder,
+            } => vec![format!(
+                "the owner of each card exiled with {} puts that card on the bottom of their \
+                 library",
+                self.this_word()
+            )],
             Effect::PutIntoLibrary { objects, position } => {
                 self.put_into_library(objects, position)
             }
