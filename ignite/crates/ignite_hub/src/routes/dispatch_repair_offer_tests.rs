@@ -577,14 +577,20 @@ fn an_exclusion_owner_keeps_inherited_pins_when_an_active_unheld_worker_matches(
         "workers": [],
         "cli_apps": ["codex"]
     });
-    assert_eq!(post(&mut conn, "/machines/heartbeat", &beat, start()).0, 200);
+    assert_eq!(
+        post(&mut conn, "/machines/heartbeat", &beat, start()).0,
+        200
+    );
     enable_providers(&mut conn, &["claude", "codex"]);
 
     let (epic, children) = file_under(&mut conn, Parent::Epic(Some(2)), &[("Owner", &[], &[])]);
     let owner = children.into_iter().next().unwrap();
     conn.execute(
         "UPDATE tickets SET labels = ?2 WHERE id = ?1",
-        rusqlite::params![epic.unwrap().as_str(), json!(["provider:codex"]).to_string()],
+        rusqlite::params![
+            epic.unwrap().as_str(),
+            json!(["provider:codex"]).to_string()
+        ],
     )
     .unwrap();
     exclusion_conflict(&conn, &owner);
@@ -603,10 +609,7 @@ fn an_exclusion_owner_keeps_inherited_pins_when_an_active_unheld_worker_matches(
 #[test]
 fn an_exclusion_owner_preserves_explicit_needs_os() {
     let mut conn = open();
-    for (id, name, os) in [
-        ("m-1", "linux-host", "linux"),
-        ("m-2", "mac-host", "macos"),
-    ] {
+    for (id, name, os) in [("m-1", "linux-host", "linux"), ("m-2", "mac-host", "macos")] {
         let machine = json!({
             "machine": id,
             "name": name,
@@ -685,7 +688,10 @@ fn an_exclusion_owner_preserves_ticket_level_pins() {
     let owner = children.into_iter().next().unwrap();
     conn.execute(
         "UPDATE tickets SET labels = ?2 WHERE id = ?1",
-        rusqlite::params![epic.unwrap().as_str(), json!(["provider:codex"]).to_string()],
+        rusqlite::params![
+            epic.unwrap().as_str(),
+            json!(["provider:codex"]).to_string()
+        ],
     )
     .unwrap();
     exclusion_conflict(&conn, &owner);

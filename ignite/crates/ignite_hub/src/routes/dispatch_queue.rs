@@ -148,14 +148,8 @@ pub fn next(conn: &Connection, free: &MachineFree, now: Timestamp) -> Result<Cho
     let fallback = (state == MachineState::ChecksOnly)
         .then(|| held::Fallback::load(conn, &settings, &snapshot.heard, &free, now))
         .transpose()?;
-    let mut ready = snapshot.ready_tickets_for(
-        conn,
-        &history,
-        &landed,
-        now,
-        fallback.as_ref(),
-        Some(&free),
-    );
+    let mut ready =
+        snapshot.ready_tickets_for(conn, &history, &landed, now, fallback.as_ref(), Some(&free));
     let mut waiting_for_queue = Vec::new();
     if paused == Paused::MasterOnly {
         if state == MachineState::Active

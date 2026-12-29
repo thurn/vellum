@@ -324,7 +324,10 @@ pub(super) fn limit_to_pinned_machine(families: &mut Vec<RequiredFamily>, runs: 
 
 /// The names, in lower case, of the machines the hub heard from in the last
 /// [`FALLBACK_SECONDS`].
-pub(in crate::routes::dispatch) fn heard_machines(conn: &Connection, now: Timestamp) -> Result<HashSet<String>> {
+pub(in crate::routes::dispatch) fn heard_machines(
+    conn: &Connection,
+    now: Timestamp,
+) -> Result<HashSet<String>> {
     Ok(fleet::machines(conn)?
         .into_iter()
         .filter(|machine| {
@@ -476,8 +479,8 @@ impl ActiveWorkers {
                 .and_then(|id| reports.get(&id))
             {
                 MachineProviders::Offers(dispatch_mix::offers(report))
-            } else if let Some(offers) = machine_asks::latest(conn, &machine.id)?
-                .and_then(|ask| asker_offers(&ask.free))
+            } else if let Some(offers) =
+                machine_asks::latest(conn, &machine.id)?.and_then(|ask| asker_offers(&ask.free))
             {
                 MachineProviders::Offers(offers)
             } else {
