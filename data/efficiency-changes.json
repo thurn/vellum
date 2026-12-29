@@ -5595,5 +5595,10 @@
     "label": "The four whole-tree card audits run in candidate verification. Card-only landings skip pytest discovery, saving an estimated 50 core-hours of landing CPU a week.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "Cloud Rust builds and checks keep the shared Clippy target and may reclaim client boundary outputs instead, after a controlled Codex Cloud run compiled 581 units in 1,866.49 CPU seconds with an empty Clippy target and rebuilt one unit in 14.00 CPU seconds after a one-card edit with that target retained (a historical Cygnus landing went from 299 units and 278.69 CPU seconds on its cold pass to seven units and 19.20 CPU seconds on a warm pass).",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

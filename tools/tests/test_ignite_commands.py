@@ -218,6 +218,26 @@ def test_ignite_builds_discard_the_games_outputs_before_their_own_caches() -> No
         assert not any(f"{own}/".startswith(f"{path}/") for path in discarded)
 
 
+def test_cloud_checks_keep_the_shared_clippy_target_for_later_gate_passes() -> None:
+    cloud = tomllib.loads((REPO / "ignite.toml").read_text())["pool"]["cloud"]
+    products = tables("product")
+    clippy_outputs = products["clippy"]["outputs"]
+    assert products["client-clippy"]["outputs"] == clippy_outputs
+    assert clippy_outputs
+    # Check commands can reclaim every target listed here, even if the current gate will need
+    # that target again. Keep Clippy available across builds and replays of the gate.
+    reclaimable = {path for paths in cloud["reclaim"].values() for path in paths}
+    assert not any(
+        Path(output).is_relative_to(path) or Path(path).is_relative_to(output)
+        for output in clippy_outputs
+        for path in reclaimable
+    )
+    declared = {
+        path for product in products.values() for path in product.get("outputs", [])
+    }
+    assert reclaimable <= declared
+
+
 def test_ignites_clippy_keeps_incremental_caches_outside_windows() -> None:
     from vellum_tools.ignite import rest
 
