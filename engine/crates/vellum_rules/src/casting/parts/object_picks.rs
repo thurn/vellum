@@ -146,11 +146,17 @@ pub(super) fn pay_with_object<L: Layout>(
             } else if paying.left == 0 {
                 let part = part_at(s, t, top(s), paying.part);
                 let keeps = keeps_paid(t, top(s), action, part);
-                // A card exiled from a hand or graveyard is a new object in exile, which is the one
-                // the effect names (see CR 400.7), so it is recorded once it is there.
+                // A card exiled from a hand is a new object in exile, which is the one the effect
+                // names (see CR 400.7), so it is recorded once it is there. An activated ability
+                // that reads `Objects::ExiledForThisCost` also records graveyard-exiled cards
+                // once they arrive in exile, while spells that read a card's graveyard
+                // characteristics keep their pre-move graveyard snapshot.
                 let recorded_in_exile = keeps
                     && action == CostAction::Exile
-                    && (chosen.zone == Zone::Hand || chosen.zone == Zone::Graveyard);
+                    && (chosen.zone == Zone::Hand
+                        || (chosen.zone == Zone::Graveyard
+                            && (top(s).ability_in(t))
+                                .is_some_and(vellum_card::Ability::reads_each_paid)));
                 if keeps && chosen.measure == Measure::ExactlyX {
                     // X has done its work: the total takes its place, as the powers do of
                     // creatures sacrificed ([`pay_at_least`]).
