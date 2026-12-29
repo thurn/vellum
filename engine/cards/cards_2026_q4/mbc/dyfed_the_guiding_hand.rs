@@ -8,6 +8,7 @@
 //! −6: Search your library for an artifact card, put it onto the battlefield, then shuffle.
 //! Dyfed, the Guiding Hand can be your commander.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::POWERSTONE;

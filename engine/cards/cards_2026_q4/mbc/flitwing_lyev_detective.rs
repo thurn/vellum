@@ -15,4 +15,5 @@ pub static CARD: CardDef = Printed::FlitwingLyevDetective
     .abilities(&[Ability::replacing(&Replacement::may_create_instead(&[
         AddedToken(&crate::tokens::CLUE),
     ]))])
-    .card();
+    .card()
+    .creating(&[&crate::tokens::CLUE]);
