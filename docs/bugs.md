@@ -13088,8 +13088,8 @@ was not found and fixed in the same session. Newest first.
 
 - `create_copy_except` of a targeted card in exile (`Objects::Target(_)`)
   created zero tokens because `vellum_rules::zones::tokens::copies` omitted
-  `Objects::Target(_)` from the non-battlefield copy set, so `Espers to
-  Magicite` resolved its reflexive trigger without creating the artifact copy.
-  `copies.rs` now includes `Objects::Target(_)` when the target is in exile.
-  Guard: the `Espers to Magicite` scenario "Espers to Magicite exiles opponent
-  graveyard and creates a noncreature artifact copy".
+  `Objects::Target(_)` from the non-battlefield copy set, so
+  `Espers to Magicite` resolved its reflexive trigger without creating the
+  artifact copy. `copies.rs` now includes `Objects::Target(_)` when the target
+  is in exile. Guard: the `Espers to Magicite` scenario "Espers to Magicite
+  exiles opponent graveyard and creates a noncreature artifact copy".

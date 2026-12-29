@@ -33,10 +33,7 @@ pub static CARD: CardDef = Printed::CoinOfFate
             put_into_library(those(), LibraryPosition::Bottom),
             put_onto_battlefield(&PutOnto {
                 tapped: true,
-                ..onto_battlefield_under(
-                    Objects::ExceptThose(&Objects::ExiledForThisCost),
-                    you(),
-                )
+                ..onto_battlefield_under(Objects::ExceptThose(&Objects::ExiledForThisCost), you())
             }),
             become_monarch(you()),
         ])),
@@ -52,30 +49,22 @@ pub mod scenarios {
     const BEAR: &str = Prop::Vanilla;
     const OX: &str = Card::HillGiant;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new(
-            "Coin of Fate lets opponent bottom one exiled creature and returns the other tapped",
-        )
-        .battlefield(
-            P0,
-            &[
-                Card::Plains,
-                Card::Plains,
-                Card::Plains,
-                Card::Plains,
-                COIN,
-            ],
-        )
-        .graveyard(P0, &[BEAR, OX])
-        .library(P0, &[Card::Plains])
-        .actions(&[
-            ME.activates(COIN, 1),
-            Resolve,
-            THEM.deciding(DecisionKind::ChooseObject, 2),
-            THEM.chooses(DecisionKind::ChooseObject, BEAR),
-            ME.has(Zone::Library, BEAR, 1),
-            ME.controls(OX, 1),
-            ME.has(Zone::Graveyard, COIN, 1),
-        ]),
-    ];
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Coin of Fate lets opponent bottom one exiled creature and returns the other tapped",
+    )
+    .battlefield(
+        P0,
+        &[Card::Plains, Card::Plains, Card::Plains, Card::Plains, COIN],
+    )
+    .graveyard(P0, &[BEAR, OX])
+    .library(P0, &[Card::Plains])
+    .actions(&[
+        ME.activates(COIN, 1),
+        Resolve,
+        THEM.deciding(DecisionKind::ChooseObject, 2),
+        THEM.chooses(DecisionKind::ChooseObject, BEAR),
+        ME.has(Zone::Library, BEAR, 1),
+        ME.controls(OX, 1),
+        ME.has(Zone::Graveyard, COIN, 1),
+    ])];
 }

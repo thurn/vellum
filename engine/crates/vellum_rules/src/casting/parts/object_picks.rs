@@ -176,7 +176,9 @@ pub(super) fn pay_with_object<L: Layout>(
                 }
                 pay_with_all(s, t, sink, action, chosen, c.player, paying.chosen)?;
                 if recorded_in_exile {
-                    let exiled = paying.chosen.filter(|slot| s.object(slot).zone() == Zone::Exile);
+                    let exiled = paying
+                        .chosen
+                        .filter(|slot| s.object(slot).zone() == Zone::Exile);
                     record_paid(s, t, sink, action, exiled)?;
                 }
                 link_paid(s, t, sink, action, paying.chosen)?;
