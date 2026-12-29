@@ -19,7 +19,7 @@ use vellum_card_names::names::{
     THROUGH_THE_BREACH, TRIPLICATE_SPIRITS, ULAMOGS_DESPOILER, UNDERWORLD_BREACH,
     UNYIELDING_GATEKEEPER, WASTESCAPE_BATTLEMAGE, WATCHWOLF, WILL_OF_THE_NAGA,
 };
-use vellum_engine::card::FaceIx;
+use vellum_engine::card::{Castings, FaceIx};
 use vellum_engine::{DecisionKind, Seat, TurnStep};
 use vellum_scenario::prelude::advance_to;
 use vellum_scenario::{Action, P0, P1, P2, Permanent, Pick, Scenario};
@@ -617,6 +617,24 @@ pub(super) const COSTS: &[Scenario] = &[
         )
         .library(P0, LANDS)
         .library(P1, LANDS),
+    // Both triggers have one legal target. The other player can respond to the spell.
+    Scenario::new("dual-kicker-stack")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[WASTESCAPE_BATTLEMAGE])
+        .battlefield(P0, &[STRIP_MINE, STRIP_MINE, STRIP_MINE, FOREST, ISLAND])
+        .battlefield(P1, &[GRIZZLY_BEARS, DISRUPTOR_FLUTE, ISLAND, ISLAND])
+        .hand(P1, &[COUNTERSPELL])
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+        .actions(&[
+            Action::Cast {
+                player: P0,
+                card: WASTESCAPE_BATTLEMAGE,
+                face: FaceIx::FRONT,
+                costs: Castings::only(0).with(1),
+            },
+            Action::order_trigger(P0, WASTESCAPE_BATTLEMAGE, 1),
+        ]),
     gift("gift-chooser", P0, P1),
     gift("gift-promised-stack-opponent", P1, P0).actions(&[
         cast_with_option(P1, NOCTURNAL_HUNGER),

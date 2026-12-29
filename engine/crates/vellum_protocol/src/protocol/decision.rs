@@ -540,6 +540,9 @@ pub enum Candidate {
         /// The chosen casting options, including a permission's flashback cost.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         casting_costs: Vec<CastingCost>,
+        /// The mana on this choice's face when the captions name individual costs.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        total_mana: Option<String>,
         /// For a cast without paying the mana cost that a rule gives: paying the mana cost
         /// instead could not change what the spell does, because its cost has no {X} and it
         /// reads nothing about the mana spent on it. The way of the same face that pays is

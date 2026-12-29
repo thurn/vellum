@@ -3327,8 +3327,8 @@ recordings do not show them.
   24:10.5, xroO6ofo5mk 23:54.5).
 - **Paying both distinct kicker costs.** When the caster can pay both kickers,
   the fourth face in the casting chooser puts both Kicker captions and their own
-  mana costs under one Cast With heading. On the stack the spell has one Kicker
-  marker.
+  mana costs under one Cast With heading. Each face shows its total mana cost.
+  On the stack both players see one Kicker marker naming the paid costs.
 - **Paying echo.** At the upkeep of the turn after a permanent with echo enters,
   its controller is asked to pay the echo cost with the existing pay-or-not
   prompt, and declining sacrifices the permanent. No recording shows an echo

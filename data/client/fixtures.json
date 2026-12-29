@@ -2289,6 +2289,12 @@
       "clicks": ["Wastescape Battlemage"]
     },
     {
+      "name": "dual-kicker-stack",
+      "board": "dual-kicker-stack",
+      "until": "first priority decision for seat 1",
+      "where": ["targeted trigger on the stack"]
+    },
+    {
       "name": "landfall-target",
       "board": "landfall-target",
       "until": "first target decision for seat 0"

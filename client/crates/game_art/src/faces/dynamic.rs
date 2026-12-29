@@ -418,19 +418,9 @@ impl FaceList {
             .flat_map(|script| script.beats.iter().flatten());
         let script_x: Vec<(ObjectId, u64)> = steps
             .clone()
-            .filter_map(|step| match &step.act {
-                Act::Fly {
-                    item: Some(StackItem::Spell { slot, x, .. }),
-                    ..
-                }
-                | Act::Set {
-                    fact:
-                        Fact::Item {
-                            item: StackItem::Spell { slot, x, .. },
-                            ..
-                        },
-                } => Some((*slot, *x)),
-                _ => None,
+            .filter_map(|step| match step.act.stack_item()? {
+                StackItem::Spell { slot, x, .. } => Some((*slot, *x)),
+                StackItem::Ability { .. } => None,
             })
             .collect();
         for step in steps {
@@ -601,6 +591,7 @@ impl FaceList {
         let Candidate::Cast {
             face,
             ref casting_costs,
+            ref total_mana,
             ..
         } = candidate.option
         else {
@@ -627,7 +618,7 @@ impl FaceList {
                 name: None,
                 type_line,
                 rules: candidate.text.as_deref(),
-                cost,
+                cost: total_mana.as_deref().or(cost),
                 // A face that leaves a line out prints only the rest in its rules box.
                 mode: (candidate.text.is_some()).then_some(ModeDisplay::Chooser),
                 declared_x: None,

@@ -85,6 +85,8 @@ hud-inspector-cast-with = Cast with { $costs }
 
 # Composed: the name of an alternative or additional cost, as its keyword is written.
 hud-inspector-paid-kicker = kicker
+# Composed: distinguish the paid costs when a spell has two kicker abilities.
+hud-inspector-paid-kicker-with = kicker { $costs }
 # Composed: as `hud-inspector-paid-kicker`.
 hud-inspector-paid-offspring = offspring
 # Composed: as `hud-inspector-paid-kicker`.

@@ -12,8 +12,8 @@ use std::collections::BTreeMap;
 use glam::{Affine3A, Vec2};
 use vellum_messages::Msg;
 use vellum_protocol::protocol::{
-    CardType, DesignationView, ExileStatus, ObjectId, ObjectView, PlayerView, SectorView, Side,
-    ZoneName,
+    CardType, DesignationView, ExileStatus, ObjectId, ObjectView, PaidCost, PlayerView, SectorView,
+    Side, StackItem, ZoneName,
 };
 
 use super::{Badges, On, Plate, panel};
@@ -72,6 +72,15 @@ fn statuses(object: &ObjectView) -> [(bool, fn() -> Msg); STATUSES] {
     ]
 }
 
+/// A single kicker needs only the keyword. With two, the marker names the paid costs.
+fn kicker_costs(cost: &PaidCost) -> Option<&str> {
+    match cost {
+        PaidCost::Kicker => Some(""),
+        PaidCost::KickerWith { costs } => Some(costs),
+        _ => None,
+    }
+}
+
 /// The shaped lines of the views so far.
 #[derive(Debug, Default)]
 pub(super) struct Tags {
@@ -91,6 +100,8 @@ pub(super) struct Tags {
     statuses: [Option<Line>; STATUSES],
     /// "Foretold", once some view holds a foretold card its viewer knows.
     foretold: Option<Line>,
+    /// One line per distinct combination of paid kicker costs, also used during playback.
+    kickers: BTreeMap<String, Line>,
     /// The commander tax of each card in a command zone that has one, by slot, as the last view
     /// given to `prepare` says it.
     taxes: Vec<(ObjectId, u8)>,
@@ -121,6 +132,29 @@ impl Tags {
             ];
         }
         let (note_style, room) = (note_style(tuning), note_room(tuning));
+        let scripted = view
+            .script
+            .iter()
+            .flat_map(|script| script.beats.iter().flatten())
+            .filter_map(|step| step.act.stack_item());
+        for item in view.stack_with_resolving().chain(scripted) {
+            if let StackItem::Spell { paid, .. } = item
+                && let Some(costs) = paid.iter().find_map(kicker_costs)
+                && !self.kickers.contains_key(costs)
+            {
+                // Stack entries cover the right side of the card below them. Keep the
+                // symbols on the exposed left edge, before the keyword.
+                let keyword = words.format(&Msg::prompt_way_kicker());
+                let label = if costs.is_empty() {
+                    keyword
+                } else {
+                    format!("{costs} {keyword}")
+                };
+                let block = text.unscaled_block(&label, copy_style(tuning)).clone();
+                wanted.want(&block, scale);
+                self.kickers.insert(costs.to_owned(), whole(block));
+            }
+        }
         self.taxes.clear();
         for (_, player) in view.players.sides() {
             let taxed = (player.command.iter()).zip(&player.commander_tax);
@@ -192,6 +226,7 @@ impl Tags {
             .chain(&self.copy)
             .chain(self.statuses.iter().flatten())
             .chain(&self.foretold)
+            .chain(self.kickers.values())
             .chain(self.tax_lines.values())
             .map(|line| &line.block);
         for block in lines.chain(&self.ellipsis) {
@@ -231,6 +266,10 @@ impl Tags {
         match object.exile_status? {
             ExileStatus::Foretold => self.foretold.as_ref(),
         }
+    }
+
+    pub fn kicker(&self, cost: &PaidCost) -> Option<&Line> {
+        self.kickers.get(kicker_costs(cost)?)
     }
 
     /// The ellipsis a cut line ends with.

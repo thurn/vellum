@@ -49,18 +49,74 @@ fn a_spell_cast_for_its_mana_cost_names_no_cost() {
 }
 
 #[test]
-fn a_double_kicked_spell_shows_one_kicker_badge_on_the_stack() {
-    let both = vellum_cards::library::casting::DUAL_KICKER
-        .last()
-        .expect("both-kickers scenario");
-    let seen = paid(both);
-    assert!(
-        !seen.is_empty(),
-        "Thornscape Battlemage is seen on the stack"
+fn a_dual_kicker_spell_shows_one_marker_with_the_paid_costs_to_both_players() {
+    let scenarios = vellum_cards::library::casting::DUAL_KICKER;
+    for (scenario, costs) in scenarios
+        .iter()
+        .zip([None, Some("{R}"), Some("{W}"), Some("{R} {W}")])
+    {
+        let seen = paid(scenario);
+        let expected: Vec<_> = costs
+            .map(|costs| PaidCost::KickerWith {
+                costs: costs.to_owned(),
+            })
+            .into_iter()
+            .collect();
+        assert!(seen.len() >= 2, "both seats see the spell");
+        assert!(
+            seen.iter().all(|paid| *paid == expected),
+            "expected {expected:?}, saw {seen:?}"
+        );
+    }
+}
+
+#[test]
+fn affordable_kicker_choices_show_totals_and_cancel_returns_to_priority() {
+    use crate::play::Play;
+    use vellum_cards::names::{EYE_OF_UGIN, FOREST, ISLAND, STRIP_MINE, WASTESCAPE_BATTLEMAGE};
+    use vellum_scenario::{P0, P1, Scenario};
+    use vellum_session::prompt::ButtonId;
+    use vellum_session::protocol::{Candidate, Side, ZoneName};
+
+    let check = |lands: &'static [&'static str], expected: &[&str]| {
+        let board = Scenario::new("Choose kicker")
+            .at(3, P0, vellum_engine::TurnStep::PrecombatMain)
+            .hand(P0, &[WASTESCAPE_BATTLEMAGE])
+            .battlefield(P0, lands)
+            .library(P0, &[ISLAND; 6])
+            .library(P1, &[ISLAND; 6]);
+        let mut play = Play::scenario(&board);
+        let slot = play.named(WASTESCAPE_BATTLEMAGE, ZoneName::Hand, Side::YOU)[0];
+        let before = play.prompt();
+        play.on(slot).unwrap();
+        let totals: Vec<_> = play
+            .decision()
+            .candidates
+            .iter()
+            .filter_map(|c| match &c.option {
+                Candidate::Cast {
+                    slot: card,
+                    total_mana,
+                    ..
+                } if *card == slot => Some(total_mana.as_deref().expect("each way has a cost")),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(totals, expected);
+        assert_eq!(play.press(ButtonId::Decline), Some(before));
+        assert_eq!(
+            play.named(WASTESCAPE_BATTLEMAGE, ZoneName::Hand, Side::YOU),
+            [slot]
+        );
+    };
+    check(
+        &[STRIP_MINE, STRIP_MINE, STRIP_MINE, FOREST, ISLAND],
+        &["{1}{C}", "{1}{C}{G}", "{2}{C}{U}", "{2}{C}{G}{U}"],
     );
-    assert!(
-        seen.iter().all(|p| p == &[PaidCost::Kicker]),
-        "duplicate kicker badges on stack: {seen:?}"
+    check(&[STRIP_MINE, STRIP_MINE, FOREST], &["{1}{C}", "{1}{C}{G}"]);
+    check(
+        &[EYE_OF_UGIN, STRIP_MINE, FOREST, ISLAND],
+        &["{C}", "{C}{G}", "{C}{U}", "{C}{G}{U}"],
     );
 }
 

@@ -144,6 +144,7 @@ impl Display for Announced<'_> {
         if let StackItem::Spell { paid, .. } = self.0 {
             for cost in paid {
                 match cost {
+                    PaidCost::KickerWith { costs } => write!(f, " kicker {costs}")?,
                     PaidCost::Beheld { what } => write!(f, " beheld {what}")?,
                     _ => write!(f, " {}", wire(cost))?,
                 }

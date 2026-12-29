@@ -6001,7 +6001,7 @@
     {
       "kind": "not-seen",
       "name": "Paying both distinct kicker costs",
-      "rule": "When the caster can pay both kickers, the fourth face in the casting chooser puts both Kicker captions and their own mana costs under one Cast With heading. On the stack the spell has one Kicker marker."
+      "rule": "When the caster can pay both kickers, the fourth face in the casting chooser puts both Kicker captions and their own mana costs under one Cast With heading. Each face shows its total mana cost. On the stack both players see one Kicker marker naming the paid costs."
     },
     {
       "kind": "not-seen",

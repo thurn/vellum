@@ -178,7 +178,17 @@ pub(super) fn preview<L: Layout>(
     {
         return None;
     }
-    let cost = vellum_engine::changed_cost_with(obs.shown(), t, obs.viewer(), slot, (face, costs))?;
+    total_mana(t, obs, slot, (face, costs))
+}
+
+/// The mana shown on the card in a casting chooser.
+pub(super) fn total_mana<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    slot: L::Slot,
+    selection: (FaceIx, Castings),
+) -> Option<String> {
+    let cost = vellum_engine::changed_cost_with(obs.shown(), t, obs.viewer(), slot, selection)?;
     Some(vellum_card_text::mana_text(
         cost.map_generic(|n| u32::try_from(n).unwrap_or(u32::MAX)),
     ))

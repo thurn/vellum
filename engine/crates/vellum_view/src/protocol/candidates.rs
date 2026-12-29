@@ -753,6 +753,7 @@ fn cast_candidate<L: Layout>(
             face: face.get(),
             costs: costs.indices().map(CastingIx::get).collect(),
             casting_costs,
+            total_mana: None,
             pays_nothing_more,
         },
     )

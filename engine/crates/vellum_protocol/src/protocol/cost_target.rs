@@ -12,6 +12,13 @@ use super::{ObjectId, Side};
 #[serde(rename_all = "camelCase")]
 pub enum PaidCost {
     Kicker,
+    /// The costs chosen on a spell with two kickers ([CR 702.33d]): "If a spell has
+    /// two kicker costs or has multikicker, it may be kicked multiple times."
+    ///
+    /// [CR 702.33d]: https://yawgatog.com/resources/magic-rules/#R70233d
+    KickerWith {
+        costs: String,
+    },
     Offspring,
     Impending,
     Awaken,

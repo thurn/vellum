@@ -732,6 +732,7 @@ fn state(input: &CardInputs<'_>) -> Vec<String> {
 fn paid_word(cost: &PaidCost) -> Option<Msg> {
     Some(match cost {
         PaidCost::Kicker => Msg::hud_inspector_paid_kicker(),
+        PaidCost::KickerWith { costs } => Msg::hud_inspector_paid_kicker_with(costs.as_str()),
         PaidCost::Offspring => Msg::hud_inspector_paid_offspring(),
         PaidCost::Awaken => Msg::hud_inspector_paid_awaken(),
         PaidCost::Impending => Msg::hud_inspector_paid_impending(),

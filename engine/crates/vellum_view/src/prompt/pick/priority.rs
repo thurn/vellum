@@ -106,6 +106,7 @@ fn without_redundant_payment(decision: &DecisionView, ways: &[Way]) -> Vec<Way> 
                 costs,
                 casting_costs,
                 pays_nothing_more,
+                ..
             } => Some((*slot, *face, costs, casting_costs, *pays_nothing_more)),
             _ => None,
         },
@@ -762,6 +763,7 @@ mod tests {
                 face: 0,
                 costs: Vec::new(),
                 casting_costs: gives.then_some(gift).into_iter().collect(),
+                total_mana: None,
                 pays_nothing_more: false,
             },
             payments: Vec::new(),

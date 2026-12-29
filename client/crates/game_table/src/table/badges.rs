@@ -390,7 +390,7 @@ pub(super) struct On {
 type Marked<'a> = (
     &'a ObjectView,
     Option<&'a ListedFace>,
-    (u64, Option<&'static PaidCost>),
+    (u64, Option<&'a PaidCost>),
 );
 
 impl Badges {
@@ -436,10 +436,13 @@ impl Badges {
             {
                 self.tax_label(line, (card, on), builder);
             }
-            // A foretold card's label, at the foot's left like a copy's.
-            if object.zone == ZoneName::Exile
-                && let Some(line) = self.tags.status(object)
-            {
+            // A foretold card or a kicked spell has a label at the foot's left like a copy's.
+            let label = match object.zone {
+                ZoneName::Exile => self.tags.status(object),
+                ZoneName::Stack => cast_for.and_then(|cost| self.tags.kicker(cost)),
+                _ => None,
+            };
+            if let Some(line) = label {
                 let x = -corner.x + self.tuning().counter.left * self.em();
                 let _ = self.copy_label(line, x, (card, on), builder);
             }

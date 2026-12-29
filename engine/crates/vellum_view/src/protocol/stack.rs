@@ -14,6 +14,31 @@ use vellum_engine::{GameTable, Layout, Observation, SlotId, UnsignedNumber as _}
 use super::build::{ability_order, name};
 use super::{DoorSide, ObjectId, PaidCost, StackItem, TargetRef, side};
 
+/// Keep one marker for a spell kicked twice, but name each paid cost so a player can
+/// tell which abilities will trigger ([CR 702.33d]).
+///
+/// [CR 702.33d]: https://yawgatog.com/resources/magic-rules/#R70233d
+fn kicker(face: &vellum_card::Face, costs: vellum_card::Castings) -> PaidCost {
+    let is_kicker = |option: &CastingOption| matches!(option, CastingOption::Kicker { .. });
+    if face
+        .casting
+        .iter()
+        .copied()
+        .filter(is_kicker)
+        .nth(1)
+        .is_none()
+    {
+        return PaidCost::Kicker;
+    }
+    let costs = costs
+        .listed(face)
+        .filter(is_kicker)
+        .map(|option| super::costs::option_cost(option, face).mana)
+        .collect::<Vec<_>>()
+        .join(" ");
+    PaidCost::KickerWith { costs }
+}
+
 /// The costs the spell `e` was cast with: a flashback cost, which is an alternative cost
 /// ([CR 702.34a](https://yawgatog.com/resources/magic-rules/#R70234a)), or else the options of
 /// its face that were paid.
@@ -37,7 +62,7 @@ fn paid_costs<L: Layout>(t: &GameTable, e: &StackEntry<L>, flashback: bool) -> V
         .filter_map(|option| match option {
             CastingOption::Kicker { .. } => (!kicked).then(|| {
                 kicked = true;
-                PaidCost::Kicker
+                kicker(face, e.costs())
             }),
             CastingOption::Offspring(_) => Some(PaidCost::Offspring),
             CastingOption::Impending { .. } => Some(PaidCost::Impending),

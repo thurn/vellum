@@ -161,11 +161,20 @@ pub(super) fn omit_from_choices<L: Layout>(
         return;
     }
     for (candidate, option) in candidates.iter_mut().zip(options) {
-        if let Opt::Cast { slot, face, .. } = *option
+        if let Opt::Cast { slot, face, costs } = *option
             && !face.is_face_down()
-            && let Candidate::Cast { casting_costs, .. } = &candidate.option
+            && let Candidate::Cast {
+                casting_costs,
+                total_mana,
+                ..
+            } = &mut candidate.option
             && let Some(card) = obs.card(slot)
         {
+            // The captions keep the individual kicker costs. The face shows what this
+            // combination costs after reductions, including on the plain copy.
+            if used.contains(&(ObjectId::of(slot), face.get(), CastingName::Kicker)) {
+                *total_mana = super::costs::total_mana(t, obs, slot, (face, costs));
+            }
             let elsewhere = |name| {
                 used.contains(&(ObjectId::of(slot), face.get(), name))
                     && casting_costs.iter().all(|cost| cost.kind != name)

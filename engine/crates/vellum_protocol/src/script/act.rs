@@ -161,6 +161,19 @@ pub enum Act {
 }
 
 impl Act {
+    /// The spell or ability a step puts on the stack or updates there. It can resolve
+    /// before the next view, leaving the script as the only record of its costs.
+    pub fn stack_item(&self) -> Option<&StackItem> {
+        match self {
+            Act::Fly { item, .. } => item.as_ref(),
+            Act::Emerge { item, .. }
+            | Act::Set {
+                fact: Fact::Item { item, .. },
+            } => Some(item),
+            _ => None,
+        }
+    }
+
     /// The object whose record the step carries, if it carries one.
     pub fn object(&self) -> Option<&ObjectView> {
         match self {

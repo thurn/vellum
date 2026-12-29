@@ -504,9 +504,9 @@ fn changed_cost_in_hand<L: Layout>(
     (cost != printed).then_some(cost)
 }
 
-/// Preview the mana for the chosen casting options ([CR 601.2f]). Keep X as a symbol
-/// until the player announces it. A graveyard cost counted in cards needs a total even
-/// when no other card matches.
+/// Preview the mana with X still a symbol ([CR 601.2f], "plus all additional costs and
+/// cost increases"). A kicker chooser and a cost counted in graveyard cards need a
+/// total even when no other card changes the cost.
 ///
 /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
 #[cold]
@@ -521,20 +521,26 @@ pub fn changed_cost_with<L: Layout>(
     slot: L::Slot,
     (face, costs): (FaceIx, Castings),
 ) -> Option<ManaCost<u64>> {
-    if t.rules_of(RuleKind::SpellCost).is_empty() && !t.can(Capability::PricesByGraveyard) {
+    let face = t.def(s.card_behind(slot)?).face(face);
+    let kicker = face.counts_kicks();
+    let changes =
+        !t.rules_of(RuleKind::SpellCost).is_empty() || t.can(Capability::PricesByGraveyard);
+    if !kicker && !changes {
         return None;
     }
-    let face = t.def(s.card_behind(slot)?).face(face);
     let mut base = base_spell_cost(s, t, player, slot, face, costs, 0, 0, costs.is_free());
-    let alternative = costs
-        .paid(face, t.keyed_grants())
-        .find(|option| option.is_alternative());
-    let printed = alternative
-        .map_or(face.cost, vellum_card::CastingOption::cost)
-        .map_generic(u64::from);
-    base.x = printed.x;
+    let mut printed = face.cost;
+    for option in costs.paid(face, t.keyed_grants()) {
+        if option.is_alternative() {
+            printed = option.cost();
+        } else if let vellum_card::CastingOption::Kicker { cost, .. } = option {
+            base.x = base.x.saturating_add(cost.x);
+        }
+    }
+    base.x = base.x.saturating_add(printed.x);
     let cost = rule_change::spell_cost(s, t, player, slot, face, costs, 0, base).ok()?;
-    (cost != printed
+    (kicker
+        || cost != printed.map_generic(u64::from)
         || (t.can(Capability::PricesByGraveyard)
             && face
                 .cost_parts(costs, t.keyed_grants())

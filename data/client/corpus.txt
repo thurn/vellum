@@ -3367,6 +3367,7 @@ drudge-skeletons/bounced
 drudge-skeletons/lands-tapped
 drudge-skeletons/stops-main
 drudge-skeletons/stops-their-end
+dual-kicker-stack
 dungeon-of-the-mad-mage/generated-1-cast-from-hand-by-acererak-the-archlich
 dungeon-of-the-mad-mage/goblin-bazaar-and-runestone-caverns-make-a-treasure-and-exile-two-cards
 dungeon-of-the-mad-mage/goblin-bazaar-and-runestone-caverns-make-a-treasure-and-exile-two-cards-ask-3

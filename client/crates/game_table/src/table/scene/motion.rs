@@ -180,14 +180,7 @@ impl<'a> Motion<'a> {
                 .get(usize::from(beat))?
                 .get(usize::from(index))?
                 .act;
-            match act {
-                Act::Fly { item, .. } => item.as_ref(),
-                Act::Emerge { item, .. }
-                | Act::Set {
-                    fact: Fact::Item { item, .. },
-                } => Some(item),
-                _ => None,
-            }
+            act.stack_item()
         })
     }
 
@@ -341,18 +334,18 @@ fn is_spell(item: &StackItem, slot: usize) -> bool {
 
 /// What the stack says about a spell that its card is drawn with.
 #[derive(Clone, Copy, Debug, Default)]
-pub(super) struct OnStack {
+pub(super) struct OnStack<'a> {
     /// The X announced, once it is.
     pub(super) x: Option<u64>,
     /// Its costs include a waterbend cost.
     pub(super) waterbends: bool,
     /// The first cost paid for the spell that has a stack badge.
-    pub(super) cast_for: Option<&'static PaidCost>,
+    pub(super) cast_for: Option<&'a PaidCost>,
 }
 
-impl OnStack {
+impl<'a> OnStack<'a> {
     /// The spell in `slot` as `motion` or else `view` has it at the moment drawn.
-    pub(super) fn of(slot: usize, view: &PlayerView, motion: Option<Motion<'_>>) -> Self {
+    pub(super) fn of(slot: usize, view: &'a PlayerView, motion: Option<Motion<'a>>) -> Self {
         let stepped = motion
             .as_ref()
             .and_then(|motion| motion.stepped_item(TurnKey::Card(slot)));
@@ -377,13 +370,17 @@ impl OnStack {
         OnStack {
             x: stepped.map(|_| *x).or_else(|| views.find_map(card)),
             waterbends: *taps_to_pay == Some(true),
-            cast_for: paid.iter().find_map(|cost| match cost {
-                PaidCost::BeamMeUp => Some(&PaidCost::BeamMeUp),
-                PaidCost::WebSlinging => Some(&PaidCost::WebSlinging),
-                PaidCost::Mayhem => Some(&PaidCost::Mayhem),
-                PaidCost::Gift => Some(&PaidCost::Gift),
-                PaidCost::Spectacle => Some(&PaidCost::Spectacle),
-                _ => None,
+            cast_for: paid.iter().find(|cost| {
+                matches!(
+                    cost,
+                    PaidCost::BeamMeUp
+                        | PaidCost::WebSlinging
+                        | PaidCost::Mayhem
+                        | PaidCost::Gift
+                        | PaidCost::Spectacle
+                        | PaidCost::Kicker
+                        | PaidCost::KickerWith { .. }
+                )
             }),
         }
     }
