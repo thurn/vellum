@@ -158,14 +158,11 @@ def run_count(
     script = bench.count_script(
         "", ["cargo", "bench"], name, checkout, live, host_free_kib=host_free_kib
     )
-    stub = (
-        """\
+    stub = """\
 export HOME="$PWD"
 flock() { return 0; }
 cargo() { echo "$*" >>"$HOME/cargo.log"; }
-"""
-        + stub_extra
-    )
+""" + stub_extra
     subprocess.run([bash, "-c", stub + script], cwd=home, check=True)
     return (home / "cargo.log").read_text().splitlines()
 
@@ -234,9 +231,9 @@ def test_count_keeps_at_most_one_other_tree_target_by_stamp_mtime(
     # Running a count on an existing tree touches its owner stamp.
     os.utime(tmp_path / "targets" / "new" / stamp_name, (1500, 1500))
     assert (tmp_path / "targets" / "new" / stamp_name).stat().st_mtime == 1500
-    assert run_count(
-        tmp_path, bash_executable, "new", "/repo/new", ["new", "cur"]
-    ) == ["bench"]
+    assert run_count(tmp_path, bash_executable, "new", "/repo/new", ["new", "cur"]) == [
+        "bench"
+    ]
     assert (tmp_path / "targets" / "new" / stamp_name).stat().st_mtime > 1500
 
 

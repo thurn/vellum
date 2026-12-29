@@ -564,7 +564,9 @@ fi
         source = vm_host.bench_source_script()
     fresh = f"rm -rf -- {home}\n" if name == GATE_NAME else ""
     host_check = (
-        f'[ {host_free_kib} -ge "$required_kib" ]' if host_free_kib is not None else "true"
+        f'[ {host_free_kib} -ge "$required_kib" ]'
+        if host_free_kib is not None
+        else "true"
     )
     trim_cmd = (
         'if [ "$trimmed" -eq 1 ]; then sudo fstrim / >/dev/null 2>&1 || true; fi\n'
