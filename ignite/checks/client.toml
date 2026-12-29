@@ -394,6 +394,36 @@ outputs = ["target", "client/target/debug"]
 # December 28, 2026 was 1.1 GB (average 0.3 GB). This is that plus a quarter, rounded up.
 warm_gb = 2
 
+# The nightly sweeps run only the inspector tests. Building the whole client test workspace
+# for their listing left the Linux sweep without a result. The workspace hack lets this build
+# reuse the shared test-profile libraries in `target`.
+[product.client-sweep-tests]
+compiles = true
+dir = "client"
+build = "cargo nextest run --no-run --locked --cargo-quiet -p vellum_inspect_tests"
+inputs = [
+  ".cargo/config.toml",
+  "client/.cargo/config.toml",
+  "crate:vellum_inspect_tests",
+  "data/client/*.json",
+  "data/client/effects/**",
+  "data/client/profiles/**",
+  "data/design-tokens.json",
+  "data/card-store.tsv",
+  "data/catalogs.json",
+  "data/set-groups.json",
+  "data/save-breaks.json",
+  "data/ui-conventions.json",
+  "data/ui-timing.json",
+  "data/words/**",
+  "data/audio/manifest.json",
+  "data/audio/loops.json",
+  "docs/sample-decks/**",
+]
+outputs = ["target", "client/target/debug"]
+# Use the measured warm allowance of `client-tests`, which builds this package too.
+warm_gb = 2
+
 # Clippy's pass over the client's packages. Its check units differ from the units `client` and
 # `client-tests` build, so it keeps out of the root `target` and never waits for Cargo's lock there.
 # It shares `engine/target/clippy` with the `clippy` product, with the same directory and settings
@@ -1414,20 +1444,20 @@ schedule_hours = 24
 kind = "regression"
 adapter = "nextest"
 platforms = "any"
-needs = ["client-tests", "python-env", "client-recorder"]
-list_needs = ["client-tests"]
+needs = ["client-sweep-tests", "python-env", "client-recorder"]
+list_needs = ["client-sweep-tests"]
 # The sweeps use the inspector runner's growing grant, as in `client-test`.
 grows = true
 # The filterset names exactly the tests `client-test` leaves out. It is written without spaces,
 # since Ignite splits the command on whitespace.
-list = "cargo nextest list --locked --cargo-quiet {packages} --cargo-message-format json-render-diagnostics --message-format json -E package(vellum_inspect_tests)&(test(=specs::every_card_spec_moment_opens_and_plays_to_its_end)|test(=differential::the_check_times_find_every_planted_fault)|test(=recorded::every_recorded_script_finds_what_its_steps_name)|test(=stories::a_written_story_replays_a_moment_of_every_fixture))"
+list = "cargo nextest list --locked --cargo-quiet -p vellum_inspect_tests --cargo-message-format json-render-diagnostics --message-format json -E test(=specs::every_card_spec_moment_opens_and_plays_to_its_end)|test(=differential::the_check_times_find_every_planted_fault)|test(=recorded::every_recorded_script_finds_what_its_steps_name)|test(=stories::a_written_story_replays_a_moment_of_every_fixture)"
 listing_uses_compile_inputs = true
 listing_ignores_comments = true
-run = "uv run --quiet --project ../tools python -m vellum_tools.ignite.client tests cargo nextest run --locked --cargo-quiet {packages} --profile ignite --no-fail-fast --status-level=fail --final-status-level=fail --message-format libtest-json-plus"
+run = "uv run --quiet --project ../tools python -m vellum_tools.ignite.client tests cargo nextest run --locked --cargo-quiet -p vellum_inspect_tests --profile ignite --no-fail-fast --status-level=fail --final-status-level=fail --message-format libtest-json-plus"
 inputs = [
   ".cargo/config.toml",
   "client/.cargo/config.toml",
-  "crate-closure",
+  "crate:vellum_inspect_tests",
   ".config/nextest.toml",
 ]
 
