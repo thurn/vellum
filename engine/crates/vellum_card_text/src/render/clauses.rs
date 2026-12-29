@@ -8,22 +8,17 @@ use super::joins::{
 };
 use super::named::after_subject;
 use super::shared_subject::join_shared_subject;
-use super::words::{colors, list};
 use crate::Join;
-use crate::PlayerDesignation::CitysBlessing;
-use crate::effect::{Condition, Effect, Objects, Players, PutTo, Regeneration, Taken};
+use crate::effect::{Condition, Effect, Objects, Players, PutTo, Taken};
 use crate::filter::Filter;
 use crate::{Duration, Modification};
-use conditionals::{
-    exact_power_of_changed, power_of_triggered_on_counter, power_within_colors, trails,
-    trails_payment,
-};
 use vellum_card::ManaGain;
 
 mod any_number;
 mod before_return;
 pub use any_number::render_any_number;
 mod chosen;
+mod conditional;
 mod conditionals;
 mod delayed_tokens;
 mod exchange;
@@ -43,223 +38,12 @@ mod plot_one;
 mod proliferated;
 mod riders;
 mod shapes;
-use shapes::greatest_power_of_all;
 mod subject;
 mod unless;
 
 pub(super) use subject::subject_of;
 
 impl Ctx {
-    /// A conditional instruction, followed by its alternative when it has one.
-    #[allow(clippy::too_many_lines, reason = "one arm per shape of condition")]
-    pub(super) fn conditional(
-        &mut self,
-        condition: Condition,
-        then: &Effect,
-        otherwise: Option<&Effect>,
-        previous: Option<&Effect>,
-    ) -> Vec<String> {
-        if let Some(clauses) = plays::copy_if_cast(previous, condition, then, otherwise) {
-            return clauses;
-        }
-        if let Some(clauses) = self.unpreventable_by_rider(condition, then, otherwise) {
-            return clauses;
-        }
-        if let Some(clauses) = self.spent_mana_said_last(condition, then, otherwise) {
-            return clauses;
-        }
-        if let Some(clauses) = self.checked_before_moving(condition, then, otherwise) {
-            return clauses;
-        }
-        if let Some(clauses) = self
-            .pay_or_else(condition, then, otherwise)
-            .or_else(|| self.assimilate_or_else(condition, then, otherwise))
-            .or_else(|| self.otherwise_may(condition, then, otherwise, previous))
-        {
-            return clauses;
-        }
-        if let Some(clauses) = self
-            .two_conditions(condition, then, otherwise, previous)
-            .or_else(|| self.unless_forms(condition, then, otherwise, previous))
-        {
-            return clauses;
-        }
-        // When the effect acts on the same target it checks, introduce the target first:
-        // "Counter target spell if it's blue."
-        if otherwise.is_none()
-            && let Condition::Is(target @ Objects::Target(spec), Filter::ColorWords(color_words)) =
-                condition
-            && !self.target_is_plural(spec)
-            && let Effect::Counter(affected)
-            | Effect::Destroy {
-                objects: affected,
-                regeneration: Regeneration::Allowed,
-            } = *then
-            && affected == target
-        {
-            let color = list(&colors(color_words.read(&self.words)), "or");
-            let mut clauses = self.effect(then);
-            clauses[0].push_str(" if it's ");
-            clauses[0].push_str(&color);
-            return clauses;
-        }
-        if otherwise.is_none()
-            && let Condition::Is(Objects::AttachedTo, filter) = condition
-            && let Some(clauses) = self.may_pay_if_attached(filter, then)
-        {
-            return clauses;
-        }
-        if let Some(clauses) = self.return_as_creatures(condition, then, otherwise) {
-            return clauses;
-        }
-        if let Some(clauses) = self.draw_instead_if_blessed(condition, then, otherwise) {
-            return clauses;
-        }
-        if let Some(clauses) = self.adds_under(condition, then, otherwise) {
-            return clauses;
-        }
-        if let Some(clauses) = self.instead_if_paid(condition, then, otherwise) {
-            return clauses;
-        }
-        if let Some(clauses) = self.instead_from_graveyard(condition, then, otherwise) {
-            return clauses;
-        }
-        if let Some(clauses) = self.instead_you_choose(condition, then, otherwise) {
-            return clauses;
-        }
-        if let Some(clauses) = self.instead_of_same(condition, then, otherwise) {
-            return clauses;
-        }
-        let cast_trigger = self.trigger.is_some_and(|trigger| trigger.event.is_cast());
-        let original = condition;
-        let did = matches!(condition, Condition::Did);
-        let or_else = super::words::or_else(condition);
-        // After a clause about another player, the outcome of a condition about a card says
-        // who acts: "If a card with the chosen name was milled this way, you draw two cards."
-        // "If they do, you create a Lander token": another player paid, so "you" is said.
-        let state_you = self.other_subject && matches!(condition, Condition::HasChosenName(_))
-            || did
-                && matches!(previous, Some(Effect::Unless { player, .. }) if *player != Players::You);
-        let state_you = state_you || self.declined_by_another(condition, previous, then);
-        // An X threshold adds a second batch of tokens to the first.
-        let additional_tokens = otherwise.is_none()
-            && matches!(condition, Condition::Compare(crate::Amount::X, ..))
-            && matches!(
-                previous,
-                Some(Effect::CreateTokens {
-                    count: crate::Amount::X,
-                    ..
-                })
-            )
-            && matches!(
-                then,
-                Effect::CreateTokens {
-                    count: crate::Amount::X,
-                    ..
-                }
-            );
-        // After another player's guess, "Otherwise, you draw a card".
-        let state_you = state_you
-            || matches!(
-                previous,
-                Some(Effect::Choice(
-                    crate::ChoiceEffect::ChooseLandOrNonlandOpponentGuesses
-                        | crate::ChoiceEffect::GuessChosenManaValue { .. }
-                ))
-            );
-        let greatest = greatest_power_of_all(condition);
-        let of_changed = (otherwise.is_none())
-            .then(|| exact_power_of_changed(condition, then))
-            .flatten();
-        let within_colors = (otherwise.is_none())
-            .then(|| power_within_colors(condition, then))
-            .flatten()
-            .map(|colors| format!("its power is less than or equal to {}", self.amount(colors)));
-        let triggered_power = power_of_triggered_on_counter(condition, then);
-        let trailing = greatest
-            || of_changed.is_some()
-            || within_colors.is_some()
-            || triggered_power
-            || trails(condition, otherwise);
-        let after_payment = otherwise.is_none() && trails_payment(condition, then);
-        // "Create a 1/1 white Cat creature token. Then if you have the city's blessing, ...":
-        // a check of the city's blessing after another instruction starts its own sentence
-        // with "Then", because that instruction can be what gives the blessing.
-        let total = Self::counter_total_after(condition, previous);
-        let blessing = matches!(condition, Condition::Holds(_, CitysBlessing));
-        // The same for the total power of creatures the instruction before may have raised.
-        let power = matches!(
-            condition,
-            Condition::Compare(crate::Amount::Power(Objects::All { .. }), ..)
-        );
-        let say_then = total.is_some() || previous.is_some() && (blessing || power);
-        // A condition about the object's own counters names it, so the instruction after says
-        // "it": "If there are no mining counters on this land, sacrifice it."
-        let names_this = matches!(
-            condition,
-            Condition::Compare(crate::Amount::Counters(Objects::This, _), ..)
-        );
-        let named_target = self.destroyed_target_in_graveyard(condition, previous);
-        let destroyed = self.was_destroyed(condition, previous);
-        let condition = match &named_target {
-            _ if greatest => "no other creature has greater power".to_owned(),
-            Some((_, name)) => format!("{name} is put into a graveyard this way"),
-            None => of_changed
-                .or(within_colors)
-                .or(total)
-                .or_else(|| self.spent_or_more(condition))
-                .unwrap_or_else(|| self.condition_after(condition, previous)),
-        };
-        let (condition, named_target) = match destroyed {
-            Some((target, words)) => (words, Some((target, "its".to_owned()))),
-            None => (
-                condition,
-                named_target.map(|(target, name)| (target, format!("{name}'s"))),
-            ),
-        };
-        self.state_you |= state_you;
-        let saved_it = self.this_is_it;
-        self.this_is_it |= names_this;
-        let saved_target = named_target.map(|target| self.named_condition_target.replace(target));
-        let saved_do = std::mem::replace(&mut self.after_if_you_do, did);
-        let mut clauses = self.effect(then);
-        Self::those_also_gain(original, previous, then, &mut clauses);
-        self.after_if_you_do = saved_do;
-        if let Some(saved_target) = saved_target {
-            self.named_condition_target = saved_target;
-        }
-        self.this_is_it = saved_it;
-        if did
-            && cast_trigger
-            && let Effect::MayCast {
-                player: Players::ThatPlayer,
-                ..
-            } = then
-            && let Some(clause) = clauses.first_mut()
-            && let Some(cast) = clause.strip_prefix("that player ")
-        {
-            *clause = format!("if the player does, they {cast}");
-        } else if trailing && let [clause] = &mut clauses[..] {
-            clause.push_str(" if ");
-            clause.push_str(&conditionals::as_trailing(triggered_power, &condition));
-        } else if after_payment && let Some(payment) = clauses.first_mut() {
-            payment.push_str(" if ");
-            payment.push_str(&condition);
-        } else {
-            let then = if say_then { "then " } else { "" };
-            let also = if additional_tokens { "also " } else { "" };
-            prefix(&mut clauses, &format!("{then}if {condition}, {also}"));
-        }
-        if let Some(otherwise) = otherwise {
-            self.state_you = state_you;
-            let mut more = self.effect(otherwise);
-            prefix(&mut more, or_else);
-            clauses.extend(more);
-        }
-        self.state_you = false;
-        clauses
-    }
-
     /// Each instruction's clauses in turn, with adjacent instructions joined where Oracle
     /// text puts them in one sentence.
     #[allow(clippy::too_many_lines)] // One chain of joins, then one loop over them.
