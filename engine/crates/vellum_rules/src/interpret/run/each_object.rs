@@ -94,12 +94,7 @@ impl<L: Layout> Run<'_, '_, L> {
         let keeps_found = keeps_found(effect);
         // Each target in `Objects::Target` names a single permanent, never a whole token stack.
         let one_per_target = matches!(objects, Objects::Target(_));
-        let copy_order =
-            if !by_controllers && left.several() && matches!(effect, Effect::CreateCopies { .. }) {
-                Some(self.in_game_order(left)?)
-            } else {
-                None
-            };
+        let copy_order = self.copy_order(left, effect)?;
         let mut copies = copy_order
             .as_ref()
             .map_or(&[][..], |order| order.as_slice());
@@ -154,6 +149,19 @@ impl<L: Layout> Run<'_, '_, L> {
         self.registers.outcome = together;
         self.registers.controlled = controlled;
         Ok(())
+    }
+
+    /// Snapshot game order before any copy enters and changes the battlefield.
+    fn copy_order(
+        &self,
+        objects: Bitboard<L::Slot>,
+        effect: &Effect,
+    ) -> Result<Option<L::Queue<L::Slot, 128>>, crate::fixed::Full> {
+        if matches!(effect, Effect::CreateCopies { .. }) && objects.several() {
+            self.in_game_order(objects).map(Some)
+        } else {
+            Ok(None)
+        }
     }
 
     /// "For each creature, its controller sacrifices it unless they pay X life" (Killing Wave):
