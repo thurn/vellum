@@ -562,7 +562,11 @@ impl Ctx {
                 && matches!(
                     condition,
                     Condition::Compare(
-                        Amount::Tally(Players::You, crate::Tally::LifeGained, crate::Span::ThisTurn),
+                        Amount::Tally(
+                            Players::You,
+                            crate::Tally::LifeGained,
+                            crate::Span::ThisTurn
+                        ),
                         ..
                     )
                 )
