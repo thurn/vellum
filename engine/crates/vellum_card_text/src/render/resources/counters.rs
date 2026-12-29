@@ -219,10 +219,14 @@ impl Ctx {
         } else {
             self.objects(first)
         };
-        let rest = format!(
-            "{counters} on {on} and {counters} on {}",
-            self.objects(second)
-        );
+        let second = self.objects(second);
+        // "Put an everything counter on each of up to one target land and up to one target
+        // creature" ([`crate::Wording::says_each`]).
+        let rest = if self.says_each() {
+            format!("{counters} on each of {on} and {second}")
+        } else {
+            format!("{counters} on {on} and {counters} on {second}")
+        };
         vec![self.clause(Players::You, ("put", "puts"), |_| rest.clone())]
     }
 

@@ -241,6 +241,11 @@ pub enum LayerChange<L: Layout = Small> {
     /// cost the draw that offers it reads ([`crate::State::miracles_given`]). It changes nothing of a
     /// permanent. Last, for the same reason as [`LayerChange::SetSubtype`].
     GrantMiracle,
+    /// Layer 4: "is every land type in addition to its other types"
+    /// ([`Modification::AddEveryLandType`]): what [`LayerChange::AddEveryBasicLandType`] and
+    /// [`LayerChange::AddEveryNonbasicLandType`] do, in one effect. Last, for the same reason as
+    /// [`LayerChange::SetSubtype`].
+    AddEveryLandType,
 }
 
 /// The one ability that a [`LayerChange::LendCard`] lends.
@@ -466,6 +471,7 @@ impl<L: Layout> LayerChange<L> {
             Modification::AddEveryCreatureType => LayerChange::AddEveryCreatureType,
             Modification::AddEveryBasicLandType => LayerChange::AddEveryBasicLandType,
             Modification::AddEveryNonbasicLandType => LayerChange::AddEveryNonbasicLandType,
+            Modification::AddEveryLandType => LayerChange::AddEveryLandType,
         }))
     }
 
@@ -489,6 +495,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::LoseLandTypes
             | LayerChange::AddEveryBasicLandType
             | LayerChange::AddEveryNonbasicLandType
+            | LayerChange::AddEveryLandType
             | LayerChange::AddEveryCreatureType
             // The layers have no text layer, as they apply nothing in it.
             | LayerChange::SetName(_) => Layer::Type,
@@ -577,6 +584,7 @@ impl<L: Layout> LayerChange<L> {
                     | LayerChange::GrantMayhem
                     | LayerChange::AddEveryBasicLandType
                     | LayerChange::AddEveryNonbasicLandType
+                    | LayerChange::AddEveryLandType
                     | LayerChange::GrantFlashback
                     | LayerChange::GrantToCards
                     | LayerChange::GrantEncoreForManaValue
@@ -621,6 +629,7 @@ impl<L: Layout> LayerChange<L> {
             // ability, as `LoseKeywords` below.
             LayerChange::AddSubtype(_)
             | LayerChange::AddEveryBasicLandType
+            | LayerChange::AddEveryLandType
             | LayerChange::LoseLandTypes => {
                 Characteristics::SUBTYPES.union(Characteristics::ADDS_ABILITIES)
             }
@@ -739,6 +748,7 @@ pub fn read_layer(modification: Modification) -> Layer {
         | Modification::GrantMayhem
         | Modification::AddEveryBasicLandType
         | Modification::AddEveryNonbasicLandType
+        | Modification::AddEveryLandType
         | Modification::GrantFlashback { .. }
         | Modification::GrantToCards(_)
         | Modification::GrantEncoreForManaValue

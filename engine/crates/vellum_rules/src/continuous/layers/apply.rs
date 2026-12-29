@@ -269,6 +269,7 @@ pub(super) fn settle<L: Layout>(
         | LayerChange::GrantMayhem
         | LayerChange::AddEveryBasicLandType
         | LayerChange::AddEveryNonbasicLandType
+        | LayerChange::AddEveryLandType
         | LayerChange::GrantFlashback
         | LayerChange::GrantToCards
         | LayerChange::GrantEncoreForManaValue
@@ -413,6 +414,7 @@ fn read<L: Layout>(
         | Modification::GrantMayhem
         | Modification::AddEveryBasicLandType
         | Modification::AddEveryNonbasicLandType
+        | Modification::AddEveryLandType
         | Modification::GrantFlashback { .. }
         | Modification::GrantToCards(_)
         | Modification::GrantEncoreForManaValue
@@ -496,6 +498,7 @@ pub(super) fn apply<L: Layout>(
         | LayerChange::GrantMayhem
         | LayerChange::AddEveryBasicLandType
         | LayerChange::AddEveryNonbasicLandType
+        | LayerChange::AddEveryLandType
         | LayerChange::GrantFlashback
         | LayerChange::GrantToCards
         | LayerChange::GrantEncoreForManaValue
@@ -691,6 +694,9 @@ fn modify<L: Layout>(
                 d.subtypes = d.subtypes.with_every_nonbasic_land_type();
             }
         }
+        // CR 305.7, as for `AddSubtype` above: the land keeps its own types, and of those it
+        // gains, the basic ones bring their mana abilities.
+        LayerChange::AddEveryLandType => land_types::add_every(t, d),
         // see CR 205.3d: "An object can’t gain a subtype that doesn’t correspond to one of that
         // object’s types." A creature or kindred gains every creature type, as changeling
         // gives a card (see CR 702.73a): "“Changeling” means “This object is every creature

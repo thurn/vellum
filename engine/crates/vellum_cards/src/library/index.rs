@@ -455,6 +455,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     tokens_and_departures::BY_CARD,
     nonbasic_land_types::BY_CARD,
     nonbasic_types_elsewhere::BY_CARD,
+    everything_counters::BY_CARD,
     counter_layers_and_durations::BY_CARD,
     next_spell_windows::BY_CARD,
 ];

@@ -148,3 +148,38 @@ fn the_card_a_permanent_became_is_put_or_returned() {
         "When this permanent dies, put it onto the battlefield under your control."
     );
 }
+
+/// Omo, Queen of Vesuva's trigger, which puts a counter on each of two targets at once, and its static ability on lands.
+#[test]
+fn counters_on_two_targets_and_what_they_mark_are_spoken_of_one_at_a_time() {
+    use crate::effect::build::{add_counters_to_both, nth_target, target};
+    use crate::target::{TargetKind, TargetSpec};
+
+    static MARKS: crate::Effect =
+        add_counters_to_both(target(), nth_target(1), CounterKind::Everything, 1);
+    static TARGETS: [TargetSpec; 2] = [
+        TargetSpec::up_to_one(TargetKind::Permanent, Filter::Types(Types::LAND)),
+        TargetSpec::up_to_one(TargetKind::Permanent, Filter::Types(Types::CREATURE)),
+    ];
+    static MARKED: crate::LayerSpec = crate::LayerSpec {
+        affected: permanents(Filter::All(&[
+            Filter::Types(Types::LAND),
+            Filter::WithCounter(Some(CounterKind::Everything)),
+        ])),
+        condition: None,
+        modifications: &[Modification::AddEveryLandType],
+    };
+    let marks = Ability::spell().targeting(&TARGETS).effect(&MARKS);
+    assert_eq!(
+        render_worded(&marks, Wording::of(0).says_each()),
+        "Put an everything counter on each of up to one target land and up to one target creature."
+    );
+    assert_eq!(
+        render_worded(
+            &Ability::static_ability(&MARKED),
+            Wording::of(0).says_each()
+        ),
+        "Each land with an everything counter on it is every land type in addition to its other \
+         types."
+    );
+}

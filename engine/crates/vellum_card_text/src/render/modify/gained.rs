@@ -14,6 +14,8 @@ pub(super) fn gained(modification: Modification) -> &'static str {
         "all basic land types"
     } else if let Modification::AddEveryNonbasicLandType = modification {
         "all nonbasic land types"
+    } else if let Modification::AddEveryLandType = modification {
+        "all land types"
     } else if let Modification::GrantRetrace = modification {
         "retrace"
     } else if let Modification::GrantJumpStart = modification {

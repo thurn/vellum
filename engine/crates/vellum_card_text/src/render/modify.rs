@@ -18,11 +18,13 @@ use crate::filter::Filter;
 use crate::ids::Zone;
 
 mod animated;
+mod becoming;
 mod by_amount;
 mod doubled;
 mod each;
 mod gained;
 
+use becoming::{becomes_a_subtype, becomes_one_thing, grants_only, part_of_becoming};
 use each::becomes_a_frog;
 use gained::{add_card_types, gained, gained_words};
 pub(super) use gained::{hexproof_from_color, join_loss};
@@ -422,6 +424,7 @@ impl Ctx {
                 | Modification::GrantMayhem
                 | Modification::AddEveryBasicLandType
                 | Modification::AddEveryNonbasicLandType
+                | Modification::AddEveryLandType
                 | Modification::GrantFlashback { .. }
                 | Modification::GrantToCards(_)
                 | Modification::GrantEncoreForManaValue
@@ -553,6 +556,7 @@ impl Ctx {
             | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType
             | Modification::AddEveryNonbasicLandType
+            | Modification::AddEveryLandType
             | Modification::AddEveryCreatureType
             | Modification::CopyCreatureTypesFrom(_) => {
                 format!("{} {}", verb("gains", "gain"), gained(modification))
@@ -689,44 +693,6 @@ impl Ctx {
     }
 }
 
-/// Whether the effect sets the card types and something more that a card says in the same
-/// words, "becomes a green Elk creature with base power and toughness 3/3".
-/// Whether every part gives a keyword or an ability, which several targets "gain" with no
-/// "each": "X target creatures gain islandwalk".
-fn grants_only(modifications: &[Modification]) -> bool {
-    (modifications.iter())
-        .all(|m| matches!(m, Modification::AddKeywords(_) | Modification::Grant(_)))
-}
-
-fn becomes_one_thing(modifications: &[Modification]) -> bool {
-    (modifications
-        .iter()
-        .any(|m| matches!(m, Modification::SetTypes(_)))
-        || becomes_a_subtype(modifications)
-        || becomes_a_frog(modifications))
-        && modifications
-            .iter()
-            .filter(|&&m| part_of_becoming(m))
-            .count()
-            > 1
-}
-
-/// Whether an effect changes a creature's type and its base power and toughness and leaves its
-/// card types alone: "becomes a Citizen with base power and toughness 1/1".
-fn becomes_a_subtype(modifications: &[Modification]) -> bool {
-    let any = |part: fn(&Modification) -> bool| modifications.iter().any(part);
-    any(|m| matches!(m, Modification::SetSubtypeWord(_)))
-        && any(|m| matches!(m, Modification::SetBasePt(..)))
-        && !any(|m| {
-            !matches!(
-                m,
-                Modification::SetSubtypeWord(_)
-                    | Modification::SetBasePt(..)
-                    | Modification::AddKeywords(_)
-            )
-        })
-}
-
 /// `text`, what an effect does, with its `duration` where Oracle text says it. `after` is the
 /// duration as it reads after the effect.
 pub(super) fn with_duration(
@@ -812,18 +778,6 @@ fn duration_leads(modifications: &[Modification], duration: Duration) -> bool {
         Duration::UntilYourNextTurn => matches!(modifications, [Modification::SetBasePt(..)]),
         _ => false,
     }
-}
-
-/// Whether a part is said in "becomes a [colors] [subtype] [types] with base power and
-/// toughness [P/T]".
-fn part_of_becoming(modification: Modification) -> bool {
-    matches!(
-        modification,
-        Modification::SetTypes(_)
-            | Modification::SetColorWords(_)
-            | Modification::SetSubtypeWord(_)
-            | Modification::SetBasePt(..)
-    )
 }
 
 /// Whether `modification` raises each permanent by the number of its own creature types or colors,

@@ -473,6 +473,7 @@ fn apply_layers<L: Layout>(
                     a.change,
                     LayerChange::AddSubtype(_)
                         | LayerChange::AddEveryBasicLandType
+                        | LayerChange::AddEveryLandType
                         | LayerChange::LoseLandTypes
                 );
             applied.protection |= matches!(

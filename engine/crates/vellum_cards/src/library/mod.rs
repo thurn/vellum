@@ -166,6 +166,7 @@ pub mod equipment_combat;
 pub mod escalate;
 mod events_damage_and_departures;
 mod events_damage_entry_and_moves;
+mod everything_counters;
 mod excepted_copies;
 pub mod excess_and_next_copies;
 pub mod exempted;

@@ -385,6 +385,7 @@ pub(crate) fn instruction<L: Layout>(
             | Modification::GrantDredge(_)
             | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType | Modification::AddEveryNonbasicLandType
+            | Modification::AddEveryLandType
             | Modification::GrantFlashback { .. }
             | Modification::GrantToCards(_) | Modification::GrantEncoreForManaValue
             | Modification::SetName(_)
