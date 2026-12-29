@@ -306,6 +306,7 @@ impl Ability {
                 }
                 | Effect::Choice(
                     super::ChoiceEffect::RemoveAnyCountersAmong { among, .. }
+                    | super::ChoiceEffect::RemoveUpToAmong { among, .. }
                     | super::ChoiceEffect::RemoveAnyKindsAmong { among },
                 ) = *instruction
                 {

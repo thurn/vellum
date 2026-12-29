@@ -101,6 +101,7 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::NextSpellCantBeCountered(_)
         | KeywordEffect::CantBeCountered(_)
         | KeywordEffect::MoveAllCounters { .. }
+        | KeywordEffect::MoveAllCountersOfKind { .. }
         | KeywordEffect::CopyKeywordCounters { .. }
         | KeywordEffect::Players(_)
         | KeywordEffect::NextSpellHas(..)

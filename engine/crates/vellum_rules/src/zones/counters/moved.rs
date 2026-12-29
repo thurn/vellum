@@ -154,6 +154,28 @@ pub(crate) fn all<L: Layout>(
     transfer(run, source, onto, &moved)
 }
 
+/// [`KeywordEffect::MoveAllCountersOfKind`](vellum_card::KeywordEffect::MoveAllCountersOfKind):
+/// "Move all [kind] counters from [from] onto [to]", every counter of `kind` at once and with no
+/// choice. If `to` can't receive `kind` counters, none is removed (see CR 122.5). The outcome is
+/// the permanent given the counters, and how many actually moved.
+#[cold]
+#[inline(never)]
+pub(crate) fn all_of_kind<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    from: Objects,
+    to: Objects,
+    kind: CounterKind,
+) -> Result<Outcome<L>, Full> {
+    let Some((source, onto)) = ends(run, from, to) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let there = any::on(run.state(), source.slot(), Some(kind));
+    if there == 0 {
+        return Ok(Outcome::NOTHING);
+    }
+    transfer(run, source, onto, &[(kind, there)])
+}
+
 /// [`ChoiceEffect::MoveAnyNumber`](vellum_card::ChoiceEffect::MoveAnyNumber): "Move any number
 /// of [kind] counters from [from] onto [to]". The controller chooses a quantity from zero through
 /// the number of `kind` counters on `from` as this resolves (see CR 608.2d), using
@@ -468,21 +490,25 @@ fn transfer<L: Layout>(
             kind,
         )
     };
+    let mut actually_moved: Vec<(CounterKind, u64)> = Vec::new();
     let mut total: u64 = 0;
     for &(kind, n) in moved {
         if allowed(game, kind) {
+            let before = any::on(game.state, source.slot(), Some(kind));
             super::remove(game, source, kind, count(n)?)?;
-            total += n;
+            let after = any::on(game.state, source.slot(), Some(kind));
+            let removed = before.saturating_sub(after);
+            if removed > 0 {
+                actually_moved.push((kind, removed));
+                total += removed;
+            }
         }
     }
     if total == 0 {
         return Ok(Outcome::NOTHING);
     }
     let mut together = listened(game.table).then(|| Together::new(by));
-    for &(kind, n) in moved {
-        if !allowed(game, kind) {
-            continue;
-        }
+    for &(kind, n) in &actually_moved {
         match &mut together {
             Some(together) => {
                 together.add(game, onto, kind, count(n)?, CounterAction::Plain)?;

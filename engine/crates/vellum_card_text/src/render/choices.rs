@@ -383,6 +383,13 @@ impl Ctx {
             &ChoiceEffect::RemoveAnyCountersAmong { among, kind } => {
                 self.counters_from_among(among, kind)
             }
+            &ChoiceEffect::RemoveUpToAmong { among, kind, max } => {
+                let among = self.several(among, false);
+                self.plural = false;
+                let max = super::words::number(max);
+                let kind = kind.name();
+                format!("you may remove up to {max} {kind} counters from among {among}")
+            }
             &ChoiceEffect::RemoveAnyKindsAmong { among } => {
                 let among = if matches!(among, Objects::Target(_)) {
                     let target = self.objects(among);

@@ -119,6 +119,7 @@ impl Ctx {
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::CantBeCountered(_)
             | KeywordEffect::MoveAllCounters { .. }
+            | KeywordEffect::MoveAllCountersOfKind { .. }
             | KeywordEffect::Players(_)
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)

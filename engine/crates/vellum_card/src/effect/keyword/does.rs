@@ -66,6 +66,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::CantBeCountered(_)
             | KeywordEffect::MoveAllCounters { .. }
+            | KeywordEffect::MoveAllCountersOfKind { .. }
             | KeywordEffect::CopyKeywordCounters { .. }
             | KeywordEffect::Players(_)
             | KeywordEffect::NextSpellHas(..)
@@ -150,6 +151,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::CantBeCountered(_)
             | KeywordEffect::MoveAllCounters { .. }
+            | KeywordEffect::MoveAllCountersOfKind { .. }
             | KeywordEffect::CopyKeywordCounters { .. }
             | KeywordEffect::Players(_)
             | KeywordEffect::NextSpellHas(..)

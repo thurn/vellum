@@ -252,6 +252,9 @@ impl Ctx {
                 ]
             }
             KeywordEffect::MoveAllCounters { from, to } => self.move_all_counters(from, to),
+            KeywordEffect::MoveAllCountersOfKind { from, to, kind } => {
+                self.move_all_counters_of_kind(from, to, kind)
+            }
             KeywordEffect::CopyKeywordCounters { from, to, keywords } => {
                 self.copy_keyword_counters(from, to, keywords)
             }

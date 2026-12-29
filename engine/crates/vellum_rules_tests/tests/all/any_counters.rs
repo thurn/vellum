@@ -128,6 +128,26 @@ static DOUBLE_EACH: CardDef = vellum_card::definition::card(
     }],
 );
 
+static REMOVE_UP_TO_AMONG: CardDef = vellum_card::definition::card(
+    "Test Remove Up To Among",
+    &[Face {
+        types: Types::SORCERY,
+        abilities: &[Ability::spell().effect(&sequence(&[
+            Effect::Choice(ChoiceEffect::RemoveUpToAmong {
+                among: permanents(Filter::Any),
+                kind: CounterKind::Stun,
+                max: 3,
+            }),
+            Effect::Draw {
+                player: you(),
+                count: Amount::ThatMany,
+            },
+        ]))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &BEAR,
@@ -136,6 +156,7 @@ static CARDS: CardTable = CardTable::new(&[
     &TWO,
     &MARE,
     &REMOVE_ANY_KINDS,
+    &REMOVE_UP_TO_AMONG,
     &DOUBLE_EACH,
 ]);
 
@@ -147,6 +168,7 @@ const DECK: &Decklist = &[
     (2, TWO.name),
     (4, MARE.name),
     (2, REMOVE_ANY_KINDS.name),
+    (2, REMOVE_UP_TO_AMONG.name),
     (2, DOUBLE_EACH.name),
 ];
 
@@ -425,4 +447,72 @@ fn double_each_kind_doubles_all_kinds_from_one_snapshot() {
     resolve(&mut g);
     assert_eq!(counters(&g, bear, CounterKind::Stun), 4);
     assert_eq!(counters(&g, bear, CounterKind::Charge), 6);
+}
+
+#[test]
+fn remove_up_to_among_stops_at_max_and_allows_several_from_one() {
+    let mut g = game();
+    let mine = g.give(g.me, BEAR.name, Zone::Battlefield);
+    let theirs = g.give(g.them, BEAR.name, Zone::Battlefield);
+    hold(&mut g, mine, CounterKind::Stun, 3);
+    hold(&mut g, mine, CounterKind::Charge, 2);
+    hold(&mut g, theirs, CounterKind::Stun, 1);
+    let hand_before = g.s.zone(ZoneKey::Of(g.me, Zone::Hand)).count();
+    let spell = g.give(g.me, REMOVE_UP_TO_AMONG.name, Zone::Hand);
+    g.pick(cast(spell));
+    resolve(&mut g);
+
+    for _ in 0..3 {
+        let d = g.decide();
+        assert_eq!(d.prompt.purpose, Purpose::RemoveCountersAmong);
+        g.pick(Opt::Object(mine));
+    }
+
+    // Stopped at max (3) without a fourth prompt even though theirs still has a stun counter.
+    assert_eq!(counters(&g, mine, CounterKind::Stun), 0);
+    assert_eq!(counters(&g, mine, CounterKind::Charge), 2);
+    assert_eq!(counters(&g, theirs, CounterKind::Stun), 1);
+    assert_eq!(
+        g.s.zone(ZoneKey::Of(g.me, Zone::Hand)).count(),
+        hand_before + 3
+    );
+}
+
+#[test]
+fn remove_up_to_among_permits_zero_and_different_controllers() {
+    let mut g = game();
+    let mine = g.give(g.me, BEAR.name, Zone::Battlefield);
+    let theirs = g.give(g.them, BEAR.name, Zone::Battlefield);
+    hold(&mut g, mine, CounterKind::Stun, 1);
+    hold(&mut g, theirs, CounterKind::Stun, 1);
+    let hand_before = g.s.zone(ZoneKey::Of(g.me, Zone::Hand)).count();
+
+    // First cast: choose Done immediately at zero.
+    let spell = g.give(g.me, REMOVE_UP_TO_AMONG.name, Zone::Hand);
+    g.pick(cast(spell));
+    resolve(&mut g);
+    let d = g.decide();
+    assert_eq!(d.prompt.purpose, Purpose::RemoveCountersAmong);
+    g.pick(Opt::Done);
+    assert_eq!(counters(&g, mine, CounterKind::Stun), 1);
+    assert_eq!(counters(&g, theirs, CounterKind::Stun), 1);
+    assert_eq!(g.s.zone(ZoneKey::Of(g.me, Zone::Hand)).count(), hand_before);
+
+    // Second cast: remove one from mine and one from theirs, then finish.
+    let spell2 = g.give(g.me, REMOVE_UP_TO_AMONG.name, Zone::Hand);
+    g.pick(cast(spell2));
+    resolve(&mut g);
+    let d = g.decide();
+    assert_eq!(d.prompt.purpose, Purpose::RemoveCountersAmong);
+    g.pick(Opt::Object(mine));
+    let d = g.decide();
+    assert_eq!(d.prompt.purpose, Purpose::RemoveCountersAmong);
+    g.pick(Opt::Object(theirs));
+
+    assert_eq!(counters(&g, mine, CounterKind::Stun), 0);
+    assert_eq!(counters(&g, theirs, CounterKind::Stun), 0);
+    assert_eq!(
+        g.s.zone(ZoneKey::Of(g.me, Zone::Hand)).count(),
+        hand_before + 2
+    );
 }

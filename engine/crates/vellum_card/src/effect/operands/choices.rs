@@ -93,6 +93,7 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         ChoiceEffect::FlipCoinEachPlayer { players }
         | ChoiceEffect::DiscardOrSacrifice { players, .. } => Operands::of_players(players),
         ChoiceEffect::RemoveAnyCountersAmong { among: on, .. }
+        | ChoiceEffect::RemoveUpToAmong { among: on, .. }
         | ChoiceEffect::RemoveAnyKindsAmong { among: on }
         | ChoiceEffect::FlipCoinForEach { among: on }
         | ChoiceEffect::PutOrRemoveCounter { on, .. }

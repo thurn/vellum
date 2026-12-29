@@ -21,6 +21,7 @@ pub use upkeep::{UpkeepAction, UpkeepLimit};
 
 use crate::CardDef;
 use crate::characteristics::Keywords;
+use crate::counter::CounterKind;
 use crate::effect::{Amount, AnteEffect, Effect, NextTime, Objects, Operands, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -425,6 +426,13 @@ pub enum KeywordEffect {
     },
     /// "Move all counters from [from] onto [to]", one permanent each (see CR 122.5). Fate Transfer.
     MoveAllCounters { from: Objects, to: Objects },
+    /// "Move all [kind] counters from [from] onto [to]", one permanent each (see CR 122.5).
+    /// Black Panther, Wakandan King.
+    MoveAllCountersOfKind {
+        from: Objects,
+        to: Objects,
+        kind: CounterKind,
+    },
     /// "The next spell [player] casts this turn can't be countered": a mark on the player until
     /// end of turn, which the next spell they cast takes with it as it becomes cast
     /// ([CR 601.2i]), so that the spell is under [`crate::CANT_BE_COUNTERED`]. A copy of a spell
@@ -701,6 +709,9 @@ impl KeywordEffect {
             },
             KeywordEffect::LinkExiled { cards, to }
             | KeywordEffect::MoveAllCounters { from: cards, to }
+            | KeywordEffect::MoveAllCountersOfKind {
+                from: cards, to, ..
+            }
             | KeywordEffect::CopyKeywordCounters {
                 from: cards, to, ..
             } => Operands {

@@ -19207,5 +19207,39 @@
     "extra": [
       "you"
     ]
+  },
+  "Black Panther, Wakandan King": {
+    "reason": "wording",
+    "note": "\"If you do\" after moving all +1/+1 counters from the target land onto the target creature checks whether one or more +1/+1 counters were actually moved.",
+    "missing": [
+      "+1/+1",
+      "1",
+      "least",
+      "moved"
+    ],
+    "extra": [
+      "if-done"
+    ]
+  },
+  "Sensational Spider-Man": {
+    "reason": "wording",
+    "note": "The instructions run in the same order without \"then\", \"among permanents\" covers all permanents on the battlefield, and \"that many cards\" is the number of stun counters removed by the preceding choice.",
+    "missing": [
+      "removed"
+    ],
+    "extra": [
+      "many"
+    ]
+  },
+  "Venom, Deadly Devourer": {
+    "reason": "wording",
+    "note": "\"Put that many +1/+1 counters on target Symbiote\" uses the exiled creature card's toughness carried by the reflexive triggered ability.",
+    "missing": [
+      "exiled",
+      "toughness"
+    ],
+    "extra": [
+      "many"
+    ]
   }
 }

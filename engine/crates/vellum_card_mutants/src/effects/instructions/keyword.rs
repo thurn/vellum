@@ -168,6 +168,20 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
                 add,
             );
         }
+        KeywordEffect::MoveAllCountersOfKind { from, to, kind } => {
+            super::counters::moved(
+                from,
+                to,
+                &|from, to| {
+                    Effect::Keyword(leak(KeywordEffect::MoveAllCountersOfKind {
+                        from,
+                        to,
+                        kind,
+                    }))
+                },
+                add,
+            );
+        }
         KeywordEffect::CopyKeywordCounters { from, to, keywords } => {
             copied(from, to, keywords, add);
         }

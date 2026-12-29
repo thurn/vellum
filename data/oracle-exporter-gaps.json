@@ -13882,5 +13882,11 @@
     "card": "Eumidian Wastewaker",
     "scenario": "generated 80: attack a player with less life",
     "gap": "The XMage exporter emits a choice command that does not match XMage's prompt for Eumidian Wastewaker's attack choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sensational Spider-Man",
+    "scenario": "generated 33: attack with a legal trigger target on the battlefield",
+    "gap": "The Forge harness does not script effect-time RemoveCountersAmong choices outside an activation cost, so it leaves the stun counter on the defending creature and draws no card."
   }
 ]

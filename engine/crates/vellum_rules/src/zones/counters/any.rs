@@ -233,6 +233,60 @@ pub(crate) fn remove_among_instruction<L: Layout>(
     Ok(Outcome::of(Bitboard::EMPTY, removed)?)
 }
 
+/// [`ChoiceEffect::RemoveUpToAmong`](vellum_card::ChoiceEffect::RemoveUpToAmong):
+/// Stop after at most max removals and report the actual total. Reuses
+/// [`Purpose::RemoveCountersAmong`] with Done available at zero, removing only `kind` counters
+/// and allowing several removals from one object (see CR 608.2d).
+#[cold]
+#[inline(never)]
+pub(crate) fn remove_up_to_among_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    among: Objects,
+    kind: CounterKind,
+    max: u8,
+) -> Result<Outcome<L>, Stop> {
+    if max == 0 {
+        return Ok(Outcome::NOTHING);
+    }
+    let Some(player) = run.one(Players::You) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let limit = u64::from(max);
+    let mut removed = 0u64;
+    while removed < limit {
+        let permanents = run.permanents(among);
+        let s = run.state();
+        let with = permanents
+            .slots()
+            .filter(|slot| on(s, slot, Some(kind)) > 0);
+        if with.is_empty() {
+            break;
+        }
+        let (game, resolution) = run.resolving();
+        let prompt = Prompt::new(Purpose::RemoveCountersAmong);
+        let Some(slot) = choices::pick_or_end(game, resolution, player, with, prompt)? else {
+            break;
+        };
+        let object = game.state.object_ref(slot);
+        let before = on(game.state, slot, Some(kind));
+        remove_counted(game, object, kind, 1)?;
+        let after = if game.state.current(object).is_some() {
+            on(game.state, slot, Some(kind))
+        } else {
+            0
+        };
+        if after < before {
+            removed += before - after;
+        } else {
+            break;
+        }
+    }
+    Ok(Outcome::of_count(
+        Bitboard::EMPTY,
+        L::Count::try_from_u64(removed).ok_or(Full::here())?,
+    ))
+}
+
 /// [`ChoiceEffect::RemoveAnyKindsAmong`](vellum_card::ChoiceEffect::RemoveAnyKindsAmong):
 /// the controller chooses any number of counters across all kinds from permanents of `among`,
 /// one at a time, until they choose Done or none is left (see CR 122.1; see CR 608.2d). The outcome

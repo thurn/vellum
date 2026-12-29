@@ -216,6 +216,22 @@ impl Ctx {
         vec![self.clause(crate::Players::You, ("move", "moves"), |_| rest.clone())]
     }
 
+    /// "Move all +1/+1 counters from target land you control onto target creature".
+    pub(in crate::render) fn move_all_counters_of_kind(
+        &mut self,
+        from: crate::Objects,
+        to: crate::Objects,
+        kind: crate::CounterKind,
+    ) -> Vec<String> {
+        let rest = format!(
+            "all {} counters from {} onto {}",
+            kind.name(),
+            self.objects(from),
+            self.objects(to)
+        );
+        vec![self.clause(crate::Players::You, ("move", "moves"), |_| rest.clone())]
+    }
+
     /// "If that creature has haste and this creature doesn't, put a haste counter on this
     /// creature. Do the same for flying, first strike, and vigilance."
     pub(in crate::render) fn copy_keyword_counters(

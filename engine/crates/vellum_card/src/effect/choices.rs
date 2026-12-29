@@ -341,6 +341,12 @@ pub enum ChoiceEffect {
     ///
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     RemoveAnyCountersAmong { among: Objects, kind: CounterKind },
+    /// Stop after at most max removals and report the actual total.
+    RemoveUpToAmong {
+        among: Objects,
+        kind: CounterKind,
+        max: u8,
+    },
     /// Choose any number across all kinds on these objects and report the number removed.
     RemoveAnyKindsAmong { among: Objects },
     /// "Flip a coin until you lose a flip" (see CR 705.2). The outcome is the flips won.

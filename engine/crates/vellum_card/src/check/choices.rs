@@ -95,6 +95,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::EachPlayerSecretlyChoosesNumber
         | ChoiceEffect::EachPlayerRevealsSecretNumber
         | ChoiceEffect::RemoveAnyCountersAmong { .. }
+        | ChoiceEffect::RemoveUpToAmong { .. }
         | ChoiceEffect::RemoveAnyKindsAmong { .. }
         | ChoiceEffect::MoveCountersAmong { .. }
         | ChoiceEffect::DistributeMovedCounters { .. }

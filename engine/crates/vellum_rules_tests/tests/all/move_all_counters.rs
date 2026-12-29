@@ -194,3 +194,160 @@ fn an_effect_that_puts_more_counters_applies() {
     assert_eq!(counters(&g, ogre), [0; 4]);
     assert_eq!(counters(&g, giant), [3, 0, 0, 0]);
 }
+
+static TRANSFER_PLUS_ONE: CardDef = card(
+    "Test Transfer Plus One",
+    &[Face {
+        types: Types::INSTANT,
+        abilities: &[Ability::spell()
+            .targeting(&[TargetSpec::creature(), TargetSpec::creature().distinct()])
+            .effect(&vellum_card::effect::build::sequence(&[
+                Effect::Keyword(&KeywordEffect::MoveAllCountersOfKind {
+                    from: target(),
+                    to: nth_target(1),
+                    kind: CounterKind::PlusOne,
+                }),
+                Effect::If {
+                    condition: vellum_card::Condition::Did,
+                    then: &vellum_card::effect::build::sequence(&[
+                        Effect::GainLife {
+                            player: Players::You,
+                            amount: vellum_card::Amount::ThatMany,
+                        },
+                        vellum_card::effect::build::draw(Players::You, 1),
+                    ]),
+                    otherwise: None,
+                },
+            ]))],
+        ..Face::EMPTY.cost(ManaCost::NONE)
+    }],
+);
+
+static KIND_CARDS: CardTable = CardTable::new(&[&LAND, &TRANSFER_PLUS_ONE, &OGRE, &GIANT]);
+
+#[test]
+fn move_all_of_kind_moves_only_matching_and_counts_actual_moves() {
+    let mut g = Game::with(
+        &KIND_CARDS,
+        &[
+            (24, LAND.name),
+            (4, OGRE.name),
+            (4, GIANT.name),
+            (4, TRANSFER_PLUS_ONE.name),
+        ],
+        Profile::EXACT,
+    );
+    let ogre = g.give(g.me, OGRE.name, Zone::Battlefield);
+    let giant = g.give(g.them, GIANT.name, Zone::Battlefield);
+    g.s.board()
+        .set_counters(ogre, CounterKind::PlusOne, 3)
+        .unwrap();
+    g.s.board()
+        .set_counters(ogre, CounterKind::Charge, 2)
+        .unwrap();
+    let hand_before =
+        g.s.zone(crate::facade::state::ZoneKey::Of(g.me, Zone::Hand))
+            .count();
+    let spell = g.give(g.me, TRANSFER_PLUS_ONE.name, Zone::Hand);
+    g.current();
+    g.pick(cast(spell));
+    for creature in [ogre, giant] {
+        if g.current().kind == DecisionKind::Target {
+            g.pick_object(creature);
+        }
+    }
+    assert_eq!(g.s.stack().len(), 1);
+    g.pass_both();
+    assert!(g.s.stack().is_empty());
+    assert_eq!(counters(&g, ogre), [0, 0, 0, 2]);
+    assert_eq!(counters(&g, giant), [3, 0, 0, 0]);
+    assert_eq!(g.s.player(g.me).life(), 23);
+    assert_eq!(
+        g.s.zone(crate::facade::state::ZoneKey::Of(g.me, Zone::Hand))
+            .count(),
+        hand_before + 1
+    );
+}
+
+#[test]
+fn move_all_of_kind_zero_and_leaving_target_do_not_gain_life_or_draw() {
+    let mut g = Game::with(
+        &KIND_CARDS,
+        &[
+            (24, LAND.name),
+            (4, OGRE.name),
+            (4, GIANT.name),
+            (4, TRANSFER_PLUS_ONE.name),
+        ],
+        Profile::EXACT,
+    );
+    let ogre = g.give(g.me, OGRE.name, Zone::Battlefield);
+    let giant = g.give(g.them, GIANT.name, Zone::Battlefield);
+    g.s.board()
+        .set_counters(ogre, CounterKind::Charge, 2)
+        .unwrap();
+    let hand_before =
+        g.s.zone(crate::facade::state::ZoneKey::Of(g.me, Zone::Hand))
+            .count();
+    let spell = g.give(g.me, TRANSFER_PLUS_ONE.name, Zone::Hand);
+    g.current();
+    g.pick(cast(spell));
+    for creature in [ogre, giant] {
+        if g.current().kind == DecisionKind::Target {
+            g.pick_object(creature);
+        }
+    }
+    assert_eq!(g.s.stack().len(), 1);
+    g.pass_both();
+    assert!(g.s.stack().is_empty());
+    assert_eq!(counters(&g, ogre), [0, 0, 0, 2]);
+    assert_eq!(counters(&g, giant), [0; 4]);
+    assert_eq!(g.s.player(g.me).life(), 20);
+    assert_eq!(
+        g.s.zone(crate::facade::state::ZoneKey::Of(g.me, Zone::Hand))
+            .count(),
+        hand_before
+    );
+
+    // Now give +1/+1 counters and have destination leave before resolution.
+    let mut g = Game::with(
+        &KIND_CARDS,
+        &[
+            (24, LAND.name),
+            (4, OGRE.name),
+            (4, GIANT.name),
+            (4, TRANSFER_PLUS_ONE.name),
+        ],
+        Profile::EXACT,
+    );
+    let ogre = g.give(g.me, OGRE.name, Zone::Battlefield);
+    let giant = g.give(g.them, GIANT.name, Zone::Battlefield);
+    g.s.board()
+        .set_counters(ogre, CounterKind::PlusOne, 2)
+        .unwrap();
+    g.s.board()
+        .set_counters(ogre, CounterKind::Charge, 2)
+        .unwrap();
+    let hand_before =
+        g.s.zone(crate::facade::state::ZoneKey::Of(g.me, Zone::Hand))
+            .count();
+    let spell2 = g.give(g.me, TRANSFER_PLUS_ONE.name, Zone::Hand);
+    g.current();
+    g.pick(cast(spell2));
+    for creature in [ogre, giant] {
+        if g.current().kind == DecisionKind::Target {
+            g.pick_object(creature);
+        }
+    }
+    assert_eq!(g.s.stack().len(), 1);
+    leave(&mut g, giant);
+    g.pass_both();
+    assert!(g.s.stack().is_empty());
+    assert_eq!(counters(&g, ogre), [2, 0, 0, 2]);
+    assert_eq!(g.s.player(g.me).life(), 20);
+    assert_eq!(
+        g.s.zone(crate::facade::state::ZoneKey::Of(g.me, Zone::Hand))
+            .count(),
+        hand_before
+    );
+}
