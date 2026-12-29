@@ -213,6 +213,22 @@ def test_every_family_declares_the_modules_its_adapter_loads() -> None:
     assert undeclared() == {}
 
 
+def test_card_text_declares_the_modules_that_compare_text() -> None:
+    """The family runs through `ignite.rust`, which imports the card-text adapter inside a
+    function, so the test above never reaches the modules that compare the texts. An
+    undeclared one can change what passes while every card keeps its cached pass.
+    """
+    files = python.project_files(REPO / "tools")
+    manifest = tomllib.loads((REPO / "ignite" / "checks" / "rust.toml").read_text())
+    declared = [pattern(p) for p in manifest["family"]["card-text"]["inputs"]]
+    gaps = [
+        path
+        for path in loaded("vellum_tools.ignite.card_text", files)
+        if not any(d.match(path) for d in declared)
+    ]
+    assert gaps == []
+
+
 def test_the_oracle_family_hashes_only_its_run_modules_whole() -> None:
     """Each edit to a module in the oracle family's `inputs` reruns all ~14,400 of its checks,
     while a module that only builds the exported Java and Forge JSON is hashed through each
