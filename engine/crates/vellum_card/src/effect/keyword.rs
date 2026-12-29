@@ -662,11 +662,30 @@ pub enum KeywordEffect {
     /// [`Amount::SacrificedForSpell`]. A spell that has left the stack keeps none, and a copy of the
     /// spell has none of its own. Gluttonous Hellkite.
     RememberSacrificedOnSpell,
+    /// "Convert [objects]" ([CR 701.28a]): "To convert a permanent, turn it so that its other face
+    /// is up." It is done as [`Effect::Transform`] is, by the same rules, and whatever asks about
+    /// a transform sees it too. "If you do" after it asks whether any permanent was turned.
+    ///
+    /// [CR 701.28a]: https://yawgatog.com/resources/magic-rules/#R70128a
+    Convert(Objects),
 }
 
 /// "The sector of your choice", as the instruction before the one that acts on its creatures
 /// ([`KeywordEffect::ChooseSector`]).
 pub const CHOOSE_SECTOR: super::Effect = super::Effect::Keyword(&KeywordEffect::ChooseSector);
+
+impl Effect {
+    /// The permanents that it turns to their other faces: those it transforms or converts.
+    pub const fn turns_over(&self) -> Option<Objects> {
+        if let Effect::Transform(objects) | Effect::Keyword(&KeywordEffect::Convert(objects)) =
+            *self
+        {
+            Some(objects)
+        } else {
+            None
+        }
+    }
+}
 
 impl KeywordEffect {
     /// "An Aura card", which [`KeywordEffect::AuraSwap`] takes from a hand.

@@ -130,6 +130,7 @@ mod conniving;
 mod consumed_price_mana;
 mod control_changes;
 mod controlled_apart;
+mod converted;
 mod convoke;
 mod copied_counters;
 mod copies_for_every_target;

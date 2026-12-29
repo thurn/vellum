@@ -66,6 +66,7 @@ fn attacker_with<L: Layout>(t: &GameTable, tr: &PendingTrigger<L>) -> Option<Obj
                 | TriggerEvent::AttacksBattle
                 | TriggerEvent::AttacksWith(_)
                 | TriggerEvent::AttacksWithOther(_)
+                | TriggerEvent::AttacksWithAtLeast(..)
         )
     });
     (own && attacks).then_some(attacker)

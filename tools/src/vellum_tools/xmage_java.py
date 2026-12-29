@@ -706,6 +706,8 @@ SPELL_SUFFIX = {
     "JumpStart": " with jump-start",
     "Mayhem": " with Mayhem",
     "Cleave": " with cleave",
+    # Of the back face, whose name XMage gives this spell ability.
+    "MoreThanMeetsTheEye": " using More than Meets the Eye",
 }
 
 

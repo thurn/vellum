@@ -309,6 +309,7 @@ const fn happens_again(event: TriggerEvent) -> bool {
             | TriggerEvent::AttacksBattle
             | TriggerEvent::AttacksWith(_)
             | TriggerEvent::AttacksWithOther(_)
+            | TriggerEvent::AttacksWithAtLeast(..)
             | TriggerEvent::AttacksAndIsntBlocked
             | TriggerEvent::Blocks { .. }
             | TriggerEvent::DealsDamage { .. }

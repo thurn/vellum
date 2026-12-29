@@ -422,7 +422,7 @@ fn opening_paragraphs(
     };
     let mut kicker_emitted = false;
     for (index, &option) in face.casting.iter().enumerate() {
-        if face.casts_disturbed() {
+        if face.casts_turned() {
             break;
         }
         if matches!(option, CastingOption::Kicker { .. })
@@ -527,8 +527,8 @@ fn append_closing_paragraphs(
     trailing_keywords: bool,
     fuse: bool,
 ) {
-    // A back face cast with disturb lists its front's options, which only the front prints.
-    let printed = if face.casts_disturbed() {
+    // A back face cast with its front's options lists them, and only the front prints them.
+    let printed = if face.casts_turned() {
         &[][..]
     } else {
         face.casting

@@ -1899,6 +1899,15 @@ public final class VellumForgeHarness {
             return ability.hasParam("Prototype") ? "Prototype" : null;
         }
 
+        /** The name Forge gives the alternative cost of Vellum's casting option `cost`. */
+        static String alternativeName(String cost) {
+            return switch (cost) {
+                case "Foretell" -> "Foretold";
+                case "MoreThanMeetsTheEye" -> "MTMtE";
+                default -> cost;
+            };
+        }
+
         static boolean matchesSpell(SpellAbility ability, JsonObject step) {
             if (!ability.isSpell()) {
                 return false;
@@ -2008,7 +2017,7 @@ public final class VellumForgeHarness {
                         // Forge has no alternative cost named for cleave: its cleave cast is
                         // another spell of the card, unnamed as Force of Will's.
                         : unnamed ? cost.equalsIgnoreCase("Alternative") || cost.equals("Cleave")
-                        : sa.getAlternativeCost().name().equalsIgnoreCase(cost.equals("Foretell") ? "Foretold" : cost))) {
+                        : sa.getAlternativeCost().name().equalsIgnoreCase(alternativeName(cost)))) {
                     chosen = sa;
                 }
             }

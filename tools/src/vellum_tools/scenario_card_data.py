@@ -193,7 +193,11 @@ class ScenarioCardData:
         faces = self.faces.get(card, [])
         if face in (FACE_DOWN, FACE_DOWN_WARD) or (face == 0 and not faces):
             return card
-        if 0 <= face < len(faces) and not faces[face].get("transformed"):
+        # A back face with More Than Meets the Eye is cast converted (CR 702.162a).
+        if 0 <= face < len(faces) and (
+            not faces[face].get("transformed")
+            or self.casting_bit(card, "MoreThanMeetsTheEye", face) is not None
+        ):
             return cast(str, faces[face]["name"])
         raise Unsupported(f"no castable face {face} of {card}")
 

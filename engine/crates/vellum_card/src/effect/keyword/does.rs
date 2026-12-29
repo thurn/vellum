@@ -49,6 +49,7 @@ impl KeywordEffect {
             | KeywordEffect::Detain(_)
             | KeywordEffect::IgnoreThis
             | KeywordEffect::Unsuspect(_)
+            | KeywordEffect::Convert(_)
             | KeywordEffect::RepeatDamageWatch(_, _)
             | KeywordEffect::DelayForCountersPut(_)
             | KeywordEffect::EndCombatPhase
@@ -143,6 +144,7 @@ impl KeywordEffect {
             | KeywordEffect::Detain(_)
             | KeywordEffect::IgnoreThis
             | KeywordEffect::Unsuspect(_)
+            | KeywordEffect::Convert(_)
             | KeywordEffect::RepeatDamageWatch(_, _)
             | KeywordEffect::DelayForCountersPut(_)
             | KeywordEffect::EndCombatPhase

@@ -18,7 +18,7 @@ CRAFT: re.Pattern[str] = re.compile(
     rf"Craft with ((?:(?:a|an) )?(?:creature|artifact)|one or more creatures) ({MANA})"
 )
 SPLICE: re.Pattern[str] = re.compile(rf"Splice onto Arcane ({MANA})")
-CAST_COST: re.Pattern[str] = re.compile(rf"(\w+) ({MANA})")
+CAST_COST: re.Pattern[str] = re.compile(rf"(\w[\w ]*) ({MANA})")
 NUMBERED: re.Pattern[str] = re.compile(r"(\w+) (\d+)")
 EXILE_COUNTS = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "eight": 8}
 GIFT = {
@@ -32,6 +32,7 @@ CASTING = {
     "Warp": ("CastingOption::warp({cost})", ()),
     "Miracle": ("CastingOption::Miracle({cost})", ("Ability::miracle()",)),
     "Disturb": ("CastingOption::Disturb({cost})", ()),
+    "MoreThanMeetsTheEye": ("CastingOption::MoreThanMeetsTheEye({cost})", ()),
     "Blitz": (
         "CastingOption::Blitz {{ cost: {cost}, parts: &[] }}",
         ("Ability::blitz()", "Ability::BLITZ_DRAW"),
@@ -90,7 +91,9 @@ def printed_cost(name: str, value: object, build: Build) -> str:
     matches = [
         match
         for line in build.oracle_lines
-        if (match := CAST_COST.fullmatch(line)) is not None and match[1] == name
+        if (match := CAST_COST.fullmatch(line)) is not None
+        # "More Than Meets the Eye" is `MoreThanMeetsTheEye` in Phase's data.
+        and match[1].replace(" ", "").lower() == name.lower()
     ]
     if len(matches) != 1:
         keyword_line(name, build, error_field)

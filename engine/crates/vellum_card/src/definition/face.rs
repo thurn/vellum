@@ -394,7 +394,7 @@ impl Face {
         matches!(
             self.use_of_face,
             FaceUse::Playable | FaceUse::Prototype | FaceUse::Bestowed
-        )
+        ) || self.casts_converted()
     }
 
     /// Whether the mana value of a permanent with this face up comes from the front faces of

@@ -99,6 +99,7 @@ impl Ctx {
             | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Suspect(_)
             | KeywordEffect::Unsuspect(_)
+            | KeywordEffect::Convert(_)
             | KeywordEffect::RepeatDamageWatch(_, _)
             | KeywordEffect::DelayForCountersPut(_)
             | KeywordEffect::EndCombatPhase

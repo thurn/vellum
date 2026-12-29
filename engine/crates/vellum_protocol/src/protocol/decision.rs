@@ -42,6 +42,7 @@ pub enum CastingName {
     Emerge,
     Bestow,
     Disturb,
+    MoreThanMeetsTheEye,
     Retrace,
     Bargain,
     Casualty,
@@ -159,6 +160,7 @@ impl From<CastingOption> for CastingName {
             },
             CastingOption::Bestow { .. } => CastingName::Bestow,
             CastingOption::Disturb(_) => CastingName::Disturb,
+            CastingOption::MoreThanMeetsTheEye(_) => CastingName::MoreThanMeetsTheEye,
             CastingOption::FromExile => CastingName::FromExile,
             CastingOption::Retrace => CastingName::Retrace,
             CastingOption::FromGraveyard { .. }

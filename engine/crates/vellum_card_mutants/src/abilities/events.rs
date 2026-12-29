@@ -134,7 +134,9 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         Event::Blocks { what: None }
         // Or attacking a player too.
         | Event::AttacksBattle
-        | Event::AttacksAndIsntBlocked | Event::AttacksWithOther(_) => Event::Attacks,
+        | Event::AttacksAndIsntBlocked
+        | Event::AttacksWithOther(_)
+        | Event::AttacksWithAtLeast(..) => Event::Attacks,
         // Any creature exploited, whatever it was.
         Event::ExploitsMatching(_) => Event::Exploits,
         // Any card played from exile, this one's or not.
@@ -429,6 +431,7 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
 /// `BecomesAttached` attaches to) substituted at a time.
 pub(super) fn event_filter_flips(trigger: &Trigger, node: &str) -> Neighbours<Trigger> {
     let (TriggerEvent::AttacksWithOther(filter)
+    | TriggerEvent::AttacksWithAtLeast(_, filter)
     | TriggerEvent::ExploitsMatching(filter)
     | TriggerEvent::EntersAttached(filter)
     | TriggerEvent::BecomesAttached { to: filter, .. }) = trigger.event
@@ -445,6 +448,7 @@ pub(super) fn event_filter_flips(trigger: &Trigger, node: &str) -> Neighbours<Tr
         },
         TriggerEvent::EntersAttached(_) => TriggerEvent::EntersAttached(changed),
         TriggerEvent::ExploitsMatching(_) => TriggerEvent::ExploitsMatching(changed),
+        TriggerEvent::AttacksWithAtLeast(n, _) => TriggerEvent::AttacksWithAtLeast(n, changed),
         _ => TriggerEvent::AttacksWithOther(changed),
     };
     let event_node = format!("{node}, trigger event filter");

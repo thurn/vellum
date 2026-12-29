@@ -1394,6 +1394,7 @@ impl Expert<'_> {
                 | CastingOption::Blitz { cost: c, .. }
                 | CastingOption::Reduced { cost: c, .. }
                 | CastingOption::Bestow { cost: c, .. }
+                | CastingOption::MoreThanMeetsTheEye(c)
                 | CastingOption::Disturb(c) => cost = i32::from(c.mana_value()),
                 // An action in place of any mana.
                 CastingOption::KeyedParts { .. } => cost = 0,

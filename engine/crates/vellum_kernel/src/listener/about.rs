@@ -216,6 +216,8 @@ pub(super) fn watched(
         ClassifiedTrigger::Chapter { .. } => return Err(Unmatched::Zone),
         // The card with the ability, where its discard put it, and the player who discarded it.
         ClassifiedTrigger::DiscardedByOpponent
-        | ClassifiedTrigger::Attack(AttackTrigger::AttacksWithOther(_)) => (About::This, true),
+        | ClassifiedTrigger::Attack(
+            AttackTrigger::AttacksWithOther(_) | AttackTrigger::AttacksWithAtLeast(..),
+        ) => (About::This, true),
     })
 }

@@ -15,6 +15,14 @@ was not found and fixed in the same session. Newest first.
   whichever ability that is. The scenario "Aradesh gains double strike after the
   enlisted creature has died" checks the bonus.
 
+- A card with More Than Meets the Eye that was given miracle {0} could be cast
+  with its back face up for {0}, though that face is cast only for its own cost.
+  `only_sets` in `vellum_rules/src/casting/costs/only.rs`, which lists the ways
+  to cast a card for a miracle, refused prototyped and bestowed faces but not
+  one that `Face::casts_converted` accepts. Review caught it before landing.
+  Guard: the library scenario "a card cast for the miracle it is given is not
+  converted" counts the ways that are offered.
+
 - A new effect that unblocks what one removed blocker alone had blocked
   (`KeywordEffect::RemoveFromCombatUnblocking`) asked for the memory of earlier
   blocks without the step that records declared blocks

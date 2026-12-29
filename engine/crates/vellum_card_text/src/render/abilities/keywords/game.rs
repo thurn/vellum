@@ -5,7 +5,20 @@ use super::Ability;
 /// A keyword that gives the game or a player a state of its own: daybound and nightbound (day
 /// and night), and start your engines! (a player's speed).
 pub(super) fn game_keyword(ability: &Ability, reminder: bool) -> Option<String> {
-    day_night(ability, reminder).or_else(|| start_your_engines(ability, reminder))
+    day_night(ability, reminder)
+        .or_else(|| start_your_engines(ability, reminder))
+        .or_else(|| living_metal(ability, reminder))
+}
+
+/// Living metal (CR 702.161a), with Oracle's reminder text.
+fn living_metal(ability: &Ability, reminder: bool) -> Option<String> {
+    ability.is_living_metal().then(|| {
+        if reminder {
+            "Living metal (During your turn, this Vehicle is also a creature.)".to_owned()
+        } else {
+            "Living metal".to_owned()
+        }
+    })
 }
 
 /// Daybound's or nightbound's whole ability (CR 702.145b, CR 702.145e), with Oracle's

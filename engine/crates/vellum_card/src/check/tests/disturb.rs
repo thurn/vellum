@@ -1,4 +1,4 @@
-//! Disturb is listed by both faces of a transforming card, with one cost.
+//! Disturb, or More Than Meets the Eye, is listed by both faces of a transforming card, with one cost.
 
 use super::*;
 use crate::FaceIx;
@@ -54,4 +54,17 @@ fn a_card_with_no_back_face_has_no_disturb() {
         tokens: &[],
     };
     assert_eq!(card.check(), Err(Malformed::Disturb));
+}
+
+#[test]
+fn both_faces_of_a_card_with_more_than_meets_the_eye_list_the_same_cost() {
+    const W: &[CastingOption] = &[CastingOption::MoreThanMeetsTheEye(mana("{W}"))];
+    const U: &[CastingOption] = &[CastingOption::MoreThanMeetsTheEye(mana("{U}"))];
+    assert_eq!(transforming(W, W), Ok(()));
+    for (front, back) in [(W, NONE), (NONE, W), (W, U)] {
+        assert_eq!(
+            transforming(front, back),
+            Err(Malformed::MoreThanMeetsTheEye)
+        );
+    }
 }

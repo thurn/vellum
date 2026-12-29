@@ -88,6 +88,7 @@ impl KeywordEffect {
             | KeywordEffect::Pair { with: objects }
             | KeywordEffect::Suspect(objects)
             | KeywordEffect::Unsuspect(objects)
+            | KeywordEffect::Convert(objects)
             | KeywordEffect::RepeatDamageWatch(objects, _)
             | KeywordEffect::RemoveFromCombat(objects)
             | KeywordEffect::RemoveFromCombatUnblocking(objects)

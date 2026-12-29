@@ -14385,5 +14385,11 @@
     "card": "Silverquill, the Disputant",
     "scenario": "a printed and a given casualty are paid for separately and copy twice",
     "gap": "The harness answers one keyword cost for each cast, and this cast pays for casualty twice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Goldbug, Humanity's Ally",
+    "scenario": "a card is cast converted from a graveyard that it may be cast from",
+    "gap": "As the converted spell is cast, XMage's Muldrotha, the Gravetide watcher uses choose(Outcome.Detriment, typeChoice) to ask which permanent type the cast uses up. The converted spell is only an artifact, so Vellum asks nothing, and the exporter does not supply that choice. Forge plays the scenario."
   }
 ]

@@ -236,6 +236,7 @@ impl Ctx {
             | TriggerEvent::BecomesBlockedByAtLeast(_)
             | TriggerEvent::AttacksWith(_)
             | TriggerEvent::AttacksWithOther(_)
+            | TriggerEvent::AttacksWithAtLeast(..)
             | TriggerEvent::AttacksAndIsntBlocked
             | TriggerEvent::BecomesTapped
             | TriggerEvent::BecomesTappedNotAttacking
@@ -706,6 +707,7 @@ impl Ctx {
             | TriggerEvent::AttacksBattle
             | TriggerEvent::AttacksWith(_)
             | TriggerEvent::AttacksWithOther(_)
+            | TriggerEvent::AttacksWithAtLeast(..)
             | TriggerEvent::AttacksAndIsntBlocked
             | TriggerEvent::Blocks { .. }
             | TriggerEvent::BecomesTargetOfSpellPermanentOf(_)

@@ -414,6 +414,9 @@ impl Malformed {
             Malformed::Disturb => {
                 "a transforming card with disturb lists `CastingOption::Disturb(cost)`, with the same cost, on its front face and on its back face, which is the face cast from the graveyard: add the front's `.casting(...)` to the back face"
             }
+            Malformed::MoreThanMeetsTheEye => {
+                "a transforming card with More Than Meets the Eye lists `CastingOption::MoreThanMeetsTheEye(cost)`, with the same cost, on its front face and on its back face, which is the face cast for it: add the front's `.casting(...)` to the back face"
+            }
             Malformed::FaceDownCost => {
                 "`CastingOption::Megamorph` belongs on a creature card's face, and `CastingOption::Disguise` on any face but an instant's or a sorcery's, which can't be turned face up"
             }

@@ -127,6 +127,7 @@ impl Trigger {
                 | TriggerEvent::AttacksBattle
                 | TriggerEvent::AttacksWith(_)
                 | TriggerEvent::AttacksWithOther(_)
+                | TriggerEvent::AttacksWithAtLeast(..)
                 | TriggerEvent::BecomesBlocked { by: None }
                 | TriggerEvent::BecomesBlockedByAtLeast(_)
                 | TriggerEvent::AttacksAndIsntBlocked

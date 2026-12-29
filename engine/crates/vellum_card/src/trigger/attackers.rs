@@ -398,6 +398,26 @@ impl Trigger {
         Trigger::of(TriggerEvent::AttacksWithOther(other), subject).whose(whose)
     }
 
+    /// "Whenever [subject] and at least [n] [creatures] attack", in an attack by `whose`
+    /// ([`TriggerEvent::AttacksWithAtLeast`]). The text doesn't say "other", so the subject is
+    /// counted too if `creatures` accepts it. They are counted once, as the attackers are declared
+    /// ([CR 508.3a]). Goldbug, Scrappy Scout's "Whenever Goldbug and at least one Human attack".
+    ///
+    /// # Panics
+    ///
+    /// If `n` is 0.
+    ///
+    /// [CR 508.3a]: https://yawgatog.com/resources/magic-rules/#R5083a
+    pub const fn attacks_with_at_least(
+        subject: Subject,
+        n: u8,
+        creatures: &'static Filter,
+        whose: Players,
+    ) -> Trigger {
+        assert!(n >= 1);
+        Trigger::of(TriggerEvent::AttacksWithAtLeast(n, creatures), subject).whose(whose)
+    }
+
     /// "Whenever [subject] becomes blocked by [n] or more creatures", once for each attacker so
     /// blocked ([CR 509.3e]): "the ability triggers if the creature blocks or is blocked by that
     /// many creatures when blockers are declared. Effects that add or remove blockers can also

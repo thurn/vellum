@@ -475,7 +475,8 @@ fn ahead<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Ahead<L> {
         && u32::from(s.player(player).lands_played())
             < crate::continuous::land_plays::land_plays(s, t, player)
         && !rule_change::prohibits_play_land_from_zone(s, t, player, OWN_HAND);
-    // A transforming card's back face is never cast: "A double-faced spell is cast with its
+    // A transforming card's back face is cast only for its front's More Than Meets the Eye cost
+    // ([`Face::converted_cost`]): "A double-faced spell is cast with its
     // front face up by default" (see [CR 712.8](https://yawgatog.com/resources/magic-rules/#R7128)).
     // A land is played, not cast (see [CR 305.1](https://yawgatog.com/resources/magic-rules/#R3051)).
     let castable = |slot: L::Slot, face: &Face| {
@@ -508,7 +509,9 @@ fn ahead<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Ahead<L> {
         for f in def.face_ixs() {
             let face = def.face(f);
             if castable(slot, face) {
-                ahead.add(spends.matched(face.cost), None);
+                // One cast converted has no mana cost of its own (see CR 702.162a).
+                let cost = face.converted_cost().unwrap_or(face.cost);
+                ahead.add(spends.matched(cost), None);
             }
             if land_drop
                 && face.playable()

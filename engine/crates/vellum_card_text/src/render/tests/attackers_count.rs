@@ -165,3 +165,31 @@ fn an_attack_on_a_player_says_how_many_only_where_it_counts() {
          Whenever this creature becomes blocked by three or more creatures, you gain 1 life."
     );
 }
+
+static ZOMBIES: crate::Filter = crate::Filter::Subtype(crate::Subtype::Zombie);
+static WITH_A_ZOMBIE: Trigger =
+    Trigger::attacks_with_at_least(Subject::This, 1, &ZOMBIES, Players::You);
+static WITH_TWO_ZOMBIES: Trigger =
+    Trigger::attacks_with_at_least(Subject::This, 2, &ZOMBIES, Players::You);
+static HERDER: CardDef = card(
+    "Test Herder",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
+        abilities: &[
+            Ability::triggered(&WITH_A_ZOMBIE).effect(&GAIN),
+            Ability::triggered(&WITH_TWO_ZOMBIES).effect(&GAIN),
+        ],
+        ..Face::EMPTY
+    }],
+);
+
+#[test]
+fn an_attack_beside_creatures_of_a_kind_counts_them_without_other() {
+    assert_eq!(
+        render(&HERDER),
+        "Whenever this creature and at least one Zombie attack, you gain 1 life.\n\
+         Whenever this creature and at least two Zombies attack, you gain 1 life."
+    );
+}

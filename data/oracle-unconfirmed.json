@@ -3332,5 +3332,27 @@
       "shown by the loyalty symbol in the ability's cost. This cost may be ",
       "modified by other effects.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Goldbug, Humanity's Ally",
+    "scenario": "a Vehicle that is itself a Human converts as it attacks alone",
+    "kind": "unproven",
+    "reason": [
+      "Forge's definition of Goldbug, Scrappy Scout counts only another ",
+      "attacking Human, so a Goldbug that is itself a Human and attacks alone ",
+      "doesn't trigger its ability. The Oracle text says \"at least one ",
+      "Human\" and not \"one other Human\", so Vellum counts Goldbug, as ",
+      "XMage does. No ruling settles which reading is right."
+    ],
+    "cr": [
+      "CR 508.3a (https://yawgatog.com/resources/magic-rules/#R5083a): \"An ",
+      "ability that reads 'Whenever [a creature] attacks, . . .' triggers if ",
+      "that creature is declared as an attacker. Similarly, 'Whenever [a ",
+      "creature] attacks [a player, planeswalker, or battle], . . .' triggers ",
+      "if that creature is declared as an attacker attacking that player or ",
+      "permanent. Such abilities won't trigger if a creature is put onto the ",
+      "battlefield attacking.\""
+    ]
   }
 ]

@@ -360,17 +360,17 @@ impl Ability {
     pub fn may_transform(&self) -> bool {
         self.data_effects().any(|effect| {
             effect.any(&|instruction| {
-                matches!(
-                    instruction,
-                    Effect::May {
-                        effect: Effect::Transform(_),
-                        ..
-                    } | Effect::If {
-                        condition: Condition::Did,
-                        then: Effect::Transform(_),
-                        otherwise: None,
-                    }
-                )
+                if let Effect::May { effect, .. }
+                | Effect::If {
+                    condition: Condition::Did,
+                    then: effect,
+                    otherwise: None,
+                } = instruction
+                {
+                    effect.turns_over().is_some()
+                } else {
+                    false
+                }
             })
         })
     }

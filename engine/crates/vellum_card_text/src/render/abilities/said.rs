@@ -84,6 +84,7 @@ pub(in crate::render) fn removes_its_source(body: Behavior) -> bool {
         Effect::Sacrifice(Objects::This)
             | Effect::ReturnToHand(Objects::This)
             | Effect::Transform(Objects::This)
+            | Effect::Keyword(vellum_card::KeywordEffect::Convert(Objects::This))
             | Effect::PutIntoLibrary {
                 objects: Objects::This,
                 ..

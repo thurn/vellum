@@ -149,25 +149,26 @@ pub(super) fn attack_trigger<L: Layout>(
         //
         // [CR 702.149a]: https://yawgatog.com/resources/magic-rules/#R702149a
         AttackTrigger::AttacksWithOther(filter) if whose(player) => {
-            let host = match trigger.subject {
-                Subject::AttachedTo => subject.attached_host(),
-                Subject::This
-                | Subject::A(_)
-                | Subject::Another(_)
-                | Subject::AttackingYouOrYourPlaneswalkers
-                | Subject::Carried(_)
-                | Subject::ThisOr(_) => subject.source,
-            };
+            let host = joint_attacker(trigger.subject, subject);
             host.filter(|&slot| {
                 attackers.contains(slot)
                     && has_other_attacker(subject, slot, attackers, filter, you, &words)
             })
             .map(|slot| of_attacker(s, slot, you))
         }
+        AttackTrigger::AttacksWithAtLeast(n, filter) if whose(player) => {
+            joint_attacker(trigger.subject, subject)
+                .filter(|&slot| {
+                    attackers.contains(slot)
+                        && matching_attackers(subject, attackers, filter, you, &words) >= n.into()
+                })
+                .map(|slot| of_attacker(s, slot, you))
+        }
         AttackTrigger::AbilityTriggers
         | AttackTrigger::PlayerAttacks(_)
         | AttackTrigger::AttacksWith(_)
-        | AttackTrigger::AttacksWithOther(_) => None,
+        | AttackTrigger::AttacksWithOther(_)
+        | AttackTrigger::AttacksWithAtLeast(..) => None,
     })
 }
 
@@ -745,6 +746,37 @@ fn players_attacked<L: Layout>(
         .ok()
         .and_then(L::Count::try_from_i64)
         .ok_or(Full::here())
+}
+
+/// The creature that "whenever [subject] and ... attack" is about: the one the ability's source is
+/// attached to, or the source itself.
+fn joint_attacker<L: Layout>(whose: Subject, subject: &MatchSubject<L>) -> Option<L::Slot> {
+    match whose {
+        Subject::AttachedTo => subject.attached_host(),
+        Subject::This
+        | Subject::A(_)
+        | Subject::Another(_)
+        | Subject::AttackingYouOrYourPlaneswalkers
+        | Subject::Carried(_)
+        | Subject::ThisOr(_) => subject.source,
+    }
+}
+
+/// How many of the creatures declared as `attackers` match `filter`, for "whenever [this] and at
+/// least one Human attack", among which the subject itself may be
+/// (see [CR 508.3a]): "An ability that reads “Whenever [a creature] attacks, . . .” triggers if that
+/// creature is declared as an attacker."
+///
+/// [CR 508.3a]: https://yawgatog.com/resources/magic-rules/#R5083a
+fn matching_attackers<L: Layout>(
+    subject: &MatchSubject<L>,
+    attackers: Bitboard<L::Slot>,
+    filter: &Filter,
+    you: Seat,
+    words: &impl Fn() -> Words,
+) -> u64 {
+    let (s, words) = (subject.state, words());
+    s.count_objects(attackers.filter(|it| filter.matches(s, subject.table, it, you, &words)))
 }
 
 /// Whether at least one declared attacker other than `host` passes `filter`, with `host`'s

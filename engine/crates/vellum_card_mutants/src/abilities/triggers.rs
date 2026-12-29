@@ -127,6 +127,19 @@ fn duration(trigger: &Trigger) -> Option<(&'static str, Kind, String, Trigger)> 
 /// it is no count a card prints.
 fn attackers_declared(trigger: &Trigger) -> Vec<(&'static str, Kind, String, Trigger)> {
     use vellum_card::Declared;
+    if let TriggerEvent::AttacksWithAtLeast(n, filter) = trigger.event {
+        // The text prints a number of 1 or more.
+        return (n.checked_sub(1).filter(|&fewer| fewer > 0).into_iter())
+            .chain([n + 1])
+            .map(|n| {
+                let event = TriggerEvent::AttacksWithAtLeast(n, filter);
+                let changed = Trigger { event, ..*trigger };
+                let name = format!("at least {n}");
+                let field = "trigger attackers declared";
+                (field, Kind::TriggerEvent, name, changed)
+            })
+            .collect();
+    }
     let (declared, event): (Declared, fn(Declared) -> TriggerEvent) = match trigger.event {
         TriggerEvent::AttacksWith(declared) => (declared, TriggerEvent::AttacksWith),
         TriggerEvent::PlayerAttacks(declared) if declared != Declared::ANY => {
