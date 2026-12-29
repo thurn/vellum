@@ -2100,6 +2100,7 @@ choice-many-search
 choice-many-target
 choice-may-pay
 choice-may-search
+choice-nonbasic-land-type
 choice-optional-mode
 choice-overload
 choice-pay

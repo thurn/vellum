@@ -120,7 +120,24 @@ fn searchable_space(prompt: &PromptView, input: &HudIn, bar: &Element) -> Rect {
         space.height = (foot - top).max(0.0);
         space.y = top;
     }
+    if prompt.is(Purpose::NonbasicLandType) {
+        leave_stack_visible(&mut space, input);
+    }
     space
+}
+
+/// Keep the resolving spell or ability readable beside its choices, as Arena does with
+/// the five colors (`UrGalw_f35w` 20:52.0).
+fn leave_stack_visible(space: &mut Rect, input: &HudIn) {
+    if let Some(left) = input
+        .placement_scene
+        .and_then(|scene| scene.stack_left_in(*space))
+    {
+        let beside = left - space::S - space.x;
+        if beside >= size::ENTRY_HEIGHT {
+            space.width = space.width.min(beside);
+        }
+    }
 }
 
 /// Framed search panel for card names and creature types: a `"Filter..."` text field above a
@@ -250,17 +267,8 @@ fn entries_column(
 ) -> Element {
     let portrait = portrait(input);
     let mut space = catalog_space(input, if portrait { bar_top(bar) } else { None });
-    // The resolving ability stays readable beside the five colors (UrGalw_f35w
-    // 20:52.0). On a narrow phone the usual minimum width covers its left edge.
-    if purpose == Purpose::Color
-        && let Some(left) = input
-            .placement_scene
-            .and_then(|scene| scene.stack_left_in(space))
-    {
-        let beside = left - space::S - space.x;
-        if beside >= size::ENTRY_HEIGHT {
-            space.width = space.width.min(beside);
-        }
+    if purpose == Purpose::Color {
+        leave_stack_visible(&mut space, input);
     }
     let rows = (entries.iter().enumerate()).map(|(index, words)| {
         let index = u16::try_from(index).unwrap_or(u16::MAX);

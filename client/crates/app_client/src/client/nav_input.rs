@@ -44,6 +44,7 @@
 
 use app_screens::screens::Screen;
 use game_hud::hud::inspector::Message as InspectorMessage;
+use game_hud::prompts::catalog;
 use kit_frame::frame::{Place, Wake};
 use kit_scene::focus_search::{self, Direction};
 use kit_scene::input::KeyResponse;
@@ -307,6 +308,21 @@ impl Client {
     /// keeps its own meaning, such as Back.
     pub(super) fn cancel(&mut self) -> Option<KeyResponse<Action>> {
         if self.put_back() {
+            return Some(KeyResponse::Handled);
+        }
+        // Back clears a catalog search before leaving the field. The choice is still open.
+        if self.screen_shown(Screen::Game)
+            && self.features.sheet.is_none()
+            && self.features.inspector().pinned_slot().is_none()
+            && self
+                .features
+                .prompts
+                .answerable_prompt()
+                .is_some_and(catalog::is_searchable)
+            && !self.field(catalog::FIELD).text.is_empty()
+        {
+            self.layer.focus_field(catalog::FIELD);
+            self.edit(kit_ui::layout::Edit::Replace(""));
             return Some(KeyResponse::Handled);
         }
         // The text field being edited takes every key but this one, which leaves it.

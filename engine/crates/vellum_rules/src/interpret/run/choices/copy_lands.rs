@@ -6,6 +6,7 @@
 
 use vellum_card::{ChosenKind, Keywords, Objects, Types};
 use vellum_kernel::effects::LayerChange;
+use vellum_kernel::event::Event;
 
 use crate::bitboard::Bitboard;
 use crate::interpret::choices;
@@ -37,6 +38,13 @@ pub(super) fn instruction<L: Layout>(
         ChosenKind::NonbasicLandType,
         Bitboard::single(model_slot),
     )?;
+
+    // Announce the choice even if no lands match (see CR 608.2d): "the player announces
+    // these while applying the effect."
+    game.sink.note(Event::ValueChosen {
+        player: controller,
+        value: chosen,
+    });
 
     // Snapshot the model's copiable values and freeze the matching lands before any land
     // becomes a copy (see CR 613.1a, see CR 707.2), even if the model is one of those lands.

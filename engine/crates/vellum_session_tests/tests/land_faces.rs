@@ -212,3 +212,63 @@ fn a_second_land_stays_in_the_active_players_row_until_the_permission_expires() 
         );
     }
 }
+
+/// The type is public even when the deck has no card with that printed subtype. A recording
+/// can check the controls but cannot tell whether the announcement reached the other seat.
+#[test]
+fn both_seats_see_the_nonbasic_type_and_the_land_become_a_copy() {
+    use vellum_cards::names::{ISLAND, MARCH_FROM_VELIS_VEL, PLANAR_NEXUS};
+    use vellum_scenario::prelude::{ME, Resolve};
+    use vellum_session::script::{Act, Notice};
+
+    const BOARD: Scenario = Scenario::new("choose an unprinted land type")
+        .permanents(
+            P0,
+            &[
+                Permanent::new(ISLAND),
+                Permanent::new(ISLAND),
+                Permanent::new(ISLAND),
+                Permanent::new(PLANAR_NEXUS).tapped(),
+                Permanent::new(GRIZZLY_BEARS),
+            ],
+        )
+        .hand(P0, &[MARCH_FROM_VELIS_VEL])
+        .actions(&[
+            ME.casts(MARCH_FROM_VELIS_VEL),
+            Resolve,
+            ME.chooses_named("Power-Plant"),
+            ME.controls(GRIZZLY_BEARS, 2),
+        ]);
+    let frames = common::views(&BOARD, |_, _, _| {});
+    for (seat, chooser) in [(0, Side::YOU), (1, Side::OPPONENT)] {
+        let land = frames
+            .iter()
+            .flat_map(|pair| &pair[seat].objects)
+            .find(|o| o.name.as_deref() == Some(PLANAR_NEXUS))
+            .unwrap();
+        assert_eq!(
+            land.type_line.as_deref(),
+            Some("Land — All nonbasic land types")
+        );
+        let choices: Vec<_> = frames
+            .iter()
+            .filter_map(|pair| pair[seat].script.as_ref())
+            .flat_map(|script| script.beats.iter().flatten())
+            .filter_map(|step| match &step.act {
+                Act::Announce {
+                    notice: Notice::Chosen { player, value },
+                } => Some((*player, value.as_str())),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(choices, [(chooser, "Power-Plant")]);
+        let copy = frames.last().unwrap()[seat]
+            .objects
+            .iter()
+            .find(|o| o.slot == land.slot)
+            .unwrap();
+        assert_eq!(copy.name.as_deref(), Some(GRIZZLY_BEARS));
+        assert!(copy.tapped);
+        assert_eq!(copy.owner, land.owner);
+    }
+}

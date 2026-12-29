@@ -1675,6 +1675,13 @@
       "clicks": ["press option 0"]
     },
     {
+      "name": "choice-nonbasic-land-type",
+      "board": "choice-nonbasic-land-type",
+      "until": "first chooseObject decision for seat 0",
+      "where": ["prompt nonbasic-land-type"],
+      "clicks": ["entry 0", "press confirm"]
+    },
+    {
       "name": "choice-energy-payment",
       "board": "choice-energy-payment",
       "until": "first mode decision for seat 0",

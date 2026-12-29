@@ -1,8 +1,9 @@
-//! Boards on which a spell is copied for players as well as permanents.
+//! Boards where spells or permanents become copies.
 
 use vellum_card_names::names::{
     DOUBLE_VISION, GRIZZLY_BEARS, IRAXXA_EMPRESS_OF_MARS, ISLAND, LIGHTNING_BOLT, LLANOWAR_ELVES,
-    MOTHER_OF_RUNES, MOUNTAIN, ORNITHOPTER, PLAINS, RADIATE, WRENNS_RESOLVE,
+    MARCH_FROM_VELIS_VEL, MOTHER_OF_RUNES, MOUNTAIN, ORNITHOPTER, PLAINS, PLANAR_NEXUS, RADIATE,
+    WRENNS_RESOLVE,
 };
 use vellum_engine::{DecisionKind, TurnStep};
 use vellum_scenario::{Action, P0, P1, Pick, Scenario};
@@ -10,6 +11,14 @@ use vellum_scenario::{Action, P0, P1, Pick, Scenario};
 use super::shorthand::LANDS;
 
 pub(super) const COPIES: &[Scenario] = &[
+    // The model is the only legal target. The land matches even a type absent from the deck.
+    Scenario::new("choice-nonbasic-land-type")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &[ISLAND, ISLAND, ISLAND, PLANAR_NEXUS, GRIZZLY_BEARS])
+        .hand(P0, &[MARCH_FROM_VELIS_VEL, ISLAND])
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+        .actions(&[Action::cast(P0, MARCH_FROM_VELIS_VEL), Action::Resolve]),
     // Only the cast from exile triggers Iraxxa. Double Vision copies the hand spell
     // without casting the copy. Both players can respond while the trigger is on top.
     Scenario::new("paradox")

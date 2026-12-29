@@ -3945,6 +3945,11 @@ recordings do not show them.
   card types in one row of tiles under it. A tile shows the type's icon over its
   name. A narrow phone window puts the row on two lines. The words are those of
   any choice of a card type.
+- **Words: choosing a nonbasic land type.** Under “Choose Nonbasic Land Type”
+  the prompt asks “Choose a nonbasic land type.” The searchable list includes
+  every nonbasic land type, even those absent from the game. Back clears the
+  filter. No type starts selected. Choose a row and press “Submit 1” to confirm
+  it. Both players see the chosen type as the spell resolves.
 - **Words: choosing among opponents.** With several opponents, the avatar
   chooser offers only opponents. It asks "Choose an opponent." With one opponent
   the choice is automatic.

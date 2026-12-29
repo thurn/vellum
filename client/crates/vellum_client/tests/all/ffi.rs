@@ -340,6 +340,34 @@ fn replay_config(data_dir: &CString) -> VellumConfig {
     }
 }
 
+/// Layout checks cannot tell whether Back edits the search or sends an answer to the session.
+/// The recording accepts only a choice of Cave followed by confirmation.
+#[test]
+#[allow(unsafe_code)]
+fn back_clears_the_land_type_search_before_confirmation() {
+    let mut app = app::TestApp::replay(&folder("ffi-land-type"), "choice-nonbasic-land-type");
+    app.wait_for("the land types", |app| app.can_press("Cave"));
+    assert!(!app.can_press("Submit 0"));
+    assert!(!app.shows("Decline"));
+    app.type_text("power");
+    assert!(app.can_press("Power-Plant"));
+    assert!(!app.shows("Cave"));
+    // SAFETY: the test owns the live app on this thread until it drops.
+    unsafe { press(app.app, key_value(KeyCode::Escape)) };
+    app.wait_for("the unfiltered list", |app| app.can_press("Cave"));
+    assert!(!app.can_press("Submit 1"));
+    app.click("Cave");
+    app.wait_for("confirmation", |app| app.can_press("Submit 1"));
+    app.click("Submit 1");
+    app.wait_for("the land to become a copy", |app| {
+        app.names()
+            .iter()
+            .filter(|name| *name == "Grizzly Bears")
+            .count()
+            == 2
+    });
+}
+
 /// A layout check cannot tell whether Back sends an answer. Replay the recorded changes
 /// through the host and check that the full balance is still available after Back.
 #[test]

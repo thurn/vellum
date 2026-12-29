@@ -803,6 +803,11 @@
       "at": "end",
       "shows": "Choose Basic Land Type"
     },
+    "Words: choosing a nonbasic land type": {
+      "recording": "choice-nonbasic-land-type",
+      "at": "prompt:3",
+      "shows": "Choose Nonbasic Land Type"
+    },
     "Words: choosing a card type": {
       "recording": "fertile-imagination/naming-creature-makes-two-saprolings-per-creature-card-ask-1",
       "at": "end",

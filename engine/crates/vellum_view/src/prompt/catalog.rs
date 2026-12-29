@@ -30,7 +30,7 @@ pub struct Catalog {
     mana: Option<ManaSelection>,
     /// The cards the prompt holds up over the entries: the hand looked at before a choice of a
     /// card type or a card name (`looked_at`), or the land that asks for its type
-    /// (`land_that_asks`).
+    /// (`land_that_asks`), or the creature the lands will copy.
     about: Vec<ObjectId>,
     /// The confirm button's words, `{picked}` still to fill.
     confirm: Msg,
@@ -91,6 +91,16 @@ impl Catalog {
             about: match purpose {
                 Purpose::CardType | Purpose::CardName => looked_at(table),
                 Purpose::BasicLandType => land_that_asks(table),
+                // The list can cover the target on the battlefield. Keep its face above the
+                // filter while the player chooses which lands will copy it.
+                Purpose::NonbasicLandType => table
+                    .d
+                    .and_then(|d| d.about.sole())
+                    .and_then(|slot| table.object(ObjectId(slot.num())))
+                    .filter(|o| o.zone == ZoneName::Battlefield && o.name.is_some())
+                    .map(|o| o.slot)
+                    .into_iter()
+                    .collect(),
                 _ => Vec::new(),
             },
             confirm: decision.prompt.words.confirm.clone(),
