@@ -42,6 +42,10 @@ pub(super) fn combat_words(what: Governed) -> String {
         Governed::AttackDespiteDefender(_) => {
             "with creatures that can attack as though they didn't have defender".to_owned()
         }
+        Governed::AttackDespiteDefenderAgainst(_) => {
+            "with a creature that can attack some players as though it didn't have defender"
+                .to_owned()
+        }
         Governed::AssignsCombatDamage { by, .. } => by.words().to_owned(),
         Governed::MustAttack(_) => "with creatures that attack each combat if able".to_owned(),
         Governed::BlocksAnyIfAble(_) => "with creatures that block if able".to_owned(),

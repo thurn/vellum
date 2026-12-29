@@ -621,6 +621,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::BlockAdditionalAmount(..)
         | Governed::BlockThoughTapped(_)
         | Governed::AttackDespiteDefender(_)
+        | Governed::AttackDespiteDefenderAgainst(_)
         | Governed::TakeStep(_)
         | Governed::TakePhase(_)
         | Governed::LegendRule(_)

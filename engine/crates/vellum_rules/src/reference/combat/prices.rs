@@ -109,14 +109,12 @@ impl Prices {
         let mut limited: Vec<Place<L>> = Vec::new();
         for (walker, d) in s.permanents_with_derived() {
             if d.types.contains(Types::BATTLE) {
-                if combat::battles::attackable(s, walker)
-                    && !(s.protector(walker))
-                        .is_some_and(|player| barred.protectors.contains(player))
-                {
+                if combat::battles::attackable(s, walker) && !barred.bars_battle(s, walker) {
                     costs.push(on);
                 }
             } else if d.types.contains(Types::PLANESWALKER)
                 && may_attack(d.controller)
+                && !barred.players_only
                 && !combat::cant_be_attacked(s, t, walker)
             {
                 let place = AttackTarget::Planeswalker(walker);

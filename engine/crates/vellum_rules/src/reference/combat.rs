@@ -180,7 +180,7 @@ fn attacks_permanent<L: Layout>(
         .filter(|(walker, d)| {
             whose.contains(d.controller)
                 && s.defending_players().contains(d.controller)
-                && !barred.players.contains(d.controller)
+                && !barred.bars_planeswalker(d.controller)
                 && d.types.contains(Types::PLANESWALKER)
                 && !d.types.contains(Types::BATTLE)
                 && !combat::cant_be_attacked(s, t, *walker)

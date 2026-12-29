@@ -372,6 +372,10 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
             out.extend(affected_combat(o, is_static, G::AttackDespiteDefender));
             out
         }
+        G::AttackDespiteDefenderAgainst(_) => vec![(
+            "any defending player".to_owned(),
+            G::AttackDespiteDefender(Objects::This),
+        )],
         G::BlockedBy { attackers, by } => {
             let mut out = blocked_by_neighbours(attackers, by);
             out.extend(affected_combat(attackers, is_static, |attackers| {

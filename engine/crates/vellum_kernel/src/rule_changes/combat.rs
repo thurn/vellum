@@ -230,6 +230,12 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             }
             for_controller(rule, RuleKind::IgnoresDefender)
         }
+        Governed::AttackDespiteDefenderAgainst(players) => {
+            if players != Players::DefendingPlayer && players.needs_a_resolution() {
+                return Err(Unchecked::Players);
+            }
+            for_controller(rule, RuleKind::IgnoresDefenderAgainst)
+        }
         // Of the creature with the ability, of the one that is enchanted or equipped by the
         // permanent with it ("Enchanted creature attacks each combat if able."), or of the
         // creatures an effect names as it resolves ("target creature attacks this turn if able",

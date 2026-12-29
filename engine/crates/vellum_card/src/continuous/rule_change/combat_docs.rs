@@ -153,6 +153,15 @@
 //! [CR 702.3b]). Made with [`When::AsUsual`]. Drowsing Tyrannodon (with a condition), Wall
 //! of One Thousand Cuts (this turn), High Alert, Assault Formation.
 //!
+//! # `AttackDespiteDefenderAgainst`
+//!
+//! The creature with this static ability can attack the players `Players` names as though it
+//! didn't have defender (see [CR 702.3b], [CR 508.1c]). Defender is waived only when attacking
+//! those players themselves, not other players, planeswalkers or battles. When the ability also
+//! has a condition that names [`crate::Players::DefendingPlayer`], both the condition and
+//! `Players` are read for each defending player individually. Made with [`When::AsUsual`].
+//! Weathered Sentinels.
+//!
 //! # `MustAttack`
 //!
 //! "[Objects] attacks each combat if able": a requirement of each of these creatures

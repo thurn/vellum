@@ -85,13 +85,14 @@ fn at_host<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, host: Seat) ->
     }
     let free = |target| attacks_for_free(s, t, slot, target).is_ok_and(|free| free);
     let player = !barred.alone.contains(host) && free(AttackTarget::Player(host));
-    let walker = s.permanents_with_derived().any(|(walker, d)| {
-        d.controller == host
-            && d.types.contains(Types::PLANESWALKER)
-            && !d.types.contains(Types::BATTLE)
-            && !combat::cant_be_attacked(s, t, walker)
-            && free(AttackTarget::Planeswalker(walker))
-    });
+    let walker = !barred.players_only
+        && s.permanents_with_derived().any(|(walker, d)| {
+            d.controller == host
+                && d.types.contains(Types::PLANESWALKER)
+                && !d.types.contains(Types::BATTLE)
+                && !combat::cant_be_attacked(s, t, walker)
+                && free(AttackTarget::Planeswalker(walker))
+        });
     let attacking = if player {
         PlayerSet::only(host)
     } else if walker {

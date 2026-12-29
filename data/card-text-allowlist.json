@@ -19854,5 +19854,22 @@
     "extra": [
       "permanent"
     ]
+  },
+  "Selvala's Stampede": {
+    "reason": "wording",
+    "note": "RevealUntilCounted and ChooseCards render as revealing until X creature cards where X is the number of wild votes, putting them onto the battlefield, shuffling the rest back, and choosing up to X permanent cards from hand to put onto the battlefield, which states the same effect as Oracle text.",
+    "missing": [
+      "may",
+      "shuffle"
+    ],
+    "extra": [
+      "1",
+      "among",
+      "back",
+      "control",
+      "owner",
+      "up"
+    ],
+    "order": "vote, reveal, reveal, vote, shuffle, vote -> vote, reveal, reveal, vote, vote"
   }
 }

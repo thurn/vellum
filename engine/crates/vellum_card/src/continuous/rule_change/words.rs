@@ -380,6 +380,7 @@ impl RuleChange {
                 | Governed::BlocksShadow(_)
                 | Governed::BlockDespiteLandwalk(_)
                 | Governed::AttackDespiteDefender(_)
+                | Governed::AttackDespiteDefenderAgainst(_)
                 | Governed::AssignsCombatDamage { .. }
                 | Governed::MustAttack(_)
                 | Governed::BlocksAnyIfAble(_)

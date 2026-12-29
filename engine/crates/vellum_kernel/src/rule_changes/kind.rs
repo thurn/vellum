@@ -348,6 +348,12 @@ pub enum RuleKind {
     ///
     /// [CR 702.3b]: https://yawgatog.com/resources/magic-rules/#R7023b
     IgnoresDefender,
+    /// The creature this is about can attack only the named players as though it didn't have
+    /// defender (see [CR 702.3b], see [CR 508.1c]): asked of the creature for each defending player.
+    ///
+    /// [CR 702.3b]: https://yawgatog.com/resources/magic-rules/#R7023b
+    /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
+    IgnoresDefenderAgainst,
     /// The permanent this is about may stay tapped: its controller chooses whether it untaps
     /// during their untap step (see CR 502.3), as "You may choose not to untap this artifact
     /// during your untap step." says.

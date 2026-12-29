@@ -124,6 +124,33 @@ static FORBIDDEN_TYRANNODON: CardDef = creature!(
     ],
 );
 
+static WAIVE_AGAINST_ATTACKERS: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::AttackDespiteDefenderAgainst(Players::DefendingPlayer),
+    when: When::AsUsual,
+};
+
+/// Weathered Sentinels' selective defender waiver.
+static SENTINELS: CardDef = creature!(
+    "Test Sentinels",
+    2,
+    5,
+    Keywords::DEFENDER,
+    &[Ability::rule_change(&WAIVE_AGAINST_ATTACKERS)
+        .only_if(&Condition::AttackedYouLastTurn(Players::DefendingPlayer))],
+);
+
+/// A plain planeswalker to verify selective defender waivers only allow attacking players.
+static WALKER: CardDef = vellum_card::definition::card(
+    "Test Walker",
+    &[Face {
+        types: Types::PLANESWALKER,
+        loyalty: Some(4),
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &TYRANNODON,
     &CUTS_WALL,
@@ -132,6 +159,8 @@ static CARDS: CardTable = CardTable::new(&[
     &BEAR,
     &GLOBAL_WAIVER,
     &FORBIDDEN_TYRANNODON,
+    &SENTINELS,
+    &WALKER,
 ]);
 
 const DECK: &Decklist = &[
@@ -142,6 +171,8 @@ const DECK: &Decklist = &[
     (2, "Test Bear"),
     (1, "Test High Alert"),
     (1, "Test Forbidden Tyrannodon"),
+    (2, "Test Sentinels"),
+    (1, "Test Walker"),
 ];
 
 fn refresh(g: &mut Game) {
@@ -320,5 +351,68 @@ fn render_defender_waiver_forms() {
     assert!(
         alert.contains("Each creature you control can attack as though it didn't have defender."),
         "got:\n{alert}"
+    );
+    let sentinels = vellum_card_text::render_face(&SENTINELS, vellum_card::FaceIx::FRONT);
+    assert!(
+        sentinels.contains(
+            "This creature can attack players who attacked you during their last turn as though \
+             it didn't have defender."
+        ),
+        "got:\n{sentinels}"
+    );
+}
+
+#[test]
+fn attack_despite_defender_against_waives_only_for_eligible_players() {
+    let (mut g, mine, theirs) = board(&[SENTINELS.name], &[BEAR.name, WALKER.name]);
+    let sentinels = mine[0];
+    let bear = theirs[0];
+    let walker = theirs[1];
+
+    // Opponent has not attacked yet: defender stops Sentinels.
+    assert!(combat_rules::defender_stops(&g.s, &g.t, sentinels));
+    let obs = observe(&g.s, &g.t, &mut g.x, g.me);
+    assert_eq!(
+        attack_refusal(obs, &g.t, sentinels),
+        Some(Refusal::CantAttack)
+    );
+
+    // Opponent's turn: they attack P0 with Bear.
+    g.at(g.them, TurnStep::BeginningOfCombat);
+    let _ = g.decide();
+    g.pick(Opt::Attack {
+        slot: bear,
+        band: None,
+    });
+    // Pass blockers, then advance through End and Cleanup into P0's turn so
+    // `Count::AttackedPlayersOwnTurn` carries over.
+    g.pick(Opt::Done);
+    let next_turn = g.s.turn().number() + 1;
+    g.at(g.them, TurnStep::End);
+    for _ in 0..8 {
+        if g.s.turn().number() >= next_turn {
+            break;
+        }
+        g.pick(Opt::Pass);
+    }
+    assert_eq!(g.s.turn().active(), g.me);
+
+    // Now it is P0's turn: P1 attacked P0 on their last turn.
+    enter_declare_attackers(&mut g);
+    assert!(!combat_rules::defender_stops(&g.s, &g.t, sentinels));
+    verify_all_paths(&g.s, &g.t);
+    g.pick(Opt::Attack {
+        slot: sentinels,
+        band: None,
+    });
+    // Because only P1 (not P1's planeswalker) is a legal attack target, Sentinels aims at P1
+    // without offering the planeswalker.
+    assert_ne!(
+        g.s.object(sentinels).attack_target(),
+        Some(crate::facade::state::AttackTarget::Planeswalker(walker))
+    );
+    assert_eq!(
+        g.s.object(sentinels).attack_target(),
+        Some(crate::facade::state::AttackTarget::Player(g.them))
     );
 }

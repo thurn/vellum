@@ -95,6 +95,11 @@ impl Ctx {
                 )
             }
             Governed::AttackDespiteDefender(objects) => self.attack_despite_defender(objects, ""),
+            Governed::AttackDespiteDefenderAgainst(players) => {
+                let this = self.objects(Objects::This);
+                let who = self.player(players);
+                format!("{this} can attack {who} as though it didn't have defender")
+            }
             Governed::MustAttack(objects) => self.attacks_if_able(objects, "each combat"),
             Governed::BlocksAnyIfAble(objects) => self.blocks_any_if_able(objects, "each combat"),
             what @ Governed::BlocksIfAble { .. } => self.blocks_if_able(what),

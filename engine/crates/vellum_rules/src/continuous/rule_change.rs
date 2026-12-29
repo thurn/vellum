@@ -62,8 +62,9 @@ mod zone;
 
 use composed::accepts_composed;
 pub(crate) use conditions::maker_of;
-use conditions::own_condition_holds_against;
-pub(super) use conditions::{any_maker_holds, in_a_scene, own_condition_holds};
+pub(super) use conditions::{
+    any_maker_holds, in_a_scene, own_condition_holds, own_condition_holds_against,
+};
 use spells_of::spells_of;
 
 pub(crate) use blocking::{can_block_any_number, cant_block};
@@ -483,10 +484,13 @@ pub(crate) fn cant_attack<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot)
     let of_kind = t.rules_of(RuleKind::CantAttack);
     let barred = attackable::barred_by_permanents(s, t, slot);
     let may_face = |player| !attack_forbidden(s, t, slot, player, of_kind);
+    let has_target = (s.defending_players()).any(|player| {
+        may_face(player) && attackable::may_attack_player_or_walker(s, t, barred, player)
+    }) || (!barred.players_only
+        && !barred.unattackable().is_empty()
+        && attackable::battle_left(s, may_face));
     restricted_by_an_effect(s, slot, of_kind)
-        || !((s.defending_players()).any(|player| {
-            may_face(player) && attackable::may_attack_player_or_walker(s, t, barred, player)
-        }) || (!barred.unattackable().is_empty() && attackable::battle_left(s, may_face)))
+        || !has_target
         || super::combat_rules::forbidden_by_a_permanent(s, t, slot)
         || super::combat_rules::attached_ban(s, t, slot, of_kind)
 }
@@ -537,7 +541,7 @@ pub(crate) fn attack_refusal<L: Layout>(
     if super::combat_rules::forbidden_by_a_permanent(s, t, slot) {
         return Some(crate::decision::Refusal::CantAttack);
     }
-    let barred = attackable::barred_by_permanents(s, t, slot).unattackable();
+    let barred = attackable::barred_by_permanents(s, t, slot);
     if !barred.is_empty() && cant_attack(s, t, slot) {
         return Some(crate::decision::Refusal::CantAttack);
     }

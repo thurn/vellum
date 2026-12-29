@@ -22,6 +22,7 @@ pub(crate) use outcome::Outcome;
 pub(crate) mod distinct;
 mod paid;
 mod players;
+pub(crate) use players::static_players_against;
 mod registers;
 mod related;
 mod rounding;

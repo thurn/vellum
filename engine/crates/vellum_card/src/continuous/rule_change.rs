@@ -271,6 +271,8 @@ pub enum Governed {
     BlockDespiteLandwalk(Objects),
     /// "Can attack as though it didn't have defender". [Rules](combat_docs#attackdespitedefender).
     AttackDespiteDefender(Objects),
+    /// Ignore defender only against those players. [Rules](combat_docs#attackdespitedefenderagainst).
+    AttackDespiteDefenderAgainst(Players),
     /// "[Objects] attacks each combat if able". [Rules](combat_docs#mustattack).
     MustAttack(Objects),
     /// "[Objects] blocks this turn if able", whatever it blocks. [Rules](combat_docs#blocksanyifable).

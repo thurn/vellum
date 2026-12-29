@@ -16771,5 +16771,23 @@
       "ability that reads 'Whenever [a player] attacks, . . .' triggers if ",
       "one or more creatures that player controls are declared as attackers.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fall from Favor",
+    "scenario": "Stays tapped when there is no monarch",
+    "reason": [
+      "FallFromFavor guards DontUntapInControllersUntapStepEnchantedEffect ",
+      "with MonarchIsSourceControllerCondition (whether the Aura's controller ",
+      "is the monarch) instead of checking that the enchanted creature's ",
+      "controller is not the monarch. When there is no monarch, XMage wrongly ",
+      "untaps the enchanted creature while Forge and Vellum keep it tapped."
+    ],
+    "code": "Mage.Sets/src/mage/cards/f/FallFromFavor.java#FallFromFavor",
+    "cr": [
+      "CR 726.1 (https://yawgatog.com/resources/magic-rules/#R7261): \"The ",
+      "monarch is a designation a player can have. There is no monarch in a ",
+      "game until an effect instructs a player to become the monarch.\""
+    ]
   }
 ]

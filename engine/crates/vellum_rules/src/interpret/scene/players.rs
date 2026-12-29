@@ -13,7 +13,40 @@ use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::ids::Seat;
 use crate::layout::{Layout, TargetRow as _};
-use crate::state::{LastKnown, ObjectRef, Zone, ZoneKey};
+use crate::state::{LastKnown, ObjectRef, State, TriggerInfo, TriggeredAbility, Zone, ZoneKey};
+use crate::table::GameTable;
+
+/// Evaluates `players` for a static ability of the permanent in `slot` with `attacked`, if given,
+/// as [`Players::DefendingPlayer`] (see [CR 508.1c], see [CR 508.5]).
+///
+/// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
+/// [CR 508.5]: https://yawgatog.com/resources/magic-rules/#R5085
+#[cold]
+#[inline(never)]
+pub(crate) fn static_players_against<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    players: Players,
+    attacked: Option<Seat>,
+) -> PlayerSet {
+    let (card, face) = s.definition(slot).record(t);
+    let mut subject = super::super::ability_of(
+        s,
+        slot,
+        card,
+        face,
+        TriggeredAbility::own(vellum_card::AbilityIx::new(0)),
+    );
+    if let Some(player) = attacked {
+        subject.info = TriggerInfo::new(
+            subject.of.source,
+            player,
+            <L::Count as vellum_kernel::Number>::ZERO,
+        );
+    }
+    super::super::without_resolution(s, t, &subject, None, |scene| scene.players(players))
+}
 
 impl<L: Layout> Scene<'_, L> {
     /// The owners of `objects` as a shuffle of them asks, which include the owner of one that

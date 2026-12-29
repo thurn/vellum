@@ -37,6 +37,36 @@ impl Ctx {
         Some(costs.replacen(" cost ", " this turn cost ", 1))
     }
 
+    /// Wording for conditional static rules whose condition folds into the clause itself.
+    fn special_rule_condition(
+        &mut self,
+        condition: Option<Condition>,
+        rule: &RuleChange,
+        text: &str,
+    ) -> Option<String> {
+        if matches!(
+            rule.what,
+            Governed::AttackDespiteDefenderAgainst(Players::DefendingPlayer)
+        ) && condition == Some(Condition::AttackedYouLastTurn(Players::DefendingPlayer))
+        {
+            return Some(format!(
+                "{} can attack players who attacked you during their last turn as though it \
+                 didn't have defender",
+                self.objects(Objects::This)
+            ));
+        }
+        if let Some(Condition::Not(Condition::IsPlayer(
+            Players::ControllerOf(Objects::AttachedTo),
+            among,
+        ))) = condition
+            && rule.when == When::Never
+            && matches!(rule.what, Governed::UntapInUntapStep(Objects::AttachedTo))
+        {
+            return Some(format!("{text} unless that player is {}", self.player(*among)));
+        }
+        None
+    }
+
     /// Oracle puts the turn after an opponent's restriction ("your opponents can't cast
     /// spells during your turn"). Other conditions retain the usual "as long as" wording.
     pub(super) fn rule_condition(
@@ -45,6 +75,9 @@ impl Ctx {
         rule: &RuleChange,
         text: String,
     ) -> (Option<Condition>, String) {
+        if let Some(special) = self.special_rule_condition(condition, rule, &text) {
+            return (None, special);
+        }
         // "This creature can't attack or block unless you control another Giant.": a ban on
         // attacking or blocking that is lifted while a condition holds. "This creature can't be
         // blocked unless defending player controls three or more creatures ..." is one too.

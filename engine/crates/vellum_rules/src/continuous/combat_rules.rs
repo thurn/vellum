@@ -19,6 +19,7 @@ use super::rule_change::{
 mod blocked_by;
 mod counted_cost;
 mod counter_tax;
+mod defender_against;
 mod landwalk;
 mod named_player;
 pub(crate) mod phyrexian;
@@ -37,6 +38,7 @@ pub(crate) use blocked_by::{one_blocker_requirements, refuses_blocker};
 pub(crate) use counter_tax::{
     attacks_for_free, tax_per_counter, tax_per_counter_in_force, tax_per_counter_possible,
 };
+pub(crate) use defender_against::{defender_waived_against, partial_defender_waiver};
 pub(crate) use landwalk::blocks_despite_landwalk;
 pub(crate) use named_player::must_attack_named_player;
 pub(crate) use reach::reaches;
@@ -251,7 +253,11 @@ pub fn defender_stops<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> 
         return false;
     }
     let of_kind = t.rules_of(RuleKind::IgnoresDefender);
-    of_kind.is_empty() || !ignores_defender(s, t, slot, of_kind)
+    if !of_kind.is_empty() && ignores_defender(s, t, slot, of_kind) {
+        return false;
+    }
+    let against = t.rules_of(RuleKind::IgnoresDefenderAgainst);
+    against.is_empty() || defender_waived_against(s, t, slot).is_empty()
 }
 
 /// Whether an [`RuleKind::IgnoresDefender`] rule in force on `slot` waives defender: its own
@@ -261,7 +267,12 @@ pub fn defender_stops<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> 
 /// didn't have defender.").
 #[cold]
 #[inline(never)]
-fn ignores_defender<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, of_kind: Rules) -> bool {
+pub(super) fn ignores_defender<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    of_kind: Rules,
+) -> bool {
     any_rule_in_force(s, t, slot, of_kind, &mut |_, _, _| true)
 }
 

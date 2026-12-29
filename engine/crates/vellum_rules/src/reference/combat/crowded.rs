@@ -154,12 +154,10 @@ fn places<L: Layout>(s: &State<L>, t: &GameTable) -> Vec<Place<L>> {
 fn barred<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, place: &Place<L>) -> bool {
     let barred = combat::attackable::barred(s, t, slot);
     match place.target {
-        AttackTarget::Player(player) => barred.unattackable().contains(player),
-        AttackTarget::Planeswalker(walker) => barred.players.contains(s.controller(walker)),
-        AttackTarget::Battle(battle) => {
-            (s.protector(battle)).is_some_and(|player| barred.protectors.contains(player))
-        }
         AttackTarget::Removed | AttackTarget::RemovedPlaneswalker(_) => true,
+        target @ (AttackTarget::Player(_)
+        | AttackTarget::Planeswalker(_)
+        | AttackTarget::Battle(_)) => barred.bars(s, target),
     }
 }
 

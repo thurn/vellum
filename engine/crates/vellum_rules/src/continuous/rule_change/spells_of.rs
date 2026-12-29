@@ -147,6 +147,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::BlocksShadow(_)
         | Governed::BlockDespiteLandwalk(_)
         | Governed::AttackDespiteDefender(_)
+        | Governed::AttackDespiteDefenderAgainst(_)
         | Governed::MustAttack(_)
         | Governed::BlocksAnyIfAble(_)
         | Governed::AttacksPlayerIfAble(_)

@@ -418,6 +418,8 @@ pub(crate) fn static_condition_holds<L: Layout>(
     static_condition_holds_against(s, t, slot, ability, a, None)
 }
 
+pub(crate) use scene::static_players_against;
+
 /// [`static_condition_holds`] with `attacked`, if given, as "defending player" in place of the
 /// player the permanent attacks now: a creature that "can't attack if defending player controls
 /// an untapped land" is asked about each player it could attack (see CR 508.1c).
@@ -468,7 +470,7 @@ pub(crate) fn static_condition_holds_against<L: Layout>(
 /// The ability `ability` of the object in `slot`, printed on `card`'s `face`, as the trigger
 /// it would be with nothing triggering it: the object as "this" and its controller as "you".
 #[inline]
-fn ability_of<L: Layout>(
+pub(super) fn ability_of<L: Layout>(
     s: &State<L>,
     slot: L::Slot,
     card: L::Card,
@@ -508,7 +510,7 @@ fn ability_controlled_by<L: Layout>(
 /// its source's paid costs in `subject`, and an enters trigger the X its stack entry will have
 /// ([`crate::stack::trigger::trigger_x`]).
 #[inline]
-fn without_resolution<L: Layout, R>(
+pub(super) fn without_resolution<L: Layout, R>(
     s: &State<L>,
     t: &GameTable,
     subject: &PendingTrigger<L>,

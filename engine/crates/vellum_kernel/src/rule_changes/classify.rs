@@ -573,6 +573,7 @@ impl RuleKind {
                 | Governed::BlockThoughTapped(_)
                 | Governed::BlockDespiteLandwalk(_)
                 | Governed::AttackDespiteDefender(_)
+                | Governed::AttackDespiteDefenderAgainst(_)
                 | Governed::AssignsCombatDamage { .. }
                 | Governed::MustAttack(_)
                 | Governed::BlocksAnyIfAble(_)

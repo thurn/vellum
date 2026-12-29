@@ -156,6 +156,14 @@ impl Scope<'_> {
                 {
                     Ok(())
                 }
+                // "This creature can attack players who attacked you during their last turn as
+                // though it didn't have defender": both the rule and its condition are read for
+                // each defending player individually (see CR 508.1c).
+                (None, Some(rule))
+                    if matches!(rule.what, crate::Governed::AttackDespiteDefenderAgainst(_)) =>
+                {
+                    Ok(())
+                }
                 // "As long as this creature is attacking, defending player can't cast spells":
                 // the players of the rule itself, read for the player this creature attacks.
                 (None, Some(rule))
