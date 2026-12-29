@@ -1,11 +1,11 @@
 //! The type line of a card that is every creature type.
 
-use vellum_engine::card::{Keywords, Subtypes, Types, Words};
+use vellum_engine::card::{BasicLandTypes, Keywords, Subtypes, Types, Words};
 use vellum_engine::{GameTable, Layout, Observation, Zone};
 
 use super::rules_text::{printed_type_line, type_line_face};
 
-/// Marks "All nonbasic land types" and "(All)" on `type_line` when applicable.
+/// Marks "All nonbasic land types" or "All land types" and "(All)" on `type_line` when applicable.
 pub(super) fn mark_all_types<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
@@ -30,11 +30,20 @@ pub(super) fn shown_subtypes<'a, L: Layout>(
         subtypes
     };
     let every_nonbasic = subtypes.every_nonbasic_land_type();
+    let every_land_type = every_land_type(t, obs, slot);
     base.iter(t.subtypes()).filter(move |&s| {
         !(every_nonbasic
             && s.card_type().intersects(Types::LAND)
-            && vellum_engine::card::BasicLandTypes::of_subtype(s).is_none())
+            && (every_land_type || BasicLandTypes::of_subtype(s).is_none()))
     })
+}
+
+/// Whether the permanent in `slot` has the five basic land types and every nonbasic one (see
+/// CR 205.3i).
+fn every_land_type<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot) -> bool {
+    let subtypes = obs.derived(slot).subtypes;
+    subtypes.every_nonbasic_land_type()
+        && (BasicLandTypes::ALL.subtypes()).all(|s| subtypes.contains(t.subtypes(), s))
 }
 
 /// Adds "(All)" to the type line of a face-up changeling in `slot`, after its printed subtype,
@@ -74,7 +83,8 @@ pub(super) fn mark_every_creature_type<L: Layout>(
 }
 
 /// Shows "All nonbasic land types" on the type line of an object that is every nonbasic land type
-/// (see CR 205.3i), beside any existing subtypes instead of listing every nonbasic land type.
+/// (see CR 205.3i), beside any existing subtypes instead of listing every nonbasic land type, or
+/// "All land types" for a permanent that has the five basic ones too.
 pub(super) fn mark_every_nonbasic_land_type<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
@@ -105,9 +115,14 @@ pub(super) fn mark_every_nonbasic_land_type<L: Layout>(
     }
     let line =
         type_line.get_or_insert_with(|| printed_type_line(type_line_face(def, object.face())));
-    if line.contains(" — ") {
-        line.push_str(", All nonbasic land types");
+    line.push_str(if line.contains(" — ") {
+        ", "
     } else {
-        line.push_str(" — All nonbasic land types");
-    }
+        " — "
+    });
+    line.push_str(if on_battlefield && every_land_type(t, obs, slot) {
+        "All land types"
+    } else {
+        "All nonbasic land types"
+    });
 }

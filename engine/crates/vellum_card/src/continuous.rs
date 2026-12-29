@@ -406,6 +406,18 @@ pub enum Modification {
     /// [CR 604.3]: https://yawgatog.com/resources/magic-rules/#R6043
     /// [CR 613.1d]: https://yawgatog.com/resources/magic-rules/#R6131d
     AddEveryNonbasicLandType,
+    /// Layer 4: "Keep existing types and add all land subtypes and the associated mana
+    /// abilities" ([CR 205.3i], [CR 613.1d]), as Omo, Queen of Vesuva's "is every land type in
+    /// addition to its other types" says. It is [`Modification::AddEveryBasicLandType`] and
+    /// [`Modification::AddEveryNonbasicLandType`] in one effect, so a land has the mana ability
+    /// of each basic land type it gains (see [CR 305.7]), and a permanent that is not a land
+    /// gains nothing (see [CR 205.3d]).
+    ///
+    /// [CR 205.3d]: https://yawgatog.com/resources/magic-rules/#R2053d
+    /// [CR 205.3i]: https://yawgatog.com/resources/magic-rules/#R2053i
+    /// [CR 305.7]: https://yawgatog.com/resources/magic-rules/#R3057
+    /// [CR 613.1d]: https://yawgatog.com/resources/magic-rules/#R6131d
+    AddEveryLandType,
     /// Layer 6: "has retrace", of a card in a graveyard, as Six's "nonland permanent cards in
     /// your graveyard have retrace" and Wrenn and Six's emblem say ([CR 702.81a]): "Retrace is
     /// a static ability that functions while the card with retrace is in a player's graveyard."
@@ -635,7 +647,8 @@ impl Modification {
                 kind: ChosenKind::BasicLandType,
                 ..
             }
-            | Modification::AddEveryBasicLandType => Some(
+            | Modification::AddEveryBasicLandType
+            | Modification::AddEveryLandType => Some(
                 BasicLandTypes::ALL
                     .subtypes()
                     .fold(Subtypes::NONE, Subtypes::with),
@@ -755,6 +768,7 @@ impl Modification {
             | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType
             | Modification::AddEveryNonbasicLandType
+            | Modification::AddEveryLandType
             | Modification::GrantFlashback { .. }
             | Modification::GrantToCards(_)
             | Modification::GrantEncoreForManaValue

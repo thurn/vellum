@@ -500,12 +500,15 @@ fn ability_facts(index: String, face: &Face, ability: &Ability) -> AbilityFacts 
             matches!(instruction, Effect::Modify { modifications, .. }
                 if modifications.iter().any(|m| matches!(
                     m,
-                    Modification::AddEveryBasicLandType | Modification::LoseLandTypes
+                    Modification::AddEveryBasicLandType
+                        | Modification::AddEveryLandType
+                        | Modification::LoseLandTypes
                 )))
         })) || ability.layer().is_some_and(|spec| {
             spec.modifications.iter().any(|m| match *m {
                 Modification::SetLandTypeWords(_)
                 | Modification::AddEveryBasicLandType
+                | Modification::AddEveryLandType
                 | Modification::LoseLandTypes => true,
                 // The card's text as printed: what scenarios are made from.
                 Modification::AddSubtypeWord(word) => {

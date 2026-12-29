@@ -31,3 +31,12 @@ pub(super) fn add_every_basic<L: Layout>(t: &GameTable, d: &mut Derived<L>) {
         }
     }
 }
+
+/// Adds every land type to a land, the basic ones with their mana abilities (see CR 305.7), and
+/// none to any other permanent (see CR 205.3d).
+pub(super) fn add_every<L: Layout>(t: &GameTable, d: &mut Derived<L>) {
+    if d.types.intersects(Types::LAND) {
+        add_every_basic(t, d);
+        d.subtypes = d.subtypes.with_every_nonbasic_land_type();
+    }
+}

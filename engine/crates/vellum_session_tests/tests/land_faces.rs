@@ -272,3 +272,36 @@ fn both_seats_see_the_nonbasic_type_and_the_land_become_a_copy() {
         assert_eq!(copy.owner, land.owner);
     }
 }
+
+/// Each seat's inspection of a land with an everything counter says that it is every land type
+/// instead of listing the ones the game's cards name, and its printed line returns with Omo gone.
+#[test]
+fn both_seats_see_a_land_that_is_every_land_type() {
+    use vellum_cards::names::{MURDER, OMO_QUEEN_OF_VESUVA, SIMIC_GUILDGATE, SWAMP};
+    use vellum_engine::state::CounterKind;
+    use vellum_scenario::prelude::{ME, Resolve};
+
+    const BOARD: Scenario = Scenario::new("inspect a land that is every land type")
+        .permanents(
+            P0,
+            &[
+                Permanent::new(OMO_QUEEN_OF_VESUVA),
+                Permanent::new(SIMIC_GUILDGATE).counters(CounterKind::Everything, 1),
+                Permanent::new(SWAMP),
+                Permanent::new(SWAMP),
+                Permanent::new(SWAMP),
+            ],
+        )
+        .hand(P0, &[MURDER])
+        .actions(&[ME.casts(MURDER), Resolve]);
+    let frames = common::views(&BOARD, |_, _, _| {});
+    for seat in [0, 1] {
+        let lines = [frames.first().unwrap(), frames.last().unwrap()].map(|pair| {
+            let gate = (pair[seat].objects.iter())
+                .find(|o| o.name.as_deref() == Some(SIMIC_GUILDGATE))
+                .unwrap();
+            gate.type_line.clone()
+        });
+        assert_eq!(lines, [Some("Land — All land types".to_owned()), None]);
+    }
+}

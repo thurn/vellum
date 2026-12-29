@@ -58,6 +58,7 @@ pub(super) fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
             | Modification::BorrowProtection(_)
             | Modification::AddEveryBasicLandType
             | Modification::AddEveryNonbasicLandType
+            | Modification::AddEveryLandType
             | Modification::AddEveryCreatureType
             | Modification::CopyCreatureTypesFrom(_)
             | Modification::GrantRetrace

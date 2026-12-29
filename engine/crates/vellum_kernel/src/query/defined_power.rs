@@ -203,6 +203,7 @@ impl<L: Layout> State<L> {
                     | Modification::GrantMayhem
                     | Modification::AddEveryBasicLandType
                     | Modification::AddEveryNonbasicLandType
+                    | Modification::AddEveryLandType
                     | Modification::GrantFlashback { .. }
                     | Modification::GrantToCards(_)
                     | Modification::GrantEncoreForManaValue

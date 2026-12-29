@@ -79,6 +79,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::GrantMayhem
             | LayerChange::AddEveryBasicLandType
             | LayerChange::AddEveryNonbasicLandType
+            | LayerChange::AddEveryLandType
             | LayerChange::GrantFlashback
             | LayerChange::GrantToCards
             | LayerChange::GrantEncoreForManaValue
@@ -161,6 +162,7 @@ impl<L: Layout> LayerChange<L> {
             LayerChange::AddEveryCreatureType => LayerChange::AddEveryCreatureType,
             LayerChange::AddEveryBasicLandType => LayerChange::AddEveryBasicLandType,
             LayerChange::AddEveryNonbasicLandType => LayerChange::AddEveryNonbasicLandType,
+            LayerChange::AddEveryLandType => LayerChange::AddEveryLandType,
             LayerChange::Lend {
                 face,
                 ability,

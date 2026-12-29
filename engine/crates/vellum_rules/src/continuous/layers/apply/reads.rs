@@ -349,6 +349,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
         | LayerChange::GrantMayhem
         | LayerChange::AddEveryBasicLandType
         | LayerChange::AddEveryNonbasicLandType
+        | LayerChange::AddEveryLandType
         | LayerChange::GrantFlashback
         | LayerChange::GrantToCards
         | LayerChange::GrantEncoreForManaValue
