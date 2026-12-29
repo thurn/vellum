@@ -154,3 +154,100 @@ def test_lock_change_requires_graph_validation(trees: Trees) -> None:
     )
     with pytest.raises(ValueError, match="unrelated Cargo.lock changes"):
         boundary.check(root, old)
+
+
+SAVE_DIRECTORY = "modules/demo/saves"
+SAVE_SCHEMA = f"{SAVE_DIRECTORY}/schema.toml"
+FIRST_SAVE = f"{SAVE_DIRECTORY}/first.json"
+FIRST_CONTENT = '{"version":1,"data":{"name":"demo"}}'
+
+
+@pytest.fixture
+def save_history(trees: Trees, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, str]:
+    root, _ = trees
+    put(root, SAVE_SCHEMA, 'version = 1\nsources = ["rules/src/lib.rs"]\n')
+    put(root, FIRST_SAVE, FIRST_CONTENT)
+    assert boundary.check(root) == boundary.Classification("module", ("demo",))
+    commit(root, "")
+    base = git(root, "rev-parse", "HEAD")
+    monkeypatch.setenv("IGNITE_BASE", base)
+    return root, base
+
+
+@pytest.mark.parametrize("edit", ["delete", "mutate", "move"])
+def test_frozen_samples_are_immutable(
+    save_history: tuple[Path, str], edit: str
+) -> None:
+    root, base = save_history
+    if edit == "delete":
+        (root / FIRST_SAVE).unlink()
+    elif edit == "mutate":
+        put(root, FIRST_SAVE, FIRST_CONTENT + "\n")
+    else:
+        git(root, "mv", FIRST_SAVE, f"{SAVE_DIRECTORY}/renamed.json")
+    with pytest.raises(ValueError, match="frozen save sample was changed or removed"):
+        boundary.check(root, base=base)
+
+
+@pytest.mark.parametrize(
+    ("declaration", "new_version", "reason"),
+    [
+        ("version = 3\nmigrations = [[1, 2]]", 3, "missing migration 2 to 3"),
+        ("version = 2\nmigrations = [[1, 2]]", 1, "missing sample for save version 2"),
+        ("version = true", 1, "expected an integer save version"),
+    ],
+)
+def test_save_history_requires_versions_and_migrations(
+    save_history: tuple[Path, str], declaration: str, new_version: int, reason: str
+) -> None:
+    root, base = save_history
+    put(root, SAVE_SCHEMA, declaration + '\nsources = ["rules/src/lib.rs"]\n')
+    put(root, f"{SAVE_DIRECTORY}/next.json", f'{{"version":{new_version},"data":{{}}}}')
+    with pytest.raises(ValueError, match=reason):
+        boundary.check(root, base=base)
+
+
+def test_save_history_accepts_a_migration_with_a_new_example(
+    save_history: tuple[Path, str],
+) -> None:
+    root, base = save_history
+    put(
+        root,
+        SAVE_SCHEMA,
+        'version = 2\nmigrations = [[1, 2]]\nsources = ["rules/src/lib.rs"]\n',
+    )
+    put(root, f"{SAVE_DIRECTORY}/next.json", '{"version":2,"data":{"title":"demo"}}')
+    assert boundary.check(root, base=base) == boundary.Classification(
+        "module", ("demo",)
+    )
+
+
+def test_compatible_save_shape_change_needs_a_new_example(
+    save_history: tuple[Path, str],
+) -> None:
+    root, base = save_history
+    put(root, SOURCE, "struct Save { name: String, note: Option<String> }")
+    with pytest.raises(ValueError, match="requires a new example for save version 1"):
+        boundary.check(root, base=base)
+    example = f"{SAVE_DIRECTORY}/with-note.json"
+    put(root, example, FIRST_CONTENT + "\n")
+    with pytest.raises(ValueError, match="requires a new example for save version 1"):
+        boundary.check(root, base=base)
+    put(root, example, '{"version":1,"data":{"name":"demo","note":"optional"}}')
+    assert boundary.check(root, base=base) == boundary.Classification(
+        "module", ("demo",)
+    )
+
+
+def test_gameplay_exception_cannot_excuse_unreadable_sample(
+    save_history: tuple[Path, str],
+) -> None:
+    root, base = save_history
+    put(
+        root,
+        f"{SAVE_DIRECTORY}/breaks.json",
+        '[{"file":"new.json","reason":"rules fix"}]',
+    )
+    put(root, f"{SAVE_DIRECTORY}/new.json", '{"version":1,"data":')
+    with pytest.raises(ValueError, match="new.json: unreadable save sample"):
+        boundary.check(root, base=base)

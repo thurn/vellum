@@ -763,14 +763,30 @@ which is not a loss. The module lets the player play the duel again.
 
 ### Checking save compatibility
 
-Keep small examples of earlier save formats in `saves/`. The author supplies a
-sample to `just module freeze <id> <sample>`, which copies the file into the
-module’s `saves/` directory under its existing name. Supply a nonempty sample of
-at most 256 KiB with a new filename. The boundary check rejects edits and
-deletions of old samples. It checks that each supported version has a sample and
-that the declared migrations reach the current version without a gap. A change
-to the saved types needs a migration or a sample demonstrating compatibility
-with the existing version.
+Keep small JSON examples in `saves/` and declare the supported range in
+`saves/schema.toml`. This declaration supports versions 1 and 2.
+
+```toml
+first_version = 1
+version = 2
+migrations = [[1, 2]]
+sources = ["rules/src/save.rs"]
+```
+
+`first_version` defaults to 1. List each consecutive migration from that
+version to the current version. List the module's Rust files that define the
+saved types in `sources`. A module whose saved types are defined by the core
+can omit `sources`.
+
+Run `just module freeze <id> <sample>` to copy a JSON sample of at most 256 KiB
+into `saves/` under a new filename. A sample declares its version with
+`version` or, for a core replay, `formatVersion`. Keep a sample for every
+declared version. The boundary check compares against the landing base and
+rejects edits, moves and deletions of earlier samples. A change to a declared
+saved-type source or version needs a new example for the current version. An
+incompatible change also needs a version bump and a migration. The local
+`just module check <id>` compares uncommitted edits with `HEAD`. Use
+`just module check <id> --base <commit>` to include committed edits.
 
 A focused test decodes the affected sample, applies the migration in memory and
 checks the resulting fields. For example, a legacy `sharedDeck` save must name

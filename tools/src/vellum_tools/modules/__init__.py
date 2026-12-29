@@ -7,6 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from .. import draft_scope
 from . import commands, manifest, sync
 
 
@@ -43,8 +44,14 @@ def synchronize(args: argparse.Namespace) -> int:
 
 def check(args: argparse.Namespace) -> int:
     try:
-        commands.check(sync.ROOT.parent, args.id)
-    except (KeyError, OSError, ValueError, subprocess.CalledProcessError) as error:
+        commands.check(sync.ROOT.parent, args.id, base=args.base)
+    except (
+        draft_scope.GitFailed,
+        KeyError,
+        OSError,
+        ValueError,
+        subprocess.CalledProcessError,
+    ) as error:
         print(f"module check: {error}", file=sys.stderr)
         return 1
     return 0
@@ -78,6 +85,9 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
         "check", help="check one module's boundary, lint and tests"
     )
     validate.add_argument("id", help="stable lowercase module id")
+    validate.add_argument(
+        "--base", default="HEAD", help="compare save history with this commit"
+    )
     validate.set_defaults(func=check)
     save = subcommands.add_parser("freeze", help="preserve a supplied save sample")
     save.add_argument("id", help="stable lowercase module id")
