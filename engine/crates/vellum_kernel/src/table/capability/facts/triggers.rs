@@ -3,8 +3,8 @@
 //! Implements: none. Finds the state a game's triggers read.
 
 use vellum_card::{
-    Ability, Act, CastNumber, CounterKind, DamageTaker, Draws, Filter, Limit, Subject, Trigger,
-    TriggerEvent,
+    Ability, Act, CastNumber, CounterKind, DamageTaker, Draws, Exact, Filter, Limit, Subject,
+    Trigger, TriggerEvent,
 };
 
 use crate::table::capability::{Capabilities, Capability};
@@ -48,6 +48,7 @@ fn reads_damage_source(trigger: &Trigger) -> bool {
     let of_source = matches!(
         trigger.event,
         TriggerEvent::DealsDamage { .. }
+            | TriggerEvent::Exactly(Exact::DamageToPlayer(_) | Exact::DamageToAny(_))
             | TriggerEvent::IsDealtDamage {
                 to: DamageTaker::PlayerBySource | DamageTaker::PlayerOrPermanentBySource,
                 ..

@@ -29,6 +29,7 @@ pub(super) fn applies<L: Layout>(s: &State<L>, t: &GameTable, modal: &Modal) -> 
 #[inline(never)]
 pub(super) fn pick<L: Layout>(
     s: &mut State<L>,
+    t: &GameTable,
     sink: &mut Sink<L>,
     player: Seat,
     legal: u8,
@@ -39,5 +40,6 @@ pub(super) fn pick<L: Layout>(
         .filter(|&index| legal & (1 << index) != 0)
         .nth(nth as usize)
         .expect("the draw is one of the legal modes");
+    crate::stack::trigger::randomized(s, t, player)?;
     Ok(ModePicks::default().with(ModeIx::new(index)))
 }

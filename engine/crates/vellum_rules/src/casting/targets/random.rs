@@ -3,13 +3,14 @@
 //!
 //! Implements: none. The parent module owns the rules on choosing targets (see CR 115.1).
 
+use super::super::steps::{target_spec, top};
 use super::{TargetSet, target_options};
 use crate::decision::Opt;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _, index};
 use crate::replacement::event::Sink;
-use crate::state::{CastStep, Casting, State};
+use crate::state::{CastStep, Casting, State, Target};
 use crate::table::GameTable;
 
 /// What was drawn from a [`TargetSet`].
@@ -117,5 +118,16 @@ pub(crate) fn announce<L: Layout>(
         }
     };
     c.step = CastStep::Target { left };
+    // One or more targets are selected at random once, however many there are: with the first.
+    let selecting = |s: &State<L>| {
+        let entry = top(s);
+        let random = |target: &Target<L>| {
+            target_spec(s, t, entry, target.spec()).is_some_and(|spec| spec.random)
+        };
+        entry.targets.as_slice().iter().any(random)
+    };
+    if !selecting(s) {
+        crate::stack::trigger::randomized(s, t, c.player)?;
+    }
     crate::casting::announce_chosen(s, t, sink, c, Some(option), None)
 }

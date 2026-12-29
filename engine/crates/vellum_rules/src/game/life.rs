@@ -232,7 +232,13 @@ pub(crate) fn lose_replaced<L: Layout>(
     }
     let e = game.state.lose_life(player, amount)?;
     note_life_lost(game.state, game.table, player, amount)?;
-    game.settle(e)
+    game.settle(e)?;
+    if let Some(by) = game.sink.resolving_for
+        && (game.table.listens_anywhere()).hears(EventKind::LifeLostExactly)
+    {
+        crate::stack::trigger::life_lost_to_effect(game.state, game.table, player, amount, by)?;
+    }
+    Ok(())
 }
 
 /// `player` pays `amount` life, which they were found able to pay ([`can_pay`]): they lose it

@@ -185,13 +185,37 @@ impl Trigger {
         Trigger::of(TriggerEvent::GetsCounters(kind), Subject::A(Filter::Any)).whose(whose)
     }
 
-    /// "Whenever [whose] loses life" ([`TriggerEvent::LosesLife`]).
+    /// "Whenever [whose] loses life" ([`TriggerEvent::LosesLife`]): once for each life loss event.
+    /// Life lost to an effect ([CR 119.3]), to damage ([CR 119.2]): "Damage dealt to a player
+    /// normally causes that player to lose that much life.", and to paying life ([CR 119.4]):
+    /// "If a player pays life, the payment is subtracted from their life total; in other words,
+    /// the player loses that much life." all count. A source's noncombat damage to a player is
+    /// one event, and all the combat damage a player is dealt in one step is one, since it is
+    /// dealt at once ([CR 510.2]): "all combat damage that's been assigned is dealt
+    /// simultaneously." Losing 0 life is no event. No subject. The player is the one who lost
+    /// life ("that player"), and the amount how much ("that much", [`crate::Amount::Carried`]).
+    /// Exquisite Blood's and Bloodthirsty Conqueror's "Whenever an opponent loses life".
+    ///
+    /// [CR 119.2]: https://yawgatog.com/resources/magic-rules/#R1192
+    /// [CR 119.3]: https://yawgatog.com/resources/magic-rules/#R1193
+    /// [CR 119.4]: https://yawgatog.com/resources/magic-rules/#R1194
+    /// [CR 510.2]: https://yawgatog.com/resources/magic-rules/#R5102
     pub const fn loses_life(whose: Players) -> Trigger {
         Trigger::of(TriggerEvent::LosesLife, Subject::A(Filter::Any)).whose(whose)
     }
 
-    /// "Whenever one or more opponents each lose exactly `n` life"
-    /// ([`TriggerEvent::LosesExactLife`]): Ob Nixilis, Captive Kingpin's.
+    /// "Whenever one or more [whose] each lose exactly N life"
+    /// ([`TriggerEvent::LosesExactLife`]): once for each event in which any of the players
+    /// lost exactly this much life in all, however many of them did ([CR 603.2c]): "An ability
+    /// triggers only once each time its trigger event occurs." What a player loses to several
+    /// sources that deal damage at the same time is one total ([CR 510.2]): "all combat damage
+    /// that's been assigned is dealt simultaneously." A player who loses another amount in the
+    /// same event neither triggers it nor stops it. N is 1 or more, since losing 0
+    /// life is no event. No subject, and the trigger names no player, because it is about all of
+    /// them together. Ob Nixilis, Captive Kingpin's.
+    ///
+    /// [CR 510.2]: https://yawgatog.com/resources/magic-rules/#R5102
+    /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
     pub const fn opponents_lose_exact_life(n: u8) -> Trigger {
         assert!(n > 0, "losing 0 life is no event");
         Trigger::of(TriggerEvent::LosesExactLife(n), Subject::A(Filter::Any))
@@ -408,13 +432,15 @@ impl Trigger {
     pub const EXILED_TO_CRAFT: Trigger = Trigger::of(TriggerEvent::ExiledToCraft, Subject::This);
 
     /// Whether this is "whenever one or more ... are put into exile"
-    /// ([`TriggerEvent::PutIntoExile`], [`TriggerEvent::PermanentOrCardPutIntoExile`]).
+    /// ([`TriggerEvent::PutIntoExile`], [`TriggerEvent::PermanentOrCardPutIntoExile`]) or "causes one
+    /// or more cards to be exiled from [a library]" ([`TriggerEvent::ExiledFromLibrary`]).
     pub const fn is_batched_exile(&self) -> bool {
         self.batched
             && matches!(
                 self.event,
                 TriggerEvent::PutIntoExile { .. }
                     | TriggerEvent::PermanentOrCardPutIntoExile { .. }
+                    | TriggerEvent::ExiledFromLibrary { .. }
             )
     }
 

@@ -413,7 +413,13 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
         let entering = moves.iter().filter(|each| each.2 == Zone::Battlefield);
         super::lasting::use_up(s, sink, entering.map(|each| each.0).collect());
     }
-    leaving::look_back(s, t, moves.as_slice(), reasons, sink.moved_by)?;
+    leaving::look_back(
+        s,
+        t,
+        moves.as_slice(),
+        reasons,
+        [sink.moved_by, sink.resolving_for],
+    )?;
     s.record_departing_sources(t, moves.iter().map(|&(slot, ..)| slot))?;
     // The cards of merged or melded permanents going to a graveyard or library, which their
     // owners arrange once the batch has moved ([`piles`]): one AND while no permanent is made

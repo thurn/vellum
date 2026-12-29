@@ -310,13 +310,20 @@ pub(super) fn fires<L: Layout>(
             source,
             amount,
             combat,
-            hit_player,
+            hit_player: _,
             permanents,
+            shares,
+            tokens: _,
         } => {
             let ClassifiedTrigger::DealsTotal = classified else {
                 return Ok(None);
             };
-            let total = damage::SourceTotal::dealt(source, amount, hit_player, permanents);
+            let total = damage::Total {
+                source,
+                amount,
+                permanents,
+                shares,
+            };
             damage::total_counts(&subject, trigger.event, total, combat, words)
                 .then(|| info(Some(source), you, amount))
         }
@@ -647,6 +654,7 @@ pub(super) fn fires<L: Layout>(
         MatchedEvent::LifeGained { .. }
         | MatchedEvent::LifeLost { .. }
         | MatchedEvent::LifeLostExactly { .. }
+        | MatchedEvent::LifeLostToEffect { .. }
         | MatchedEvent::PlayerLost { .. }
         | MatchedEvent::CountersGotten { .. }
         | MatchedEvent::CountersPut { .. }

@@ -47,6 +47,11 @@ impl Ctx {
             {
                 return format!("{lead}, if {} is exiled", self.this);
             }
+            // "This ability triggers only if ...", said once the ability has said what it does
+            // ([`Ctx::triggered`]).
+            if ability.condition_at_trigger_only() && condition == Condition::EMINENT {
+                return lead;
+            }
             // "Whenever this creature attacks while saddled": a status of the object the
             // trigger names is said by its adjective alone.
             if ability.condition_at_trigger_only()
@@ -452,6 +457,14 @@ impl Ctx {
             | TriggerEvent::ReturnedFromGraveyardToHand
             | TriggerEvent::LeavesGraveyard => self.graveyard_trigger_text(trigger),
             TriggerEvent::PutIntoExile { from } => self.exile_trigger_text(trigger, from),
+            TriggerEvent::Exactly(exact) => self.exact_text(trigger, exact),
+            TriggerEvent::ExiledFromLibrary { by } => {
+                let whose = self.zone_owner(trigger.whose);
+                let cause = self.caused_by_text(by);
+                format!(
+                    "whenever {cause} causes one or more cards to be exiled from {whose} library"
+                )
+            }
             TriggerEvent::PermanentOrCardPutIntoExile { from } => {
                 self.exile_of_either_text(trigger, from)
             }
@@ -623,6 +636,7 @@ impl Ctx {
             | TriggerEvent::LeavesGraveyard
             | TriggerEvent::PutIntoExile { .. }
             | TriggerEvent::PermanentOrCardPutIntoExile { .. }
+            | TriggerEvent::ExiledFromLibrary { .. }
             | TriggerEvent::PutIntoGraveyardByOpponent
             | TriggerEvent::PutIntoLibrary
             | TriggerEvent::MillsBatch
@@ -720,7 +734,8 @@ impl Ctx {
             TriggerEvent::IsDealtDamage {
                 to: DamageTaker::PermanentBySource | DamageTaker::PlayerOrPermanentBySource,
                 ..
-            } => "that source",
+            }
+            | TriggerEvent::Exactly(_) => "that source",
             TriggerEvent::Step(_)
             | TriggerEvent::FirstStep(_)
             | TriggerEvent::MainPhase

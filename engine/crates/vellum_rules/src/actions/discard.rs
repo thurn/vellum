@@ -572,6 +572,7 @@ fn at_random_move_cards<L: Layout>(
     let mut per_player = [Bitboard::EMPTY; Seat::MAX];
     let mut ordered = L::Queue::<L::Slot, 128>::default();
     let mut discarded = Bitboard::EMPTY;
+    let mut discarders = crate::PlayerSet::NOBODY;
     for player in run.in_turn_order(players) {
         if crate::continuous::rule_change::cant_cause_discard(
             run.state(),
@@ -591,6 +592,9 @@ fn at_random_move_cards<L: Layout>(
             game.state, game.table, game.sink, player, hand, count,
         );
         let picked = count.min(i64::from(hand.count()));
+        if picked > 0 {
+            discarders.insert(player);
+        }
         for _ in 0..picked {
             let slot = crate::chance::pick_at_random(game.state, game.table, game.sink, hand)?;
             hand.remove(slot);
@@ -618,6 +622,10 @@ fn at_random_move_cards<L: Layout>(
                     cards,
                 )?;
             }
+        }
+        for player in run.state().players_in_turn_order(discarders) {
+            let game = run.game();
+            crate::stack::trigger::randomized(game.state, game.table, player)?;
         }
     }
     Ok(Outcome::acted_on(run.state(), discarded))

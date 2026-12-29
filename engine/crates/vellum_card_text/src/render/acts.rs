@@ -280,6 +280,13 @@ fn player_acts(acts: Acts, third: bool) -> String {
         (Act::WinsClash, "clash and win", "clashes and wins"),
         (Act::FacesDilemma, "face a dilemma", "faces a dilemma"),
         (
+            Act::Randomizes,
+            "discard one or more cards at random, select one or more targets at random, choose one \
+             or more modes at random, flip one or more coins, or roll one or more dice",
+            "discards one or more cards at random, selects one or more targets at random, chooses \
+             one or more modes at random, flips one or more coins, or rolls one or more dice",
+        ),
+        (
             Act::CompletesDungeon,
             "complete a dungeon",
             "completes a dungeon",

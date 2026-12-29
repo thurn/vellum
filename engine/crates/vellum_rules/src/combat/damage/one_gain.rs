@@ -188,7 +188,7 @@ impl<L: Layout> OneGain<L> {
             (dealt, to)
         };
         if self.totals {
-            self.add_total(source, to, dealt)?;
+            self.add_total(source, to, dealt, tokens)?;
         }
         Ok((dealt, to))
     }
@@ -212,12 +212,12 @@ impl<L: Layout> OneGain<L> {
             self.deal_keeping(game, source, to, amount, false)?
         };
         if self.totals {
-            self.add_total(source, to, dealt)?;
+            self.add_total(source, to, dealt, 1)?;
         }
         Ok((dealt, to))
     }
 
-    /// Adds `dealt` damage to what the source dealt in all.
+    /// Adds `dealt` damage, of `tokens` tokens of the source's stack, to what it dealt in all.
     #[cold]
     #[inline(never)]
     fn add_total(
@@ -225,8 +225,9 @@ impl<L: Layout> OneGain<L> {
         source: ObjectRef<L>,
         to: Recipient<L>,
         dealt: L::Count,
+        tokens: u64,
     ) -> Result<(), Full> {
-        let total = self.total.get_or_insert_with(|| SourceTotal::new(source));
+        let total = (self.total).get_or_insert_with(|| SourceTotal::of_tokens(source, tokens));
         match &self.gathered {
             Some(gathered) => gathered.note_total(total, to, dealt),
             None => total.add(to, dealt),
@@ -334,7 +335,7 @@ impl<L: Layout> OneGain<L> {
             }
         }
         if let Some(total) = self.total {
-            dealt_in_all(game, total)?;
+            dealt_in_all(game, &total)?;
         }
         Ok(())
     }
@@ -346,7 +347,7 @@ impl<L: Layout> OneGain<L> {
 #[inline]
 pub(crate) fn dealt_in_all<L: Layout>(
     game: &mut Game<'_, L>,
-    total: SourceTotal<L>,
+    total: &SourceTotal<L>,
 ) -> Result<(), Full> {
     if !(game.table.listens_anywhere()).hears(crate::replacement::event::EventKind::DealtTotal) {
         return Ok(());

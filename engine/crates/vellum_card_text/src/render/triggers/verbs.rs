@@ -252,6 +252,8 @@ impl Ctx {
             | TriggerEvent::LeavesGraveyard
             | TriggerEvent::PutIntoExile { .. }
             | TriggerEvent::PermanentOrCardPutIntoExile { .. }
+            | TriggerEvent::ExiledFromLibrary { .. }
+            | TriggerEvent::Exactly(_)
             | TriggerEvent::LastCounterRemoved(_)
             | TriggerEvent::CountersRemoved(_)
             | TriggerEvent::CountersPut(_)

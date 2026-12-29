@@ -110,6 +110,7 @@ pub(super) fn watched(
         | ClassifiedTrigger::UntappedInStep
         // The cards put into exile together, and whose library or graveyard they left.
         | ClassifiedTrigger::PutIntoExile { .. }
+        | ClassifiedTrigger::ExiledFromLibrary { .. }
         // The cards put into a library, and whose library they entered.
         | ClassifiedTrigger::PutIntoLibrary
         // The land or the spell, and who played it.
@@ -175,6 +176,7 @@ pub(super) fn watched(
         | ClassifiedTrigger::LifeGainedFromSpell(_)
         | ClassifiedTrigger::LifeLost
         | ClassifiedTrigger::LifeLostExactly(_)
+        | ClassifiedTrigger::LifeLostToEffect { .. }
         | ClassifiedTrigger::OpponentsLostLifeTogether
         | ClassifiedTrigger::PlayerLost
         // The player who got the counters.

@@ -17,15 +17,27 @@ use vellum_card::OneAtATime;
 
 /// Matches the look-back triggers of the batch `moves`, each of which moves for the reason
 /// `reasons` gives it, before any of them moves. `by` controls the resolving spell or ability that
-/// causes the moves, if one does ([`super::Sink::moved_by`]).
+/// causes the moves, if one does ([`super::Sink::moved_by`]), and `resolving_for` the one whose
+/// instructions are being carried out, whatever moves ([`super::Sink::resolving_for`]).
 #[inline]
 pub(super) fn look_back<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     moves: &[PreparedMove<L>],
     reasons: MoveReasons<'_, L::Slot>,
-    by: Option<Seat>,
+    [by, resolving_for]: [Option<Seat>; 2],
 ) -> Result<(), Full> {
+    if let Some(by) = resolving_for
+        && t.listens_anywhere().hears(EventKind::PutIntoExile)
+    {
+        let mut cards = Bitboard::EMPTY;
+        for &(slot, from, dest, ..) in moves {
+            if from == Zone::Library && dest == Zone::Exile {
+                cards.insert(slot);
+            }
+        }
+        trigger::match_exiled_from_library(s, t, by, cards)?;
+    }
     if let Some(by) = by
         && t.listens_anywhere().hears(EventKind::DestroyedByOpponent)
     {

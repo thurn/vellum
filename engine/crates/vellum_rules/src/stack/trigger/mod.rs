@@ -75,7 +75,7 @@ pub(crate) use limits::{action_not_taken, took_action_once};
 pub(crate) use acts::{
     ability_activated, act_resolved, championed, enlisted, expended, final_saga_chapter_resolved,
     mana_ability_activated, permanent_acted, player_acted, player_acted_amount, player_acted_on,
-    tapped_for_mount, tapped_for_teamwork,
+    randomized, tapped_for_mount, tapped_for_teamwork,
 };
 pub(crate) use batches::{dealt_excess, discard_batch, discard_batch_of_one, mills_batch};
 pub(crate) use combat_batch::*;
@@ -83,6 +83,7 @@ pub(crate) use control::match_control_changes;
 pub(crate) use counters::{Placement, match_apart, match_batched_counters};
 pub(crate) use craft::craft_materials;
 pub(crate) use delayed::name_one_token;
+pub(crate) use exiled::match_exiled_from_library;
 pub(crate) use exiled_plays::played_exiled_with;
 pub(crate) use exploits::exploited;
 use fires::fires;
@@ -91,7 +92,7 @@ pub(crate) use look_back::match_look_back;
 use look_back::{Departure, keep_last_known, look_back, look_back_kinds};
 pub(crate) use mana::{mana_ability_resolved, tapped_for_mana};
 pub(crate) use permanents::{attached, unattaching, untapped_together};
-pub(crate) use secondary::{life_lost, life_lost_in_all};
+pub(crate) use secondary::{life_lost, life_lost_in_all, life_lost_to_effect};
 pub(crate) use state::match_states;
 pub(super) use step::begins;
 pub(crate) use times::death_is_silent;

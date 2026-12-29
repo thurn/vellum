@@ -397,6 +397,13 @@ crate::bit_kinds! {
         ///
         /// [CR 701.50e]: https://yawgatog.com/resources/magic-rules/#R70150e
         Connives,
+        /// A player leaves something to chance: they discard one or more cards at random, select one
+        /// or more targets at random, choose one or more modes at random, flip one or more coins or
+        /// roll one or more dice. Raised once each time, however many cards, targets, modes, coins
+        /// or dice there are, whether a cost or an effect asked for it. The player is the one who
+        /// discards, chooses, flips or rolls. Choosing an object that is no target at random is no
+        /// such act. Chira, All In's.
+        Randomizes,
     }
     /// The act's bit in an [`Acts`] set.
     const fn bit(self) -> u64;
@@ -456,7 +463,8 @@ impl Act {
             | Act::FacesDilemma
             | Act::TapsForTeamwork
             | Act::ActivatesPowerUp
-            | Act::Connives => None,
+            | Act::Connives
+            | Act::Randomizes => None,
         }
     }
 
@@ -503,6 +511,7 @@ impl Acts {
         .or(Acts::of(Act::Clashes))
         .or(Acts::of(Act::WinsClash))
         .or(Acts::of(Act::FacesDilemma))
+        .or(Acts::of(Act::Randomizes))
         .or(Acts::BENDS);
     /// Activating an exhaust ability, a mana ability or not.
     pub const EXHAUSTS: Acts =
@@ -603,6 +612,13 @@ impl Trigger {
     /// "Whenever [whose] face a dilemma" ([`Act::FacesDilemma`]): Seven of Nine's.
     pub const fn faces_dilemma(whose: Players) -> Trigger {
         Trigger::player_acts(whose, Acts::of(Act::FacesDilemma))
+    }
+
+    /// "Whenever [whose] discard one or more cards at random, select one or more targets at random,
+    /// choose one or more modes at random, flip one or more coins, or roll one or more dice"
+    /// ([`Act::Randomizes`]): Chira, All In's.
+    pub const fn random_action(whose: Players) -> Trigger {
+        Trigger::player_acts(whose, Acts::of(Act::Randomizes))
     }
 
     /// "Whenever [whose] manifest dread" ([`Act::ManifestsDread`]): Paranormal Analyst's.

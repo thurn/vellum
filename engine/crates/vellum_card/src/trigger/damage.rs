@@ -64,6 +64,21 @@ pub enum DealtTo {
     SoleTarget(&'static Filter),
 }
 
+/// What is exactly a number, for [`TriggerEvent::Exactly`]. Each number is what was dealt or lost
+/// after replacement and prevention.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Exact {
+    /// A source the subject accepts deals a player `whose` accepts this much damage
+    /// ([`Trigger::deals_exactly_to_player`]).
+    DamageToPlayer(u8),
+    /// A source the subject accepts deals damage, and this much of it to some one permanent or
+    /// player ([`Trigger::deals_exactly_to_any`]).
+    DamageToAny(u8),
+    /// A spell or ability that `by` control causes a player `whose` accepts to lose this much life
+    /// ([`Trigger::effect_loses_exact_life`]).
+    LifeLostToEffect { by: Players, n: u8 },
+}
+
 /// Who is dealt the damage, for [`TriggerEvent::IsDealtDamage`].
 ///
 /// Damage that several sources deal at once is dealt by them together, as the rule for excess
@@ -126,6 +141,7 @@ impl TriggerEvent {
                 | TriggerEvent::CombatDamageBatchOrBattle
                 | TriggerEvent::DealtExcessNoncombatDamage
                 | TriggerEvent::DealtExcessDamage
+                | TriggerEvent::Exactly(Exact::DamageToPlayer(_) | Exact::DamageToAny(_))
         )
     }
 
@@ -236,6 +252,60 @@ impl Trigger {
             },
             subject,
         )
+    }
+
+    /// "Whenever [subject] deals exactly [n] damage to [whose]" ([`Exact::DamageToPlayer`]): what
+    /// one source deals to that player at one time, combat damage or not. The trigger's object is
+    /// the source and its player the player dealt the damage. Sahir, Visitor in Darkness.
+    ///
+    /// # Panics
+    ///
+    /// If `n` is 0, since damage of 0 is not dealt.
+    pub const fn deals_exactly_to_player(subject: Subject, n: u8, whose: Players) -> Trigger {
+        assert!(n > 0, "0 damage is never dealt");
+        Trigger::of(TriggerEvent::Exactly(Exact::DamageToPlayer(n)), subject).whose(whose)
+    }
+
+    /// The most that [`Trigger::deals_exactly_to_any`] can ask for: the rules keep which numbers of
+    /// damage were dealt as the bits of 64.
+    pub const MOST_EXACT_DAMAGE: u8 = 63;
+
+    /// "Whenever [subject] deals damage, if at least one permanent or player was dealt exactly [n]
+    /// of that damage" ([`Exact::DamageToAny`]): once for all the damage the source deals at one
+    /// time, however many were dealt that much and whatever the others were dealt. The "if" is part
+    /// of the event, as what was dealt never changes ([CR 603.4]): "it checks the stated condition
+    /// again as it resolves." The trigger's object is the source, its player the ability's
+    /// controller and its amount all the damage. Matoc, Lavamancer.
+    ///
+    /// [CR 603.4]: https://yawgatog.com/resources/magic-rules/#R6034
+    ///
+    /// # Panics
+    ///
+    /// If `n` is 0 or more than [`Trigger::MOST_EXACT_DAMAGE`].
+    pub const fn deals_exactly_to_any(subject: Subject, n: u8) -> Trigger {
+        assert!(n > 0 && n <= Trigger::MOST_EXACT_DAMAGE);
+        Trigger::of(TriggerEvent::Exactly(Exact::DamageToAny(n)), subject)
+    }
+
+    /// "Whenever a spell or ability [by] control causes [whose] to lose exactly [n] life"
+    /// ([`Exact::LifeLostToEffect`]): once for each player and each loss. The spell or ability has
+    /// them lose the life as it resolves, or pay it then. Damage is no such cause, although the
+    /// player loses life to it ([CR 120.3a]): the source of the damage deals it. Nor is a cost of
+    /// casting or activating. The trigger's player is the one who lost the life. Sahir, Visitor in
+    /// Darkness.
+    ///
+    /// [CR 120.3a]: https://yawgatog.com/resources/magic-rules/#R1203a
+    ///
+    /// # Panics
+    ///
+    /// If `n` is 0, since losing 0 life is no event.
+    pub const fn effect_loses_exact_life(by: Players, whose: Players, n: u8) -> Trigger {
+        assert!(n > 0, "losing 0 life is no event");
+        Trigger::of(
+            TriggerEvent::Exactly(Exact::LifeLostToEffect { by, n }),
+            Subject::A(Filter::Any),
+        )
+        .whose(whose)
     }
 
     /// "Whenever [subject] deals [dealing] damage", for any object the subject accepts: once for

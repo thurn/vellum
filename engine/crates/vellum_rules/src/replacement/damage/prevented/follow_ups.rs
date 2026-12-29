@@ -608,7 +608,10 @@ fn spell_deals<L: Layout>(
     let result = crate::combat::damage::dealt(game, spell, to, amount, false, false, kept);
     game.sink.leave();
     game.state.set_dealing_at_once(together);
-    result?;
+    let (dealt, to, _) = result?;
+    let mut total = crate::stack::trigger::damage::SourceTotal::new(spell);
+    total.add(to, dealt)?;
+    crate::combat::damage::dealt_in_all(game, &total)?;
     prevented.map_or(Ok(()), |prevented| prevented.put(game))
 }
 

@@ -156,6 +156,10 @@ impl PartialEq for TriggerEvent {
             TriggerEvent::LosesExactLife(a) => {
                 matches!(other, TriggerEvent::LosesExactLife(b) if a == b)
             }
+            TriggerEvent::Exactly(a) => matches!(other, TriggerEvent::Exactly(b) if a == b),
+            TriggerEvent::ExiledFromLibrary { by: a } => {
+                matches!(other, TriggerEvent::ExiledFromLibrary { by: b } if a == b)
+            }
             TriggerEvent::IsDealtDamageAtLeast(a) => {
                 matches!(other, TriggerEvent::IsDealtDamageAtLeast(b) if a == b)
             }
@@ -329,6 +333,8 @@ impl std::hash::Hash for TriggerEvent {
             }
             TriggerEvent::CountersPut(kind) | TriggerEvent::CountersPutOnAny(kind) => kind.hash(h),
             TriggerEvent::Acts(acts) => acts.hash(h),
+            TriggerEvent::Exactly(exact) => exact.hash(h),
+            TriggerEvent::ExiledFromLibrary { by } => by.hash(h),
             TriggerEvent::BecomesBlockedByAtLeast(n)
             | TriggerEvent::Expends(n)
             | TriggerEvent::IsDealtDamageAtLeast(n)

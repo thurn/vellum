@@ -1,6 +1,6 @@
 //! What a trigger event says about the spell or player it happens to, and which event caused another.
 
-use super::{DamageTaker, DealtTo, TriggerEvent};
+use super::{DamageTaker, DealtTo, Exact, TriggerEvent};
 use crate::Objects;
 use crate::effect::Players;
 use crate::filter::Filter;
@@ -141,6 +141,10 @@ impl TriggerEvent {
                     | Self::GainsLifeFromSpell(_)
                     | Self::GetsCounters(_)
                     | Self::LosesLife
+                    // The player dealt the damage, or who lost the life.
+                    | Self::Exactly(Exact::DamageToPlayer(_) | Exact::LifeLostToEffect { .. })
+                    // The player whose library the cards left.
+                    | Self::ExiledFromLibrary { .. }
                     | Self::PlayerLoses
                     // The active player of the step: Copper Tablet's "At the beginning of each
                     // player's upkeep, this artifact deals 1 damage to that player."

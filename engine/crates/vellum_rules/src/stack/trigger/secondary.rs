@@ -86,6 +86,21 @@ pub(crate) fn life_lost<L: Layout>(
     Ok(())
 }
 
+/// Matches `player` losing `amount` life because of the resolving spell or ability that `by`
+/// controls, which no damage dealt, against the abilities on a spell or ability causing that
+/// ([`vellum_card::Exact::LifeLostToEffect`]). The loss itself is matched apart.
+#[cold]
+#[inline(never)]
+pub(crate) fn life_lost_to_effect<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    amount: L::Life,
+    by: Seat,
+) -> Result<(), Full> {
+    match_kind(s, t, &MatchedEvent::LifeLostToEffect { player, amount, by })
+}
+
 /// Matches what `player` lost in all to the damage that several sources dealt at once, which the
 /// "whenever a player loses life" triggers saw source by source, against the abilities that ask
 /// who lost exactly so much.

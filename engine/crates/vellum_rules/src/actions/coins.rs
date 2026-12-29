@@ -1,6 +1,9 @@
 //! Flipping a coin for a win-or-lose result, or for the face it lands on.
 //!
 //! Implements: CR 705.2, CR 705.3
+//!
+//! Every instruction that flips coins ends by raising [`vellum_card::Act::Randomizes`] once for each
+//! player who flipped one or more ([`flipped`]).
 
 use vellum_card::{Amount, ChosenKind, CoinFlips, Effect, Objects, Players, Prompt, Purpose};
 
@@ -109,6 +112,13 @@ fn settle<L: Layout>(
     })
 }
 
+/// `player` has flipped one or more coins at one time, whether or not anyone wins or loses them, and
+/// each has been settled ([`crate::stack::trigger::randomized`]).
+#[inline]
+fn flipped<L: Layout>(game: &mut Game<'_, L>, player: Seat) -> Result<(), Full> {
+    crate::stack::trigger::randomized(game.state, game.table, player)
+}
+
 /// `player` flips one coin by itself for an effect of `source`. Returns whether they won the flip.
 pub fn flip<L: Layout>(
     game: &mut Game<'_, L>,
@@ -119,6 +129,7 @@ pub fn flip<L: Layout>(
     let landed = throw(game, player, flips)?;
     let won = keep(game, player, landed, false, Bitboard::EMPTY)?;
     settle(game, player, source, won)?;
+    flipped(game, player)?;
     Ok(won)
 }
 
@@ -141,6 +152,7 @@ pub(crate) fn flip_face<L: Layout>(
         won: heads,
         source,
     });
+    flipped(game, player)?;
     Ok(heads)
 }
 
@@ -170,6 +182,7 @@ pub(crate) fn instruction<L: Layout>(
         let game = run.game();
         let kept = keep(game, player, landed, false, Bitboard::EMPTY)?;
         settle(game, player, source, kept)?;
+        flipped(game, player)?;
         won += u32::from(kept);
     }
     Outcome::of(Bitboard::EMPTY, won)
@@ -223,6 +236,9 @@ pub(crate) fn flip_chosen<L: Layout>(
             settle(game, player, source, kept)?;
         }
         won += u32::from(kept);
+    }
+    if coins > 0 {
+        flipped(game, player)?;
     }
     for (n, effect) in [(won, flips.per_win), (coins - won, flips.per_lose)] {
         if n > 0 {
@@ -358,6 +374,7 @@ pub(crate) fn flip_for_each<L: Layout>(
             tails.insert(one);
         }
     }
+    flipped(run.game(), player)?;
     Ok(Outcome::acted_on(run.state(), tails))
 }
 
@@ -392,6 +409,7 @@ pub(crate) fn flip_each_player<L: Layout>(
         if !won {
             tails.insert(player);
         }
+        flipped(game, player)?;
     }
     run.keep_unpaid(tails);
     Outcome::of(Bitboard::EMPTY, tails.count())
@@ -479,6 +497,7 @@ pub(crate) fn flip_pair<L: Layout>(
         });
         heads += u32::from(won);
     }
+    flipped(game, player)?;
     let outcome = Outcome::of(Bitboard::EMPTY, heads)?;
     match heads {
         2 => run.carry_out_after(outcome, both_heads)?,
