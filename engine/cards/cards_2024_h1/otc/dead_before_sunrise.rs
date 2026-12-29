@@ -6,6 +6,7 @@
 //! damage equal to its power to target creature." (Assassins, Mercenaries, Pirates, Rogues, and
 //! Warlocks are outlaws.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -8,6 +8,7 @@
 //! Whenever this creature attacks, if a card is exiled with it, you may cast the exiled card
 //! without paying its mana cost.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

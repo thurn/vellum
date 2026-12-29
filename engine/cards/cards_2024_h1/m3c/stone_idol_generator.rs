@@ -6,6 +6,7 @@
 //! {T}, Pay six {E}: Create a 6/12 colorless Construct artifact creature token with trample.
 //! Activate only as a sorcery.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Stone Idol Generator

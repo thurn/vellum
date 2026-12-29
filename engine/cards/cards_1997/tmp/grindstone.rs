@@ -5,6 +5,7 @@
 //! {3}, {T}: Target player mills two cards. If two cards that share a color were milled this way,
 //! repeat this process.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

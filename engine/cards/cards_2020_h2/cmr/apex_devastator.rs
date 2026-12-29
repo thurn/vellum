@@ -7,6 +7,7 @@
 //! cost. Put the exiled cards on the bottom in a random order. Multiple instances of cascade each
 //! trigger separately.)
 // End of the generated card header.
+// Provisional (no-oracle, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -23,5 +24,39 @@ pub static CARD: CardDef = Printed::ApexDevastator
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const APEX: &str = Card::ApexDevastator;
+    const BEARS: &str = Card::GrizzlyBears;
+    const FOREST: &str = Card::Forest;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Apex Devastator cascades four times, each spell resolving before the next cascade",
+    )
+    .hand(P0, &[APEX])
+    .battlefield(
+        P0,
+        &[
+            FOREST, FOREST, FOREST, FOREST, FOREST, FOREST, FOREST, FOREST, FOREST, FOREST,
+        ],
+    )
+    .library(P0, &[FOREST, BEARS, FOREST, BEARS, BEARS, BEARS])
+    .interaction(&[BEARS])
+    .actions(&[
+        ME.casts(APEX),
+        Resolve,
+        ME.chooses(DecisionKind::CastOffer, BEARS),
+        Resolve,
+        Resolve,
+        ME.chooses(DecisionKind::CastOffer, BEARS),
+        Resolve,
+        Resolve,
+        ME.chooses(DecisionKind::CastOffer, BEARS),
+        Resolve,
+        Resolve,
+        ME.chooses(DecisionKind::CastOffer, BEARS),
+        Resolve,
+        Resolve,
+        ME.controls(BEARS, 4),
+        ME.controls(APEX, 1),
+        ME.has_cards(Zone::Library, 2),
+    ])];
 }

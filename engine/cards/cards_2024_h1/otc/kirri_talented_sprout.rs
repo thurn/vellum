@@ -6,6 +6,7 @@
 //! At the beginning of each of your postcombat main phases, return target Plant, Treefolk, or land
 //! card from your graveyard to your hand.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

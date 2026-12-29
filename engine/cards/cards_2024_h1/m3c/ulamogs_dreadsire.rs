@@ -6,6 +6,7 @@
 //! Ward—Sacrifice a permanent with mana value 1 or greater.
 //! {T}: Create a 10/10 colorless Eldrazi creature token.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Ulamog's Dreadsire

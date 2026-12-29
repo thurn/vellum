@@ -5,6 +5,7 @@
 //! At the beginning of combat on your turn, switch the power and toughness of each of any number of
 //! target creatures until end of turn.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -7,6 +7,7 @@
 //! • Mill five cards, then you may put a land card from your graveyard onto the battlefield tapped.
 //! Flashback {3}{R}{G}
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

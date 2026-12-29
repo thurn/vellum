@@ -5,6 +5,7 @@
 //! Return X target outlaw creature cards from your graveyard to the battlefield. (Assassins,
 //! Mercenaries, Pirates, Rogues, and Warlocks are outlaws.)
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

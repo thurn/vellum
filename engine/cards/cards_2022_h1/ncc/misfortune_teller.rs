@@ -7,6 +7,7 @@
 //! graveyard. If it was a creature card, create a 2/2 black Rogue creature token. If it was a land
 //! card, create a Treasure token. Otherwise, you gain 3 life.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::TREASURE;

@@ -8,6 +8,7 @@
 //! creature deals combat damage to a player, its controller may cast a copy of the encoded card
 //! without paying its mana cost.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
