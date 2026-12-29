@@ -9581,6 +9581,15 @@
       "covered": "Trigger::casts"
     }
   ],
+  "Jihad": [
+    {
+      "published_at": "2004-10-04",
+      "hash": "c38b8b1b435e",
+      "scenario": [
+        "Jihad tracks only the chosen opponent of two"
+      ]
+    }
+  ],
   "Juggernaut": [
     {
       "published_at": "2022-12-08",
