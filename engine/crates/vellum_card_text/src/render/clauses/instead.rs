@@ -559,6 +559,13 @@ impl Ctx {
                 Effect::ReturnToBattlefield(Objects::Target(spec)),
                 Effect::ReturnToHand(Objects::Target(same)),
             ) if spec == same
+                && matches!(
+                    condition,
+                    Condition::Compare(
+                        Amount::Tally(Players::You, crate::Tally::LifeGained, crate::Span::ThisTurn),
+                        ..
+                    )
+                )
                 && self
                     .targets
                     .get(same.index())
