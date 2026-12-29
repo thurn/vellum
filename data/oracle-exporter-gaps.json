@@ -14361,5 +14361,17 @@
     "card": "Goldbug, Humanity's Ally",
     "scenario": "a card is cast converted from a graveyard that it may be cast from",
     "gap": "As the converted spell is cast, XMage's Muldrotha, the Gravetide watcher uses choose(Outcome.Detriment, typeChoice) to ask which permanent type the cast uses up. The converted spell is only an artifact, so Vellum asks nothing, and the exporter does not supply that choice. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Satya, Aetherflux Genius",
+    "scenario": "generated 14: cast from hand with filter partners",
+    "gap": "The scenario ends at the end step while Vellum is still asking Satya's controller whether to pay {E} to keep the token, so both Grizzly Bears and both energy remain. The exporter cannot leave that question open: XMage's test player declines and sacrifices the token."
+  },
+  {
+    "oracle": "forge",
+    "card": "Satya, Aetherflux Genius",
+    "scenario": "generated 14: cast from hand with filter partners",
+    "gap": "The scenario ends at the end step while Vellum is still asking Satya's controller whether to pay {E} to keep the token, so both Grizzly Bears and both energy remain. The exporter cannot leave that question open: Forge's harness pays and spends the energy."
   }
 ]

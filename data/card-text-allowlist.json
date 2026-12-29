@@ -20717,5 +20717,20 @@
     "extra": [
       "not"
     ]
+  },
+  "Blaster Hulk": {
+    "reason": "wording",
+    "note": "\"{X} less, where X is the amount of {E} you've paid or lost\" is \"{1} less for each\" of them, and eight damage with at least 1 to each target allows at most eight targets, so \"any number\" is \"up to eight\".",
+    "missing": [
+      "8",
+      "thi",
+      "up",
+      "{1}"
+    ],
+    "extra": [
+      "amount",
+      "any",
+      "{x}"
+    ]
   }
 }
