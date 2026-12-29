@@ -74,12 +74,30 @@ impl Ctx {
     }
 
     /// "Those creatures also gain vigilance": keywords for the same creatures the instruction
-    /// before pumped.
+    /// before pumped. Also "that creature also gains trample", of the target it just put
+    /// counters on.
     pub(super) fn those_also_gain(
         previous: Option<&Effect>,
         then: &Effect,
         clauses: &mut [String],
     ) {
+        if let (
+            Some(&Effect::AddCounters {
+                objects: countered @ Objects::Target(_),
+                ..
+            }),
+            &Effect::Modify {
+                objects,
+                modifications: [Modification::AddKeywords(_)],
+                ..
+            },
+        ) = (previous, then)
+            && countered == objects
+            && let Some(first) = clauses.first_mut()
+        {
+            *first = first.replacen(" gains ", " also gains ", 1);
+            return;
+        }
         let (
             Some(&Effect::Modify {
                 objects: pumped @ Objects::All { .. },

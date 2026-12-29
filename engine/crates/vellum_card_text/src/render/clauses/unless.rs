@@ -51,6 +51,20 @@ pub(super) fn unless(condition: Condition, then: &Effect) -> Option<&'static Con
                 player: Players::You,
                 ..
             },
+        )
+        // "Sacrifice a permanent unless you gained life this turn."
+        | (
+            Condition::Compare(
+                Amount::Tally(Players::You, crate::Tally::LifeGained, crate::Span::ThisTurn),
+                Comparison::AtLeast,
+                Amount::Fixed(1),
+            ),
+            Effect::SacrificeChosen { .. },
+        )
+        // "Then discard a card unless five or more mana was spent to cast that spell."
+        | (
+            Condition::Compare(Amount::ManaSpent(_), Comparison::AtLeast, Amount::Fixed(_)),
+            Effect::Discard { .. },
         ) => Some(inner),
         _ => None,
     }
@@ -223,7 +237,13 @@ impl Ctx {
             after_draw = draws_first;
             inner
         };
-        let unless = self.condition(*inner);
+        let mut unless = self.condition(*inner);
+        if let Condition::Compare(Amount::ManaSpent(_), Comparison::AtLeast, Amount::Fixed(least)) =
+            *inner
+        {
+            let least = super::super::words::number(least);
+            unless = unless.replacen(&format!("at least {least}"), &format!("{least} or more"), 1);
+        }
         let mut clauses = self.effect(then);
         if after_draw && let Some(first) = clauses.first_mut() {
             first.insert_str(0, "then ");
