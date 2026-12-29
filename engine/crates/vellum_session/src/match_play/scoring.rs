@@ -38,7 +38,7 @@ impl MatchState {
     }
 
     /// Game one uses the selected opening seed. Addition modulo 2^64 gives each later
-    /// ordinal a distinct seed even if the opening seed is u64::MAX.
+    /// ordinal a distinct seed even if the opening seed is `u64::MAX`.
     pub fn game_seed(&self) -> u64 {
         self.opening
             .seed
