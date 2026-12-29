@@ -111,12 +111,17 @@ pub mod scenarios {
             .seats(3)
             .at(3, P2, TurnStep::PrecombatMain)
             .battlefield(P0, &[PREJUDICE])
-            .battlefield(P2, &[Card::Island, Card::Island])
+            .battlefield(P1, &[Card::Forest, Card::Forest])
+            .battlefield(P2, &[Card::Island, Card::Island, Card::Island, Card::Island])
             .hand(P2, &[Prop::Vanilla])
             .actions(&[
                 Player(P2).casts(Prop::Vanilla),
                 Resolve,
-                Player(P2).has(Zone::Graveyard, Prop::Vanilla, 1),
+                Player(P2).yes(),
+                Resolve,
+                Player(P2).controls(Prop::Vanilla, 1),
+                Player(P2).tapped(Card::Island, 4),
+                THEM.tapped(Card::Forest, 0),
             ]),
     ];
 }
