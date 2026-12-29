@@ -16,8 +16,8 @@ was not found and fixed in the same session. Newest first.
   the compiler refuses any new variant that is not classified.
 - A spell targeted by `Chaoslace` still counted as its original color on the
   stack. The engine stored the change but skipped it when reading the spell's
-  characteristics. The color layer now applies those changes in timestamp
-  order. A scenario in `chaoslace.rs` checks the spell before it resolves.
+  characteristics. The color layer now applies those changes in timestamp order.
+  A scenario in `chaoslace.rs` checks the spell before it resolves.
 
 - Players could not add creatures once they met a Vehicle's crew cost unless a
   card in the game tracked the crew. The engine now lets a player keep picking
