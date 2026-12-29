@@ -230,7 +230,10 @@ impl Records {
             };
             if record.files.iter().any(|name| {
                 Path::new(name).file_name().and_then(|n| n.to_str()) != Some(name)
-                    || !name.ends_with(".json")
+                    || !matches!(
+                        crate::writer::split_generation(Path::new(name)),
+                        Some((_, 0))
+                    )
             }) || dir.join(&record.files[0]).with_extension("match.record") != path
                 || record.state.game_number as usize != record.files.len()
             {
