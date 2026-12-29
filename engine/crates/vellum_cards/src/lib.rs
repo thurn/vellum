@@ -20,7 +20,7 @@ mod supplied;
 
 #[cfg(feature = "scenarios")]
 pub use supplied::{
-    card_check, derive, generate, mutation, pairs, scenario_command, scenario_names,
+    card_check, derive, generate, mutation, pairs, scenario_command, scenario_names, windows,
 };
 // These read no card, so they need no registry.
 #[cfg(feature = "scenarios")]

@@ -4,11 +4,11 @@
 //! `--json` it prints one JSON object per card and line, `{"name": .., "faces": [{"name": ..,
 //! "text": ..}]}`, which `just card render` reads.
 //!
-//! `vellum_scenario dump [PATH] [--checkpoints] [--generated N] [--pairs N] [--seed S] [--card NAME]... [--names FILE] [--cards FILE]`:
+//! `vellum_scenario dump [PATH] [--checkpoints] [--generated N] [--pairs N] [--windows N] [--seed S] [--card NAME]... [--names FILE] [--cards FILE]`:
 //! Write one JSON line per scenario to PATH or stdout for the oracle exporters (§17.2).
 //! Include written and rules library scenarios, generated witnesses from [`crate::derive`]
-//! selected by [`crate::mutation::witnesses_among`], and the random and paired scenarios from seed S
-//! (both counts default to 0 and S to 1). `--checkpoints` adds assertions at priority after each cast.
+//! selected by [`crate::mutation::witnesses_among`], and random scenarios, pairs and windows from seed S
+//! (all counts default to 0 and S to 1). `--checkpoints` adds assertions at priority after each cast.
 //! Skip seeds whose scripts the runner refuses.
 //!
 //! `--card` limits witness generation to named cards, including those complete from the
@@ -81,7 +81,7 @@ use vellum_scenario::Scenario;
 /// The seed of the first generated scenario: fixed, so a dump is the same each time.
 const SEED: u64 = 1;
 
-const USAGE: &str = "usage: vellum_scenario dump [PATH] [--checkpoints] [--generated N] [--pairs N] [--seed S] [--card NAME]... \
+const USAGE: &str = "usage: vellum_scenario dump [PATH] [--checkpoints] [--generated N] [--pairs N] [--windows N] [--seed S] [--card NAME]... \
                      [--names FILE] [--cards FILE] [--page OFFSET SIZE | --pages OFFSET SIZE | --shrink FILE] \
                      | run --card NAME | check [--card NAME]... | sources | generated --card NAME... \
                      | same FILE | render [--json] [NAME]... | render --json --written | inventory";
@@ -110,9 +110,10 @@ pub fn scenario_command() -> ExitCode {
         named.push(name);
         args.drain(i..i + 2);
     }
-    let (Some(generated), Some(pairs), Some(seed)) = (
+    let (Some(generated), Some(pairs), Some(windows), Some(seed)) = (
         selectors::number(&mut args, "--generated", 0),
         selectors::number(&mut args, "--pairs", 0),
+        selectors::number(&mut args, "--windows", 0),
         selectors::number(&mut args, "--seed", SEED),
     ) else {
         return usage();
@@ -140,6 +141,7 @@ pub fn scenario_command() -> ExitCode {
         checkpoints: checkpoints.is_some(),
         generated,
         pairs,
+        windows,
         seed,
         named: Cards::new(&named),
         only: only.as_ref(),
@@ -204,6 +206,7 @@ struct Dump<'a> {
     edits: Option<&'a [String]>,
     generated: usize,
     pairs: usize,
+    windows: usize,
     seed: u64,
     named: Cards<'a>,
     only: Option<&'a BTreeSet<String>>,

@@ -5,12 +5,14 @@
 pub mod agree;
 pub mod card_check;
 pub mod crew;
+pub mod decks;
 pub mod derive;
 pub mod generate;
 pub mod library;
 pub mod mutation;
 pub mod pairs;
 pub mod scenario_names;
+pub mod windows;
 
 // Only the executable calls the command. Integration tests run that executable.
 #[cfg(not(test))]
@@ -29,9 +31,6 @@ pub mod pool;
 use vellum_cards as pool;
 
 pub(crate) use pool::{CARDS, parts_of, scenarios, written_scenarios_for};
-// Compiled here for its own tests, which `vellum_cards` has no target to run.
-#[cfg(test)]
-pub mod decks;
 
 #[cfg(test)]
 mod tests;
