@@ -1029,9 +1029,14 @@ change.
 | An unedited module fails a test  | The change can't land | The core change lands. Verification at the tip of `staging` files a ticket  |
 | The module's own change fails    | The change can't land | The change can't land                                                       |
 
-If that ticket is still open 14 days after it was filed, the module's id is
-added to `switched_off`. The app stops offering it, and its saves and its code
-stay where they are. Fixing the test takes it off the list.
+Tip verification reports one `module-outside:<id>` check across the module's
+crates. If its regression is still open after 14 days, an Ignite action queues
+a separate core change for an eligible outside module. The worker verifies the
+failure and runs `just module switch-off <id>` to add it to `switched_off` through
+the usual landing gate. The app stops offering the module and verification
+continues. A passing repair can restore it with `just module restore <id>`.
+The restoration's gate runs the module's tests. The module and its saves stay
+in place.
 
 ## Contributing a module
 

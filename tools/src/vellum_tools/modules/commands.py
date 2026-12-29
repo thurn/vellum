@@ -60,6 +60,33 @@ def lint_reported(output: str, crate: Path) -> bool:
     return artifact and finished
 
 
+class TestFailure(ValueError):
+    """Cargo ran a test and reported an assertion failure."""
+
+
+def test_role(
+    root: Path, package: str, runner: Runner, env: dict[str, str], options: list[str]
+) -> None:
+    tests = runner(["cargo", "test", *options], root, env)
+    if tests.returncode:
+        error = f"{package}: tests failed\n{tests.stderr}\n{tests.stdout}"
+        if re.search(r"^test result: FAILED\.", tests.stdout, re.MULTILINE):
+            raise TestFailure(error)
+        raise ValueError(error)
+    if not TEST_RESULT.search(tests.stdout):
+        raise ValueError(f"{package}: Cargo reported no test results")
+
+
+def test_module(root: Path, module_id: str, runner: Runner = run_cargo) -> None:
+    module = validate(root, module_id)
+    env = dict(os.environ)
+    for role in module.roles:
+        package = manifest.package_name(module_id, role)
+        test_role(
+            root, package, runner, env, ["--locked", "--all-features", "-p", package]
+        )
+
+
 def check(
     root: Path,
     module_id: str,
@@ -124,11 +151,7 @@ def check(
 
         if not run_tests:
             continue
-        tests = runner(["cargo", "test", *options], root, env)
-        if tests.returncode:
-            raise ValueError(f"{package}: tests failed\n{tests.stderr}\n{tests.stdout}")
-        if not TEST_RESULT.search(tests.stdout):
-            raise ValueError(f"{package}: Cargo reported no test results")
+        test_role(root, package, runner, env, options)
         print(f"{package}: Clippy and tests passed")
 
 

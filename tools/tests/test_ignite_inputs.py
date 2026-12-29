@@ -1130,10 +1130,10 @@ def test_module_gate_discovery(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
         "module:boundary",
         "module:demo:rules:test",
     ]
-    assert [c.check for c in modules.listing(root, "candidate")] == [
-        "module:boundary",
-        "module:demo:rules:test",
-        "module:other:rules:test",
+    assert [c.check for c in modules.listing(root, "candidate")] == ["module:boundary"]
+    assert [c.check for c in modules.outside_listing(root)] == [
+        "module-outside:demo",
+        "module-outside:other",
     ]
     (directory / "registry/rules/src/lib.rs").write_text("// stale\n")
     with pytest.raises(ValueError, match="stale generated registry"):

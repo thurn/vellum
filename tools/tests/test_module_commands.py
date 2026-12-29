@@ -3,12 +3,14 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
 
 from vellum_tools import modules
-from vellum_tools.modules import commands, manifest, saves, sync
+from vellum_tools.ignite import modules as module_checks
+from vellum_tools.modules import commands, manifest, policy, regressions, saves, sync
 
 
 def fixture_module(root: Path, module_id: str, roles: tuple[str, ...]) -> Path:
@@ -34,7 +36,14 @@ def module_root(tmp_path: Path) -> Path:
     fixture_module(tmp_path, "unrelated", ("rules",))
     (tmp_path / "modules/clippy.toml").write_text("")
     (tmp_path / "Cargo.lock").write_text(
-        '[[package]]\nname = "vellum_module_sample_rules"\nversion = "0.1.0"\n'
+        "".join(
+            f'[[package]]\nname = "{manifest.package_name(name, role)}"\nversion = "0.1.0"\n'
+            for name, role in (
+                ("sample", "rules"),
+                ("sample", "client"),
+                ("unrelated", "rules"),
+            )
+        )
     )
     return tmp_path
 
@@ -220,3 +229,204 @@ def test_check_compares_frozen_samples_with_the_requested_base(
     with pytest.raises(ValueError, match="frozen save sample was changed or removed"):
         commands.check(module_root, "sample", runner, base="HEAD")
     assert runner.calls == []
+
+
+@pytest.fixture
+def outside_module(module_root: Path) -> Path:
+    declared = module_root / "modules/sample/module.toml"
+    declared.write_text(declared.read_text() + 'kind = ["mode"]\n')
+    (module_root / "data").mkdir()
+    (module_root / policy.PATH).write_text(
+        '{"core":["dandan"],"main_menu":["dandan"],"on_by_default":[],"switched_off":[]}'
+    )
+    return module_root
+
+
+def test_outside_tests_report_one_regression_for_both_roles(
+    outside_module: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = outside_module
+    inventory = module_checks.outside_listing(root)
+    check = next(entry for entry in inventory if entry.check == "module-outside:sample")
+    assert check.inputs[:3] == [
+        "modules/sample/**",
+        "crate:vellum_module_sample_rules",
+        "crate:vellum_module_sample_client",
+    ]
+    assert not any(
+        entry.check.startswith("module:sample:")
+        for entry in module_checks.listing(root, "candidate")
+    )
+    gate = module_checks.select(
+        root,
+        manifest.discover(root / "modules"),
+        {"rust-toolchain.toml"},
+        module_checks.graph.lock_packages(manifest.table(root / "Cargo.lock")),
+    )
+    assert [
+        entry.check for entry in gate if entry.check.startswith("module:sample:")
+    ] == [
+        "module:sample:rules:lint",
+        "module:sample:client:lint",
+    ]
+    test_module = commands.test_module
+
+    def run_tests(worktree: Path, module_id: str) -> None:
+        test_module(worktree, module_id, runner)
+
+    recording = RecordingRunner()
+    runner: commands.Runner = recording
+    monkeypatch.setattr(commands, "test_module", run_tests)
+    assert module_checks.run_outside(root, check.check).outcome == "pass"
+    assert [command[-1] for command, _, _ in recording.calls] == [
+        "vellum_module_sample_rules",
+        "vellum_module_sample_client",
+    ]
+    assert all(command[1] == "test" for command, _, _ in recording.calls)
+
+    def fail_test(
+        command: list[str], _: Path, __: dict[str, str]
+    ) -> subprocess.CompletedProcess[str]:
+        if command[-1].endswith("_client"):
+            return subprocess.CompletedProcess(
+                command, 101, "test result: FAILED. 0 passed; 1 failed\n", ""
+            )
+        return subprocess.CompletedProcess(
+            command, 0, "test result: ok. 1 passed; 0 failed\n", ""
+        )
+
+    runner = fail_test
+    result = module_checks.run_outside(root, check.check)
+    assert result.outcome == "fail"
+    assert "vellum_module_sample_client" in result.message
+    assert "just module switch-off sample" in result.message
+    assert "just module restore sample" in result.message
+
+    runner = RecordingRunner(missing="test")
+    assert module_checks.run_outside(root, check.check).outcome == "incomplete"
+
+
+def test_switch_off_and_restore_only_change_the_module_policy(
+    outside_module: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = outside_module
+    monkeypatch.setattr(sync, "ROOT", root / "modules")
+    parser = argparse.ArgumentParser()
+    modules.register(parser.add_subparsers())
+
+    def switch(verb: str, name: str) -> int:
+        args = parser.parse_args(["module", verb, name])
+        return args.func(args)
+
+    directory = root / "modules/sample"
+    saves_dir = directory / "saves"
+    saves_dir.mkdir()
+    sample = saves_dir / "existing.json"
+    sample.write_bytes(b'{"version":1}')
+    existing = {
+        path: path.read_bytes() for path in directory.rglob("*") if path.is_file()
+    }
+
+    data = root / policy.PATH
+    original = json.loads(data.read_text())
+    assert switch("switch-off", "dandan") == 1
+    assert switch("switch-off", "unrelated") == 1
+    assert json.loads(data.read_text()) == original
+    assert switch("switch-off", "sample") == 0
+    switched = data.read_bytes()
+    assert json.loads(switched) == {**original, "switched_off": ["sample"]}
+    assert switch("switch-off", "sample") == 0
+    assert data.read_bytes() == switched
+
+    # Switched-off modules still report their tests, so the repair can verify.
+    assert "module-outside:sample" in {
+        entry.check for entry in module_checks.outside_listing(root)
+    }
+    assert switch("restore", "sample") == 0
+    assert json.loads(data.read_text()) == original
+    assert {path: path.read_bytes() for path in existing} == existing
+
+    lock = module_checks.graph.lock_packages(manifest.table(root / "Cargo.lock"))
+    checks = module_checks.select(
+        root,
+        manifest.discover(root / "modules"),
+        {policy.PATH},
+        lock,
+        restored=frozenset({"sample"}),
+    )
+    assert {entry.check for entry in checks} == {
+        "module:sample:rules:test",
+        "module:sample:client:test",
+        "module:unrelated:rules:lint",
+    }
+
+
+def test_pending_outside_regression_schedules_one_checked_policy_edit() -> None:
+    initial = datetime(2026, 12, 1, 12, tzinfo=UTC)
+    check = "module-outside:sample"
+    ticket_id = "B1234"
+    row = {"check": check, "ticket": ticket_id, "off": False}
+    ticket = {
+        "created_at": initial.isoformat(),
+        "status": "in_progress",
+        "version": 42,
+        "history": [],
+        "comments": [],
+    }
+    opened = [row]
+
+    def read(path: str) -> dict[str, object]:
+        if path == "/regressions/open":
+            return {"regressions": opened}
+        assert path == f"/tickets/{ticket_id}?history=1&comments=1"
+        return ticket
+
+    def plan(days: int) -> list[dict[str, object]]:
+        return regressions.pending_changes(
+            {"sample"}, initial + timedelta(days=days), read
+        )
+
+    assert plan(13) == []
+    first = plan(14)
+    assert first == plan(15)
+    (batch,) = first
+    assert batch["if"] == [{"id": ticket_id, "version": 42}]
+    operations = batch["ops"]
+    assert isinstance(operations, list)
+    (operation,) = operations
+    assert operation["op"] == "create"
+    assert operation["request_key"] == (
+        f"module-switch-off:sample:{ticket_id}:{initial.isoformat()}"
+    )
+    assert operation["deps"] == [{"on": ticket_id, "kind": "discovered-from"}]
+    assert operation["fields"]["status"] == "open"
+    body = operation["fields"]["body"]
+    assert f"ignite test {check}" in body
+    assert "just module switch-off sample" in body
+    assert "ignite land" in body
+
+    # The regression is still associated with its ticket, but the hub has verified a pass.
+    opened.clear()
+    assert plan(30) == []
+
+    # A later cycle on a reused ticket starts a new window and has its own request key.
+    opened.append(row)
+    reopened = initial + timedelta(days=20)
+    ticket["history"] = [
+        {"at": reopened.isoformat(), "change": {"status": ["closed", "open"]}}
+    ]
+    assert plan(33) == []
+    assert plan(34) != first
+
+    # Grouping onto an older ticket also starts the clock for this check.
+    added = initial + timedelta(days=40)
+    ticket["comments"] = [
+        {
+            "at": added.isoformat(),
+            "text": f"Another check fails: {check}. Ignite groups failing checks on few regression tickets.",
+        },
+    ]
+    assert plan(53) == []
+    assert len(plan(54)) == 1
+    ticket["status"] = "closed"
+    assert plan(54) == []
