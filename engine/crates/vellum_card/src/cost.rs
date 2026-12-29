@@ -203,6 +203,12 @@ pub enum CostPart {
     /// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
     /// [CR 605.1a]: https://yawgatog.com/resources/magic-rules/#R6051a
     ExileTop(u8),
+    /// "Exile the top N [kind of] cards of your graveyard": of the cards there that the filter
+    /// accepts, the N put there last ([CR 404.2]), passing over the others. Nobody chooses them, and
+    /// too few can't pay it (see CR 118.3). Alms, Necratog, Spinning Darkness.
+    ///
+    /// [CR 404.2]: https://yawgatog.com/resources/magic-rules/#R4042
+    ExileTopOfGraveyard { count: u8, filter: Filter },
     /// Craft's materials ([CR 702.167a]): "Exile [materials] from among permanents you control
     /// and/or cards in your graveyard". The objects are chosen from both zones together
     /// ([`Chosen::materials`]), and each one exiled is linked to the object the cost is on, as
@@ -402,6 +408,7 @@ impl Cost {
                 | CostPart::OneOf(_)
                 | CostPart::Mill(_)
                 | CostPart::ExileTop(_)
+                | CostPart::ExileTopOfGraveyard { .. }
                 | CostPart::DiscardAtRandom(_)
                 | CostPart::DiscardAtRandomX
                 | CostPart::SpendOnlyOnX(_)
@@ -688,6 +695,7 @@ impl Cost {
                 | CostPart::GetPoison(_)
                 | CostPart::Mill(_)
                 | CostPart::ExileTop(_)
+                | CostPart::ExileTopOfGraveyard { .. }
                 | CostPart::LifeFor(_)
                 | CostPart::LifeX
                 | CostPart::GenericFor(_)
@@ -779,6 +787,7 @@ impl Cost {
             | CostPart::GetPoison(_)
             | CostPart::Mill(_)
             | CostPart::ExileTop(_)
+            | CostPart::ExileTopOfGraveyard { .. }
             | CostPart::Choose(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
@@ -821,6 +830,7 @@ impl Cost {
             | CostPart::PayCountersX(_)
             | CostPart::Mill(_)
             | CostPart::ExileTop(_)
+            | CostPart::ExileTopOfGraveyard { .. }
             | CostPart::DiscardHand
             | CostPart::RevealHand
             | CostPart::GetPoison(_)

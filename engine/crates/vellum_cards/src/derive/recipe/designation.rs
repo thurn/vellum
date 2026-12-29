@@ -169,7 +169,10 @@ fn solve_with_empty_hand(
 /// player unable to pay the card's full mana cost if a mutant drops `free: true`.
 fn special_action_then_cast(def: &'static CardDef, place: Place) -> Option<Opening> {
     let abilities = def.front().abilities;
-    let index = abilities.iter().position(Ability::is_special_action)?;
+    // A card discarded as a special action is never cast later.
+    let index = abilities
+        .iter()
+        .position(|a| a.is_special_action() && !a.is_discard_as_special_action())?;
     let mut opening = Opening::new(def, place, "take its special action, then cast it later");
     if let Some(time) = followed::time_counters(&abilities[index]) {
         let start_turn = TURN;

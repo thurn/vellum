@@ -367,6 +367,7 @@ impl Moved {
             | Objects::LibraryTop { .. }
             | Objects::LibraryBottom { .. }
             | Objects::AllButLibraryBottom { .. }
+            | Objects::TopOfYourGraveyard(_)
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
             | Objects::BlockedEarlierBy(_)
@@ -429,6 +430,7 @@ impl Moved {
             | Objects::LibraryTop { .. }
             | Objects::LibraryBottom { .. }
             | Objects::AllButLibraryBottom { .. }
+            | Objects::TopOfYourGraveyard(_)
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
             | Objects::BlockedEarlierBy(_)
@@ -540,6 +542,7 @@ impl super::Scope<'_> {
             | Objects::LibraryTop { .. }
             | Objects::LibraryBottom { .. }
             | Objects::AllButLibraryBottom { .. }
+            | Objects::TopOfYourGraveyard(_)
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
             | Objects::BlockedEarlierBy(_)

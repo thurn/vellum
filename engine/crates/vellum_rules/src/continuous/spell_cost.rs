@@ -353,6 +353,7 @@ impl<L: Layout> SpellCosts<L> {
                     SpellCost::More(_)
                     | SpellCost::Less(_)
                     | SpellCost::LessForKind(..)
+                    | SpellCost::LessForBuyback(_)
                     | SpellCost::MoreForKind(..)
                     | SpellCost::AtLeast(_)
                     | SpellCost::LessMana(_)
@@ -365,6 +366,7 @@ impl<L: Layout> SpellCosts<L> {
                 changes.add(change, by);
             }
         }
+        changes.settle_buyback(t, face, costs);
         Ok(changes.apply(cost))
     }
 }
@@ -374,6 +376,7 @@ const fn is_drop(change: SpellCost, before: bool, after: bool) -> bool {
     match change {
         SpellCost::Less(_)
         | SpellCost::LessForKind(..)
+        | SpellCost::LessForBuyback(_)
         | SpellCost::LessBy(_)
         | SpellCost::LessByForKind(..)
         | SpellCost::NextLessBy(_)
@@ -723,6 +726,7 @@ fn changed_cost<L: Layout, S: SymbolCount>(
         started::add(s, t, started, player, spell, face, spelled, x, &mut changes);
     }
     if first_spell_has_no_tax(s, t, player, rules) {
+        changes.settle_buyback(t, face, costs);
         return Ok(changes.apply(cost));
     }
     // Whether the rule may change this cost, its words read through `words`. What asks its maker or
@@ -743,6 +747,7 @@ fn changed_cost<L: Layout, S: SymbolCount>(
     let worded = s.changes_text();
     let matching = if worded { rules } else { printed };
     if matching.is_empty() {
+        changes.settle_buyback(t, face, costs);
         return Ok(changes.apply(cost));
     }
     if t.can(Capability::GrantsRule) {
@@ -797,5 +802,6 @@ fn changed_cost<L: Layout, S: SymbolCount>(
     if t.can(Capability::EmblemStatics) {
         add_emblem_changes(s, t, player, printed, &mut changes);
     }
+    changes.settle_buyback(t, face, costs);
     Ok(changes.apply(cost))
 }

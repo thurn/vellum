@@ -163,6 +163,7 @@ impl Ctx {
                 Governed::SpellCosts { nth: None, .. }
                     | Governed::CastFromGraveyard { .. }
                     | Governed::CastFromOwnGraveyardExiling(_)
+                    | Governed::CastTopOfOwnGraveyardExiling(_)
                     | Governed::CastFromGraveyardForLife(_)
                     | Governed::CastFromAnyGraveyard { .. }
                     | Governed::LinkedCast(_)

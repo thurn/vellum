@@ -35,6 +35,7 @@ pub(super) const fn is_fixed(change: SpellCost) -> bool {
         && !matches!(
             change,
             SpellCost::LessForKind(..)
+                | SpellCost::LessForBuyback(_)
                 | SpellCost::MoreForKind(..)
                 | SpellCost::LessBy(_)
                 | SpellCost::LessByForKind(..)
@@ -89,6 +90,7 @@ pub(super) fn count_of<L: Layout>(
         SpellCost::More(_)
         | SpellCost::Less(_)
         | SpellCost::LessForKind(..)
+        | SpellCost::LessForBuyback(_)
         // Counted as it is added (`started`).
         | SpellCost::NextUndaunted
         | SpellCost::MoreForKind(..)

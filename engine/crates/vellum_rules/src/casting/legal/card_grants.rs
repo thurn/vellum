@@ -21,7 +21,8 @@ use super::activation::{activation_failure, has_no_effect, prohibited};
 
 /// Appends the abilities that effects gave the cards in the player's graveyard, hand and exile and that
 /// they can activate now. Two effects that give one card the same ability give it two instances, and
-/// activating either does the same thing (see [CR 113.2c]), so the first alone is offered.
+/// activating either does the same thing (see [CR 113.2c]), so the first alone is offered. With
+/// `special`, only special actions are, as while a spell with split second is on the stack.
 ///
 /// [CR 113.2c]: https://yawgatog.com/resources/magic-rules/#R1132c
 #[cold]
@@ -30,7 +31,7 @@ pub(super) fn options<L: Layout, const TARGETS: bool>(
     s: &State<L>,
     t: &GameTable,
     now: &Situation<L, TARGETS>,
-    prunes: bool,
+    (prunes, special): (bool, bool),
     out: &mut L::Queue<Opt<L>, OPTIONS>,
 ) -> Result<(), Full> {
     let given = s.cards_given_abilities(t, zones(s, now.player));
@@ -47,7 +48,8 @@ pub(super) fn options<L: Layout, const TARGETS: bool>(
                 continue;
             };
             let ability = ObjectAbility::CardGrant(k);
-            if !banned(s, t, now.player, slot, a)
+            if (!special || a.is_special_action())
+                && !banned(s, t, now.player, slot, a)
                 && activation_failure::<L, TARGETS, true>(s, t, now, slot, ability, a).is_none()
                 && !(prunes && has_no_effect(s, t, slot, ability, a))
             {

@@ -721,3 +721,12 @@ fn extra_unblockable_openings(
         }
     }
 }
+
+/// Puts a second copy of the last card of the first player's hand there, which [`Opening::hand`]
+/// does not.
+pub(super) fn copy_last_in_hand(out: &mut Opening) {
+    let setup = &mut out.start.setup.players[P0.index()];
+    if let Some(&card) = setup.hand.last() {
+        setup.hand = Vec::leak([setup.hand, &[card]].concat());
+    }
+}

@@ -51,6 +51,56 @@ pub(crate) fn candidates<L: Layout>(
     )
 }
 
+/// [`candidates`] for a part of the cost of casting `face`, the card in `spell`, which may not be
+/// on the stack yet. A part that asks for a color of the spell reads the face being cast (see CR
+/// 709.3b). Until the card is on the stack its own colors are those of its front face, or of both
+/// halves of a split card, so a card with several faces is read from `face` instead.
+pub(in crate::casting) fn candidates_casting<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    spell: L::Slot,
+    face: &Face,
+    action: CostAction,
+    chosen: &Chosen,
+) -> Bitboard<L::Slot> {
+    if chosen.zone != Zone::Hand
+        || !chosen.filter.reads_this_colors()
+        || s.object(spell).zone() == Zone::Stack
+        || t.def(s.card_really_is(spell)).face_ixs().count() == 1
+    {
+        return candidates(s, t, player, spell, action, chosen);
+    }
+    let words = s.words_as_spell(spell);
+    let x = u32::from(face.defined_colors().0);
+    let mut cards = s.zone(ZoneKey::Of(player, chosen.zone));
+    cards.remove(spell);
+    cards.filter(|slot| {
+        s.card_behind(slot).is_some()
+            && accepts_card(s, t, &chosen.filter, slot, (player, &words, x))
+    })
+}
+
+impl<L: Layout> super::moving::Payment<'_, L> {
+    /// The objects that may pay the part `chosen` of this spell's cost.
+    pub(super) fn candidates(
+        &self,
+        s: &State<L>,
+        action: CostAction,
+        chosen: &Chosen,
+    ) -> Bitboard<L::Slot> {
+        candidates_casting(
+            s,
+            self.t,
+            self.player,
+            self.spell,
+            self.face,
+            action,
+            chosen,
+        )
+    }
+}
+
 /// The candidates for a cost read through its ability's word map.
 pub(crate) fn candidates_through<L: Layout>(
     s: &State<L>,

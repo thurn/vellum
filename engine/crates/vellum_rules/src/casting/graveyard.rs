@@ -71,6 +71,8 @@ use marked::{Under, use_marking};
 pub(super) mod outside;
 mod shared;
 pub(super) use shared::{lands, play_land};
+mod top_card;
+pub(super) use top_card::collapsed;
 
 /// The permanent whose unused permission lets `player` cast the card in `card` as `face` from their
 /// graveyard with `x` as the value of X, if one does: the first such permanent in battlefield order, and one
@@ -158,6 +160,7 @@ pub(super) fn rule<L: Layout>(
             !cast.pay_life
                 && (own_graveyard || cast.any_graveyard)
                 && t.rule(id).what.added_grant().is_none()
+                && top_card::may_begin(s, player, slot, cast)
                 && accepts(s, t, player, id, slot, face, x)
         })
         .map(|id| (id, life_of(t, id)))

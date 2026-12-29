@@ -663,6 +663,7 @@ impl RuleKind {
                 | Governed::GraveyardKeyed { .. }
                 | Governed::CastOnceFromGraveyard { .. }
                 | Governed::CastFromOwnGraveyardExiling(_)
+                | Governed::CastTopOfOwnGraveyardExiling(_)
                 | Governed::CastFromAnyGraveyard { .. },
                 _,
             ) => plays::of_play(rule),

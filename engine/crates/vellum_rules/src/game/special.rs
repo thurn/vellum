@@ -1,4 +1,4 @@
-//! Special actions taken from the hand: plot, foretell and suspend. An effect may let a player
+//! Special actions taken from the hand: plot, foretell, suspend and discarding. An effect may let a player
 //! plot the top card of their library too ([`super::plot_top`]). And paying to ignore the effect of
 //! a permanent, which any player may do ([`super::ignoring`]).
 //!
@@ -7,7 +7,7 @@
 //! the ability on the stack meanwhile; once the cost is paid, its effect happens at once and
 //! the ability never resolves, and the player who took it keeps priority.
 //!
-//! Implements: CR 116.2d, CR 116.2h, CR 116.2k
+//! Implements: CR 116.2d, CR 116.2e, CR 116.2h, CR 116.2k
 
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -28,7 +28,7 @@ pub(crate) fn is_special_action<L: Layout>(
     entry: &StackEntry<L>,
 ) -> bool {
     // A special action's card stays in its owner's hand, or on top of their library, until its
-    // effect exiles it: most activations are of permanents, which the zone tells apart before the
+    // effect exiles or discards it: most activations are of permanents, which the zone tells apart before the
     // ability is read. A special action of a permanent is one only in a game with a card that has an
     // effect to ignore, and stays one if its permanent leaves as its cost is paid.
     matches!(
@@ -52,10 +52,13 @@ pub(crate) fn is_special_action<L: Layout>(
 /// while the stack is empty." So is paying to ignore an effect ([CR 116.2d]): "Some effects from
 /// static abilities allow a player to take an action to ignore the effect from that ability for a
 /// duration. Doing so is a special action. A player can take such an action any time they have
-/// priority." Then the player gets priority back (see [CR 116.3]): "If a
+/// priority." So is discarding a card that says its owner may ([CR 116.2e]): "Doing so is a special
+/// action. A player can take such an action any time they have priority." Then the player gets
+/// priority back (see [CR 116.3]): "If a
 /// player takes a special action, that player receives priority afterward."
 ///
 /// [CR 116.2d]: https://yawgatog.com/resources/magic-rules/#R1162d
+/// [CR 116.2e]: https://yawgatog.com/resources/magic-rules/#R1162e
 /// [CR 116.2h]: https://yawgatog.com/resources/magic-rules/#R1162h
 /// [CR 116.2k]: https://yawgatog.com/resources/magic-rules/#R1162k
 /// [CR 116.3]: https://yawgatog.com/resources/magic-rules/#R1163

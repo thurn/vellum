@@ -221,6 +221,7 @@ impl Objects {
             | Objects::DiscardedBy(players) => players.names_paid(),
             Objects::This
             | Objects::Target(_)
+            | Objects::TopOfYourGraveyard(_)
             | Objects::AttachedTo
             | Objects::Creator
             | Objects::RevealedAsNamed

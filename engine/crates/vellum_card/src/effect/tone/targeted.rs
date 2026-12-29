@@ -48,6 +48,7 @@ pub(super) const fn is_target_obj(objects: Objects, target: SpecIx) -> bool {
         | Objects::LibraryTop { .. }
         | Objects::LibraryBottom { .. }
         | Objects::AllButLibraryBottom { .. }
+        | Objects::TopOfYourGraveyard(_)
         | Objects::ExceptThose(_)
         | Objects::BlockedEarlierBy(_)
         | Objects::BlockedOrWasBlockedByThisTurn(_)

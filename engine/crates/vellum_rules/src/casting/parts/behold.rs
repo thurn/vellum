@@ -255,8 +255,8 @@ fn leaving_the_rest<L: Layout>(
         unreachable!("only a spell's cost exiles what it beholds");
     };
     let spell = itself(entry);
-    let later = ordered_parts(s, t, spell, t.def(card).face(face), costs)
-        .skip(usize::from(step(c).part) + 1);
+    let face = t.def(card).face(face);
+    let later = ordered_parts(s, t, spell, face, costs).skip(usize::from(step(c).part) + 1);
     let later = collect_parts(s, spell, later)?;
     let tail = later.as_slice();
     if tail.is_empty() {
@@ -266,6 +266,7 @@ fn leaving_the_rest<L: Layout>(
         t,
         player: c.player,
         spell,
+        face,
         x: entry.x.to_u8_saturating(),
     };
     let mut leaving = Bitboard::EMPTY;

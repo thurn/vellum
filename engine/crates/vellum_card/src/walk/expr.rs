@@ -261,6 +261,7 @@ impl Objects {
             | Objects::RevealedAsNamed
             | Objects::HostOfTarget(_)
             | Objects::OtherExiledWithThis
+            | Objects::TopOfYourGraveyard(_)
             | Objects::Convoked => {}
             Objects::DrawnThisTurn(players)
             | Objects::RevealedBy(players)

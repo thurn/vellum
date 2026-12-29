@@ -21,8 +21,9 @@ use vellum_card::Act;
 
 use super::super::splice;
 use super::attacked::remember_attacked;
+use super::eligibility::candidates_casting;
 use super::graveyard::Share;
-use super::{Chosen, announced, candidates, graveyard_start, itself, remember_cost_pick};
+use super::{Chosen, announced, graveyard_start, itself, remember_cost_pick};
 
 const INLINE_COST_PARTS: usize = 8;
 
@@ -52,10 +53,16 @@ fn returns_to_hand(part: &CostPart) -> bool {
     )
 }
 
-fn only_chooses(part: &CostPart) -> bool {
+/// Whether `part` is paid before any part that moves the objects its payer picks: it only chooses
+/// objects, or takes the top cards of a graveyard as it is now.
+fn comes_first(part: &CostPart) -> bool {
     matches!(
         part,
-        CostPart::Choose(_) | CostPart::Behold(_) | CostPart::BeholdMany { .. }
+        CostPart::Choose(_)
+            | CostPart::Behold(_)
+            | CostPart::BeholdMany { .. }
+            // The top cards are settled before another part takes or adds any.
+            | CostPart::ExileTopOfGraveyard { .. }
     )
 }
 
@@ -81,7 +88,7 @@ pub(super) fn has_moving_parts<L: Layout>(
 
 /// Choose what a part only chooses first, while every object is still where it is
 /// ([`super::choose`], [`super::behold`]): the same Dragon may be beheld and then sacrificed or
-/// discarded. Return permanents before paying costs that use cards from hand. Pay sacrifices and
+/// discarded. The top cards of a graveyard are exiled then too ([`super::graveyard_top`]). Return permanents before paying costs that use cards from hand. Pay sacrifices and
 /// discards before exiling cards. [CR 601.2h] lets a player pay these costs "in any order"
 /// and says "Partial payments are not allowed."
 ///
@@ -94,12 +101,12 @@ pub(in crate::casting) fn ordered_parts<'a, L: Layout>(
     costs: Castings,
 ) -> impl Iterator<Item = &'static CostPart> + use<'a, L> {
     splice::cost_parts(s, t, slot, face, costs)
-        .filter(|part| only_chooses(part))
+        .filter(|part| comes_first(part))
         .chain(splice::cost_parts(s, t, slot, face, costs).filter(|part| returns_to_hand(part)))
         .chain(splice::cost_parts(s, t, slot, face, costs).filter(|part| uses_up_objects(part)))
         .chain(
             splice::cost_parts(s, t, slot, face, costs)
-                .filter(|part| !supplies_cost_objects(part) && !only_chooses(part)),
+                .filter(|part| !supplies_cost_objects(part) && !comes_first(part)),
         )
 }
 
@@ -139,6 +146,7 @@ pub(super) fn payable<L: Layout>(
         t,
         player,
         spell,
+        face,
         x,
     };
     payment.can_finish(s, parts.as_slice())
@@ -217,6 +225,7 @@ pub(super) fn completable_choices<L: Layout>(
         t,
         player,
         spell: itself(entry),
+        face,
         x: entry.x.to_u8_saturating(),
     };
     let mut completable = Bitboard::EMPTY;
@@ -303,6 +312,8 @@ pub(super) struct Payment<'a, L: Layout> {
     pub(super) t: &'a GameTable,
     pub(super) player: Seat,
     pub(super) spell: L::Slot,
+    /// The face being cast.
+    pub(super) face: &'a Face,
     /// The X announced, which a part may take cards or permanents for
     /// ([`CostPart::moves_kept_x`]).
     pub(super) x: u8,
@@ -325,6 +336,11 @@ impl<L: Layout> Payment<'_, L> {
                     && self.can_finish(s, tail)?,
             );
         }
+        if let Some((&CostPartRef(part @ CostPart::ExileTopOfGraveyard { .. }), tail)) =
+            parts.split_first()
+        {
+            return self.can_exile_top(s, part, tail);
+        }
         if let Some((&CostPartRef(part @ CostPart::Chosen(action, chosen)), tail)) =
             parts.split_first()
             && supplies_cost_objects(part)
@@ -339,10 +355,36 @@ impl<L: Layout> Payment<'_, L> {
             } else {
                 unreachable!("a spell's moving cost is counted or takes X objects");
             };
-            let able = candidates(s, self.t, self.player, self.spell, *action, chosen);
+            let able = self.candidates(s, *action, chosen);
             return self.choose_moving(s, part, able, &PayingObjects::start(0, n), tail);
         }
         self.remaining_fit(s, parts, None, Bitboard::EMPTY)
+    }
+
+    /// Whether the cards on top of the graveyard pay `part` and leave enough for `tail`, tried on a
+    /// scratch state as [`Self::choose_moving`] tries its picks.
+    #[cold]
+    fn can_exile_top(
+        &self,
+        s: &State<L>,
+        part: &CostPart,
+        tail: &[CostPartRef],
+    ) -> Result<bool, Full> {
+        let words = s.words_as_spell(self.spell);
+        let spell = Some(self.spell);
+        let Some(cards) = super::graveyard_top::cards(s, self.t, self.player, spell, part, &words)
+        else {
+            return Ok(false);
+        };
+        if tail.is_empty() {
+            return Ok(true);
+        }
+        let mut paid = s.clone();
+        crate::coverage::without_recording(|| {
+            let sink = &mut Sink::off();
+            super::graveyard_top::exile(&mut paid, self.t, sink, self.player, part, cards)
+        })?;
+        self.can_finish(&paid, tail)
     }
 
     /// Search combinations of the current part's picks. Try the actual move on
@@ -448,8 +490,7 @@ impl<L: Layout> Payment<'_, L> {
                         unreachable!("a spell's chosen costs are counted or take X objects");
                     };
                     let action = announced(*action, self.x);
-                    let able =
-                        candidates(s, self.t, self.player, self.spell, action, chosen) & !picked;
+                    let able = self.candidates(s, action, chosen) & !picked;
                     counted.push((chosen.zone, u32::from(n), able))?;
                 }
                 CostPart::Life(n) if !life::can_pay_to_cast(s, self.t, self.player, *n) => {
@@ -499,6 +540,7 @@ impl<L: Layout> Payment<'_, L> {
                 | CostPart::GetPoison(_)
                 | CostPart::Mill(_)
                 | CostPart::ExileTop(_)
+                | CostPart::ExileTopOfGraveyard { .. }
                 | CostPart::Materials(_)
                 | CostPart::Behold(_)
                 | CostPart::BeholdAndExile(_)
@@ -519,8 +561,7 @@ impl<L: Layout> Payment<'_, L> {
                 if let CostPart::Chosen(action, chosen) = part
                     && let Measure::Count(n) = chosen.measure
                 {
-                    let able =
-                        candidates(s, self.t, self.player, self.spell, *action, chosen) & !picked;
+                    let able = self.candidates(s, *action, chosen) & !picked;
                     counted.push((chosen.zone, u32::from(n), able))?;
                 }
             }
@@ -786,8 +827,17 @@ pub(super) fn parts_share_enough<L: Layout>(
             && let Measure::Count(n) = chosen.measure
             && len < MOST
         {
-            let cards = candidates(s, t, player, slot, *action, chosen);
+            let cards = candidates_casting(s, t, player, slot, face, *action, chosen);
             counted[len] = (chosen.zone, u32::from(n), cards);
+            len += 1;
+        }
+        // Its own cards are settled, so another part must find others.
+        if matches!(part, CostPart::ExileTopOfGraveyard { .. })
+            && len < MOST
+            && let words = s.words_as_spell(slot)
+            && let Some(cards) = super::graveyard_top::cards(s, t, player, Some(slot), part, &words)
+        {
+            counted[len] = (Zone::Graveyard, cards.count(), cards);
             len += 1;
         }
     }

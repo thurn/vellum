@@ -280,6 +280,7 @@ pub(super) fn delve_most<L: Layout>(
                     ..
                 },
             ) => u32::from(*n),
+            CostPart::ExileTopOfGraveyard { count, .. } => u32::from(*count),
             CostPart::This(_)
             | CostPart::Chosen(..)
             | CostPart::Loyalty(_)

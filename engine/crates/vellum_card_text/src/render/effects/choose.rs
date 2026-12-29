@@ -149,7 +149,7 @@ impl Ctx {
     }
 
     /// "Choose a creature you control", which later instructions name as "it".
-    pub(super) fn choose(
+    pub(in crate::render) fn choose(
         &mut self,
         player: Players,
         among: Objects,

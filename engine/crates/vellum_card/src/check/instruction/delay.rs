@@ -57,6 +57,7 @@ impl Scope<'_> {
                         | Objects::LibraryTop { .. }
                         | Objects::LibraryBottom { .. }
                         | Objects::AllButLibraryBottom { .. }
+                        | Objects::TopOfYourGraveyard(_)
                         | Objects::Matching(..)
                 )
             )

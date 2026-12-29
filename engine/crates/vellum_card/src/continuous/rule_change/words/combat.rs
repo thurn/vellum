@@ -261,6 +261,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::CastFromGraveyard { .. }
         | Governed::CastOnceFromGraveyard { .. }
         | Governed::CastFromOwnGraveyardExiling(_)
+        | Governed::CastTopOfOwnGraveyardExiling(_)
         | Governed::CastFromGraveyardForLife(_)
         | Governed::CastFromAnyGraveyard { .. }
         | Governed::PlayFromExile { .. }

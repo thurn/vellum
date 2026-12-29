@@ -233,6 +233,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::CastFromGraveyard { .. }
         | Governed::CastOnceFromGraveyard { .. }
         | Governed::CastFromOwnGraveyardExiling(_)
+        | Governed::CastTopOfOwnGraveyardExiling(_)
         | Governed::CastFromGraveyardForLife(_)
         | Governed::CastFromAnyGraveyard { .. } => unreachable!("a rule change about casting"),
     }

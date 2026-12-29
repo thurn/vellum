@@ -178,6 +178,13 @@ impl Ctx {
                     cost_name(kind)
                 )
             }
+            SpellCost::LessForBuyback(n) if spells == Filter::Any => match players {
+                Players::You => format!("buyback costs you pay cost {{{n}}} less"),
+                _ => format!("buyback costs cost {{{n}}} less"),
+            },
+            SpellCost::LessForBuyback(n) => {
+                format!("buyback costs of {plural} cost {{{n}}} less")
+            }
             SpellCost::Less(n) => {
                 format!("{plural} cost {{{n}}} less to cast")
             }
@@ -353,6 +360,9 @@ impl Ctx {
                 "{one} {{{n}}} less to cast if you pay its {} cost",
                 cost_name(kind)
             ),
+            SpellCost::LessForBuyback(n) => {
+                format!("{one} {{{n}}} less to cast if you pay its buyback cost")
+            }
             SpellCost::Less(n) => format!("{one} {{{n}}} less to cast"),
             SpellCost::MoreBy(amount) => {
                 let amount = self.amount(*amount);
@@ -414,6 +424,10 @@ impl Ctx {
     /// An alternative cost a rule gives: "you may cast spells from your hand without paying
     /// their mana costs", or "you may pay {1} rather than pay the mana cost for creature
     /// spells you cast".
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one sentence per kind of alternative cost"
+    )]
     pub(super) fn alternative_cost(&mut self, rule: &RuleChange, who: &str) -> String {
         let Governed::AlternativeCost {
             spells,
@@ -458,6 +472,25 @@ impl Ctx {
                 format!(" from {whose} {zone}")
             }
         };
+        if parts == [CostPart::discard(Filter::SharesColorWithThis)] {
+            let spell = self.noun(spells, Kind::Spell).indefinite(Kind::Spell);
+            let discard = "discard a card that shares a color with that spell";
+            return if players == Players::EachPlayer {
+                format!(
+                    "rather than pay the mana cost for {spell}{place}, its controller may {discard}"
+                )
+            } else {
+                let caster = if players == Players::You {
+                    "you"
+                } else {
+                    "they"
+                };
+                format!(
+                    "{who} may {discard} rather than pay the mana cost for {spell} {caster} \
+                     cast{place}"
+                )
+            };
+        }
         if let &[CostPart::PayCounters(kind, count)] = parts {
             let price = super::super::counter_payment(kind, count);
             if rule.when == When::AsInstant {
@@ -607,6 +640,9 @@ impl Ctx {
                 "this spell costs {{{n}}} less to cast if you pay its {} cost",
                 cost_name(kind)
             ),
+            SpellCost::LessForBuyback(n) => {
+                format!("this spell's buyback cost costs {{{n}}} less")
+            }
             SpellCost::Less(n) | SpellCost::LessIfTargetController { amount: n, .. } => {
                 format!("this spell costs {{{n}}} less to cast")
             }

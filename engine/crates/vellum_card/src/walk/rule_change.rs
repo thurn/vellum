@@ -72,6 +72,7 @@ impl crate::RuleChange {
                 }
             }
             Governed::CastFromOwnGraveyardExiling(spells)
+            | Governed::CastTopOfOwnGraveyardExiling(spells)
             | Governed::CastFromGraveyardForLife(spells)
             | Governed::CastFromAnyGraveyard { spells, .. } => spells.walk(visit),
             Governed::AttackCostWithPlaneswalkersBy(amount)

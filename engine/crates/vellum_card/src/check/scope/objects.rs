@@ -72,7 +72,9 @@ impl Scope<'_> {
             | Objects::Convoked
             | Objects::RevealedAsNamed
             | Objects::WasAttachedToThis(_)
+            | Objects::TopOfYourGraveyard(1..)
             | Objects::OtherExiledWithThis => Ok(()),
+            Objects::TopOfYourGraveyard(0) => Err(Malformed::ZoneOf),
             Objects::WasAttachedToTarget(target, _) | Objects::HostOfTarget(target) => {
                 self.objects(&Objects::Target(*target))
             }

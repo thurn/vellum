@@ -117,6 +117,10 @@ def state_text(
                     marker.mark(cards.printed_name(name) + flags, name)
                     for name, flags in exiled
                 ]
+            if zone == "graveyard":
+                # Forge keeps a graveyard bottom first and loads it in the order listed. What
+                # reads its top card, as Bösium Strip does, takes the last one.
+                printed.reverse()
             lines.append(f"p{seat}{zone}={';'.join(printed)}")
         # Forge's venture effect creates dungeons from its token library.
         sideboard = [

@@ -156,6 +156,7 @@ pub(super) fn pay_with_player<L: Layout>(
         | CostPart::BeholdMany { .. }
         | CostPart::Mill(_)
         | CostPart::ExileTop(_)
+        | CostPart::ExileTopOfGraveyard { .. }
         | CostPart::Materials(_)
         | CostPart::DiscardAtRandom(_)
         | CostPart::DiscardAtRandomX

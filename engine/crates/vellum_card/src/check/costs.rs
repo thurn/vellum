@@ -10,10 +10,12 @@ use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::{CastTerms, CastingKind, CastingOption, Cost, Face, ManaCost};
 
+mod graveyard_top;
 mod of_a_face;
 mod restricted_mana;
 mod valid_rule;
 mod ward;
+use graveyard_top::top_of_graveyard;
 use of_a_face::of_a_face;
 pub(super) use restricted_mana::{restricted_mana, rides_this_turn};
 pub(super) use valid_rule::valid_rule;
@@ -378,6 +380,11 @@ pub(super) const fn generic_x(mana: ManaCost, parts: &[CostPart]) -> Checked {
                 },
             ) if mana.x == 0 => return Err(Malformed::GenericX),
             CostPart::Choose(objects) if !choosable(objects) => return Err(Malformed::Choose),
+            CostPart::ExileTopOfGraveyard { count, filter } => {
+                if let Err(malformed) = top_of_graveyard(count, &filter) {
+                    return Err(malformed);
+                }
+            }
             CostPart::OneOf(costs) => {
                 let mut j = 0;
                 while j < costs.len() {
@@ -464,6 +471,8 @@ impl Scope<'_> {
                 | CostPart::PayCountersFor(..)
                 | CostPart::LifeFor(_)
                 | CostPart::DiscardHand
+                // "Unless you exile the top creature card of your graveyard".
+                | CostPart::ExileTopOfGraveyard { .. }
                 // "Unless you pay its mana cost": of the object with the ability.
                 | CostPart::ItsManaCost
                 | CostPart::This(CostAction::RemoveCounters(Some(_), Removed::Exactly(1..)))

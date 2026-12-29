@@ -31,6 +31,12 @@ pub enum SpellCost {
     ///
     /// [CR 601.2b]: https://yawgatog.com/resources/magic-rules/#R6012b
     LessForKind(crate::CastingKind, u8),
+    /// "Buyback costs cost {N} less": reduce only the generic mana of the buyback cost that the
+    /// caster pays, never the spell's own cost. A buyback cost with no generic mana stays as it is,
+    /// and all such reductions together take no more than it has ([CR 601.2f]). Memory Crystal.
+    ///
+    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+    LessForBuyback(u8),
     /// "Flashback costs your opponents pay cost {2} more": [`SpellCost::More`] only when the
     /// caster announces this kind of cost ([CR 601.2b]). Catalyst Stone.
     ///
@@ -253,6 +259,7 @@ impl SpellCost {
             | SpellCost::MoreBy(_)
             | SpellCost::Less(_)
             | SpellCost::LessForKind(..)
+            | SpellCost::LessForBuyback(_)
             | SpellCost::MoreForKind(..)
             | SpellCost::LessBy(_)
             | SpellCost::LessByForKind(..)
@@ -281,6 +288,9 @@ pub(super) fn cost_words(spells: &str, change: SpellCost) -> String {
         }
         SpellCost::LessForKind(kind, n) => {
             format!("paying {n} less for the {kind:?} cost of {spells}")
+        }
+        SpellCost::LessForBuyback(n) => {
+            format!("paying {n} less for the buyback cost of {spells}")
         }
         SpellCost::Less(n) => format!("paying {n} less for {spells}"),
         SpellCost::MoreOffTurn(n) => {

@@ -99,6 +99,15 @@
 //! Cast matching spells from any graveyard ([CR 601.3]). With `exiled_instead`, exile a
 //! spell cast this way instead of putting it into a graveyard. Made with [`When::AsUsual`].
 //!
+//! # `CastTopOfOwnGraveyardExiling`
+//!
+//! "You may cast [filter] spells from the top of your graveyard. If a spell cast this way would
+//! be put into a graveyard, exile it instead": only the card on top of the caster's own graveyard
+//! (see CR 404.2), asked again each time they would begin a cast, so the card below is next once
+//! it leaves. Where it lies matters only as the cast begins ([CR 601.3]). The spell has its
+//! normal timing and costs, and one cast another way, as with flashback, isn't exiled. Made with
+//! [`When::AsUsual`]. Bösium Strip.
+//!
 //! # `PlayExiledWithThis`
 //!
 //! "You may play cards exiled with this Class, and you may spend mana as though it were mana of

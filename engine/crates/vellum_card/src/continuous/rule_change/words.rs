@@ -498,6 +498,12 @@ impl RuleChange {
                     spells(filter)
                 )
             }
+            (Governed::CastTopOfOwnGraveyardExiling(filter), _) => {
+                format!(
+                    "able to cast {} from the top of your graveyard and exile them instead",
+                    spells(filter)
+                )
+            }
             (Governed::CastFromGraveyardForLife(filter), _) => {
                 format!(
                     "able to cast {} from your graveyard by paying life equal to their mana value",

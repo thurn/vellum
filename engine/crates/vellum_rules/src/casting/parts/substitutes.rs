@@ -67,6 +67,7 @@ pub(in crate::casting) fn substitute(
         | CostPart::GetPoison(_)
         | CostPart::Mill(_)
         | CostPart::ExileTop(_)
+        | CostPart::ExileTopOfGraveyard { .. }
         | CostPart::Choose(_)
         | CostPart::Behold(_)
         | CostPart::BeholdAndExile(_)

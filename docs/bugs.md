@@ -76,6 +76,15 @@ was not found and fixed in the same session. Newest first.
   scenarios of `Contest of Claws` in `library/prevented_and_excess.rs` check the
   amount, a deathtouch source and damage that is just lethal.
 
+- While a spell with split second was on the stack, a player was not offered
+  foretell, a special action that split second allows (see CR 702.61b): the scan
+  that offers special actions from the hand is the one for activated abilities,
+  which split second skipped whole. A ban on activating the abilities of a card
+  by its name took the card's special actions from the same scan.
+  `special_actions_from_hand` in `casting/legal/activation/options.rs` now
+  offers them in both cases. Guard: the scenario "split second does not stop the
+  discard" in the file of `Circling Vultures`.
+
 - An attacker that enlisted a creature got +0/+0 if that creature left the
   battlefield before enlist's "+X/+0" ability resolved. A trigger carries the
   tapped creature as the object it is about (`TriggerInfo::object`), but

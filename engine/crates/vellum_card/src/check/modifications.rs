@@ -92,7 +92,7 @@ impl Scope<'_> {
 
     #[allow(clippy::too_many_lines)] // One check per kind of rule a card may change.
     pub(super) const fn rule(self, rule: &RuleChange) -> Checked {
-        if !super::valid_rule(Some(rule)) || !given_costs::pays_counters_alone(rule) {
+        if !super::valid_rule(Some(rule)) || !given_costs::pays_supported_parts(rule) {
             return Err(Malformed::Rules);
         }
         // The rule is read with no resolution once it has begun.

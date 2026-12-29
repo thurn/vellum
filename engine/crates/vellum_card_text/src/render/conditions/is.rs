@@ -287,6 +287,7 @@ impl Ctx {
             | Objects::LibraryTop { .. }
             | Objects::LibraryBottom { .. }
             | Objects::AllButLibraryBottom { .. }
+            | Objects::TopOfYourGraveyard(_)
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
             | Objects::BlockedEarlierBy(_)

@@ -5,7 +5,7 @@ use vellum_engine::{GameTable, Layout, SlotId as _, State, Zone};
 use super::Candidate;
 
 /// The keyword of an ability that the way chooser captions: channel or ninjutsu, one of the
-/// special actions plot, foretell and suspend
+/// special actions plot, foretell, suspend and a discard
 /// ([CR 116.2](https://yawgatog.com/resources/magic-rules/#R1162): "There are twelve special
 /// actions"), or one of the two abilities of a permanent's reconfigure.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -15,6 +15,8 @@ pub enum WayKeyword {
     Plot,
     Foretell,
     Suspend,
+    /// "You may discard this card any time you could cast an instant."
+    Discard,
     /// Reconfigure's first ability, which attaches the Equipment.
     Attach,
     /// Reconfigure's second ability, which unattaches it.
@@ -34,6 +36,8 @@ impl WayKeyword {
             Some(WayKeyword::Foretell)
         } else if ability.suspend_time().is_some() || ability.is_suspend_x() {
             Some(WayKeyword::Suspend)
+        } else if ability.is_discard_as_special_action() {
+            Some(WayKeyword::Discard)
         } else if ability.is_reconfigure_unattach() {
             Some(WayKeyword::Unattach)
         } else if ability.is_reconfigure() {
@@ -69,7 +73,7 @@ impl WayKeyword {
     pub fn is_special_action(self) -> bool {
         matches!(
             self,
-            WayKeyword::Plot | WayKeyword::Foretell | WayKeyword::Suspend
+            WayKeyword::Plot | WayKeyword::Foretell | WayKeyword::Suspend | WayKeyword::Discard
         )
     }
 }

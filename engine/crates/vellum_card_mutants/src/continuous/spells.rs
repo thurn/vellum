@@ -248,6 +248,19 @@ pub(super) fn spell_cost_neighbours(
                 )
             })
             .collect(),
+        // One mana more or less, and off the whole cost of the spell.
+        SpellCost::LessForBuyback(n) => costs::unsigned(n)
+            .map(|n| (n.to_string(), SpellCost::LessForBuyback(n)))
+            .chain([("off any cost".to_owned(), SpellCost::Less(n))])
+            .map(|(name, change)| {
+                let costs = Governed::SpellCosts {
+                    spells,
+                    change,
+                    nth,
+                };
+                (name, costs)
+            })
+            .collect(),
         SpellCost::More(n)
         | SpellCost::MoreOffTurn(n)
         | SpellCost::Less(n)
@@ -266,6 +279,7 @@ pub(super) fn spell_cost_neighbours(
                 SpellCost::MorePerTarget(_) => SpellCost::MorePerTarget,
                 SpellCost::AtLeast(_)
                 | SpellCost::LessForKind(..)
+                | SpellCost::LessForBuyback(_)
                 | SpellCost::MoreForKind(..)
                 | SpellCost::LessBy(_)
                 | SpellCost::LessByForKind(..)
@@ -338,7 +352,7 @@ pub(super) fn spell_cost_neighbours(
 
 /// The neighbours of an alternative cost a rule gives spells: its filter's, another zone to cast
 /// from, of a cost of mana that cost's and whether it is offered once each turn, of a cost of
-/// counters one more and none, and of a rule about only the nth spell, the next one, every one, and
+/// counters one more and none, of a discard none, and of a rule about only the nth spell, the next one, every one, and
 /// whether it is only on the caster's own turn.
 pub(super) fn alternative_cost_neighbours(what: Governed) -> Neighbours<Governed> {
     let Governed::AlternativeCost {
@@ -375,7 +389,11 @@ pub(super) fn alternative_cost_neighbours(what: Governed) -> Neighbours<Governed
         format!("from {other:?}"),
         with(spells, other, nth, own_turn),
     ));
-    if let Some(cost) = cost {
+    // A discard is paid with no mana, so no other mana cost may go with it.
+    let discards = parts == [CostPart::discard(Filter::SharesColorWithThis)];
+    if let Some(cost) = cost
+        && !discards
+    {
         let changed = |cost, once_each_turn| Governed::AlternativeCost {
             spells,
             from,
@@ -393,16 +411,19 @@ pub(super) fn alternative_cost_neighbours(what: Governed) -> Neighbours<Governed
             out.push(("as often as they like".to_owned(), changed(cost, false)));
         }
     }
+    let paying = |cost, parts| Governed::AlternativeCost {
+        spells,
+        from,
+        cost,
+        parts,
+        nth,
+        own_turn,
+        once_each_turn,
+    };
+    if discards {
+        out.push(("for nothing".to_owned(), paying(None, &[])));
+    }
     if let &[CostPart::PayCounters(kind, count)] = parts {
-        let paying = |cost, parts| Governed::AlternativeCost {
-            spells,
-            from,
-            cost,
-            parts,
-            nth,
-            own_turn,
-            once_each_turn,
-        };
         let more = CostPart::PayCounters(kind, count.saturating_add(1));
         out.push((
             "for one counter more".to_owned(),

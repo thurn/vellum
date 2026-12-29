@@ -1,7 +1,7 @@
 //! Abilities that are special actions, which don't use the stack
 //! ([CR 116.2](https://yawgatog.com/resources/magic-rules/#R1162)): "There are twelve special
 //! actions". Plot, foretell and suspend each exile their card from its owner's hand, plotted,
-//! face down or with time counters. Paying to ignore the effect of a permanent is one that any
+//! face down or with time counters. One card instead lets its owner discard it. Paying to ignore the effect of a permanent is one that any
 //! player takes of a permanent.
 //!
 //! Each is an activated ability with [`OfKind::SpecialAction`]. The keywords work in the hand, so
@@ -69,6 +69,9 @@ static FORETELL_FOR_LESS_EFFECT: Effect = sequence(&[
         CastTerms::FORETOLD_FOR_LESS,
     ),
 ]);
+
+/// What discarding a card as a special action does.
+static DISCARD_THIS_EFFECT: Effect = Effect::DiscardCards(Objects::This);
 
 /// What paying to ignore the effect of a permanent does.
 static IGNORE_THIS_EFFECT: Effect = Effect::Keyword(&KeywordEffect::IgnoreThis);
@@ -264,6 +267,22 @@ impl Ability {
         }
     }
 
+    /// "You may discard this card any time you could cast an instant." ([CR 116.2e]): "Doing so
+    /// is a special action. A player can take such an action any time they have priority." It
+    /// is no activated ability, so what stops the activation of abilities doesn't stop it.
+    /// Circling Vultures.
+    ///
+    /// [CR 116.2e]: https://yawgatog.com/resources/magic-rules/#R1162e
+    pub const fn discard_as_special_action() -> Ability {
+        Self::special_action(Zone::Hand, Cost::NONE, &DISCARD_THIS_EFFECT)
+    }
+
+    /// Whether this ability is [`Ability::discard_as_special_action`].
+    pub fn is_discard_as_special_action(&self) -> bool {
+        self.is_special_action()
+            && matches!(self.body(), Behavior::Data(effect) if std::ptr::eq(effect, &raw const DISCARD_THIS_EFFECT))
+    }
+
     /// "Any player may pay [cost] for that player to ignore this effect until end of turn."
     /// ([CR 116.2d]): "Doing so is a special action. A player can take such an action any time they
     /// have priority." It follows the static ability whose effect it is about, and works on the
@@ -300,8 +319,8 @@ impl Ability {
         }
     }
 
-    /// Whether this ability is a special action: plot, foretell or suspend from the hand, or one
-    /// that ignores the effect of a permanent ([`OfKind::SpecialAction`]).
+    /// Whether this ability is a special action: plot, foretell, suspend or discarding from the
+    /// hand, or one that ignores the effect of a permanent ([`OfKind::SpecialAction`]).
     pub const fn is_special_action(&self) -> bool {
         matches!(self.of_kind, OfKind::SpecialAction)
     }

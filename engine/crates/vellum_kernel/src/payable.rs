@@ -166,6 +166,8 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
                 ..
             },
         )
+        // "Exile the top creature card of your graveyard".
+        | CostPart::ExileTopOfGraveyard { .. }
         // "Exile a Fungus card from a graveyard" (any player's graveyard).
         | CostPart::Chosen(
             CostAction::ExileAny,
@@ -642,6 +644,7 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
         | CostPart::OneOf(_)
         | CostPart::Mill(_)
         | CostPart::ExileTop(_)
+        | CostPart::ExileTopOfGraveyard { .. }
         | CostPart::DiscardHand
         | CostPart::RevealHand
         | CostPart::GetPoison(_)

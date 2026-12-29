@@ -154,6 +154,9 @@ def cost_text(ability: Json, cost: Json, parts: list[Json]) -> str | None:
                 "Mill a card" if count == 1 else f"Mill {NUMBER_WORDS[count]} cards"
             )
             continue
+        if part["action"] == "ExileTopOfGraveyard":
+            # "Exile the top creature card of your graveyard", as the card's text goes on.
+            return ", ".join([*words, "Exile the top"])
         if part["action"] == "Life":
             # CR 119.4: paying life is a cost of its own, written "Pay N life".
             words.append(f"Pay {part['amount']} life")

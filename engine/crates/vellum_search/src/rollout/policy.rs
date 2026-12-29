@@ -624,6 +624,8 @@ impl<L: Layout> Policy<'_, L> {
             Some(l) => 20 + 5 * i32::from(-l),
             // Plotting or foretelling a card trades a card in hand for a later cast, as
             // cycling trades it for another card: scored as low, below casting anything.
+            // Throwing a card away for nothing is no better than passing.
+            None if a.is_discard_as_special_action() => 0,
             None if a.is_special_action() => 3,
             // "−X" takes what its X says, up to every loyalty counter.
             None if a.is_loyalty() => 25,

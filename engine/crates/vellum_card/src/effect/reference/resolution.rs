@@ -20,6 +20,7 @@ impl Objects {
             | Objects::PutOntoBattlefieldWithThis
             | Objects::AssimilatedWithThis
             | Objects::Convoked
+            | Objects::TopOfYourGraveyard(_)
             | Objects::WasAttachedToThis(_) => false,
             Objects::Target(_)
             | Objects::WasAttachedToTarget(..)

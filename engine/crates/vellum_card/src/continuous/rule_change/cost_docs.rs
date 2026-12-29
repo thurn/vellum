@@ -48,6 +48,9 @@
 //!
 //! With `parts`, the caster also pays counters, as "by paying {E} rather than paying their mana
 //! costs" says (Primal Prayers), and `cost` is `Some`.
+//! Or `parts` is the discard of one card that shares a color with the spell, and `cost` is {0}:
+//! "Rather than pay the mana cost for a spell, its controller may discard a card that shares a
+//! color with that spell." (Dream Halls).
 //!
 //! With `nth`, it is offered only for the nth of those spells each player casts in a turn,
 //! counted as [`Governed::SpellCosts`] counts them. With `own_turn`, it is offered to each
