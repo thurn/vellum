@@ -157,21 +157,7 @@ pub(super) fn update(
         }
         Message::HostMatchLength(length) => state.multiplayer.options.match_length = *length,
         Message::HostAnte => state.multiplayer.options.ante = !state.multiplayer.options.ante,
-        &Message::Host(format, options) => {
-            state.open = None;
-            let deck = match format {
-                FormatPick::Commander => state.commander,
-                FormatPick::Dandan => DeckPick::first_shared(),
-                FormatPick::Constructed => state.deck,
-            };
-            context.command(Command::OpenRoom {
-                format,
-                seats: opening_seats(format),
-                options,
-                deck: deck.key().to_owned(),
-                name: state.multiplayer.name.clone(),
-            });
-        }
+        &Message::Host(format, options) => host(state, format, options, context),
         Message::Rejoin => {
             state.multiplayer.connecting = Some(Connecting::Rejoin);
             context.command(Command::Rejoin {
@@ -199,4 +185,26 @@ pub(super) fn update(
         _ => return false,
     }
     true
+}
+
+/// Opens a room with the selected format's deck and the options the host saw.
+fn host(
+    state: &mut State,
+    format: FormatPick,
+    options: MatchOptions,
+    context: &mut Context<'_, Command, Request>,
+) {
+    state.open = None;
+    let deck = match format {
+        FormatPick::Commander => state.commander,
+        FormatPick::Dandan => DeckPick::first_shared(),
+        FormatPick::Constructed => state.deck,
+    };
+    context.command(Command::OpenRoom {
+        format,
+        seats: opening_seats(format),
+        options,
+        deck: deck.key().to_owned(),
+        name: state.multiplayer.name.clone(),
+    });
 }
