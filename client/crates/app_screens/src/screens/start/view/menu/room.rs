@@ -7,7 +7,7 @@ use kit_ui::widgets::amethyst::{self, Card, form};
 use kit_ui::widgets::{FieldState, MenuRow, icon_button, icons};
 use vellum_messages::Msg;
 use vellum_protocol::multiplayer::{RoomState, RoomView, SeatPlayer, SeatView};
-use vellum_protocol::{COMMANDER_FORMAT, DECKS, RANDOM_DECK};
+use vellum_protocol::{COMMANDER_FORMAT, DECKS, MatchLength, RANDOM_DECK};
 
 use super::super::{DeckPick, Inputs, Message, Side, State};
 use crate::screens::Screen;
@@ -37,6 +37,17 @@ pub(super) fn view(card: Card, state: &State, input: &Inputs) -> (Element, Optio
     let dealing = state.dealing();
     let gathering = room.state == RoomState::Gathering || dealing;
     let mut body = card.body().gap(space::L);
+    if gathering && !matches!(room.format.as_str(), DANDAN | COMMANDER_FORMAT) {
+        let ante = if room.options.ante {
+            Msg::screen_ante_on()
+        } else {
+            Msg::screen_ante_off()
+        };
+        body = body.child(card.form_pair(
+            label(&words.format(&super::match_label(room.options.match_length))),
+            label(&words.format(&ante)),
+        ));
+    }
     let open = room
         .seats
         .iter()
@@ -150,10 +161,9 @@ fn startable(room: &RoomView) -> bool {
     })
 }
 
-/// The fewest and most seats a room of the format seats: Dandân is for two players, and the
-/// other formats seat `SEATS`.
+/// Dandân and Best of 3 are for two players. Other rooms seat `SEATS`.
 fn seat_range(room: &RoomView) -> std::ops::RangeInclusive<usize> {
-    if room.format == DANDAN {
+    if room.format == DANDAN || room.options.match_length == MatchLength::BestOfThree {
         2..=2
     } else {
         usize::from(*SEATS.start())..=usize::from(*SEATS.end())

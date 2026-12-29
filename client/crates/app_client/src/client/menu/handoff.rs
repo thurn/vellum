@@ -9,6 +9,7 @@ use app_screens::screens::{
     start::{self, FormatPick, Message},
 };
 use serde_json::{Map, Value, json};
+use vellum_protocol::MatchLength;
 
 const PAGES: [(Page, &str); 18] = [
     (Page::Home, "home"),
@@ -78,6 +79,17 @@ pub(super) fn control(layer: &Layer, id: ElementId) -> Option<&'static str> {
             Message::Opponents(5) => "five-opponents",
             Message::Dropdown(start::Side::Own) => "deck",
             Message::Dropdown(start::Side::Opponent) => "opponent-deck",
+            Message::MatchLength(MatchLength::One) | Message::HostMatchLength(MatchLength::One) => {
+                "best-of-one"
+            }
+            Message::MatchLength(MatchLength::BestOfThree)
+            | Message::HostMatchLength(MatchLength::BestOfThree) => "best-of-three",
+            Message::Ante | Message::HostAnte => "ante",
+            Message::Host(pick, _) => match pick {
+                FormatPick::Dandan => "dandan",
+                FormatPick::Constructed => "constructed",
+                FormatPick::Commander => "commander",
+            },
             Message::Effort(_) => "effort",
             Message::FairDeal => "fair",
             Message::Start(_) => "start",

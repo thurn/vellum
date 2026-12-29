@@ -12,6 +12,7 @@ mod keys;
 pub mod menu;
 mod multiplayer;
 mod room;
+mod setup;
 mod view;
 
 pub use deck::{DeckPick, FormatPick};
@@ -29,7 +30,7 @@ use kit_ui::widgets::Fields;
 use kit_ui::widgets::screen::ScreenColumn;
 use vellum_protocol::multiplayer::LobbyOffer;
 use vellum_protocol::protocol::Status;
-use vellum_protocol::{AgentView, COMMANDER_FORMAT, SessionId, StartRequest};
+use vellum_protocol::{AgentView, MatchLength, MatchOptions, SessionId, StartRequest};
 
 use super::Screen;
 
@@ -101,6 +102,7 @@ pub struct State {
     /// The deck dropdown whose list is open, if any.
     open: Option<Side>,
     fair: bool,
+    match_options: MatchOptions,
     /// Whether the Fair deal explanation is pinned open.
     fair_info: bool,
     /// Only another press for this same session can concede it.
@@ -183,6 +185,10 @@ pub enum Message {
     /// Close the open setup popup, as a press outside it or Escape does.
     CloseDropdown,
     FairDeal,
+    MatchLength(MatchLength),
+    Ante,
+    HostMatchLength(MatchLength),
+    HostAnte,
     /// Pin or dismiss the Fair deal explanation.
     FairDealInfo,
     /// Set the seed the next game is dealt from, as text (`State::seed`).
@@ -205,7 +211,7 @@ pub enum Message {
     /// Watch for open lobbies while the Multiplayer page offers games to join.
     WatchLobbies(bool),
     /// Open a room for a hosted game of this format.
-    Host(FormatPick),
+    Host(FormatPick, MatchOptions),
     /// Go back to the game of this host, which the app joined last.
     Rejoin,
     /// Stop the join in progress.
@@ -246,6 +252,8 @@ pub struct Form {
     /// The effort slider's level.
     pub effort: u8,
     pub fair: bool,
+    pub match_options: MatchOptions,
+    pub host_options: MatchOptions,
     /// The seed's text (`State::seed`).
     pub seed: String,
 }
@@ -266,6 +274,7 @@ pub enum Command {
     OpenRoom {
         format: FormatPick,
         seats: u8,
+        options: MatchOptions,
         deck: String,
         name: String,
     },
@@ -409,7 +418,7 @@ impl Feature for StartScreen {
                 return reset;
             }
             Message::Start(_) if state.dealing() => return false,
-            Message::Start(going_on) => return start(state, *going_on, context),
+            Message::Start(going_on) => return setup::start(state, *going_on, context),
             Message::Effort(level) => {
                 let level = (*level).clamp(LEAST_EFFORT, 100);
                 state.own_effort = Some(level);
@@ -444,6 +453,8 @@ impl Feature for StartScreen {
                 }
             }
             Message::FairDeal => state.fair = !state.fair,
+            Message::MatchLength(length) => state.match_options.match_length = *length,
+            Message::Ante => state.match_options.ante = !state.match_options.ante,
             Message::FairDealInfo => {
                 state.open = None;
                 state.fair_info = !state.fair_info;
@@ -491,6 +502,7 @@ impl Default for State {
             opponent_deck: DeckPick::Random,
             open: None,
             fair: true,
+            match_options: MatchOptions::default(),
             fair_info: false,
             confirming: None,
             seed: String::new(),
@@ -513,6 +525,8 @@ impl State {
             opponents: self.opponents,
             effort: self.effort(),
             fair: self.fair,
+            match_options: self.match_options,
+            host_options: self.multiplayer.options,
             seed: self.seed.clone(),
         }
     }
@@ -692,84 +706,9 @@ fn restore(state: &mut State, form: &Form) {
         state.own_effort = Some(effort);
     }
     state.fair = form.fair;
+    state.match_options = form.match_options;
+    state.multiplayer.options = form.host_options;
     state.seed.clone_from(&form.seed);
-}
-
-/// Starts the game the form asks for, after asking to confirm when a game `going_on` would be
-/// conceded first. Returns whether the screen changed.
-fn start(
-    state: &mut State,
-    going_on: Option<SessionId>,
-    context: &mut Context<'_, Command, Request>,
-) -> bool {
-    let Some(agent) = state.agent.clone() else {
-        return false;
-    };
-    // Nothing shows the seed, so text that is not one deals from the clock.
-    let seed = seed(&state.seed).unwrap_or(None);
-    if let Some(session) = going_on {
-        if state.confirming != Some(session) {
-            state.confirming = Some(session);
-            context.request(Request::ConfirmReplacement);
-            return true;
-        }
-        context.command(Command::Concede(session));
-    }
-    let fair = state.fair;
-    let request = match state.format {
-        // The session seats the other Commander decks in the AI seats.
-        FormatPick::Commander => StartRequest {
-            mode: None,
-            match_length: vellum_protocol::MatchLength::One,
-            format: Some(COMMANDER_FORMAT.to_owned()),
-            opponents: Some(state.opponents),
-            agent,
-            seed,
-            fair,
-            deck: state.commander.key().to_owned(),
-            opponent_deck: None,
-            work: Some(work(state.effort())),
-            ante: false,
-        },
-        // Both players draw from the shared deck, so the opponent names no deck of their own.
-        FormatPick::Dandan => StartRequest {
-            mode: None,
-            match_length: vellum_protocol::MatchLength::One,
-            format: None,
-            opponents: None,
-            agent,
-            seed,
-            fair,
-            deck: DeckPick::first_shared().key().to_owned(),
-            opponent_deck: None,
-            work: Some(work(state.effort())),
-            ante: false,
-        },
-        FormatPick::Constructed => StartRequest {
-            mode: None,
-            match_length: vellum_protocol::MatchLength::One,
-            format: None,
-            opponents: None,
-            agent,
-            seed,
-            fair,
-            deck: state.deck.key().to_owned(),
-            opponent_deck: Some(state.opponent_deck.key().to_owned()),
-            work: Some(work(state.effort())),
-            ante: false,
-        },
-    };
-    context.command(Command::Start(request));
-    state.confirming = None;
-    state.open = None;
-    if fair {
-        // The game screen would show the previous game until the deal is judged.
-        state.waiting = Waiting::Deal;
-    } else {
-        state.waiting = Waiting::Nothing;
-        context.request(Request::EnterGame);
-    }
-    true
 }
 
 /// Whether `view` is of an engine game that goes on, which a new game concedes first: one

@@ -3010,6 +3010,13 @@ recordings do not show them.
   callouts, floating mana pools, and the stack count badge use compact `K`, `M`,
   `B`, `T`, and `Q` suffixes (such as `10K`, `1.2M`, `3.4B`, `5.6T`, `9.2Q`) so
   64-bit numbers stay legible without clipping.
+- **Constructed match setup and room settings.** Single Player offers Best of 1
+  and Best of 3 beside the Constructed deck choices. Host game offers the same
+  choices before opening a Constructed room. The labels come from 4NAmeM3Eoj4
+  10:40. Both use the existing option buttons and default to Best of 1. The Ante
+  toggle is off by default, and its caption explains that any deck changes last
+  only for the match. In a Constructed room, the host and guests see the fixed
+  match length and ante setting above the seats before anyone readies.
 - **Controller play.** Desktop hosts support game controllers using a snapping
   focus highlight rather than a stick-driven cursor. The d-pad and left stick
   move focus, the bottom face button confirms, the right face button cancels,
