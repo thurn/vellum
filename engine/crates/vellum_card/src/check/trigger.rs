@@ -2,11 +2,10 @@
 
 use crate::ability::{Ability, Behavior, Limit};
 use crate::continuous::Duration;
-use crate::counter::CounterKind;
 use crate::effect::{Branches, Effect, Objects};
 use crate::filter::Filter;
 use crate::ids::{Zone, ZoneSet};
-use crate::trigger::{Acts, Dealing, DealtTo, Declared, Subject, TriggerEvent};
+use crate::trigger::{Dealing, DealtTo, Declared, Subject, TriggerEvent};
 
 use super::{Checked, Malformed};
 

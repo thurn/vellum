@@ -52,15 +52,13 @@ impl<L: Layout> Scene<'_, L> {
     #[cold]
     #[inline(never)]
     fn triggering_cost_has_x(&self) -> bool {
-        match self.triggering_activation() {
-            Some(ability) => ability.is_some_and(|ability| ability.cost().has_x_symbol()),
-            None => (self
-                .subject
-                .info
-                .object
-                .filter(|&spell| self.s.is_current(spell)))
-            .is_some_and(|spell| mana_cost_has_x(self.s, self.t, spell.slot)),
+        let info = self.subject.info;
+        if info.stack_entry().is_some() {
+            return (self.triggering_ability())
+                .is_some_and(|ability| ability.cost().has_x_symbol());
         }
+        (info.object.filter(|&spell| self.s.is_current(spell)))
+            .is_some_and(|spell| mana_cost_has_x(self.s, self.t, spell.slot))
     }
 
     /// Whether {T} is in the activation cost of the ability whose activation this one triggered
