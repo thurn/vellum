@@ -3230,5 +3230,71 @@
       "This permanent becomes saddled until end of turn. Activate only as a ",
       "sorcery.'\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Selenia, the Cursed Heart",
+    "scenario": [
+      "Selenia's Curse doubles life loss only for the targeted opponent in ",
+      "3-player"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "XMage fails to replay the 3-player target choice for Selenia, the ",
+      "Cursed Heart's dies trigger (Missing CHOICE def for turn 1, step ",
+      "PRECOMBAT_MAIN, PlayerA)."
+    ],
+    "cr": [
+      "CR 303.4i (https://yawgatog.com/resources/magic-rules/#R3034i): \"the ",
+      "Aura remains in its current zone\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Tresserhorn's Lord, Returned",
+    "scenario": [
+      "declining Tresserhorn's Lord sacrifices it and opponent draws 0"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "Forge does not trigger Tresserhorn's Lord, Returned's ",
+      "enters-the-battlefield sacrifice-unless ability, leaving it on the ",
+      "battlefield with an empty stack."
+    ],
+    "cr": [
+      "CR 118.12 (https://yawgatog.com/resources/magic-rules/#R11812): \"Some ",
+      "spells, activated abilities, and triggered abilities read, '[Do ",
+      "something]. If [a player] [does, doesn't, or can't], [effect].' Or '[A ",
+      "player] may [do something]. If [that player] [does, doesn't, or ",
+      "can't], [effect].' The action [do something] is a cost, paid when the ",
+      "spell or ability resolves. The 'If [a player] [does, doesn't, or ",
+      "can't]' clause checks whether the player chose to pay an optional cost ",
+      "or started to pay a mandatory cost, regardless of what events actually ",
+      "occurred.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Tresserhorn's Lord, Returned",
+    "scenario": [
+      "unable to sacrifice three creatures sacrifices Tresserhorn's Lord"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "Forge does not trigger Tresserhorn's Lord, Returned's ",
+      "enters-the-battlefield sacrifice-unless ability, leaving it on the ",
+      "battlefield with an empty stack."
+    ],
+    "cr": [
+      "CR 118.12 (https://yawgatog.com/resources/magic-rules/#R11812): \"Some ",
+      "spells, activated abilities, and triggered abilities read, '[Do ",
+      "something]. If [a player] [does, doesn't, or can't], [effect].' Or '[A ",
+      "player] may [do something]. If [that player] [does, doesn't, or ",
+      "can't], [effect].' The action [do something] is a cost, paid when the ",
+      "spell or ability resolves. The 'If [a player] [does, doesn't, or ",
+      "can't]' clause checks whether the player chose to pay an optional cost ",
+      "or started to pay a mandatory cost, regardless of what events actually ",
+      "occurred.\""
+    ]
   }
 ]
