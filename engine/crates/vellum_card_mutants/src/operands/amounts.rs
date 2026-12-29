@@ -1,8 +1,6 @@
 //! Neighbouring values of [`Amount`]s.
 
-use vellum_card::{
-    Amount, DividedTotal, Filter, Objects, Players, Quality, Subtype, Types, Zone,
-};
+use vellum_card::{Amount, DividedTotal, Filter, Objects, Players, Quality, Subtype, Types, Zone};
 
 mod symbols;
 
