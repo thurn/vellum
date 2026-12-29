@@ -6,7 +6,10 @@
 use std::cmp::Ordering;
 
 use vellum_card::mana::devotion_symbols;
-use vellum_card::{ColorWords, Colors, Condition, Filter, Objects, Players, TurnPhase, TurnPoint};
+use vellum_card::{
+    Ability, ColorWords, Colors, Condition, CostAction, Filter, Objects, Players, TurnPhase,
+    TurnPoint,
+};
 use vellum_kernel::Number as _;
 use vellum_kernel::mana_memory::marks::ManaMark;
 use vellum_kernel::memos::{AbilityKey, ObjectMarks};
@@ -49,17 +52,35 @@ impl<L: Layout> Scene<'_, L> {
     #[cold]
     #[inline(never)]
     fn triggering_cost_has_x(&self) -> bool {
-        let info = self.subject.info;
-        match info.stack_entry() {
-            Some(AbilityTarget::At(place)) => (self.s.stack().get(place))
-                .and_then(|entry| entry.ability_in(self.t))
-                .is_some_and(|ability| ability.cost().has_x_symbol()),
-            Some(AbilityTarget::Gone) => (self.s.departed_ability(info))
-                .and_then(|row| row.entry.ability_in(self.t))
-                .is_some_and(|ability| ability.cost().has_x_symbol()),
-            None => (info.object.filter(|&spell| self.s.is_current(spell)))
+        match self.triggering_activation() {
+            Some(ability) => ability.is_some_and(|ability| ability.cost().has_x_symbol()),
+            None => (self.subject.info.object.filter(|&spell| self.s.is_current(spell)))
                 .is_some_and(|spell| mana_cost_has_x(self.s, self.t, spell.slot)),
         }
+    }
+
+    /// Whether {T} is in the activation cost of the ability whose activation this one triggered
+    /// on ([CR 107.5]): "The tap symbol is {T}."
+    ///
+    /// [CR 107.5]: https://yawgatog.com/resources/magic-rules/#R1075
+    #[cold]
+    #[inline(never)]
+    fn triggering_cost_has_tap(&self) -> bool {
+        (self.triggering_activation().flatten())
+            .is_some_and(|ability| ability.cost().does(CostAction::Tap))
+    }
+
+    /// The ability whose activation this one triggered on, on the stack or gone from it. `None`
+    /// when the trigger recorded no place on the stack.
+    fn triggering_activation(&self) -> Option<Option<&Ability>> {
+        let info = self.subject.info;
+        Some(match info.stack_entry()? {
+            AbilityTarget::At(place) => {
+                (self.s.stack().get(place)).and_then(|entry| entry.ability_in(self.t))
+            }
+            AbilityTarget::Gone => (self.s.departed_ability(info))
+                .and_then(|row| row.entry.ability_in(self.t)),
+        })
     }
 
     /// Whether some of the mana spent to activate this ability was made by a permanent of the
@@ -140,6 +161,7 @@ impl<L: Layout> Scene<'_, L> {
             // Answered as the cost was paid (`casting::parts::source`).
             Condition::UnattachedFrom(_) => self.x != L::Count::ZERO,
             Condition::ActivationCostHasX => self.triggering_cost_has_x(),
+            Condition::ActivationCostHasTap => self.triggering_cost_has_tap(),
             // The exploit ability noted it on the trigger (`State::note_exploited`).
             Condition::ExploitedByThis => self.subject.info.by_own_exploit(),
             // Noted on arrival (`arrive::arrive`), before enters triggers check their condition.

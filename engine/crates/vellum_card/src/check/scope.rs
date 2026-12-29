@@ -751,6 +751,7 @@ impl Scope<'_> {
             ),
             Condition::ChoseOtherRingBearer => trigger::chose_other_ring_bearer(self.ability),
             Condition::ActivationCostHasX => trigger::activation_cost_has_x(self.ability),
+            Condition::ActivationCostHasTap => trigger::activation_cost_has_tap(self.ability),
             Condition::RemovedLoyaltyAtLeast(_) => super::loyalty::removed(self.ability),
             Condition::ExploitedByThis => trigger::exploited_by_this(self.ability),
             Condition::EnteredWithThisAbility => trigger::entered_with_this_ability(self.ability),

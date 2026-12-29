@@ -67,6 +67,10 @@ pub(super) fn walked_capabilities(effect: &Effect) -> Capabilities {
             walked.set(walked.get() | Capability::GrantsDamageReplacement.bit());
         } else if let Effect::Keyword(vellum_card::KeywordEffect::Pair { .. }) = instruction {
             walked.set(walked.get() | Capability::Soulbond.bit());
+        } else if let Effect::Keyword(vellum_card::KeywordEffect::RemoveFromCombatUnblocking(_)) =
+            instruction
+        {
+            walked.set(walked.get() | Capability::ReadsEarlierBlocks.bit());
         } else if let Effect::Keyword(vellum_card::KeywordEffect::MoveBlocker { .. }) = instruction
         {
             walked.set(

@@ -23,6 +23,7 @@ impl Condition {
             | Condition::SpentSnowMana
             | Condition::SpentSnowManaOfSpellsColor
             | Condition::ActivationCostHasX
+            | Condition::ActivationCostHasTap
             | Condition::RemovedLoyaltyAtLeast(_)
             | Condition::ExploitedByThis
             | Condition::EnteredWithThisAbility

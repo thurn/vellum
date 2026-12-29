@@ -58,6 +58,7 @@ impl KeywordEffect {
             | KeywordEffect::EndCombatPhase
             | KeywordEffect::ReselectAttackTarget { .. }
             | KeywordEffect::RemoveFromCombat(_)
+            | KeywordEffect::RemoveFromCombatUnblocking(_)
             | KeywordEffect::MoveBlocker { .. }
             | KeywordEffect::Harness | KeywordEffect::NoteManaSpent
             | KeywordEffect::CopyEachAndOfferCast(_)

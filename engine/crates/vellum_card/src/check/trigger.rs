@@ -492,6 +492,29 @@ pub(super) const fn activation_cost_has_x(ability: &Ability) -> Checked {
     }
 }
 
+/// [`Condition::ActivationCostHasTap`] asks of the ability whose activation triggered it, so
+/// only a trigger on activating an ability may ask it, as its whole intervening "if".
+pub(super) const fn activation_cost_has_tap(ability: &Ability) -> Checked {
+    let whole = match ability.condition() {
+        Some(condition) => condition.settled_by_event(),
+        None => false,
+    };
+    let mut event = ability.trigger();
+    let mut matches = whole && event.is_some();
+    while let Some(trigger) = event {
+        matches = matches
+            && matches!(trigger.event, TriggerEvent::Acts(acts) if acts.within(Acts::ACTIVATIONS));
+        event = trigger.alternative;
+    }
+    if matches {
+        Ok(())
+    } else {
+        Err(Malformed::NotYet(
+            "Condition::ActivationCostHasTap anywhere but as the whole `only_if` of a trigger on activating an ability",
+        ))
+    }
+}
+
 /// "Double the value of X" is of the spell whose casting made the ability trigger.
 pub(super) const fn doubles_x(ability: &Ability, spells: &Objects) -> Checked {
     let cast = match ability.trigger() {

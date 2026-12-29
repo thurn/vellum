@@ -90,6 +90,7 @@ impl KeywordEffect {
             | KeywordEffect::Unsuspect(objects)
             | KeywordEffect::RepeatDamageWatch(objects, _)
             | KeywordEffect::RemoveFromCombat(objects)
+            | KeywordEffect::RemoveFromCombatUnblocking(objects)
             | KeywordEffect::ReselectAttackTarget {
                 attackers: objects, ..
             }
