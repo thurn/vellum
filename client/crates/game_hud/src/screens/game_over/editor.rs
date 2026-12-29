@@ -4,11 +4,12 @@ use std::collections::BTreeMap;
 use game_table::faces::FaceList;
 use game_table::words::Words;
 use glam::Vec2;
+use kit_base::pose::Curve;
 use kit_base::tokens::{color, ratio, size, space, type_style};
 use kit_frame::frame::Role;
 use kit_ui::element::{
-    Align, Anchor, Element, Justify, Overflow, Position, Shown, TextAlign, column, holder, row,
-    text,
+    Align, Anchor, Element, Justify, Overflow, Position, Presence, Shown, TextAlign, Timing,
+    column, holder, row, text,
 };
 use kit_ui::input::{FaceId, FaceSize};
 use kit_ui::widgets::{button, primary, screen::backdrop};
@@ -263,6 +264,9 @@ impl Editor {
                 .width(width)
                 .height(width * input.card.height / input.card.width)
                 .shrink(0.0)
+                // Keep a moved card immediately visible and pressable instead of
+                // inheriting the screen's fade-in from opacity 0.
+                .enter(Presence::new(Timing::new(0.0, 0.0, Curve::EASE_OUT)))
                 .on_press(Message::MoveCopy {
                     name: name.clone(),
                     from,
