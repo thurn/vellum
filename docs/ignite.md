@@ -3864,10 +3864,11 @@ The steps, in order:
    committed more than `max_base_age_hours` (12) ago is replaced: the ticket
    tree is rebased onto the tip for real, so a verdict never rests on code half
    a day older than the tip. The base is also replaced when the ticket's last
-   gate could not build a product on it and the tip has moved: the landing
-   rebases before it rechecks or builds anything, so it does not build the same
-   broken inputs again. A build that the change itself breaks fails on the new
-   base too and refuses the landing.
+   gate could not build a product or list a family on it and the tip has moved.
+   The landing rebases before it rechecks or builds anything. Even if the tip
+   stays put, the next gate can reuse completed families whose inputs have not
+   changed. It retries the failed build or listing. If either still fails on
+   the tip, the landing is refused.
 3. Look up the verdict for the tree's files, the base and the `[gate]` section,
    at the hub and then in the daemon's local table. Without a verdict, try
    replaying the commits onto the current tip in Git's object database if the

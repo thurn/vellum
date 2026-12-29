@@ -591,3 +591,78 @@ fn a_check_that_counts_on_any_tip_survives_moves_during_checkout() {
     assert_eq!(world.git.pushes().len(), 1);
     assert!(reply.text.contains("in pass 2 ("), "{}", reply.text);
 }
+
+/// The old base cannot build the library. The tip fixes it but the client cannot
+/// list its checks there. The unit build has passed throughout.
+pub(super) fn incomplete_after_build_failure() -> World {
+    use std::sync::{Arc, Mutex};
+
+    let mut world = in_verdict_mode(world_with_checks(vec![
+        (
+            "unit:both",
+            vec!["a.txt", "b.txt", "generated.rs", "features.toml"],
+        ),
+        ("library:build", vec!["c.txt"]),
+        ("client:scene", vec!["d.txt"]),
+    ]));
+    let db = ignite_store::local::open_in_memory().unwrap();
+    Arc::get_mut(&mut world.landing).unwrap().emergency_db = Some(Arc::new(Mutex::new(db)));
+    world.ctx.config.land.recheck_builds = true;
+    world
+        .gate
+        .builds
+        .lock()
+        .unwrap()
+        .extend(["unit", "library", "client"]);
+    world
+        .gate
+        .unbuildable_with
+        .lock()
+        .unwrap()
+        .push(("library:build", vec![("c.txt", "broken")]));
+    world
+        .gate
+        .incomplete_family_by
+        .lock()
+        .unwrap()
+        .push(("client", "d.txt", "unready"));
+    world.git.land_other(&[("c.txt", "broken")]);
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
+    world
+        .git
+        .land_other(&[("c.txt", "fixed"), ("d.txt", "unready")]);
+
+    let refused = world.land_as("tree-01", "local_a");
+
+    assert_eq!(refused.exit, Exit::CheckFailed, "{}", refused.text);
+    assert_eq!(
+        judged(&world),
+        [vec!["unit", "library", "client"], vec!["library", "client"]]
+    );
+    assert!(world.git.pushes().is_empty());
+    assert!(world.hub.hub.stored_verdicts().is_empty());
+    world
+}
+
+#[test]
+fn an_incomplete_listing_is_retried_alone_and_still_blocks_the_landing() {
+    let world = incomplete_after_build_failure();
+
+    let refused = world.land_as("tree-01", "local_a");
+
+    assert_eq!(refused.exit, Exit::CheckFailed, "{}", refused.text);
+    assert_eq!(&judged(&world)[2..], &[vec!["client"]]);
+    assert!(world.git.pushes().is_empty());
+}
+
+#[test]
+fn an_incomplete_listing_is_retried_directly_on_the_new_tip() {
+    let world = incomplete_after_build_failure();
+    world.git.land_other(&[("d.txt", "ready")]);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(&judged(&world)[2..], &[vec!["client"]]);
+    assert_eq!(world.git.pushes().len(), 1);
+}

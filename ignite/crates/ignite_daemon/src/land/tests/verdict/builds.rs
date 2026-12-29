@@ -702,3 +702,40 @@ fn a_gate_ends_at_a_fault_only_while_the_base_is_older_than_the_tip() {
         assert_eq!(*world.gate.ends_at_fault.lock().unwrap(), ends);
     }
 }
+
+#[test]
+fn a_build_after_an_incomplete_listing_runs_again_for_each_changed_input() {
+    for path in ["b.txt", "generated.rs", "features.toml"] {
+        let world = super::older_base::incomplete_after_build_failure();
+        world
+            .git
+            .land_other(&[("d.txt", "ready"), (path, "changed")]);
+
+        let reply = world.land_as("tree-01", "local_a");
+
+        assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+        assert_eq!(
+            &super::rebased::judged(&world)[2..],
+            &[vec!["unit", "client"]],
+            "{path}"
+        );
+        assert_eq!(world.git.pushes().len(), 1);
+    }
+}
+
+#[test]
+fn a_build_kept_after_an_incomplete_listing_can_still_break_on_replay() {
+    let world = super::older_base::incomplete_after_build_failure();
+    world.git.land_other(&[("d.txt", "ready")]);
+    let git = world.git.clone();
+    world.queue_hook(move || git.land_other(&[("b.txt", OLD_CALL)]));
+    does_not_compile_with(&world, vec![("a.txt", "mine"), ("b.txt", OLD_CALL)]);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+    assert_eq!(&super::rebased::judged(&world)[2..], &[vec!["client"]]);
+    assert_eq!(rechecks(&world)[0], ["unit:both"]);
+    assert!(reply.text.contains("does not compile"), "{}", reply.text);
+    assert!(world.git.pushes().is_empty());
+}

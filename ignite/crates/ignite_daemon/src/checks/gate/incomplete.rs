@@ -28,15 +28,31 @@ impl GateRun {
                     .any(|failure| failure.outcome == Outcome::Incomplete))
     }
 
+    /// Whether a retry should move off this base before building. A failed listing
+    /// has no check to run on a replay. Only a family in scope names a listing
+    /// failure here, since a change to the source also records a diagnostic in
+    /// `incomplete_families`.
+    pub(crate) fn build_or_listing_failed(&self) -> bool {
+        let run = &self.run;
+        !run.build_failures.is_empty()
+            || !run.listing_build_failures.is_empty()
+            || run
+                .failures
+                .iter()
+                .any(|f| f.reason == Some(IncompleteReason::BuildFailed))
+            || run
+                .incomplete_families
+                .iter()
+                .any(|(name, _)| self.scoped.contains(name))
+    }
+
     /// The incomplete checks when each could run again alone, on the replayed commit: every
     /// family was listed and every build succeeded. Checks that wait on a failed build are left
     /// out of this, because a gate without them would choose others that need the same build.
     pub(crate) fn incomplete_checks(&self) -> Option<Vec<CheckName>> {
         let run = &self.run;
         let unfinished = || (run.failures.iter()).filter(|f| f.outcome == Outcome::Incomplete);
-        let alone = run.build_failures.is_empty()
-            && run.incomplete_families.is_empty()
-            && unfinished().all(|f| f.reason != Some(IncompleteReason::BuildFailed));
+        let alone = run.incomplete_families.is_empty() && !self.build_or_listing_failed();
         let checks: Vec<CheckName> = unfinished().map(|f| f.check.clone()).collect();
         (alone && !checks.is_empty()).then_some(checks)
     }

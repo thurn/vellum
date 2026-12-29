@@ -689,12 +689,13 @@ fn evidence(
 /// planned for it passed (see [`GateRun::finished`]). Nothing is kept when the gate could not
 /// vouch for the source it read.
 pub(super) fn without_failed_families(mut gated: GateRun, failed: &[CheckName]) -> GateRun {
-    let faults = gated.run.incomplete_families.iter();
-    let unsure = faults
-        .map(|(family, _)| family)
-        .any(|name| !gated.scoped.contains(name));
+    let faults = &gated.run.incomplete_families;
+    let builds = &gated.run.listing_build_failures;
+    let unsure = faults.iter().any(|(name, _)| !gated.scoped.contains(name));
     let keeps = |family: &str| {
         !unsure
+            && !faults.iter().any(|(f, _)| f == family)
+            && !builds.iter().any(|f| f.family == family)
             && !failed.iter().any(|check| check.family() == family)
             && (gated.finished.contains(family) || gated.carried.iter().any(|f| f == family))
     };
@@ -717,12 +718,10 @@ pub(super) fn without_failed_families(mut gated: GateRun, failed: &[CheckName]) 
         .run
         .cold_families
         .retain(|family| kept.contains(family));
-    gated.run.passed_keys.retain(|key| {
-        gated
-            .scoped
-            .iter()
-            .any(|family| family == key.check.family())
-    });
+    gated
+        .run
+        .passed_keys
+        .retain(|key| kept.contains(key.check.family()));
     gated.run.failures.clear();
     gated.run.failed_keys.clear();
     gated.run.incomplete_families.clear();

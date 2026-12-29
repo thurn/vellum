@@ -38,7 +38,7 @@
 //!   the hub could not say so to a daemon that predates the list, which would land the change
 //!   without running them.
 //! - A gate that failed, or that ended early because `staging` moved to a conflict. The families
-//!   it finished are carried over as [`Landing::reworked`] says. After a build failure, the
+//!   it finished are carried over as [`Landing::reworked`] says. After a build or listing failure, the
 //!   retry can use completed families at the same base. It checks their inputs across both
 //!   heads because there may have been no replay to check the combination.
 //!
@@ -86,9 +86,13 @@ struct Kept {
     verdict: Verdict,
     /// The gate passed, apart from the checks in `left`.
     passed: bool,
-    /// A build failed before the gate could finish.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    build_failed: bool,
+    /// A build or listing failed. Keep the field name used by earlier daemons.
+    #[serde(
+        default,
+        rename = "build_failed",
+        skip_serializing_if = "std::ops::Not::not"
+    )]
+    build_or_listing_failed: bool,
     /// The checks it left to the replay (see [`Landing::leave_to_replay`]).
     left: Vec<CheckName>,
 }
@@ -103,6 +107,12 @@ pub(super) struct Found {
 }
 
 impl Noted {
+    fn build_or_listing_failed(&self) -> bool {
+        self.kept
+            .as_ref()
+            .is_some_and(|kept| kept.build_or_listing_failed)
+    }
+
     fn oldest_base(&self) -> &Commit {
         self.since.as_ref().unwrap_or(&self.key.base)
     }
@@ -156,8 +166,7 @@ impl Landing {
         left: Vec<CheckName>,
         since: Option<Commit>,
     ) {
-        let build_failed =
-            !gated.run.build_failures.is_empty() || !gated.run.listing_build_failures.is_empty();
+        let build_or_listing_failed = gated.build_or_listing_failed();
         let partial = (!passed).then(|| without_failed_families(gated.clone(), &left));
         let gated = partial.as_ref().unwrap_or(gated);
         if gated.scoped.is_empty() {
@@ -183,7 +192,7 @@ impl Landing {
             kept: Some(Kept {
                 verdict,
                 passed,
-                build_failed,
+                build_or_listing_failed,
                 left,
             }),
         };
@@ -286,7 +295,7 @@ impl Landing {
     ) -> Option<Reworked> {
         let (noted, verdict) = self.noted(ctx, ticket, tree, at)?;
         let before = (&verdict.key.base, &verdict.head);
-        let build_failed = noted.kept.as_ref().is_some_and(|kept| kept.build_failed);
+        let build_or_listing_failed = noted.build_or_listing_failed();
         let since = noted.oldest_base().clone();
         let left = noted.kept.map_or_default(|kept| kept.left);
         let mut families = verdict.families;
@@ -298,7 +307,7 @@ impl Landing {
             displaced_catches: verdict.displaced_catches,
             ..GateRun::default()
         };
-        let (passed, carried) = if build_failed {
+        let (passed, carried) = if build_or_listing_failed {
             let mut inputs = ctx.git.changed(before.1, &at.head).ok()?;
             if before.0 != &at.onto {
                 inputs.extend(ctx.git.repatched(tree, before, (&at.onto, &at.head)).ok()?);
@@ -328,7 +337,7 @@ impl Landing {
     }
 
     /// The fresh gate noted for `ticket`, if its oldest base still meets the age limit.
-    /// A build failure also allows reuse of completed families at the same base.
+    /// A build or listing failure also allows reuse of completed families at the same base.
     fn noted(
         &self,
         ctx: &Context,
@@ -337,8 +346,7 @@ impl Landing {
         at: &Rebased,
     ) -> Option<(Noted, Verdict)> {
         let noted = read(&self.note_path(ticket))?;
-        let build_failed = noted.kept.as_ref().is_some_and(|kept| kept.build_failed);
-        if (noted.key.base == at.onto && !build_failed)
+        if (noted.key.base == at.onto && !noted.build_or_listing_failed())
             || noted.key.settings != verdict_settings(&ctx.config)
         {
             return None;
