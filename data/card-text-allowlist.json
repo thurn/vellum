@@ -20514,5 +20514,76 @@
     "extra": [
       "choice"
     ]
+  },
+  "Edric, Spymaster of Trest": {
+    "reason": "wording",
+    "note": "A creature dealing combat damage to one of your opponents is dealing it to an opponent of yours.",
+    "missing": [
+      "1",
+      "every-opponent"
+    ],
+    "extra": [
+      "opponent"
+    ]
+  },
+  "Mari, the Killing Quill": {
+    "reason": "wording",
+    "note": "Exiling the card and putting the hit counter on it happen as the same ability resolves, and choosing a hit-counter card that player owns in exile is how one removes a counter from it.",
+    "missing": [
+      "own"
+    ],
+    "extra": [
+      "among"
+    ]
+  },
+  "Barrowgoyf": {
+    "reason": "wording",
+    "note": "The chosen card is one you just milled, so its owner's hand is your hand.",
+    "missing": [
+      "your"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Tarmogoyf Nest": {
+    "reason": "wording",
+    "note": "The renderer spells out the Tarmogoyf token's characteristics, which the card gives in its reminder text.",
+    "missing": [],
+    "extra": [
+      "1",
+      "among",
+      "card",
+      "creature",
+      "graveyard",
+      "green",
+      "lhurgoyf",
+      "named",
+      "plu",
+      "power",
+      "toughness",
+      "type"
+    ]
+  },
+  "Desert Warfare": {
+    "reason": "wording",
+    "note": "The renderer names the library before the hand, returns \"it\" to the battlefield and says \"a token for each Desert you control\" for \"that many\" tokens.",
+    "missing": [
+      "battlefield",
+      "many"
+    ],
+    "extra": []
+  },
+  "Eris, Roar of the Storm": {
+    "reason": "wording",
+    "note": "Reducing by X, where X is twice the number of mana values, is reducing by {2} for each different mana value.",
+    "missing": [
+      "different",
+      "{2}"
+    ],
+    "extra": [
+      "twice",
+      "{x}"
+    ]
   }
 }
