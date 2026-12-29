@@ -17,6 +17,10 @@ struct Position<'a> {
     answer: &'a mut dyn FnMut(Seat, &Msg, &[Msg]) -> Choice,
 }
 
+fn valid_count(count: usize) -> bool {
+    (1..=usize::from(u16::MAX)).contains(&count)
+}
+
 fn invalid(reason: &str) -> Msg {
     Msg::error_cause(reason.to_owned())
 }
@@ -52,9 +56,7 @@ impl Setup for Position<'_> {
     }
 
     fn choose(&mut self, seat: Seat, prompt: Msg, candidates: &[Msg]) -> Result<Choice, Msg> {
-        if seat.index() >= self.game.seat_count()
-            || !(1..=usize::from(u16::MAX)).contains(&candidates.len())
-        {
+        if seat.index() >= self.game.seat_count() || !valid_count(candidates.len()) {
             return Err(invalid("invalid setup seat or candidate count"));
         }
         let choice = (self.answer)(seat, &prompt, candidates);
@@ -95,7 +97,7 @@ impl Game {
             index, candidates, ..
         } = *step
         {
-            return if usize::from(index) < candidates && candidates <= usize::from(u16::MAX) {
+            return if usize::from(index) < candidates && valid_count(candidates) {
                 Ok(())
             } else {
                 Err(invalid("invalid setup candidate"))

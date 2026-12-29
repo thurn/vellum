@@ -36,7 +36,7 @@ fn deal(deck: &str, prepare: Prepare, choice: Choice) -> Result<Game, SessionErr
         match_length: MatchLength::One,
         mode: Some(SelectedMode {
             id: MODE.id.as_str().to_owned(),
-            options: Default::default(),
+            options: std::collections::BTreeMap::new(),
             module: None,
         }),
         format: None,
