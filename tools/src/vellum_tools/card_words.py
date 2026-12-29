@@ -468,10 +468,6 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         "otherwise, put it",
     ),
     (r"\ba creature you controlled died\b", "a creature died under your control"),
-    # An activated ability that sacrifices another creature calls its power either
-    # "the sacrificed creature's power" (Ghoulcaller Gisa) or "that creature's power"
-    # (Shadowheart, Dark Justiciar).
-    (r"\bthe sacrificed creature's power\b", "that creature's power"),
     (r"\b(?:that|those) (?:card|creature|permanent|spell|token)s?\b", "it"),
     # A permanent that "becomes a 5/5 green Plant Boar creature with haste" is rendered one
     # characteristic at a time, each type added to the ones it has (CR 205.1b).

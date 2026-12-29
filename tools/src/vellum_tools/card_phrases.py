@@ -70,4 +70,9 @@ PHRASES: list[tuple[str, str]] = [
         r" card) to its owner(?:'s)? hand\b",
         r"returns a \1 card from their graveyard to their hand",
     ),
+    # An activated ability that sacrifices another creature calls its power either
+    # "the sacrificed creature's power" (Ghoulcaller Gisa) or "that creature's power"
+    # (Shadowheart, Dark Justiciar). Earlier rules in `card_words` drop the possessive
+    # and reduce "that creature's power" to "power".
+    (r"\bthe sacrificed creature power\b", "power"),
 ]
