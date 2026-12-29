@@ -5360,11 +5360,19 @@ def test_cast_replays_scripted_and_forced_cost_picks(exile: bool) -> None:
         if exile
         else {"additional_cost": [{"action": "Sacrifice", "of": "Chosen"}]}
     )
-    action = {"action": "Cast", "card": name, "face": 0, "player": 0}
-    pick = {"action": "Answer", "kind": kind, "player": 0, "pick": {"pick": "Card"}}
-    scripted = pick | {"pick": {"pick": "Card", "card": first}}
-    forced = pick | {"purpose": purpose, "pick": {"pick": "Card", "card": second}}
-    done = pick | {"purpose": purpose, "pick": {"pick": "Done"}}
+    action: card_facts.Json = {"action": "Cast", "card": name, "face": 0, "player": 0}
+    pick: card_facts.Json = {
+        "action": "Answer",
+        "kind": kind,
+        "player": 0,
+        "pick": {"pick": "Card"},
+    }
+    scripted: card_facts.Json = pick | {"pick": {"pick": "Card", "card": first}}
+    forced: card_facts.Json = pick | {
+        "purpose": purpose,
+        "pick": {"pick": "Card", "card": second},
+    }
+    done: card_facts.Json = pick | {"purpose": purpose, "pick": {"pick": "Done"}}
     before = at_priority()
     paying = replace(before, kind=kind, purpose=purpose)
     after = replace(before, forced=[forced, done] if exile else [])
