@@ -64,28 +64,30 @@ pub mod scenarios {
     const BOLT: &str = Card::LightningBolt;
 
     pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Attacking with an artifact creature counts tapped artifacts for damage and scry")
-            .interaction(&[ORNITHOPTER])
-            .battlefield(P0, &[ALIBOU, ORNITHOPTER])
-            .library(P0, &[Card::Plains, Card::Mountain, Card::Forest])
-            .library(P1, &[Card::Plains; 3])
-            .actions(&[
-                advance_to(1, TurnStep::BeginningOfCombat),
-                ME.passes(),
-                ME.attacks_with(ALIBOU),
-                ME.attacks_with(ORNITHOPTER),
-                ME.targets_player(THEM),
-                ME.tapped(ALIBOU, 1),
-                ME.tapped(ORNITHOPTER, 1),
-                // Two tapped artifacts (Alibou and Ornithopter) -> deal 2 damage, then scry 2.
-                Resolve,
-                // Choose 0 cards for the bottom, then order the top card.
-                ME.done_picking(),
-                ME.chooses(DecisionKind::ChooseObject, Card::Plains),
-                stack(0),
-                // 2 damage from Alibou's trigger (two tapped artifacts) + 4 combat damage from Alibou.
-                THEM.life(14),
-            ]),
+        Scenario::new(
+            "Attacking with an artifact creature counts tapped artifacts for damage and scry",
+        )
+        .interaction(&[ORNITHOPTER])
+        .battlefield(P0, &[ALIBOU, ORNITHOPTER])
+        .library(P0, &[Card::Plains, Card::Mountain, Card::Forest])
+        .library(P1, &[Card::Plains; 3])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(ALIBOU),
+            ME.attacks_with(ORNITHOPTER),
+            ME.targets_player(THEM),
+            ME.tapped(ALIBOU, 1),
+            ME.tapped(ORNITHOPTER, 1),
+            // Two tapped artifacts (Alibou and Ornithopter) -> deal 2 damage, then scry 2.
+            Resolve,
+            // Choose 0 cards for the bottom, then order the top card.
+            ME.done_picking(),
+            ME.chooses(DecisionKind::ChooseObject, Card::Plains),
+            stack(0),
+            // 2 damage from Alibou's trigger (two tapped artifacts) + 4 combat damage from Alibou.
+            THEM.life(14),
+        ]),
         Scenario::new("Illegal sole target makes Alibou's trigger not resolve and skip scry")
             .interaction(&[BOLT])
             .battlefield(P0, &[ALIBOU, Card::Mountain])
