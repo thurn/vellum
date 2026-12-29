@@ -5,7 +5,7 @@
 mod described;
 
 use vellum_card::SpecIx;
-use vellum_card::{Act, Amount, CastTerms, Found, Objects, Players, PutTo, Stat, prompt};
+use vellum_card::{Act, Amount, CastTerms, Found, Objects, Players, Stat, prompt};
 
 use crate::actions::{reveal, shuffle};
 use crate::bitboard::Bitboard;
@@ -28,15 +28,21 @@ use crate::zones::library;
 use described::Described;
 
 mod control;
+mod distinct;
 mod found;
 mod outside_split;
 mod placed;
+mod shared_out;
 mod two;
 mod zones_searched;
 
+pub(crate) use distinct::each_fills_a_place;
+pub(super) use distinct::with_different_names;
 use found::{exile_face_down_with_source, exile_with_source, purpose};
 pub(crate) use outside_split::outside_split;
 use placed::{by_type, enters_instead_of_hand, shuffle_then_put_on_top, split};
+pub(super) use shared_out::opponent_shuffles_in;
+use shared_out::{exiled_opponent_shuffles, opponent_shuffles, sorted};
 pub(crate) use zones_searched::zones_instruction;
 
 /// `player` searches `owner`'s library for `n` cards that pass `filter`
@@ -338,69 +344,6 @@ fn search_one_at_a_time<L: Layout>(
     }
 }
 
-/// Adds cards of `found` to `chosen` until it has `n`, or the searcher stops, each with a name
-/// none of those chosen has. See [CR 201.2b]: "Those objects have different names only if each
-/// of them has at least one name and no two objects in that group have a name in common."
-/// Both halves of a split card are compared.
-///
-/// [CR 201.2b]: https://yawgatog.com/resources/magic-rules/#R2012b
-pub(super) fn with_different_names<L: Layout>(
-    game: &mut Game<'_, L>,
-    resolution: &mut Resolution<'_, L>,
-    player: Seat,
-    found: Bitboard<L::Slot>,
-    mut chosen: Bitboard<L::Slot>,
-    n: u32,
-    prompt: Prompt,
-) -> Result<Bitboard<L::Slot>, Stop> {
-    while chosen.count() < n {
-        let left = (found & !chosen).filter(|candidate| {
-            let names = game.state.copiable(candidate).names(game.table);
-            !chosen.any(|old| {
-                names
-                    .into_iter()
-                    .flatten()
-                    .any(|name| game.state.has_name(game.table, old, name))
-            })
-        });
-        if left.is_empty() {
-            break;
-        }
-        let remaining = u16::try_from(n - chosen.count()).unwrap_or(u16::MAX);
-        let Some(next) =
-            choices::pick_or_end(game, resolution, player, left, prompt.most(remaining))?
-        else {
-            break;
-        };
-        chosen.insert(next);
-    }
-    Ok(chosen)
-}
-
-/// Whether each card of `chosen` and `more` can fill a place of its own: a different one of
-/// `groups`, each the cards that pass one of the search's descriptions.
-pub(crate) fn each_fills_a_place<S: SlotId>(
-    groups: &[Bitboard<S>],
-    chosen: Bitboard<S>,
-    more: S,
-) -> bool {
-    fn place<S: SlotId>(groups: &[Bitboard<S>], cards: &[S], taken: u32) -> bool {
-        let Some((&card, rest)) = cards.split_first() else {
-            return true;
-        };
-        groups.iter().enumerate().any(|(i, group)| {
-            taken & (1 << i) == 0 && group.contains(card) && place(groups, rest, taken | (1 << i))
-        })
-    }
-    let mut cards = vec![more];
-    let mut rest = chosen;
-    while let Some(card) = rest.min(|slot| slot) {
-        rest.remove(card);
-        cards.push(card);
-    }
-    place(groups, &cards, 0)
-}
-
 /// The value that a stat in the filter of a search is compared with, settled once, before anyone
 /// searches: the amount it names, as "mana value equal to 1 plus the sacrificed artifact's
 /// mana value" ([`Filter::reads_amount`]), the source's power, as it last was if it has left (see
@@ -497,7 +440,12 @@ pub(crate) fn instruction<L: Layout>(
     // of prior events can instead mean no search was instructed for this player.
     // "Search your library for up to X Forest cards, where X is the number of permanents
     // destroyed this way" is your search, and your shuffle, even when nothing was destroyed.
-    let yours = amount == Amount::DestroyedThisWay && players == Players::You;
+    // So is one for "up to X", where X is how many players have more of something than you.
+    let yours = players == Players::You
+        && matches!(
+            amount,
+            Amount::DestroyedThisWay | Amount::PlayersWithMore(..)
+        );
     if count == 0 && !yours && !matches!(amount, Amount::X | Amount::Count(_)) {
         return Ok(Outcome::NOTHING);
     }
@@ -726,132 +674,4 @@ pub(super) fn found_by<L: Layout>(
     } else {
         Outcome::acted_on(run.state(), cards)
     }
-}
-
-/// "Reveal them. An opponent chooses [count] of those cards. Shuffle the chosen cards into
-/// your library and put the rest into your hand." The chosen cards stay in the library, which
-/// the search shuffles afterwards. With no more than `count` cards found, all of them are
-/// chosen (see CR 609.3).
-#[cold]
-#[inline(never)]
-fn opponent_shuffles<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    player: Seat,
-    cards: Bitboard<L::Slot>,
-    count: u8,
-) -> Result<(), Stop> {
-    let order = run.in_game_order(cards)?;
-    for &slot in order.iter() {
-        reveal::reveal(run.game(), player, slot);
-    }
-    if cards.count() <= u32::from(count) {
-        return Ok(());
-    }
-    let chosen = match choices::choose_opponent(run, player, Players::EachOpponent)? {
-        Some(chooser) => {
-            let (game, resolution) = run.resolving();
-            let prompt = Prompt::new(Purpose::Choose).most(u16::from(count));
-            let count = count.into();
-            choices::pick_up_to(game, resolution, chooser, cards, count, count, prompt)?
-        }
-        None => Bitboard::EMPTY,
-    };
-    for &slot in order.iter() {
-        if !chosen.contains(slot) {
-            let card = run.state().object_ref(slot);
-            zones::move_to_by(run.game(), player, card, Zone::Hand, Reason::Effect)?;
-        }
-    }
-    Ok(())
-}
-
-/// "Reveal them. An opponent chooses [count] of those cards. Shuffle the chosen cards into
-/// your library and put the rest onto the battlefield." With no more than `count` cards found,
-/// all of them are chosen (see CR 609.3). A chosen card found in a graveyard moves to the
-/// library here, and the library is shuffled afterwards.
-#[cold]
-#[inline(never)]
-pub(super) fn opponent_shuffles_in<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    player: Seat,
-    cards: Bitboard<L::Slot>,
-    count: u8,
-) -> Result<(), Stop> {
-    for &slot in run.in_game_order(cards)?.iter() {
-        reveal::reveal(run.game(), player, slot);
-    }
-    let chosen = if cards.count() <= u32::from(count) {
-        cards
-    } else if let Some(chooser) = choices::choose_opponent(run, player, Players::EachOpponent)? {
-        let (game, resolution) = run.resolving();
-        let prompt = Prompt::new(Purpose::Choose)
-            .most(u16::from(count))
-            .places(prompt::Place::None, prompt::Place::Battlefield);
-        let count = count.into();
-        choices::pick_up_to(game, resolution, chooser, cards, count, count, prompt)?
-    } else {
-        Bitboard::EMPTY
-    };
-    let rest = cards & !chosen;
-    let buried = chosen.filter(|slot| run.state().object(slot).zone() != Zone::Library);
-    zones::move_all_by(run.game(), player, buried, Zone::Library, Reason::Effect)?;
-    zones::put_onto_battlefield_by(run.game(), player, rest)?;
-    Ok(())
-}
-
-/// "Exile them. An opponent chooses [count] of those cards. Shuffle that card into your
-/// library." The cards are exiled face up, the chosen ones move on to the library, which the
-/// search shuffles afterwards, and those left in exile are returned. With no more than `count`
-/// cards found, all of them are chosen (see CR 609.3).
-#[cold]
-#[inline(never)]
-fn exiled_opponent_shuffles<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    player: Seat,
-    cards: Bitboard<L::Slot>,
-    count: u8,
-) -> Result<Bitboard<L::Slot>, Stop> {
-    zones::move_all_by(run.game(), player, cards, Zone::Exile, Reason::Effect)?;
-    let exiled = cards.filter(|slot| run.state().object(slot).zone() == Zone::Exile);
-    let chosen = if exiled.count() <= u32::from(count) {
-        exiled
-    } else if let Some(chooser) = choices::choose_opponent(run, player, Players::EachOpponent)? {
-        let (game, resolution) = run.resolving();
-        let prompt = Prompt::new(Purpose::Choose).most(u16::from(count));
-        let count = count.into();
-        choices::pick_up_to(game, resolution, chooser, exiled, count, count, prompt)?
-    } else {
-        Bitboard::EMPTY
-    };
-    zones::move_all_by(run.game(), player, chosen, Zone::Library, Reason::Effect)?;
-    Ok(exiled & !chosen)
-}
-
-/// [`Found::Sorted`]: each card found is revealed (see
-/// [CR 701.20a](https://yawgatog.com/resources/magic-rules/#R70120a)). Those whose mana value
-/// in the library is at most `most` then go to the first place together, and the others to
-/// the second (see [CR 101.4](https://yawgatog.com/resources/magic-rules/#R1014)).
-#[cold]
-#[inline(never)]
-fn sorted<L: Layout>(
-    game: &mut Game<'_, L>,
-    resolution: &mut Resolution<'_, L>,
-    player: Seat,
-    cards: Bitboard<L::Slot>,
-    most: i8,
-    (then, otherwise): (PutTo, PutTo),
-) -> Result<(), Stop> {
-    let matching = vellum_card::prelude::mana_value_at_most(most);
-    let words = resolution.words(game);
-    let you = resolution.entry.controller();
-    let mut fits = Bitboard::EMPTY;
-    for &slot in game.state.in_game_order(game.table, cards)?.iter() {
-        reveal::reveal(game, player, slot);
-        if matching.matches_x(game.state, game.table, slot, you, &words, 0) {
-            fits |= Bitboard::single(slot);
-        }
-    }
-    library::put_to(game, player, fits, then)?;
-    library::put_to(game, player, cards & !fits, otherwise)?;
-    Ok(())
 }

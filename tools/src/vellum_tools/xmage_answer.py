@@ -26,6 +26,7 @@ from . import (
     xmage_exile,
     xmage_forced,
     xmage_guards,
+    xmage_join_mana,
     xmage_modes,
     xmage_devour,
     xmage_piles,
@@ -151,7 +152,7 @@ def queue_answer(
         # XMage loops `cost.pay` up to `most` times without a `chooseUse`; float the mana Vellum
         # paid when paying one or more times.
         n = cast(int, pick["n"])
-        if n > 0:
+        if not xmage_join_mana.answer(exporter, who, p, n) and n > 0:
             exporter.payments.float_for_unless(exporter, who, p)
         return
     source = of or (cast(str, p.stack[-1]["name"]) if p.stack else None)

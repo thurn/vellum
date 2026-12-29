@@ -368,7 +368,8 @@ pub fn making(def: &'static CardDef, k: usize, made: &'static CardDef) -> &'stat
     })
 }
 
-/// A vote with what `inner` makes of the instructions that read its votes, if it changes them.
+/// A vote or a joint payment with what `inner` makes of the instructions that read its votes or its
+/// sum, if it changes them.
 fn rewrite_after_vote(
     choice: ChoiceEffect,
     inner: &impl Fn(&'static Effect) -> Option<&'static Effect>,
@@ -378,6 +379,7 @@ fn rewrite_after_vote(
         ChoiceEffect::SecretVote { options, then } => {
             inner(then).map(|then| Effect::secret_vote(options, then))
         }
+        ChoiceEffect::JoinMana { then } => inner(then).map(Effect::join_mana),
         _ => None,
     }
 }

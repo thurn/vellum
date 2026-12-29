@@ -88,6 +88,8 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         | ChoiceEffect::SecretPlayerVote { .. }
         | ChoiceEffect::SecretBinary { .. }
         | ChoiceEffect::SecretVote { .. }
+        // So is what the mana paid does.
+        | ChoiceEffect::JoinMana { .. }
         // Its rewards are mutated as the effects they are.
         | ChoiceEffect::FlipUntilLossOrStop { .. }
         | ChoiceEffect::ChooseOneOfEach { .. }

@@ -76,7 +76,8 @@ impl Effect {
             | Effect::WithSavedCount(_, body)
             | Effect::Choice(
                 super::ChoiceEffect::Vote { then: body, .. }
-                | super::ChoiceEffect::SecretVote { then: body, .. },
+                | super::ChoiceEffect::SecretVote { then: body, .. }
+                | super::ChoiceEffect::JoinMana { then: body },
             ) => Branches::Within(body),
             Effect::Discover {
                 then: Some(then), ..

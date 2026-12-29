@@ -158,6 +158,10 @@ pub fn is_for(players: &Players, player: Seat, you: Seat) -> bool {
         | Players::LeastLife
         | Players::SubgameNonwinners
         | Players::ClashOpponent
+        | Players::RightOfController
+        | Players::OneOfChosen
+        | Players::OtherChosen
+        | Players::YouAndChosen
         | Players::Unable
         | Players::OpponentsUnable
         | Players::SacrificedThisWay

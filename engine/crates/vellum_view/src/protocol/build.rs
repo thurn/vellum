@@ -1,38 +1,42 @@
 //! Building a [`PlayerView`] from one player's [`Observation`].
 
 use vellum_card::Limit;
-use vellum_card::definition::Shape;
-use vellum_engine::card::{
-    Ability, AbilityKind, CastingKind, FaceIx, Keywords, Part, Purpose, Types,
-};
+
+use vellum_engine::card::{Ability, AbilityKind, FaceIx, Keywords, Part, Purpose, Types};
 use vellum_engine::chosen::ChosenValue;
 use vellum_engine::event::{Event, LossCause};
-use vellum_engine::layout::Queue;
-use vellum_engine::state::{CounterKind, Memo, ObjectMarks, ObjectRef, Pending, StackEntry};
-use vellum_engine::table::Capability;
+
+use vellum_engine::state::{Memo, ObjectMarks, ObjectRef, Pending, StackEntry};
+
 use vellum_engine::{
-    Choice, Decision, GameTable, Layout, Observation, Opt, Outcome, Seat, SlotId, Small, State,
-    Zone, ZoneKey,
+    Decision, GameTable, Layout, Observation, Outcome, Seat, SlotId, Small, State, Zone,
 };
 
 use super::{
     CardType, DecisionId, DesignationView, DoorsView, Facing, Keyword, ObjectId, ObjectRecord,
-    ObjectView, PlayerView, Players, SHARED_PILE_SIDE, SharedPiles, Side, StackItem, Status,
-    StopsSetting, TurnView, ZoneName, decision_view, game_events, halt_view, outcome_view,
-    own_number, stack_item,
+    ObjectView, PlayerView, Players, SharedPiles, Side, StackItem, Status, StopsSetting, TurnView,
+    ZoneName, decision_view, game_events, halt_view, outcome_view, own_number, stack_item,
 };
 
 mod ability_changes;
 mod damage;
 mod drawn;
 mod marks;
+mod object_facts;
 mod objects;
+mod offered;
 pub(super) mod players;
 
 mod chosen_outside;
 use drawn::Drawing;
 pub use drawn::Drawn;
 use marks::finish_objects;
+pub(super) use object_facts::chosen_name;
+use object_facts::{
+    characteristics, chosen_names, day_night, has_mana_ability, impending, is_transformed,
+    owner_and_controller, private, really,
+};
+use offered::{outside_the_game, unordered_zones};
 
 use objects::{
     class_bars, combat_view, cost_to_cast, counter_views, designations, doors, face_down_ward,
@@ -271,85 +275,6 @@ pub fn player_view_after<L: Layout>(
     }
 }
 
-/// The objects of the view that no list of a zone holds: a copy the viewer is asked to cast
-/// ([`offered_copy`]), the emblems they are asked to choose among ([`offered_emblems`]) and the
-/// cards they may play from outside the game ([`playable_from_outside`]), with the revealed cards
-/// outside the game that they are asked to choose among ([`chosen_outside`]).
-fn outside_the_game<L: Layout>(drawing: &Drawing<'_, L>, moment: Moment<'_, L>) -> Vec<ObjectView> {
-    let mut objects = offered_copy(drawing, moment);
-    objects.extend(offered_emblems(drawing, moment));
-    objects.extend(playable_from_outside(drawing));
-    let held: Vec<_> = objects.iter().map(|object| object.slot).collect();
-    objects.extend(chosen_outside::chosen_outside(drawing, moment, &held));
-    objects
-}
-
-/// The cards the viewer may play from outside the game now, which the table shows beside their hand.
-/// No opponent is shown those that another player may play.
-fn playable_from_outside<L: Layout>(drawing: &Drawing<'_, L>) -> Vec<ObjectView> {
-    let Drawing { t, obs, .. } = *drawing;
-    if !t.can(Capability::OffersSideboard) {
-        return Vec::new();
-    }
-    let offered = slots_by_id(obs.shown().offered_sideboard(obs.viewer()));
-    offered.map(|slot| drawing.object(slot)).collect()
-}
-
-/// The objects of `p` in the zones with no order, which say themselves where they are.
-fn unordered_zones<L: Layout>(drawing: &Drawing<'_, L>, p: Seat, objects: &mut Vec<ObjectView>) {
-    let obs = drawing.obs;
-    for slots in [Zone::Hand, Zone::Exile].map(|zone| obs.zone(ZoneKey::Of(p, zone))) {
-        let slots = slots_by_id(slots);
-        objects.extend(slots.map(|slot| drawing.object(slot)));
-    }
-    // The one ante zone is shared, and each card in it keeps its own owner (CR 400.1).
-    let anted = slots_by_id(obs.ante_zone()).filter(|&slot| obs.object(slot).owner() == Some(p));
-    objects.extend(anted.map(|slot| drawing.object(slot)));
-}
-
-/// The copy an open offer asks the viewer to cast, if it was made outside the game (see CR
-/// 707.13): it is in no zone, so no list of a zone holds it, and the prompt holds it up.
-fn offered_copy<L: Layout>(drawing: &Drawing<'_, L>, moment: Moment<'_, L>) -> Vec<ObjectView> {
-    let Moment::Deciding(_, d, _) = moment else {
-        return Vec::new();
-    };
-    if d.prompt.purpose != Purpose::CastOffer {
-        return Vec::new();
-    }
-    let outside = slots_by_id(d.about).filter(|&slot| {
-        let object = drawing.obs.object(slot);
-        object.zone() == Zone::Nowhere && object.is_token()
-    });
-    outside.map(|slot| drawing.object(slot)).collect()
-}
-
-/// The emblems that the open question offers the viewer, as the choice of which effect changes
-/// damage first does (see CR 616.1). An emblem is otherwise no object the view shows, only a name
-/// among its player's emblems, and the prompt needs its card to hold it up in the tray. It is drawn in
-/// no zone, as an offered copy is, since a player's command zone lists cards that lie on the table
-/// and the script moves.
-fn offered_emblems<L: Layout>(drawing: &Drawing<'_, L>, moment: Moment<'_, L>) -> Vec<ObjectView> {
-    let Moment::Deciding(_, d, _) = moment else {
-        return Vec::new();
-    };
-    let emblems = drawing.obs.shown().emblem_slots();
-    if emblems.is_empty() {
-        return Vec::new();
-    }
-    let options = (0..d.len()).filter_map(|i| d.candidates.option(Choice::at(i)));
-    let offered = options.filter_map(|option| match option {
-        Opt::Object(slot) if emblems.contains(slot) => Some(slot),
-        _ => None,
-    });
-    offered
-        .map(|slot| {
-            let mut emblem = drawing.object(slot);
-            emblem.zone = ZoneName::Nowhere;
-            emblem
-        })
-        .collect()
-}
-
 fn add_battlefield_objects<L: Layout>(
     drawing: &Drawing<'_, L>,
     objects: &mut Vec<ObjectView>,
@@ -532,61 +457,6 @@ pub(super) fn face_name<L: Layout>(
     Some(t.def(obs.card(slot)?).face_name(face))
 }
 
-/// The owner and controller of the object in `slot`, as the viewer sees them. A card in a
-/// shared library or graveyard has no owner: its record names one fixed side for both.
-fn owner_and_controller<L: Layout>(obs: Observation<'_, L>, slot: L::Slot) -> (Side, Side) {
-    match obs.object(slot).owner() {
-        Some(owner) if !obs.shown().in_shared_zone(slot) => {
-            (side(obs, owner), side(obs, obs.controller(slot)))
-        }
-        _ => (SHARED_PILE_SIDE, SHARED_PILE_SIDE),
-    }
-}
-
-/// Whether a face-up permanent is still counting down a paid impending cost.
-fn impending<L: Layout>(obs: Observation<'_, L>, slot: L::Slot) -> bool {
-    !obs.object(slot).face().is_face_down()
-        && obs.memos(slot).paid(CastingKind::Impending)
-        && vellum_engine::UnsignedNumber::to_u64(obs.counters(slot).get(CounterKind::Time)) > 0
-}
-
-/// Whether a visible permanent is showing the back face of a transforming double-faced card
-/// ([CR 712.1]). Uses the observed face and card so hidden objects and modal double-faced cards
-/// never report transformed.
-///
-/// [CR 712.1]: https://yawgatog.com/resources/magic-rules/#R7121
-fn is_transformed<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot) -> bool {
-    obs.object(slot).face() == FaceIx::BACK
-        && obs
-            .card(slot)
-            .is_some_and(|card| t.def(card).shape == Shape::Transforming)
-}
-
-/// The names of what a permanent chose as it entered, in the order it chose: "Opponent, Another
-/// card" for one that chose a player and a card name. None if it chose nothing.
-fn chosen_names<L: Layout>(
-    t: &GameTable,
-    obs: Observation<'_, L>,
-    values: &[ChosenValue<L>],
-) -> Option<String> {
-    let names: Vec<String> = (values.iter())
-        .map(|&value| chosen_name(t, obs, value))
-        .collect();
-    (!names.is_empty()).then(|| names.join(", "))
-}
-
-/// What a permanent chose as it entered, by name; a player by their side of the table.
-pub(super) fn chosen_name<L: Layout>(
-    t: &GameTable,
-    obs: Observation<'_, L>,
-    value: ChosenValue<L>,
-) -> String {
-    match value {
-        ChosenValue::Player(seat) => side(obs, seat).label().to_owned(),
-        _ => value.name(t),
-    }
-}
-
 #[allow(clippy::too_many_lines, reason = "one record, field by field")]
 fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot) -> ObjectView {
     let o = obs.object(slot);
@@ -714,104 +584,6 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
     })
 }
 
-/// Whether the card in `slot`, owned by the viewer's `owner` side, lies in the viewer's library
-/// known to them and not to the opponent: a card of a private look, such as the top four cards
-/// a loyalty ability lets its controller look at. A card in a library is in a hidden zone
-/// ([CR 400.2](https://yawgatog.com/resources/magic-rules/#R4002)): "Library and hand are
-/// hidden zones, even if all the cards in one such zone happen to be revealed."
-fn private<L: Layout>(obs: Observation<'_, L>, slot: L::Slot, owner: Side) -> bool {
-    owner == Side::YOU
-        && obs.object(slot).zone() == Zone::Library
-        && obs.knows(slot)
-        && obs
-            .shown()
-            .opponents_of(obs.viewer())
-            .in_seat_order()
-            .all(|opponent| !obs.shown().knows(opponent, slot))
-}
-
-/// The name of the card the permanent in `slot` really is, when a copy effect shows another
-/// ([CR 707.2]).
-///
-/// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
-fn really<L: Layout>(
-    t: &GameTable,
-    obs: Observation<'_, L>,
-    slot: L::Slot,
-) -> Option<&'static str> {
-    if !obs.knows(slot) || obs.object(slot).zone() != Zone::Battlefield {
-        return None;
-    }
-    let card = t.def(obs.really(slot)?).face_name(FaceIx::FRONT);
-    (Some(card) != name(t, obs, slot)).then_some(card)
-}
-
-/// Whether the face up of the object in `slot` has a mana ability ([CR 605.1a]): "An activated
-/// ability is a mana ability if it meets all of the following criteria". A face-down permanent
-/// has none, having no text ([CR 708.2a]): "a 2/2 face-down creature with no text, no name, no
-/// subtypes, and no mana cost". False for an object the viewer does not know.
-///
-/// [CR 605.1a]: https://yawgatog.com/resources/magic-rules/#R6051a
-/// [CR 708.2a]: https://yawgatog.com/resources/magic-rules/#R7082a
-fn has_mana_ability<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot) -> bool {
-    let face = obs.object(slot).face();
-    !face.is_face_down()
-        && obs.card(slot).is_some_and(|card| {
-            t.def(card)
-                .face(face)
-                .abilities
-                .iter()
-                .any(|a| a.kind() == AbilityKind::Mana)
-        })
-}
-
-/// An object's types, power, toughness and keywords as the view shows them.
-#[derive(Clone, Copy)]
-struct Shown {
-    types: Types,
-    power: i64,
-    toughness: i64,
-    keywords: Keywords,
-}
-
-/// The characteristics of the permanent in `slot`: after continuous effects, or for a
-/// phased-out permanent, which has no layer results, those printed on its face up, as it is
-/// treated as though it does not exist ([CR 702.26b]): "a phased-out permanent is treated as
-/// though it does not exist". A face-down spell uses its public face ([CR 708.2a]).
-///
-/// [CR 708.2a]: https://yawgatog.com/resources/magic-rules/#R7082a
-///
-/// [CR 702.26b]: https://yawgatog.com/resources/magic-rules/#R70226b
-fn characteristics<L: Layout>(
-    t: &GameTable,
-    obs: Observation<'_, L>,
-    slot: L::Slot,
-) -> Option<Shown> {
-    let object = obs.object(slot);
-    let face = if object.zone() == Zone::Battlefield {
-        if !object.is_phased_out() {
-            let d = obs.derived(slot);
-            return Some(Shown {
-                types: d.types,
-                power: vellum_engine::Number::to_i64(d.power),
-                toughness: vellum_engine::Number::to_i64(d.toughness),
-                keywords: d.keywords,
-            });
-        }
-        t.def(obs.card(slot)?).face(object.face())
-    } else if object.zone() == Zone::Stack && object.face().is_face_down() {
-        vellum_engine::card::FACE_DOWN_COPY.face(object.face())
-    } else {
-        return None;
-    };
-    Some(Shown {
-        types: face.types,
-        power: i64::from(face.power.unwrap_or(0)),
-        toughness: i64::from(face.toughness.unwrap_or(0)),
-        keywords: face.keywords,
-    })
-}
-
 /// Whether ability `index` of `list` is triggered, and how many paragraphs of the face's text
 /// say abilities of its kind (triggered, or activated) before the one that says it, so the UI
 /// finds its paragraph.
@@ -847,13 +619,4 @@ pub(super) fn paragraphs_before(
     // static ability is.
     u8::try_from(before.saturating_sub(usize::from(shares)))
         .expect("a face has fewer than 256 abilities")
-}
-
-/// Whether the view says it is day or night: nothing until a card makes it either.
-fn day_night(state: vellum_engine::DayNight) -> Option<super::DayNight> {
-    match state {
-        vellum_engine::DayNight::Neither => None,
-        vellum_engine::DayNight::Day => Some(super::DayNight::Day),
-        vellum_engine::DayNight::Night => Some(super::DayNight::Night),
-    }
 }

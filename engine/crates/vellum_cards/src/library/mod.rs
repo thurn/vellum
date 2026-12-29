@@ -367,6 +367,7 @@ pub mod scoped_exceptions;
 pub mod scry_and_triggers;
 mod search_control;
 pub mod seasons;
+mod seats_and_choices;
 mod second_draws_and_other_deaths;
 pub mod second_halves;
 mod secrets_and_piles;

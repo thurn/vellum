@@ -104,6 +104,10 @@ impl Ctx {
             // CR 702.174d: "The chosen player", which a gift's reminder text calls "they".
             Players::GiftRecipient => "they".to_owned(),
             Players::Chosen => super::super::chosen::PLAYER.to_owned(),
+            Players::YouAndChosen => "you and that player".to_owned(),
+            Players::OneOfChosen => "one of the chosen players".to_owned(),
+            Players::OtherChosen => "the other chosen player".to_owned(),
+            Players::RightOfController => "the player to your right".to_owned(),
             Players::MostLife => "the player with the most life or tied for most life".to_owned(),
             Players::LeastLife => "the player with the lowest life total".to_owned(),
             // Beside "that opponent", the player attacked: only the active player attacks.
@@ -179,6 +183,10 @@ impl Ctx {
                 | Players::ThatPlayer
                 | Players::SubgameNonwinners
                 | Players::ClashOpponent
+                | Players::RightOfController
+                | Players::OneOfChosen
+                | Players::OtherChosen
+                | Players::YouAndChosen
                 | Players::Unable
                 | Players::OpponentsUnable
                 | Players::SacrificedThisWay
@@ -255,6 +263,19 @@ impl Ctx {
                 let did = said.strip_prefix("you ").unwrap_or(&said);
                 format!("{} who {did}", self.player(players))
             }
+            // "Each player who controls a permanent named ...": "you" in what is counted is each
+            // of them in turn.
+            crate::Condition::Compare(
+                crate::Amount::Count(Objects::All {
+                    zone: crate::Zone::Battlefield,
+                    ..
+                }),
+                crate::Comparison::AtLeast,
+                crate::Amount::Fixed(1),
+            ) if players == Players::EachPlayer => {
+                let (one, _) = self.players_who(players, *condition);
+                format!("each {}", one.replacen("who control ", "who controls ", 1))
+            }
             _ => format!(
                 "{} who {}",
                 self.player(players),
@@ -299,6 +320,10 @@ impl Ctx {
             | Players::ThatPlayer
             | Players::SubgameNonwinners
             | Players::ClashOpponent
+            | Players::RightOfController
+            | Players::OneOfChosen
+            | Players::OtherChosen
+            | Players::YouAndChosen
             | Players::Unable
             | Players::OpponentsUnable
             | Players::SacrificedThisWay

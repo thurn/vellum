@@ -767,6 +767,9 @@ fn choose_value<L: Layout>(
     if matches!(kind, ChosenKind::Player | ChosenKind::Opponent) {
         return choose::player(s, sink, slot, player, kind);
     }
+    if kind == ChosenKind::TwoPlayers {
+        return choose::two_players(s, sink, slot, player);
+    }
     if kind == ChosenKind::TwoColors {
         return choose::two_colors(s, t, sink, slot, player).map(Some);
     }

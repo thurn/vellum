@@ -94,7 +94,13 @@ impl Ctx {
             "life equal to the life lost this way"
         });
         self.destroyed_this_way = None;
-        self.stated(player, ("lose", "loses"), |c| {
+        // The other chosen player loses life as well as the one who was dealt the damage.
+        let verb = if player == Players::OtherChosen {
+            ("also lose", "also loses")
+        } else {
+            ("lose", "loses")
+        };
+        self.stated(player, verb, |c| {
             // "Target opponent loses half their life, rounded up."
             let part = match amount {
                 Amount::Half { of, round_up } => Some((of, 2, round_up)),

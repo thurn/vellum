@@ -1,6 +1,7 @@
 //! Votes ([`ChoiceEffect::Vote`], [`ChoiceEffect::SecretVote`]): how many options one may have, and how an instruction says it
-//! holds one. And votes for objects ([`ChoiceEffect::VoteForOne`]), and what players vote for or
-//! choose in secret ([`ChoiceEffect::asks_in_secret`]).
+//! holds one. And votes for objects ([`ChoiceEffect::VoteForOne`]), what players vote for or
+//! choose in secret ([`ChoiceEffect::asks_in_secret`]), and mana that the players pay together
+//! ([`ChoiceEffect::JoinMana`]).
 
 use super::{ChoiceEffect, Effect, Objects};
 
@@ -118,6 +119,19 @@ impl Effect {
             unanimous,
             mixed_first,
         })
+    }
+
+    /// "Join forces — Starting with you, each player may pay any amount of mana. [`then`], where X is
+    /// the total amount of mana paid this way" ([`ChoiceEffect::JoinMana`]): each player in turn
+    /// order, starting with the ability's controller, chooses an amount and pays it before the next
+    /// is asked ([CR 608.2d], [CR 101.4]), and every player learns it. One who can pay nothing is not
+    /// asked, and paid zero. `then` is carried out once, even for a total of zero, and reads the
+    /// total as [`super::Amount::ThatMany`]. Minds Aglow.
+    ///
+    /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    pub const fn join_mana(then: &'static Effect) -> Effect {
+        Effect::Choice(ChoiceEffect::JoinMana { then })
     }
 
     /// How many options this instruction has the players vote among, if it is a vote.

@@ -196,6 +196,7 @@ pub(super) fn kind(kind: ChosenKind) -> String {
         ChosenKind::Word => "a color word or a basic land type".to_owned(),
         ChosenKind::Player => "a player".to_owned(),
         ChosenKind::Opponent => "an opponent".to_owned(),
+        ChosenKind::TwoPlayers => "two players".to_owned(),
         ChosenKind::BasicLandType => "a basic land type".to_owned(),
         ChosenKind::NonbasicLandType => "a nonbasic land type".to_owned(),
         ChosenKind::CardType => "a card type".to_owned(),
@@ -233,7 +234,9 @@ pub(super) const fn filter(kind: ChosenKind) -> &'static str {
         | ChosenKind::CardType => "of the chosen type",
         ChosenKind::CardName => "with that name",
         // `check` refuses a filter of these: a chosen player is `Filter::Whose`.
-        ChosenKind::Player | ChosenKind::Opponent => "of the chosen player",
+        ChosenKind::Player | ChosenKind::Opponent | ChosenKind::TwoPlayers => {
+            "of the chosen player"
+        }
         ChosenKind::Word => "with the chosen word",
         ChosenKind::Parity => "with mana value of the chosen quality",
         ChosenKind::Anchor => "of the chosen word",
@@ -258,7 +261,7 @@ pub(super) fn modification(verb: &str, plural: bool, kind: ChosenKind, set: bool
         | ChosenKind::CardType => ("type", "types"),
         ChosenKind::CardName => ("name", "names"),
         ChosenKind::Word | ChosenKind::Anchor => ("word", "words"),
-        ChosenKind::Player | ChosenKind::Opponent => ("player", "players"),
+        ChosenKind::Player | ChosenKind::Opponent | ChosenKind::TwoPlayers => ("player", "players"),
         ChosenKind::Parity => ("quality", "qualities"),
         ChosenKind::Number { .. } => ("number", "numbers"),
     };

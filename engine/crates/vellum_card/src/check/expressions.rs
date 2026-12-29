@@ -39,7 +39,14 @@ impl Scope<'_> {
     #[allow(clippy::too_many_lines, reason = "one arm per Players variant")]
     pub(super) const fn players(self, players: &Players) -> Checked {
         match players {
-            Players::Enchanted | Players::Chosen | Players::GiftRecipient if self.casting() => {
+            Players::Enchanted
+            | Players::Chosen
+            | Players::YouAndChosen
+            | Players::OneOfChosen
+            | Players::OtherChosen
+            | Players::GiftRecipient
+                if self.casting() =>
+            {
                 Err(Malformed::CastCondition)
             }
             Players::You
@@ -48,6 +55,10 @@ impl Scope<'_> {
             | Players::Enchanted
             | Players::SubgameNonwinners
             | Players::ClashOpponent
+            | Players::RightOfController
+            | Players::OneOfChosen
+            | Players::OtherChosen
+            | Players::YouAndChosen
             | Players::Unable
             | Players::OpponentsUnable
             | Players::SacrificedThisWay

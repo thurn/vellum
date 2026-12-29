@@ -296,6 +296,21 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         {
             Ok(())
         }
+        // "Whenever damage is dealt to one of the chosen players": the two a permanent remembers
+        // choosing.
+        Players::OneOfChosen
+            if matches!(
+                classified,
+                ClassifiedTrigger::DealtDamage {
+                    to: DamageTaker::Player,
+                    ..
+                }
+            ) && !trigger.delayed
+                && !trigger.batched
+                && zones == ZoneSet::BATTLEFIELD =>
+        {
+            Ok(())
+        }
         // "At the beginning of the upkeep of enchanted creature's controller": whoever controls,
         // as the step begins, what the permanent with the ability is attached to.
         Players::ControllerOf(vellum_card::Objects::AttachedTo)
@@ -420,6 +435,10 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | Players::Who(..)
         | Players::SubgameNonwinners
         | Players::ClashOpponent
+        | Players::RightOfController
+        | Players::OneOfChosen
+        | Players::OtherChosen
+        | Players::YouAndChosen
         | Players::Unable
         | Players::OpponentsUnable
         | Players::SacrificedThisWay

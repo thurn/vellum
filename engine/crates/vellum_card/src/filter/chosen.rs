@@ -530,6 +530,7 @@ impl Filter {
                 kind,
                 ChosenKind::Player
                     | ChosenKind::Opponent
+                    | ChosenKind::TwoPlayers
                     | ChosenKind::Word
                     | ChosenKind::Number { .. }
             ),

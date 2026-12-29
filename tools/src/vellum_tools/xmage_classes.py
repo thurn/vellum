@@ -223,6 +223,7 @@ def targets_chosen_player(card: str) -> bool:
     return uses(card, "controller.chooseTarget(outcome, target,") and (
         uses(card, "new TargetOpponent(true)")
         or uses(card, "TargetPlayer target = new TargetPlayer(1, 1, true")
+        or uses(card, "TargetPlayer target = new TargetPlayer(2, 2, true")
     )
 
 

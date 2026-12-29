@@ -296,6 +296,14 @@ pub(super) fn fires<L: Layout>(
                 amount,
                 combat,
             };
+            // "One of the chosen players": the two that the permanent remembers choosing.
+            if trigger.whose == vellum_card::Players::OneOfChosen {
+                let chosen = (of.source).map(|source| s.two_players_chosen_by(source));
+                let whose = |player| chosen.is_some_and(|chosen| chosen.contains(player));
+                return Ok(damage::recipient_side(
+                    s, &subject, whose, taker, dealing, dealt, words,
+                ));
+            }
             damage::recipient_side(s, &subject, whose, taker, dealing, dealt, words)
         }
         MatchedEvent::DealtTotal {

@@ -156,11 +156,18 @@ class Payments:
         lines[before:before] = commands
         self.resolve_at = (offer.turn, offer.step, before + len(commands))
 
-    def float_for_unless(self, exporter: Exporter, who: str, asked: Position) -> None:
+    def float_for_unless(
+        self,
+        exporter: Exporter,
+        who: str,
+        asked: Position,
+        paid: list[Position] | None = None,
+    ) -> None:
         """Tap the recorded sources before XMage resolves the ability that asks for payment.
 
         The taps appear after the answer that pays the cost. A "you may pay {X}" first
         asks for X, and a payment plan can ask which sources to use before tapping them.
+        `paid` says where the taps are, when they are not those of the answer alone.
         """
         answer = exporter.index + 1
         action = exporter.actions[exporter.index]
@@ -170,9 +177,11 @@ class Payments:
             and exporter.trace[answer].kind == "X"
         ):
             answer += 1
-        paid = exporter.trace[answer : answer + 1]
+        given = paid is not None
+        paid = exporter.trace[answer : answer + 1] if paid is None else paid
         if (
-            paid
+            not given
+            and paid
             and paid[0].kind == "PaymentPlan"
             and not paid[0].taps
             and not paid[0].mana

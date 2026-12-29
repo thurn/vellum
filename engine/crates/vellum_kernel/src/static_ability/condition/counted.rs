@@ -455,6 +455,10 @@ const fn tally_players(players: Players) -> Option<Players> {
         | Players::Who(..)
         | Players::SubgameNonwinners
         | Players::ClashOpponent
+        | Players::RightOfController
+        | Players::OneOfChosen
+        | Players::OtherChosen
+        | Players::YouAndChosen
         | Players::Unable
         | Players::OpponentsUnable
         | Players::SacrificedThisWay

@@ -70,6 +70,10 @@ fn other_players(player: Players) -> Neighbours<Players> {
             .collect(),
         Players::SubgameNonwinners
         | Players::ClashOpponent
+        | Players::RightOfController
+        | Players::OneOfChosen
+        | Players::OtherChosen
+        | Players::YouAndChosen
         | Players::Unable
         | Players::SacrificedThisWay
         | Players::LostLifeThisTurn
@@ -300,6 +304,10 @@ fn other_chooser(player: Players) -> Neighbours<Players> {
         | Players::YouAndTarget(_)
         | Players::SubgameNonwinners
         | Players::ClashOpponent
+        | Players::RightOfController
+        | Players::OneOfChosen
+        | Players::OtherChosen
+        | Players::YouAndChosen
         | Players::Unable
         | Players::OpponentsUnable
         | Players::SacrificedThisWay

@@ -28,6 +28,7 @@ mod each_of;
 mod exile_offers;
 mod graveyard;
 mod hand_reveal;
+mod join_mana;
 mod joint;
 mod keeps;
 mod kinds;
@@ -337,6 +338,7 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::BidLife => bid::life(run),
         ChoiceEffect::Vote { options, then } => vote::instruction(run, options, then, false),
         ChoiceEffect::SecretVote { options, then } => vote::instruction(run, options, then, true),
+        ChoiceEffect::JoinMana { then } => join_mana::instruction(run, then),
         ChoiceEffect::VoteForOne { among } => vote::for_one(run, among),
         ChoiceEffect::SecretCreatureVote => secret::creature_vote(run),
         ChoiceEffect::SecretPlayerVote { opponent, you } => secret::player_vote(run, opponent, you),

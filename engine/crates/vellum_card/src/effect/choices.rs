@@ -838,6 +838,8 @@ pub enum ChoiceEffect {
     OpponentsBidForExiled { among: Objects },
     /// [`super::JointChoice`].
     Joint(super::JointChoice),
+    /// "Starting with you, each player may pay any amount of mana" ([`super::Effect::join_mana`]).
+    JoinMana { then: &'static super::Effect },
 }
 
 mod types;
