@@ -62,7 +62,10 @@ impl Ctx {
             && rule.when == When::Never
             && matches!(rule.what, Governed::UntapInUntapStep(Objects::AttachedTo))
         {
-            return Some(format!("{text} unless that player is {}", self.player(*among)));
+            return Some(format!(
+                "{text} unless that player is {}",
+                self.player(*among)
+            ));
         }
         None
     }
