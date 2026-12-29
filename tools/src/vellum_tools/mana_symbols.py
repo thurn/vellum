@@ -535,7 +535,6 @@ def made_for_taps(taps: list[str], mana: list[Json]) -> list[list[Json]]:
     return result
 
 
-
 from .mana_cost_text import (  # noqa: E402
     CHOSEN_COSTS,
     MANA_PARAGRAPH,
