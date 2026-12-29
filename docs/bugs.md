@@ -6,11 +6,11 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
-- A deck assignment for Commander with 35 starting life failed before the
-  deal. The session validated saved mode metadata while reading the human
-  seats for a fresh deal. The deal now reads the seats directly, and saved
-  replays still validate their mode metadata. The test in `commander_start.rs`
-  checks that the custom format deals a 99-card library and a commander.
+- A deck assignment for Commander with 35 starting life failed before the deal.
+  The session validated saved mode metadata while reading the human seats for a
+  fresh deal. The deal now reads the seats directly, and saved replays still
+  validate their mode metadata. The test in `commander_start.rs` checks that the
+  custom format deals a 99-card library and a commander.
 
 - Blade of the Sixth Pride returned when the owner of a phased-out Colossal
   Whale lost. The engine collected returns for every departing permanent,
