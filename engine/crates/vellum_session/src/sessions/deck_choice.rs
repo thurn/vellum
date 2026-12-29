@@ -126,6 +126,10 @@ impl StartGame {
                     human,
                     deck: if human {
                         Some(request.deck.as_str())
+                    } else if request.mode.is_none()
+                        && mode.format.decks().contains(&DeckRole::SharedLibrary)
+                    {
+                        None
                     } else {
                         request.opponent_deck.as_deref()
                     },

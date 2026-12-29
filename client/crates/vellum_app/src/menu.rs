@@ -56,3 +56,84 @@ impl Policy {
         Ok(policy)
     }
 
+    fn menu(&self, available: &[FormatPick]) -> ModeMenu {
+        ModeMenu::new(available, &self.main_menu, &self.switched_off)
+    }
+}
+
+pub(super) fn installed() -> Result<&'static ModeMenu, &'static str> {
+    static MENU: LazyLock<Result<ModeMenu, String>> = LazyLock::new(|| {
+        let policy = Policy::read(POLICY).map_err(|error| format!("data/modules.json: {error}"))?;
+        let mut available = vec![FormatPick::CONSTRUCTED];
+        available.extend(
+            policy
+                .legacy_built_in
+                .iter()
+                .filter_map(|id| FormatPick::find(id)),
+        );
+        if let Some(deck) = MODES
+            .iter()
+            .find(|mode| mode.id.as_str() == FormatPick::DANDAN.id())
+            .and_then(|mode| mode.decks.first())
+        {
+            available.push(FormatPick::dandan(deck.key));
+        }
+        Ok(policy.menu(&available))
+    });
+    MENU.as_ref().map_err(String::as_str)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn module_menu_keeps_shipped_modes_after_dandan_registration() {
+        assert!(installed().unwrap().more.is_empty());
+        assert_eq!(
+            installed().unwrap().primary,
+            [
+                FormatPick::DANDAN,
+                FormatPick::CONSTRUCTED,
+                FormatPick::COMMANDER
+            ],
+        );
+    }
+
+    #[test]
+    fn module_menu_skips_unavailable_modes_and_preserves_promotion_order() {
+        let policy = Policy::read(
+            r#"{"legacy_built_in":[],"core":[],"main_menu":["commander","missing","dandan"],"on_by_default":[],"switched_off":[]}"#,
+        )
+        .unwrap();
+        let dandan = FormatPick::DANDAN;
+        let commander = FormatPick::COMMANDER;
+        assert_eq!(
+            policy.menu(&[dandan, commander]).primary,
+            [commander, dandan]
+        );
+        assert_eq!(policy.menu(&[dandan]).primary, [dandan]);
+    }
+
+    #[test]
+    fn module_menu_excludes_switched_off_descriptors() {
+        let policy = Policy::read(
+            r#"{"legacy_built_in":[],"core":[],"main_menu":["dandan"],"on_by_default":[],"switched_off":["commander"]}"#,
+        )
+        .unwrap();
+        let available = [FormatPick::COMMANDER, FormatPick::DANDAN];
+        assert!(policy.menu(&available).more.is_empty());
+        assert_eq!(policy.menu(&available).primary, [FormatPick::DANDAN]);
+        assert_eq!(FormatPick::find("commander"), Some(FormatPick::COMMANDER));
+    }
+
+    #[test]
+    fn module_menu_rejects_conflicting_policy() {
+        let error = Policy::read(
+            r#"{"legacy_built_in":[],"core":["dandan"],"main_menu":[],"on_by_default":[],"switched_off":["dandan"]}"#,
+        )
+        .err()
+        .unwrap();
+        assert!(error.contains("switched_off conflicts"));
+    }
+}

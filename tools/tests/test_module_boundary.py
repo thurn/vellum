@@ -118,7 +118,7 @@ def test_module_policy_rejects_invalid_core_policy(
 def test_module_policy_rejects_duplicate_fields(trees: Trees) -> None:
     root, _ = trees
     path = module_policy(root)
-    path.write_text(path.read_text().replace('re:', 're:[],re:'))
+    path.write_text(path.read_text().replace('"core":', '"core":[],"core":', 1))
     result = modules.run(root, "module:boundary")
     assert result.outcome == "fail"
     assert "duplicate field 'core'" in result.message
