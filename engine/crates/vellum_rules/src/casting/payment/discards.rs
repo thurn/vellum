@@ -274,7 +274,8 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::NoteLifeTotal(_)
         | Effect::LinkPlayer(_)
         | Effect::ForLinkedPlayer(_)
-        | Effect::LinkChosen | Effect::NoteLifeLost
+        | Effect::LinkChosen
+        | Effect::NoteLifeLost
         | Effect::GainLinkedLife
         | Effect::ExchangeLife { .. }
         | Effect::ExchangeLifeAndPower { .. }

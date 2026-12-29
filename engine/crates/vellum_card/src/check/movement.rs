@@ -248,7 +248,8 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::ChangeText { .. }
         | Effect::NoteLifeTotal(_)
         | Effect::LinkPlayer(_)
-        | Effect::LinkChosen | Effect::NoteLifeLost
+        | Effect::LinkChosen
+        | Effect::NoteLifeLost
         | Effect::GainLinkedLife
         | Effect::ExchangeLife { .. }
         | Effect::ExchangeLifeAndPower { .. }

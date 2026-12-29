@@ -623,7 +623,8 @@ pub(super) fn instruction<L: Layout>(
         | Effect::NoteLifeTotal(_)
         | Effect::LinkPlayer(_)
         | Effect::ForLinkedPlayer(_)
-        | Effect::LinkChosen | Effect::NoteLifeLost
+        | Effect::LinkChosen
+        | Effect::NoteLifeLost
         | Effect::GainLinkedLife
         | Effect::CreateTokens { .. }
         | Effect::CreateTokensTogether(..)

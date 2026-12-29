@@ -216,7 +216,8 @@ impl Effect {
                 | Effect::Mana(_)
                 | Effect::NoteLifeTotal(_)
                 | Effect::LinkPlayer(_)
-                | Effect::LinkChosen | Effect::NoteLifeLost
+                | Effect::LinkChosen
+                | Effect::NoteLifeLost
                 | Effect::GainLinkedLife
                 | Effect::ExchangeLife { .. }
                 | Effect::ExchangeLifeAndPower { .. }

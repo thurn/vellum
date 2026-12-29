@@ -20,7 +20,10 @@ const LAND: Filter = land();
 /// [CR 606.4]: https://yawgatog.com/resources/magic-rules/#R6064
 pub static CARD: CardDef = Printed::PetrifiedHamlet
     .abilities(&[
-        when_enters(&sequence(&[choose_name_among(you(), &LAND), Effect::LinkChosen])),
+        when_enters(&sequence(&[
+            choose_name_among(you(), &LAND),
+            Effect::LinkChosen,
+        ])),
         Ability::rule_change(&RuleChange {
             players: Players::EachPlayer,
             what: Governed::ActivateAbilities {

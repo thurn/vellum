@@ -117,7 +117,8 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         Effect::ForLinkedPlayer(inner) => subject_of(inner),
         Effect::MarkAbilityUsed
         | Effect::LinkPlayer(_)
-        | Effect::LinkChosen | Effect::NoteLifeLost
+        | Effect::LinkChosen
+        | Effect::NoteLifeLost
         | Effect::Proliferate
         | Effect::ItBecomes(_)
         | Effect::Subgame

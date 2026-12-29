@@ -142,8 +142,8 @@ pub(crate) fn instruction<L: Layout>(
 #[cold]
 #[inline(never)]
 pub(crate) fn link_chosen<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome<L>, Stop> {
-    let source = (run.scene().subject.of.source)
-        .filter(|&source| run.state().permanent(source).is_some());
+    let source =
+        (run.scene().subject.of.source).filter(|&source| run.state().permanent(source).is_some());
     if let (Some(source), Some(value)) = (source, run.chosen_value()) {
         run.game().state.link_chosen(source.slot, value)?;
     }
