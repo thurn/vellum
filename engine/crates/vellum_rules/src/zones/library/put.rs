@@ -64,12 +64,7 @@ pub(crate) fn put_to<L: Layout>(
             zones::put_onto_battlefield_under(game, player, cards, tapped)
         }
         PutTo::BattlefieldLandsTapped => {
-            let mut lands = Bitboard::EMPTY;
-            for &slot in game.state.in_game_order(game.table, cards)?.iter() {
-                if game.state.types(game.table, slot).contains(Types::LAND) {
-                    lands.insert(slot);
-                }
-            }
+            let lands = lands_among(game, cards);
             let others = cards & !lands;
             if !others.is_empty() {
                 zones::put_onto_battlefield_by(game, player, others)?;
@@ -78,6 +73,16 @@ pub(crate) fn put_to<L: Layout>(
                 return Ok(());
             }
             zones::put_onto_battlefield_tapped(game, player, lands)
+        }
+        // A land creature card that entered has moved, and is a new object (see CR 400.7). One that
+        // an effect kept off the battlefield is still a creature card to put into the hand.
+        PutTo::LandsTappedElseHand => {
+            let lands = lands_among(game, cards);
+            let only_lands = lands
+                .filter(|slot| !(game.state.types(game.table, slot)).contains(Types::CREATURE));
+            put_to(game, player, lands, PutTo::Battlefield { tapped: true })?;
+            let left = cards & !only_lands & game.state.in_zone(Zone::Library);
+            put_to(game, player, left, PutTo::Hand { reveal: false })
         }
         PutTo::BattlefieldWithCounter(kind) => {
             zones::put_onto_battlefield_counted(game, player, cards, kind, 1, false)
@@ -116,6 +121,29 @@ pub(crate) fn put_to<L: Layout>(
     }
 }
 
+/// The land cards among `cards`.
+fn lands_among<L: Layout>(game: &Game<'_, L>, cards: Bitboard<L::Slot>) -> Bitboard<L::Slot> {
+    cards.filter(|slot| (game.state.types(game.table, slot)).contains(Types::LAND))
+}
+
+/// Places the cards `take` chose where they wait in the library until the rest have left it
+/// ([`PutTo::LandsTappedElseHand`]).
+pub(super) fn after_rest<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    taken: Bitboard<L::Slot>,
+    take: Taken,
+) -> Result<(), Full> {
+    if let Taken::Choose(&Choose {
+        to: to @ PutTo::LandsTappedElseHand,
+        ..
+    }) = take
+    {
+        put_to(game, player, taken, to)?;
+    }
+    Ok(())
+}
+
 /// Prompt for arranging the remaining bottom cards of a dig: `Place::Top` is the first
 /// destination when cards were kept or revealed back on top.
 pub(crate) const fn bottom_arrange(take: Taken, top_count: u8, arrange: Prompt) -> Prompt {
@@ -141,6 +169,7 @@ pub(crate) const fn place_of(to: PutTo) -> prompt::Place {
         | PutTo::BattlefieldOrHand { .. }
         | PutTo::BattlefieldOrHandIf { .. }
         | PutTo::MayEnterMatchingElseHand(_)
+        | PutTo::LandsTappedElseHand
         | PutTo::BattlefieldIfElseHand(_) => prompt::Place::Hand,
         PutTo::Battlefield { .. }
         | PutTo::BattlefieldMayTransform
@@ -293,6 +322,9 @@ fn place_chosen_from_look<L: Layout>(
     } else if let PutTo::MayEnterMatchingElseHand(filter) = choose.to {
         let may = may_enter.then_some(*filter);
         battlefield_or_hand(game, resolution, player, taken, false, may)?;
+    } else if choose.to == PutTo::LandsTappedElseHand {
+        // They move once the rest have left the library ([`after_rest`]).
+        reveal_each(game, player, taken)?;
     } else if matches!(choose.to, PutTo::RevealOnTop) {
         reveal_each(game, player, taken)?;
         order_selected_on_top(game, resolution, player, taken, rest_place)?;

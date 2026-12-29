@@ -5,7 +5,9 @@
 use crate::ability::Ability;
 use crate::cost::CastingKind;
 use crate::definition::WordPlace;
-use crate::effect::{Amount, Condition, Effect, Objects, Prevention, Recipients};
+use crate::effect::{
+    Amount, Choose, Condition, Effect, Objects, Players, Prevention, Recipients, Taken,
+};
 use crate::render::Ctx;
 use crate::render::filters::Kind;
 use crate::render::words::number;
@@ -111,42 +113,12 @@ impl Ctx {
             ));
             return Some(clauses);
         }
-        if let (
-            Effect::Dig {
-                player,
-                library,
-                look,
-                take: crate::Taken::ChooseRevealed(base),
-                top,
-                top_optional,
-                rest,
-            },
-            Effect::Dig {
-                player: same_player,
-                library: same_library,
-                look: same_look,
-                take: crate::Taken::ChooseRevealed(alt),
-                top: same_top,
-                top_optional: same_opt,
-                rest: same_rest,
-            },
-        ) = (otherwise, then)
-            && player == same_player
-            && library == same_library
-            && look == same_look
-            && top == same_top
-            && top_optional == same_opt
-            && rest == same_rest
-            && base.filter == alt.filter
-            && base.to == alt.to
-            && base.different == alt.different
-            && base.count == 1
-            && !condition_last
-        {
-            let takes = self
-                .dig_choose(*same_player, **alt)
-                .replace("from among them", "from among the revealed cards");
-            clauses.push(format!("if {condition}, {takes} instead of one"));
+        if !condition_last && let Some(takes) = self.more_taken(then, otherwise) {
+            clauses.push(format!("if {condition}, {takes}"));
+            return Some(clauses);
+        }
+        if !condition_last && let Some(reveals) = self.more_revealed(then, otherwise) {
+            clauses.insert(clauses.len() - 1, format!("if {condition}, {reveals}"));
             return Some(clauses);
         }
         let mut alternative = self.effect(then);
@@ -180,6 +152,94 @@ impl Ctx {
         }
         clauses.extend(alternative);
         Some(clauses)
+    }
+
+    /// "Put up to two creature cards from among the revealed cards into your hand instead of one",
+    /// of a look at revealed cards that differs from the one before it in how many may be taken.
+    fn more_taken(&mut self, then: &Effect, otherwise: &Effect) -> Option<String> {
+        if let (
+            Effect::Dig {
+                player,
+                library,
+                look,
+                take: crate::Taken::ChooseRevealed(base),
+                top,
+                top_optional,
+                rest,
+            },
+            Effect::Dig {
+                player: same_player,
+                library: same_library,
+                look: same_look,
+                take: crate::Taken::ChooseRevealed(alt),
+                top: same_top,
+                top_optional: same_opt,
+                rest: same_rest,
+            },
+        ) = (otherwise, then)
+            && player == same_player
+            && library == same_library
+            && look == same_look
+            && top == same_top
+            && top_optional == same_opt
+            && rest == same_rest
+            && base.filter == alt.filter
+            && base.to == alt.to
+            && base.different == alt.different
+            && base.count == 1
+        {
+            let takes = self
+                .dig_choose(*same_player, **alt)
+                .replace("from among them", "from among the revealed cards");
+            return Some(format!("{takes} instead of one"));
+        }
+        None
+    }
+
+    /// "You may instead reveal two creature and/or land cards from among them and put them into
+    /// your hand", of a look that differs from the one before it in how many cards may be taken
+    /// alone. Taking fewer is what the sentence before allows, so the look offers "up to" the
+    /// greater number, and what becomes of the rest is said once, after both.
+    fn more_revealed(&mut self, then: &Effect, otherwise: &Effect) -> Option<String> {
+        let (
+            &Effect::Dig {
+                player: Players::You,
+                library: None,
+                look,
+                take: Taken::Choose(alt),
+                top: 0,
+                rest,
+                ..
+            },
+            &Effect::Dig {
+                player: Players::You,
+                library: None,
+                look: same_look,
+                take: Taken::Choose(base),
+                top: 0,
+                rest: same_rest,
+                ..
+            },
+        ) = (then, otherwise)
+        else {
+            return None;
+        };
+        let more = Choose { count: 1, ..*alt };
+        if look != same_look
+            || rest != same_rest
+            || !base.is_may_reveal_into_hand()
+            || !more.is_may_reveal_into_hand()
+            || more.filter != base.filter
+            || more.different != base.different
+            || alt.count < 2
+        {
+            return None;
+        }
+        let cards = self.and_or_cards(alt.filter);
+        Some(format!(
+            "you may instead reveal {} {cards} from among them and put them into your hand",
+            number(alt.count)
+        ))
     }
 
     /// Writes the target of `effect`, which the instruction before named, as "that creature"

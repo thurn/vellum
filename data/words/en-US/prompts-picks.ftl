@@ -731,6 +731,10 @@ prompt-may-sacrifice =
 prompt-may-put-onto-battlefield =
     .title = Put { $card } onto the battlefield?
 
+# Composed: a card found and revealed whose finder chooses where it goes, over the buttons "Hand"
+# and "Graveyard" (`prompt-pile-hand`, `prompt-pile-graveyard`). `$card` is the card.
+prompt-hand-or-graveyard = Put { $card } into your hand or graveyard?
+
 # Arena: 9NBkUDWlVXc 34:48.0 ("Transform" and "Decline", Vincent Valentine's "you may transform it").
 prompt-may-transform =
     .yes = Transform

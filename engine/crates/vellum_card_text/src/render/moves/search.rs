@@ -209,6 +209,7 @@ impl Ctx {
             | Found::ToHand
             | Found::ItToHand
             | Found::RevealToHand
+            | Found::RevealToHandOrGraveyard
             | Found::OntoBattlefield
             | Found::OntoBattlefieldAttachedToThis
             | Found::OntoBattlefieldAttachedToTarget
@@ -357,6 +358,7 @@ impl Ctx {
                 | Found::DifferentNamesExileOpponentShuffles { .. }
                 | Found::Sorted { .. }
                 | Found::ByType(_)
+                | Found::RevealToHandOrGraveyard
                 | Found::MayEnterElseHand(_)
                 | Found::MayEnterTappedIfElseHand(_)
                 | Found::MayEnterInsteadOfHandIf(_)

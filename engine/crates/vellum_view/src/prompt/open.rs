@@ -229,6 +229,26 @@ fn show_answers<L: Layout>(
     }
 }
 
+/// Say which of two places the one card `d` is about may go to: onto the battlefield or not, or
+/// into the hand or the graveyard, where the two places are the two buttons.
+fn word_two_places<L: Layout>(
+    view: &mut PromptView,
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    d: &Decision<L>,
+) {
+    let Some(card) = d.about.sole().and_then(|slot| obs.copiable(slot)) else {
+        return;
+    };
+    if d.prompt.places[1] == Place::Graveyard {
+        view.title = Msg::prompt_hand_or_graveyard(card.name(t));
+        view.words.yes = Msg::prompt_pile_hand();
+        view.words.no = Msg::prompt_pile_graveyard();
+    } else {
+        view.title = Msg::prompt_may_put_onto_battlefield_title(card.name(t));
+    }
+}
+
 /// Say what limits the picks, what happens to the permanent on a decline, or what each answer
 /// does.
 fn word_selection<L: Layout>(
@@ -241,7 +261,7 @@ fn word_selection<L: Layout>(
     match d.prompt.purpose {
         purpose if purpose.answers_are_modes() => show_counters_or_tokens(view, t, obs, d),
         Purpose::May
-            if d.prompt.places[1] == Place::Graveyard
+            if d.prompt.places == [Place::None, Place::Graveyard]
                 && let (Some(slot), Some(source)) = (d.about.sole(), holes.source)
                 && let Some(target) = obs.copiable(slot) =>
         {
@@ -249,11 +269,12 @@ fn word_selection<L: Layout>(
             view.subtitle = Msg::prompt_destroy_otherwise(target.name(t));
         }
         Purpose::May
-            if d.prompt.places == [Place::Battlefield, Place::Hand]
-                && let Some(slot) = d.about.sole()
-                && let Some(card) = obs.copiable(slot) =>
+            if matches!(
+                d.prompt.places,
+                [Place::Battlefield, Place::Hand] | [Place::Hand, Place::Graveyard]
+            ) =>
         {
-            view.title = Msg::prompt_may_put_onto_battlefield_title(card.name(t));
+            word_two_places(view, t, obs, d);
         }
         // "You may instead create that many tokens that are copies of enchanted permanent": a
         // yes or no whose tokens reach the battlefield either way.

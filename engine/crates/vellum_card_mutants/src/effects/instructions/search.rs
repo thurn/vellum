@@ -93,6 +93,21 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
                     changed,
                 );
             }
+            // A card that goes to one of the two places without asking.
+            if found == Found::RevealToHandOrGraveyard {
+                for (name, found) in [
+                    ("found into hand", Found::RevealToHand),
+                    ("found into the graveyard", Found::IntoGraveyard),
+                ] {
+                    let changed = Effect::Search {
+                        player,
+                        filter,
+                        count,
+                        found,
+                    };
+                    add(Kind::SearchFilter, name.to_owned(), changed);
+                }
+            }
             // A card that enters without asking, and one offered whatever its card type.
             if let Found::MayEnterElseHand(types) = found {
                 let with = |found| Effect::Search {

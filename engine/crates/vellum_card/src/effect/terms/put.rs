@@ -89,6 +89,15 @@ pub enum PutTo {
     /// spell or ability follows its instructions in the order written." Only a look's [`Choose`]
     /// names it. Hew the Entwood.
     BattlefieldLandsTapped,
+    /// "You may reveal up to two creature and/or land cards from among them, then put the rest on
+    /// the bottom of your library in a random order. Put all land cards revealed this way onto the
+    /// battlefield tapped and put all creature cards revealed this way into your hand": the chosen
+    /// cards are revealed, the rest leave, and then the lands enter before the others go to the hand
+    /// ([CR 608.2c](https://yawgatog.com/resources/magic-rules/#R6082c)): "The controller of the
+    /// spell or ability follows its instructions in the order written." A land creature card enters,
+    /// and is a new object when the others move (see CR 400.7). Only a look's [`Choose`] of "up to"
+    /// some cards names it. Zimone's Experiment.
+    LandsTappedElseHand,
     /// "Onto the battlefield under your control", of cards another player revealed
     /// ([CR 110.2a](https://yawgatog.com/resources/magic-rules/#R1102a)): "that object enters
     /// the battlefield under that player's control unless the effect states otherwise." Only the

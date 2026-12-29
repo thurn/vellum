@@ -1825,12 +1825,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Pictures of Spider-Man",
-    "scenario": "generated 36: take the last of 5 cards looked at from hand",
-    "gap": "XMage asks whether to take a card before asking which. The exporter answers a choice to take none by skipping the second question, which XMage then never asks. Forge plays the scenario successfully."
-  },
-  {
-    "oracle": "xmage",
     "card": "Bagel and Schmear",
     "scenario": "generated 10: activate ability 0 on the battlefield with filter partners",
     "gap": "XMage names the activated ability by its ability word, so the exporter's activate command for \"{W}, {T}, Sacrifice\" does not find it."
@@ -2345,12 +2339,6 @@
     "card": "Synchronized Charge",
     "scenario": "generated 19: cast with options 1 and on to the next upkeep from the graveyard with filter partners",
     "gap": "Cast for its harmonize cost, XMage is still waiting for the amounts of the distributed counters when the script offers the creature to tap ('Must be target amount, but found unknown target'), so the script's answers do not line up."
-  },
-  {
-    "oracle": "xmage",
-    "card": "United Battlefront",
-    "scenario": "generated 14: take the last of 7 cards looked at from hand",
-    "gap": "Only one of the seven cards looked at can be taken. XMage stops with the script's resolve and later steps unrun (\"must have 0 actions but found 93\"); the cause on XMage's side was not determined. XMage's card uses the same filter as the definition, and Forge plays the scenario successfully."
   },
   {
     "oracle": "xmage",
@@ -4263,12 +4251,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Forging the Anchor",
-    "scenario": "generated 13: take the last of 5 cards looked at from hand",
-    "gap": "XMage is left with a queued target skip that it never asks for, so the script cannot end its choice of artifact cards as Vellum does."
-  },
-  {
-    "oracle": "xmage",
     "card": "Sarinth Steelseeker",
     "scenario": "generated 2: cast a matching spell on the battlefield",
     "gap": "XMage asks a yes or no about the one card looked at (reveal it, or put it into the graveyard). The exporter queues the card that Vellum picked instead."
@@ -4374,12 +4356,6 @@
     "card": "Indoctrination Attendant",
     "scenario": "generated 13: play it from hand and defend with Phyrexian Mite Token",
     "gap": "Forge does not ask the yes or no and then the permanent to return as Vellum does, so the script ends before its choice."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Karumonix, the Rat King",
-    "scenario": "generated 17: take the last of 5 cards looked at from hand",
-    "gap": "XMage is left with a queued target skip that it never asks for, so the script cannot end its choice of Rat cards as Vellum does."
   },
   {
     "oracle": "xmage",
@@ -5416,18 +5392,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Reality Heist",
-    "scenario": "generated 16: cast from hand with extra artifacts of your own",
-    "gap": "XMage asks for the up to two artifact cards with its own target choice and stops once no other card can be picked. The script's picks and skip do not line up with that choice."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Reality Heist",
-    "scenario": "generated 17: take the last of 7 cards looked at from hand",
-    "gap": "XMage asks for the up to two artifact cards with its own target choice and stops once no other card can be picked. The script's picks and skip do not line up with that choice."
-  },
-  {
-    "oracle": "xmage",
     "card": "Voltage Surge",
     "scenario": "generated 14: cast with options 1 from hand with filter partners",
     "gap": "XMage models the optional sacrifice as a choice of up to one artifact rather than a yes-or-no question about an additional cost, so the script's answers do not line up."
@@ -6057,12 +6021,6 @@
     "card": "Path to the Festival",
     "scenario": "generated 51: cast graveyard option 0 from the graveyard",
     "gap": "The script cannot cast a card for its own flashback cost in XMage, so the land search has no answer there."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Storm the Festival",
-    "scenario": "generated 60: cast with options 1 from the graveyard with three creatures among the top six cards",
-    "gap": "The script cannot cast a card for its own flashback cost in XMage, so the permanents picked from the top five differ there."
   },
   {
     "oracle": "xmage",
@@ -6752,12 +6710,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Tazri, Beacon of Unity",
-    "scenario": "generated 25: take the last of 6 cards looked at on the battlefield",
-    "gap": "The exporter adds a target skip that XMage's choice of up to two cards never reads."
-  },
-  {
-    "oracle": "xmage",
     "card": "Thwart the Grave",
     "scenario": "generated 7: cast from hand with exclusive partners",
     "gap": "XMage takes both cards with one combined target, so the exporter's second target is never used."
@@ -7079,12 +7031,6 @@
     "card": "Agonizing Remorse",
     "scenario": "Agonizing Remorse exiles a nonland card from a hand",
     "gap": "XMage first asks whether to exile from the hand or from the graveyard, then asks for the card. Vellum asks once, for a card from either, so the exporter has no answer to the first question."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Lead the Stampede",
-    "scenario": "generated 13: cast from hand",
-    "gap": "The script picks the creature card to reveal as one answer, and XMage's test player takes no card from it, so the card goes to the bottom with the rest. Forge plays the same script as Vellum does."
   },
   {
     "oracle": "forge",
@@ -7475,12 +7421,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Nissa, Genesis Mage",
-    "scenario": "generated 61: activate ability 2 on the battlefield with no creature among the top six cards",
-    "gap": "The exporter's answer to XMage's look-and-put choice does not put the chosen creature onto the battlefield, so XMage's library holds one card more. Forge plays the scenario."
-  },
-  {
-    "oracle": "xmage",
     "card": "Falkenrath Gorger",
     "scenario": "A Vampire discarded to hand size with two madness costs asks which applies",
     "gap": "The exporter does not script the choice between the madness the card prints and the one it is given. XMage lists both under the discarded card's name, and its test player left a scripted choice of either by its cost unused. Forge plays the scenario."
@@ -7577,36 +7517,6 @@
     "scenario": "The revealed sorcery can be copied after it is discarded",
     "gap": "XMage asks to cast the copy during the draw in GodEternalKefnetDrawCardReplacementEffect.replaceEvent. The script has to discard the two cards from Faithless Looting before it answers the cast offer, so XMage leaves 54 actions unplayed.",
     "failure": "Player PlayerA must have 0 actions but found 54"
-  },
-  {
-    "oracle": "xmage",
-    "card": "Domri, Chaos Bringer",
-    "scenario": "a creature spell Domri's mana paid for has haste without the counter",
-    "gap": "XMage asks for red or green as a yes-or-no question. The script answers with a choice of mana color, which that question never reads, so the mana's color and every later answer are not the scripted ones."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Domri, Chaos Bringer",
-    "scenario": "a creature spell Domri's mana paid for may enter with a +1/+1 counter",
-    "gap": "XMage asks for red or green as a yes-or-no question. The script answers with a choice of mana color, which that question never reads, so the mana's color and every later answer are not the scripted ones."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Domri, Chaos Bringer",
-    "scenario": "generated 10: activate ability 0 on the battlefield with no creature among the top six cards",
-    "gap": "XMage asks for red or green as a yes-or-no question. The script answers with a choice of mana color, which that question never reads, so the mana's color and every later answer are not the scripted ones."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Domri, Chaos Bringer",
-    "scenario": "generated 31: activate ability 1 on the battlefield with filter partners",
-    "gap": "XMage asks for the up to two creature cards with its own target choice and stops once no other card can be picked. The script's picks and skip do not line up with that choice."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Domri, Chaos Bringer",
-    "scenario": "generated 44: take the last of 4 cards looked at on the battlefield",
-    "gap": "XMage asks for the up to two creature cards with its own target choice and stops once no other card can be picked. The script's picks and skip do not line up with that choice."
   },
   {
     "oracle": "xmage",
@@ -9446,12 +9356,6 @@
     "card": "Council of the Absolute",
     "scenario": "generated 2: cast a nonmatching spell on the battlefield",
     "gap": "The scenario starts with Council of the Absolute on the battlefield. XMage asks for its as-enters card name while the board is set up, and the exporter scripts no answer (\"Missing CHOICE def\")."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Uncovered Clues",
-    "scenario": "generated 28: take the last of 4 cards looked at from hand",
-    "gap": "Vellum takes the one instant among the four cards through an \"up to two\" choice. XMage's class asks for both in one selection, the exporter's single answer does not put the card into XMage's hand, and XMage ends with 3 cards where Vellum has 4. Forge passes the scenario."
   },
   {
     "oracle": "xmage",

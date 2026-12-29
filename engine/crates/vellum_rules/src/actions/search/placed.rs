@@ -53,6 +53,32 @@ pub(super) fn split<L: Layout>(
     Ok(())
 }
 
+/// [`Found::RevealToHandOrGraveyard`](vellum_card::Found::RevealToHandOrGraveyard): the card found
+/// is revealed (see CR 701.20a), and then `player` says whether it goes to the hand
+/// (see [CR 608.2d](https://yawgatog.com/resources/magic-rules/#R6082d)): "the player announces
+/// these while applying the effect." A no is the graveyard. With no card found nothing is asked.
+#[cold]
+#[inline(never)]
+pub(super) fn to_hand_or_graveyard<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    card: Bitboard<L::Slot>,
+) -> Result<(), Stop> {
+    let Some(slot) = card.sole() else {
+        return Ok(());
+    };
+    reveal::reveal(game, player, slot);
+    let ask = Prompt::new(Purpose::May).places(prompt::Place::Hand, prompt::Place::Graveyard);
+    let to = if choices::yes_no(game, resolution, player, ask, card)? {
+        PutTo::Hand { reveal: false }
+    } else {
+        PutTo::Graveyard
+    };
+    library::put_to(game, player, card, to)?;
+    Ok(())
+}
+
 /// The selected cards are revealed if the instruction says so (CR 701.23e).
 /// They stay in the library while the others are shuffled.
 /// See [CR 701.24b]: "all the cards in that library except those are shuffled."

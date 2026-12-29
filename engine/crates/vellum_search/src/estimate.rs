@@ -433,7 +433,7 @@ fn cards_from_look(look: Amount, take: Taken) -> i16 {
         // manifest dread's does.
         Taken::Choose(&Choose {
             count,
-            to: PutTo::Hand { .. } | PutTo::BattlefieldFaceDown(_),
+            to: PutTo::Hand { .. } | PutTo::BattlefieldFaceDown(_) | PutTo::LandsTappedElseHand,
             ..
         })
         | Taken::ChooseRevealed(&Choose {

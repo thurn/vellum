@@ -90,6 +90,7 @@ pub(super) const fn purpose(found: Found) -> Purpose {
         | Found::ToHand
         | Found::ItToHand
         | Found::RevealToHand
+        | Found::RevealToHandOrGraveyard
         | Found::OntoBattlefield
         | Found::OntoBattlefieldUpToTotal { .. }
         | Found::OntoBattlefieldAttachedToThis

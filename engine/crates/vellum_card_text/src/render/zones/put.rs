@@ -140,6 +140,7 @@ impl Ctx {
             | PutTo::Battlefield { .. }
             | PutTo::BattlefieldMayTransform
             | PutTo::BattlefieldLandsTapped
+            | PutTo::LandsTappedElseHand
             | PutTo::BattlefieldUnderYours { .. }
             | PutTo::BattlefieldAttacking
             | PutTo::CastFreeOrBottom
@@ -202,6 +203,7 @@ impl Ctx {
                 | PutTo::Battlefield { .. }
                 | PutTo::BattlefieldMayTransform
                 | PutTo::BattlefieldLandsTapped
+                | PutTo::LandsTappedElseHand
                 | PutTo::BattlefieldFaceDown(_)
                 | PutTo::BattlefieldUnderYours { .. }
                 | PutTo::BattlefieldAttacking
@@ -302,22 +304,6 @@ impl Ctx {
         ]
     }
 
-    /// "Look at the top three cards of your library, then put them back in any order."
-    pub(in crate::render) fn look_and_put_back(
-        &mut self,
-        player: Players,
-        library: Option<&'static Players>,
-        look: Amount,
-    ) -> Vec<String> {
-        vec![self.clause(player, ("look", "looks"), |c| {
-            let put = c.verb("put", "puts");
-            format!(
-                "at {}, then {put} them back in any order",
-                c.top_cards(library.copied().unwrap_or(player), look)
-            )
-        })]
-    }
-
     /// Where [`PutTo`] puts a card, after the verb "put": "into your hand", "onto the
     /// battlefield tapped", "into your graveyard", "into exile".
     pub(in crate::render) fn put_to(&mut self, player: Players, to: PutTo) -> String {
@@ -329,6 +315,13 @@ impl Ctx {
             PutTo::BattlefieldAttacking => "onto the battlefield tapped and attacking".to_owned(),
             // A look words the two moves itself (`dig_lands_tapped`).
             PutTo::BattlefieldLandsTapped => "onto the battlefield, lands tapped".to_owned(),
+            // As `dig_lands_else_hand` words it.
+            PutTo::LandsTappedElseHand => {
+                format!(
+                    "into {} hand, lands onto the battlefield",
+                    self.possessive(player)
+                )
+            }
             PutTo::BattlefieldUnderYours { tapped: false } => {
                 "onto the battlefield under your control".to_owned()
             }

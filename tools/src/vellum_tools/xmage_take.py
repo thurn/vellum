@@ -290,7 +290,9 @@ def flush_look_take(exporter: Exporter, stopped: bool = False) -> None:
     exporter.look_take = None
     last_source = exporter.last_answer[0]
     if command == "addTarget" and last_source is not None:
-        if xmage_classes.reveal_pick_optional(last_source):
+        if xmage_classes.reveal_pick_optional(
+            last_source
+        ) or xmage_classes.look_pick_optional(last_source):
             if cards:
                 exporter.emit(f"setChoice({who}, true);")
             else:

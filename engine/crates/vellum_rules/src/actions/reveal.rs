@@ -240,6 +240,7 @@ pub(crate) fn until_instruction<L: Layout>(
             | PutTo::RevealOnTop
             | PutTo::BattlefieldOrHandIf { .. }
             | PutTo::MayEnterMatchingElseHand(_)
+            | PutTo::LandsTappedElseHand
             | PutTo::BattlefieldLandsTapped => {
                 library::put_to(game, revealer, matched, found)?;
             }

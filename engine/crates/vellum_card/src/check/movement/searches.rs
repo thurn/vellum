@@ -85,6 +85,7 @@ pub(in crate::check) const fn unsayable_search(effect: &Effect) -> bool {
                 | Found::OntoBattlefieldUpToTotal { .. }
                 | Found::Sorted { .. }
                 | Found::ByType(_)
+                | Found::RevealToHandOrGraveyard
                 | Found::MayEnterElseHand(_)
                 | Found::MayEnterTappedIfElseHand(_)
                 | Found::MayEnterInsteadOfHandIf(_)
@@ -108,7 +109,8 @@ pub(in crate::check) const fn unsayable_search(effect: &Effect) -> bool {
         // One question, about one card.
         | Effect::Search {
             found:
-                Found::MayEnterElseHand(_)
+                Found::RevealToHandOrGraveyard
+                | Found::MayEnterElseHand(_)
                 | Found::MayEnterTappedIfElseHand(_)
                 | Found::MayEnterInsteadOfHandIf(_)
                 | Found::EntersInsteadOfHandIf { .. },
