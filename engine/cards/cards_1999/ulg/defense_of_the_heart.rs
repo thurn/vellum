@@ -25,15 +25,17 @@ const OPPONENT_HAS_THREE_CREATURES: Condition = Condition::Compare(
 );
 
 pub static CARD: CardDef = Printed::DefenseOfTheHeart
-    .abilities(&[Ability::triggered(&Trigger::step(TurnStep::Upkeep, you()))
-        .only_if(&OPPONENT_HAS_THREE_CREATURES)
-        .effect(&sequence(&[
-            sacrifice(this()),
-            Effect::Search {
-                player: you(),
-                filter: Filter::Types(Types::CREATURE),
-                count: Amount::Fixed(2),
-                found: Found::OntoBattlefield,
-            },
-        ]))])
+    .abilities(
+        &[Ability::triggered(&Trigger::step(TurnStep::Upkeep, you()))
+            .only_if(&OPPONENT_HAS_THREE_CREATURES)
+            .effect(&sequence(&[
+                sacrifice(this()),
+                Effect::Search {
+                    player: you(),
+                    filter: Filter::Types(Types::CREATURE),
+                    count: Amount::Fixed(2),
+                    found: Found::OntoBattlefield,
+                },
+            ]))],
+    )
     .card();

@@ -12,7 +12,10 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::TuiAndLaMoonAndOcean
     .abilities(&[
         Ability::triggered(&Trigger::BECOMES_TAPPED).effect(&draw(you(), 1)),
-        Ability::triggered(&Trigger::BECOMES_UNTAPPED)
-            .effect(&add_counters(this(), CounterKind::PlusOne, 1)),
+        Ability::triggered(&Trigger::BECOMES_UNTAPPED).effect(&add_counters(
+            this(),
+            CounterKind::PlusOne,
+            1,
+        )),
     ])
     .card();

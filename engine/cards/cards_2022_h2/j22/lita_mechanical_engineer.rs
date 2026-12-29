@@ -34,8 +34,11 @@ pub static CARD: CardDef = Printed::LitaMechanicalEngineer
                 Filter::Whose(&Players::You),
             ]))),
         )),
-        Ability::activated(Cost::of(mana("{3}{W}"), &[CostPart::TAP]))
-            .effect(&create_tokens(you(), &ZEPPELIN, 1)),
+        Ability::activated(Cost::of(mana("{3}{W}"), &[CostPart::TAP])).effect(&create_tokens(
+            you(),
+            &ZEPPELIN,
+            1,
+        )),
     ])
     .card()
     .creating(&[&ZEPPELIN]);
