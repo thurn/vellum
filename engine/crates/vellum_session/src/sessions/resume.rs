@@ -86,7 +86,7 @@ struct SaveGroup {
 }
 
 impl Sessions {
-    /// Check the same match record as resume_save, including the interval
+    /// Check the same match record as `resume_save`, including the interval
     /// between committing the next game and writing its first replay.
     pub fn resumable_match(&self, path: &Path) -> bool {
         let Some(dir) = path.parent() else {
