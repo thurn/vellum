@@ -372,8 +372,8 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
             if by == Madness::Given {
                 given_madness.get_or_insert(Bitboard::EMPTY).insert(slot);
             }
-        } else if replaces_discard && discarded::onto_battlefield(s, t, sink, slot, from, to) {
-            proposal.to = Zone::Battlefield;
+        } else if replaces_discard {
+            discarded::onto_battlefield(s, t, sink, &mut proposal)?;
         }
         let prepared = prepare::prepare_move(
             s,

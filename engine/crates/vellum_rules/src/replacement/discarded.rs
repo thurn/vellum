@@ -17,6 +17,7 @@
 use vellum_card::{Ability, Place, Prompt, Purpose, Replaced, Replacement, Rewrite};
 use vellum_kernel::event::MatchedEvent;
 
+use super::Move;
 use super::event::{Reason, ReplacementKind, Sink};
 use crate::bitboard::Bitboard;
 use crate::continuous::rule_change;
@@ -104,12 +105,12 @@ pub(super) fn onto_library_top<L: Layout>(
     Ok(question.candidates.option(answer) == Some(Opt::Yes))
 }
 
-/// Whether the card in `slot`, being discarded from `from` to `to`, goes to the battlefield
-/// instead: an opponent of its owner controls the spell or ability that causes the discard, and
-/// its face has the ability. It is applied before the other replacements of the move, as its
-/// owner may choose (see CR 616.1): an effect that would exile a card instead of putting it into
-/// a graveyard then no longer applies. One that can't enter the battlefield from a hand is put
-/// into the graveyard.
+/// Sends the card that `proposal` discards to the battlefield instead, with the counters its
+/// ability says: an opponent of its owner controls the spell or ability that causes the discard,
+/// and its face has the ability. Any other proposal is left as it is. It is applied before the other
+/// replacements of the move, as its owner may choose (see CR 616.1): an effect that would exile a
+/// card instead of putting it into a graveyard then no longer applies. One that can't enter the
+/// battlefield from a hand is put into the graveyard.
 #[cold]
 #[inline(never)]
 #[allow(
@@ -120,23 +121,31 @@ pub(super) fn onto_battlefield<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &Sink<L>,
-    slot: L::Slot,
-    from: Zone,
-    to: Zone,
-) -> bool {
+    proposal: &mut Move<L>,
+) -> Result<(), Full> {
+    let Move { slot, from, to, .. } = *proposal;
     if opposed(s, sink, slot, from, to).is_none() {
-        return false;
+        return Ok(());
     }
     let face = s.copiable(slot).face(t);
-    let Some(ability) = (face.abilities.iter()).find(|a| a.replaces_opposing_discard()) else {
-        return false;
+    let Some((ability, replacement)) = (face.abilities.iter())
+        .filter(|a| a.replaces_opposing_discard())
+        .find_map(|a| Some((a, a.replacement()?)))
+    else {
+        return Ok(());
     };
     let face = s.object(slot).face();
     if rule_change::prohibits_entry_move(s, t, slot, from, None, face) {
-        return false;
+        return Ok(());
     }
     crate::coverage::hit(ability);
-    true
+    proposal.to = Zone::Battlefield;
+    // "With two +1/+1 counters on it": the permanent enters with them, so an effect that changes how
+    // many counters are put on a permanent changes them too (see CR 122.6).
+    if let Rewrite::ToZoneWithCounters(_, kind, n) = replacement.rewrite {
+        (proposal.entry).enters_with(kind, L::Count::from(n))?;
+    }
+    Ok(())
 }
 
 /// Matches the abilities that trigger on a discard for each card of `moves`, given as its slot,

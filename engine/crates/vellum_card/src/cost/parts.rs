@@ -658,13 +658,18 @@ impl CostPart {
 
     /// "Return a [filter] you control to its owner's hand".
     pub const fn return_to_hand(filter: Filter) -> CostPart {
+        CostPart::return_n_to_hand(filter, 1)
+    }
+
+    /// "Return N [filter]s you control to their owner's hand", returned together.
+    pub const fn return_n_to_hand(filter: Filter, n: u8) -> CostPart {
         CostPart::Chosen(
             CostAction::ReturnToHand,
             Chosen {
                 zone: Zone::Battlefield,
                 filter,
                 other: false,
-                measure: Measure::Count(1),
+                measure: Measure::Count(n),
             },
         )
     }

@@ -263,8 +263,11 @@ fn kinds(
             // The discard moves the card itself, inside whatever instruction or payment makes it,
             // which does not say that a permanent may enter: a card that asks something as it
             // enters could ask in a run that cannot wait for the answer.
-            (Replaced::DiscardedByOpponent, Rewrite::ToZone(Zone::Battlefield))
-                if !def.faces.iter().any(vellum_card::Face::asks_as_enters) =>
+            (
+                Replaced::DiscardedByOpponent,
+                Rewrite::ToZone(Zone::Battlefield)
+                | Rewrite::ToZoneWithCounters(Zone::Battlefield, _, 1..),
+            ) if !def.faces.iter().any(vellum_card::Face::asks_as_enters) =>
             {
                 mask = mask | ReplacementKind::Discard;
             }

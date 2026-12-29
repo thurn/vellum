@@ -5,6 +5,7 @@ use crate::continuous::{Replaced, Rewrite};
 use crate::counter::CounterKind;
 use crate::effect::Objects;
 use crate::filter::Filter;
+use crate::ids::Zone;
 use crate::trigger::Subject;
 
 use super::filter_ix::FilterIx;
@@ -329,7 +330,9 @@ impl Ability {
                 | Rewrite::PreventAndPutCounter(kind)
                 | Rewrite::CountersOnThisAndDamagedPlayerMills(kind)
                 | Rewrite::AsCounters(kind)
-                | Rewrite::AsCountersOnThis(kind) => {
+                | Rewrite::AsCountersOnThis(kind)
+                // "Put it onto the battlefield with two +1/+1 counters on it instead".
+                | Rewrite::ToZoneWithCounters(Zone::Battlefield, kind, _) => {
                     visit(Node::PlacedCounter(*kind));
                 }
                 Rewrite::Sunburst => {
