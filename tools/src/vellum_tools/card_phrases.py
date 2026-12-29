@@ -74,5 +74,5 @@ PHRASES: list[tuple[str, str]] = [
     # "the sacrificed creature's power" (Ghoulcaller Gisa) or "that creature's power"
     # (Shadowheart, Dark Justiciar). Earlier rules in `card_words` drop the possessive
     # and reduce "that creature's power" to "power".
-    (r"\bthe sacrificed creature power\b", "power"),
+    (r"\bthe sacrificed creature (power|toughness)\b", r"\1"),
 ]
