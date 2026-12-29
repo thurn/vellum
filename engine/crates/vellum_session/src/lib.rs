@@ -82,6 +82,22 @@ pub struct StartGame {
 }
 
 impl StartGame {
+    /// Allocate the seat lists after checking the format's seat range. A shared library
+    /// occupies the first list and leaves the other seats' lists empty.
+    fn table(format: Format, seed: u64, seats: usize, humans: Vec<Seat>, agent: &str) -> Self {
+        let count = u8::try_from(seats).expect("the format seats at most six");
+        Self {
+            seed,
+            format,
+            decks: vec![Vec::new(); seats],
+            agents: Self::others(count, &humans, agent),
+            humans,
+            stops: StopsSetting::SMART,
+            sideboards: vec![Vec::new(); seats],
+            ante: false,
+        }
+    }
+
     /// The agent named `agent` in every seat of a game of `seats` but those of `humans`, in
     /// seat order: [`StartGame::agents`] for a game of humans against the AI.
     pub fn others(seats: u8, humans: &[Seat], agent: impl AsRef<str>) -> Vec<(Seat, String)> {

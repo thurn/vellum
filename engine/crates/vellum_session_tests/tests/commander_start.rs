@@ -114,3 +114,39 @@ fn a_seats_list_is_two_commanders_and_then_its_companion() {
         [LURRUS_OF_THE_DREAM_DEN]
     );
 }
+
+#[test]
+fn mode_uses_the_commander_roles_even_when_starting_life_differs() {
+    use vellum_card_names::{decks::COMMANDER_URZA, names::URZA_LORD_HIGH_ARTIFICER};
+    use vellum_module::{Deck, DeckList, DeckRole, FormatRules, Mode};
+    use vellum_session::{StartGame, perturb::Dealt};
+
+    let format = Format::new(FormatRules {
+        starting_life: 35,
+        ..Format::COMMANDER.rules()
+    });
+    let mode = Mode::new(
+        COMMANDER_FORMAT,
+        format,
+        &[Deck {
+            key: "commander-urza",
+            lists: &[
+                DeckList {
+                    role: DeckRole::Commander,
+                    cards: &[(1, URZA_LORD_HIGH_ARTIFICER)],
+                },
+                DeckList {
+                    role: DeckRole::Library,
+                    cards: COMMANDER_URZA,
+                },
+            ],
+        }],
+    );
+    let start = StartGame::from_mode_request(&CARDS, &mode, &request("commander-urza", 1)).unwrap();
+    let (table, dealt) = ReplayFile::dealt(&start).setup(&CARDS).unwrap();
+    assert!(matches!(dealt, Dealt::Large(_)));
+    assert_eq!(table.format(), format);
+    assert_eq!(table.deck_len(Seat::P0), 99);
+    let commander = table.commander::<LargeCardIx>(Seat::P0).next().unwrap();
+    assert_eq!(table.def(commander).name, URZA_LORD_HIGH_ARTIFICER);
+}

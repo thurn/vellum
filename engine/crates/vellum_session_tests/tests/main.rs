@@ -143,6 +143,7 @@ mod split_second;
 mod splits;
 mod stalls;
 mod start_decks;
+mod start_modes;
 mod stop_places;
 mod stopped_games;
 mod stopping;
