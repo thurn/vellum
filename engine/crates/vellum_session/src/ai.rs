@@ -10,11 +10,14 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
-use vellum_engine::GameTable;
+use vellum_engine::{CardTable, GameTable, Layout, Seat, State};
+use vellum_protocol::sideboard::SideboardCommit;
 use vellum_search::{Budget, Effort, GameAgent, Search};
 
-use crate::SessionError;
+use crate::match_play::MatchSideboards;
+use crate::perturb::Dealt;
 use crate::protocol::{Kind, Step};
+use crate::{ReplayFile, SessionError};
 
 /// How many of the agent's latest decisions a game keeps.
 pub const KEPT: usize = 200;
@@ -281,6 +284,58 @@ pub(crate) fn seat_agent(
             name: name.to_owned(),
         }
     })
+}
+
+/// Rebuilds from the AI's legal fallback. The other main comes from game one's
+/// registration and the validator pairs proposals with the other seat's fallback.
+pub(crate) fn sideboard_strategy(
+    cards: &'static CardTable,
+    registered: &ReplayFile,
+    sideboards: &MatchSideboards,
+    seat: Seat,
+) -> Option<SideboardCommit> {
+    let fallback = sideboards.fallback(seat)?;
+    if fallback.split.sideboard.is_empty() {
+        return Some(fallback.clone());
+    }
+    let mut replay = registered.clone();
+    let index = usize::from(seat.get());
+    replay.decks[index].clone_from(&fallback.split.main);
+    replay.sideboards.resize_with(replay.decks.len(), Vec::new);
+    replay.sideboards[index].clone_from(&fallback.split.sideboard);
+    let Ok((table, dealt)) = replay.setup(cards) else {
+        return Some(fallback.clone());
+    };
+    let companions = eligible_companions(&table, &dealt, seat);
+    let recommendation = vellum_search::recommend_sideboard(&table, seat, &mut |main| {
+        let main: Vec<_> = main
+            .iter()
+            .map(|&(count, name)| (count, name.to_owned()))
+            .collect();
+        let (commit, (table, dealt)) = sideboards
+            .validate_deal(seat, &main, &fallback.basic_additions, None)
+            .ok()?;
+        let eligible = eligible_companions(&table, &dealt, seat);
+        companions
+            .iter()
+            .all(|name| eligible.contains(name))
+            .then_some(commit)
+    });
+    Some(recommendation.unwrap_or_else(|| fallback.clone()))
+}
+
+fn eligible_companions(table: &GameTable, dealt: &Dealt, seat: Seat) -> Vec<&'static str> {
+    fn names<L: Layout>(table: &GameTable, state: &State<L>, seat: Seat) -> Vec<&'static str> {
+        state
+            .companion_choices(table, seat)
+            .map(|(_, card)| table.def(card).name)
+            .collect()
+    }
+
+    match dealt {
+        Dealt::Small(state) => names(table, state, seat),
+        Dealt::Large(state) => names(table, state, seat),
+    }
 }
 
 #[cfg(test)]

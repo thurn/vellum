@@ -3,10 +3,12 @@
 use std::cmp::Reverse;
 
 use vellum_card::{Colors, mana::devotion_symbols};
-use vellum_engine::{CardTable, Format, LargeSlot, SlotId};
+use vellum_engine::{CardTable, Format, GameTable, LargeSlot, SlotId};
 use vellum_protocol::match_play::{CardCounts, DeckSplit, SideboardError};
 use vellum_protocol::sideboard::{MATCH_BASICS, SideboardCommit, SideboardPool};
 
+use crate::ai::sideboard_strategy;
+use crate::perturb::Dealt;
 use crate::replay::resolve_list;
 use crate::{ReplayFile, Seat, SessionError, StartGame};
 
@@ -68,6 +70,13 @@ impl MatchSideboards {
         self.fallbacks.get(usize::from(seat.get()))
     }
 
+    /// Recommends a committed split for an AI seat using the public registration.
+    /// Call before accepting the human's submission. Both the recommendation and
+    /// its validation are independent of anything in the editor.
+    pub fn recommend_for_ai(&self, seat: Seat) -> Option<SideboardCommit> {
+        sideboard_strategy(self.cards, &self.replay, self, seat)
+    }
+
     /// Validates a proposed split for the seat authenticated by the host. Checks the
     /// actual pair if the other seat has locked, or uses its fallback otherwise.
     pub fn validate(
@@ -77,6 +86,18 @@ impl MatchSideboards {
         basic_additions: &[(u8, String)],
         other_locked: Option<&DeckSplit>,
     ) -> Result<SideboardCommit, SideboardError> {
+        self.validate_deal(seat, main, basic_additions, other_locked)
+            .map(|(commit, _)| commit)
+    }
+
+    /// Also returns the dealt table so the AI can check whether its companions are eligible.
+    pub(crate) fn validate_deal(
+        &self,
+        seat: Seat,
+        main: &[(u8, String)],
+        basic_additions: &[(u8, String)],
+        other_locked: Option<&DeckSplit>,
+    ) -> Result<(SideboardCommit, (GameTable, Dealt)), SideboardError> {
         let pool = self.pool(seat).ok_or(SideboardError::Unavailable)?;
         let main = canonical_counts(self.cards, main)?;
         let basics = canonical_counts(self.cards, basic_additions)?;
@@ -87,8 +108,8 @@ impl MatchSideboards {
         if let Some(other) = other_locked {
             pair[1 - index] = other;
         }
-        preflight(self.cards, &self.replay, pair)?;
-        Ok(committed)
+        let dealt = preflight(self.cards, &self.replay, pair)?;
+        Ok((committed, dealt))
     }
 }
 
@@ -136,11 +157,11 @@ fn preflight(
     cards: &'static CardTable,
     opening: &ReplayFile,
     splits: [&DeckSplit; 2],
-) -> Result<(), SideboardError> {
+) -> Result<(GameTable, Dealt), SideboardError> {
     let mut replay = opening.clone();
     replay.decks = splits.iter().map(|split| split.main.clone()).collect();
     replay.sideboards = splits.iter().map(|split| split.sideboard.clone()).collect();
-    replay.setup(cards).map(|_| ()).map_err(deal_error)
+    replay.setup(cards).map_err(deal_error)
 }
 
 fn deal_error(error: SessionError) -> SideboardError {

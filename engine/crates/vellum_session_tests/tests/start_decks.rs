@@ -268,3 +268,144 @@ fn best_of_three_split_keeps_all_copies_at_the_deal_limit() {
     let plans = MatchSideboards::new(&CARDS, &opening, &drafts).unwrap();
     assert_eq!(plans.fallback(our_seat).unwrap(), fallback);
 }
+
+#[test]
+fn best_of_three_strategy_keeps_an_eligible_companion() {
+    use vellum_card_names::names;
+    use vellum_cards::CARDS;
+    use vellum_protocol::match_play::DeckSplit;
+    use vellum_session::{Seat, match_play::MatchSideboards};
+
+    let [ai, _, ..] = Seat::ALL;
+    let mut opening = start_match("legacy-jeskai-control", None, "greedy", 1).unwrap();
+    opening.decks = vec![
+        counts(&[(30, names::PLAINS), (29, names::ISLAND), (1, names::NEGATE)]),
+        counts(&[(56, names::FOREST), (4, names::GRIZZLY_BEARS)]),
+    ];
+    let mut drafts = [
+        DeckSplit {
+            main: opening.decks[0].clone(),
+            sideboard: counts(&[(1, names::OBLIVION_RING)]),
+        },
+        DeckSplit {
+            main: opening.decks[1].clone(),
+            sideboard: Vec::new(),
+        },
+    ];
+    opening.sideboards = drafts.iter().map(|split| split.sideboard.clone()).collect();
+    let plans = MatchSideboards::new(&CARDS, &opening, &drafts).unwrap();
+    assert!(
+        plans
+            .recommend_for_ai(ai)
+            .unwrap()
+            .split
+            .main
+            .contains(&(1, names::OBLIVION_RING.into()))
+    );
+
+    drafts[0]
+        .sideboard
+        .push((1, names::LURRUS_OF_THE_DREAM_DEN.into()));
+    opening.sideboards[0].clone_from(&drafts[0].sideboard);
+    let plans = MatchSideboards::new(&CARDS, &opening, &drafts).unwrap();
+    assert_eq!(plans.recommend_for_ai(ai).as_ref(), plans.fallback(ai));
+}
+
+#[test]
+fn best_of_three_strategy_uses_public_decks_and_the_legal_overflow_split() {
+    use vellum_card_names::names;
+    use vellum_cards::CARDS;
+    use vellum_protocol::match_play::DeckSplit;
+    use vellum_session::{Seat, match_play::MatchSideboards};
+
+    let [ai, human, ..] = Seat::ALL;
+    let mut opening = start_match("legacy-jeskai-control", None, "greedy", 1).unwrap();
+    opening.decks = vec![
+        counts(&[
+            (30, names::PLAINS),
+            (29, names::ISLAND),
+            (1, names::SPELL_PIERCE),
+        ]),
+        counts(&[(56, names::FOREST), (4, names::GRIZZLY_BEARS)]),
+    ];
+    opening.sideboards = vec![
+        counts(&[(14, names::ISLAND), (1, names::SWORDS_TO_PLOWSHARES)]),
+        counts(&[(4, names::PONDER)]),
+    ];
+    let mut drafts = [
+        DeckSplit {
+            main: opening.decks[0].clone(),
+            sideboard: counts(&[(15, names::ISLAND), (1, names::SWORDS_TO_PLOWSHARES)]),
+        },
+        DeckSplit {
+            main: opening.decks[1].clone(),
+            sideboard: opening.sideboards[1].clone(),
+        },
+    ];
+    let plans = MatchSideboards::new(&CARDS, &opening, &drafts).unwrap();
+    let recommendation = plans.recommend_for_ai(ai).unwrap();
+    assert_eq!(
+        recommendation.split.main,
+        counts(&[
+            (30, names::ISLAND),
+            (30, names::PLAINS),
+            (1, names::SWORDS_TO_PLOWSHARES)
+        ])
+    );
+    assert_eq!(
+        recommendation.split.sideboard,
+        counts(&[(14, names::ISLAND), (1, names::SPELL_PIERCE)])
+    );
+
+    let private_main = counts(&[(56, names::FOREST), (4, names::PONDER)]);
+    let private_commit = plans.validate(human, &private_main, &[], None).unwrap();
+    assert_eq!(
+        plans
+            .validate(
+                ai,
+                &recommendation.split.main,
+                &[],
+                Some(&private_commit.split)
+            )
+            .unwrap(),
+        recommendation
+    );
+    drafts[1] = private_commit.split;
+    let plans = MatchSideboards::new(&CARDS, &opening, &drafts).unwrap();
+    assert_eq!(plans.recommend_for_ai(ai), Some(recommendation));
+}
+
+#[test]
+fn best_of_three_strategy_retains_the_authorized_mana_shortage_basics() {
+    use vellum_card_names::names;
+    use vellum_cards::CARDS;
+    use vellum_protocol::match_play::DeckSplit;
+    use vellum_session::{Seat, match_play::MatchSideboards};
+
+    let [ai, _, ..] = Seat::ALL;
+    let mut opening = start_match("legacy-jeskai-control", None, "greedy", 1).unwrap();
+    opening.ante = true;
+    opening.decks = vec![
+        counts(&[(57, names::ISLAND), (3, names::COUNTERSPELL)]),
+        counts(&[(56, names::FOREST), (4, names::GRIZZLY_BEARS)]),
+    ];
+    opening.sideboards.clear();
+    let drafts = [
+        DeckSplit {
+            main: counts(&[(55, names::ISLAND), (2, names::COUNTERSPELL)]),
+            sideboard: counts(&[(1, names::ISLAND)]),
+        },
+        DeckSplit {
+            main: opening.decks[1].clone(),
+            sideboard: Vec::new(),
+        },
+    ];
+    let plans = MatchSideboards::new(&CARDS, &opening, &drafts).unwrap();
+    let recommended = plans.recommend_for_ai(ai).unwrap();
+    assert_eq!(recommended.basic_additions, counts(&[(2, names::ISLAND)]));
+    assert_eq!(
+        recommended.split.main,
+        counts(&[(2, names::COUNTERSPELL), (58, names::ISLAND)])
+    );
+    assert!(recommended.split.sideboard.is_empty());
+}

@@ -29,6 +29,7 @@ pub use vellum_rules::casting::{divides_among, sacrifice_x};
 pub use vellum_rules::combat::only_attacks_alone;
 pub use vellum_rules::continuous::combat_rules::blocker_bounds;
 pub use vellum_rules::keywords::echo::came_under_control as echo_came_under_control;
+pub use vellum_rules::mana::Units as ManaUnits;
 pub use vellum_rules::replacement::entering_cost;
 pub use vellum_rules::replacement::event;
 pub use vellum_rules::replacement::protected as protected_from_source;

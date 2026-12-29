@@ -25,6 +25,7 @@ mod portable;
 pub mod prove;
 mod rollout;
 pub mod shortcut;
+mod sideboards;
 mod simple;
 pub mod stop;
 pub mod threads;
@@ -64,6 +65,7 @@ pub use rollout::{
     COUNTER_MIN, Inline, PolicyWeights, REMOVAL_MIN, RolloutPolicy, Rules, Softmax, rollout,
     rollout_to, soft_rollout, soft_rollout_after, soft_rollout_to,
 };
+pub use sideboards::recommend_sideboard;
 pub use values::{CardInfo, CardValues, Knowledge};
 #[doc(hidden)]
 pub use wide::replayed;

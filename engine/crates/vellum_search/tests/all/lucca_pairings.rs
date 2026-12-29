@@ -98,3 +98,128 @@ fn sampled_lucca_pairings_finish_a_best_of_three() {
         }
     }
 }
+
+#[test]
+fn best_of_three_strategy_swaps_for_the_registered_threats() {
+    use vellum_card_names::names;
+    use vellum_search::recommend_sideboard;
+
+    let main = [
+        (28, names::PLAINS),
+        (28, names::ISLAND),
+        (2, names::SPELL_PIERCE),
+        (2, names::SWORDS_TO_PLOWSHARES),
+    ];
+    let side = [(2, names::SPELL_PIERCE), (2, names::SWORDS_TO_PLOWSHARES)];
+    for (land, threat, better, worse) in [
+        (
+            names::FOREST,
+            names::GRIZZLY_BEARS,
+            names::SWORDS_TO_PLOWSHARES,
+            names::SPELL_PIERCE,
+        ),
+        (
+            names::ISLAND,
+            names::PONDER,
+            names::SPELL_PIERCE,
+            names::SWORDS_TO_PLOWSHARES,
+        ),
+    ] {
+        let their_main = [(56, land), (4, threat)];
+        let table = GameTable::with_sideboards(
+            Format::CONSTRUCTED,
+            &CARDS,
+            [&main, &their_main],
+            [&side, &[]],
+        )
+        .unwrap();
+        let recommend = || recommend_sideboard(&table, Seat::P0, &mut |main| Some(main.to_vec()));
+        let proposed = recommend().unwrap();
+        assert_eq!(recommend(), Some(proposed.clone()));
+        assert!(proposed.contains(&(4, better)));
+        assert!(!proposed.iter().any(|&(_, card)| card == worse));
+        assert!(proposed.contains(&(28, names::PLAINS)));
+        assert!(proposed.contains(&(28, names::ISLAND)));
+    }
+}
+
+#[test]
+fn best_of_three_strategy_leaves_empty_and_rejected_sideboards_alone() {
+    use vellum_card_names::names;
+    use vellum_search::recommend_sideboard;
+
+    let table = GameTable::new(
+        Format::CONSTRUCTED,
+        &CARDS,
+        [&[(60, names::PLAINS)], &[(60, names::ISLAND)]],
+    )
+    .unwrap();
+    assert!(
+        recommend_sideboard::<()>(&table, Seat::P0, &mut |_| {
+            panic!("an empty sideboard has no swaps")
+        })
+        .is_none()
+    );
+    let table = table_for("legacy-jeskai-control", "legacy-badgermole-elves");
+    assert!(recommend_sideboard::<()>(&table, Seat::P0, &mut |_| None).is_none());
+}
+
+#[test]
+fn best_of_three_strategy_does_not_add_an_off_color_answer() {
+    use vellum_card_names::names;
+    use vellum_search::recommend_sideboard;
+
+    let table = GameTable::with_sideboards(
+        Format::CONSTRUCTED,
+        &CARDS,
+        [
+            &[
+                (58, names::PLAINS),
+                (1, names::SPELL_PIERCE),
+                (1, names::SAVANNAH_LIONS),
+            ],
+            &[(56, names::FOREST), (4, names::GRIZZLY_BEARS)],
+        ],
+        [
+            &[(1, names::DOOM_BLADE), (1, names::SWORDS_TO_PLOWSHARES)],
+            &[],
+        ],
+    )
+    .unwrap();
+    let proposed = recommend_sideboard(&table, Seat::P0, &mut |main| Some(main.to_vec())).unwrap();
+    assert!(proposed.contains(&(1, names::SWORDS_TO_PLOWSHARES)));
+    assert!(proposed.contains(&(1, names::SAVANNAH_LIONS)));
+    assert!(
+        !proposed
+            .iter()
+            .any(|&(_, name)| name == names::SPELL_PIERCE || name == names::DOOM_BLADE)
+    );
+}
+
+#[test]
+fn best_of_three_strategy_counts_the_opposing_player_as_a_target() {
+    use vellum_card_names::names;
+    use vellum_search::recommend_sideboard;
+
+    let table = GameTable::with_sideboards(
+        Format::CONSTRUCTED,
+        &CARDS,
+        [
+            &[
+                (29, names::PLAINS),
+                (30, names::MOUNTAIN),
+                (1, names::SWORDS_TO_PLOWSHARES),
+            ],
+            &[(56, names::ISLAND), (4, names::PONDER)],
+        ],
+        [&[(1, names::LIGHTNING_BOLT)], &[]],
+    )
+    .unwrap();
+    let proposed = recommend_sideboard(&table, Seat::P0, &mut |main| Some(main.to_vec())).unwrap();
+    assert!(proposed.contains(&(1, names::LIGHTNING_BOLT)));
+    assert!(
+        !proposed
+            .iter()
+            .any(|&(_, name)| name == names::SWORDS_TO_PLOWSHARES)
+    );
+}
