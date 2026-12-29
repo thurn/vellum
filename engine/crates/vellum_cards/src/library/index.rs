@@ -427,6 +427,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     odd_costs::BY_CARD,
     remembered_turn::BY_CARD,
     cast_from_anywhere::BY_CARD,
+    targeted_discounts_and_hand_grants::BY_CARD,
     cast_memory::BY_CARD,
     removed_counters::BY_CARD,
     caps_and_thresholds::BY_CARD,

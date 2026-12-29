@@ -428,7 +428,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
         }
         let life = now.target_life.get();
         let check = |base: ManaCost<u64>, choice| choice_refusal(x, &base, less, choice);
-        super::cost_choice::spell_refusal(s, t, player, slot, face, base, x, life, &check)
+        super::cost_choice::spell_refusal(s, t, player, slot, (face, costs), base, x, life, &check)
     };
     let base = |x| base_spell_cost(s, t, player, slot, face, costs, x, increase.into(), free);
     let raised_base_refusal = |x, base, raise: Raise| {

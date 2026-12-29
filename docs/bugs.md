@@ -66,6 +66,15 @@ was not found and fixed in the same session. Newest first.
   last-known information. Guard: the departed-target scenario in
   `engine/crates/vellum_cards/src/library/copy_exceptions.rs`, which XMage and
   Forge play too.
+- A spell cast from a graveyard by foraging, whose own additional cost was
+  "exile two cards from your graveyard or pay {1}{W}", was offered with four
+  other cards there and no mana for {1}{W}, although the two costs exile five
+  cards together. `cost_choice` picked the alternative to pay by looking at that
+  alternative alone, while `parts::spell_parts_payable` accepted the spell
+  because the mana alternative needs no cards. Every reader of a spell's choice
+  of costs now asks `parts::alternative_payable`, which shares the objects out
+  among all the parts. Guard: the two foraging scenarios of Soaring Stoneglider
+  in `vellum_cards/src/library/targeted_discounts_and_hand_grants.rs`.
 
 - A new effect that unblocks what one removed blocker alone had blocked
   (`KeywordEffect::RemoveFromCombatUnblocking`) asked for the memory of earlier

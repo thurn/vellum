@@ -420,6 +420,7 @@ mod target_and_creatures;
 mod target_controllers;
 mod target_lures;
 pub mod target_words;
+mod targeted_discounts_and_hand_grants;
 pub mod targets_and_piles;
 pub mod targets_filter;
 pub mod targets_together;

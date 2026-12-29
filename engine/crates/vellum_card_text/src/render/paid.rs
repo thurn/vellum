@@ -343,6 +343,33 @@ impl super::Ctx {
         format!("{spells} {who} cast{from} have {name}{reminder}")
     }
 
+    /// "Creature spells you cast have demonstrate" and "instant and sorcery spells you cast from your
+    /// hand have cascade" ([`crate::Governed::GrantCastAbility`]).
+    pub(super) fn granted_cast_ability(
+        &mut self,
+        spells: Filter,
+        players: crate::Players,
+        who: &str,
+        grant: crate::GrantIx,
+    ) -> String {
+        let kind = super::filters::Kind::Spell;
+        let every = self.noun(spells, kind).every(kind, true);
+        let keyword = self.cast_ability_keyword(grant);
+        let from = self.cast_from(spells, players);
+        let space = if from.is_empty() { "" } else { " " };
+        format!("{every} {who} cast{space}{from} have {keyword}")
+    }
+
+    /// The keyword of the ability that the face gives spells as they are cast.
+    pub(super) fn cast_ability_keyword(&self, grant: crate::GrantIx) -> &'static str {
+        let ability = self.face.and_then(|face| face.grants.get(grant.index()));
+        match ability {
+            Some(ability) if ability.is_demonstrate() => "demonstrate",
+            Some(ability) if ability.is_cascade() => "cascade",
+            _ => "a triggered ability",
+        }
+    }
+
     /// Emerge a rule gives spells, its cost their mana cost.
     pub(super) fn granted_emerge(&mut self, spells: Filter, who: &str) -> String {
         let spell = self
