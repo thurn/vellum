@@ -197,10 +197,17 @@ impl Ctx {
                 )
             }
             // "If you would create a Clue, Food, or Treasure token, instead create one of each."
-            (Replaced::TokensOfSubtypes(subtypes), Rewrite::ReplaceWithTokens(_)) => {
+            // With one token to create, "one of each" is that token: "If you would create a
+            // Fish token, create a 3/3 blue Shark creature token instead."
+            (Replaced::TokensOfSubtypes(subtypes), Rewrite::ReplaceWithTokens(tokens)) => {
                 let names: Vec<String> = subtypes.iter().map(|s| s.name().to_owned()).collect();
                 let kinds = list(&names, "or");
-                format!("if you would create a {kinds} token, instead create one of each")
+                if let [token] = tokens {
+                    let token = self.tokens(token.0, Amount::Fixed(1));
+                    format!("if you would create a {kinds} token, create {token} instead")
+                } else {
+                    format!("if you would create a {kinds} token, instead create one of each")
+                }
             }
             (Replaced::ModularCounters(objects), Rewrite::Plus(n)) => {
                 let kind = Kind::Permanent;

@@ -21,9 +21,11 @@ impl Ctx {
         let may = std::mem::take(&mut self.may);
         let continued = std::mem::take(&mut self.continued);
         let state_you = std::mem::take(&mut self.state_you);
-        // "Two target players each draw a card", where the targets are first named.
-        let several = matches!(player, Players::Target(n)
-            if self.target_is_plural(n) && self.mentioned.get(n.index()) == Some(&false));
+        // "Two target players each draw a card", where the targets are first named, and "you
+        // and target opponent each create a Treasure token".
+        let several = matches!(player, Players::YouAndTarget(_))
+            || matches!(player, Players::Target(n)
+                if self.target_is_plural(n) && self.mentioned.get(n.index()) == Some(&false));
         let subject = (player != Players::You).then(|| self.player(player));
         self.other_subject |= subject.is_some();
         let saved = self.subject.replace(player);

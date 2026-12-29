@@ -123,7 +123,9 @@ impl Ctx {
                 "that player".to_owned()
             }
             Players::ControllerOf(Objects::TriggeredOn)
-                if self.opponents_creature_dies() || self.opponents_permanent_enters() =>
+                if self.opponents_creature_dies()
+                    || self.opponents_permanent_enters()
+                    || self.opponent_sacrifices() =>
             {
                 "that player".to_owned()
             }
@@ -339,6 +341,16 @@ impl Ctx {
             matches!(trigger.event, TriggerEvent::Enters)
                 && matches!(trigger.subject, Subject::A(Filter::All(filters))
                     if filters.contains(&Filter::Whose(&Players::EachOpponent)))
+        })
+    }
+
+    /// Whether the trigger is an opponent's sacrifice, whose player is then "that player":
+    /// "Whenever an opponent sacrifices a noncreature token, that player gets two poison
+    /// counters." The permanent's last controller is the player who sacrificed it.
+    fn opponent_sacrifices(&self) -> bool {
+        self.trigger.is_some_and(|trigger| {
+            matches!(trigger.event, TriggerEvent::Sacrifices)
+                && trigger.whose == Players::EachOpponent
         })
     }
 

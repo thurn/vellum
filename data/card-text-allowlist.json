@@ -20227,5 +20227,15 @@
     "extra": [
       "player"
     ]
+  },
+  "Fisher's Talent": {
+    "reason": "wording",
+    "note": "\"Reveal it if it's a land card\" is \"if it's a land card, you may reveal it\", and \"if you revealed it this way\" is \"if you do\" after that one optional reveal.",
+    "missing": [
+      "revealed"
+    ],
+    "extra": [
+      "if-done"
+    ]
   }
 }

@@ -192,6 +192,7 @@ pub mod first_time;
 pub mod forage;
 pub mod gains_and_surcharges;
 pub mod gift_targets;
+pub mod gifts_and_token_swaps;
 mod given_embalm;
 pub mod given_rules;
 mod given_unearth;

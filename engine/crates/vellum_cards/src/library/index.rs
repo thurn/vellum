@@ -219,6 +219,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     graveyard_mana::BY_CARD,
     graveyard_triggers::BY_CARD,
     gift_targets::BY_CARD,
+    gifts_and_token_swaps::BY_CARD,
     teamwork::BY_CARD,
     cant_be_attacked::BY_CARD,
     permanent_rules::BY_CARD,
