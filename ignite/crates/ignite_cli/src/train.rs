@@ -147,11 +147,32 @@ pub fn execute(hub: &Hub, command: &TrainCommand) -> Result<Reply> {
         }
         Remedy::Nominate {
             source, receipt, ..
-        } => format!(
-            "Nominated {receipt} as the replacement for {source} in release train {}. The \
-             exclusion lifts once every canonical verifier passes the original failing checks.",
-            pin.train.0
-        ),
+        } => {
+            let mut text = format!(
+                "Nominated {receipt} as the replacement for {source} in release train {}. The \
+                 exclusion lifts once every canonical verifier passes the original failing checks.",
+                pin.train.0
+            );
+            let (_, now) = send(hub, Action::Show)?;
+            for entry in &now.remedies {
+                if let Remedy::Nominate {
+                    source: other,
+                    receipt: fix,
+                    owner,
+                } = &entry.remedy
+                    && *fix == receipt
+                    && *other != source
+                    && !shown.remedies.contains(entry)
+                {
+                    let _ = write!(
+                        text,
+                        "\nThe same nomination covers {other}, owned by {owner}, which the \
+                         same revert undid for the same failure."
+                    );
+                }
+            }
+            text
+        }
     };
     Ok(answer(value, text))
 }

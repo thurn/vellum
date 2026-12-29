@@ -9,6 +9,11 @@
 //! landing already in this cut that fixed the failure under another ticket. A nomination is an
 //! operator remedy, so it is journaled, and it lifts the exclusion only once every canonical
 //! verifier passes the original failing checks at this head (see `restoration::verified`).
+//!
+//! One failure can undo several landings: the culprit and the landings that use what it added.
+//! Release train 62 undid three with one revert, and nominating a fix for the first only moved
+//! the next train's conflict to the second. So one nomination covers every landing that the
+//! same revert undid for the same evidence.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
@@ -22,6 +27,7 @@ use ignite_core::tipround::shared::train::{
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use serde_json::json;
 
+use super::restoration::landed_work;
 use super::{authorize, dispositions, exclusions, groups, reject, save};
 use crate::Result;
 use crate::hub::{batch, tickets};
@@ -98,6 +104,16 @@ fn excluded(conn: &Connection, train: &Record) -> Result<BTreeSet<Commit>> {
         .collect())
 }
 
+/// The most unconfirmed candidates that the advice lists.
+const CANDIDATES: usize = 5;
+
+/// The files of the landing that recorded `commit`, or none when no landing did.
+fn changed_files(conn: &Connection, commit: &Commit) -> BTreeSet<String> {
+    landed_work(conn, commit)
+        .map(|(_, work)| work.files.into_iter().collect())
+        .unwrap_or_default()
+}
+
 /// A ticket can land more than once. Match the recorded fixing commit to its
 /// group in this cut, even when a different commit ends the bundle.
 fn instructions(conn: &Connection, train: &Record, deferred: &Disposition) -> Result<String> {
@@ -109,12 +125,14 @@ fn instructions(conn: &Connection, train: &Record, deferred: &Disposition) -> Re
         .position(|g| g.receipt == *source)
         .map_or(0, |i| i + 1);
     let excluded = excluded(conn, train)?;
+    let later: Vec<_> = members[start..]
+        .iter()
+        .filter(|g| g.receipt != *source && !excluded.contains(&g.receipt))
+        .collect();
     let mut by_commit = BTreeMap::new();
-    for group in &members[start..] {
-        if !excluded.contains(&group.receipt) {
-            for commit in &group.commits {
-                by_commit.insert(commit.as_str(), group);
-            }
+    for group in &later {
+        for commit in &group.commits {
+            by_commit.insert(commit.as_str(), *group);
         }
     }
     let mut fixes = conn.prepare(
@@ -150,6 +168,26 @@ fn instructions(conn: &Connection, train: &Record, deferred: &Disposition) -> Re
         let fixes = fixes.iter().cloned().collect::<Vec<_>>().join(", ");
         let _ = writeln!(advice, "Possible repair in this cut: {receipt} ({fixes}).");
     }
+    let changed = changed_files(conn, source);
+    let candidates: Vec<_> = later
+        .iter()
+        .rev()
+        .filter(|g| !matches.contains_key(&g.receipt))
+        .filter(|g| !changed_files(conn, &g.receipt).is_disjoint(&changed))
+        .take(CANDIDATES)
+        .collect();
+    if !candidates.is_empty() {
+        let _ = writeln!(
+            advice,
+            "Unconfirmed: these later landings in this cut changed a file that {source} \
+             changed (newest first). None is recorded as a fix."
+        );
+        for group in candidates {
+            let tickets = group.tickets.iter().map(|(id, _)| id.as_str());
+            let tickets = tickets.collect::<Vec<_>>().join(", ");
+            let _ = writeln!(advice, "- {} ({tickets})", group.receipt);
+        }
+    }
     let mut receipts = matches.keys();
     let receipt = match (receipts.next(), receipts.next()) {
         (Some(only), None) => only.as_str(),
@@ -164,15 +202,17 @@ fn instructions(conn: &Connection, train: &Record, deferred: &Disposition) -> Re
     Ok(advice)
 }
 
-/// Record `receipt` as the replacement for the deferred landing `source`. The caller checked
-/// the pin and the phase and journals the remedy.
+/// Record `receipt` as the replacement for the deferred landing `source`, and for every other
+/// landing that the same revert undid for the same evidence and that has no replacement. Returns
+/// those other landings with their owners. The caller checked the pin and the phase, and
+/// journals the remedy and one more for each covered landing, which [`nominated`] reads.
 pub(super) fn nominate(
     tx: &Transaction<'_>,
     train: &mut Record,
     source: &Commit,
     receipt: &Commit,
     owner: &TicketId,
-) -> Result<()> {
+) -> Result<Vec<(Commit, TicketId)>> {
     let deferred = earlier(tx, train, source)?;
     if deferred.owner != *owner {
         return Err(reject(&format!(
@@ -196,9 +236,48 @@ pub(super) fn nominate(
     if excluded(tx, train)?.contains(receipt) {
         return Err(reject("the nominated receipt is itself excluded"));
     }
-    // The replacement lives on the row of the train that first excluded the source, where an
-    // owner's own landing records it too (`restoration::landed`).
-    let saved: Option<String> = tx
+    if let Some(saved) = replacement(tx, source)? {
+        return Err(reject(&format!(
+            "the deferred landing {source} already has the replacement {saved}"
+        )));
+    }
+    let mut covered = Vec::new();
+    for other in exclusions(tx)? {
+        if other.source != *source
+            && other.source != *receipt
+            && other.pin.train != train.pin.train
+            && matches!(other.train, Removed(_))
+            && other.train == deferred.train
+            && same_evidence(&other, &deferred)
+            && at(&other.source).is_none_or(|original| original < position)
+            && replacement(tx, &other.source)?.is_none()
+        {
+            covered.push((other.source, other.owner));
+        }
+    }
+    for landing in std::iter::once(source).chain(covered.iter().map(|(c, _)| c)) {
+        tx.execute(
+            "UPDATE train_dispositions SET replacement=?1 WHERE source=?2 AND excluded
+             AND train=(SELECT min(train) FROM train_dispositions WHERE source=?2 AND excluded)",
+            params![receipt.as_str(), landing.as_str()],
+        )?;
+        if train
+            .exclusion_conflict
+            .as_ref()
+            .is_some_and(|c| c.source == *landing)
+        {
+            train.exclusion_conflict = None;
+            train.blocked = None;
+        }
+    }
+    save(tx, train)?;
+    Ok(covered)
+}
+
+/// The replacement of `source`. It lives on the row of the train that first excluded the
+/// source, where an owner's own landing records it too (`restoration::landed`).
+fn replacement(conn: &Connection, source: &Commit) -> Result<Option<String>> {
+    Ok(conn
         .query_row(
             "SELECT replacement FROM train_dispositions WHERE source=?1 AND excluded
              ORDER BY train LIMIT 1",
@@ -206,26 +285,12 @@ pub(super) fn nominate(
             |r| r.get(0),
         )
         .optional()?
-        .flatten();
-    if let Some(saved) = saved {
-        return Err(reject(&format!(
-            "the deferred landing {source} already has the replacement {saved}"
-        )));
-    }
-    tx.execute(
-        "UPDATE train_dispositions SET replacement=?1 WHERE source=?2 AND excluded
-         AND train=(SELECT min(train) FROM train_dispositions WHERE source=?2 AND excluded)",
-        params![receipt.as_str(), source.as_str()],
-    )?;
-    if train
-        .exclusion_conflict
-        .as_ref()
-        .is_some_and(|c| c.source == *source)
-    {
-        train.exclusion_conflict = None;
-        train.blocked = None;
-    }
-    save(tx, train)
+        .flatten())
+}
+
+fn same_evidence(a: &Disposition, b: &Disposition) -> bool {
+    a.evidence.iter().all(|k| b.evidence.contains(k))
+        && b.evidence.iter().all(|k| a.evidence.contains(k))
 }
 
 /// Whether a journaled nomination by `owner` names `receipt` as the replacement for `source`.

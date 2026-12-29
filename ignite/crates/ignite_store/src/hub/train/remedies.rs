@@ -51,6 +51,7 @@ pub fn apply(
     if journal::unfinished(tx, train.pin.train)?.is_some() {
         return Err(reject("another train operation needs a remote observation"));
     }
+    let mut covered = Vec::new();
     match &remedy {
         Remedy::Relist(platform) => relist(tx, pin, *platform, now)?,
         Remedy::Nominate {
@@ -61,7 +62,7 @@ pub fn apply(
             if adaptation {
                 super::adaptation::nominate(tx, source, receipt, owner)?;
             } else {
-                super::nomination::nominate(tx, &mut train, source, receipt, owner)?;
+                covered = super::nomination::nominate(tx, &mut train, source, receipt, owner)?;
             }
         }
         Remedy::Recut => {
@@ -72,6 +73,7 @@ pub fn apply(
             transition(tx, &mut train, Phase::Verifying, now)?;
         }
     }
+    let remedy_named = remedy.clone();
     journal::remedy(
         tx,
         &RemedyEntry {
@@ -82,6 +84,27 @@ pub fn apply(
             at: now,
         },
     )?;
+    if let Remedy::Nominate {
+        source, receipt, ..
+    } = &remedy_named
+    {
+        for (landing, owner) in covered {
+            journal::remedy(
+                tx,
+                &RemedyEntry {
+                    remedy: Remedy::Nominate {
+                        source: landing,
+                        receipt: receipt.clone(),
+                        owner,
+                    },
+                    pin: pin.clone(),
+                    machine: machine.clone(),
+                    reason: format!("Undone with {source} for the same failure: {reason}"),
+                    at: now,
+                },
+            )?;
+        }
+    }
     Ok(train)
 }
 

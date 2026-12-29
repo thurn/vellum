@@ -12,6 +12,8 @@ use ignite_core::traits::Clock;
 use rusqlite::TransactionBehavior;
 use std::sync::Barrier;
 
+#[path = "covered_tests.rs"]
+mod covered;
 #[path = "renamed_tests.rs"]
 mod renamed;
 

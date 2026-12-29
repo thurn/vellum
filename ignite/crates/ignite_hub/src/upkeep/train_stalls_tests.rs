@@ -5,7 +5,8 @@ use ignite_core::protocol::hub::ResultKey;
 use ignite_core::protocol::tickets::{Status, Ticket};
 use ignite_core::tipround::shared::train::partial::Part;
 use ignite_core::tipround::shared::train::{
-    Action, Evidence, Mutation, Operation as TrainOp, Request, RoundOutcome, Settings, VERSION,
+    Action, Evidence, ExclusionConflict, Mutation, Operation as TrainOp, Request, RoundOutcome,
+    Settings, VERSION,
 };
 use ignite_core::tipround::shared::{Command, Policy};
 use ignite_core::traits::Clock;
@@ -465,4 +466,33 @@ fn a_platform_with_only_failed_listings_left_is_not_a_verdict_stall() {
     clock.advance(STALL_SECONDS + 2.0 * MINUTE);
     failed_round(&mut conn, &pin, clock.now());
     assert!(file(&mut conn, clock.now()).unwrap().is_empty());
+}
+
+#[test]
+fn a_stall_behind_a_conflicting_exclusion_names_it_and_its_owner() {
+    let (mut conn, clock, pin) = verifying();
+    report(&mut conn, &pin, 1, clock.now());
+    failed_round(&mut conn, &pin, clock.now().plus_seconds(2.0 * MINUTE));
+    let mut record = train::status(&conn).unwrap().active.unwrap();
+    record.exclusion_conflict = Some(ExclusionConflict {
+        source: sha("cccc"),
+        head: pin.head.clone(),
+        owner: "TOWN".parse().unwrap(),
+        reason: "src/a conflicts".into(),
+    });
+    conn.execute(
+        "UPDATE train_records SET record_json=?1 WHERE id=(SELECT max(id) FROM train_records)",
+        [serde_json::to_string(&record).unwrap()],
+    )
+    .unwrap();
+    let now = clock.now().plus_seconds(32.0 * MINUTE);
+    file(&mut conn, now).unwrap();
+    let body = stall_tickets(&conn, now).remove(0).body;
+    assert!(body.contains("src/a conflicts"), "{body}");
+    assert!(body.contains("TOWN owns its repair"), "{body}");
+    assert!(
+        body.contains("ignite train nominate cccc <receipt> --owner TOWN"),
+        "{body}"
+    );
+    assert!(!body.contains("daemon log"), "{body}");
 }

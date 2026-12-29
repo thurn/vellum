@@ -52,7 +52,7 @@ use ignite_core::protocol::tickets::{JUSTICIAR_LABEL, TicketFields, TicketType};
 use ignite_core::shutdown::local_text;
 use ignite_core::time::{Timestamp, pacific_offset_minutes};
 use ignite_core::tipround::shared::train::{
-    MissingEvidence, Phase, Pin, PlatformProgress, TrainId,
+    ExclusionConflict, MissingEvidence, Phase, Pin, PlatformProgress, TrainId,
 };
 use ignite_store::Result;
 use ignite_store::hub::{candidate_round, train};
@@ -89,6 +89,8 @@ pub(super) struct Stall {
     since: Timestamp,
     progress: Option<PlatformProgress>,
     missing: MissingEvidence,
+    /// The exclusion that conflicted at the train's head, which holds the train.
+    conflict: Option<ExclusionConflict>,
 }
 
 impl Stall {
@@ -177,6 +179,10 @@ pub(super) fn stalls(conn: &Connection, now: Timestamp) -> Result<Vec<Stall>> {
                 since,
                 progress,
                 missing,
+                conflict: record
+                    .exclusion_conflict
+                    .clone()
+                    .filter(|conflict| conflict.head == record.pin.head),
             });
         }
     }
@@ -280,18 +286,25 @@ fn filing_for(stall: &Stall, now: Timestamp) -> Filing {
         stall.pin.head,
         last_round(stall),
     );
+    body.push_str(&match &stall.conflict {
+        Some(conflict) => conflict_instructions(conflict),
+        None => log_instructions(platform, &since),
+    });
     let _ = write!(
         body,
-        "`ignite fleet` shows each platform's last round and its rate of new verdicts. Read the \
-         canonical {platform} verifier's daemon log for the rounds since {since}, find why they \
-         store no verdict, and fix it. Upkeep closes this ticket when {platform} gains a verdict \
-         again, or when the train starts a new generation or stops verifying."
+        " Upkeep closes this ticket when {platform} gains a verdict again, or when the train \
+         starts a new generation or stops verifying."
     );
+    let conflict = stall.conflict.as_ref().map_or_else(String::new, |c| {
+        format!("\nThe exclusion of {} conflicts", c.source)
+    });
     Filing {
         signature: stall.signature(),
-        // Stable across passes: a new error, or a new stall after verdicts grew, is news.
+        // Stable across passes: a new error, a new conflict, or a new stall after verdicts
+        // grew, is news.
         evidence: format!(
-            "{platform} generation {generation}: no verdict since {since}\nLast round: {error}"
+            "{platform} generation {generation}: no verdict since {since}\nLast round: \
+             {error}{conflict}"
         ),
         fields: TicketFields {
             title: Some(format!(
@@ -308,6 +321,31 @@ fn filing_for(stall: &Stall, now: Timestamp) -> Filing {
         person: false,
         any_machine: false,
     }
+}
+
+fn log_instructions(platform: &str, since: &str) -> String {
+    format!(
+        "`ignite fleet` shows each platform's last round and its rate of new verdicts. Read the \
+         canonical {platform} verifier's daemon log for the rounds since {since}, find why they \
+         store no verdict, and fix it."
+    )
+}
+
+/// The train is held by an exclusion that conflicted, so the verifiers' logs hold nothing.
+fn conflict_instructions(conflict: &ExclusionConflict) -> String {
+    let ExclusionConflict {
+        source,
+        head,
+        owner,
+        reason,
+    } = conflict;
+    format!(
+        "The train is held because excluding the deferred landing {source} conflicts with later \
+         work at {head}:\n\n> {reason}\n\n{owner} owns its repair, and its comments list the \
+         possible fixes. Either land the fix under {owner}, or, once you confirm that a landing \
+         in this cut already fixed the failure, run `ignite train nominate {source} <receipt> \
+         --owner {owner} --reason \"<why it fixes it>\"`."
+    )
 }
 
 /// Whether the stall a ticket reports still holds: the same train, generation and platform is
