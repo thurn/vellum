@@ -30,6 +30,17 @@ impl Ctx {
         sentences.join(". ")
     }
 
+    /// "Join forces — Starting with you, each player may pay any amount of mana. [What the total
+    /// does], where X is the total amount of mana paid this way."
+    pub(super) fn joined_mana(&mut self, then: &Effect) -> String {
+        let then = self.effect(then).join(". ").replace("that many", "X");
+        format!(
+            "join forces — starting with you, each player may pay any amount of mana. {}, where X \
+             is the total amount of mana paid this way",
+            capitalized(&then)
+        )
+    }
+
     /// "Starting with you, each player votes for a nonland permanent you don't control".
     pub(super) fn votes_for_one(&mut self, among: Objects) -> String {
         format!(

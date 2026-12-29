@@ -341,9 +341,13 @@ impl Holes<'_> {
                 ..Said::default()
             },
             Purpose::PayUpTo => Said {
-                title: self
-                    .cost
-                    .map_or_else(Msg::prompt_pay_up_to_unnamed, Msg::prompt_pay_up_to_title),
+                // "Any amount of mana" is so many payments of {1}.
+                title: if prompt.cost == vellum_engine::card::ManaCost::generic(1) {
+                    Msg::prompt_pay_up_to_mana()
+                } else {
+                    (self.cost)
+                        .map_or_else(Msg::prompt_pay_up_to_unnamed, Msg::prompt_pay_up_to_title)
+                },
                 confirm: Msg::prompt_decline(),
                 ..Said::default()
             },

@@ -521,6 +521,7 @@ impl Ctx {
             }
             ChoiceEffect::BidLife => bidding(),
             &ChoiceEffect::Vote { options, then } => self.votes(options, then),
+            &ChoiceEffect::JoinMana { then } => self.joined_mana(then),
             ChoiceEffect::RedistributeLifeTotals => redistributing(),
             &ChoiceEffect::CopyLandsOfChosenType { model } => format!(
                 "choose a nonbasic land type. Each land you control of that type becomes a copy \

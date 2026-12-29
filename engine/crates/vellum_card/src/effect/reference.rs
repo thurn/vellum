@@ -638,6 +638,22 @@ pub enum Players {
     /// one ([`crate::Effect::ChooseValue`]), the one it chose. Nobody where none was chosen or
     /// the chosen player has left the game. Nyxathid's "the chosen player's hand".
     Chosen,
+    /// "You and that player", after "choose an opponent" ([`crate::Effect::ChooseValue`]): you and
+    /// [`Players::Chosen`], who act together. Only you once the chosen player has left the game.
+    /// Sylvan Offering.
+    YouAndChosen,
+    /// "One of the chosen players", in "whenever damage is dealt to one of the chosen players":
+    /// either of the two the source chose as it entered ([`crate::ChosenKind::TwoPlayers`]). Only
+    /// the trigger of a permanent on a player being dealt damage
+    /// ([`crate::Trigger::player_dealt`]) names them, and its "that player" is the one who was.
+    /// Sower of Discord.
+    OneOfChosen,
+    /// "The other chosen player": of the two the source chose as it entered, the one who is not
+    /// [`Players::ThatPlayer`]. Nobody once they have left the game. Sower of Discord.
+    OtherChosen,
+    /// "The player to your right": the player still in the game whose turn comes last in turn order
+    /// counted from you (see CR 101.4). With two players it is the other one. Hithlain Rope.
+    RightOfController,
     /// "The player with the most life or tied for most life" ([CR 702.105a]): every player in
     /// the game whose life total is equal to the greatest life total among players. Dethrone and
     /// Preacher of the Schism read it.

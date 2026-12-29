@@ -21,7 +21,7 @@ pub(crate) struct KnownChoices {
     number: u8,
 }
 
-/// Every kind that [`ChosenValue::kind`] gives but a player, and but
+/// Every kind that [`ChosenValue::kind`] gives but a player, two players and
 /// [`ChosenKind::ColorAndCreatureType`], whose places follow these
 /// ([`KnownChoices::OF_A_COLOR`]). A test checks that each comes back.
 const KINDS: [ChosenKind; 10] = [
@@ -43,6 +43,11 @@ impl KnownChoices {
     #[expect(clippy::cast_possible_truncation, reason = "a handful of kinds")]
     const OF_A_COLOR: u8 = KINDS.len() as u8 + 1;
 
+    /// What takes the place of one chosen player's seat where the choice was of two players, whose
+    /// seats are the bits of `number`. No seat is this high, and no card chooses a third player or
+    /// a value of another kind beside them.
+    const TWO_PLAYERS: u8 = 0xf0;
+
     pub(super) fn of<L: Layout>(chosen: impl Iterator<Item = ChosenValue<L>>) -> KnownChoices {
         const {
             assert!(Self::OF_A_COLOR + 4 <= 0xf);
@@ -51,6 +56,11 @@ impl KnownChoices {
         for value in chosen {
             if let ChosenValue::Player(seat) = value {
                 known.kind_and_player |= (seat.get() + 1) << 4;
+                continue;
+            }
+            if value.kind() == ChosenKind::TwoPlayers {
+                known.kind_and_player = Self::TWO_PLAYERS;
+                known.number = value.number();
                 continue;
             }
             debug_assert_eq!(
@@ -93,6 +103,10 @@ impl KnownChoices {
         if kind == ChosenKind::Player {
             return self.player().map(ChosenValue::Player);
         }
+        if kind == ChosenKind::TwoPlayers {
+            return (self.kind_and_player == Self::TWO_PLAYERS)
+                .then(|| ChosenValue::of_number(kind, self.number))?;
+        }
         if kind == ChosenKind::ColorAndCreatureType {
             let place = (self.kind_and_player & 0xf).checked_sub(Self::OF_A_COLOR)?;
             return Some(ChosenValue::ColorAndCreatureType {
@@ -121,13 +135,16 @@ impl<L: Layout> super::LastKnown<L> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::PlayerSet;
     use crate::chosen::ANOTHER;
     use crate::layout::Small;
 
     #[test]
     fn every_kind_of_value_comes_back() {
         assert_eq!(size_of::<KnownChoices>(), 2);
-        let values: [ChosenValue<Small>; 19] = [
+        let values: [ChosenValue<Small>; 21] = [
+            ChosenValue::TwoPlayers(PlayerSet::of([Seat::P0, Seat::P1])),
+            ChosenValue::TwoPlayers(PlayerSet::of([Seat::P1, Seat::try_new(5).unwrap()])),
             ChosenValue::Color(Colors::NONE),
             ChosenValue::Color(Colors::GREEN),
             ChosenValue::Color(Colors::RED.union(Colors::WHITE)),

@@ -177,6 +177,9 @@ pub enum ChosenValue<L: Layout = Small> {
     ColorAndCreatureType { color: Colors, creature_type: u8 },
     /// A nonbasic land type, by its place in [`nonbasic_land_type`].
     NonbasicLandType(u8),
+    /// Two different players, as Sower of Discord chooses them ([`ChosenKind::TwoPlayers`]). Its
+    /// number ([`ChosenValue::number`]) has a bit for each seat.
+    TwoPlayers(PlayerSet),
 }
 
 /// Filler for a fixed-capacity list's unused places, never a value of its own.
@@ -207,6 +210,7 @@ pub fn numbers(t: &GameTable, kind: ChosenKind) -> impl Iterator<Item = u8> + '_
         | ChosenKind::Word
         | ChosenKind::Player
         | ChosenKind::Opponent
+        | ChosenKind::TwoPlayers
         | ChosenKind::BasicLandType
         | ChosenKind::NonbasicLandType
         | ChosenKind::CardType
@@ -231,6 +235,7 @@ pub fn numbers(t: &GameTable, kind: ChosenKind) -> impl Iterator<Item = u8> + '_
         | ChosenKind::CardName
         | ChosenKind::Player
         | ChosenKind::Opponent
+        | ChosenKind::TwoPlayers
         | ChosenKind::Number { .. } => None,
     };
     let range = if let ChosenKind::Number { min, max } = kind {
@@ -299,6 +304,7 @@ impl<L: Layout> ChosenValue<L> {
             ChosenValue::Name(_) => ChosenKind::CardName,
             ChosenValue::Word(_) => ChosenKind::Word,
             ChosenValue::Player(_) => ChosenKind::Player,
+            ChosenValue::TwoPlayers(_) => ChosenKind::TwoPlayers,
             ChosenValue::BasicLandType(_) => ChosenKind::BasicLandType,
             ChosenValue::NonbasicLandType(_) => ChosenKind::NonbasicLandType,
             ChosenValue::CardType(_) => ChosenKind::CardType,
@@ -325,7 +331,7 @@ impl<L: Layout> ChosenValue<L> {
         kind: ChosenKind,
     ) -> impl Iterator<Item = Seat> + Clone + use<L> {
         let players = match kind {
-            ChosenKind::Player => s.players(),
+            ChosenKind::Player | ChosenKind::TwoPlayers => s.players(),
             ChosenKind::Opponent => s.opponents_of(chooser),
             ChosenKind::Color
             | ChosenKind::TwoColors
@@ -375,6 +381,14 @@ impl<L: Layout> ChosenValue<L> {
                 (n != NONE_CHOSEN).then_some(ChosenValue::PlaneswalkerType(named))?
             }
             ChosenKind::Player | ChosenKind::Opponent => ChosenValue::Player(Seat::try_new(n)?),
+            ChosenKind::TwoPlayers => {
+                let seats = (0..8_u8).filter(|&seat| n & (1 << seat) != 0);
+                let mut players = PlayerSet::NOBODY;
+                for seat in seats {
+                    players.insert(Seat::try_new(seat)?);
+                }
+                (players.count() == 2).then_some(ChosenValue::TwoPlayers(players))?
+            }
             ChosenKind::BasicLandType => {
                 BASIC_LAND_TYPES.get(usize::from(n))?;
                 ChosenValue::BasicLandType(n)
@@ -422,6 +436,9 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenValue::Anchor(n)
             | ChosenValue::Number(n) => n,
             ChosenValue::Player(seat) => seat.get(),
+            ChosenValue::TwoPlayers(players) => {
+                (players.in_seat_order()).fold(0, |seats, player| seats | (1 << player.get()))
+            }
         }
     }
 
@@ -470,6 +487,12 @@ impl<L: Layout> ChosenValue<L> {
                 .map_or("No word", TextWord::name)
                 .to_owned(),
             ChosenValue::Player(seat) => format!("Player {}", seat.index() + 1),
+            ChosenValue::TwoPlayers(players) => {
+                let names: Vec<String> = (players.in_seat_order())
+                    .map(|seat| ChosenValue::<L>::Player(seat).name(t))
+                    .collect();
+                names.join(" and ")
+            }
             ChosenValue::BasicLandType(n) => BASIC_LAND_TYPES[usize::from(n)].to_owned(),
             ChosenValue::NonbasicLandType(n) => nonbasic_land_type(n)
                 .map_or("Nonbasic land type", vellum_card::Subtype::name)
@@ -529,6 +552,7 @@ impl<L: Layout> ChosenValue<L> {
             ChosenValue::Name(_)
             | ChosenValue::Word(_)
             | ChosenValue::Player(_)
+            | ChosenValue::TwoPlayers(_)
             | ChosenValue::Parity(_)
             | ChosenValue::Anchor(_)
             | ChosenValue::Number(_) => false,
@@ -571,6 +595,7 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenValue::PlaneswalkerType(_)
             | ChosenValue::Name(_)
             | ChosenValue::Player(_)
+            | ChosenValue::TwoPlayers(_)
             | ChosenValue::BasicLandType(_)
             | ChosenValue::NonbasicLandType(_)
             | ChosenValue::CardType(_)
@@ -585,7 +610,8 @@ impl<L: Layout> ChosenValue<L> {
     pub fn player(self) -> Option<Seat> {
         match self {
             ChosenValue::Player(seat) => Some(seat),
-            ChosenValue::Color(_)
+            ChosenValue::TwoPlayers(_)
+            | ChosenValue::Color(_)
             | ChosenValue::Artifacts
             | ChosenValue::ColorAndCreatureType { .. }
             | ChosenValue::CreatureType(_)
@@ -601,6 +627,16 @@ impl<L: Layout> ChosenValue<L> {
         }
     }
 
+    /// The two players it is, if it is two ([`ChosenKind::TwoPlayers`]).
+    #[inline]
+    pub fn two_players(self) -> Option<PlayerSet> {
+        if let ChosenValue::TwoPlayers(players) = self {
+            Some(players)
+        } else {
+            None
+        }
+    }
+
     /// Whether it is a value: a color is one color, or the two of [`ChosenKind::TwoColors`].
     #[inline]
     pub(crate) fn holds(self) -> bool {
@@ -613,6 +649,7 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenValue::Name(_)
             | ChosenValue::Word(_)
             | ChosenValue::Player(_)
+            | ChosenValue::TwoPlayers(_)
             | ChosenValue::BasicLandType(_)
             | ChosenValue::NonbasicLandType(_)
             | ChosenValue::CardType(_)
@@ -640,6 +677,7 @@ impl<L: Layout> ChosenValue<L> {
             ChosenValue::Name(c) => ChosenValue::Name(c.map(card)),
             ChosenValue::Word(word) => ChosenValue::Word(word),
             ChosenValue::Player(seat) => ChosenValue::Player(seat),
+            ChosenValue::TwoPlayers(players) => ChosenValue::TwoPlayers(players),
             ChosenValue::BasicLandType(n) => ChosenValue::BasicLandType(n),
             ChosenValue::NonbasicLandType(n) => ChosenValue::NonbasicLandType(n),
             ChosenValue::CardType(n) => ChosenValue::CardType(n),

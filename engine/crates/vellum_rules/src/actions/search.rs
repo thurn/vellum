@@ -497,7 +497,12 @@ pub(crate) fn instruction<L: Layout>(
     // of prior events can instead mean no search was instructed for this player.
     // "Search your library for up to X Forest cards, where X is the number of permanents
     // destroyed this way" is your search, and your shuffle, even when nothing was destroyed.
-    let yours = amount == Amount::DestroyedThisWay && players == Players::You;
+    // So is one for "up to X", where X is how many players have more of something than you.
+    let yours = players == Players::You
+        && matches!(
+            amount,
+            Amount::DestroyedThisWay | Amount::PlayersWithMore(..)
+        );
     if count == 0 && !yours && !matches!(amount, Amount::X | Amount::Count(_)) {
         return Ok(Outcome::NOTHING);
     }

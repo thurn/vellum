@@ -1905,6 +1905,9 @@
     "tools/tests/test_xmage_gives_up.py": [
       "data/oracle-token-names.json"
     ],
+    "tools/tests/test_xmage_join_mana.py": [
+      "data/oracle-token-names.json"
+    ],
     "tools/tests/test_xmage_pool.py": [
       "data/oracle-token-names.json"
     ],

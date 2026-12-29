@@ -548,6 +548,10 @@ impl Ctx {
             | Players::ThatPlayer
             | Players::SubgameNonwinners
             | Players::ClashOpponent
+            | Players::RightOfController
+            | Players::OneOfChosen
+            | Players::OtherChosen
+            | Players::YouAndChosen
             | Players::Unable
             | Players::OpponentsUnable
             | Players::SacrificedThisWay

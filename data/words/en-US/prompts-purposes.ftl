@@ -279,8 +279,10 @@ prompt-pay-any-life =
 
 # Composed: the recordings show no bounded optional repeated mana payment, so it is worded and
 # drawn as the payment of any amount of {E} above. `$cost` is one payment's mana cost.
+# `.mana` is for payments of {1}, as Minds Aglow's "each player may pay any amount of mana" is asked.
 prompt-pay-up-to =
     .title = Choose times to pay { $cost }.
+    .mana = Choose amount of mana to pay.
     .unnamed = Choose times to pay.
     .confirm = Pay { $count }
 

@@ -367,6 +367,10 @@ pub fn making(def: &'static CardDef, k: usize, made: &'static CardDef) -> &'stat
 }
 
 /// Replaces matching instructions, copying only the branches that contain them.
+#[allow(
+    clippy::too_many_lines,
+    reason = "one arm for each effect that holds another"
+)]
 fn rewrite(
     effect: &'static Effect,
     replace: &impl Fn(&Effect) -> Option<Effect>,
@@ -442,6 +446,9 @@ fn rewrite(
         Effect::ForEachColor(body) => inner(body).map(Effect::ForEachColor),
         Effect::Choice(vellum_card::ChoiceEffect::Vote { options, then }) => inner(then)
             .map(|then| Effect::Choice(vellum_card::ChoiceEffect::Vote { options, then })),
+        Effect::Choice(vellum_card::ChoiceEffect::JoinMana { then }) => {
+            inner(then).map(Effect::join_mana)
+        }
         Effect::WithSavedCount(count, body) => {
             inner(body).map(|body| Effect::WithSavedCount(count, body))
         }

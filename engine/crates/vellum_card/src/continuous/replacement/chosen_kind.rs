@@ -60,6 +60,12 @@ pub enum ChosenKind {
     /// game, a player's opponent is the other player." It asks nothing in a two-player game,
     /// where only one opponent can be chosen.
     Opponent,
+    /// Two different players, as Sower of Discord's "As this creature enters, choose two players."
+    /// Every player in the game is offered, the chooser too, and a second question leaves out the
+    /// first answer. It asks nothing where the game has only two players. The one value holds both,
+    /// which [`crate::Players::OneOfChosen`] and [`crate::Players::OtherChosen`] read. Only a
+    /// permanent that is not a land chooses them as it enters.
+    TwoPlayers,
     /// A basic land type, as Convincing Mirage's "As this Aura enters, choose a basic land
     /// type." ([CR 205.3i](https://yawgatog.com/resources/magic-rules/#R2053i)): "Of that
     /// list, Forest, Island, Mountain, Plains, and Swamp are the basic land types."
@@ -122,7 +128,9 @@ impl ChosenKind {
             ChosenKind::PlaneswalkerType => Purpose::PlaneswalkerType,
             ChosenKind::CardName => Purpose::CardName,
             ChosenKind::Word => Purpose::ReplaceWord,
-            ChosenKind::Player | ChosenKind::Opponent => Purpose::ChoosePlayer,
+            ChosenKind::Player | ChosenKind::Opponent | ChosenKind::TwoPlayers => {
+                Purpose::ChoosePlayer
+            }
             ChosenKind::BasicLandType => Purpose::BasicLandType,
             ChosenKind::NonbasicLandType => Purpose::NonbasicLandType,
             ChosenKind::CardType => Purpose::CardType,

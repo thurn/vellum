@@ -27,6 +27,7 @@ mod each_of;
 mod exile_offers;
 mod graveyard;
 mod hand_reveal;
+mod join_mana;
 mod keeps;
 mod kinds;
 mod look_offer;
@@ -334,6 +335,7 @@ pub(super) fn instruction<L: Layout>(
         } => each_of::put_chosen_counter_kind(run, *objects, kinds, *count),
         ChoiceEffect::BidLife => bid::life(run),
         ChoiceEffect::Vote { options, then } => vote::instruction(run, options, then),
+        ChoiceEffect::JoinMana { then } => join_mana::instruction(run, then),
         ChoiceEffect::VoteForOne { among } => vote::for_one(run, among),
         ChoiceEffect::SecretCreatureVote => secret::creature_vote(run),
         ChoiceEffect::SecretPlayerVote { opponent, you } => secret::player_vote(run, opponent, you),

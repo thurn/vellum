@@ -416,6 +416,7 @@ impl Effect {
             | Effect::WithSavedCount(_, effect)
             | Effect::Choice(
                 crate::ChoiceEffect::Vote { then: effect, .. }
+                | crate::ChoiceEffect::JoinMana { then: effect }
                 | crate::ChoiceEffect::ExilePiles { then: effect, .. },
             )
             | Effect::ReplaceNextDraw {

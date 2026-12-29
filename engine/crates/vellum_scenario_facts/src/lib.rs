@@ -649,6 +649,10 @@ fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
                 walk(outcome, shape, out);
             }
         }
+        Effect::Choice(ChoiceEffect::JoinMana { then }) => {
+            out.push(instruction("JoinMana", shape));
+            walk(then, shape, out);
+        }
         Effect::RollAgain => out.push(instruction("RollAgain", shape)),
         Effect::Repeat {
             body,

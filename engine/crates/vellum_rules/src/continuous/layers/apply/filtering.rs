@@ -484,6 +484,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
             ChosenKind::CardName
             | ChosenKind::Player
             | ChosenKind::Opponent
+            | ChosenKind::TwoPlayers
             | ChosenKind::Word
             | ChosenKind::Parity
             | ChosenKind::ColorOrColorless

@@ -47,6 +47,7 @@ from . import (
     xmage_exile,
     xmage_forced,
     xmage_guards,
+    xmage_join_mana,
     xmage_java,
     xmage_stack,
 )
@@ -512,6 +513,7 @@ class Exporter:
             meld_partner(self, p)
             xmage_division.resolving(self, who, p)
             moved_counters.resolving(self, p)
+            xmage_join_mana.resolving(self, p)
             self.lines.extend(resolution_skips(self, p))
             skip_absent_pick(self, p)
         elif kind == "PlayLand":

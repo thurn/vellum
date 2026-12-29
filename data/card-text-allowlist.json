@@ -20259,5 +20259,29 @@
     "extra": [
       "opponent"
     ]
+  },
+  "Homeward Path": {
+    "reason": "wording",
+    "note": "Each creature going to its owner is the same as each player gaining control of all creatures they own.",
+    "missing": [
+      "own",
+      "player"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Sandstone Oracle": {
+    "reason": "wording",
+    "note": "The difference is counted only when the chosen player has more cards in hand than you, as the card says.",
+    "missing": [
+      "more",
+      "you"
+    ],
+    "extra": [
+      "chosen",
+      "greater",
+      "your"
+    ]
   }
 }

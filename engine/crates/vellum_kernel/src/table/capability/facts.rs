@@ -587,7 +587,9 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         }
         Node::Objects(Objects::DrawnThisTurn(_)) => Capability::DrawnMemo.bit(),
         Node::Filter(Filter::Chosen(_) | Filter::ChosenNumberIs(_))
-        | Node::Players(Players::Chosen)
+        | Node::Players(
+            Players::Chosen | Players::YouAndChosen | Players::OneOfChosen | Players::OtherChosen,
+        )
         | Node::Amount(Amount::ChosenNumber) => Capability::ReadsChosen.bit(),
         // "Its owner" of a token that has ceased to exist is kept with its last-known row.
         Node::Players(

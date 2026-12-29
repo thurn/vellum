@@ -521,6 +521,10 @@ pub const fn cant_gain_life(players: Players, duration: Duration) -> Effect {
         | Players::OwnerOf(_)
         | Players::SubgameNonwinners
         | Players::ClashOpponent
+        | Players::RightOfController
+        | Players::OneOfChosen
+        | Players::OtherChosen
+        | Players::YouAndChosen
         | Players::Unable
         | Players::OpponentsUnable
         | Players::SacrificedThisWay

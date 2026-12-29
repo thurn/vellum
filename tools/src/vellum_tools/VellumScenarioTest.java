@@ -127,6 +127,7 @@ import mage.players.Player;
 import mage.target.Target;
 import mage.target.TargetCard;
 import mage.target.TargetPermanent;
+import mage.target.TargetPlayer;
 import mage.target.common.TargetDiscard;
 import mage.target.common.TargetPermanentOrPlayer;
 import mage.target.common.TargetCardInGraveyardBattlefieldOrStack;
@@ -773,6 +774,18 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     target.addTarget(opponents.iterator().next(), source, game);
                     return true;
                 }
+            }
+            if (target.isNotTarget() && target.getOriginalTarget() instanceof TargetPlayer
+                    && target.getMinNumberOfTargets() == 2 && target.getTargets().isEmpty()) {
+                // "Choose two players." XMage's test player takes one queued player for each
+                // call, where a person picks both, and Vellum asks nothing of two players.
+                Set<UUID> players = target.possibleTargets(getId(), source, game);
+                if (players.size() == 2) {
+                    players.forEach(id -> target.addTarget(id, source, game));
+                    return true;
+                }
+                return super.chooseTarget(outcome, target, source, game)
+                        && super.chooseTarget(outcome, target, source, game);
             }
             if (game.getTurnStepType() == null && target.getMinNumberOfTargets() == 0) {
                 // A setup permanent that takes any number of cards as it enters took none, as

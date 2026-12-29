@@ -259,6 +259,7 @@ impl<L: Layout> Scene<'_, L> {
     }
 
     /// The players `players` names.
+    #[allow(clippy::too_many_lines, reason = "one arm for each group of players")]
     pub(crate) fn players(&self, players: Players) -> PlayerSet {
         match players {
             // CR 109.5: "The words 'you' and 'your' on an object refer to the object's
@@ -287,6 +288,13 @@ impl<L: Layout> Scene<'_, L> {
                     .and_then(|source| self.s.player_chosen_by(source))
                     .map_or(PlayerSet::NOBODY, PlayerSet::only),
             },
+            Players::YouAndChosen => self
+                .players(Players::You)
+                .union(self.players(Players::Chosen)),
+            Players::OneOfChosen => self.two_chosen(),
+            // The trigger's player is the one of the two who was dealt damage.
+            Players::OtherChosen => self.two_chosen().without(self.that_player()),
+            Players::RightOfController => self.right_of_you(),
             // See CR 702.105a: "the player with the most life or tied for most life".
             Players::MostLife => self.with_life(i64::max),
             Players::LeastLife => self.with_life(i64::min),
@@ -389,6 +397,30 @@ impl<L: Layout> Scene<'_, L> {
             // player or the controller of the recipient planeswalker.
             Players::ThatPlayer => PlayerSet::only(self.that_player()),
         }
+    }
+
+    /// The two players the ability's source chose as it entered, even one that has left since (see
+    /// CR 608.2h). One of them who has left the game is not among them.
+    #[cold]
+    #[inline(never)]
+    fn two_chosen(&self) -> PlayerSet {
+        (self.subject.of.source).map_or(PlayerSet::NOBODY, |source| {
+            self.s.two_players_chosen_by(source)
+        })
+    }
+
+    /// The player to your right: players sit in turn order clockwise, so it is the last of the
+    /// others counted from you (see CR 103.8). A player who has left the game has no seat. Nobody
+    /// where no other player is left.
+    #[cold]
+    #[inline(never)]
+    fn right_of_you(&self) -> PlayerSet {
+        let you = self.you();
+        (self
+            .s
+            .players_in_turn_order_from(you, self.s.players().without(you)))
+        .last()
+        .map_or(PlayerSet::NOBODY, PlayerSet::only)
     }
 
     /// Read the current attachment until the Aura leaves (see CR 608.2h): "if it’s no longer

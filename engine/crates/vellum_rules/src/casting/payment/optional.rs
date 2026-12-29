@@ -31,6 +31,8 @@ use crate::resolution::Resolution;
 use crate::zones::counters;
 use vellum_card::prompt::Place;
 
+mod any_mana;
+pub(crate) use any_mana::pay_any_mana;
 mod evidence;
 pub(super) use evidence::may_collect_evidence;
 pub(crate) use evidence::{may_collect_evidence_x, may_exile_and_collect_evidence};

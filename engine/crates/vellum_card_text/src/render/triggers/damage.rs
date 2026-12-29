@@ -44,6 +44,10 @@ impl Ctx {
             return format!("whenever one or more {whom} are dealt {damage}");
         }
         let (whom, third) = self.trigger_player(trigger.whose);
+        // "One of the chosen players" is what the damage is dealt to, not who is dealt it.
+        if trigger.whose == Players::OneOfChosen {
+            return format!("whenever {damage} is dealt to {whom}");
+        }
         if to == DamageTaker::PlayerOrPlaneswalker {
             let control = if third { "controls" } else { "control" };
             return format!(

@@ -104,6 +104,19 @@ impl<L: Layout> State<L> {
         self.still_playing(self.chosen_by(object, ChosenKind::Player))
     }
 
+    /// The two players `object` chose as it entered ([`ChosenKind::TwoPlayers`]), also once it has
+    /// left the battlefield ([`State::chosen_by`]): those of them still in the game, as
+    /// [`State::chosen_player`] reads one.
+    #[cold]
+    #[inline(never)]
+    pub fn two_players_chosen_by(&self, object: ObjectRef<L>) -> crate::PlayerSet {
+        self.chosen_by(object, ChosenKind::TwoPlayers)
+            .and_then(ChosenValue::two_players)
+            .map_or(crate::PlayerSet::NOBODY, |players| {
+                players.filter(|player| self.players().contains(player))
+            })
+    }
+
     #[inline]
     fn still_playing(&self, chosen: Option<ChosenValue<L>>) -> Option<Seat> {
         let seat = chosen?.player()?;

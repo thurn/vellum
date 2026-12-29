@@ -22,6 +22,7 @@ use vellum_kernel::query::Copiable;
 
 use super::super::answer;
 use super::super::enchant::may_enter_attached_as;
+use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::continuous::layers;
 use crate::decision::{Candidates, Choice, Decision, DecisionKind, OPTIONS, Opt};
@@ -81,6 +82,40 @@ pub(crate) fn by_opponent<L: Layout>(
         super::choose(s, t, sink, slot, opponent, (kind, None))?;
     }
     Ok(())
+}
+
+/// The two players `chooser` chooses for the permanent in `slot` as it enters
+/// ([`ChosenKind::TwoPlayers`]): one question among every player, then another that leaves out the
+/// first answer. With two players in the game they are the two, and nobody is asked, since either
+/// order is the same choice. `None` with fewer.
+///
+/// Out of line: only a game with a card that chooses two players comes here.
+#[cold]
+#[inline(never)]
+pub(crate) fn two_players<L: Layout>(
+    s: &State<L>,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    chooser: Seat,
+) -> Result<Option<ChosenValue<L>>, Full> {
+    let mut left = s.players();
+    if left.count() <= 2 {
+        return Ok((left.count() == 2).then_some(ChosenValue::TwoPlayers(left)));
+    }
+    let mut chosen = PlayerSet::NOBODY;
+    for _ in 0..2 {
+        let among = (ChosenKind::Player, left);
+        let asked = catalog::player_decision_among(s, chooser, among, Bitboard::single(slot))?;
+        let Some(d) = asked else {
+            return Ok(None);
+        };
+        let answered = catalog::player_value::<L>(d.candidates.option(answer(s, sink, &d)?));
+        if let ChosenValue::Player(player) = answered {
+            chosen.insert(player);
+            left.remove(player);
+        }
+    }
+    Ok(Some(ChosenValue::TwoPlayers(chosen)))
 }
 
 /// The two colors `chooser` chooses for the permanent in `slot` as it enters
