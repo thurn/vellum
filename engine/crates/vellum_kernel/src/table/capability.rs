@@ -383,4 +383,8 @@ with_first_capabilities! {
     /// ([`crate::elsewhere::on_the_stack_of_permanents`]), so the layers list those of the spells on
     /// the stack, whose moves mark the layer results stale.
     SpellStatics = 364,
+    /// A card asks which cards in a graveyard were milled this turn
+    /// ([`vellum_card::GraveArrival::Milled`]), so milling records the cards that reach a graveyard
+    /// ([`crate::Memo::MilledThisTurn`]).
+    ReadsMilledGraveyard = 366,
 }

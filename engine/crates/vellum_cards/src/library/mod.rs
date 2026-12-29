@@ -283,6 +283,7 @@ mod mana_value_parity;
 pub mod manifested_piles;
 pub mod memory;
 pub mod met_this_turn;
+mod milled;
 mod milled_cards;
 mod modal_rules;
 pub mod modal_triggers;

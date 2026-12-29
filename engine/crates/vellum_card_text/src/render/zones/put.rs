@@ -11,8 +11,8 @@ use super::super::named::unmarked;
 use super::super::words::{
     a_types, capitalized, keywords, list, number, possessive, types, with_article,
 };
+use super::super::zone_moves::put_there;
 use super::owners;
-use crate::Types;
 use crate::continuous::Modification;
 use crate::effect::{
     Amount, Attacking, Choose, Defenders, Effect, Found, LibraryRest, Objects, Players, PutOnto,
@@ -579,6 +579,14 @@ impl Ctx {
             format!("{what} from defending player's graveyard")
         } else if unmarked(what).ends_with(" graveyard") {
             what.replacen(" in ", " from ", 1)
+        } else if let Objects::Target(spec) = objects
+            && !unmarked(what).contains(" graveyard")
+            && let Some(there) = (self.targets.get(spec.index()))
+                .and_then(|target| put_there(target.filter, target.several()))
+        {
+            // "Target land card in a graveyard that was milled this turn".
+            let graveyard = ["a graveyard", "graveyards"][usize::from(self.is_plural(objects))];
+            format!("{what} in {graveyard} {there}")
         } else if self.is_plural(objects) {
             format!("{what} from graveyards")
         } else {
@@ -713,37 +721,6 @@ impl Ctx {
             " with {} on {on}{only}",
             self.arrival_counters(onto.counters)
         )
-    }
-
-    /// "They are 5/5 Elemental creatures in addition to their other types", "it's a 1/1 Spirit
-    /// creature with flying in addition to its other types": a card that enters as a creature of
-    /// a fixed size as well. None for any other change.
-    fn creature_as_entering(&self, changed: &[Modification], plural: bool) -> Option<String> {
-        let [
-            Modification::AddTypes(Types::CREATURE),
-            Modification::AddSubtypeWord(word),
-            keywords_added @ ..,
-            Modification::SetBasePt(Amount::Fixed(power), Amount::Fixed(toughness)),
-        ] = changed
-        else {
-            return None;
-        };
-        let with = match keywords_added {
-            [] => String::new(),
-            [Modification::AddKeywords(set)] => format!(" with {}", list(&keywords(*set), "and")),
-            _ => return None,
-        };
-        let word = word.read(&self.words).name();
-        Some(if plural {
-            format!(
-                "they are {power}/{toughness} {word} creatures{with} in addition to their other \
-                 types"
-            )
-        } else {
-            format!(
-                "it's a {power}/{toughness} {word} creature{with} in addition to its other types"
-            )
-        })
     }
 
     /// "It's a Skeleton in addition to its other types and has no abilities", what a permanent put

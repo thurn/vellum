@@ -3,13 +3,13 @@
 
 use super::super::Ctx;
 use super::super::filters::Kind;
-use super::super::words::{a_types, capitalized, list};
+use super::super::words::{a_types, capitalized, keywords, list, with_article};
 use crate::Behavior;
 use crate::continuous::Modification;
 use crate::effect::build::onto_battlefield_under;
-use crate::effect::{Effect, Found, Objects, Players, PutOnto};
+use crate::effect::{Amount, Effect, Found, Objects, Players, PutOnto};
 use crate::filter::Filter;
-use crate::{Reference, ReferenceNoun};
+use crate::{Reference, ReferenceNoun, Types};
 
 impl Ctx {
     /// "Put those cards onto the battlefield under your control": every card that the searches of
@@ -42,7 +42,71 @@ impl Ctx {
 
     /// What one permanent enters as, where the text gives it a color or a name.
     pub(super) fn one_as_entering(&mut self, changed: &[Modification]) -> Option<String> {
-        (self.colored_as_entering(changed)).or_else(|| self.named_as_entering(changed))
+        (self.colored_as_entering(changed))
+            .or_else(|| self.remade_as_entering(changed))
+            .or_else(|| self.named_as_entering(changed))
+    }
+
+    /// "It's a green Mutant with base power and toughness 3/3": the color, creature type and size
+    /// that replace its own.
+    fn remade_as_entering(&self, changed: &[Modification]) -> Option<String> {
+        let [
+            Modification::SetColorWords(colors),
+            Modification::SetSubtypeWord(word),
+            Modification::SetBasePt(Amount::Fixed(power), Amount::Fixed(toughness)),
+        ] = changed
+        else {
+            return None;
+        };
+        let colors = list(&self.color_names(*colors), "and");
+        let what = with_article(&format!("{colors} {}", word.read(&self.words).name()));
+        Some(format!(
+            "it's {what} with base power and toughness {power}/{toughness}"
+        ))
+    }
+
+    /// The names of `colors`, in the order of the color wheel.
+    fn color_names(&self, colors: crate::ColorWords) -> Vec<String> {
+        let colors = colors.read(&self.words);
+        (crate::Colors::EACH.iter().zip(crate::Colors::NAMES))
+            .filter(|&(&color, _)| colors.intersects(color))
+            .map(|(_, name)| name.to_lowercase())
+            .collect()
+    }
+
+    /// "They are 5/5 Elemental creatures in addition to their other types", "it's a 1/1 Spirit
+    /// creature with flying in addition to its other types": a card that enters as a creature of
+    /// a fixed size as well. None for any other change.
+    pub(super) fn creature_as_entering(
+        &self,
+        changed: &[Modification],
+        plural: bool,
+    ) -> Option<String> {
+        let [
+            Modification::AddTypes(Types::CREATURE),
+            Modification::AddSubtypeWord(word),
+            keywords_added @ ..,
+            Modification::SetBasePt(Amount::Fixed(power), Amount::Fixed(toughness)),
+        ] = changed
+        else {
+            return None;
+        };
+        let with = match keywords_added {
+            [] => String::new(),
+            [Modification::AddKeywords(set)] => format!(" with {}", list(&keywords(*set), "and")),
+            _ => return None,
+        };
+        let word = word.read(&self.words).name();
+        Some(if plural {
+            format!(
+                "they are {power}/{toughness} {word} creatures{with} in addition to their other \
+                 types"
+            )
+        } else {
+            format!(
+                "it's a {power}/{toughness} {word} creature{with} in addition to its other types"
+            )
+        })
     }
 
     /// "That creature is a black Zombie in addition to its other colors and types." With a color set
@@ -60,17 +124,13 @@ impl Ctx {
             ] => (colors, true, word),
             _ => return None,
         };
-        let colors = colors.read(&self.words);
-        let colors: Vec<String> = (crate::Colors::EACH.iter().zip(crate::Colors::NAMES))
-            .filter(|&(&color, _)| colors.intersects(color))
-            .map(|(_, name)| name.to_lowercase())
-            .collect();
+        let colors = self.color_names(*colors);
         let word = word.read(&self.words).name();
         if set {
             return Some(format!(
                 "that creature is {} and is {} in addition to its other creature types",
                 list(&colors, "and"),
-                super::super::words::with_article(word)
+                with_article(word)
             ));
         }
         Some(format!(
@@ -88,7 +148,6 @@ impl Ctx {
         otherwise: Option<&crate::Effect>,
     ) -> Option<Vec<String>> {
         use crate::effect::build::onto_battlefield;
-        use crate::{Amount, Effect, Types};
 
         if let Some(clauses) = self.attached_if_still_there(condition, then, otherwise) {
             return Some(clauses);
