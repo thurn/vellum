@@ -58,6 +58,9 @@ pub enum Command {
         /// Match substrings in other families even when a name is a whole family name.
         #[arg(long)]
         all_matches: bool,
+        /// Match each name literally as a whole check name, not as a substring or glob.
+        #[arg(long)]
+        exact: bool,
     },
     /// Run what the landing gate would run on the tree as it is.
     Check {

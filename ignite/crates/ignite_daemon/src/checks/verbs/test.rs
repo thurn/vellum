@@ -53,7 +53,7 @@ impl Verb for TestVerb {
         if words.is_empty() {
             return Reply::text(
                 Exit::Usage,
-                "usage: ignite test <names> [--rerun] [--all] [--all-matches]",
+                "usage: ignite test <names> [--rerun] [--all] [--all-matches] [--exact]",
             );
         }
         let mut options = options("test", req, flags.contains(&"--rerun"));
@@ -67,13 +67,15 @@ impl Verb for TestVerb {
         run.stage(ctx, "opening the tree", started);
         options.class = class_in(&checks, &tree.id);
         let all_matches = flags.contains(&"--all-matches");
-        let (names, mut hints) = match selectors(&checks, &words, all_matches) {
+        let exact = flags.contains(&"--exact");
+        let (names, mut hints) = match select_words(&checks, &words, all_matches, exact) {
             Ok(selected) => selected,
             Err(reply) => return reply,
         };
         let words: Vec<_> = names.iter().map(String::as_str).collect();
-        // An explicit substring search may also select checks outside the express lane.
+        // An explicit substring search or exact selection skips the express lane.
         if !all_matches
+            && !exact
             && let Some(reply) = express_reply(
                 self.express.as_ref(),
                 &checks,
@@ -96,19 +98,14 @@ impl Verb for TestVerb {
         };
         let first = (found.families.clone(), found.scopes.clone());
         let mut prepared = list(first, &mut run, &mut hints);
-        let mut unmatched = unmatched_words(&words, &prepared);
+        let mut unmatched = unmatched_words(&words, &prepared, exact);
         let failed_build = !run.listing_build_failures.is_empty();
         let bare_matched = unmatched.iter().all(|w| family_named(&checks, w).is_some());
         if let Some(deferred) = found.second_round(bare_matched, failed_build) {
             prepared.extend(list((deferred, BTreeMap::new()), &mut run, &mut hints));
-            unmatched = unmatched_words(&words, &prepared);
+            unmatched = unmatched_words(&words, &prepared, exact);
         }
         run.stage(ctx, "listing", listing);
-        // A family that could not be listed may hold the unmatched words, so they are refused
-        // only when every family was listed. A failed build of the product a family's `list`
-        // needs leaves it unlisted too: before, a compile error anywhere in the Rust test build
-        // made `ignite test` answer `no check matches <name>` within seconds for every Rust
-        // test, existing or new, and hid the failed build.
         let unlisted = run.left_unlisted();
         if !unmatched.is_empty() && !unlisted {
             return explain(
@@ -119,13 +116,7 @@ impl Verb for TestVerb {
                 &hints,
             );
         }
-        for family in &mut prepared {
-            family.keep(
-                |check| words.iter().any(|w| matches(w, check.as_str())),
-                &mut run,
-            );
-        }
-        hints.extend(leave_out_repeats(&checks, &words, &mut prepared));
+        filter_prepared(&checks, &words, &mut prepared, &mut run, &mut hints, exact);
         for line in selection_lines(&checks, &words, &prepared) {
             crate::steps::step(&line.1);
             hints.push(line);
@@ -163,6 +154,7 @@ fn leave_out_repeats(
     checks: &Checks,
     words: &[&str],
     prepared: &mut [Prepared],
+    exact: bool,
 ) -> Vec<(String, String)> {
     fn local(check: &str) -> &str {
         check.split_once(':').map_or(check, |(_, name)| name)
@@ -184,9 +176,9 @@ fn leave_out_repeats(
             repeating.keyed.retain(|k| {
                 let check = k.listed.check.as_str();
                 !covered.contains(local(check))
-                    || words
-                        .iter()
-                        .any(|w| family_named(checks, w) == Some(name) && matches(w, check))
+                    || words.iter().any(|w| {
+                        family_named(checks, w) == Some(name) && matches_word(exact, w, check)
+                    })
             });
             left_out += before - repeating.keyed.len();
         }
@@ -283,17 +275,61 @@ fn tip_key_mismatches(
 }
 
 /// The words that match no listed check of `prepared`, in their order.
-fn unmatched_words<'w>(words: &[&'w str], prepared: &[Prepared]) -> Vec<&'w str> {
+fn unmatched_words<'w>(words: &[&'w str], prepared: &[Prepared], exact: bool) -> Vec<&'w str> {
     words
         .iter()
         .copied()
         .filter(|w| {
             !prepared.iter().any(|p| {
-                p.keyed.iter().any(|k| matches(w, k.listed.check.as_str()))
-                    || p.broken.iter().any(|f| matches(w, f.check.as_str()))
+                p.keyed
+                    .iter()
+                    .any(|k| matches_word(exact, w, k.listed.check.as_str()))
+                    || p.broken
+                        .iter()
+                        .any(|f| matches_word(exact, w, f.check.as_str()))
             })
         })
         .collect()
+}
+
+type Selection = (Vec<String>, Vec<(String, String)>);
+
+fn select_words(
+    checks: &Checks,
+    words: &[&str],
+    all_matches: bool,
+    exact: bool,
+) -> Result<Selection, Reply> {
+    if exact {
+        Ok((words.iter().map(|w| (*w).to_owned()).collect(), Vec::new()))
+    } else {
+        selectors(checks, words, all_matches)
+    }
+}
+
+fn filter_prepared(
+    checks: &Checks,
+    words: &[&str],
+    prepared: &mut [Prepared],
+    run: &mut CheckRun,
+    hints: &mut Vec<(String, String)>,
+    exact: bool,
+) {
+    for family in prepared.iter_mut() {
+        family.keep(
+            |check| words.iter().any(|w| matches_word(exact, w, check.as_str())),
+            run,
+        );
+    }
+    hints.extend(leave_out_repeats(checks, words, prepared, exact));
+}
+
+fn matches_word(exact: bool, word: &str, check: &str) -> bool {
+    if exact {
+        word == check
+    } else {
+        matches(word, check)
+    }
 }
 
 /// A whole family selector must start at the beginning of the check name, even if a

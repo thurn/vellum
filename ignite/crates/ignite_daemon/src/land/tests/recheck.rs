@@ -174,11 +174,20 @@ fn a_fleet_retry_keeps_the_first_gate_and_counts_overlapping_repairs_once() {
         assert_eq!(commands[1]["handle"], build.as_str());
 
         crate::outbox::flush(&open(), world.hub.as_ref()).unwrap();
-        let waits: Vec<_> = world
-            .hub
-            .hub
-            .stored_records()
-            .into_iter()
+        let records = world.hub.hub.stored_records();
+        let repairs: Vec<_> = records
+            .iter()
+            .filter(|record| record.family.as_deref() == Some("land:retry-repair"))
+            .map(|record| {
+                (
+                    record.at.seconds_since(refusal),
+                    record.wall_s,
+                    record.cpu_s,
+                )
+            })
+            .collect();
+        let waits: Vec<_> = records
+            .iter()
             .filter(|record| record.family.as_deref() == Some("land:retry-wait"))
             .map(|record| {
                 (
@@ -188,7 +197,11 @@ fn a_fleet_retry_keeps_the_first_gate_and_counts_overlapping_repairs_once() {
                 )
             })
             .collect();
+        assert_eq!(repairs, [(25.0, 20.0, 0.0)]);
         assert_eq!(waits, [(5.0, 5.0, 0.0), (33.0, 8.0, 0.0)]);
+        let repair_sum: f64 = repairs.iter().map(|(_, wall_s, _)| wall_s).sum();
+        let wait_sum: f64 = waits.iter().map(|(_, wall_s, _)| wall_s).sum();
+        assert_eq!(repair_sum + wait_sum, 33.0);
     }
 }
 
@@ -248,14 +261,18 @@ fn a_landing_after_a_stopped_one_accounts_for_the_repair_between_them() {
     assert_eq!(breakdown["repair_s"], 10.0);
     assert_eq!(breakdown["unattributed_s"], 13.0);
     crate::outbox::flush(&open(), world.hub.as_ref()).unwrap();
-    let waits: Vec<_> = world
-        .hub
-        .hub
-        .stored_records()
-        .into_iter()
+    let records = world.hub.hub.stored_records();
+    let repairs: Vec<_> = records
+        .iter()
+        .filter(|record| record.family.as_deref() == Some("land:retry-repair"))
+        .map(|record| (record.at.seconds_since(stopped), record.wall_s))
+        .collect();
+    let waits: Vec<_> = records
+        .iter()
         .filter(|record| record.family.as_deref() == Some("land:retry-wait"))
         .map(|record| (record.at.seconds_since(stopped), record.wall_s))
         .collect();
+    assert_eq!(repairs, [(15.0, 10.0)]);
     assert_eq!(waits, [(5.0, 5.0), (23.0, 8.0)]);
 }
 
@@ -416,4 +433,206 @@ fn a_delayed_history_page_on_a_moving_tip_is_charged_once_and_publishes_once() {
     assert_eq!(world.git.pushes().len(), 1);
     assert_eq!(world.landings().len(), 1);
     assert_eq!(world.hub.holder("staging"), None);
+}
+
+/// `rerun_command` uses `--exact` and POSIX quoting for numbered or parameterized check names.
+#[test]
+fn rerun_command_uses_exact_for_numbered_and_parameterized_names() {
+    use ignite_core::ids::CheckName;
+    use ignite_core::protocol::Outcome;
+
+    use crate::checks::verbs::{rerun_command, shell_quote};
+    use crate::checks::{CheckRun, Failure};
+
+    let part_1 = CheckName::new("unit:suite::part_1").unwrap();
+    let part_2 = CheckName::new("unit:suite::part_2").unwrap();
+    let sibling = CheckName::new("unit:suite::part_10").unwrap();
+    let run = CheckRun {
+        outcomes: vec![
+            (part_1.clone(), Outcome::Fail),
+            (part_2.clone(), Outcome::Fail),
+            (sibling, Outcome::Pass),
+        ],
+        failures: vec![
+            Failure {
+                check: part_1,
+                outcome: Outcome::Fail,
+                at: None,
+                message: Some("boom".to_owned()),
+                output: None,
+                reason: None,
+            },
+            Failure {
+                check: part_2,
+                outcome: Outcome::Fail,
+                at: None,
+                message: Some("boom".to_owned()),
+                output: None,
+                reason: None,
+            },
+        ],
+        ..CheckRun::default()
+    };
+    assert_eq!(
+        rerun_command(&run).unwrap(),
+        "ignite test --exact unit:suite::part_1 unit:suite::part_2"
+    );
+
+    let param = CheckName::new("oracle:card/case[1]").unwrap();
+    let param_run = CheckRun {
+        outcomes: vec![(param.clone(), Outcome::Fail)],
+        failures: vec![Failure {
+            check: param,
+            outcome: Outcome::Fail,
+            at: None,
+            message: None,
+            output: None,
+            reason: None,
+        }],
+        ..CheckRun::default()
+    };
+    assert_eq!(
+        rerun_command(&param_run).unwrap(),
+        "ignite test --exact 'oracle:card/case[1]'"
+    );
+    assert_eq!(shell_quote("a'b"), "'a'\\''b'");
+}
+
+/// A refusal with two numbered parts and a matching sibling suggests an exact rerun that selects
+/// only the failed parts, and overlapping repairs are accounted for once at the hub.
+#[test]
+fn a_refusal_with_numbered_parts_suggests_only_the_failed_parts() {
+    use ignite_core::ids::{SessionId, TreeId};
+    use ignite_core::protocol::client::Reply;
+    use ignite_core::traits::Clock as _;
+
+    let mut world = super::world_with_checks(vec![
+        ("unit:suite::part_1", vec!["a.txt"]),
+        ("unit:suite::part_2", vec!["a.txt"]),
+        ("unit:suite::part_10", vec!["a.txt"]),
+    ]);
+    world.ctx.config.land.mode = LandMode::Strict;
+    world.ctx.config.land.recheck_failures_first = false;
+    world.hub.hub.set_open_regressions(Vec::new());
+    world.gate.broken_by.lock().unwrap().extend([
+        ("unit:suite::part_1", "a.txt", "broken"),
+        ("unit:suite::part_2", "a.txt", "broken"),
+    ]);
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "broken")]);
+    std::fs::create_dir_all(&world.records).unwrap();
+    let path = world.records.join("daemon.db");
+    let open = || ignite_store::local::open(&path).unwrap();
+    let handles =
+        crate::handles::Handles::open(world.clock.clone(), Arc::new(Mutex::new(open()))).unwrap();
+    let cache = Arc::new(crate::cache::ResultCache::new(
+        open(),
+        world.hub.clone(),
+        world.ctx.machine.clone(),
+        world.clock.clone(),
+    ));
+    let clock = world.clock.clone();
+    world.landing = Arc::new(Landing {
+        trees: world.trees.clone(),
+        gate: world.gate.clone(),
+        records: Records::new(&world.records).with_retry_records(cache, "test-build".to_owned()),
+        express: None,
+        format: None,
+        pause: Arc::new(move |seconds| clock.advance(seconds)),
+        emergency_db: Some(Arc::new(Mutex::new(
+            ignite_store::local::open_in_memory().unwrap(),
+        ))),
+    });
+
+    let session = SessionId::new("local_a").unwrap();
+    let tree = TreeId::new("tree-01").unwrap();
+    let start = |verb| handles.create(verb, Some(&session), Some(&tree));
+
+    let first = start("land");
+    let refused = super::resumed::run(&world, first.as_str());
+    assert_eq!(refused.exit, Exit::CheckFailed, "{}", refused.text);
+    assert!(
+        refused
+            .text
+            .contains("rerun    ignite test --exact unit:suite::part_1 unit:suite::part_2\n"),
+        "{}",
+        refused.text
+    );
+    let suggested = refused
+        .text
+        .lines()
+        .find_map(|line| line.strip_prefix("rerun    "))
+        .unwrap();
+    let args: Vec<&str> = suggested
+        .strip_prefix("ignite test ")
+        .unwrap()
+        .split_whitespace()
+        .collect();
+    assert_eq!(args[0], "--exact");
+    let selected: Vec<&str> = [
+        "unit:suite::part_1",
+        "unit:suite::part_2",
+        "unit:suite::part_10",
+    ]
+    .into_iter()
+    .filter(|candidate| args[1..].contains(candidate))
+    .collect();
+    assert_eq!(selected, ["unit:suite::part_1", "unit:suite::part_2"]);
+
+    handles.finish(&first, refused);
+    let refusal = world.clock.now();
+
+    world.clock.advance(4.0);
+    let test = start("test");
+    world.clock.advance(6.0);
+    let run = start("run");
+    world.clock.advance(9.0);
+    handles.finish(&test, Reply::text(Exit::Success, "done"));
+    world.clock.advance(5.0);
+    handles.finish(&run, Reply::text(Exit::Success, "done"));
+    world.git.commit_on(
+        std::path::Path::new("/ignite-test-trees/tree-01"),
+        &[("a.txt", "fixed")],
+    );
+    world.clock.advance(6.0);
+
+    let retry = start("land");
+    let landed = super::resumed::run(&world, retry.as_str());
+    assert_eq!(landed.exit, Exit::Success, "{}", landed.text);
+
+    crate::outbox::flush(&open(), world.hub.as_ref()).unwrap();
+    assert_retry_union(&world.hub.hub.stored_records(), refusal, 24.0, 20.0, &[(4.0, 4.0), (30.0, 6.0)], 30.0);
+}
+
+fn assert_retry_union(
+    records: &[ignite_core::protocol::hub::Record],
+    refusal: ignite_core::time::Timestamp,
+    repair_at: f64,
+    repair_wall: f64,
+    expected_waits: &[(f64, f64)],
+    total: f64,
+) {
+    let by_family = |family: &str| -> Vec<(f64, f64, f64)> {
+        records
+            .iter()
+            .filter(|record| record.family.as_deref() == Some(family))
+            .map(|record| {
+                (
+                    record.at.seconds_since(refusal),
+                    record.wall_s,
+                    record.cpu_s,
+                )
+            })
+            .collect()
+    };
+    let repairs = by_family("land:retry-repair");
+    let waits = by_family("land:retry-wait");
+    let expected_waits: Vec<_> = expected_waits
+        .iter()
+        .map(|&(at, wall)| (at, wall, 0.0))
+        .collect();
+    assert_eq!(repairs, [(repair_at, repair_wall, 0.0)]);
+    assert_eq!(waits, expected_waits);
+    let repair_sum: f64 = repairs.iter().map(|r| r.1).sum();
+    let wait_sum: f64 = waits.iter().map(|w| w.1).sum();
+    assert_eq!(repair_sum + wait_sum, total);
 }

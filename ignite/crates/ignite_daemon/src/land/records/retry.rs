@@ -41,25 +41,42 @@ pub(crate) struct RetryGap {
     commands: Vec<Command>,
 }
 
+type Span = (Timestamp, Timestamp);
+
+struct GapSpans {
+    waits: Vec<Span>,
+    covered: Vec<Span>,
+}
+
 impl RetryGap {
     /// Walk commands in start order. The cursor skips all covered time, even
     /// when one command began while another was still running.
-    fn between(
-        from: Timestamp,
-        to: Timestamp,
-        commands: Vec<Command>,
-    ) -> (Self, Vec<(Timestamp, Timestamp)>) {
+    fn between(from: Timestamp, to: Timestamp, commands: Vec<Command>) -> (Self, GapSpans) {
         let mut cursor = from;
         let mut waits = Vec::new();
+        let mut covered: Vec<Span> = Vec::new();
         for command in &commands {
             if command.started > cursor {
                 waits.push((cursor, command.started));
+            }
+            if command.at > command.started {
+                if let Some(last) = covered.last_mut()
+                    && command.started <= last.1
+                {
+                    last.1 = last.1.max(command.at);
+                } else {
+                    covered.push((command.started, command.at));
+                }
             }
             cursor = cursor.max(command.at);
         }
         if to > cursor {
             waits.push((cursor, to));
         }
+        let repair_s: f64 = covered
+            .iter()
+            .map(|(start, end)| end.seconds_since(*start))
+            .sum();
         let unattributed_s: f64 = waits
             .iter()
             .map(|(start, end)| end.seconds_since(*start))
@@ -67,11 +84,11 @@ impl RetryGap {
         let gap = Self {
             from,
             to,
-            repair_s: (to.seconds_since(from) - unattributed_s).max(0.0),
+            repair_s,
             unattributed_s,
             commands,
         };
-        (gap, waits)
+        (gap, GapSpans { waits, covered })
     }
 }
 
@@ -170,29 +187,29 @@ impl RetryRecords {
         })
         .collect();
 
-        let (gap, waits) = RetryGap::between(from, to, commands);
-        if !waits.is_empty() {
-            let queue = || -> Result<()> {
+        let (gap, spans) = RetryGap::between(from, to, commands);
+        if !spans.waits.is_empty() || !spans.covered.is_empty() {
+            let mut queue = || -> Result<()> {
                 let tx = conn
                     .transaction_with_behavior(TransactionBehavior::Immediate)
                     .map_err(|error| Error::Io(error.to_string()))?;
                 if handles::mark_retry_waits(&tx, next.as_str())
                     .map_err(|error| Error::Io(error.to_string()))?
                 {
-                    let waiting_for =
+                    let context = RetryContext {
+                        machine,
+                        ticket: ticket.clone(),
+                        session: session.clone(),
+                        tree: tree.clone(),
+                        ignite: &self.ignite,
+                        queued_at: to,
+                    };
+                    let repair_note =
+                        format!("repair commands after {prior} {ended}, before {next}");
+                    push_spans(&tx, &context, "land:retry-repair", &repair_note, &spans.covered)?;
+                    let wait_note =
                         format!("unattributed time after {prior} {ended}, before {next}");
-                    for (started, at) in waits {
-                        let record = Record {
-                            ticket: Some(ticket.clone()),
-                            session: Some(session.clone()),
-                            tree: Some(tree.clone()),
-                            family: Some("land:retry-wait".to_owned()),
-                            wall_s: at.seconds_since(started),
-                            waiting_for: Some(waiting_for.clone()),
-                            ..Record::timing(machine.clone(), Class::Land, at, self.ignite.clone())
-                        };
-                        crate::outbox::push_record(&tx, &record, to)?;
-                    }
+                    push_spans(&tx, &context, "land:retry-wait", &wait_note, &spans.waits)?;
                 }
                 tx.commit().map_err(|error| Error::Io(error.to_string()))
             };
@@ -202,4 +219,40 @@ impl RetryRecords {
         }
         Ok(Some(gap))
     }
+}
+
+struct RetryContext<'a> {
+    machine: &'a MachineId,
+    ticket: TicketId,
+    session: SessionId,
+    tree: TreeId,
+    ignite: &'a str,
+    queued_at: Timestamp,
+}
+
+fn push_spans(
+    tx: &rusqlite::Connection,
+    context: &RetryContext<'_>,
+    family: &str,
+    note: &str,
+    spans: &[Span],
+) -> Result<()> {
+    for &(started, at) in spans {
+        let record = Record {
+            ticket: Some(context.ticket.clone()),
+            session: Some(context.session.clone()),
+            tree: Some(context.tree.clone()),
+            family: Some(family.to_owned()),
+            wall_s: at.seconds_since(started),
+            waiting_for: Some(note.to_owned()),
+            ..Record::timing(
+                context.machine.clone(),
+                Class::Land,
+                at,
+                context.ignite.to_owned(),
+            )
+        };
+        crate::outbox::push_record(tx, &record, context.queued_at)?;
+    }
+    Ok(())
 }

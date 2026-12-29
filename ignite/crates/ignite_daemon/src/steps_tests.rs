@@ -471,18 +471,50 @@ fn cloud_retry_waits_exclude_repair_commands_and_are_queued_once() {
             .unwrap();
         assert_eq!(serde_json::to_value(restarted).unwrap(), json);
         crate::outbox::flush(&conn(), hub.as_ref()).unwrap();
-        let rows = hub.stored_records();
-        assert_eq!(
-            rows.iter().map(|row| row.wall_s).sum::<f64>(),
-            gap.unattributed_s
+        assert_retry_records(
+            &hub.stored_records(),
+            refused,
+            &gap,
+            overlapping,
         );
-        assert_eq!(rows.len(), 1);
-        assert_eq!(rows[0].family.as_deref(), Some("land:retry-wait"));
-        assert_eq!(rows[0].cpu_s, 0.0);
+    }
+}
+
+fn assert_retry_records(
+    rows: &[ignite_core::protocol::hub::Record],
+    refused: Timestamp,
+    gap: &crate::land::records::RetryGap,
+    overlapping: bool,
+) {
+    let repair_rows: Vec<_> = rows
+        .iter()
+        .filter(|row| row.family.as_deref() == Some("land:retry-repair"))
+        .collect();
+    let wait_rows: Vec<_> = rows
+        .iter()
+        .filter(|row| row.family.as_deref() == Some("land:retry-wait"))
+        .collect();
+    let repair_total: f64 = repair_rows.iter().map(|row| row.wall_s).sum();
+    let wait_total: f64 = wait_rows.iter().map(|row| row.wall_s).sum();
+    assert_eq!(repair_total, gap.repair_s);
+    assert_eq!(wait_total, gap.unattributed_s);
+    assert_eq!(repair_total + wait_total, gap.to.seconds_since(gap.from));
+    assert!(rows.iter().all(|row| row.cpu_s == 0.0));
+    assert_eq!(wait_rows.len(), 1);
+    assert_eq!(
+        wait_rows[0].at.seconds_since(refused),
+        if overlapping { 20.0 } else { 55.0 }
+    );
+    if overlapping {
         assert_eq!(
-            rows[0].at.seconds_since(refused),
-            if overlapping { 20.0 } else { 55.0 }
+            repair_rows
+                .iter()
+                .map(|row| (row.at.seconds_since(refused), row.wall_s))
+                .collect::<Vec<_>>(),
+            [(10.0, 10.0), (55.0, 35.0)]
         );
+    } else {
+        assert!(repair_rows.is_empty());
     }
 }
 

@@ -665,6 +665,38 @@ fn ran_line(run: &CheckRun) -> String {
     format!("{} checks: {verdict}{cache}", run.outcomes.len())
 }
 
+/// Shell-quote `word` with POSIX single quotes when it contains characters outside the safe
+/// bare-word set.
+pub(crate) fn shell_quote(word: &str) -> String {
+    if !word.is_empty()
+        && word.bytes().all(|b| {
+            b.is_ascii_alphanumeric()
+                || matches!(
+                    b,
+                    b'_' | b'.' | b':' | b'/' | b'@' | b'+' | b'=' | b',' | b'-'
+                )
+        })
+    {
+        word.to_owned()
+    } else {
+        format!("'{}'", word.replace('\'', "'\\''"))
+    }
+}
+
+/// Whether `check` needs `--exact` so `ignite test` matches only that check name rather than
+/// a substring, glob or parameterized sibling.
+fn needs_exact(check: &str, outcomes: &[(CheckName, Outcome)]) -> bool {
+    if check.bytes().any(|b| {
+        (!b.is_ascii_alphanumeric() && !matches!(b, b'_' | b'.' | b':' | b'/' | b'-'))
+            || b.is_ascii_digit()
+    }) {
+        return true;
+    }
+    outcomes
+        .iter()
+        .any(|(other, _)| other.as_str() != check && matches(check, other.as_str()))
+}
+
 /// A copy-pasteable `ignite test` command covering up to [`SHOWN_FAILURES`] distinct failed
 /// checks from `run`, in failure order.
 pub(crate) fn rerun_command(run: &CheckRun) -> Option<String> {
@@ -678,7 +710,13 @@ pub(crate) fn rerun_command(run: &CheckRun) -> Option<String> {
             }
         }
     }
-    (!names.is_empty()).then(|| format!("ignite test {}", names.join(" ")))
+    if names.is_empty() {
+        return None;
+    }
+    let exact = names.iter().any(|name| needs_exact(name, &run.outcomes));
+    let flag = if exact { "--exact " } else { "" };
+    let args: Vec<String> = names.iter().map(|name| shell_quote(name)).collect();
+    Some(format!("ignite test {flag}{}", args.join(" ")))
 }
 
 pub(super) fn failure_lines(run: &CheckRun) -> Vec<(String, String)> {
