@@ -19407,15 +19407,6 @@
     ],
     "order": "transform, add -> transform, add, add"
   },
-  "Grub, Storied Matriarch // Grub, Notorious Auntie": {
-    "reason": "wording",
-    "note": "\"It\" refers to the blighted creature, \"~\" refers to the token itself inside its granted trigger, and \"and that's tapped and attacking\" means the same as entering tapped and attacking.",
-    "missing": [
-      "blighted",
-      "creature"
-    ],
-    "extra": []
-  },
   "Lluwen, Imperfect Naturalist": {
     "reason": "wording",
     "note": "Splitting the optional choice from \"put it on top of its owner's library\" means the same as \"then you may put ... from among the milled cards on top of your library\" when you mill from your own library.",
