@@ -28,11 +28,49 @@ pub static CARD: CardDef = Printed::ForumNecroscribe
     .abilities(&[
         Ability::ward(Cost::of_parts(&[CostPart::discard(Filter::Any)])),
         Ability::triggered(&TRIGGER_0)
-        .target(&TargetSpec::one(
-            TargetKind::GraveyardCard,
-            Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
-        ))
-        .effect(&return_to_battlefield(target())),
+            .target(&TargetSpec::one(
+                TargetKind::GraveyardCard,
+                Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
+            ))
+            .effect(&return_to_battlefield(target())),
     ])
     .flavor_words(&[FlavorWord::new(1, "Repartee")])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const SCRIBE: &str = Card::ForumNecroscribe;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("a spell that targets an opponent's creature returns yours")
+            .interaction(&[Card::Murder])
+            .battlefield(P0, &[SCRIBE, Card::Swamp, Card::Swamp, Card::Swamp])
+            .battlefield(P1, &[Prop::GreenCreature])
+            .graveyard(P0, &[Prop::Vanilla])
+            .hand(P0, &[Card::Murder])
+            .actions(&[
+                ME.casts(Card::Murder),
+                ME.targets(Prop::GreenCreature),
+                stack(2),
+                Resolve,
+                ME.controls(Prop::Vanilla, 1),
+                stack(1),
+            ]),
+        Scenario::new("a spell that targets no creature does not trigger repartee")
+            .interaction(&[Card::Blaze])
+            .battlefield(P0, &[SCRIBE, Card::Mountain, Card::Mountain])
+            .graveyard(P0, &[Prop::Vanilla])
+            .hand(P0, &[Card::Blaze])
+            .actions(&[
+                ME.casts(Card::Blaze),
+                ME.x(1),
+                ME.targets_player(THEM),
+                stack(1),
+                Resolve,
+                THEM.life(19),
+                ME.has(Zone::Graveyard, Prop::Vanilla, 1),
+            ]),
+    ];
+}

@@ -28,3 +28,50 @@ pub static CARD: CardDef = Printed::Efflorescence
     .wordings(&[Wording::of(0).refers(&[(0, Reference::That(ReferenceNoun::Creature))])])
     .flavor_words(&[FlavorWord::last(0, "Infusion")])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("after you gain life, the creature also gets trample and indestructible")
+                .interaction(&[Card::Revitalize, Card::Murder])
+                .battlefield(
+                    P0,
+                    &[
+                        Prop::Vanilla,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                    ],
+                )
+                .battlefield(
+                    P1,
+                    &[Prop::GreenCreature, Card::Swamp, Card::Swamp, Card::Swamp],
+                )
+                .hand(P0, &[Card::Revitalize, Card::Efflorescence])
+                .hand(P1, &[Card::Murder])
+                .actions(&[
+                    ME.casts(Card::Revitalize),
+                    Resolve,
+                    ME.casts(Card::Efflorescence),
+                    ME.targets(Prop::Vanilla),
+                    Resolve,
+                    ME.pt(Prop::Vanilla, 4, 3),
+                    ME.passes(),
+                    THEM.casts(Card::Murder),
+                    THEM.targets(Prop::Vanilla),
+                    Resolve,
+                    ME.controls(Prop::Vanilla, 1),
+                    advance_to(1, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.attacks_with(Prop::Vanilla),
+                    THEM.chooses(DecisionKind::Blocker, Prop::GreenCreature),
+                    advance_to(1, TurnStep::PostcombatMain),
+                    THEM.life(18),
+                ]),
+        ];
+}

@@ -13,11 +13,42 @@ pub static CARD: CardDef = Printed::FoolishFate
         .target(&TargetSpec::creature())
         .effect(&sequence(&[
             destroy(target()),
-            if_then(
-                you_gained_life_at_least(1),
-                &lose_life(its_controller(), 3),
-            ),
+            if_then(you_gained_life_at_least(1), &lose_life(its_controller(), 3)),
         ]))])
     .wordings(&[Wording::of(0).refers(&[(0, Reference::That(ReferenceNoun::Creature))])])
     .flavor_words(&[FlavorWord::last(0, "Infusion")])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("after you gain life, the destroyed creature's controller loses 3 life")
+                .interaction(&[Card::Revitalize])
+                .battlefield(
+                    P0,
+                    &[
+                        Prop::Vanilla,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                    ],
+                )
+                .battlefield(P1, &[Prop::GreenCreature])
+                .hand(P0, &[Card::Revitalize, Card::FoolishFate])
+                .actions(&[
+                    ME.casts(Card::Revitalize),
+                    Resolve,
+                    ME.casts(Card::FoolishFate),
+                    ME.targets(Prop::GreenCreature),
+                    Resolve,
+                    THEM.has(Zone::Graveyard, Prop::GreenCreature, 1),
+                    THEM.life(17),
+                    ME.life(23),
+                ]),
+        ];
+}

@@ -21,3 +21,28 @@ pub static CARD: CardDef = Printed::TragedyFeaster
     ])
     .flavor_words(&[FlavorWord::new(1, "Infusion")])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const FEASTER: &str = Card::TragedyFeaster;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("life gained after the trigger, before it resolves, saves the permanent")
+                .interaction(&[Card::Revitalize])
+                .battlefield(P0, &[FEASTER, Card::Plains, Card::Plains])
+                .hand(P0, &[Card::Revitalize])
+                .library(P0, &[Card::Island; 2])
+                .actions(&[
+                    advance_to(1, TurnStep::End),
+                    stack(1),
+                    ME.casts(Card::Revitalize),
+                    Resolve,
+                    Resolve,
+                    ME.controls(FEASTER, 1),
+                    ME.controls(Card::Plains, 2),
+                ]),
+        ];
+}

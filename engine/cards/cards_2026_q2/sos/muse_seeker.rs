@@ -29,3 +29,40 @@ pub static CARD: CardDef = Printed::MuseSeeker
         .refers(&[(0, Reference::That(ReferenceNoun::Spell))])])
     .flavor_words(&[FlavorWord::new(0, "Opus")])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const SEEKER: &str = Card::MuseSeeker;
+
+    /// You cast Blaze, "Blaze deals X damage to any target", and the opus trigger resolves
+    /// above it.
+    const fn blazing(name: &'static str) -> Scenario {
+        Scenario::new(name)
+            .interaction(&[Card::Blaze])
+            .battlefield(P0, &[SEEKER])
+            .battlefield(P0, &[Card::Mountain; 5])
+            .hand(P0, &[Card::Blaze])
+            .library(P0, &[Card::Island; 2])
+    }
+
+    pub const SCENARIOS: &[Scenario] = &[
+        blazing("with four mana spent you draw and then discard").actions(&[
+            ME.casts(Card::Blaze),
+            ME.x(3),
+            ME.targets_player(THEM),
+            Resolve,
+            ME.has_cards(Zone::Hand, 0),
+            ME.has(Zone::Graveyard, Card::Island, 1),
+        ]),
+        blazing("with five mana spent you keep the card").actions(&[
+            ME.casts(Card::Blaze),
+            ME.x(4),
+            ME.targets_player(THEM),
+            Resolve,
+            ME.has_cards(Zone::Hand, 1),
+            ME.has_cards(Zone::Graveyard, 0),
+        ]),
+    ];
+}
