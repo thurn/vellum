@@ -18546,8 +18546,11 @@
   },
   "Rhino, Terrible Trampler": {
     "reason": "wording",
-    "note": "The rendered text says \"any number of up to three target creatures other than ~\" for \"up to three other target creatures\".",
-    "missing": [],
+    "note": "Each target needs at least one of the three counters, so any number of other target creatures is up to three.",
+    "missing": [
+      "3",
+      "up"
+    ],
     "extra": [
       "any"
     ]

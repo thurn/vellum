@@ -16287,5 +16287,31 @@
       "these cases--read the whole text and apply the rules of English to the ",
       "text.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Rhino, Terrible Trampler",
+    "scenario": "generated 13: cast from hand with regeneration shields",
+    "reason": [
+      "The pump subability uses ParentTarget, which walks past the empty ",
+      "counter target group to the destruction target. A Dryad Arbor that ",
+      "regenerates from the destruction gains trample even though it was ",
+      "never chosen for the counters."
+    ],
+    "code": [
+      "forge-gui/res/cardsfolder/r/rhino_terrible_trampler.txt#SVar:DBPump"
+    ],
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
   }
 ]

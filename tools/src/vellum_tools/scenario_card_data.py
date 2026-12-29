@@ -123,10 +123,13 @@ class ScenarioCardData:
         )
         return cast("list[int]", found.get("colors", []))
 
-    def instructions(self, name: str, face: int | None = None) -> list[Json]:
+    def instructions(
+        self, name: str, face: int | None = None, *, ability_kind: str | None = None
+    ) -> list[Json]:
         return [
             i
             for a in self.abilities(name, face)
+            if ability_kind is None or a["kind"] == ability_kind
             for i in cast(list[Json], a.get("instructions", []))
         ]
 
@@ -137,7 +140,7 @@ class ScenarioCardData:
         )
 
     def divided_total(self, name: str, face: int | None = None) -> int | None:
-        for i in self.instructions(name, face):
+        for i in self.instructions(name, face, ability_kind="Spell"):
             if isinstance(total := i.get("divided"), int):
                 return total
         return None

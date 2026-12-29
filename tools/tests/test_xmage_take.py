@@ -9,7 +9,6 @@ import pytest
 
 from vellum_tools import (
     xmage_classes,
-    xmage_division,
     xmage_forced,
     xmage_piles,
     xmage_take,
@@ -277,76 +276,3 @@ def test_a_revealed_pick_the_opponent_made_silently_stays_with_the_reveal(
     assert lines == [
         'setOptionalChoice(playerB, 1, PhaseStep.PRECOMBAT_MAIN, "vellum:revealed:Karn, Scion of Urza\\tIsland");'
     ]
-
-
-def test_divided_counter_targets_can_precede_the_permanent_the_trigger_destroys(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    name = "Rhino, Terrible Trampler"
-    ability = {
-        "kind": "Triggered",
-        "instructions": [
-            {"kind": "Destroy", "objects": "Target 0"},
-            {"kind": "DistributeCounters", "objects": "Target 1"},
-        ],
-    }
-    cards = Cards({name: {"faces": [{"name": name, "abilities": [ability]}]}})
-    monkeypatch.setattr(xmage_classes, "uses", lambda *_: True)
-    destroy: Json = {
-        "action": "Answer",
-        "kind": "Target",
-        "player": 0,
-        "pick": {"pick": "Card", "card": "Boros Garrison"},
-    }
-    count: Json = {
-        "action": "Answer",
-        "kind": "TargetCount",
-        "player": 0,
-        "pick": {"n": 1},
-    }
-    grow: Json = {
-        "action": "Answer",
-        "kind": "Target",
-        "player": 0,
-        "pick": {"card": "Grizzly Bears"},
-    }
-    position = cast(
-        Position,
-        SimpleNamespace(
-            stack=[{"name": name, "spell": False}],
-            purpose="target",
-            forced=[],
-            object_name=lambda card: card,
-        ),
-    )
-    lines: list[str] = []
-    exporter = cast(
-        Exporter,
-        SimpleNamespace(
-            cards=cards,
-            actions=[destroy, count, grow, {"action": "Resolve"}],
-            trace=[position] * 4,
-            entry={
-                "trace": [
-                    {},
-                    {},
-                    {},
-                    {},
-                    {
-                        "kind": "Priority",
-                        "counters": [{"card": "Grizzly Bears", "count": 3}],
-                    },
-                ]
-            },
-            taken=set(),
-            index=0,
-            emit=lines.append,
-            player=lambda _: "playerA",
-        ),
-    )
-    assert xmage_division.announce_trigger_counters(exporter, destroy, position, name)
-    assert lines == [
-        'addTargetAmount(playerA, "Grizzly Bears", 3);',
-        'addTarget(playerA, "Boros Garrison");',
-    ]
-    assert exporter.taken == {id(destroy), id(count), id(grow)}

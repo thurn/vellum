@@ -13547,36 +13547,6 @@
     "gap": "The XMage exporter emits an extra target_skip for Silkguard's optional up-to-X target when no creature is targeted, causing a target count mismatch (expected 0, was 1)."
   },
   {
-    "oracle": "xmage",
-    "card": "Rhino, Terrible Trampler",
-    "scenario": "generated 4: cast from hand",
-    "gap": "XMage is still waiting for the amounts of the distributed counters when the script gives its artifact/land target answer ('Must be target amount, but found unknown target'), so the script's answers do not line up."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Rhino, Terrible Trampler",
-    "scenario": "generated 63: cast and on to the next upkeep from hand with a shield counter",
-    "gap": "XMage is still waiting for the amounts of the distributed counters when the script gives its artifact/land target answer ('Must be target amount, but found unknown target'), so the script's answers do not line up."
-  },
-  {
-    "oracle": "forge",
-    "card": "Rhino, Terrible Trampler",
-    "scenario": "generated 63: cast and on to the next upkeep from hand with a shield counter",
-    "gap": "Forge's harness reports an unscripted divided share for the distributed +1/+1 counters when the exporter does not script the distribution."
-  },
-  {
-    "oracle": "forge",
-    "card": "Rhino, Terrible Trampler",
-    "scenario": "generated 4: cast from hand",
-    "gap": "Forge's harness reports an unscripted divided share for the distributed +1/+1 counters when the exporter does not script the distribution."
-  },
-  {
-    "oracle": "forge",
-    "card": "Rhino, Terrible Trampler",
-    "scenario": "generated 17: cast from hand with regeneration shields",
-    "gap": "Forge's state after resolving Rhino's enters trigger disagrees with the script's PermanentState assertion on Dryad Arbor with regeneration shields."
-  },
-  {
     "oracle": "forge",
     "card": "Casey & Raph, Hotheads",
     "scenario": "Casey & Raph both modes let the opponent cast the exiled card on their turn",
