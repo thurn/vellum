@@ -31,9 +31,11 @@ use crate::save::KindBeforeV10;
 use crate::{Game, SessionError, SessionId};
 
 mod emblems;
+mod modes;
 mod proposals;
 mod seats;
 use emblems::v21_to_v22;
+use modes::v22_to_v23;
 use proposals::v20_to_v21;
 use seats::{humans_to_list, seats_to_lists, v16_to_v17, v17_to_v18, v18_to_v19, v19_to_v20};
 
@@ -45,7 +47,7 @@ pub type Step = fn(Value, &'static CardTable) -> Result<Value, SessionError>;
 pub const CHAIN: [Step; FORMAT_VERSION as usize - 1] = [
     v1_to_v2, v2_to_v3, v3_to_v4, v4_to_v5, v5_to_v6, v6_to_v7, v7_to_v8, v8_to_v9, v9_to_v10,
     v10_to_v11, v11_to_v12, v12_to_v13, v13_to_v14, v14_to_v15, v15_to_v16, v16_to_v17, v17_to_v18,
-    v18_to_v19, v19_to_v20, v20_to_v21, v21_to_v22,
+    v18_to_v19, v19_to_v20, v20_to_v21, v21_to_v22, v22_to_v23,
 ];
 
 /// `file`, a replay file of any version this build knows, in the format it writes. `cards`
@@ -60,7 +62,9 @@ pub fn to_current(file: Value, cards: &'static CardTable) -> Result<ReplayFile, 
             }
         }
     }
-    crate::json::from_value(&upgraded).map_err(|e| bad(&e))
+    let replay: ReplayFile = crate::json::from_value(&upgraded).map_err(|e| bad(&e))?;
+    replay.check_mode()?;
+    Ok(replay)
 }
 
 /// `file` run up `chain`, whose step `i` upgrades version `i + 1`, to the version after its
@@ -220,7 +224,7 @@ fn v6_to_v7(mut file: Value, cards: &'static CardTable) -> Result<Value, Session
         }
     }
     if let Some(start) = unfinished {
-        let old: ReplayFile = crate::json::from_value(&file).map_err(|e| bad(&e))?;
+        let old = for_replay(file.clone())?;
         let (_, view) = Game::replay_exactly(cards, &old, SessionId(0))?;
         if matches!(view.status, crate::Status::Deciding { decision }
             if matches!(decision.kind, crate::protocol::Kind::PaymentPlan | crate::protocol::Kind::ManaPayment))
@@ -414,6 +418,14 @@ fn mark_objects(file: &mut Value, field: &str) {
     }
 }
 
+/// Migrations that replay an older log need today's seat and mode fields.
+fn for_replay(mut file: Value) -> Result<ReplayFile, SessionError> {
+    seats_to_lists(&mut file);
+    humans_to_list(&mut file);
+    modes::name_mode(&mut file)?;
+    crate::json::from_value(&file).map_err(|e| bad(&e))
+}
+
 /// `file`, of version `from`, replayed on this build and recorded again as version `from + 1`:
 /// the log the replay recorded, without what that version lacks (the outcomes of chance unless
 /// `chance`, and turn-start checkpoints).
@@ -423,12 +435,7 @@ fn rerecord(
     from: u8,
     chance: bool,
 ) -> Result<Value, SessionError> {
-    // The file is read as this build's format, whose seats are lists and whose humans' own
-    // entries name their seats.
-    let mut file = file;
-    seats_to_lists(&mut file);
-    humans_to_list(&mut file);
-    let old: ReplayFile = crate::json::from_value(&file).map_err(|e| bad(&e))?;
+    let old = for_replay(file)?;
     if old.format_version != from {
         return Err(SessionError::BadReplay {
             reason: Msg::error_replay_upgrade_mismatch(
