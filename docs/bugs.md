@@ -27,13 +27,13 @@ was not found and fixed in the same session. Newest first.
   ownerless cards in debug builds.
 - With two Islands, a tapped `Molten Slagheap` and `Chromatic Star`, a player
   could pay `{1}{U}{U}` but the solver offered no payment. It treated the Star
-  as redundant because it let the Slagheap pay its activation cost with the
-  mana it was about to produce. The
+  as redundant because it let the Slagheap pay its activation cost with the mana
+  it was about to produce. The
   [fix](https://github.com/thurn/vellum/commit/e2015df2c35c883445fa10015dfa68fa2be90ce3)
   checks activation order when omitting a source and limits the search to the
   counters the plan spends. The `payment_references` scenarios cast
-  `Phantom Warrior` through the Star and `Gray Ogre` without it. Both check
-  that the player keeps one storage counter.
+  `Phantom Warrior` through the Star and `Gray Ogre` without it. Both check that
+  the player keeps one storage counter.
 
 - While writing `Turtles Forever`, a player with `Panglacial Wurm` was offered
   the cast after finding a card, and its costs could mill that card, which still
