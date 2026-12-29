@@ -613,7 +613,7 @@
   },
   {
     "oracle": "xmage",
-    "card": "Dand\u00e2n",
+    "card": "Dandân",
     "scenario": "generated 5: wait for the state condition on the battlefield",
     "gap": "a setup trigger pending at the first main phase"
   },
@@ -837,13 +837,13 @@
     "oracle": "forge",
     "card": "Chrome Mox",
     "scenario": "Chrome Mox imprints Fire and Ice and adds blue or red",
-    "gap": "The Forge harness advances to turn 3 when the scenario activates the mana ability at priority, so its hand and library snapshots include both players\u2019 draws."
+    "gap": "The Forge harness advances to turn 3 when the scenario activates the mana ability at priority, so its hand and library snapshots include both players’ draws."
   },
   {
     "oracle": "forge",
     "card": "Chrome Mox",
     "scenario": "Chrome Mox sees the color Painter adds to its exiled card",
-    "gap": "The Forge harness advances to turn 3 when the scenario activates the mana ability at priority, so its hand and library snapshots include both players\u2019 draws."
+    "gap": "The Forge harness advances to turn 3 when the scenario activates the mana ability at priority, so its hand and library snapshots include both players’ draws."
   },
   {
     "oracle": "forge",
@@ -926,7 +926,7 @@
   {
     "oracle": "forge",
     "card": "Ugin, Eye of the Storms",
-    "scenario": "Ugin's \u221211 lets its controller cast an exiled card without paying",
+    "scenario": "Ugin's −11 lets its controller cast an exiled card without paying",
     "gap": "Forge offers no castable spell for a card its search exiled, so the harness cannot cast it without paying its mana cost."
   },
   {
@@ -3536,19 +3536,19 @@
     "oracle": "xmage",
     "card": "Bloodthorn Flail",
     "scenario": "generated 12: pay exact targeted cost for ability 1 on the battlefield",
-    "gap": "XMage names the equip ability whose cost is \"{3} or discard a card\" `Equip\u2014OneOf`, and the exporter's activate command does not find it."
+    "gap": "XMage names the equip ability whose cost is \"{3} or discard a card\" `Equip—OneOf`, and the exporter's activate command does not find it."
   },
   {
     "oracle": "xmage",
     "card": "Bloodthorn Flail",
     "scenario": "generated 3: activate ability 1 on the battlefield with filter partners",
-    "gap": "XMage names the equip ability whose cost is \"{3} or discard a card\" `Equip\u2014OneOf`, and the exporter's activate command does not find it."
+    "gap": "XMage names the equip ability whose cost is \"{3} or discard a card\" `Equip—OneOf`, and the exporter's activate command does not find it."
   },
   {
     "oracle": "xmage",
     "card": "Bloodthorn Flail",
     "scenario": "Bloodthorn Flail equips by discarding a card",
-    "gap": "XMage names the equip ability whose cost is \"{3} or discard a card\" `Equip\u2014OneOf`, and the exporter's activate command does not find it."
+    "gap": "XMage names the equip ability whose cost is \"{3} or discard a card\" `Equip—OneOf`, and the exporter's activate command does not find it."
   },
   {
     "oracle": "xmage",
@@ -3779,25 +3779,25 @@
   },
   {
     "oracle": "xmage",
-    "card": "\u00c9owyn, Lady of Rohan",
+    "card": "Éowyn, Lady of Rohan",
     "scenario": "generated 59: to BeginningOfCombat of turn 3 on the battlefield with a +1/+1 counter on a creature",
     "gap": "XMage asks first strike or vigilance as a yes or no question and the exporter answers with the keyword's name, which XMage does not read."
   },
   {
     "oracle": "xmage",
-    "card": "\u00c9owyn, Lady of Rohan",
+    "card": "Éowyn, Lady of Rohan",
     "scenario": "generated 104: to BeginningOfCombat of turn 3 and on to the next upkeep on the battlefield with an equipped creature",
     "gap": "XMage asks first strike or vigilance as a yes or no question and the exporter answers with the keyword's name, which XMage does not read."
   },
   {
     "oracle": "forge",
-    "card": "\u00c9owyn, Lady of Rohan",
+    "card": "Éowyn, Lady of Rohan",
     "scenario": "generated 59: to BeginningOfCombat of turn 3 on the battlefield with a +1/+1 counter on a creature",
     "gap": "The Forge script has nothing on the stack where the scenario resolves the beginning of combat trigger."
   },
   {
     "oracle": "forge",
-    "card": "\u00c9owyn, Lady of Rohan",
+    "card": "Éowyn, Lady of Rohan",
     "scenario": "generated 104: to BeginningOfCombat of turn 3 and on to the next upkeep on the battlefield with an equipped creature",
     "gap": "The Forge script has nothing on the stack where the scenario resolves the beginning of combat trigger."
   },
@@ -3821,7 +3821,7 @@
   },
   {
     "oracle": "xmage",
-    "card": "Grishn\u00e1kh, Brash Instigator",
+    "card": "Grishnákh, Brash Instigator",
     "scenario": "the amassed Army's last power still counts once it has died",
     "gap": "The exported test queues the Orc Army token as the target of the opponent's Lightning Bolt and XMage never takes it, so XMage cannot be made to kill the amassed Army in response. Vellum and Forge play the scenario."
   },
@@ -4487,13 +4487,13 @@
     "oracle": "forge",
     "card": "Karn, Living Legacy",
     "scenario": "Karn's emblem taps an artifact to deal 1 damage",
-    "gap": "Forge names the emblem \"Emblem \u2014 Karn, Living Legacy\" and keeps it in the command zone as an effect. The harness looks for the source of an activation by the name Vellum gives it, so it finds none."
+    "gap": "Forge names the emblem \"Emblem — Karn, Living Legacy\" and keeps it in the command zone as an effect. The harness looks for the source of an activation by the name Vellum gives it, so it finds none."
   },
   {
     "oracle": "forge",
     "card": "Karn, Living Legacy",
     "scenario": "Karn's emblem is activated in the opponent's turn, and only by its owner",
-    "gap": "Forge names the emblem \"Emblem \u2014 Karn, Living Legacy\" and keeps it in the command zone as an effect. The harness looks for the source of an activation by the name Vellum gives it, so it finds none."
+    "gap": "Forge names the emblem \"Emblem — Karn, Living Legacy\" and keeps it in the command zone as an effect. The harness looks for the source of an activation by the name Vellum gives it, so it finds none."
   },
   {
     "oracle": "forge",
@@ -4793,7 +4793,7 @@
   {
     "oracle": "xmage",
     "card": "Kaya, Geist Hunter",
-    "scenario": "Kaya's \u22122 and Anointed Procession each double the tokens once",
+    "scenario": "Kaya's −2 and Anointed Procession each double the tokens once",
     "gap": "XMage asks which of the two equivalent token replacement effects to apply first (\"Missing CHOICE def\"); Vellum omits that choice because either order gives the same result."
   },
   {
@@ -8848,14 +8848,14 @@
     "card": "Chandra, the Firebrand",
     "scenario": "generated 114: pay exactly for ability 2 on the battlefield",
     "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
-    "gap": "The exporter does not queue the target answer XMage asks for when the \u22126 ability, which takes a variable number of targets, is activated."
+    "gap": "The exporter does not queue the target answer XMage asks for when the −6 ability, which takes a variable number of targets, is activated."
   },
   {
     "oracle": "xmage",
     "card": "Jace, Memory Adept",
     "scenario": "generated 15: pay exactly for ability 2 on the battlefield",
     "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
-    "gap": "The exporter does not queue the target answer XMage asks for when the \u22127 ability, which takes a variable number of targets, is activated."
+    "gap": "The exporter does not queue the target answer XMage asks for when the −7 ability, which takes a variable number of targets, is activated."
   },
   {
     "oracle": "xmage",
@@ -10003,7 +10003,7 @@
     "oracle": "forge",
     "card": "Ajani Steadfast",
     "scenario": "The emblem before Dictate of the Twin Gods leaves 2 damage, and after it 1",
-    "gap": "Forge names the emblem \"Emblem \u2014 Ajani Steadfast\". The harness's chooseSingleReplacementEffect looks for Vellum's name for it, \"Ajani Steadfast Emblem\", finds neither effect, and leaves the order to Forge's AI, which doubles the damage first."
+    "gap": "Forge names the emblem \"Emblem — Ajani Steadfast\". The harness's chooseSingleReplacementEffect looks for Vellum's name for it, \"Ajani Steadfast Emblem\", finds neither effect, and leaves the order to Forge's AI, which doubles the damage first."
   },
   {
     "oracle": "xmage",
@@ -11011,7 +11011,7 @@
     "oracle": "forge",
     "card": "Jhoira's Timebug",
     "scenario": "You may leave the time counters as they are",
-    "gap": "Forge's script for the card has no Optional parameter, so Forge offers only the two adjustments. Its script cannot answer Vellum\u2019s Decline choice or make Forge leave the counters alone."
+    "gap": "Forge's script for the card has no Optional parameter, so Forge offers only the two adjustments. Its script cannot answer Vellum’s Decline choice or make Forge leave the counters alone."
   },
   {
     "oracle": "xmage",
@@ -11345,13 +11345,13 @@
   },
   {
     "oracle": "xmage",
-    "card": "J\u00f6tun Owl Keeper",
+    "card": "Jötun Owl Keeper",
     "scenario": "generated 16: to Upkeep of turn 4 on the battlefield",
     "gap": "XMage asks for each age counter which of the two colors to pay, as a yes or no, and our script gives no answer, so XMage's player picks a color that the script's mana does not pay for. Vellum pays one hybrid symbol for each counter."
   },
   {
     "oracle": "xmage",
-    "card": "J\u00f6tun Owl Keeper",
+    "card": "Jötun Owl Keeper",
     "scenario": "generated 61: return the source to hand on the battlefield",
     "gap": "XMage asks for each age counter which of the two colors to pay, as a yes or no, and our script gives no answer, so XMage's player picks a color that the script's mana does not pay for. Vellum pays one hybrid symbol for each counter."
   },
@@ -13619,18 +13619,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Gravelgill Scoundrel",
-    "scenario": "generated 27: attack a player with less life",
-    "gap": "The XMage exporter leaves Grizzly Bears untapped when resolving Gravelgill Scoundrel's attack trigger in this scenario; Forge agrees with Vellum."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Gravelgill Scoundrel",
-    "scenario": "generated 39: attack with your creatures on the battlefield with partner into two blockers",
-    "gap": "The XMage exporter leaves Grizzly Bears untapped when resolving Gravelgill Scoundrel's attack trigger in this scenario; Forge agrees with Vellum."
-  },
-  {
-    "oracle": "xmage",
     "card": "Selfless Safewright",
     "scenario": "generated 11: play a land on the battlefield",
     "gap": "The XMage exporter supplies an unexpected choice_skip when playing a land on the battlefield with Selfless Safewright present, causing a choice count mismatch (expected 0, got 1); Forge agrees with Vellum."
@@ -13988,30 +13976,30 @@
     "oracle": "xmage",
     "card": "Gavel of the Righteous",
     "scenario": "With counters and mana, choosing mana leaves the counter",
-    "gap": "XMage names the equip ability whose cost is \"{3} or remove a counter from this Equipment\" `Equip\u2014OneOf`, and the exporter's activate command does not find it."
+    "gap": "XMage names the equip ability whose cost is \"{3} or remove a counter from this Equipment\" `Equip—OneOf`, and the exporter's activate command does not find it."
   },
   {
     "oracle": "xmage",
     "card": "Gavel of the Righteous",
     "scenario": "With counters and mana, choosing remove leaves mana untapped",
-    "gap": "XMage names the equip ability whose cost is \"{3} or remove a counter from this Equipment\" `Equip\u2014OneOf`, and the exporter's activate command does not find it."
+    "gap": "XMage names the equip ability whose cost is \"{3} or remove a counter from this Equipment\" `Equip—OneOf`, and the exporter's activate command does not find it."
   },
   {
     "oracle": "xmage",
     "card": "Gavel of the Righteous",
     "scenario": "With one counter and no mana, equips by removing the counter",
-    "gap": "XMage names the equip ability whose cost is \"{3} or remove a counter from this Equipment\" `Equip\u2014OneOf`, and the exporter's activate command does not find it."
+    "gap": "XMage names the equip ability whose cost is \"{3} or remove a counter from this Equipment\" `Equip—OneOf`, and the exporter's activate command does not find it."
   },
   {
     "oracle": "xmage",
     "card": "Gavel of the Righteous",
     "scenario": "Zero counters equips by paying three mana without a choice",
-    "gap": "XMage names the equip ability whose cost is \"{3} or remove a counter from this Equipment\" `Equip\u2014OneOf`, and the exporter's activate command does not find it."
+    "gap": "XMage names the equip ability whose cost is \"{3} or remove a counter from this Equipment\" `Equip—OneOf`, and the exporter's activate command does not find it."
   },
   {
     "oracle": "forge",
     "card": "Gavel of the Righteous",
     "scenario": "With one counter and no mana, equips by removing the counter",
-    "gap": "Forge names the equip ability as `Equip\u2014 {3}` and the harness does not activate the alternate remove-a-counter payment when no mana is available."
+    "gap": "Forge names the equip ability as `Equip— {3}` and the harness does not activate the alternate remove-a-counter payment when no mana is available."
   }
 ]

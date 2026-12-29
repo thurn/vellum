@@ -5644,6 +5644,26 @@ def test_a_choice_of_another_graveyard_card_is_one_pick_with_no_yes_or_no() -> N
     assert xmage_optional.optional_pick(exporter, name) == (False, "setChoice")
 
 
+@pytest.mark.parametrize("wrapper", ["DoWhenCostPaid", "DoIfCostPaid"])
+def test_optional_tap_cost_asks_yes_or_no_then_set_choice(
+    monkeypatch: pytest.MonkeyPatch, wrapper: str
+) -> None:
+    name = "Made-Up Guide"
+    instructions = [
+        {"kind": "Choose", "player": "You", "objects": "Other", "optional": True},
+        {"kind": "Tap", "objects": "Those"},
+    ]
+    ability = {"index": "Own 0", "kind": "Triggered", "instructions": instructions}
+    faces: card_facts.Json = {name: {"faces": [{"name": name, "abilities": [ability]}]}}
+    exporter = cast(xmage.Exporter, SimpleNamespace(cards=card_facts.Cards(faces)))
+
+    def uses(_card: str, text: str) -> bool:
+        return text in (wrapper, "TapTargetCost")
+
+    monkeypatch.setattr(xmage_optional.xmage_classes, "uses", uses)
+    assert xmage_optional.optional_pick(exporter, name) == (True, "setChoice")
+
+
 def test_a_counted_mana_tap_is_not_replayed_by_an_opponents_grant() -> None:
     cradle, guide = "Gaea's Cradle", "Great Divide Guide"
     cost: card_facts.Json = {"parts": [{"action": "Tap", "of": "This"}]}

@@ -235,6 +235,21 @@ def optional_pick(exporter: Exporter, card: str) -> tuple[bool, str] | None:
                 # "Sacrifice it unless you discard a card" (Argentum Masticore) asks
                 # "Discard a card?" (`chooseUse`) before picking the card to discard.
                 return (True, "setChoice")
+            if (
+                choose["kind"] == "Choose"
+                and choose.get("optional")
+                and move["kind"] == "Tap"
+                and move.get("objects") == "Those"
+                and (
+                    xmage_classes.uses(card, "DoWhenCostPaid")
+                    or xmage_classes.uses(card, "DoIfCostPaid")
+                )
+                and xmage_classes.uses(card, "TapTargetCost")
+            ):
+                # "You may tap another untapped ... When/If you do, ..."
+                # (Meanders Guide, Gravelgill Scoundrel): XMage asks yes or no
+                # (`chooseUse`) before choosing the permanent to tap (`TapTargetCost`).
+                return (True, "setChoice")
     if any(i.get("optional") for i in exporter.cards.hand_exile_choices(card)):
         if xmage_classes.takes_up_to_one(card) or (
             xmage_classes.uses(card, "new TargetCardInHand(0, 1,")
