@@ -7,7 +7,13 @@ const _: () = {
     ));
 };
 
-pub static MODES: &[vellum_module::Mode] = &[module_dandan::MODE];
+#[rustfmt::skip]
+pub static MODES: &[vellum_module::Mode] = &[
+    module_dandan::MODE,
+];
 
 /// Fingerprints of the mode modules enabled on this target.
-pub static MODULE_VERSIONS: &[(&str, &str)] = &[("dandan", env!("VELLUM_MODULE_dandan"))];
+#[rustfmt::skip]
+pub static MODULE_VERSIONS: &[(&str, &str)] = &[
+    ("dandan", env!("VELLUM_MODULE_dandan")),
+];
