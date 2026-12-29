@@ -4982,7 +4982,7 @@ commands = [
   "cargo fmt --check",
   "uv run --quiet --project ../tools mdformat --check --exclude target/** ../docs/ignite.md .",
   "cargo clippy --locked --all-targets --jobs default -- -D warnings",
-  "cargo nextest run --locked --cargo-quiet --workspace --profile express --build-jobs default --test-threads=num-cpus --status-level=fail --final-status-level=fail",
+  "uv run --quiet --no-project python ../tools/src/vellum_tools/ignite/gate_targets.py -- cargo nextest run --locked --cargo-quiet --workspace --profile express --build-jobs default --test-threads=num-cpus --status-level=fail --final-status-level=fail",
 ]
 families = ["ignite", "ignite-lint"]
 inert = ["docs/ignite.md", "data/efficiency-changes.json"]
@@ -4993,6 +4993,8 @@ inert = ["docs/ignite.md", "data/efficiency-changes.json"]
   rebased commit, and pushes from there. It lands when every command exits 0,
   and moves the release ref at once. A failure exits with code 2 and shows the
   end of the command's output.
+- Express uses the gate's Cargo target selector to avoid linking the CLI
+  integration suite. The express profile still selects the tests to run.
 - The commands run as the daemon's own processes, never through a supervisor or
   the scheduler, with `CARGO_BUILD_JOBS`, `RUST_TEST_THREADS`,
   `NEXTEST_TEST_THREADS` and `IGNITE_CORES` set to the machine's express

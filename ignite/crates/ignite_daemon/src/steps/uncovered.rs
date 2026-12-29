@@ -43,10 +43,16 @@ pub(crate) fn express_command(command: &str, cores: u32) -> super::During {
 }
 
 pub(crate) fn nextest_run(command: &str) -> bool {
-    command
-        .split_whitespace()
-        .take(3)
-        .eq(["cargo", "nextest", "run"])
+    let is_run = |command: &str| {
+        command
+            .split_whitespace()
+            .take(3)
+            .eq(["cargo", "nextest", "run"])
+    };
+    is_run(command)
+        || command
+            .split_once(" -- ")
+            .is_some_and(|(_, wrapped)| is_run(wrapped))
 }
 
 /// The original command guard restores the previous step when the process exits.

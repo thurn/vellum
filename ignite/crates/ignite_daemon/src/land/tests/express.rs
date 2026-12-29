@@ -109,33 +109,41 @@ fn released(world: &World) -> Vec<String> {
 
 #[test]
 fn a_landing_that_changes_only_ignite_runs_the_express_commands_instead_of_the_gate() {
-    let lane = Arc::new(FakeExpress::default());
-    let world = express_world(&lane);
-    world.hold("tree-01", "t.1", "local_a", &[("ignite/lib.rs", "new")]);
+    let command = "uv run python select_targets.py -- cargo nextest run --workspace";
+    for file in [
+        "ignite/crates/ignite_cli/src/main.rs",
+        "ignite/crates/ignite_daemon/src/land.rs",
+    ] {
+        let lane = Arc::new(FakeExpress::default());
+        let mut world = express_world(&lane);
+        world.ctx.config.express.as_mut().unwrap().commands = vec![command.to_owned()];
+        world.hold("tree-01", "t.1", "local_a", &[(file, "new")]);
 
-    let reply = world.land_as("tree-01", "local_a");
+        let reply = world.land_as("tree-01", "local_a");
 
-    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
-    assert!(
-        reply
-            .text
-            .contains("express  1 commands passed in 12 s on 3 cores"),
-        "{}",
-        reply.text
-    );
-    assert!(!reply.text.contains("gate     "), "{}", reply.text);
-    let pushes = world.git.pushes();
-    assert_eq!(pushes.len(), 1);
-    // The commands ran in the ticket tree, at the rebased commit, and it pushed from there.
-    assert_eq!(*lane.trees.lock().unwrap(), [pushes[0].0.clone()]);
-    assert!(pushes[0].0.ends_with("tree-01"), "{:?}", pushes[0].0);
-    assert!(world.gate.passes.lock().unwrap().is_empty());
-    // The express commands stand in for the release family, which is not run again.
-    assert!(world.gate.family_runs.lock().unwrap().is_empty());
-    assert_eq!(released(&world), ["release"]);
-    assert_eq!(world.landings().len(), 1);
-    // No landing tree was taken.
-    assert_eq!(world.trees.landing.lock().unwrap().len(), 1);
+        assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+        assert!(
+            reply
+                .text
+                .contains("express  1 commands passed in 12 s on 3 cores"),
+            "{}",
+            reply.text
+        );
+        assert!(!reply.text.contains("gate     "), "{}", reply.text);
+        assert_eq!(*lane.commands.lock().unwrap(), [[command]]);
+        let pushes = world.git.pushes();
+        assert_eq!(pushes.len(), 1);
+        // The commands ran in the ticket tree, at the rebased commit, and it pushed from there.
+        assert_eq!(*lane.trees.lock().unwrap(), [pushes[0].0.clone()]);
+        assert!(pushes[0].0.ends_with("tree-01"), "{:?}", pushes[0].0);
+        assert!(world.gate.passes.lock().unwrap().is_empty());
+        // The express commands stand in for the release family, which is not run again.
+        assert!(world.gate.family_runs.lock().unwrap().is_empty());
+        assert_eq!(released(&world), ["release"]);
+        assert_eq!(world.landings().len(), 1);
+        // No landing tree was taken.
+        assert_eq!(world.trees.landing.lock().unwrap().len(), 1);
+    }
 }
 
 #[test]
@@ -169,9 +177,13 @@ fn express_keeps_release_units_and_leaves_integration_fixtures_to_the_tip_sweep(
     let command = express
         .commands
         .iter()
-        .find(|command| command.starts_with("cargo nextest run "))
+        .find(|command| crate::steps::uncovered::nextest_run(command))
         .unwrap();
     let args: Vec<_> = command.split_whitespace().collect();
+    assert!(
+        args.windows(4)
+            .any(|words| words == ["--", "cargo", "nextest", "run"])
+    );
     assert!(args.contains(&"--workspace"));
     assert!(args.windows(2).any(|pair| pair == ["--profile", "express"]));
 

@@ -15,6 +15,11 @@
     "expect": "down"
   },
   {
+    "label": "Express nextest keeps the workspace test list while dropping the CLI integration test target from its Cargo build.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Client tests and recording audits link only the recorder, replays add the inspector, and frame checks add the allocation gate. Cloud packs can omit the separate boundary build while keeping the client programs and shared Cargo units.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"

@@ -240,6 +240,7 @@ fn status_shows_derived_capacity_and_the_current_fleet_state() {
 fn express_commands_and_the_waits_between_passes_are_recorded_once() {
     use ignite_core::fakes::FakeHub;
 
+    let wrapped = "uv run python select_targets.py -- cargo nextest run";
     let (clock, steps) = registry();
     let hub = Arc::new(FakeHub::default());
     let cache = crate::cache::ResultCache::new(
@@ -258,9 +259,9 @@ fn express_commands_and_the_waits_between_passes_are_recorded_once() {
         clock.advance(2.0);
     }
     {
-        let _command = uncovered::express_command("cargo nextest run", 4);
+        let _command = uncovered::express_command(wrapped, 4);
         clock.advance(68.0);
-        uncovered::nextest_started("cargo nextest run", 4);
+        uncovered::nextest_started(wrapped, 4);
         clock.advance(30.0);
         let running = land.wait_intervals();
         assert_eq!(running[uncovered::EXPRESS_COMMAND].len(), 3);
@@ -295,8 +296,8 @@ fn express_commands_and_the_waits_between_passes_are_recorded_once() {
         commands,
         [
             "2 s: running express command [format] `cargo fmt --check` on 4 cores",
-            "68 s: running express command [nextest-build] `cargo nextest run` on 4 cores",
-            "30 s: running express command [nextest-run] `cargo nextest run` on 4 cores",
+            &format!("68 s: running express command [nextest-build] `{wrapped}` on 4 cores"),
+            &format!("30 s: running express command [nextest-run] `{wrapped}` on 4 cores"),
         ]
     );
     let mut spans: Vec<_> = rows
