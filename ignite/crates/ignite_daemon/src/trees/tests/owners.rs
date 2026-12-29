@@ -87,6 +87,7 @@ fn left_running(
         args: started.args.clone(),
         cwd: started.cwd.clone(),
         env: started.env.clone(),
+        is_running: Box::new(|| true),
         wait: Box::new(move || {
             waits.fetch_add(1, Ordering::SeqCst);
             finished(2)

@@ -26,7 +26,6 @@ pub(in crate::server) fn watch(
     let spawned = std::thread::Builder::new().name(name).spawn(move || {
         let handle = watched;
         loop {
-            std::thread::sleep(shared.watch);
             if shared.server.upgrade().is_none() {
                 return;
             }
@@ -37,19 +36,19 @@ pub(in crate::server) fn watch(
                 Some(child) => child.exited(),
                 None => !crate::verbproc::alive(&shared.home, &handle),
             };
-            if !ended {
-                if let Some(stall) = stall.as_mut() {
-                    stall.look(&shared, &handle);
+            if ended {
+                // The process writes its reply before it exits.
+                if shared.deliver_if_finished(&handle) {
+                    return;
                 }
-                continue;
-            }
-            // The process writes its reply before it exits.
-            if shared.deliver_if_finished(&handle) {
+                let status = child.as_ref().and_then(|child| child.status());
+                died(&shared, &handle, rerun, status);
                 return;
             }
-            let status = child.as_ref().and_then(|child| child.status());
-            died(&shared, &handle, rerun, status);
-            return;
+            if let Some(stall) = stall.as_mut() {
+                stall.look(&shared, &handle);
+            }
+            std::thread::sleep(shared.watch);
         }
     });
     if let Err(error) = spawned {

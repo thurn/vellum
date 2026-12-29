@@ -5425,5 +5425,10 @@
     "label": "Source checks run beside the gate's other listings, so a fixture with source and lint failures ends one unfinished listing build, skips one check that needs it, and reports all three failures.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "Resuming a landing after a daemon restart collects already-finished adopted commands directly without spawning a waiter thread or polling for cancellation, cancels an already-stopped running command before the first poll timeout, and checks verb process completion before sleeping the watch interval.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

@@ -75,6 +75,9 @@ pub struct Previous {
     pub cwd: PathBuf,
     /// The variables the command was started with.
     pub env: Vec<(String, String)>,
+    /// Whether the command may still be running. When this returns `false`, its result is ready
+    /// and [`wait_adopted`] collects it directly without spawning a waiter thread or polling.
+    pub is_running: Box<dyn Fn() -> bool + Send + Sync>,
     /// Blocks until the command has finished and returns its result.
     pub wait: Box<dyn FnOnce() -> RunResult + Send>,
     /// Ends the command and everything it started.
@@ -102,13 +105,14 @@ impl Previous {
             .iter()
             .find(|(name, _)| name == HANDLE_VARIABLE)
             .and_then(|(_, value)| Handle::new(value.as_str()).ok())?;
-        let (waited, ended) = (run.clone(), run.clone());
+        let (waited, ended, running) = (run.clone(), run.clone(), run.clone());
         let marked = spec.clone();
         Some(Previous {
             handle,
             args: spec.args,
             cwd: spec.cwd,
             env: spec.env,
+            is_running: Box::new(move || running.is_running()),
             wait: Box::new(move || waited.wait()),
             end: Box::new(move || {
                 // A supervisor that has exited holds no process group any more, and its ID may
@@ -358,12 +362,24 @@ fn same_dir(a: &Path, b: &Path) -> bool {
 /// Waits for an adopted command, ending it once `stop` turns true, as the supervised launcher
 /// does for a command it started.
 fn wait_adopted(previous: Previous, stop: &dyn Fn() -> bool) -> RunResult {
-    let Previous { wait, end, .. } = previous;
+    let Previous {
+        is_running,
+        wait,
+        end,
+        ..
+    } = previous;
+    if !is_running() {
+        return wait();
+    }
     let (done, result) = mpsc::channel();
     std::thread::spawn(move || {
         let _ = done.send(wait());
     });
     let mut ended = false;
+    if stop() {
+        end();
+        ended = true;
+    }
     loop {
         match result.recv_timeout(CANCEL_POLL) {
             Ok(result) => return result,

@@ -227,6 +227,7 @@ fn restart_during(
                 cwd: spec.cwd.clone(),
                 env: spec.env.clone(),
                 // The supervisor outlived the daemon and its command finished with exit 2.
+                is_running: Box::new(|| false),
                 wait: Box::new(|| passed(2)),
                 end: Box::new(|| {}),
             }

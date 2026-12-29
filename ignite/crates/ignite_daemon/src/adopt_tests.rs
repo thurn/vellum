@@ -44,6 +44,7 @@ fn previous(owner: &str, args: &[&str], exit: i32, waits: &Arc<AtomicUsize>) -> 
         args: spec(args).args,
         cwd: spec(args).cwd,
         env: Vec::new(),
+        is_running: Box::new(|| true),
         wait: Box::new(move || {
             waits.fetch_add(1, Ordering::SeqCst);
             result(exit, "/runs/previous/output.log")
@@ -134,6 +135,7 @@ fn an_adopted_command_is_ended_when_its_caller_cancels() {
         args: spec(&["cargo", "test"]).args,
         cwd: spec(&["cargo", "test"]).cwd,
         env: Vec::new(),
+        is_running: Box::new(|| true),
         wait: Box::new(move || {
             let _ = finished.recv();
             RunResult {
@@ -172,6 +174,7 @@ fn files_an_adopted_command_wrote_reach_the_paths_the_second_run_named() {
             ("IGNITE_RESULTS".to_owned(), first.display().to_string()),
             ("GREETING".to_owned(), "hello".to_owned()),
         ],
+        is_running: Box::new(|| false),
         wait: Box::new(move || {
             std::fs::write(&written, "{\"check\": \"core:a\", \"outcome\": \"pass\"}\n").unwrap();
             result(0, "/runs/previous/output.log")
@@ -390,4 +393,85 @@ fn a_build_cannot_take_a_previous_command_even_with_the_same_handle_directory_an
         assert_eq!(waits.load(Ordering::SeqCst), 0);
         assert_eq!(inner.runs().len(), 3);
     }
+}
+
+#[test]
+fn a_completed_result_at_restart_returns_once_without_polling() {
+    let inner = Arc::new(FakeLauncher::default());
+    inner.script(&["cargo"], result(0, "/runs/new/output.log"));
+    let waits = Arc::new(AtomicUsize::new(0));
+    let ended = Arc::new(AtomicBool::new(false));
+    let polls = Arc::new(AtomicUsize::new(0));
+    let caller = std::thread::current().id();
+    let waited_on = Arc::new(Mutex::new(None));
+    let (waits_clone, ended_clone, waited_on_clone) =
+        (waits.clone(), ended.clone(), waited_on.clone());
+    let done = Previous {
+        handle: handle("L-1"),
+        args: spec(&["cargo", "nextest", "run"]).args,
+        cwd: spec(&["cargo", "nextest", "run"]).cwd,
+        env: Vec::new(),
+        is_running: Box::new(|| false),
+        wait: Box::new(move || {
+            waits_clone.fetch_add(1, Ordering::SeqCst);
+            *waited_on_clone.lock().unwrap() = Some(std::thread::current().id());
+            result(2, "/runs/previous/output.log")
+        }),
+        end: Box::new(move || ended_clone.store(true, Ordering::SeqCst)),
+    };
+    let launcher = AdoptingLauncher::new(inner.clone(), vec![done]);
+    let polls_clone = polls.clone();
+    let adopted = as_handle(Some("L-1"), || {
+        launcher.run_until(&spec(&["cargo", "nextest", "run"]), &move || {
+            polls_clone.fetch_add(1, Ordering::SeqCst);
+            true
+        })
+    });
+    assert_eq!(adopted.exit, Some(2));
+    assert_eq!(waits.load(Ordering::SeqCst), 1);
+    assert_eq!(polls.load(Ordering::SeqCst), 0);
+    assert!(!ended.load(Ordering::SeqCst));
+    assert_eq!(*waited_on.lock().unwrap(), Some(caller));
+    assert!(inner.runs().is_empty());
+    assert_eq!(launcher.waiting(), 0);
+}
+
+#[test]
+fn a_cancelled_running_command_ends_immediately_without_waiting_a_poll_cycle() {
+    let ended = Arc::new(AtomicBool::new(false));
+    let polls = Arc::new(AtomicUsize::new(0));
+    let (release, finished) = std::sync::mpsc::channel::<()>();
+    let flag = ended.clone();
+    let running = Previous {
+        handle: handle("L-2"),
+        args: spec(&["cargo", "nextest", "run"]).args,
+        cwd: spec(&["cargo", "nextest", "run"]).cwd,
+        env: Vec::new(),
+        is_running: Box::new(|| true),
+        wait: Box::new(move || {
+            let _ = finished.recv();
+            RunResult {
+                exit: None,
+                output: PathBuf::from("/runs/previous/output.log"),
+                usage: Usage::default(),
+                hung: false,
+            }
+        }),
+        end: Box::new(move || {
+            flag.store(true, Ordering::SeqCst);
+            let _ = release.send(());
+        }),
+    };
+    let launcher = AdoptingLauncher::new(Arc::new(FakeLauncher::default()), vec![running]);
+    let polls_clone = polls.clone();
+    let result = as_handle(Some("L-2"), || {
+        launcher.run_until(&spec(&["cargo", "nextest", "run"]), &move || {
+            polls_clone.fetch_add(1, Ordering::SeqCst);
+            true
+        })
+    });
+    assert!(ended.load(Ordering::SeqCst));
+    assert_eq!(polls.load(Ordering::SeqCst), 1);
+    assert_eq!(result.exit, None);
+    assert_eq!(launcher.waiting(), 0);
 }
