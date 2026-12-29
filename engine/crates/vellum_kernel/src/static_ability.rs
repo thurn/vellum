@@ -44,8 +44,8 @@ use affected::found_by_the_layers;
 pub use attached::{ATTACHED_TO_IT, attached_to_a, attached_to_it};
 pub(crate) use condition::supported_after_layers as supports_condition;
 pub use condition::{
-    holds, reads_counters, reads_keywords, reads_only_controller, reads_results, shared,
-    state_condition, watched,
+    NamedPlayer, holds, reads_counters, reads_keywords, reads_only_controller, reads_results,
+    shared, state_condition, watched,
 };
 pub use emblems::limits_damage;
 pub(crate) use emblems::{

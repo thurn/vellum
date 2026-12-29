@@ -27,6 +27,7 @@ mod watched;
 
 pub use after_layers::{reads_keywords, reads_only_controller};
 pub(crate) use after_layers::{supported_after_layers, supported_once};
+pub use counted::NamedPlayer;
 use library_top::asked_of_top;
 pub use results::{reads_results, state_condition};
 use turns::{asks_step, asks_turn, during, during_supported, is_turn_of, turn_of};
@@ -43,7 +44,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
                 n,
                 Counted::Permanents(f)
                     | Counted::Others(f)
-                    | Counted::OfHostsController(f)
+                    | Counted::ControlledBy(_, f)
                     | Counted::CounterKinds(f)
                     | Counted::UnlockedDoors(f)
                     | Counted::CountersOn(f, _)
@@ -595,7 +596,9 @@ fn read_amount<L: Layout>(
         Some(Counted::OwnedInExile(of, quality)) => wide(results.exiled_cards(of, quality)),
         Some(Counted::Permanents(filter)) => wide(results.count(filter)),
         Some(Counted::Others(filter)) => wide(results.count_others(filter)),
-        Some(Counted::OfHostsController(filter)) => wide(results.count_of_hosts_controller(filter)),
+        Some(Counted::ControlledBy(whose, filter)) => {
+            wide(results.count_controlled_by(whose, filter))
+        }
         Some(Counted::Life) => s.player(results.you()).life().to_i64(),
         // See CR 103.4: "Each player begins the game with a starting life total of 20.", or of
         // 40 in a Commander game.
