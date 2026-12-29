@@ -53,14 +53,11 @@ impl Policy {
         Ok(policy)
     }
 
-    fn eligible<'a>(
-        &'a self,
-        available: &'a [FormatPick],
-    ) -> impl Iterator<Item = FormatPick> + 'a {
+    fn eligible(&self, available: &[FormatPick]) -> impl Iterator<Item = FormatPick> {
         available
             .iter()
             .copied()
-            .filter(|mode| !self.switched_off.iter().any(|id| id == mode.id()))
+            .filter(move |mode| !self.switched_off.iter().any(|id| id == mode.id()))
     }
 
     fn main_menu(&self, available: &[FormatPick]) -> Vec<FormatPick> {

@@ -177,7 +177,7 @@ impl Client {
         let mut frame = Frame::with_capacity(config.elements, config.draws, config.name_bytes);
         frame.labels = &game_hud::labels::GAME_LABELS;
         let table = Table::new(data, window);
-        let mut features = Box::<Features>::default();
+        let mut features = Box::<features::Features>::default();
         features.mode_menu = menu;
         Self {
             frame,
