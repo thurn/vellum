@@ -61,6 +61,13 @@ unread cards (the nightly sweep samples one in eight).
 `ignite test client-completion --all` plays each moment. Run `client-clippy`
 once, after your last edit.
 
+For routine client edits, leave `client-phone-clippy` to the landing gate on
+macOS or tip verification after a Linux landing. For a phone-specific lint or
+compile failure you need to investigate, use `ignite test` on macOS with the
+affected target, `client-phone-clippy:aarch64-apple-ios` or
+`client-phone-clippy:aarch64-linux-android`. Each check compiles the client
+library and its dependencies for that target.
+
 ## Language and test locales
 
 The Gameplay settings' Language row selects a `Locale`; without a saved choice,

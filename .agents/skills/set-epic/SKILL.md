@@ -347,8 +347,9 @@ wreck the game, such as paying life to death.
 > its acceptance criteria don't ask for it: a daily run counts what has landed.
 > The random games, the full windows and the mutants have tickets of their own.
 >
-> After the last edit, use `ignite test` with `client-clippy:<crate>` and
-> `client-phone-clippy:<crate>` for each client crate the ticket changes.
+> After the last edit, use `ignite test client-clippy:<crate>` for each
+> client crate the ticket changes. Follow the phone Clippy guidance in
+> `client/AGENTS.md`.
 > Leave Pyre to the landing gate for `tier:light` tickets, as described in
 > `AGENTS.md`. Other tickets that change Python run the affected project's
 > Pyre check once after the last edit. `just set check` covers the cards.
