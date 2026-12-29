@@ -59,6 +59,7 @@ are Vanguard's, which is not in the pool.
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 from types import TracebackType
@@ -71,6 +72,7 @@ STORE: Path = paths.REPO / "data" / "card-store.tsv"
 Json = dict[str, object]
 Kind = Literal["card", "token", "printing"]
 KINDS: tuple[Kind, ...] = ("card", "token")
+COLORS = "WUBRG"
 
 
 def key(kind: Kind, name: str) -> str:
@@ -91,6 +93,89 @@ def write(path: Path, lines: Iterable[bytes]) -> None:
     """Writes entries made by `line`, sorted as readers expect."""
     with path.open("wb") as out:
         out.writelines(sorted(set(lines)))
+
+
+def split_face_colors(mana_cost: str) -> list[str]:
+    """The colors in one face's mana cost, including hybrid and Phyrexian symbols."""
+    symbols = {
+        part
+        for symbol in re.findall(r"\{([^}]+)\}", mana_cost)
+        for part in symbol.split("/")
+    }
+    return [color for color in COLORS if color in symbols]
+
+
+def _rules_text(face: Json) -> str:
+    # CR 207.2a: "Reminder text is italicized text within parentheses that
+    # summarizes a rule that applies to that card." Keep intrinsic mana abilities.
+    text = re.sub(r" ?\((?!\{T\}: Add )[^()]*\)", "", str(face.get("oracle_text", "")))
+    return "\n".join(line.strip() for line in text.splitlines() if line.strip())
+
+
+def _expected_colors(
+    record: Json, faces: list[Json], index: int, text: str
+) -> set[str] | None:
+    face = faces[index]
+    if index == 1 and record["layout"] == "flip":
+        # CR 710.1c: "A flip card’s color and mana cost don’t change if the permanent is flipped."
+        return set(cast(list[str], faces[0]["colors"]))
+    # CR 604.3: "Characteristic-defining abilities can add to or override
+    # information found elsewhere on that object."
+    name = face["name"]
+    paragraphs = text.splitlines()
+    if any(line.startswith(f"{name} is all colors.") for line in paragraphs):
+        return set(COLORS)
+    # CR 702.114a: "'Devoid' means 'This object is colorless.'"
+    if any(line.startswith(f"{name} is colorless.") for line in paragraphs) or any(
+        ability.strip().casefold() == "devoid" for ability in re.split(r"[\n,]", text)
+    ):
+        return set()
+    # CR 202.2e: "That object is each color denoted by that color indicator."
+    if "color_indicator" in face:
+        return set(cast(list[str], face["color_indicator"]))
+    # CR 202.2: "An object is the color or colors of the mana symbols in its mana cost".
+    # A face without a cost may get its colors from elsewhere, as a token does.
+    cost = face.get("mana_cost")
+    return set(split_face_colors(str(cost))) if cost else None
+
+
+def face_errors(lines: Iterable[bytes]) -> list[str]:
+    """Checks card, token and extra printing records, skipping their lookup aliases."""
+    problems: list[str] = []
+    seen: dict[str, tuple[str, Json]] = {}
+    for line in lines:
+        raw_key, _, value = line.partition(b"\t")
+        record = cast(Json, json.loads(value))
+        if "alias" in record:
+            continue
+        key = raw_key.decode()
+        faces = cast(list[Json], record["faces"])
+        for index, face in enumerate(faces):
+            name = str(face["name"])
+            colors = set(cast(list[str], face["colors"]))
+            text = _rules_text(face)
+            expected = _expected_colors(record, faces, index, text)
+            if expected is not None and colors != expected:
+                problems.append(
+                    f"{key}, {name}: colors {sorted(colors)}, expected {sorted(expected)}"
+                )
+            if key.startswith("token:"):
+                continue
+            fields: Json = {
+                "mana cost": face.get("mana_cost", ""),
+                "type line": face.get("type_line", ""),
+                "colors": colors,
+                "rules text": text,
+            }
+            first_key, first_fields = seen.setdefault(name, (key, fields))
+            differing = [
+                field for field in fields if fields[field] != first_fields[field]
+            ]
+            if differing:
+                problems.append(
+                    f"{key} and {first_key}: {name} differs in {', '.join(differing)}"
+                )
+    return problems
 
 
 class Store:

@@ -186,6 +186,9 @@
     "tools/tests/test_card_store.py": [
       "data/card-store.tsv"
     ],
+    "tools/tests/test_card_store_validation.py": [
+      "data/card-store.tsv"
+    ],
     "tools/tests/test_card_text.py": [
       "data/catalogs.json"
     ],

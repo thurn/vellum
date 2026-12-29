@@ -39,7 +39,6 @@ from __future__ import annotations
 import argparse
 import csv
 import json
-import re
 import sys
 from collections import Counter, defaultdict
 from collections.abc import Iterable
@@ -57,6 +56,7 @@ from . import (
     scryfall,
     set_groups,
 )
+from .card_store import split_face_colors
 from .deck_printings import DeckPrinting, deck_printings
 from .unprinted_tokens import token_colors, type_line_correction, unprinted_by_maker
 
@@ -523,16 +523,6 @@ def engine_name(name: str, type_line: str, mana_cost: str = "") -> str:
     return name
 
 
-def split_face_colors(mana_cost: str) -> list[str]:
-    """The colors in one half's mana cost, including both colors in a hybrid symbol."""
-    symbols = {
-        part
-        for symbol in re.findall(r"\{([^}]+)\}", mana_cost)
-        for part in symbol.split("/")
-    }
-    return [color for color in "WUBRG" if color in symbols]
-
-
 def store_faces(card: Json, token: bool) -> list[Json]:
     """A record's faces: each one's characteristics (CR 109.3) and the side its image is on."""
     printed = is_printed(card)
@@ -778,6 +768,10 @@ def cards(args: argparse.Namespace) -> int:
         sample(Path(args.sample), bulk, built, pool, args.names)
         print(f"cards: wrote {args.sample}", file=sys.stderr)
         return 0
+    if problems := card_store.face_errors(built.lines):
+        for problem in problems:
+            print(f"cards: {problem}", file=sys.stderr)
+        return 1
     card_store.write(store, built.lines)
     groups = set_groups.update(store.parent / set_groups.GROUPS.name, built.records)
     card_faces = [f for r in built.records for f in cast(list[Json], r["faces"])]

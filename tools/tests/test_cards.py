@@ -5,6 +5,7 @@ data/card-store.tsv, regenerate it with
 `just cards --sample tools/tests/fixtures/scryfall-sample.jsonl "Falling Star" Shahrazad
 "Fire // Ice" "Kemba's Outfitter" "Goblin Bowling Team"`."""
 
+import json
 from pathlib import Path
 from typing import cast
 
@@ -449,6 +450,24 @@ def test_an_inset_spell_uses_the_colors_of_its_own_cost(layout: str) -> None:
         token=False,
     )
     assert [face["colors"] for face in faces] == [["W"], ["G", "W"]]
+
+
+def test_cards_refuses_to_replace_a_store_with_miscolored_adventure(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    bulk = tmp_path / "bulk.jsonl"
+    with bulk.open("w", encoding="utf-8") as out:
+        for card in scryfall.objects(SAMPLE):
+            if card["name"] == "Brazen Borrower // Petty Theft":
+                spell = cast(list[cards.Json], card["card_faces"])[1]
+                spell.update(mana_cost="{R}", colors=["U"])
+            out.write(json.dumps(card) + "\n")
+    store = tmp_path / "store.tsv"
+    original = b"previous store\n"
+    store.write_bytes(original)
+    assert main(["cards", "--bulk", str(bulk), "--store", str(store)]) == 1
+    assert "Petty Theft: colors ['U'], expected ['R']" in capsys.readouterr().err
+    assert store.read_bytes() == original
 
 
 def test_the_forgetful_fish_printings_resolve_and_their_copies_sum_to_the_deck(
