@@ -458,6 +458,36 @@ impl Prompt {
         self == Self::exile_one_of_own()
     }
 
+    /// A choice of a damage source. The count holds the color words after text changes,
+    /// or the type mask with the high bit set. Zero asks for any source.
+    pub fn damage_source(filter: crate::Filter, words: &crate::Words) -> Prompt {
+        let restriction = if let crate::Filter::ColorWords(colors) = filter {
+            u16::from(colors.read(words).0)
+        } else if let crate::Filter::Types(types) = filter {
+            types.0 | Self::SOURCE_TYPES
+        } else {
+            0
+        };
+        Self::new(Purpose::DamageSource).count(restriction)
+    }
+
+    const SOURCE_TYPES: u16 = 1 << 15;
+
+    /// The color or type that qualifies the source in the question.
+    pub fn source_restriction(self) -> Option<crate::Filter> {
+        if self.purpose != Purpose::DamageSource || self.count == 0 {
+            None
+        } else if self.count & Self::SOURCE_TYPES != 0 {
+            Some(crate::Filter::Types(crate::Types(
+                self.count & !Self::SOURCE_TYPES,
+            )))
+        } else {
+            Some(crate::Filter::Colors(crate::Colors(
+                u8::try_from(self.count).ok()?,
+            )))
+        }
+    }
+
     /// Whether to prevent `count` of the damage a source would deal to `player`
     /// ([`Purpose::MayPrevent`]): the most is one more than their seat.
     pub const fn may_prevent(player: crate::ids::Seat, count: u16) -> Prompt {

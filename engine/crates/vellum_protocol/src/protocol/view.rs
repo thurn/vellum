@@ -96,6 +96,9 @@ pub struct PlayerView {
     pub objects: Vec<ObjectView>,
     /// Bottom first.
     pub stack: Vec<StackItem>,
+    /// What still waits for damage from a chosen source.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub damage_effects: Vec<WaitingDamage>,
     /// The viewer's priority stops.
     pub stops: StopsSetting,
     /// What happened since the previous view, oldest first, for animation.
@@ -112,6 +115,15 @@ pub struct PlayerView {
     /// own, and one recorded before scripts were, has none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub script: Option<crate::script::Script>,
+}
+
+/// One inspector line shared by the source and the protected player or permanent.
+/// A source that has left play may no longer have a public card.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct WaitingDamage {
+    pub source: Option<ObjectId>,
+    pub protected: Option<TargetRef>,
+    pub line: Msg,
 }
 
 impl PlayerView {

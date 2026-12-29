@@ -19,8 +19,8 @@ use vellum_messages::Msg;
 
 use glam::Vec2;
 use vellum_protocol::protocol::{
-    DesignationView, Facing, Keyword, ObjectId, ObjectView, PaidCost, PlayerDesignation,
-    PlayerView, RefusalView, SectorView, Side as SeatSide, StackItem, ZoneName,
+    DesignationView, Facing, Keyword, ObjectId, ObjectView, PaidCost, PlayerView, RefusalView,
+    SectorView, Side as SeatSide, StackItem, TargetRef, ZoneName,
 };
 
 use game_table::{
@@ -37,22 +37,29 @@ use kit_ui::input::{FaceId, Rect};
 use kit_ui::layout::{FloatLook, Layer};
 use kit_ui::widgets::tip_label;
 
-/// Shows the public protection of the player on `side`, one of `designations`, in the
+/// Shows the public protection and waiting damage effects of the player on `side` in the
 /// inspector's float. Protection from everything is named rather than a lesser one beside it.
 pub(super) fn show_player_protection(
     layer: &mut Layer,
     profile: Profile<'_>,
     side: SeatSide,
-    designations: &[PlayerDesignation],
+    view: &PlayerView,
+    words: &Words,
 ) {
-    let Some((title, reminder)) = designations
+    let protection = view
+        .players
+        .at(side)
+        .designations
         .iter()
-        .find_map(|shown| Some((shown.title(), shown.protection_reminder()?)))
-    else {
-        return;
-    };
+        .find_map(|shown| Some((shown.title(), shown.protection_reminder()?)));
+    let mut damage = view
+        .damage_effects
+        .iter()
+        .filter(|effect| effect.protected == Some(TargetRef::Player { player: side }))
+        .peekable();
     let compact = profile.size_class() == kit_base::data::profiles::SizeClass::Compact;
-    let mut tip = if compact {
+    let mut tip = if compact && damage.peek().is_none() {
+        let Some((title, _)) = protection else { return };
         tip_label(title.to_owned()).name(title)
     } else {
         let mut panel = tip_label(String::new()).width(size::PROTECTION_TIP_WIDTH);
@@ -60,14 +67,25 @@ pub(super) fn show_player_protection(
         panel.text = None;
         panel.style.direction = Direction::Column;
         let inner = size::PROTECTION_TIP_WIDTH - 2.0 * size::TIP_PADDING_X;
-        panel
-            .child(text(title).style(type_style::TIP).color(color::TEXT))
-            .child(
-                text(reminder)
-                    .style(type_style::TIP)
-                    .color(color::TEXT_DIM)
-                    .width(inner),
-            )
+        if let Some((title, reminder)) = protection {
+            panel = panel.child(text(title).style(type_style::TIP).color(color::TEXT));
+            if !compact {
+                panel = panel.child(
+                    text(reminder)
+                        .style(type_style::TIP)
+                        .color(color::TEXT_DIM)
+                        .width(inner),
+                );
+            }
+        }
+        panel.children(damage.enumerate().map(|(index, effect)| {
+            let line = words.format(&effect.line);
+            text(&line)
+                .style(type_style::TIP)
+                .color(color::TEXT)
+                .width(inner)
+                .name(&(index.to_string() + &line))
+        }))
     };
     let units = profile.data().play.life.orb_scale;
     let gap = crate::art::orb::MARK_HALF * units + Vec2::splat(space::S);
@@ -152,6 +170,7 @@ const RADIUS: f32 = size::INSPECTOR_RADIUS;
 pub struct CardInputs<'a> {
     pub(super) inspected: &'a Inspected,
     pub(super) object: &'a ObjectView,
+    damage: Vec<Msg>,
     name: &'a str,
     pub(super) data: Inspector,
     pub(super) area: Rect,
@@ -187,6 +206,7 @@ pub struct CardInputs<'a> {
 pub struct CardKey {
     inspected: Inspected,
     object: ObjectView,
+    damage: Vec<Msg>,
     data: Inspector,
     area: Rect,
     card: Card,
@@ -278,6 +298,7 @@ impl<'a> CardInputs<'a> {
         Some(Self {
             inspected,
             object,
+            damage: super::note::damage(view, object.slot),
             name,
             data,
             area,
@@ -309,6 +330,7 @@ impl<'a> CardInputs<'a> {
         CardKey {
             inspected: self.inspected.clone(),
             object: self.object.clone(),
+            damage: self.damage.clone(),
             data: self.data,
             area: self.area,
             card: self.card,
@@ -603,7 +625,7 @@ fn sector_line(object: &ObjectView, words: &Words) -> Option<String> {
 fn state(input: &CardInputs<'_>) -> Vec<String> {
     let object = input.object;
     let words = input.words;
-    let mut lines = Vec::new();
+    let mut lines: Vec<_> = input.damage.iter().map(|line| words.format(line)).collect();
     lines.extend(
         object
             .class_level()

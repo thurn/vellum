@@ -23,6 +23,7 @@ use super::{
 };
 
 mod ability_changes;
+mod damage;
 mod drawn;
 mod marks;
 mod objects;
@@ -245,6 +246,7 @@ pub fn player_view_after<L: Layout>(
         _ => None,
     };
     PlayerView {
+        damage_effects: damage::waiting(t, obs),
         settlement: settlement(t, obs),
         status: status_view(t, obs, moment, stops),
         handling,

@@ -103,7 +103,10 @@ pub(super) fn protected_orb_at(view: Option<&PlayerView>, table: &Table, at: Vec
 
 fn has_protection(view: Option<&PlayerView>, side: Side) -> bool {
     view.is_some_and(|view| {
-        view.players
+        view.damage_effects.iter().any(|effect| {
+            effect.protected == Some(vellum_protocol::protocol::TargetRef::Player { player: side })
+        }) || view
+            .players
             .at(side)
             .designations
             .iter()

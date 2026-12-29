@@ -209,6 +209,9 @@ impl Client {
             Nav::NextGroup | Nav::PreviousGroup => {
                 let forward = nav == Nav::NextGroup;
                 let walks = self.walks_groups();
+                if walks && self.step_damage_source(forward) {
+                    return Some(KeyResponse::Handled);
+                }
                 // With one group of targets, as while table objects are not listed, Tab walks
                 // that group's controls in tree order instead.
                 handled(

@@ -4,7 +4,6 @@
 
 use vellum_card::Filter;
 use vellum_card::prompt::Prompt;
-use vellum_card::prompt::Purpose;
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
@@ -39,7 +38,7 @@ pub(crate) fn choose_source<L: Layout>(
     current |=
         (s.command_zone() | s.emblem_slots()).filter(|slot| !s.object(slot).face().is_face_down());
     let current = filter.select(s, game.table(), current, you, &words);
-    let prompt = Prompt::new(Purpose::Choose);
+    let prompt = Prompt::damage_source(*filter, &words);
     if departed.is_empty() {
         if current.is_empty() {
             return Ok(None);

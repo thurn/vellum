@@ -127,7 +127,11 @@ impl Pick {
             // takes them from in its own order.
             (_, PartName::Whether | PartName::Instead)
             | (Purpose::ExileCost | Purpose::ExileOtherCost | Purpose::Delve, _) => from_zone(),
-            (_, PartName::Pick) if departed::offered(purpose, decision) => {
+            // Each off-table button answers immediately. A pick of several cards needs
+            // the ordinary tray so the player can select them together before submitting.
+            (_, PartName::Pick)
+                if table.record.most <= 1 && departed::offered(purpose, decision) =>
+            {
                 Some(Pick::Objects(Box::new(Objects::sources(table, decision))))
             }
             (_, PartName::Pick) if hidden => from_zone(),

@@ -404,7 +404,10 @@ impl Client {
         if nav.prompt_pending.is_some() && open && sheet == (None, None) {
             nav.prompt_pending = None;
             let targets = nav.targets(&self.frame, scope, &scene);
-            if let Some(first) = first_choice(&self.frame, targets) {
+            let first = damage_choices(&self.features.prompts, &self.layer)
+                .and_then(|choices| choices.step(targets, None, true))
+                .or_else(|| first_choice(&self.frame, targets));
+            if let Some(first) = first {
                 nav.focus = Some(Focus::of(&targets[first]));
             }
         }
@@ -575,6 +578,80 @@ fn sheet_of(scope: Scope) -> Option<ElementId> {
     match scope {
         Scope::Screen => None,
         Scope::Within(id) => Some(id),
+    }
+}
+
+/// A damage choice can span both battlefields, the stack and buttons for absent cards.
+/// Keep the prompt's order across those focus groups without changing spatial navigation.
+struct DamageChoices {
+    cards: Vec<ObjectId>,
+    buttons: Vec<ElementId>,
+}
+
+fn damage_choices(
+    prompts: &game_hud::prompts::router::Router,
+    layer: &kit_ui::layout::Layer,
+) -> Option<DamageChoices> {
+    let prompt = prompts.answerable_prompt()?;
+    if !prompt.is(vellum_protocol::prompt::Purpose::DamageSource) {
+        return None;
+    }
+    let cards = prompt
+        .marks
+        .iter()
+        .filter_map(|marked| match marked.on {
+            Subject::Object { slot } if marked.mark == vellum_protocol::script::Mark::Eligible => {
+                Some(slot)
+            }
+            _ => None,
+        })
+        .collect();
+    let buttons = layer.ids_pressing(|action| {
+        matches!(
+            action.downcast_ref::<bar::Message>(),
+            Some(bar::Message::Button(
+                vellum_protocol::prompt::ButtonId::Option { .. }
+            ))
+        )
+    });
+    Some(DamageChoices { cards, buttons })
+}
+
+impl DamageChoices {
+    fn step(&self, targets: &[Target], from: Option<&Target>, forward: bool) -> Option<usize> {
+        let cards = self.cards.iter().filter_map(|slot| {
+            targets
+                .iter()
+                .position(|target| target.place != Place::Layer && target.id.0 == u32::from(slot.0))
+        });
+        let buttons = self.buttons.iter().filter_map(|id| {
+            targets
+                .iter()
+                .position(|target| target.place == Place::Layer && target.id == *id)
+        });
+        let choices: Vec<_> = cards.chain(buttons).collect();
+        let current = from.and_then(|from| {
+            choices.iter().position(|&index| {
+                targets[index].id == from.id && targets[index].place == from.place
+            })
+        });
+        let n = choices.len();
+        match (forward, current) {
+            (true, Some(i)) => choices.get((i + 1) % n),
+            (false, Some(i)) => choices.get((i + n - 1) % n),
+            (true, None) => choices.first(),
+            (false, None) => choices.last(),
+        }
+        .copied()
+    }
+}
+
+impl Client {
+    pub(super) fn step_damage_source(&mut self, forward: bool) -> bool {
+        let Some(choices) = damage_choices(&self.features.prompts, &self.layer) else {
+            return false;
+        };
+        self.focus_by(false, |targets, from| choices.step(targets, from, forward))
     }
 }
 

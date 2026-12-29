@@ -159,3 +159,13 @@ hud-inspector-refusal-defender-needs = Defender needs { $subtype }
 hud-inspector-private = Private Information
 # Arena: as `hud-inspector-private`.
 hud-inspector-private-hidden = Only you can see this card. It's hidden to your opponent.
+
+# Composed from the effect, the chosen source and the recipient, while damage waits.
+hud-inspector-damage-you = you
+hud-inspector-damage-opponent = your opponent
+hud-inspector-damage-any = any recipient
+hud-inspector-damage-previous = the chosen source
+hud-inspector-damage-next = { $card }: The next damage from { $source } to { $player } is prevented.
+hud-inspector-damage-all = { $card }: All damage from { $source } to { $player } is prevented.
+hud-inspector-damage-amount = { $card }: The next { $count } damage from { $source } to { $player } is prevented.
+hud-inspector-damage-redirect = { $card }: Damage from { $source } to { $player } is redirected to { $target }.

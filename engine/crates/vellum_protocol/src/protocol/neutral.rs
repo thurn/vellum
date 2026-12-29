@@ -32,6 +32,7 @@ impl PlayerView {
             battlefield: Vec::new(),
             objects: Vec::new(),
             stack: Vec::new(),
+            damage_effects: Vec::new(),
             stops: StopsSetting {
                 full_control: false,
                 yours: StepSet::default(),

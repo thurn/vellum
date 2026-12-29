@@ -688,3 +688,8 @@ prompt-choose-pile =
     .first = Pile 1
     .second = Pile 2
     .confirm = Choose
+
+# Composed from the asking card and the source its instruction names (CR 609.7a).
+prompt-source-title = { $card }
+prompt-damage-source = Choose a source of damage.
+prompt-restricted-source = Choose { $what }.

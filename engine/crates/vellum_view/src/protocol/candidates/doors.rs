@@ -61,7 +61,7 @@ pub(crate) fn choice_label<L: Layout>(
                 card_label(Some(name))
             })
         }
-        Opt::Number(n) if d.prompt.purpose == Purpose::Choose => {
+        Opt::Number(n) if d.prompt.purpose == Purpose::DamageSource => {
             // Only the old permanent's public name is safe. Its slot may now be a
             // different token or a card in a hidden zone.
             let s = obs.shown();

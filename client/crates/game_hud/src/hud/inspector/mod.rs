@@ -351,10 +351,9 @@ impl StateUpdate<Inspector> for Draw<'_> {
             );
             (true, [Some(inspected.face), other])
         } else if let Some(side) = player {
-            let designations = (self.view).map_or(&[][..], |view| {
-                view.players.at(side).designations.as_slice()
-            });
-            view::show_player_protection(self.layer, self.profile, side, designations);
+            if let Some(view) = self.view {
+                view::show_player_protection(self.layer, self.profile, side, view, self.words);
+            }
             (true, [None, None])
         } else {
             self.layer.float(floats::INSPECTOR, None);

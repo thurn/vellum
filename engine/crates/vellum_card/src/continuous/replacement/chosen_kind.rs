@@ -234,6 +234,7 @@ impl ChosenKind {
             | Purpose::GuessManaValue
             | Purpose::Vote
             | Purpose::Sector
+            | Purpose::DamageSource
             | Purpose::PayCounters
             | Purpose::RemoveCounters
             | Purpose::PayAnyCounters

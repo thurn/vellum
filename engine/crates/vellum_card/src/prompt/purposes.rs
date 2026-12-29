@@ -832,4 +832,7 @@ purposes! {
     /// Alpha, beta or gamma ([`crate::Sector::ALL`]): the sector a creature is assigned to, which
     /// the prompt is about (see CR 704.5u), or about nothing the one an effect acts on.
     Sector = "sector" => Mode,
+    /// A source of damage ([CR 609.7a](https://yawgatog.com/resources/magic-rules/#R6097a)):
+    /// "a permanent; a spell on the stack (including a permanent spell)".
+    DamageSource = "damage-source" => Pick,
 }

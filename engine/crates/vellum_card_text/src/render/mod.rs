@@ -177,6 +177,13 @@ pub use clauses::render_any_number;
 pub use copies::render_form;
 pub use doors::{render_instruction, render_modify_option};
 pub use each_color::render_permanent_of_color;
+/// A damage source with its article, as the card names it before "of your choice".
+pub fn render_damage_source(filter: crate::Filter) -> String {
+    Ctx::bare(AbilityKind::Spell)
+        .noun(filter, filters::Kind::Source)
+        .indefinite(filters::Kind::Source)
+}
+
 pub use filters::{
     render_card_filter, render_card_filter_plural, render_card_filter_with_x,
     render_divided_recipients, render_optional_card_filter, render_optional_target_subject,

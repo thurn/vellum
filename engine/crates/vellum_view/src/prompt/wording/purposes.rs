@@ -147,6 +147,23 @@ impl Holes<'_> {
                 ..Said::default()
             },
             // Composed: the view names the player and the source (`word_selection`).
+            Purpose::DamageSource => {
+                let instruction =
+                    prompt
+                        .source_restriction()
+                        .map_or_else(Msg::prompt_damage_source, |filter| {
+                            Msg::prompt_restricted_source(vellum_card_text::render_damage_source(
+                                filter,
+                            ))
+                        });
+                match self.source {
+                    Some(name) => Said {
+                        subtitle: instruction,
+                        ..Said::picks(Msg::prompt_source_title(name))
+                    },
+                    None => Said::picks(instruction),
+                }
+            }
             Purpose::MayPrevent => Said::may(Msg::prompt_may_prevent_you(count)),
             // Composed: the two kinds are the two buttons.
             Purpose::ChooseLandOrNonland => Said {

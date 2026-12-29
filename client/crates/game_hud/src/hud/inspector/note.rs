@@ -5,7 +5,7 @@ use game_table::words::Words;
 use kit_base::tokens::{color, space, type_style};
 use kit_ui::element::{Element, column, text};
 use vellum_messages::Msg;
-use vellum_protocol::protocol::{CastingName, Facing, ObjectView};
+use vellum_protocol::protocol::{CastingName, Facing, ObjectId, ObjectView, PlayerView, TargetRef};
 
 /// The note under a card of the viewer's library that the opponent cannot see
 /// (`ObjectView::private`), in Arena's words beside a hovered card of a private look
@@ -50,4 +50,15 @@ fn note((title, line): (&Msg, &Msg), inner: f32, words: &Words) -> Element {
                 .color(color::TEXT_DIM)
                 .max_width(inner),
         )
+}
+
+/// A shield is visible on both its chosen source and the permanent it protects.
+pub(super) fn damage(view: &PlayerView, slot: ObjectId) -> Vec<Msg> {
+    view.damage_effects
+        .iter()
+        .filter(|effect| {
+            effect.source == Some(slot) || effect.protected == Some(TargetRef::Object { slot })
+        })
+        .map(|effect| effect.line.clone())
+        .collect()
 }
