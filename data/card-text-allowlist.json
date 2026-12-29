@@ -19871,5 +19871,57 @@
       "up"
     ],
     "order": "vote, reveal, reveal, vote, shuffle, vote -> vote, reveal, reveal, vote, vote"
+  },
+  "Chief Magistrate of Mercadia": {
+    "reason": "wording",
+    "note": "For each creature token you control on the battlefield, its controller creates a token copy of it, which means you create a copy of each creature token you control.",
+    "missing": [],
+    "extra": [
+      "battlefield",
+      "controller"
+    ]
+  },
+  "Homer, the Hermit": {
+    "reason": "wording",
+    "note": "The renderer pluralizes Starfish as Starfishes, naming the same creature subtype.",
+    "missing": [
+      "starfish"
+    ],
+    "extra": [
+      "starfishe"
+    ]
+  },
+  "Uugguu, the Omniplasm": {
+    "reason": "wording",
+    "note": "The renderer prints 'a 2/2 token copy' even though the definition sets Amount::Fixed(2) and CopyChange::PowerToughness(2, 2).",
+    "missing": [
+      "2"
+    ],
+    "extra": []
+  },
+  "Dragon's Smile": {
+    "reason": "wording",
+    "note": "Casting a spell from exile without paying its mana cost means the same as paying {0} rather than paying its mana cost.",
+    "missing": [
+      "pay",
+      "rather",
+      "{0}"
+    ],
+    "extra": [
+      "paying",
+      "without"
+    ]
+  },
+  "Grandmother Goby": {
+    "reason": "wording",
+    "note": "with_saved_count reads Amount::ManaSpent before counter moves the spell, so the renderer prints 'that many' instead of repeating 'a number equal to the amount of mana spent to cast that spell'.",
+    "missing": [
+      "amount",
+      "mana",
+      "spent"
+    ],
+    "extra": [
+      "many"
+    ]
   }
 }
