@@ -551,11 +551,11 @@ def export(
                     continue
                 if (
                     action["action"] == "Resolve"
-                    and purpose == "exiled-piles"
+                    and purpose in ("exiled-piles", "trigger-order")
                     and resolves(steps)
                 ):
-                    # A Resolve at an open pile prompt leaves that prompt open in Vellum.
-                    # Forge needs only the Resolve that began the spell's resolution.
+                    # A Resolve at an open pile prompt or trigger order leaves that prompt
+                    # open in Vellum. Forge needs only the Resolve that began resolution.
                     continue
                 if purpose == "exile-cost" and exiles_as_it_enters(described, stack):
                     # Its controller picks these cards in Forge as the permanent enters.

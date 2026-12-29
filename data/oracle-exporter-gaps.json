@@ -5953,7 +5953,7 @@
   {
     "oracle": "forge",
     "card": "Spectral Adversary",
-    "scenario": "generated 30: cast from hand with exclusive partners",
+    "scenario": "generated 29: cast from hand with exclusive partners",
     "gap": "Forge asks once for the number of times to pay a cost that may be paid any number of times. Vellum asks yes or no before each payment, so the script's answers do not line up."
   },
   {

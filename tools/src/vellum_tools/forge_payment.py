@@ -284,9 +284,15 @@ def resolved_in_cast(
         and actions[at]["action"] == "Answer"
         and trace[at].get("kind") != "Priority"
     ):
-        if trace[at].get("purpose") in ("look", "choose-keyword"):
+        if trace[at].get("purpose") in (
+            "look",
+            "choose-keyword",
+            "attack",
+            "block",
+        ):
             # Forge asks which card to put onto the battlefield or which keyword to grant
-            # while the spell resolves. Reaching that answer already required passing on it.
+            # while the spell resolves. Combat declarations happen after the stack empties.
+            # Reaching that answer already required passing on the spell.
             return 0
         at -= 1
     if (

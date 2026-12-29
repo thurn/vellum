@@ -4431,6 +4431,19 @@ def test_resolve_cast_before_assert_resolves_silent_cast() -> None:
     forge_positions.resolve_cast_before(advanced, {"op": "assert"}, actions, trace, 1)
     assert advanced == [{"op": "advance", "stack": 0}]
 
+    later_phase: list[dict[str, object]] = []
+    later_trace: list[dict[str, object]] = [
+        {"kind": "Priority", "turn": 2, "step": "Upkeep", "stack": []},
+        {"kind": "Priority", "turn": 2, "step": "PrecombatMain", "stack": []},
+    ]
+    forge_positions.resolve_cast_before(
+        later_phase, {"op": "assert"}, actions, later_trace, 1
+    )
+    assert later_phase == [
+        {"op": "resolve", "stack": 1},
+        {"op": "advance", "turn": 2, "phase": "MAIN1"},
+    ]
+
 
 @pytest.mark.parametrize(
     ("choice", "purpose", "expected"),
@@ -4438,6 +4451,8 @@ def test_resolve_cast_before_assert_resolves_silent_cast() -> None:
         ("Target", "target", [{"op": "resolve", "stack": 1, "remaining_stack": 0}]),
         ("ChooseUpTo", "look", []),
         ("Mode", "choose-keyword", []),
+        ("Attacker", "attack", []),
+        ("Blocker", "block", []),
     ],
 )
 def test_assertion_after_a_spell_resolves_silently(

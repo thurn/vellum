@@ -274,6 +274,17 @@ def resolve_cast_before(
             # passed on these triggers before it checked the assertion.
             resolution["remaining_stack"] = remaining
         steps.append(resolution)
+        before = trace[index - 1]
+        after = trace[index]
+        if (
+            "turn" in after
+            and "step" in after
+            and (before.get("turn"), before.get("step"))
+            != (after["turn"], after["step"])
+        ):
+            # Vellum passed through later steps after resolving the spell before checking
+            # this assertion, so advance Forge to that same turn and phase first.
+            steps.append(advance_step(after))
     elif (
         converted["op"] == "resolve"
         and index + 1 < len(trace)
