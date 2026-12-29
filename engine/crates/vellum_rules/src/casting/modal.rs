@@ -256,7 +256,7 @@ pub(super) fn can_choose<L: Layout>(
     let (min_choose, _) = mode_bounds(s, t, modal, player, itself);
     let legal = legal_modes(s, t, modal, player, itself, x, source).count_ones();
     if modal.repeat {
-        legal > 0
+        legal > 0 || min_choose == 0
     } else {
         legal >= u32::from(min_choose)
     }
@@ -588,9 +588,9 @@ pub(super) fn decision<L: Layout>(
     // once it has its fewest modes, so a policy that takes the first answer casts it with its
     // first legal mode only. A spell that may choose more on a condition offers it last, and so
     // does an ability that chooses "up to" a number, whose modes cost nothing more, and a spell
-    // with a budget of pawprints, which would otherwise be cast with no mode.
+    // that may choose no mode (pawprints, "up to" with repeats), else cast with none.
     let done_first = modal.spree
-        || (modal.choose.is_range() && modal.choose.up_to.is_none() && modal.choose.budget == 0);
+        || (modal.choose.is_range() && modal.choose.up_to.is_none() && modal.choose.min > 0);
     let legal = legal_modes(
         s,
         t,

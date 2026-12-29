@@ -161,7 +161,7 @@ impl Malformed {
                 "a prohibition on casting or entering from a zone needs valid source zones and `When::Never`"
             }
             Malformed::ModeRange => {
-                "`Modal.choose` is `ModeCount::exactly(n)` with 1 <= n <= 5 and no more than the modes (unless `repeat`), or `ModeCount::range(1, n)` of a spell of n <= 5 modes (\"Choose one or both\" or \"Choose one or more\"), or `ModeCount::up_to` of the ability's n <= 5 modes, or `ModeCount::pawprints(n)` with n <= 5, `repeating()` and every mode `Mode::pawprints(1..=n)`: file a ticket for any other count"
+                "`Modal.choose` is `ModeCount::exactly(n)` with 1 <= n <= 5 and no more than the modes (unless `repeat`), or `ModeCount::range(1, n)` of a spell of n <= 5 modes (\"Choose one or both\" or \"Choose one or more\"), or `ModeCount::up_to` of the ability's n <= 5 modes, or `ModeCount::range(0, n)` with n <= 5 and `repeating()` (\"Choose up to n\", any mode again), or `ModeCount::pawprints(n)` with n <= 5, `repeating()` and every mode `Mode::pawprints(1..=n)`: file a ticket for any other count"
             }
             Malformed::ChosenAmong => {
                 "`Effect::ChooseValue.among` restricts a card name, or a card type by `Filter::Types` or `Filter::Not` of one, a creature type by `Filter::Not` of one creature type, or a player by `Filter::Whose`: drop it or file a ticket for the missing vocabulary"
