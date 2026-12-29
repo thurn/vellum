@@ -33,7 +33,7 @@ use super::{Snapshot, capacity, history, improvements_due, landed_files};
 
 #[path = "dispatch_idle.rs"]
 mod idle;
-pub use idle::idle_machines;
+pub use idle::{IdleMachines, QuotaWait, idle_machines};
 pub(in crate::routes::dispatch) use idle::{has_usable_provider, offered};
 
 /// A ticket a worker holds, or that is reserved for one.

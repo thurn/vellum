@@ -7,7 +7,7 @@
 //! example because it ran out of trees, started draining or hit a queue backlog) is not mistaken
 //! for idle.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use rusqlite::Connection;
 
@@ -22,7 +22,7 @@ use ignite_core::fleet::{FleetSettings, MachineState};
 use ignite_core::ids::{MachineId, TicketId};
 use ignite_core::mix::ProviderLoad;
 use ignite_core::pins::Pins;
-use ignite_core::plan_usage::Hold;
+use ignite_core::plan_usage::{Hold, model_for_tier, parse_resets_at};
 use ignite_core::protocol::hub::{MachineFree, Room};
 use ignite_core::protocol::machine_state::{MachineSnapshot, StartBlock};
 use ignite_core::shares::Group;
@@ -35,17 +35,36 @@ use ignite_store::hub::{
 use super::super::super::{mix, usage};
 use super::super::held::{self, Paused};
 use super::super::{Snapshot, capacity, history, improvements_due, landed_files};
-use super::Seat;
+use super::{Seat, Waiting};
+
+/// The machines with room for more work, and what usage holds keep from them.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct IdleMachines {
+    /// Sorted by name.
+    pub names: Vec<String>,
+    pub quota: Option<QuotaWait>,
+}
+
+/// Ready tickets that an idle machine would start if a provider's usage limit had not been reached.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct QuotaWait {
+    pub tickets: usize,
+    /// The held providers that could take at least one of the tickets.
+    pub providers: BTreeSet<String>,
+    /// The earliest time one of those providers can take work again, and its name.
+    pub first_reset: Option<(Timestamp, String)>,
+}
 
 /// Active, reporting machines (sorted by name) that could take at least one more ordinary ticket
-/// after all currently waiting eligible tickets are handed out.
+/// after all currently waiting eligible tickets are handed out, and the ready tickets that only a
+/// provider's usage hold keeps from them.
 pub fn idle_machines(
     conn: &Connection,
     now: Timestamp,
     max_age_seconds: f64,
-) -> Result<Vec<String>> {
+) -> Result<IdleMachines> {
     if fleet::fleet_pause(conn, now)? != fleet::FleetPause::None {
-        return Ok(Vec::new());
+        return Ok(IdleMachines::default());
     }
     let mut machines = fleet::machines(conn)?;
     machines.sort_by(|a, b| a.name.cmp(&b.name));
@@ -57,7 +76,7 @@ pub fn idle_machines(
         })
         .collect();
     if reporting.is_empty() {
-        return Ok(Vec::new());
+        return Ok(IdleMachines::default());
     }
 
     let settings = fleet_settings::settings(conn)?;
@@ -65,7 +84,7 @@ pub fn idle_machines(
         .iter()
         .any(|machine| settings.machine(&machine.name).state == MachineState::Active)
     {
-        return Ok(Vec::new());
+        return Ok(IdleMachines::default());
     }
 
     let snapshot = Snapshot::load(conn, now)?;
@@ -88,7 +107,7 @@ pub fn idle_machines(
         frees.push((machine, free));
     }
     if frees.is_empty() {
-        return Ok(Vec::new());
+        return Ok(IdleMachines::default());
     }
 
     let mut seats = Vec::new();
@@ -102,7 +121,7 @@ pub fn idle_machines(
         )?);
     }
 
-    let _ = super::waiting(
+    let (waiting, _) = super::waiting(
         conn,
         &snapshot,
         &landed,
@@ -112,13 +131,70 @@ pub fn idle_machines(
     );
 
     let probe = ordinary_probe(now);
-    let mut idle: Vec<String> = seats
+    seats.retain(|seat| can_take_more(seat, &probe));
+    let quota = quota_wait(&mut seats, &waiting);
+    let mut names: Vec<String> = seats.into_iter().map(|seat| seat.name).collect();
+    names.sort();
+    Ok(IdleMachines { names, quota })
+}
+
+/// Finds the tickets no machine takes that an idle seat would take if one provider's usage holds
+/// were lifted. `None` when there are none, so the machines are idle for another reason.
+fn quota_wait(seats: &mut [Seat<'_>], waiting: &[Waiting]) -> Option<QuotaWait> {
+    let mut quota = QuotaWait::default();
+    for waiting in waiting.iter().filter(|waiting| waiting.next_on.is_none()) {
+        let mut waits = false;
+        for seat in seats.iter_mut() {
+            let Some(ticket) = seat.ready.get(&waiting.id).cloned() else {
+                continue;
+            };
+            let loads = std::mem::take(&mut seat.providers);
+            for load in loads.iter().filter(|load| !load.holds.is_empty()) {
+                seat.providers = vec![ProviderLoad {
+                    holds: Vec::new(),
+                    ..load.clone()
+                }];
+                if super::refusal(seat, false, &ticket).is_some() {
+                    continue;
+                }
+                waits = true;
+                quota.providers.insert(load.name.clone());
+                if let Some(at) = lifts_at(load, seat.free.room.as_ref(), &ticket)
+                    && quota
+                        .first_reset
+                        .as_ref()
+                        .is_none_or(|(first, _)| at < *first)
+                {
+                    quota.first_reset = Some((at, load.name.clone()));
+                }
+            }
+            seat.providers = loads;
+        }
+        quota.tickets += usize::from(waits);
+    }
+    (quota.tickets > 0).then_some(quota)
+}
+
+/// When the last of the provider's holds on the ticket's model resets, or `None` when one of them
+/// gives no time.
+fn lifts_at(load: &ProviderLoad, room: Option<&Room>, ticket: &ReadyTicket) -> Option<Timestamp> {
+    let offer = room?
+        .providers
         .iter()
-        .filter(|seat| can_take_more(seat, &probe))
-        .map(|seat| seat.name.clone())
+        .find(|offer| offer.name == load.name)?;
+    let model = model_for_tier(
+        &load.name,
+        dispatch::label(&ticket.labels, "tier:"),
+        &offer.model_ids,
+        offer.default_model.as_deref(),
+    );
+    let resets: Option<Vec<Timestamp>> = load
+        .holds
+        .iter()
+        .filter(|hold| hold.holds_model(model))
+        .map(|hold| parse_resets_at(hold.resets_at.as_deref()?))
         .collect();
-    idle.sort();
-    Ok(idle)
+    resets?.into_iter().max()
 }
 
 /// The ready tickets the queue offers now, in its order: those of an epic that already has all the

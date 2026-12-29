@@ -383,6 +383,96 @@ fn paused_restricted_blocked_and_held_machines_do_not_alert() {
     assert!(attention(&conn).is_none());
 }
 
+fn hold_provider(conn: &Connection, provider: &str, resets_at: &str) {
+    provider_usage::record(
+        conn,
+        &ProviderSample {
+            machine: "m-j".parse().unwrap(),
+            provider: provider.to_owned(),
+            at: now(),
+            status: "ok".to_owned(),
+            label: Some("Weekly · all models".to_owned()),
+            percent_used: Some(100.0),
+            resets_at: Some(resets_at.to_owned()),
+            note: None,
+        },
+    )
+    .unwrap();
+}
+
+#[test]
+fn tickets_that_wait_for_a_usage_limit_name_the_providers_and_the_first_reset() {
+    let conn = open_hub();
+    let mut settings = FleetSettings::default();
+    for provider in ["claude", "codex", "gemini"] {
+        settings.providers.insert(
+            provider.to_owned(),
+            ProviderSetting {
+                enabled: true,
+                share: 100,
+                stop_percent: 99,
+                ..ProviderSetting::default()
+            },
+        );
+    }
+    conn.execute(
+        "UPDATE meta SET value = ?1 WHERE key = 'fleet'",
+        [serde_json::to_string(&settings).unwrap()],
+    )
+    .unwrap();
+    let recent = Timestamp::parse(RECENT).unwrap();
+    insert_machine(&conn, "m-j", "jarvis", "macos", RECENT);
+    let mut report = capacity_report(8.8, 3, 6);
+    for name in ["codex", "gemini"] {
+        report.providers.push(ProviderCapacity {
+            name: name.to_owned(),
+            ..claude_provider()
+        });
+    }
+    record_capacity(&conn, "m-j", recent, &report);
+    hold_provider(&conn, "claude", "2026-11-20T00:00:00Z");
+
+    // Codex has quota but may not take the ticket, and a usage reset would not help a ticket for
+    // another machine.
+    let no_gemini = r#"["no-provider:codex", "no-provider:gemini"]"#;
+    insert_open_ticket(&conn, "t1", None, no_gemini);
+    insert_open_ticket(
+        &conn,
+        "t2",
+        None,
+        r#"["no-provider:codex", "machine:cygnus"]"#,
+    );
+    let section = attention(&conn).expect("jarvis is idle");
+    assert!(
+        section.contains(
+            "jarvis is idle: it can take more tickets, but 1 ready ticket waits for usage limits \
+             to reset on claude. The reset is Thu Nov 19 4:00 PM Pacific"
+        ),
+        "{section}"
+    );
+
+    // 1795003200 is November 18 at noon UTC: some providers report seconds since the epoch.
+    hold_provider(&conn, "gemini", "1795003200");
+    insert_open_ticket(&conn, "t3", None, r#"["no-provider:codex"]"#);
+    let section = attention(&conn).expect("jarvis is idle");
+    assert!(
+        section.contains(
+            "2 ready tickets wait for usage limits to reset on claude and gemini. \
+             The first reset is gemini, Wed Nov 18 4:00 AM Pacific"
+        ),
+        "{section}"
+    );
+
+    // With no ticket that a reset would free, the machine has nothing eligible.
+    conn.execute("DELETE FROM tickets WHERE id IN ('t1', 't3')", [])
+        .unwrap();
+    let section = attention(&conn).expect("jarvis is idle");
+    assert!(
+        section.contains("but no eligible tickets are available"),
+        "{section}"
+    );
+}
+
 #[test]
 fn a_newer_capacity_report_overrides_an_older_ask_and_legacy_asks_work() {
     let conn = open_hub();

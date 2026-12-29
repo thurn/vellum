@@ -6,6 +6,7 @@
 use rusqlite::Connection;
 
 use ignite_core::fleet::{FleetSettings, MachineState};
+use ignite_core::shutdown::pacific_text;
 use ignite_core::time::Timestamp;
 use ignite_store::hub::{fleet, fleet_settings, provider_usage, tickets, tip_coverage};
 
@@ -14,6 +15,7 @@ use super::components::{self as c, Feed, PageOptions, Tone, esc};
 use super::data::ReadError;
 use super::references::{display_id, ticket_url};
 use super::work_kind::marked_id;
+use crate::routes::dispatch::view::QuotaWait;
 use crate::upkeep::silent;
 
 /// Workers whose command ran, or who stayed silent, longer than this are marked.
@@ -440,23 +442,47 @@ fn idle_machine_items(
         IDLE_MACHINES_KEPT,
         |conn, now| crate::routes::dispatch::view::idle_machines(conn, now, MACHINE_SILENT_SECONDS),
     )?;
-    if idle.is_empty() {
+    if idle.names.is_empty() {
         return Ok(Vec::new());
     }
     let link = c::link(&format!("{root}available"), "Available", None, "");
-    let names = format_machine_list(&idle);
-    let text = if idle.len() == 1 {
-        format!(
-            "{names} is idle: it can take more tickets, but no eligible tickets are available \
-             ({link})"
-        )
+    let names = format_machine_list(&idle.names);
+    let subject = if idle.names.len() == 1 {
+        format!("{names} is idle: it can take more tickets")
     } else {
-        format!(
-            "{names} are idle: they can take more tickets, but no eligible tickets are available \
-             ({link})"
-        )
+        format!("{names} are idle: they can take more tickets")
     };
-    Ok(vec![(Tone::Amber, text)])
+    let why = idle.quota.as_ref().map_or_else(
+        || "no eligible tickets are available".to_owned(),
+        quota_text,
+    );
+    Ok(vec![(
+        Tone::Amber,
+        format!("{subject}, but {why} ({link})"),
+    )])
+}
+
+/// Which held providers the ready tickets wait for, and when the first can take work again.
+fn quota_text(quota: &QuotaWait) -> String {
+    let providers: Vec<String> = quota.providers.iter().cloned().collect();
+    let mut text = format!(
+        "{} for usage limits to reset on {}",
+        if quota.tickets == 1 {
+            "1 ready ticket waits".to_owned()
+        } else {
+            format!("{} ready tickets wait", quota.tickets)
+        },
+        format_machine_list(&providers)
+    );
+    if let Some((at, provider)) = &quota.first_reset {
+        let first = if providers.len() == 1 {
+            "The reset is".to_owned()
+        } else {
+            format!("The first reset is {},", esc(provider))
+        };
+        text.push_str(&format!(". {first} {}", pacific_text(*at)));
+    }
+    text
 }
 
 /// Cloud providers that can start more sessions while no eligible ticket is available for them.
