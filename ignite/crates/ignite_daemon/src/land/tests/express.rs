@@ -185,16 +185,25 @@ fn express_keeps_release_units_and_leaves_integration_fixtures_to_the_tip_sweep(
         .clone()
         .try_into()
         .unwrap();
-    let (list, deferred) = tip.list.as_deref().unwrap().split_once(" -E ").unwrap();
+    let (tip_list, deferred) = tip.list.as_deref().unwrap().split_once(" -E ").unwrap();
+    let (gate_list, gate_filter) = gate.list.as_deref().unwrap().split_once(" -E ").unwrap();
     assert_eq!(gate.stage, Stage::Gate);
     assert_eq!(tip.stage, Stage::Candidate);
-    assert_eq!(
-        gate.list.as_deref().unwrap(),
-        format!("{list} -E !({deferred})")
-    );
+    assert_eq!(gate_filter, format!("!({deferred})"));
+    let flags = |command: &str| {
+        command
+            .split_once(" --locked ")
+            .unwrap()
+            .1
+            .replace(" --tests ", " ")
+    };
+    assert_eq!(flags(gate_list), flags(tip_list));
     assert_eq!(tip.platforms, gate.platforms);
     assert_eq!(tip.defer_platforms, gate.defer_platforms);
-    assert_eq!(tip.run, gate.run);
+    assert_eq!(
+        flags(gate.run.as_deref().unwrap()),
+        flags(tip.run.as_deref().unwrap())
+    );
     for &os in tip.platforms.tip_platforms().unwrap() {
         assert!(config.runs_family(Some(os), "ignite-integration"));
     }

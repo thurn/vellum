@@ -301,6 +301,32 @@ fn an_unkeyed_train_pass_reports_incomplete_inputs_for_repair() {
     assert!(run.input_hashes.contains_key(&name("unit:b")));
 }
 
+/// Stubs the release family's `cargo nextest` commands for `ScriptLauncher`,
+/// returning literal input paths declared in the manifest so the fake repo tracks them.
+fn release_family_for_fake_launcher(manifest: &mut Manifest) -> Vec<String> {
+    let release = manifest.families.get_mut("ignite").unwrap();
+    assert_eq!(
+        release.family.adapter,
+        ignite_core::manifest::Adapter::Nextest
+    );
+    let extra_inputs = release
+        .family
+        .inputs
+        .iter()
+        .filter_map(|input| match input {
+            ignite_core::manifest::InputPattern::Path(path) if !path.contains('*') => {
+                Some(path.clone())
+            }
+            _ => None,
+        })
+        .collect();
+    // ScriptLauncher stubs `cargo nextest` directly instead of running a wrapper
+    // script from the repository. Keep the manifest's real inputs and build needs.
+    release.family.list = Some("cargo nextest list {packages}".into());
+    release.family.run = Some("cargo nextest run {packages}".into());
+    extra_inputs
+}
+
 /// Use the release declaration from this checkout. One daemon test reads
 /// the repository policy and the other uses a temporary repository.
 #[test]
@@ -311,6 +337,7 @@ fn a_release_retry_runs_only_the_tests_that_read_the_changed_file() {
     world.ctx.config.repository.release_family = Some("ignite".into());
     let settings = &mut Arc::get_mut(&mut world.checks).unwrap().settings;
     settings.manifest = super::repository_platforms::repository_manifest();
+    let extra_inputs = release_family_for_fake_launcher(&mut settings.manifest);
     let mut trees = FakeTrees::new(&world.dir, &[]);
     trees
         .graph
@@ -330,9 +357,15 @@ fn a_release_retry_runs_only_the_tests_that_read_the_changed_file() {
         "ignite.toml",
         ".gitignore",
         "ignite/.cargo/config.toml",
-    ] {
-        trees.tracked.push(path.to_owned());
-        world.git.set_object(path, oid('a'));
+    ]
+    .into_iter()
+    .map(str::to_owned)
+    .chain(extra_inputs)
+    {
+        if !trees.tracked.contains(&path) {
+            trees.tracked.push(path.clone());
+            world.git.set_object(&path, oid('a'));
+        }
     }
     world
         .git
