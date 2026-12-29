@@ -72,8 +72,7 @@ harness_paths = [
 # pushed to the release ref (`repository.release`) by hand instead. A landing whose every changed
 # file matches `paths` runs these commands in its own ticket tree, side by side with others, on
 # reserved express cores. When the commands pass, Ignite pushes and moves the release ref.
-# The commands are those of the `ignite` and `ignite-lint` families (ignite/checks/rest.toml):
-# the whole workspace's tests, because `cargo test -p ignite_daemon` alone once missed a failing
+# Express tests span the workspace because `cargo test -p ignite_daemon` alone once missed a failing
 # test in `ignite_core`. They run under cargo-nextest, which runs every test binary at once and
 # reads its thread count from the `NEXTEST_TEST_THREADS` the daemon sets; `cargo test` ran the
 # binaries one after another. Ignite's test build is about 56 CPU-seconds with the tree's target
@@ -108,7 +107,7 @@ commands = [
   "cargo clippy --locked --all-targets --jobs default -- -D warnings",
   # The `express` profile (ignite/.config/nextest.toml) kills a test after 120 s, so a hung test
   # fails in about two minutes with its name instead of holding the landing to the verb limit.
-  # It also leaves out the few tests that take over 3 s, which the `ignite` family runs in tip
+  # It also leaves out the few tests that take over 3 s, which the two test families run in tip
   # verification: with them the test run took 90 to 96 s under load whatever the thread count.
   # `--test-threads=num-cpus` runs as many tests at once as the machine has cores, whatever the
   # `NEXTEST_TEST_THREADS` the daemon sets from the express cores: the tests mostly wait for the
@@ -1305,7 +1304,7 @@ os = "macos"
 lacks = ["person"]
 families = [
   "rust", "doctests", "clippy", "rust-format", "ignite", "ignite-lint", "ignite-clippy", "source", "phase-drafts-borrowed", "phase-drafts-compile", "phase-drafts-daily", "markdown",
-  "repository", "commit", "black", "pytest", "pyre", "client-format", "client-source", "client-boundary", "ignite-platform",
+  "repository", "commit", "black", "pytest", "pyre", "client-format", "client-source", "client-boundary", "ignite-platform", "ignite-integration",
   "native-app", "native-swap", "native-package", "native-ios", "native-android",
   "allocations", "card-text", "card-scenarios", "script", "script-fixtures", "scale", "iroh", "fuzz", "exhaust",
   "oracle", "oracle-generated", "oracle-nightly", "recording-references",
@@ -1358,7 +1357,7 @@ tip_build_cores = 6
 landing_trees = 4
 families = [
   "rust", "doctests", "clippy", "rust-format", "ignite", "ignite-lint", "ignite-clippy", "source", "phase-drafts-borrowed", "phase-drafts-compile", "phase-drafts-daily", "markdown",
-  "repository", "commit", "black", "pytest", "pyre", "client-format", "client-source", "client-boundary", "ignite-platform",
+  "repository", "commit", "black", "pytest", "pyre", "client-format", "client-source", "client-boundary", "ignite-platform", "ignite-integration",
   "native-android",
   "counts", "allocations", "card-text", "card-scenarios", "script", "script-fixtures", "scale", "iroh", "fuzz", "exhaust",
   "oracle", "oracle-generated", "oracle-nightly", "recording-references",
@@ -1368,7 +1367,7 @@ families = [
   "client-windows-package", "client-windows-swap",
 ]
 tip_families = [
-  "counts", "ignite", "ignite-platform", "ignite-clippy",
+  "counts", "ignite", "ignite-platform", "ignite-integration", "ignite-clippy",
   "client-clippy", "client-platform-test",
   "client-gate", "client-interface-frame-limits", "client-frame-trend", "client-frame-counts",
   "client-startup-counts", "client-windows-build", "client-windows-test", "client-windows-smoke",

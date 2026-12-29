@@ -34,13 +34,12 @@ slow-timeout = { period = "60s", terminate-after = 10 }
 # The express lane leaves out the tests that took over 3 s each. On 2026-11-19, at a load average
 # of about 20, the workspace's 1638 tests took 257 s on one thread, and these ten took 121 s of
 # it; the build through the wrapper alone took 51 s. With them, the test run took 90 to 96 s on 3
-# or 12 threads, at least as long as the slowest; without them, 14 to 17 s on 12. The `ignite` family still runs every one of them, in
-# tip verification and in the gate of any landing that is not express, so a change that breaks
-# one is caught there before `master` moves. A new slow test belongs here too.
+# or 12 threads, at least as long as the slowest; without them, 14 to 17 s on 12. Tip verification runs all of them across
+# `ignite` and `ignite-integration`. A new slow test belongs here too.
 #
 # The `express` filter below names tests relative to their binary: the `integration` binary of
 # `ignite_cli` is `binary_id(ignite_cli::integration)`, so its restart test is `restart::...` here and
-# `ignite_cli::integration::restart::...` in the `ignite` family's listing.
+# `ignite_cli::integration::restart::...` in the `ignite-integration` listing.
 #
 # Later on 2026-11-19, at a load average of 46 to 62, the express run took 26 to 61 s, and three
 # more tests were always the slowest: the two `supervise::grants` tests that drive a Cargo

@@ -5121,15 +5121,14 @@ inert = ["docs/ignite.md", "data/efficiency-changes.json"]
 - The `express` profile leaves out the tests that took over 3 s each, by name.
   On 2026-11-19, at a load average of about 20, the workspace's 1638 tests took
   257 s on one thread, and ten of them took 121 s of it. With them the test run
-  took 90 to 96 s, and the slowest of them alone took 51 s. The `ignite` profile
-  runs every test, so tip verification and the gate of a landing that is not
-  express still run the slow ones, and a change that breaks one is caught before
-  `master` moves. Later that day, at a load average of 46 to 62, the run took 26
-  to 61 s, set each time by three more tests: two that drive a Cargo stand-in
-  through a growing grant (20 to 58 s) and one that runs a new script, which
-  takes under a second alone but waited 13 to 25 s for macOS to check it behind
-  the other tests' new executables. Without them it took 18 to 19 s at a load
-  average of 32 to 40.
+  took 90 to 96 s, and the slowest of them alone took 51 s. Tip verification
+  runs the slow tests across the `ignite` and `ignite-integration` families.
+  Later that day, at a load average of 46 to 62, the run took 26 to 61 s, set
+  each time by three more tests: two that drive a Cargo stand-in through a
+  growing grant (20 to 58 s) and one that runs a new script, which takes under a
+  second alone but waited 13 to 25 s for macOS to check it behind the other
+  tests' new executables. Without them it took 18 to 19 s at a load average of
+  32 to 40.
 - The nextest command passes `--test-threads=num-cpus`, which overrides the
   `NEXTEST_TEST_THREADS` above: the tests mostly wait for the processes and
   `git` commands they start, so threads beyond the express cores cost little
@@ -5143,10 +5142,12 @@ inert = ["docs/ignite.md", "data/efficiency-changes.json"]
   every test binary once to list its tests. On 2026-11-19 a one-line daemon edit
   relinked 11 test binaries, and their first runs took about 20 s of the test
   command before any test started.
-- The commands are what the `ignite` family (every test, under cargo-nextest)
-  and the `ignite-lint` family (`cargo fmt` and clippy) run. Those families
-  still run in the gate when a change to Ignite lands together with other files,
-  and in tip verification.
+- Outside express, the `ignite` family checks the release. The CLI integration
+  suite and selected daemon tests for worktrees, concurrent builds, disk
+  pressure and network retries run at the tip in `ignite-integration`. The
+  release can reach workers before those tests finish. Both families use
+  `ignite-tests` and list complementary sets of tests. To request both, run
+  `ignite test ignite: ignite-integration:`.
 - The `[express]` section that `ignite check`, `ignite test` and `ignite land`
   use is the one in the `ignite.toml` of the tree they run in (for a landing,
   the ticket tree after the rebase, which is the commit that lands). The
@@ -11587,20 +11588,20 @@ How the machines divide verification:
   take its tickets while tip verification still runs it on cygnus, not on the
   slower Macs. The `counts` family checks the champion benchmark's instructions
   in Lima on macOS, and `client-frame-counts` counts frames in the same guest.
-  The `ignite` family, every test of Ignite's workspace, must pass on macOS and
-  Linux, with Linux deferred: after a landing from a Linux cloud session, tip
-  verification runs it on a Mac before `master` moves, and cygnus runs it after
-  a landing from a Mac without holding `master` back. Until December 2026 one
-  pass on any system was enough, so on December 23 a Linux session landed a test
-  that failed on every Mac, and no Mac ran it until a later landing was refused.
-  The `ignite-platform` family covers Ignite code that behaves differently
-  across operating systems, on Linux and Windows, both deferred. The Macs verify
-  native desktop startup, Android builds and iOS Simulator builds. Cygnus
-  verifies the families that list Linux. No machine runs Windows since cygnus
-  moved to Ubuntu in 2026-12, and every family that lists `windows` defers it.
-  The `client-windows-build` family cross-builds the desktop client for Windows
-  on Linux (`just windows-setup` installs the tools), so a Windows compile or
-  link error is found, but nothing runs on Windows.
+  The `ignite` and `ignite-integration` families cover Ignite's workspace on
+  macOS and Linux. After a landing from a Linux cloud session, tip verification
+  runs them on a Mac before `master` moves, and cygnus runs them after a landing
+  from a Mac without holding `master` back. Until December 2026 one pass on any
+  system was enough, so on December 23 a Linux session landed a test that failed
+  on every Mac, and no Mac ran it until a later landing was refused. The
+  `ignite-platform` family covers Ignite code that behaves differently across
+  operating systems, on Linux and Windows, both deferred. The Macs verify native
+  desktop startup, Android builds and iOS Simulator builds. Cygnus verifies the
+  families that list Linux. No machine runs Windows since cygnus moved to Ubuntu
+  in 2026-12, and every family that lists `windows` defers it. The
+  `client-windows-build` family cross-builds the desktop client for Windows on
+  Linux (`just windows-setup` installs the tools), so a Windows compile or link
+  error is found, but nothing runs on Windows.
 - A family is portable unless what it checks depends on the system it runs on,
   and each family that keeps a platform list says in its comment what differs on
   each system it lists. What keeps a list: the compile and clippy of

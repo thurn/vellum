@@ -67,10 +67,22 @@ def test_a_change_under_ignite_selects_only_ignites_families() -> None:
             for i in family["inputs"]
         ):
             selected.add(name)
-    expected = {"ignite", "ignite-platform", "ignite-lint"}
+    expected = {"ignite", "ignite-integration", "ignite-platform", "ignite-lint"}
     if any("ignite-clippy" in d.get("family", {}) for d in declared):
         expected.add("ignite-clippy")
     assert selected == expected
+
+
+def test_ignite_tip_lists_exactly_the_tests_left_out_of_the_release() -> None:
+    families = tomllib.loads((CHECKS / "rest.toml").read_text())["family"]
+    release = families["ignite"]
+    tip = families["ignite-integration"]
+    assert release["stage"] == "gate"
+    assert tip["stage"] == "candidate"
+    for key in ("needs", "platforms", "defer_platforms", "run", "inputs"):
+        assert tip[key] == release[key]
+    command, selection = tip["list"].split(" -E ")
+    assert release["list"] == f"{command} -E !({selection})"
 
 
 def card(name: str) -> str:
