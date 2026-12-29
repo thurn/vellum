@@ -8,7 +8,6 @@ import re
 import shutil
 import subprocess
 import sys
-import tomllib
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
@@ -17,18 +16,25 @@ from ..client import gate, pack, purity
 from ..client import paths as client_paths
 from ..system import WINDOWS, exe, write_atomic_text
 from . import Listed, Result, listed, report
-from .client_build import build, nextest, recordings, recordings_selection, run_out
+from .client_build import FRAME_FAMILIES, HEADLESS_BUILDS, RECORDING_FAMILIES
+from .client_build import FRAME_LIMITS_FAMILY, INTERFACE_FAMILY, NIGHTLY_INTERFACE
+from .client_build import (
+    build,
+    nextest,
+    recording_inputs,
+    recordings,
+    recordings_selection,
+    run_out,
+)
 from .rust import asked, clippy_command, clippy_env, parse_packages, unformatted
 from .rust import clippy_run as run_clippy
 
 WORKSPACE: Path = client_paths.WORKSPACE
 # The folder of the programs a check runs. The `test` profile builds into client/target/debug, as
 # `dev` does, and Ignite gives a check a copy of that folder's programs that no build replaces
-# while the check runs. Both client products copy `record`, so it finds the copy of either.
+# while the check runs. Each product copies `record` beside any other program it needs.
 DEBUG: Path = paths.built_program(paths.REPO, "client/target/debug/record").parent
 
-# The crates that build `record`, `client` and `gate`.
-RECORDING_CRATES: tuple[str, ...] = ("vellum_inspect", "vellum_record")
 CARDS: Path = paths.REPO / "engine" / "cards"
 DECKS: Path = paths.REPO / "docs" / "sample-decks"
 # The keys of `vellum_card_names::decks::TEST_DECKS`: each names the deck file
@@ -44,46 +50,11 @@ TEST_DECKS: tuple[str, ...] = (
     "legacy-doomsday",
 )
 
-INTERFACE_FAMILY = "client-interface"
-NIGHTLY_INTERFACE = "client-interface-nightly"
-FRAME_LIMITS_FAMILY = "client-interface-frame-limits"
 FRAME_LIMITS = f"{FRAME_LIMITS_FAMILY}:corpus"
 BUDGET_SUITES: dict[str, str] = {
     FRAME_LIMITS_FAMILY: FRAME_LIMITS,
     "client-gate": "client-gate:boards",
 }
-
-
-# What a recording reads.
-
-
-RECORDING_FAMILIES: tuple[str, ...] = (
-    NIGHTLY_INTERFACE,
-    INTERFACE_FAMILY,
-    FRAME_LIMITS_FAMILY,
-    "client-corpus",
-    "client-corpus-coverage",
-    "client-gate",
-    "client-frame-counts",
-    "client-frame-trend",
-)
-
-
-def recording_inputs(repo: Path) -> list[str]:
-    """Check that replay families inherit the recorder and inspector's library inputs."""
-    manifest = tomllib.loads((repo / "ignite/checks/client.toml").read_text())
-    product_inputs = set(manifest["product"]["client-headless"]["inputs"])
-    required = {f"crate-lib:{crate}" for crate in RECORDING_CRATES}
-    found = [
-        f"ignite/checks/client.toml: product.client-headless is missing {pattern}"
-        for pattern in sorted(required - product_inputs)
-    ]
-    for name in RECORDING_FAMILIES:
-        if "client-headless" not in manifest["family"][name].get("needs", []):
-            found.append(
-                f"ignite/checks/client.toml: {name} must need the client-headless product"
-            )
-    return found
 
 
 def card_names() -> dict[str, str]:
@@ -723,8 +694,12 @@ def dispatch(args: list[str]) -> int:
         and args[0] not in ("client-corpus", "client-corpus-coverage")
     )
     if lists_recordings or runs_recordings:
-        if lists_recordings and not exe(DEBUG / "record").is_file():
-            built = build(to_stderr=True, headless=True)
+        frame = args[0] in FRAME_FAMILIES
+        if lists_recordings and not all(
+            exe(DEBUG / name).is_file()
+            for name in ("record", "gate" if frame else "client")
+        ):
+            built = build(to_stderr=True, product="frames" if frame else "headless")
             if built != 0:
                 return built
         interface = args[0] in (INTERFACE_FAMILY, NIGHTLY_INTERFACE)
@@ -778,8 +753,8 @@ def command(args: list[str], *, inventory: list[str] | None = None) -> int:
 
             print(json.dumps(interface_groups(paths.REPO)))
             return 0
-        case ["headless"]:
-            return build(headless=True)
+        case [product] if product in HEADLESS_BUILDS:
+            return build(product=product)
         case ["tests", "cargo", "nextest", "run", *rest]:
             return nextest(DEBUG, ["cargo", "nextest", "run", *rest])
         case ["build"]:

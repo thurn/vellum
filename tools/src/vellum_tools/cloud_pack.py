@@ -50,12 +50,12 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 if not TYPE_CHECKING and not __package__:
     import oracle_pack  # pyre-ignore[21]
     from cloud_builds import PACKED, PackedProduct, declared_builds  # pyre-ignore[21]
-    from cloud_builds import PARTS, unpacked_outputs
+    from cloud_builds import PARTS, unpacked_outputs, upload_options
     from cloud_builds import ignite_name, pack_name, pack_started, recent_target_pack
 else:
     from . import oracle_pack
     from .cloud_builds import PACKED, PackedProduct, declared_builds
-    from .cloud_builds import PARTS, unpacked_outputs
+    from .cloud_builds import PARTS, unpacked_outputs, upload_options
     from .cloud_builds import ignite_name, pack_name, pack_started, recent_target_pack
 
 REPO: Path = Path(__file__).resolve().parents[3]
@@ -729,11 +729,8 @@ def build_once() -> str | None:
     seconds = time.monotonic() - started
     out = CLONE.parent / f".{name}.part"
     try:
-        # Keep all the units in the shared build directory when omitting the client binaries.
-        without_client_bins = tuple(f for f in folders if f != "client/target")
-        for packed in (
-            (folders, without_client_bins) if "client/target" in folders else (folders,)
-        ):
+        options = upload_options(CLONE, folders)
+        for index, packed in enumerate(options):
             write_manifest(CLONE, commit, cargo_home, *packed, products=products)
             pack(CLONE, out, packed)
             size = out.stat().st_size / 2**20
@@ -745,10 +742,10 @@ def build_once() -> str | None:
                 upload(name, out, CLONE)
                 break
             except Failed:
-                if "client/target" not in packed:
+                if index + 1 == len(options):
                     raise
                 print(
-                    "cloud-pack: upload failed; retrying without client/target",
+                    f"cloud-pack: upload failed; retrying with {options[index + 1]}",
                     flush=True,
                 )
     finally:

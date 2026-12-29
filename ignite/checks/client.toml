@@ -32,20 +32,23 @@
 # `client test` say `grows = true`, and the scheduler gives
 # them cores as they free up. Nextest also passes the growing grant to its replay tests.
 #
-# Replay and validation use the inspector, allocation gate and recorder. None needs
-# a renderer. Keep the shared libraries and Cargo settings aligned with the native build
-# so preparing either product also warms the other in the root build directory.
+# Each headless family gets one snapshot with the recorder and only the other program it runs.
+# Cargo shares test-profile units in target with the native and nextest builds. Only the final
+# programs in client/target/debug are used by checks. They find the checkout from their working
+# directory, so Ignite can share their copies between trees and keep building during long replays.
+# All three products need the same libraries. The largest measured addition over a cloud pack in
+# six containers through December 28, 2026 was 3.6 GB. Reserve that plus a quarter, rounded up.
+# Replay and validation run the inspector. Only the allocation and frame checks need gate.
 [product.client-headless]
 compiles = true
-# Nextest uses the same Cargo configuration as the shared build from this directory.
 dir = "client"
 build = "uv run --quiet --project ../tools python -m vellum_tools.ignite.client headless"
 grows = true
 inputs = [
   ".cargo/config.toml",
   "client/.cargo/config.toml",
-  # Every workspace library and binary built by `HEADLESS_BUILD`, without `tests/`, `benches/`,
-  # `examples/`, mobile hosts, dev-dependencies, or engine crates the client does not link.
+  # The inspector and recorder use the same dependency features in every build.
+  # The recorder links the inspector library even when it is the only binary.
   "crate-lib:vellum_inspect",
   "crate-lib:vellum_record",
   "crate-lib:client_workspace_hack",
@@ -71,25 +74,94 @@ inputs = [
   "tools/src/vellum_tools/ignite/client_build.py",
   "tools/src/vellum_tools/system.py",
 ]
-# Cargo shares compiled units in target. Only reserve the client's artifact profile so
-# builds with their own target and build directories under client/target can run alongside it.
 outputs = ["target", "client/target/debug"]
-# The families that need these programs run them from here. `target` holds only compiled crates.
 used_outputs = ["client/target/debug"]
-# Checks run these from a snapshot beside the tree (`DEBUG` in the client adapter), so that
-# `client-tests` and the other products of this directory build while a check runs. One run of
-# `client-interface` or `client-completion` takes up to 17 minutes. No program looks for a file
-# beside itself. Any adapter that needs this product must find its programs that way, because a
-# build may replace the ones in `client/target/debug` while the adapter runs.
-programs = [
-  "client/target/debug/client",
-  "client/target/debug/gate",
-  "client/target/debug/record",
-]
-# These programs find the active checkout from their working directory.
+programs = ["client/target/debug/client", "client/target/debug/record"]
 program_scope = "machine"
-# The most that this build added over a build pack, in the 6 cloud containers that measured it alone
-# in the week to December 28, 2026, was 3.6 GB. This is that plus a quarter, rounded up.
+warm_gb = 5
+
+# Nextest, Wine and the pack audit only use the recorder to prepare recordings.
+[product.client-recorder]
+compiles = true
+dir = "client"
+build = "uv run --quiet --project ../tools python -m vellum_tools.ignite.client recorder"
+grows = true
+inputs = [
+  ".cargo/config.toml",
+  "client/.cargo/config.toml",
+  # The inspector and recorder use the same dependency features in every build.
+  # The recorder links the inspector library even when it is the only binary.
+  "crate-lib:vellum_inspect",
+  "crate-lib:vellum_record",
+  "crate-lib:client_workspace_hack",
+  # The inspector embeds this font in its headless locale checks.
+  "client/crates/kit_text/tests/fonts/TestJapanese.otf",
+  "data/client/*.json",
+  "data/client/conventions/**",
+  "data/client/corpus.txt",
+  "data/client/effects/**",
+  "data/client/profiles/**",
+  "data/design-tokens.json",
+  "data/card-store.tsv",
+  "data/catalogs.json",
+  "data/set-groups.json",
+  "data/save-breaks.json",
+  "data/ui-conventions.json",
+  "data/ui-timing.json",
+  "data/words/**",
+  "data/audio/manifest.json",
+  "data/audio/loops.json",
+  "docs/sample-decks/**",
+  "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/client_build.py",
+  "tools/src/vellum_tools/system.py",
+]
+outputs = ["target", "client/target/debug"]
+used_outputs = ["client/target/debug"]
+programs = ["client/target/debug/record"]
+program_scope = "machine"
+warm_gb = 5
+
+# Allocation and frame measurements play boards through gate, without the inspector CLI.
+[product.client-frames]
+compiles = true
+dir = "client"
+build = "uv run --quiet --project ../tools python -m vellum_tools.ignite.client frames"
+grows = true
+inputs = [
+  ".cargo/config.toml",
+  "client/.cargo/config.toml",
+  # The inspector and recorder use the same dependency features in every build.
+  # The recorder links the inspector library even when it is the only binary.
+  "crate-lib:vellum_inspect",
+  "crate-lib:vellum_record",
+  "crate-lib:client_workspace_hack",
+  # The inspector embeds this font in its headless locale checks.
+  "client/crates/kit_text/tests/fonts/TestJapanese.otf",
+  "data/client/*.json",
+  "data/client/conventions/**",
+  "data/client/corpus.txt",
+  "data/client/effects/**",
+  "data/client/profiles/**",
+  "data/design-tokens.json",
+  "data/card-store.tsv",
+  "data/catalogs.json",
+  "data/set-groups.json",
+  "data/save-breaks.json",
+  "data/ui-conventions.json",
+  "data/ui-timing.json",
+  "data/words/**",
+  "data/audio/manifest.json",
+  "data/audio/loops.json",
+  "docs/sample-decks/**",
+  "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/client_build.py",
+  "tools/src/vellum_tools/system.py",
+]
+outputs = ["target", "client/target/debug"]
+used_outputs = ["client/target/debug"]
+programs = ["client/target/debug/gate", "client/target/debug/record"]
+program_scope = "machine"
 warm_gb = 5
 
 # Autoplay also needs the native app. Neither product generates recordings. The
@@ -900,11 +972,11 @@ dispatch_paths = [
   "tools/src/vellum_tools/ignite/client_windows.py",
   "tools/src/vellum_tools/windows_cross.py",
 ]
-# `client-headless` holds the program that builds the recordings pack. `client-windows-build` is
+# `client-recorder` holds the program that builds the recordings pack. `client-windows-build` is
 # not needed: `cargo test` compiles with `[profile.test]` of the root `Cargo.toml` and builds the
 # `vellum.exe` its tests start, so it reuses nothing of that product, which took 16 to 23 minutes
 # of a sweep's 90-minute turn on one core.
-needs = ["python-env", "client-headless"]
+needs = ["python-env", "client-recorder"]
 list_needs = ["python-env"]
 # Each suite lists the crates and data it actually reads. These paths would otherwise enter
 # every suite's key through the build products, even for the standalone networking tests.
@@ -1131,7 +1203,7 @@ cpu_minutes = 30.0
 kind = "regression"
 adapter = "jsonl"
 platforms = "any"
-needs = ["python-env", "client-headless"]
+needs = ["python-env", "client-recorder"]
 list_needs = ["python-env"]
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.client_validation list"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.client_validation run {checks}"
@@ -1179,7 +1251,7 @@ cpu_minutes = 0.85
 kind = "regression"
 adapter = "nextest"
 platforms = "any"
-needs = ["client-tests", "python-env", "client-headless"]
+needs = ["client-tests", "python-env", "client-recorder"]
 list_needs = ["client-tests"]
 # The native tests also assert which windows the profiles name and replay at those sizes.
 always = true
@@ -1342,7 +1414,7 @@ schedule_hours = 24
 kind = "regression"
 adapter = "nextest"
 platforms = "any"
-needs = ["client-tests", "python-env", "client-headless"]
+needs = ["client-tests", "python-env", "client-recorder"]
 list_needs = ["client-tests"]
 # The sweeps use the inspector runner's growing grant, as in `client-test`.
 grows = true
@@ -1413,7 +1485,7 @@ kind = "regression"
 adapter = "nextest"
 platforms = ["macos", "windows", "linux"]
 defer_platforms = ["windows", "linux"]
-needs = ["client-tests", "python-env", "client-headless"]
+needs = ["client-tests", "python-env", "client-recorder"]
 list_needs = ["client-tests"]
 # Not in the always set for a window profile (`data/client/profiles/*.json`), as `client-test` is.
 # The tests that read the windows a profile names are all in packages `client-test` runs. An
@@ -2243,7 +2315,7 @@ kind = "exploration"
 adapter = "jsonl"
 platforms = ["macos", "windows", "linux"]
 defer_platforms = ["windows", "linux"]
-needs = ["python-env", "client-headless"]
+needs = ["python-env", "client-frames"]
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-gate list"
 next = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-gate next"
 # The listing comes from what a built program does, which comments cannot change, so a change
@@ -2350,7 +2422,7 @@ dispatch_paths = [
   "tools/src/vellum_tools/vm_host.py",
   "tools/src/vellum_tools/progress.py",
 ]
-needs = ["python-env", "client-headless"]
+needs = ["python-env", "client-frames"]
 resources = ["bench-vm"]
 # Listing reads board metadata from the host and probes the guest's tool versions.
 list_without_resources = true
@@ -2583,7 +2655,7 @@ adapter = "jsonl"
 # Sample each registered verifier's native build and, when free, its Callgrind guest.
 platforms = ["macos", "windows", "linux"]
 defer_platforms = ["windows", "linux"]
-needs = ["python-env", "client-headless"]
+needs = ["python-env", "client-frames"]
 # Idle discovery skips commits already measured on this verifier. The scheduled
 # run asks for the pinned commit directly. The adapter checks native calibration
 # and reuses its recorded measurement if the idle sampler got there first.

@@ -6,6 +6,7 @@ import os
 import subprocess
 import sys
 import time
+import tomllib
 from collections.abc import Iterator
 from contextlib import contextmanager
 from functools import cache
@@ -15,14 +16,64 @@ from .. import workspace
 from ..client import pack, paths
 from ..system import exe
 
-# The workspace feature unifier matches the features enabled by the native client. All three binaries then reuse its test-profile libraries.
-HEADLESS_BUILD: list[str] = [
+# The workspace feature unifier lets every binary reuse the native test-profile libraries.
+RECORDER_BUILD: list[str] = [
     *["cargo", "build", "--locked", "-q", "--profile", "test", "--no-default-features"],
     *["-p", "vellum_inspect", "-p", "vellum_record"],
     *["-p", "client_workspace_hack"],
     *["--lib"],
-    *["--bin", "client", "--bin", "gate", "--bin", "record"],
+    *["--bin", "record"],
 ]
+# Selecting the same packages keeps Cargo's features identical. Only linking differs.
+HEADLESS_BUILD: list[str] = [*RECORDER_BUILD, "--bin", "client"]
+FRAME_BUILD: list[str] = [*RECORDER_BUILD, "--bin", "gate"]
+HEADLESS_BUILDS: dict[str, list[str]] = {
+    "headless": HEADLESS_BUILD,
+    "recorder": RECORDER_BUILD,
+    "frames": FRAME_BUILD,
+}
+
+INTERFACE_FAMILY = "client-interface"
+NIGHTLY_INTERFACE = "client-interface-nightly"
+FRAME_LIMITS_FAMILY = "client-interface-frame-limits"
+FRAME_FAMILIES: tuple[str, ...] = (
+    "client-gate",
+    "client-frame-counts",
+    "client-frame-trend",
+)
+RECORDING_FAMILIES: tuple[str, ...] = (
+    NIGHTLY_INTERFACE,
+    INTERFACE_FAMILY,
+    FRAME_LIMITS_FAMILY,
+    "client-corpus",
+    "client-corpus-coverage",
+    *FRAME_FAMILIES,
+)
+
+
+def recording_inputs(repo: Path) -> list[str]:
+    """Check that replay families inherit the recorder and inspector's library inputs."""
+    manifest = tomllib.loads((repo / "ignite/checks/client.toml").read_text())
+    required = {
+        "crate-lib:vellum_inspect",
+        "crate-lib:vellum_record",
+        "crate-lib:client_workspace_hack",
+    }
+    found = []
+    for product in ("client-headless", "client-frames", "client-recorder"):
+        inputs = manifest["product"].get(product, {}).get("inputs", [])
+        for pattern in sorted(required.difference(inputs)):
+            found.append(
+                f"ignite/checks/client.toml: product.{product} is missing {pattern}"
+            )
+    for name in RECORDING_FAMILIES:
+        product = "client-frames" if name in FRAME_FAMILIES else "client-headless"
+        if product not in manifest["family"][name].get("needs", []):
+            found.append(
+                f"ignite/checks/client.toml: {name} must need the {product} product"
+            )
+    return found
+
 
 # The packages whose runtime inputs declare the recorder in client.toml.
 PACK_READERS = {
@@ -35,8 +86,7 @@ PACK_READERS = {
 
 # Keep the workspace libraries and dev features in sync with client-tests.
 # Autoplay runs `vellum`. Completion listings also run `record` to find or
-# create the pack. Only the headless families need the inspector binaries
-# `client` and `gate`, so let HEADLESS_BUILD link them.
+# create the pack. The headless products link `client` and `gate` on demand.
 def shared_build() -> list[str]:
     """The `client` product's build. A function, since the scope lists the workspace's members
     (see `vellum_tools.workspace`)."""
@@ -72,11 +122,11 @@ def timed(operation: str) -> Iterator[None]:
         print(message, file=sys.stderr, flush=True)
 
 
-def build(to_stderr: bool = False, *, headless: bool = False) -> int:
+def build(to_stderr: bool = False, *, product: str = "build") -> int:
     """Build only the binaries. The consumers that play recordings request the pack."""
-    with timed("headless build" if headless else "native build"):
+    with timed("native build" if product == "build" else f"{product} build"):
         return subprocess.run(
-            HEADLESS_BUILD if headless else shared_build(),
+            shared_build() if product == "build" else HEADLESS_BUILDS[product],
             cwd=paths.WORKSPACE,
             stdout=sys.stderr if to_stderr else None,
             check=False,
