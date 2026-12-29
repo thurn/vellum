@@ -437,6 +437,36 @@ fn check_candidates<L: Layout>(table: &GameTable, state: &State<L>, d: &Decision
             assert_eq!(d.about.count(), 1, "missing encoded card: {at}");
             assert_battlefield_candidates_exclude_subject(state, d, "encoded card", at);
         }
+        // An Equipment attaching to one of several newly created creatures: `about` is the
+        // Equipment being attached, and the Equipment itself is not among the offered hosts.
+        // Because the engine rewinds to the start of the resolution while asking, the newly
+        // created tokens are not on `state.battlefield()` yet. Sidequest: Play Blitzball asks
+        // `Purpose::Attach` with no `about` set.
+        (Shape::Pick, Part::Pick) if d.prompt.purpose == Purpose::Attach && !d.about.is_empty() => {
+            assert_eq!(d.about.count(), 1, "missing equipment to attach: {at}");
+            assert!(
+                (offered(d) & d.about).is_empty(),
+                "equipment is a candidate: {at}"
+            );
+        }
+        // Removing counters from permanents as something enters (Sin, Unending Cataclysm):
+        // `about` is the entering object, and each offered permanent is on the battlefield
+        // (under any player's control) and is not the entering object.
+        (Shape::Pick, Part::Pick)
+            if d.prompt.purpose == Purpose::RemoveCounterEach && !d.about.is_empty() =>
+        {
+            assert_eq!(d.about.count(), 1, "missing entering object: {at}");
+            let offered = offered(d);
+            assert!(
+                (offered & d.about).is_empty(),
+                "entering object is a candidate: {at}"
+            );
+            let on_battlefield: Bitboard<L::Slot> = state.battlefield().iter().copied().collect();
+            assert!(
+                (offered & !on_battlefield).is_empty(),
+                "candidate is not a permanent: {at}"
+            );
+        }
         // Several replacements of one draw that come from one permanent, as two activations of
         // Words of War do: `about` is that permanent, and each is offered as what it targets. One
         // whose target has left is offered as the permanent, so that may be a candidate too.
