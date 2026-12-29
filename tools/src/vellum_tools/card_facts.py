@@ -599,7 +599,13 @@ class Cards(ScenarioCardData):
     def skipped_enter_choice(self, card: str) -> str | None:
         """XMage setup choice for a color or type prompt, or None."""
         text = self.oracle.get(card, "")
-        if self.chooses_as_it_enters(card, "creature type") and "enters with" in text:
+        # A permanent that counts the chosen type as it enters, as Banner of Kinship does, is
+        # given a type no creature has. Others choose none, as in Vellum's setup: a type
+        # XMage's Metallic Mimic chose would become one of its own.
+        counts_on_entry = re.search(
+            r"\bThis \w+ enters with [^.]*the chosen type", text
+        )
+        if self.chooses_as_it_enters(card, "creature type") and counts_on_entry:
             return "Brushwagg"
         if self.chooses_as_it_enters(
             card,

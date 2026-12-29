@@ -2755,6 +2755,13 @@ def test_setup_answers_as_enters_choices_without_changing_the_game(
     ]
 
 
+def test_a_set_up_metallic_mimic_is_given_no_creature_type() -> None:
+    """The type XMage's Mimic chooses becomes one of its own, and Vellum's setup chooses none."""
+    cards = xmage_java.Faces.load(card_store.STORE, ["Metallic Mimic"])
+    facts = card_facts.Cards({}, cards.oracle)
+    assert facts.skipped_enter_choice("Metallic Mimic") == "[choice_skip]"
+
+
 @pytest.mark.parametrize(
     ("counters", "count"), [(None, 0), ({"kind": "Stun", "count": 7}, 7)]
 )

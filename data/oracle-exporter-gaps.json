@@ -6907,12 +6907,6 @@
     "gap": "Vellum's payment plan sacrifices Blood Vassal for {B}{B}. The script does not sacrifice it, so Forge pays with its own sources and Blood Vassal stays out of the graveyard."
   },
   {
-    "oracle": "xmage",
-    "card": "Generated",
-    "scenario": "Generated 4218670185185821",
-    "gap": "XMage asks a creature type for Metallic Mimic as the setup puts it onto the battlefield, and the exporter answers Brushwagg. Vellum's setup chooses no type, so only XMage's Mimic is a Brushwagg."
-  },
-  {
     "oracle": "forge",
     "card": "Charge of the Forever-Beast",
     "scenario": "generated 10: cast from hand with filter partners",
